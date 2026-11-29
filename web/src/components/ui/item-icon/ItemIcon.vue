@@ -17,7 +17,7 @@ const props = withDefaults(
   defineProps<{
     icon?: string
     color?: ThemeColor
-    size?: 'xs' | 'sm' | 'md' | 'lg'
+    size?: '2xs' | 'xs' | 'sm' | 'md' | 'lg'
     variant?: 'solid' | 'ghost'
     plain?: boolean
     iconPack?: 'lucide' | 'maki'
@@ -104,6 +104,8 @@ const shapeClass = computed(() => {
 
 const containerSizeClass = computed(() => {
   switch (props.size) {
+    case '2xs':
+      return 'size-4'
     case 'xs':
       return 'size-5'
     case 'sm':
@@ -118,6 +120,8 @@ const containerSizeClass = computed(() => {
 
 const iconSizeClass = computed(() => {
   switch (props.size) {
+    case '2xs':
+      return 'size-2.5'
     case 'xs':
       return 'size-3'
     case 'sm':

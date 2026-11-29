@@ -35,7 +35,7 @@ import {
   SettingsIcon,
   CheckIcon,
 } from 'lucide-vue-next'
-import { ItemIcon } from '@/components/ui/item-icon'
+import { ItemIcon, IconBadgeStack } from '@/components/ui/item-icon'
 import RouteBullet from '@/components/transit/bullets/RouteBullet.vue'
 import { PlaceCard } from '@/components/place/card'
 import { makePlaceDisplay } from '@/services/place/place-display'
@@ -776,16 +776,25 @@ const filterFunction = computed(() => {
                     size="md"
                   />
                 </span>
-                <ItemIcon
+                <span
                   v-else-if="argumentOption.iconName || argumentOption.iconColor || argumentOption.imageUrl"
-                  :icon="argumentOption.iconName"
-                  :icon-pack="argumentOption.iconPack"
-                  :custom-color="argumentOption.iconColor"
-                  :image-url="argumentOption.imageUrl"
-                  shape="circle"
-                  variant="solid"
-                  size="sm"
-                />
+                  class="relative shrink-0"
+                >
+                  <ItemIcon
+                    :icon="argumentOption.iconName"
+                    :icon-pack="argumentOption.iconPack"
+                    :color="argumentOption.color"
+                    :custom-color="argumentOption.iconColor"
+                    :image-url="argumentOption.imageUrl"
+                    shape="circle"
+                    variant="solid"
+                    size="sm"
+                  />
+                  <IconBadgeStack
+                    v-if="argumentOption.badges?.length"
+                    :badges="argumentOption.badges"
+                  />
+                </span>
                 <component
                   v-else-if="argumentOption.icon"
                   :is="argumentOption.icon"

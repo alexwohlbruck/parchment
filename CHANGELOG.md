@@ -4,6 +4,8 @@
 
 ### Changed
 
+* Saved places in search keep their own icon, with a badge for each collection they're in (up to 3).
+
 ### Fixed
 
 * On a trip with several stops, directions walk you back to where you parked before driving or riding to the next stop.

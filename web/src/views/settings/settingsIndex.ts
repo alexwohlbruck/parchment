@@ -119,6 +119,12 @@ export const settingsIndex: SettingsPageDef[] = [
         titleKey: 'settings.account.passkeys.title',
         keywords: ['webauthn', 'biometric', 'security key'],
       },
+      {
+        id: 'export',
+        titleKey: 'dataExport.title',
+        descriptionKey: 'dataExport.description',
+        keywords: ['download', 'backup', 'takeout', 'gdpr', 'gpx', 'kml', 'geojson', 'zip'],
+      },
     ],
   },
   {
@@ -353,7 +359,13 @@ export const settingsIndex: SettingsPageDef[] = [
       {
         id: 'style',
         titleKey: 'settings.mapSettings.style.title',
-        items: [{ titleKey: 'settings.mapSettings.style.mapStyle' }],
+        items: [
+          { titleKey: 'settings.mapSettings.style.mapStyle' },
+          {
+            titleKey: 'settings.mapSettings.style.imagery.title',
+            descriptionKey: 'settings.mapSettings.style.imagery.description',
+          },
+        ],
       },
       {
         id: 'layers',

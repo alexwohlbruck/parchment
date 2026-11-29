@@ -21,10 +21,12 @@ import Lookout from '@/views/lookout/Lookout.vue'
 
 import { useAuthStore } from '@/stores/auth.store'
 import { isChunkLoadError } from '@/lib/network-errors'
+import type { SheetMeta } from '@/types/app.types'
 
 export enum AppRoute {
   OFFLINE = 'offline',
   SIGNIN = 'signin',
+  OAUTH_CONSENT = 'oauth-consent',
   MAP = 'map',
   PLACE = 'place',
   PLACE_PROVIDER = 'place-provider',
@@ -98,6 +100,9 @@ const DEV_ROUTES: RouteRecordRaw[] = import.meta.env.DEV
     ]
   : []
 
+// Opening the sheet past half shouldn't shrink the square that frames the area.
+const OFFLINE_AREA_SHEET: SheetMeta = { maxObstructingSnapIndex: 1 }
+
 function keepDefaultView(to, from) {
   if (from.matched.length) {
     to.matched[0].components.default = from.matched[0].components.default
@@ -118,6 +123,15 @@ const router = createRouter({
       meta: {
         hideUI: true,
         transition: 'slide',
+      },
+    },
+    {
+      path: '/oauth/authorize',
+      name: AppRoute.OAUTH_CONSENT,
+      component: () => import('@/views/auth/OAuthConsent.vue'),
+      meta: {
+        auth: true,
+        hideUI: true,
       },
     },
     {
@@ -176,6 +190,7 @@ const router = createRouter({
           component: () => import('@/views/ask/Ask.vue'),
           props: route => ({
             question: route.query.q,
+            skill: route.query.skill,
             placeId: route.query.place,
             placeName: route.query.name,
             lat: route.query.lat,
@@ -428,11 +443,13 @@ const router = createRouter({
           path: '/offline-maps/new',
           name: AppRoute.OFFLINE_MAPS_NEW,
           component: () => import('@/views/offline/NewOfflineMap.vue'),
+          meta: { sheet: OFFLINE_AREA_SHEET },
         },
         {
           path: '/offline-maps/:id/edit',
           name: AppRoute.OFFLINE_MAPS_EDIT,
           component: () => import('@/views/offline/NewOfflineMap.vue'),
+          meta: { sheet: OFFLINE_AREA_SHEET },
           props: true,
         },
       ],

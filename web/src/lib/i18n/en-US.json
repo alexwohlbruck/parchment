@@ -209,6 +209,7 @@
         "name": "Search",
         "description": "Search for places, businesses, and amenities",
         "keywords": "find locate",
+        "bookmarked": "Bookmarked",
         "arguments": {
           "places": {
             "name": "Places"
@@ -217,7 +218,6 @@
         "groups": {
           "frequents": "Frequents",
           "suggestedCategories": "Categories",
-          "fullSearch": "Search",
           "recents": "Recents",
           "brands": "Brands",
           "categories": "Categories",
@@ -352,6 +352,16 @@
           }
         }
       },
+      "updateUiTheme": {
+        "name": "App style",
+        "description": "Switch the app between Modern and Parchment",
+        "keywords": "app theme ui interface look modern parchment chart",
+        "arguments": {
+          "style": {
+            "name": "Style"
+          }
+        }
+      },
       "chooseMapEngine": {
         "name": "Choose map engine",
         "description": "Changes how the map looks and what it can show",
@@ -387,6 +397,16 @@
               "albers": "Albers",
               "lambertConformalConic": "Lambert Conformal Conic"
             }
+          }
+        }
+      },
+      "mapStyle": {
+        "name": "Map style",
+        "description": "Change how the map looks",
+        "keywords": "map theme basemap look charlotte parchment chart cupertino mountain view",
+        "arguments": {
+          "style": {
+            "name": "Style"
           }
         }
       },
@@ -505,7 +525,7 @@
         "description": "Sign out of your account",
         "keywords": "logout exit account user",
         "confirmTitle": "Sign out?",
-        "confirmDescription": "Make sure you have your recovery key saved — you'll need it or a passkey to sign back in."
+        "confirmDescription": "Make sure you have your recovery words saved — you'll need them or a passkey to sign back in."
       },
       "ask": {
         "name": "Ask",
@@ -521,6 +541,37 @@
             "name": "Battery saver"
           }
         }
+      },
+      "place": {
+        "directions": {
+          "name": "Directions here",
+          "description": "Get directions to this place"
+        },
+        "directionsFrom": {
+          "name": "Directions from here",
+          "description": "Plan a route that starts here"
+        },
+        "call": {
+          "name": "Call",
+          "keywords": "phone dial"
+        },
+        "website": {
+          "name": "Open website",
+          "keywords": "link url"
+        },
+        "share": {
+          "name": "Share",
+          "description": "Send a link to this place"
+        },
+        "book": {
+          "name": "Make a reservation",
+          "keywords": "book table room hotel reserve booking opentable resy expedia"
+        },
+        "edit": {
+          "name": "Suggest an edit",
+          "description": "Fix details on OpenStreetMap",
+          "keywords": "osm change"
+        }
       }
     },
     "noResults": "No matching commands",
@@ -533,7 +584,8 @@
       "appearance": "Appearance",
       "map": "Map",
       "tools": "Tools"
-    }
+    },
+    "suggested": "Frequent"
   },
   "hotkeys": {
     "search": "Search shortcuts"
@@ -647,9 +699,11 @@
       "rail": "Rail",
       "bus": "Bus",
       "ferry": "Ferry",
-      "other": "Other",
-      "serviceTime": "Service time",
-      "live": "Live"
+      "other": "Other"
+    },
+    "time": {
+      "title": "Time",
+      "now": "Now"
     },
     "meta": {
       "title": "Layer info",
@@ -768,6 +822,7 @@
     },
     "editor": {
       "newTitle": "New layer",
+      "newImageryTitle": "New imagery source",
       "editTitle": "Edit layer",
       "namePlaceholder": "Layer name",
       "layerType": "Draw as",
@@ -852,6 +907,8 @@
       "options": {
         "showInSelectorHint": "List this layer in the map's layer menu.",
         "fadeBasemapHint": "Mute the basemap while this layer is on, so it reads clearly.",
+        "imagery": "Satellite imagery",
+        "imageryHint": "Draw this under the satellite map instead of as an overlay.",
         "filter": "Filter",
         "filterHint": "A style expression. Only features matching it are drawn.",
         "rawLayer": "Paint and layout JSON",
@@ -884,7 +941,8 @@
         "nameRequired": "Give the layer a name.",
         "urlRequired": "A URL is required.",
         "tilesRequired": "Add at least one tile URL.",
-        "tileTemplate": "Tile URLs need {z}, {x} and {y} placeholders.",
+        "tileTemplate": "Tile URLs need {'{z}'}, {'{x}'} and {'{y}'} placeholders.",
+        "imageryNeedsRaster": "Satellite imagery has to be a raster source.",
         "sourceLayerRequired": "Vector layers need a source layer.",
         "invalidGeoJson": "That isn't valid GeoJSON.",
         "cornersRequired": "An image needs four corner coordinates.",
@@ -982,6 +1040,7 @@
     "currentLocation": "Current location",
     "useCurrentLocation": "Use your current location",
     "addStop": "Add stop",
+    "moreArrivalPoints": "{count} more",
     "tripModes": {
       "filter": "Modes",
       "transit": "Transit",
@@ -1108,6 +1167,12 @@
       }
     },
     "refresh": "Refresh",
+    "view": {
+      "title": "View",
+      "timeline": "Timeline",
+      "list": "List",
+      "group": "Group by trip type"
+    },
     "station": {
       "transfer": {
         "crossPlatform": "Cross-platform",
@@ -1131,6 +1196,11 @@
         "back": "Walk to the back of the platform"
       },
       "saves": "saves {duration}",
+      "for": {
+        "exit": "for {name}",
+        "transfer": "for the {name}"
+      },
+      "waitWalk": "You have {duration}, walk to the {section} of the platform",
       "insideStation": "Through the station",
       "steps": "{n} step | {n} steps",
       "levelUp": "Up {n} level | Up {n} levels",
@@ -1386,7 +1456,7 @@
           "description": "End-to-end encrypted, so the server can’t read it."
         }
       },
-      "needsIdentity": "Needs your recovery key on this device.",
+      "needsIdentity": "Needs your recovery words on this device.",
       "switchTo": {
         "server-key": "Make it shareable",
         "user-e2ee": "Make it private"
@@ -1402,7 +1472,7 @@
           },
           "user-e2ee": {
             "title": "Make this collection private?",
-            "description": "Its name and places will be encrypted on this device. Only devices holding your recovery key will be able to open it, and any public link is revoked."
+            "description": "Its name and places will be encrypted on this device. Only devices holding your recovery words will be able to open it, and any public link is revoked."
           }
         },
         "canvas": {
@@ -1412,7 +1482,7 @@
           },
           "user-e2ee": {
             "title": "Make this canvas private?",
-            "description": "Its name and layers will be encrypted on this device. Only devices holding your recovery key will be able to open it, and any public link is revoked."
+            "description": "Its name and layers will be encrypted on this device. Only devices holding your recovery words will be able to open it, and any public link is revoked."
           }
         }
       }
@@ -1545,30 +1615,31 @@
     "today": "Today",
     "thisWeek": "This week",
     "thisMonth": "This month",
-    "selectDate": "Select date",
-    "customRange": "Custom range",
-    "singleDay": "Single day",
-    "startTime": "Start",
-    "endTime": "End",
     "noEvents": "No location history for this range",
     "loadFailed": "Couldn't load timeline",
-    "stop": "Stop",
     "unnamedStop": "Unnamed location",
-    "duration": "{duration}",
-    "timeRange": "{start} – {end}",
-    "modeUnknown": "Travel",
     "noIntegration": {
       "title": "Connect a location tracker",
       "description": "Configure a location history integration to view your timeline.",
       "details": "Your config is end-to-end encrypted — your credentials never leave your device unencrypted.",
       "configure": "Configure integration"
     },
+    "checkIntegration": "Check your location history integration in Settings",
+    "yesterday": "Yesterday",
+    "previous": "Previous",
+    "next": "Next",
     "stats": {
-      "totalDistance": "{distance} km",
-      "totalStops": "{n} stop | {n} stops",
-      "dailyDistance": "Daily distance"
+      "places": "Places",
+      "distance": "Distance",
+      "moving": "Moving"
     },
-    "checkIntegration": "Check your location history integration in Settings"
+    "placeCount": "{n} place | {n} places",
+    "modes": {
+      "driving": "Drove {distance}",
+      "cycling": "Cycled {distance}",
+      "walking": "Walked {distance}",
+      "transit": "Rode transit {distance}"
+    }
   },
   "friends": {
     "title": "Friends",
@@ -1580,6 +1651,7 @@
     "cancel": "Cancel",
     "done": "Done",
     "locationSharing": "Location sharing",
+    "remoteLocationUnavailable": "Not available with friends on other servers yet",
     "countOne": "{n} friend",
     "countMany": "{n} friends",
     "invitations": {
@@ -1624,10 +1696,9 @@
       "set": "Set",
       "setupButton": "Set up identity",
       "setupDescription": "Set up a handle so friends can find you",
-      "importButton": "Import recovery key",
-      "importDescription": "Your identity exists on this server, but you need to import your recovery key to use it on this device.",
-      "recoveryKey": "Recovery key",
-      "recoveryKeyDescription": "View your recovery key for backup",
+      "importButton": "Enter recovery words",
+      "importDescription": "Your identity exists on this server, but you need to enter your recovery words to use it on this device.",
+      "unavailableDescription": "Couldn't load your identity. Check your connection and try again.",
       "viewKey": "View key",
       "aliasHint": "3-30 characters, letters, numbers, underscores only",
       "updateFailed": "Failed to update alias",
@@ -1645,8 +1716,9 @@
       "beforeYouContinue": "Before you continue",
       "warning": {
         "keepOpen": "Keep this tab open until it finishes.",
-        "tapEach": "Any passkey you don't tap before finishing won't work for recovery afterward — have at least one passkey or your recovery key ready.",
-        "failsSafe": "If rotation fails partway, nothing changes on the server."
+        "tapEach": "Any passkey you don't tap before finishing won't work for recovery afterward — have at least one passkey ready.",
+        "failsSafe": "If rotation fails partway, nothing changes on the server.",
+        "newWords": "Your recovery words will change. You'll save the new ones when it finishes."
       },
       "action": "Rotate keys",
       "runningTitle": "Rotating keys",
@@ -1657,7 +1729,7 @@
       "failedTitle": "Rotation failed",
       "failedFallback": "Rotation failed",
       "close": "Close",
-      "slotWarning": "Passkey {id}… was not re-secured ({reason}). It will no longer work for recovery — remove and re-add it.",
+      "slotWarning": "Passkey {id}… couldn't be re-secured ({reason}), so it can't unlock your keys anymore. Remove it and add it again.",
       "unknownReason": "unknown",
       "progress": {
         "preparing": "Preparing…",
@@ -1668,38 +1740,26 @@
         "resealingSlot": "Tap your passkey to re-secure slot {index} of {total}",
         "committing": "Finalizing — saving everything at once…",
         "storingSeed": "Updating this device…",
-        "done": "Done — now on key version {version}"
-      }
+        "done": "Done — now on key version {version}",
+        "confirmingRecoveryWords": "Waiting for you to save your new recovery words"
+      },
+      "recoveryWordsTitle": "Save your new recovery words",
+      "recoveryWordsDescription": "Your old words stop working once this finishes. Write these down and keep them somewhere safe."
     },
     "security": {
       "title": "Encryption keys",
       "description": "Your private keys encrypt your data end-to-end",
-      "recoveryKey": "Recovery key",
-      "recoveryKeyDescription": "A backup of your encryption keys. Save it to restore access if you lose every device.",
-      "viewKey": "View key",
+      "recoveryKey": "Recovery words",
+      "recoveryKeyDescription": "A backup of your encryption keys. Save them to restore access if you lose every device.",
+      "viewKey": "View words",
       "rotateKeys": "Rotate encryption keys",
       "rotateKeysDescription": "Generate new encryption keys and re-encrypt your data under them.",
       "rotate": "Rotate",
       "setupAnotherDevice": "Set up another device",
       "setupAnotherDeviceDescription": "Share your encryption keys with a new phone or browser so it can read your encrypted data.",
-      "setupAction": "Set up"
-    },
-    "recoveryKey": {
-      "setupTitle": "Set up identity",
-      "setupDescription": "Create your federation identity with end-to-end encryption",
-      "importTitle": "Import recovery key",
-      "importDescription": "Restore your identity using your recovery key",
-      "viewTitle": "Your recovery key",
-      "viewDescription": "Save this key securely to recover your identity on other devices",
-      "warning": "Keep this key secret! Anyone with this key can access your encrypted data.",
-      "copied": "Copied",
-      "copyKey": "Copy key",
-      "confirmSaved": "I have saved my recovery key securely",
-      "completeSetup": "Complete setup",
-      "enterKey": "Enter your recovery key",
-      "invalidKey": "Invalid recovery key format",
-      "importFailed": "Failed to import recovery key",
-      "importKey": "Import key"
+      "setupAction": "Set up",
+      "recoveryKeyUnsavedDescription": "Your recovery key is now 24 words. Save them to restore access if you lose every device.",
+      "saveWords": "Save words"
     },
     "map": {
       "lastSeen": "Last seen",
@@ -1729,7 +1789,6 @@
       "noLocationDescription": "This friend hasn't shared their location with you yet.",
       "locationSharing": "Location sharing",
       "shareMyLocation": "Share my location",
-      "sharingEnabled": "Your location is shared with this friend",
       "sharingDisabled": "Your location is hidden from this friend",
       "accuracy": "Accuracy",
       "altitude": "Altitude",
@@ -1747,7 +1806,31 @@
       "keysSynced": "Keys synced",
       "syncFailed": "Couldn't sync keys",
       "removeTitle": "Remove {name}?",
-      "directions": "Directions"
+      "directions": "Directions",
+      "keyChangedTitle": "{name}'s keys changed",
+      "keyChangedDescription": "Their phone, or someone pretending to be them, has new keys. Nothing is shared with them until you compare this number with theirs.",
+      "safetyNumber": "Safety number",
+      "safetyNumberDescription": "Matches the number on {name}'s phone if your connection is secure.",
+      "trustNewKeys": "Numbers match",
+      "markVerified": "Mark as verified",
+      "verified": "Verified",
+      "keysTrusted": "Keys trusted",
+      "loadFailed": "Couldn't load this friend"
+    },
+    "sharing": {
+      "title": "Share my location",
+      "duration": {
+        "1h": "For 1 hour",
+        "4h": "For 4 hours",
+        "tomorrow": "Until tomorrow",
+        "indefinite": "Until you turn it off"
+      },
+      "minutesLeft": "{n} min left",
+      "hoursLeft": "{n} hr left",
+      "until": "Until {time}",
+      "untilTomorrow": "Until tomorrow, {time}",
+      "untilTurnedOff": "Until you turn it off",
+      "change": "Change how long"
     }
   },
   "dashboard": {
@@ -1883,7 +1966,9 @@
       "show": "Show trip options",
       "hide": "Hide trip options",
       "destination": "Destination",
-      "alongTheWay": "Along the way"
+      "alongTheWay": "Along the way",
+      "parking": "Find parking",
+      "docks": "Other stations"
     },
     "arrival": {
       "destination": "Your destination",
@@ -2352,6 +2437,14 @@
         "board": "Board the {line}",
         "boardToward": "Board the {line} toward {headsign}",
         "boardSigned": "Board the {line}, {direction}",
+        "boardNear": "Board near the {section}",
+        "boardNearFor": "Board near the {section} for {target}",
+        "waitWalk": "You have {duration}, walk to the {section} of the platform",
+        "waitWalkFor": "You have {duration}, walk to the {section} of the platform for {target}",
+        "target": {
+          "exit": "the {name} exit",
+          "transfer": "the {name}"
+        },
         "alight-next": "Get off at the next stop, {stop}",
         "alight-now": "Get off at {stop}",
         "missed-vehicle": "The {line} has left. Catch the next one or find another way",
@@ -2411,7 +2504,8 @@
         "next": "Next",
         "done": "Done",
         "stepOf": "{n}/{total}",
-        "advancesIn": "next in {duration}"
+        "advancesIn": "next in {duration}",
+        "left": "{distance} to go"
       },
       "anotherRoute": "Another route",
       "nextLine": "Next {line}"
@@ -2452,7 +2546,17 @@
       "keep": "Keep",
       "voice": {
         "switched": "Switching to {station}"
-      }
+      },
+      "pick": {
+        "dock": "Where to drop off",
+        "bike": "Where to pick up"
+      },
+      "none": {
+        "dock": "No open docks nearby",
+        "bike": "No bikes nearby"
+      },
+      "goTo": "Go to {station}",
+      "failed": "Could not route to that station"
     },
     "alternatives": {
       "faster": "{duration} faster",
@@ -2550,6 +2654,37 @@
         "pickup": "Pickup",
         "bike": "Bike"
       }
+    },
+    "parking": {
+      "find": "Find",
+      "dismiss": "Not now",
+      "paid": "Paid",
+      "free": "Free",
+      "unavailable": "Parking search is unavailable right now",
+      "failed": "Could not route to that parking",
+      "kinds": {
+        "garage": "Garage",
+        "underground": "Underground garage",
+        "street": "Street parking",
+        "lot": "Parking lot",
+        "rack": "Bike rack",
+        "lockers": "Bike lockers",
+        "shelter": "Covered bike parking"
+      },
+      "car": {
+        "near": "Parking near {place}",
+        "nearby": "Parking near your destination",
+        "empty": "No public parking nearby"
+      },
+      "bike": {
+        "near": "Bike parking near {place}",
+        "nearby": "Bike parking near your destination",
+        "empty": "No bike parking nearby"
+      }
+    },
+    "pick": {
+      "minutes": "{n} min",
+      "walk": "walk"
     }
   },
   "attribution": {
@@ -2580,7 +2715,13 @@
     "submittedDescription": "We'll let you know when there's an update.",
     "viewPost": "View",
     "submitFailed": "Couldn't submit your feedback. Please try again.",
-    "loadFailed": "Couldn't load the feedback boards."
+    "loadFailed": "Couldn't load the feedback boards.",
+    "addScreenshot": "Add screenshot",
+    "removeScreenshot": "Remove screenshot",
+    "screenshotAlt": "Screenshot {n}",
+    "screenshotType": "Screenshots must be PNG, JPEG, or WebP",
+    "screenshotTooLarge": "Screenshots must be under 10MB",
+    "screenshotLimit": "You can attach up to 4 screenshots"
   },
   "profileMenu": {
     "shortcuts": "Shortcuts",
@@ -2625,6 +2766,11 @@
       },
       "activeVehicles": "{count} {type} active",
       "selectVehicle": "Select a {type}",
+      "closestVehicle": "Closest",
+      "followedRun": "To {destination}",
+      "followedRunUnknown": "This {type}",
+      "stopFollowing": "Stop following",
+      "followRun": "Follow this run",
       "everyNMin": "Every {n} min",
       "stops": "Stops",
       "alerts": {
@@ -2669,6 +2815,64 @@
     "header": {
       "showMore": "Show more",
       "showLess": "Show less"
+    },
+    "booking": {
+      "title": {
+        "table": "Book a table",
+        "stay": "Book a room",
+        "ahead": "Book ahead"
+      },
+      "policy": {
+        "yes": "Takes reservations",
+        "recommended": "Reservations recommended",
+        "required": "Reservations required"
+      },
+      "providers": {
+        "venue": "Their website",
+        "opentable": "OpenTable",
+        "resy": "Resy",
+        "bookingcom": "Booking.com",
+        "hotelscom": "Hotels.com",
+        "tock": "Tock",
+        "sevenrooms": "SevenRooms",
+        "expedia": "Expedia",
+        "googleHotels": "Google Hotels",
+        "search": "Search the web"
+      },
+      "party": "{n} person | {n} people",
+      "guests": "{n} guest | {n} guests",
+      "nights": "{n} night | {n} nights",
+      "day": {
+        "tonight": "Tonight",
+        "today": "Today",
+        "tomorrow": "Tomorrow"
+      },
+      "offers": {
+        "title": "Compare prices",
+        "subtitle": "Per night with taxes + fees",
+        "freeCancellation": "Free cancellation",
+        "freeCancellationOnly": "Free cancellation only",
+        "noneFree": "No free cancellation for these dates",
+        "allOptions": "All options",
+        "official": "Official site",
+        "seePrice": "See price",
+        "morePricesFrom": "More prices from {price}",
+        "morePrices": "{n} more prices",
+        "moreOnGoogleHotels": "More on Google Hotels",
+        "inApp": "Book in app"
+      },
+      "delivery": "Order delivery",
+      "searchOn": "Search {site}",
+      "searchWeb": "Search the web",
+      "seeTimes": "See times for {party} {when}",
+      "seeRooms": "See rooms for {guests}, {nights}",
+      "notLinked": "No booking page found yet",
+      "when": {
+        "tonight": "tonight",
+        "today": "today",
+        "tomorrow": "tomorrow",
+        "date": "on {date}"
+      }
     },
     "details": {
       "address": "Address",
@@ -2889,6 +3093,34 @@
     "list": {
       "empty": "No places found",
       "emptyDescription": "Try a different search or area"
+    },
+    "unmapped": {
+      "title": "Not on the map yet",
+      "opensSoonTitle": "Opening soon, not on the map yet",
+      "description": "Found on {site}. Add it so others can find it too.",
+      "replacesDescription": "Found on {site}. The map still shows {former} at this address. Update it so others can find this place.",
+      "add": "Add to map",
+      "update": "Update map",
+      "note": "Tell mappers",
+      "autoNote": "If no one adds it by tomorrow, Parchment leaves mappers a note from your OpenStreetMap account.",
+      "findOnWeb": "Find “{query}” on the web",
+      "findOnWebHint": "For places that aren't on the map yet"
+    },
+    "listings": {
+      "title": "Business listings",
+      "none": "No listing yet",
+      "notListed": "Not listed there",
+      "change": "Change",
+      "pickerTitle": "{provider} listing",
+      "pickerDescription": "Pick the listing for this place. Everyone sees your choice.",
+      "search": "Search {provider}",
+      "noneOption": "Not on {provider}",
+      "noCandidates": "No listings nearby",
+      "saved": "Listing updated",
+      "failed": "Couldn't update the listing",
+      "pasteUrl": "Paste the {provider} page link",
+      "invalidUrl": "That isn't a venue page on {provider}",
+      "save": "Save"
     }
   },
   "settings": {
@@ -2919,20 +3151,16 @@
       "recoveryKey": {
         "setup": {
           "title": "Set Up Federation Identity",
-          "description": "Your recovery key is your last-resort way back in if you lose every device. Save it somewhere safe — a password manager is ideal. We'll offer to set up a passkey for everyday recovery in the next step.",
-          "importantTitle": "Important",
-          "importantDescription": "If you lose every device and passkey, this key is your only way to restore encrypted data.",
-          "keyLabel": "Recovery key",
+          "description": "Your 24 recovery words are your last-resort way back in if you lose every device. Write them down or keep them in a password manager. We'll offer to set up a passkey for everyday recovery in the next step.",
+          "importantDescription": "If you lose every device and passkey, these words are your only way to restore encrypted data.",
           "generating": "Generating...",
-          "keyCopiedToast": "Recovery key copied. Paste it into your password manager.",
-          "masterPasswordHint": "Save it in your password manager.",
-          "confirmSavedLabel": "I’ve saved my recovery key somewhere safe.",
+          "keyCopiedToast": "Recovery words copied. Paste them into your password manager.",
           "failedFallback": "Setup failed"
         },
         "passkeyOffer": {
           "title": "Add a passkey for recovery?",
-          "description": "Passkeys let you recover your identity on a new device with a single tap, no recovery key required. You can always add more later from Settings.",
-          "alertDescription": "Your recovery key is already safe. Adding a passkey is optional but strongly recommended.",
+          "description": "Passkeys let you recover your identity on a new device with a single tap, no recovery words required. You can always add more later from Settings.",
+          "alertDescription": "Your recovery words are already safe. Adding a passkey is optional but strongly recommended.",
           "existingLabel": "Your existing passkey",
           "existingHint": "Use it for recovery, too.",
           "useExisting": "Use this passkey",
@@ -2940,7 +3168,7 @@
           "addPasskey": "Add passkey",
           "skipForNow": "Skip for now",
           "cannotUseError": "This passkey can't be used for recovery. Try adding a new one.",
-          "enableFailedError": "Could not enable passkey recovery. You can still finish setup using your recovery key."
+          "enableFailedError": "Could not enable passkey recovery. You can still finish setup using your recovery words."
         },
         "complete": {
           "title": "Identity set up",
@@ -2952,35 +3180,59 @@
           "chooseDescription": "Tap one of your registered passkeys to recover your identity on this device.",
           "unlockWithPasskey": "Unlock with passkey",
           "pairWithOtherDevice": "Pair with your other device",
-          "useRecoveryKeyInstead": "Use recovery key instead",
+          "useRecoveryKeyInstead": "Use recovery words instead",
           "unlockFailed": "Could not unlock with passkey",
-          "typeKeyTitle": "Enter your recovery key",
-          "typeKeyDescription": "The key you saved during setup, often in a password manager.",
-          "recoveryKeyLabel": "Recovery key",
-          "recoveryKeyPlaceholder": "Paste your key",
-          "invalidKey": "That key doesn't match this account",
+          "typeKeyTitle": "Enter your recovery words",
+          "typeKeyDescription": "The 24 words you saved during setup.",
+          "recoveryKeyLabel": "Recovery words",
+          "recoveryKeyPlaceholder": "Type or paste your 24 words",
+          "invalidKey": "Those words don't match this account",
           "importAction": "Restore",
-          "lostKeyLink": "Lost your key?",
+          "lostKeyLink": "Lost your words?",
           "usePasskeyInstead": "Use a passkey",
           "completeTitle": "Identity restored",
-          "completeMessage": "Identity restored successfully!"
+          "completeMessage": "Identity restored successfully!",
+          "unknownWord": "“{word}” isn't a recovery word. Check the spelling",
+          "wordCount": "Enter all 24 words",
+          "wrongOrder": "Those words don't fit together. Check their order",
+          "oldKey": "Old recovery keys no longer work. Open Parchment on a device that's still signed in to see your 24 words",
+          "failed": "Couldn't restore. Check your connection and try again"
         },
         "reset": {
           "confirmTitle": "Reset your account?",
           "confirmDescription": "This permanently erases all your encrypted data on this account — saved places, collections, friends, and sharing settings. Your email and passkeys stay, so you can keep signing in. This can't be undone.",
           "typePromptTitle": "Type RESET to confirm",
           "typePromptLabel": "Confirmation",
-          "failedFallback": "Reset failed. Please try again."
+          "failedFallback": "Reset failed. Please try again.",
+          "verifyTitle": "Confirm it's you",
+          "verifyPasskeyDescription": "Use your passkey to erase your encrypted data",
+          "verifyEmailDescription": "Enter the 8-digit code we emailed you",
+          "usePasskey": "Use passkey",
+          "emailInstead": "Email me a code instead",
+          "eraseAction": "Erase and reset",
+          "verifyFailed": "Couldn't confirm it's you. Try again"
         },
         "view": {
-          "title": "Your recovery key",
-          "description": "A backup for your account. Save it somewhere safe.",
+          "title": "Your recovery words",
+          "description": "A backup for your account. Keep them somewhere safe.",
           "federationIdLabel": "Your federation ID — share with friends",
           "keepSecretTitle": "Keep this secret",
-          "keepSecretDescription": "Anyone with this key can sign in as you on any device.",
-          "keyLabel": "Recovery key — save in a password manager or print it",
+          "keepSecretDescription": "Anyone with these words can sign in as you on any device.",
+          "keyLabel": "Recovery words — write them down or save them in a password manager",
           "copied": "Copied",
-          "copyToClipboard": "Copy to clipboard"
+          "copyToClipboard": "Copy to clipboard",
+          "descriptionUnsaved": "These 24 words replace your old recovery key. Write them down and keep them somewhere safe."
+        },
+        "check": {
+          "prompt": "Type these 3 words from your saved copy",
+          "wordLabel": "Word {number}",
+          "start": "I've saved them",
+          "showAgain": "Show my words again",
+          "savedToast": "Recovery words saved"
+        },
+        "hint": {
+          "title": "Save recovery words",
+          "later": "Remind me later"
         }
       },
       "transferDevice": {
@@ -3047,7 +3299,7 @@
         "secondTapToast": "One more tap to finish setup.",
         "addErrorFallback": "Couldn't add passkey",
         "addSuccess": "Passkey added. You can use it on any device.",
-        "addNoRecoveryFallback": "Passkey added, but it can't be used for recovery.",
+        "addNoRecoveryFallback": "Passkey added for sign-in only. It can't unlock your encrypted data, so keep your recovery words safe.",
         "recoveryOnSuccess": "Recovery on. Use this passkey on any device.",
         "cannotUseForRecovery": "This passkey can't be used for recovery.",
         "recoveryFailedFallback": "Couldn't turn on recovery.",
@@ -3055,7 +3307,10 @@
         "deleteConfirmDescription": "You will no longer be able to use this passkey to sign in on any device.",
         "refreshKeysTitle": "Refresh account keys?",
         "refreshKeysDescription": "If this device was lost, refresh to keep your data safe. You'll tap your other passkeys.",
-        "refreshKeysAction": "Refresh"
+        "refreshKeysAction": "Refresh",
+        "deleteUnlockDescription": "You'll no longer sign in with this passkey, or use it to unlock your encrypted data on a new device.",
+        "deleteLastUnlockTitle": "Delete your only way back in?",
+        "deleteLastUnlockDescription": "This is the only passkey that can unlock your encrypted data on a new device. Make sure you have your 24 recovery words first, or you could lose your saved places."
       },
       "sessions": {
         "columns": {
@@ -3077,6 +3332,67 @@
         "signOutOthersDescription": "You'll stay signed in here. Recommended if a device was lost or stolen.",
         "signOutOthersSuccess": "Signed out of other devices.",
         "signOutOthersFailed": "Couldn't sign out other devices."
+      },
+      "scopes": {
+        "places:read": {
+          "title": "Search places",
+          "description": "Find places and see their details"
+        },
+        "trips:read": {
+          "title": "Plan trips",
+          "description": "Directions, transit departures and bike share"
+        },
+        "weather:read": {
+          "title": "Check the weather",
+          "description": "Weather, air quality and wildfires"
+        },
+        "library:read": {
+          "title": "See your library",
+          "description": "Saved places, collections, routes, canvases and vehicles"
+        },
+        "library:write": {
+          "title": "Change your library",
+          "description": "Save places, and build and share routes and canvases"
+        }
+      },
+      "tokens": {
+        "title": "Access tokens",
+        "description": "Let a script or an MCP client use your account. Each token reaches only what you allow.",
+        "create": "New token",
+        "empty": "No tokens yet",
+        "neverUsed": "Never used",
+        "lastUsed": "Used {when}",
+        "expires": "Expires {date}",
+        "neverExpires": "Never expires",
+        "revoke": "Revoke",
+        "revokeTitle": "Revoke {name}?",
+        "revokeDescription": "Anything using this token stops working right away.",
+        "revokeFailed": "Couldn't revoke the token",
+        "dialog": {
+          "title": "New access token",
+          "name": "Name",
+          "namePlaceholder": "Claude Desktop",
+          "scopes": "What it can do",
+          "lifetime": "Expires",
+          "lifetimes": {
+            "30": "In 30 days",
+            "90": "In 90 days",
+            "365": "In a year",
+            "never": "Never"
+          },
+          "submit": "Create token",
+          "failed": "Couldn't create the token",
+          "createdTitle": "Copy your token",
+          "createdDescription": "You won't see it again. Send it as a bearer token.",
+          "copy": "Copy",
+          "copied": "Token copied"
+        }
+      },
+      "apps": {
+        "title": "Connected apps",
+        "disconnect": "Disconnect",
+        "disconnectTitle": "Disconnect {name}?",
+        "disconnectDescription": "It loses access right away. You can connect it again later."
       }
     },
     "billing": {
@@ -3355,6 +3671,14 @@
         "poiStyle": "Place icons",
         "poiStyleBadge": "Colored badges",
         "poiStyleGlyph": "Icons only",
+        "imagery": {
+          "title": "Satellite imagery",
+          "description": "Higher sources win; lower ones fill the gaps",
+          "add": "Add",
+          "create": "New source…",
+          "remove": "Remove",
+          "empty": "No sources, so satellite shows a blank map"
+        },
         "descriptionMaplibre": "Visual style for the map",
         "descriptionMapbox": "Mapbox uses its own standard style",
         "placeholder": "Choose a style"
@@ -3531,7 +3855,9 @@
         "transitRouting": "Transit Routing",
         "rideshareEstimate": "Rideshare",
         "feedback": "Feedback",
-        "languageModel": "Agents"
+        "languageModel": "Agents",
+        "hotelRates": "Hotel prices",
+        "hotelPrices": "Hotel price comparison"
       },
       "descriptions": {
         "google-maps": "Comprehensive mapping and location services",
@@ -3559,8 +3885,11 @@
         "dawarich": "Private, encrypted location history tracking",
         "openaq": "Open air-quality data from ground monitoring stations",
         "firms": "Active wildfire detections from satellite (VIIRS/MODIS)",
+        "esri": "World Imagery for the satellite map",
         "quackback": "Feedback boards, voting and roadmap for the in-app feedback form",
-        "openrouter": "The language model behind Ask"
+        "openrouter": "The language model behind Ask",
+        "liteapi": "Live hotel room prices, booked on your white-label site",
+        "serpapi": "Every seller's price for a hotel, from Google Hotels"
       },
       "scheme": {
         "endToEnd": {
@@ -3673,6 +4002,11 @@
       "usage": {
         "title": "This month"
       }
+    },
+    "sync": {
+      "title": "Where this setting lives",
+      "synced": "All your devices",
+      "deviceOnly": "Only this device"
     }
   },
   "notes": {
@@ -3744,13 +4078,16 @@
     "errors": {
       "loadFailed": "Failed to load shares",
       "createFailed": "Failed to share",
+      "notFriends": "You can only share with friends",
       "revokeFailed": "Failed to remove access",
       "roleChangeFailed": "Failed to change role",
       "publicLinkFailed": "Failed to create public link",
       "publicLinkRevokeFailed": "Failed to revoke public link",
       "copyFailed": "Copy failed — select and copy the link manually",
       "identityRequired": "Set up your encryption keys in Settings before sharing",
-      "missingFriendKey": "This friend's keys aren't synced yet; try again in a moment"
+      "missingFriendKey": "This friend's keys aren't synced yet; try again in a moment",
+      "remainingKeysMissing": "Can't remove access until everyone else's keys are synced; try again in a moment",
+      "friendKeysChanged": "{name}'s keys changed. Check them on their profile before sharing"
     },
     "removeAction": "Remove {name}"
   },
@@ -3835,8 +4172,8 @@
       "saveFailed": "Could not save username. Try a different one."
     },
     "recoveryKey": {
-      "title": "Save your recovery key",
-      "description": "Save this key to restore your encrypted data if you lose access."
+      "title": "Save your recovery words",
+      "description": "These 24 words restore your encrypted data if you lose access."
     },
     "theme": {
       "title": "Make it yours",
@@ -4278,6 +4615,9 @@
   },
   "ask": {
     "title": "Ask",
+    "skills": {
+      "findOnWeb": "Find on the web"
+    },
     "starting": "Reading your question",
     "searches": "1 search | {count} searches",
     "followUp": "Ask a follow-up",
@@ -4370,6 +4710,58 @@
       "csv": "Spreadsheet (CSV)"
     }
   },
+  "dataExport": {
+    "title": "Export your data",
+    "description": "A copy of everything you've saved, to keep or bring to another app",
+    "download": "Download",
+    "selectAll": "Select all",
+    "selectNone": "Select none",
+    "failed": "Couldn't export your data",
+    "ready": "Your export is ready",
+    "save": "Save",
+    "partial": "{modules} couldn't be exported, so the file is missing them",
+    "unreadable": "1 private item couldn't be opened on this device, so parts of it are missing | {count} private items couldn't be opened on this device, so parts of them are missing",
+    "private": "{count} private",
+    "privateLocked": "You'll need your recovery words to include private items",
+    "modules": {
+      "library": {
+        "title": "Library",
+        "description": "Collections, saved places and canvases"
+      },
+      "routes": {
+        "title": "Saved routes",
+        "description": "Opens in GPS devices and fitness apps too"
+      },
+      "vehicles": {
+        "title": "Vehicles",
+        "description": "Your vehicles and where you parked them"
+      },
+      "preferences": {
+        "title": "Preferences",
+        "description": "Settings that follow your account"
+      },
+      "history": {
+        "title": "Search history",
+        "description": "Searches and places you've looked at"
+      },
+      "friends": {
+        "title": "Friends",
+        "description": "Friends, invitations and who sees your location"
+      },
+      "integrations": {
+        "title": "Connected services",
+        "description": "Settings only, no passwords or keys"
+      },
+      "osmEdits": {
+        "title": "Map edits",
+        "description": "Changes you've made to OpenStreetMap"
+      },
+      "account": {
+        "title": "Profile",
+        "description": "Your name, email and username"
+      }
+    }
+  },
   "profilePhoto": {
     "cropTitle": "Adjust your photo",
     "zoom": "Zoom",
@@ -4380,5 +4772,19 @@
     "remove": "Remove photo",
     "unreadable": "Couldn't open that image",
     "saveFailed": "Couldn't update your photo"
+  },
+  "recents": {
+    "remove": "Remove from recents"
+  },
+  "oauthConsent": {
+    "title": "{name} wants to use your account",
+    "canDo": "It will be able to",
+    "signedInAs": "Signed in as {email}",
+    "returnsTo": "You'll go back to {host}",
+    "allow": "Allow",
+    "cancel": "Cancel",
+    "invalidTitle": "This sign-in link doesn't work",
+    "invalidDescription": "Go back to the app and try connecting again.",
+    "failed": "Couldn't connect the app"
   }
 }

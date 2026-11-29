@@ -23,6 +23,7 @@ export interface SearchResult {
   title: string
   description?: string
   icon?: string
+  iconCategory?: string
   color?: string
   metadata: {
     // Brand metadata
@@ -93,6 +94,8 @@ export interface AutocompleteResult {
   // Transit metadata: how to open a GTFS line or GTFS-only stop
   transitLine?: TransitLineRef
   transitStop?: TransitStopRef
+  /** Preset of a place large enough to hold precise destinations, like an airport's terminals. */
+  arrivalPresetId?: string
 }
 
 export interface SearchOptions {
@@ -108,6 +111,9 @@ export interface SearchResponse {
   query: string
   results: SearchResult[]
   totalCount: number
+  /** The id of the one result the query clearly means: a place, category, brand or transit line. */
+  match?: string
+  intent?: QueryIntent
 }
 
 export interface AutocompleteResponse {

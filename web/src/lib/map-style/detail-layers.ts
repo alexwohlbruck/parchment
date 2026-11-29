@@ -17,6 +17,7 @@
  */
 import type { FlavorId } from './build'
 import { SDF_BUFFER } from './sdf.mjs'
+import { POINT_SOURCE_MAXZOOM } from '../map/point-source'
 
 /**
  * One source for every detail overlay a client reads at z≤16.
@@ -143,7 +144,7 @@ export const OBJECT_FLAT_LAYERS = [TREE_LAYER, TREE_ROW_LAYER, FURNITURE_LAYER]
  * those same tiles — is left with nothing to draw.
  */
 export const TREE_OPACITY = [
-  'interpolate', ['linear'], ['zoom'], 16, 0.55, 17.5, 0.85,
+  'interpolate', ['linear'], ['zoom'], 14.5, 0, 15.2, 0.55, 16, 0.55, 17.5, 0.85,
 ] as any
 
 /**
@@ -257,6 +258,7 @@ export function detailSources(tileUrl: (source: string) => string) {
     },
     [GOLF_PIN_SOURCE]: {
       type: 'geojson' as const,
+      maxzoom: POINT_SOURCE_MAXZOOM,
       data: { type: 'FeatureCollection' as const, features: [] },
     },
     [FURNITURE_SOURCE]: {

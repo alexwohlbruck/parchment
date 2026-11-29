@@ -25,6 +25,8 @@ import { resolvePresetIcon } from '../lib/place-categories'
 import { getPlaceGroup } from '../lib/place-groups'
 import { isDestination, isPlacePermanentlyClosed } from '../lib/place-tags'
 import { resolveCoordinateQuery } from './coordinate-search.service'
+import { hasArrivalPoints } from '../lib/place/arrival-points'
+import { confidentMatch, normalizeName } from '../lib/search/confident-match'
 
 /**
  * Relevance subtracted from a permanently closed place, large enough to drop it
@@ -73,11 +75,6 @@ const STREET_QUERY =
  *  typed: below the first five places (0.90 down to 0.82). */
 const BRAND_BELOW_NAMED_PLACE = 0.8
 
-/** Normalize a brand/query string for exact-match comparison. */
-function normalizeBrandText(s: string): string {
-  return s.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, ' ').trim()
-}
-
 /**
  * Convert a brand catalog row to a SearchResult ("See all McDonald's
  * locations"). The client renders the "See all locations" label + count; we
@@ -105,6 +102,11 @@ function convertBrandToSearchResult(brand: BrandSummary): SearchResult {
   }
 }
 
+/** Ways and relations have an outline to look inside; nodes are only a point. */
+function hasOutline(id: string): boolean {
+  return id.startsWith('osm/way/') || id.startsWith('osm/relation/')
+}
+
 /**
  * Convert a full SearchResult to a lightweight AutocompleteResult
  */
@@ -113,6 +115,7 @@ function convertToAutocompleteResult(result: SearchResult): AutocompleteResult {
   let lat: number | undefined, lng: number | undefined
   let category: AutocompleteResult['category'] | undefined
   let brand: AutocompleteResult['brand'] | undefined
+  let arrivalPresetId: string | undefined
 
   if (result.type === 'bookmark' && result.metadata.bookmark) {
     lat = result.metadata.bookmark.lat
@@ -120,6 +123,8 @@ function convertToAutocompleteResult(result: SearchResult): AutocompleteResult {
   } else if (result.type === 'place' && result.metadata.place) {
     lat = result.metadata.place.geometry.value.center.lat
     lng = result.metadata.place.geometry.value.center.lng
+    const presetId = result.metadata.place.icon?.presetId
+    if (hasOutline(result.id) && hasArrivalPoints(presetId)) arrivalPresetId = presetId
   } else if (result.type === 'category' && result.metadata.category) {
     // Categories don't have coordinates, but include category metadata
     category = result.metadata.category
@@ -150,6 +155,7 @@ function convertToAutocompleteResult(result: SearchResult): AutocompleteResult {
     brand,
     transitLine: result.metadata.transitLine,
     transitStop: result.metadata.transitStop,
+    ...(arrivalPresetId && { arrivalPresetId }),
   }
 }
 
@@ -439,13 +445,13 @@ export async function search(
   // first few places instead: "austin" put Austin Bank (4 locations) second,
   // under the city, and "portland" did the same with Portland Glass.
   if (brands.length > 0) {
-    const qNorm = normalizeBrandText(query || '')
+    const qNorm = normalizeName(query || '')
     const streetQuery = ADDRESS_QUERY.test(query || '') || STREET_QUERY.test(query || '')
     const placeNamedAsTyped = scoredResults.some(
-      (s) => s.result.type === 'place' && normalizeBrandText(s.result.title || '') === qNorm,
+      (s) => s.result.type === 'place' && normalizeName(s.result.title || '') === qNorm,
     )
     for (let i = 0; i < brands.length; i++) {
-      const exact = normalizeBrandText(brands[i].name) === qNorm
+      const exact = normalizeName(brands[i].name) === qNorm
       if (!exact && streetQuery) continue
       scoredResults.push({
         result: convertBrandToSearchResult(brands[i]),
@@ -464,25 +470,30 @@ export async function search(
   // Apply result limit
   const limitedResults = allResults.slice(0, maxResults)
 
-  // Return autocomplete format if requested
+  const intent = classifyQuery(query, {
+    language,
+    resultTitles: limitedResults.map((r) => r.title),
+  })
+
   if (autocomplete) {
-    const autocompleteResults = limitedResults.map(convertToAutocompleteResult)
     return {
       query,
-      results: autocompleteResults,
+      results: limitedResults.map(convertToAutocompleteResult),
       totalCount: allResults.length,
-      intent: classifyQuery(query, {
-        language,
-        resultTitles: limitedResults.map((r) => r.title),
-      }),
+      intent,
     } as AutocompleteResponse
   }
 
-  // Return full format
   return {
     query,
     results: limitedResults,
     totalCount: allResults.length,
+    intent,
+    match: confidentMatch(
+      query,
+      scoredResults.slice(0, maxResults),
+      lat != null && lng != null ? { lat, lng } : undefined,
+    ),
   } as SearchResponse
 }
 

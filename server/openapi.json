@@ -11,6 +11,10 @@
       "description": "Authentication and session endpoints"
     },
     {
+      "name": "OAuth",
+      "description": "Sign-in for MCP clients and other apps: discovery, client registration, authorization and tokens"
+    },
+    {
       "name": "Users",
       "description": "User and profile management"
     },
@@ -100,6 +104,1060 @@
     }
   ],
   "paths": {
+    "/auth/tokens/": {
+      "get": {
+        "responses": {
+          "200": {
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "kind": {
+                  "default": "personal",
+                  "type": "string",
+                  "enum": [
+                    "personal",
+                    "oauth"
+                  ]
+                },
+                "name": {
+                  "type": "string"
+                },
+                "scopes": {
+                  "type": "array",
+                  "items": {
+                    "default": "places:read",
+                    "type": "string",
+                    "enum": [
+                      "places:read",
+                      "trips:read",
+                      "weather:read",
+                      "library:read",
+                      "library:write"
+                    ]
+                  }
+                },
+                "hint": {
+                  "type": "string"
+                },
+                "createdAt": {
+                  "anyOf": [
+                    {
+                      "type": "Date"
+                    },
+                    {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    {
+                      "format": "date",
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                },
+                "lastUsedAt": {
+                  "nullable": true,
+                  "anyOf": [
+                    {
+                      "anyOf": [
+                        {
+                          "type": "Date"
+                        },
+                        {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        {
+                          "format": "date",
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "expiresAt": {
+                  "nullable": true,
+                  "anyOf": [
+                    {
+                      "anyOf": [
+                        {
+                          "type": "Date"
+                        },
+                        {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        {
+                          "format": "date",
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "name",
+                "scopes",
+                "hint",
+                "createdAt",
+                "lastUsedAt",
+                "expiresAt"
+              ]
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "default": "personal",
+                        "type": "string",
+                        "enum": [
+                          "personal",
+                          "oauth"
+                        ]
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "scopes": {
+                        "type": "array",
+                        "items": {
+                          "default": "places:read",
+                          "type": "string",
+                          "enum": [
+                            "places:read",
+                            "trips:read",
+                            "weather:read",
+                            "library:read",
+                            "library:write"
+                          ]
+                        }
+                      },
+                      "hint": {
+                        "type": "string"
+                      },
+                      "createdAt": {
+                        "anyOf": [
+                          {
+                            "type": "Date"
+                          },
+                          {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          {
+                            "format": "date",
+                            "type": "string"
+                          },
+                          {
+                            "type": "number"
+                          }
+                        ]
+                      },
+                      "lastUsedAt": {
+                        "nullable": true,
+                        "anyOf": [
+                          {
+                            "anyOf": [
+                              {
+                                "type": "Date"
+                              },
+                              {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              {
+                                "format": "date",
+                                "type": "string"
+                              },
+                              {
+                                "type": "number"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "expiresAt": {
+                        "nullable": true,
+                        "anyOf": [
+                          {
+                            "anyOf": [
+                              {
+                                "type": "Date"
+                              },
+                              {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              {
+                                "format": "date",
+                                "type": "string"
+                              },
+                              {
+                                "type": "number"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "kind",
+                      "name",
+                      "scopes",
+                      "hint",
+                      "createdAt",
+                      "lastUsedAt",
+                      "expiresAt"
+                    ]
+                  }
+                }
+              },
+              "multipart/form-data": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "default": "personal",
+                        "type": "string",
+                        "enum": [
+                          "personal",
+                          "oauth"
+                        ]
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "scopes": {
+                        "type": "array",
+                        "items": {
+                          "default": "places:read",
+                          "type": "string",
+                          "enum": [
+                            "places:read",
+                            "trips:read",
+                            "weather:read",
+                            "library:read",
+                            "library:write"
+                          ]
+                        }
+                      },
+                      "hint": {
+                        "type": "string"
+                      },
+                      "createdAt": {
+                        "anyOf": [
+                          {
+                            "type": "Date"
+                          },
+                          {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          {
+                            "format": "date",
+                            "type": "string"
+                          },
+                          {
+                            "type": "number"
+                          }
+                        ]
+                      },
+                      "lastUsedAt": {
+                        "nullable": true,
+                        "anyOf": [
+                          {
+                            "anyOf": [
+                              {
+                                "type": "Date"
+                              },
+                              {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              {
+                                "format": "date",
+                                "type": "string"
+                              },
+                              {
+                                "type": "number"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "expiresAt": {
+                        "nullable": true,
+                        "anyOf": [
+                          {
+                            "anyOf": [
+                              {
+                                "type": "Date"
+                              },
+                              {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              {
+                                "format": "date",
+                                "type": "string"
+                              },
+                              {
+                                "type": "number"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "kind",
+                      "name",
+                      "scopes",
+                      "hint",
+                      "createdAt",
+                      "lastUsedAt",
+                      "expiresAt"
+                    ]
+                  }
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "default": "personal",
+                        "type": "string",
+                        "enum": [
+                          "personal",
+                          "oauth"
+                        ]
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "scopes": {
+                        "type": "array",
+                        "items": {
+                          "default": "places:read",
+                          "type": "string",
+                          "enum": [
+                            "places:read",
+                            "trips:read",
+                            "weather:read",
+                            "library:read",
+                            "library:write"
+                          ]
+                        }
+                      },
+                      "hint": {
+                        "type": "string"
+                      },
+                      "createdAt": {
+                        "anyOf": [
+                          {
+                            "type": "Date"
+                          },
+                          {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          {
+                            "format": "date",
+                            "type": "string"
+                          },
+                          {
+                            "type": "number"
+                          }
+                        ]
+                      },
+                      "lastUsedAt": {
+                        "nullable": true,
+                        "anyOf": [
+                          {
+                            "anyOf": [
+                              {
+                                "type": "Date"
+                              },
+                              {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              {
+                                "format": "date",
+                                "type": "string"
+                              },
+                              {
+                                "type": "number"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "expiresAt": {
+                        "nullable": true,
+                        "anyOf": [
+                          {
+                            "anyOf": [
+                              {
+                                "type": "Date"
+                              },
+                              {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              {
+                                "format": "date",
+                                "type": "string"
+                              },
+                              {
+                                "type": "number"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "kind",
+                      "name",
+                      "scopes",
+                      "hint",
+                      "createdAt",
+                      "lastUsedAt",
+                      "expiresAt"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getAuthTokens",
+        "tags": [
+          "Auth"
+        ],
+        "summary": "List access tokens",
+        "description": "The caller's personal access tokens and the apps connected through OAuth. Secrets are never returned; `hint` is the first characters of one, and for an OAuth grant `expiresAt` is when it stops refreshing."
+      },
+      "post": {
+        "parameters": [],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "default": "personal",
+                      "type": "string",
+                      "enum": [
+                        "personal",
+                        "oauth"
+                      ]
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "scopes": {
+                      "type": "array",
+                      "items": {
+                        "default": "places:read",
+                        "type": "string",
+                        "enum": [
+                          "places:read",
+                          "trips:read",
+                          "weather:read",
+                          "library:read",
+                          "library:write"
+                        ]
+                      }
+                    },
+                    "hint": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "anyOf": [
+                        {
+                          "type": "Date"
+                        },
+                        {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        {
+                          "format": "date",
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ]
+                    },
+                    "lastUsedAt": {
+                      "nullable": true,
+                      "anyOf": [
+                        {
+                          "anyOf": [
+                            {
+                              "type": "Date"
+                            },
+                            {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            {
+                              "format": "date",
+                              "type": "string"
+                            },
+                            {
+                              "type": "number"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "expiresAt": {
+                      "nullable": true,
+                      "anyOf": [
+                        {
+                          "anyOf": [
+                            {
+                              "type": "Date"
+                            },
+                            {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            {
+                              "format": "date",
+                              "type": "string"
+                            },
+                            {
+                              "type": "number"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "secret": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "kind",
+                    "name",
+                    "scopes",
+                    "hint",
+                    "createdAt",
+                    "lastUsedAt",
+                    "expiresAt",
+                    "secret"
+                  ]
+                }
+              },
+              "multipart/form-data": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "default": "personal",
+                      "type": "string",
+                      "enum": [
+                        "personal",
+                        "oauth"
+                      ]
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "scopes": {
+                      "type": "array",
+                      "items": {
+                        "default": "places:read",
+                        "type": "string",
+                        "enum": [
+                          "places:read",
+                          "trips:read",
+                          "weather:read",
+                          "library:read",
+                          "library:write"
+                        ]
+                      }
+                    },
+                    "hint": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "anyOf": [
+                        {
+                          "type": "Date"
+                        },
+                        {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        {
+                          "format": "date",
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ]
+                    },
+                    "lastUsedAt": {
+                      "nullable": true,
+                      "anyOf": [
+                        {
+                          "anyOf": [
+                            {
+                              "type": "Date"
+                            },
+                            {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            {
+                              "format": "date",
+                              "type": "string"
+                            },
+                            {
+                              "type": "number"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "expiresAt": {
+                      "nullable": true,
+                      "anyOf": [
+                        {
+                          "anyOf": [
+                            {
+                              "type": "Date"
+                            },
+                            {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            {
+                              "format": "date",
+                              "type": "string"
+                            },
+                            {
+                              "type": "number"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "secret": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "kind",
+                    "name",
+                    "scopes",
+                    "hint",
+                    "createdAt",
+                    "lastUsedAt",
+                    "expiresAt",
+                    "secret"
+                  ]
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "default": "personal",
+                      "type": "string",
+                      "enum": [
+                        "personal",
+                        "oauth"
+                      ]
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "scopes": {
+                      "type": "array",
+                      "items": {
+                        "default": "places:read",
+                        "type": "string",
+                        "enum": [
+                          "places:read",
+                          "trips:read",
+                          "weather:read",
+                          "library:read",
+                          "library:write"
+                        ]
+                      }
+                    },
+                    "hint": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "anyOf": [
+                        {
+                          "type": "Date"
+                        },
+                        {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        {
+                          "format": "date",
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ]
+                    },
+                    "lastUsedAt": {
+                      "nullable": true,
+                      "anyOf": [
+                        {
+                          "anyOf": [
+                            {
+                              "type": "Date"
+                            },
+                            {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            {
+                              "format": "date",
+                              "type": "string"
+                            },
+                            {
+                              "type": "number"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "expiresAt": {
+                      "nullable": true,
+                      "anyOf": [
+                        {
+                          "anyOf": [
+                            {
+                              "type": "Date"
+                            },
+                            {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            {
+                              "format": "date",
+                              "type": "string"
+                            },
+                            {
+                              "type": "number"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "secret": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "kind",
+                    "name",
+                    "scopes",
+                    "hint",
+                    "createdAt",
+                    "lastUsedAt",
+                    "expiresAt",
+                    "secret"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "operationId": "postAuthTokens",
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Create a personal access token",
+        "description": "Returns the secret once; only its hash is stored. Send it as `Authorization: Bearer <secret>` to reach the routes and MCP tools its scopes allow. Scoped tokens can never manage tokens, sessions or the account.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "minLength": 1,
+                    "maxLength": 60,
+                    "type": "string"
+                  },
+                  "scopes": {
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "type": "array",
+                    "items": {
+                      "default": "places:read",
+                      "type": "string",
+                      "enum": [
+                        "places:read",
+                        "trips:read",
+                        "weather:read",
+                        "library:read",
+                        "library:write"
+                      ]
+                    }
+                  },
+                  "expiresInDays": {
+                    "nullable": true,
+                    "anyOf": [
+                      {
+                        "default": 30,
+                        "type": "number",
+                        "enum": [
+                          30,
+                          90,
+                          365
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "scopes",
+                  "expiresInDays"
+                ]
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "minLength": 1,
+                    "maxLength": 60,
+                    "type": "string"
+                  },
+                  "scopes": {
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "type": "array",
+                    "items": {
+                      "default": "places:read",
+                      "type": "string",
+                      "enum": [
+                        "places:read",
+                        "trips:read",
+                        "weather:read",
+                        "library:read",
+                        "library:write"
+                      ]
+                    }
+                  },
+                  "expiresInDays": {
+                    "nullable": true,
+                    "anyOf": [
+                      {
+                        "default": 30,
+                        "type": "number",
+                        "enum": [
+                          30,
+                          90,
+                          365
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "scopes",
+                  "expiresInDays"
+                ]
+              }
+            },
+            "text/plain": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "minLength": 1,
+                    "maxLength": 60,
+                    "type": "string"
+                  },
+                  "scopes": {
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "type": "array",
+                    "items": {
+                      "default": "places:read",
+                      "type": "string",
+                      "enum": [
+                        "places:read",
+                        "trips:read",
+                        "weather:read",
+                        "library:read",
+                        "library:write"
+                      ]
+                    }
+                  },
+                  "expiresInDays": {
+                    "nullable": true,
+                    "anyOf": [
+                      {
+                        "default": 30,
+                        "type": "number",
+                        "enum": [
+                          30,
+                          90,
+                          365
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "scopes",
+                  "expiresInDays"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/tokens/{id}": {
+      "delete": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "operationId": "deleteAuthTokensById",
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Revoke an access token",
+        "description": "Works for personal tokens and OAuth grants alike; the token stops working at once.",
+        "responses": {
+          "200": {}
+        }
+      }
+    },
     "/ask/access": {
       "get": {
         "operationId": "getAskAccess",
@@ -121,7 +1179,7 @@
           "Ask"
         ],
         "summary": "Answer a question about places",
-        "description": "Streams Server-Sent Events while a language model searches Parchment's place data. `step` events report each search as it runs (`running`, then `done` or `failed`); `reach` carries a travel-time polygon when the question implies one; `answer` carries a short text and the cited places, every one of which came from a search; `error` and then `done` close the stream. `history` holds earlier turns of the same conversation, oldest first. `here` and `places` give the model names (\"here\", \"home\") it can route between; their coordinates go to tools, never into the prompt. A `trip` event carries the trip the answer recommends, for opening in Directions; `route` and `canvas` events name a route or canvas saved to the user's library. Every question counts toward the user's monthly usage; on the system key, a used-up allowance returns 429 with `reason: quota-exceeded` and `resetsAt`.",
+        "description": "Streams Server-Sent Events while a language model searches Parchment's place data. `step` events report each search as it runs (`running`, then `done` or `failed`); `reach` carries a travel-time polygon when the question implies one; `draft` carries a place a web lookup is still reading, keyed by lookup, with no `geometry` until its address is placed, or `null` when that page fell through; `answer` carries a short text and the cited places, every one of which came from a search; `error` and then `done` close the stream. `history` holds earlier turns of the same conversation, oldest first. `here` and `places` give the model names (\"here\", \"home\") it can route between; their coordinates go to tools, never into the prompt. A `trip` event carries the trip the answer recommends, for opening in Directions; `route` and `canvas` events name a route or canvas saved to the user's library. Every question counts toward the user's monthly usage; on the system key, a used-up allowance returns 429 with `reason: quota-exceeded` and `resetsAt`.",
         "requestBody": {
           "required": true,
           "content": {
@@ -162,6 +1220,14 @@
                         "content"
                       ]
                     }
+                  },
+                  "skill": {
+                    "default": "find-on-web",
+                    "description": "A task the app starts, e.g. \"find-on-web\". The question is then its subject, such as a business name, and the server writes the prompt.",
+                    "type": "string",
+                    "enum": [
+                      "find-on-web"
+                    ]
                   },
                   "placeId": {
                     "description": "A place the question is about, e.g. \"osm/node/123\". Its details and reviews are read first.",
@@ -525,6 +1591,14 @@
                       ]
                     }
                   },
+                  "skill": {
+                    "default": "find-on-web",
+                    "description": "A task the app starts, e.g. \"find-on-web\". The question is then its subject, such as a business name, and the server writes the prompt.",
+                    "type": "string",
+                    "enum": [
+                      "find-on-web"
+                    ]
+                  },
                   "placeId": {
                     "description": "A place the question is about, e.g. \"osm/node/123\". Its details and reviews are read first.",
                     "type": "string"
@@ -886,6 +1960,14 @@
                         "content"
                       ]
                     }
+                  },
+                  "skill": {
+                    "default": "find-on-web",
+                    "description": "A task the app starts, e.g. \"find-on-web\". The question is then its subject, such as a business name, and the server writes the prompt.",
+                    "type": "string",
+                    "enum": [
+                      "find-on-web"
+                    ]
                   },
                   "placeId": {
                     "description": "A place the question is about, e.g. \"osm/node/123\". Its details and reviews are read first.",
@@ -2643,7 +3725,7 @@
         "tags": [
           "DeviceTransfer"
         ],
-        "description": "Cancel a device-transfer session",
+        "description": "Cancel a device-transfer session. Empties it rather than deleting it, so it still counts toward the hourly limit.",
         "responses": {
           "200": {}
         }
@@ -7550,7 +8632,7 @@
         "tags": [
           "Federation"
         ],
-        "description": "Receive federation messages from other servers",
+        "description": "Receive a v2 federation message from another server. The request must carry a valid server signature, the `from` handle must live on the sending server, and the transport nonce must equal the message nonce so each user-signed message is accepted once.",
         "requestBody": {
           "required": true,
           "content": {
@@ -7559,6 +8641,7 @@
                 "type": "object",
                 "properties": {
                   "protocol_version": {
+                    "minimum": 2,
                     "type": "number"
                   },
                   "message_type": {
@@ -7568,21 +8651,23 @@
                     "type": "number"
                   },
                   "nonce": {
-                    "type": "string"
-                  },
-                  "type": {
+                    "maxLength": 64,
                     "type": "string"
                   },
                   "from": {
+                    "maxLength": 320,
                     "type": "string"
                   },
                   "to": {
+                    "maxLength": 320,
                     "type": "string"
                   },
                   "timestamp": {
+                    "maxLength": 40,
                     "type": "string"
                   },
                   "signature": {
+                    "maxLength": 256,
                     "type": "string"
                   },
                   "payload": {
@@ -7593,10 +8678,15 @@
                   }
                 },
                 "required": [
+                  "protocol_version",
+                  "message_type",
+                  "message_version",
+                  "nonce",
                   "from",
                   "to",
                   "timestamp",
-                  "signature"
+                  "signature",
+                  "payload"
                 ]
               }
             },
@@ -7605,6 +8695,7 @@
                 "type": "object",
                 "properties": {
                   "protocol_version": {
+                    "minimum": 2,
                     "type": "number"
                   },
                   "message_type": {
@@ -7614,21 +8705,23 @@
                     "type": "number"
                   },
                   "nonce": {
-                    "type": "string"
-                  },
-                  "type": {
+                    "maxLength": 64,
                     "type": "string"
                   },
                   "from": {
+                    "maxLength": 320,
                     "type": "string"
                   },
                   "to": {
+                    "maxLength": 320,
                     "type": "string"
                   },
                   "timestamp": {
+                    "maxLength": 40,
                     "type": "string"
                   },
                   "signature": {
+                    "maxLength": 256,
                     "type": "string"
                   },
                   "payload": {
@@ -7639,10 +8732,15 @@
                   }
                 },
                 "required": [
+                  "protocol_version",
+                  "message_type",
+                  "message_version",
+                  "nonce",
                   "from",
                   "to",
                   "timestamp",
-                  "signature"
+                  "signature",
+                  "payload"
                 ]
               }
             },
@@ -7651,6 +8749,7 @@
                 "type": "object",
                 "properties": {
                   "protocol_version": {
+                    "minimum": 2,
                     "type": "number"
                   },
                   "message_type": {
@@ -7660,21 +8759,23 @@
                     "type": "number"
                   },
                   "nonce": {
-                    "type": "string"
-                  },
-                  "type": {
+                    "maxLength": 64,
                     "type": "string"
                   },
                   "from": {
+                    "maxLength": 320,
                     "type": "string"
                   },
                   "to": {
+                    "maxLength": 320,
                     "type": "string"
                   },
                   "timestamp": {
+                    "maxLength": 40,
                     "type": "string"
                   },
                   "signature": {
+                    "maxLength": 256,
                     "type": "string"
                   },
                   "payload": {
@@ -7685,10 +8786,15 @@
                   }
                 },
                 "required": [
+                  "protocol_version",
+                  "message_type",
+                  "message_version",
+                  "nonce",
                   "from",
                   "to",
                   "timestamp",
-                  "signature"
+                  "signature",
+                  "payload"
                 ]
               }
             }
@@ -7720,6 +8826,7 @@
           "Feedback"
         ],
         "summary": "Submit feedback",
+        "description": "Accepts JSON, or multipart form data to attach up to 4 screenshots (JPEG, PNG or WebP, 10MB each, judged by their contents). Screenshots are stored as public WebP files and embedded in the post.",
         "requestBody": {
           "required": true,
           "content": {
@@ -7737,8 +8844,18 @@
                     "type": "string"
                   },
                   "content": {
-                    "maxLength": 10000,
+                    "maxLength": 9000,
                     "type": "string"
+                  },
+                  "screenshots": {
+                    "elysiaMeta": "Files",
+                    "default": "Files",
+                    "type": "array",
+                    "items": {
+                      "default": "Files",
+                      "type": "string",
+                      "format": "binary"
+                    }
                   }
                 },
                 "required": [
@@ -7761,8 +8878,18 @@
                     "type": "string"
                   },
                   "content": {
-                    "maxLength": 10000,
+                    "maxLength": 9000,
                     "type": "string"
+                  },
+                  "screenshots": {
+                    "elysiaMeta": "Files",
+                    "default": "Files",
+                    "type": "array",
+                    "items": {
+                      "default": "Files",
+                      "type": "string",
+                      "format": "binary"
+                    }
                   }
                 },
                 "required": [
@@ -7785,8 +8912,18 @@
                     "type": "string"
                   },
                   "content": {
-                    "maxLength": 10000,
+                    "maxLength": 9000,
                     "type": "string"
+                  },
+                  "screenshots": {
+                    "elysiaMeta": "Files",
+                    "default": "Files",
+                    "type": "array",
+                    "items": {
+                      "default": "Files",
+                      "type": "string",
+                      "format": "binary"
+                    }
                   }
                 },
                 "required": [
@@ -8081,7 +9218,7 @@
         "tags": [
           "Friends"
         ],
-        "description": "Send a friend invitation to a user (local or remote)",
+        "description": "Send a friend invitation to a user (local or remote). Remote invitations need the nonce and timestamp the client signed into its v2 FRIEND_INVITE envelope.",
         "requestBody": {
           "required": true,
           "content": {
@@ -8090,9 +9227,22 @@
                 "type": "object",
                 "properties": {
                   "handle": {
+                    "maxLength": 320,
                     "type": "string"
                   },
                   "signature": {
+                    "maxLength": 256,
+                    "description": "Ed25519 signature over the v2 federation envelope",
+                    "type": "string"
+                  },
+                  "nonce": {
+                    "maxLength": 64,
+                    "description": "Envelope nonce the client signed",
+                    "type": "string"
+                  },
+                  "timestamp": {
+                    "maxLength": 40,
+                    "description": "Envelope timestamp the client signed",
                     "type": "string"
                   }
                 },
@@ -8107,9 +9257,22 @@
                 "type": "object",
                 "properties": {
                   "handle": {
+                    "maxLength": 320,
                     "type": "string"
                   },
                   "signature": {
+                    "maxLength": 256,
+                    "description": "Ed25519 signature over the v2 federation envelope",
+                    "type": "string"
+                  },
+                  "nonce": {
+                    "maxLength": 64,
+                    "description": "Envelope nonce the client signed",
+                    "type": "string"
+                  },
+                  "timestamp": {
+                    "maxLength": 40,
+                    "description": "Envelope timestamp the client signed",
                     "type": "string"
                   }
                 },
@@ -8124,9 +9287,22 @@
                 "type": "object",
                 "properties": {
                   "handle": {
+                    "maxLength": 320,
                     "type": "string"
                   },
                   "signature": {
+                    "maxLength": 256,
+                    "description": "Ed25519 signature over the v2 federation envelope",
+                    "type": "string"
+                  },
+                  "nonce": {
+                    "maxLength": 64,
+                    "description": "Envelope nonce the client signed",
+                    "type": "string"
+                  },
+                  "timestamp": {
+                    "maxLength": 40,
+                    "description": "Envelope timestamp the client signed",
                     "type": "string"
                   }
                 },
@@ -8159,7 +9335,7 @@
         "tags": [
           "Friends"
         ],
-        "description": "Accept a pending friend invitation",
+        "description": "Accept a pending friend invitation. For a remote sender, the signed v2 FRIEND_ACCEPT envelope is forwarded to their server.",
         "requestBody": {
           "required": true,
           "content": {
@@ -8168,6 +9344,18 @@
                 "type": "object",
                 "properties": {
                   "signature": {
+                    "maxLength": 256,
+                    "description": "Ed25519 signature over the v2 federation envelope",
+                    "type": "string"
+                  },
+                  "nonce": {
+                    "maxLength": 64,
+                    "description": "Envelope nonce the client signed",
+                    "type": "string"
+                  },
+                  "timestamp": {
+                    "maxLength": 40,
+                    "description": "Envelope timestamp the client signed",
                     "type": "string"
                   }
                 },
@@ -8181,6 +9369,18 @@
                 "type": "object",
                 "properties": {
                   "signature": {
+                    "maxLength": 256,
+                    "description": "Ed25519 signature over the v2 federation envelope",
+                    "type": "string"
+                  },
+                  "nonce": {
+                    "maxLength": 64,
+                    "description": "Envelope nonce the client signed",
+                    "type": "string"
+                  },
+                  "timestamp": {
+                    "maxLength": 40,
+                    "description": "Envelope timestamp the client signed",
                     "type": "string"
                   }
                 },
@@ -8194,6 +9394,18 @@
                 "type": "object",
                 "properties": {
                   "signature": {
+                    "maxLength": 256,
+                    "description": "Ed25519 signature over the v2 federation envelope",
+                    "type": "string"
+                  },
+                  "nonce": {
+                    "maxLength": 64,
+                    "description": "Envelope nonce the client signed",
+                    "type": "string"
+                  },
+                  "timestamp": {
+                    "maxLength": 40,
+                    "description": "Envelope timestamp the client signed",
                     "type": "string"
                   }
                 },
@@ -8225,7 +9437,7 @@
         "tags": [
           "Friends"
         ],
-        "description": "Reject a pending friend invitation",
+        "description": "Reject a pending friend invitation. For a remote sender, a signed v2 FRIEND_REJECT envelope is forwarded when provided.",
         "requestBody": {
           "required": true,
           "content": {
@@ -8234,6 +9446,18 @@
                 "type": "object",
                 "properties": {
                   "signature": {
+                    "maxLength": 256,
+                    "description": "Ed25519 signature over the v2 federation envelope",
+                    "type": "string"
+                  },
+                  "nonce": {
+                    "maxLength": 64,
+                    "description": "Envelope nonce the client signed",
+                    "type": "string"
+                  },
+                  "timestamp": {
+                    "maxLength": 40,
+                    "description": "Envelope timestamp the client signed",
                     "type": "string"
                   }
                 }
@@ -8244,6 +9468,18 @@
                 "type": "object",
                 "properties": {
                   "signature": {
+                    "maxLength": 256,
+                    "description": "Ed25519 signature over the v2 federation envelope",
+                    "type": "string"
+                  },
+                  "nonce": {
+                    "maxLength": 64,
+                    "description": "Envelope nonce the client signed",
+                    "type": "string"
+                  },
+                  "timestamp": {
+                    "maxLength": 40,
+                    "description": "Envelope timestamp the client signed",
                     "type": "string"
                   }
                 }
@@ -8254,6 +9490,18 @@
                 "type": "object",
                 "properties": {
                   "signature": {
+                    "maxLength": 256,
+                    "description": "Ed25519 signature over the v2 federation envelope",
+                    "type": "string"
+                  },
+                  "nonce": {
+                    "maxLength": 64,
+                    "description": "Envelope nonce the client signed",
+                    "type": "string"
+                  },
+                  "timestamp": {
+                    "maxLength": 40,
+                    "description": "Envelope timestamp the client signed",
                     "type": "string"
                   }
                 }
@@ -8301,10 +9549,29 @@
           },
           {
             "schema": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 256
             },
             "in": "query",
             "name": "revoke_signature",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "in": "query",
+            "name": "revoke_nonce",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "in": "query",
+            "name": "revoke_timestamp",
             "required": false
           }
         ],
@@ -8312,7 +9579,7 @@
         "tags": [
           "Friends"
         ],
-        "description": "Remove a friend",
+        "description": "Remove a friend. For a remote friend, pass the signed v2 RELATIONSHIP_REVOKE envelope; without it, or if delivery fails, the revocation is queued for retry.",
         "responses": {
           "200": {}
         }
@@ -8323,7 +9590,8 @@
         "parameters": [
           {
             "schema": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 960
             },
             "in": "path",
             "name": "handle",
@@ -8472,6 +9740,49 @@
             }
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              },
+              "multipart/form-data": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
             "content": {
               "application/json": {
                 "schema": {
@@ -10685,10 +11996,24 @@
                     ]
                   },
                   "metadataEncrypted": {
+                    "maxLength": 65536,
                     "type": "string"
                   },
                   "metadataKeyVersion": {
-                    "type": "number"
+                    "minimum": 1,
+                    "maximum": 2147483647,
+                    "anyOf": [
+                      {
+                        "format": "integer",
+                        "default": 0,
+                        "type": "string"
+                      },
+                      {
+                        "minimum": 1,
+                        "maximum": 2147483647,
+                        "type": "integer"
+                      }
+                    ]
                   },
                   "isPublic": {
                     "type": "boolean"
@@ -10737,10 +12062,24 @@
                     ]
                   },
                   "metadataEncrypted": {
+                    "maxLength": 65536,
                     "type": "string"
                   },
                   "metadataKeyVersion": {
-                    "type": "number"
+                    "minimum": 1,
+                    "maximum": 2147483647,
+                    "anyOf": [
+                      {
+                        "format": "integer",
+                        "default": 0,
+                        "type": "string"
+                      },
+                      {
+                        "minimum": 1,
+                        "maximum": 2147483647,
+                        "type": "integer"
+                      }
+                    ]
                   },
                   "isPublic": {
                     "type": "boolean"
@@ -10789,10 +12128,24 @@
                     ]
                   },
                   "metadataEncrypted": {
+                    "maxLength": 65536,
                     "type": "string"
                   },
                   "metadataKeyVersion": {
-                    "type": "number"
+                    "minimum": 1,
+                    "maximum": 2147483647,
+                    "anyOf": [
+                      {
+                        "format": "integer",
+                        "default": 0,
+                        "type": "string"
+                      },
+                      {
+                        "minimum": 1,
+                        "maximum": 2147483647,
+                        "type": "integer"
+                      }
+                    ]
                   },
                   "isPublic": {
                     "type": "boolean"
@@ -10889,10 +12242,8 @@
                     "type": "string"
                   },
                   "metadataEncrypted": {
+                    "maxLength": 65536,
                     "type": "string"
-                  },
-                  "metadataKeyVersion": {
-                    "type": "number"
                   },
                   "isPublic": {
                     "type": "boolean"
@@ -10929,10 +12280,8 @@
                     "type": "string"
                   },
                   "metadataEncrypted": {
+                    "maxLength": 65536,
                     "type": "string"
-                  },
-                  "metadataKeyVersion": {
-                    "type": "number"
                   },
                   "isPublic": {
                     "type": "boolean"
@@ -10969,10 +12318,8 @@
                     "type": "string"
                   },
                   "metadataEncrypted": {
+                    "maxLength": 65536,
                     "type": "string"
-                  },
-                  "metadataKeyVersion": {
-                    "type": "number"
                   },
                   "isPublic": {
                     "type": "boolean"
@@ -11088,6 +12435,7 @@
                     ]
                   },
                   "newMetadataEncrypted": {
+                    "maxLength": 65536,
                     "type": "string"
                   },
                   "metadata": {
@@ -11120,12 +12468,26 @@
                     }
                   },
                   "newMetadataKeyVersion": {
-                    "type": "number"
+                    "minimum": 1,
+                    "maximum": 2147483647,
+                    "anyOf": [
+                      {
+                        "format": "integer",
+                        "default": 0,
+                        "type": "string"
+                      },
+                      {
+                        "minimum": 1,
+                        "maximum": 2147483647,
+                        "type": "integer"
+                      }
+                    ]
                   },
                   "expectedUpdatedAt": {
                     "type": "string"
                   },
                   "newEncryptedPoints": {
+                    "maxItems": 10000,
                     "type": "array",
                     "items": {
                       "type": "object",
@@ -11134,9 +12496,11 @@
                           "type": "string"
                         },
                         "encryptedData": {
+                          "maxLength": 65536,
                           "type": "string"
                         },
                         "nonce": {
+                          "maxLength": 256,
                           "type": "string"
                         }
                       },
@@ -11147,6 +12511,7 @@
                     }
                   },
                   "newBookmarks": {
+                    "maxItems": 10000,
                     "type": "array",
                     "items": {
                       "type": "object",
@@ -11221,17 +12586,21 @@
                     }
                   },
                   "updatedShareEnvelopes": {
+                    "maxItems": 10000,
                     "type": "array",
                     "items": {
                       "type": "object",
                       "properties": {
                         "recipientHandle": {
+                          "maxLength": 320,
                           "type": "string"
                         },
                         "encryptedData": {
+                          "maxLength": 65536,
                           "type": "string"
                         },
                         "nonce": {
+                          "maxLength": 256,
                           "type": "string"
                         }
                       },
@@ -11267,6 +12636,7 @@
                     ]
                   },
                   "newMetadataEncrypted": {
+                    "maxLength": 65536,
                     "type": "string"
                   },
                   "metadata": {
@@ -11299,12 +12669,26 @@
                     }
                   },
                   "newMetadataKeyVersion": {
-                    "type": "number"
+                    "minimum": 1,
+                    "maximum": 2147483647,
+                    "anyOf": [
+                      {
+                        "format": "integer",
+                        "default": 0,
+                        "type": "string"
+                      },
+                      {
+                        "minimum": 1,
+                        "maximum": 2147483647,
+                        "type": "integer"
+                      }
+                    ]
                   },
                   "expectedUpdatedAt": {
                     "type": "string"
                   },
                   "newEncryptedPoints": {
+                    "maxItems": 10000,
                     "type": "array",
                     "items": {
                       "type": "object",
@@ -11313,9 +12697,11 @@
                           "type": "string"
                         },
                         "encryptedData": {
+                          "maxLength": 65536,
                           "type": "string"
                         },
                         "nonce": {
+                          "maxLength": 256,
                           "type": "string"
                         }
                       },
@@ -11326,6 +12712,7 @@
                     }
                   },
                   "newBookmarks": {
+                    "maxItems": 10000,
                     "type": "array",
                     "items": {
                       "type": "object",
@@ -11400,17 +12787,21 @@
                     }
                   },
                   "updatedShareEnvelopes": {
+                    "maxItems": 10000,
                     "type": "array",
                     "items": {
                       "type": "object",
                       "properties": {
                         "recipientHandle": {
+                          "maxLength": 320,
                           "type": "string"
                         },
                         "encryptedData": {
+                          "maxLength": 65536,
                           "type": "string"
                         },
                         "nonce": {
+                          "maxLength": 256,
                           "type": "string"
                         }
                       },
@@ -11446,6 +12837,7 @@
                     ]
                   },
                   "newMetadataEncrypted": {
+                    "maxLength": 65536,
                     "type": "string"
                   },
                   "metadata": {
@@ -11478,12 +12870,26 @@
                     }
                   },
                   "newMetadataKeyVersion": {
-                    "type": "number"
+                    "minimum": 1,
+                    "maximum": 2147483647,
+                    "anyOf": [
+                      {
+                        "format": "integer",
+                        "default": 0,
+                        "type": "string"
+                      },
+                      {
+                        "minimum": 1,
+                        "maximum": 2147483647,
+                        "type": "integer"
+                      }
+                    ]
                   },
                   "expectedUpdatedAt": {
                     "type": "string"
                   },
                   "newEncryptedPoints": {
+                    "maxItems": 10000,
                     "type": "array",
                     "items": {
                       "type": "object",
@@ -11492,9 +12898,11 @@
                           "type": "string"
                         },
                         "encryptedData": {
+                          "maxLength": 65536,
                           "type": "string"
                         },
                         "nonce": {
+                          "maxLength": 256,
                           "type": "string"
                         }
                       },
@@ -11505,6 +12913,7 @@
                     }
                   },
                   "newBookmarks": {
+                    "maxItems": 10000,
                     "type": "array",
                     "items": {
                       "type": "object",
@@ -11579,17 +12988,21 @@
                     }
                   },
                   "updatedShareEnvelopes": {
+                    "maxItems": 10000,
                     "type": "array",
                     "items": {
                       "type": "object",
                       "properties": {
                         "recipientHandle": {
+                          "maxLength": 320,
                           "type": "string"
                         },
                         "encryptedData": {
+                          "maxLength": 65536,
                           "type": "string"
                         },
                         "nonce": {
+                          "maxLength": 256,
                           "type": "string"
                         }
                       },
@@ -11632,6 +13045,7 @@
           "Library"
         ],
         "summary": "Rotate the collection key: re-encrypt content, rewrap remaining shares, drop revoked",
+        "description": "The bundle must carry every stored point by id and an envelope for every recipient not being revoked; otherwise nothing changes and the response is 409.",
         "requestBody": {
           "required": true,
           "content": {
@@ -11640,12 +13054,27 @@
                 "type": "object",
                 "properties": {
                   "newMetadataEncrypted": {
+                    "maxLength": 65536,
                     "type": "string"
                   },
                   "newMetadataKeyVersion": {
-                    "type": "number"
+                    "minimum": 1,
+                    "maximum": 2147483647,
+                    "anyOf": [
+                      {
+                        "format": "integer",
+                        "default": 0,
+                        "type": "string"
+                      },
+                      {
+                        "minimum": 1,
+                        "maximum": 2147483647,
+                        "type": "integer"
+                      }
+                    ]
                   },
                   "newEncryptedPoints": {
+                    "maxItems": 10000,
                     "type": "array",
                     "items": {
                       "type": "object",
@@ -11654,30 +13083,37 @@
                           "type": "string"
                         },
                         "encryptedData": {
+                          "maxLength": 65536,
                           "type": "string"
                         },
                         "nonce": {
+                          "maxLength": 256,
                           "type": "string"
                         }
                       },
                       "required": [
+                        "id",
                         "encryptedData",
                         "nonce"
                       ]
                     }
                   },
                   "updatedShareEnvelopes": {
+                    "maxItems": 10000,
                     "type": "array",
                     "items": {
                       "type": "object",
                       "properties": {
                         "recipientHandle": {
+                          "maxLength": 320,
                           "type": "string"
                         },
                         "encryptedData": {
+                          "maxLength": 65536,
                           "type": "string"
                         },
                         "nonce": {
+                          "maxLength": 256,
                           "type": "string"
                         }
                       },
@@ -11689,8 +13125,10 @@
                     }
                   },
                   "revokeRecipientHandles": {
+                    "maxItems": 10000,
                     "type": "array",
                     "items": {
+                      "maxLength": 320,
                       "type": "string"
                     }
                   }
@@ -11709,12 +13147,27 @@
                 "type": "object",
                 "properties": {
                   "newMetadataEncrypted": {
+                    "maxLength": 65536,
                     "type": "string"
                   },
                   "newMetadataKeyVersion": {
-                    "type": "number"
+                    "minimum": 1,
+                    "maximum": 2147483647,
+                    "anyOf": [
+                      {
+                        "format": "integer",
+                        "default": 0,
+                        "type": "string"
+                      },
+                      {
+                        "minimum": 1,
+                        "maximum": 2147483647,
+                        "type": "integer"
+                      }
+                    ]
                   },
                   "newEncryptedPoints": {
+                    "maxItems": 10000,
                     "type": "array",
                     "items": {
                       "type": "object",
@@ -11723,30 +13176,37 @@
                           "type": "string"
                         },
                         "encryptedData": {
+                          "maxLength": 65536,
                           "type": "string"
                         },
                         "nonce": {
+                          "maxLength": 256,
                           "type": "string"
                         }
                       },
                       "required": [
+                        "id",
                         "encryptedData",
                         "nonce"
                       ]
                     }
                   },
                   "updatedShareEnvelopes": {
+                    "maxItems": 10000,
                     "type": "array",
                     "items": {
                       "type": "object",
                       "properties": {
                         "recipientHandle": {
+                          "maxLength": 320,
                           "type": "string"
                         },
                         "encryptedData": {
+                          "maxLength": 65536,
                           "type": "string"
                         },
                         "nonce": {
+                          "maxLength": 256,
                           "type": "string"
                         }
                       },
@@ -11758,8 +13218,10 @@
                     }
                   },
                   "revokeRecipientHandles": {
+                    "maxItems": 10000,
                     "type": "array",
                     "items": {
+                      "maxLength": 320,
                       "type": "string"
                     }
                   }
@@ -11778,12 +13240,27 @@
                 "type": "object",
                 "properties": {
                   "newMetadataEncrypted": {
+                    "maxLength": 65536,
                     "type": "string"
                   },
                   "newMetadataKeyVersion": {
-                    "type": "number"
+                    "minimum": 1,
+                    "maximum": 2147483647,
+                    "anyOf": [
+                      {
+                        "format": "integer",
+                        "default": 0,
+                        "type": "string"
+                      },
+                      {
+                        "minimum": 1,
+                        "maximum": 2147483647,
+                        "type": "integer"
+                      }
+                    ]
                   },
                   "newEncryptedPoints": {
+                    "maxItems": 10000,
                     "type": "array",
                     "items": {
                       "type": "object",
@@ -11792,30 +13269,37 @@
                           "type": "string"
                         },
                         "encryptedData": {
+                          "maxLength": 65536,
                           "type": "string"
                         },
                         "nonce": {
+                          "maxLength": 256,
                           "type": "string"
                         }
                       },
                       "required": [
+                        "id",
                         "encryptedData",
                         "nonce"
                       ]
                     }
                   },
                   "updatedShareEnvelopes": {
+                    "maxItems": 10000,
                     "type": "array",
                     "items": {
                       "type": "object",
                       "properties": {
                         "recipientHandle": {
+                          "maxLength": 320,
                           "type": "string"
                         },
                         "encryptedData": {
+                          "maxLength": 65536,
                           "type": "string"
                         },
                         "nonce": {
+                          "maxLength": 256,
                           "type": "string"
                         }
                       },
@@ -11827,8 +13311,10 @@
                     }
                   },
                   "revokeRecipientHandles": {
+                    "maxItems": 10000,
                     "type": "array",
                     "items": {
+                      "maxLength": 320,
                       "type": "string"
                     }
                   }
@@ -11942,9 +13428,11 @@
                     "type": "string"
                   },
                   "encryptedData": {
+                    "maxLength": 65536,
                     "type": "string"
                   },
                   "nonce": {
+                    "maxLength": 256,
                     "type": "string"
                   }
                 },
@@ -11964,9 +13452,11 @@
                     "type": "string"
                   },
                   "encryptedData": {
+                    "maxLength": 65536,
                     "type": "string"
                   },
                   "nonce": {
+                    "maxLength": 256,
                     "type": "string"
                   }
                 },
@@ -11986,9 +13476,11 @@
                     "type": "string"
                   },
                   "encryptedData": {
+                    "maxLength": 65536,
                     "type": "string"
                   },
                   "nonce": {
+                    "maxLength": 256,
                     "type": "string"
                   }
                 },
@@ -12038,9 +13530,11 @@
                 "type": "object",
                 "properties": {
                   "encryptedData": {
+                    "maxLength": 65536,
                     "type": "string"
                   },
                   "nonce": {
+                    "maxLength": 256,
                     "type": "string"
                   }
                 },
@@ -12055,9 +13549,11 @@
                 "type": "object",
                 "properties": {
                   "encryptedData": {
+                    "maxLength": 65536,
                     "type": "string"
                   },
                   "nonce": {
+                    "maxLength": 256,
                     "type": "string"
                   }
                 },
@@ -12072,9 +13568,11 @@
                 "type": "object",
                 "properties": {
                   "encryptedData": {
+                    "maxLength": 65536,
                     "type": "string"
                   },
                   "nonce": {
+                    "maxLength": 256,
                     "type": "string"
                   }
                 },
@@ -12172,6 +13670,10 @@
                       {
                         "const": "notes",
                         "type": "string"
+                      },
+                      {
+                        "const": "imagery",
+                        "type": "string"
                       }
                     ]
                   },
@@ -12279,6 +13781,10 @@
                       {
                         "const": "notes",
                         "type": "string"
+                      },
+                      {
+                        "const": "imagery",
+                        "type": "string"
                       }
                     ]
                   },
@@ -12385,6 +13891,10 @@
                       },
                       {
                         "const": "notes",
+                        "type": "string"
+                      },
+                      {
+                        "const": "imagery",
                         "type": "string"
                       }
                     ]
@@ -12521,6 +14031,10 @@
                       {
                         "const": "notes",
                         "type": "string"
+                      },
+                      {
+                        "const": "imagery",
+                        "type": "string"
                       }
                     ]
                   },
@@ -12626,6 +14140,10 @@
                       {
                         "const": "notes",
                         "type": "string"
+                      },
+                      {
+                        "const": "imagery",
+                        "type": "string"
                       }
                     ]
                   },
@@ -12730,6 +14248,10 @@
                       },
                       {
                         "const": "notes",
+                        "type": "string"
+                      },
+                      {
+                        "const": "imagery",
                         "type": "string"
                       }
                     ]
@@ -14618,6 +16140,7 @@
           "Location"
         ],
         "summary": "Get location sharing configuration for all friends",
+        "description": "Shares whose `expiresAt` has passed are left out, as though sharing had been turned off.",
         "responses": {
           "200": {}
         }
@@ -14629,6 +16152,7 @@
           "Location"
         ],
         "summary": "Set location sharing configuration for a friend",
+        "description": "The handle must be an accepted friend on this server; sharing with friends on other servers is refused with 400. Turning sharing off also deletes the location held for that friend and clears their marker. An `expiresAt` in the past is refused with 400. Once a share expires the server stops accepting and serving locations for it, then removes it and clears the friend’s marker.",
         "requestBody": {
           "required": true,
           "content": {
@@ -14637,10 +16161,24 @@
                 "type": "object",
                 "properties": {
                   "friendHandle": {
+                    "maxLength": 320,
                     "type": "string"
                   },
                   "enabled": {
                     "type": "boolean"
+                  },
+                  "expiresAt": {
+                    "nullable": true,
+                    "anyOf": [
+                      {
+                        "format": "date-time",
+                        "description": "When sharing ends. Null or omitted shares until turned off.",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -14653,10 +16191,24 @@
                 "type": "object",
                 "properties": {
                   "friendHandle": {
+                    "maxLength": 320,
                     "type": "string"
                   },
                   "enabled": {
                     "type": "boolean"
+                  },
+                  "expiresAt": {
+                    "nullable": true,
+                    "anyOf": [
+                      {
+                        "format": "date-time",
+                        "description": "When sharing ends. Null or omitted shares until turned off.",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -14669,10 +16221,24 @@
                 "type": "object",
                 "properties": {
                   "friendHandle": {
+                    "maxLength": 320,
                     "type": "string"
                   },
                   "enabled": {
                     "type": "boolean"
+                  },
+                  "expiresAt": {
+                    "nullable": true,
+                    "anyOf": [
+                      {
+                        "format": "date-time",
+                        "description": "When sharing ends. Null or omitted shares until turned off.",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -14717,6 +16283,7 @@
           "Location"
         ],
         "summary": "Broadcast encrypted location to friends",
+        "description": "Items for a friend whose share has expired are refused with reason `expired`.",
         "requestBody": {
           "required": true,
           "content": {
@@ -14725,17 +16292,21 @@
                 "type": "object",
                 "properties": {
                   "locations": {
+                    "maxItems": 200,
                     "type": "array",
                     "items": {
                       "type": "object",
                       "properties": {
                         "forFriendHandle": {
+                          "maxLength": 320,
                           "type": "string"
                         },
                         "encryptedLocation": {
+                          "maxLength": 16384,
                           "type": "string"
                         },
                         "nonce": {
+                          "maxLength": 64,
                           "type": "string"
                         }
                       },
@@ -14757,17 +16328,21 @@
                 "type": "object",
                 "properties": {
                   "locations": {
+                    "maxItems": 200,
                     "type": "array",
                     "items": {
                       "type": "object",
                       "properties": {
                         "forFriendHandle": {
+                          "maxLength": 320,
                           "type": "string"
                         },
                         "encryptedLocation": {
+                          "maxLength": 16384,
                           "type": "string"
                         },
                         "nonce": {
+                          "maxLength": 64,
                           "type": "string"
                         }
                       },
@@ -14789,17 +16364,21 @@
                 "type": "object",
                 "properties": {
                   "locations": {
+                    "maxItems": 200,
                     "type": "array",
                     "items": {
                       "type": "object",
                       "properties": {
                         "forFriendHandle": {
+                          "maxLength": 320,
                           "type": "string"
                         },
                         "encryptedLocation": {
+                          "maxLength": 16384,
                           "type": "string"
                         },
                         "nonce": {
+                          "maxLength": 64,
                           "type": "string"
                         }
                       },
@@ -14967,7 +16546,7 @@
           "Ask"
         ],
         "summary": "Model Context Protocol endpoint",
-        "description": "A stateless MCP server (Streamable HTTP, JSON responses) exposing Ask's tools to MCP clients such as Claude or ChatGPT: place search and details, what is at a point, trip planning, transit departures and lines, weather and wildfires, the user's saved places, collections, routes, canvases and vehicles, and building, changing, sharing and archiving routes, canvases and saved places in their library. `tools/list` describes each. Send one JSON-RPC message per request; supports `initialize`, `ping`, `tools/list` and `tools/call`. Notifications are acknowledged with 202. Needs a signed-in user with the `premium:ask` permission and Ask turned on in their settings, by session cookie or `Authorization: Bearer <session token>`. Tool results are JSON text; a failed search returns `isError: true` with the reason.",
+        "description": "A stateless MCP server (Streamable HTTP, JSON responses) exposing Ask's tools to MCP clients such as Claude or ChatGPT: place search and details, what is at a point, trip planning, transit departures and lines, weather and wildfires, the user's saved places, collections, routes, canvases and vehicles, and building, changing, sharing and archiving routes, canvases and saved places in their library. `tools/list` describes each. Send one JSON-RPC message per request; supports `initialize`, `ping`, `tools/list` and `tools/call`. Notifications are acknowledged with 202. Needs a signed-in user with the `premium:ask` permission and Ask turned on in their settings, by session cookie, `Authorization: Bearer <session token>`, or a scoped token: a personal access token from Settings or an OAuth access token (see `/.well-known/oauth-protected-resource/mcp`). A scoped token lists and calls only the tools its scopes cover, and a call outside them answers 403 with `WWW-Authenticate: Bearer error=\"insufficient_scope\"`. Tool results are JSON text; a failed search returns `isError: true` with the reason.",
         "requestBody": {
           "required": true,
           "content": {
@@ -15194,6 +16773,10 @@
                   },
                   "text": {
                     "type": "string"
+                  },
+                  "webPlaceId": {
+                    "description": "The place found on the web this note is about, so it gets no automatic note",
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -15215,6 +16798,10 @@
                   },
                   "text": {
                     "type": "string"
+                  },
+                  "webPlaceId": {
+                    "description": "The place found on the web this note is about, so it gets no automatic note",
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -15235,6 +16822,10 @@
                     "type": "number"
                   },
                   "text": {
+                    "type": "string"
+                  },
+                  "webPlaceId": {
+                    "description": "The place found on the web this note is about, so it gets no automatic note",
                     "type": "string"
                   }
                 },
@@ -15423,6 +17014,520 @@
                 "type": "object",
                 "properties": {
                   "text": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/oauth/register": {
+      "post": {
+        "parameters": [],
+        "operationId": "postOauthRegister",
+        "tags": [
+          "OAuth"
+        ],
+        "summary": "Register a client",
+        "description": "RFC 7591 dynamic client registration. Clients are registered as public (`token_endpoint_auth_method: none`) whatever they ask for. Redirect URIs must be HTTPS, loopback HTTP, or an app scheme.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "redirect_uris": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "client_name": {
+                    "type": "string"
+                  },
+                  "client_uri": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "redirect_uris": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "client_name": {
+                    "type": "string"
+                  },
+                  "client_uri": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "text/plain": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "redirect_uris": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "client_name": {
+                    "type": "string"
+                  },
+                  "client_uri": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/oauth/authorize": {
+      "get": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "client_id",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "redirect_uri",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "response_type",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "code_challenge",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "code_challenge_method",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "scope",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "state",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "resource",
+            "required": false
+          }
+        ],
+        "operationId": "getOauthAuthorize",
+        "tags": [
+          "OAuth"
+        ],
+        "summary": "Start authorization",
+        "description": "Checks the request and sends the user to the consent screen in the web app. A bad client or redirect URI answers 400 here; any other problem is reported to the redirect URI.",
+        "responses": {
+          "200": {}
+        }
+      },
+      "post": {
+        "parameters": [],
+        "operationId": "postOauthAuthorize",
+        "tags": [
+          "OAuth"
+        ],
+        "summary": "Approve an authorization request",
+        "description": "Called by the consent screen with the original request and the scopes the user approved in `scope`. Returns the client redirect carrying a single-use code, valid for 5 minutes.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "client_id": {
+                    "type": "string"
+                  },
+                  "redirect_uri": {
+                    "type": "string"
+                  },
+                  "response_type": {
+                    "type": "string"
+                  },
+                  "code_challenge": {
+                    "type": "string"
+                  },
+                  "code_challenge_method": {
+                    "type": "string"
+                  },
+                  "scope": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "type": "string"
+                  },
+                  "resource": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "client_id": {
+                    "type": "string"
+                  },
+                  "redirect_uri": {
+                    "type": "string"
+                  },
+                  "response_type": {
+                    "type": "string"
+                  },
+                  "code_challenge": {
+                    "type": "string"
+                  },
+                  "code_challenge_method": {
+                    "type": "string"
+                  },
+                  "scope": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "type": "string"
+                  },
+                  "resource": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "text/plain": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "client_id": {
+                    "type": "string"
+                  },
+                  "redirect_uri": {
+                    "type": "string"
+                  },
+                  "response_type": {
+                    "type": "string"
+                  },
+                  "code_challenge": {
+                    "type": "string"
+                  },
+                  "code_challenge_method": {
+                    "type": "string"
+                  },
+                  "scope": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "type": "string"
+                  },
+                  "resource": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/oauth/authorize/request": {
+      "get": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "client_id",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "redirect_uri",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "response_type",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "code_challenge",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "code_challenge_method",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "scope",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "state",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "resource",
+            "required": false
+          }
+        ],
+        "operationId": "getOauthAuthorizeRequest",
+        "tags": [
+          "OAuth"
+        ],
+        "summary": "Describe an authorization request",
+        "description": "What the consent screen shows: the client, the scopes it asked for (all of them when it named none), and where to send the user if they decline.",
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/oauth/token": {
+      "post": {
+        "parameters": [],
+        "operationId": "postOauthToken",
+        "tags": [
+          "OAuth"
+        ],
+        "summary": "Exchange a code or refresh token",
+        "description": "Form-encoded or JSON. `authorization_code` needs `code`, `redirect_uri`, `client_id` and the PKCE `code_verifier`; `refresh_token` needs `refresh_token` and `client_id`. Access tokens last an hour. Each refresh returns a new refresh token and retires the old pair.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "grant_type": {
+                    "type": "string"
+                  },
+                  "client_id": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string"
+                  },
+                  "redirect_uri": {
+                    "type": "string"
+                  },
+                  "code_verifier": {
+                    "type": "string"
+                  },
+                  "refresh_token": {
+                    "type": "string"
+                  },
+                  "resource": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "grant_type": {
+                    "type": "string"
+                  },
+                  "client_id": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string"
+                  },
+                  "redirect_uri": {
+                    "type": "string"
+                  },
+                  "code_verifier": {
+                    "type": "string"
+                  },
+                  "refresh_token": {
+                    "type": "string"
+                  },
+                  "resource": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "text/plain": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "grant_type": {
+                    "type": "string"
+                  },
+                  "client_id": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string"
+                  },
+                  "redirect_uri": {
+                    "type": "string"
+                  },
+                  "code_verifier": {
+                    "type": "string"
+                  },
+                  "refresh_token": {
+                    "type": "string"
+                  },
+                  "resource": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/oauth/revoke": {
+      "post": {
+        "parameters": [],
+        "operationId": "postOauthRevoke",
+        "tags": [
+          "OAuth"
+        ],
+        "summary": "Revoke a token",
+        "description": "RFC 7009. Revoking the access or the refresh token ends the whole grant. Always answers 200.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  },
+                  "token_type_hint": {
+                    "type": "string"
+                  },
+                  "client_id": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  },
+                  "token_type_hint": {
+                    "type": "string"
+                  },
+                  "client_id": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "text/plain": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  },
+                  "token_type_hint": {
+                    "type": "string"
+                  },
+                  "client_id": {
                     "type": "string"
                   }
                 }
@@ -15981,7 +18086,7 @@
           "OSM"
         ],
         "summary": "Submit a quick edit to OpenStreetMap",
-        "description": "Creates a changeset, uploads the change, and closes the changeset using the user's connected OSM account.",
+        "description": "Creates a changeset, uploads the change, and closes the changeset using the user's connected OSM account. With `webPlaceId`, the place found on the web is marked added, so it won't get an automatic note when its listing expires.",
         "requestBody": {
           "required": true,
           "content": {
@@ -16054,6 +18159,10 @@
                       "type",
                       "tags"
                     ]
+                  },
+                  "webPlaceId": {
+                    "description": "The place found on the web this edit adds, so it gets no automatic note",
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -16132,6 +18241,10 @@
                       "type",
                       "tags"
                     ]
+                  },
+                  "webPlaceId": {
+                    "description": "The place found on the web this edit adds, so it gets no automatic note",
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -16210,6 +18323,10 @@
                       "type",
                       "tags"
                     ]
+                  },
+                  "webPlaceId": {
+                    "description": "The place found on the web this edit adds, so it gets no automatic note",
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -16249,6 +18366,19 @@
           "OSM"
         ],
         "summary": "List the user's pending quick edits",
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/osm/edits/history": {
+      "get": {
+        "operationId": "getOsmEditsHistory",
+        "tags": [
+          "OSM"
+        ],
+        "summary": "List all of the user's quick edits",
+        "description": "Pending and resolved edits alike, newest first. Used by data export.",
         "responses": {
           "200": {}
         }
@@ -16372,7 +18502,7 @@
         "tags": [
           "PersonalBlob"
         ],
-        "description": "Upsert a client-encrypted personal blob by type",
+        "description": "Upsert a client-encrypted personal blob by type. `kmVersion` is the master-key version the blob was sealed under (default 1); 409 when it isn't the account's current version, so a device holding a rotated-out seed cannot overwrite data sealed under the new one.",
         "requestBody": {
           "required": true,
           "content": {
@@ -16381,13 +18511,28 @@
                 "type": "object",
                 "properties": {
                   "encryptedBlob": {
+                    "maxLength": 1048576,
                     "type": "string"
                   },
                   "nonce": {
+                    "maxLength": 256,
                     "type": "string"
                   },
                   "kmVersion": {
-                    "type": "number"
+                    "minimum": 1,
+                    "maximum": 2147483647,
+                    "anyOf": [
+                      {
+                        "format": "integer",
+                        "default": 0,
+                        "type": "string"
+                      },
+                      {
+                        "minimum": 1,
+                        "maximum": 2147483647,
+                        "type": "integer"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -16400,13 +18545,28 @@
                 "type": "object",
                 "properties": {
                   "encryptedBlob": {
+                    "maxLength": 1048576,
                     "type": "string"
                   },
                   "nonce": {
+                    "maxLength": 256,
                     "type": "string"
                   },
                   "kmVersion": {
-                    "type": "number"
+                    "minimum": 1,
+                    "maximum": 2147483647,
+                    "anyOf": [
+                      {
+                        "format": "integer",
+                        "default": 0,
+                        "type": "string"
+                      },
+                      {
+                        "minimum": 1,
+                        "maximum": 2147483647,
+                        "type": "integer"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -16419,13 +18579,28 @@
                 "type": "object",
                 "properties": {
                   "encryptedBlob": {
+                    "maxLength": 1048576,
                     "type": "string"
                   },
                   "nonce": {
+                    "maxLength": 256,
                     "type": "string"
                   },
                   "kmVersion": {
-                    "type": "number"
+                    "minimum": 1,
+                    "maximum": 2147483647,
+                    "anyOf": [
+                      {
+                        "format": "integer",
+                        "default": 0,
+                        "type": "string"
+                      },
+                      {
+                        "minimum": 1,
+                        "maximum": 2147483647,
+                        "type": "integer"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -16529,6 +18704,10 @@
                 {
                   "const": "overture",
                   "type": "string"
+                },
+                {
+                  "const": "web",
+                  "type": "string"
                 }
               ]
             },
@@ -16590,7 +18769,7 @@
           "Places"
         ],
         "summary": "Get place details by ID, name/location, or coordinates",
-        "description": "Lookup and enrich place data. Supports ID-based lookup (source+id), name-based lookup (name+lat+lng), or coordinate-based lookup (lat+lng). Coordinate-based lookups reverse geocode; when the coordinate lands on a named place, that place is returned fully enriched with its center pinned to the coordinate, otherwise the coordinate itself with its address.",
+        "description": "Lookup and enrich place data. Supports ID-based lookup (source+id; source `web` is a business Ask found on its own website, kept for a day), name-based lookup (name+lat+lng), or coordinate-based lookup (lat+lng). Coordinate-based lookups reverse geocode; when the coordinate lands on a named place, that place is returned fully enriched with its center pinned to the coordinate, otherwise the coordinate itself with its address.",
         "responses": {
           "200": {}
         }
@@ -16614,6 +18793,61 @@
         ],
         "summary": "Get widget data for a place",
         "description": "Fetch additional widget data (transit departures, etc.) separately from the base place lookup. Query parameters vary by widget type.",
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/places/arrival-points": {
+      "get": {
+        "parameters": [
+          {
+            "examples": [
+              "osm/way/158042008"
+            ],
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "in": "query",
+            "name": "id",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "number"
+            },
+            "in": "query",
+            "name": "lat",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "number"
+            },
+            "in": "query",
+            "name": "lng",
+            "required": false
+          },
+          {
+            "examples": [
+              "driving",
+              "transit"
+            ],
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "mode",
+            "required": false
+          }
+        ],
+        "operationId": "getPlacesArrival-points",
+        "tags": [
+          "Places"
+        ],
+        "summary": "Get precise destinations in or around a large place",
+        "description": "Named, public places a trip can end at instead of a large place's centre: an airport's terminals in any mode, and with `mode` set to `driving` or `multi`, parking at airports, campuses, hospitals, stadiums, malls, theme parks and zoos. Garages come before surface lots. Pass the place's `id`, or `lat`/`lng` for a point. When the place is not itself one of these (a terminal, a pin on a runway), the smallest such area containing it is used. Returns that area as `parent`, or `parent: null` and no places when there is none.",
         "responses": {
           "200": {}
         }
@@ -16644,6 +18878,439 @@
           "Places"
         ],
         "summary": "Get nearest street-level image to a coordinate",
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/places/stay-offers": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Place source, e.g. osm",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "in": "query",
+            "name": "source",
+            "required": true
+          },
+          {
+            "description": "Place id within its source, e.g. node/4176535246",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "in": "query",
+            "name": "id",
+            "required": true
+          },
+          {
+            "description": "YYYY-MM-DD",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "in": "query",
+            "name": "checkin",
+            "required": true
+          },
+          {
+            "description": "YYYY-MM-DD",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "in": "query",
+            "name": "checkout",
+            "required": true
+          },
+          {
+            "schema": {
+              "minimum": 1,
+              "maximum": 8,
+              "default": 2,
+              "anyOf": [
+                {
+                  "format": "numeric",
+                  "default": 0,
+                  "type": "string"
+                },
+                {
+                  "minimum": 1,
+                  "maximum": 8,
+                  "default": 2,
+                  "type": "number"
+                }
+              ]
+            },
+            "in": "query",
+            "name": "adults",
+            "required": false
+          },
+          {
+            "description": "ISO 4217, default USD",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z]{3}$"
+            },
+            "in": "query",
+            "name": "currency",
+            "required": false
+          },
+          {
+            "description": "ISO 3166-1 alpha-2, default US",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z]{2}$"
+            },
+            "in": "query",
+            "name": "nationality",
+            "required": false
+          }
+        ],
+        "operationId": "getPlacesStay-offers",
+        "tags": [
+          "Places"
+        ],
+        "summary": "Compare sellers' prices for a hotel",
+        "description": "One offer per seller from Google Hotels (SerpApi) and from our booking partner (LiteAPI, `bookHere`), each with its nightly price before taxes, the stay total with taxes and fees, free cancellation, and a link to that seller's page for these dates. The hotel is matched to each source once, by name within 250 m, and stored in the match store (`google_hotels`, `liteapi`), a miss included. `offers` is null when no source is configured or none lists the hotel. Stays run 1 to 30 nights. Cached for 30 minutes.",
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/places/listings/": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Source of the place, e.g. `osm`",
+            "examples": [
+              "osm"
+            ],
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "source",
+            "required": true
+          },
+          {
+            "description": "Id in that source, e.g. `node/6493733562`",
+            "examples": [
+              "node/6493733562"
+            ],
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "operationId": "getPlacesListings",
+        "tags": [
+          "Places"
+        ],
+        "summary": "Get the business listings a place is matched to",
+        "description": "One entry per provider the place can be matched at: the matched listing (null for none), whether a person confirmed it, and whether candidates can be searched.",
+        "responses": {
+          "200": {}
+        }
+      },
+      "put": {
+        "parameters": [],
+        "operationId": "putPlacesListings",
+        "tags": [
+          "Places"
+        ],
+        "summary": "Correct the listing a place is matched to",
+        "description": "Sets the listing for one provider, or `providerPlaceId: null` for none. Stored as a confirmed match that automatic matching never replaces. OSM places only. Booking sites (`opentable`, `resy`, `booking`, `expedia`) take the venue id parsed from its page URL, e.g. `r/<slug>` or `us/<hotel>`; anything else is a 400.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "source": {
+                    "description": "Source of the place, e.g. `osm`",
+                    "examples": [
+                      "osm"
+                    ],
+                    "type": "string"
+                  },
+                  "id": {
+                    "description": "Id in that source, e.g. `node/6493733562`",
+                    "examples": [
+                      "node/6493733562"
+                    ],
+                    "type": "string"
+                  },
+                  "provider": {
+                    "pattern": "^[a-z][a-z0-9_-]{1,31}$",
+                    "description": "Provider of the listing, e.g. `google`, `foursquare`",
+                    "type": "string"
+                  },
+                  "providerPlaceId": {
+                    "nullable": true,
+                    "anyOf": [
+                      {
+                        "minLength": 1,
+                        "maxLength": 255,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "source",
+                  "id",
+                  "provider",
+                  "providerPlaceId"
+                ]
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "source": {
+                    "description": "Source of the place, e.g. `osm`",
+                    "examples": [
+                      "osm"
+                    ],
+                    "type": "string"
+                  },
+                  "id": {
+                    "description": "Id in that source, e.g. `node/6493733562`",
+                    "examples": [
+                      "node/6493733562"
+                    ],
+                    "type": "string"
+                  },
+                  "provider": {
+                    "pattern": "^[a-z][a-z0-9_-]{1,31}$",
+                    "description": "Provider of the listing, e.g. `google`, `foursquare`",
+                    "type": "string"
+                  },
+                  "providerPlaceId": {
+                    "nullable": true,
+                    "anyOf": [
+                      {
+                        "minLength": 1,
+                        "maxLength": 255,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "source",
+                  "id",
+                  "provider",
+                  "providerPlaceId"
+                ]
+              }
+            },
+            "text/plain": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "source": {
+                    "description": "Source of the place, e.g. `osm`",
+                    "examples": [
+                      "osm"
+                    ],
+                    "type": "string"
+                  },
+                  "id": {
+                    "description": "Id in that source, e.g. `node/6493733562`",
+                    "examples": [
+                      "node/6493733562"
+                    ],
+                    "type": "string"
+                  },
+                  "provider": {
+                    "pattern": "^[a-z][a-z0-9_-]{1,31}$",
+                    "description": "Provider of the listing, e.g. `google`, `foursquare`",
+                    "type": "string"
+                  },
+                  "providerPlaceId": {
+                    "nullable": true,
+                    "anyOf": [
+                      {
+                        "minLength": 1,
+                        "maxLength": 255,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "source",
+                  "id",
+                  "provider",
+                  "providerPlaceId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/places/listings/candidates": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Source of the place, e.g. `osm`",
+            "examples": [
+              "osm"
+            ],
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "source",
+            "required": true
+          },
+          {
+            "description": "Id in that source, e.g. `node/6493733562`",
+            "examples": [
+              "node/6493733562"
+            ],
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "id",
+            "required": true
+          },
+          {
+            "description": "Provider of the listing, e.g. `google`, `foursquare`",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{1,31}$"
+            },
+            "in": "query",
+            "name": "provider",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "in": "query",
+            "name": "q",
+            "required": false
+          }
+        ],
+        "operationId": "getPlacesListingsCandidates",
+        "tags": [
+          "Places"
+        ],
+        "summary": "Search nearby listings at one provider",
+        "description": "Listings within 500 m of the place, nearest first. `q` defaults to the place name.",
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/places/booking-venues": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Source of the place, e.g. `osm`",
+            "examples": [
+              "osm"
+            ],
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "source",
+            "required": true
+          },
+          {
+            "description": "Id in that source, e.g. `node/6493733562`",
+            "examples": [
+              "node/6493733562"
+            ],
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "operationId": "getPlacesBooking-venues",
+        "tags": [
+          "Places"
+        ],
+        "summary": "Get a place's venues on booking sites",
+        "description": "Venue ids on OpenTable, Resy, Booking.com and Expedia from the match store, keyed by provider, plus `unlisted`: sites a person marked as not listing the place. A booking page tagged on the place (`reservation:website`, `website:booking`, …) fills its site in on first request, unconfirmed.",
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/proxy/esri/{service}/{z}/{y}/{x}": {
+      "get": {
+        "operationId": "getProxyEsriByServiceByZByYByX",
+        "tags": [
+          "Proxy"
+        ],
+        "summary": "Proxy Esri basemap tiles",
+        "description": "Raster tiles from ArcGIS Location Platform, with the Esri integration key attached server-side. `service` is `world-imagery`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "service",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "z",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "y",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "x",
+            "required": true
+          }
+        ],
         "responses": {
           "200": {}
         }
@@ -17162,7 +19829,7 @@
           "Search"
         ],
         "summary": "Search for places",
-        "description": "Place matches are ranked by text relevance decayed with distance from lat/lng, so nearby matches lead and a distant match surfaces only when nothing closer matches. Exact-name cities and towns are listed first.\n\nWith `autocomplete=true` the response also carries `intent`: `lookup` for a name or address, `browse` for a category with filters category search can apply exactly (`category`, `attributes`, `tags` and `openNow`, e.g. \"cafes with outdoor seating open now\"), or `ask` for a query that needs judgement, such as \"quiet cafe for a date\" or a question.",
+        "description": "Place matches are ranked by text relevance decayed with distance from lat/lng, so nearby matches lead and a distant match surfaces only when nothing closer matches. Exact-name cities and towns are listed first.\n\nA full search (`autocomplete=false`) carries `match` when the query clearly means one result: a typed coordinate, the category it names (a category scoring 0.8 or more), a brand named exactly what was typed, the nearest address with the typed house number and street, or a top-ranked place or transit line whose name holds every typed word and that no other place nearby shares. Clients open it directly instead of listing results.\n\nEvery response also carries `intent`: `lookup` for a name or address, `browse` for a category with filters category search can apply exactly (`category`, `attributes`, `tags` and `openNow`, e.g. \"cafes with outdoor seating open now\"), or `ask` for a query that needs judgement, such as \"quiet cafe for a date\" or a question.",
         "responses": {
           "200": {}
         }
@@ -18262,7 +20929,9 @@
           },
           {
             "schema": {
-              "type": "string"
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
             },
             "in": "path",
             "name": "resourceId",
@@ -18287,6 +20956,7 @@
           "Sharing"
         ],
         "summary": "Share a resource with a friend",
+        "description": "Collections may be shared by their owner, or by an editor when the resharing policy allows it; other resource types only by their owner. The recipient must be an accepted friend (403 otherwise). Returns 409 when the resource is already shared with the recipient, and 502 when a cross-server share could not be delivered (nothing is stored).",
         "requestBody": {
           "required": true,
           "content": {
@@ -18295,6 +20965,7 @@
                 "type": "object",
                 "properties": {
                   "recipientHandle": {
+                    "maxLength": 320,
                     "type": "string"
                   },
                   "resourceType": {
@@ -18318,12 +20989,16 @@
                     ]
                   },
                   "resourceId": {
+                    "minLength": 1,
+                    "maxLength": 128,
                     "type": "string"
                   },
                   "encryptedData": {
+                    "maxLength": 65536,
                     "type": "string"
                   },
                   "nonce": {
+                    "maxLength": 256,
                     "type": "string"
                   },
                   "role": {
@@ -18339,12 +21014,15 @@
                     ]
                   },
                   "federationSignature": {
+                    "maxLength": 256,
                     "type": "string"
                   },
                   "federationNonce": {
+                    "maxLength": 256,
                     "type": "string"
                   },
                   "federationTimestamp": {
+                    "maxLength": 64,
                     "type": "string"
                   }
                 },
@@ -18360,6 +21038,7 @@
                 "type": "object",
                 "properties": {
                   "recipientHandle": {
+                    "maxLength": 320,
                     "type": "string"
                   },
                   "resourceType": {
@@ -18383,12 +21062,16 @@
                     ]
                   },
                   "resourceId": {
+                    "minLength": 1,
+                    "maxLength": 128,
                     "type": "string"
                   },
                   "encryptedData": {
+                    "maxLength": 65536,
                     "type": "string"
                   },
                   "nonce": {
+                    "maxLength": 256,
                     "type": "string"
                   },
                   "role": {
@@ -18404,12 +21087,15 @@
                     ]
                   },
                   "federationSignature": {
+                    "maxLength": 256,
                     "type": "string"
                   },
                   "federationNonce": {
+                    "maxLength": 256,
                     "type": "string"
                   },
                   "federationTimestamp": {
+                    "maxLength": 64,
                     "type": "string"
                   }
                 },
@@ -18425,6 +21111,7 @@
                 "type": "object",
                 "properties": {
                   "recipientHandle": {
+                    "maxLength": 320,
                     "type": "string"
                   },
                   "resourceType": {
@@ -18448,12 +21135,16 @@
                     ]
                   },
                   "resourceId": {
+                    "minLength": 1,
+                    "maxLength": 128,
                     "type": "string"
                   },
                   "encryptedData": {
+                    "maxLength": 65536,
                     "type": "string"
                   },
                   "nonce": {
+                    "maxLength": 256,
                     "type": "string"
                   },
                   "role": {
@@ -18469,12 +21160,15 @@
                     ]
                   },
                   "federationSignature": {
+                    "maxLength": 256,
                     "type": "string"
                   },
                   "federationNonce": {
+                    "maxLength": 256,
                     "type": "string"
                   },
                   "federationTimestamp": {
+                    "maxLength": 64,
                     "type": "string"
                   }
                 },
@@ -18530,6 +21224,7 @@
                 "type": "object",
                 "properties": {
                   "recipientHandle": {
+                    "maxLength": 320,
                     "type": "string"
                   },
                   "resourceType": {
@@ -18553,12 +21248,16 @@
                     ]
                   },
                   "resourceId": {
+                    "minLength": 1,
+                    "maxLength": 128,
                     "type": "string"
                   },
                   "encryptedData": {
+                    "maxLength": 65536,
                     "type": "string"
                   },
                   "nonce": {
+                    "maxLength": 256,
                     "type": "string"
                   }
                 },
@@ -18576,6 +21275,7 @@
                 "type": "object",
                 "properties": {
                   "recipientHandle": {
+                    "maxLength": 320,
                     "type": "string"
                   },
                   "resourceType": {
@@ -18599,12 +21299,16 @@
                     ]
                   },
                   "resourceId": {
+                    "minLength": 1,
+                    "maxLength": 128,
                     "type": "string"
                   },
                   "encryptedData": {
+                    "maxLength": 65536,
                     "type": "string"
                   },
                   "nonce": {
+                    "maxLength": 256,
                     "type": "string"
                   }
                 },
@@ -18622,6 +21326,7 @@
                 "type": "object",
                 "properties": {
                   "recipientHandle": {
+                    "maxLength": 320,
                     "type": "string"
                   },
                   "resourceType": {
@@ -18645,12 +21350,16 @@
                     ]
                   },
                   "resourceId": {
+                    "minLength": 1,
+                    "maxLength": 128,
                     "type": "string"
                   },
                   "encryptedData": {
+                    "maxLength": 65536,
                     "type": "string"
                   },
                   "nonce": {
+                    "maxLength": 256,
                     "type": "string"
                   }
                 },
@@ -19911,6 +22620,58 @@
         }
       }
     },
+    "/users/me/identity/reset/step-up": {
+      "post": {
+        "parameters": [],
+        "operationId": "postUsersMeIdentityResetStep-up",
+        "tags": [
+          "Users",
+          "Federation"
+        ],
+        "description": "Start the re-authentication an identity reset requires. Returns passkey assertion options when the user has a passkey, otherwise emails a one-time code. Pass `method: \"email\"` to force the code. Shares a limit of 10 a user every 15 minutes with the reset itself.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "method": {
+                    "const": "email",
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "method": {
+                    "const": "email",
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "text/plain": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "method": {
+                    "const": "email",
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {}
+        }
+      }
+    },
     "/users/me/identity/reset": {
       "post": {
         "parameters": [],
@@ -19919,7 +22680,7 @@
           "Users",
           "Federation"
         ],
-        "description": "Last-resort: wipe all of this user's encrypted data and clear the federation identity so they can re-run identity setup. Session + passkeys survive; everything encrypted under the old seed is gone. Irreversible.",
+        "description": "Last-resort: wipe all of this user's encrypted data and clear the federation identity so they can re-run identity setup. Requires a fresh step-up from `/me/identity/reset/step-up`: the passkey assertion as `passkey`, or the emailed code as `code`. Session + passkeys survive; everything encrypted under the old seed is gone. Irreversible.",
         "requestBody": {
           "required": true,
           "content": {
@@ -19930,7 +22691,12 @@
                   "confirm": {
                     "const": "erase-all-my-data",
                     "type": "string"
-                  }
+                  },
+                  "code": {
+                    "maxLength": 16,
+                    "type": "string"
+                  },
+                  "passkey": {}
                 },
                 "required": [
                   "confirm"
@@ -19944,7 +22710,12 @@
                   "confirm": {
                     "const": "erase-all-my-data",
                     "type": "string"
-                  }
+                  },
+                  "code": {
+                    "maxLength": 16,
+                    "type": "string"
+                  },
+                  "passkey": {}
                 },
                 "required": [
                   "confirm"
@@ -19958,7 +22729,12 @@
                   "confirm": {
                     "const": "erase-all-my-data",
                     "type": "string"
-                  }
+                  },
+                  "code": {
+                    "maxLength": 16,
+                    "type": "string"
+                  },
+                  "passkey": {}
                 },
                 "required": [
                   "confirm"
@@ -20151,7 +22927,7 @@
           "Users",
           "Federation"
         ],
-        "description": "Get current user federation identity (handle, keys)",
+        "description": "Get current user federation identity (handle, keys, and the master-key version those keys belong to)",
         "responses": {
           "200": {}
         }
@@ -20246,7 +23022,7 @@
           "Users",
           "Federation"
         ],
-        "description": "Register or update federation public keys",
+        "description": "Register federation public keys. Succeeds when the account has none yet or already holds exactly these; 409 when different keys are registered (those change only via rotation commit or identity reset).",
         "requestBody": {
           "required": true,
           "content": {
@@ -20458,7 +23234,7 @@
           "Users",
           "KmRotation"
         ],
-        "description": "Atomic rotation commit. Applies new public keys, re-encrypted blobs, re-encrypted collection envelopes, and re-sealed slots in a single transaction gated by a CAS on kmVersion. 409 on conflict — nothing is written.",
+        "description": "Atomic rotation commit. Applies new public keys and every record re-encrypted under the new seed (blobs, collections and points, routes, canvases, share envelopes both ways, friend pins, passkey slots) in one transaction gated by a CAS on kmVersion. Slots not re-sealed are deleted. 409 when another device rotated first; 422 when a seed-derived record is missing, a private collection is shared with another server, or neither a slot nor a confirmed recovery key would unlock the new keys. Nothing is written on error.",
         "requestBody": {
           "required": true,
           "content": {
@@ -20528,6 +23304,112 @@
                       ]
                     }
                   },
+                  "routes": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "metadataEncrypted": {
+                          "type": "string"
+                        },
+                        "bodyEncrypted": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id"
+                      ]
+                    }
+                  },
+                  "canvases": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "metadataEncrypted": {
+                          "type": "string"
+                        },
+                        "bodyEncrypted": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id"
+                      ]
+                    }
+                  },
+                  "shares": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "encryptedData": {
+                          "type": "string"
+                        },
+                        "nonce": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "encryptedData",
+                        "nonce"
+                      ]
+                    }
+                  },
+                  "incomingShares": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "encryptedData": {
+                          "type": "string"
+                        },
+                        "nonce": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "encryptedData",
+                        "nonce"
+                      ]
+                    }
+                  },
+                  "friendPins": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "friendHandle": {
+                          "type": "string"
+                        },
+                        "encryptedPin": {
+                          "type": "string"
+                        },
+                        "nonce": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "friendHandle",
+                        "encryptedPin",
+                        "nonce"
+                      ]
+                    }
+                  },
                   "slots": {
                     "type": "array",
                     "items": {
@@ -20552,6 +23434,9 @@
                         "slotSignature"
                       ]
                     }
+                  },
+                  "recoveryKeyConfirmed": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -20627,6 +23512,112 @@
                       ]
                     }
                   },
+                  "routes": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "metadataEncrypted": {
+                          "type": "string"
+                        },
+                        "bodyEncrypted": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id"
+                      ]
+                    }
+                  },
+                  "canvases": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "metadataEncrypted": {
+                          "type": "string"
+                        },
+                        "bodyEncrypted": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id"
+                      ]
+                    }
+                  },
+                  "shares": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "encryptedData": {
+                          "type": "string"
+                        },
+                        "nonce": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "encryptedData",
+                        "nonce"
+                      ]
+                    }
+                  },
+                  "incomingShares": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "encryptedData": {
+                          "type": "string"
+                        },
+                        "nonce": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "encryptedData",
+                        "nonce"
+                      ]
+                    }
+                  },
+                  "friendPins": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "friendHandle": {
+                          "type": "string"
+                        },
+                        "encryptedPin": {
+                          "type": "string"
+                        },
+                        "nonce": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "friendHandle",
+                        "encryptedPin",
+                        "nonce"
+                      ]
+                    }
+                  },
                   "slots": {
                     "type": "array",
                     "items": {
@@ -20651,6 +23642,9 @@
                         "slotSignature"
                       ]
                     }
+                  },
+                  "recoveryKeyConfirmed": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -20726,6 +23720,112 @@
                       ]
                     }
                   },
+                  "routes": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "metadataEncrypted": {
+                          "type": "string"
+                        },
+                        "bodyEncrypted": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id"
+                      ]
+                    }
+                  },
+                  "canvases": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "metadataEncrypted": {
+                          "type": "string"
+                        },
+                        "bodyEncrypted": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id"
+                      ]
+                    }
+                  },
+                  "shares": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "encryptedData": {
+                          "type": "string"
+                        },
+                        "nonce": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "encryptedData",
+                        "nonce"
+                      ]
+                    }
+                  },
+                  "incomingShares": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "encryptedData": {
+                          "type": "string"
+                        },
+                        "nonce": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "encryptedData",
+                        "nonce"
+                      ]
+                    }
+                  },
+                  "friendPins": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "friendHandle": {
+                          "type": "string"
+                        },
+                        "encryptedPin": {
+                          "type": "string"
+                        },
+                        "nonce": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "friendHandle",
+                        "encryptedPin",
+                        "nonce"
+                      ]
+                    }
+                  },
                   "slots": {
                     "type": "array",
                     "items": {
@@ -20750,6 +23850,9 @@
                         "slotSignature"
                       ]
                     }
+                  },
+                  "recoveryKeyConfirmed": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -20962,6 +24065,13 @@
                           "description": "The look chosen for each built-in layer, by layer id.",
                           "type": "object",
                           "properties": {}
+                        },
+                        "security": {
+                          "additionalProperties": true,
+                          "maxProperties": 64,
+                          "description": "The signing key whose recovery words the user has confirmed they saved, and when to next remind them if not.",
+                          "type": "object",
+                          "properties": {}
                         }
                       }
                     }
@@ -21164,6 +24274,13 @@
                           "additionalProperties": true,
                           "maxProperties": 64,
                           "description": "The look chosen for each built-in layer, by layer id.",
+                          "type": "object",
+                          "properties": {}
+                        },
+                        "security": {
+                          "additionalProperties": true,
+                          "maxProperties": 64,
+                          "description": "The signing key whose recovery words the user has confirmed they saved, and when to next remind them if not.",
                           "type": "object",
                           "properties": {}
                         }
@@ -21370,6 +24487,13 @@
                           "description": "The look chosen for each built-in layer, by layer id.",
                           "type": "object",
                           "properties": {}
+                        },
+                        "security": {
+                          "additionalProperties": true,
+                          "maxProperties": 64,
+                          "description": "The signing key whose recovery words the user has confirmed they saved, and when to next remind them if not.",
+                          "type": "object",
+                          "properties": {}
                         }
                       }
                     }
@@ -21390,7 +24514,7 @@
         "tags": [
           "Users"
         ],
-        "description": "Get current user preferences: language, unit system, navigation, Ask and app. Each navigation section (excludedModes, sortPreference, routing, speech, guidance) and app section (theme, map, general, layerAppearances) is absent until first saved."
+        "description": "Get current user preferences: language, unit system, navigation, Ask and app. Each navigation section (excludedModes, sortPreference, routing, speech, guidance) and app section (theme, map, general, layerAppearances, security) is absent until first saved."
       },
       "put": {
         "parameters": [],
@@ -21588,6 +24712,13 @@
                           "description": "The look chosen for each built-in layer, by layer id.",
                           "type": "object",
                           "properties": {}
+                        },
+                        "security": {
+                          "additionalProperties": true,
+                          "maxProperties": 64,
+                          "description": "The signing key whose recovery words the user has confirmed they saved, and when to next remind them if not.",
+                          "type": "object",
+                          "properties": {}
                         }
                       }
                     }
@@ -21790,6 +24921,13 @@
                           "additionalProperties": true,
                           "maxProperties": 64,
                           "description": "The look chosen for each built-in layer, by layer id.",
+                          "type": "object",
+                          "properties": {}
+                        },
+                        "security": {
+                          "additionalProperties": true,
+                          "maxProperties": 64,
+                          "description": "The signing key whose recovery words the user has confirmed they saved, and when to next remind them if not.",
                           "type": "object",
                           "properties": {}
                         }
@@ -21996,6 +25134,13 @@
                           "description": "The look chosen for each built-in layer, by layer id.",
                           "type": "object",
                           "properties": {}
+                        },
+                        "security": {
+                          "additionalProperties": true,
+                          "maxProperties": 64,
+                          "description": "The signing key whose recovery words the user has confirmed they saved, and when to next remind them if not.",
+                          "type": "object",
+                          "properties": {}
                         }
                       }
                     }
@@ -22016,7 +25161,7 @@
         "tags": [
           "Users"
         ],
-        "description": "Update current user preferences. Each navigation or app section sent replaces the stored one; sections left out are kept. Ask settings sent are merged into the stored ones.",
+        "description": "Update current user preferences. Each navigation or app section sent replaces the stored one; sections left out are kept. Ask settings sent are merged into the stored ones. A change is pushed to the user's other signed-in clients as a preferences:updated event.",
         "requestBody": {
           "required": true,
           "content": {
@@ -22229,8 +25374,20 @@
                         "description": "The look chosen for each built-in layer, by layer id.",
                         "type": "object",
                         "properties": {}
+                      },
+                      "security": {
+                        "additionalProperties": true,
+                        "maxProperties": 64,
+                        "description": "The signing key whose recovery words the user has confirmed they saved, and when to next remind them if not.",
+                        "type": "object",
+                        "properties": {}
                       }
                     }
+                  },
+                  "origin": {
+                    "maxLength": 64,
+                    "description": "The sending client's id, echoed in the preferences:updated event so it can skip its own change.",
+                    "type": "string"
                   }
                 }
               }
@@ -22444,8 +25601,20 @@
                         "description": "The look chosen for each built-in layer, by layer id.",
                         "type": "object",
                         "properties": {}
+                      },
+                      "security": {
+                        "additionalProperties": true,
+                        "maxProperties": 64,
+                        "description": "The signing key whose recovery words the user has confirmed they saved, and when to next remind them if not.",
+                        "type": "object",
+                        "properties": {}
                       }
                     }
+                  },
+                  "origin": {
+                    "maxLength": 64,
+                    "description": "The sending client's id, echoed in the preferences:updated event so it can skip its own change.",
+                    "type": "string"
                   }
                 }
               }
@@ -22659,8 +25828,20 @@
                         "description": "The look chosen for each built-in layer, by layer id.",
                         "type": "object",
                         "properties": {}
+                      },
+                      "security": {
+                        "additionalProperties": true,
+                        "maxProperties": 64,
+                        "description": "The signing key whose recovery words the user has confirmed they saved, and when to next remind them if not.",
+                        "type": "object",
+                        "properties": {}
                       }
                     }
+                  },
+                  "origin": {
+                    "maxLength": 64,
+                    "description": "The sending client's id, echoed in the preferences:updated event so it can skip its own change.",
+                    "type": "string"
                   }
                 }
               }

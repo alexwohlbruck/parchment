@@ -1,26 +1,17 @@
-import { api } from '@/lib/api'
+import { api, apiFetchAuth } from '@/lib/api'
 import { i18n, storedLocale } from '@/lib/i18n'
 import { createSseParser } from '@/lib/ask/sse-events'
 import { useAskStore } from '@/stores/ask.store'
 import { useAskHistoryService } from '@/services/ask/ask-history.service'
 import { useRoutesStore } from '@/stores/library/routes.store'
 import { useCanvasesStore } from '@/stores/library/canvases.store'
-import type { AskAccess, AskEvent, AskPoint, AskWhere } from '@/types/ask.types'
+import type { AskAccess, AskEvent, AskPoint, AskSkill, AskWhere } from '@/types/ask.types'
 
 let controller: AbortController | null = null
 
 const t = (key: string) =>
   (i18n.global as unknown as { t: (key: string) => string }).t(key)
 
-function requestHeaders(): Record<string, string> {
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-    'Accept-Language': storedLocale.value,
-  }
-  const authorization = api.defaults.headers.common['Authorization']
-  if (typeof authorization === 'string') headers.Authorization = authorization
-  return headers
-}
 
 export function useAskService() {
   const askStore = useAskStore()
@@ -60,24 +51,35 @@ export function useAskService() {
   async function ask(
     question: string,
     where: AskWhere,
-    { followUp = false, placeId, point }: { followUp?: boolean; placeId?: string; point?: AskPoint } = {},
+    {
+      followUp = false,
+      placeId,
+      point,
+      skill,
+    }: { followUp?: boolean; placeId?: string; point?: AskPoint; skill?: AskSkill } = {},
   ) {
     cancel()
     const history = followUp ? askStore.history : []
-    askStore.start(question, { followUp })
+    askStore.start(question, { followUp, skill })
     controller = new AbortController()
     const { signal } = controller
 
+    const auth = apiFetchAuth()
     try {
       const response = await fetch(`${api.defaults.baseURL}/ask`, {
         method: 'POST',
-        credentials: api.defaults.withCredentials ? 'include' : 'omit',
-        headers: requestHeaders(),
+        credentials: auth.credentials,
+        headers: {
+          ...auth.headers,
+          'Content-Type': 'application/json',
+          'Accept-Language': storedLocale.value,
+        },
         body: JSON.stringify({
           question,
           history,
           placeId,
           point,
+          skill,
           ...where,
         }),
         signal,

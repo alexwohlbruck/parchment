@@ -28,6 +28,7 @@ import { isAskOffered } from '@/lib/ask/ask-access'
 import { useAskPreferencesStore } from '@/stores/preferences/ask-preferences.store'
 
 export const ASK_OPTION = 'ask'
+export const FULL_SEARCH_OPTION = 'full-search'
 export const RECENT_ASK_PREFIX = 'recent-ask:'
 export const BROWSE_OPTION_PREFIX = 'browse:'
 
@@ -119,13 +120,20 @@ export async function buildSearchSuggestions(
     }
   }
 
+  const bookmarksStore = useBookmarksStore()
+  const bookmarkedPlaceIds = new Set(
+    bookmarksStore.bookmarks.map(getBookmarkPlaceId).filter(Boolean),
+  )
+
   const recentPlaceToEntry = (e: RecentPlaceEntry): RecentEntry => ({
     at: e.at,
     identity: recentPlaceIdentity(e),
     option: {
       value: e.id,
       name: e.title,
-      description: e.subtitle,
+      description: bookmarkedPlaceIds.has(e.id)
+        ? [t('palette.commands.search.bookmarked'), e.subtitle].filter(Boolean).join(' · ')
+        : e.subtitle,
       iconName: e.icon || 'MapPin',
       iconPack: (e.iconPack || 'lucide') as 'lucide' | 'maki',
       iconColor: getCategoryColor(
@@ -152,6 +160,7 @@ export async function buildSearchSuggestions(
     ]
       .sort((a, b) => b.at - a.at)
       .slice(0, 8)
+      .map(r => ({ ...r, option: { ...r.option, recentId: r.identity } }))
 
   // ── Empty query → frequents, common categories, recents. ──
   if (!q) {
@@ -165,7 +174,6 @@ export async function buildSearchSuggestions(
     void recentsStore.ensurePlacesHydrated()
 
     // Frequents: Home / Work / School / custom, rendered as tiles.
-    const bookmarksStore = useBookmarksStore()
     const frequentItems = bookmarksStore.bookmarks
       .filter(b => b.frequentType)
       .slice(0, 8)
@@ -258,18 +266,6 @@ export async function buildSearchSuggestions(
     ]
   }
 
-  const fullSearchItem = searchText.trim()
-    ? [
-        {
-          value: 'search-more-results',
-          name: searchText,
-          iconName: 'Search',
-          iconColor: getCategoryColor('default', isDark.value),
-          group: 'fullSearch',
-        },
-      ]
-    : []
-
   try {
     // Get map center for location-aware search
     const mapStore = useMapStore()
@@ -283,7 +279,7 @@ export async function buildSearchSuggestions(
         lat,
         lng,
       }, signal)
-    const results = searchResults
+    const mapped = searchResults
       .map(result => {
         // Brand suggestion ("See all McDonald's locations"): encode the
         // key + name so the action can browse it; own group + icon.
@@ -356,6 +352,26 @@ export async function buildSearchSuggestions(
           }
         }
 
+        // A bookmark comes back under its own id; open and dedupe it as
+        // the place it saves.
+        if (result.type === 'bookmark') {
+          const bookmark = bookmarksStore.getBookmarkById(result.id)
+          const placeId = (bookmark && getBookmarkPlaceId(bookmark)) || result.id
+          return {
+            identity: `place:${placeId}`,
+            bookmarked: true,
+            option: {
+              value: placeId,
+              name: result.title,
+              description: result.description,
+              iconName: result.icon || 'Bookmark',
+              iconPack: result.iconPack || 'lucide',
+              iconColor: getCategoryColor('default', isDark.value),
+              group: 'places',
+            },
+          }
+        }
+
         const itemValue = result.type === 'category'
           ? `category:${result.id}`
           : result.id
@@ -378,20 +394,27 @@ export async function buildSearchSuggestions(
           },
         }
       })
-      // Drop live results already surfaced in the Recents section.
-      .filter(r => !recentIdentities.has(r.identity))
+    const bookmarkIdentities = new Set(
+      mapped.filter(r => r.bookmarked).map(r => r.identity),
+    )
+    const results = mapped
+      // Drop live results already surfaced in the Recents section, and
+      // plain place hits for a place that is also a bookmark result.
+      .filter(r =>
+        !recentIdentities.has(r.identity) &&
+        (r.bookmarked || !bookmarkIdentities.has(r.identity)),
+      )
       .map(r => r.option)
 
     return [
       ...browseItem(intent),
       ...(await askItem(intent)),
-      ...fullSearchItem,
       ...recentItems,
       ...results,
     ]
   } catch (error) {
     console.error('Error loading search suggestions:', error)
     // Still surface recents even when the server search fails.
-    return [...(await askItem(LOOKUP_INTENT)), ...fullSearchItem, ...recentItems]
+    return [...(await askItem(LOOKUP_INTENT)), ...recentItems]
   }
 }

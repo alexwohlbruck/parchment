@@ -129,6 +129,11 @@ export const permissions: {
     description: 'Ask on the system model with the Premium allowance (ASK_QUESTIONS_PREMIUM)',
   },
   {
+    id: PermissionId.PREMIUM_PHOTOREALISTIC_3D,
+    name: 'Photorealistic 3D',
+    description: 'Google Photorealistic 3D Tiles as a satellite imagery source',
+  },
+  {
     id: PermissionId.ASK_BASIC,
     name: 'Ask (Basic)',
     description: 'Ask on the system model with the Basic allowance (ASK_QUESTIONS_BASIC)',
@@ -177,5 +182,10 @@ export const permissions: {
     id: PermissionId.NOTES_WRITE,
     name: 'Map notes',
     description: 'Create and edit map notes on OpenStreetMap',
+  },
+  {
+    id: PermissionId.PLACES_LISTINGS_WRITE,
+    name: 'Correct business listings',
+    description: 'Change which Google, Foursquare or other listing a place is matched to, for everyone',
   },
 ]

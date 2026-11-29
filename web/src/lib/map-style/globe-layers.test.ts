@@ -53,10 +53,16 @@ describe('styles', () => {
   })
 
   test('hybrid keeps the globe names over the imagery, but none of its fills', () => {
-    const style = buildSatelliteStyle({ ...options, hybrid: true }) as any
+    const style = buildSatelliteStyle({ ...options, hybrid: true, imagery: [] }) as any
     const globe = style.layers.filter((l: any) => l.source === GLOBE_SOURCE)
     expect(globe.length).toBeGreaterThan(0)
     expect(globe.every((l: any) => l.type === 'symbol' && l['source-layer'] === GLOBE_NAMES)).toBe(true)
     expect(style.sources[GLOBE_RELIEF_SOURCE]).toBeUndefined()
   })
+})
+
+test.each(['light', 'dark'] as const)('%s water starts the depth ramp on the globe and returns to the theme colour up close', flavor => {
+  const water = (buildLayers({ flavor }) as any[]).find(l => l.id === 'Water').paint['fill-color']
+  expect(water).toEqual(['interpolate', ['linear'], ['zoom'], 7, expect.any(String), 10, expect.any(String)])
+  expect(water[4]).not.toBe(water[6])
 })

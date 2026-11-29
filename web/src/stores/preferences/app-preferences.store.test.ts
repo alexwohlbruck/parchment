@@ -3,8 +3,10 @@ import { createPinia, setActivePinia, type Pinia } from 'pinia'
 import type { AppPreferences } from '@server/types/app-preferences.types'
 import { useAppPreferencesStore } from './app-preferences.store'
 import { useAppStore } from '@/stores/app.store'
+import { useIdentityStore } from '@/stores/identity.store'
 import { useMapStore } from '@/stores/map.store'
 import { useThemeStore } from '@/stores/theme.store'
+import { useDeviceOnlyStore } from './device-only.store'
 import { FloorNumbering, MapProjection } from '@/types/map.types'
 
 const save = vi.hoisted(() => vi.fn(async (_patch: AppPreferences) => {}))
@@ -15,7 +17,7 @@ vi.mock('@/stores/layer-appearance.store', () => ({
   useLayerAppearanceStore: () => ({ chosen: {}, adopt: layerAppearances.adopt }),
 }))
 
-const saved: AppPreferences = { theme: {}, map: {}, general: {}, layerAppearances: {} }
+const saved: AppPreferences = { theme: {}, map: {}, general: {}, layerAppearances: {}, security: {} }
 
 let pinia: Pinia
 
@@ -43,6 +45,7 @@ describe('app preferences store', () => {
       map: { basemap: 'satellite', roadLabels: false },
       general: { floorNumbering: FloorNumbering.ONE_BASED, homeSheetStart: 'library' },
       layerAppearances: { 'default:group:cycling': 'suitability' },
+      security: { recoveryWordsSavedFor: 'key-1' },
     })
     await settle()
 
@@ -73,6 +76,45 @@ describe('app preferences store', () => {
     })
   })
 
+  it('carries which recovery words were saved, and sends nothing before the account loads', async () => {
+    const identity = useIdentityStore()
+    const store = useAppPreferencesStore()
+    expect(identity.recoveryWordsSavedFor).toBeUndefined()
+
+    store.adopt({ ...saved, security: { recoveryWordsSavedFor: 'key-1' } })
+    await settle()
+    expect(identity.recoveryWordsSavedFor).toBe('key-1')
+    expect(save).not.toHaveBeenCalled()
+
+    identity.recoveryWordsSavedFor = 'key-2'
+    await settle()
+    expect(save).toHaveBeenCalledExactlyOnceWith({ security: { recoveryWordsSavedFor: 'key-2' } })
+
+    identity.recoveryWordsSavedFor = undefined
+    await settle()
+    expect(save).toHaveBeenCalledOnce()
+  })
+
+  it('syncs when the recovery words reminder may next show, alongside the saved key', async () => {
+    const identity = useIdentityStore()
+    useAppPreferencesStore().adopt({ ...saved, security: { recoveryWordsRemindAfter: '2027-03-01T00:00:00.000Z' } })
+    await settle()
+    expect(identity.recoveryWordsRemindAfter).toBe('2027-03-01T00:00:00.000Z')
+
+    identity.recoveryWordsSavedFor = 'key-1'
+    await settle()
+    expect(save).toHaveBeenCalledExactlyOnceWith({
+      security: { recoveryWordsSavedFor: 'key-1', recoveryWordsRemindAfter: '2027-03-01T00:00:00.000Z' },
+    })
+  })
+
+  it('reads an account that never saved its recovery words as unsaved, without writing that back', async () => {
+    useAppPreferencesStore().adopt({ theme: {}, map: {}, general: {}, layerAppearances: {} })
+    await settle()
+    expect(useIdentityStore().recoveryWordsSavedFor).toBeNull()
+    expect(save).not.toHaveBeenCalled()
+  })
+
   it('saves a changed section whole, and only what suits any device', async () => {
     const mapStore = useMapStore()
     useAppPreferencesStore().adopt(saved)
@@ -91,7 +133,7 @@ describe('app preferences store', () => {
 
   it('seeds the account with device values it never saved', async () => {
     useThemeStore().setAccentColor('cobalt')
-    useAppPreferencesStore().adopt({ map: {}, layerAppearances: {} })
+    useAppPreferencesStore().adopt({ map: {}, layerAppearances: {}, security: {} })
     await settle()
 
     expect(save).toHaveBeenCalledOnce()
@@ -114,4 +156,53 @@ describe('app preferences store', () => {
     expect(mapStore.settings.placeLabels).toBe(true)
     expect(mapStore.settings.basemap).toBe('satellite')
   })
+
+  describe('a setting kept on this device', () => {
+    const theme = { accentColor: 'teal', radius: 0, colorScheme: 'auto', uiTheme: 'parchment' }
+
+    beforeEach(() => useDeviceOnlyStore().setDeviceOnly('app.theme.radius', true))
+
+    it('keeps its own value when adopting the account', async () => {
+      useThemeStore().setRadius(0.75)
+      useAppPreferencesStore().adopt({ ...saved, theme: { radius: 0, accentColor: 'teal' } })
+      await settle()
+
+      expect(useThemeStore().radius).toBe(0.75)
+      expect(useThemeStore().accentColor).toBe('teal')
+    })
+
+    it("saves the account's value for it, not this device's", async () => {
+      useAppPreferencesStore().adopt({ ...saved, theme })
+      useThemeStore().setRadius(1)
+      await settle()
+      expect(save).not.toHaveBeenCalled()
+
+      useThemeStore().setAccentColor('cobalt')
+      await settle()
+      expect(save.mock.calls[0][0].theme).toMatchObject({ radius: 0, accentColor: 'cobalt' })
+    })
+
+    it("sends this device's value once it syncs again", async () => {
+      useAppPreferencesStore().adopt({ ...saved, theme })
+      useThemeStore().setRadius(1)
+      await settle()
+      expect(save).not.toHaveBeenCalled()
+
+      useDeviceOnlyStore().setDeviceOnly('app.theme.radius', false)
+      await settle()
+      expect(save.mock.calls[0][0].theme).toMatchObject({ radius: 1 })
+    })
+  })
+
+  it("keeps an edit it hasn't saved yet when another device's change arrives", async () => {
+    const store = useAppPreferencesStore()
+    store.adopt(saved)
+    useThemeStore().setAccentColor('cobalt')
+    store.adopt({ ...saved, theme: { accentColor: 'teal', radius: 1, colorScheme: 'dark', uiTheme: 'parchment' } })
+    await settle()
+
+    expect(useThemeStore().accentColor).toBe('cobalt')
+    expect(save.mock.calls.at(-1)![0].theme).toMatchObject({ accentColor: 'cobalt' })
+  })
 })
+

@@ -25,15 +25,20 @@ const getLocationSharingConfigs = mock(async (_userId: string) => [
   { friendHandle: 'alice@peer.test', enabled: true },
 ])
 const setLocationSharingConfig = mock(
-  async (_userId: string, handle: string, patch: { enabled?: boolean }) => ({
+  async (
+    _userId: string,
+    handle: string,
+    patch: { enabled?: boolean; expiresAt?: Date | null },
+  ) => ({
     friendHandle: handle,
     enabled: patch.enabled ?? false,
   }),
 )
 const disableLocationSharing = mock(async (_userId: string, _handle: string) => true)
+type ConfigRow = { enabled: boolean; expiresAt: Date | null }
 const getLocationSharingConfigForFriend = mock(
   async (_userId: string, _handle: string) =>
-    ({ enabled: true }) as { enabled: boolean } | null,
+    ({ enabled: true, expiresAt: null }) as ConfigRow | null,
 )
 const storeEncryptedLocation = mock(
   async (_userId: string, _handle: string, _cipher: string, _nonce: string) => ({
@@ -52,6 +57,9 @@ const getEncryptedLocationsFromFriends = mock(async (_userId: string) => [
 ])
 
 mock.module('../services/friends.service', () => ({ isFriend }))
+mock.module('../services/federation.service', () => ({
+  isLocalHandle: (handle: string) => !handle.toLowerCase().endsWith('@remote.test'),
+}))
 mock.module('../services/location-e2ee.service', () => ({
   getLocationSharingConfigs,
   setLocationSharingConfig,
@@ -79,7 +87,10 @@ beforeEach(() => {
   setLocationSharingConfig.mockClear()
   disableLocationSharing.mockClear()
   getLocationSharingConfigForFriend.mockClear()
-  getLocationSharingConfigForFriend.mockImplementation(async () => ({ enabled: true }))
+  getLocationSharingConfigForFriend.mockImplementation(async () => ({
+    enabled: true,
+    expiresAt: null,
+  }))
   storeEncryptedLocation.mockClear()
   storeEncryptedLocation.mockImplementation(async () => ({ stored: true }))
   getEncryptedLocationsFromFriends.mockClear()
@@ -137,16 +148,80 @@ describe('POST /location/e2ee/config', () => {
     expect(setLocationSharingConfig).toHaveBeenCalledWith(
       TEST_USER.id,
       'alice@peer.test',
-      { enabled: true },
+      { enabled: true, expiresAt: null },
     )
   })
 
-  test('normalizes the handle to lowercase', async () => {
+  test('shares until the requested time', async () => {
+    const until = new Date(Date.now() + 60 * 60_000).toISOString()
+
+    const res = await req(app).post('/location/e2ee/config', {
+      body: { friendHandle: 'alice@peer.test', enabled: true, expiresAt: until },
+    })
+
+    expect(res.status).toBe(200)
+    expect(setLocationSharingConfig.mock.calls[0][2]).toEqual({
+      enabled: true,
+      expiresAt: new Date(until),
+    })
+  })
+
+  test('refuses an expiry that has already passed', async () => {
+    const res = await req(app).post('/location/e2ee/config', {
+      body: {
+        friendHandle: 'alice@peer.test',
+        enabled: true,
+        expiresAt: new Date(Date.now() - 1000).toISOString(),
+      },
+    })
+
+    expect(res.status).toBe(400)
+    expect(setLocationSharingConfig).not.toHaveBeenCalled()
+  })
+
+  test('keeps the handle’s casing', async () => {
     await req(app).post('/location/e2ee/config', {
       body: { friendHandle: 'Alice@Peer.TEST', enabled: true },
     })
 
-    expect(setLocationSharingConfig.mock.calls[0][1]).toBe('alice@peer.test')
+    expect(setLocationSharingConfig.mock.calls[0][1]).toBe('Alice@Peer.TEST')
+  })
+
+  test('refuses a handle that is not a friend', async () => {
+    isFriend.mockImplementationOnce(async () => false)
+
+    const res = await req(app).post('/location/e2ee/config', {
+      body: { friendHandle: 'stranger@peer.test', enabled: true },
+    })
+
+    expect(res.status).toBe(404)
+    expect(setLocationSharingConfig).not.toHaveBeenCalled()
+  })
+
+  test('refuses to share with a friend on another server', async () => {
+    const res = await req(app).post('/location/e2ee/config', {
+      body: { friendHandle: 'bob@remote.test', enabled: true },
+    })
+
+    expect(res.status).toBe(400)
+    expect(setLocationSharingConfig).not.toHaveBeenCalled()
+  })
+
+  test('still lets sharing with a remote friend be turned off', async () => {
+    const res = await req(app).post('/location/e2ee/config', {
+      body: { friendHandle: 'bob@remote.test', enabled: false },
+    })
+
+    expect(res.status).toBe(200)
+  })
+
+  test('400s on a malformed handle', async () => {
+    const res = await req(app).post('/location/e2ee/config', {
+      body: { friendHandle: 'not a handle', enabled: true },
+    })
+
+    expect(res.status).toBe(400)
+    expect(setLocationSharingConfig).not.toHaveBeenCalled()
   })
 
   test('422s without a friend handle', async () => {
@@ -177,10 +252,10 @@ describe('DELETE /location/e2ee/config/:friendHandle', () => {
     expect(disableLocationSharing.mock.calls[0][1]).toBe('alice@peer.test')
   })
 
-  test('lowercases the handle', async () => {
+  test('keeps the handle’s casing', async () => {
     await req(app).delete('/location/e2ee/config/ALICE%40PEER.TEST')
 
-    expect(disableLocationSharing.mock.calls[0][1]).toBe('alice@peer.test')
+    expect(disableLocationSharing.mock.calls[0][1]).toBe('ALICE@PEER.TEST')
   })
 })
 
@@ -217,14 +292,40 @@ describe('POST /location/e2ee/update — authorization gates', () => {
     expect(storeEncryptedLocation).not.toHaveBeenCalled()
   })
 
+  test('refuses to store for a friend on another server', async () => {
+    const res = await req(app).post('/location/e2ee/update', {
+      body: { locations: [broadcast('bob@remote.test')] },
+    })
+
+    expect(res.body.results[0]).toMatchObject({ stored: false })
+    expect(storeEncryptedLocation).not.toHaveBeenCalled()
+  })
+
   test('refuses to store when the caller has not enabled sharing', async () => {
-    getLocationSharingConfigForFriend.mockResolvedValueOnce({ enabled: false })
+    getLocationSharingConfigForFriend.mockResolvedValueOnce({
+      enabled: false,
+      expiresAt: null,
+    })
 
     const res = await req(app).post('/location/e2ee/update', {
       body: { locations: [broadcast('alice@peer.test')] },
     })
 
     expect(res.body.results[0].reason).toBe('not-enabled')
+    expect(storeEncryptedLocation).not.toHaveBeenCalled()
+  })
+
+  test('refuses to store once the share has expired', async () => {
+    getLocationSharingConfigForFriend.mockResolvedValueOnce({
+      enabled: true,
+      expiresAt: new Date(Date.now() - 1000),
+    })
+
+    const res = await req(app).post('/location/e2ee/update', {
+      body: { locations: [broadcast('alice@peer.test')] },
+    })
+
+    expect(res.body.results[0].reason).toBe('expired')
     expect(storeEncryptedLocation).not.toHaveBeenCalled()
   })
 
@@ -249,16 +350,39 @@ describe('POST /location/e2ee/update — authorization gates', () => {
     expect(res.body.results[0].reason).toBe('replayed')
   })
 
-  test('lowercases the recipient handle before the friendship check', async () => {
+  test('checks friendship with the handle as sent', async () => {
     await req(app).post('/location/e2ee/update', {
       body: { locations: [broadcast('ALICE@PEER.TEST')] },
     })
 
-    expect(isFriend.mock.calls[0][1]).toBe('alice@peer.test')
+    expect(isFriend.mock.calls[0][1]).toBe('ALICE@PEER.TEST')
   })
 })
 
 describe('POST /location/e2ee/update — batch behaviour', () => {
+  test('rejects a batch larger than the friend cap', async () => {
+    const res = await req(app).post('/location/e2ee/update', {
+      body: {
+        locations: Array.from({ length: 201 }, (_, i) => broadcast(`f${i}@peer.test`)),
+      },
+    })
+
+    expect(res.status).toBe(422)
+    expect(storeEncryptedLocation).not.toHaveBeenCalled()
+  })
+
+  test('rejects an oversized ciphertext', async () => {
+    const res = await req(app).post('/location/e2ee/update', {
+      body: {
+        locations: [
+          { ...broadcast('alice@peer.test'), encryptedLocation: 'x'.repeat(20_000) },
+        ],
+      },
+    })
+
+    expect(res.status).toBe(422)
+  })
+
   test('processes each item independently', async () => {
     isFriend.mockImplementation(async (_id, handle) => handle === 'alice@peer.test')
 

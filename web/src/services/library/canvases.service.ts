@@ -51,7 +51,7 @@ import {
 
 /** Shown when an e2ee action is attempted on a device with no identity key. */
 const IDENTITY_REQUIRED =
-  'This device has no identity key yet — import your recovery key first.'
+  'This device has no identity key yet — enter your recovery words first.'
 
 function stampMetadata(canvas: Canvas, metadata: CanvasMetadata): void {
   if (metadata.name !== undefined) canvas.name = metadata.name
@@ -187,15 +187,20 @@ export const useCanvasesService = createSharedComposable(() => {
     return { body, bodyEncrypted: null }
   }
 
+  /** Canvases, decrypted. Throws when the server can't be read. */
+  async function loadCanvases(): Promise<Canvas[]> {
+    const { data } = await api.get('/library/canvases')
+    const userId = authStore.me?.id
+    const hydrated = await Promise.all(
+      ((data ?? []) as Canvas[]).map(c => hydrateCanvas(c, userId)),
+    )
+    canvasesStore.setCanvases(hydrated)
+    return hydrated
+  }
+
   async function fetchCanvases(): Promise<Canvas[]> {
     try {
-      const { data } = await api.get('/library/canvases')
-      const userId = authStore.me?.id
-      const hydrated = await Promise.all(
-        ((data ?? []) as Canvas[]).map(c => hydrateCanvas(c, userId)),
-      )
-      canvasesStore.setCanvases(hydrated)
-      return hydrated
+      return await loadCanvases()
     } catch (error) {
       toast.error('Failed to load canvases', { cause: error })
       return []
@@ -627,6 +632,7 @@ export const useCanvasesService = createSharedComposable(() => {
 
   return {
     displayName,
+    loadCanvases,
     fetchCanvases,
     fetchCanvasById,
     createCanvas,

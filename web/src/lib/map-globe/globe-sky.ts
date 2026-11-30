@@ -216,6 +216,21 @@ const STANDARD_NIGHT = [0.007, 0.015, 0.040]
 // City lights sit under the vector labels, so they are dimmer than over imagery.
 const STANDARD_LIGHTS = 0.5
 
+/**
+ * Draw the live cloud cover on the globe whatever the basemap (normally only
+ * the satellite basemap has it). Off in the app; the embed turns it on for
+ * a host that asks (`clouds=1`).
+ */
+export const globeSkyOptions = {
+  clouds: false,
+  /**
+   * The bundled cloud cover rather than the live one, for a host that needs
+   * the same sky every time (a page that shows a still of the globe while the
+   * map loads, and has to match it). Read when the layer is created.
+   */
+  staticClouds: false,
+}
+
 export class GlobeSky implements CustomLayerInterface {
   readonly id = 'globe-sky'
   readonly type = 'custom' as const
@@ -226,7 +241,9 @@ export class GlobeSky implements CustomLayerInterface {
   private lights = new GlobeTexture(nightLightsUrl, { singleChannel: true })
   private galaxy = new GlobeTexture(milkyWayUrl)
   private atmosphere = new GlobeTexture(transmittanceUrl, { clamp: true })
-  private clouds = new GlobeTexture(CLOUDS_URL, { singleChannel: true, fallbackUrl: cloudsUrl, refreshMs: CLOUD_REFRESH_MS })
+  private clouds = globeSkyOptions.staticClouds
+    ? new GlobeTexture(cloudsUrl, { singleChannel: true })
+    : new GlobeTexture(CLOUDS_URL, { singleChannel: true, fallbackUrl: cloudsUrl, refreshMs: CLOUD_REFRESH_MS })
   private ocean = new GlobeTexture(oceanMaskUrl, { singleChannel: true })
   private exposure = new Exposure()
 
@@ -288,10 +305,11 @@ export class GlobeSky implements CustomLayerInterface {
     gl.uniform1f(u.u_moon_blend, this.moon.blend)
     const targetExposure = lighting ? meterExposure(inverseMatrix, sun) : 1
     gl.uniform1f(u.u_exposure, this.exposure.update(targetExposure, performance.now()))
-    if (satellite) this.clouds.load(() => this.map?.triggerRepaint())
+    const clouds = satellite || globeSkyOptions.clouds
+    if (clouds) this.clouds.load(() => this.map?.triggerRepaint())
     this.clouds.bind(gl, 3)
     gl.uniform1i(u.u_clouds, 3)
-    gl.uniform1f(u.u_cloud_blend, satellite ? this.clouds.blend : 0)
+    gl.uniform1f(u.u_cloud_blend, clouds ? this.clouds.blend : 0)
     if (satellite) this.ocean.load(() => this.map?.triggerRepaint())
     this.ocean.bind(gl, 4)
     gl.uniform1i(u.u_ocean, 4)

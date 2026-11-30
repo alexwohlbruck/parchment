@@ -11,7 +11,7 @@ import {
 } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { AppRoute } from '@/router'
-import { LngLat } from 'mapbox-gl'
+import { LngLat } from 'maplibre-gl'
 import { useDirectionsService } from '@/services/directions.service'
 import { getPrimaryPhoto, getLogoPhoto } from '@/types/place.types'
 import type { Place } from '@/types/place.types'

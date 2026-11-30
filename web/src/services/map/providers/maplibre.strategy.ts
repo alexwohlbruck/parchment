@@ -497,7 +497,11 @@ export class MaplibreStrategy extends MapStrategy {
     // only one with a building per OSM element, which is what lets a landmark
     // hide exactly the buildings it replaces. The basemap merges every building
     // of one height in a tile into a single feature.
-    const centre = this.mapInstance.getCenter()
+    // The question is whether the server has buildings at all, so the tile
+    // asked about has to be one with buildings in it. Zoomed out, the map's
+    // centre is as likely open ocean, an empty tile that answers nothing yet
+    // still rebuilt the whole style; ask about midtown Manhattan instead.
+    const centre = this.mapInstance.getZoom() >= 12 ? this.mapInstance.getCenter() : { lng: -73.9857, lat: 40.7484 }
     const builtOn = barrelmanBuildingsTiles()
     await probeBarrelmanBuildings((z, x, y) => `${base}/${DETAIL_TILES}/${z}/${x}/${y}`, centre, DETAIL_TILES)
     if (!barrelmanBuildingsReady())

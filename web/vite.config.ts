@@ -283,8 +283,23 @@ export default defineConfig({
       ignored: ['**/src-tauri/target/**'],
     },
   },
+  // `vite preview` of a build, for the landing page's embed frames on
+  // localhost: the API's CORS answers map.parchment.app, not a local port, so
+  // the embed's live showcases plan through this same-origin path instead
+  // (src/embed/showcase/live-plan.ts).
+  preview: {
+    proxy: {
+      '/__api': {
+        target: 'https://api.parchment.app',
+        changeOrigin: true,
+        rewrite: (p: string) => p.replace(/^\/__api/, ''),
+      },
+    },
+  },
   build: {
     rollupOptions: {
+      // The chrome-free embeddable map (embed.html, src/embed) is a separate
+      // build into the same dist: vite.embed.config.ts.
       // Each of these names every importer, one line per chunk; Netlify's build
       // log fails outright on the volume.
       onwarn(warning, warn) {

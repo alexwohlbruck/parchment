@@ -2,7 +2,7 @@
 import { computed, onUnmounted, shallowRef, watch } from 'vue'
 import { useElementBounding } from '@vueuse/core'
 import { MapPinIcon } from 'lucide-vue-next'
-import type { LngLat } from 'mapbox-gl'
+import type { LngLat } from 'maplibre-gl'
 import { useMapService } from '@/services/map/map.service'
 import { useAppStore } from '@/stores/app.store'
 import { mapEventBus } from '@/lib/event-bus'

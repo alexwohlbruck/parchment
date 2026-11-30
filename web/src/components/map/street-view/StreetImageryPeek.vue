@@ -8,7 +8,7 @@
  * fade-out as the bottom sheet expands.
  */
 import { computed, ref, watch } from 'vue'
-import { LngLat } from 'mapbox-gl'
+import { LngLat } from 'maplibre-gl'
 import { usePlaceService } from '@/services/place/place.service'
 import { useStreetImagery, type Coordinates } from '@/composables/place/useStreetImagery'
 import { mapEventBus } from '@/lib/event-bus'

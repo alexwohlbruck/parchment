@@ -64,7 +64,7 @@ import { useIntegrationsStore } from '@/stores/integrations.store'
 import { IntegrationId } from '@server/types/integration.types'
 import { createSharedComposable, tryOnScopeDispose } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
-import { MapboxStrategy } from '@/services/map/providers/mapbox.strategy'
+import type { MapboxStrategy } from '@/services/map/providers/mapbox.strategy'
 import { MaplibreStrategy } from '@/services/map/providers/maplibre.strategy'
 import { mapEventBus } from '@/lib/event-bus'
 import { MapStrategy } from '@/services/map/providers/map.strategy'
@@ -81,6 +81,20 @@ import { useAuthService } from '@/services/auth.service'
 import { PermissionId } from '@/types/auth.types'
 import { availableImagery, resolveImageryStack } from '@/lib/imagery/imagery-stack'
 
+
+// Mapbox GL is most of the map's code by size, and only premium users who
+// pick the Mapbox engine ever run it. It loads the first time that engine is
+// asked for; MapLibre, the default (and the embed's only engine), never waits
+// on it.
+let mapboxStrategyClass: typeof MapboxStrategy | undefined
+
+/** Loads the engine's code if it isn't loaded yet; undefined when it is. */
+function loadMapEngine(mapEngine: MapEngine): Promise<void> | undefined {
+  if (mapEngine !== MapEngine.MAPBOX || mapboxStrategyClass) return undefined
+  return import('@/services/map/providers/mapbox.strategy').then(m => {
+    mapboxStrategyClass = m.MapboxStrategy
+  })
+}
 
 function mapService() {
   const mapStore = useMapStore()
@@ -171,7 +185,7 @@ function mapService() {
 
     switch (mapEngine) {
       case MapEngine.MAPBOX:
-        return new MapboxStrategy(container, options, accessToken, languageCode)
+        return new mapboxStrategyClass!(container, options, accessToken, languageCode)
       case MapEngine.MAPLIBRE: {
         // Route tile requests through the Parchment server's proxy to avoid
         // CORS issues with the Barrelman tile server.  The proxy handles
@@ -239,8 +253,28 @@ function mapService() {
     }
   }
 
-  function initializeMap(container: HTMLElement, mapEngine: MapEngine) {
+  /** Bumped by destroy(), so a map waiting on its engine's code is dropped. */
+  let mapGeneration = 0
+
+  /**
+   * Starts the map. Synchronous, except the first time the Mapbox engine is
+   * used: its code loads first, and the strategy comes back in a promise.
+   */
+  function initializeMap(
+    container: HTMLElement,
+    mapEngine: MapEngine,
+  ): MapStrategy | null | Promise<MapStrategy | null> {
     mapContainer = container as HTMLElement
+
+    const loading = loadMapEngine(resolveEngine(mapEngine))
+    if (loading) {
+      const generation = mapGeneration
+      return loading.then(() =>
+        generation === mapGeneration && mapContainer === container
+          ? initializeMap(container, mapEngine)
+          : null,
+      )
+    }
 
     // Fall back to MapLibre if user doesn't have premium access to Mapbox
     const effectiveEngine = resolveEngine(mapEngine)
@@ -993,10 +1027,23 @@ function mapService() {
     }
   }
 
+  let engineRequest = 0
+
   function setMapEngine(mapEngine: MapEngine) {
     // User explicitly selecting Mapbox without premium → redirect to account billing
     if (mapEngine === MapEngine.MAPBOX && !canUseMapboxEngine.value) {
       router.push({ name: AppRoute.ACCOUNT, hash: '#plan' })
+      return
+    }
+
+    // The current map stays up while the new engine's code loads, unless
+    // another engine is asked for in the meantime.
+    const request = ++engineRequest
+    const loading = loadMapEngine(mapEngine)
+    if (loading) {
+      void loading.then(() => {
+        if (request === engineRequest) setMapEngine(mapEngine)
+      })
       return
     }
 
@@ -1392,6 +1439,7 @@ function mapService() {
   // Instruction markers are automatically managed by marker-layers.service via its own watcher.
 
   function destroy() {
+    mapGeneration++
     // Reset state
     isMapReady.value = false
     queuedTrips.value = null

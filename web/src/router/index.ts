@@ -84,6 +84,8 @@ export enum AppRoute {
   OFFLINE_MAPS = 'offline-maps',
   OFFLINE_MAPS_NEW = 'offline-maps-new',
   OFFLINE_MAPS_EDIT = 'offline-maps-edit',
+  MAP_STYLE_NEW = 'map-style-new',
+  MAP_STYLE_EDITOR = 'map-style-editor',
   NOT_FOUND = 'not-found',
 }
 
@@ -451,6 +453,19 @@ const router = createRouter({
           component: () => import('@/views/offline/NewOfflineMap.vue'),
           meta: { sheet: OFFLINE_AREA_SHEET },
           props: true,
+        },
+        {
+          path: '/map-styles/new',
+          name: AppRoute.MAP_STYLE_NEW,
+          component: () => import('@/views/map-styles/MapStyleEditor.vue'),
+          meta: { auth: true },
+        },
+        {
+          path: '/map-styles/:id/edit',
+          name: AppRoute.MAP_STYLE_EDITOR,
+          component: () => import('@/views/map-styles/MapStyleEditor.vue'),
+          props: true,
+          meta: { auth: true },
         },
       ],
     },

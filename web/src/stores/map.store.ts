@@ -18,7 +18,7 @@ import {
   StartupLocation,
   GridSnapMode,
   ShadowMode,
-  MAP_STYLE_IDS,
+  isMapStyleId,
 } from '@/types/map.types'
 import { MapStrategy } from '@/services/map/providers/map.strategy'
 import { useStorage } from '@vueuse/core'
@@ -137,7 +137,7 @@ export const useMapStore = defineStore('map', () => {
   settings.value.satelliteImagery ??= [...DEFAULT_IMAGERY_STACK]
   settings.value.basemap ??= 'standard'
   // A retired style id, such as the one Charlotte had while it was called Parchment.
-  if (!MAP_STYLE_IDS.includes(settings.value.mapStyle)) settings.value.mapStyle = defaultSettings.mapStyle
+  if (!isMapStyleId(settings.value.mapStyle)) settings.value.mapStyle = defaultSettings.mapStyle
 
   // HD roads became default-on for MapLibre. A stored `false` from the old
   // default can't be told apart from a chosen one, so clear it once.

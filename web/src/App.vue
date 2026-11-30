@@ -28,6 +28,7 @@ import { useVirtualKeyboard } from '@/composables/useVirtualKeyboard'
 import { useFriendLocationsLayer } from '@/composables/friends/useFriendLocationsLayer'
 import { useTrackerLocationsLayer } from '@/composables/trackers/useTrackerLocationsLayer'
 import { useVehiclesStore } from '@/stores/vehicles.store'
+import { useMapStyleService } from '@/services/map-style.service'
 import { useRecentsStore } from '@/stores/recents.store'
 import { PermissionId } from '@/types/auth.types'
 import {
@@ -74,6 +75,7 @@ useVirtualKeyboard()
 
 const friendLocationsLayer = useFriendLocationsLayer()
 const trackerLocationsLayer = useTrackerLocationsLayer()
+const mapStyleService = useMapStyleService()
 const vehiclesStore = useVehiclesStore()
 const recentsStore = useRecentsStore()
 const { isMobileScreen } = useResponsive()
@@ -248,6 +250,7 @@ async function bootstrapAuthenticatedUser() {
   if (hasLibrary) void collectionsService.fetchCollections()
   // Fetch user vehicles for trip planning
   vehiclesStore.fetchVehicles()
+  void mapStyleService.fetchStyles().catch(() => {})
   // Initialize categories and palette (returns from cache instantly if available)
   categoryStore.init()
   categoryPaletteStore.loadPalette()

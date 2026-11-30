@@ -3680,7 +3680,11 @@
         },
         "descriptionMaplibre": "Visual style for the map",
         "descriptionMapbox": "Mapbox uses its own standard style",
-        "placeholder": "Choose a style"
+        "placeholder": "Choose a style",
+        "custom": "Your styles",
+        "customDescription": "Pick your own colors, or describe a look",
+        "newStyle": "New style",
+        "edit": "Edit"
       },
       "basemaps": {
         "title": "Basemaps",
@@ -4785,5 +4789,85 @@
     "invalidTitle": "This sign-in link doesn't work",
     "invalidDescription": "Go back to the app and try connecting again.",
     "failed": "Couldn't connect the app"
+  },
+  "mapStyles": {
+    "newTitle": "New map style",
+    "namePlaceholder": "My style",
+    "describe": {
+      "placeholder": "Describe a look, like a 1970s park map",
+      "action": "Design",
+      "failed": "Couldn't design that style"
+    },
+    "day": "Day",
+    "night": "Night",
+    "groups": {
+      "land": "Land",
+      "roads": "Roads",
+      "buildings": "Buildings",
+      "labels": "Labels",
+      "street": "Up close",
+      "type": "Lettering"
+    },
+    "colors": {
+      "land": {
+        "ground": "Ground",
+        "urban": "Neighborhoods",
+        "commercial": "Shops and offices",
+        "industrial": "Industry",
+        "grass": "Parks",
+        "wood": "Forest",
+        "water": "Water",
+        "shallows": "Shallows",
+        "sand": "Sand",
+        "pitch": "Sports pitches",
+        "pitchEdge": "Pitch edges",
+        "cemetery": "Cemeteries",
+        "school": "Schools",
+        "hospital": "Hospitals",
+        "airport": "Airports",
+        "pier": "Piers"
+      },
+      "roads": {
+        "highway": "Highways",
+        "highwayCasing": "Highway edges",
+        "major": "Main roads",
+        "majorCasing": "Main road edges",
+        "minor": "Side streets",
+        "minorCasing": "Side street edges",
+        "path": "Paths",
+        "pathCasing": "Path edges",
+        "rail": "Railways"
+      },
+      "buildings": {
+        "roof": "3D buildings",
+        "edge": "Outlines",
+        "flat": "Flat buildings"
+      },
+      "labels": {
+        "strong": "Place names",
+        "muted": "Minor labels",
+        "road": "Street names",
+        "halo": "Label outline",
+        "water": "Water names",
+        "waterHalo": "Water name outline"
+      },
+      "street": {
+        "asphalt": "Road surface",
+        "kerb": "Curbs",
+        "sky": "Sky"
+      }
+    },
+    "font": "Font",
+    "uppercaseRoadLabels": "Street names in capitals",
+    "illegible": "Some labels are hard to read",
+    "fix": "Fix",
+    "save": "Save",
+    "create": "Create style",
+    "saveFailed": "Couldn't save this style",
+    "delete": {
+      "title": "Delete {name}?",
+      "description": "The map goes back to Charlotte if this style is showing.",
+      "action": "Delete style"
+    }
   }
 }

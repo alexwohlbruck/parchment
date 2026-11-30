@@ -8,6 +8,7 @@ import { clearAllUserCaches } from '@/services/cache.service'
 import { fetchPreferences } from '@/services/preferences.service'
 import { adoptAccountPreferences } from '@/stores/preferences/account-preferences'
 import { useVehiclesStore } from '@/stores/vehicles.store'
+import { useMapStyleService } from '@/services/map-style.service'
 import { createSharedComposable } from '@vueuse/core'
 import { startRegistration, startAuthentication } from '@simplewebauthn/browser'
 import {
@@ -134,6 +135,7 @@ function authService() {
       integrationService.fetchConfiguredIntegrations(),
       syncPreferences(),
       vehiclesStore.fetchVehicles(),
+      useMapStyleService().fetchStyles().catch(() => {}),
     ])
 
     // Now navigate to the map (authStore.setAuthenticatedUser triggers navigation)

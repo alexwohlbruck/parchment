@@ -3530,7 +3530,11 @@
         },
         "descriptionMaplibre": "Estilo visual del mapa",
         "descriptionMapbox": "Mapbox usa su propio estilo estándar",
-        "placeholder": "Elige un estilo"
+        "placeholder": "Elige un estilo",
+        "custom": "Tus estilos",
+        "customDescription": "Elige tus propios colores o describe un aspecto",
+        "newStyle": "Nuevo estilo",
+        "edit": "Editar"
       },
       "basemaps": {
         "title": "Mapas base",
@@ -4509,5 +4513,85 @@
     "invalidTitle": "Este enlace de inicio de sesión no funciona",
     "invalidDescription": "Vuelve a la app e intenta conectarla de nuevo.",
     "failed": "No se pudo conectar la app"
+  },
+  "mapStyles": {
+    "newTitle": "Nuevo estilo de mapa",
+    "namePlaceholder": "Mi estilo",
+    "describe": {
+      "placeholder": "Describe un aspecto, como un mapa de parques de los 70",
+      "action": "Diseñar",
+      "failed": "No se pudo diseñar ese estilo"
+    },
+    "day": "Día",
+    "night": "Noche",
+    "groups": {
+      "land": "Terreno",
+      "roads": "Vías",
+      "buildings": "Edificios",
+      "labels": "Etiquetas",
+      "street": "De cerca",
+      "type": "Tipografía"
+    },
+    "colors": {
+      "land": {
+        "ground": "Terreno",
+        "urban": "Barrios",
+        "commercial": "Tiendas y oficinas",
+        "industrial": "Industria",
+        "grass": "Parques",
+        "wood": "Bosque",
+        "water": "Agua",
+        "shallows": "Aguas someras",
+        "sand": "Arena",
+        "pitch": "Campos deportivos",
+        "pitchEdge": "Bordes de campos",
+        "cemetery": "Cementerios",
+        "school": "Escuelas",
+        "hospital": "Hospitales",
+        "airport": "Aeropuertos",
+        "pier": "Muelles"
+      },
+      "roads": {
+        "highway": "Autopistas",
+        "highwayCasing": "Bordes de autopistas",
+        "major": "Vías principales",
+        "majorCasing": "Bordes de vías principales",
+        "minor": "Calles",
+        "minorCasing": "Bordes de calles",
+        "path": "Caminos",
+        "pathCasing": "Bordes de caminos",
+        "rail": "Vías de tren"
+      },
+      "buildings": {
+        "roof": "Edificios 3D",
+        "edge": "Contornos",
+        "flat": "Edificios planos"
+      },
+      "labels": {
+        "strong": "Nombres de lugares",
+        "muted": "Etiquetas secundarias",
+        "road": "Nombres de calles",
+        "halo": "Contorno de etiquetas",
+        "water": "Nombres de agua",
+        "waterHalo": "Contorno de nombres de agua"
+      },
+      "street": {
+        "asphalt": "Calzada",
+        "kerb": "Bordillos",
+        "sky": "Cielo"
+      }
+    },
+    "font": "Fuente",
+    "uppercaseRoadLabels": "Calles en mayúsculas",
+    "illegible": "Algunas etiquetas se leen mal",
+    "fix": "Corregir",
+    "save": "Guardar",
+    "create": "Crear estilo",
+    "saveFailed": "No se pudo guardar este estilo",
+    "delete": {
+      "title": "¿Eliminar {name}?",
+      "description": "Si este estilo está en pantalla, el mapa vuelve a Charlotte.",
+      "action": "Eliminar estilo"
+    }
   }
 }

@@ -52,6 +52,7 @@ import {
 } from 'lucide-vue-next'
 import { allColors, useThemeStore, allRadii, uiThemes, type UiTheme } from '@/stores/theme.store'
 import { useMapStore } from '@/stores/map.store'
+import { useMapStylesStore } from '@/stores/map-styles.store'
 import { usePowerStore } from '@/stores/power.store'
 import { POWER_SAVERS } from '@/lib/power/power-saver'
 import type { PowerSaver } from '@/types/power.types'
@@ -65,8 +66,6 @@ import {
   ControlVisibility,
   ENGINE_PROJECTIONS,
   GridSnapMode,
-  MAP_STYLE_IDS,
-  MAP_STYLE_NAMES,
   type MapStyleId,
   MapEngine,
   ShadowMode,
@@ -583,10 +582,7 @@ export const useCommandStore = defineStore('command', () => {
             type: 'string',
             selected: () => settings.value.mapStyle,
             getItems() {
-              return MAP_STYLE_IDS.map(style => ({
-                value: style,
-                name: MAP_STYLE_NAMES[style],
-              }))
+              return useMapStylesStore().options.map(style => ({ value: style.id, name: style.name }))
             },
           },
         ],

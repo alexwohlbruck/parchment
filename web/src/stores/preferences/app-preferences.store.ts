@@ -14,7 +14,7 @@ import {
   FloorNumbering,
   GridSnapMode,
   LocateFlySpeed,
-  MAP_STYLE_IDS,
+  isMapStyleId,
   MapProjection,
   StartupLocation,
   type MapSettings,
@@ -66,7 +66,7 @@ const GENERAL: Validators<GeneralSettings> = {
 
 const MAP: Validators<SyncedMapSettings> = {
   basemap: oneOf(BASEMAPS),
-  mapStyle: oneOf(MAP_STYLE_IDS),
+  mapStyle: isMapStyleId,
   poiStyle: oneOf(POI_STYLES),
   projection: oneOf(Object.values(MapProjection)),
   poiLabels: isBoolean,

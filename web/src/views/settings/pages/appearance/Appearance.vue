@@ -26,6 +26,8 @@ import {
   RouteIcon,
   DoorOpenIcon,
   SunIcon,
+  PaletteIcon,
+  PlusIcon,
 } from 'lucide-vue-next'
 import {
   useThemeStore,
@@ -37,11 +39,11 @@ import {
   type UiTheme,
 } from '@/stores/theme.store'
 import { useMapStore } from '@/stores/map.store'
+import { useMapStylesStore } from '@/stores/map-styles.store'
+import { AppRoute } from '@/router'
 import { usePowerStore } from '@/stores/power.store'
 import { useMapService } from '@/services/map/map.service'
 import {
-  MAP_STYLE_IDS,
-  MAP_STYLE_NAMES,
   MapEngine,
   ShadowMode,
   type MapStyleId,
@@ -64,6 +66,7 @@ const { setColorScheme, setAccentColor, setRadius, setUiScale, setUiTheme } = th
 
 // Map store
 const mapStore = useMapStore()
+const mapStylesStore = useMapStylesStore()
 const power = usePowerStore()
 const mapService = useMapService()
 const { settings } = storeToRefs(mapStore)
@@ -383,12 +386,36 @@ const handleColorChange = (value: any) => {
             <SelectItem v-if="!isMaplibre" value="mapbox-standard">
               Mapbox Standard
             </SelectItem>
-            <SelectItem v-for="style in MAP_STYLE_IDS" :key="style" :value="style">
-              {{ MAP_STYLE_NAMES[style] }}
+            <SelectItem v-for="style in mapStylesStore.options" :key="style.id" :value="style.id">
+              {{ style.name }}
             </SelectItem>
           </SelectContent>
         </Select>
       </SettingsItem>
+
+      <SettingsItem
+        v-if="isMaplibre"
+        :title="$t('settings.mapSettings.style.custom')"
+        :description="$t('settings.mapSettings.style.customDescription')"
+        :icon="PaletteIcon"
+      >
+        <Button variant="outline" size="sm" class="gap-1.5" as-child>
+          <RouterLink :to="{ name: AppRoute.MAP_STYLE_NEW }">
+            <PlusIcon class="size-4" />
+            {{ $t('settings.mapSettings.style.newStyle') }}
+          </RouterLink>
+        </Button>
+      </SettingsItem>
+
+      <template v-if="isMaplibre">
+        <SettingsItem v-for="style in mapStylesStore.styles" :key="style.id" :title="style.name" class="pl-8">
+          <Button variant="ghost" size="sm" as-child>
+            <RouterLink :to="{ name: AppRoute.MAP_STYLE_EDITOR, params: { id: style.id } }">
+              {{ $t('settings.mapSettings.style.edit') }}
+            </RouterLink>
+          </Button>
+        </SettingsItem>
+      </template>
 
       <SettingsItem
         v-if="isMaplibre"

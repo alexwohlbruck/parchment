@@ -58,6 +58,7 @@ import { useDirectionsStore } from '@/stores/directions.store'
 import { boundsFillView, tripsBounds } from '@/lib/directions/trip-bounds'
 import type { TripsResponse } from '@/types/directions.types'
 import { useThemeStore } from '@/stores/theme.store'
+import { useMapStylesStore } from '@/stores/map-styles.store'
 import { usePowerStore } from '@/stores/power.store'
 import { mapRenderBudget } from '@/lib/power/power-saver'
 import { useIntegrationsStore } from '@/stores/integrations.store'
@@ -110,6 +111,11 @@ function mapService() {
   const { settings } = storeToRefs(mapStore)
   const { layers } = storeToRefs(layersStore)
   const { accentColor, isDark } = storeToRefs(themeStore)
+  const mapStylesStore = useMapStylesStore()
+  const mapFlavor = computed(() => {
+    const flavor = mapStylesStore.shownFlavor ?? (isDark.value ? 'dark' : 'light')
+    return flavor === 'dark' ? MapTheme.DARK : MapTheme.LIGHT
+  })
   const router = useRouter()
   let mapStrategy: MapStrategy
   let mapContainer: HTMLElement
@@ -162,7 +168,8 @@ function mapService() {
 
     const options = {
       ...settings,
-      theme: isDark.value ? MapTheme.DARK : MapTheme.LIGHT,
+      mapStyle: mapStylesStore.shownStyle,
+      theme: mapFlavor.value,
       camera: mapCamera,
     }
 
@@ -1269,9 +1276,7 @@ function mapService() {
     if (ready) updateMapPadding()
   })
 
-  watch(isDark, newDark => {
-    mapStrategy?.setMapTheme(newDark ? MapTheme.DARK : MapTheme.LIGHT)
-  })
+  watch(mapFlavor, flavor => mapStrategy?.setMapTheme(flavor))
 
   // Watch for language preference changes and update map labels
   watch(storedLocale, newLocale => {
@@ -1340,14 +1345,9 @@ function mapService() {
 
   watch(imageryStack, stack => mapStrategy?.setSatelliteImagery(stack))
 
-  watch(
-    () => mapStore.settings.mapStyle,
-    styleId => {
-      if (styleId) {
-        mapStrategy?.setMapStyle(styleId)
-      }
-    },
-  )
+  watch([() => mapStylesStore.shownStyle, () => mapStylesStore.revision], ([styleId]) => {
+    mapStrategy?.setMapStyle(styleId)
+  })
 
   watch(
     () => directionsStore.directions,

@@ -6,10 +6,12 @@
 
 ### Changed
 
+* On a phone, the menu on your Home and Work tiles opens as a sheet with bigger buttons.
 * Saved places in search keep their own icon, with a badge for each collection they're in (up to 3).
 
 ### Fixed
 
+* Swiping away a sheet stacked on another no longer drags the one behind it along.
 * On a trip with several stops, directions walk you back to where you parked before driving or riding to the next stop.
 
 ## [0.27.4] - 2026-11-28

@@ -768,7 +768,8 @@ const isFront = computed(
 )
 
 // Where the sheet's top edge rests, read from its detent rather than its rect,
-// which a recessed sheet's own transform would skew.
+// which a recessed sheet's own transform would skew. Sheets behind follow this,
+// not the finger, so they hold still while the front sheet is dragged.
 const { height: sheetHeight } = useElementSize(sheet, undefined, {
   box: 'border-box',
 })
@@ -779,32 +780,27 @@ const settledTop = computed(() => {
 })
 
 watch(
-  [isFront, settledTop, isDragging, liveBounds],
+  [isFront, settledTop],
   () => {
     if (!isFront.value) return sheetStack.clearEdge(drawerId)
-    const dragging = isDragging.value && !!liveBounds.value
-    sheetStack.setEdge(drawerId, {
-      top: dragging ? liveBounds.value!.y : settledTop.value,
-      dragging,
-    })
+    sheetStack.setEdge(drawerId, settledTop.value)
   },
   { immediate: true },
 )
 
 const recessStyle = computed(() => {
   const level = depth.value
-  const edge = level ? sheetStack.frontEdge() : undefined
+  const frontTop = level ? sheetStack.frontEdge() : undefined
   const width = windowWidth.value || 1
   const scale = Math.max(0, width - NESTED_INSET * 2 * level) / width
-  const shift = edge ? edge.top - NESTED_PEEK * level - settledTop.value : 0
+  const shift =
+    frontTop == null ? 0 : frontTop - NESTED_PEEK * level - settledTop.value
   return {
     zIndex: 40 + props.zIndexOffset,
     transformOrigin: `50% ${settledTop.value}px`,
     scale: String(scale),
     translate: `0 ${shift}px`,
-    transition: edge?.dragging
-      ? 'none'
-      : `scale 0.5s ${NESTED_EASE}, translate 0.5s ${NESTED_EASE}`,
+    transition: `scale 0.5s ${NESTED_EASE}, translate 0.5s ${NESTED_EASE}`,
   }
 })
 

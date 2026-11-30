@@ -25,4 +25,5 @@ export const SOURCE = {
   TRIPADVISOR: 'tripadvisor',
   OPENTABLE: 'opentable',
   MANGROVE: 'mangrove',
+  WEB: 'web',
 } as const

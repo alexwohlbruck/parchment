@@ -1,16 +1,19 @@
 import { api, isTauri } from '@/lib/api'
+import router from '@/router'
 import { useAuthStore } from '@/stores/auth.store'
 import { useIdentityStore } from '@/stores/identity.store'
 import { useAppService } from '@/services/app.service'
 import { useIntegrationService } from '@/services/integration.service'
 import { clearAllUserCaches } from '@/services/cache.service'
-import { syncPreferencesFromBackend } from '@/services/preferences.service'
+import { fetchPreferences } from '@/services/preferences.service'
+import { adoptAccountPreferences } from '@/stores/preferences/account-preferences'
 import { useVehiclesStore } from '@/stores/vehicles.store'
 import { createSharedComposable } from '@vueuse/core'
 import { startRegistration, startAuthentication } from '@simplewebauthn/browser'
 import {
   hydratePrfExtensionInPlace,
   extractPrfOutputFromAssertion,
+  withoutPrfOutput,
 } from '@/lib/identity/passkey-prf-support'
 import { Session } from '@/types/session.types'
 import { PermissionId, PermissionRule, User } from '@/types/auth.types'
@@ -58,22 +61,10 @@ function authService() {
   }
 
   async function getAuthenticatedUser() {
-    // Impersonation doesn't survive page refresh — the impersonated session
-    // token isn't persisted, so the auth check would re-validate with the
-    // original user's session and create a mismatch. Clear it early.
-    if (authStore.isImpersonating) {
-      authStore.stopImpersonation()
-    }
-
     const localAuthToken = await loadToken()
     const hasCachedUser = authStore.me !== undefined && authStore.me !== null
 
     const sessionPromise = api.get('auth/sessions/current')
-    // Resolve to no user on timeout/network error so router guard doesn't wait forever
-    const authenticatedUserPromise = sessionPromise.catch(() => {
-      authStore.updateUser(null)
-      return { data: { user: null, token: null } }
-    })
 
     // If we have cached user, set a resolved promise so router guards don't block
     // The actual server request will validate/update in background
@@ -89,6 +80,7 @@ function authService() {
             setAuthHeader(sessionId)
             if (subscription) authStore.setSubscription(subscription)
             getPermissions()
+            void syncPreferences()
           } else {
             clearAllUserCaches()
             authStore.unsetAuthenticatedUser()
@@ -108,7 +100,12 @@ function authService() {
       return { user: authStore.me }
     }
 
-    // No cache - wait for server response (or timeout → no user)
+    // No cache - wait for server response (or timeout → no user), so the
+    // router guard doesn't wait forever
+    const authenticatedUserPromise = sessionPromise.catch(() => {
+      authStore.updateUser(null)
+      return { data: { user: null, token: null } }
+    })
     authStore.setAuthenticatedUserPromise(authenticatedUserPromise)
 
     const response = await authenticatedUserPromise
@@ -121,6 +118,11 @@ function authService() {
     return { user }
   }
 
+  async function syncPreferences() {
+    const preferences = await fetchPreferences()
+    if (preferences) adoptAccountPreferences(preferences)
+  }
+
   async function setAuthenticatedUser(user: User, sessionId: Session['id']) {
     // Set auth header first so integration fetches are authenticated
     setAuthHeader(sessionId)
@@ -130,7 +132,7 @@ function authService() {
     await Promise.all([
       integrationService.fetchAvailableIntegrations(),
       integrationService.fetchConfiguredIntegrations(),
-      syncPreferencesFromBackend(),
+      syncPreferences(),
       vehiclesStore.fetchVehicles(),
     ])
 
@@ -193,7 +195,7 @@ function authService() {
     // Cast avoids vue-i18n's "excessively deep" inference on the
     // global typed schema — this call site is fine at runtime.
     const t = (i18n.global as unknown as { t: (key: string) => string }).t
-    const confirmed = await appService.confirm({
+    const confirmed = await appService.confirmSignOut({
       title: t('palette.commands.signOut.confirmTitle'),
       description: t('palette.commands.signOut.confirmDescription'),
       destructive: true,
@@ -219,7 +221,7 @@ function authService() {
     const attestationResponse = await startRegistration(options)
 
     const { data: passkey } = await api.post(`auth/passkeys/register/verify`, {
-      ...attestationResponse,
+      ...withoutPrfOutput(attestationResponse),
       name,
     })
 
@@ -278,7 +280,7 @@ function authService() {
       data: { user, token: sessionId },
     } = await api.post(
       `/auth/passkeys/authenticate/verify`,
-      attestationResponse,
+      withoutPrfOutput(attestationResponse),
     )
 
     if (user) {
@@ -332,29 +334,28 @@ function authService() {
     // With the fast path (in-band PRF), sign-in and unwrap collapse
     // into one ceremony — no toast spam, no second prompt.
     const needsSecondTap = !prefetched
-    let heads: string | number | undefined
-    if (needsSecondTap) {
-      await new Promise((resolve) => setTimeout(resolve, 250))
-      heads = toast.info(t('auth.passkey.restoringTitle'), {
-        description: t('auth.passkey.restoringDescription'),
-        duration: 12000,
-      })
-    }
+    if (needsSecondTap) await new Promise((resolve) => setTimeout(resolve, 250))
 
     try {
-      const result = await identityStore.autoUnlockAfterSignIn(prefetched)
-      if (heads !== undefined) toast.dismiss(heads)
-      if (result === 'unlocked' && needsSecondTap) {
-        // Only toast success when we'd previously bothered the user
-        // with a second prompt — otherwise the unwrap is invisible.
-        toast.success(t('auth.passkey.restoredSuccess'))
-      }
+      const unlocking = identityStore.autoUnlockAfterSignIn(prefetched)
+      const result = needsSecondTap
+        ? await toast.promise(unlocking, {
+            loading: t('auth.passkey.restoringTitle'),
+            success: (outcome) =>
+              outcome === 'unlocked' ? t('auth.passkey.restoredSuccess') : undefined,
+          }, { description: t('auth.passkey.restoringDescription') })
+        : await unlocking
       if (result === 'failed') {
-        toast.warning(t('auth.passkey.restoreFailed'))
+        toast.warning(t('auth.passkey.restoreFailed'), {
+          id: 'identity-restore',
+          action: {
+            label: t('notifications.manageIdentity'),
+            onClick: () => { void router.push({ path: '/settings/account', hash: '#identity' }) },
+          },
+        })
       }
       // 'not-needed' and 'cancelled' fall through silently.
     } catch {
-      if (heads !== undefined) toast.dismiss(heads)
       // Swallow — manual restore in Settings is always available.
     }
   }

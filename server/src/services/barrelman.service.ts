@@ -63,6 +63,21 @@ export function resolveBarrelmanConfig(): { host?: string; apiKey?: string } | u
 }
 
 /**
+ * Where 3D landmarks come from: Barrelman, unless `LANDMARKS_HOST` says
+ * otherwise.
+ *
+ * Landmarks live in Barrelman for now, but they are the one data set expected
+ * to move out to a service of their own — a repository that accepts models
+ * from anyone. Resolving them separately is what lets that happen, or lets a
+ * branch serve its own catalog, without the basemap moving with them.
+ */
+export function resolveLandmarksConfig(): { host?: string; apiKey?: string } | undefined {
+  const host = process.env.LANDMARKS_HOST
+  if (!host) return resolveBarrelmanConfig()
+  return { host, apiKey: process.env.LANDMARKS_API_KEY || undefined }
+}
+
+/**
  * Call a Barrelman endpoint and return its JSON response.
  *
  * Handles integration config lookup, the auth header, error response wrapping
@@ -130,4 +145,32 @@ async function safeJson(response: Response): Promise<unknown | null> {
   } catch {
     return null
   }
+}
+
+export class BarrelmanError extends Error {
+  constructor(readonly status: number, path: string) {
+    super(`Barrelman ${path} responded ${status}`)
+  }
+}
+
+/** Send a JSON request to Barrelman with the service key, returning the parsed body (null for 204). */
+export async function sendBarrelman<T>(
+  method: 'GET' | 'PUT' | 'DELETE',
+  path: string,
+  body?: unknown,
+  timeoutMs = DEFAULT_BARRELMAN_TIMEOUT_MS,
+): Promise<T | null> {
+  const config = resolveBarrelmanConfig()
+  if (!config?.host) throw new BarrelmanError(501, path)
+  const headers: Record<string, string> = {}
+  if (config.apiKey) headers.Authorization = `Bearer ${config.apiKey}`
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  const response = await fetch(`${config.host}${path}`, {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+    signal: AbortSignal.timeout(timeoutMs),
+  })
+  if (!response.ok) throw new BarrelmanError(response.status, path)
+  return response.status === 204 ? null : ((await response.json()) as T)
 }

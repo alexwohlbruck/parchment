@@ -20,7 +20,11 @@ export type BrunnelLayer = {
   source?: string
   filter?: unknown
   'source-layer'?: string
+  metadata?: unknown
 }
+
+/** Marks a copy of a layer that the lane-level roads keep under them, which no other mark should anchor on. */
+export const BELOW_LANES = 'parchment:below-lanes'
 
 /** The road network, and the layers that paint onto it. */
 const NETWORK_SOURCES = ['transportation', 'bicycle_ways']
@@ -61,12 +65,15 @@ const draws = (layer: BrunnelLayer, brunnel: 'bridge' | 'tunnel') =>
   (asserts(layer.filter, 'brunnel', brunnel) ||
     asserts(layer.filter, brunnel, true))
 
+/** Whether a layer draws ways in tunnels, whichever source and syntax it states that in. */
+export const drawsTunnel = (layer: BrunnelLayer) => draws(layer, 'tunnel')
+
 const bandEnd = (
   layers: readonly BrunnelLayer[],
   brunnel: 'bridge' | 'tunnel',
 ): number | undefined => {
   for (let i = layers.length - 1; i >= 0; i--) {
-    if (draws(layers[i], brunnel)) return i + 1
+    if (draws(layers[i], brunnel) && !(layers[i].metadata as Record<string, unknown> | undefined)?.[BELOW_LANES]) return i + 1
   }
   return undefined
 }

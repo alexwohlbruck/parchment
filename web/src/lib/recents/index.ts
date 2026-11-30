@@ -7,6 +7,8 @@
  */
 
 import type { PlaceCategory } from '@/types/place.types'
+import type { RouteBulletStyle, RouteDetail } from '@/types/transit.types'
+import { getRouteTypeKey } from '@/lib/transit/transit'
 import { createRecentsStore } from './recents-store'
 
 export { createRecentsStore } from './recents-store'
@@ -17,8 +19,10 @@ export interface RecentSearchEntry {
   /** Display text: the typed query, the category's human name, or the brand name. */
   query: string
   at: number // epoch ms
-  /** 'text' (default), 'category', or 'brand'. A category/brand recent re-runs that browse. */
-  kind?: 'text' | 'category' | 'brand'
+  /** 'text' (default), 'category', 'brand' or 'ask'. A category/brand recent re-runs that browse; an ask reopens its conversation. */
+  kind?: 'text' | 'category' | 'brand' | 'ask'
+  /** Present when kind === 'ask' — the saved conversation the question started. */
+  threadId?: string
   /** Present when kind === 'category' — the category id to re-run (e.g. "amenity/bicycle_parking"). */
   categoryId?: string
   /** Present when kind === 'brand' — the brand key to re-run (QID or "name:<lower>"). */
@@ -49,6 +53,8 @@ export interface RecentPlaceEntry {
   category?: PlaceCategory
   lat?: number
   lng?: number
+  /** Set for a transit line, which renders its route bullet instead of an icon. */
+  bullet?: RouteBulletStyle
   at: number // epoch ms
 }
 
@@ -61,7 +67,29 @@ export interface RecentPlaceEntry {
 export function recentSearchIdentity(e: RecentSearchEntry): string {
   if (e.kind === 'category' && e.categoryId) return `category:${e.categoryId}`
   if (e.kind === 'brand' && e.brandKey) return `brand:${e.brandKey}`
+  if (e.kind === 'ask') return `ask:${e.query.trim().toLowerCase()}`
   return `text:${e.query.trim().toLowerCase()}`
+}
+
+const ROUTE_MODE_ICONS: Record<string, string> = { bus: 'Bus', ferry: 'Ship' }
+
+/**
+ * A transit line as a recent place. Its id is the search hit's
+ * `transit-route/<feedId>:<routeId>`, so it dedupes with that hit and routes
+ * back to the line through `getPlaceRoute`.
+ */
+export function transitRouteToRecentPlace(route: RouteDetail): RecentPlaceEntry {
+  const shortName = route.routeShortName?.trim()
+  return {
+    id: `transit-route/${route.feedId}:${route.routeId}`,
+    title: route.routeLongName?.trim() || shortName || route.routeId,
+    subtitle: route.agencyName || undefined,
+    icon: ROUTE_MODE_ICONS[getRouteTypeKey(route.routeType ?? undefined)] ?? 'TrainFront',
+    bullet: shortName
+      ? { label: shortName, color: route.routeColor, textColor: route.routeTextColor }
+      : undefined,
+    at: Date.now(),
+  }
 }
 
 /** Stable identity for a recently-viewed place — the same key space as above. */

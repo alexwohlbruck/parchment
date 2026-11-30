@@ -7,6 +7,7 @@
  * the ones the rider is actually catching.
  */
 
+import { sameRun } from '@server/lib/transit/same-run'
 import { splitFeedId } from '@/lib/transit/transit-alerts'
 import type { TransitVehiclePosition } from '@/types/multimodal.types'
 
@@ -34,6 +35,9 @@ export interface FocusedLeg {
   /** The line's own colour, as the trip's polyline draws it (`#rrggbb`), or
    *  null for a feed that publishes none. */
   color: string | null
+  /** The line's own names, for its bullet where nothing curated one. */
+  shortName: string | null
+  longName: string | null
 }
 
 /** Feed-local id, or null when there is nothing to strip. */
@@ -84,9 +88,12 @@ export function focusedLegs(trip: { segments?: unknown[] } | null | undefined): 
       segmentIndex,
       feedId,
       routeIds: [...new Set(routeIds)],
-      tripId: local(td?.trip?.id),
+      // A flattened segment's own id follows the run guidance has moved it to.
+      tripId: local('tripId' in seg ? seg.tripId : td?.trip?.id),
       stops,
       color: color ? (color.startsWith('#') ? color : `#${color}`) : null,
+      shortName: td?.route?.shortName ?? td?.shortName ?? null,
+      longName: td?.route?.longName ?? null,
     })
   })
 
@@ -136,9 +143,18 @@ export function yourVehicleIds(
   const out = new Set<string>()
   for (const v of vehicles) {
     const trips = wanted.get(v.feedId)
-    if (!trips) continue
-    const tripId = localTripId(v)
-    if (tripId && trips.has(tripId)) out.add(v.vehicleId)
+    if (trips && [...trips].some(trip => isRun(trip, v))) out.add(v.vehicleId)
   }
   return out
+}
+
+function isRun(tripId: string, vehicle: TransitVehiclePosition): boolean {
+  const local = localTripId(vehicle)
+  return !!local && (sameRun(tripId, local) || sameRun(tripId, vehicle.tripId!))
+}
+
+/** A board's run id (`{yyyymmdd}_{hh:mm}_{feed}_{trip}`) as the feed's own trip id, which trip updates and vehicles carry. */
+export function boardRunTripId(runId: string, feedId: string): string {
+  const trip = runId.replace(/^\d{8}_\d{1,2}:\d{2}_/, '')
+  return trip.startsWith(`${feedId}_`) ? trip.slice(feedId.length + 1) : trip
 }

@@ -83,29 +83,14 @@ function render(mapSettings?: CanvasMapSettings) {
 }
 
 describe('what the menu offers', () => {
-  it('carries appearance, rename and delete', () => {
+  it('carries appearance, rename, export, archive and delete', () => {
     const ids = render().items().map(i => i.id).filter(Boolean)
-    expect(ids).toEqual(['appearance', 'edit', 'delete'])
+    expect(ids).toEqual(['appearance', 'edit', 'export', 'archive', 'delete'])
   })
 
   it('marks the appearance submenu when the canvas is dressing the map', () => {
     expect(render(settings()).appearance().active).toBe(true)
     expect(render().appearance().active).toBe(false)
-  })
-})
-
-describe('which switches a canvas is offered', () => {
-  it('offers the Mapbox-only ones on Mapbox', () => {
-    useMapStore().settings.engine = MapEngine.MAPBOX
-    expect(render(settings()).rows()).toHaveLength(8)
-  })
-
-  it('leaves them out on MapLibre, which has no answer to give', () => {
-    useMapStore().settings.engine = MapEngine.MAPLIBRE
-    const rows = render(settings()).rows()
-    expect(rows).toHaveLength(6)
-    expect(rows.map(r => r.id)).toContain('terrain3d')
-    expect(rows.map(r => r.id)).not.toContain('hdRoads')
   })
 })
 

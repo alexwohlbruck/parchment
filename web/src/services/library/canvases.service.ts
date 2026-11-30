@@ -1,4 +1,5 @@
 import { createSharedComposable } from '@vueuse/core'
+import { useArchiveService } from '@/services/library/archive.service'
 import { toast } from '@/lib/toast'
 import { api } from '@/lib/api'
 import { isOffline } from '@/lib/connectivity'
@@ -18,6 +19,8 @@ import type {
 import { getSeed } from '@/lib/identity/key-storage'
 import { useAuthStore } from '@/stores/auth.store'
 import { useCanvasesStore } from '@/stores/library/canvases.store'
+import { useHistoryStore } from '@/stores/history.store'
+import { previousValues } from '@/lib/history/previous-values'
 import {
   encryptCanvasMetadata,
   decryptCanvasMetadata,
@@ -48,7 +51,7 @@ import {
 
 /** Shown when an e2ee action is attempted on a device with no identity key. */
 const IDENTITY_REQUIRED =
-  'This device has no identity key yet — import your recovery key first.'
+  'This device has no identity key yet — enter your recovery words first.'
 
 function stampMetadata(canvas: Canvas, metadata: CanvasMetadata): void {
   if (metadata.name !== undefined) canvas.name = metadata.name
@@ -118,7 +121,9 @@ export const useCanvasesService = createSharedComposable(() => {
   const t = (key: string, named?: Record<string, unknown>) =>
     (i18n.global as any).t(key, named ?? {})
   const canvasesStore = useCanvasesStore()
+  const historyStore = useHistoryStore()
   const authStore = useAuthStore()
+  const archiveService = useArchiveService()
 
   function displayName(canvas: Canvas | null | undefined): string {
     if (!canvas) return ''
@@ -182,17 +187,22 @@ export const useCanvasesService = createSharedComposable(() => {
     return { body, bodyEncrypted: null }
   }
 
+  /** Canvases, decrypted. Throws when the server can't be read. */
+  async function loadCanvases(): Promise<Canvas[]> {
+    const { data } = await api.get('/library/canvases')
+    const userId = authStore.me?.id
+    const hydrated = await Promise.all(
+      ((data ?? []) as Canvas[]).map(c => hydrateCanvas(c, userId)),
+    )
+    canvasesStore.setCanvases(hydrated)
+    return hydrated
+  }
+
   async function fetchCanvases(): Promise<Canvas[]> {
     try {
-      const { data } = await api.get('/library/canvases')
-      const userId = authStore.me?.id
-      const hydrated = await Promise.all(
-        ((data ?? []) as Canvas[]).map(c => hydrateCanvas(c, userId)),
-      )
-      canvasesStore.setCanvases(hydrated)
-      return hydrated
-    } catch {
-      toast.error('Failed to load canvases')
+      return await loadCanvases()
+    } catch (error) {
+      toast.error('Failed to load canvases', { cause: error })
       return []
     }
   }
@@ -203,8 +213,8 @@ export const useCanvasesService = createSharedComposable(() => {
       const hydrated = await hydrateCanvas(data as Canvas, authStore.me?.id)
       canvasesStore.upsertCanvas(hydrated)
       return hydrated
-    } catch {
-      toast.error('Failed to load canvas')
+    } catch (error) {
+      toast.error('Failed to load canvas', { cause: error })
       return null
     }
   }
@@ -297,7 +307,7 @@ export const useCanvasesService = createSharedComposable(() => {
       toast.error(
         error instanceof Error && error.message.includes('seed')
           ? IDENTITY_REQUIRED
-          : 'Failed to create canvas',
+          : 'Failed to create canvas', { cause: error },
       )
       return null
     }
@@ -352,30 +362,28 @@ export const useCanvasesService = createSharedComposable(() => {
     if (isOffline.value) return updateOffline()
 
     try {
-      const merged: CanvasMetadata = {
-        name: canvas.name,
-        description: canvas.description,
-        icon: canvas.icon ?? undefined,
-        iconColor: canvas.iconColor ?? undefined,
-        ...metadata,
-      }
-      const payload = await buildMetadataPayload(
-        canvas.id,
-        canvas.scheme,
-        merged,
+      const previous = previousValues<CanvasMetadata>(
+        {
+          name: canvas.name,
+          description: canvas.description,
+          icon: canvas.icon ?? undefined,
+          iconColor: canvas.iconColor ?? undefined,
+        },
+        metadata,
       )
-      const { data } = await api.put(`/library/canvases/${canvas.id}`, payload)
-      const hydrated = await hydrateCanvas(data as Canvas, authStore.me?.id)
-      // The server sends back only what it stores, so the decrypted body we
-      // already hold has to be carried across.
-      hydrated.body = canvas.body
-      canvasesStore.upsertCanvas(hydrated)
+      const hydrated = await replayUpdateMetadata(canvas.id, metadata)
+      historyStore.record({
+        label: t('history.updated', { name: displayName(hydrated) }),
+        undoneLabel: t('history.changedBack', { name: displayName(hydrated) }),
+        undo: () => replayUpdateMetadata(canvas.id, previous),
+        redo: () => replayUpdateMetadata(canvas.id, metadata),
+      })
       return hydrated
     } catch (error) {
       if (isRetriableNetworkError(getNetworkErrorKind(error))) {
         return updateOffline()
       }
-      toast.error('Failed to save canvas')
+      toast.error('Failed to save canvas', { cause: error })
       return null
     }
   }
@@ -435,7 +443,7 @@ export const useCanvasesService = createSharedComposable(() => {
       if (isRetriableNetworkError(getNetworkErrorKind(error))) {
         return saveOffline()
       }
-      toast.error('Failed to save canvas')
+      toast.error('Failed to save canvas', { cause: error })
       return null
     }
   }
@@ -480,7 +488,7 @@ export const useCanvasesService = createSharedComposable(() => {
       toast.error(
         error instanceof Error && error.message.includes('seed')
           ? IDENTITY_REQUIRED
-          : 'Could not change the privacy of this canvas',
+          : 'Could not change the privacy of this canvas', { cause: error },
       )
       return null
     }
@@ -504,7 +512,7 @@ export const useCanvasesService = createSharedComposable(() => {
       toast.error(
         status === 400
           ? 'Private canvases can’t be shared by link'
-          : 'Could not create a share link',
+          : 'Could not create a share link', { cause: error },
       )
       return null
     }
@@ -519,8 +527,8 @@ export const useCanvasesService = createSharedComposable(() => {
         isPublic: false,
       })
       return true
-    } catch {
-      toast.error('Could not revoke the share link')
+    } catch (error) {
+      toast.error('Could not revoke the share link', { cause: error })
       return false
     }
   }
@@ -535,6 +543,28 @@ export const useCanvasesService = createSharedComposable(() => {
     } catch {
       return null
     }
+  }
+
+  /** Undo a delete by making the canvas again, under a new id. */
+  function recordDelete(id: string, canvas: Canvas) {
+    const params: CreateCanvasParams = {
+      name: canvas.name ?? '',
+      description: canvas.description ?? undefined,
+      icon: canvas.icon ?? undefined,
+      iconColor: canvas.iconColor ?? undefined,
+      scheme: canvas.scheme,
+    }
+    const body = canvas.body!
+    let current = id
+    historyStore.record({
+      label: t('history.deleted', { name: displayName(canvas) }),
+      undoneLabel: t('history.restored', { name: displayName(canvas) }),
+      undo: async () => {
+        current = (await replayCreate(params)).id
+        await replaySaveBody(current, body)
+      },
+      redo: () => replayDelete(current),
+    })
   }
 
   /** Server side of a delete; replayed from the queue when offline. */
@@ -563,22 +593,50 @@ export const useCanvasesService = createSharedComposable(() => {
     if (isOffline.value) return deleteOffline()
 
     try {
+      const deleted = existing?.body ? existing : await fetchCanvasById(id)
       await replayDelete(id)
+      if (deleted?.body) recordDelete(id, deleted)
       return true
     } catch (error) {
       if (isRetriableNetworkError(getNetworkErrorKind(error))) {
         return deleteOffline()
       }
-      toast.error('Failed to delete canvas')
+      toast.error('Failed to delete canvas', { cause: error })
       return false
     }
   }
 
+  /** A new canvas that starts out holding `body` — a measurement kept, say. */
+  async function createCanvasWith(
+    params: CreateCanvasParams,
+    body: CanvasBody,
+  ): Promise<Canvas | null> {
+    const canvas = await createCanvas(params)
+    return canvas && saveBody(canvas, body)
+  }
+
+  function setArchived(id: string, archived: boolean) {
+    return archiveService.setArchived(
+      {
+        id,
+        path: `/library/canvases/${id}`,
+        read: () => canvasesStore.getCanvasById(id)?.archivedAt,
+        write: archivedAt => {
+          const canvas = canvasesStore.getCanvasById(id)
+          if (canvas) canvasesStore.upsertCanvas({ ...canvas, archivedAt })
+        },
+      },
+      archived,
+    )
+  }
+
   return {
     displayName,
+    loadCanvases,
     fetchCanvases,
     fetchCanvasById,
     createCanvas,
+    createCanvasWith,
     replayCreate,
     replayUpdateMetadata,
     replaySaveBody,
@@ -590,5 +648,6 @@ export const useCanvasesService = createSharedComposable(() => {
     revokeShareLink,
     fetchPublicCanvas,
     deleteCanvas,
+    setArchived,
   }
 })

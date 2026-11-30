@@ -2,13 +2,18 @@ import { IntegrationCapabilityId } from '../types/integration.types'
 import { integrationManager } from './integrations'
 import type { Location } from '../types/valhalla.types'
 import {
+  RouteLanes,
+  RouteLanesRequest,
+  RoutePointHazard,
+  RoutePointHazardsRequest,
   RouteRequest,
   UnifiedRoute,
   TravelMode,
   WaypointType,
   RouteWaypoint,
-  RoutingPreferences,
 } from '../types/unified-routing.types'
+import type { RoutingPreferences } from '../types/trip.types'
+import type { Language } from '../lib/i18n'
 import { logError, logWarn } from '../lib/logger'
 
 export class RoutingService {
@@ -22,7 +27,9 @@ export class RoutingService {
   async getRoute(
     locations: Location[],
     costing: string = 'auto',
-    preferences?: RoutingPreferences & { routingEngine?: string; language?: import('../lib/i18n').Language },
+    preferences?: RoutingPreferences & { language?: Language },
+    /** `summary` asks only for time and distance: no geometry, no instructions. */
+    options: { startHeading?: number; alternatives?: number; summary?: boolean } = {},
   ): Promise<UnifiedRoute> {
     // Get configured routing integrations
     const routingIntegrations =
@@ -69,6 +76,7 @@ export class RoutingService {
         lat: location.value[0], // Frontend sends [lat, lng]
         lng: location.value[1],
       },
+      street: location.street,
       type:
         index === 0 || index === locations.length - 1
           ? WaypointType.STOP
@@ -81,10 +89,10 @@ export class RoutingService {
     const request: RouteRequest = {
       waypoints,
       mode,
-      includeInstructions: true,
-      includeGeometry: true,
-      language: (preferences as { language?: import('../lib/i18n').Language })
-        ?.language,
+      includeInstructions: !options.summary,
+      includeGeometry: !options.summary,
+      startHeading: options.startHeading,
+      language: preferences?.language,
       preferences: preferences
         ? {
             optimize: preferences.shortest ? 'distance' : 'time',
@@ -123,6 +131,10 @@ export class RoutingService {
           },
     }
 
+    if (options.alternatives) {
+      request.preferences = { ...request.preferences, alternatives: true, maxAlternatives: options.alternatives }
+    }
+
     try {
       const result =
         await integrationInstance.capabilities.routing.getRoute(request)
@@ -137,6 +149,24 @@ export class RoutingService {
         }`,
       )
     }
+  }
+
+  /** Lane geometry from the first routing engine that has it; null where none does. */
+  async getLanes(request: RouteLanesRequest): Promise<RouteLanes | null> {
+    for (const record of integrationManager.getConfiguredIntegrationsByCapability(IntegrationCapabilityId.ROUTING)) {
+      const routing = integrationManager.getCachedIntegrationInstance(record)?.capabilities.routing
+      if (routing?.getLanes) return routing.getLanes(request)
+    }
+    return null
+  }
+
+  /** Hazards from OSM tags along a route, from the first routing engine that reads them; null where none does. */
+  async getHazards(request: RoutePointHazardsRequest): Promise<RoutePointHazard[] | null> {
+    for (const record of integrationManager.getConfiguredIntegrationsByCapability(IntegrationCapabilityId.ROUTING)) {
+      const routing = integrationManager.getCachedIntegrationInstance(record)?.capabilities.routing
+      if (routing?.getHazards) return routing.getHazards(request)
+    }
+    return null
   }
 
   // TODO: Deprecate this map

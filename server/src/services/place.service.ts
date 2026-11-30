@@ -1,13 +1,15 @@
 import type { Place } from '../types/place.types'
 import { DEFAULT_LANGUAGE, type Language } from '../lib/i18n/i18n.types'
 import { getLanguageCode } from '../lib/i18n'
-import { mergePlacesCollection, mergePlaces } from './merge.service'
+import { mergePlacesCollection, mergePlaces, shouldMergePlaces } from './merge.service'
 import type { PlaceRelation } from '../types/place.types'
 import { Source, SOURCE } from '../lib/constants'
 import { findBookmarkByExternalIds } from './library/bookmarks.service'
 import * as turf from '@turf/turf'
 import { integrationManager } from './integrations'
 import { IntegrationCapabilityId, IntegrationId } from '../types/integration.types'
+import { getWebPlace } from './web-place.service'
+import { listedWebPlace } from './web-place-listings.service'
 import { FoursquareIntegration } from './integrations/foursquare-integration'
 import { User } from '../schema/users.schema'
 import { WikidataIntegration } from './integrations/wikidata-integration'
@@ -15,9 +17,24 @@ import { WikipediaIntegration } from './integrations/wikipedia-integration'
 import { WikimediaIntegration } from './integrations/wikimedia-integration'
 import { dedupeWikiPhotos } from './integrations/wiki-utils'
 import { isTransitStop, extractAllOnestopIdsFromWikidata } from '../lib/transit-utils'
-import { getPlaceOsmTags } from '../lib/place-tags'
+import { getPlaceOsmTags, isAreaPlace } from '../lib/place-tags'
 import { reverseGeocode } from './geocoding.service'
+import { isTappedPlace } from '../lib/tapped-place'
 import { logError, logWarn, logger } from '../lib/logger'
+import {
+  clearedProviders,
+  matchedProviderIds,
+  planMatchUpdate,
+  storedListingIds,
+  type ProviderIds,
+  type ProviderMatches,
+} from '../lib/place/provider-matches'
+import {
+  applyProviderMatchUpdate,
+  getProviderMatches,
+  setProviderMatch,
+} from './place/provider-matches.service'
+import { venuesFromActions, venueUpserts, type VenueIds } from '../lib/place/booking-venues'
 
 /** True for an aborted/cancelled request (axios CanceledError or DOM AbortError). */
 function isAbortError(error: unknown): boolean {
@@ -86,8 +103,9 @@ async function enrichPlaceWithAddressData(place: Place): Promise<Place> {
       try {
         const results = await integration.capabilities.geocoding.reverseGeocode(lat, lng)
         
-        if (results?.[0]?.address?.value) {
-          const geocodedAddress = results[0].address
+        const geocoded = results?.[0]
+        const geocodedAddress = geocoded?.address
+        if (geocodedAddress?.value) {
           
           // Only use the address if it has meaningful data
           const addr = geocodedAddress.value
@@ -95,13 +113,10 @@ async function enrichPlaceWithAddressData(place: Place): Promise<Place> {
             logger.debug(`Successfully enriched address from ${integrationRecord.integrationId}`)
             place.address = geocodedAddress
             
-            // Add to sources if not already present
-            const sourceId = geocodedAddress.sourceId
-            if (!place.sources.some(s => s.sourceId === sourceId)) {
-              place.sources.push({
-                sourceId,
-                timestamp: geocodedAddress.timestamp,
-              })
+            for (const source of geocoded.sources) {
+              if (!place.sources.some((s) => s.id === source.id)) {
+                place.sources.push(source)
+              }
             }
             
             const enrichTime = Date.now() - startTime
@@ -121,73 +136,6 @@ async function enrichPlaceWithAddressData(place: Place): Promise<Place> {
     logError('Error during address enrichment', error)
     return place
   }
-}
-
-/**
- * Look up parent relations for a place, particularly useful for transit stops
- * that might have their Wikidata on a parent "transit stop area" relation
- */
-async function enrichPlaceWithParentRelations(place: Place): Promise<void> {
-  if (!shouldLookupParentRelations(place)) return
-  
-  const osmId = place.externalIds[SOURCE.OSM]
-  if (!osmId) return
-  
-  const nominatimIntegration = integrationManager.getIntegration('nominatim')
-  if (!nominatimIntegration) return
-  
-  try {
-    const baseUrl = nominatimIntegration.config.baseUrl || 'https://nominatim.openstreetmap.org'
-    const relations = await nominatimIntegration.adapter.lookupParentRelations(osmId, baseUrl)
-    
-    if (!relations.length) return
-    
-    place.relations = {
-      value: relations,
-      sourceId: SOURCE.OSM,
-      timestamp: new Date().toISOString(),
-    }
-    
-    // For transit stops, check if any parent relation is a transit stop area with Wikidata
-    if (isPlaceTransitStop(place)) {
-      const transitStopArea = relations.find(rel => 
-        rel.tags?.public_transport === 'stop_area' || 
-        rel.tags?.type === 'public_transport'
-      )
-      
-      if (transitStopArea?.tags?.wikidata) {
-        place.externalIds[SOURCE.WIKIDATA] = transitStopArea.tags.wikidata
-      }
-    }
-  } catch (error) {
-    logError('Error looking up parent relations', error)
-  }
-}
-
-/**
- * Determine if we should look up parent relations for a place
- * This helps avoid unnecessary API calls for places that are unlikely to benefit
- */
-function shouldLookupParentRelations(place: Place): boolean {
-  // Always lookup for transit stops (they might have parent stop areas)
-  if (isPlaceTransitStop(place)) {
-    return true
-  }
-  
-  // Lookup for buildings that might be part of complexes
-  const placeType = place.placeType.value?.toLowerCase()
-  if (placeType?.includes('building') || placeType?.includes('office') || placeType?.includes('shop')) {
-    return true
-  }
-  
-  // Lookup for amenities that might be part of larger facilities
-  const amenityKeys = Object.keys(place.amenities || {})
-  const interestingAmenities = ['parking', 'restaurant', 'cafe', 'shop', 'atm', 'toilets']
-  if (amenityKeys.some(key => interestingAmenities.includes(key))) {
-    return true
-  }
-  
-  return false
 }
 
 /**
@@ -237,6 +185,7 @@ export async function lookupPlaceById(
 ): Promise<Place | null> {
   try {
     logger.debug(`[lookupPlaceById] Looking up source=${source}, placeId=${placeId}`)
+    if (source === SOURCE.WEB) return (await getWebPlace(placeId)) ?? (await listedWebPlace(`${SOURCE.WEB}/${placeId}`))
     const integrationRecord =
       integrationManager.getConfiguredIntegrationForSource(
         source,
@@ -390,6 +339,8 @@ export async function lookupPlaceByNameAndLocation(
     radius?: number
     sourceBlacklist?: Source[]
     language?: Language
+    /** Only return a result that is this same place, not merely the top hit for its name. */
+    sameAs?: Place
   },
 ): Promise<Place | null> {
   const startTime = Date.now()
@@ -402,16 +353,18 @@ export async function lookupPlaceByNameAndLocation(
       sourceBlacklist = [],
       autocomplete = false,
       language,
+      sameAs,
     } = options || {}
 
     // Get all places matching the name and coordinates from all providers
     const searchStart = Date.now()
-    const places = await lookupPlacesByNameAndLocation(name, coordinates, {
+    const found = await lookupPlacesByNameAndLocation(name, coordinates, {
       radius,
       sourceBlacklist,
       autocomplete,
       language,
     })
+    const places = sameAs ? found.filter((candidate) => shouldMergePlaces(sameAs, candidate)) : found
     const searchTime = Date.now() - searchStart
     logger.debug(`[PERF] Multi-provider search: ${searchTime}ms (found ${places.length} places)`)
 
@@ -460,10 +413,6 @@ async function enrichPlaceWithWikiData(
   const languageCode = getLanguageCode(language)
   
   try {
-    // First, try to find Wikidata ID via parent relations (especially for transit stops)
-    await enrichPlaceWithParentRelations(place)
-    
-    // Check if we have a Wikidata ID (either original or from parent relation)
     const wikidataId = place.externalIds?.wikidata
     if (!wikidataId) {
       
@@ -701,8 +650,7 @@ async function enrichPlaceWithWikiData(
  * attached during the search blend, or otherwise resolving one via the Place
  * Match endpoint (a single best id + confidence) — then fetches full Premium
  * details and merges them under Foursquare attribution. The matched id is
- * carried on `externalIds` so it can later be persisted in Barrelman for
- * user correction.
+ * carried on `externalIds`, from where the caller persists it.
  *
  * Premium-gated and Foursquare-optional: a no-op unless the caller has premium
  * data access and Foursquare is configured.
@@ -759,6 +707,68 @@ async function enrichPlaceWithFoursquareData(
     if (isAbortError(error)) return place
     logError('Error enriching place with Foursquare data', error)
     return place
+  }
+}
+
+async function loadProviderMatches(source: Source, id: string): Promise<ProviderMatches> {
+  try {
+    return await getProviderMatches(source, id)
+  } catch (error) {
+    logError('Error loading stored provider matches', error)
+    return {}
+  }
+}
+
+/**
+ * Fetches each stored match directly. A provider that no longer returns the
+ * place marks its id stale; an unconfigured provider is left alone.
+ */
+async function resolveStoredMatches(
+  stored: ProviderIds,
+  language: Language,
+): Promise<{ places: Place[]; stale: Source[] }> {
+  const entries = (Object.entries(stored) as [Source, string][]).filter(([provider]) =>
+    integrationManager.getConfiguredIntegrationForSource(
+      provider,
+      IntegrationCapabilityId.PLACE_INFO,
+    ),
+  )
+  const results = await Promise.all(
+    entries.map(([provider, providerId]) => lookupPlaceById(provider, providerId, { language })),
+  )
+  const places: Place[] = []
+  const stale: Source[] = []
+  results.forEach((result, i) => {
+    if (result) places.push(result)
+    else stale.push(entries[i][0])
+  })
+  return { places, stale }
+}
+
+async function saveProviderMatches(
+  source: Source,
+  id: string,
+  stored: ProviderMatches,
+  found: ProviderIds,
+  stale: Source[],
+): Promise<void> {
+  try {
+    await applyProviderMatchUpdate(source, id, planMatchUpdate(stored, found, stale))
+  } catch (error) {
+    logError('Error saving provider matches', error)
+  }
+}
+
+/** Booking-site venues a place's reservation links point at, stored so free lookups link straight to them. They rank below tags and Wikidata, so they only fill empty sites. */
+async function saveBookingVenues(source: Source, id: string, stored: ProviderMatches, found: VenueIds): Promise<void> {
+  try {
+    await Promise.all(
+      Object.entries(venueUpserts(stored, found, { replace: false })).map(([provider, providerPlaceId]) =>
+        setProviderMatch(source, id, provider, { providerPlaceId, confirmed: false }),
+      ),
+    )
+  } catch (error) {
+    logError('Error saving booking venues', error)
   }
 }
 
@@ -840,33 +850,47 @@ export async function lookupEnrichedPlaceById(
     }
 
     // Step 2: Look up from other sources and merge (premium only)
-    // Skip third-party search for transit stops to avoid overriding authoritative transit data
-    const skipThirdPartySearch = !premiumData || (isPlaceTransitStop(place) && source === SOURCE.TRANSITLAND)
+    // Transit stops keep their authoritative transit data; areas have no business data to find
+    const businessData = premiumData && !isAreaPlace(place)
+    const skipThirdPartySearch = !businessData || (isPlaceTransitStop(place) && source === SOURCE.TRANSITLAND)
+
+    const baseIds = { ...place.externalIds }
+    const storedMatches = businessData ? await loadProviderMatches(source, id) : {}
+    const cleared = clearedProviders(storedMatches) as Source[]
+    let staleMatches: Source[] = []
 
     if (place.name?.value && place.geometry.value.center && !skipThirdPartySearch) {
       const step2Start = Date.now()
       const { lat, lng } = place.geometry.value.center
 
-      const thirdPartyPlace = await lookupPlaceByNameAndLocation(
-        place.name.value,
-        { lat, lng },
-        {
-          radius: 500,
-          sourceBlacklist: [source], // Exclude the original source
-          language,
-        },
-      )
+      const stored = await resolveStoredMatches(storedListingIds(storedMatches), language)
+      staleMatches = stored.stale
+      const thirdPartyPlaces = stored.places
+
+      if (!thirdPartyPlaces.length || staleMatches.length) {
+        const searched = await lookupPlaceByNameAndLocation(
+          place.name.value,
+          { lat, lng },
+          {
+            radius: 500,
+            sourceBlacklist: [source, ...cleared],
+            language,
+            sameAs: place,
+          },
+        )
+        if (searched) thirdPartyPlaces.push(searched)
+      }
       const step2Time = Date.now() - step2Start
       logger.debug(`[PERF] Step 2 - Third party place lookup: ${step2Time}ms`)
 
-      if (thirdPartyPlace) {
+      if (thirdPartyPlaces.length) {
         const mergeStart = Date.now()
-        place = mergePlaces(place, thirdPartyPlace)
+        place = mergePlaces(place, ...thirdPartyPlaces)
         const mergeTime = Date.now() - mergeStart
         logger.debug(`[PERF] Step 2b - Place merge: ${mergeTime}ms`)
       }
     } else if (skipThirdPartySearch) {
-      logger.debug(`[PERF] Step 2 - Skipped third party search for Transitland transit stop`)
+      logger.debug(`[PERF] Step 2 - Skipped third party search`)
     }
 
     // Step 3 & 4: Enrich with Wiki data and address data in parallel
@@ -882,7 +906,7 @@ export async function lookupEnrichedPlaceById(
       enrichPlaceWithWikiData(JSON.parse(JSON.stringify(place)), language),
       enrichPlaceWithAddressData(JSON.parse(JSON.stringify(place))),
       enrichPlaceWithFoursquareData(JSON.parse(JSON.stringify(place)), {
-        premiumData,
+        premiumData: businessData && !cleared.includes(SOURCE.FOURSQUARE),
         language,
       }),
       enrichPlaceWithReviews(JSON.parse(JSON.stringify(place))),
@@ -898,6 +922,19 @@ export async function lookupEnrichedPlaceById(
     )
     const enrichmentTime = Date.now() - enrichmentStart
     logger.debug(`[PERF] Step 3-4 - Parallel enrichment (Wiki + Address): ${enrichmentTime}ms`)
+
+    if (businessData) {
+      await Promise.all([
+        saveProviderMatches(
+          source,
+          id,
+          storedMatches,
+          matchedProviderIds(source, baseIds, place.externalIds),
+          staleMatches,
+        ),
+        saveBookingVenues(source, id, storedMatches, venuesFromActions(place.placeActions?.value)),
+      ])
+    }
 
     // Step 5: Resolve timezone from coordinates
     if (place.geometry?.value?.center) {
@@ -1017,9 +1054,9 @@ export async function lookupEnrichedPlaceByCoordinates(
     
     let place = results[0]
 
-    // addressOnly mode: skip full enrichment, return coordinates as the title
-    // with geocoded address for supplemental info (used by /place/coords/:lat/:lng)
-    if (addressOnly) {
+    // addressOnly mode: unless the tap landed on a place, skip full enrichment and
+    // title the coordinates, with the geocoded address as supplemental info
+    if (addressOnly && !isTappedPlace(place, lat, lng)) {
       place.geometry = {
         ...place.geometry,
         value: {

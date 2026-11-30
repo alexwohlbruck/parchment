@@ -19,6 +19,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import ItemIcon from '@/components/ui/item-icon/ItemIcon.vue'
 import { useMapStore } from '@/stores/map.store'
 import { useLayersStore } from '@/stores/layers.store'
+import { useAuthStore } from '@/stores/auth.store'
 import { useLayersService } from '@/services/layers/layers.service'
 import { useMapService } from '@/services/map/map.service'
 import { basemaps } from '@/components/map/map.data'
@@ -29,8 +30,12 @@ import {
   SAVED_PLACES_GROUP_ID,
 } from '@/lib/map/saved-places-layers'
 import { canvasIdFromLayerId, CANVASES_GROUP_ID } from '@/lib/canvas/canvas-layers'
+import { RECENT_PLACES_TOGGLE_ID } from '@/lib/recents/recent-place-markers'
 import { useCanvasesStore } from '@/stores/library/canvases.store'
 import { usePortolanTransitStore } from '@/stores/portolan.store'
+import { useMapTimeStore } from '@/stores/map-time.store'
+import { useLayerAppearanceStore } from '@/stores/layer-appearance.store'
+import { LAYER_APPEARANCES } from '@/lib/map/layer-appearances'
 import {
   CLASS_GROUP_ROW_ID_PREFIX,
   TRANSIT_CLASS_GROUPS,
@@ -38,7 +43,7 @@ import {
   type TransitClassGroup,
 } from '@/services/layers/features/portolan/portolan-ui'
 import LayerSelectorRow from './LayerSelectorRow.vue'
-import TransitServiceTimeControl from '@/components/transit/TransitServiceTimeControl.vue'
+import MapTimeControl from './MapTimeControl.vue'
 import type { SelectorNode } from '@/components/map/layers/layer-selector.types'
 import { BookmarkIcon, Paintbrush2Icon } from 'lucide-vue-next'
 
@@ -47,7 +52,10 @@ const layersService = useLayersService()
 const mapStore = useMapStore()
 const mapService = useMapService()
 const portolanStore = usePortolanTransitStore()
+const mapTimeStore = useMapTimeStore()
+const appearanceStore = useLayerAppearanceStore()
 const canvasesStore = useCanvasesStore()
+const authStore = useAuthStore()
 const { t } = useI18n()
 
 // The collapsed sheet fits the whole picker — tabs plus whatever the active
@@ -169,7 +177,46 @@ function transitClassNodes(): SelectorNode[] {
   }))
 }
 
+// Basemap POIs are drawn by the style, not a `layers` row, so this toggle
+// writes the same stored setting as the appearance page.
+function poiNode(): SelectorNode {
+  return {
+    id: 'basemap-pois',
+    name: t('layers.selector.pois'),
+    icon: 'MapPin',
+    visible: mapStore.settings.poiLabels,
+    onToggle: (visible: boolean) => mapService.togglePoiLabels(visible),
+  }
+}
+
+function labelsNode(): SelectorNode {
+  return {
+    id: 'basemap-labels',
+    name: t('layers.selector.labels'),
+    icon: 'Type',
+    visible: mapStore.settings.roadLabels || mapStore.settings.placeLabels,
+    onToggle: (visible: boolean) => {
+      mapService.toggleRoadLabels(visible)
+      mapService.togglePlaceLabels(visible)
+    },
+  }
+}
+
+// Recents are per user and encrypted, so there is nothing to show signed out.
+function recentPlacesNode(): SelectorNode {
+  return {
+    id: RECENT_PLACES_TOGGLE_ID,
+    name: t('layers.selector.recentPlaces'),
+    icon: 'History',
+    visible: layersStore.getLayerVisibilityOverride(RECENT_PLACES_TOGGLE_ID) ?? true,
+    onToggle: (visible: boolean) =>
+      layersStore.updateLayerVisibility(RECENT_PLACES_TOGGLE_ID, visible),
+  }
+}
+
 function groupNode(node: any): SelectorNode {
+  if (node.origin === 'default' && !node.parentGroupId) return builtInLayerNode(node)
+
   // Sort by the group tree's own `order` first — that's how "Frequents" pins
   // above the collections — and fall back to name for anything sharing one.
   // Sub-layers (casings, label twins, station infrastructure) ride their
@@ -183,11 +230,6 @@ function groupNode(node: any): SelectorNode {
     (a, b) => (a.order ?? 0) - (b.order ?? 0) || a.name.localeCompare(b.name),
   )
 
-  // The Transit group's primary children are the portolan class toggles.
-  if (node.id === TRANSIT_GROUP_ID) {
-    children.unshift(...transitClassNodes())
-  }
-
   return {
     id: node.id,
     name: node.name,
@@ -199,12 +241,38 @@ function groupNode(node: any): SelectorNode {
   }
 }
 
+/** A built-in group is one switch: its children become appearances and filters rather than rows. */
+function builtInLayerNode(node: any): SelectorNode {
+  const appearances = LAYER_APPEARANCES[node.id]
+  const filters = node.id === TRANSIT_GROUP_ID ? transitClassNodes() : undefined
+  const hasOptions = (appearances?.length ?? 0) > 1 || !!filters?.length
+
+  return {
+    id: node.id,
+    name: node.name,
+    icon: node.icon,
+    visible: node.visible,
+    appearances,
+    appearance: appearanceStore.appearanceOf(node.id),
+    onAppearance: id =>
+      appearanceStore.setAppearance(node.id, id, mapService.mapStrategy),
+    filters,
+    onToggle: (visible: boolean) => {
+      if (visible && hasOptions && !expanded.value.has(node.id)) {
+        toggleExpanded(node.id)
+      }
+      appearanceStore.setLayerVisible(node, visible, mapService.mapStrategy)
+    },
+  }
+}
+
 /**
  * Groups and ungrouped layers, in the user's own order. Empty groups are
  * dropped — an expandable row with nothing inside is just a dead end.
  */
 const mapLayerNodes = computed<SelectorNode[]>(() => {
-  const result: SelectorNode[] = []
+  const result: SelectorNode[] = [poiNode(), labelsNode()]
+  if (authStore.me) result.push(recentPlacesNode())
 
   for (const item of mainReorderableItems.value) {
     const isGroup = !('groupId' in item)
@@ -306,7 +374,7 @@ function findGroupNode(id: string, tree: any[]): any {
               :model-value="mapStore.settings.basemap"
               class="grid grid-cols-3 gap-2"
               @update:model-value="
-                basemap => mapStore.setBasemap(basemap as Basemap)
+                basemap => basemap && mapStore.setBasemap(basemap as Basemap)
               "
             >
               <ToggleGroupItem
@@ -330,23 +398,21 @@ function findGroupNode(id: string, tree: any[]): any {
               {{ t('layers.selector.overlays') }}
             </p>
             <div class="space-y-0.5 rounded-md border bg-card/70 p-1">
-              <template v-for="node in mapLayerNodes" :key="node.id">
-                <LayerSelectorRow
-                  :node="node"
-                  :expanded="expanded"
-                  @toggle-expanded="toggleExpanded"
-                />
-                <!-- The service-time control belongs to the Transit group: it
-                     filters the portolan map to what actually runs at an instant. -->
-                <TransitServiceTimeControl
-                  v-if="
-                    node.id === TRANSIT_GROUP_ID &&
-                    node.visible &&
-                    expanded.has(node.id)
-                  "
-                />
-              </template>
+              <LayerSelectorRow
+                v-for="node in mapLayerNodes"
+                :key="node.id"
+                :node="node"
+                :expanded="expanded"
+                @toggle-expanded="toggleExpanded"
+              />
             </div>
+          </section>
+
+          <section v-if="mapTimeStore.active" class="space-y-2">
+            <p class="px-0.5 text-xs font-medium text-muted-foreground">
+              {{ t('layers.time.title') }}
+            </p>
+            <MapTimeControl />
           </section>
         </TabsContent>
 

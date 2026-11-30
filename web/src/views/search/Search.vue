@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import OfflineDataNotice from '@/components/offline/OfflineDataNotice.vue'
 import { ref, watch, onMounted, onUnmounted, computed, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
@@ -12,12 +13,18 @@ import { useDebounceFn } from '@vueuse/core'
 import type { MapCamera, MapBounds } from '@/types/map.types'
 import { useSearchService, type BrandHeader } from '@/services/search.service'
 import type { Place } from '@/types/place.types'
-import type { SearchResult } from '@/types/search.types'
+import type { QueryIntent, SearchResult } from '@/types/search.types'
 import PlaceList from '@/components/place/card/PlaceList.vue'
+import FindOnWebRow from '@/components/place/FindOnWebRow.vue'
 import FilterChips from '@/components/map/FilterChips.vue'
 import ErrorMessage from '@/components/ErrorMessage.vue'
 import { useRouter } from 'vue-router'
 import { getPlaceRoute } from '@/lib/place/place-route'
+import { searchMatchRoute } from '@/lib/search/search-match'
+import { isAskOffered } from '@/lib/ask/ask-access'
+import { useAskService } from '@/services/ask/ask.service'
+import { useAskPreferencesStore } from '@/stores/preferences/ask-preferences.store'
+import { localResultAsPlace } from '@/lib/search/local-search'
 import { usePlaceService } from '@/services/place/place.service'
 import { useRecentsStore } from '@/stores/recents.store'
 import { useCategoryStore } from '@/stores/category.store'
@@ -106,7 +113,8 @@ function restoreFiltersFromQuery() {
     const def = searchStore.activeFilterDefs.find(d => d.id === filterId)
     if (!def) continue
     if (def.type === 'toggle') {
-      searchStore.setFilter(filterId, raw === '1')
+      // A check field's filter also arrives as its tag value, `yes`.
+      searchStore.setFilter(filterId, raw === '1' || raw === 'yes')
     } else if (def.type === 'multi-select') {
       searchStore.setFilter(filterId, raw.split(',').filter(Boolean))
     } else {
@@ -297,6 +305,12 @@ function frameNearestResults(places: Place[], count: number) {
   }
 }
 
+/** Whether a question opens Ask, as the palette puts Ask first for one. */
+async function askOnEnter(intent?: QueryIntent): Promise<boolean> {
+  if (intent?.intent !== 'ask' || !useAskPreferencesStore().preferences.suggest) return false
+  return isAskOffered(await useAskService().loadAccess().catch(() => null))
+}
+
 async function performSearch(opts: { refit?: boolean } = {}) {
   // `refit` frames the camera to a brand's nearest locations. Only true for a
   // fresh brand search — a map-move re-search must NOT re-fit, or the user could
@@ -397,13 +411,28 @@ async function performSearch(opts: { refit?: boolean } = {}) {
       if (textQuery.trim()) useRecentsStore().recordSearch(textQuery)
 
       searchStore.setCategoryFields([])
-      const searchResults = await searchService.search({
+      const options = {
         query: route.query.q as string,
         lat: center.lat,
         lng: center.lng,
-        autocomplete: false,
         maxResults,
-      })
+      }
+      const response = isOffline.value
+        ? { results: [] }
+        : await searchService.fullSearch(options)
+      const searchResults = response.results
+
+      // Coming back from what a search opened shows the list instead.
+      const returned = !!router.options.history.state.forward
+      const matchRoute = refit && !returned
+        ? searchMatchRoute(response, { offerAsk: await askOnEnter(response.intent) })
+        : null
+      if (matchRoute) {
+        const place = searchResults.find(result => result.id === response.match)?.metadata.place
+        if (place) setPartialPlace(place as unknown as Place)
+        router.push(matchRoute)
+        return
+      }
       // Transit lines and GTFS-only stops ride along as pseudo-places; their
       // cards route to the transit views via placeToDisplay.
       places = (searchResults as SearchResult[])
@@ -412,6 +441,13 @@ async function performSearch(opts: { refit?: boolean } = {}) {
           result.type === 'transit_route' ||
           result.type === 'transit_stop')
         .map(result => result.metadata.place as unknown as Place)
+
+      // No server: list what matches on the device instead.
+      if (isOffline.value || searchService.error.value) {
+        places = (await searchService.searchLocally(options))
+          .map(localResultAsPlace)
+          .filter((p): p is Place => p !== null)
+      }
     }
 
     // Update the search store with results - this will automatically update the map layer
@@ -677,6 +713,11 @@ watch(
       @action="performSearch"
     />
 
+    <FindOnWebRow
+      v-if="searchType === 'text' && !searchStore.isSearching && !searchStore.hasResults && !isOffline"
+      :query="(route.query.q as string) ?? ''"
+    />
+
     <!-- Results take up remaining space -->
     <div
       v-if="
@@ -687,6 +728,7 @@ watch(
       class="flex-1"
     >
       <div class="max-w-4xl mx-auto">
+        <OfflineDataNotice v-if="isOffline && searchStore.hasResults" :text="t('offlineMaps.notice.search')" class="mb-2" />
         <PlaceList
           :places="searchStore.filteredSearchResults"
           :loading="searchStore.isSearching && !searchStore.hasResults"
@@ -694,6 +736,11 @@ watch(
           @retry="performSearch()"
           @place-hover="searchStore.setHoveredPlace($event)"
           @place-leave="searchStore.setHoveredPlace(null)"
+        />
+        <FindOnWebRow
+          v-if="searchType === 'text' && !searchStore.isSearching && !isOffline"
+          :query="(route.query.q as string) ?? ''"
+          class="mt-2"
         />
         <!-- Scroll-pagination spinner -->
         <div v-if="isLoadingMore" class="flex justify-center py-4">

@@ -20,6 +20,7 @@
  */
 
 import { describe, test, expect, mock, beforeEach, afterEach } from 'bun:test'
+import { IntegrationCapabilityId } from '../../types/integration.enums'
 
 mock.module('../../lib/logger', () => ({
   logger: { info: () => {}, warn: () => {}, debug: () => {}, error: () => {} },
@@ -142,7 +143,7 @@ describe('configuration', () => {
   })
 
   test('declares only routing', () => {
-    expect(new ValhallaIntegration().capabilityIds).toEqual(['routing'])
+    expect(new ValhallaIntegration().capabilityIds).toEqual([IntegrationCapabilityId.ROUTING])
   })
 
   test('refuses to route before initialization', async () => {
@@ -154,7 +155,11 @@ describe('configuration', () => {
 })
 
 describe('routing metadata', () => {
-  const metadata = new ValhallaIntegration().capabilities.routing.metadata
+  const routing = new ValhallaIntegration().capabilities.routing.metadata
+  if (!routing?.features) {
+    throw new Error('routing metadata is incomplete')
+  }
+  const metadata = { ...routing, features: routing.features }
 
   test('advertises the six costing models it can reach', () => {
     expect(metadata.supportedModes).toEqual([
@@ -452,12 +457,6 @@ describe('cycling costing options', () => {
     })
   })
 
-  test('maps the legacy paved-path preference to a strong bias', async () => {
-    expect(await cycle({ preferPavedPaths: true })).toMatchObject({
-      avoid_bad_surfaces: 0.8,
-    })
-  })
-
   test('maps safety-vs-speed onto use_roads', async () => {
     // 0 prefers dedicated paths, 1 prefers roads.
     expect(await cycle({ safetyVsSpeed: 0.1 })).toMatchObject({ use_roads: 0.1 })
@@ -696,10 +695,14 @@ describe('instructions', () => {
     })
   })
 
-  test('parses a numeric exit number off the sign', async () => {
-    expect(
-      (await instructionFor({ sign: { exit_number: '23A' } })).exitNumber,
-    ).toBe(23)
+  test('reads the motorway exit number off the sign', async () => {
+    const instruction = await instructionFor({ sign: { exit_number_elements: [{ text: '23A' }] } })
+    expect(instruction.exitRef).toBe('23A')
+    expect(instruction.exitNumber).toBeUndefined()
+  })
+
+  test('takes the roundabout exit from its count', async () => {
+    expect((await instructionFor({ roundabout_exit_count: 2 })).exitNumber).toBe(2)
   })
 
   test('leaves the exit number unset without a sign', async () => {

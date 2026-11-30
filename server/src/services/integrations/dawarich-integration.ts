@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import axios, { type AxiosInstance } from 'axios'
+import { distance } from '@turf/turf'
 import {
   IntegrationConfig,
   IntegrationTestResult,
@@ -23,6 +24,13 @@ import {
   type DawarichTimelineDay,
   type DawarichTracksResponse,
 } from './adapters/dawarich-adapter'
+import {
+  assertPublicUrl,
+  OutboundAddressError,
+  outboundRequestConfig,
+} from '../../lib/outbound-fetch'
+
+const MAX_RESPONSE_BYTES = 32 * 1024 * 1024
 
 /**
  * Dawarich — self-hosted location-history service.
@@ -102,7 +110,9 @@ export class DawarichIntegration
     try {
       // /api/v1/stats has no required params and returns 200 with auth, 401
       // without — a clean way to verify both reachability and the token.
+      await assertPublicUrl(baseUrl)
       await axios.get(`${baseUrl}/api/v1/stats`, {
+        ...outboundRequestConfig,
         headers: {
           Authorization: `Bearer ${config.apiToken}`,
           Accept: 'application/json',
@@ -111,6 +121,9 @@ export class DawarichIntegration
       })
       return { success: true }
     } catch (err: any) {
+      if (err instanceof OutboundAddressError) {
+        return { success: false, message: 'Private network addresses are not allowed' }
+      }
       const status = err?.response?.status as number | undefined
       if (status === 401 || status === 403) {
         return { success: false, message: 'Invalid API token' }
@@ -136,10 +149,7 @@ export class DawarichIntegration
       ) {
         return { success: false, message: 'Could not reach the host' }
       }
-      return {
-        success: false,
-        message: `Connection failed: ${err?.message ?? 'unknown error'}`,
-      }
+      return { success: false, message: 'Could not connect to Dawarich' }
     }
   }
 
@@ -239,7 +249,7 @@ export class DawarichIntegration
 
     // Filter to visits whose place coordinate is within radius of the
     // target. Bbox is rectangular so corners can be ~1.4× the radius;
-    // Haversine refines that to a circle. We deliberately don't pick
+    // the distance check refines that to a circle. We deliberately don't pick
     // a single `place_id` — Dawarich often splits visits at the same
     // physical spot across multiple place IDs (GPS drift, re-detection),
     // and the user mentally treats them as one location.
@@ -247,7 +257,7 @@ export class DawarichIntegration
       const lat = v.place?.latitude
       const lng = v.place?.longitude
       if (typeof lat !== 'number' || typeof lng !== 'number') return false
-      return haversineMeters(request.lat, request.lng, lat, lng) <= radiusM
+      return distance([request.lng, request.lat], [lng, lat], { units: 'meters' }) <= radiusM
     })
     if (ownVisits.length === 0) return empty()
 
@@ -290,7 +300,9 @@ export class DawarichIntegration
   // ── HTTP ──────────────────────────────────────────────────────────────────
 
   private buildClient(credentials: IntegrationCredentials): AxiosInstance {
-    return axios.create({
+    const client = axios.create({
+      ...outboundRequestConfig,
+      maxContentLength: MAX_RESPONSE_BYTES,
       baseURL: credentials.endpoint.replace(/\/+$/, ''),
       timeout: DEFAULT_TIMEOUT_MS,
       headers: {
@@ -298,6 +310,11 @@ export class DawarichIntegration
         Accept: 'application/json',
       },
     })
+    client.interceptors.request.use(async (config) => {
+      await assertPublicUrl(new URL(config.url ?? '', config.baseURL))
+      return config
+    })
+    return client
   }
 
   /**
@@ -449,8 +466,8 @@ function computePlaceRadius(request: PlaceVisitHistoryRequest): number {
   }
   if (request.bounds) {
     const { minLat, minLng, maxLat, maxLng } = request.bounds
-    const widthM = haversineMeters(minLat, minLng, minLat, maxLng)
-    const heightM = haversineMeters(minLat, minLng, maxLat, minLng)
+    const widthM = distance([minLng, minLat], [maxLng, minLat], { units: 'meters' })
+    const heightM = distance([minLng, minLat], [minLng, maxLat], { units: 'meters' })
     const halfDiagonalM = Math.sqrt(widthM * widthM + heightM * heightM) / 2
     const fromBounds = halfDiagonalM + BOUNDS_RADIUS_PADDING_M
     return Math.min(
@@ -461,22 +478,6 @@ function computePlaceRadius(request: PlaceVisitHistoryRequest): number {
   return DEFAULT_PLACE_RADIUS_M
 }
 
-/** Haversine distance in meters. */
-function haversineMeters(
-  lat1: number,
-  lng1: number,
-  lat2: number,
-  lng2: number,
-): number {
-  const R = 6371000
-  const toRad = (d: number) => (d * Math.PI) / 180
-  const dLat = toRad(lat2 - lat1)
-  const dLng = toRad(lng2 - lng1)
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2
-  return 2 * R * Math.asin(Math.sqrt(a))
-}
 
 function hashInstanceUrl(url: string): string {
   // Match the adapter's hashing — same 16-char SHA-256 truncation. Lets the

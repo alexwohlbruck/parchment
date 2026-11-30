@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { ref, computed, inject, onMounted } from 'vue'
+import OnboardingHeader from './OnboardingHeader.vue'
+import { computed, inject, onMounted } from 'vue'
+import { Blocks } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import { useIntegrationsStore } from '@/stores/integrations.store'
 import { useIntegrationService } from '@/services/integration.service'
@@ -88,20 +90,17 @@ async function autoConfigureFree() {
 
 <template>
   <div class="flex flex-col gap-6">
-    <div class="text-center space-y-1">
-      <h2 class="text-2xl font-semibold">
-        {{ t('onboarding.integrations.title') }}
-      </h2>
-      <p class="text-sm text-muted-foreground">
-        {{ t('onboarding.integrations.description') }}
-      </p>
-    </div>
+    <OnboardingHeader
+      :title="t('onboarding.integrations.title')"
+      :description="t('onboarding.integrations.description')"
+      :icon="Blocks"
+    />
 
     <!-- All integrations grid -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
       <div
         v-for="item in sortedIntegrations"
-        :key="item.config?.id || item.integration.id"
+        :key="item.config?.id || `${item.integration.id}:${item.scope}`"
         :class="[
           'rounded-xl transition-shadow',
           isFree(item.integration.id) ? 'ring-1 ring-primary/30' : '',
@@ -109,6 +108,7 @@ async function autoConfigureFree() {
       >
         <IntegrationTile
           :integration="item.integration"
+          :scope="item.scope"
           :configuration="item.config"
         />
       </div>

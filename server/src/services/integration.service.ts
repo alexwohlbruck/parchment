@@ -30,6 +30,14 @@ export const INTEGRATION_CONFIG_BLOB_PREFIX = 'integration-config:'
 export const integrationConfigBlobType = (integrationId: string) =>
   `${INTEGRATION_CONFIG_BLOB_PREFIX}${integrationId}`
 
+/** A request the caller can fix; its message is safe to show them. */
+export class IntegrationRequestError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'IntegrationRequestError'
+  }
+}
+
 /**
  * Thrown when a create would violate the (userId, integrationId, scheme)
  * uniqueness constraint. The controller maps this to HTTP 409.
@@ -337,6 +345,19 @@ const availableIntegrations: IntegrationDefinition[] = [
     scope: [IntegrationScope.SYSTEM],
   },
   {
+    id: IntegrationId.ESRI,
+    name: 'Esri',
+    description: 'World Imagery for the satellite map, through ArcGIS Location Platform',
+    color: '#0079C1',
+    get capabilities() {
+      return integrationManager.getIntegrationCapabilities(IntegrationId.ESRI)
+    },
+    paid: false,
+    cloud: true,
+    configSchema: 'esriSchema',
+    scope: [IntegrationScope.SYSTEM],
+  },
+  {
     id: IntegrationId.AXIOM,
     name: 'Axiom',
     description:
@@ -362,6 +383,46 @@ const availableIntegrations: IntegrationDefinition[] = [
     paid: false,
     cloud: true,
     configSchema: 'quackbackSchema',
+    scope: [IntegrationScope.SYSTEM],
+  },
+  {
+    id: IntegrationId.OPENROUTER,
+    name: 'OpenRouter',
+    description:
+      'The language model behind Ask. Set system-wide to offer Ask to premium members, or add your own key to use it on any plan.',
+    color: '#6467F2',
+    get capabilities() {
+      return integrationManager.getIntegrationCapabilities(IntegrationId.OPENROUTER)
+    },
+    paid: true,
+    cloud: true,
+    configSchema: 'openrouterSchema',
+    scope: [IntegrationScope.SYSTEM, IntegrationScope.USER],
+  },
+  {
+    id: IntegrationId.LITEAPI,
+    name: 'LiteAPI',
+    description: 'Live hotel room prices, booked on your LiteAPI white-label site',
+    color: '#5B3DF5',
+    get capabilities() {
+      return integrationManager.getIntegrationCapabilities(IntegrationId.LITEAPI)
+    },
+    paid: false,
+    cloud: true,
+    configSchema: 'liteapiSchema',
+    scope: [IntegrationScope.SYSTEM],
+  },
+  {
+    id: IntegrationId.SERPAPI,
+    name: 'SerpApi',
+    description: 'Every seller\'s price for a hotel, from Google Hotels',
+    color: '#2E7D5B',
+    get capabilities() {
+      return integrationManager.getIntegrationCapabilities(IntegrationId.SERPAPI)
+    },
+    paid: true,
+    cloud: true,
+    configSchema: 'serpapiSchema',
     scope: [IntegrationScope.SYSTEM],
   },
   {
@@ -685,7 +746,7 @@ export function parseIntegrationData(
 
   let capabilities: IntegrationCapability[]
   try {
-    capabilities = JSON.parse(row.capabilities as any)
+    capabilities = JSON.parse(row.capabilities)
   } catch (error) {
     logger.error(
       { integrationId: row.integrationId, id: row.id, err: error },
@@ -851,27 +912,27 @@ export async function createIntegration(
   )
 
   if (!integrationDef) {
-    throw new Error(`Integration with ID ${integrationId} not found`)
+    throw new IntegrationRequestError(`Integration with ID ${integrationId} not found`)
   }
 
   const supportedSchemes: IntegrationScheme[] =
     integrationDef.supportedSchemes ?? ['server-key']
   if (!supportedSchemes.includes(scheme)) {
-    throw new Error(
+    throw new IntegrationRequestError(
       `Integration ${integrationId} does not support scheme ${scheme}`,
     )
   }
 
   if (scheme === 'user-e2ee') {
     if (!userId) {
-      throw new Error(
+      throw new IntegrationRequestError(
         'Scheme user-e2ee requires a user — system-scope integrations must use server-key',
       )
     }
     if (config && Object.keys(config).length > 0) {
       // Server never sees e2ee config. The client posts the metadata row, then
       // uploads the encrypted blob via PUT /me/blobs/integration-config:<id>.
-      throw new Error(
+      throw new IntegrationRequestError(
         'Scheme user-e2ee must be created with no config — post the encrypted blob separately',
       )
     }
@@ -885,7 +946,7 @@ export async function createIntegration(
       config,
     )
     if (!testResult.success) {
-      throw new Error(
+      throw new IntegrationRequestError(
         testResult.message || `Failed to test integration: ${integrationId}`,
       )
     }
@@ -962,7 +1023,7 @@ export async function updateIntegration(
   const currentIntegration = await getIntegration(id, userId)
 
   if (!currentIntegration) {
-    throw new Error('Integration not found')
+    throw new IntegrationRequestError('Integration not found')
   }
 
   const updateData: Record<string, any> = {
@@ -975,7 +1036,7 @@ export async function updateIntegration(
       // PUT /me/blobs/integration-config:<id>. The integrations row holds
       // only metadata; config updates through this endpoint would fan out
       // into two writes the server can't keep consistent.
-      throw new Error(
+      throw new IntegrationRequestError(
         'Scheme user-e2ee configs must be updated via PUT /me/blobs',
       )
     }
@@ -986,7 +1047,7 @@ export async function updateIntegration(
     )
 
     if (!testResult.success) {
-      throw new Error(
+      throw new IntegrationRequestError(
         testResult.message || 'Failed to test updated configuration',
       )
     }
@@ -1002,7 +1063,7 @@ export async function updateIntegration(
   }
 
   if (Object.keys(updateData).length <= 1) {
-    throw new Error('No updates provided')
+    throw new IntegrationRequestError('No updates provided')
   }
 
   let whereCondition
@@ -1072,7 +1133,7 @@ export async function deleteIntegration(
   const result = await db.select().from(integrations).where(whereCondition)
 
   if (result.length === 0) {
-    throw new Error(`Integration with ID ${id} not found`)
+    throw new IntegrationRequestError(`Integration with ID ${id} not found`)
   }
 
   const row = result[0]

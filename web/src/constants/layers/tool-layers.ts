@@ -29,7 +29,6 @@ export const MEASURE_FILL_LAYER_SPEC = {
   source: MEASURE_FILL_SOURCE_ID,
   paint: {
     'fill-opacity': 0.18,
-    'fill-emissive-strength': 1,
   },
 } as const
 
@@ -40,7 +39,6 @@ export const MEASURE_LINE_CASE_LAYER_SPEC = {
   layout: { 'line-join': 'round' as const, 'line-cap': 'round' as const },
   paint: {
     'line-width': 6,
-    'line-emissive-strength': 1,
   },
 } as const
 
@@ -51,7 +49,6 @@ export const MEASURE_LINE_LAYER_SPEC = {
   layout: { 'line-join': 'round' as const, 'line-cap': 'round' as const },
   paint: {
     'line-width': 3,
-    'line-emissive-strength': 1,
   },
 } as const
 
@@ -76,7 +73,6 @@ export const RADIUS_FILL_LAYER_SPEC = {
   source: RADIUS_SOURCE_ID,
   paint: {
     'fill-opacity': 0.18,
-    'fill-emissive-strength': 1,
   },
 } as const
 
@@ -87,7 +83,6 @@ export const RADIUS_LINE_LAYER_SPEC = {
   layout: { 'line-join': 'round' as const, 'line-cap': 'round' as const },
   paint: {
     'line-width': 3,
-    'line-emissive-strength': 1,
   },
 } as const
 
@@ -108,25 +103,29 @@ export const EMPTY_ISOCHRONE_GEOJSON = {
   features: [] as GeoJSON.Feature[],
 }
 
-/** Band fill spec; paint['fill-color'] set by IsochroneTool from theme */
-export const ISOCHRONE_FILL_LAYER_SPEC = {
+export const ASK_REACH_SOURCE_ID = 'ask-reach'
+export const ASK_REACH_FILL_LAYER_ID = 'ask-reach-fill-layer'
+export const ASK_REACH_LINE_LAYER_ID = 'ask-reach-line-layer'
+
+/** Area fill; source and paint['fill-color'] are set by useAreaLayer */
+export const AREA_FILL_LAYER_SPEC = {
   type: 'fill' as const,
-  source: ISOCHRONE_SOURCE_ID,
   paint: {
     // Data-driven so one layer can shade every band from its own property.
     'fill-opacity': ['get', 'opacity'],
-    'fill-emissive-strength': 1,
   },
 } as const
 
-/** Band outline spec; paint['line-color'] set by IsochroneTool from theme */
-export const ISOCHRONE_LINE_LAYER_SPEC = {
+/** Area outline; source and paint['line-color'] are set by useAreaLayer */
+export const AREA_LINE_LAYER_SPEC = {
   type: 'line' as const,
-  source: ISOCHRONE_SOURCE_ID,
   layout: { 'line-join': 'round' as const, 'line-cap': 'round' as const },
   paint: {
     'line-width': 1.5,
     'line-opacity': 0.65,
-    'line-emissive-strength': 1,
   },
 } as const
+
+export const OFFLINE_REGIONS_SOURCE_ID = 'offline-regions'
+export const OFFLINE_REGIONS_FILL_LAYER_ID = 'offline-regions-fill-layer'
+export const OFFLINE_REGIONS_LINE_LAYER_ID = 'offline-regions-line-layer'

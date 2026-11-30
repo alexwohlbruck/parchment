@@ -1,4 +1,5 @@
 import { createSharedComposable } from '@vueuse/core'
+import { useArchiveService } from '@/services/library/archive.service'
 import { toast } from '@/lib/toast'
 import { api } from '@/lib/api'
 import { isOffline } from '@/lib/connectivity'
@@ -18,6 +19,8 @@ import type {
 import { getSeed } from '@/lib/identity/key-storage'
 import { useAuthStore } from '@/stores/auth.store'
 import { useRoutesStore } from '@/stores/library/routes.store'
+import { useHistoryStore } from '@/stores/history.store'
+import { previousValues } from '@/lib/history/previous-values'
 import {
   encryptRouteMetadata,
   decryptRouteMetadata,
@@ -51,9 +54,14 @@ async function hydrateRoute(
   route: Route,
   userId: string | undefined,
 ): Promise<Route> {
-  if (!userId) return route
+  if (userId) await decryptRoute(route, userId)
+  if (!route.name && route.body?.name) route.name = route.body.name
+  return route
+}
+
+async function decryptRoute(route: Route, userId: string): Promise<void> {
   const seed = await getSeed()
-  if (!seed) return route
+  if (!seed) return
 
   if (route.metadataEncrypted) {
     try {
@@ -85,8 +93,6 @@ async function hydrateRoute(
       // leave body null — preview will show "encrypted"
     }
   }
-
-  return route
 }
 
 export const useRoutesService = createSharedComposable(() => {
@@ -94,7 +100,9 @@ export const useRoutesService = createSharedComposable(() => {
   const t = (key: string, named?: Record<string, unknown>) =>
     (i18n.global as any).t(key, named ?? {})
   const routesStore = useRoutesStore()
+  const historyStore = useHistoryStore()
   const authStore = useAuthStore()
+  const archiveService = useArchiveService()
 
   function getRouteDisplayName(route: Route | null | undefined): string {
     if (!route) return ''
@@ -112,17 +120,22 @@ export const useRoutesService = createSharedComposable(() => {
     return encryptRouteMetadata({ metadata, seed, userId, routeId })
   }
 
+  /** Saved routes, decrypted. Throws when the server can't be read. */
+  async function loadRoutes(): Promise<Route[]> {
+    const { data } = await api.get('/library/routes')
+    const userId = authStore.me?.id
+    const hydrated = await Promise.all(
+      ((data ?? []) as Route[]).map((r) => hydrateRoute(r, userId)),
+    )
+    routesStore.setRoutes(hydrated)
+    return hydrated
+  }
+
   async function fetchRoutes(): Promise<Route[]> {
     try {
-      const { data } = await api.get('/library/routes')
-      const userId = authStore.me?.id
-      const hydrated = await Promise.all(
-        ((data ?? []) as Route[]).map((r) => hydrateRoute(r, userId)),
-      )
-      routesStore.setRoutes(hydrated)
-      return hydrated
-    } catch {
-      toast.error('Failed to load routes')
+      return await loadRoutes()
+    } catch (error) {
+      toast.error('Failed to load routes', { cause: error })
       return []
     }
   }
@@ -133,8 +146,8 @@ export const useRoutesService = createSharedComposable(() => {
       const hydrated = await hydrateRoute(data as Route, authStore.me?.id)
       routesStore.upsertRoute(hydrated)
       return hydrated
-    } catch {
-      toast.error('Failed to load route')
+    } catch (error) {
+      toast.error('Failed to load route', { cause: error })
       return null
     }
   }
@@ -252,13 +265,13 @@ export const useRoutesService = createSharedComposable(() => {
 
     try {
       const local = await replayCreate(params)
-      toast.success('Route saved')
+      recordCreate(local.id, params)
       return local
     } catch (error) {
       if (isRetriableNetworkError(getNetworkErrorKind(error))) {
         return createOffline()
       }
-      toast.error('Failed to save route')
+      toast.error('Failed to save route', { cause: error })
       return null
     }
   }
@@ -337,54 +350,63 @@ export const useRoutesService = createSharedComposable(() => {
     if (isOffline.value) return updateOffline()
 
     try {
-      const current = routesStore.getRouteById(id)
-      const scheme = current?.scheme ?? 'server-key'
-
-      const payload: Record<string, unknown> = {}
-      if (updates.mode !== undefined) payload.mode = updates.mode
-      if (updates.isPublic !== undefined) payload.isPublic = updates.isPublic
-
-      const metadataChanged =
-        updates.name !== undefined ||
-        updates.description !== undefined ||
-        updates.icon !== undefined ||
-        updates.iconColor !== undefined
-      if (metadataChanged) {
-        payload.metadataEncrypted = await buildMetadataEnvelope(id, {
-          name: updates.name ?? current?.name,
-          description: updates.description ?? current?.description,
-          icon: updates.icon ?? current?.icon,
-          iconColor: updates.iconColor ?? current?.iconColor,
-        })
-      }
-
-      if (updates.body !== undefined) {
-        Object.assign(
-          payload,
-          await buildContentPayload(id, scheme, updates.body),
-        )
-      }
-
-      const { data } = await api.put(`/library/routes/${id}`, payload)
-      const local = data as Route
-      // Re-apply local plaintext so the store stays decrypted.
-      stampMetadata(local, {
-        name: updates.name ?? current?.name,
-        description: updates.description ?? current?.description,
-        icon: updates.icon ?? current?.icon,
-        iconColor: updates.iconColor ?? current?.iconColor,
+      const previous = previousValues(existing, updates)
+      const local = await replayUpdate(id, updates)
+      historyStore.record({
+        label: t('history.updated', { name: getRouteDisplayName(local) }),
+        undoneLabel: t('history.changedBack', { name: getRouteDisplayName(local) }),
+        undo: () => replayUpdate(id, previous),
+        redo: () => replayUpdate(id, updates),
       })
-      local.body = updates.body ?? current?.body ?? null
-      routesStore.upsertRoute(local)
-      toast.success('Route updated')
       return local
     } catch (error) {
       if (isRetriableNetworkError(getNetworkErrorKind(error))) {
         return updateOffline()
       }
-      toast.error('Failed to update route')
+      toast.error('Failed to update route', { cause: error })
       return null
     }
+  }
+
+  function paramsOf(route: Route): CreateRouteParams {
+    return JSON.parse(
+      JSON.stringify({
+        name: route.name,
+        description: route.description,
+        icon: route.icon,
+        iconColor: route.iconColor,
+        mode: route.mode,
+        scheme: route.scheme,
+        isPublic: route.isPublic,
+        body: route.body,
+      }),
+    )
+  }
+
+  /** Undo a create by deleting; redo it as a new route. */
+  function recordCreate(id: string, params: CreateRouteParams) {
+    let current = id
+    historyStore.record({
+      label: t('history.saved', { name: params.name }),
+      undoneLabel: t('history.deleted', { name: params.name }),
+      undo: () => replayDelete(current),
+      redo: async () => {
+        current = (await replayCreate(params)).id
+      },
+    })
+  }
+
+  /** Undo a delete by saving the route again, under a new id. */
+  function recordDelete(id: string, params: CreateRouteParams) {
+    let current = id
+    historyStore.record({
+      label: t('history.deleted', { name: params.name }),
+      undoneLabel: t('history.restored', { name: params.name }),
+      undo: async () => {
+        current = (await replayCreate(params)).id
+      },
+      redo: () => replayDelete(current),
+    })
   }
 
   /** Server side of a delete; replayed from the queue when offline. */
@@ -413,16 +435,33 @@ export const useRoutesService = createSharedComposable(() => {
     if (isOffline.value) return deleteOffline()
 
     try {
+      const deleted = existing?.body ? existing : await fetchRouteById(id)
       await replayDelete(id)
-      toast.success('Route deleted')
+      if (deleted?.body) recordDelete(id, paramsOf(deleted))
+      else toast.success('Route deleted')
       return true
     } catch (error) {
       if (isRetriableNetworkError(getNetworkErrorKind(error))) {
         return deleteOffline()
       }
-      toast.error('Failed to delete route')
+      toast.error('Failed to delete route', { cause: error })
       return false
     }
+  }
+
+  function setArchived(id: string, archived: boolean) {
+    return archiveService.setArchived(
+      {
+        id,
+        path: `/library/routes/${id}`,
+        read: () => routesStore.getRouteById(id)?.archivedAt,
+        write: archivedAt => {
+          const route = routesStore.getRouteById(id)
+          if (route) routesStore.upsertRoute({ ...route, archivedAt })
+        },
+      },
+      archived,
+    )
   }
 
   /** Mint a public share link. server-key routes only. Returns the URL. */
@@ -438,9 +477,9 @@ export const useRoutesService = createSharedComposable(() => {
       return `${window.location.origin}/r/${token}`
     } catch (err: any) {
       if (err?.response?.status === 400) {
-        toast.error('Private (end-to-end encrypted) routes can’t be shared by link')
+        toast.error('Private (end-to-end encrypted) routes can’t be shared by link', { cause: err })
       } else {
-        toast.error('Failed to create share link')
+        toast.error('Failed to create share link', { cause: err })
       }
       return null
     }
@@ -454,8 +493,8 @@ export const useRoutesService = createSharedComposable(() => {
         routesStore.upsertRoute({ ...current, publicToken: null, isPublic: false })
       }
       return true
-    } catch {
-      toast.error('Failed to revoke share link')
+    } catch (error) {
+      toast.error('Failed to revoke share link', { cause: error })
       return false
     }
   }
@@ -465,11 +504,13 @@ export const useRoutesService = createSharedComposable(() => {
     replayUpdate,
     replayDelete,
     getRouteDisplayName,
+    loadRoutes,
     fetchRoutes,
     fetchRouteById,
     createRoute,
     updateRoute,
     deleteRoute,
+    setArchived,
     createShareLink,
     revokeShareLink,
   }

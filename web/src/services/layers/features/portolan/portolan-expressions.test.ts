@@ -10,12 +10,14 @@
  */
 
 import { describe, test, expect } from 'vitest'
+import { featureFilter } from '@maplibre/maplibre-gl-style-spec'
 import { cssFontFor } from './portolan-images'
 import { ribbonColorWithAlpha } from './portolan-expressions'
 import {
   ACTS_MAX_ROUTES,
   BANDS,
   HEX_BIT,
+  TILE_BAND_FILTER,
   actsFilterExpr,
   actsSlot,
   activeRouteIdx,
@@ -155,6 +157,20 @@ describe('bandForZoom', () => {
   })
 })
 
+describe('TILE_BAND_FILTER', () => {
+  const keeps = (tileZoom: number, band_min: number) =>
+    featureFilter(TILE_BAND_FILTER, 'layers[0].filter').filter({ zoom: tileZoom }, {
+      type: 2,
+      properties: { band_min },
+    } as any)
+
+  test("a tile keeps only the band of its own zoom, whatever the map's zoom", () => {
+    for (const z of [0, 5, 12, 13, 14, 15, 16, 18]) {
+      for (const b of BANDS) expect(keeps(z, b.key)).toBe(b.key === bandForZoom(z))
+    }
+  })
+})
+
 describe('class filter composition', () => {
   test('no classes off → no clause; structural filter survives alone', () => {
     expect(classFilterExpr(new Set())).toBeNull()
@@ -173,16 +189,25 @@ describe('class filter composition', () => {
 })
 
 describe('modeExprs', () => {
-  test('missing manifest yields literal 1s, not an empty match', () => {
-    expect(modeExprs(null)).toEqual({ w: 1, o: 1 })
+  const MODE = ['coalesce', ['get', 'mode'], '']
+
+  test('missing manifest still holds ferries under their ceiling', () => {
+    expect(modeExprs(null)).toEqual({
+      w: ['match', MODE, 'ferry', 0.45, 1],
+      o: ['match', MODE, 'ferry', 0.4, 1],
+    })
   })
 
   test('classes map to their width/opacity with fallback 1', () => {
     const { w, o } = modeExprs({
-      modes: { metro: { width: 1.4, opacity: 0.9 }, unknown: { width: 9, opacity: 9 } },
+      modes: {
+        metro: { width: 1.4, opacity: 0.9 },
+        ferry: { width: 0.7, opacity: 0.3 },
+        unknown: { width: 9, opacity: 9 },
+      },
     } as any)
-    expect(w).toEqual(['match', ['coalesce', ['get', 'mode'], ''], 'metro', 1.4, 1])
-    expect(o).toEqual(['match', ['coalesce', ['get', 'mode'], ''], 'metro', 0.9, 1])
+    expect(w).toEqual(['match', MODE, 'metro', 1.4, 'ferry', 0.45, 1])
+    expect(o).toEqual(['match', MODE, 'metro', 0.9, 'ferry', 0.3, 1])
   })
 })
 

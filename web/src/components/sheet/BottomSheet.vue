@@ -109,6 +109,7 @@ import {
   useScroll,
   useScreenSafeArea,
   useElementSize,
+  useEventListener,
 } from '@vueuse/core'
 import { useObstructingComponent } from '@/composables/sheet/useObstructingComponent'
 import { type ManualBounds } from '@/stores/app.store'
@@ -126,6 +127,8 @@ import { Button } from '@/components/ui/button'
 import { X } from 'lucide-vue-next'
 import { handleVaulRelease } from '@/lib/vaul-chrome-workaround'
 import { useMapToolsStore } from '@/stores/map-tools.store'
+import { useThemeStore } from '@/stores/theme.store'
+import { useSheetStackStore } from '@/stores/sheet-stack.store'
 
 const props = withDefaults(
   defineProps<{
@@ -138,11 +141,15 @@ const props = withDefaults(
     peekHeight?: number | string
     modal?: boolean
     dismissable?: boolean
+    /** Hand focus back to what opened the sheet when it closes. */
+    restoreFocus?: boolean
     open?: boolean
     showDragHandle?: boolean
     showCloseButton?: boolean
     activeSnapPoint?: number | string | null
     defaultSnapPointIndex?: number
+    /** Detent to rest on once the sheet has first opened. */
+    initialSnapPointIndex?: number
     customSnapPoints?: (number | string)[]
     obstructingKey?: string
     /**
@@ -175,6 +182,29 @@ const props = withDefaults(
      * fall back to `peekHeight`.
      */
     dynamicPeek?: boolean
+    /**
+     * Which detent the measured peek sizes. Above the first, the pinned footer
+     * is in view at that detent, so its height is added to keep the peek
+     * content clear of it.
+     */
+    dynamicPeekIndex?: number
+    /**
+     * An inset card resting above the bottom edge, rounded on every corner.
+     * It grows from its bottom edge as it is dragged, rather than sliding a
+     * full-height panel, and the last detent is the height of the card.
+     */
+    floating?: boolean
+    /**
+     * Highest detent that pushes the map aside. Above it the sheet overlays
+     * the map, so opening it further doesn't move the camera.
+     */
+    maxObstructingSnapIndex?: number
+    /**
+     * A page-level sheet that sits beside the map, like the home or place
+     * sheet. Any other sheet is stacked: it dims everything behind it and
+     * pushes the sheets beneath it back until it closes.
+     */
+    panel?: boolean
   }>(),
   {
     open: true,
@@ -182,9 +212,11 @@ const props = withDefaults(
     peekHeight: '125px',
     obstructingKey: 'bottom-sheet',
     defaultSnapPointIndex: 0,
+    dynamicPeekIndex: 0,
     adjustMapPadding: false,
     zIndexOffset: 0,
     respectSafeArea: true,
+    restoreFocus: true,
   },
 )
 
@@ -312,6 +344,21 @@ function snapPointBounds(point: SnapPoint | null): ManualBounds | null {
 // during drag because Vaul only commits activeSnapPoint on @release and was
 // causing drag bounds to be frozen at the cap while the drawer visibly moved).
 
+const aboveHost = ref<HTMLElement | null>(null)
+const { height: aboveHeight } = useElementSize(aboveHost, undefined, {
+  box: 'border-box',
+})
+
+function obstruction(bounds: ManualBounds): ManualBounds {
+  const cap = props.maxObstructingSnapIndex
+  const capPoint = cap == null ? undefined : snapPoints.value[cap]
+  const visible = windowHeight.value - bounds.y
+  const height =
+    Math.min(visible, capPoint == null ? visible : snapPointToPixels(capPoint))
+    + aboveHeight.value
+  return { ...bounds, y: windowHeight.value - height, height }
+}
+
 const manualBounds = computed<ManualBounds | null>(() => {
   if (!props.adjustMapPadding) return null
   // Fully closed + no animation in flight → drawer is off-screen, clear
@@ -319,20 +366,22 @@ const manualBounds = computed<ManualBounds | null>(() => {
   if (!props.open && !isAnimating.value) return null
   // Drag, snap-back, open, or close animation → live bounds so the
   // vanishing point tracks the drawer's actual position.
-  if (liveBounds.value) return liveBounds.value
-  return snapPointBounds(activeSnapPoint.value)
+  const bounds = liveBounds.value ?? snapPointBounds(activeSnapPoint.value)
+  return bounds && obstruction(bounds)
 })
 
 useObstructingComponent(sheet, props.obstructingKey, manualBounds)
 
-// Mirror DrawerContent's $el into `sheet` for the composable.
-watch(
-  () => drawerContentRef.value?.$el as HTMLElement | undefined,
-  el => {
-    sheet.value = el ?? null
-  },
-  { immediate: true, flush: 'post' },
-)
+// Mirror DrawerContent's $el into `sheet` for the composable. `$el` isn't
+// reactive, and the content only mounts once the sheet first opens.
+function mirrorSheetEl() {
+  const el = drawerContentRef.value?.$el as Node | undefined
+  sheet.value = el instanceof HTMLElement ? el : null
+}
+watch([drawerContentRef, () => props.open], () => nextTick(mirrorSheetEl), {
+  immediate: true,
+  flush: 'post',
+})
 
 // rAF loop — runs only while the drawer is dragging or mid-animation.
 // Self-cancels once both flags go false.
@@ -368,15 +417,34 @@ function onVaulDrag(_percentageDragged: number) {
   startLiveTracking()
 }
 
-// Vaul fires @release when the user ends a drag. Vaul then runs the CSS
-// transition to snap the drawer to the nearest allowed snap point. We flip
-// from drag mode to animation mode so the rAF keeps ticking through the
-// transition, and let @animation-end clear it.
+// Vaul only reports an animation end when the sheet opens or closes, so a
+// move between detents is tracked until its transform transition ends.
+const SETTLE_FALLBACK_MS = 1500
+let settleTimer: ReturnType<typeof setTimeout> | undefined
+function settle() {
+  clearTimeout(settleTimer)
+  isAnimating.value = false
+  if (!isDragging.value) stopLiveTracking()
+}
+function settleUnlessMoving() {
+  const moving = sheet.value?.getAnimations().some(a => a instanceof CSSTransition)
+  if (moving) settleTimer = setTimeout(settleUnlessMoving, SETTLE_FALLBACK_MS)
+  else settle()
+}
+function trackUntilSettled() {
+  isAnimating.value = true
+  startLiveTracking()
+  clearTimeout(settleTimer)
+  settleTimer = setTimeout(settleUnlessMoving, SETTLE_FALLBACK_MS)
+}
+useEventListener(sheet, 'transitionend', (event: TransitionEvent) => {
+  if (event.target === sheet.value && event.propertyName === 'transform' && props.open) settle()
+})
+
 function onVaulRelease() {
   handleVaulRelease()
   isDragging.value = false
-  isAnimating.value = true
-  startLiveTracking()
+  trackUntilSettled()
 }
 
 // Programmatic open / close also triggers a CSS transition on the drawer.
@@ -404,6 +472,7 @@ watch(
 function onPointerDown(e: PointerEvent) {
   const target = e.target as HTMLElement | null
   if (!target || !target.closest('[data-vaul-drawer]')) return
+  pressStart = { x: e.clientX, y: e.clientY }
   isDragging.value = true
   startLiveTracking()
 }
@@ -413,6 +482,24 @@ function onPointerEnd() {
   // keeps ticking until @animation-end.
   isDragging.value = false
 }
+
+// A drag that ends over a control must not press it. Keyboard clicks
+// (detail 0) carry no pointer position and always go through.
+const TAP_SLOP_PX = 10
+let pressStart: { x: number; y: number } | null = null
+useEventListener(
+  sheet,
+  'click',
+  (e: MouseEvent) => {
+    if (!pressStart || e.detail === 0) return
+    const moved =
+      Math.hypot(e.clientX - pressStart.x, e.clientY - pressStart.y) > TAP_SLOP_PX
+    if (!moved) return
+    e.preventDefault()
+    e.stopPropagation()
+  },
+  { capture: true },
+)
 
 onMounted(() => {
   window.addEventListener('pointerdown', onPointerDown, true)
@@ -424,6 +511,7 @@ onUnmounted(() => {
   window.removeEventListener('pointerup', onPointerEnd, true)
   window.removeEventListener('pointercancel', onPointerEnd, true)
   if (rafId) cancelAnimationFrame(rafId)
+  clearTimeout(settleTimer)
 })
 
 const { y: scrollY } = useScroll(scrollContainer)
@@ -472,6 +560,13 @@ watch(
 // area is added separately by `adjustForSafeArea`).
 
 const DYNAMIC_PEEK_BUFFER = 12
+const FLOATING_GAP = 8
+
+const lift = computed(() =>
+  props.floating
+    ? FLOATING_GAP + (props.respectSafeArea ? safeAreaInsetBottom.value : 0)
+    : 0,
+)
 
 const peekEl = ref<HTMLElement | null>(null)
 let peekOwner: symbol | null = null
@@ -510,12 +605,21 @@ function measureDynamicPeek() {
   if (!contentEl || typeof contentEl.getBoundingClientRect !== 'function') return
   const top = contentEl.getBoundingClientRect().top
   const bottom = peekEl.value.getBoundingClientRect().bottom
-  const h = bottom - top + DYNAMIC_PEEK_BUFFER
+  const h =
+    bottom - top + (props.floating ? 0 : DYNAMIC_PEEK_BUFFER) + footerAllowance()
   if (h <= 0) return
 
   // `clampPeek` keeps the result below the next detent once the footer
   // allowance has been folded in.
   dynamicPeekPx.value = Math.round(h)
+}
+
+// The first detent gets the home-indicator inset from `adjustForSafeArea`, with
+// the footer parked below it. A higher one shows the footer, which carries
+// that inset itself.
+function footerAllowance() {
+  if (props.dynamicPeekIndex === 0) return 0
+  return hasFooter.value ? footerHeight.value : safeAreaInsetBottom.value
 }
 
 // Re-measure whenever the peek content resizes, the registered element
@@ -530,6 +634,7 @@ watch(
     () => showChromeBar.value,
     () => safeAreaInsetBottom.value,
     () => props.dynamicPeek,
+    footerHeight,
     // Re-measure when the sheet returns to the top, picking up any content
     // resize that was skipped while scrolled.
     () => isAtTop.value,
@@ -555,21 +660,35 @@ const userSnapPoints = computed<SnapPoint[]>(() =>
   resolveSnapPoints({
     base: baseSnapPoints.value,
     measuredPeekPx: props.dynamicPeek ? dynamicPeekPx.value : null,
+    measuredIndex: props.dynamicPeekIndex,
     viewportHeight: windowHeight.value,
     insets: null,
   }),
 )
 
+const themeStore = useThemeStore()
+
 const snapPoints = computed<SnapPoint[]>(() =>
   resolveSnapPoints({
     base: baseSnapPoints.value,
     measuredPeekPx: props.dynamicPeek ? dynamicPeekPx.value : null,
+    measuredIndex: props.dynamicPeekIndex,
     viewportHeight: windowHeight.value,
     insets: props.respectSafeArea
-      ? { top: safeAreaInsetTop.value, bottom: safeAreaInsetBottom.value }
+      ? {
+          top: safeAreaInsetTop.value,
+          bottom: props.floating ? 0 : safeAreaInsetBottom.value,
+        }
       : null,
+    lift: lift.value,
+    scale: themeStore.uiScale,
   }),
 )
+
+const floatingCardHeight = computed(() => {
+  const top = snapPoints.value.at(-1)
+  return top == null ? 0 : snapPointToPixels(top) - lift.value
+})
 
 // ==================== SNAP POINT STATE ====================
 
@@ -611,10 +730,89 @@ const footerSpace = computed(() => {
   return Math.max(0, visibleHeight.value - peekPx)
 })
 
+// ==================== NESTING ====================
+//
+// A stacked sheet pushes every sheet beneath it back: each one narrows and
+// slides so that a sliver of it peeks out above the front sheet's top edge,
+// and a scrim dims it and the map. The push is applied to a wrapper around
+// the drawer, so it composes with the transform Vaul drives on the drawer and
+// leaves the sheet's detent — and the map padding — where they were.
+
+const NESTED_INSET = 16
+const NESTED_PEEK = 10
+const NESTED_EASE = 'cubic-bezier(0.32, 0.72, 0, 1)'
+
+const sheetStack = useSheetStackStore()
+watch(
+  () => props.open,
+  open => {
+    if (!open) return sheetStack.remove(drawerId)
+    sheetStack.push({
+      id: drawerId,
+      layer: props.zIndexOffset,
+      panel: props.panel,
+      dismiss: () => props.dismissable && emit('update:open', false),
+    })
+  },
+  { immediate: true },
+)
+onUnmounted(() => {
+  sheetStack.remove(drawerId)
+  sheetStack.clearEdge(drawerId)
+})
+
+const depth = computed(() => sheetStack.depthOf(drawerId))
+const recessed = computed(() => depth.value > 0)
+const isFront = computed(
+  () => props.open && sheetStack.front()?.id === drawerId,
+)
+
+// Where the sheet's top edge rests, read from its detent rather than its rect,
+// which a recessed sheet's own transform would skew.
+const { height: sheetHeight } = useElementSize(sheet, undefined, {
+  box: 'border-box',
+})
+const settledTop = computed(() => {
+  if (props.fitContent) return windowHeight.value - sheetHeight.value
+  const point = activeSnapPoint.value ?? snapPoints.value[snapIndex.value]
+  return windowHeight.value - (point == null ? 0 : snapPointToPixels(point))
+})
+
+watch(
+  [isFront, settledTop, isDragging, liveBounds],
+  () => {
+    if (!isFront.value) return sheetStack.clearEdge(drawerId)
+    const dragging = isDragging.value && !!liveBounds.value
+    sheetStack.setEdge(drawerId, {
+      top: dragging ? liveBounds.value!.y : settledTop.value,
+      dragging,
+    })
+  },
+  { immediate: true },
+)
+
+const recessStyle = computed(() => {
+  const level = depth.value
+  const edge = level ? sheetStack.frontEdge() : undefined
+  const width = windowWidth.value || 1
+  const scale = Math.max(0, width - NESTED_INSET * 2 * level) / width
+  const shift = edge ? edge.top - NESTED_PEEK * level - settledTop.value : 0
+  return {
+    zIndex: 40 + props.zIndexOffset,
+    transformOrigin: `50% ${settledTop.value}px`,
+    scale: String(scale),
+    translate: `0 ${shift}px`,
+    transition: edge?.dragging
+      ? 'none'
+      : `scale 0.5s ${NESTED_EASE}, translate 0.5s ${NESTED_EASE}`,
+  }
+})
+
 // ==================== SNAP POINT SYNCING ====================
 
 // When user drags to a new snap point, update our tracked index
 watch(activeSnapPoint, val => {
+  if (!isDragging.value && props.open) trackUntilSettled()
   if (val === null) return
   const idx = snapPoints.value.indexOf(val)
   if (idx >= 0) snapIndex.value = idx
@@ -624,8 +822,14 @@ watch(activeSnapPoint, val => {
 // flush: 'post' ensures we run after vaul's internal updates
 watch(
   snapPoints,
-  points => {
-    if (!props.open || snapIndex.value < 0) return
+  (points, oldPoints) => {
+    // A detent that moves mid-drag must not yank the sheet from under the finger.
+    if (!props.open || snapIndex.value < 0 || isDragging.value) return
+    // A sheet resting fully open stays fully open when detents are added or removed.
+    if (oldPoints && snapIndex.value === oldPoints.length - 1) {
+      snapIndex.value = points.length - 1
+    }
+    snapIndex.value = Math.min(snapIndex.value, points.length - 1)
     const target = points[snapIndex.value]
     if (target && activeSnapPoint.value !== target) {
       activeSnapPoint.value = target
@@ -679,7 +883,7 @@ useHotkeys([
     handler: () => {
       // A map tool mid-shape owns Escape — see the map tools store.
       if (mapToolsStore.escapeCapture) return
-      if (props.dismissable) emit('update:open', false)
+      if (props.dismissable && !recessed.value) emit('update:open', false)
     },
   },
 ])
@@ -794,11 +998,26 @@ function handleTouchEnd() {
   isScrollingUp = false
 }
 
+// Vaul opens on the first detent and writes it back as the open animation
+// ends, so the initial detent is applied on the frame after.
+let placedInitially = false
+function placeInitially() {
+  if (placedInitially) return
+  placedInitially = true
+  const index = props.initialSnapPointIndex
+  if (!index) return
+  requestAnimationFrame(() => {
+    snapIndex.value = index
+    activeSnapPoint.value = snapPoints.value[index] ?? null
+  })
+}
+
 function handleAnimationEnd(open: boolean) {
   // Clear the animation flag so obstructing bounds switch back to the
   // target snap point (flyTo callers can read stable padding again).
   isAnimating.value = false
   stopLiveTracking()
+  if (open) placeInitially()
 
   // Only a sheet that really closed goes back to its default detent. Vaul
   // also reports an animation end for an outside interaction that was
@@ -833,16 +1052,37 @@ function handleAnimationEnd(open: boolean) {
   >
     <DrawerPortal>
       <DrawerOverlay
-        :class="cn('fixed bg-black/40 inset-0')"
+        class="fixed inset-0"
         :style="{ zIndex: 30 + props.zIndexOffset }"
       />
+      <!-- Dims everything behind a stacked sheet, map and sheets alike; a tap
+           on it closes the sheet, as a tap on a backdrop would. -->
+      <Transition
+        enter-active-class="transition-opacity duration-500"
+        leave-active-class="transition-opacity duration-500"
+        enter-from-class="opacity-0"
+        leave-to-class="opacity-0"
+      >
+        <div
+          v-if="isFront"
+          class="fixed inset-0 bg-black/50"
+          :style="{ zIndex: 40 + props.zIndexOffset }"
+          @click="sheetStack.dismissFront()"
+        />
+      </Transition>
+      <div class="pointer-events-none fixed inset-0" :style="recessStyle">
       <DrawerContent
         ref="drawerContentRef"
+        @close-auto-focus="(e: Event) => !props.restoreFocus && e.preventDefault()"
         :class="
           cn(
-            'bg-background rounded-t-md shadow-lg flex flex-col border-t',
+            'flex flex-col',
+            props.floating
+              ? 'pointer-events-none'
+              : 'pointer-events-auto bg-background shadow-lg border-t transition-[border-radius] duration-500',
+            !props.floating && (recessed ? 'rounded-t-2xl' : 'rounded-t-md'),
             props.fitContent
-              ? 'fixed bottom-0 left-0 right-0 max-h-[calc(100vh-env(safe-area-inset-top))]'
+              ? 'fixed bottom-0 left-0 right-0 max-h-[calc(100dvh-env(safe-area-inset-top))]'
               : 'min-h-full absolute top-0 bottom-0 left-0 right-0',
             props.class,
           )
@@ -857,119 +1097,145 @@ function handleAnimationEnd(open: boolean) {
         }"
         :data-vaul-no-drag="!isAtTop ? '' : undefined"
       >
-        <!-- Chrome: drag handle + action buttons. Always an overlay that takes
-             no layout space, so content sits high near the handle at rest. A
-             view that pins its own header opts into the chrome bar (sets
-             the chrome bar): its opaque backing then fades in as you scroll
-             so content reads cleanly under the handle / buttons, and the pinned
-             header docks below the bar via `--sheet-sticky-top`. -->
-        <!-- z above the trip-row content (dots/caps at z-20) so it hides
-             everything scrolling under it, but below the pinned header
-             (controls z-30, axis z-25) so it never clips them. -->
+        <!-- Rides the sheet's top edge, and counts towards what it covers. -->
         <div
-          v-if="props.showDragHandle || $slots.actions"
-          ref="headerRef"
-          class="absolute top-0 left-0 right-0 z-[22] grid grid-cols-[1fr_auto_1fr] items-start pointer-events-none"
-          :class="showChromeBar ? 'min-h-[2.75rem]' : ''"
+          v-if="$slots.above"
+          ref="aboveHost"
+          class="pointer-events-auto absolute inset-x-2 bottom-full"
         >
-          <!-- Opaque backing (chrome views only) — fades in with scroll so the
-               pinned header / content reads cleanly under the handle. -->
-          <div
-            v-if="showChromeBar"
-            class="absolute inset-0 bg-background"
-            :style="{ opacity: chromeFade }"
-          />
-
-          <!-- Col 1: left spacer -->
-          <div />
-
-          <!-- Col 2: drag handle (centered) -->
-          <div class="relative flex justify-center pb-1.5 pt-2">
-            <DrawerHandle
-              v-if="props.showDragHandle"
-              class="h-1 w-16 rounded-full bg-muted-foreground"
-            />
-          </div>
-
-          <!-- Col 3: actions slot (right-aligned) -->
-          <div
-            class="relative flex items-center justify-end pt-3 pr-2 pointer-events-auto"
-          >
-            <slot name="actions" />
-          </div>
+          <slot name="above" />
         </div>
 
-        <!-- Close button: absolutely positioned so it never affects flow -->
-        <DrawerClose v-if="props.showCloseButton" as-child>
-          <Button
-            variant="secondary"
-            size="icon-sm"
-            class="rounded-full absolute top-2 right-2 z-50"
-          >
-            <X class="size-4" />
-          </Button>
-        </DrawerClose>
-
         <div
-          ref="scrollContainer"
-          data-sheet-scroll
           :class="
-            cn('pb-[env(safe-area-inset-bottom)]', {
-              'flex-1 h-[200vh]': !props.fitContent,
-              // A content-sized sheet is capped by its own max-height, so the
-              // surface has to be allowed to shrink under its content before it
-              // will scroll rather than overflow the drawer.
-              'min-h-0': props.fitContent,
-              'overflow-y-auto': isFullyExpanded,
-              'overflow-y-hidden': !isFullyExpanded,
-            })
+            props.floating
+              ? 'pointer-events-auto absolute inset-x-2 top-0 flex flex-col overflow-hidden rounded-[28px] bg-background shadow-xl ring-1 ring-foreground/5'
+              : 'contents'
           "
-          :style="{
-            touchAction: isFullyExpanded ? 'pan-y' : 'none',
-            overscrollBehavior: 'none',
-            // Sticky headers in chrome views dock just below the overlay bar.
-            '--sheet-sticky-top': showChromeBar ? '2.75rem' : '0px',
-          }"
-          @touchstart="handleTouchStart"
-          @touchmove="handleTouchMove"
-          @touchend="handleTouchEnd"
+          :style="
+            props.floating
+              ? { height: `max(0px, calc(var(--sheet-visible-height) - ${lift}px))` }
+              : undefined
+          "
         >
-          <slot />
-          <!-- Spacer to account for safe area inset bottom -->
-          <div class="w-full h-[env(safe-area-inset-bottom)]"></div>
-          <!-- Clear the pinned footer so the last row can still be read. -->
-          <div v-if="hasFooter" :style="{ height: `${footerHeight}px` }"></div>
-          <!-- And clear the on-screen keyboard, so reaching the end of a list
-               doesn't mean dismissing the keyboard you're typing into. -->
-          <div class="w-full h-[var(--keyboard-inset-height,0px)]"></div>
-        </div>
-
-        <!-- Pinned footer. A fit-content sheet really does end at the viewport
-             bottom, so its footer is just the last child in the column. A
-             snap-point sheet does not, so the footer rides a layer sized to the
-             visible height, and slides away with the sheet once the sheet gets
-             shorter than the footer itself (closing, or dragged below peek). -->
-        <div
-          v-if="props.fitContent"
-          ref="footerHost"
-          :class="hasFooter ? 'shrink-0 pb-[env(safe-area-inset-bottom)]' : ''"
-        ></div>
-        <div
-          v-else
-          class="pointer-events-none absolute inset-x-0 top-0 z-[23]"
-          :style="{ height: 'var(--sheet-visible-height)' }"
-        >
+          <!-- Chrome: drag handle + action buttons. Always an overlay that takes
+               no layout space, so content sits high near the handle at rest. A
+               view that pins its own header opts into the chrome bar (sets
+               the chrome bar): its opaque backing then fades in as you scroll
+               so content reads cleanly under the handle / buttons, and the pinned
+               header docks below the bar via `--sheet-sticky-top`. -->
+          <!-- z above the trip-row content (dots/caps at z-20) so it hides
+               everything scrolling under it, but below the pinned header
+               (controls z-30, axis z-25) so it never clips them. -->
           <div
-            ref="footerHost"
-            class="pointer-events-auto absolute inset-x-0 bottom-0"
-            :class="hasFooter ? 'pb-[env(safe-area-inset-bottom)]' : ''"
+            v-if="props.showDragHandle || $slots.actions"
+            ref="headerRef"
+            class="absolute top-0 left-0 right-0 z-[22] grid grid-cols-[1fr_auto_1fr] items-start pointer-events-none"
+            :class="showChromeBar ? 'min-h-[2.75rem]' : ''"
+          >
+            <!-- Opaque backing (chrome views only) — fades in with scroll so the
+                 pinned header / content reads cleanly under the handle. -->
+            <div
+              v-if="showChromeBar"
+              class="absolute inset-0 bg-background"
+              :style="{ opacity: chromeFade }"
+            />
+
+            <!-- Col 1: left spacer -->
+            <div />
+
+            <!-- Col 2: drag handle (centered) -->
+            <div class="relative flex justify-center pb-1.5 pt-2">
+              <DrawerHandle
+                v-if="props.showDragHandle"
+                class="h-1 w-16 rounded-full bg-muted-foreground"
+              />
+            </div>
+
+            <!-- Col 3: actions slot (right-aligned) -->
+            <div
+              class="relative flex items-center justify-end pt-3 pr-2 pointer-events-auto"
+            >
+              <slot name="actions" />
+            </div>
+          </div>
+
+          <!-- Close button: absolutely positioned so it never affects flow -->
+          <DrawerClose v-if="props.showCloseButton" as-child>
+            <Button
+              variant="secondary"
+              size="icon-sm"
+              class="rounded-full absolute top-2 right-2 z-50"
+            >
+              <X class="size-4" />
+            </Button>
+          </DrawerClose>
+
+          <div
+            ref="scrollContainer"
+            data-sheet-scroll
+            :class="
+              cn({
+                'pb-[env(safe-area-inset-bottom)]': !props.floating,
+                'shrink-0': props.floating,
+                'flex-1 h-[200vh]': !props.fitContent && !props.floating,
+                // A content-sized sheet is capped by its own max-height, so the
+                // surface has to be allowed to shrink under its content before it
+                // will scroll rather than overflow the drawer.
+                'min-h-0': props.fitContent,
+                'overflow-y-auto': isFullyExpanded,
+                'overflow-y-hidden': !isFullyExpanded,
+              })
+            "
             :style="{
-              transform:
-                'translateY(calc(max(0px, calc(var(--sheet-footer-height) - var(--sheet-footer-space))) - var(--keyboard-inset-height, 0px)))',
+              touchAction: isFullyExpanded ? 'pan-y' : 'none',
+              height: props.floating ? `${floatingCardHeight}px` : undefined,
+              overscrollBehavior: 'none',
+              // Sticky headers in chrome views dock just below the overlay bar.
+              '--sheet-sticky-top': showChromeBar ? '2.75rem' : '0px',
             }"
+            @touchstart="handleTouchStart"
+            @touchmove="handleTouchMove"
+            @touchend="handleTouchEnd"
+          >
+            <slot />
+            <!-- Spacer to account for safe area inset bottom -->
+            <div v-if="!props.floating" class="w-full h-[env(safe-area-inset-bottom)]"></div>
+            <!-- Clear the pinned footer so the last row can still be read. -->
+            <div v-if="hasFooter" :style="{ height: `${footerHeight}px` }"></div>
+            <!-- And clear the on-screen keyboard, so reaching the end of a list
+                 doesn't mean dismissing the keyboard you're typing into. -->
+            <div class="w-full h-[var(--keyboard-inset-height,0px)]"></div>
+          </div>
+
+          <!-- Pinned footer. A fit-content sheet really does end at the viewport
+               bottom, so its footer is just the last child in the column. A
+               snap-point sheet does not, so the footer rides a layer sized to the
+               visible height, and slides away with the sheet once the sheet gets
+               shorter than the footer itself (closing, or dragged below peek). -->
+          <div
+            v-if="props.fitContent"
+            ref="footerHost"
+            :class="hasFooter ? 'shrink-0 pb-[env(safe-area-inset-bottom)]' : ''"
           ></div>
+          <div
+            v-else
+            class="pointer-events-none absolute inset-x-0 top-0 z-[23]"
+            :style="{ height: props.floating ? '100%' : 'var(--sheet-visible-height)' }"
+          >
+            <div
+              ref="footerHost"
+              class="pointer-events-auto absolute inset-x-0 bottom-0"
+              :class="hasFooter && !props.floating ? 'pb-[env(safe-area-inset-bottom)]' : ''"
+              :style="{
+                transform:
+                  'translateY(calc(max(0px, calc(var(--sheet-footer-height) - var(--sheet-footer-space))) - var(--keyboard-inset-height, 0px)))',
+              }"
+            ></div>
+          </div>
         </div>
       </DrawerContent>
+      </div>
     </DrawerPortal>
   </DrawerRoot>
 </template>

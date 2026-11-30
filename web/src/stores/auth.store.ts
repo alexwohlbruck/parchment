@@ -46,7 +46,12 @@ export const useAuthStore = defineStore('auth', () => {
   })
   const sessions = ref<Session[]>([])
   const sessionId = ref<Session['id'] | null>(null)
-  const stashedPath = ref<string | null>(null)
+  // Per-tab so it survives a reload of /signin or a checkout round trip
+  const stashedPath = useStorage<string | null>(
+    'parchment-stashed-path',
+    null,
+    sessionStorage,
+  )
   const authenticatedUserPromise = ref<Promise<any>>()
 
   /**
@@ -55,6 +60,10 @@ export const useAuthStore = defineStore('auth', () => {
    */
   function stashPath(path: string) {
     stashedPath.value = path
+  }
+
+  function goToStashedPath() {
+    router.push(stashedPath.value || { name: AppRoute.MAP })
   }
 
   function setAuthToken(token: Session['id']) {
@@ -70,13 +79,13 @@ export const useAuthStore = defineStore('auth', () => {
     cachedUser.value = user // Persist to localStorage
     sessionId.value = _sessionId
 
-    if (isTauri) {
+    if (isTauri && _sessionId) {
       await deviceStore.setToken(_sessionId)
     }
 
     if (!user.onboardingCompletedAt) return
 
-    router.push(stashedPath.value || { name: AppRoute.MAP })
+    goToStashedPath()
   }
   
   // Update user without navigation (for background refresh)
@@ -131,12 +140,11 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   // --- Impersonation (dev only) ---
+  // Held in memory only, so the admin's token never reaches storage; a reload ends impersonation.
   const originalSession = ref<{
     token: string | null
     user: User
-  } | null>(
-    JSON.parse(sessionStorage.getItem('parchment-original-session') ?? 'null'),
-  )
+  } | null>(null)
 
   const isImpersonating = computed(() => originalSession.value !== null)
 
@@ -145,14 +153,8 @@ export const useAuthStore = defineStore('auth', () => {
       token: sessionId.value,
       user: me.value!,
     }
-    sessionStorage.setItem(
-      'parchment-original-session',
-      JSON.stringify(originalSession.value),
-    )
-
     sessionId.value = newToken
     me.value = newUser
-    cachedUser.value = newUser
     api.defaults.headers.common['Authorization'] = `Bearer ${newToken}`
   }
 
@@ -162,7 +164,6 @@ export const useAuthStore = defineStore('auth', () => {
     const orig = originalSession.value
     sessionId.value = orig.token
     me.value = orig.user
-    cachedUser.value = orig.user
 
     if (orig.token) {
       api.defaults.headers.common['Authorization'] = `Bearer ${orig.token}`
@@ -171,7 +172,6 @@ export const useAuthStore = defineStore('auth', () => {
     }
 
     originalSession.value = null
-    sessionStorage.removeItem('parchment-original-session')
   }
 
   return {
@@ -182,6 +182,7 @@ export const useAuthStore = defineStore('auth', () => {
     roles,
     sessionId,
     stashPath,
+    goToStashedPath,
     setAuthToken,
     setAuthenticatedUser,
     updateUser,

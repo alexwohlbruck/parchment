@@ -15,6 +15,7 @@ const mockAxiosGet = http.get
 const mockAxiosPost = http.post
 
 const { BarrelmanIntegration } = await import('./barrelman-integration')
+const { initialization } = await import('../../lib/i18n/translate')
 
 // ── Test fixtures ─────────────────────────────────────────────────────────────
 
@@ -37,6 +38,24 @@ describe('BarrelmanIntegration', () => {
     integration.initialize({ host: 'http://localhost:3100' })
     mockAxiosGet.mockClear()
     mockAxiosPost.mockClear()
+  })
+
+  describe('speech capability', () => {
+    test('discovers voices using the instance credential and forwards cancellation', async () => {
+      integration.initialize({ host: 'http://barrelman.test/', apiKey: 'service-key' })
+      const signal = new AbortController().signal
+      mockAxiosGet.mockResolvedValueOnce({ data: { voices: [], inflection: false } })
+      await integration.capabilities.tts.getCatalog(signal)
+      expect(mockAxiosGet).toHaveBeenCalledWith('http://barrelman.test/speech', expect.objectContaining({
+        headers: expect.objectContaining({ Authorization: 'Bearer service-key' }), signal,
+      }))
+    })
+    test('forwards speech controls and returns bounded audio bytes', async () => {
+      const request = { text: 'Turn left', language: 'en-US', voice: 'af_heart', rate: 1.25 }
+      mockAxiosPost.mockResolvedValueOnce({ data: new Uint8Array([1, 2, 3]).buffer, headers: { 'content-type': 'audio/mpeg' } })
+      expect(await integration.capabilities.tts.synthesize(request)).toEqual(new Uint8Array([1, 2, 3]))
+      expect(mockAxiosPost).toHaveBeenCalledWith('http://localhost:3100/speech', request, expect.objectContaining({ responseType: 'arraybuffer', maxContentLength: 2097152 }))
+    })
   })
 
   // ── Lifecycle ─────────────────────────────────────────────────────────────
@@ -169,6 +188,25 @@ describe('BarrelmanIntegration', () => {
       const result = await integration.testConnection({ host: 'http://api.example.com' })
       expect(result.success).toBe(false)
       expect(result.message).toContain('Connection failed')
+    })
+  })
+
+  describe('getAutocomplete — proximity', () => {
+    const codeHit = (i: number) => ({ ...baseResult, id: `way/${i}`, name: `Far ${i}`, text_rank: 0.98, distance_m: 2_000_000 + i })
+    const nearHit = { ...baseResult, id: 'relation/3005307', name: 'Central Park', text_rank: 1.5, distance_m: 3353 }
+
+    test('forwards the position and fetches a wider pool than it returns', async () => {
+      mockAxiosPost.mockResolvedValueOnce({ data: [] })
+      await integration.getAutocomplete('central park', 40.7549, -73.984, { limit: 5 })
+      expect(mockAxiosPost.mock.calls[0][1]).toMatchObject({ lat: 40.7549, lng: -73.984, limit: 15, autocomplete: true })
+    })
+
+    test('a nearby match beats distant pinned codes and survives the cap', async () => {
+      const codes = Array.from({ length: 5 }, (_, i) => codeHit(i))
+      mockAxiosPost.mockResolvedValueOnce({ data: [...codes, nearHit] })
+      const places = await integration.getAutocomplete('central park', 40.7549, -73.984, { limit: 5 })
+      expect(places).toHaveLength(5)
+      expect(places[0].name?.value).toBe('Central Park')
     })
   })
 
@@ -360,6 +398,37 @@ describe('BarrelmanIntegration', () => {
       mockAxiosPost.mockResolvedValueOnce({ data: [baseResult] })
       const [place] = await integration.searchPlaces('test')
       expect(place.address).toBeNull()
+    })
+  })
+
+  describe('adaptPlace — place type', () => {
+    test('a city boundary is a City, with its state to tell namesakes apart', async () => {
+      await initialization
+      mockAxiosPost.mockResolvedValueOnce({
+        data: [{
+          ...baseResult,
+          id: 'relation/177415', name: 'Charlotte', geom_type: 'area', categories: [],
+          tags: { name: 'Charlotte', boundary: 'administrative', admin_level: '8', border_type: 'city' },
+          address: { state: 'NC' },
+        }],
+      })
+      const [place] = await integration.searchPlaces('charlotte')
+      expect(place.placeType?.value).toBe('City')
+      expect(place.address?.value.region).toBe('NC')
+    })
+
+    test('a Pelias postal code is a Postal code, not an Address', async () => {
+      await initialization
+      mockAxiosPost.mockResolvedValueOnce({
+        data: [{
+          ...baseResult,
+          id: 'pelias/whosonfirst:postalcode:554711231', name: '28211', categories: ['pelias/postalcode'],
+          tags: { 'addr:city': 'Charlotte', 'addr:state': 'NC', 'addr:postcode': '28211' },
+          address: { city: 'Charlotte', state: 'NC', postcode: '28211' },
+        }],
+      })
+      const [place] = await integration.searchPlaces('28211')
+      expect(place.placeType?.value).toBe('Postal code')
     })
   })
 
@@ -597,17 +666,17 @@ describe('BarrelmanIntegration', () => {
       expect(mockAxiosPost).toHaveBeenCalledWith(
         'http://localhost:3100/search',
         // Radius is passed as a hint; Barrelman uses proximity re-rank, not hard spatial filter
-        expect.objectContaining({ query: 'coffee', lat: 37.7749, lng: -122.4194, radius: 1000, limit: 10, semantic: true }),
+        expect.objectContaining({ query: 'coffee', lat: 37.7749, lng: -122.4194, radius: 1000, limit: 30, semantic: true }),
         expect.any(Object),
       )
     })
 
-    test('defaults limit to 20', async () => {
+    test('fetches a pool of three times the default 20 results', async () => {
       mockAxiosPost.mockResolvedValueOnce({ data: [] })
       await integration.searchPlaces('test')
       expect(mockAxiosPost).toHaveBeenCalledWith(
         expect.any(String),
-        expect.objectContaining({ limit: 20 }),
+        expect.objectContaining({ limit: 60 }),
         expect.any(Object),
       )
     })
@@ -625,12 +694,12 @@ describe('BarrelmanIntegration', () => {
       )
     })
 
-    test('defaults limit to 10 and passes radius through', async () => {
+    test('fetches a pool of three times the default 10 results', async () => {
       mockAxiosPost.mockResolvedValueOnce({ data: [] })
       await integration.getAutocomplete('test')
       expect(mockAxiosPost).toHaveBeenCalledWith(
         expect.any(String),
-        expect.objectContaining({ limit: 10 }),
+        expect.objectContaining({ limit: 30 }),
         expect.any(Object),
       )
     })
@@ -651,7 +720,7 @@ describe('BarrelmanIntegration', () => {
 
     test('POSTs to /search with categories array', async () => {
       mockAxiosPost.mockResolvedValueOnce({ data: [] })
-      await integration.searchByCategory('amenity/cafe', bounds)
+      await integration.searchByCategory(['amenity/cafe'], bounds)
       expect(mockAxiosPost).toHaveBeenCalledWith(
         'http://localhost:3100/search',
         expect.objectContaining({ categories: ['amenity/cafe'] }),
@@ -661,7 +730,7 @@ describe('BarrelmanIntegration', () => {
 
     test('computes center lat/lng from bounds midpoint', async () => {
       mockAxiosPost.mockResolvedValueOnce({ data: [] })
-      await integration.searchByCategory('amenity/cafe', bounds)
+      await integration.searchByCategory(['amenity/cafe'], bounds)
       expect(mockAxiosPost).toHaveBeenCalledWith(
         expect.any(String),
         expect.objectContaining({ lat: (37.78 + 37.77) / 2, lng: (-122.41 + -122.42) / 2 }),
@@ -671,7 +740,7 @@ describe('BarrelmanIntegration', () => {
 
     test('caps radius at 50km for very large bounds', async () => {
       mockAxiosPost.mockResolvedValueOnce({ data: [] })
-      await integration.searchByCategory('amenity/cafe', { north: 90, south: -90, east: 180, west: -180 })
+      await integration.searchByCategory(['amenity/cafe'], { north: 90, south: -90, east: 180, west: -180 })
       expect(mockAxiosPost).toHaveBeenCalledWith(
         expect.any(String),
         expect.objectContaining({ radius: 50000 }),
@@ -681,7 +750,7 @@ describe('BarrelmanIntegration', () => {
 
     test('passes filterTags in request body when provided', async () => {
       mockAxiosPost.mockResolvedValueOnce({ data: [] })
-      await integration.searchByCategory('amenity/restaurant', bounds, { filterTags: { cuisine: 'pizza' } })
+      await integration.searchByCategory(['amenity/restaurant'], bounds, { filterTags: { cuisine: 'pizza' } })
       expect(mockAxiosPost).toHaveBeenCalledWith(
         expect.any(String),
         expect.objectContaining({ tags: { cuisine: 'pizza' } }),
@@ -691,7 +760,7 @@ describe('BarrelmanIntegration', () => {
 
     test('omits tags key when no filterTags provided', async () => {
       mockAxiosPost.mockResolvedValueOnce({ data: [] })
-      await integration.searchByCategory('amenity/cafe', bounds)
+      await integration.searchByCategory(['amenity/cafe'], bounds)
       const body = (mockAxiosPost.mock.calls[0] as any)[1]
       expect(body.tags).toBeUndefined()
     })
@@ -941,6 +1010,36 @@ describe('BarrelmanIntegration', () => {
       await integration.searchPlaces('test')
       const headers = (mockAxiosPost.mock.calls[0] as any)[2].headers
       expect(headers['Authorization']).toBeUndefined()
+    })
+  })
+  describe('routing host', () => {
+    const route = {
+      waypoints: [{ coordinate: { lat: 40.69, lng: -73.99 } }, { coordinate: { lat: 40.7, lng: -73.98 } }],
+      mode: 'cycling',
+    } as any
+    const lanes = { coordinates: [], ways: [], maneuvers: [], profile: 'bike' } as any
+
+    beforeEach(() => {
+      integration.initialize({ host: 'http://main', apiKey: 'main-key', routingHost: 'http://routing/', routingApiKey: 'routing-key' })
+    })
+
+    test('routes and draws lanes through the routing host, with its key', async () => {
+      mockAxiosPost.mockResolvedValueOnce({ data: { paths: [] } })
+      mockAxiosPost.mockResolvedValueOnce({ data: { drivingSide: 'right', lanePlan: [], laneGeometry: null } })
+      await integration.capabilities.routing!.getRoute(route)
+      await integration.capabilities.routing!.getLanes!(lanes)
+      const calls = mockAxiosPost.mock.calls as any[]
+      expect(calls.map(c => c[0])).toEqual(['http://routing/route', 'http://routing/route/lanes'])
+      expect(calls[0][2].headers.Authorization).toBe('Bearer routing-key')
+    })
+
+    test('falls back to the main host when the routing host fails', async () => {
+      mockAxiosPost.mockRejectedValueOnce(Object.assign(new Error('bad'), { response: { status: 400 } }))
+      mockAxiosPost.mockResolvedValueOnce({ data: { paths: [] } })
+      await integration.capabilities.routing!.getRoute(route)
+      const calls = mockAxiosPost.mock.calls as any[]
+      expect(calls.map(c => c[0])).toEqual(['http://routing/route', 'http://main/route'])
+      expect(calls[1][2].headers.Authorization).toBe('Bearer main-key')
     })
   })
 })

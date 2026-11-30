@@ -30,8 +30,10 @@ import type {
   GraphHopperRouteResponse,
   GraphHopperErrorResponse,
 } from '../../types/graphhopper.types'
-import { GraphHopperAdapter } from './adapters/graphhopper-adapter'
 import { logError, logWarn, logger } from '../../lib/logger'
+import { graphHopperSigns } from '../../lib/graphhopper-signs'
+import { metersBetween } from '../../util/geometry-conversion'
+import { streetHints } from '../../lib/directions/street-hint'
 
 /**
  * GraphHopper integration for routing
@@ -47,7 +49,6 @@ import { logError, logWarn, logger } from '../../lib/logger'
  * - Distance influence for shortest vs fastest routes
  *
  * Additional GraphHopper features that could be added:
- * - point_hints: Street name hints for better waypoint snapping
  * - curbsides: Specify approach side (useful for pickups/dropoffs)
  * - headings: Preferred direction at waypoints
  * - pass_through: Avoid U-turns at via points
@@ -58,7 +59,6 @@ import { logError, logWarn, logger } from '../../lib/logger'
  */
 export class GraphHopperIntegration implements Integration<GraphHopperConfig> {
   private initialized = false
-  private adapter = new GraphHopperAdapter()
   protected config: GraphHopperConfig = {}
 
   readonly integrationId = IntegrationId.GRAPHHOPPER
@@ -278,7 +278,8 @@ export class GraphHopperIntegration implements Integration<GraphHopperConfig> {
         // router used for weighting (derived from OSM maxspeed tag or road-class
         // default). max_speed is the OSM-tagged limit when present (often null
         // for US urban roads). Both feed the frontend Speed chart.
-        details: [
+        // Path details need points, so a summary request leaves them out.
+        details: request.includeGeometry === false ? [] : [
           'road_class',
           'surface',
           'toll',
@@ -291,6 +292,8 @@ export class GraphHopperIntegration implements Integration<GraphHopperConfig> {
         ...(snapPreventions && { snap_preventions: snapPreventions }),
         ...(locale && { locale }),
       }
+      const pointHints = streetHints(request.waypoints)
+      if (pointHints) requestBody.point_hints = pointHints
 
       // Apply preferences
       if (request.preferences) {
@@ -643,7 +646,10 @@ export class GraphHopperIntegration implements Integration<GraphHopperConfig> {
       duration: Math.round(instruction.time / 1000), // Convert ms to seconds
       heading: instruction.heading,
       streetName: instruction.street_name,
+      streetRef: instruction.street_ref || undefined,
       modifier: this.mapInstructionModifier(instruction.sign),
+      exitNumber: instruction.exit_number ?? undefined,
+      ...graphHopperSigns(instruction),
     }
   }
 
@@ -698,6 +704,8 @@ export class GraphHopperIntegration implements Integration<GraphHopperConfig> {
     | 'straight'
     | 'slight-left'
     | 'slight-right'
+    | 'sharp-left'
+    | 'sharp-right'
     | 'u-turn'
     | undefined {
     switch (sign) {
@@ -706,6 +714,7 @@ export class GraphHopperIntegration implements Integration<GraphHopperConfig> {
       case 8:
         return 'u-turn'
       case -3:
+        return 'sharp-left'
       case -2:
         return 'left'
       case -1:
@@ -715,8 +724,9 @@ export class GraphHopperIntegration implements Integration<GraphHopperConfig> {
       case 1:
         return 'slight-right'
       case 2:
-      case 3:
         return 'right'
+      case 3:
+        return 'sharp-right'
       default:
         return undefined
     }
@@ -822,39 +832,17 @@ export class GraphHopperIntegration implements Integration<GraphHopperConfig> {
   }
 
   /**
-   * Build cumulative distance array from geometry coordinates (Haversine)
+   * Build cumulative distance array from geometry coordinates
    */
   private buildCumulativeDistances(geometry: Coordinate[]): number[] {
     const distances: number[] = [0]
     for (let i = 1; i < geometry.length; i++) {
       const prev = geometry[i - 1]
       const curr = geometry[i]
-      const d = this.haversineDistance(prev.lat, prev.lng, curr.lat, curr.lng)
+      const d = metersBetween(prev, curr)
       distances.push(distances[i - 1] + d)
     }
     return distances
-  }
-
-  /**
-   * Haversine distance in meters between two coordinates
-   * TODO: Extract to a shared utility (e.g. server/src/lib/geo-utils.ts) —
-   * this duplicates logic that may also be needed by other integrations.
-   */
-  private haversineDistance(
-    lat1: number,
-    lng1: number,
-    lat2: number,
-    lng2: number,
-  ): number {
-    const R = 6371000 // Earth radius in meters
-    const dLat = ((lat2 - lat1) * Math.PI) / 180
-    const dLng = ((lng2 - lng1) * Math.PI) / 180
-    const a =
-      Math.sin(dLat / 2) ** 2 +
-      Math.cos((lat1 * Math.PI) / 180) *
-        Math.cos((lat2 * Math.PI) / 180) *
-        Math.sin(dLng / 2) ** 2
-    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
   }
 
   /**

@@ -1,3 +1,6 @@
+import type { FloorRequest } from '@/lib/indoor/indoor-venue'
+import type { MapRenderBudget } from '@/lib/power/power-saver'
+import type { ImagerySource } from '@/lib/imagery/imagery-stack'
 import { type CameraOptions } from 'maplibre-gl'
 import { SELECTED_MARKER_COLOR } from '@/lib/map-marker'
 import {
@@ -18,12 +21,16 @@ import {
   Pegman,
   LngLat,
   Waypoint,
+  ShadowMode,
 } from '@/types/map.types'
 import { Directions, TripsResponse } from '@/types/directions.types'
 import { Component } from 'vue'
 import { destroyVueMarkerElement } from '@/lib/map/vue-marker'
 import { mapEventBus } from '@/lib/event-bus'
-import { impactFeedback } from '@tauri-apps/plugin-haptics'
+import { hapticImpact } from '@/lib/haptics'
+import { liftPixels } from '@/lib/guidance/deck-lift'
+import type { RouteTrack } from '@/lib/map-decks/deck.types'
+import { metersPerPixel } from '@/lib/guidance/camera-framing'
 import {
   mapPoiClickPolicy,
   PoiTapController,
@@ -37,7 +44,6 @@ export class MapStrategy {
   accessToken?: string
   markers: Map<string, any> = new Map() // Track active markers
   layerGroups: Map<string, MapLayerGroup> = new Map()
-  protected fitMapToTrips(_trips: TripsResponse, _visibleTripIds: Set<string>) {}
   protected clickDebounceTimer: number | null = null
   private poiTapController: PoiTapController | null = null
   private cancelPendingDoubleTapZoom = (event: {
@@ -65,11 +71,7 @@ export class MapStrategy {
     lngLat: { lng: number; lat: number },
     point: { x: number; y: number },
   ) {
-    try {
-      await impactFeedback('medium')
-    } catch {
-      // Haptics not available (e.g., web/desktop)
-    }
+    await hapticImpact('medium')
     mapEventBus.emit('contextmenu', { lngLat, point })
   }
 
@@ -203,12 +205,28 @@ export class MapStrategy {
    * anything the style or the caller has to know about.
    */
   setBuildingShade(value: boolean) {}
+  /** Which views the building lighting casts shadows in. MapLibre only. */
+  setShadowMode(mode: ShadowMode) {}
+  /** The day of the year the 3D plants show, 0-364, or null for today. MapLibre only. */
+  setPlantDay(day: number | null) {}
+  /** Whether plants, grass and woods change through the year. MapLibre only. */
+  setSeasons(value: boolean) {}
   setMapTheme(theme: MapTheme) {}
   setMapColorTheme(theme: MapColorTheme) {}
   setBasemap(basemap: Basemap) {}
+  /** The sources satellite and hybrid draw, top first. MapLibre only. */
+  setSatelliteImagery(stack: readonly ImagerySource[]) {}
   setMapStyle(styleId: MapStyleId) {}
   setHdRoads(value: boolean) {}
+  /** Extreme battery saver's black, roads-only basemap. MapLibre only. */
+  setRoadsOnly(value: boolean) {}
+  /** Battery saver's cap on pixel density and frame rate. MapLibre only. */
+  setRenderBudget(budget: MapRenderBudget) {}
   setIndoorMaps(value: boolean) {}
+  /** Show another floor of the venue in focus. MapLibre only; Mapbox brings its own picker. */
+  setIndoorLevel(level: number | null) {}
+  /** Show a guided step's floor until the rider picks another. MapLibre only. */
+  requestIndoorLevel(request: FloorRequest | null) {}
   setMapLanguage(locale: string): boolean {
     return false // Default: no reinitialization needed
   }
@@ -280,6 +298,42 @@ export class MapStrategy {
   }
 
   /** Update an existing marker's position without removing it (e.g. during drag of another marker). */
+  /** Draws a mounted marker this many metres above the ground, as on a bridge deck. */
+  setMarkerLift(id: string, metres: number) {
+    const marker = this.markers.get(id)
+    if (!marker?.setOffset) return
+    const lat = marker.getLngLat?.().lat ?? 0
+    const px = liftPixels(metres, metersPerPixel(this.mapInstance.getZoom(), lat), this.mapInstance.getPitch())
+    marker.setOffset([0, -px])
+  }
+
+  /** A 3D bridge deck's height under a point, in terrain metres, or null where there is none. */
+  deckHeight(_lng: number, _lat: number, _along?: [number, number]): number | null {
+    return null
+  }
+
+  /** The terrain's height at a point, or null without terrain. */
+  groundHeight(_lng: number, _lat: number): number | null {
+    return null
+  }
+
+  /** Runs whenever the drawn decks change; returns an unsubscribe. */
+  onDecksChanged(_listener: () => void): () => void {
+    return () => {}
+  }
+
+  /** Raises the camera's centre this far above the ground, as over a bridge deck; 0 rests it on the ground. */
+  liftCenter(_metres: number) {}
+
+  /** Colours routes lifted onto bridge decks, or restores the default with null. */
+  setDeckRouteColors(_colors: { route: string; casing: string } | null) {}
+
+  /** Lays the navigated route over bridge decks as its track says, and tells it where; null stops. */
+  trackDeckRoute(_track: RouteTrack | null) {}
+
+  /** Metres of the measured route already travelled. */
+  setDeckRouteTravelled(_metres: number) {}
+
   setMarkerLngLat(id: string, lngLat: LngLat) {
     const marker = this.markers.get(id)
     if (marker && typeof marker.setLngLat === 'function') {
@@ -291,10 +345,16 @@ export class MapStrategy {
    * Rotate an existing marker to a compass heading without recreating it, and
    * toggle the `--heading-opacity` cue its element uses to show/hide the beam.
    * The marker is switched to `rotationAlignment: 'map'` so the heading stays
-   * north-relative as the map rotates (pitch stays viewport-flat so the dot
-   * doesn't distort when the map is tilted). `null` hides the beam.
+   * north-relative as the map rotates. Pitch defaults to viewport-flat so the
+   * dot doesn't distort when tilted; the navigation arrow lies on the map.
+   * `null` hides the beam.
    */
-  setMarkerHeading(id: string, heading: number | null, spread = 1) {
+  setMarkerHeading(
+    id: string,
+    heading: number | null,
+    spread = 1,
+    pitchAlignment: 'map' | 'viewport' = 'viewport',
+  ) {
     const marker = this.markers.get(id)
     if (!marker || typeof marker.setRotation !== 'function') return
 
@@ -309,7 +369,7 @@ export class MapStrategy {
       marker.setRotationAlignment('map')
     }
     if (typeof marker.setPitchAlignment === 'function') {
-      marker.setPitchAlignment('viewport')
+      marker.setPitchAlignment(pitchAlignment)
     }
     marker.setRotation(heading)
     element?.style.setProperty('--beam-spread', String(spread))
@@ -400,14 +460,19 @@ export class MapStrategy {
     this.mapInstance.resize()
   }
 
+  protected terrainSource() {
+    return terrainSource()
+  }
+
+  protected terrainSpec(): Record<string, unknown> {
+    return { source: TERRAIN_SOURCE_ID, exaggeration: TERRAIN_EXAGGERATION }
+  }
+
   setMap3dTerrain(value: boolean) {
     const present = !!this.mapInstance.getSource(TERRAIN_SOURCE_ID)
     if (value && !present) {
-      this.mapInstance.addSource(TERRAIN_SOURCE_ID, terrainSource() as any)
-      this.mapInstance.setTerrain({
-        source: TERRAIN_SOURCE_ID,
-        exaggeration: TERRAIN_EXAGGERATION,
-      })
+      this.mapInstance.addSource(TERRAIN_SOURCE_ID, this.terrainSource() as any)
+      this.mapInstance.setTerrain(this.terrainSpec() as any)
     } else if (!value && present) {
       // Order matters: a source still referenced by the terrain cannot be
       // removed, so the terrain has to be cleared first.
@@ -443,7 +508,8 @@ export class MapStrategy {
     source?.setData?.(data)
   }
 
-  setTrips(trips: TripsResponse, visibleTripIds: Set<string>) {
+  /** Returns whether the shown trips changed. */
+  setTrips(trips: TripsResponse, visibleTripIds: Set<string>): boolean {
     // Idempotent: if we already show exactly these trips, skip destroy+recreate
     const currentTripIds = new Set(
       [...this.layerGroups.keys()]
@@ -454,7 +520,7 @@ export class MapStrategy {
       currentTripIds.size === visibleTripIds.size &&
       [...visibleTripIds].every(id => currentTripIds.has(id))
     ) {
-      return
+      return false
     }
 
     for (const groupId of this.layerGroups.keys()) {
@@ -464,19 +530,13 @@ export class MapStrategy {
       }
     }
 
-    const visibleTrips: any[] = []
     trips.trips.forEach(trip => {
       if (visibleTripIds.has(trip.id)) {
-        const groupId = `trip-${trip.id}`
-        const tripGroup = new TripGroup(this, trip)
-        this.layerGroups.set(groupId, tripGroup)
-        visibleTrips.push(trip)
+        this.layerGroups.set(`trip-${trip.id}`, new TripGroup(this, trip))
       }
     })
 
-    if (visibleTripIds.size > 0) {
-      this.fitMapToTrips(trips, visibleTripIds)
-    }
+    return true
   }
 
   unsetDirections() {

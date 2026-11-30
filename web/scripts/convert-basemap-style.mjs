@@ -35,6 +35,7 @@
  * Run with: bun run build:style
  */
 import { readFile, writeFile } from 'node:fs/promises'
+import * as styleSpec from '@maplibre/maplibre-gl-style-spec'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -227,6 +228,12 @@ const IS_TRANSIT_POI = isTransitPoi()
  */
 const DARK_OVERRIDES = {
   oneway_icon_color: 'hsl(0, 0%, 42%)',
+  // MapTiler's night water ink is a shade off the water it names.
+  river_labels_text_color: 'hsl(205, 48%, 62%)',
+  ocean_labels_text_color: 'hsl(205, 48%, 62%)',
+  ocean_labels_text_color_2: 'hsl(205, 48%, 62%)',
+  lake_labels_text_color: 'hsl(205, 48%, 62%)',
+  ferry_text_color: 'hsl(205, 48%, 62%)',
   sand_fill_color: 'hsl(42, 19%, 30%)',
 }
 
@@ -245,10 +252,45 @@ const DARK_OVERRIDES = {
  * because the ground underneath is more saturated.
  */
 const DARK_FOLIAGE = {
-  wood_fill_color: 'hsl(145, 22%, 19%)',
-  grass_fill_color: 'hsl(96, 59%, 17%)',
-  stadium_fill_color: 'hsl(150, 20%, 21%)',
-  stadium_outline_color: 'hsl(150, 18%, 24%)',
+  wood_fill_color: 'hsl(145, 18%, 15%)',
+  grass_fill_color: 'hsl(100, 40%, 14%)',
+  stadium_fill_color: 'hsl(145, 16%, 15.5%)',
+  stadium_outline_color: 'hsl(145, 14%, 24%)',
+  cemetery_fill_color: 'hsl(140, 10%, 18.5%)',
+}
+
+/**
+ * The night ground: ink rather than MapTiler's electric navy, which at city
+ * zoom turned the road network into a lit blue grid. Saturation comes down a
+ * third so the map reads as a dark page, land classes keep a faint hue of
+ * their daylight colour, and water sits well below the land.
+ */
+const DARK_LAND = {
+  background_background_color: 'hsl(218, 24%, 17%)',
+  background_background_color_2: 'hsl(218, 24%, 16.5%)',
+  residential_fill_color: 'hsl(218, 22%, 17.5%)',
+  residential_fill_color_2: 'hsl(218, 18%, 18%)',
+  commercial_fill_color: 'hsl(30, 14%, 19.5%)',
+  industrial_fill_color: 'hsl(222, 16%, 19%)',
+  industrial_fill_color_2: 'hsl(222, 16%, 19%)',
+  industrial_fill_color_3: 'hsl(222, 16%, 19%)',
+  industrial_fill_color_4: 'hsl(222, 16%, 19%)',
+  industrial_fill_color_5: 'hsl(222, 16%, 19%)',
+  airport_zone_fill_color: 'hsl(222, 16%, 19.5%)',
+  school_fill_color: 'hsl(40, 16%, 20%)',
+  hospital_fill_color: 'hsl(354, 16%, 21%)',
+  pier_fill_color: 'hsl(218, 14%, 22%)',
+  bridge_outline_line_color: 'hsl(218, 14%, 22%)',
+  water_fill_color: 'hsl(214, 34%, 11%)',
+  water_intermittent_fill_color: 'hsl(214, 30%, 14%)',
+  river_line_color: 'hsl(214, 34%, 11%)',
+  aqueduct_line_color: 'hsl(214, 34%, 11%)',
+  major_rail_line_color: 'hsl(218, 8%, 42%)',
+  major_rail_line_color_2: 'hsl(218, 8%, 36%)',
+  // The flat building fill below the extrusions, drawn at 0.3.
+  building_fill_color: 'hsl(218, 18%, 34%)',
+  building_fill_outline_color: 'hsl(218, 18%, 34%)',
+  building_fill_outline_color_2: 'hsl(218, 18%, 34%)',
 }
 
 /**
@@ -316,6 +358,11 @@ async function shieldImages() {
  */
 const INSTITUTIONAL_LANDUSE = ['Cemetery', 'Hospital', 'School']
 
+const RESIDENTIAL_LAYER = 'Residential'
+const COMMERCIAL_LAYER = 'Commercial'
+const LAKE_LABEL_LAYER = 'Lake labels'
+const POND_LABEL_LAYER = 'Pond labels'
+
 /** Sports surfaces — `pitch`, `playground` and `stadium` share one layer. */
 const PITCH_LAYER = 'Stadium'
 
@@ -375,20 +422,20 @@ const FIRST_ROAD_LAYER = 'Minor road outline'
  */
 const ROAD_INK = {
   light: {
-    highway: 'hsl(42, 22%, 87%)',
-    highway_casing: 'hsl(40, 16%, 72%)',
-    major: 'hsl(0, 0%, 100%)',
-    major_casing: 'hsl(40, 15%, 77%)',
-    minor: 'hsl(0, 0%, 100%)',
-    minor_casing: 'hsl(40, 14%, 84%)',
+    highway: 'hsl(38, 46%, 86%)',
+    highway_casing: 'hsl(32, 24%, 70%)',
+    major: 'hsl(40, 40%, 99%)',
+    major_casing: 'hsl(36, 14%, 76%)',
+    minor: 'hsl(40, 40%, 99%)',
+    minor_casing: 'hsl(36, 12%, 83%)',
   },
   dark: {
-    highway: 'hsl(211, 47%, 33%)',
-    highway_casing: 'hsl(211, 41%, 39%)',
-    major: 'hsl(211, 44%, 40%)',
-    major_casing: 'hsl(212, 38%, 52%)',
-    minor: 'hsl(211, 22%, 34%)',
-    minor_casing: 'hsl(213, 20%, 24%)',
+    highway: 'hsl(34, 24%, 34%)',
+    highway_casing: 'hsl(30, 20%, 24%)',
+    major: 'hsl(218, 14%, 31%)',
+    major_casing: 'hsl(218, 18%, 21%)',
+    minor: 'hsl(218, 12%, 25.5%)',
+    minor_casing: 'hsl(218, 18%, 15%)',
   },
 }
 
@@ -396,79 +443,56 @@ const ROAD_INK = {
  * The daylight land, in one place: the ground everything sits on and every
  * class of land drawn onto it.
  *
- * MapTiler's land is a pale near-neutral with the landuse classes barely
- * tinted over it, which is a restrained map and a flat one — at a glance a
- * park, a campus and a block of housing are the same colour, so the only thing
- * carrying the city is its road network. Apple's daylight map is the argument
- * for the opposite: a warm cream ground with land that is allowed to be
- * coloured, so a neighbourhood has a shape before a single label is read.
+ * A paper map's palette: a warm cream ground, earthy greens rather than
+ * saturated ones, water a soft slate blue, and institutional land as faint
+ * washes. Colour separates a park from a block at a glance without any one
+ * class shouting over the rest.
  *
- * So the ground goes back to a cream — warmer and more saturated than
- * MapTiler's, which the app's near-white chrome (#F7F6F9, #F6F9F7, #F9F6F6,
- * #F9F8F6) sits over as a surface rather than blending into — and the land
- * classes come up with it, and further than Apple takes them: a storybook
- * green for anything planted, a sky blue for water, amber for campuses, rose
- * for hospitals, sand for beaches. Saturation is what a map has instead of
- * labels at a glance, and this one can afford to spend it.
- *
- * Lightness is the part that does not move. Every contrast on the daylight map
- * is a lightness relationship — buildings sit just off the ground, roof edges
- * far below it, pavement between the two — so saturating a class without
- * moving it in value adds colour and disturbs nothing that was tuned.
+ * Every contrast is a lightness relationship — buildings sit just off the
+ * ground, roof edges well below it, paving between — so a hue can move here
+ * without disturbing that.
  */
 const LIGHT_LAND = {
-  background_background_color: 'hsl(44, 52%, 95%)',
-  background_background_color_2: 'hsl(44, 46%, 94%)',
-  residential_fill_color: 'hsl(43, 40%, 90%)',
-  residential_fill_color_2: 'hsl(43, 44%, 92%)',
-  pier_fill_color: 'hsl(44, 44%, 94%)',
-  bridge_outline_line_color: 'hsl(44, 44%, 94%)',
-  // Industrial land is a neutral in MapTiler too, just a warm one; the two
-  // translucent members keep their alpha, which is what they are for.
-  industrial_fill_color: 'hsl(40, 18%, 89%)',
-  industrial_fill_color_2: 'hsla(40, 18%, 86%, 0.2)',
-  industrial_fill_color_3: 'hsl(40, 14%, 87%)',
-  industrial_fill_color_4: 'hsl(40, 18%, 89%)',
-  industrial_fill_color_5: 'hsla(40, 18%, 86%, 0.5)',
-  // Anything planted, in one green family: a soft yellow-green rather than the
-  // pure one, which is what stops a park reading as a colour swatch next to
-  // cream land. Grass is paler than it looks here — its layer draws at half
-  // opacity over the ground, deliberately, so that a park edge softens rather
-  // than cuts — so the token is pitched about as far past the intended green as
-  // the blend pulls it back: on the map it lands near hsl(95, 52%, 76%), a
-  // shade above the wood it borders.
-  grass_fill_color: 'hsl(100, 54%, 58%)',
-  wood_fill_color: 'hsl(95, 48%, 71%)',
-  stadium_fill_color: 'hsl(95, 54%, 75%)',
-  // A pitch is a made surface with a boundary, so it gets an edge — the
-  // same green a shade down, which reads as the line around a field rather
-  // than as a second colour.
-  stadium_outline_color: 'hsl(95, 45%, 62%)',
-  cemetery_fill_color: 'hsl(92, 30%, 84%)',
-  // A campus is amber, not the pale blue MapTiler gives it: blue on a map with
-  // water on it is a colour that already means something else. Yellow rather
-  // than orange, and light: the polygons are large, and at this size an orange
-  // one stops reading as a wash over the ground and starts reading as a slab.
-  school_fill_color: 'hsl(48, 88%, 85%)',
-  hospital_fill_color: 'hsl(4, 78%, 88%)',
-  sand_fill_color: 'hsl(46, 92%, 80%)',
-  airport_zone_fill_color: 'hsl(42, 18%, 91%)',
-  // The flat building fill, for the zooms below the extrusions. Its layer draws
-  // at 0.3, so the token is well past where the buildings land.
-  building_fill_color: 'hsl(40, 34%, 64%)',
-  building_fill_outline_color: 'hsla(40, 30%, 75%, 0.3)',
-  building_fill_outline_color_2: 'hsl(40, 30%, 75%)',
-  // The water the land meets: a light cyan-leaning blue rather than the azure
-  // it was. Deep blue is what a nautical chart wants — a map of a city wants
-  // water that reads as shallow and lit, the way it does from a plane.
-  water_fill_color: 'hsl(197, 92%, 72%)',
-  water_intermittent_fill_color: 'hsl(198, 84%, 82%)',
-  river_line_color: 'hsl(199, 82%, 68%)',
-  river_tunnel_line_color: 'hsl(199, 82%, 68%)',
-  aqueduct_line_color: 'hsl(197, 92%, 72%)',
+  background_background_color: 'hsl(42, 24%, 94%)',
+  background_background_color_2: 'hsl(42, 22%, 93.5%)',
+  residential_fill_color: 'hsl(40, 18%, 92.5%)',
+  residential_fill_color_2: 'hsl(40, 18%, 93%)',
+  commercial_fill_color: 'hsl(40, 44%, 90%)',
+  pier_fill_color: 'hsl(38, 16%, 90.5%)',
+  bridge_outline_line_color: 'hsl(40, 30%, 94%)',
+  // The two translucent members keep their alpha, which is what they are for.
+  industrial_fill_color: 'hsl(34, 10%, 89%)',
+  industrial_fill_color_2: 'hsla(34, 12%, 86%, 0.2)',
+  industrial_fill_color_3: 'hsl(34, 9%, 87.5%)',
+  industrial_fill_color_4: 'hsl(34, 10%, 89%)',
+  industrial_fill_color_5: 'hsla(34, 12%, 86%, 0.5)',
+  // Grass draws at half opacity over the ground, so its token is pitched past
+  // the sage it lands on, a shade above the wood it borders.
+  grass_fill_color: 'hsl(90, 40%, 60%)',
+  wood_fill_color: 'hsl(100, 24%, 66%)',
+  stadium_fill_color: 'hsl(92, 32%, 74%)',
+  stadium_outline_color: 'hsl(92, 28%, 64%)',
+  cemetery_fill_color: 'hsl(88, 20%, 85%)',
+  // Not blue: on a map with water on it, blue already means something else.
+  school_fill_color: 'hsl(42, 52%, 89%)',
+  hospital_fill_color: 'hsl(8, 48%, 91%)',
+  sand_fill_color: 'hsl(42, 52%, 84%)',
+  airport_zone_fill_color: 'hsl(38, 14%, 90.5%)',
+  // The flat building fill, below the extrusions. Its layer draws at 0.3.
+  building_fill_color: 'hsl(36, 22%, 62%)',
+  building_fill_outline_color: 'hsla(36, 18%, 74%, 0.3)',
+  building_fill_outline_color_2: 'hsl(36, 18%, 74%)',
+  water_fill_color: 'hsl(202, 50%, 72%)',
+  water_intermittent_fill_color: 'hsl(200, 42%, 85%)',
+  river_line_color: 'hsl(202, 48%, 68%)',
+  river_tunnel_line_color: 'hsl(202, 48%, 68%)',
+  aqueduct_line_color: 'hsl(202, 50%, 72%)',
+  river_labels_text_color: 'hsl(204, 46%, 36%)',
+  lake_labels_text_color: 'hsl(204, 46%, 36%)',
+  ferry_text_color: 'hsl(204, 46%, 36%)',
+  river_labels_text_halo_color: 'hsl(200, 42%, 85%)',
 }
 
-/** `class` values each rung of the hierarchy covers, as the tunnel layers split them. */
 const ROAD_RUNG = { highway: ['motorway'], major: ['trunk', 'primary'] }
 
 /** A `match` on road class picking one of the three rungs, for the mixed layers. */
@@ -696,16 +720,16 @@ const PATH_SURFACE_WIDTH = [
  * The casing straddling the surface's edges.
  *
  * `line-width` is the whole stroke and it is centred on the edge, so half of
- * this lands on the pavement and half on the ground beside it — a 3px casing
- * reads as a 1.5px line either side.
+ * this lands on the pavement and half on the ground beside it — a 1.8px casing
+ * reads as a 0.9px line either side.
  */
 const PATH_CASING_WIDTH = [
-  'interpolate', ['exponential', 1.5], ['zoom'], 14, 1.2, 18, 3, 22, 4.5,
+  'interpolate', ['exponential', 1.5], ['zoom'], 14, 0.8, 18, 1.8, 22, 2.7,
 ]
 
 /** Half again the path's, so a deck reads as one without changing its width. */
 const BRIDGE_CASING_WIDTH = [
-  'interpolate', ['exponential', 1.5], ['zoom'], 14, 1.8, 18, 4.5, 22, 6.8,
+  'interpolate', ['exponential', 1.5], ['zoom'], 14, 1.2, 18, 2.7, 22, 4,
 ]
 
 /**
@@ -926,6 +950,75 @@ function outlinePitches(layers) {
   pitch.paint = { ...pitch.paint, 'fill-outline-color': '@stadium_outline_color' }
 }
 
+/** Shopping streets and office blocks, which MapTiler leaves the colour of the ground. */
+function addCommercialLanduse(layers) {
+  const residential = layers.findIndex(l => l.id === RESIDENTIAL_LAYER)
+  if (residential < 0) throw new Error(`no ${RESIDENTIAL_LAYER} layer to put commercial land over`)
+  layers.splice(residential + 1, 0, {
+    id: COMMERCIAL_LAYER,
+    type: 'fill',
+    source: SOURCE,
+    'source-layer': 'landuse',
+    minzoom: 11,
+    filter: ['in', ['get', 'class'], ['literal', ['commercial', 'retail']]],
+    paint: {
+      'fill-color': '@commercial_fill_color',
+      'fill-opacity': ['interpolate', ['linear'], ['zoom'], 11, 0, 13, 1],
+    },
+  })
+}
+
+const POND_TEXT_SIZE = ['interpolate', ['linear'], ['zoom'], 14, 11, 18, 14]
+
+/** Average advance of a lettered water name, in ems, tracking included. */
+const POND_EM_PER_CHAR = 0.62
+
+/**
+ * Whether the name fits inside its lake. The tiles measure the lake across and
+ * down through the label point, in pixels at zoom 14 (`room_x`, `room_y`);
+ * tiles from before that measure carry neither and always pass.
+ */
+function pondNameFits() {
+  const scale = ['^', 2, ['-', ['zoom'], 14]]
+  const chars = ['length', ['coalesce', ['get', 'name:en'], ['get', 'name']]]
+  return ['any',
+    ['!', ['has', 'room_x']],
+    ['all',
+      ['>=', ['*', ['get', 'room_x'], scale], ['+', ['*', chars, POND_TEXT_SIZE, POND_EM_PER_CHAR], 8]],
+      ['>=', ['*', ['get', 'room_y'], scale], ['*', POND_TEXT_SIZE, 1.6]],
+    ],
+  ]
+}
+
+/**
+ * Names for the lakes the tiles give a point instead of a centreline, which
+ * is every pond and small lake. MapTiler's lake layer reads lines only.
+ */
+function addPondLabels(layers) {
+  const lake = layers.find(l => l.id === LAKE_LABEL_LAYER)
+  if (!lake) throw new Error(`no ${LAKE_LABEL_LAYER} layer to set pond names beside`)
+  layers.splice(layers.indexOf(lake), 0, {
+    id: POND_LABEL_LAYER,
+    type: 'symbol',
+    source: SOURCE,
+    'source-layer': 'water_name',
+    minzoom: 14,
+    filter: ['all',
+      ['==', ['geometry-type'], 'Point'],
+      ['==', ['get', 'class'], 'lake'],
+      ['has', 'name'],
+      pondNameFits(),
+    ],
+    layout: {
+      'text-field': lake.layout['text-field'],
+      'text-font': lake.layout['text-font'],
+      'text-max-width': 40,
+      'text-size': POND_TEXT_SIZE,
+    },
+    paint: { ...lake.paint },
+  })
+}
+
 function sinkInstitutionalLanduse(layers) {
   const moved = INSTITUTIONAL_LANDUSE.map(id => {
     const at = layers.findIndex(l => l.id === id)
@@ -987,8 +1080,10 @@ function shieldRoadClassFilter() {
 
 /**
  * The one route-marker layer, on Standard's geometry: markers appear as points
- * while the map is zoomed out and switch to riding the line at z11, spaced
- * further apart as they get closer.
+ * while the map is zoomed out and switch to riding the line at z11.
+ *
+ * Spacing grows past z16 because a tilted camera lays a whole tile out at the
+ * zoom of its nearest edge; a flat ramp packs the far end of it with markers.
  */
 function routeShieldLayer(layer, art) {
   const interstateMax = longestRef(art, 'us-interstate')
@@ -999,7 +1094,7 @@ function routeShieldLayer(layer, art) {
       'icon-image': shieldImageExpression(),
       'icon-rotation-alignment': 'viewport',
       'symbol-placement': ['step', ['zoom'], 'point', 11, 'line'],
-      'symbol-spacing': ['interpolate', ['linear'], ['zoom'], 11, 350, 13, 200, 16, 150],
+      'symbol-spacing': ['interpolate', ['exponential', 1.6], ['zoom'], 11, 350, 13, 200, 16, 200, 22, 3200],
       'icon-size': 1,
       'text-field': ['get', 'ref'],
       'text-font': ['Geist Bold'],
@@ -1099,20 +1194,21 @@ function singleFont(node) {
 
 /**
  * MapTiler's Roboto weights, mapped onto the Geist stacks `build-glyphs.mjs`
- * generates. Italic has no Geist face and comes out upright; see that script.
+ * generates.
  */
 const GEIST_DEFAULT = 'Geist Regular'
 const GEIST = {
   'Roboto Regular': 'Geist Regular',
   'Roboto Medium': 'Geist Medium',
   'Roboto Bold': 'Geist Bold',
-  'Roboto Italic': 'Geist Regular',
-  'Roboto Condensed Italic': 'Geist Regular',
+  'Roboto Italic': 'Geist Italic',
+  'Roboto Condensed Italic': 'Geist Italic',
 }
 
 /**
- * How many POIs earn a glyph and a name at each zoom, keyed on OpenMapTiles'
- * own `rank` (1 = most important in the tile).
+ * How many stations earn a glyph and a name at each zoom, keyed on
+ * OpenMapTiles' own `rank` (1 = first in its label-grid cell). Every other
+ * POI is gated by `POI_GATES`.
  *
  * Mapbox thins its POIs with `filterrank`, which its tileset carries and ours
  * does not — without an equivalent, every POI in a downtown block gets a name
@@ -1155,6 +1251,120 @@ function rankStep(atThreshold) {
 const RANK_GATE = rankStep(limit =>
   limit === Infinity ? true : ['<=', RANK, limit],
 )
+
+/** The badge layer every POI family except `Station` folds into. */
+const POI_LAYER = 'POI'
+const STATION_LAYER = 'Station'
+
+/** The fork's 0–100 prominence score (see planetiler-openmaptiles FORK.md); unnamed POIs carry none. */
+const IMPORTANCE = ['case', ['has', 'importance'], ['to-number', ['get', 'importance']], -1]
+
+/**
+ * Which POIs earn a badge at each zoom: anything at or above `importance`, or
+ * anything ranked within `rank` in its label-grid cell. The rank arm keeps
+ * quiet neighbourhoods labelled where nothing scores high; the importance arm
+ * lets a landmark through a crowded cell, and ignores its family's minzoom.
+ * z12 and z13 match the zooms the fork starts emitting important POIs at.
+ */
+const POI_GATES = [
+  { zoom: 12, importance: 50, rank: 0 },
+  { zoom: 13, importance: 42, rank: 0 },
+  { zoom: 14, importance: 35, rank: 4 },
+  { zoom: 15, importance: 28, rank: 8 },
+  { zoom: 16, importance: 20, rank: 16 },
+  { zoom: 17, importance: 20, rank: 40 },
+  { zoom: 18, importance: 0, rank: Infinity },
+]
+
+/** Placement order: most important first, then by rank among the unscored. */
+const POI_SORT_KEY = ['+', ['-', 100, IMPORTANCE], ['/', ['min', RANK, 999], 1000]]
+
+const isZoomStep = v => Array.isArray(v) && v[0] === 'step' && Array.isArray(v[1]) && v[1][0] === 'zoom'
+
+const stepZooms = value => (isZoomStep(value) ? zoomStops(value).map(([zoom]) => zoom) : [])
+
+function valueAtZoom(value, zoom) {
+  if (!isZoomStep(value)) return value
+  let out = value[2]
+  for (let i = 3; i < value.length; i += 2) if (value[i] <= zoom) out = value[i + 1]
+  return out
+}
+
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+
+/** One value per family, as a `case` on the family filters; the last family is the fallback. */
+function caseByFamily(families, values) {
+  if (values.every(v => same(v, values[0]))) return values[0]
+  const arms = families.slice(0, -1).flatMap((f, i) => [f.clause, values[i]])
+  return ['case', ...arms, values.at(-1)]
+}
+
+/**
+ * Fold per-family values of one property into a single expression. Zoom steps
+ * are merged on the union of their stops, because `["zoom"]` may only feed the
+ * outermost step. `wrap` rewrites each zoom's branch.
+ */
+function mergeByFamily(families, values, { stops: extra = [], wrap = v => v } = {}) {
+  const stops = [...new Set([...values.flatMap(stepZooms), ...extra])].sort((a, b) => a - b)
+  const at = zoom => wrap(caseByFamily(families, values.map(v => valueAtZoom(v, zoom))), zoom)
+  if (!stops.length) return at(-Infinity)
+  return ['step', ['zoom'], at(-Infinity), ...stops.flatMap(zoom => [zoom, at(zoom)])]
+}
+
+const gateAt = zoom => [...POI_GATES].reverse().find(g => g.zoom <= zoom)
+
+/** Families whose own minzoom has not arrived are admitted by importance alone. */
+function poiGate(families) {
+  const branch = ({ zoom, importance, rank }) => {
+    if (rank === Infinity) return true
+    const byImportance = ['>=', IMPORTANCE, importance]
+    if (!rank) return byImportance
+    const early = families.filter(f => f.minzoom > zoom).map(f => f.clause)
+    const byRank = ['all', ...(early.length ? [['!', ['any', ...early]]] : []), ['<=', RANK, rank]]
+    return ['any', byImportance, byRank]
+  }
+  return ['step', ['zoom'], false, ...POI_GATES.flatMap(g => [g.zoom, branch(g)])]
+}
+
+/**
+ * MapTiler draws POIs as 11 family layers. `symbol-sort-key` only orders
+ * placement within a layer, so a family higher in the stack beat every POI
+ * below it regardless of importance. Folding them into one layer lets a famous
+ * museum outrank a nearby clinic. `Station` stays apart for the transit toggle.
+ */
+function mergePoiFamilies(layers) {
+  const members = layers.filter(l => l['source-layer'] === 'poi' && l.type === 'symbol' && l.id !== STATION_LAYER)
+  const families = members.map(l => ({ id: l.id, clause: l.filter, minzoom: l.minzoom ?? 0 }))
+  const keys = section => [...new Set(members.flatMap(l => Object.keys(l[section] ?? {})))]
+  const merged = section => Object.fromEntries(keys(section).map(key => {
+    const fallback = styleSpec.latest[`${section}_symbol`][key]?.default
+    const values = members.map(l => l[section]?.[key] ?? fallback)
+    if (key === 'icon-opacity') {
+      // A POI let in early by importance would otherwise inherit its family's hidden icon.
+      const wrap = (value, zoom) => {
+        const gate = gateAt(zoom)
+        return gate && value !== 1 ? ['case', ['>=', IMPORTANCE, gate.importance], 1, value] : value
+      }
+      return [key, mergeByFamily(families, values, { stops: POI_GATES.map(g => g.zoom), wrap })]
+    }
+    return [key, mergeByFamily(families, values)]
+  }))
+
+  const layer = {
+    id: POI_LAYER,
+    type: 'symbol',
+    source: members[0].source,
+    'source-layer': 'poi',
+    minzoom: POI_GATES[0].zoom,
+    filter: ['all', ['any', ...families.map(f => f.clause)], poiGate(families)],
+    layout: { ...merged('layout'), 'symbol-sort-key': POI_SORT_KEY },
+    paint: merged('paint'),
+  }
+  const first = layers.indexOf(members[0])
+  if (!members.every((l, i) => layers[first + i] === l)) throw new Error('POI family layers are no longer contiguous')
+  layers.splice(first, members.length, layer)
+  return families
+}
 
 /**
  * Translate a legacy filter into expression syntax.
@@ -1340,6 +1550,12 @@ const TIGHT_LEADING = 1.05
  * `POI_LAYOUT` / `POI_PAINT`, since every one of them takes the same
  * treatment. `Station` appears only for the two things that differ.
  */
+/**
+ * A lake's name sits on the lake, so its halo is the water itself: it lifts
+ * the name off shorelines and wakes without a pale smear around it.
+ */
+const WATER_HALO = { 'text-halo-color': '@water_fill_color', 'text-halo-width': 1.2, 'text-halo-blur': 0.4 }
+
 const TYPOGRAPHY = {
   // ── streets ──────────────────────────────────────────────────────────
   'Road labels': {
@@ -1443,8 +1659,12 @@ const TYPOGRAPHY = {
     paint: { 'text-halo-blur': 0.6 },
   },
   'Lake labels': {
-    layout: { 'text-letter-spacing': 0.14 },
-    paint: { 'text-halo-width': 1.6, 'text-halo-blur': 0.6 },
+    layout: { 'text-letter-spacing': 0.1 },
+    paint: WATER_HALO,
+  },
+  'Pond labels': {
+    layout: { 'text-letter-spacing': 0.06 },
+    paint: WATER_HALO,
   },
   'Ocean labels': {
     layout: { 'text-letter-spacing': 0.12 },
@@ -1513,7 +1733,7 @@ const LABEL_TOKENS = {
   // `portolan-expressions.ts`, which letters transit stations over whatever
   // basemap is loaded — including ones that are not this style.
   label_ink_strong: { light: 'hsl(222, 25%, 21%)', dark: 'hsl(222, 25%, 93%)' },
-  label_ink_muted: { light: 'hsl(222, 10%, 46%)', dark: 'hsl(220, 12%, 76%)' },
+  label_ink_muted: { light: 'hsl(222, 10%, 44%)', dark: 'hsl(220, 12%, 76%)' },
   label_ink_road: { light: 'hsl(30, 6%, 42%)', dark: 'hsl(220, 12%, 84%)' },
   label_ink_road_minor: { light: 'hsl(30, 5%, 45%)', dark: 'hsl(220, 10%, 80%)' },
 }
@@ -1616,8 +1836,12 @@ const V4_HALO_BLUR = ['interpolate', ['linear'], ['zoom'], 12, 1, 14, 0.5, 16, 0
  */
 const V4_ICON = [...POI_ICON, ['image', 'dot']]
 
-function poiGlyphTreatment(layerId) {
-  const family = V4_FAMILY[layerId] ? `@poi_v4_${slug(layerId)}` : '@poi_v4_public'
+const v4FamilyToken = id => (V4_FAMILY[id] ? `@poi_v4_${slug(id)}` : '@poi_v4_public')
+
+function poiGlyphTreatment(layerId, families) {
+  const family = layerId === POI_LAYER
+    ? caseByFamily(families, families.map(f => v4FamilyToken(f.id)))
+    : v4FamilyToken(layerId)
   return {
     layout: {
       'icon-image': V4_ICON,
@@ -1631,7 +1855,7 @@ function poiGlyphTreatment(layerId) {
       // instead of forcing every icon to draw.
       'icon-allow-overlap': false,
       'icon-ignore-placement': false,
-      'symbol-sort-key': RANK,
+      'symbol-sort-key': layerId === POI_LAYER ? POI_SORT_KEY : RANK,
       'text-anchor': 'top',
       'text-offset': [0, 0.8],
       'text-size': ['interpolate', ['linear'], ['zoom'], 12, 10, 16, 12, 22, 14],
@@ -1822,9 +2046,10 @@ async function main() {
       // The name takes the badge's glyph colour — the glyph rather than the
       // plate, which is a pale tint and would be unreadable as lettering.
       // Transit is the exception; see `poiTextInk`.
-      out.filter = out.filter
+      // Every family but stations is gated once, after the merge; see `mergePoiFamilies`.
+      out.filter = layer.id === STATION_LAYER
         ? ['all', toExpressionFilter(out.filter), RANK_GATE]
-        : RANK_GATE
+        : toExpressionFilter(out.filter)
       out.layout = { ...out.layout, ...POI_LAYOUT }
       out.paint = { ...out.paint, ...POI_PAINT, 'text-color': poiTextInk }
       // MapTiler tints its glyphs with these; ours arrive already coloured, and
@@ -1926,7 +2151,9 @@ async function main() {
     layers.push(out)
   }
 
+  const poiFamilies = mergePoiFamilies(layers)
   outlinePitches(layers)
+  addCommercialLanduse(layers)
   sinkInstitutionalLanduse(layers)
   raiseSandAboveSurfaces(layers)
   applyRoadInk(layers)
@@ -1979,6 +2206,7 @@ async function main() {
   // After every pass that touches a road's width or its place in the stack,
   // so the twins inherit the widths the roads actually ship with.
   addCyclingSurface(layers)
+  addPondLabels(layers)
   applyTypography(layers)
 
   // The roofline edge, for the plan view.
@@ -2066,11 +2294,6 @@ async function main() {
     flavor.shield_ink_reversed = 'hsl(0, 0%, 100%)'
   }
 
-  // Pedestrian surfaces. Light follows Standard: a near-white pavement with a
-  // grey casing. Dark cannot — Standard's values are for a light map — so it
-  // sits a few points above the night ground the way the pavement sits above
-  // the earth in daylight, with a casing darker than the surface rather than
-  // lighter, since at night the surface is the bright thing.
   // Transit blue. Its own token rather than a category colour: a stop is
   // wayfinding, not a category of place, and every transit system's own maps
   // agree it is blue.
@@ -2085,12 +2308,14 @@ async function main() {
     tokens[flavor].poi_transit_ring = `@@tint-ring:${TRANSIT_BLUE[flavor]}`
   }
 
-  tokens.light.path_surface = 'hsl(44, 40%, 96%)'
-  tokens.light.path_casing = 'hsl(42, 16%, 81%)'
-  tokens.light.path_bridge_casing = 'hsl(42, 16%, 73%)'
-  tokens.dark.path_surface = 'hsl(216, 14%, 33%)'
-  tokens.dark.path_casing = 'hsl(216, 20%, 20%)'
-  tokens.dark.path_bridge_casing = 'hsl(216, 24%, 13%)'
+  // Pedestrian surfaces: paving a step darker than the daylight ground so plazas
+  // read, and a step lighter than the night ground, with the casing darker still.
+  tokens.light.path_surface = 'hsl(40, 20%, 90.5%)'
+  tokens.light.path_casing = 'hsl(36, 12%, 80%)'
+  tokens.light.path_bridge_casing = 'hsl(36, 14%, 72%)'
+  tokens.dark.path_surface = 'hsl(218, 12%, 23%)'
+  tokens.dark.path_casing = 'hsl(218, 20%, 14%)'
+  tokens.dark.path_bridge_casing = 'hsl(218, 22%, 11%)'
 
   for (const [rung, color] of Object.entries(ROAD_INK.light)) tokens.light[`road_${rung}`] = color
   for (const [rung, color] of Object.entries(ROAD_INK.dark)) tokens.dark[`road_${rung}`] = color
@@ -2101,7 +2326,7 @@ async function main() {
     if (name in tokens.dark) tokens.dark[name] = color
   }
 
-  Object.assign(tokens.dark, DARK_FOLIAGE)
+  Object.assign(tokens.dark, DARK_LAND, DARK_FOLIAGE)
 
   // Category palette tokens, resolved at runtime from the app's own palette
   // so basemap POIs match the colours search results already use.
@@ -2142,10 +2367,10 @@ async function main() {
   // flavor puts them just under the land they stand on.
   //
   //                        ground             roof
-  //   light   hsl(44, 52%, 95%)    hsl(42, 38%, 88%)
-  //   dark    hsl(216, 37%, 24%)   hsl(217, 32%, 32%)
+  //   light   hsl(42, 24%, 94%)    hsl(38, 14%, 88%)
+  //   dark    hsl(218, 24%, 17%)   hsl(218, 16%, 25%)
   //
-  // Daylight is the one place the roof goes the other way — seven points below
+  // Daylight is the one place the roof goes the other way — six points below
   // the cream and a good deal less saturated. It stays in the warm family, so a
   // roof reads as a made surface rather than a grey object dropped on the land,
   // but it must not land *on* the ground's colour: a block has to be a thing
@@ -2154,12 +2379,12 @@ async function main() {
   // buildings on it is how a city block reads as built rather than as more
   // ground, and it is the relationship Apple's daylight map is built on. The
   // walls fall from there, so the elevation still lights from above.
-  tokens.light.building_3d_fill_extrusion_color = 'hsl(42, 38%, 88%)'
-  tokens.dark.building_3d_fill_extrusion_color = 'hsl(217, 32%, 32%)'
+  tokens.light.building_3d_fill_extrusion_color = 'hsl(38, 14%, 88%)'
+  tokens.dark.building_3d_fill_extrusion_color = 'hsl(218, 16%, 25%)'
 
   // Matches the shader's roofline edge: darker than the roof it outlines.
-  tokens.light.building_roof_edge = 'hsl(42, 30%, 72%)'
-  tokens.dark.building_roof_edge = 'hsl(217, 30%, 22%)'
+  tokens.light.building_roof_edge = 'hsl(34, 12%, 73%)'
+  tokens.dark.building_roof_edge = 'hsl(218, 20%, 16%)'
 
   // The second POI treatment, as per-layer overrides `build.ts` merges in when
   // the glyph-only style is selected. Emitted rather than duplicating every
@@ -2168,7 +2393,7 @@ async function main() {
     glyph: Object.fromEntries(
       layers
         .filter(l => l['source-layer'] === 'poi' && l.type === 'symbol')
-        .map(l => [l.id, poiGlyphTreatment(l.id)]),
+        .map(l => [l.id, poiGlyphTreatment(l.id, poiFamilies)]),
     ),
   }
   console.log(`glyph-only POI treatment: ${Object.keys(poiStyles.glyph).length} layers`)

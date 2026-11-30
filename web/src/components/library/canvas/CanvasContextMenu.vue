@@ -10,18 +10,23 @@
  */
 import { computed, markRaw } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { storeToRefs } from 'pinia'
 import ResponsiveDropdown, {
   type MenuItemDefinition,
 } from '@/components/responsive/ResponsiveDropdown.vue'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
-import { useMapStore } from '@/stores/map.store'
 import { useAppService } from '@/services/app.service'
 import { useCanvasesService } from '@/services/library/canvases.service'
 import { currentMapSettings } from '@/composables/canvas/useCanvasMapSettings'
-import { MapEngine } from '@/types/map.types'
+import { canvasCollection } from '@/lib/canvas/canvas-geo'
+import { exportGeoFile } from '@/lib/geo-file/geo-write'
+import type { GeoFormat } from '@/lib/geo-file/geo-format'
+import { geoExportItems } from '@/components/geo-file/geo-export-items'
+import { themeColorToHex } from '@/lib/utils'
 import {
+  ArchiveIcon,
+  ArchiveRestoreIcon,
+  DownloadIcon,
   Building2Icon,
   DoorOpenIcon,
   InfoIcon,
@@ -35,12 +40,19 @@ import {
   TrainFrontIcon,
   Trash2Icon,
 } from 'lucide-vue-next'
-import type { Canvas, CanvasMapSettings } from '@/types/canvas.types'
+import {
+  emptyCanvasBody,
+  type Canvas,
+  type CanvasBody,
+  type CanvasMapSettings,
+} from '@/types/canvas.types'
 
 const props = defineProps<{
   canvas: Canvas
   /** Absent means the canvas follows whatever the app is set to. */
   mapSettings?: CanvasMapSettings
+  /** The editor's working copy, which can be ahead of the saved one. */
+  body?: CanvasBody
 }>()
 
 const emit = defineEmits<{
@@ -50,40 +62,29 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
-const mapStore = useMapStore()
 const appService = useAppService()
 const canvasesService = useCanvasesService()
-const { settings } = storeToRefs(mapStore)
 
-/** HD roads and indoor maps are Mapbox features; MapLibre has no
- *  answer to give, so a canvas can't override what isn't there. */
 const ROWS: {
   key: keyof CanvasMapSettings
   icon: typeof Building2Icon
   label: string
-  mapboxOnly?: boolean
 }[] = [
   { key: 'objects3d', icon: Building2Icon, label: '3dObjects' },
   { key: 'terrain3d', icon: MountainSnowIcon, label: '3dTerrain' },
-  { key: 'hdRoads', icon: RouteIcon, label: 'hdRoads', mapboxOnly: true },
-  { key: 'indoorMaps', icon: DoorOpenIcon, label: 'indoorMaps', mapboxOnly: true },
+  { key: 'hdRoads', icon: RouteIcon, label: 'hdRoads' },
+  { key: 'indoorMaps', icon: DoorOpenIcon, label: 'indoorMaps' },
   { key: 'poiLabels', icon: InfoIcon, label: 'poiLabels' },
   { key: 'roadLabels', icon: SignpostIcon, label: 'roadLabels' },
   { key: 'transitLabels', icon: TrainFrontIcon, label: 'transitLabels' },
   { key: 'placeLabels', icon: MapPinIcon, label: 'placeLabels' },
 ]
 
-const rows = computed(() =>
-  ROWS.filter(
-    row => !row.mapboxOnly || settings.value.engine === MapEngine.MAPBOX,
-  ),
-)
-
 const overriding = computed(() => !!props.mapSettings)
 
 /** Off, the switches report what the app is set to rather than going blank. */
 function valueOf(key: keyof CanvasMapSettings) {
-  return props.mapSettings?.[key] ?? settings.value[key]
+  return (props.mapSettings ?? currentMapSettings())[key]
 }
 
 function setOverriding(on: boolean) {
@@ -93,6 +94,15 @@ function setOverriding(on: boolean) {
 function set(key: keyof CanvasMapSettings, value: boolean) {
   if (!props.mapSettings) return
   emit('update:mapSettings', { ...props.mapSettings, [key]: value })
+}
+
+function exportFile(format: GeoFormat) {
+  const body = props.body ?? props.canvas.body ?? emptyCanvasBody()
+  exportGeoFile(
+    canvasCollection(body, themeColorToHex),
+    canvasesService.displayName(props.canvas),
+    format,
+  )
 }
 
 async function remove() {
@@ -130,7 +140,7 @@ const appearanceItems = computed<MenuItemDefinition[]>(() => [
   { type: 'separator' },
   // Shown while the canvas has no set of its own, so you can see what it
   // would take over, but not movable until it does.
-  ...rows.value.map(row => ({
+  ...ROWS.map(row => ({
     type: 'item' as const,
     id: row.key,
     label: t(`settings.mapSettings.configuration.${row.label}`),
@@ -163,6 +173,20 @@ const menuItems = computed<MenuItemDefinition[]>(() => [
     label: t('canvases.dialog.editTitle'),
     icon: markRaw(PencilIcon),
     onSelect: () => emit('edit'),
+  },
+  {
+    type: 'submenu',
+    id: 'export',
+    label: t('geoFile.export'),
+    icon: markRaw(DownloadIcon),
+    items: geoExportItems(t, exportFile),
+  },
+  {
+    type: 'item',
+    id: 'archive',
+    label: t(props.canvas.archivedAt ? 'general.unarchive' : 'general.archive'),
+    icon: markRaw(props.canvas.archivedAt ? ArchiveRestoreIcon : ArchiveIcon),
+    onSelect: () => canvasesService.setArchived(props.canvas.id, !props.canvas.archivedAt),
   },
   {
     type: 'item',

@@ -89,6 +89,11 @@ interface Props
   items?: MenuItemDefinition[]
   customComponent?: Component
   customProps?: Record<string, any>
+  /**
+   * On phones too, open beside the trigger rather than as a sheet. For a few
+   * plain actions, where a sheet would push the page behind it out of view.
+   */
+  anchored?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -126,10 +131,16 @@ interface SubmenuStackEntry {
 
 const submenuStack = ref<SubmenuStackEntry[]>([])
 
+// A chosen item has moved on, often to a sheet of its own. Focus returning to
+// the trigger would count as an outside interaction there and close it.
+const restoreFocus = ref(true)
+
 // Clear submenu stack when main menu closes
 watch(internalOpen, isOpen => {
   if (!isOpen) {
     submenuStack.value = []
+  } else {
+    restoreFocus.value = true
   }
 })
 
@@ -190,6 +201,7 @@ function handleItemClick(item: MenuItem, event?: Event) {
 
   // Only close menu if keepOpen is not set
   if (!item.keepOpen) {
+    restoreFocus.value = false
     submenuStack.value = []
     handleOpenChange(false)
   }
@@ -230,7 +242,7 @@ watch(internalOpen, open => {
 
 <template>
   <!-- Mobile: Trigger + Bottom Sheet -->
-  <template v-if="isMobileScreen">
+  <template v-if="isMobileScreen && !anchored">
     <slot name="trigger" :open="() => handleOpenChange(true)" />
 
     <!-- Main bottom sheet -->
@@ -241,6 +253,7 @@ watch(internalOpen, open => {
       :show-drag-handle="showDragHandle"
       :show-close-button="showCloseButton"
       :dismissable="true"
+      :restore-focus="restoreFocus"
       :track-obstructing="false"
       obstructing-key="responsive-dropdown"
       @update:open="handleOpenChange"
@@ -368,6 +381,7 @@ watch(internalOpen, open => {
         :show-drag-handle="showDragHandle"
         :show-close-button="false"
         :dismissable="true"
+        :restore-focus="restoreFocus"
         :track-obstructing="false"
         :obstructing-key="`responsive-dropdown-submenu-${index}`"
         @update:open="(val: boolean) => handleSubmenuOpenChange(index, val)"
@@ -498,8 +512,8 @@ watch(internalOpen, open => {
     <DropdownMenuContent
       :align="align"
       :side="side"
-      :side-offset="sideOffset"
-      :class="contentClass"
+      :side-offset="anchored && isMobileScreen ? 6 : sideOffset"
+      :class="[contentClass, anchored && isMobileScreen && 'p-1.5']"
     >
       <component
         v-if="SafeCustomComponent"
@@ -539,6 +553,7 @@ watch(internalOpen, open => {
             :disabled="item.disabled"
             :class="[
               item.trailing ? 'flex items-center justify-between' : 'flex items-center',
+              isMobileScreen && 'min-h-11 gap-3 px-3 text-base',
               {
                 'text-destructive focus:text-destructive':
                   item.variant === 'destructive' && !item.disabled,

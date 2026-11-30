@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { computed, ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { useStorage } from '@vueuse/core'
 import type { Collection, Bookmark } from '@/types/library.types'
 import { isOfflineId } from '@/lib/sync/offline-id'
@@ -38,6 +38,12 @@ export const useCollectionsStore = defineStore('collections', () => {
 
   /** The collection whose page is open, which the map draws in full. */
   const openCollectionId = ref<string | null>(null)
+
+  /** Place types the open collection is narrowed to, by `placeTypeKey`. */
+  const placeTypeFilter = ref<string[]>([])
+  watch(openCollectionId, () => {
+    placeTypeFilter.value = []
+  })
 
   const getCollectionById = computed(() => {
     return (id: string) => {
@@ -148,9 +154,20 @@ export const useCollectionsStore = defineStore('collections', () => {
     const index = collections.value.findIndex(c => c.id === collection.id)
 
     if (index !== -1) {
+      if (!('archivedAt' in collection)) {
+        normalizedCollection.archivedAt = collections.value[index].archivedAt
+      }
       collections.value[index] = normalizedCollection
     } else {
       collections.value.push(normalizedCollection)
+    }
+  }
+
+  function setArchivedAt(id: string, archivedAt: string | null) {
+    const collection = collections.value.find(c => c.id === id)
+    if (collection) collection.archivedAt = archivedAt
+    if (archivedAt && lastSavedCollectionId.value === id) {
+      lastSavedCollectionId.value = null
     }
   }
 
@@ -191,6 +208,16 @@ export const useCollectionsStore = defineStore('collections', () => {
         bookmarksStore.updateBookmark(bookmark.id, bookmark)
       }
     }
+  }
+
+  /** File `bookmark` under exactly `collectionIds`, and nowhere else. */
+  function setBookmarkCollections(bookmark: Bookmark, collectionIds: string[]) {
+    collections.value.forEach(collection => {
+      const filed = collection.bookmarkIds?.includes(bookmark.id) ?? false
+      const wanted = collectionIds.includes(collection.id)
+      if (wanted && !filed) addBookmarkToCollection(collection.id, bookmark)
+      if (!wanted && filed) removeBookmarkFromSingleCollection(collection.id, bookmark.id)
+    })
   }
 
   function removeBookmarkFromSingleCollection(
@@ -284,13 +311,16 @@ export const useCollectionsStore = defineStore('collections', () => {
     publicCollection,
     setLastSavedCollectionId,
     openCollectionId,
+    placeTypeFilter,
     getCollectionById,
     setCollections,
     updateCollection,
+    setArchivedAt,
     remapBookmarkId,
     getCollectionIdsForBookmark,
     removeCollection,
     removeBookmarkFromCollections,
+    setBookmarkCollections,
     addBookmarkToCollection,
     removeBookmarkFromSingleCollection,
     updateBookmarkCollections,

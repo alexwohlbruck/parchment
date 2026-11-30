@@ -25,12 +25,12 @@ import {
   type DataSourceDefinition,
 } from '@/lib/canvas/data-source-catalogue'
 import {
-  ACCEPTED_EXTENSIONS,
   GeoImportError,
   importGeoFile,
   parseGeoData,
-} from '@/lib/canvas/geo-import'
-import { LinkIcon, LockIcon, SearchIcon, UploadIcon } from 'lucide-vue-next'
+} from '@/lib/geo-file/geo-read'
+import { ACCEPTED_EXTENSIONS } from '@/lib/geo-file/geo-format'
+import { LinkIcon, LockIcon, SearchIcon, FolderOpenIcon } from 'lucide-vue-next'
 
 const open = defineModel<boolean>('open', { required: true })
 
@@ -86,7 +86,7 @@ async function onFilePicked(event: Event) {
     appService.toast.error(
       error instanceof GeoImportError
         ? t(`canvases.import.errors.${error.key}`)
-        : t('canvases.import.errors.failed'),
+        : t('canvases.import.errors.failed'), { cause: error },
     )
   } finally {
     busy.value = false
@@ -117,7 +117,7 @@ async function addFromUrl() {
     appService.toast.error(
       error instanceof GeoImportError
         ? t(`canvases.import.errors.${error.key}`)
-        : t('canvases.import.errors.fetchFailed'),
+        : t('canvases.import.errors.fetchFailed'), { cause: error },
     )
   } finally {
     busy.value = false
@@ -225,7 +225,7 @@ function connectorUnavailable() {
             @click="fileInput?.click()"
           >
             <Spinner v-if="busy" class="size-4" />
-            <UploadIcon v-else class="size-4" />
+            <FolderOpenIcon v-else class="size-4" />
             {{ t('canvases.add.options.import.title') }}
           </Button>
 

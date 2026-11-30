@@ -23,15 +23,17 @@
  * it, so a render pass that rebuilds everything is one the user can feel.
  */
 
+import { withEmissive } from '@/lib/map/mapbox-style-compat'
 import { onScopeDispose, watch, type ComputedRef } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useMapStore } from '@/stores/map.store'
+import { mapEventBus } from '@/lib/event-bus'
 import { useLayersStore } from '@/stores/layers.store'
 import { useBookmarksStore } from '@/stores/library/bookmarks.store'
 import { useEncryptedPointsStore } from '@/stores/library/encrypted-points.store'
 import { useCollectionsStore } from '@/stores/library/collections.store'
 import type { MapStrategy } from '@/services/map/providers/map.strategy'
-import { MARKER_RENDERED_LAYER_TYPES, type Layer } from '@/types/map.types'
+import { NON_OVERLAY_LAYER_TYPES, type Layer } from '@/types/map.types'
 import type {
   CanvasAnnotation,
   CanvasBody,
@@ -209,13 +211,6 @@ function sourceSignature(spec: Record<string, unknown>): SourceSignature {
   return { shape: JSON.stringify(shape), data: dataSignature(data) }
 }
 
-const EMISSIVE_KEYS: Record<string, string> = {
-  fill: 'fill-emissive-strength',
-  line: 'line-emissive-strength',
-  circle: 'circle-emissive-strength',
-  symbol: 'text-emissive-strength',
-}
-
 export interface RenderableCanvas {
   id: string
   body: CanvasBody
@@ -264,15 +259,6 @@ export function useCanvasRendering(
   const mapStore = useMapStore()
   const themeStore = useThemeStore()
 
-  /** Only Mapbox lights the map, and only Mapbox knows how to be told not to. */
-  function withEmissive(configuration: Record<string, unknown>) {
-    if (mapStore.settings.engine !== MapEngine.MAPBOX) return configuration
-    const key = EMISSIVE_KEYS[configuration.type as string]
-    if (!key) return configuration
-    const paint = (configuration.paint ?? {}) as Record<string, unknown>
-    if (key in paint) return configuration
-    return { ...configuration, paint: { ...paint, [key]: 1 } }
-  }
   const layersStore = useLayersStore()
   const collectionsStore = useCollectionsStore()
   const routesStore = useRoutesStore()
@@ -345,10 +331,9 @@ export function useCanvasRendering(
               const source = libraryLayers.value.find(
                 l => l.id === layer.layerId,
               )
-              // A borrowed layer that no longer exists, or one drawn as Vue
-              // markers rather than a style layer (friends, trackers, notes),
-              // has nothing to copy onto the canvas.
-              if (!source || MARKER_RENDERED_LAYER_TYPES.has(source.type)) {
+              // A borrowed layer that no longer exists, or one with no style
+              // layer of its own (markers, imagery), has nothing to copy.
+              if (!source || NON_OVERLAY_LAYER_TYPES.has(source.type)) {
                 return null
               }
               return { ...source.configuration } as Record<string, unknown>
@@ -760,7 +745,8 @@ export function useCanvasRendering(
       }
       for (const layer of plan.layers) {
         layer.configuration = withEmissive(
-          layer.configuration as Record<string, unknown>,
+          layer.configuration as { type: string },
+          mapStore.settings.engine,
         ) as typeof layer.configuration
         nextLayers.set(layer.id, JSON.stringify(layer.configuration))
         nextVisible.set(layer.id, visible)
@@ -909,8 +895,18 @@ export function useCanvasRendering(
   // and nothing else would prompt a redraw for it.
   watch(() => themeStore.isDark, render)
 
-  // The basemap style change drops every layer we added, so put them back.
-  mapStore.on('style.load', render)
+  // A route layer has nothing to draw until its route loads, which on a cold
+  // load can land after the canvas.
+  watch(() => routesStore.routes, render)
+
+  // The basemap style change drops every layer we added, so put them all back.
+  function redraw() {
+    mountedLayers = new Map()
+    mountedVisible = new Map()
+    mountedSources = new Map()
+    render()
+  }
+  mapEventBus.on('style.load', redraw)
 
   /**
    * Fly to a canvas layer's data.
@@ -934,7 +930,7 @@ export function useCanvasRendering(
   }
 
   onScopeDispose(() => {
-    mapStore.off('style.load', render)
+    mapEventBus.off('style.load', redraw)
     teardown()
   })
 

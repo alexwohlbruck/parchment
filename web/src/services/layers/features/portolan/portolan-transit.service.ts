@@ -26,22 +26,22 @@
  *  - one vector source per feed pyramid, built from /proxy/portolan/index.json
  *    alone (bounds + maxzoom ride in the index; the tile template is fixed);
  *  - steady ribbons render straight off the vector tiles, one layer per
- *    feed per zoom band (band_min filter — exactly one band per zoom or
- *    every ribbon doubles);
- *  - transitions/bridges CANNOT render off vector tiles: their offset
- *    eases over ['line-progress'], which MapLibre only computes for
- *    GeoJSON sources with lineMetrics. Loaded tile features are
- *    HYDRATED into per-band GeoJSON sources drawn by twin layers;
+ *    feed, each tile drawing the band of its own zoom (TILE_BAND_FILTER);
+ *  - transitions/bridges render off the vector tiles too: the tiler ships
+ *    each one whole into every tile it touches, so the fork can ease its
+ *    offset over ['line-progress'] without GeoJSON lineMetrics;
  *  - symbols (stations/markers/cat) hydrate into one GeoJSON source too:
  *    cats carry JSON-encoded anchor vectors and stations need
  *    client-computed icon/brow/nrows props;
- *  - layer order bottom→top: steady clones < transition/bridge twins <
+ *  - layer order bottom→top: steady ribbons < transition/bridge ramps <
  *    symbols;
  *  - the service-time filter and class toggles ride layer filters on the
  *    ribbons (acts bit test, scalar mode) and a JS gate on the hydrated
  *    symbols — symbols must never see the layer filters or they gate twice.
  */
 
+import { routeBandLift } from '@/lib/map/layer-slots'
+import { withElevationFormat } from '@/lib/map-elevation/elevated-lines'
 import { getVersion } from 'maplibre-gl'
 import { networkDim } from './portolan-isolation-tuning'
 import { proxyBase, ensureRegions } from './portolan-client'
@@ -57,24 +57,27 @@ import { useMapStore } from '@/stores/map.store'
 import { layerGroups } from '@/lib/map-style'
 import type { PortolanIndexEntry, PortolanStyleSet } from '@/types/portolan.types'
 import {
-  BANDS,
-  KINDS,
   darkFromLightPreset,
   LABEL_TEXT_DARK_MAP,
   labelFontFor,
   labelPaintFor,
+  FERRY_LINE,
+  IS_FERRY,
+  NOT_FERRY,
   RIBBON_COLOR,
   ribbonColorWithAlpha,
   STEADY_OFFSET,
+  TILE_BAND_FILTER,
+  TRANSITION_OFFSET,
   type Expr,
   actsFilterExpr,
   activeRouteIdx,
+  bulletId,
   bulletIdsOf,
   classFilterExpr,
   composeFilter,
   modeExprs,
-  perFeedO,
-  perFeedW,
+  modeStyle,
   routeFilterExpr,
   pickRouteToken,
   routesOf,
@@ -86,6 +89,7 @@ import { cssFontFor, drawPortolanImage, estRows, estRowsFromAdvances } from './p
 import { glyphAdvances } from './portolan-glyphs'
 import { TRANSIT_GROUP_ID, stopTargetFor } from './portolan-ui'
 import { firstLabelLayerId } from './portolan-anchors'
+import { planMounts } from './portolan-mounts'
 import { resolveRouteRef, routeRefFor,
   bareRouteId,
 } from './portolan-routes'
@@ -99,13 +103,15 @@ const SRC_STATIONS = 'portolan-stations'
 const SRC_ISOLATED_LINE = 'portolan-isolated-line'
 const ISOLATED_LINE = 'portolan-isolated-line'
 const ISOLATED_LINE_GHOST = 'portolan-isolated-line-ghost'
+const SRC_DRAWN_LINES = 'portolan-drawn-lines'
+const DRAWN_LINES = 'portolan-drawn-lines'
+const DRAWN_LINES_GHOST = 'portolan-drawn-lines-ghost'
 const srcTiles = (feed: string) => `portolan-tiles-${feed}`
-const srcBuild = (band: number) => `portolan-build-${band}`
-const twinId = (band: number, kind: string) => `portolan-ribbon-${band}-${kind}`
-const steadyId = (band: number, feed: string) => `portolan-ribbon-${band}-steady-${feed}`
-/** Fork-less junction ramps: per feed, straight off the vector source. */
-const rampId = (band: number, kind: string, feed: string) =>
-  `portolan-ribbon-${band}-${kind}-${feed}`
+const steadyId = (feed: string) => `portolan-ribbon-steady-${feed}`
+const rampId = (kind: string, feed: string) => `portolan-ribbon-${kind}-${feed}`
+const ferryId = (feed: string) => `portolan-ribbon-ferry-${feed}`
+/** The basemap's ferry lane layer, MapLibre spec then Mapbox Standard. */
+const BASEMAP_FERRY_LAYERS = ['Ferry line', 'ferry']
 const SYMBOL_LAYERS = [
   'portolan-station-markers',
   'portolan-cats',
@@ -291,21 +297,14 @@ const ribbonPaint = new Map<
   { color: Expr; opacity: Expr; width: Expr; offset: Expr; ghost: boolean }
 >()
 
-// ── hydration state (MapView.vue:1588-1613) ────────────────────────────
-// querySourceFeatures only sees the tiles renderable at this instant, and
-// a zoom churns that set — so hydrated transitions are HELD until they
-// scroll a viewport away. A sweep can fail to refresh one, never erase it.
-type HeldFeat = { feat: any; box: [number, number, number, number]; fp: string }
-const heldTransitions = new Map<number, Map<string, HeldFeat>>(
-  BANDS.map(b => [b.key, new Map<string, HeldFeat>()]),
-)
-const hydratedSig = new Map<number, string>()
+// ── symbol hydration state ─────────────────────────────────────────────
 let stationsRaw: any | null = null
+let hydratedKeys = new Set<string>()
 let hydrateQueued = 0
 
 function clearMounts() {
   mounted.clear()
-  ribbonAnchor = undefined
+  rampLayers.clear()
   if (syncQueued) {
     clearTimeout(syncQueued)
     syncQueued = 0
@@ -313,8 +312,7 @@ function clearMounts() {
 }
 
 function clearHydration() {
-  for (const m of heldTransitions.values()) m.clear()
-  hydratedSig.clear()
+  hydratedKeys = new Set()
   stationsRaw = null
 }
 
@@ -333,6 +331,7 @@ export function usePortolanTransitService() {
     setIsolatedRouteStops,
     setIsolatedRouteGeometry,
     setTripLegs,
+    setDrawnRoutes,
     setStopService,
     portolanRouteToken,
     portolanTransitActive,
@@ -381,7 +380,7 @@ function applyNetworkVisibility() {
   const v = networkHidden ? 'none' : 'visible'
   let layers: any[] = []
   try {
-    layers = map.getStyle()?.layers ?? []
+    layers = styleLayers()
   } catch {
     return // style not ready — the mount path re-applies
   }
@@ -466,7 +465,7 @@ function setTripLegs(legs: PortolanTripLeg[] | null) {
  *  itinerary — in which case they are the subject of the view, not the
  *  network's own thinning-by-zoom crowd. */
 function stopsNarrowed(): boolean {
-  return !!isolatedRoute || !!tripLegs
+  return !!isolatedRoute || !!tripLegs || !!drawnRoutes
 }
 
 /** A cat rides the line rather than sitting at a stop, so its span is
@@ -553,13 +552,13 @@ function isolatedLineStyle(): { color: string; w: number; o: number } {
       const routes = `,${f.properties?.routes ?? ''},`
       if (!routes.includes(`,${isolatedRoute},`)) continue
       const st = styleForFeed(sid.slice('portolan-tiles-'.length))
-      const m = st?.modes?.[f.properties?.mode as string]
+      const m = modeStyle(st, f.properties?.mode as string)
       return {
         color: f.properties?.route_color
           ? `#${f.properties.route_color}`
           : fallback.color,
-        w: m?.width ?? 1,
-        o: m?.opacity ?? 1,
+        w: m.width,
+        o: m.opacity,
       }
     }
   }
@@ -591,35 +590,61 @@ function syncIsolatedLine() {
     return
   }
   const { color, w, o } = isolatedLineStyle()
-  const data = {
-    type: 'Feature' as const,
-    properties: {},
-    geometry: {
-      type: 'LineString' as const,
-      // densify + tolerance:0, or the geojson→tile step drops sparse
-      // GTFS segments crossing vertex-less tiles (see addRouteShape)
-      coordinates: densifyLine(isolatedGeometry),
-    },
-  }
   removeIsolatedLine()
-  map.addSource(SRC_ISOLATED_LINE, {
+  addRouteLine(
+    { source: SRC_ISOLATED_LINE, line: ISOLATED_LINE, ghost: ISOLATED_LINE_GHOST },
+    [{ coordinates: isolatedGeometry, color }],
+    w,
+    o,
+  )
+}
+
+/**
+ * One or more lines drawn the way addRibbonLayer draws a ribbon — same
+ * caps, the ribbons' width curve at the class width with the isolation
+ * boost folded in, the class opacity, and on MapLibre the same
+ * solid-below-buildings / ghost-above-buildings pair (Mapbox gets the slot
+ * + occlusion form). Inserted at the top of the ribbon stack, under every
+ * symbol, so the line reads as one more ribbon and the stations keep
+ * drawing over it.
+ */
+function addRouteLine(
+  ids: { source: string; line: string; ghost: string },
+  lines: { coordinates: [number, number][]; color: string }[],
+  w: number,
+  o: number,
+) {
+  addSource(ids.source, {
     type: 'geojson',
+    // densify + tolerance:0, or the geojson→tile step drops sparse GTFS
+    // segments crossing vertex-less tiles
     tolerance: 0,
     buffer: 128,
-    data,
+    data: {
+      type: 'FeatureCollection',
+      features: lines.map(l => ({
+        type: 'Feature' as const,
+        properties: { color: l.color },
+        geometry: {
+          type: 'LineString' as const,
+          coordinates: densifyLine(l.coordinates),
+        },
+      })),
+    },
   })
+  const color: Expr = ['get', 'color']
   const width = widthExpr(w * ISOLATION_WIDTH)
   const layout = { 'line-cap': 'round', 'line-join': 'round' }
 
   if (engine === MapEngine.MAPBOX) {
-    map.addLayer({
-      id: ISOLATED_LINE,
+    addLayer({
+      id: ids.line,
       type: 'line',
-      source: SRC_ISOLATED_LINE,
+      source: ids.source,
       slot: 'middle',
       layout,
       paint: {
-        'line-color': ribbonColorWithAlpha(color as unknown as Expr, o as unknown as Expr),
+        'line-color': ribbonColorWithAlpha(color, o as unknown as Expr),
         'line-width': width,
         'line-opacity': 1,
         'line-occlusion-opacity': OCCLUDED_OPACITY,
@@ -630,11 +655,11 @@ function syncIsolatedLine() {
   }
 
   const buildings = buildingLayer()
-  map.addLayer(
+  addLayer(
     {
-      id: ISOLATED_LINE,
+      id: ids.line,
       type: 'line',
-      source: SRC_ISOLATED_LINE,
+      source: ids.source,
       layout,
       paint: {
         'line-color': color,
@@ -646,11 +671,11 @@ function syncIsolatedLine() {
     buildings ?? firstLabelLayer(),
   )
   if (!buildings) return
-  map.addLayer(
+  addLayer(
     {
-      id: ISOLATED_LINE_GHOST,
+      id: ids.ghost,
       type: 'line',
-      source: SRC_ISOLATED_LINE,
+      source: ids.source,
       layout,
       paint: {
         'line-color': color,
@@ -660,6 +685,142 @@ function syncIsolatedLine() {
     },
     firstLabelLayer(buildings),
   )
+}
+
+// ── drawn routes ───────────────────────────────────────────────────────
+
+/** A stop on a drawn route: its name, and the bullets its label carries. */
+export interface PortolanDrawnStop {
+  name: string
+  lng: number
+  lat: number
+  /** In display order — the same bullets the panel beside the map shows. */
+  bullets: { label: string; color?: string | null; shape?: string }[]
+}
+
+/**
+ * A line no pyramid draws, handed over by the caller to draw in
+ * portolan's own style.
+ *
+ * A bus in a city with no pyramid still has a shape and stops, and used to
+ * get a separate overlay of its own: a thin line, hollow circles, names off
+ * to the right and no bullets — a different map from the one every
+ * pyramid-covered line opens on. Drawn here, it goes through the same
+ * station layers, dot and bullet-strip images and isolated-line paint as
+ * the tiles' own stations, so a line looks the same whether or not a
+ * pyramid knows it.
+ */
+export interface PortolanDrawnRoute {
+  /** `#rrggbb` or bare hex; null for a feed that publishes none. */
+  color: string | null
+  /** The line itself, or null when the caller draws its own (a trip's
+   *  polyline). */
+  coordinates: [number, number][] | null
+  stops: PortolanDrawnStop[]
+}
+
+const DRAWN_DEFAULT_HEX = '007CBF'
+
+let drawnRoutes: PortolanDrawnRoute[] | null = null
+let drawnRoutesSig = ''
+
+const hexOf = (color: string | null | undefined): string => {
+  const hex = String(color ?? '').replace(/^#/, '').toUpperCase()
+  return /^[0-9A-F]{6}$/.test(hex) ? hex : DRAWN_DEFAULT_HEX
+}
+
+function setDrawnRoutes(routes: PortolanDrawnRoute[] | null) {
+  const next = routes?.filter(r => r.stops.length || (r.coordinates?.length ?? 0) >= 2) ?? []
+  const sig = next
+    .map(r =>
+      [
+        hexOf(r.color),
+        r.coordinates?.length ?? 0,
+        r.coordinates?.[0]?.join(',') ?? '',
+        r.stops
+          .map(s => `${s.name}@${s.lng},${s.lat}:${s.bullets.map(b => `${b.label}/${b.color ?? ''}/${b.shape ?? ''}`).join('+')}`)
+          .join(';'),
+      ].join('|'),
+    )
+    .join('#')
+  // Re-sync even on an unchanged set if the line went with a style teardown.
+  const lineGone = next.some(r => r.coordinates) && !map?.getLayer?.(DRAWN_LINES)
+  if (sig === drawnRoutesSig && !lineGone) return
+  drawnRoutesSig = sig
+  drawnRoutes = next.length ? next : null
+  if (!hydrationReady()) return
+  syncDrawnLines()
+  applyStations()
+  applyStationZoomRelax()
+  applyStationScale()
+  applyStationDim()
+}
+
+function removeDrawnLines() {
+  if (!map) return
+  for (const id of [DRAWN_LINES_GHOST, DRAWN_LINES]) {
+    if (map.getLayer(id)) map.removeLayer(id)
+  }
+  if (map.getSource(SRC_DRAWN_LINES)) map.removeSource(SRC_DRAWN_LINES)
+}
+
+function syncDrawnLines() {
+  if (!map) return
+  removeDrawnLines()
+  const lines = (drawnRoutes ?? [])
+    .filter(r => (r.coordinates?.length ?? 0) >= 2)
+    .map(r => ({ coordinates: r.coordinates!, color: `#${hexOf(r.color)}` }))
+  if (!lines.length) return
+  addRouteLine(
+    { source: SRC_DRAWN_LINES, line: DRAWN_LINES, ghost: DRAWN_LINES_GHOST },
+    lines,
+    1,
+    1,
+  )
+}
+
+/**
+ * The drawn routes' stops as station features — one marker (a dot in the
+ * line's colour) and one labelled station each, shaped exactly like the
+ * tiles' own so every station layer, image and the bullet-row measurer
+ * treat them the same.
+ */
+function drawnStationFeatures(): any[] {
+  if (!drawnRoutes) return []
+  const measurer = rowMeasurer()
+  const out: any[] = []
+  for (const route of drawnRoutes) {
+    const hex = hexOf(route.color)
+    route.stops.forEach((stop, i) => {
+      const geometry = { type: 'Point', coordinates: [stop.lng, stop.lat] }
+      const terminus = i === 0 || i === route.stops.length - 1
+      out.push({
+        type: 'Feature',
+        geometry,
+        properties: { ftype: 'marker', icon: `dots-${hex}@0`, bearing: 0, nmarkers: 1 },
+      })
+      const ids: string[] = []
+      for (const b of stop.bullets) {
+        if (!b.label || b.label.length > 8) continue
+        const id = bulletId(b.label, hexOf(b.color), b.shape ?? '')
+        if (!ids.includes(id)) ids.push(id)
+      }
+      out.push({
+        type: 'Feature',
+        geometry,
+        properties: {
+          ftype: 'station',
+          name: stop.name,
+          nmarkers: 1,
+          rank: 0,
+          imp: terminus ? 1 : 0,
+          ...(ids.length ? { brow: 'row-' + ids.join('|') } : {}),
+          nrows: measurer.rows(stop.name),
+        },
+      })
+    })
+  }
+  return out
 }
 
 /**
@@ -827,7 +988,7 @@ function applyStationScale() {
 }
 
 function applyStationZoomRelax() {
-  if (!map?.getStyle()) return
+  if (!map?.style) return
   for (const [id, z] of Object.entries(STATION_ZOOM)) {
     if (!map.getLayer(id)) continue
     map.setLayerZoomRange(id, stopsNarrowed() ? z.isolated : z.usual, 24)
@@ -1018,6 +1179,8 @@ function teardownPortolanTransit() {
   isolatedRoute = null
   tripLegs = null
   tripLegsSig = ''
+  drawnRoutes = null
+  drawnRoutesSig = ''
   clearHydration()
   clearMounts()
   inkDark = null
@@ -1068,8 +1231,7 @@ function bindListeners() {
       const image = drawPortolanImage(e.id)
       if (image) map.addImage(e.id, image, { pixelRatio: 2 })
     },
-    // symbols and junction transitions re-materialize as tiles come and
-    // go; both hydrators dedupe (MapView.vue:1967-1975)
+    // symbols re-materialize as tiles come and go; the hydrator dedupes
     moveend: () => {
       requestSync()
       requestHydrate()
@@ -1256,9 +1418,16 @@ const stylePending = new Map<string, Promise<void>>()
 /** Feeds currently mounted on the map: source + its band layers. */
 const mounted = new Set<string>()
 
-/** Where a feed's ribbon layers are inserted: below the bottom-most twin,
- *  so a hydrated junction ramp still draws over the steady ink it crosses. */
-let ribbonAnchor: string | undefined
+/** Junction ramp layers, bottom-most first. Steady ribbons insert below them,
+ *  so a ramp draws over the steady ink it crosses, whichever feed it is. */
+const rampLayers = new Set<string>()
+
+function lowestRamp(ghost: boolean): string | undefined {
+  for (const id of rampLayers) {
+    const layer = ghost ? ghostId(id) : id
+    if (map.getLayer(layer)) return layer
+  }
+}
 
 /**
  * The basemap's first label layer. Ribbons go UNDER it: a route drawn over
@@ -1268,7 +1437,7 @@ let ribbonAnchor: string | undefined
  * `after` names a layer the anchor has to clear — see `firstLabelLayerId`.
  */
 function firstLabelLayer(after?: string): string | undefined {
-  return firstLabelLayerId(map?.getStyle?.()?.layers ?? [], after)
+  return firstLabelLayerId(map ? styleLayers() : [], after)
 }
 
 /**
@@ -1287,6 +1456,44 @@ const OCCLUDED_OPACITY = 0.28
 const ghostId = (id: string) => `${id}-ghost`
 
 /**
+ * MapLibre validates every added layer and source against a serialization of
+ * the whole style, so a feed's few hundred generated layers cost O(n²). They
+ * are built here, not authored, and skip it.
+ */
+function addLayer(spec: any, before?: string) {
+  if (engine !== MapEngine.MAPLIBRE || !map.style?.addLayer) return map.addLayer(spec, before)
+  map.style.addLayer(spec, before, { validate: false })
+  map._update(true)
+  if (spec.type !== 'symbol') queueRouteBandLift()
+}
+
+let liftQueued = false
+
+/** Ribbons mount as tiles hydrate, after a trip's line may already be up; lift it back over them. */
+function queueRouteBandLift() {
+  if (liftQueued) return
+  liftQueued = true
+  queueMicrotask(() => {
+    liftQueued = false
+    const lift = map && routeBandLift(styleLayers())
+    if (!lift) return
+    for (const id of lift.ids) map.moveLayer(id, lift.before)
+  })
+}
+
+function addSource(id: string, spec: any) {
+  if (engine !== MapEngine.MAPLIBRE || !map.style?.addSource) return map.addSource(id, spec)
+  map.style.addSource(id, spec, { validate: false })
+  map._update(true)
+}
+
+/** The style's layers in draw order, without serializing the style. */
+function styleLayers(m: any = map): any[] {
+  if (typeof m?.getLayersOrder !== 'function') return m?.getStyle?.()?.layers ?? []
+  return m.getLayersOrder().map((id: string) => m.getLayer(id)).filter(Boolean)
+}
+
+/**
  * Can this style take layers yet? Parsed, not fully fetched: that is all
  * addLayer and the label/building anchors need, and isStyleLoaded() is
  * false while any one pyramid has a tile in flight (see hydrationReady).
@@ -1294,7 +1501,7 @@ const ghostId = (id: string) => `${id}-ghost`
  */
 function styleReady(m: any): boolean {
   try {
-    return !!m.getStyle()?.layers?.length
+    return styleLayers(m).length > 0
   } catch {
     return false
   }
@@ -1337,15 +1544,20 @@ async function sync() {
     scheduleResync(m)
     return
   }
-  addSourcesAndLayers(regions)
-  await reconcileFeeds(regions)
+  const built = addSourcesAndLayers(regions)
+  const mountedAny = await reconcileFeeds(regions)
   if (map !== m) return
-  restoreHeldTransitions()
-  refreshLabelPaint()
+  // Runs on every moveend; the re-applies are for what was just added, and
+  // each costs a setData or a style edit, so a pan that added nothing skips them.
+  if (built) {
+    refreshLabelPaint()
+    applyStations()
+  }
   remeasureRows()
-  applyStations()
-  applyTileFilters()
-  applyRibbonDim()
+  if (built || mountedAny) {
+    applyTileFilters()
+    applyRibbonDim()
+  }
   requestHydrate()
 }
 
@@ -1364,7 +1576,7 @@ async function sync() {
  * which approximates the same reading, at the price of the ghost showing
  * through everywhere rather than only where something stands in the way.
  */
-function addRibbonLayer(spec: any, opacity: Expr, structural: Expr) {
+function addRibbonLayer(spec: any, opacity: Expr, structural: Expr, ramp = false) {
   const labels = firstLabelLayer()
   const buildings = buildingLayer()
   structuralFilter.set(spec.id, structural)
@@ -1390,7 +1602,7 @@ function addRibbonLayer(spec: any, opacity: Expr, structural: Expr) {
     // data-driven — ours is, since a class's opacity comes from the feed's
     // style manifest. Folding that alpha into the colour buys back a
     // constant line-opacity and paints the same pixels.
-    map.addLayer({
+    addLayer({
       ...spec,
       slot: 'middle',
       paint: {
@@ -1404,10 +1616,11 @@ function addRibbonLayer(spec: any, opacity: Expr, structural: Expr) {
         ...emissive('line'),
       },
     })
+    if (ramp) rampLayers.add(spec.id)
     return
   }
 
-  map.addLayer(
+  addLayer(
     {
       ...spec,
       paint: {
@@ -1416,8 +1629,9 @@ function addRibbonLayer(spec: any, opacity: Expr, structural: Expr) {
         ...emissive('line'),
       },
     },
-    buildings ?? ribbonAnchorOr(labels),
+    (!ramp && lowestRamp(false)) || buildings || labels,
   )
+  if (ramp) rampLayers.add(spec.id)
   if (!buildings) return
   const gid = ghostId(spec.id)
   structuralFilter.set(gid, structural)
@@ -1428,7 +1642,7 @@ function addRibbonLayer(spec: any, opacity: Expr, structural: Expr) {
     offset: spec.paint['line-offset'],
     ghost: true,
   })
-  map.addLayer(
+  addLayer(
     {
       ...spec,
       id: gid,
@@ -1437,84 +1651,20 @@ function addRibbonLayer(spec: any, opacity: Expr, structural: Expr) {
         'line-opacity': isolationOpacity(opacity, true),
       },
     },
-    ghostAnchorOr(firstLabelLayer(buildings)),
+    (!ramp && lowestRamp(true)) || firstLabelLayer(buildings),
   )
 }
 
-/** The ghost stack mirrors the solid one: a ghost steady goes under the
- *  ghost twins, so a junction ramp still reads over the ink it crosses
- *  even in the dimmed copy. */
-function ghostAnchorOr(labels: string | undefined) {
-  const twin = ribbonAnchor && ghostId(ribbonAnchor)
-  return twin && map.getLayer(twin) ? twin : labels
-}
-
-/** Ribbons sit below the twins when there are twins, and below the
- *  basemap's labels either way. */
-function ribbonAnchorOr(labels: string | undefined) {
-  return ribbonAnchor && map.getLayer(ribbonAnchor) ? ribbonAnchor : labels
-}
-
-// ── viewport culling (the chunking the sources never had) ──────────────
-
-/** Mount a pyramid once the viewport is within this fraction of its own
- *  span of it; keep it until the viewport is this much further away.
- *  The gap is hysteresis: a pan that skims a boundary must not thrash a
- *  source in and out on every frame. */
-const MOUNT_PAD = 0.25
-const KEEP_PAD = 1.0
-
-/** A world view intersects every pyramid on earth, and mounting all of
- *  them is the freeze this culling exists to prevent. Past this many, keep
- *  the ones nearest the middle of the screen — that is where someone is
- *  looking — and let the rest arrive as they pan. */
-const MAX_MOUNTED = 12
-
-function padded(b: any, pad: number) {
-  const w = b.getEast() - b.getWest()
-  const h = b.getNorth() - b.getSouth()
-  return {
-    w: b.getWest() - w * pad,
-    e: b.getEast() + w * pad,
-    s: b.getSouth() - h * pad,
-    n: b.getNorth() + h * pad,
-  }
-}
-
-const hits = (box: number[] | undefined, p: {w:number;e:number;s:number;n:number}) =>
-  !box || box.length !== 4
-    ? true // no bounds recorded: it could be anywhere, so never cull it
-    : box[0] <= p.e && box[2] >= p.w && box[1] <= p.n && box[3] >= p.s
-
-/** Reconcile the mounted set against the viewport. Cheap and idempotent:
- *  when the desired set already matches, this touches nothing, which is
- *  what lets it run on every moveend. */
-async function reconcileFeeds(regions: PortolanIndexEntry[]) {
-  if (!map?.getSource(SRC_STATIONS)) return
+/** Mount the feeds the viewport wants; true when any was newly mounted. */
+async function reconcileFeeds(regions: PortolanIndexEntry[]): Promise<boolean> {
+  if (!map?.getSource(SRC_STATIONS)) return false
   const b = map.getBounds()
-  const near = padded(b, MOUNT_PAD)
-  const far = padded(b, KEEP_PAD)
-  const cx = (b.getWest() + b.getEast()) / 2
-  const cy = (b.getSouth() + b.getNorth()) / 2
-
-  const want = regions
-    .filter(r => hits(r.bounds, near))
-    .map(r => {
-      const bx = r.bounds
-      const dx = !bx ? 0 : Math.max(bx[0] - cx, 0, cx - bx[2])
-      const dy = !bx ? 0 : Math.max(bx[1] - cy, 0, cy - bx[3])
-      return { r, d: dx * dx + dy * dy }
-    })
-    .sort((a, z) => a.d - z.d)
-    .slice(0, MAX_MOUNTED)
-    .map(x => x.r)
-
-  const wanted = new Set(want.map(r => r.feed))
-  for (const feed of [...mounted]) {
-    if (wanted.has(feed)) continue
-    const r = regions.find(x => x.feed === feed)
-    if (!r || !hits(r.bounds, far) || mounted.size > MAX_MOUNTED) unmountFeed(feed)
-  }
+  const { want, drop } = planMounts(
+    regions,
+    { w: b.getWest(), s: b.getSouth(), e: b.getEast(), n: b.getNorth() },
+    mounted,
+  )
+  for (const feed of drop) unmountFeed(feed)
 
   // A feed's own manifest carries its class widths; fetch it before the
   // layers read it, but only for the handful actually being mounted.
@@ -1522,15 +1672,16 @@ async function reconcileFeeds(regions: PortolanIndexEntry[]) {
   if (fresh.length) {
     const m = map
     await Promise.all(fresh.map(r => ensureFeedStyle(r.feed)))
-    if (map !== m) return
+    if (map !== m) return false
   }
   for (const r of want) mountFeed(r)
+  return fresh.length > 0
 }
 
 // ── sources + layers (MapView.vue:985-1286 addLayers, 1442-1499 clones) ─
 
-function addSourcesAndLayers(regions: PortolanIndexEntry[]) {
-  if (map.getSource(SRC_STATIONS)) return // this style is already built
+function addSourcesAndLayers(regions: PortolanIndexEntry[]): boolean {
+  if (map.getSource(SRC_STATIONS)) return false // this style is already built
   // setStyle({diff:false}) — a theme swap, a basemap swap — takes every
   // layer we added with it while the map object stays the same. The
   // mounted set would otherwise still name feeds that are no longer on
@@ -1540,62 +1691,21 @@ function addSourcesAndLayers(regions: PortolanIndexEntry[]) {
   structuralFilter.clear()
   ribbonPaint.clear()
 
-  // one GeoJSON source per band for the hydrated transitions/bridges —
-  // lineMetrics is the whole point: without it there is no line-progress.
-  // Without the fork there is nothing to ease, so the whole hydration
-  // path is skipped and the ramps ride the vector tiles directly.
-  if (forkOffsets) {
-    for (const b of BANDS) {
-      map.addSource(srcBuild(b.key), { type: 'geojson', data: EMPTY_FC, lineMetrics: true })
-    }
-  }
-  map.addSource(SRC_STATIONS, { type: 'geojson', data: EMPTY_FC })
-
-  // transition/bridge twins. Steady is skipped: steady ribbons render
-  // straight off the vector tiles below. The twins' width/opacity
-  // coalesce the per-feature _w/_o baked at hydration (perFeedW/O).
-  const twin = modeExprs(null)
-  let anchor: string | undefined
-  for (const b of BANDS) {
-    for (const [kind, off] of KINDS) {
-      if (kind === 'steady') continue
-      if (!forkOffsets) continue
-      const id = twinId(b.key, kind)
-      const filter: Expr = ['all', ['==', ['get', 'band_min'], b.key], ['==', ['get', 'kind'], kind]]
-      addRibbonLayer(
-        {
-          id,
-          type: 'line',
-          source: srcBuild(b.key),
-          minzoom: b.min === 0 ? 0 : b.min,
-          maxzoom: b.max === 24 ? 24 : b.max,
-          filter,
-          // round caps: at a transition/steady seam the eased line arrives
-          // with lateral slope while the steady leaves flat — butt caps
-          // leave a wedge notch at every seam (MapView.vue:1000-1003)
-          layout: { 'line-cap': 'round', 'line-join': 'round' },
-          paint: {
-            'line-color': RIBBON_COLOR,
-            'line-width': widthExpr(perFeedW(twin.w)),
-            'line-offset': off,
-          },
-        },
-        perFeedO(twin.o),
-        filter,
-      )
-      anchor ??= id // bottom-most twin: steady clones insert below it
-    }
-  }
-
-  ribbonAnchor = anchor
+  addSource(SRC_STATIONS, { type: 'geojson', data: EMPTY_FC })
   addSymbolLayers()
+  // the style swap took a drawn route's line with it
+  if (drawnRoutes) {
+    syncDrawnLines()
+    applyStations()
+  }
   // Freshly mounted layers know nothing of a dim or a hide already in force.
   if (networkDimmed) applyStationDim()
   if (networkHidden) applyNetworkVisibility()
+  return true
 }
 
 /**
- * Put ONE feed's pyramid on the map: its vector source and the band
+ * Put ONE feed's pyramid on the map: its vector source and the ribbon
  * layers that read it.
  *
  * Every pyramid used to be mounted at once — 89 sources and a few hundred
@@ -1610,84 +1720,107 @@ function mountFeed(r: PortolanIndexEntry) {
   if (mounted.has(r.feed) || !map?.getSource(SRC_STATIONS)) return
   if (map.getSource(srcTiles(r.feed))) return
   mounted.add(r.feed)
-  const anchor = ribbonAnchor && map.getLayer(ribbonAnchor) ? ribbonAnchor : undefined
 
   const src = srcTiles(r.feed)
-  map.addSource(src, {
+  addSource(src, {
     type: 'vector',
-    tiles: [`${proxyBase()}/${encodeURIComponent(r.feed)}/{z}/{x}/{y}.mvt`],
+    tiles: [withElevationFormat(`${proxyBase()}/${encodeURIComponent(r.feed)}/{z}/{x}/{y}.mvt`)],
     minzoom: 0,
     maxzoom: r.maxzoom ?? 15, // the renderer overzooms above the pyramid top
     ...(r.bounds?.length === 4 ? { bounds: r.bounds } : {}),
   })
   const { w, o } = modeExprs(styleForFeed(r.feed))
 
-  // No fork: draw the junction ramps from the vector tiles beside the
-  // steady ribbons. A transition eases from off_from_px to off_to_px
-  // along its length, which needs line-progress; at a fixed offset the
-  // honest choice is the midpoint, so the ramp meets each neighbour
-  // half a slot out instead of leaving a hole where the junction was.
-  if (!forkOffsets) {
-    for (const b of BANDS) {
-      for (const kind of ['transition', 'bridge'] as const) {
-        const id = rampId(b.key, kind, r.feed)
-        const filter: Expr = [
-          'all',
-          ['==', ['get', 'band_min'], b.key],
-          ['==', ['get', 'kind'], kind],
-        ]
-        addRibbonLayer(
-          {
-            id,
-            type: 'line',
-            source: src,
-            'source-layer': 'ribbons',
-            minzoom: b.min === 0 ? 0 : b.min,
-            maxzoom: b.max === 24 ? 24 : b.max,
-            filter,
-            layout: { 'line-cap': 'round', 'line-join': 'round' },
-            paint: {
-              'line-color': RIBBON_COLOR,
-              'line-width': widthExpr(w),
-              'line-offset':
-                kind === 'bridge'
-                  ? STEADY_OFFSET
-                  : ['/', ['+', ['get', 'off_from_px'], ['get', 'off_to_px']], 2],
-            },
-          },
-          o,
-          filter,
-        )
-      }
-    }
-  }
+  const filter: Expr = ['all', TILE_BAND_FILTER, NOT_FERRY, ['==', ['get', 'kind'], 'steady']]
+  addRibbonLayer(
+    {
+      id: steadyId(r.feed),
+      type: 'line',
+      source: src,
+      'source-layer': 'ribbons',
+      filter,
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': RIBBON_COLOR,
+        'line-width': widthExpr(w),
+        'line-offset': STEADY_OFFSET,
+      },
+    },
+    o,
+    filter,
+  )
 
-  for (const b of BANDS) {
-    const id = steadyId(b.key, r.feed)
-    const filter: Expr = [
-      'all',
-      ['==', ['get', 'band_min'], b.key],
-      ['==', ['get', 'kind'], 'steady'],
-    ]
+  // Without the fork a transition cannot ease along its length; at a fixed
+  // offset the midpoint meets each neighbour half a slot out.
+  for (const kind of ['transition', 'bridge'] as const) {
+    const filter: Expr = ['all', TILE_BAND_FILTER, NOT_FERRY, ['==', ['get', 'kind'], kind]]
     addRibbonLayer(
       {
-        id,
+        id: rampId(kind, r.feed),
         type: 'line',
         source: src,
         'source-layer': 'ribbons',
-        minzoom: b.min === 0 ? 0 : b.min,
-        maxzoom: b.max === 24 ? 24 : b.max,
         filter,
+        // round caps: at a transition/steady seam the eased line arrives with
+        // lateral slope while the steady leaves flat, and butt caps notch it
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: {
           'line-color': RIBBON_COLOR,
           'line-width': widthExpr(w),
-          'line-offset': STEADY_OFFSET,
+          'line-offset':
+            kind === 'bridge'
+              ? STEADY_OFFSET
+              : forkOffsets
+                ? TRANSITION_OFFSET
+                : ['/', ['+', ['get', 'off_from_px'], ['get', 'off_to_px']], 2],
         },
       },
       o,
       filter,
+      true,
     )
+  }
+  addFerryLayer(r.feed)
+}
+
+/**
+ * Ferries draw as the basemap's ferry lanes they are matched onto: same
+ * colour, width and dash, every route on the lane itself rather than in a
+ * slot beside it. A harbour's routes then read as its lanes, not as a band
+ * of ribbons over them.
+ */
+function addFerryLayer(feed: string) {
+  const paint = basemapFerryPaint()
+  const filter: Expr = ['all', TILE_BAND_FILTER, IS_FERRY]
+  addRibbonLayer(
+    {
+      id: ferryId(feed),
+      type: 'line',
+      source: srcTiles(feed),
+      'source-layer': 'ribbons',
+      filter,
+      layout: { 'line-join': 'round' },
+      paint: {
+        'line-color': paint.color,
+        'line-width': paint.width,
+        'line-dasharray': paint.dasharray,
+      },
+    },
+    paint.opacity,
+    filter,
+  )
+}
+
+function basemapFerryPaint() {
+  const id = BASEMAP_FERRY_LAYERS.find((l) => map.getLayer(l))
+  if (!id) return FERRY_LINE
+  return {
+    color: map.getPaintProperty(id, 'line-color') ?? FERRY_LINE.color,
+    width: map.getPaintProperty(id, 'line-width') ?? FERRY_LINE.width,
+    dasharray: map.getPaintProperty(id, 'line-dasharray') ?? FERRY_LINE.dasharray,
+    // the basemap fades its lanes in by zoom; ribbons only draw from the
+    // ferry band up, where that fade has finished
+    opacity: FERRY_LINE.opacity as unknown as Expr,
   }
 }
 
@@ -1695,13 +1828,14 @@ function mountFeed(r: PortolanIndexEntry) {
 function unmountFeed(feed: string) {
   if (!mounted.has(feed)) return
   mounted.delete(feed)
-  if (!map?.getStyle?.()) return
-  for (const l of map.getStyle().layers ?? []) {
+  if (!map?.style) return
+  for (const l of styleLayers()) {
     const id: string = l.id
     if (l.source === srcTiles(feed) || id.endsWith(`-${feed}`) || id.startsWith(`${srcTiles(feed)}-`)) {
       if (map.getLayer(id)) map.removeLayer(id)
       structuralFilter.delete(id)
       ribbonPaint.delete(id)
+      rampLayers.delete(id)
     }
   }
   if (map.getSource(srcTiles(feed))) map.removeSource(srcTiles(feed))
@@ -1738,8 +1872,17 @@ function refreshLabelPaint() {
  *  The logic is pure and lives in portolan-expressions, where it is
  *  tested against the real styles in both themes — this got shipped
  *  wrong twice while it was guesswork spread across two files. */
+let labelPaintMemo: { style: any; dark: boolean; mapboxDark: boolean | undefined; paint: any } | null = null
 function basemapLabelPaint() {
-  return labelPaintFor(map?.getStyle?.()?.layers ?? [], themeDark, mapboxIsDark())
+  const style = map?.style
+  const mapboxDark = mapboxIsDark()
+  const memo = labelPaintMemo
+  if (memo && style && memo.style === style && memo.dark === themeDark && memo.mapboxDark === mapboxDark) {
+    return memo.paint
+  }
+  const paint = labelPaintFor(map?.getStyle?.()?.layers ?? [], themeDark, mapboxDark)
+  labelPaintMemo = { style, dark: themeDark, mapboxDark, paint }
+  return paint
 }
 
 /**
@@ -1860,7 +2003,7 @@ function addSymbolLayers() {
   // EVERY dot appears at once — a half-drawn set of stops reads as
   // missing data, not "the important ones". Labels are the scarce
   // resource and get the ranking; dots are all-or-nothing.
-  map.addLayer({
+  addLayer({
     id: 'portolan-station-markers',
     ...slot,
     type: 'symbol',
@@ -1918,7 +2061,7 @@ function addSymbolLayers() {
     14,
     ['get', 'vec'],
   ]
-  map.addLayer({
+  addLayer({
     id: 'portolan-cats',
     ...slot,
     type: 'symbol',
@@ -1947,7 +2090,7 @@ function addSymbolLayers() {
 
   // WORD labels are not bullets: routes named "Orange Line" set as text
   // running along the ribbon, the way a road map labels a highway
-  map.addLayer({
+  addLayer({
     id: 'portolan-cat-text',
     ...slot,
     type: 'symbol',
@@ -2035,7 +2178,7 @@ function addSymbolLayers() {
   const solo: Expr = ['<', ['coalesce', ['get', 'nmarkers'], 1], 2]
   const labelGate: Expr = ['step', ['zoom'], isStation, 15, ['all', isStation, solo]]
   const labelPadding: Expr = ['interpolate', ['linear'], ['zoom'], 11, 34, 12, 22, 13, 13, 14, 6, 16, 2]
-  map.addLayer({
+  addLayer({
     id: 'portolan-station-labels',
     ...slot,
     type: 'symbol',
@@ -2064,7 +2207,7 @@ function addSymbolLayers() {
   })
   // per-corridor labels for complexes at z15+: this corridor's name and
   // ITS bullets (Fulton St splits into A·C / J·Z / 2·3 / 4·5 labels)
-  map.addLayer({
+  addLayer({
     id: 'portolan-station-labels-hi',
     ...slot,
     type: 'symbol',
@@ -2138,7 +2281,7 @@ function applyTileFilters() {
   if (cls) clauses.push(cls)
   for (const [id, structural] of structuralFilter) {
     if (!map.getLayer(id)) continue
-    map.setFilter(id, composeFilter(structural, clauses))
+    map.setFilter(id, composeFilter(structural, clauses), { validate: false })
   }
 }
 
@@ -2275,7 +2418,7 @@ function applyStationDim() {
   const o = networkDimmed && !stopsNarrowed() ? isolationDim() : 1
   let layers: any[] = []
   try {
-    layers = map.getStyle()?.layers ?? []
+    layers = styleLayers()
   } catch {
     return // style not ready — the mount path re-applies
   }
@@ -2290,126 +2433,12 @@ function applyStationDim() {
   }
 }
 
-// ── transition hydration (MapView.vue:1616-1713) ───────────────────────
-
-/** lon/lat bounds of a hydrated line, and a cheap fingerprint standing in
- *  for its geometry: vertex count plus the two endpoints. Two copies of
- *  one transition off different zoom levels differ in both. */
-function heldShape(g: any): { box: [number, number, number, number]; fp: string } {
-  const parts: any[] = g?.type === 'MultiLineString' ? g.coordinates : [g?.coordinates ?? []]
-  let w = Infinity,
-    s = Infinity,
-    e = -Infinity,
-    n = -Infinity
-  let count = 0
-  let first: any = null
-  let last: any = null
-  for (const part of parts) {
-    for (const c of part) {
-      count++
-      if (!first) first = c
-      last = c
-      if (c[0] < w) w = c[0]
-      if (c[0] > e) e = c[0]
-      if (c[1] < s) s = c[1]
-      if (c[1] > n) n = c[1]
-    }
-  }
-  const at = (c: any) => (c ? `${c[0].toFixed(6)},${c[1].toFixed(6)}` : '')
-  return { box: [w, s, e, n], fp: `${count}:${at(first)}:${at(last)}` }
-}
-
-/** Materialize loaded transition/bridge tile features into the per-band
- *  GeoJSON sources, where the twin layers draw them with full easing.
- *  The tiler ships each transition WHOLE into every tile it touches (so
- *  line-progress spans the true segment) — duplicates are a fact of
- *  life, folded by segment identity. */
-function hydrateTransitions() {
-  if (!forkOffsets || !hydrationReady()) return
-  const fresh = new Set<string>()
-  for (const sid of tileSourceIds()) {
-    if (!map.getSource(sid)) continue
-    const modes = styleForFeed(sid.slice('portolan-tiles-'.length))?.modes
-    for (const f of map.querySourceFeatures(sid, { sourceLayer: 'ribbons' })) {
-      const p = f.properties
-      if (p.kind !== 'transition' && p.kind !== 'bridge') continue
-      // seg is only unique within one feed's pyramid, so the source id
-      // keys regions apart; band_min + routes guard against seg reuse
-      const key = `${sid}|${p.seg}|${p.band_min}|${p.routes}`
-      if (fresh.has(key)) continue
-      fresh.add(key)
-      const held = heldTransitions.get(+p.band_min)
-      if (!held) continue
-      const props: any = { ...p }
-      // the twins are shared across feeds, so the owning feed's resolved
-      // class width/opacity rides ON the feature (perFeedW/O coalesce)
-      const m = modes?.[p.mode]
-      if (m) {
-        props._w = m.width
-        props._o = m.opacity
-      }
-      // last write wins: a later sweep carries the current zoom level's
-      // vertex density
-      const { box, fp } = heldShape(f.geometry)
-      held.set(key, {
-        feat: { type: 'Feature', properties: props, geometry: f.geometry },
-        box,
-        fp,
-      })
-    }
-  }
-  // Eviction is by POSITION, not by absence from this sweep: one viewport
-  // of slack in every direction, so a transition just off screen survives
-  // the pan that is about to bring it back.
-  const b = map.getBounds()
-  const w = b.getWest(),
-    e = b.getEast(),
-    s = b.getSouth(),
-    n = b.getNorth()
-  const dx = e - w,
-    dy = n - s
-  // a wrapped or world-wide viewport has no meaningful outside; keep all
-  const bounded = dx > 0 && dx < 120 && dy > 0
-  for (const [band, held] of heldTransitions) {
-    if (bounded) {
-      for (const [key, h] of held) {
-        if (fresh.has(key)) continue
-        if (h.box[2] < w - dx || h.box[0] > e + dx || h.box[3] < s - dy || h.box[1] > n + dy) {
-          held.delete(key)
-        }
-      }
-    }
-    const keys = [...held.keys()].sort()
-    const sig = keys.map(k => `${k}@${held.get(k)!.fp}`).join(';')
-    if (hydratedSig.get(band) === sig) continue
-    hydratedSig.set(band, sig)
-    map.getSource(srcBuild(band))?.setData({
-      type: 'FeatureCollection',
-      features: keys.map(k => held.get(k)!.feat),
-    })
-  }
-}
-
-/** After a style reload the held features survive in memory but the fresh
- *  sources start empty — push them back without waiting for a sweep. */
-function restoreHeldTransitions() {
-  if (!forkOffsets) return
-  hydratedSig.clear()
-  for (const [band, held] of heldTransitions) {
-    if (!held.size) continue
-    const keys = [...held.keys()].sort()
-    hydratedSig.set(band, keys.map(k => `${k}@${held.get(k)!.fp}`).join(';'))
-    map.getSource(srcBuild(band))?.setData({
-      type: 'FeatureCollection',
-      features: keys.map(k => held.get(k)!.feat),
-    })
-  }
-}
-
 function tileSourceIds(): string[] {
-  const style = map?.getStyle()
-  if (!style) return []
-  return Object.keys(style.sources ?? {}).filter(s => s.startsWith('portolan-tiles-'))
+  // The live source registry where the engine exposes one: getStyle() would
+  // serialize every layer just to list the source ids.
+  const registry = map?.style?.tileManagers ?? map?.style?.sourceCaches
+  const ids = registry ? Object.keys(registry) : Object.keys(map?.getStyle?.()?.sources ?? {})
+  return ids.filter(s => s.startsWith('portolan-tiles-'))
 }
 
 /** One sweep per frame, never one per event: every region source fires
@@ -2454,7 +2483,6 @@ function requestHydrate() {
     // so waiting the gesture out loses nothing.
     if (map.isMoving?.()) return
     hydrateSymbols()
-    hydrateTransitions()
   })
 }
 
@@ -2500,7 +2528,17 @@ function hydrateSymbols() {
       }
     }
   }
+  // Hydration runs on every idle, and setData makes the map render and go
+  // idle again: an unchanged sweep has to stop here or the loop never ends.
+  if (stationsRaw && sameKeys(seen, hydratedKeys)) return
+  hydratedKeys = seen
   prepareStations({ type: 'FeatureCollection', features: feats })
+}
+
+function sameKeys(a: Set<string>, b: Set<string>): boolean {
+  if (a.size !== b.size) return false
+  for (const k of a) if (!b.has(k)) return false
+  return true
 }
 
 /** Normalize the hydrated symbols and make them the live stations data —
@@ -2559,8 +2597,15 @@ const NO_MASKS: Record<string, string> = {}
 function applyStations() {
   const src = map?.getSource?.(SRC_STATIONS)
   if (!src) return
+  // A drawn route's stops ride along with whatever the tiles contribute.
+  const drawn = drawnStationFeatures()
+  const publish = (feats: any[]) =>
+    src.setData({
+      type: 'FeatureCollection',
+      features: drawn.length ? feats.concat(drawn) : feats,
+    })
   if (!stationsRaw) {
-    src.setData(EMPTY_FC)
+    publish([])
     return
   }
   // Stations are the one thing isolation still NARROWS rather than dims.
@@ -2581,7 +2626,7 @@ function applyStations() {
       )
       .map((f: any) => serviceDimmedBullets(f, at))
       .map((f: any) => isolatedMarkerFeature(f, isolatedRoute!))
-    src.setData({ type: 'FeatureCollection', features: feats })
+    publish(feats)
     return
   }
   // Same narrowing for an itinerary, over several lines at once: each leg
@@ -2594,7 +2639,12 @@ function applyStations() {
       if (!hit) continue
       feats.push(isolatedMarkerFeature(serviceDimmedBullets(f, at), hit.route))
     }
-    src.setData({ type: 'FeatureCollection', features: feats })
+    publish(feats)
+    return
+  }
+  // A drawn route narrows the stations to its own, as an isolation does.
+  if (drawn.length) {
+    publish([])
     return
   }
   const date = serviceTime

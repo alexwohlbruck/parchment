@@ -1,8 +1,11 @@
 <script setup lang="ts">
-import { computed, ref, watch, onMounted, nextTick } from 'vue'
+import RemoveRecentButton from '@/components/recents/RemoveRecentButton.vue'
+import { computed, ref, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { onClickOutside, useMagicKeys, useDebounceFn } from '@vueuse/core'
 import { useAbortController } from '@/composables/useAbortController'
+import { useConnectivity } from '@/composables/useConnectivity'
+import OfflineDataNotice from '@/components/offline/OfflineDataNotice.vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useCommandService } from '@/services/command.service'
 import { CommandName, useCommandStore } from '@/stores/command.store'
@@ -30,22 +33,32 @@ import {
   TerminalIcon,
   XIcon,
   SettingsIcon,
+  CheckIcon,
 } from 'lucide-vue-next'
-import { ItemIcon } from '@/components/ui/item-icon'
+import { ItemIcon, IconBadgeStack } from '@/components/ui/item-icon'
 import RouteBullet from '@/components/transit/bullets/RouteBullet.vue'
 import { PlaceCard } from '@/components/place/card'
 import { makePlaceDisplay } from '@/services/place/place-display'
 import { Badge } from '@/components/ui/badge'
 import Kbd from '@/components/ui/kbd/Kbd.vue'
 import { fuzzyFilter, noFilter } from '@/lib/utils'
+import { useTapToFocus } from '@/composables/sheet/useTapToFocus'
 import { TransitionSlide } from '@morev/vue-transitions'
 import { useSettingsIndex } from '@/composables/settings/useSettingsIndex'
 import { useSettingsScrollTarget } from '@/composables/settings/useSettingsScrollTarget'
 import { Spinner } from '@/components/ui/spinner'
+import { ASK_OPTION, FULL_SEARCH_OPTION } from '@/services/search-suggestions.service'
+import { useAskStore } from '@/stores/ask.store'
+import { isAskOffered } from '@/lib/ask/ask-access'
+import { groupByCategory } from '@/lib/command/group-by-category'
+import { groupByContext } from '@/lib/command/group-by-context'
+import { SUGGESTED_COMMAND_LIMIT } from '@/lib/command/command-usage'
+import { useCommandUsageStore } from '@/stores/command-usage.store'
 
 const emit = defineEmits<{
   (e: 'inputFocused'): void
   (e: 'update:open', value: boolean): void
+  (e: 'update:results', value: boolean): void
 }>()
 
 const props = withDefaults(
@@ -80,9 +93,11 @@ const listStyle = computed(() =>
 )
 
 const { t } = useI18n()
+const { isOffline } = useConnectivity()
 const route = useRoute()
 const commandStore = useCommandStore()
 const appStore = useAppStore()
+const askStore = useAskStore()
 const router = useRouter()
 const {
   activeCommand,
@@ -99,6 +114,8 @@ const commandOpen = computed({
   set: value => emit('update:open', value),
 })
 const showResults = ref(false)
+// `open` drops on the press outside, but the results stay up until its click.
+watch(showResults, value => emit('update:results', value))
 const isDrawerOpen = computed(() => {
   return appStore.obstructingComponentsMap.has('left-sheet')
 })
@@ -112,16 +129,51 @@ const { nextSignal } = useAbortController()
 const container = ref<HTMLElement>()
 const commandPalette = ref<InstanceType<typeof Command>>()
 const input = ref<InstanceType<typeof CommandInput>>()
+useTapToFocus(() => input.value?.inputElement)
 const { escape } = useMagicKeys()
 
-const filteredCommands = computed(() => {
-  const availableCommands = commandStore.commands.filter(command =>
+const commandUsageStore = useCommandUsageStore()
+
+function filterCommands(commands: TCommand[]) {
+  const available = commands.filter(command =>
     commandStore.commandIsAvailable(command),
   )
-
   return filterFunction.value
-    ? filterFunction.value(availableCommands, query.value)
-    : availableCommands
+    ? filterFunction.value(available, query.value)
+    : available
+}
+
+const filteredCommands = computed(() => filterCommands(commandStore.commands))
+
+// While typing, only the closest matches are promoted, so a command used often
+// can't jump ahead of the one being spelled out.
+const suggestedCommands = computed<TCommand[]>(() =>
+  commandUsageStore.suggest(
+    query.value
+      ? filteredCommands.value.slice(0, SUGGESTED_COMMAND_LIMIT)
+      : filteredCommands.value,
+  ),
+)
+
+const commandGroups = computed(() => {
+  const suggested = new Set(suggestedCommands.value)
+  const byCategory = groupByCategory(
+    filteredCommands.value.filter(command => !suggested.has(command)),
+    !!query.value,
+  )
+  return [
+    ...groupByContext(filterCommands(commandStore.contextualCommands)).map(
+      group => ({ key: `context:${group.context}`, heading: group.context, items: group.items }),
+    ),
+    ...(suggested.size
+      ? [{ key: 'suggested', heading: t('palette.suggested'), items: suggestedCommands.value }]
+      : []),
+    ...byCategory.map(group => ({
+      key: group.category,
+      heading: t(`palette.categories.${group.category}`),
+      items: group.items,
+    })),
+  ]
 })
 
 // --- Settings entries in the palette ---------------------------------------
@@ -148,13 +200,15 @@ const filteredArgumentOptions = computed(() => {
 })
 
 const SEARCH_GROUP_ORDER = [
+  'browse',
+  'ask',
   'frequents',
   'suggestedCategories',
-  'fullSearch',
   'recents',
   'brands',
   'categories',
   'places',
+  'askLast',
 ] as const
 
 /**
@@ -308,6 +362,35 @@ onClickOutside(container as any, event => {
   resetCommand()
 })
 
+function onTab(event: KeyboardEvent) {
+  if (!isSearch.value || !query.value.trim()) return
+  const access = askStore.access
+  if (!isAskOffered(access)) return
+  event.preventDefault()
+  onArgumentSelected(ASK_OPTION)
+}
+
+// Enter runs the full search until a row is picked with the arrow keys, so it
+// never waits on suggestions or lands on whichever row happened to load first.
+const rowPicked = ref(false)
+const enterSearches = computed(() => isSearch.value && !!query.value.trim() && !rowPicked.value)
+
+function onKeydownCapture(event: KeyboardEvent) {
+  if (!enterSearches.value || event.target !== input.value?.inputElement) return
+  if (event.key === 'Enter' && !event.isComposing) {
+    event.preventDefault()
+    event.stopPropagation()
+    onArgumentSelected(FULL_SEARCH_OPTION)
+  } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    rowPicked.value = true
+    if (event.key === 'ArrowDown') {
+      event.preventDefault()
+      event.stopPropagation()
+      commandPalette.value?.highlightFirstItem()
+    }
+  }
+}
+
 function onBackspace() {
   if (query.value === '') {
     resetCommand()
@@ -410,6 +493,7 @@ const debouncedLoadOptions = useDebounceFn(async () => {
 
 // Watch query and handle search
 watch(query, newQuery => {
+  rowPicked.value = false
   // First update the search query in the command service immediately
   updateSearchQuery(newQuery)
 
@@ -447,6 +531,8 @@ const icon = computed(() => {
     : SearchIcon
 })
 
+const selectedValue = computed(() => activeArgument.value?.selected?.())
+
 const isSearch = computed(() => {
   return activeCommand.value?.id === CommandName.SEARCH
 })
@@ -467,7 +553,7 @@ const filterFunction = computed(() => {
 </script>
 
 <template>
-  <div ref="container">
+  <div ref="container" @keydown.capture="onKeydownCapture">
     <Command
       class="border bg-background/85 backdrop-blur-xl backdrop-saturate-150"
       ref="commandPalette"
@@ -480,6 +566,8 @@ const filterFunction = computed(() => {
         :placeholder="placeholder"
         @focus="inputFocused($event)"
         @keydown.backspace="onBackspace()"
+        @keydown.tab="onTab"
+        :enterkeyhint="isSearch ? 'search' : undefined"
       >
         <template v-slot:prefix>
           <component :is="icon" class="size-4! shrink-0 opacity-50" />
@@ -521,10 +609,14 @@ const filterFunction = computed(() => {
       <template v-if="showResults">
         <!-- Top-level commands list -->
         <CommandList v-if="!activeArgument" :style="listStyle">
-          <CommandGroup v-if="filteredCommands.length" heading="Commands">
+          <CommandGroup
+            v-for="group in commandGroups"
+            :key="group.key"
+            :heading="group.heading"
+          >
             <CommandItem
-              v-for="command in filteredCommands"
-              :key="command.id"
+              v-for="command in group.items"
+              :key="`${group.key}:${command.id}`"
               :value="command"
               class="flex gap-2"
               @select="onCommandSelected(command)"
@@ -573,7 +665,7 @@ const filterFunction = computed(() => {
           </CommandGroup>
 
           <!-- TODO: i18n -->
-          <CommandEmpty>No matching commands.</CommandEmpty>
+          <CommandEmpty>{{ t('palette.noResults') }}</CommandEmpty>
         </CommandList>
 
         <!-- Command selected, display arguments. For search we also render with
@@ -581,6 +673,7 @@ const filterFunction = computed(() => {
         <CommandList
           v-if="activeArgument && (!isSearch || query.length || (groupedArgumentOptions && groupedArgumentOptions.length > 0))"
           :style="listStyle"
+          :class="{ '[&_[data-highlighted]:not(:hover)]:bg-transparent': enterSearches }"
         >
           <div v-if="loadingOptions" class="py-6 text-center">
             <Spinner size="icon" class="mx-auto opacity-50" />
@@ -591,6 +684,11 @@ const filterFunction = computed(() => {
 
           <!-- Grouped rendering for search command -->
           <template v-else-if="groupedArgumentOptions">
+            <OfflineDataNotice
+              v-if="isOffline && query.length && groupedArgumentOptions.length"
+              :text="t('offlineMaps.notice.search')"
+              class="mx-2 mt-2"
+            />
             <CommandEmpty v-if="groupedArgumentOptions.length === 0">
               No results found.
             </CommandEmpty>
@@ -678,16 +776,25 @@ const filterFunction = computed(() => {
                     size="md"
                   />
                 </span>
-                <ItemIcon
+                <span
                   v-else-if="argumentOption.iconName || argumentOption.iconColor || argumentOption.imageUrl"
-                  :icon="argumentOption.iconName"
-                  :icon-pack="argumentOption.iconPack"
-                  :custom-color="argumentOption.iconColor"
-                  :image-url="argumentOption.imageUrl"
-                  shape="circle"
-                  variant="solid"
-                  size="sm"
-                />
+                  class="relative shrink-0"
+                >
+                  <ItemIcon
+                    :icon="argumentOption.iconName"
+                    :icon-pack="argumentOption.iconPack"
+                    :color="argumentOption.color"
+                    :custom-color="argumentOption.iconColor"
+                    :image-url="argumentOption.imageUrl"
+                    shape="circle"
+                    variant="solid"
+                    size="sm"
+                  />
+                  <IconBadgeStack
+                    v-if="argumentOption.badges?.length"
+                    :badges="argumentOption.badges"
+                  />
+                </span>
                 <component
                   v-else-if="argumentOption.icon"
                   :is="argumentOption.icon"
@@ -702,6 +809,12 @@ const filterFunction = computed(() => {
                     {{ argumentOption.description }}
                   </span>
                 </div>
+                <RemoveRecentButton
+                  v-if="argumentOption.recentId"
+                  :identity="argumentOption.recentId"
+                  class="-my-1 -mr-1"
+                  @removed="argumentOptions = argumentOptions.filter(o => o.recentId !== argumentOption.recentId)"
+                />
               </CommandItem>
             </CommandGroup>
           </template>
@@ -716,6 +829,7 @@ const filterFunction = computed(() => {
               :key="argumentOption.value"
               :value="argumentOption"
               class="flex gap-2"
+              :aria-current="argumentOption.value === selectedValue || undefined"
               @select="onArgumentSelected(argumentOption.value)"
             >
               <component
@@ -758,6 +872,10 @@ const filterFunction = computed(() => {
                   </span>
                 </div>
               </template>
+              <CheckIcon
+                v-if="argumentOption.value === selectedValue"
+                class="size-4 shrink-0 text-primary"
+              />
             </CommandItem>
           </CommandGroup>
 

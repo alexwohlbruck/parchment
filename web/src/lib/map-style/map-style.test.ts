@@ -7,22 +7,38 @@
  * have no glyphs for, an icon the sprite lacks. Each of those still renders
  * *something*, which is exactly why they need asserting rather than eyeballing.
  */
+import { registerForkSpec } from './test-fork-spec'
+import { aboveTunnelsIndex } from './brunnel'
 import { describe, test, expect, beforeEach, afterEach } from 'vitest'
 import { readFileSync, existsSync } from 'node:fs'
 import { resolve as resolvePath } from 'node:path'
 import { validateStyleMin, featureFilter, expression, latest } from '@maplibre/maplibre-gl-style-spec'
 import {
   buildMapStyle,
+  buildRoadsOnlyStyle,
   buildSatelliteStyle,
   buildLayers,
   layerGroups,
   MAX_PITCH,
   SOURCE,
-  BUILDING_3D_ROOF_LAYER,
   BUILDING_ROOF_EDGE_LAYER,
   maplibreProjection,
+  poiBadgeColors,
+  poiBadgeTint,
 } from './build'
-import { DETAIL_SOURCE, DETAIL_TILES, BUILDING_3D_TILES } from './detail-layers'
+import { INDOOR_SOURCE } from './indoor-layers'
+import { hidingReplaced } from '@/lib/map-objects/landmarks'
+import {
+  DETAIL_SOURCE, DETAIL_TILES, BUILDING_3D_TILES, COASTER_TRACK_TILES, READ_ONLY_DETAIL_TILES,
+  GOLF_SURFACE_LAYER, GOLF_HOLE_LAYER, GOLF_HOLE_LABEL_LAYER, GOLF_PIN_LAYER, DISC_GOLF_BASKET_LAYER,
+} from './detail-layers'
+import { MONORAIL_LAYER, MONORAIL_CASING_LAYER } from './monorail-layers'
+import {
+  pisteColor, PISTE_ICON, SKI_AREA_LAYER, PISTE_LAYER, PISTE_LABEL_LAYER, LIFT_LAYER, LIFT_LABEL_LAYER,
+  PISTE_SYMBOL_LAYER, BASEMAP_AERIALWAY_LAYERS,
+} from './ski-layers'
+import { TRACK_SURFACE_LAYER, TRACK_LANE_LAYER, RACEWAY_LAYER } from './track-layers'
+import { STEPS_LAYER, STEPS_BRIDGE_LAYER } from './steps-layers'
 import { setBarrelmanBuildingsReady } from './barrelman-buildings'
 import spec from './spec.json'
 import { TRANSIT_POI_CLASSES } from './transit-poi.mjs'
@@ -33,10 +49,11 @@ import {
   CYCLING_WAYS_SUFFIX,
   scaleOutputs,
 } from './cycling-layers'
-import { BUILDING_TINT } from './building-color.mjs'
+import { BUILDING_PASTELS, BUILDING_TINT } from './building-color.mjs'
 import { terrainSource } from './terrain'
 import { TREE_OPACITY } from './detail-layers'
 import { getCustomColorTint } from '@/lib/color-tint'
+import { ROAD_SURFACE_TILES, ROAD_MARKING_TILES, ROAD_GLYPH_TILES } from './road-markings'
 import { ENGINE_PROJECTIONS, MapEngine, MapProjection } from '@/types/map.types'
 import lightTokens from './tokens.light.json'
 import darkTokens from './tokens.dark.json'
@@ -133,12 +150,9 @@ describe('terrain source', () => {
     expect(src.type).toBe('raster-dem')
   })
 
-  test('declares the tile size and zoom the dataset actually has', () => {
-    // Terrarium tiles are 256px where a DEM source otherwise assumes 512, and
-    // the dataset stops at 15. Both wrong by default, and both wrong quietly:
-    // the terrain just comes out garbled rather than erroring.
-    expect(src.tileSize).toBe(256)
-    expect(src.maxzoom).toBe(15)
+  test('declares the 512 px tiles the archive serves', () => {
+    // A wrong tile size does not error; the terrain just comes out garbled.
+    expect(src.tileSize).toBe(512)
   })
 
   test('needs no API key', () => {
@@ -212,10 +226,12 @@ describe('flavors', () => {
      * Apple's, so their values are not the answer for any of it.
      *
      * The planted family goes the same way through `DARK_FOLIAGE`: theirs is
-     * blue at the ground's own lightness, which hides a wooded county.
+     * blue at the ground's own lightness, which hides a wooded county. So does
+     * the rest of the night land, through `DARK_LAND`. Night water names are
+     * lifted off MapTiler's ink, which sits a shade from the water it names.
      */
     const authored =
-      /^(poi_|road_|label_|shield_ink|path_surface|path_casing|building_3d_|building_roof_edge$|sand_fill_color$|(wood|grass|stadium)_fill_color$|stadium_outline_color$)/
+      /^(poi_|road_|label_|shield_ink|path_surface|path_casing|building_3d_|building_roof_edge$|sand_fill_color$|(wood|grass|stadium|cemetery)_fill_color$|stadium_outline_color$|background_|residential_|industrial_|airport_zone_|school_|hospital_|pier_|bridge_outline_|water_|(river|lake|ocean)_labels_text_color|ferry_text_color$|river_line|aqueduct_line|major_rail_|building_fill_)/
 
     const wrong: string[] = []
     let checked = 0
@@ -242,10 +258,9 @@ describe('flavors', () => {
 
     // A floor, so a change that silently stops pairing anything at all — a
     // renamed layer, a restructured section — fails here instead of passing
-    // vacuously with an empty `wrong`. Well under the ~77 lifted colours left
-    // once the authored ones are set aside, since authoring more of the map is
-    // a normal thing to do and should not need this number revisited.
-    expect(checked).toBeGreaterThan(50)
+    // vacuously with an empty `wrong`. Under the ~36 lifted colours left once
+    // the authored ones are set aside, with room to author a few more.
+    expect(checked).toBeGreaterThan(25)
     expect(wrong).toEqual([])
   })
 
@@ -336,8 +351,8 @@ describe('flavors', () => {
 describe('badge POI treatment', () => {
   const poi = layers.filter(l => l['source-layer'] === 'poi' && l.type === 'symbol')
 
-  test('there are POI layers to style', () => {
-    expect(poi.length).toBeGreaterThan(5)
+  test('every family draws in one POI layer, beside the stations', () => {
+    expect(poi.map(l => l.id)).toEqual(['POI', 'Station'])
   })
 
   test('no circle layer survives — the badge is its own image', () => {
@@ -521,6 +536,24 @@ describe('badge POI treatment', () => {
     for (const tokens of [lightTokens, darkTokens] as Record<string, string>[]) {
       const lightness = (name: string) => Number(/([\d.]+)%\)/.exec(tokens[name])![1])
       expect(lightness('path_bridge_casing')).toBeLessThan(lightness('path_casing'))
+    }
+  })
+
+  test('stairs draw treads over their own path band, and only on steps', () => {
+    const layers = buildMapStyle({ ...opts, theme: 'light' }).layers as any[]
+    const at = (id: string) => layers.findIndex(l => l.id === id)
+    for (const [steps, path] of [[STEPS_LAYER, 'Path'], [STEPS_BRIDGE_LAYER, 'Path bridge']]) {
+      expect(at(steps), steps).toBeGreaterThan(at(`${path}${CYCLING_SUFFIX}`))
+      expect(layers[at(steps) - 1].id.startsWith(path), steps).toBe(true)
+      expect(layers[at(steps)].paint['line-width']).toEqual(layers[at(path)].paint['line-width'])
+
+      const filter = featureFilter(layers[at(steps)].filter, `${steps}.filter`)
+      const draws = (properties: Record<string, unknown>) =>
+        filter.filter({ zoom: 18 } as any, { type: 2, properties } as any, {} as any)
+      const brunnel = path === 'Path' ? {} : { brunnel: 'bridge' }
+      expect(draws({ class: 'path', subclass: 'steps', ...brunnel })).toBe(true)
+      expect(draws({ class: 'path', subclass: 'footway', ...brunnel })).toBe(false)
+      expect(draws({ class: 'path', subclass: 'steps', brunnel: 'tunnel' })).toBe(false)
     }
   })
 
@@ -876,6 +909,48 @@ describe('badge POI treatment', () => {
  * what ports is the treatment, applied to the family layers we already derive
  * from v2.
  */
+describe('POI importance', () => {
+  const poi = (spec.layers as any[]).find(l => l.id === 'POI')
+  const filter = featureFilter(poi.filter, 'POI.filter')
+  const shows = (zoom: number, properties: Record<string, unknown>) =>
+    filter.filter({ zoom } as any, { type: 1, properties: { name: 'X', ...properties } } as any, {} as any)
+  const sortKey = expression.createExpression(poi.layout['symbol-sort-key'], latest.layout_symbol['symbol-sort-key'] as any)
+  const order = (properties: Record<string, unknown>) =>
+    (sortKey as any).value.evaluate({ zoom: 14 }, { properties })
+
+  test('a landmark shows before z14, a minor place does not', () => {
+    expect(shows(12, { class: 'museum', importance: 55, rank: 1 })).toBe(true)
+    expect(shows(12, { class: 'museum', importance: 45, rank: 1 })).toBe(false)
+    expect(shows(13, { class: 'museum', importance: 45, rank: 1 })).toBe(true)
+    expect(shows(13, { class: 'cafe', importance: 10, rank: 1 })).toBe(false)
+  })
+
+  test('importance gets a place through a crowded cell', () => {
+    expect(shows(14, { class: 'cafe', importance: 10, rank: 6 })).toBe(false)
+    expect(shows(14, { class: 'hospital', importance: 40, rank: 6 })).toBe(true)
+  })
+
+  test('the top of each cell still shows where nothing scores high', () => {
+    expect(shows(14, { class: 'cafe', importance: 2, rank: 1 })).toBe(true)
+  })
+
+  test("importance overrides a family's late minzoom, rank does not", () => {
+    expect(shows(14, { class: 'town_hall', importance: 46, rank: 3 })).toBe(true)
+    expect(shows(14, { class: 'town_hall', importance: 10, rank: 1 })).toBe(false)
+    expect(shows(16, { class: 'town_hall', importance: 10, rank: 1 })).toBe(true)
+  })
+
+  test('an early landmark keeps its badge', () => {
+    const opacity = expression.createExpression(poi.paint['icon-opacity'], latest.paint_symbol['icon-opacity'] as any)
+    expect((opacity as any).value.evaluate({ zoom: 14 }, { properties: { class: 'town_hall', importance: 46 } })).toBe(1)
+  })
+
+  test('places the more important POI first, across families', () => {
+    expect(order({ class: 'museum', importance: 50, rank: 3 })).toBeLessThan(order({ class: 'hospital', importance: 30, rank: 1 }))
+    expect(order({ class: 'parking', rank: 1 })).toBeLessThan(order({ class: 'parking', rank: 2 }))
+  })
+})
+
 describe('glyph-only POI style', () => {
   const badge = buildLayers({ flavor: 'dark' }) as any[]
   const glyph = buildLayers({ flavor: 'dark', poiStyle: 'glyph' }) as any[]
@@ -898,7 +973,7 @@ describe('glyph-only POI style', () => {
     // The badge treatment composites its own image and tints nothing at draw
     // time; this one is a plain sprite glyph the layer tints, in the same
     // colour as its label.
-    expect(l.paint['icon-color']).toBe(l.paint['text-color'])
+    expect(l.paint['icon-color']).toEqual(l.paint['text-color'])
     expect(JSON.stringify(l.layout['icon-image'])).not.toContain('poi|')
   })
 
@@ -907,9 +982,9 @@ describe('glyph-only POI style', () => {
    * not ours — so it must not resolve to the category colours the badge uses.
    */
   test('it uses the v4 family palette, not the app categories', () => {
-    const food = glyph.find(l => l.id === 'Food')
-    expect(food.paint['icon-color']).toBe(darkTokens.poi_v4_food)
-    expect(food.paint['icon-color']).not.toBe(darkTokens.poi_ink_food_and_drink)
+    const color = JSON.stringify(glyph.find(l => l.id === 'POI').paint['icon-color'])
+    expect(color).toContain(darkTokens.poi_v4_food)
+    expect(color).not.toContain(darkTokens.poi_ink_food_and_drink)
   })
 
   test('light and dark differ, in both ink and halo', () => {
@@ -947,11 +1022,15 @@ describe('assembled styles', () => {
   const cases: Array<[string, () => any]> = [
     ['light', () => buildMapStyle({ ...opts, theme: 'light' })],
     ['dark', () => buildMapStyle({ ...opts, theme: 'dark' })],
-    ['hybrid', () => buildSatelliteStyle({ ...opts, theme: 'dark', hybrid: true })],
-    ['satellite', () => buildSatelliteStyle({ ...opts, theme: 'dark', hybrid: false })],
+    ['hybrid', () => buildSatelliteStyle({ ...opts, theme: 'dark', hybrid: true, imagery: [] })],
+    ['satellite', () => buildSatelliteStyle({ ...opts, theme: 'dark', hybrid: false, imagery: [] })],
     ['light glyph POIs', () => buildMapStyle({ ...opts, theme: 'light', poiStyle: 'glyph' })],
     ['dark glyph POIs', () => buildMapStyle({ ...opts, theme: 'dark', poiStyle: 'glyph' })],
+    ['light HD roads', () => buildMapStyle({ ...opts, theme: 'light', hdRoads: true })],
+    ['dark HD roads', () => buildMapStyle({ ...opts, theme: 'dark', hdRoads: true })],
   ]
+
+  registerForkSpec()
 
   test.each(cases)('%s validates against the MapLibre style spec', (_name, make) => {
     expect(validateStyleMin(make()).map(e => e.message)).toEqual([])
@@ -996,7 +1075,7 @@ describe('assembled styles', () => {
     afterEach(() => setBarrelmanBuildingsReady(null))
 
     const extrusions = (flavor: 'light' | 'dark' = 'dark') =>
-      (buildLayers({ flavor }) as any[]).filter(l => l.type === 'fill-extrusion')
+      (buildLayers({ flavor }) as any[]).filter(l => l.type === 'fill-extrusion' && l.source !== INDOOR_SOURCE)
 
     /**
      * Barrelman has to have the source created before it serves it, and a style
@@ -1011,9 +1090,8 @@ describe('assembled styles', () => {
         expect(l.source, l.id).toBe(SOURCE)
         expect(l['source-layer'], l.id).toBe('building')
       }
-      // And the roof-colour layer is not added either — there is no second
-      // colour to read without the source that carries it.
-      expect(extrusions().map(l => l.id)).not.toContain(BUILDING_3D_ROOF_LAYER)
+      // Nor is there a second colour to read without the source that carries it.
+      for (const l of extrusions()) expect(l.paint, l.id).not.toHaveProperty('fill-extrusion-roof-color')
     })
 
     test('the extrusion reads Barrelman, and the flat fill still reads the basemap', () => {
@@ -1040,40 +1118,21 @@ describe('assembled styles', () => {
       for (const l of extrusions()) expect(l.filter, l.id).toEqual(['!has', 'hide_3d'])
     })
 
-    /**
-     * The one that matters, and the one that fails silently.
-     *
-     * The roof colour arrives on a second layer over the same buildings, and the
-     * whole trick rests on MapLibre putting the two in ONE bucket — it groups by
-     * `type`, `source`, `source-layer`, `minzoom`, `maxzoom`, `filter` and
-     * `layout`, and paint is deliberately not in that list. Differ on any of
-     * them and they land in separate buckets with separately ordered vertices,
-     * at which point the roof colours are read against the wrong buildings.
-     */
-    test('the roof layer matches the buildings on every key a bucket is grouped by', () => {
-      const [buildings, roof] = extrusions()
-      expect(roof.id).toBe(BUILDING_3D_ROOF_LAYER)
-      for (const key of ['type', 'source', 'source-layer', 'minzoom', 'maxzoom', 'filter', 'layout']) {
-        expect(roof[key], key).toEqual(buildings[key])
-      }
-    })
-
-    test('the roof layer is never drawn', () => {
-      // MapLibre's own fill-extrusion draw returns immediately on zero opacity,
-      // so the layer costs a paint buffer per tile and no fragments at all.
-      const [, roof] = extrusions()
-      expect(roof.paint['fill-extrusion-opacity']).toBe(0)
-    })
-
     test('the roof takes roof_colour, falling back to the walls rather than to bare', () => {
-      const [buildings, roof] = extrusions()
+      const [buildings] = extrusions()
       const wall = JSON.stringify(buildings.paint['fill-extrusion-color'])
-      const top = JSON.stringify(roof.paint['fill-extrusion-color'])
+      const top = JSON.stringify(buildings.paint['fill-extrusion-roof-color'])
       expect(wall).not.toContain('roof_colour')
-      expect(top).toContain('roof_colour')
       // A building recording only `building:colour` wears it on the roof too,
       // rather than banding at the roofline against an untinted top.
       expect(top).toContain('"coalesce",["get","roof_colour"],["get","colour"]')
+    })
+
+    test('the buildings take part in the shading, with a facade by kind', () => {
+      const [buildings] = extrusions()
+      expect(buildings.paint['fill-extrusion-cast-shadows']).toBe(true)
+      expect(JSON.stringify(buildings.paint['fill-extrusion-facade-style'])).toContain('"kind"')
+      expect(JSON.stringify(buildings.paint['fill-extrusion-facade-seed'])).toContain('group_id')
     })
 
     test('the roofline stand-in follows the extrusion, source and filter both', () => {
@@ -1086,9 +1145,9 @@ describe('assembled styles', () => {
       expect(edge.filter).toEqual(['!has', 'hide_3d'])
     })
 
-    test('trees still stand above the buildings, both layers of them', () => {
+    test('trees still stand above the buildings', () => {
       const ids = (buildLayers({ flavor: 'dark' }) as any[]).map(l => l.id)
-      expect(ids.indexOf('Trees')).toBeGreaterThan(ids.indexOf(BUILDING_3D_ROOF_LAYER))
+      expect(ids.indexOf('Trees')).toBeGreaterThan(ids.indexOf(extrusions()[0].id))
     })
   })
 
@@ -1100,7 +1159,7 @@ describe('assembled styles', () => {
    * the happy one.
    */
   describe('building colour', () => {
-    const evaluate = (flavor: 'light' | 'dark', properties: Record<string, unknown>) => {
+    const evaluate = (flavor: 'light' | 'dark', properties: Record<string, unknown>, id?: number) => {
       const layer = (buildLayers({ flavor }) as any[]).find(l => l.id === layerGroups.building3d)
       const parsed = expression.createPropertyExpression(
         layer.paint['fill-extrusion-color'],
@@ -1108,9 +1167,12 @@ describe('assembled styles', () => {
         (latest as any)['paint_fill-extrusion']['fill-extrusion-color'],
       )
       expect(parsed.result).toBe('success')
-      const c = (parsed as any).value.evaluate({ zoom: 16 }, { properties })
+      const c = (parsed as any).value.evaluate({ zoom: 16 }, { properties, id })
       return [c.r, c.g, c.b].map(v => Math.round(v * 255))
     }
+
+    /** An unpainted building whose id lands on the flavor's own colour rather than a cast. */
+    const plain = (flavor: 'light' | 'dark') => evaluate(flavor, {}, BUILDING_PASTELS[flavor].length * 10)
 
     const luma = ([r, g, b]: number[]) => 0.2126 * r + 0.7152 * g + 0.0722 * b
     /** How colourful, in channel units — 0 for any grey, 255 for a pure hue. */
@@ -1142,17 +1204,30 @@ describe('assembled styles', () => {
      * and 52 `white`, so this is the common case, not a contrived one.
      */
     test.each(['light', 'dark'] as const)('%s: greys render as plain buildings', flavor => {
-      const plain = evaluate(flavor, {})
       for (const colour of ['black', 'white', '#808080', 'lightgray']) {
-        expect(evaluate(flavor, { colour }), colour).toEqual(plain)
+        expect(evaluate(flavor, { colour }), colour).toEqual(plain(flavor))
       }
+    })
+
+    test('unpainted buildings take a daylight cast by id, and none at night', () => {
+      const n = BUILDING_PASTELS.light.length + 1
+      const casts = new Set([...Array(n).keys()].map(i => evaluate('light', {}, i * 10 + 1).join()))
+      expect(casts.size).toBe(n)
+      expect(evaluate('light', {}, (n + 1) * 10 + 4)).toEqual(evaluate('light', {}, 10 + 1))
+      expect(evaluate('dark', {}, 0)).toEqual(evaluate('dark', {}, 3))
+    })
+
+    test('every part of a building shares its outline\'s cast', () => {
+      const outline = evaluate('light', {}, 41)
+      expect(evaluate('light', { group_id: 41 }, 7)).toEqual(outline)
+      expect(evaluate('light', { group_id: 41 }, 23)).toEqual(outline)
     })
 
     test('an unparseable colour renders plain rather than black', () => {
       // `to-color` yields black instead of throwing, which the luminance
       // subtraction then treats as any other neutral.
       for (const colour of ['brick', 'light_grey', '#70c2dcb']) {
-        expect(evaluate('light', { colour }), colour).toEqual(evaluate('light', {}))
+        expect(evaluate('light', { colour }), colour).toEqual(plain('light'))
       }
     })
 
@@ -1275,7 +1350,7 @@ describe('assembled styles', () => {
       expect(sky['fog-color'], theme).toBeTruthy()
     }
     // The imagery basemap is daylight photography whatever the app theme is.
-    expect((buildSatelliteStyle({ ...opts, theme: 'dark' }) as any).sky).toEqual(
+    expect((buildSatelliteStyle({ ...opts, theme: 'dark', imagery: [] }) as any).sky).toEqual(
       (buildMapStyle({ ...opts, theme: 'light' }) as any).sky,
     )
   })
@@ -1342,6 +1417,173 @@ describe('assembled styles', () => {
       expect(evaluate('underground')).toBe(false)
     })
 
+    /**
+     * Coaster tracks are ours too. A track crosses over the paths and the
+     * elevated roads, so it draws above them, and a station roof covers it,
+     * so it draws under the buildings — and so under every label.
+     */
+    describe('coaster tracks', () => {
+      const ids = ['Coaster track casing', 'Coaster track']
+
+      test('come from the detail bundle, from z14', () => {
+        for (const id of ids) {
+          const layer = style.layers.find(l => l.id === id) as any
+          expect(layer, id).toBeTruthy()
+          expect(layer.type).toBe('line')
+          expect(layer.source).toBe(DETAIL_SOURCE)
+          expect(layer['source-layer']).toBe(COASTER_TRACK_TILES)
+          expect(layer.minzoom).toBe(14)
+        }
+      })
+
+      test('draw over the paths and elevated roads, under the buildings and labels', () => {
+        const firstBuilding = style.layers.findIndex(l => (l as any)['source-layer'] === 'building')
+        const firstLabel = style.layers.findIndex(l => l.type === 'symbol' && !!(l.layout as any)?.['text-field'])
+        expect(at('Coaster track casing')).toBeLessThan(at('Coaster track'))
+        expect(at('Coaster track casing')).toBeGreaterThan(at('Path bridge'))
+        expect(at('Coaster track casing')).toBeGreaterThan(at('Highway bridge'))
+        expect(at('Coaster track')).toBeLessThan(firstBuilding)
+        expect(at('Coaster track')).toBeLessThan(firstLabel)
+      })
+
+      const colour = (flavor: 'light' | 'dark', properties: Record<string, unknown>) => {
+        const layer = (buildLayers({ flavor }) as any[]).find(l => l.id === 'Coaster track')
+        const parsed = expression.createPropertyExpression(
+          layer.paint['line-color'],
+          'Coaster track.paint.line-color',
+          (latest as any).paint_line['line-color'],
+        )
+        expect(parsed.result).toBe('success')
+        const c = (parsed as any).value.evaluate({ zoom: 16 }, { properties })
+        return [c.r, c.g, c.b].map(v => Math.round(v * 255))
+      }
+
+      test.each(['light', 'dark'] as const)('%s: a coloured track keeps its hue, softened toward steel', flavor => {
+        const steel = colour(flavor, {})
+        const [r, g, b] = colour(flavor, { colour: 'red' })
+        expect(r).toBeGreaterThan(g + 60)
+        expect(r).toBeGreaterThan(b + 60)
+        // Not the brochure red either.
+        expect(r).toBeLessThan(255)
+        expect([r, g, b]).not.toEqual(steel)
+      })
+
+      test.each(['light', 'dark'] as const)('%s: a colour that will not parse falls back to steel', flavor => {
+        const steel = colour(flavor, {})
+        expect(colour(flavor, { colour: 'rusty' })).toEqual(steel)
+        expect(colour(flavor, { colour: '' })).toEqual(steel)
+      })
+
+      test('steel differs between the flavors', () => {
+        expect(colour('light', {})).not.toEqual(colour('dark', {}))
+      })
+
+      test('a stretch on a higher layer sorts above a lower one', () => {
+        const layer = style.layers.find(l => l.id === 'Coaster track') as any
+        const parsed = expression.createPropertyExpression(
+          layer.layout['line-sort-key'],
+          'Coaster track.layout.line-sort-key',
+          (latest as any).layout_line['line-sort-key'],
+        )
+        expect(parsed.result).toBe('success')
+        const key = (properties: Record<string, unknown>) =>
+          (parsed as any).value.evaluate({ zoom: 16 }, { properties })
+        expect(key({ layer: 3 })).toBeGreaterThan(key({ layer: 1 }))
+        expect(key({})).toBe(0)
+      })
+    })
+
+    describe('monorails', () => {
+      const ids = [MONORAIL_CASING_LAYER, MONORAIL_LAYER]
+      const elevated = { class: 'transit', subclass: 'monorail', brunnel: 'bridge', layer: 2 }
+
+      const paint = (flavor: 'light' | 'dark', id: string, prop: string, zoom = 16, properties: Record<string, unknown> = elevated) => {
+        const layer = (buildLayers({ flavor }) as any[]).find(l => l.id === id)
+        // The spec's rail layers still use legacy `stops` functions.
+        return expression
+          .normalizePropertyExpression(layer.paint[prop], `${id}.paint.${prop}`, (latest as any).paint_line[prop])
+          .evaluate({ zoom } as any, { properties } as any)
+      }
+      const lightness = (c: any) => (Math.max(c.r, c.g, c.b) + Math.min(c.r, c.g, c.b)) / 2
+      const matches = (layer: any, properties: Record<string, unknown>) =>
+        featureFilter(layer.filter as any, `${layer.id}.filter`)
+          .filter({ zoom: 16 } as any, { properties, type: 2 } as any, {} as any)
+
+      test('read the basemap\'s transportation layer from z14', () => {
+        for (const id of ids) {
+          const layer = style.layers.find(l => l.id === id) as any
+          expect(layer, id).toBeTruthy()
+          expect(layer.type).toBe('line')
+          expect(layer.source).toBe(SOURCE)
+          expect(layer['source-layer']).toBe('transportation')
+          expect(layer.minzoom).toBe(14)
+        }
+      })
+
+      test('take monorails and no other transit line', () => {
+        const layer = style.layers.find(l => l.id === MONORAIL_LAYER)
+        expect(matches(layer, elevated)).toBe(true)
+        expect(matches(layer, { class: 'transit', subclass: 'monorail' })).toBe(true)
+        for (const subclass of ['light_rail', 'tram', 'subway']) {
+          expect(matches(layer, { class: 'transit', subclass }), subclass).toBe(false)
+        }
+        expect(matches(layer, { class: 'rail', subclass: 'rail' })).toBe(false)
+      })
+
+      test('are drawn by these two layers alone', () => {
+        const drawing = style.layers
+          .filter(l => (l as any)['source-layer'] === 'transportation' && l.type === 'line')
+          .filter(l => matches(l, elevated))
+          .map(l => l.id)
+        expect(drawing.sort()).toEqual([...ids].sort())
+      })
+
+      test('draw over every road and bridge deck, under the buildings and labels', () => {
+        const firstBuilding = style.layers.findIndex(l => (l as any)['source-layer'] === 'building')
+        const firstLabel = style.layers.findIndex(l => l.type === 'symbol' && !!(l.layout as any)?.['text-field'])
+        expect(at(MONORAIL_CASING_LAYER)).toBeLessThan(at(MONORAIL_LAYER))
+        for (const id of ['Highway bridge', 'Major road bridge', 'Minor road bridge', 'Path bridge', 'Major rail bridge']) {
+          expect(at(MONORAIL_CASING_LAYER), id).toBeGreaterThan(at(id))
+        }
+        expect(at(MONORAIL_LAYER)).toBeLessThan(firstBuilding)
+        expect(at(MONORAIL_LAYER)).toBeLessThan(firstLabel)
+      })
+
+      test.each(['light', 'dark'] as const)('%s: a pale beam over a darker casing', flavor => {
+        const beam = paint(flavor, MONORAIL_LAYER, 'line-color')
+        const casing = paint(flavor, MONORAIL_CASING_LAYER, 'line-color')
+        expect(lightness(beam)).toBeGreaterThan(lightness(casing) + 0.2)
+        expect(paint(flavor, MONORAIL_CASING_LAYER, 'line-width')).toBeGreaterThan(
+          paint(flavor, MONORAIL_LAYER, 'line-width'),
+        )
+      })
+
+      test('each flavor has its own concrete', () => {
+        expect(paint('light', MONORAIL_LAYER, 'line-color')).not.toEqual(paint('dark', MONORAIL_LAYER, 'line-color'))
+        expect(paint('light', MONORAIL_CASING_LAYER, 'line-color')).not.toEqual(
+          paint('dark', MONORAIL_CASING_LAYER, 'line-color'),
+        )
+      })
+
+      test.each(['light', 'dark'] as const)('%s: reads apart from heavy rail and coaster track', flavor => {
+        const beamColor = paint(flavor, MONORAIL_LAYER, 'line-color')
+        const beamWidth = paint(flavor, MONORAIL_LAYER, 'line-width')
+        const rail = { class: 'rail', subclass: 'rail' }
+        expect(beamColor).not.toEqual(paint(flavor, 'Major rail', 'line-color', 16, rail))
+        expect(beamColor).not.toEqual(paint(flavor, 'Coaster track', 'line-color', 16, {}))
+        expect(beamWidth).toBeGreaterThan(paint(flavor, 'Major rail', 'line-width', 16, rail))
+        expect(beamWidth).toBeGreaterThan(paint(flavor, 'Coaster track', 'line-width', 16, {}))
+      })
+
+      test('yards and tunnels recede', () => {
+        const opacity = (properties: Record<string, unknown>) =>
+          paint('light', MONORAIL_LAYER, 'line-opacity', 16, properties)
+        expect(opacity(elevated)).toBe(1)
+        expect(opacity({ ...elevated, service: 'yard' })).toBeLessThan(1)
+        expect(opacity({ class: 'transit', subclass: 'monorail', brunnel: 'tunnel' })).toBeLessThan(1)
+      })
+    })
+
     test('trees stand above the buildings, where the models have to sit', () => {
       const lastBuilding = style.layers.map(l => (l as any)['source-layer']).lastIndexOf('building')
       expect(at('Trees')).toBeGreaterThan(lastBuilding)
@@ -1359,12 +1601,35 @@ describe('assembled styles', () => {
     })
   })
 
-  test('hybrid keeps labels and arterials over the imagery, nothing else', () => {
-    const style = buildSatelliteStyle({ ...opts, theme: 'dark', hybrid: true })
+  test('hybrid keeps only labels over the imagery', () => {
+    const imagery = [{ id: 'photo', kind: 'raster' as const, source: { type: 'raster' as const, tiles: ['https://photo/{z}/{x}/{y}'] } }]
+    const style = buildSatelliteStyle({ ...opts, theme: 'dark', hybrid: true, imagery })
     const ids = style.layers.map(l => l.id)
-    expect(ids[0]).toBe('satellite-raster')
+    expect(ids[0]).toBe('imagery:photo')
+    expect(style.layers.filter(l => l.type === 'line')).toEqual([])
     expect(style.layers.filter(l => l.type === 'symbol').length).toBeGreaterThan(5)
     expect(ids).not.toContain('Background')
+    expect(style.sources[DETAIL_SOURCE]).toBeUndefined()
+  })
+
+  test('hybrid over a 3D mesh reads the bridge decks without drawing them', () => {
+    const style = buildSatelliteStyle({ ...opts, theme: 'dark', hybrid: true, imagery: [], deckSource: true, decks: true })
+    expect((style.sources[DETAIL_SOURCE] as any).tiles[0]).toContain('&decks=1')
+    expect(style.layers.filter(l => (l as any).source === DETAIL_SOURCE).map(l => (l as any).paint)).toEqual([{ 'circle-opacity': 0, 'circle-radius': 1 }])
+    expect(validateStyleMin(style).map(e => e.message)).toEqual([])
+  })
+
+  test('roads only draws grey roads and labels on black from one source', () => {
+    const style = buildRoadsOnlyStyle({ ...opts, theme: 'light' })
+    expect(validateStyleMin(style).map(e => e.message)).toEqual([])
+    expect(Object.keys(style.sources)).toEqual([SOURCE])
+    expect(style.layers[0]).toMatchObject({ type: 'background', paint: { 'background-color': 'hsl(0, 0%, 0%)' } })
+    const ids = style.layers.map(l => l.id)
+    expect(ids).toEqual(expect.arrayContaining(['Highway', 'Minor road', 'Path', 'Road labels', 'City labels']))
+    expect(style.layers.every(l => ['background', 'line', 'symbol'].includes(l.type))).toBe(true)
+    for (const l of style.layers.filter(l => l.type === 'line')) {
+      expect((l as any).paint['line-color'], l.id).toMatch(/^hsl\(0, 0%, \d+%\)$/)
+    }
   })
 
   test('every id the strategy toggles exists in the built style', () => {
@@ -1520,8 +1785,8 @@ describe('projection', () => {
     const styles = [
       buildMapStyle({ ...opts, theme: 'light' } as any),
       buildMapStyle({ ...opts, theme: 'dark' } as any),
-      buildSatelliteStyle({ ...opts, hybrid: false } as any),
-      buildSatelliteStyle({ ...opts, hybrid: true } as any),
+      buildSatelliteStyle({ ...opts, hybrid: false, imagery: [] } as any),
+      buildSatelliteStyle({ ...opts, hybrid: true, imagery: [] } as any),
     ]
     expect(styles.map(s => s.sky?.['atmosphere-blend'])).toEqual([0, 0, 0, 0])
   })
@@ -1561,11 +1826,11 @@ describe('label typography', () => {
     expect(lettered.length).toBeGreaterThan(15)
   })
 
-  /** Only four faces are generated; see `build-glyphs.mjs`. */
+  /** Only these Geist faces are generated; see `build-glyphs.mjs`. */
   test('every label names a weight we ship', () => {
     const faces = new Set(lettered.map(l => JSON.stringify(l.layout['text-font'])))
     for (const f of faces) {
-      expect(['Geist Regular', 'Geist Medium', 'Geist SemiBold', 'Geist Bold']).toContain(
+      expect(['Geist Regular', 'Geist Medium', 'Geist SemiBold', 'Geist Bold', 'Geist Italic']).toContain(
         JSON.parse(f)[0],
       )
     }
@@ -1583,7 +1848,7 @@ describe('label typography', () => {
       WEIGHT[layers.find(l => l.id === id)!.layout['text-font'][0] as keyof typeof WEIGHT]
 
     const street = faceOf('Road labels')
-    const poi = faceOf('Food')
+    const poi = faceOf('POI')
     const station = faceOf('Station')
     expect(street).toBeLessThan(poi)
     expect(poi).toBeLessThan(station)
@@ -1614,7 +1879,6 @@ describe('label typography', () => {
 
   test('the POI labels all take the tight leading', () => {
     const poi = layers.filter(l => l['source-layer'] === 'poi' && l.type === 'symbol')
-    expect(poi.length).toBeGreaterThan(5)
     for (const l of poi) expect(l.layout['text-line-height'], l.id).toBe(1.05)
   })
 
@@ -2324,5 +2588,412 @@ describe('markings only offset from a carriageway', () => {
     expect(allowed).not.toContain('cycleway')
     expect(allowed).not.toContain('footway')
     expect(allowed).not.toContain('path')
+  })
+})
+
+describe('road markings', () => {
+  const style = buildMapStyle({ ...opts, theme: 'light', hdRoads: true })
+  const laneSourceLayers = [ROAD_SURFACE_TILES, ROAD_MARKING_TILES]
+  const ids = style.layers.map(l => l.id)
+  const at = (id: string) => ids.indexOf(id)
+
+  test('paint at grade goes over the ground roads and under every bridge', () => {
+    expect(at('Road line')).toBeGreaterThan(at('Highway'))
+    expect(at('Road line')).toBeLessThan(at('Minor road bridge'))
+    expect(at('Road line bridge')).toBeGreaterThan(at('Highway bridge'))
+  })
+
+  test('the basemap roads fade to the carriageway asphalt rather than vanish', () => {
+    const minor = style.layers.find(l => l.id === 'Minor road') as any
+    expect(minor.paint['line-color'][0]).toBe('interpolate')
+    const surface = style.layers.find(l => l.id === 'Road surface') as any
+    expect(minor.paint['line-color'].at(-1)).toBe(surface.paint['fill-color'])
+  })
+
+  test('draws a turning loop\'s island over the basemap road running into it, not as asphalt', () => {
+    const matches = (id: string, kind?: string) => {
+      const layer = style.layers.find(l => l.id === id) as any
+      return featureFilter(layer.filter, `${id}.filter`).filter({ zoom: 18 } as any, { type: 3, properties: kind ? { kind } : {} } as any)
+    }
+    expect(matches('Road surface')).toBe(true)
+    expect(matches('Road surface', 'island')).toBe(false)
+    expect(matches('Road island', 'island')).toBe(true)
+    expect(matches('Road island')).toBe(false)
+    expect(at('Road island')).toBeGreaterThan(at('Minor road'))
+    expect(at('Road island')).toBeLessThan(at('Road line'))
+  })
+
+  test('paints a cycle track over a path in a bike lane\'s green, so a bridge deck\'s runs on off it unchanged', () => {
+    const track = style.layers.find(l => l.id === 'Path cycle track') as any
+    const matches = (properties: Record<string, string>) =>
+      featureFilter(track.filter, 'Path cycle track.filter').filter({ zoom: 18 } as any, { type: 2, properties: { class: 'path', ...properties } } as any)
+    expect(matches({ subclass: 'cycleway' })).toBe(true)
+    expect(matches({ subclass: 'path', bicycle: 'designated' })).toBe(true)
+    expect(matches({ subclass: 'path', bicycle: 'designated', foot: 'designated' })).toBe(false)
+    expect(matches({ subclass: 'path', bicycle: 'designated', foot: 'designated', segregated: 'yes' })).toBe(true)
+    expect(matches({ subclass: 'footway' })).toBe(false)
+    expect(matches({ subclass: 'footway', bicycle: 'designated' })).toBe(false)
+    expect(at('Path cycle track casing')).toBe(at('Path (cycling)') + 1)
+    expect(at('Path cycle track')).toBe(at('Path (cycling)') + 2)
+    const line = style.layers.find(l => l.id === 'Path cycle track shared') as any
+    const dashed = (properties: Record<string, string>) =>
+      featureFilter(line.filter, 'shared.filter').filter({ zoom: 18 } as any, { type: 2, properties: { class: 'path', ...properties } } as any)
+    expect(dashed({ subclass: 'path', bicycle: 'designated', foot: 'designated' })).toBe(true)
+    expect(line.paint['line-dasharray']).toBeDefined()
+    const casing = style.layers.find(l => l.id === 'Path cycle track casing') as any
+    expect(featureFilter(casing.filter, 'casing.filter').filter({ zoom: 18 } as any, { type: 2, properties: { class: 'path', subclass: 'path', bicycle: 'designated', foot: 'designated' } } as any)).toBe(false)
+    expect(dashed({ subclass: 'cycleway' })).toBe(false)
+    expect(dashed({ subclass: 'path', bicycle: 'designated', foot: 'designated', segregated: 'yes' })).toBe(false)
+    expect(at('Path bridge cycle track')).toBe(at('Path bridge (cycling)') + 2)
+    expect(at('Path cycle track shared')).toBe(at('Path cycle track') + 1)
+    const lanes = style.layers.find(l => l.id === 'Road lane fill') as any
+    expect(lanes.paint['fill-color'].at(-1)).toBe(track.paint['line-color'])
+  })
+
+  test('draws hatching bars on their own layer, wider than lane lines', () => {
+    const matches = (id: string, properties: Record<string, string>) => {
+      const layer = style.layers.find(l => l.id === id) as any
+      return featureFilter(layer.filter, `${id}.filter`).filter({ zoom: 18 } as any, { type: 2, properties } as any)
+    }
+    const hatch = { kind: 'hatch', pattern: 'solid', color: 'yellow' }
+    expect(matches('Road hatch', hatch)).toBe(true)
+    expect(matches('Road line', hatch)).toBe(false)
+    expect(matches('Road line', { kind: 'restriction', pattern: 'solid', color: 'yellow' })).toBe(true)
+    const width = (id: string) => (style.layers.find(l => l.id === id) as any).paint['line-width'].at(-1)
+    expect(width('Road hatch')).toBeGreaterThan(width('Road line'))
+  })
+
+  test('every lane fill is edged, just above it, by a hairline of its own colour', () => {
+    const fills = style.layers.filter((l: any) => l.type === 'fill' && laneSourceLayers.includes(l['source-layer'])) as any[]
+    expect(fills.length).toBeGreaterThan(0)
+    for (const f of fills) {
+      const edge = style.layers[at(f.id) + 1] as any
+      expect(edge.type, f.id).toBe('line')
+      expect(edge.filter).toEqual(f.filter)
+      expect(edge.paint['line-color']).toEqual(f.paint['fill-color'])
+    }
+  })
+
+  test('underground road tunnels give way to the street above them', () => {
+    const tunnel = style.layers.find(l => l.id === 'Tunnel') as any
+    const parsed = expression.createPropertyExpression(
+      tunnel.paint['line-opacity'], 'Tunnel.paint.line-opacity', (latest as any).paint_line['line-opacity'])
+    expect(parsed.result).toBe('success')
+    const evaluate = (layer: number) => (parsed as any).value.evaluate({ zoom: 18 }, { properties: { layer } })
+    expect(evaluate(-1)).toBe(0)
+    expect(evaluate(0)).toBeGreaterThan(0)
+    expect(buildMapStyle({ ...opts, theme: 'light' }).layers.find(l => l.id === 'Tunnel')).toMatchObject({ paint: { 'line-opacity': 0.6 } })
+  })
+})
+
+describe('HD roads and railways', () => {
+  const ids = buildMapStyle({ ...opts, theme: 'light', hdRoads: true }).layers.map(l => l.id)
+
+  test('draws track at grade over the lane-level road, where the two cross', () => {
+    expect(ids.indexOf('Major rail')).toBeGreaterThan(ids.indexOf('Road surface'))
+    expect(ids.indexOf('Minor rail')).toBeGreaterThan(ids.indexOf('Stop line'))
+  })
+
+  test('leaves the tunnel slot where it was, under the roads at grade', () => {
+    const at = (hdRoads: boolean) => {
+      const layers = buildMapStyle({ ...opts, theme: 'light', hdRoads }).layers as any[]
+      return layers[aboveTunnelsIndex(layers)!].id
+    }
+    expect(at(true)).toBe(at(false))
+  })
+
+  test('shows the signal symbol under the labels without HD roads', () => {
+    const layers = buildMapStyle({ ...opts, theme: 'light' }).layers as any[]
+    const signal = layers.findIndex(l => l.id === 'Traffic signal')
+    expect(signal).toBeLessThan(layers.findIndex(l => l.type === 'symbol' && l.id !== 'Traffic signal'))
+  })
+
+  test('keeps light rail and trams in tunnels under the road', () => {
+    const layers = buildMapStyle({ ...opts, theme: 'light', hdRoads: true }).layers as any[]
+    const tunnel = layers.find(l => l.id === 'Minor rail tunnel')
+    expect(layers.indexOf(tunnel)).toBeLessThan(ids.indexOf('Road surface'))
+    const tram = { properties: { class: 'transit', subclass: 'tram', brunnel: 'tunnel' }, type: 2 } as any
+    const lifted = layers.find(l => l.id === 'Minor rail')
+    expect(featureFilter(lifted.filter, 'lifted.filter').filter({ zoom: 17 } as any, tram)).toBe(false)
+    expect(featureFilter(tunnel.filter, 'tunnel.filter').filter({ zoom: 17 } as any, tram)).toBe(true)
+  })
+
+  test('keeps a bridge deck over the track it crosses', () => {
+    expect(ids.indexOf('Major road bridge')).toBeGreaterThan(ids.indexOf('Major rail'))
+  })
+
+  test('paints only road glyphs on the road, and gives a signal its own symbol', () => {
+    const style = buildMapStyle({ ...opts, theme: 'light', hdRoads: true })
+    const glyphs = style.layers.find(l => l.id === 'Road glyph') as any
+    expect(JSON.stringify(glyphs.filter)).toContain('road-')
+    expect(style.layers.find(l => l.id === 'Traffic signal')).toMatchObject({ layout: { 'icon-image': 'traffic-signals' } })
+  })
+})
+
+describe('HD roads off', () => {
+  const style = buildMapStyle({ ...opts, theme: 'light' })
+  const laneTiles = [ROAD_SURFACE_TILES, ROAD_MARKING_TILES, ROAD_GLYPH_TILES]
+
+  test('draws no lane geometry, at grade or on a deck', () => {
+    expect(style.layers.filter(l => laneTiles.includes((l as any)['source-layer']) && l.type !== 'symbol' && !l.id.startsWith('Keep '))).toEqual([])
+  })
+
+  test('still keeps the glyphs that signals and crossing gear stand on, and their symbol', () => {
+    expect(style.layers.some(l => l.id === `Keep ${ROAD_GLYPH_TILES}`)).toBe(true)
+    expect(style.layers.some(l => l.id === 'Traffic signal')).toBe(true)
+  })
+
+  test('leaves the basemap roads their own colour and casing', () => {
+    const minor = style.layers.find(l => l.id === 'Minor road') as any
+    const casing = style.layers.find(l => l.id === 'Minor road outline') as any
+    expect(minor.paint['line-color'][0]).not.toBe('interpolate')
+    expect(JSON.stringify(casing.paint['line-opacity'] ?? 1)).not.toContain('interpolate')
+  })
+})
+
+describe('read-only detail layers', () => {
+  test('each has a style layer, so overzoomed tiles keep it', () => {
+    const used = new Set(buildMapStyle({ ...opts, theme: 'light' }).layers.map((l: any) => l['source-layer']))
+    for (const sourceLayer of READ_ONLY_DETAIL_TILES) expect(used.has(sourceLayer), sourceLayer).toBe(true)
+  })
+})
+
+describe('golf courses', () => {
+  for (const flavor of ['light', 'dark'] as const) {
+    const ids = (buildLayers({ flavor }) as any[]).map(l => l.id)
+    const at = (id: string) => ids.indexOf(id)
+
+    test(`${flavor}: bunkers paint over basemap sand, holes over water`, () => {
+      expect(at(GOLF_SURFACE_LAYER)).toBeGreaterThan(at('Sand'))
+      expect(at(GOLF_SURFACE_LAYER)).toBeLessThan(at('Water'))
+      expect(at(GOLF_HOLE_LAYER)).toBeGreaterThan(at('Water'))
+    })
+
+    test(`${flavor}: hole numbers are written like park names`, () => {
+      const layers = buildLayers({ flavor }) as any[]
+      const park = layers.find(l => l.id === 'POI')
+      const hole = layers.find(l => l.id === GOLF_HOLE_LABEL_LAYER)
+      expect(hole.layout['text-font']).toEqual(park.layout['text-font'])
+      expect(hole.paint['text-halo-color']).toBe(park.paint['text-halo-color'])
+      expect(JSON.stringify(park.paint['text-color'])).toContain(hole.paint['text-color'])
+    })
+
+    test(`${flavor}: hole numbers and pins sit under the basemap labels`, () => {
+      expect(at(GOLF_PIN_LAYER)).toBeLessThan(at('River labels'))
+      expect(at(GOLF_HOLE_LABEL_LAYER)).toBeLessThan(at('River labels'))
+    })
+  }
+
+  test('hole numbers and pins are labels, not clickable places', () => {
+    expect(layerGroups.detailLabels).toEqual(expect.arrayContaining([GOLF_HOLE_LABEL_LAYER, GOLF_PIN_LAYER, DISC_GOLF_BASKET_LAYER]))
+    for (const id of layerGroups.detailLabels) expect(layerGroups.poi).not.toContain(id)
+  })
+
+  test('the pin icon is in the sprite', () => {
+    const sprite = JSON.parse(readFileSync(resolvePath(WEB, 'public/sprites/parchment.json'), 'utf8'))
+    expect(sprite['golf-pin']?.sdf).toBe(true)
+  })
+})
+
+describe('ski areas', () => {
+  const evaluate = (value: unknown, spec: any, properties: Record<string, unknown>) => {
+    const parsed = expression.createPropertyExpression(value as any, 'value', spec)
+    expect(parsed.result).toBe('success')
+    return (parsed as any).value.evaluate({ zoom: 15 }, { properties })
+  }
+  const color = (flavor: 'light' | 'dark', properties: Record<string, unknown>) => {
+    const c = evaluate(pisteColor(flavor), (latest as any).paint_line['line-color'], properties)
+    return [c.r, c.g, c.b].map((v: number) => Math.round(v * 255)).join()
+  }
+  const run = (difficulty: string, scheme: string) => color('light', { piste: 'downhill', difficulty, scheme })
+
+  test('a run takes the colour its region signs it with', () => {
+    expect(run('easy', 'na')).toBe(run('novice', 'eu'))
+    expect(run('easy', 'eu')).toBe(run('intermediate', 'na'))
+    expect(run('intermediate', 'eu')).toBe(run('intermediate', 'jp'))
+    expect(run('easy', 'jp')).toBe(run('easy', 'na'))
+    expect(run('expert', 'na')).toBe(run('advanced', 'eu'))
+    expect(new Set([run('easy', 'na'), run('easy', 'eu'), run('intermediate', 'eu'), run('advanced', 'na')]).size).toBe(4)
+  })
+
+  test('terrain parks are orange whatever their difficulty', () => {
+    expect(color('light', { piste: 'snow_park', difficulty: 'easy', scheme: 'na' }))
+      .toBe(run('freeride', 'na'))
+  })
+
+  test('North America signs a run by shape, everywhere else by a disc', () => {
+    const icon = (difficulty: string, scheme: string, piste = 'downhill') =>
+      evaluate(PISTE_ICON, (latest as any).layout_symbol['icon-image'], { piste, difficulty, scheme }).name
+    expect(['easy', 'intermediate', 'advanced', 'expert'].map(d => icon(d, 'na')))
+      .toEqual(['piste-circle', 'piste-square', 'piste-diamond', 'piste-double-diamond'])
+    expect(['easy', 'intermediate', 'advanced', 'expert'].map(d => icon(d, 'eu'))).toEqual(Array(4).fill('piste-circle'))
+    expect(icon('intermediate', 'eu', 'snow_park')).toBe('piste-park')
+  })
+
+  for (const flavor of ['light', 'dark'] as const) {
+    const layers = buildLayers({ flavor }) as any[]
+    const ids = layers.map(l => l.id)
+    const at = (id: string) => ids.indexOf(id)
+
+    test(`${flavor}: the resort lies under its glaciers and woods, the runs over them and under the rivers`, () => {
+      expect(at(SKI_AREA_LAYER)).toBeLessThan(at('Glacier'))
+      expect(at(PISTE_LAYER)).toBeGreaterThan(at('Wood'))
+      expect(at(PISTE_LAYER)).toBeLessThan(at('River'))
+    })
+
+    test(`${flavor}: lifts replace the basemap's aerialways and leave the road labels`, () => {
+      for (const id of BASEMAP_AERIALWAY_LAYERS) expect(ids).not.toContain(id)
+      expect(at(LIFT_LAYER)).toBeGreaterThan(at('Building'))
+      const roadLabels = featureFilter(layers[at('Road labels')].filter, 'Road labels.filter')
+      const named = (properties: Record<string, unknown>) => roadLabels.filter({ zoom: 15 } as any, { type: 2, properties } as any)
+      expect(named({ class: 'aerialway', subclass: 'chair_lift', name: 'Summit Quad' })).toBe(false)
+      expect(named({ class: 'minor', name: 'Main Street' })).toBe(true)
+    })
+
+    test(`${flavor}: lift names follow the label language`, () => {
+      const lang = buildLayers({ flavor, lang: 'de' }) as any[]
+      const field = (id: string) => JSON.stringify(lang.find(l => l.id === id).layout['text-field'])
+      expect(field(LIFT_LABEL_LAYER)).toBe(field('Road labels'))
+    })
+
+    test(`${flavor}: a run's sign and name are labels, hidden with the POIs`, () => {
+      expect(at(PISTE_LABEL_LAYER)).toBeLessThan(at('River labels'))
+      for (const id of [PISTE_SYMBOL_LAYER, PISTE_LABEL_LAYER]) {
+        expect(layerGroups.detailLabels).toContain(id)
+        expect(layerGroups.poi).not.toContain(id)
+      }
+      expect(layerGroups.roadLabels).toContain(LIFT_LABEL_LAYER)
+    })
+  }
+
+  test('the run signs are in the sprite', () => {
+    const sprite = JSON.parse(readFileSync(resolvePath(WEB, 'public/sprites/parchment.json'), 'utf8'))
+    for (const icon of ['piste-circle', 'piste-square', 'piste-diamond', 'piste-double-diamond', 'piste-park']) {
+      expect(sprite[icon]?.sdf, icon).toBe(true)
+    }
+  })
+})
+
+describe('running tracks and circuits', () => {
+  for (const flavor of ['light', 'dark'] as const) {
+    const layers = buildLayers({ flavor }) as any[]
+    const ids = layers.map(l => l.id)
+    const at = (id: string) => ids.indexOf(id)
+    const drawn = (id: string, properties: Record<string, unknown>, type = 2) =>
+      featureFilter(layers[at(id)].filter, `${id}.filter`).filter({ zoom: 18 } as any, { type, properties } as any)
+
+    test(`${flavor}: tracks lie under the pitches inside them`, () => {
+      expect(at(TRACK_SURFACE_LAYER)).toBeLessThan(at('Pitch surface'))
+      expect(at(TRACK_LANE_LAYER)).toBeLessThan(at('Pitch surface'))
+    })
+
+    test(`${flavor}: an oval gets a line between each pair of lanes`, () => {
+      const laneLines = (properties: Record<string, unknown>) =>
+        ids.filter(id => id.startsWith(TRACK_LANE_LAYER) && drawn(id, properties)).length
+      expect(laneLines({ kind: 'oval' })).toBe(5)
+      expect(laneLines({ kind: 'oval', lanes: 8 })).toBe(7)
+      expect(laneLines({ kind: 'oval', lanes: 4 })).toBe(3)
+      expect(laneLines({ kind: 'surface', lanes: 8 })).toBe(0)
+    })
+
+    test(`${flavor}: circuits are drawn over the side streets, at grade only`, () => {
+      expect(at(RACEWAY_LAYER)).toBeGreaterThan(at('Minor road'))
+      expect(at(RACEWAY_LAYER)).toBeLessThan(at('Major road'))
+      expect(drawn(RACEWAY_LAYER, { class: 'raceway' })).toBe(true)
+      expect(drawn(RACEWAY_LAYER, { class: 'raceway', brunnel: 'bridge' })).toBe(false)
+      expect(drawn(RACEWAY_LAYER, { class: 'minor' })).toBe(false)
+    })
+  }
+})
+
+describe('disc golf', () => {
+  test('the basket is in the sprite, and a label rather than a place', () => {
+    const sprite = JSON.parse(readFileSync(resolvePath(WEB, 'public/sprites/parchment.json'), 'utf8'))
+    expect(sprite['disc-golf-basket']?.sdf).toBe(true)
+    expect(layerGroups.detailLabels).toContain(DISC_GOLF_BASKET_LAYER)
+    expect(layerGroups.poi).not.toContain(DISC_GOLF_BASKET_LAYER)
+  })
+})
+
+describe('indoor layers', () => {
+  test('names only glyphs the sprite carries', async () => {
+    const { POI_ART } = await import('./indoor-layers')
+    const sprite = (await import('../../../public/sprites/parchment.json')).default as Record<string, unknown>
+    expect(POI_ART.filter(name => !(`badge-${name}` in sprite))).toEqual([])
+  })
+
+  test('takes the buildings a floor plan stands in out of every 3D building layer', () => {
+    setBarrelmanBuildingsReady(true)
+    const layers = (buildLayers({ flavor: 'light' }) as any[]).filter(l => l['source-layer'] === BUILDING_3D_TILES)
+    setBarrelmanBuildingsReady(null)
+    expect(layers.length).toBeGreaterThan(0)
+    for (const l of layers) expect(JSON.stringify(hidingReplaced(l).paint), l.id).toContain('"feature-state","inside"')
+  })
+  test('leaves the gates and places a floor plan draws to it', () => {
+    const layers = (buildLayers({ flavor: 'light' }) as any[])
+    const gate = layers.find(l => l.id === 'Airport gate')
+    expect(JSON.stringify(gate?.filter)).toContain('indoorPlaces')
+    const pois = layers.filter(l => l.type === 'symbol' && l['source-layer'] === 'poi')
+    expect(pois.length).toBeGreaterThan(0)
+    for (const l of pois) expect(JSON.stringify(l.filter), l.id).toContain('indoorPlaces')
+  })
+})
+
+describe('fixtures', () => {
+  test('sign entrances and lifts under the places, in resolved colours', () => {
+    const layers = buildLayers({ flavor: 'light' }) as any[]
+    const at = layers.findIndex(l => l.id === 'Fixtures')
+    expect(at).toBeGreaterThan(-1)
+    expect(JSON.stringify(layers[at])).not.toMatch(/@[a-z_]+/)
+    expect(at).toBeLessThan(layers.findIndex(l => l.type === 'symbol' && l['source-layer'] === 'poi'))
+  })
+})
+
+describe('indoor colours', () => {
+  test('resolves every colour token in the indoor layers', () => {
+    const indoor = (buildLayers({ flavor: 'light' }) as any[]).filter(l => l.id.startsWith('Indoor '))
+    expect(JSON.stringify(indoor)).not.toMatch(/@[a-z_]+/)
+  })
+})
+
+describe('poiBadgeColors', () => {
+  const categoryColors = { education: 'hsl(30, 50%, 70%)' }
+
+  test('are the colours the basemap badges a POI of that category with', () => {
+    const education = (buildLayers({ flavor: 'dark', categoryColors }) as any[]).find(l => l.id === 'POI')
+    const { plate, ink, ring, lift } = poiBadgeColors('education', 'dark', categoryColors)
+    const image = JSON.stringify(education.layout['icon-image'])
+    for (const color of [plate, ink, ring, lift]) expect(image).toContain(JSON.stringify(color))
+    expect(JSON.stringify(education.paint['text-color'])).toContain(JSON.stringify(ink))
+  })
+
+  test('match tinting the category colour directly', () => {
+    for (const flavor of ['light', 'dark'] as const) {
+      expect(poiBadgeTint(categoryColors.education, flavor)).toEqual(poiBadgeColors('education', flavor, categoryColors))
+    }
+  })
+
+  test('fall back to the default category', () => {
+    expect(poiBadgeColors('unknown', 'light')).toEqual(poiBadgeColors('default', 'light'))
+  })
+})
+
+describe('pond labels', () => {
+  const pond = layers.find(l => l.id === 'Pond labels')
+  const shows = (zoom: number, properties: Record<string, unknown>) =>
+    featureFilter(pond.filter, 'layers[0].filter').filter({ zoom }, { type: 1, properties } as any)
+  const named = { class: 'lake', name: 'Brownie Lake' }
+
+  test('names a pond once the name fits across and down it', () => {
+    expect(shows(14, { ...named, room_x: 60, room_y: 40 })).toBe(false)
+    expect(shows(16, { ...named, room_x: 60, room_y: 40 })).toBe(true)
+  })
+
+  test('keeps the name out of a lake too narrow for a line of text', () => {
+    expect(shows(14, { ...named, room_x: 400, room_y: 8 })).toBe(false)
+  })
+
+  test('names every pond in tiles that carry no measure', () => {
+    expect(shows(14, named)).toBe(true)
   })
 })

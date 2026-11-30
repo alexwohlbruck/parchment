@@ -1,5 +1,6 @@
+import type { SpeechCatalog, SpeechRequest } from '../../types/speech.types'
 import axios from 'axios'
-import { buildGraphHopperCustomModel, getSnapPreventions } from '../../lib/graphhopper-custom-model'
+import { bikeSuitabilityWeight, buildGraphHopperCustomModel, getSnapPreventions } from '../../lib/graphhopper-custom-model'
 import type {
   Integration,
   IntegrationConfig,
@@ -19,16 +20,22 @@ import type {
   TransitRouteRequest,
   IntermodalRouteRequest,
   TransitRouteResponse,
-  NearbyStopsRequest,
-  NearbyStopResult,
   StopRouteResult,
+  StopDeparturesQuery,
+  StationEntrance,
+  EntranceQuery,
   MapBounds,
 } from '../../types/integration.types'
+import type { EntrancePurpose } from '../../lib/transit/entrance-choice'
 import {
   IntegrationCapabilityId,
   IntegrationId,
 } from '../../types/integration.types'
 import type {
+  RouteLanes,
+  RouteLanesRequest,
+  RoutePointHazard,
+  RoutePointHazardsRequest,
   RouteRequest,
   UnifiedRoute,
 } from '../../types/unified-routing.types'
@@ -47,20 +54,28 @@ import type {
   TransitStopRef,
 } from '../../types/place.types'
 import { SOURCE } from '../../lib/constants'
+import { logWarn } from '../../lib/logger'
 import { matchTags, type GeometryType } from '../../lib/osm-presets'
 import { buildPlaceIcon } from '../../lib/place-categories'
 import { getPlaceType, getLocalizedName } from '../../lib/place.utils'
 import { parseOsmHours } from '../../lib/hours.utils'
 import { isPermanentlyClosedByOsmTags } from '../../lib/osm-lifecycle'
+import { TransitGate, TransitPriority } from '../../lib/transit/transit-gate'
+import type { StopBoard } from '../../lib/transit/route-options'
 import { getTimezone } from '../../lib/timezone'
 import { transitLineSubtitle, transitModeLabel, transitStopLabel } from '../../lib/transit-mode-label'
+import { peliasLayerLabel } from '../../lib/place-type-label'
+import { rankCodesByProximity } from '../../lib/barrelman-search-rank'
+import { streetHints } from '../../lib/directions/street-hint'
 
 /**
  * All Barrelman HTTP traffic flows through one bounded connection pool.
  *
- * A single intermodal trip plan fans out hard: ~5 MOTIS queries, each up to
- * 8 itineraries, each itinerary re-routing 2-3 walk legs through GraphHopper
- * — 100+ concurrent requests for one user action, none of it capped. Under
+ * A single intermodal trip plan fans out hard: up to seven intermodal queries
+ * of up to 10 itineraries each (and barrelman fans a walk search out to up to
+ * 16 station-pair MOTIS queries of its own), each itinerary re-routing 2-3
+ * walk legs through GraphHopper — 100+ concurrent requests for one user
+ * action, none of it capped. Under
  * that load Barrelman's event loop saturates, MOTIS queries cross their 30s
  * timeout, and GraphHopper keep-alive sockets get reset ("socket connection
  * closed unexpectedly"). Every later request blocks behind it and the app
@@ -74,6 +89,10 @@ import { transitLineSubtitle, transitModeLabel, transitStopLabel } from '../../l
  * serialized, low enough that concurrent plans can't stampede the process.
  */
 const BARRELMAN_MAX_CONCURRENCY = 48
+/** How long to wait before asking a barrelman without lane geometry, or route hazards, again. */
+const LANES_RETRY_MS = 10 * 60_000
+/** Hazards are a garnish on a route; a slow answer is dropped rather than holding the route up. */
+const HAZARDS_TIMEOUT_MS = 3_000
 
 class Semaphore {
   private active = 0
@@ -120,6 +139,9 @@ const BARRELMAN_INTERACTIVE_CONCURRENCY = 24
  */
 const SEARCH_BACKSTOP_TIMEOUT = 30_000
 
+/** Candidates fetched per result kept, so pinned codes hits cannot fill the page before the re-rank. */
+const CODES_RERANK_POOL = 3
+
 /**
  * Radius a sparse tag-only browse widens to (see `searchByCategory`). Metro
  * scale rather than unbounded: the nearest-first walk has to test the tag on
@@ -165,9 +187,23 @@ const barrelmanSearchHttp = createLimitedHttp(
   new Semaphore(BARRELMAN_INTERACTIVE_CONCURRENCY),
 )
 
+/**
+ * Barrelman's per-account cap on simultaneous `/transit` requests. Every
+ * transit call queues here and a 429 is retried, so a plan's fan-out degrades
+ * to waiting rather than to silently missing itineraries.
+ */
+const transitGate = new TransitGate({
+  concurrency: Number(process.env.BARRELMAN_TRANSIT_CONCURRENCY ?? 4),
+  maxRetries: 3,
+  maxRetryWaitMs: 3000,
+})
+
 export interface BarrelmanConfig extends IntegrationConfig {
   host: string
   apiKey?: string
+  /** Another barrelman to route through (`/route`, `/route/lanes`); `host` answers when it can't. */
+  routingHost?: string
+  routingApiKey?: string
 }
 
 /**
@@ -254,9 +290,26 @@ export class BarrelmanIntegration
     IntegrationCapabilityId.TILE_SERVER,
     IntegrationCapabilityId.ROUTING,
     IntegrationCapabilityId.TRANSIT_ROUTING,
+    IntegrationCapabilityId.TTS,
   ]
 
   readonly capabilities = {
+    tts: {
+      getCatalog: async (signal?: AbortSignal): Promise<SpeechCatalog> => {
+        const response = await axios.get(`${this.config.host.replace(/\/$/, '')}/speech`, {
+          headers: this.headers, timeout: 3000, signal,
+        })
+        return response.data
+      },
+      synthesize: async (request: SpeechRequest, signal?: AbortSignal): Promise<Uint8Array> => {
+        const response = await axios.post(`${this.config.host.replace(/\/$/, '')}/speech`, request, {
+          headers: this.headers, timeout: 4000, signal, responseType: 'arraybuffer',
+          maxContentLength: 2 * 1024 * 1024,
+        })
+        if (!String(response.headers['content-type']).startsWith('audio/')) throw new Error('Invalid speech audio')
+        return new Uint8Array(response.data)
+      },
+    },
     search: {
       searchPlaces: this.searchPlaces.bind(this),
     } as SearchCapability,
@@ -293,6 +346,8 @@ export class BarrelmanIntegration
     } as GeocodingCapability,
     routing: {
       getRoute: this.getRoute.bind(this),
+      getLanes: this.getLanes.bind(this),
+      getHazards: this.getHazards.bind(this),
       metadata: {
         supportedPreferences: {
           // Range preferences (GraphHopper supports via custom_model)
@@ -337,9 +392,10 @@ export class BarrelmanIntegration
     transitRouting: {
       getTransitRoute: this.getTransitRoute.bind(this),
       getIntermodalRoute: this.getIntermodalRoute.bind(this),
-      getNearbyStops: this.getNearbyStops.bind(this),
       getRoutesForStop: this.getRoutesForStop.bind(this),
       getNearestEntrance: this.getNearestEntrance.bind(this),
+      findEntrances: this.findEntrances.bind(this),
+      getStopDepartures: this.getStopDepartures.bind(this),
     } as TransitRoutingCapability,
   }
 
@@ -640,11 +696,17 @@ export class BarrelmanIntegration
     const isIntersection = r.id.startsWith('intersection/')
     const presetMatch = isIntersection ? null : matchTags(tags, osmGeomHint as GeometryType)
     const icon: PlaceIcon | undefined = isIntersection
-      ? { icon: 'Signpost', iconPack: 'lucide' as const }
+      ? { category: 'default', icon: 'Signpost', iconPack: 'lucide' }
       : buildPlaceIcon(presetMatch)
+    // Pelias rows have no tags to type them by beyond the address barrelman
+    // lends them, so a postal code or a city would read as an "Address".
+    const peliasLayer = r.categories?.[0]?.startsWith('pelias/')
+      ? r.categories[0].slice('pelias/'.length)
+      : null
     const placeTypeLabel = isIntersection
       ? 'Intersection'
-      : getPlaceType(tags, language, osmGeomHint as GeometryType) ||
+      : peliasLayerLabel(peliasLayer, language) ||
+        getPlaceType(tags, language, osmGeomHint as GeometryType) ||
         r.categories?.[0] ||
         'place'
 
@@ -922,6 +984,7 @@ export class BarrelmanIntegration
     lng?: number,
     options?: { radius?: number; limit?: number; sort?: string; filter?: Record<string, any>; language?: Language; signal?: AbortSignal },
   ): Promise<Place[]> {
+    const limit = options?.limit || 20
     const response = await barrelmanSearchHttp.post(
       `${this.config.host}/search`,
       {
@@ -929,14 +992,15 @@ export class BarrelmanIntegration
         lat,
         lng,
         radius: options?.radius,
-        limit: options?.limit || 20,
+        limit: options?.sort ? limit : limit * CODES_RERANK_POOL,
         semantic: true,
         ...(options?.sort ? { sort: options.sort } : {}),
         ...(options?.filter ? { filter: options.filter } : {}),
       },
       { headers: this.headers, timeout: SEARCH_BACKSTOP_TIMEOUT, signal: options?.signal },
     )
-    return (response.data || []).map((r: any) =>
+    const hits = options?.sort ? (response.data || []) : rankCodesByProximity(response.data || [], limit)
+    return hits.map((r: any) =>
       r.kind ? this.adaptTransitHit(r, options?.language) : this.adaptPlace(r, options?.language))
   }
 
@@ -955,6 +1019,7 @@ export class BarrelmanIntegration
     // while a slow-but-live request is allowed to finish rather than being killed
     // mid-flight and surfacing as an empty result. The timeout is only a backstop
     // for a genuinely hung Barrelman.
+    const limit = options?.limit || 10
     const response = await barrelmanSearchHttp.post(
       `${this.config.host}/search`,
       {
@@ -962,13 +1027,13 @@ export class BarrelmanIntegration
         lat,
         lng,
         radius: options?.radius,
-        limit: options?.limit || 10,
+        limit: limit * CODES_RERANK_POOL,
         semantic: false,
         autocomplete: true,
       },
       { headers: this.headers, timeout: SEARCH_BACKSTOP_TIMEOUT, signal: options?.signal },
     )
-    return (response.data || []).map((r: any) =>
+    return rankCodesByProximity(response.data || [], limit).map((r: any) =>
       r.kind ? this.adaptTransitHit(r, options?.language) : this.adaptPlace(r, options?.language))
   }
 
@@ -985,13 +1050,13 @@ export class BarrelmanIntegration
    * offset, so pages stay consistent. No total count is computed (a COUNT over a
    * broad category is itself expensive); the client paginates until a short page.
    *
-   * `presetId` is empty for an attribute browse (e.g. everywhere with WiFi),
+   * `categoryIds` is empty for an attribute browse (e.g. everywhere with WiFi),
    * which filters on `filterTags` alone. That tier-2 widen keeps a radius: with
    * no category to drive the GIN scan, dropping it would sort every tagged
    * place on the planet by distance.
    */
   async searchByCategory(
-    presetId: string,
+    categoryIds: string[],
     bounds: MapBounds,
     options?: { limit?: number; offset?: number; minResults?: number; filterTags?: Record<string, string>; sort?: string; filter?: Record<string, any>; language?: Language },
   ): Promise<Place[]> {
@@ -1014,7 +1079,7 @@ export class BarrelmanIntegration
     const baseBody = {
       lat,
       lng,
-      ...(presetId ? { categories: [presetId] } : {}),
+      ...(categoryIds.length ? { categories: categoryIds } : {}),
       limit,
       ...(offset ? { offset } : {}),
       ...(options?.filterTags ? { tags: options.filterTags } : {}),
@@ -1022,7 +1087,7 @@ export class BarrelmanIntegration
       ...(options?.filter ? { filter: options.filter } : {}),
     }
 
-    if (!presetId && !options?.filterTags) return []
+    if (!categoryIds.length && !options?.filterTags) return []
 
     // Tier 1: viewport-scoped (bounded radius → KNN).
     let rows: any[] = (await post({ ...baseBody, radius })).data || []
@@ -1031,7 +1096,7 @@ export class BarrelmanIntegration
     // uses the category-index scan (fast even for a thin category), or grow it
     // to metro scale for a tag-only browse, which has no such index to lean on.
     if (rows.length < minResults) {
-      const widened = presetId ? baseBody : { ...baseBody, radius: TAG_BROWSE_WIDEN_RADIUS_M }
+      const widened = categoryIds.length ? baseBody : { ...baseBody, radius: TAG_BROWSE_WIDEN_RADIUS_M }
       rows = (await post(widened)).data || []
     }
 
@@ -1275,9 +1340,6 @@ export class BarrelmanIntegration
       throw new Error('At least 2 waypoints are required for routing')
     }
 
-    const host = this.config.host.replace(/\/$/, '')
-    const url = `${host}/route`
-
     const lang = request.language ? getLanguageCode(request.language) : 'en'
 
     // Build GraphHopper request body
@@ -1301,6 +1363,15 @@ export class BarrelmanIntegration
       ],
     }
 
+    const pointHints = streetHints(request.waypoints)
+    if (pointHints) requestBody.point_hints = pointHints
+
+    // Favour leaving in the direction already travelled, so a reroute
+    // doesn't start with a U-turn.
+    if (request.startHeading != null) {
+      requestBody.headings = [request.startHeading]
+    }
+
     // Alternatives
     if (request.preferences?.alternatives) {
       requestBody.algorithm = 'alternative_route'
@@ -1313,8 +1384,28 @@ export class BarrelmanIntegration
       requestBody.custom_model = customModel
     }
 
+    // Barrelman steers bike routes by its per-street suitability scores.
+    if (request.mode === TravelMode.CYCLING) {
+      requestBody.bike_suitability = { weight: bikeSuitabilityWeight(request.preferences) }
+    }
+
+    if (request.includeGeometry === false) {
+      const summary = await this.getRouteSummary(requestBody, request)
+      if (summary) return summary
+    }
+
+    const routing = this.routingTarget()
+    if (routing) {
+      try {
+        const response = await barrelmanHttp.post(`${routing.host}/route`, requestBody, { headers: routing.headers, timeout: 30_000 })
+        return this.graphhopperAdapter.adaptRouteResponse(response.data, request)
+      } catch (error: any) {
+        logWarn(`Barrelman routing host failed, using the main host: ${error.response?.status ?? error.message}`)
+      }
+    }
+
     try {
-      const response = await barrelmanHttp.post(url, requestBody, {
+      const response = await barrelmanHttp.post(`${this.config.host.replace(/\/$/, '')}/route`, requestBody, {
         headers: this.headers,
         timeout: 30_000,
       })
@@ -1333,6 +1424,72 @@ export class BarrelmanIntegration
       )
     }
   }
+
+  private summaryUnsupportedUntil = 0
+
+  /**
+   * Time and distance straight from GraphHopper, skipping the enrichment `/route` does
+   * along every point of the path. Null when unavailable, so the caller routes in full.
+   */
+  private async getRouteSummary(body: Record<string, any>, request: RouteRequest): Promise<UnifiedRoute | null> {
+    const target = this.routingTarget() ?? { host: this.config.host.replace(/\/$/, ''), headers: this.headers }
+    if (Date.now() < this.summaryUnsupportedUntil) return null
+    const { details: _details, bike_suitability: _suitability, locale: _locale, ...rest } = body
+    try {
+      const response = await barrelmanHttp.post(
+        `${target.host}/graphhopper/route`,
+        { ...rest, elevation: false, instructions: false, calc_points: false },
+        { headers: target.headers, timeout: 15_000 },
+      )
+      return this.graphhopperAdapter.adaptRouteResponse(response.data, request)
+    } catch (error: any) {
+      if (error.response?.status === 404) this.summaryUnsupportedUntil = Date.now() + LANES_RETRY_MS
+      else logWarn(`Barrelman route summary unavailable: ${error.response?.status ?? error.message}`)
+      return null
+    }
+  }
+
+  /** Until then, a barrelman without /route/lanes is not asked again. */
+  private lanesUnsupportedUntil = 0
+
+  private async getLanes(request: RouteLanesRequest): Promise<RouteLanes | null> {
+    // Way ids come from the routing graph, so the lanes come from the instance that routed.
+    const target = this.routingTarget() ?? (this.config.apiKey ? { host: this.config.host.replace(/\/$/, ''), headers: this.headers } : null)
+    if (!target || Date.now() < this.lanesUnsupportedUntil) return null
+    try {
+      const response = await barrelmanHttp.post(`${target.host}/route/lanes`, request, { headers: target.headers, timeout: 5_000 })
+      return response.data as RouteLanes
+    } catch (error: any) {
+      if (error.response?.status === 404) this.lanesUnsupportedUntil = Date.now() + LANES_RETRY_MS
+      else logWarn(`Barrelman lanes unavailable: ${error.response?.status ?? error.message}`)
+      return null
+    }
+  }
+
+  private hazardsUnsupportedUntil = 0
+
+  private async getHazards(request: RoutePointHazardsRequest): Promise<RoutePointHazard[] | null> {
+    if (!this.config.apiKey || Date.now() < this.hazardsUnsupportedUntil) return null
+    try {
+      const response = await barrelmanHttp.post(`${this.config.host.replace(/\/$/, '')}/route/hazards`, request, {
+        headers: this.headers,
+        timeout: HAZARDS_TIMEOUT_MS,
+      })
+      return (response.data?.hazards as RoutePointHazard[]) ?? null
+    } catch (error: any) {
+      if (error.response?.status === 404) this.hazardsUnsupportedUntil = Date.now() + LANES_RETRY_MS
+      else logWarn(`Barrelman route hazards unavailable: ${error.response?.status ?? error.message}`)
+      return null
+    }
+  }
+
+  private routingTarget(): { host: string; headers: Record<string, string> } | null {
+    const host = this.config.routingHost?.replace(/\/$/, '')
+    if (!host) return null
+    const key = this.config.routingApiKey ?? this.config.apiKey
+    return { host, headers: { 'Content-Type': 'application/json', ...(key && { Authorization: `Bearer ${key}` }) } }
+  }
+
 
   // ── GraphHopper profile mapping ───────────────────────────────
 
@@ -1368,13 +1525,15 @@ export class BarrelmanIntegration
     if (!apiKey) throw new Error('Barrelman API key not configured')
 
     try {
-      const response = await barrelmanHttp.post(
-        `${host}/transit/route`,
-        request,
-        {
-          headers: this.headers,
-          timeout: 25_000,
-        },
+      const response = await transitGate.run(TransitPriority.Core, () =>
+        barrelmanHttp.post(
+          `${host}/transit/route`,
+          request,
+          {
+            headers: this.headers,
+            timeout: 25_000,
+          },
+        ),
       )
       return response.data
     } catch (error: any) {
@@ -1389,18 +1548,23 @@ export class BarrelmanIntegration
     }
   }
 
-  private async getIntermodalRoute(request: IntermodalRouteRequest): Promise<TransitRouteResponse> {
+  private async getIntermodalRoute(
+    request: IntermodalRouteRequest,
+    priority = TransitPriority.Core,
+  ): Promise<TransitRouteResponse> {
     const { host, apiKey } = this.config
     if (!apiKey) throw new Error('Barrelman API key not configured')
 
     try {
-      const response = await barrelmanHttp.post(
-        `${host}/transit/intermodal-route`,
-        request,
-        {
-          headers: this.headers,
-          timeout: 25_000,
-        },
+      const response = await transitGate.run(priority, () =>
+        barrelmanHttp.post(
+          `${host}/transit/intermodal-route`,
+          request,
+          {
+            headers: this.headers,
+            timeout: 25_000,
+          },
+        ),
       )
       return response.data
     } catch (error: any) {
@@ -1415,45 +1579,19 @@ export class BarrelmanIntegration
     }
   }
 
-  private async getNearbyStops(request: NearbyStopsRequest): Promise<NearbyStopResult[]> {
-    const { host, apiKey } = this.config
-    if (!apiKey) throw new Error('Barrelman API key not configured')
-
-    const params = new URLSearchParams({
-      lat: String(request.lat),
-      lng: String(request.lng),
-    })
-    if (request.radius != null) params.set('radius', String(request.radius))
-    if (request.limit != null) params.set('limit', String(request.limit))
-
-    try {
-      const response = await barrelmanHttp.get(
-        `${host}/transit/stops?${params}`,
-        {
-          headers: this.headers,
-          timeout: 10_000,
-        },
-      )
-      return response.data
-    } catch (error: any) {
-      if (error.response) {
-        throw new Error(`Nearby stops error (${error.response.status}): ${error.response.data?.error}`)
-      }
-      throw new Error(`Nearby stops error: ${error instanceof Error ? error.message : 'Unknown error'}`)
-    }
-  }
-
   private async getRoutesForStop(feedId: string, stopId: string): Promise<StopRouteResult[]> {
     const { host, apiKey } = this.config
     if (!apiKey) throw new Error('Barrelman API key not configured')
 
     try {
-      const response = await barrelmanHttp.get(
-        `${host}/transit/routes?feedId=${encodeURIComponent(feedId)}&stopId=${encodeURIComponent(stopId)}`,
-        {
-          headers: this.headers,
-          timeout: 10_000,
-        },
+      const response = await transitGate.run(TransitPriority.Enrichment, () =>
+        barrelmanHttp.get(
+          `${host}/transit/routes?feedId=${encodeURIComponent(feedId)}&stopId=${encodeURIComponent(stopId)}`,
+          {
+            headers: this.headers,
+            timeout: 10_000,
+          },
+        ),
       )
       return response.data
     } catch (error: any) {
@@ -1464,11 +1602,33 @@ export class BarrelmanIntegration
     }
   }
 
+  private async getStopDepartures(query: StopDeparturesQuery): Promise<StopBoard[] | null> {
+    const params = new URLSearchParams({
+      feedId: query.feedId,
+      stopId: query.stopId,
+      time: query.time,
+      windowMinutes: String(query.windowMinutes),
+      n: String(query.n),
+    })
+    try {
+      const response = await transitGate.run(TransitPriority.Enrichment, () =>
+        barrelmanHttp.get(`${this.config.host}/transit/departures?${params}`, {
+          headers: this.headers,
+          timeout: 10_000,
+        }),
+      )
+      return Array.isArray(response.data) ? response.data : null
+    } catch {
+      return null
+    }
+  }
+
   private async getNearestEntrance(
     lat: number,
     lon: number,
     maxDistanceM: number = 500,
     wheelchair: boolean = false,
+    purpose?: EntrancePurpose,
   ) {
     const { host } = this.config
 
@@ -1478,17 +1638,42 @@ export class BarrelmanIntegration
         lon: String(lon),
         maxDistance: String(maxDistanceM),
         ...(wheelchair && { wheelchair: 'true' }),
+        ...(purpose && { purpose }),
       })
-      const response = await barrelmanHttp.get(
-        `${host}/transit/nearest-entrance?${params}`,
-        {
-          headers: this.headers,
-          timeout: 5_000,
-        },
+      const response = await transitGate.run(TransitPriority.Enrichment, () =>
+        barrelmanHttp.get(
+          `${host}/transit/nearest-entrance?${params}`,
+          {
+            headers: this.headers,
+            timeout: 5_000,
+          },
+        ),
       )
       return response.data
     } catch {
       return null // Silently fail — fall back to station centroid
+    }
+  }
+
+  private async findEntrances(lat: number, lon: number, query: EntranceQuery): Promise<StationEntrance[] | null> {
+    const params = new URLSearchParams({
+      lat: String(lat),
+      lon: String(lon),
+      ...(query.maxDistanceM != null && { maxDistance: String(query.maxDistanceM) }),
+      ...(query.wheelchair && { wheelchair: 'true' }),
+      ...(query.purpose && { purpose: query.purpose }),
+      ...(query.limit != null && { limit: String(query.limit) }),
+    })
+    try {
+      const response = await transitGate.run(TransitPriority.Enrichment, () =>
+        barrelmanHttp.get(`${this.config.host}/transit/entrances?${params}`, {
+          headers: this.headers,
+          timeout: 5_000,
+        }),
+      )
+      return Array.isArray(response.data) ? response.data : null
+    } catch {
+      return null
     }
   }
 }

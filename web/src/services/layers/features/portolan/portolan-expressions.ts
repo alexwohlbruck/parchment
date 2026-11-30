@@ -26,6 +26,24 @@ export const BANDS = [
 export const bandForZoom = (z: number) =>
   (BANDS.find(b => z >= b.min && z < b.max) ?? BANDS[BANDS.length - 1]).key
 
+/**
+ * Keeps the band that belongs to each tile's own zoom. A filter's `zoom` is
+ * the tile's, so a coarser or finer tile shown while the right one loads
+ * still draws its own copy instead of nothing.
+ */
+export const TILE_BAND_FILTER: Expr = [
+  '==',
+  ['get', 'band_min'],
+  [
+    'step',
+    ['zoom'],
+    BANDS.find(b => b.min === 0)!.key,
+    ...BANDS.filter(b => b.min > 0)
+      .sort((a, z) => a.min - z.min)
+      .flatMap(b => [b.min, b.key]),
+  ],
+]
+
 // ── ribbon offsets (MapView.vue:142-161) ───────────────────────────────
 // Offsets live in DIFFERENT properties depending on the segment kind: a
 // steady segment carries its slot offset in `offset_px` (off_from/off_to
@@ -42,8 +60,8 @@ export const zoomScaledOffset = (e: Expr): Expr => [
   e,
 ]
 export const STEADY_OFFSET: Expr = zoomScaledOffset(['get', 'offset_px'])
-// Transitions ease over ['line-progress'], which MapLibre only computes
-// for GeoJSON sources with lineMetrics — hence the hydration pipeline.
+// Transitions ease over ['line-progress']: the tiler ships each one whole into
+// every tile it touches, so the fork reads progress straight off the tile.
 export const TRANSITION_OFFSET: Expr = zoomScaledOffset([
   'interpolate',
   ['cubic-bezier', 0.4, 0, 0.6, 1],
@@ -53,13 +71,6 @@ export const TRANSITION_OFFSET: Expr = zoomScaledOffset([
   1,
   ['get', 'off_to_px'],
 ])
-// Bridges render exactly like steady ribbons — the gap-bridge distinction
-// is pipeline bookkeeping, not something a rider sees.
-export const KINDS: [string, Expr][] = [
-  ['steady', STEADY_OFFSET],
-  ['transition', TRANSITION_OFFSET],
-  ['bridge', STEADY_OFFSET],
-]
 
 // ── ribbon width/opacity (MapView.vue:357-381) ─────────────────────────
 export const widthExpr = (w: Expr): Expr => [
@@ -76,17 +87,34 @@ export const widthExpr = (w: Expr): Expr => [
   ['*', 3.6, w],
 ]
 
-/** Per-class width and opacity matches from a feed's resolved style set.
- *  Absent classes fall through to 1; a missing manifest (barrelman may
- *  not serve one) is a literal 1 — a match with zero branches is not a
- *  valid expression. */
+/** Ceilings over a feed's own class style. Ferry lanes fan out across a
+ *  harbour, so at manifest weight they read as a solid band over the water. */
+const MODE_CEILING: Record<string, { width: number; opacity: number }> = {
+  ferry: { width: 0.45, opacity: 0.4 },
+}
+
+/** A class's width and opacity: the feed's manifest, held under the ceiling. */
+export function modeStyle(st: PortolanStyleSet | null, mode: string): { width: number; opacity: number } {
+  const m = st?.modes?.[mode]
+  const cap = MODE_CEILING[mode]
+  return {
+    width: Math.min(m?.width ?? 1, cap?.width ?? Infinity),
+    opacity: Math.min(m?.opacity ?? 1, cap?.opacity ?? Infinity),
+  }
+}
+
+/** Per-class width and opacity matches. Absent classes fall through to 1;
+ *  with no manifest and no ceiling a literal 1 — a match with zero
+ *  branches is not a valid expression. */
 export function modeExprs(st: PortolanStyleSet | null): { w: Expr; o: Expr } {
   const w: Expr[] = ['match', ['coalesce', ['get', 'mode'], '']]
   const o: Expr[] = ['match', ['coalesce', ['get', 'mode'], '']]
-  for (const [name, m] of Object.entries(st?.modes ?? {})) {
-    if (name === 'unknown') continue
-    w.push(name, m.width ?? 1)
-    o.push(name, m.opacity ?? 1)
+  const modes = new Set([...Object.keys(st?.modes ?? {}), ...Object.keys(MODE_CEILING)])
+  modes.delete('unknown')
+  for (const name of modes) {
+    const m = modeStyle(st, name)
+    w.push(name, m.width)
+    o.push(name, m.opacity)
   }
   if (w.length === 2) return { w: 1, o: 1 }
   w.push(1)
@@ -94,14 +122,21 @@ export function modeExprs(st: PortolanStyleSet | null): { w: Expr; o: Expr } {
   return { w, o }
 }
 
-// Hydrated transition/bridge features carry per-feed RESOLVED
-// width/opacity (_w/_o, baked in hydration from the owning feed's style
-// set): the twin layers are shared across feeds, so a per-layer
-// expression cannot split by feed — the value rides on the feature.
-export const perFeedW = (w: Expr): Expr => ['coalesce', ['get', '_w'], w]
-export const perFeedO = (o: Expr): Expr => ['coalesce', ['get', '_o'], o]
-
 export const RIBBON_COLOR: Expr = ['concat', '#', ['get', 'route_color']]
+
+const MODE: Expr = ['coalesce', ['get', 'mode'], '']
+export const IS_FERRY: Expr = ['==', MODE, 'ferry']
+export const NOT_FERRY: Expr = ['!=', MODE, 'ferry']
+
+/** How a ferry is drawn: the basemap's own ferry lane paint, so a route
+ *  matched onto a lane reads as that lane rather than a second line
+ *  beside it. Used when the basemap has no ferry layer to copy. */
+export const FERRY_LINE = {
+  color: '#4A9EDB',
+  width: ['interpolate', ['linear'], ['zoom'], 10, 0.5, 14, 0.8] as Expr,
+  dasharray: [2, 2],
+  opacity: 0.5,
+}
 
 /**
  * The ribbon colour with its per-class opacity folded into the alpha

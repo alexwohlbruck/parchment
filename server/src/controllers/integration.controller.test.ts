@@ -25,6 +25,7 @@ const hasPermission = mock((perms: string[], required: string) =>
 mock.module('../services/auth.service', () => ({ getPermissions, hasPermission }))
 
 class IntegrationSchemeConflictError extends Error {}
+class IntegrationRequestError extends Error {}
 
 const systemRow = {
   id: 'sys-1',
@@ -112,6 +113,7 @@ mock.module('../services/integration.service', () => ({
   extractPublicConfig,
   getDependentIntegrations,
   IntegrationSchemeConflictError,
+  IntegrationRequestError,
 }))
 
 mock.module('../services/integrations', () => ({
@@ -218,8 +220,7 @@ describe('GET /integrations/configured', () => {
     expect(systemDto.encryptedConfig).toBeUndefined()
   })
 
-  test('adds the caller’s own integrations when they may read them', async () => {
-    permissions = [READ_USER]
+  test('adds the caller’s own integrations', async () => {
 
     const res = await req(app).get('/integrations/configured')
 
@@ -229,13 +230,12 @@ describe('GET /integrations/configured', () => {
     expect(userDto.encryptedConfig).toBe('opaque-envelope')
   })
 
-  test('withholds user integrations without the read permission', async () => {
+  test('shows the caller their own integrations without the read permission', async () => {
     permissions = []
 
     const res = await req(app).get('/integrations/configured')
 
-    expect(res.body).toHaveLength(1)
-    expect(res.body[0].id).toBe('sys-1')
+    expect(res.body.map((i: any) => i.id)).toEqual(['sys-1', 'usr-1'])
   })
 
   test('user rows are also stripped to public config only', async () => {
@@ -550,5 +550,66 @@ describe('GET /integrations/available', () => {
 
     expect(res.status).toBe(200)
     expect(getAvailableIntegrations).toHaveBeenCalled()
+  })
+})
+
+describe('integrations offered at both scopes', () => {
+  const systemKey = {
+    id: 'sys-or',
+    integrationId: 'openrouter',
+    userId: null,
+    scheme: 'server-key',
+    config: { apiKey: 'system-key' },
+    capabilities: [],
+    encryptedConfig: null,
+  }
+
+  beforeEach(() => {
+    definitions.openrouter = {
+      name: 'OpenRouter',
+      scope: ['system', 'user'],
+      configFields: [{ key: 'apiKey' }],
+    }
+    lookup['sys-or'] = systemKey
+  })
+
+  test('never hands the system key to a caller with only user write', async () => {
+    permissions = [WRITE_USER]
+
+    const res = await req(app).get('/integrations/sys-or')
+
+    expect(res.status).toBe(403)
+  })
+
+  test('a user with user write adds their own key', async () => {
+    permissions = [WRITE_USER]
+
+    const res = await req(app).post('/integrations', {
+      body: { integrationId: 'openrouter', config: { apiKey: 'mine' } },
+    })
+
+    expect(res.status).toBeLessThan(400)
+    expect(createIntegration.mock.calls.at(-1)?.[0]).toBe(TEST_USER.id)
+  })
+
+  test('an admin asks for the system scope explicitly', async () => {
+    permissions = [WRITE_SYSTEM]
+
+    const res = await req(app).post('/integrations', {
+      body: { integrationId: 'openrouter', config: { apiKey: 'k' }, scope: 'system' },
+    })
+
+    expect(res.status).toBeLessThan(400)
+    expect(createIntegration.mock.calls.at(-1)?.[0]).toBeUndefined()
+  })
+
+  test('user write alone cannot create the system key', async () => {
+    permissions = [WRITE_USER]
+
+    const res = await req(app).post('/integrations', {
+      body: { integrationId: 'openrouter', config: { apiKey: 'k' }, scope: 'system' },
+    })
+
+    expect(res.status).toBe(403)
   })
 })

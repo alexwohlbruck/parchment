@@ -5,12 +5,16 @@ import type { TripsResponse } from '@/types/directions.types'
 import TripItem from './TripItem.vue'
 import TripRows from './TripRows.vue'
 import { useTripNavigation } from '@/composables/directions/useTripNavigation'
+import { useTripListAdvice } from '@/composables/directions/useTripAdvice'
+import CrossoverTip from './CrossoverTip.vue'
 import { byRank } from '@/lib/directions/trip-display'
 
 interface Props {
   trips: TripsResponse
   /** Height (px) of the pinned controls above; the time axis docks below it. */
   stickyTop?: number
+  /** Head each trip type with its own section. */
+  grouped?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -173,10 +177,12 @@ const timeTicks = computed(() => {
 })
 
 const { openTrip } = useTripNavigation(() => props.trips.request)
+const advice = useTripListAdvice(() => props.trips.trips)
 </script>
 
 <template>
   <div ref="containerRef" class="min-w-0">
+    <CrossoverTip v-if="advice.crossover" :tip="advice.crossover" class="mt-2" />
     <!-- Time axis — opaque so suggestions are fully hidden as they scroll
          under it, docked just below the pinned controls. It sits outside the
          horizontal scroller (which would capture its vertical stickiness) and
@@ -229,14 +235,16 @@ const { openTrip } = useTripNavigation(() => props.trips.request)
             : undefined,
         }"
       >
-        <TripRows :trips="trips.trips" v-slot="{ trip }">
+        <TripRows :trips="trips.trips" :advice="advice" :grouped="grouped" v-slot="{ trip, status, sectioned }">
           <TripItem
             :trip="trip"
+            :status="status"
             :trip-request="trips.request"
             :timeline-start="timelineStart.toDate()"
             :px-per-minute="pxPerMinute"
             :sidebar-width="sidebarWidth"
             :bar-area-width="barAreaWidth"
+            :hide-type="sectioned"
             @click="openTrip"
           />
         </TripRows>

@@ -3,11 +3,13 @@ import { capitalize } from '@/lib/string'
 import type { Place, PlaceCategory } from '@/types/place.types'
 import type { Bookmark } from '@/types/library.types'
 import type { RecentPlaceEntry, RecentSearchEntry } from '@/lib/recents'
+import type { RouteBulletStyle } from '@/types/transit.types'
 import type { AutocompleteResult } from '@/types/search.types'
 import type { ThemeColor } from '@/lib/utils'
 import { AppRoute } from '@/router'
-import { getPlaceRoute, getPlaceRouteFromExternalIds, getTransitStopRoute } from '@/lib/place/place-route'
+import { getPlaceRoute, getPlaceRouteFromExternalIds, getResultPlaceRoute } from '@/lib/place/place-route'
 import { formatAddress } from '@/lib/place/place-details'
+import { resolveOpeningStatus } from '@/lib/place/place-hours'
 import { getCategoryColor } from '@/services/place/place-colors'
 import { frequentChipMeta } from '@/lib/frequents'
 import {
@@ -15,6 +17,7 @@ import {
   getSearchResultIconPack,
   getSearchResultCategory,
   getSearchResultName,
+  createSearchResultsRoute,
 } from '@/lib/search/search-result'
 
 /**
@@ -41,6 +44,8 @@ export interface PlaceDisplay {
   customColor?: string
   /** Brand logo, rendered in place of an icon glyph. */
   imageUrl: string | null
+  /** A transit line's bullet, rendered in place of the icon. */
+  bullet?: RouteBulletStyle
   placeType: string | null
   address: string | null
   summary: string | null
@@ -104,22 +109,27 @@ const UNINFORMATIVE_PLACE_TYPES = new Set([
 ])
 
 
-/** Open/closed state, but only where the hours data actually states it. */
+/** Open/closed against the place's own clock, wherever its hours can be evaluated. */
 function resolveHours(
   place: Place,
   t: TFn,
 ): { openState: 'open' | 'closed' | null; hoursText: string | null } {
-  const hours = place.openingHours?.value
-  if (!hours) return { openState: null, hoursText: null }
-
-  if (hours.isPermanentlyClosed)
-    return { openState: 'closed', hoursText: t('place.hours.permanentlyClosed') }
-  if (hours.isTemporarilyClosed)
-    return { openState: 'closed', hoursText: t('place.hours.temporarilyClosed') }
-  if (hours.isOpen24_7)
-    return { openState: 'open', hoursText: t('place.hours.open24hours') }
-
-  return { openState: null, hoursText: null }
+  const status = resolveOpeningStatus(place.openingHours?.value, place.timezone)
+  switch (status?.state) {
+    case 'permanentlyClosed':
+      return { openState: 'closed', hoursText: t('place.hours.permanentlyClosed') }
+    case 'temporarilyClosed':
+      return { openState: 'closed', hoursText: t('place.hours.temporarilyClosed') }
+    case 'open24_7':
+      return { openState: 'open', hoursText: t('place.hours.open24hours') }
+    case 'open':
+      return { openState: 'open', hoursText: null }
+    case 'opensLater':
+    case 'closed':
+      return { openState: 'closed', hoursText: null }
+    default:
+      return { openState: null, hoursText: null }
+  }
 }
 
 export function placeToDisplay(
@@ -157,17 +167,7 @@ export function placeToDisplay(
     reviewCount: place.ratings?.reviewCount?.value ?? null,
     openState,
     hoursText,
-    // A GTFS-only stop has no OSM place to open — route to its coordinates
-    // instead (a transit-route id resolves fine through getPlaceRoute).
-    route: place.transitStop
-      ? getTransitStopRoute(
-          title,
-          place.geometry?.value?.center?.lat ?? 0,
-          place.geometry?.value?.center?.lng ?? 0,
-        )
-      : place.id
-        ? getPlaceRoute(place.id)
-        : null,
+    route: place.transitStop || place.id ? getResultPlaceRoute(place, title) : null,
   }
 }
 
@@ -187,6 +187,7 @@ export function recentPlaceToDisplay(
     iconPack: entry.iconPack ?? 'lucide',
     customColor: getCategoryColor(entry.category ?? 'default', isDark),
     imageUrl: null,
+    bullet: entry.bullet,
     placeType: null,
     address: entry.subtitle ?? null,
     summary: null,
@@ -206,14 +207,11 @@ export function recentPlaceToDisplay(
  */
 export function recentSearchRoute(entry: RecentSearchEntry): RouteLocationRaw {
   if (entry.kind === 'category' && entry.categoryId) {
-    return {
-      name: AppRoute.SEARCH_RESULTS,
-      query: {
-        categoryId: entry.categoryId,
-        ...(entry.query ? { categoryName: entry.query } : {}),
-        ...(entry.iconCategory ? { categoryIconCategory: entry.iconCategory } : {}),
-      },
-    }
+    return createSearchResultsRoute({
+      categoryId: entry.categoryId,
+      categoryName: entry.query,
+      categoryIconCategory: entry.iconCategory,
+    })
   }
   if (entry.kind === 'brand' && entry.brandKey) {
     return {
@@ -223,6 +221,9 @@ export function recentSearchRoute(entry: RecentSearchEntry): RouteLocationRaw {
         ...(entry.brandName ? { brandName: entry.brandName } : {}),
       },
     }
+  }
+  if (entry.kind === 'ask') {
+    return { name: AppRoute.ASK, query: { q: entry.query, ...(entry.threadId ? { thread: entry.threadId } : {}) } }
   }
   return { name: AppRoute.SEARCH_RESULTS, query: { q: entry.query } }
 }

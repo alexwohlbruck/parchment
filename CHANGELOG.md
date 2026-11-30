@@ -2,6 +2,1127 @@
 
 ### Added
 
+### Changed
+
+* Saved places in search keep their own icon, with a badge for each collection they're in (up to 3).
+
+### Fixed
+
+* On a trip with several stops, directions walk you back to where you parked before driving or riding to the next stop.
+
+## [0.27.4] - 2026-11-28
+
+### Added
+
+* Connect Claude, ChatGPT and other MCP apps by signing in to Parchment, and choose what each one can see and change.
+* Create access tokens in **Settings → Account** that reach only what you allow, and revoke them or disconnect apps anytime.
+* Command palette options mark the one currently in use with a check, like your theme, map style or units.
+* Export your data from **Settings → Account**, all at once or one part at a time. Places also come as GeoJSON and KML, and routes as GPX.
+* Directions to an airport, campus, hospital or zoo now ask where inside it you're headed: its terminals, buildings or attractions, plus parking when you're driving.
+
+## [0.27.3] - 2026-11-27
+
+### Changed
+
+* Zooming, flying to a place and dragging across a city stutter far less.
+* Map tiles appear up to 3× faster, and panning, rotating and zooming stay smoother while they load.
+
+### Fixed
+
+* The map no longer freezes for seconds when zooming out over parks and woods.
+* Subway line bullets sit below a station's name again instead of over its second line.
+
+## [0.27.2] - 2026-11-26
+
+### Added
+
+* Remove a single search or place from Recents with the **×** on its row, in search or on the home screen.
+* When a business isn't on the map, Ask can look it up on its website or social pages straight from search results, fill in its place card, and help you add it to OpenStreetMap or leave a note for mappers.
+* If no one adds a place Ask found on the web within a day, Parchment leaves mappers a note about it from your OpenStreetMap account.
+* Ask now has a shortcut in the home screen's navigation on phones.
+* Attach up to 4 screenshots when you send feedback, or paste one straight into the form.
+* Tap a departure to follow that train or bus along its line, with the time it reaches every stop.
+* Admins can fix which Google or Foursquare listing a place shows, or mark that it has none, from the bottom of the place page.
+* Restaurants link straight to their booking page on OpenTable, Resy, Tock or SevenRooms for your party size and date, with a search as the fallback.
+* Hotels show a Compare prices card with each seller's nightly price, taxes and fees, and free cancellation, linking to that seller for your dates.
+* Places that deliver link to order on Uber Eats, DoorDash and other delivery services.
+
+### Changed
+
+* Unsaved recovery words are now a small reminder above your account instead of a popup, and dismissing it hides it for 4 months on every device.
+* Photos, hours and ratings from business listings load faster when you reopen a place, and the place keeps the same listing each time.
+* Press Enter in search to see all results right away, without waiting for suggestions. When a search clearly means one place or address, it opens straight away, and Back shows the full results.
+* Searching for a kind of place or a chain, like "coffee" or "Starbucks", opens that browse straight away, and a question opens Ask.
+* Trees grow in when you zoom close enough to see them, rippling out from the middle of the map, and shrink away as you zoom back out, rather than popping.
+* Detailed streets, paths, parking and other map layers fade in and out as you zoom or as they load, rather than popping.
+* With Day & Night on, the globe's night side now shows city lights and a deep blue sky on the standard map, with a sunset glow around the Earth's edge and a brighter sun.
+* Trees in fall turn a mix of yellow, gold, orange, red and dusty brown, with a few holding on to green.
+
+### Fixed
+
+* Editing a place offers every detail its type supports, such as wheelchair access, email and payment methods for shops.
+* Places from Foursquare no longer show “Moving Target” or “unknown” as their type.
+* Shallow coastal seas no longer show as a pale band against the deep ocean when zoomed out.
+* NYC subway trains now show on a line's map and follow your own train during navigation.
+* Shadows of lampposts, benches, picnic tables and bins now start at their base, and small objects cast them at all.
+* Fewer stutters when moving the map around parks and bridges.
+* With seasonal colors off, cherry trees show their pink blossom again rather than plain summer green.
+
+## [0.27.1] - 2026-11-25
+
+### Added
+
+* The command palette lists the commands you use most at the top.
+* On a place, the command palette offers directions, call, website, share and edit, and **D** gets directions there.
+* Share your location with a friend for 1 hour, 4 hours, until tomorrow morning or until you turn it off. Your friends list shows how long is left.
+* Switch the app style or the map style from the command palette.
+* Named buildings show their names when you zoom in, like the halls on a school or college campus.
+* Day & Night can show daylight and darkness at any time in the coming week, using the same time control as transit.
+
+### Changed
+
+* The layers time control now sits in its own section and appears whenever transit or Day & Night is on.
+
+### Fixed
+
+* Building roofs keep the same shading when you turn map layers on or off.
+* Sharing a place copies its link when the browser can't open a share sheet.
+* Uploaded profile photos show up instead of a blank square.
+
+## [0.27.0] - 2026-11-24
+
+### Added
+
+* If a friend's encryption keys change, their profile warns you and shows a safety number to compare. Nothing is shared with them until you confirm it matches.
+* Inside a station, step cards follow your steps and level changes without GPS, read each step aloud and show which level it leads to.
+* Where to board now names the exit or line it lines you up with, and navigation says it aloud. With minutes to spare on the platform, it tells you to walk there first.
+* The floor picker switches to the floor of the station step you're looking at, in trip details and while navigating. Tap a step to see that part of the walk on the map.
+
+### Changed
+
+* Rotating your keys shows your new recovery words before it finishes, since the old ones stop working.
+* Resetting your account asks you to confirm it's you with your passkey or an emailed code first.
+* Collections and routes can only be shared with friends.
+* Location sharing with friends on other servers isn't available yet, and the switch says so.
+* Water names are set in italic, in every map style.
+* A menu or dialog opened over a sheet now tucks that sheet behind it and dims the map, so it's clear what you're using. Tap outside to close it.
+* Ferry routes draw as the map's own dashed ferry lanes, so busy harbours no longer turn into a solid band over the water.
+* Your recovery key is now 24 words that are easier to write down and type back in. Anyone with an older recovery key will be asked to save the words instead.
+* Deleting a passkey tells you when it's one that can unlock your encrypted data on a new device, and when it's the only one.
+* Passkeys from more password managers can unlock your encrypted data, since adding one now checks a second time before giving up.
+* On phones, a place's ⋯ menu opens right under the button instead of covering the place with a second sheet.
+
+### Fixed
+
+* Turning off location sharing from a friend's profile now removes your last position from their map.
+* Friends' markers turn grey once their location is old, instead of looking live until the next update.
+* Your location keeps reaching friends while the friends layer is hidden, and stops as soon as you turn sharing off.
+* Making a collection private no longer removes its places from your other collections.
+* Removing someone from a private collection now stops with a message, instead of cutting off others whose keys haven't synced.
+* Changing someone's role on a shared collection takes effect even after you change your username.
+* Rotating your keys no longer leaves saved routes, canvases or shared private collections unreadable, and stops instead of skipping anything it can't carry over.
+* Setting up encryption can no longer replace keys your account already has after a failed connection.
+* A device with outdated keys can no longer overwrite your synced data after you rotate keys elsewhere.
+* A friend's location disappears from your map a day after they last shared it, instead of staying forever.
+* Changes to collections shared with friends on other servers now show up for them right away.
+* Ponds and smaller lakes now show their names, when the name fits inside the water.
+
+## [0.26.0] - 2026-11-24
+
+### Added
+
+* While driving or biking, find parking or a bike rack near your destination and get walking directions from the spot you pick.
+* Group directions by trip type from the view menu, so walk-and-transit trips stand apart from bike-and-transit ones.
+* Settings that follow your account show a cloud next to them; tap it to keep that setting on this device only.
+* Changing a synced setting updates your other signed-in devices right away.
+* Choose which imagery the satellite map uses, add your own, and order them so lower sources fill in where higher ones have no coverage.
+* Add Google's photorealistic 3D imagery to the satellite map with Premium, to see cities as 3D models you can tilt around. In hybrid with 3D terrain, street names follow its bridges.
+* A line's vehicle list shows how far each one is from you and marks the closest.
+
+### Changed
+
+* When your bike share station fills up or runs out of bikes, pick another from a list. If you don't tap one, the closest is chosen after 10 seconds.
+* Places suggested during navigation look like the map's own places, numbered to match the list.
+* The satellite map now shows sharp USGS aerial photos across the contiguous US, with Esri imagery everywhere else.
+* Satellite and hybrid maps no longer draw 3D trees, street furniture, landmarks or raised bridges over the photos, and hybrid shows street names without drawing the streets.
+* The timeline is easier to scan: each trip leads with how you got there and how far, distances follow your unit setting, and one date control replaces the two pickers.
+
+### Fixed
+
+* A bookmarked place now shows once in search, marked as bookmarked, and opening it from search takes you to the place.
+* Bike share station checks no longer stop partway through a ride.
+* Tapping a suggested place on the map during navigation now adds it to your route instead of closing the list.
+* Transit rides in offline directions now show their line colour in the trip timeline.
+* Tapping the basemap that's already selected keeps it, instead of switching to the standard map.
+* Your timeline no longer lists a drive twice when it crosses midnight.
+* In 3D, road names and one-way arrows on bridges sit on the bridge instead of on the water or ground below.
+* Expanding the sheet while saving an offline map no longer shrinks the area you framed.
+* The list of upcoming trains during navigation no longer skips trains that only appear in live data.
+* Walking or cycling in a saved area with no connection, a wrong turn now gets a new route instead of leaving you on the old one.
+
+## [0.25.1-1] - 2026-11-23
+
+### Changed
+
+* On phones, dialogs open just tall enough for their content, and you can drag them up to full height.
+
+### Fixed
+
+* On phones, the feedback form and other sheets opened from the account menu no longer close right after opening.
+
+## [0.25.1] - 2026-11-23
+
+### Fixed
+
+* Tightened security across sharing, sign-in, saved places and profile photos, so your account and shared collections are better protected.
+* Links from map data, transit agencies and search sources only open real web, email and phone addresses, never scripts.
+
+## [0.25.0] - 2026-11-23
+
+### Added
+
+* Save an area of the map, with the layers you choose, and see it with no connection. Find your saved areas under Offline maps.
+* Saved areas also work for search, place details, scheduled departures and walking, cycling and transit directions when you have no connection.
+* Keep a saved area until you delete it, or for a week, a month, a year or until a date you pick.
+* See how much space each layer and feature of a saved area takes before you download it.
+* Pages answered from a saved area say so, since details, live times and closures may be missing.
+* Saved areas show on the map in Offline maps; tap one to change its area, layers or how long it's kept.
+* Walking directions cross plazas in one step, such as "Turn right across Times Square", instead of calling out every corner on the way.
+
+### Fixed
+
+* Opening the app with no connection no longer signs you out.
+* Directions without a connection say you're offline, then plan the trip once you're back online.
+
+## [0.24.4] - 2026-11-22
+
+### Added
+
+* Ask quotes the reviews behind a pick, like "quiet" or "great coffee", under its place card.
+
+## [0.24.3] - 2026-11-22
+
+### Added
+
+* A Parchment style for the whole app: chart paper, sepia ink and old-style serif titles. Pick it in Settings › Appearance.
+
+## [0.24.2] - 2026-11-22
+
+### Changed
+
+* During navigation, the departure list now also shows earlier trains that look too close to catch, so you can switch to one you know you'll make.
+
+### Fixed
+
+* Faster trips offered during navigation now only use the ways you're already traveling, so a transit trip won't switch you onto a bike share or scooter.
+* When two trains leave close together and only one gets you there, navigation now asks which one you boarded, even underground without GPS.
+* Transit lines no longer flicker into broken dashes while you pan or zoom out past the city.
+
+## [0.24.1] - 2026-11-21
+
+### Changed
+
+* 3D landmarks now stand on hills whole instead of bending over them, so small bridges no longer sag into the dips they cross.
+
+## [0.24.0] - 2026-11-21
+
+### Added
+
+* A new Parchment map style drawn like an old engraved sea chart: inked coasts, italic sea names, towns in small capitals and a paper-grained sheet.
+
+### Changed
+
+* The previous default map style is now called Charlotte.
+* Well-known places such as major hospitals, parks and landmarks keep their labels over smaller neighbours, and the biggest now show from further out.
+
+### Fixed
+
+* Trips now show when your train or bus is detoured, so a ride taking an unusual path no longer looks like a wrong plan.
+* Directions to an address now end on that address's street, not whichever street is closest to the building's middle.
+
+## [0.23.3] - 2026-11-21
+
+### Added
+
+* Two new map styles, Cupertino and Mountain View, under Settings → Appearance, plus a refreshed Parchment palette.
+* You can change what kind of place an existing place is when editing it, such as giving a bare address a business or swapping in a new tenant.
+
+## [0.23.2] - 2026-11-20
+
+### Added
+
+* Ask can plan a ride, run or walk for you: it builds a loop through the places you mention, saves it to Routes in your library and puts it on a canvas with the stops marked.
+* Ask can save places to your collections, change or archive routes and canvases, shade how far you can get in a set time on a canvas, and share a canvas by link.
+* Ask can tell you where a transit line goes and whether it's running, what's at a spot on the map, and whether there are wildfires or smoke nearby.
+
+### Changed
+
+* Ask plans trips with your own Directions settings, and "by bike" means your own bike, not bike share.
+* Ask shows only the trip it recommends, not each one it tried along the way.
+
+### Fixed
+
+* Canvases keep their routes, shapes and data on the map after it reloads its style, and opening one from a link draws everything.
+* The zoomed-out globe shows its forests, deserts, ocean depths and place names on the web, where it had shown a plain globe.
+
+## [0.23.1] - 2026-11-20
+
+### Added
+
+* Hills and mountains are shaded by the sun in 3D, so their slopes stand out and turn with the time of day.
+* At night, buildings and landmarks still cast soft shadows: from the moon when it's up, or faintly from the sky's glow.
+* Crop and zoom your profile photo before you save it, and change or remove it any time under Settings → Account.
+* Self-hosted servers keep profile photos on their own disk by default, or in any S3-compatible bucket such as R2.
+* Press ⌘Z to take back changes to your library: saving or removing places, adding them to collections, editing or deleting routes, canvases and layers, and archiving. ⇧⌘Z redoes them, and each change's message has an Undo button.
+* 3D trees and plants change through the year: buds and cherry blossom in spring, gold and rust in fall, bare branches in winter, each tree on its own schedule. Evergreens stay green, and lawns and woods follow the season too. Turn it off under Settings → Appearance.
+* Zoomed out, the globe shows forests, grasslands and deserts, shaded mountains, ocean depths, and the names of continents, oceans, seas and mountain ranges.
+* The map shows Indigenous lands, such as reserves, Inuit Owned Lands and tribal lands, each named in its own language where it has one.
+* Two new map styles under Settings → Appearance: Cupertino, clean and neutral like Apple Maps, and Mountain View, with crisp white streets like Google Maps.
+
+### Changed
+
+* Profile photos are rounded squares everywhere, including friends on the map.
+* The map draws sooner when it first opens, without waiting for 3D models, landmarks and the globe sky to get ready.
+* The Parchment map has a warmer, calmer palette: cream land, softer greens and water, and buildings in one family of stone tones. At night it's a dark ink instead of bright navy.
+
+### Fixed
+
+* Flat top-down views no longer show dark patches flickering across landmark roofs and trees.
+* Scrub and planted beds fill their whole area in 3D instead of a small patch that moves with the camera.
+* 3D landmarks no longer glow among their neighbours on the night map, and keep their own colours while they blend in.
+* Uploaded profile photos now show up, including for friends on other Parchment servers.
+* The zoomed-out map no longer shows patches of dark specks over the ocean and land.
+* ⌘Z in the canvas editor, measure tool or route builder no longer also fires the other tools' undo.
+* The map no longer loads half-empty after an app update: areas you've seen before draw from cache straight away.
+
+## [0.23.0] - 2026-11-19
+
+### Added
+
+* Make the whole app bigger or smaller under Settings → Appearance → Interface size. Each device keeps its own size.
+* At night, street lamps and lit signs throw light on the ground, walls and trees around them, and lit buildings spill a warm glow onto the pavement.
+* Measurements, circles and travel-time areas can be saved to a new canvas or exported as a file.
+* Canvases and measurements export as GeoJSON, KML for Google Earth, GPX for GPS devices, or CSV. A GeoJSON or KML export imports back as the same marks, with their labels, colours and icons.
+* Spreadsheets with a WKT column import as lines and shapes, not just points.
+
+### Changed
+
+* The 3D map finishes loading several times sooner where landmarks and bridges are in view.
+* 3D trees, street furniture and landmark models download in a fraction of the requests and size.
+* Panning the 3D map is much smoother: shadows and shading are drawn once for the ground in view, not again every frame.
+* Trees and street furniture now fall into shadow like the ground around them, and shade each other; the ground darkens under tree crowns and low bridges.
+* The measure, circle and travel-time panels lead with the number you asked for, switch units with km or mi in the header, and say "From here" or "To here" for travel time.
+
+### Fixed
+
+* Landmarks built on sloping ground, like a bridge's approaches, now sit on the terrain instead of floating above it when they first load far from the camera.
+* Road names no longer lie on the ground beneath a bridge drawn in 3D.
+* The measure, circle and travel-time tools draw their lines and areas on the map again, with lines above 3D buildings rather than hidden under them.
+* On phones, the measuring tools open in a bottom sheet you can swipe away, with the map buttons above it, and their export menu opens.
+
+## [0.22.3] - 2026-11-19
+
+### Added
+
+* The command palette and keyboard shortcuts list are grouped under headings: General, Appearance, Map and Tools.
+* Battery saver in Behavior settings turns off 3D and checks your location less often; Extreme shows only roads on black. Either can turn on by itself when your battery is low.
+
+### Changed
+
+* Sign-in sends at most 5 codes to an address every 15 minutes and stops accepting codes after 10 wrong tries.
+* While you're searching, the home sheet opens fully or drops to the search bar, skipping the library position.
+* The bottom of the home sheet fades into your account row instead of cutting off.
+* Recents in the sidebar slide into place as they're added, reordered or removed.
+* Your theme, map style, labels and other look-and-feel settings now follow your account to every device you sign in on.
+
+### Fixed
+
+* Shortcuts for an open map tool now appear in the keyboard shortcuts list, and the list no longer shows the same shortcut twice.
+
+## [0.22.2] - 2026-11-17
+
+### Added
+
+* The desktop sidebar lists your recent places and searches under the main links, with where and when, as icons when collapsed.
+* Choose whether the home sheet opens to the search bar or your library, in Settings → Behavior.
+
+### Changed
+
+* Verification emails include plain text and autofill metadata to help compatible mail apps recognize your sign-in code.
+* Entering a recovery key now opens as a compact card on phones, with clearer wording and a plain error when the key doesn't match.
+* The home sheet's middle position now stops just below your library.
+
+### Fixed
+
+* Every place you open now shows up in your recents, including ones opened offline.
+* Dragging the home sheet by its search bar no longer opens the keyboard.
+* Dragging a sheet no longer presses the button your finger lands on.
+* Search results and your library no longer show at once while you click away from search.
+
+## [0.22.1] - 2026-11-15
+
+### Added
+
+* Right-click or long-press anywhere on the map and choose "Ask about this spot" to ask about that place, address or point.
+
+## [0.22.0] - 2026-11-15
+
+### Added
+
+* Ask for places in your own words, like "quiet cafe with outdoor seating open now". Type it in search and press Tab, and Ask finds real places on the map with a line on why each fits. Free accounts get 5 questions a month, Basic 50 and Premium 1,000; your own OpenRouter key has no limit.
+* Search Parchment's places from MCP clients like Claude Code by connecting them to your server's /mcp endpoint. Included with Premium.
+* Ask and MCP clients can also plan how to get there: transit trips with live delays, travel times by mode, bike share availability and the weather.
+* Ask how to get somewhere, like "home on Citi Bike from here" or "work by transit, Monday 9am", and it plans the trip, draws it on the map and shows it as a card you can open in Directions. It knows where you are and your saved Home and Work.
+* Ask can plan rides with stops along the way, like water fountains or a hot dog cart, and check live departures, service alerts, air quality, your saved places and where you parked.
+* Ask shows each search as it runs, links the places it mentions, and suggests follow-up questions.
+* Ask can search the web for things the map doesn't know, like market days or tonight's events, and links the pages it read. With Premium it also weighs Foursquare and Google ratings, reviews and busy hours.
+* Ask settings let you turn Ask off entirely, keep it from using your location or the web, and choose how long conversations are kept. They show how many questions you've used this month.
+* Ask can save what it finds as a canvas in your library, like "make me a map of pizza and bagel spots near Union Square", with a layer for each kind of place and the trip it planned.
+* Ask keeps your conversations, end-to-end encrypted, so you can pick one up later. Open Ask from the command palette or the side nav to see them; your questions also show up in recent searches.
+* Search for something like "cafes with outdoor seating open now" to jump straight to matching places with those filters already on.
+* Leave navigation running while you look around: tap a place on the map, browse, then tap the bar at the top to jump back in.
+
+### Changed
+
+* Place cards in search results show whether each place is open now.
+* A place's buttons are down to Directions, Save, Share and More, which holds Plan route, Ask about this place and Suggest an edit.
+* During navigation, the time left now leads the bottom card, with your arrival time beside the distance.
+* Admin settings sit under their own heading, and system integrations have their own page, apart from the accounts you connect yourself.
+
+### Fixed
+
+* Fixed an error that could stop the map from showing a trip with stops at searched or saved places.
+* Opening a canvas now moves the map to the view it was saved with.
+* Place details no longer pick up the rating, address or reviews of a different business with a similar name.
+* If navigation thinks you missed your bus or train and then sees you riding it, your arrival time and later connections now follow the vehicle you're actually on.
+* Long-pressing the map during navigation no longer opens the map menu over your route.
+* Long route names like B46-SBS show in full on trip cards and timelines instead of being cut off or overlapping.
+* While you walk to your stop, the departure countdown, time to spare and arrival time follow the vehicle's live position from the start, not just in the last few minutes.
+* Switching tabs on a place no longer reloads its sections, like the places it's inside or contains.
+* Recently viewed places on the map now look exactly like the map's own places.
+* Search results, saved collections and timeline stops now use the same markers and lettering as the map's own places.
+
+## [0.21.5] - 2026-11-13
+
+### Added
+
+* Toggle 3D layers, map labels, map controls, shadows, place icon style, rotation snapping and units straight from the command palette.
+* Search for what a place offers, like outdoor seating, takeout, free WiFi or wheelchair access, to find nearby places that have it.
+* With premium navigation, the travel mode tabs in Directions show how long each way takes, so you can compare before switching.
+* Filter a collection by place type, like cafes or parks, with chips above its list. The map follows the filter.
+* Places you've recently looked up appear on the map, so you can tap back to them. Turn them off under Recent places in the map layers.
+* Search for a need like "seating", "pizza", "trash" or "swimming" to see every kind of place that serves it.
+* Tap an amenity chip on a place, like Outdoor Seating or Restrooms, to find other places nearby that have it.
+* With premium navigation, a place's Directions button shows how long it takes to get there.
+
+### Changed
+
+* Syncing a friend's keys and changing a collection or canvas's privacy now show progress while they run.
+
+### Fixed
+
+* Recycling bins, dog waste bins and some transit stop categories now return results instead of an empty list.
+
+## [0.21.4] - 2026-11-13
+
+### Fixed
+
+* Highways on embankments and in cuttings no longer lean or wobble in 3D: the ground under them is held level, so their lanes and paint lie flat.
+* Covered roads on stacked structures, such as the Brooklyn-Queens Expressway under the Brooklyn Heights Promenade, show their decks instead of disappearing into the hillside.
+* Tunnel entrances in 3D look like the real thing: bores side by side share one headwall, roads passing under a street no longer show a dark gap, and portals sit in the ground rather than on it.
+
+## [0.21.3] - 2026-11-13
+
+### Changed
+
+* The cycling map layer and route breakdown now share one "Comfort" scale, from very stressful to very comfortable.
+
+## [0.21.2] - 2026-11-13
+
+### Added
+* The theme setting can match your device's light or dark mode.
+* While walking or cycling, the navigation arrow and map turn with your phone's compass when you slow down or stop, so you can see which way you're facing.
+
+### Changed
+* Turn-by-turn is calmer: ending a trip is no longer a loud red button, offers to switch routes show their countdown on the close button, and the routes panel leads with how much time you'd save.
+* Transit results lead with the direction each train is heading, and hazards read as where they are, like "Stairs · in 120 m".
+* Settings, confirmations and the library read plainer, and deleting or removing something says what will happen.
+* Trip and departure times read plainer: "2 min late" instead of "2 min short", "Too late" instead of "Too far", and clearer hazard warnings like "Steep hill".
+* Every departure in navigation's run picker now shows how much time you'll have to spare, not just the ones you need to hurry for.
+
+### Fixed
+* Layers in a deleted group no longer disappear until you reload.
+* Navigation no longer keeps saying your train has left once GPS catches up and shows you aboard it.
+* A trip's route now stays on top of the cycling and transit layers when the map is in 3D.
+* The trip timeline in navigation no longer disappears after a reroute, such as on the last walk of a transit trip. Completed steps fold away, with a toggle to show them.
+
+## [0.21.1] - 2026-11-12
+
+### Added
+* A trip's elevation strip can be coloured by suitability, infrastructure, surface or incline instead of travel mode, with the route on the map coloured to match.
+
+### Fixed
+* The stop icons on a trip's strip no longer draw over the trip header when you scroll.
+
+## [0.21.0] - 2026-11-12
+
+### Added
+* The Cycling layer has a Suitability look that colours every street red to green by how comfortable it is to ride, scored from speed, lanes, bike facilities and surface.
+* Bike directions use those comfort scores: moving the safety-versus-speed slider toward safety steers routes off busy streets.
+* A bike route's profile can show its suitability or its infrastructure: how much of the ride is on bike paths, protected lanes, painted lanes or in traffic.
+* Navigation shows the trip timeline for any trip with more than one leg, highlighting the stretch you're on as you go.
+* Archive collections, routes, layers and canvases to take them off the map and out of your library without deleting them. Archiving a shared collection only hides it for you.
+
+### Changed
+* Built-in map layers are now one switch each, with a picker for how they look: Cycling shows infrastructure or suitability, and Transit shows what's running now or the full service.
+* Trip legs are cards that list the streets you'll travel instead of every turn, with lane types and only the warnings worth acting on.
+* A trip opens with one elevation strip across its walking and cycling legs, coloured by mode.
+* While you walk to a transit stop, navigation shows when you'll reach it on a timeline around the departure, coloured from early to too late. It says Early when you'll have more than five minutes to spare.
+
+### Fixed
+* A trip's route draws over the transit lines it rides, so hovering a transit trip shows its own line instead of hiding it under the network.
+* Hovering between trips no longer swings the map when the trip is already in view.
+* Directions now frame the route across the whole visible map, instead of squeezing it into a small corner beside the panel.
+* Transit trips draw each line in the same colour the map uses, so Charlotte's Blue and Gold lines no longer fall back to the app's accent colour.
+* Transit trips no longer ride a train the wrong way to reach a bus you could have walked to, or offer driving to transit when walking gets you there as soon.
+* 3D building shadows have smooth edges instead of blocky steps, and the shadow at a building's foot no longer spills below its walls.
+
+## [0.20.2] - 2026-11-10
+
+### Added
+
+* Transit lines you open now show up in your search recents, wearing their route bullet.
+* During transit navigation, your location marker rides along the trip timeline in step with the map, including while it estimates your position underground.
+* Neighbourhood names appear as you zoom into a city, the best-known ones first, instead of only at street level.
+* Tap the departure row during transit navigation to pick a different bus or train, earlier or later, with how much of a hurry each one needs.
+
+### Changed
+
+* A place's extra details are now a tidy list of labels and values, with lengths in your units and internal import IDs hidden. Tap a value to copy it.
+* My location now shows the same details as any place on the map, and its free roam button starts in the mode you last used.
+* Tapping the map on a shop, school or other named place now opens that place, with the pin left where you tapped.
+* 3D terrain is drawn life-size instead of 20% taller, so hills, roads, bridges and landmarks sit at their true heights.
+
+### Fixed
+
+* Biking or driving to a station during navigation no longer tells you to run: the time to the stop now uses your actual pace.
+* Trips with a same-station subway transfer, like the L to the 4 at Union Square, can now be started in navigation.
+* Navigation now waits for a late bus or train using live departure times, instead of saying it has left.
+* Your bus or train's live position now shows on the map during navigation.
+* Arriving at a stop early, navigation switches you to an earlier bus or train that gets you there sooner, instead of counting down to the one it planned.
+* Trips from your current location now name the address you set out from, instead of "Current Location".
+* Returning to directions or refreshing trip suggestions now plans from where you are now, not where you were when you first searched.
+* Waiting along a subway platform no longer makes guidance think you've boarded, and the wait card now shows where on the platform to stand.
+* An opened transit line looks the same as on the transit map, with a bold line, stop names and transfer bullets, including buses in cities the detailed transit map does not cover.
+* 3D landmarks on hillsides stand on the ground: a building with a level floor no longer floats off its downhill side, as 1201 Third Avenue in Seattle did by 9 m and the Brooklyn Museum by 4 m.
+* Landmarks built over the terrain, like the Lincoln and Jefferson Memorials, are drawn at their true height instead of sinking up to 3.6 m where the ground under them is smoothed.
+
+## [0.20.1-1] - 2026-11-08
+
+### Added
+
+* Search recognises coordinates in more of the shapes they get pasted in: wrapped in brackets like `(40.7148, -73.9915)`, with hemisphere letters on either side, in degrees, minutes and seconds like `40°42'53"N 73°59'29"W`, as `geo:` links, and as Google Maps or OpenStreetMap URLs.
+* Search works offline. Without a connection it finds your saved places, places you viewed recently and typed coordinates on the device, in the search box, the full results list and the directions fields. Opening one of those places offline shows what is saved about it instead of an empty page.
+* Search reads plus codes, full or short. A short code like `P2C7+V2` is placed near the map, or near the town written after it (`P2C7+V2 New York, NY`). Full codes and short codes without a town also work offline.
+* Search finds what3words addresses like `///filled.count.soap` or a w3w.co link, and the map's Copy location menu offers the point's three-word address. Both are worked out on the device with no account or key and also work offline. English words only.
+
+### Fixed
+
+* Opening a bus route in a city without the detailed transit map draws its line and stops on the map again.
+
+## [0.20.1] - 2026-11-06
+
+### Added
+
+* Where a station has no mapped route to the platform, trip details say which signs to follow, like "Follow signs for the 3 · Manhattan" or "Follow exit signs".
+
+### Changed
+
+* Trip advice is one plain line, like "Hurry · 1 min spare · next 12 min later", or a calm "Leave in 9 min" when there's time. Frequent service says how often it runs.
+* When timing is tight, trip details race you against the train to the stop, showing who gets there first and by how much.
+* A trip is planned on the train its advice is about: when a later train arrives just as soon, the trip boards that one.
+* A tight change is flagged on the transfer itself, and a trip moved to a later train says why.
+* Trip results draw each ride as its route bullet on a thin line, and a "bike is faster" tip sits above the list.
+* Station directions end with where to wait on the platform, like "Walk to the front of the platform", matching where to board.
+* At steep 3D angles, labels, place pins and transit lines fade out toward the horizon instead of crowding the skyline.
+* 3D terrain is now on by default for new users.
+
+### Fixed
+
+* Single-floor buildings with indoor maps, like the Ferry Building, now show the floor picker, so you can switch to the outside view.
+* A walk into a station now ends with the signs to follow, or the stop's name, instead of "Arrive at destination".
+* Picking a different departure on a trip no longer freezes the page; the departure boards stopped redrawing themselves nonstop.
+* Trips that start by bike now judge which trains you can still make, and move to the next one when you can't.
+
+## [0.20.0] - 2026-11-05
+
+### Added
+
+* Transit trips say when to leave: hurry, run, leave now, or the latest time that still gets you there as planned. They also flag tight transfers and when biking becomes faster, and a trip you've missed is replaced by the next one.
+
+* A new Navigation settings tab gathers the modes you use, your default trip ranking, routing preferences, vehicles and voice guidance. These settings now follow your account across devices.
+
+* On the All modes tab, a mode filter next to the sort menu leaves out modes you don't use, such as driving or bike share.
+
+* Trip results refresh on their own every 20 to 60 seconds while you're planning to leave now, and a refresh button updates them on demand.
+
+* Choose a navigation voice by language, region and gender, and hear each one before you pick it.
+
+* The About dialog credits contributors and lists the open source projects behind Parchment, Barrelman and Portolan.
+* Subway trips and departure boards name directions as the platform signs do, like "Uptown & The Bronx", and entrances by their street corner. Exit-only entrances are never used to enter.
+* Trip details show how each transfer is made, like "In-station · 1 min 22 s" or "Exit and re-enter", with the walk inside the station as expandable steps.
+* Subway walks use the entrance and exit that make the whole trip shortest, measured through the station.
+* Transit legs suggest where to board, like "Board toward the back · saves 2 min".
+* Walks inside stations are drawn dashed on the trip map and fade off other floors when an indoor floor is picked.
+* Underground, navigation switches to station steps you advance yourself, and returns to GPS guidance once you're back on the street.
+
+### Changed
+
+* Vehicles moved from their own settings page into Settings → Navigation.
+
+### Fixed
+
+* The transit map no longer disappears while you zoom in or out, and areas you have already seen redraw instantly instead of loading again.
+* Places load again as soon as you're back online, and Reload works right away, without restarting the app.
+* Live buses and trains glide more steadily between updates and no longer slide backwards when a new position arrives.
+* On transit, navigation no longer says "Get off now" a stop early on a late train, shows what comes after you get off, and moves on once you're off or tap "I got off".
+* Transfer walks show the time spent walking, with the rest of the gap as waiting, so a 90-second platform change no longer reads as a 5-minute walk.
+* Changes through a passageway inside the station, like 42 St–Port Authority to the 7, are no longer drawn as a walk along the street.
+
+## [0.19.1] - 2026-11-03
+
+### Changed
+
+* The map lays out each tile once as it opens, rather than two or three times over, so 3D city views finish drawing a couple of seconds sooner.
+
+* On a first visit the map's tile workers start sooner, and trees, street furniture and 3D landmarks load after the map's first tiles instead of competing with them.
+
+* Airport gate numbers on indoor maps are smaller, so they no longer crowd the floor plan.
+
+### Fixed
+
+* With 3D terrain on, indoor floor plans no longer flicker as the map pans or zooms, and panning around them is smoother.
+
+* Subway lines stay fully visible when viewing an underground station's floor plan, instead of fading out with the streets above.
+* With 3D terrain on, buildings near tile borders no longer render as two interleaved copies at different ground heights, and no longer change elevation as the map zooms.
+* With 3D terrain on, buildings on slopes stand on the lowest terrain their footprint touches instead of floating off the downhill side.
+* With 3D terrain on, buildings no longer jump in height while you rotate the map near 3D landmarks.
+* Neon signs and screens on 3D landmarks, like Times Square's, glow in their own colours at night, with a soft halo, instead of fading into the dark buildings around them.
+* Arrows and bike symbols painted on the road keep their real size when the map is tilted steeply, instead of ballooning near the camera and in the distance.
+
+## [0.19.0] - 2026-11-03
+
+### Added
+
+* Indoor maps: zoom into a mall, airport or station to see its floor plan, with a floor picker to move between levels, including underground concourses and platforms.
+
+* Indoor maps show escalators and stairs climbing in 3D, lift shafts, and airport jet bridges.
+
+* Building entrances, subway entrances and street lifts appear as small square signs when you zoom in close.
+
+* 3D landmarks can have see-through glass, so you can look into a glass cube or pavilion and see the stairs and lobby inside.
+
+* On the way to a transit stop, guidance shows the next two departures after yours, so you know what follows if you miss it.
+
+* If you miss your train or bus, guidance moves you onto the next one with your new arrival time, and suggests a clearly faster route when there is one.
+
+* Walking directions count blocks where the grid is regular: "In 4 blocks, turn right onto Bedford Avenue", or "Continue on Sterling Place for 6 blocks".
+
+* Crossing to your destination's side of the street, guidance says so: "Cross Franklin Avenue; your destination is on the right".
+
+* Walking directions warn at crossings with no crosswalk, and say when to press the button, wait at the median, or cross diagonally.
+
+* Walking to a train, guidance says which entrance to use and, after you get off, which exit to take, along with escalators and elevators to the platform or street.
+
+* Bike directions tell you when a bike lane ends or starts, when the lane on a new street is on the far side, and when to make a two-stage left from a protected lane.
+
+### Changed
+
+* Spoken directions round long distances the way people say them: "In half a mile" rather than "In 0.6 miles".
+
+* Spoken directions place a turn by its landmark or its distance, not both: "At the light, turn right" rather than "In 200 feet, at the light, turn right".
+
+* 3D landmarks are shaded where they meet the ground, like the buildings around them.
+
+* Walking directions call unnamed walkways what they are, such as "Crosswalk", "Footbridge", "Underpass" or "Park path", instead of "Path".
+
+* Walking directions say "at the crosswalk" at ordinary corners, and "at the light" only where the light picks which crossing to take.
+
+* Turning onto a street no longer adds "then cross" the street you're leaving, and a diagonal corner names both streets: "Cross Bedford Avenue, then Sterling Place".
+
+* Walks set off toward the first cross street, "Head along Rogers Avenue toward Bergen Street", and unnamed paths and park forks say where they lead.
+
+* A street changing its name, with no turn to make, is no longer a walking step.
+
+* Walking directions say whether stairs go up or down, sum up a ramp's switchbacks as "Follow the ramp up to the bridge", and say "Go through the passage" or "Walk through the arcade".
+
+* Bike directions say where and how far to walk your bike, such as "Walk your bike through the plaza for 260 feet".
+
+### Fixed
+
+* Guidance counts the lights before a turn, "After the third light, turn right", instead of "after the light" with other lights still to pass.
+
+* Subway entrances show as square signs on every floor of a station, replacing the purple dots.
+
+* Airports open their floor plan on the gate level and take the airport's name, and gate labels no longer appear twice.
+
+* Bike and walking directions say "Turn right onto Rogers Avenue" at signalled junctions again, instead of "Cross at the light".
+
+* Riding or walking along a street no longer warns of every crosswalk that crosses it, or labels an unnamed driveway "Crosswalk".
+
+* Guidance no longer calls a transit stop or parking spot "Your destination"; it names the stop to board at instead.
+
+* Guidance only asks which train you're on when it matters, such as when one of the possible trains skips your stop.
+
+* Walking directions no longer turn every sidewalk kink and crosswalk into its own step: a corner is one turn, such as "Turn left onto Madison Avenue". Crossing a side street goes unannounced, but crossing to the other side of your street is called out.
+
+* The instruction card now always says the same thing as the voice.
+
+* Traffic lights on walking and bike routes sit at their intersection instead of mid-block.
+
+* When GPS gets weak, navigation no longer jumps ahead or ends your trip early; it estimates your position from your steps and pace, and shows that the signal is lost.
+
+* With 3D terrain on, landmarks no longer sink into the ground: plazas, steps and terraces show at their real height, and the terrain under a landmark no longer pokes through it.
+
+## [0.18.4] - 2026-10-31
+
+### Added
+
+* Navigation warns of stop and yield signs, tram tracks, unlit paths after dark, flood-prone roads in rain, icy bridges, school zones, low clearances and more, and shows real traffic lights.
+
+* Transit guidance keeps counting down stops underground, estimating your position from the timetable and your phone's motion when GPS drops out.
+
+* Transit guidance notices when you board an earlier, later or interchangeable vehicle and follows it, asking which one you're on when it can't tell.
+
+* Premium navigation describes turns by what you see: the light or sign you turn at, the bridge you just crossed, which lane to use, the exit number and where the signs point.
+
+* Walking directions name the street a sidewalk runs beside, so steps, voice and the road label say "Turn left onto W 3rd St" instead of "Path".
+
+* Premium voice guidance names the road you cross at a crosswalk, mentions the overpass you just went under, welcomes you to each new state or province, and says when a walk enters a park.
+
+### Changed
+
+* Navigation is lighter on the battery: the app checks GPS less often on long highway stretches and between transit stops, and stops drawing the map while it is in the background.
+
+### Fixed
+
+* Walking navigation only offers a "quieter" route when it really crosses fewer streets.
+
+## [0.18.3] - 2026-10-30
+
+### Changed
+
+* The map opens faster on return visits: it no longer reloads every tile a second after starting to switch to 3D buildings.
+
+* Map tiles can be cached by a CDN close to you, and expired tiles revalidate instead of downloading again.
+
+## [0.18.2] - 2026-10-29
+
+### Added
+
+* Finishing onboarding unfolds a lit, 3D paper map panel by panel into your live map.
+
+* Connect your OpenStreetMap account during onboarding to leave map notes and contribute place updates.
+
+* The map flies to your location as soon as you allow location access.
+
+* Invitation emails open the sign-in page with your email already filled in.
+
+* Open the feedback board from Parchment without signing in again when your server enables feedback login.
+
+* The satellite globe includes the Moon with live lunar phases.
+
+### Changed
+
+* Onboarding opens with a welcome screen, has clearer recovery key and passkey setup, and no longer asks you to pick a plan.
+
+### Fixed
+
+* Keep the map hidden during onboarding until the paper map unfolds.
+
+* Dismiss toasts with a swipe or the close button while a dialog or bottom sheet is open.
+
+* In 3D, transit and cycling lines ride on top of bridge decks instead of disappearing under them, and dip below ground through tunnels.
+
+* Keep place searches working when the server build moves between machines.
+
+* Map gestures stay more responsive while points of interest and 3D map objects load.
+
+* Changing map styles while 3D objects load no longer interrupts their setup.
+
+## [0.18.1] - 2026-10-27
+
+### Changed
+
+* Arriving centres the map on your destination at the usual place zoom, with the tilt and heading you started with.
+
+* Navigation on larger screens uses the same swipeable sheet as on phones for the trip summary and menu.
+
+### Fixed
+
+* Arriving at a destination now opens that place's page instead of a page for its coordinates.
+
+* Finishing navigation clears the trip's route and pins from the map.
+
+## [0.18.0] - 2026-10-27
+
+### Added
+
+* Hear an opening direction as soon as route navigation starts, even before you begin moving.
+
+* Choose a navigation voice and speaking speed with self-hosted speech, browser fallback, and faster instructions for closely spaced turns.
+
+### Changed
+
+* Combine nearby navigation turns into one spoken instruction when their timing would overlap, using your chosen speaking speed.
+
+### Fixed
+
+* Keep navigation voices consistent through brief connection delays and resume audio after phone interruptions.
+
+* Give the first navigation instruction time to activate audio and load the selected voice before falling back to browser speech.
+
+* Cancel expired navigation speech and keep urgent instructions moving when audio playback stalls.
+
+## [0.17.1-1] - 2026-10-26
+
+### Fixed
+
+* Transit navigation uses the same line colors, station labels, route bullets, and live vehicle focus as the trip preview.
+
+* Transit trips with a timed transfer at the same station offer Start navigation.
+
+* Copy your recovery key directly from the sign-out confirmation before leaving your account.
+* Resending a sign-in code clears stale validation errors from the previous code.
+* Lane guidance no longer jumbles the lanes at divided crossroads, and bearing onto the road ahead lights the through lanes instead of the turning ones.
+
+## [0.17.1] - 2026-10-26
+
+### Fixed
+
+* When several lines run the same trip, transit results show the one that arrives first, or with an arrive-by time the one that leaves latest, rather than whichever leaves first.
+* Transit searches keep several walk-to-transit routes even when park-and-ride, bike-to-station and other options are offered alongside them.
+
+## [0.17.0] - 2026-10-26
+
+### Added
+
+* Start navigation from a walking, cycling or driving trip: a direction arrow follows the road smoothly as you move, with the next turn and distance left.
+* While navigating, the map follows you in 3D, heading-up or north-up, zooming out on open road and in before turns. Pan freely and it returns after a few seconds, or show the whole route.
+* Navigation shows the next turn with its distance, the road you're on, your speed against the limit, and arrival time, time and distance left, with the route ahead in its travel-mode colours.
+* The next turn is marked on the map with a callout showing the turn arrow and the road you turn onto, on the side you turn to.
+* Navigation reroutes within seconds when you leave the route, without starting the new route behind you, and says when you've arrived. Multi-stop trips continue with the next leg.
+* Spoken turn-by-turn directions, timed to your speed, with a choice of all prompts, alerts only or silent for each way of travelling.
+* Trips and navigation point out what's on the way: crosswalks drivers must yield at, railroad and uncontrolled crossings, sharp curves, stairs, steep climbs on foot or by bike, and more. Navigation warns you ahead of each one.
+* Multimodal navigation pauses at each mode change, telling you to park, lock your bike or board, and continues on its own after a short countdown.
+* Navigation now guides transit trips: a countdown to your departure, the stops left on board, and a get-off alert before your stop. If you miss the bus or your stop, it offers the next departure or another way.
+* On a transit trip, navigation checks for a quicker plan every couple of minutes while you're off board, and offers to switch when one gets you there clearly sooner.
+* Search along your route while navigating, for gas, charging, coffee, restrooms and more, with how much time each detour adds. Add one as a stop and navigation routes you there first.
+* Bike share trips keep an eye on your station: if it is filling up or running out of bikes, navigation offers a nearby one, or switches for you when it's empty or full.
+* Navigation suggests a better route when one appears: faster, or with more protected bike lanes or quieter streets when riding or walking. Routes in the menu lists every option.
+* With 3D on, your route and position ride up onto bridge decks instead of running along the ground beneath them, while navigating and when previewing a trip. The part already travelled greys out on the deck too.
+* Driving navigation shows which lanes to use before a turn, from the arrows painted on the road, and says it too. The route line now sits in your travel lanes and curves through junctions.
+* Driving navigation draws your route in the lane to take, moving across before each turn, with lane guidance from the road's mapped lanes where it is known. In countries that drive on the left, the route keeps left.
+* Start navigation from anywhere along a trip's route, not only its start. Away from the route, Preview replaces Start and steps through each turn with street-level imagery.
+* Cycling routes run down the bike lane where a street has one, or just inside the outer traffic lane where it doesn't. Separate bike paths keep their own line, and your position arrow rides in the lane with it.
+* Navigation takes over the whole screen: a large turn card and a swipe-up trip card on phones, and a car-dashboard column with big buttons on wider screens. The rest of the app returns when you end.
+* Hazards ahead show on the navigation map: traffic lights and railroad crossings as signs on the route, and crosswalks, stairs, sharp curves and the like as warning callouts.
+* Driving directions from your current location start off the way your car is facing, so you aren't told to turn where you can't.
+* When you start walking or cycling facing the wrong way, navigation tells you to turn around and which way to head.
+* Navigate with no destination: tap your location and choose Drive, Walk or Cycle to follow the road with your speed, the speed limit and hazard warnings, and pick a destination along the way. Keep going after you arrive, too.
+* Choose how you appear while navigating: a direction arrow, a 3D car, SUV or pickup when driving, or a bike when cycling, each in a colour of your choice.
+* Navigation's speed card shows the speed limit and your speed, turning orange, then red, when you're over. Choose to show either, both or neither.
+
+### Changed
+
+* Sharp turns show as sharp in step-by-step directions.
+
+### Fixed
+
+* Searching for a place shows matches near you first, instead of a same-named place in another state.
+* With 3D on, a route passing under a bridge disappears beneath the deck, and a route riding a deck no longer also draws on the ground or water below it.
+* Planning a trip with your car or bike saved in another city no longer freezes the app or suggests walking hundreds of kilometres to reach it.
+* On phones, the app now fits the screen exactly instead of scrolling by the height of the browser toolbar, which hid the bottom card.
+
+## [0.16.14] - 2026-10-26
+
+### Changed
+
+* Tunnel entrances appear sooner on a first visit or a slow connection, ahead of the rest of the street detail.
+
+## [0.16.13] - 2026-10-26
+
+### Changed
+
+* Tunnel entrances appear with the map tiles around them, instead of up to a few seconds later.
+
+## [0.16.12] - 2026-10-25
+
+### Changed
+
+* Tunnel entrances cut into 3D terrain within about a second of the map loading, instead of several seconds later.
+
+## [0.16.11] - 2026-10-25
+
+### Changed
+
+* 3D terrain and bridge decks keep up with the map in busy views on slower connections too.
+
+## [0.16.10] - 2026-10-25
+
+### Changed
+
+* 3D terrain sharpens as soon as the map around it loads, instead of lagging seconds behind in busy views.
+
+## [0.16.9] - 2026-10-25
+
+### Changed
+
+* 3D bridge decks also keep up with map tiles that load again or load without notice.
+
+## [0.16.8] - 2026-10-25
+
+### Changed
+
+* 3D bridge decks decode several times faster and take less graphics memory.
+
+## [0.16.7] - 2026-10-25
+
+### Changed
+
+* 3D bridge decks decode while their map tile is still being read, so both appear in the same frame.
+
+## [0.16.6] - 2026-10-24
+
+### Changed
+
+* 3D bridge decks draw as soon as their map tile lands and decode in parallel, so they keep up with the map.
+* Terrain cut away for tunnels is refined off the main thread.
+
+### Fixed
+
+* Road names on bridges no longer show through 3D decks after the road labels setting is reapplied.
+
+## [0.16.5] - 2026-10-24
+
+### Changed
+
+* 3D bridge decks arrive inside the map tiles they are drawn over, so they appear with the map instead of after it.
+
+## [0.16.4] - 2026-10-24
+
+### Changed
+
+* 3D bridge decks start loading with the map tiles around them instead of after them, and decode off the main thread.
+* Panning and tilting around 3D landmarks and bridges does less work per frame.
+
+## [0.16.3] - 2026-10-24
+
+### Added
+
+* Review failed sync changes and open identity settings directly from their notifications.
+
+* Request a fresh sign-in code with Resend email on the verification screen.
+
+* At night, 3D landmarks light their lamps and floodlit stone, so the Brooklyn Bridge shows its lit towers and the necklace of lights along its cables.
+
+### Changed
+
+* 3D terrain draws faster: roads and areas are laid on the terrain in one pass instead of eight.
+
+* 3D bridges appear sooner after the map moves: their meshes download in under half the bytes and draw as soon as those in view arrive.
+
+* Repeated notifications update a single toast with a gentle pulse instead of stacking, and a failed save shows one error instead of two.
+
+* Creating a collection offers a View button that opens it.
+
+### Fixed
+
+* Load precomputed 3D bridges and road markings from the server, reusing their geometry as you move the map.
+
+* 3D bridges keep their true height over exaggerated terrain, so decks meet landmark towers where they should.
+
+* 3D bridges stay raised while you pan and orbit, instead of flickering back to flat roads.
+
+* 3D bridge ramps and approaches read as clean, continuous roads: no stray slabs, plates or walkway scraps around interchanges like the Brooklyn Bridge's.
+
+* Street names no longer lie on the ground or water under 3D bridges, and fences under a bridge no longer stretch up to its deck.
+
+* The Brooklyn Bridge's cables fade to a soft fan from a distance instead of a shimmering mesh.
+
+* Bike paths on 3D bridges are painted green, like bike lanes on the street, and carry on in the same green off the bridge. Bike paths shared with walkers show dashed green.
+
+* Street names stay visible in flat map views on Android phones.
+
+* Sign-in codes are easier to copy from email, ignore spaces when pasted, and open a numeric keyboard on mobile.
+
+## [0.16.2] - 2026-10-20
+
+### Added
+
+* Satellite and hybrid globes show recent satellite clouds with sunlight, warm twilight, and soft shadows.
+
+* The globe’s sky shows a real Milky Way panorama, and exposure gradually adjusts to reveal the galaxy and terrain as you rotate toward the night side.
+
+* Day & Night shows NASA city lights on the dark side of satellite and hybrid globes.
+
+* A softly glowing sun appears in the globe’s sky at its real position, disappearing behind Earth as you rotate.
+
+* The globe has a starry night sky and a soft blue atmosphere that fade away as you zoom in.
+
+### Changed
+
+* Satellite and hybrid globes have deeper blue oceans and soft sun reflections on the water.
+
+* The globe has a fuller blue atmosphere and pale daylight haze. Turn on Day & Night for sunlit terrain, a soft twilight boundary, and darkness across map and satellite views.
+
+## [0.16.1] - 2026-10-17
+
+### Added
+
+* 3D buildings have window bands that suit what they are (office glass, apartment windows, shopfronts), and at night some of them have a few warmly lit floors.
+* By day, buildings and 3D landmarks cast shadows onto each other, not only onto the ground.
+* By day, 3D bridges, tunnel portals, trees, signals and street furniture cast shadows too: the road under an overpass lies in its shade, and trees shade the buildings and bridges beside them.
+* A new Shadows setting in Appearance turns building and object shadows off, shows them only when the map is tilted, or always.
+
+### Changed
+
+* 3D road bridges are concrete with the road laid on at its own width, so streets no longer widen on a bridge and meet each bridge end without a seam.
+* 3D landmarks match the colours of the buildings around them, and at night their windows light up like their neighbours' and the tallest have floodlit crowns.
+* In the light theme, 3D buildings share one soft stone colour with a gentle warm or cool cast each, show their mapped colours more clearly, and landmarks sit at their neighbours' lightness while keeping their own colours.
+
+### Fixed
+
+* Every golf green gets a flag, not only greens with a mapped pin.
+* Lit windows stay the same as you zoom in and out.
+* 3D bridges at large interchanges load without freezing the map for seconds.
+
+## [0.16.0] - 2026-10-16
+
+### Added
+
+* Golf courses show their fairways, greens, tees and bunkers, with each hole's line, number and par, and a flag on every pin that stands and flutters in 3D up close.
+* Ski areas show their runs in the colours and signs used locally, with lifts, pylons and run names.
+* Running tracks show their lanes, and race circuits no longer look like side streets.
+* Disc golf courses show each hole's line and number, and their baskets.
+* Up close in 3D, traffic signals hang from mast arms over their lanes, and railway crossings have gates, flashing lights and crossbucks. Signals also get a small map symbol.
+* Car-free park drives and greenways are drawn as full-width paved roads with their bike lanes, center lines and walker symbols, instead of thin footpaths.
+
+### Changed
+
+* In the light theme, plazas, sidewalks, footpaths, piers and walkable bridges are a soft paving grey, so they stand out from the ground around them.
+* The map renders faster and stays smoother with detailed roads, 3D landmarks and transit on, especially on tilted views of dense cities.
+
+### Fixed
+
+* 3D bridges meet the road as one surface: paved like the street, with no notch at skewed ends and no gap between joined decks.
+* Where one 3D bridge crosses another, each keeps its own lane markings instead of the lower road's lines streaking across the upper deck.
+* 3D bridges meet the road cleanly at their ends and carry their sidewalks, tram and rail tracks, overhead wires and street furniture; zoomed out, they take the road colours.
+* 3D tunnel portals on paths and culverts fit the path's width, face along mapped headwalls, and no longer show a dark wedge or a step across the opening.
+* A road tunnel and the sidewalks mapped beside it now open through one portal, and twin carriageways share one headwall.
+* Railway and tram tracks are drawn over the road where they cross or run along it, instead of disappearing under it.
+* Panning back to somewhere you just were shows the map straight away, with its roads, buildings, terrain and landmarks, instead of loading it again.
+* Commuter rail legs like the LIRR and Metro-North show the branch name, such as Port Washington Branch, with the train number beside the destination.
+* Transit directions no longer send you through a station entrance signed for trains to somewhere else, like "R trains to Manhattan" when you're heading to Bay Ridge.
+
+## [0.15.0] - 2026-10-15
+
+### Added
+
+* Stairs on footpaths are drawn with steps up close, so you can see where a walk climbs.
+* Up close, cul-de-sacs end in round turning circles, and turning loops ring a planted island.
+* Detailed roads paint hatched medians, gores and bike lane buffers, center turn lanes with their arrows, no-lane-change lines, parking stalls, yield lines and speed hump chevrons.
+
+### Changed
+
+* Footpaths are drawn with a finer edge.
+* 3D bridges stand on slimmer round columns under a cap beam, with a thinner deck and smoother curves on ramps.
+* Detailed roads have smooth, antialiased kerbs and paint, and a darker asphalt with brighter yellow lines; flat tunnel dashes no longer show through the street above.
+* Power towers and poles are sturdier and easier to see, wires are a softer grey, and substations are drawn with low gantries and taut busbars instead of full-height towers.
+
+### Fixed
+
+* Power lines stay joined at every tower, including through bends and across map tile edges.
+* Building shadows now fall away from the real sun, and 3D landmarks and trees are lit from the same side as the buildings around them.
+* Long elevated roads like the FDR Drive no longer ripple up and down between the streets they cross.
+* Transit directions no longer drop the earliest train when a later one on the same lines rides faster.
+* A transit leg lists only the lines that stop at both ends at that hour, and Long Island Rail Road and Metro-North legs name just the train you board.
+* Transfers that mean leaving one station and paying again at another are ranked behind, or replaced by, a comparable in-station transfer.
+* Walking directions lead to a subway entrance for your direction of travel, not one signed for the opposite platform.
+* Transit searches no longer lose options when the routing service is busy.
+* Tapping a subway stop inside a large station, like the 4/5/6 at Grand Central, shows every line's departures instead of only a neighbouring platform's.
+
+## [0.14.0] - 2026-10-09
+
+### Added
+
+* Solar farms show rows of panels, flower beds bloom, and scrub, shrubbery and mapped shrubs grow as 3D bushes, clipped square where a planting is tagged that way.
+* With 3D terrain and objects on, bridges and elevated roads stand in 3D on piers, with their lane markings and your route carried up onto the deck.
+* Up close, roads draw at their real width with rounded kerbs, lane and centre lines, stop lines, crosswalks, turn arrows and bike lane symbols, easing across where lanes are added or dropped.
+* Fences, walls, hedges and guard rails now stand in 3D and follow the slope of the ground, power lines hang between their towers and poles up and down hills, and electrified rail carries its overhead wire.
+* Woods and forests are now planted with 3D trees of varied height over a soil floor, kept clear of roads, paths, buildings and water.
+* Sports courts and fields now show their markings, surfaces, nets, hoops and goals, from tennis and pickleball to basketball, soccer and football.
+* The 3D map now shows picnic tables, bike racks, drinking fountains, fountains, street lamps, bollards and billboards, and far more benches, each turned to face the road or path beside it.
+* Trees tagged with their genus now take their own shape in 3D: tall pines, tiered spruces, fan palms, date palms and pink flowering cherries, each keeping its shape in the distance.
+* Monorails, like the Walt Disney World Monorail and Newark's AirTrain, are drawn on the map as an elevated beam.
+* Points of interest can now be switched on and off from the layer selector.
+* Street and place labels can now be switched on and off from the layer selector.
+* With 3D terrain and objects on, tunnels for roads, paths, cycleways and railways now run underground: up close, each entrance is cut into the ground with retaining walls, a headwall and a dark mouth.
+
+### Changed
+
+* **A brand no longer sits right under the city you typed.** Searching
+  "austin" or "manhattan" put a small chain that only starts with the name
+  (Austin Bank, Manhattan Bagel) second, above the rest of the places with that
+  name. When a place is named exactly what was typed, a brand that only partly
+  matches now comes after the first few places. A brand still leads when it is
+  what was typed ("target") or when no place has that name ("starbuks").
+
+* A fountain in a pond or lake now draws as a jet of water rather than a stone basin.
+* The experimental HD roads setting now works on the MapLibre map too, drawing lane markings, crosswalks and turn arrows, and is on by default there.
+* 3D woods grow the trees OpenStreetMap says they hold: conifers in a needleleaved forest, broadleaves in a broadleaved one, an even mix in a mixed one.
+* 3D terrain is far sharper across the US, built from lidar surveys. Streets, embankments and interchanges now show in the relief.
+* 3D forests now reach the horizon, thinning gradually with distance instead of stopping at a hard-edged circle.
+* 3D bridges now take the shape of the bridge drawn on the map, widening, narrowing and ending where it does, and bridges near large interchanges build faster.
+
+### Fixed
+
+* Tilting the map no longer crowds highways with route shields; each road keeps a few, spaced out along it.
+* Distant palm trees on the 3D map now look like palms. Past the first screenful each one was drawn as a ball on a stick. Nearby palms are redrawn too: slimmer grey trunks, long arching fronds, and a fan palm alongside the feather palms.
+* Buildings near a 3D landmark no longer flatten a second after the map loads. A large ride such as a roller coaster hid every building standing anywhere within its outer bounds, so at Carowinds the entrance plaza, the Paladium and most of the buildings around Fury 325 lost their 3D shape. A landmark now hides only the buildings it actually stands on.
+
+## [0.13.2] - 2026-10-07
+
+### Fixed
+
+* Opening a shared link while signed out now takes you to that page after you sign in, including for new accounts finishing setup.
+* Roller coaster supports reach the ground with 3D terrain on, instead of stopping short of it on sloping ground.
+* 3D landmarks can be raised onto plinths and piers the map doesn't draw, or sunk below the street, and stay rigid when raised. Anything sunk below the ground is hidden with 3D terrain off too.
+
+## [0.13.1] - 2026-10-07
+
+### Fixed
+
+* The map no longer comes up blank after an update. A browser that had the previous version cached could pair the new map engine with an old piece of it.
+
+## [0.13.0] - 2026-10-06
+
+### Added
+
+* 3D landmarks: dozens of famous buildings, stadiums and rides in New York, Charlotte and Paris are drawn as small 3D models instead of plain blocks, lit and shadowed like the buildings around them and glowing at night. Some move, like the Wonder Wheel and Carowinds' SkyTower. Needs the MapLibre engine with 3D objects on.
+* Roller coaster tracks are drawn on the map.
+
+### Changed
+
+* 3D trees are smoother and more natural, vary in colour, cast shadows, and now appear from further out; benches and bins look more like the real thing.
+* Places on upper floors or inside tall buildings now sit on the roof or at their floor, instead of at street level.
+* The light map is brighter: buildings are near-white with soft pastel tints, shaded walls are lighter, and the ground is cleaner.
+
+## [0.12.7] - 2026-10-06
+
+### Added
+
+* Search "power outlet" (or "charge my phone") to find places to plug in: cafés with outlets, phone charging stations and public sockets. There's also a Power Outlets shortcut in the search palette.
 * Quick edit suggests tag updates as you edit, like iD does: outdated tags, missing details for the place type, and a chain's standard tags, with one tap to apply or decline.
 * Choose whether a collection is shareable or private when you create it, and switch later from its edit screen. Collections, canvases and the share dialog now show privacy the same way.
 * A collection's public link now opens a page anyone can view, signed in or not.
@@ -18,6 +1139,9 @@
 
 ### Fixed
 
+* The map no longer keeps redrawing while it sits still with transit on, which saves a lot of battery.
+* 3D buildings render much faster, especially in the top-down view.
+* Panning with transit on no longer stalls at the end of the gesture.
 * End-to-end encrypted collections this device can't open now say so and offer to unlock it, instead of showing a blank name or an empty list.
 * Making a named collection private no longer fails.
 * Places saved to a private collection are now encrypted on your device, and the collection lists them. Before, they were stored where the server could read them.

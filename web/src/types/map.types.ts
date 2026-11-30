@@ -3,13 +3,22 @@ import { Map as MaplibreMap } from 'maplibre-gl'
 import { Icon } from '@/types/app.types'
 import { Image, PointOfView } from 'mapillary-js'
 import { Place } from '@/types/place.types'
+import type { IndoorFocus } from '@/lib/indoor/indoor-venue'
 
 // TODO: Use types from official libs
 // import { LayerSpecification, VectorSourceSpecification } from 'mapbox-gl'
 
-export type Basemap = 'standard' | 'satellite' | 'hybrid'
+export const BASEMAPS = ['standard', 'satellite', 'hybrid'] as const
+export type Basemap = (typeof BASEMAPS)[number]
 /** Basemap style. Light/dark is driven by the app theme, not by this. */
-export type MapStyleId = 'parchment'
+export const MAP_STYLE_IDS = ['charlotte', 'chart', 'cupertino', 'mountain-view'] as const
+export type MapStyleId = (typeof MAP_STYLE_IDS)[number]
+export const MAP_STYLE_NAMES: Record<MapStyleId, string> = {
+  charlotte: 'Charlotte',
+  chart: 'Parchment',
+  cupertino: 'Cupertino',
+  'mountain-view': 'Mountain View',
+}
 
 /**
  * How points of interest are drawn on the basemap.
@@ -82,6 +91,13 @@ export enum GridSnapMode {
   ALL = 'all',
 }
 
+export enum ShadowMode {
+  OFF = 'off',
+  /** Only once the camera tilts away from the flat top-down view. */
+  TILTED = 'tilted',
+  ALWAYS = 'always',
+}
+
 export enum FloorNumbering {
   ZERO_BASED = 'zero-based',
   ONE_BASED = 'one-based',
@@ -104,11 +120,18 @@ export interface MapSettings {
    * `buildings3d`, which used to carry both.
    */
   objects3d: boolean
+  /** Cast shadows and ground occlusion under 3D buildings and objects. MapLibre only. */
+  shadows: ShadowMode
+  /** A day of the year, 0-364, the seasons are pinned to instead of today; set only from the developer page. */
+  plantDay: number | null
+  /** Plants, grass and woods change through the year; off, they stay in high summer. MapLibre only. */
+  seasons: boolean
   poiLabels: boolean
   roadLabels: boolean
   transitLabels: boolean
   placeLabels: boolean
-  hdRoads: boolean
+  /** `null` until the user chooses; see `resolveHdRoads`. */
+  hdRoads: boolean | null
   /**
    * Render indoor floor plans (airports, malls, stadiums) with a floor
    * selector. Mapbox Standard style only, and only from zoom 16.
@@ -127,6 +150,8 @@ export interface MapSettings {
   gridSnapMode: GridSnapMode
   locateFlySpeed: LocateFlySpeed
   startupLocation: StartupLocation
+  /** Imagery layer ids the satellite basemap draws, top first; each fills the gaps of those above. */
+  satelliteImagery: string[]
 }
 
 export type MapCamera = {
@@ -217,6 +242,9 @@ export type MapEvents = {
   'click:tracker-marker': {
     trackerId: string
   }
+  indoor: IndoorFocus
+  /** Credits the 3D imagery on screen requires, or null while none is drawn. */
+  'imagery:credits': string | null
 }
 
 export enum SourceType {
@@ -289,17 +317,21 @@ export enum LayerType {
   FRIENDS = 'friends',
   TRACKERS = 'trackers',
   NOTES = 'notes',
+  /** A raster source the satellite basemap can draw; never an overlay. */
+  IMAGERY = 'imagery',
 }
 
 /**
- * Layer types the map engine never draws itself: their features are rendered
- * as Vue markers by a dedicated service, which watches the layer's `visible`
- * flag. Handing one to `addLayer` would just warn about a missing source.
+ * Layer types never added to the map as overlays. Friends, trackers and notes
+ * are Vue markers drawn by their own services; imagery is drawn inside the
+ * satellite basemap. Handing one to `addLayer` would just warn about a missing
+ * source.
  */
-export const MARKER_RENDERED_LAYER_TYPES: ReadonlySet<LayerType> = new Set([
+export const NON_OVERLAY_LAYER_TYPES: ReadonlySet<LayerType> = new Set([
   LayerType.FRIENDS,
   LayerType.TRACKERS,
   LayerType.NOTES,
+  LayerType.IMAGERY,
 ])
 
 /**
@@ -349,6 +381,8 @@ export interface Layer {
   // Never set for core layers or fresh custom layers.
   origin?: LayerOrigin
   userId?: string
+  /** Archived items stay in the library but leave the map and the selector. */
+  archivedAt?: string | null
   createdAt?: string
   updatedAt?: string
 }
@@ -367,6 +401,7 @@ export interface LayerGroup {
   integrationId?: string | null
   origin?: LayerOrigin
   userId: string
+  archivedAt?: string | null
   createdAt: string
   updatedAt: string
 }
@@ -472,6 +507,7 @@ export interface DefaultUserStateRow {
   showInLayerSelector: boolean | null
   groupId: string | null
   parentGroupId: string | null
+  archivedAt?: string | null
   createdAt: string
   updatedAt: string
 }

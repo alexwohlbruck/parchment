@@ -16,6 +16,7 @@ import {
   place as placeController,
   proxy as proxyController,
   transit as transitController,
+  offline as offlineController,
   gbfs as gbfsController,
   isochrone as isochroneController,
   library as libraryController,
@@ -41,12 +42,22 @@ import {
   data as dataController,
   subscription as subscriptionController,
   avatar as avatarController,
+  files as filesController,
   vehicles as vehiclesController,
   feedback as feedbackController,
+  speech as speechController,
+  ask as askController,
+  mcp as mcpController,
+  accessTokens as accessTokensController,
+  oauth as oauthController,
 } from './controllers'
 import { initializeIntegrations } from './services/integration.service'
+import { migrateLegacyAvatars } from './services/avatar.service'
+import { startLocationRetentionSweep } from './services/location-e2ee.service'
 import { clearProductCache } from './services/subscription.service'
 import { bootstrapRealtime } from './services/realtime/bootstrap'
+import { startSessionWatchdog } from './services/realtime/session-watchdog.service'
+import { startListingSweeper } from './services/web-place-listings.service'
 import { syncPermissionsAndRoles } from './seed/sync-permissions'
 import { i18nPlugin } from './lib/i18n/plugin'
 import { translatorFor } from './lib/i18n/translate'
@@ -100,6 +111,7 @@ async function main() {
   app.use(placeController)
   app.use(proxyController)
   app.use(transitController)
+  app.use(offlineController)
   app.use(gbfsController)
   app.use(isochroneController)
   app.use(libraryController)
@@ -125,8 +137,14 @@ async function main() {
   app.use(dataController)
   app.use(subscriptionController)
   app.use(avatarController)
+  app.use(filesController)
   app.use(vehiclesController)
   app.use(feedbackController)
+  app.use(speechController)
+  app.use(askController)
+  app.use(mcpController)
+  app.use(accessTokensController)
+  app.use(oauthController)
 
   // Wire realtime subscribers (local WS fanout, and — in Phase 4 —
   // federation forwarding). Must run before the first write path emits.
@@ -164,6 +182,10 @@ async function main() {
     'Server started',
   )
 
+  startLocationRetentionSweep()
+  startSessionWatchdog()
+  startListingSweeper()
+
   try {
     logger.debug('i18n configured')
     clearProductCache()
@@ -172,6 +194,7 @@ async function main() {
     initializeOsmPresets()
     await initializeIntegrations()
     logger.info('Integrations initialized')
+    await migrateLegacyAvatars()
   } catch (error) {
     logError('Failed to initialize services', error)
   }

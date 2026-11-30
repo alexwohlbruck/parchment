@@ -6,7 +6,7 @@ export type SourceId = (typeof SOURCE)[keyof typeof SOURCE] | string
 export interface SourceReference {
   id: SourceId
   name: string
-  url: string
+  url?: string
   updated?: string // ISO date string
   updatedBy?: string
 }
@@ -47,6 +47,8 @@ export interface PlacePhoto {
   isPrimary?: boolean
   isCover?: boolean
   isLogo?: boolean
+  /** Licence and attribution fields, where the source provides them */
+  metadata?: Record<string, string>
 }
 
 export interface Review {
@@ -121,6 +123,8 @@ export interface TransitDeparture {
   realTime?: boolean
   headsign?: string
   direction?: string
+  /** What the platform's signs call this direction ("Uptown & The Bronx"), where known. */
+  directionLabel?: string
   stopSequence?: number
   trip: {
     id: string
@@ -354,6 +358,7 @@ export interface DisplayChip {
   sentiment: ChipSentiment
   section?: 'diet'      // Optional: route to a specific UI section
   category?: ChipCategory // Grouping category for future UI use
+  searchId?: string     // Attribute or group id that browses places with this chip
 }
 
 export interface NearbyCategory {
@@ -433,6 +438,15 @@ export interface ContactInfo {
   socials?: Record<string, string> // platform -> URL
 }
 
+/** What looking a business up on its own website found. */
+/** A place still being read from the web, without a location until its address is placed. */
+export type PlaceDraft = Omit<Place, 'geometry'> & Partial<Pick<Place, 'geometry'>>
+
+export type WebPlaceLookup =
+  | { status: 'found'; place: Place; corroboratedBy: string[] }
+  | { status: 'mapped'; place: Place }
+  | { status: 'not-found'; reason: string }
+
 export interface Place {
   id: string // A unique identifier
   externalIds: Record<SourceId, string> // Source -> external ID mapping
@@ -464,6 +478,8 @@ export interface Place {
   popularity?: AttributedValue<number>
   // Typical busy hours, same shape as openingHours (e.g. Foursquare hours_popular).
   popularHours?: AttributedValue<OpeningHours>
+  /** Links to book or order from the place on third-party sites. */
+  placeActions?: AttributedValue<PlaceAction[]>
   transit?: AttributedValue<TransitStopInfo> | null
   relations?: AttributedValue<PlaceRelation[]> | null
 
@@ -496,6 +512,19 @@ export interface Place {
   // Icon/category for display
   icon?: PlaceIcon
 
+  // A business found on its own website that OSM doesn't have yet, with the
+  // tags a new node for it would carry, all from that site
+  unmapped?: {
+    tags: Record<string, string>
+    presetId: string | null
+    /** Its site says it hasn't opened yet, so OSM gets it under a `construction:` prefix. */
+    opensSoon?: boolean
+    /** An element already on the map at the same address, with no business there now, to take over. */
+    replaces?: { type: 'node' | 'way'; id: number; formerName?: string }
+    /** A note for mappers carrying every tag, ready to post as it is. */
+    noteText: string
+  }
+
   // IANA timezone resolved from coordinates (e.g. "America/New_York")
   timezone?: string
 
@@ -509,4 +538,11 @@ export interface Place {
   // User-specific data
   bookmark?: Bookmark
   collectionIds?: string[]
+}
+
+export type PlaceActionKind = 'reservation' | 'delivery'
+
+export interface PlaceAction {
+  kind: PlaceActionKind
+  url: string
 }

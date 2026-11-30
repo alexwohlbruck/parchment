@@ -1,6 +1,7 @@
+import { createHash } from 'node:crypto'
 import path from 'path'
 import vue from '@vitejs/plugin-vue'
-import { defineConfig, type Plugin } from 'vite'
+import { defineConfig, searchForWorkspaceRoot, type Plugin } from 'vite'
 import svgLoader from 'vite-svg-loader'
 import { VitePWA } from 'vite-plugin-pwa'
 import { readFileSync } from 'fs'
@@ -11,7 +12,7 @@ const pkg = JSON.parse(readFileSync('./package.json', 'utf-8'))
 const host = process.env.TAURI_DEV_HOST
 
 /**
- * Ship the chunk MapLibre's worker imports.
+ * Ship the chunk MapLibre's worker imports, under a content-hashed name.
  *
  * `maplibre.strategy.ts` pulls the worker in with `?url`, which copies the file
  * verbatim and hands back its URL. Verbatim means its own
@@ -26,23 +27,36 @@ const host = process.env.TAURI_DEV_HOST
  * and every source stays pending forever. No tiles are ever requested, no error
  * is raised, and the map renders blank.
  *
- * The worker's import is relative and unhashed, so the sibling has to keep that
- * exact name — hence `fileName` rather than the usual hashed asset naming.
+ * The sibling gets a hash in its name, and the worker's import is rewritten to
+ * match. An unhashed name broke the 0.13.0 release: the service worker had
+ * precached the previous MapLibre build's `maplibre-gl-shared.mjs`, so a
+ * returning browser paired the new (hashed) worker with the old shared chunk,
+ * whose minified exports no longer lined up, and the map came up blank. With
+ * both names hashed, a worker can only ever load the chunk it was built with.
  */
 function maplibreWorkerChunk(): Plugin {
   return {
     name: 'maplibre-worker-shared-chunk',
     apply: 'build',
-    generateBundle() {
+    generateBundle(_options, bundle) {
       const require = createRequire(import.meta.url)
-      const shared = require.resolve(
-        'maplibre-gl/dist/maplibre-gl-shared.mjs',
-      )
-      this.emitFile({
-        type: 'asset',
-        fileName: 'assets/maplibre-gl-shared.mjs',
-        source: readFileSync(shared, 'utf-8'),
-      })
+      const source = readFileSync(require.resolve('maplibre-gl/dist/maplibre-gl-shared.mjs'), 'utf-8')
+      // Builds from 6.19 on bundle the worker whole and leave the shared chunk empty: nothing to pin.
+      if (!source.trim()) return
+      const hash = createHash('sha256').update(source).digest('hex').slice(0, 10)
+      const name = `maplibre-gl-shared-${hash}.mjs`
+      this.emitFile({ type: 'asset', fileName: `assets/${name}`, source })
+      let rewritten = 0
+      for (const file of Object.values(bundle)) {
+        if (file.type !== 'asset' || !/maplibre-gl-worker[^/]*\.mjs$/.test(file.fileName)) continue
+        const text = typeof file.source === 'string' ? file.source : new TextDecoder().decode(file.source)
+        const next = text.replaceAll('./maplibre-gl-shared.mjs', `./${name}`)
+        if (next !== text) rewritten++
+        file.source = next
+      }
+      // A worker that still imports the old name would fail exactly as above,
+      // so a build that can't find it to rewrite is a broken build.
+      if (!rewritten) this.error('maplibre-worker-shared-chunk: no MapLibre worker importing ./maplibre-gl-shared.mjs was found to rewrite')
     },
   }
 }
@@ -69,6 +83,7 @@ function previewTitle(): Plugin {
 
 const IDENTITY_KEYS = ['parchment-identity-seed', 'parchment-device-id']
 const IDENTITY_PATH = '/__preview-identity'
+const PREVIEW_SLOTS = 8 // scripts/preview.sh MAX_SLOT; slot n is served on the base web port + n
 
 /**
  * Keep one sign-in across every branch preview.
@@ -86,8 +101,11 @@ function previewIdentity(): Plugin {
 
   const sharePage = `<!doctype html><script>
 const keys = ${keys}
+const basePort = Number(location.port)
+const previewOrigins = Array.from({ length: ${PREVIEW_SLOTS} }, (_, i) =>
+  location.protocol + '//' + location.hostname + ':' + (basePort + i + 1))
 addEventListener('message', (e) => {
-  if (new URL(e.origin).hostname !== location.hostname) return
+  if (!basePort || !previewOrigins.includes(e.origin)) return
   if (e.data?.type === 'push') keys.forEach((k) => localStorage.setItem(k, e.data.identity[k]))
   if (e.data?.type === 'pull') {
     const identity = Object.fromEntries(keys.map((k) => [k, localStorage.getItem(k)]))
@@ -141,6 +159,8 @@ addEventListener('message', (e) => {
 export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
+    // Interprets messages instead of compiling them with `new Function`, which the CSP forbids.
+    __INTLIFY_JIT_COMPILATION__: true,
   },
   plugins: [
     vue(),
@@ -189,6 +209,15 @@ export default defineConfig({
           'favicon.svg',
           'parchment.svg',
           'icons/*.png',
+          // what3words word list and grid (lib/whatfreewords), so three-word
+          // addresses resolve offline from the first launch.
+          'assets/whatfreewords-*',
+          // Search and directions in saved areas run here; with no connection
+          // it can only come from the precache.
+          'assets/offline-engine.worker-*.js',
+          // A stop's departures board, which saved areas answer offline.
+          'assets/TransitWidget-*.js',
+          'assets/ServiceAlerts*.js',
         ],
         // The single entry chunk is ~8MB; the default 2MB cap would silently
         // drop it from the precache and break offline startup.
@@ -200,10 +229,19 @@ export default defineConfig({
     alias: {
       '@': path.resolve(__dirname, './src'),
       '@server': path.resolve(__dirname, '../server/src'),
+      // Server code shared with the client (coordinate-query) imports it; the
+      // web image and CI install only web/node_modules, so resolve it here.
+      pluscodes: path.resolve(__dirname, 'node_modules/pluscodes'),
     },
   },
   optimizeDeps: {
-    include: ['@morev/vue-transitions'],
+    include: [
+      '@morev/vue-transitions',
+      'three',
+      'three/examples/jsm/loaders/DRACOLoader.js',
+      '3d-tiles-renderer/three',
+      '3d-tiles-renderer/plugins',
+    ],
     // MapLibre 6 is ESM-only and loads its worker as a real URL rather than a
     // blob — `new Worker(new URL('./maplibre-gl-worker.mjs', import.meta.url))`.
     // Pre-bundling rewrites that module into `.vite/deps/`, where the worker
@@ -222,6 +260,15 @@ export default defineConfig({
     // Vite rejects Host headers it wasn't told about, so the preview passes
     // the hostname it publishes under.
     allowedHosts: process.env.VITE_ALLOWED_HOSTS?.split(',').filter(Boolean),
+    // Modules imported from ../server/src are served automatically, but the
+    // what3words data files there are fetched by URL, which the default allow
+    // list (this workspace) refuses. Builds emit them as assets instead.
+    fs: {
+      allow: [
+        searchForWorkspaceRoot(process.cwd()),
+        path.resolve(__dirname, '../server/src/lib/whatfreewords'),
+      ],
+    },
     // Behind that proxy the HMR client would otherwise dial this origin port
     // directly — which isn't reachable from a phone. Point it at the public
     // origin the page was actually loaded from.
@@ -236,11 +283,14 @@ export default defineConfig({
       ignored: ['**/src-tauri/target/**'],
     },
   },
-  // envPrefix: ['VITE_', 'TAURI_ENV_*'],
-  // build: {
-  //   target:
-  //     process.env.TAURI_ENV_PLATFORM === 'windows' ? 'chrome105' : 'safari13',
-  //   minify: !process.env.TAURI_ENV_DEBUG ? 'esbuild' : false,
-  //   sourcemap: !!process.env.TAURI_ENV_DEBUG,
-  // },
+  build: {
+    rollupOptions: {
+      // Each of these names every importer, one line per chunk; Netlify's build
+      // log fails outright on the volume.
+      onwarn(warning, warn) {
+        if (warning.message.includes('dynamic import will not move module')) return
+        warn(warning)
+      },
+    },
+  },
 })

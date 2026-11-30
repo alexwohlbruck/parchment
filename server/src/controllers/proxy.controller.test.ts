@@ -2,7 +2,8 @@
  * Endpoint tests for the tile proxy.
  *
  * Tile routes are deliberately unauthenticated: a MapLibre raster/vector
- * source fetches them directly and can't attach our auth header. What they
+ * source fetches them directly and can't attach our auth header. Google 3D
+ * tiles are the exception, fetched by our own renderer and premium. What they
  * must never do is leak a provider key, so several tests assert the key
  * appears in the upstream URL but never in the response.
  *
@@ -11,7 +12,7 @@
  */
 
 import { describe, test, expect, mock, beforeEach, afterAll } from 'bun:test'
-import { authMockModule, setAuthUser, resetAuth } from '../test/auth-mock'
+import { authMockModule, setAuthUser, setHasPermission, resetAuth } from '../test/auth-mock'
 import { createTestApp, req } from '../test/app'
 import { martinTileCache, portolanTileCache } from '../lib/tile-cache'
 
@@ -434,6 +435,37 @@ describe('GET /proxy/transitland/...', () => {
  * default. Nothing about the basemap drew. Tests now name the same fields the
  * integration actually stores.
  */
+describe('GET /proxy/barrelman/landmarks/models/:file', () => {
+  test('passes a model on gzipped as the upstream sent it, for any origin', async () => {
+    configuredIntegrations = [{ integrationId: 'barrelman', config: { host: 'http://barrelman.test', apiKey: 'k' } }]
+    const upstream = new Uint8Array(Bun.gzipSync(new Uint8Array(4096).fill(0x42)))
+    fetchResponses = [new Response(upstream, { headers: { 'content-type': 'model/gltf-binary', 'content-encoding': 'gzip' } })]
+
+    const res = await app.handle(
+      new Request('http://localhost/proxy/barrelman/landmarks/models/eiffel-tower.e33ae5cc890d.glb', {
+        headers: { 'accept-encoding': 'gzip', origin: 'https://preview.test' },
+      }),
+    )
+
+    expect(fetchDecompress.at(-1)).toBe(false)
+    expect(fetchHeaders.at(-1)!['Accept-Encoding']).toBe('gzip')
+    expect(res.headers.get('content-encoding')).toBe('gzip')
+    expect(res.headers.get('vary')).toBe('accept-encoding')
+    expect(res.headers.get('access-control-allow-origin')).toBe('*')
+    expect(new Uint8Array(await res.arrayBuffer())).toEqual(upstream)
+  })
+
+  test('asks for a plain model when the caller cannot read gzip', async () => {
+    configuredIntegrations = [{ integrationId: 'barrelman', config: { host: 'http://barrelman.test' } }]
+    fetchResponses = [new Response(new Uint8Array([1, 2, 3]), { headers: { 'content-type': 'model/gltf-binary' } })]
+
+    const res = await app.handle(new Request('http://localhost/proxy/barrelman/landmarks/models/eiffel-tower.e33ae5cc890d.glb'))
+
+    expect(fetchHeaders.at(-1)!['Accept-Encoding']).toBe('identity')
+    expect(res.headers.get('content-encoding')).toBeNull()
+  })
+})
+
 describe('GET /proxy/barrelman/:source/:z/:x/:y', () => {
   test('proxies to the Barrelman host under /tiles', async () => {
     configuredIntegrations = [
@@ -448,6 +480,27 @@ describe('GET /proxy/barrelman/:source/:z/:x/:y', () => {
 
     expect(res.status).toBe(200)
     expect(fetchCalls[0]).toContain('https://barrelman.test/tiles/geo_places/12/1170/1567')
+  })
+
+  test('asks for deck pieces only when the client does, and caches the two apart', async () => {
+    fetchResponses = [tileResponse(), tileResponse()]
+
+    await req(app).get('/proxy/barrelman/detail/16/19300/24640?v=1&decks=1')
+    await req(app).get('/proxy/barrelman/detail/16/19300/24640?v=1')
+
+    expect(fetchCalls[0]).toContain('/tiles/detail/16/19300/24640?decks=1')
+    expect(fetchCalls[1]).toMatch(/\/tiles\/detail\/16\/19300\/24640$/)
+  })
+
+  test('passes a no-store tile on uncached', async () => {
+    const partial = () => new Response(Bun.gzipSync(Uint8Array.of(0x1a, 0)).buffer as ArrayBuffer, { headers: { 'content-encoding': 'gzip', 'cache-control': 'no-store' } })
+    fetchResponses = [partial(), partial()]
+
+    const first = await req(app).get('/proxy/barrelman/detail/16/19301/24640?decks=1')
+    await req(app).get('/proxy/barrelman/detail/16/19301/24640?decks=1')
+
+    expect(first.headers.get('cache-control')).toBe('no-store')
+    expect(fetchCalls).toHaveLength(2)
   })
 
   test('sends the integration apiKey as a bearer, like every other Barrelman call', async () => {
@@ -496,6 +549,55 @@ describe('GET /proxy/barrelman/:source/:z/:x/:y', () => {
     const res = await req(app).get('/proxy/barrelman/geo_places/12/1170/1567')
 
     expect(res.status).toBe(404)
+  })
+
+  // Behind a shared cache, an echoed origin would be stored with the tile and
+  // replayed to the next site that asks for it.
+  test('answers every origin with *, so a shared cache can serve the tile to any site', async () => {
+    fetchResponses = [tileResponse()]
+    const miss = await req(app).get('/proxy/barrelman/basemap/12/1/1', { headers: { origin: 'https://a.example' } })
+    const hit = await req(app).get('/proxy/barrelman/basemap/12/1/1', { headers: { origin: 'https://b.example' } })
+    expect(miss.headers.get('access-control-allow-origin')).toBe('*')
+    expect(hit.headers.get('access-control-allow-origin')).toBe('*')
+  })
+
+  test('revalidates an unchanged tile with a 304 and no body', async () => {
+    fetchResponses = [tileResponse()]
+    const first = await req(app).get('/proxy/barrelman/basemap/12/2/2')
+    const etag = first.headers.get('etag')
+    expect(etag).toBeTruthy()
+
+    const again = await req(app).get('/proxy/barrelman/basemap/12/2/2', { headers: { 'if-none-match': etag! } })
+    expect(again.status).toBe(304)
+    expect(again.body).toBe('')
+    expect(again.headers.get('etag')).toBe(etag)
+
+    const stale = await req(app).get('/proxy/barrelman/basemap/12/2/2', { headers: { 'if-none-match': 'W/"other"' } })
+    expect(stale.status).toBe(200)
+  })
+
+  test('sends concurrent requests for one uncached tile upstream once', async () => {
+    let release!: () => void
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    const slow = globalThis.fetch
+    globalThis.fetch = mock(async (url: any, init?: any) => {
+      await gate
+      return (slow as any)(url, init)
+    }) as any
+    fetchResponses = [tileResponse(), tileResponse()]
+    try {
+      const both = Promise.all([
+        req(app).get('/proxy/barrelman/detail/14/3/3'),
+        req(app).get('/proxy/barrelman/detail/14/3/3'),
+      ])
+      release()
+      const [a, b] = await both
+      expect(a.status).toBe(200)
+      expect(b.status).toBe(200)
+      expect(fetchCalls.length).toBe(1)
+    } finally {
+      globalThis.fetch = slow
+    }
   })
 })
 
@@ -582,5 +684,126 @@ describe('GET /proxy/portolan/* — server-side caching', () => {
     const hit = await req(app).get('/proxy/portolan/nyc/14/5/5.mvt')
     expect(hit.headers.get('content-type')).toContain('protobuf')
     expect(hit.headers.get('cache-control')).toContain('max-age=3600')
+  })
+})
+
+describe('precomputed bridge mesh proxy', () => {
+  const file = `${'a'.repeat(64)}.brm`
+  test('forwards binary meshes and upstream credentials without recomputing geometry', async () => {
+    configuredIntegrations = [{ integrationId: 'barrelman', config: { host: 'https://barrelman.test', apiKey: 'bridge-key' } }]
+    fetchResponses = [new Response(new Uint8Array([66, 82, 77, 49]))]
+    const response = await req(app).get(`/proxy/barrelman/bridges/models/${file}`)
+    expect(response.status).toBe(200)
+    expect(fetchCalls[0]).toBe(`https://barrelman.test/tiles/bridges/models/${file}`)
+    expect(fetchHeaders[0].Authorization).toBe('Bearer bridge-key')
+    expect(fetchDecompress[0]).toBe(false)
+    expect(response.headers.get('cache-control')).toContain('immutable')
+  })
+  test('rejects invalid filenames before contacting Barrelman', async () => {
+    const response = await req(app).get('/proxy/barrelman/bridges/models/secret.env')
+    expect(response.status).toBe(404)
+    expect(fetchCalls).toHaveLength(0)
+  })
+  test('keeps missing meshes retryable', async () => {
+    configuredIntegrations = [{ integrationId: 'barrelman', config: { host: 'https://barrelman.test' } }]
+    fetchResponses = [new Response(null, { status: 404 })]
+    const response = await req(app).get(`/proxy/barrelman/bridges/models/${file}`)
+    expect(response.status).toBe(404)
+    expect(response.headers.get('cache-control')).toBe('no-store')
+  })
+})
+
+describe('bridge deck index proxy', () => {
+  test('forwards a tile index with its validators, and revalidation', async () => {
+    configuredIntegrations = [{ integrationId: 'barrelman', config: { host: 'https://barrelman.test', apiKey: 'bridge-key' } }]
+    fetchResponses = [new Response('{"decks":[]}', { headers: { etag: '"abc"', 'cache-control': 'public, max-age=600, stale-while-revalidate=604800' } })]
+    const response = await req(app).get('/proxy/barrelman/bridges/index/14/4824/6159', { headers: { 'if-none-match': '"old"' } })
+    expect(response.status).toBe(200)
+    expect(fetchCalls[0]).toBe('https://barrelman.test/tiles/bridges/index/14/4824/6159')
+    expect(fetchHeaders[0].Authorization).toBe('Bearer bridge-key')
+    expect(fetchHeaders[0]['If-None-Match']).toBe('"old"')
+    expect(response.headers.get('etag')).toBe('"abc"')
+    expect(response.headers.get('cache-control')).toContain('stale-while-revalidate')
+  })
+  test('rejects a non-numeric tile before contacting Barrelman', async () => {
+    const response = await req(app).get('/proxy/barrelman/bridges/index/14/x/1')
+    expect(response.status).toBe(404)
+    expect(fetchCalls).toHaveLength(0)
+  })
+})
+
+
+describe('GET /proxy/esri/:service/:z/:y/:x', () => {
+  const esri = { integrationId: 'esri', config: { apiKey: 'esri-key' } }
+
+  test('501s when Esri is not configured', async () => {
+    configuredIntegrations = []
+    const res = await req(app).get('/proxy/esri/world-imagery/3/2/1')
+    expect(res.status).toBe(501)
+  })
+
+  test('only fetches services it knows', async () => {
+    configuredIntegrations = [esri]
+    const res = await req(app).get('/proxy/esri/World_Street_Map/3/2/1')
+    expect(res.status).toBe(400)
+    expect(fetchCalls).toHaveLength(0)
+  })
+
+  test('attaches the key upstream and never returns it', async () => {
+    configuredIntegrations = [esri]
+    fetchResponses = [new Response(new Uint8Array([9]), { headers: { 'content-type': 'image/jpeg' } })]
+    const res = await req(app).get('/proxy/esri/world-imagery/3/2/1')
+    expect(res.status).toBe(200)
+    expect(res.headers.get('content-type')).toBe('image/jpeg')
+    expect(fetchCalls[0]).toBe('https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/3/2/1?token=esri-key')
+    expect(JSON.stringify([...res.headers])).not.toContain('esri-key')
+  })
+
+  test('turns a 200 JSON error into a failed tile', async () => {
+    configuredIntegrations = [esri]
+    fetchResponses = [new Response('{"error":{"code":498}}', { headers: { 'content-type': 'application/json' } })]
+    const res = await req(app).get('/proxy/esri/world-imagery/3/2/1')
+    expect(res.status).toBe(502)
+  })
+})
+
+describe('GET /proxy/google/3dtiles/*', () => {
+  const google = { integrationId: 'google-maps', config: { apiKey: 'g-key' } }
+
+  test('is premium only, while other tiles stay open', async () => {
+    configuredIntegrations = [google]
+    setHasPermission(false)
+    expect((await req(app).get('/proxy/google/3dtiles/root.json?key=proxy')).status).toBe(403)
+    setAuthUser(null)
+    expect((await req(app).get('/proxy/google/3dtiles/root.json?key=proxy')).status).toBe(401)
+    expect(fetchCalls).toHaveLength(0)
+    expect((await req(app).get('/proxy/esri/world-imagery/3/2/1')).status).not.toBe(401)
+  })
+
+  test('501s when Google Maps is not configured', async () => {
+    configuredIntegrations = []
+    const res = await req(app).get('/proxy/google/3dtiles/root.json?key=proxy')
+    expect(res.status).toBe(501)
+  })
+
+  test('only fetches the root and files under a dataset', async () => {
+    configuredIntegrations = [google]
+    const res = await req(app).get('/proxy/google/3dtiles/../v1/2dtiles/root.json')
+    expect(res.status).not.toBe(200)
+    expect(fetchCalls).toHaveLength(0)
+  })
+
+  test('swaps the placeholder key for the real one and keeps the session', async () => {
+    configuredIntegrations = [google]
+    fetchResponses = [
+      new Response(new Uint8Array([1]), {
+        headers: { 'content-type': 'model/gltf-binary', 'cache-control': 'private, max-age=14400' },
+      }),
+    ]
+    const res = await req(app).get('/proxy/google/3dtiles/datasets/CgA/files/abc_-1.glb?session=s1&key=proxy')
+    expect(res.status).toBe(200)
+    expect(fetchCalls[0]).toBe('https://tile.googleapis.com/v1/3dtiles/datasets/CgA/files/abc_-1.glb?session=s1&key=g-key')
+    expect(res.headers.get('cache-control')).toBe('private, max-age=14400')
+    expect(JSON.stringify([...res.headers])).not.toContain('g-key')
   })
 })

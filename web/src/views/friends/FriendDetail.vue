@@ -4,11 +4,28 @@ import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import { useFriendsStore } from '@/stores/friends.store'
+import { useFriendKeyPinsStore } from '@/stores/friends/friend-key-pins.store'
+import { deriveSafetyNumber } from '@/lib/identity/key-pinning'
+import { exportPublicKey } from '@/lib/identity/federation-crypto'
+import { useLocationClock } from '@/composables/friends/useLocationClock'
+import { isLocationStale } from '@/lib/friends/friend-location'
 import { useIdentityStore } from '@/stores/identity.store'
+import { handleDomain, isRemoteHandle } from '@/lib/identity/handle'
 import { useFriendLocations } from '@/composables/friends/useFriendLocations'
 import { useE2eeLocationBroadcast } from '@/composables/friends/useE2eeLocationBroadcast'
+import { useRemoveFriend } from '@/composables/friends/useRemoveFriend'
+import { useSyncFriendKeys } from '@/composables/friends/useSyncFriendKeys'
 import { useAppService } from '@/services/app.service'
 import { useLocationService } from '@/services/location.service'
+import { useLocationShare } from '@/composables/friends/useLocationShare'
+import { isShareActive } from '@server/lib/location-share'
+import {
+  formatShareStatus,
+  type LocationShareState,
+  type ShareDuration,
+} from '@/lib/friends/share-duration'
+import { formatClock } from '@/lib/directions/trip-display'
+import ShareDurationMenu from '@/components/friends/ShareDurationMenu.vue'
 import { AppRoute } from '@/router'
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
@@ -27,7 +44,9 @@ import {
   BatteryIcon,
   BatteryChargingIcon,
   ArrowRightIcon,
-  WaypointsIcon,
+  ShieldAlertIcon,
+  ShieldCheckIcon,
+  ChevronDownIcon,
 } from 'lucide-vue-next'
 import CopyButton from '@/components/CopyButton.vue'
 import {
@@ -45,7 +64,6 @@ import {
 import UserHandle from '@/components/identity/UserHandle.vue'
 import { useMapService } from '@/services/map/map.service'
 import { useDirectionsService } from '@/services/directions.service'
-import { appEventBus } from '@/lib/event-bus'
 import { useUnits } from '@/composables/useUnits'
 import { formatTimeAgo as sharedTimeAgo } from '@/lib/time-format'
 
@@ -56,10 +74,14 @@ const props = defineProps<{
 const router = useRouter()
 const { t } = useI18n()
 const friendsStore = useFriendsStore()
+const pinsStore = useFriendKeyPinsStore()
+const now = useLocationClock()
 const identityStore = useIdentityStore()
 const appService = useAppService()
+const { removeFriend } = useRemoveFriend()
 const locationService = useLocationService()
 const locationBroadcast = useE2eeLocationBroadcast()
+const locationShare = useLocationShare()
 const mapService = useMapService()
 const directionsService = useDirectionsService()
 const { formatSpeed, formatElevation } = useUnits()
@@ -67,16 +89,11 @@ const { formatSpeed, formatElevation } = useUnits()
 const { friends } = storeToRefs(friendsStore)
 const friendLocations = useFriendLocations()
 
-// Local state for location config
-interface LocationConfig {
-  friendHandle: string
-  enabled: boolean
-}
-const locationConfig = ref<LocationConfig | null>(null)
+const locationConfig = ref<LocationShareState | null>(null)
 
 const isLoading = ref(true)
-const isSyncing = ref(false)
-const isSavingConfig = ref(false)
+const { isSyncing, syncKeys } = useSyncFriendKeys()
+const isSavingConfig = computed(() => locationShare.savingHandle.value !== null)
 
 // Get the handle from props (Vue Router automatically decodes URL params)
 const friendHandle = computed(() => props.handle)
@@ -121,10 +138,74 @@ const displayName = computed(() => {
   )
 })
 
-const isLocationFresh = computed(() => {
-  if (!friendLocation.value) return false
-  return Date.now() - friendLocation.value.updatedAt.getTime() < 5 * 60_000
+const isLocationFresh = computed(
+  () =>
+    !!friendLocation.value &&
+    !isLocationStale(friendLocation.value.updatedAt, now.value.getTime()),
+)
+
+const lastSeenAgo = computed(() => {
+  void now.value
+  return friendLocation.value
+    ? formatTimeAgo(friendLocation.value.location.timestamp)
+    : ''
 })
+
+const isSharing = computed(
+  () => !!locationConfig.value && isShareActive(locationConfig.value, now.value),
+)
+
+const sharingStatus = computed(() =>
+  isSharing.value
+    ? formatShareStatus(locationConfig.value?.expiresAt ?? null, t, formatClock, now.value)
+    : t('friends.detail.sharingDisabled'),
+)
+
+const { signingPublicKey } = storeToRefs(identityStore)
+
+const isOnOtherServer = computed(
+  () =>
+    !!friend.value &&
+    isRemoteHandle(friend.value.friendHandle, handleDomain(identityStore.handle ?? '')),
+)
+const pin = computed(() =>
+  friend.value ? pinsStore.statusFor(friend.value.friendHandle) : undefined,
+)
+const keysChanged = computed(() => pin.value?.status === 'mismatch')
+const safetyNumber = computed(() => {
+  const mine = signingPublicKey.value
+  const theirs = friend.value?.friendSigningKey
+  if (!mine || !theirs) return null
+  try {
+    return deriveSafetyNumber(exportPublicKey(mine), theirs)
+  } catch {
+    return null
+  }
+})
+
+watch(
+  () => friend.value && `${friend.value.friendSigningKey}|${friend.value.friendEncryptionKey}`,
+  () => {
+    if (friend.value) void pinsStore.check(friend.value)
+  },
+  { immediate: true },
+)
+
+async function trustNewKeys() {
+  if (!friend.value) return
+  try {
+    await pinsStore.acceptKeys(friend.value)
+    appService.toast.success(t('friends.detail.keysTrusted'))
+    await locationBroadcast.refreshAndBroadcast()
+    await friendLocations.fetchLocations()
+  } catch (error) {
+    appService.toast.error(t('friends.detail.syncFailed'), { cause: error })
+  }
+}
+
+async function markVerified() {
+  if (friend.value) await pinsStore.markVerified(friend.value)
+}
 
 function getDirections() {
   if (!friendLocation.value) return
@@ -151,61 +232,28 @@ async function loadLocationConfig() {
   try {
     const configs = await locationService.getE2eeConfigs()
     const config = configs.find(c => c.friendHandle === friendHandle.value)
-    if (config) {
-      locationConfig.value = {
-        friendHandle: config.friendHandle,
-        enabled: config.enabled,
-      }
-    } else {
-      locationConfig.value = {
-        friendHandle: friendHandle.value,
-        enabled: false,
-      }
+    locationConfig.value = {
+      enabled: config?.enabled ?? false,
+      expiresAt: config?.expiresAt ?? null,
     }
   } catch (error) {
     console.error('Failed to load location config:', error)
   }
 }
 
-// Toggle location sharing
-async function toggleLocationSharing() {
-  if (!friend.value || !locationConfig.value) return
-
-  isSavingConfig.value = true
+async function saveSharing(save: (handle: string) => Promise<LocationShareState>) {
+  if (!friend.value) return
   try {
-    const newEnabled = !locationConfig.value.enabled
-    await locationService.setE2eeConfig(friend.value.friendHandle, {
-      enabled: newEnabled,
-    })
-    locationConfig.value.enabled = newEnabled
-    await locationBroadcast.refreshAndBroadcast()
-
-    // Notify other components of the config change
-    appEventBus.emit('location-config:changed', {
-      friendHandle: friend.value.friendHandle,
-      enabled: newEnabled,
-    })
+    locationConfig.value = await save(friend.value.friendHandle)
   } catch (error) {
-    console.error('Failed to toggle sharing:', error)
-    appService.toast.error(t('friends.detail.syncFailed'))
-  } finally {
-    isSavingConfig.value = false
+    console.error('Failed to change sharing:', error)
+    appService.toast.error(t('friends.detail.syncFailed'), { cause: error })
   }
 }
 
-// Sync friend's keys
-async function syncKeys() {
-  isSyncing.value = true
-  try {
-    await friendsStore.syncKeys()
-    await friendLocations.fetchLocations()
-    appService.toast.success(t('friends.detail.keysSynced'))
-  } catch (error) {
-    appService.toast.error(t('friends.detail.syncFailed'))
-  } finally {
-    isSyncing.value = false
-  }
-}
+const shareFor = (duration: ShareDuration) =>
+  saveSharing(handle => locationShare.share(handle, duration))
+const stopSharing = () => saveSharing(locationShare.stopSharing)
 
 // Center map on friend's location
 function centerMapOnFriend() {
@@ -223,25 +271,19 @@ function centerMapOnFriend() {
 async function handleRemoveFriend() {
   if (!friend.value) return
 
-  const confirmed = await appService.confirm({
-    title: t('friends.detail.removeFriend'),
-    description: t('friends.detail.removeConfirmation', {
-      name: displayName.value,
-    }),
-    continueText: t('general.delete'),
-    cancelText: t('general.cancel'),
-    destructive: true,
-  })
-
-  if (confirmed) {
-    await friendsStore.remove(friend.value)
+  if (await removeFriend(friend.value)) {
     router.push({ name: AppRoute.LOOKOUT })
   }
 }
 
 onMounted(async () => {
-  await identityStore.initialize()
-  await friendsStore.loadAll()
+  try {
+    await identityStore.initialize()
+    await friendsStore.loadAll()
+  } catch (error) {
+    // The cached list still renders; only a missing friend redirects.
+    console.warn('Failed to refresh friends:', error)
+  }
   await loadLocationConfig()
   await friendLocations.fetchLocations()
   isLoading.value = false
@@ -303,7 +345,7 @@ watch([isLoading, friend], ([loading, f]) => {
           />
           {{ isLocationFresh ? t('friends.detail.recentlySeen') : t('friends.detail.lastSeen') }}
           &middot;
-          {{ formatTimeAgo(friendLocation.location.timestamp) }}
+          {{ lastSeenAgo }}
         </div>
       </div>
 
@@ -315,15 +357,7 @@ watch([isLoading, friend], ([loading, f]) => {
           @click="getDirections"
         >
           <ArrowRightIcon class="size-4" />
-          Directions
-        </Button>
-        <Button
-          variant="outline"
-          class="flex-1 gap-2"
-          disabled
-        >
-          <WaypointsIcon class="size-4" />
-          Start convoy
+          {{ t('friends.detail.directions') }}
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -350,6 +384,29 @@ watch([isLoading, friend], ([loading, f]) => {
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+    </div>
+
+    <div
+      v-if="keysChanged"
+      class="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 space-y-2.5"
+    >
+      <div class="flex items-start gap-2.5">
+        <ShieldAlertIcon class="size-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+        <div class="space-y-1">
+          <p class="text-sm font-medium">
+            {{ t('friends.detail.keyChangedTitle', { name: displayName }) }}
+          </p>
+          <p class="text-xs text-muted-foreground">
+            {{ t('friends.detail.keyChangedDescription') }}
+          </p>
+        </div>
+      </div>
+      <p v-if="safetyNumber" class="text-center font-mono text-base tabular-nums">
+        {{ safetyNumber }}
+      </p>
+      <Button size="sm" class="w-full" @click="trustNewKeys">
+        {{ t('friends.detail.trustNewKeys') }}
+      </Button>
     </div>
 
     <!-- Location details -->
@@ -402,23 +459,46 @@ watch([isLoading, friend], ([loading, f]) => {
 
     <!-- Location Sharing -->
     <div class="flex items-center justify-between gap-3 py-3">
-      <div class="flex items-center gap-2.5">
+      <div class="flex items-center gap-2.5 min-w-0">
         <MapPinIcon
-          class="size-4"
-          :class="locationConfig?.enabled ? 'text-primary' : 'text-muted-foreground'"
+          class="size-4 shrink-0"
+          :class="isSharing ? 'text-primary' : 'text-muted-foreground'"
         />
-        <div>
+        <div class="min-w-0">
           <p class="text-sm font-medium">{{ t('friends.detail.shareMyLocation') }}</p>
-          <p class="text-xs text-muted-foreground">
-            {{ locationConfig?.enabled ? t('friends.detail.sharingEnabled') : t('friends.detail.sharingDisabled') }}
+          <p v-if="isOnOtherServer && !isSharing" class="text-xs text-muted-foreground">
+            {{ t('friends.remoteLocationUnavailable') }}
           </p>
+          <ShareDurationMenu v-else-if="isSharing" :disabled="isSavingConfig" @select="shareFor">
+            <button
+              type="button"
+              class="flex items-center gap-0.5 text-xs text-muted-foreground tabular-nums hover:text-foreground transition-colors text-left"
+              :aria-label="t('friends.sharing.change')"
+            >
+              {{ sharingStatus }}
+              <ChevronDownIcon class="size-3 shrink-0" />
+            </button>
+          </ShareDurationMenu>
+          <p v-else class="text-xs text-muted-foreground">{{ sharingStatus }}</p>
         </div>
       </div>
       <Switch
-        :model-value="locationConfig?.enabled ?? false"
+        v-if="isSharing"
+        :model-value="true"
         :disabled="isSavingConfig"
-        @update:model-value="toggleLocationSharing"
+        @update:model-value="stopSharing"
       />
+      <ShareDurationMenu
+        v-else
+        :disabled="isSavingConfig || isOnOtherServer"
+        @select="shareFor"
+      >
+        <Switch
+          :model-value="false"
+          :disabled="isSavingConfig || isOnOtherServer"
+          class="data-[state=open]:bg-input"
+        />
+      </ShareDurationMenu>
     </div>
 
     <Separator />
@@ -440,6 +520,20 @@ watch([isLoading, friend], ([loading, f]) => {
           <div class="flex items-center gap-2">
             <KeyIcon class="size-3.5 text-muted-foreground" />
             <p class="font-medium text-sm">{{ t('friends.detail.security') }}</p>
+          </div>
+          <div v-if="safetyNumber && !keysChanged" class="space-y-1">
+            <p class="text-[10px] text-muted-foreground">{{ t('friends.detail.safetyNumber') }}</p>
+            <p class="font-mono text-sm tabular-nums">{{ safetyNumber }}</p>
+            <p class="text-[10px] text-muted-foreground">
+              {{ t('friends.detail.safetyNumberDescription', { name: displayName }) }}
+            </p>
+            <p v-if="pin?.verified" class="flex items-center gap-1 text-xs text-forest-700 dark:text-forest-400">
+              <ShieldCheckIcon class="size-3.5" />
+              {{ t('friends.detail.verified') }}
+            </p>
+            <Button v-else size="sm" variant="outline" class="w-full mt-1" @click="markVerified">
+              {{ t('friends.detail.markVerified') }}
+            </Button>
           </div>
           <div class="space-y-1">
             <p class="text-[10px] text-muted-foreground">{{ t('friends.detail.encryptionKey') }}</p>

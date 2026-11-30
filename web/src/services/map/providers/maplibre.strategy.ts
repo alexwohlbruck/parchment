@@ -1,3 +1,15 @@
+import { MOON_ATTRIBUTION } from '@/lib/map-globe/moon'
+import { CLOUDS_ATTRIBUTION } from '@/lib/map-globe/clouds'
+import { attachPoiElevation } from '@/services/map/poi-elevation.service'
+import { attachBridgeLabels } from '@/services/map/bridge-labels.service'
+import { GlobeSky } from '@/lib/map-globe/globe-sky'
+import { mapTime } from '@/services/map/map-time.service'
+import { MILKY_WAY_ATTRIBUTION } from '@/lib/map-globe/celestial'
+import { attachGolfPins } from '@/services/map/golf-pins.service'
+import { attachIndoor } from '@/services/map/indoor.service'
+import { attachChartPaper } from '@/services/map/chart-paper.service'
+import { attachIndoorTerrain } from '@/services/map/indoor-terrain.service'
+import { attachIndoorFlights } from '@/services/map/indoor-flights.service'
 import { MapStrategy } from '@/services/map/providers/map.strategy'
 import {
   Map as MaplibreMap,
@@ -12,6 +24,9 @@ import {
   LngLat as MaplibreLngLat,
   CameraOptions,
   setWorkerUrl,
+  setWorkerCount,
+  prewarm,
+  addProtocol,
 } from 'maplibre-gl'
 import type { StyleSpecification } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
@@ -29,6 +44,16 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 
 setWorkerUrl(maplibreWorkerUrl)
+// MapLibre parses every source on one worker outside Safari. Two cut tile waits 3-5x; more delivered tiles faster than the
+// main thread could take them and dropped frames mid-gesture.
+setWorkerCount(2)
+// Start the workers now, while the rest of the bundle is still evaluating,
+// rather than when the map is made at the end of it. Each fetches the worker
+// and then the chunk it imports, one after the other, and no tile can be laid
+// out until both are in: left to the map, that was the first second after it
+// appeared.
+if (typeof Worker !== 'undefined') prewarm()
+
 import {
   Basemap,
   MapTheme,
@@ -43,9 +68,10 @@ import {
   LngLat,
   Waypoint,
   LayerType,
+  ShadowMode,
 } from '@/types/map.types'
 
-import { Directions, TripsResponse } from '@/types/directions.types'
+import { Directions } from '@/types/directions.types'
 import { decodeShape } from '@/lib/utils'
 import { palette } from '@/lib/palette'
 import { mapEventBus } from '@/lib/event-bus'
@@ -56,16 +82,19 @@ import { useMapStore } from '@/stores/map.store'
 import { useMapToolsStore } from '@/stores/map-tools.store'
 import { createPegmanLayers, updatePegmanData } from '@/lib/street-view/pegman'
 import { MapLayerGroup, TripGroup } from '@/services/map/providers/layer-group'
+import { GUIDANCE_ROUTE_SOURCE } from '@/services/guidance/guidance-route-layer'
 import { Component, watch } from 'vue'
 import { createVueMarkerElement } from '@/lib/map/vue-marker'
 import WaypointMarker from '@/components/map/markers/WaypointMarker.vue'
 import InstructionPointMarker from '@/components/map/markers/InstructionPointMarker.vue'
-import { useAppStore } from '@/stores/app.store'
-import { calculateFitPadding, toContainerRect } from '@/lib/map/map-padding'
 import { useThemeStore } from '@/stores/theme.store'
 import { useCategoryPaletteStore } from '@/stores/category-palette.store'
+import { usePowerStore } from '@/stores/power.store'
+import { mapRenderBudget, type MapRenderBudget } from '@/lib/power/power-saver'
+import { createFrameCap } from '@/lib/map/frame-cap'
 import {
   buildMapStyle,
+  buildRoadsOnlyStyle,
   buildSatelliteStyle,
   layerGroups,
   maplibreProjection,
@@ -74,6 +103,9 @@ import {
   BUILDING_BASE_EXPRESSION,
   BUILDING_ROOF_EDGE_LAYER,
 } from '@/lib/map-style'
+import { imageryStyle, isImageryStyleId, photorealisticSource, type ImagerySource } from '@/lib/imagery/imagery-stack'
+import type { PhotorealisticLayer } from '@/lib/imagery/photorealistic-layer'
+import { apiFetchAuth } from '@/lib/api'
 import { isTransitPoi } from '@/lib/map-style/transit-poi.mjs'
 import { combineFilters } from '@/lib/map-style/combine-filters'
 import { registerPoiBadges, type BadgeHost } from '@/lib/map-style/poi-badge'
@@ -81,22 +113,79 @@ import { ISOLATED_COLLISION_LAYERS } from '@/lib/map-style/poi-dots'
 import {
   probeBarrelmanBuildings,
   barrelmanBuildingsReady,
+  barrelmanBuildingsTiles,
+  recallBarrelmanBuildings,
+  rememberBarrelmanBuildings,
 } from '@/lib/map-style/barrelman-buildings'
-import { OBJECT_FLAT_LAYERS, TREE_OPACITY, DETAIL_TILES } from '@/lib/map-style/detail-layers'
-import { loadGlb, type GlbModel } from '@/lib/map-objects/glb.mjs'
-import { slotBeforeId } from '@/lib/map/layer-slots'
+import {
+  OBJECT_FLAT_LAYERS,
+  GOLF_PIN_LAYER,
+  golfPinOpacity,
+  golfFlagStanding,
+  TREE_OPACITY,
+  DETAIL_TILES,
+  BUILDING_3D_TILES,
+  LANDMARK_SOURCE,
+  LANDMARK_TILES,
+  DETAIL_SOURCE,
+  BRIDGE_DECK_TILES,
+  TUNNEL_CUT_TILES,
+  WOOD_LAYER,
+  forestFloorColor,
+} from '@/lib/map-style/detail-layers'
+import type { GlbModel } from '@/lib/map-objects/glb.mjs'
+import { loadModelPack } from '@/lib/map-objects/model-pack.mjs'
+import { BakedBridgeLayer } from '@/lib/map-decks/baked/baked-bridge-layer'
+import { deckPalette, withRouteColors } from '@/lib/map-decks/palette'
+import type { RouteTrack } from '@/lib/map-decks/deck.types'
+import { isFlatBridge } from '@/lib/map-decks/flat-bridges'
+import { TunnelLayer } from '@/lib/map-tunnels/tunnel-layer'
+import { TerrainCarver, cutCarving } from '@/lib/map-terrain/carver'
+import { roofCuts } from '@/lib/map-decks/roofs'
+import { isFlatTunnel, mutedTunnelOpacity } from '@/lib/map-tunnels/flat-tunnels'
+import { ANCHOR_PROPERTY, ELEVATION_PROFILE, HEIGHT_PROPERTY, OCCLUSION_PROPERTY, PITCH_PROPERTY, PROFILE_PROPERTY, STATION_ANCHOR, STATION_HEIGHT, elevatesLine, holdsWidth, raisesSymbol, seesThrough } from '@/lib/map-elevation/elevated-lines'
+import { buildTileUrl, withDeckPieces } from '@/lib/map-style/build'
+import { INDOOR_LAYER_PREFIX } from '@/lib/map-style/indoor-layers'
+import { showsBasement, type FloorRequest } from '@/lib/indoor/indoor-venue'
+import { fadedPaint } from '@/lib/map-style/surface-fade'
+
+/** How solid the 3D buildings, and the rest of the surface but the transit network, stay while a floor plan shows a basement under them. */
+const BASEMENT_BUILDING_OPACITY = 0
+const BASEMENT_SURFACE_OPACITY = 0.22
+
+type PaintProperty = Parameters<MaplibreMap['setPaintProperty']>[1]
+import { isOverlay, slotBeforeId } from '@/lib/map/layer-slots'
 import {
   ObjectLayer,
-  OBJECT_MODELS,
-  OBJECT_PALETTE,
+  OBJECT_MODEL_PACK,
   OBJECT_SOLID,
   OBJECT_SPECS,
+  DECIDUOUS,
+  MIDSUMMER,
+  dayOfYear,
+  objectPalette,
+  seasonRamps,
+  yearAt,
 } from '@/lib/map-objects'
+import { LandmarkLayer } from '@/lib/map-objects/landmark-layer'
+import { GROUND_LAYERS, baseGroundColor, groundColor, type GroundLayer } from '@/lib/map-style/seasonal-ground'
+import { themeEngraved, themeShading } from '@/lib/map-style/themes'
+import { INSIDE_STATE, LANDMARK_FLAVOR, REPLACEABLE_SOURCE_LAYERS, REPLACED_STATE, replaceablePaint, replacedIds } from '@/lib/map-objects/landmarks'
+import { FURNITURE_OBJECTS } from '@/lib/map-objects/furniture'
 import {
   terrainSource,
   TERRAIN_SOURCE_ID,
   TERRAIN_EXAGGERATION,
+  TERRAIN_SHADING,
+  FINE_TERRAIN_PROTOCOL,
 } from '@/lib/map-style/terrain'
+import { FineTerrain } from '@/lib/map-style/fine-terrain'
+import { GLOBE_PROTOCOL } from '@/lib/map-style/globe-layers'
+import { loadGlobeTile } from '@/lib/map-style/globe-tiles'
+
+const fineTerrain = new FineTerrain()
+addProtocol(FINE_TERRAIN_PROTOCOL, async params => ({ data: await fineTerrain.tile(params.url) }))
+addProtocol(GLOBE_PROTOCOL, async (params, abort) => ({ data: await loadGlobeTile(params.url, abort.signal) }))
 import {
   rgbToHex,
   adjustLightness,
@@ -105,9 +194,16 @@ import {
   createBuildingShade,
   liveBuildingShade,
   shadeLight,
-  sunShadow,
-  BUILDING_SHADE_LAYER_ID,
+  castShadow,
+  removeBuildingShade,
+  shadowCasters,
 } from '@/lib/map/building-shade'
+import { shadowStrength } from '@/lib/map/shadow-mode'
+import { setFrameTaskBudget } from '@/lib/map/rendering/frame-task'
+/** Milliseconds of each frame the map's background tasks share, at rest and while the camera moves. */
+const RESTING_TASK_BUDGET = 4
+const MOVING_TASK_BUDGET = 2
+
 function getPrimaryThemeHex(): string {
   try {
     const span = document.createElement('span')
@@ -189,15 +285,6 @@ const ORTHO_FOV = 0.5
 const ORTHO_NEAR = 0.5
 const ORTHO_FAR = 2
 
-/** The internal transform surface the camera work needs. */
-interface InternalTransform {
-  cameraToCenterDistance: number
-  autoCalculateNearFarZ: boolean
-  nearZ: number
-  overrideNearFarZ?: (near: number, far: number) => void
-  clearNearFarZOverride?: () => void
-}
-
 /**
  * The zoom at which the globe has finished becoming a flat map.
  *
@@ -217,6 +304,14 @@ const ROOF_EDGE_FADE_PITCH = 8
 
 /** The one custom layer every 3D scene object is drawn by. */
 const OBJECT_LAYER_ID = 'map-objects'
+
+/** The custom layer drawing 3D landmarks; see `applyLandmarks`. */
+const LANDMARK_LAYER_ID = 'map-landmarks'
+/** The terrain carver's owner for the ground carved over decks that run under a roof. */
+const ROOFED_DECKS = 'roofed-decks'
+
+/** Longest the object models wait for the first tiles; see `firstTilesLaidOut`. */
+const FIRST_TILES_WAIT_MS = 3000
 
 /**
  * The first label layer the 3D objects have to stay behind.
@@ -241,6 +336,14 @@ function firstLabelLayer(map: MaplibreMap): string | undefined {
 }
 
 
+/**
+ * The first layer above the imagery, so a layer added before it lies on the
+ * photos and under everything drawn over them: labels, overlays, routes.
+ */
+function firstAboveImagery(map: MaplibreMap): string | undefined {
+  return map.getStyle()?.layers?.find(l => !isImageryStyleId(l.id))?.id
+}
+
 const NEVER_MATCH = ['literal', false]
 
 export class MaplibreStrategy extends MapStrategy {
@@ -248,25 +351,56 @@ export class MaplibreStrategy extends MapStrategy {
   geolocateControl: GeolocateControl
   private streetViewLayerIds: Set<string> = new Set()
   private unwatchTheme?: () => void
+  private frameCap?: ReturnType<typeof createFrameCap>
   private tileServerUrl?: string
   private currentBasemap: Basemap = 'standard'
+  private imagery: readonly ImagerySource[]
+  private photorealistic: { url: string; layer: PhotorealisticLayer } | null = null
   private poiHandlerCleanup: (() => void) | null = null
   /** The two switches gating the building lighting; see `applyBuildingShade`. */
   private buildingShade = true
   private map3dBuildings = true
   private map3dObjects = true
+  /** Whether 3D terrain is on, known before the style is built so its detail tiles can ask for the decks. */
+  private terrainOn = !!this.options.terrain3d
+  private shadowMode = ShadowMode.ALWAYS
+  /** Day of the year the plants show, 0-364, or null for today. */
+  private plantDay: number | null = null
+  private seasons = true
+  /** The paint each ground fill was last given, so an unchanged day sets nothing. */
+  private groundPaint = new Map<string, string>()
   /** Trees and the rest; see `applyMapObjects`. */
   private objectLayer: ObjectLayer | null = null
+  private poiElevation: ReturnType<typeof attachPoiElevation> | null = null
+  private bridgeLabels: ReturnType<typeof attachBridgeLabels> | null = null
+  private golfPins: ReturnType<typeof attachGolfPins> | null = null
+  private indoor: ReturnType<typeof attachIndoor> | null = null
+  private chartPaper: ReturnType<typeof attachChartPaper> | null = null
+  private indoorTerrain: ReturnType<typeof attachIndoorTerrain> | null = null
+  private indoorFlights: ReturnType<typeof attachIndoorFlights> | null = null
+  private indoorBuildings: string[] = []
+  /** Set when a click opened a venue's floor plan, so it opens nothing else. */
+  private indoorClaimedClick = false
   private objectModels: Promise<Record<string, GlbModel>> | null = null
+  private landmarkLayer: LandmarkLayer | null = null
+  /** What the tunnels and the landmarks carve into the terrain, together. */
+  private terrainCarver = new TerrainCarver(() => this.mapInstance, (areas, owner) => fineTerrain.focus(areas, owner))
+  /** The ids marked replaced, by `source|source-layer`. */
+  private replacedFeatures = new Map<string, Set<string | number>>()
+  /** The ids marked as shown from inside, likewise. */
+  private insideFeatures = new Map<string, Set<string | number>>()
 
   constructor(
     container: string | HTMLElement,
     options: MapSettings,
     accessToken?: string,
     tileServerUrl?: string,
+    imagery: readonly ImagerySource[] = [],
   ) {
     super(container, options, accessToken)
     this.tileServerUrl = tileServerUrl
+    this.imagery = imagery
+    if (tileServerUrl) recallBarrelmanBuildings(tileServerUrl, DETAIL_TILES)
     // Seed currentBasemap from the persisted map settings so that engine
     // swaps preserve satellite/hybrid mode. Without this, a fresh strategy
     // instance always started on 'standard' and only picked up the real
@@ -286,11 +420,14 @@ export class MaplibreStrategy extends MapStrategy {
       // A 3× display renders 2.25× the fragments of a 2× cap for sharpness
       // the eye can't use on a moving map — a large GPU/battery cost on
       // phones for no visible gain.
-      pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+      pixelRatio: Math.min(window.devicePixelRatio || 1, mapRenderBudget(usePowerStore().saver).maxPixelRatio),
       // The default 300ms symbol crossfade keeps the map repainting for
       // ~20 frames after every camera change.
       fadeDuration: 100,
       isolatedCollisionLayers: ISOLATED_COLLISION_LAYERS,
+      // Over terrain, draw every fill and line in one draped texture beneath the
+      // labels and 3D layers, not one texture and terrain pass per run of them.
+      drapeBeneath: true,
       // Disable the engine's built-in north snap — we do north + grid snapping
       // ourselves in map.service (snapRotation) so both settings toggle live.
       bearingSnap: 0,
@@ -301,7 +438,13 @@ export class MaplibreStrategy extends MapStrategy {
       // mapped straight to bearing wherever the cursor was — which is what this
       // map has always felt like, and what Mapbox does.
       aroundCenter: false,
+      // Overscale past the source maxzoom rather than re-clip deeper tiles, so
+      // a building keeps one terrain elevation across zooms.
+      zoomLevelsToOverscale: undefined,
     })
+
+    this.frameCap = createFrameCap(this.mapInstance)
+    this.frameCap.set(mapRenderBudget(usePowerStore().saver).minFrameMs)
 
     // A console handle for poking the live map — camera, transform, layers —
     // without wiring anything through the app. Dev builds only.
@@ -340,38 +483,41 @@ export class MaplibreStrategy extends MapStrategy {
   /**
    * Move the 3D buildings onto Barrelman's source once it is serving them.
    *
-   * The style is built on the basemap's buildings and stays there unless this
-   * finds the other source answering — see `barrelman-buildings.ts` for why
-   * that way round. One tile request per session, and a style rebuild only on
-   * an instance that has the source, which happens once before there is much
-   * on screen to lose.
+   * The style is built on the last answer this tile server gave, or on the
+   * `detail` bundle if it has never been asked, and this checks it — see
+   * `barrelman-buildings.ts`. One tile request per session, and a style
+   * rebuild only when the answer differs from what the style was built on.
    */
   private async adoptBarrelmanBuildings() {
     if (!this.tileServerUrl) return
     const base = this.tileServerUrl
-    // Ask for the bundle, not `buildings_3d` alone: the extrusion reads the
-    // bundle, and a Barrelman from before bundles serves `buildings_3d` but 404s
-    // `detail` — so probing the member would switch the style onto a source
-    // that draws no buildings at all.
-    await probeBarrelmanBuildings(
-      (z, x, y) => `${base}/${DETAIL_TILES}/${z}/${x}/${y}`,
-      this.mapInstance.getCenter(),
-    )
-    // Only when the answer is yes. The style is already built on the basemap,
-    // so a no leaves it exactly as it is — reloading on every startup for an
-    // instance that has not been migrated would throw the map away and rebuild
-    // it identically, in front of the user.
-    if (barrelmanBuildingsReady()) this.reloadStyle()
+    // The bundle first, since that is what the extrusion normally reads. A
+    // Barrelman from before bundles 404s `detail` but serves `buildings_3d`
+    // itself, and then the style reads that source directly instead: it is the
+    // only one with a building per OSM element, which is what lets a landmark
+    // hide exactly the buildings it replaces. The basemap merges every building
+    // of one height in a tile into a single feature.
+    const centre = this.mapInstance.getCenter()
+    const builtOn = barrelmanBuildingsTiles()
+    await probeBarrelmanBuildings((z, x, y) => `${base}/${DETAIL_TILES}/${z}/${x}/${y}`, centre, DETAIL_TILES)
+    if (!barrelmanBuildingsReady())
+      await probeBarrelmanBuildings((z, x, y) => `${base}/${BUILDING_3D_TILES}/${z}/${x}/${y}`, centre, BUILDING_3D_TILES)
+    rememberBarrelmanBuildings(base)
+    // Only when the answer differs from what the style was built on: the last
+    // session's answer, or the bundle on a first visit (see
+    // `recallBarrelmanBuildings`). Rebuilding for the same answer would throw
+    // the map's tiles away and fetch them all again, in front of the user.
+    if (barrelmanBuildingsTiles() !== builtOn) this.reloadStyle()
   }
 
   addControls() {
-    // Dev only: the map is otherwise unreachable from the console, which
-    // makes every rendering question a guess instead of a check.
-    if (import.meta.env.DEV) (window as any).__parchmentMap = this.mapInstance
+    // The map is otherwise unreachable from the console; `parchment-bench` lets load benchmarks reach it in production.
+    if (import.meta.env.DEV || localStorage.getItem('parchment-bench')) (window as any).__parchmentMap = this.mapInstance
 
     this.mapInstance.addControl(
       new AttributionControl({
         compact: true,
+        customAttribution: [MILKY_WAY_ATTRIBUTION, CLOUDS_ATTRIBUTION, MOON_ATTRIBUTION],
       }),
       'bottom-left',
     )
@@ -383,6 +529,7 @@ export class MaplibreStrategy extends MapStrategy {
       mapEventBus.emit('load', this.mapInstance)
     })
     this.mapInstance.on('pitch', () => this.updateCameraProjection())
+    this.mapInstance.on('pitch', () => this.updateGolfPins())
     // The plan view's clip planes are scaled by a camera distance that moves
     // with the viewport height, so a resize has to recompute them.
     this.mapInstance.on('resize', () => this.updateCameraProjection())
@@ -405,7 +552,42 @@ export class MaplibreStrategy extends MapStrategy {
     // Note: setupPoiHandlers() is idempotent — it early-returns if handlers
     // are already attached, because MapLibre's layer-scoped delegates use
     // getLayer() on each event and automatically adapt to style changes.
+    this.poiElevation = attachPoiElevation(this.mapInstance, () => this.map3dBuildings)
+    this.bridgeLabels = attachBridgeLabels(this.mapInstance, () => this.deckLayer && { surfaceAt: (lng, lat) => this.deckLayer?.surfaceAt(lng, lat) ?? null, footprints: () => this.deckLayer?.footprints() ?? null, version: this.deckLayer.version })
+    this.golfPins = attachGolfPins(this.mapInstance)
+    this.indoorTerrain = attachIndoorTerrain(this.mapInstance, fineTerrain, this.terrainCarver)
+    this.indoorFlights = attachIndoorFlights(this.mapInstance, () => (this.options.theme === 'dark' ? 'dark' : 'light'))
+    this.chartPaper = attachChartPaper(this.mapInstance, () => (this.options.theme === 'dark' ? 'dark' : 'light'))
+    this.indoor = attachIndoor(this.mapInstance, {
+      focus: focus => {
+        this.indoorFlights?.refresh()
+        this.fadeBuildings(showsBasement(focus) ? BASEMENT_BUILDING_OPACITY : 1)
+        this.fadeSurface(showsBasement(focus))
+        mapEventBus.emit('indoor', focus)
+      },
+      buildings: refs => {
+        this.indoorBuildings = refs
+        this.hideIndoorBuildings(refs)
+        this.landmarkLayer?.setIndoorBuildings(refs)
+      },
+      clickable: () => {
+        const tools = useMapToolsStore()
+        return tools.activeTool !== 'measure' && !tools.rawClickCapture
+      },
+      claimClick: () => {
+        this.indoorClaimedClick = true
+      },
+    })
+    // Overlays such as the cycling network add tunnel layers of their own later.
+    this.mapInstance.on('styledata', () => {
+      this.muteFlatTunnels()
+      this.elevateLines()
+    })
     this.mapInstance.on('style.load', () => {
+      this.mapInstance.addLayer(new GlobeSky(() => this.currentBasemap !== 'standard', () => this.currentBasemap === 'standard' && themeEngraved(this.options.mapStyle), mapTime))
+      // The old decks' labels are not this style's to leave out.
+      this.bridgeLabelKey = null
+      this.groundPaint.clear()
       this.reapplyBasemapFilters()
       this.setupPoiHandlers()
       this.updateCameraProjection()
@@ -413,10 +595,42 @@ export class MaplibreStrategy extends MapStrategy {
       // opacity, so the shading has to be re-added rather than merely left be.
       this.applyBuildingShade()
       this.updateRoofEdge()
+      // Dropped with the old style.
+      this.photorealistic = null
+      void this.applyPhotorealistic()
       // A style swap drops custom layers with it, and rebuilds the flat form's
-      // visibility from the stylesheet.
+      // visibility from the stylesheet. A dropped layer must stop casting too:
+      // its buffers went with the old style.
+      if (this.objectLayer) {
+        shadowCasters.delete(this.objectLayer)
+        this.objectLayer.detach(this.mapInstance)
+      }
       this.objectLayer = null
       void this.applyMapObjects()
+      // The new style has its own building filters and no landmark layer.
+      if (this.landmarkLayer) shadowCasters.delete(this.landmarkLayer)
+      this.landmarkLayer = null
+      if (this.deckLayer) shadowCasters.delete(this.deckLayer)
+      this.deckLayer = null
+      this.mutedBridges.clear()
+      if (this.tunnelLayer) shadowCasters.delete(this.tunnelLayer)
+      this.tunnelLayer = null
+      this.mutedTunnels.clear()
+      this.tunnelChecked.clear()
+      this.replacedFeatures.clear()
+      this.insideFeatures.clear()
+      this.fadedSurface.clear()
+      // After the basemap rather than with it: a city's landmark models run to
+      // megabytes, and placing them reads every building in view, all of it
+      // competing with the first screen of tiles for the connection and the
+      // main thread. The style this was for may be gone by then.
+      const style = this.mapInstance.style
+      this.landmarksAfterTiles = style
+      void this.firstTilesLaidOut().then(() => {
+        if (this.landmarksAfterTiles !== style) return
+        this.landmarksAfterTiles = null
+        if (this.mapInstance.style === style) this.applyLandmarks()
+      })
       mapEventBus.emit('style.load', this.mapInstance)
     })
     this.mapInstance.on('move', () => {
@@ -427,8 +641,12 @@ export class MaplibreStrategy extends MapStrategy {
         pitch: this.mapInstance.getPitch(),
       })
     })
+    // While the camera moves a frame is the map's to draw: background work gets half its share of it.
+    this.mapInstance.on('movestart', () => setFrameTaskBudget(MOVING_TASK_BUDGET))
     this.mapInstance.on('moveend', () => {
+      setFrameTaskBudget(RESTING_TASK_BUDGET)
       this.updateSunShadow()
+      this.applyYear()
       mapEventBus.emit('moveend', {
         center: this.mapInstance.getCenter(),
         zoom: this.mapInstance.getZoom(),
@@ -450,6 +668,10 @@ export class MaplibreStrategy extends MapStrategy {
       })
     })
     this.mapInstance.on('click', e => {
+      if (this.indoorClaimedClick) {
+        this.indoorClaimedClick = false
+        return
+      }
       // Debounce to allow POI click handler to fire first and cancel this
       if (this.clickDebounceTimer) {
         clearTimeout(this.clickDebounceTimer)
@@ -605,7 +827,7 @@ export class MaplibreStrategy extends MapStrategy {
 
 
   setPoiLabels(value: boolean) {
-    this.setLayerGroupVisibility('poi', layerGroups.poi, value)
+    this.setLayerGroupVisibility('poi', [...layerGroups.poi, ...layerGroups.detailLabels], value)
   }
 
   setRoadLabels(value: boolean) {
@@ -627,6 +849,77 @@ export class MaplibreStrategy extends MapStrategy {
   }
 
 
+  setIndoorMaps(value: boolean) {
+    const visibility = value ? 'visible' : 'none'
+    for (const id of this.mapInstance.getLayersOrder())
+      if (id.startsWith(INDOOR_LAYER_PREFIX)) this.mapInstance.setLayoutProperty(id, 'visibility', visibility)
+    this.indoor?.setEnabled(!!value)
+    this.indoorTerrain?.setEnabled(!!value)
+    this.indoorFlights?.setEnabled(!!value)
+  }
+
+  requestIndoorLevel(request: FloorRequest | null) {
+    this.indoor?.requestLevel(request)
+  }
+
+  setIndoorLevel(level: number | null) {
+    this.indoor?.setLevel(level)
+  }
+
+  private buildingOpacity = 1
+
+  /** The surface's opacity alongside the buildings', on the same ease. */
+  private surfaceOpacity() {
+    const t = (1 - this.buildingOpacity) / (1 - BASEMENT_BUILDING_OPACITY)
+    return 1 - t * (1 - BASEMENT_SURFACE_OPACITY)
+  }
+  private buildingFade = 0
+  /** Each faded layer's opacity paint as it was, to put back. */
+  private fadedSurface = new Map<string, Partial<Record<PaintProperty, any>>>()
+
+  /** Fades every layer but the floor plan's and the buildings' while a basement is shown. */
+  private fadeSurface(fade: boolean) {
+    const map = this.mapInstance
+    if (!fade) {
+      for (const [id, paint] of this.fadedSurface)
+        if (map.getLayer(id)) for (const [property, value] of Object.entries(paint)) map.setPaintProperty(id, property as PaintProperty, value as any)
+      this.fadedSurface.clear()
+      return
+    }
+    for (const id of map.getLayersOrder()) {
+      const layer = map.getLayer(id)
+      if (!layer || this.fadedSurface.has(id) || id.startsWith(INDOOR_LAYER_PREFIX) || isOverlay(layer) || layer.sourceLayer === BUILDING_3D_TILES) continue
+      const current = (property: string) => map.getPaintProperty(id, property as PaintProperty)
+      const faded: Record<string, any> = fadedPaint(layer.type, current, BASEMENT_SURFACE_OPACITY)
+      const properties = Object.keys(faded) as PaintProperty[]
+      if (!properties.length) continue
+      this.fadedSurface.set(id, Object.fromEntries(properties.map(p => [p, current(p)])))
+      for (const property of properties) map.setPaintProperty(id, property, faded[property])
+    }
+  }
+
+  /** Eases the 3D buildings to `target` opacity: see-through over a basement, solid otherwise. */
+  private fadeBuildings(target: number) {
+    cancelAnimationFrame(this.buildingFade)
+    const from = this.buildingOpacity
+    if (from === target) return
+    const start = performance.now()
+    const step = (now: number) => {
+      const t = Math.min(1, (now - start) / 300)
+      this.buildingOpacity = from + (target - from) * t * (2 - t)
+      const shade = liveBuildingShade()
+      this.landmarkLayer?.setOpacity(this.buildingOpacity)
+      this.objectLayer?.setOpacity(this.surfaceOpacity())
+      this.deckLayer?.setOpacity(this.surfaceOpacity())
+      if (shade) shade.opacity = this.buildingOpacity
+      if (this.mapInstance.getLayer(layerGroups.building3d) && this.map3dBuildings)
+        this.mapInstance.setPaintProperty(layerGroups.building3d, 'fill-extrusion-opacity', this.buildingOpacity)
+      this.mapInstance.triggerRepaint()
+      if (t < 1) this.buildingFade = requestAnimationFrame(step)
+    }
+    this.buildingFade = requestAnimationFrame(step)
+  }
+
   setMap3dBuildings(value: boolean) {
     const buildingLayerId = layerGroups.building3d
     if (!this.mapInstance.getLayer(buildingLayerId)) return
@@ -637,7 +930,7 @@ export class MaplibreStrategy extends MapStrategy {
       this.mapInstance.setPaintProperty(
         buildingLayerId,
         'fill-extrusion-height',
-        BUILDING_HEIGHT_EXPRESSION,
+        replaceablePaint('fill-extrusion', 'fill-extrusion-height', BUILDING_HEIGHT_EXPRESSION),
       )
       this.mapInstance.setPaintProperty(
         buildingLayerId,
@@ -648,7 +941,8 @@ export class MaplibreStrategy extends MapStrategy {
       this.mapInstance.setPaintProperty(
         buildingLayerId,
         'fill-extrusion-height',
-        0,
+        // Still a zoom curve: a feature state written before the tiles are laid out again is read through the old one's shape.
+        replaceablePaint('fill-extrusion', 'fill-extrusion-height', ['interpolate', ['linear'], ['zoom'], 14, 0, 14.4, 0]),
       )
       this.mapInstance.setPaintProperty(
         buildingLayerId,
@@ -658,6 +952,7 @@ export class MaplibreStrategy extends MapStrategy {
     }
     this.map3dBuildings = value
     this.applyBuildingShade()
+    this.poiElevation?.refresh()
   }
 
   /**
@@ -671,9 +966,185 @@ export class MaplibreStrategy extends MapStrategy {
   override setMap3dObjects(value: boolean) {
     this.map3dObjects = value
     void this.applyMapObjects()
+    for (const id of layerGroups.poi) this.applyBasemapFilter(id)
+    this.applyLandmarks()
+  }
+
+  /**
+   * Landmarks ride on the 3D objects setting: they are models standing in the
+   * scene like the trees, and a user who has turned models off wants none.
+   *
+   * The layer loads its own models, lazily and per landmark, so turning it on
+   * costs nothing until one is in view.
+   */
+  /** The style whose landmarks wait for its first tiles; see the `style.load` handler. */
+  private landmarksAfterTiles: unknown = null
+
+  private applyLandmarks() {
+    const map = this.mapInstance
+    const want = this.objectsShown() && !!this.tileServerUrl && !!map.getSource(LANDMARK_SOURCE)
+    const flavor = this.options.theme === 'dark' ? 'dark' : 'light'
+    // Settings applied while the first tiles load land here too; the wait adds the layer.
+    if (want && this.landmarksAfterTiles && this.landmarksAfterTiles === map.style) return
+
+    if (!want) {
+      const layer = this.landmarkLayer
+      if (layer) {
+        shadowCasters.delete(layer)
+        // Removing it hands the buildings back, through `onReplace([])`.
+        if (map.getLayer(layer.id)) map.removeLayer(layer.id)
+      }
+      this.landmarkLayer = null
+      return
+    }
+    if (this.landmarkLayer && map.getLayer(LANDMARK_LAYER_ID)) {
+      this.landmarkLayer.setFlavor(LANDMARK_FLAVOR[flavor])
+      return
+    }
+
+    const base = this.tileServerUrl!
+    const layer: LandmarkLayer = new LandmarkLayer({
+      id: LANDMARK_LAYER_ID,
+      source: LANDMARK_SOURCE,
+      sourceLayer: LANDMARK_TILES,
+      modelUrl: file => `${base}/${LANDMARK_TILES}/models/${file}`,
+      flavor: LANDMARK_FLAVOR[flavor],
+      carver: this.terrainCarver,
+      heights: (z, x, y) => fineTerrain.heights(z, x, y),
+      // Ignored once this layer is no longer the live one: a style swap
+      // removes it after the next style's filters are already in place.
+      onReplace: replaced => {
+        if (this.landmarkLayer === layer) this.hideReplacedBuildings(replaced)
+      },
+      buildings: this.buildingSources(),
+      onAttribution: credits => {
+        if (this.landmarkLayer === layer) this.creditLandmarks(credits)
+      },
+    })
+    this.landmarkLayer = layer
+    layer.setIndoorBuildings(this.indoorBuildings)
+    layer.setOpacity(this.buildingOpacity)
+    shadowCasters.add(layer)
+    // Beside the other models: above the buildings, below every label.
+    map.addLayer(layer as any, firstLabelLayer(map))
+  }
+
+  /**
+   * Put the credits of the models on screen into the map's attribution.
+   *
+   * Set on the landmark source itself, so the attribution control lists it
+   * beside OpenStreetMap's and drops it with the rest when the source goes.
+   * The control only re-reads sources on a metadata event, so one is fired;
+   * the landmark layer hears it too, and finds nothing changed.
+   */
+  private creditLandmarks(credits: string[]) {
+    const map = this.mapInstance
+    const source = map.getSource(LANDMARK_SOURCE) as { attribution?: string } | undefined
+    if (!source) return
+    source.attribution = credits.join(' · ') || undefined
+    map.fire('sourcedata', { dataType: 'source', sourceDataType: 'metadata', sourceId: LANDMARK_SOURCE })
+  }
+
+  /**
+   * Mark the buildings a landmark replaces, in every source that holds them,
+   * so nothing of the old building shows through the model: the extrusion,
+   * its roof-colour twin, the roof edge and the flat footprint all read the
+   * mark (see `hidingReplaced`). A coaster's track ways are among its refs, so
+   * the same pass takes them out of the track and its casing.
+   */
+  private hideReplacedBuildings({ refs, featureIds }: { refs: string[]; featureIds: number[] }) {
+    this.markFeatures(REPLACED_STATE, this.replacedFeatures, sourceLayer => replacedIds(sourceLayer, refs, featureIds))
+  }
+
+  /** Mark the buildings a floor plan is showing the inside of, which the same layers leave out. */
+  private hideIndoorBuildings(refs: string[]) {
+    this.markFeatures(INSIDE_STATE, this.insideFeatures, sourceLayer => (sourceLayer === BUILDING_3D_TILES ? refs : []))
+  }
+
+  /** Set a feature state on the ids each replaceable source-layer should carry it on, and clear it from those it held before. */
+  private markFeatures(state: string, marked: Map<string, Set<string | number>>, idsIn: (sourceLayer: string) => Array<string | number>) {
+    const map = this.mapInstance
+    const held = new Map<string, { source: string; sourceLayer: string }>()
+    // By id, not `getStyle()`: that serialises the whole style, and landmarks report on every pan.
+    for (const id of map.getLayersOrder()) {
+      const layer = map.getLayer(id)
+      if (layer?.sourceLayer && REPLACEABLE_SOURCE_LAYERS.includes(layer.sourceLayer)) held.set(`${layer.source}|${layer.sourceLayer}`, { source: layer.source, sourceLayer: layer.sourceLayer })
+    }
+    for (const [key, { source, sourceLayer }] of held) {
+      const before = marked.get(key) ?? new Set()
+      const now = new Set(idsIn(sourceLayer))
+      for (const id of now) if (!before.has(id)) map.setFeatureState({ source, sourceLayer, id }, { [state]: true })
+      for (const id of before) if (!now.has(id)) map.removeFeatureState({ source, sourceLayer, id }, state)
+      marked.set(key, now)
+    }
+  }
+
+  /**
+   * Every source and source-layer the style draws buildings from, for the
+   * landmark layer's footprint test. Not the coaster tracks: see
+   * `REPLACEABLE_SOURCE_LAYERS` for why those go by ref alone.
+   */
+  private buildingSources(): Array<{ source: string; sourceLayer: string }> {
+    const seen = new Map<string, { source: string; sourceLayer: string }>()
+    for (const layer of this.mapInstance.getStyle()?.layers ?? []) {
+      const sourceLayer = (layer as any)['source-layer']
+      const source = (layer as any).source
+      if (sourceLayer === 'building' || sourceLayer === BUILDING_3D_TILES)
+        seen.set(`${source}/${sourceLayer}`, { source, sourceLayer })
+    }
+    return [...seen.values()]
   }
 
   private async applyMapObjects() {
+    await this.applyObjectLayer()
+    if (!this.mapInstance.style?._loaded) return
+    this.applyDecks()
+  }
+
+  private golfPinsStanding: boolean | null = null
+
+  /** Hands the flat pin over to the 3D flagstick, only when pitched enough for it to read. */
+  private updateGolfPins(force = false) {
+    const map = this.mapInstance
+    const standing = golfFlagStanding(this.map3dObjects, map.getPitch())
+    if (!force && standing === this.golfPinsStanding) return
+    this.golfPinsStanding = standing
+    if (map.getLayer(GOLF_PIN_LAYER)) {
+      map.setPaintProperty(GOLF_PIN_LAYER, 'icon-opacity', golfPinOpacity(standing))
+    }
+  }
+
+  /**
+   * Resolves once the first screen of tiles has been laid out, or after
+   * FIRST_TILES_WAIT_MS. The object models — some hundred and fifty of them —
+   * and the landmarks are decoration on top of those tiles; started alongside
+   * them, they compete with the tiles and the MapLibre worker for the
+   * connection and the main thread, and the ground arrives last.
+   */
+  private firstTilesLaidOut(): Promise<void> {
+    const map = this.mapInstance
+    return new Promise(resolve => {
+      let done = false
+      const finish = () => {
+        if (done) return
+        done = true
+        map.off('data', check)
+        clearTimeout(timer)
+        resolve()
+      }
+      // On a vector tile's arrival only: before the first is asked for there
+      // is nothing in flight and `areTilesLoaded` is trivially true, and the
+      // app's own GeoJSON sources answer at once, while the basemap's tiles
+      // are still on their way.
+      const check = (e: any) => {
+        if (e?.tile && map.getSource(e.sourceId)?.type === 'vector' && map.areTilesLoaded()) finish()
+      }
+      const timer = setTimeout(finish, FIRST_TILES_WAIT_MS)
+      map.on('data', check)
+    })
+  }
+
+  private async applyObjectLayer() {
     const map = this.mapInstance
     // Muted rather than hidden: see `TREE_OPACITY`.
     const flat = () => {
@@ -683,12 +1154,15 @@ export class MaplibreStrategy extends MapStrategy {
         map.setPaintProperty(
           id,
           layer.type === 'line' ? 'line-opacity' : 'circle-opacity',
-          this.map3dObjects ? 0 : TREE_OPACITY,
+          this.objectsShown() ? 0 : TREE_OPACITY,
         )
       }
+      this.updateGolfPins(true)
+      this.applyGround()
     }
 
-    if (!this.map3dObjects) {
+    if (!this.objectsShown()) {
+      if (this.objectLayer) shadowCasters.delete(this.objectLayer)
       if (this.objectLayer && map.getLayer(this.objectLayer.id)) {
         map.removeLayer(this.objectLayer.id)
       }
@@ -697,9 +1171,7 @@ export class MaplibreStrategy extends MapStrategy {
       return
     }
 
-    this.objectModels ??= Promise.all(
-      Object.entries(OBJECT_MODELS).map(async ([name, url]) => [name, await loadGlb(url)] as const),
-    ).then(entries => Object.fromEntries(entries))
+    this.objectModels ??= this.firstTilesLaidOut().then(() => loadModelPack(OBJECT_MODEL_PACK))
 
     let models: Record<string, GlbModel>
     try {
@@ -716,25 +1188,229 @@ export class MaplibreStrategy extends MapStrategy {
 
     // The setting may have been turned back off, or the style swapped, while
     // the models were in flight.
-    if (!this.map3dObjects) return flat()
+    if (!this.objectsShown()) return flat()
+    if (!map.style?._loaded) return
 
     const flavor = this.options.theme === 'dark' ? 'dark' : 'light'
     // Already drawing: a flavor change is a uniform, not a rebuild.
     if (map.getLayer(OBJECT_LAYER_ID) && this.objectLayer) {
-      this.objectLayer.setFlavor(OBJECT_PALETTE[flavor])
+      this.objectLayer.setFlavor(objectPalette(flavor), seasonRamps(flavor, this.seasons))
+      this.objectLayer.setYear(this.plantYear())
       return flat()
     }
 
-    this.objectLayer = new ObjectLayer(OBJECT_SPECS, models, OBJECT_PALETTE[flavor], {
+    this.objectLayer = new ObjectLayer(OBJECT_SPECS, models, objectPalette(flavor), {
       id: OBJECT_LAYER_ID,
       solid: OBJECT_SOLID,
+      seasons: { ramps: seasonRamps(flavor, this.seasons), deciduous: DECIDUOUS, year: this.plantYear() },
+      standOn: (lng, lat, along) => this.deckLayer?.standOn(lng, lat, along) ?? null,
+      surfaceAt: (lng, lat) => this.deckLayer?.surfaceAt(lng, lat) ?? null,
     })
     // Above the buildings, below every label. Against the buildings the depth
     // buffer decides — both write depth, so a tree in front of a tower hides
     // part of it — but a symbol layer ignores depth entirely, so the only thing
     // keeping a tree from covering a place marker is drawing it first.
     map.addLayer(this.objectLayer as any, firstLabelLayer(map))
+    this.objectLayer.setOpacity(this.surfaceOpacity())
+    shadowCasters.add(this.objectLayer)
     flat()
+  }
+
+  private deckLayer: BakedBridgeLayer | null = null
+  /** Flat bridge layers left undrawn under the decks. */
+  private mutedBridges = new Set<string>()
+  /** The deck version the road labels were last clipped to. */
+  private bridgeLabelKey: number | null = null
+  private tunnelLayer: TunnelLayer | null = null
+  private deckListeners = new Set<() => void>()
+
+  deckHeight(lng: number, lat: number, along?: [number, number]): number | null {
+    return this.deckLayer?.standOn(lng, lat, along) ?? null
+  }
+
+  groundHeight(lng: number, lat: number): number | null {
+    return this.mapInstance.getTerrain?.() ? this.mapInstance.queryTerrainElevation?.([lng, lat]) ?? null : null
+  }
+
+  onDecksChanged(listener: () => void): () => void {
+    this.deckListeners.add(listener)
+    return () => this.deckListeners.delete(listener)
+  }
+
+  private deckRouteColors: { route: string; casing: string } | null = null
+  private deckPalette(flavor: 'light' | 'dark') {
+    const colors = this.deckRouteColors
+    const base = deckPalette(flavor, this.options.mapStyle)
+    return colors ? withRouteColors(base, colors.route, colors.casing) : base
+  }
+
+  setDeckRouteColors(colors: { route: string; casing: string } | null) {
+    if (colors?.route === this.deckRouteColors?.route && colors?.casing === this.deckRouteColors?.casing) return
+    this.deckRouteColors = colors
+    this.deckLayer?.setPalette(this.deckPalette(this.options.theme === 'dark' ? 'dark' : 'light'))
+  }
+
+  private deckRouteTrack: RouteTrack | null = null
+  trackDeckRoute(track: RouteTrack | null) {
+    this.deckRouteTrack = track
+    this.deckLayer?.setTravelled(-1)
+    this.deckLayer?.refreshRoutes()
+  }
+
+  setDeckRouteTravelled(metres: number) {
+    this.deckLayer?.setTravelled(metres)
+  }
+
+  private centerLifted = false
+  liftCenter(metres: number) {
+    const map = this.mapInstance
+    if (metres > 0) {
+      const center = map.getCenter()
+      const ground = this.groundHeight(center.lng, center.lat) ?? 0
+      if (!this.centerLifted) map.setCenterClampedToGround(false)
+      this.centerLifted = true
+      map.setCenterElevation(ground + metres)
+    } else if (this.centerLifted) {
+      this.centerLifted = false
+      map.setCenterClampedToGround(true)
+    }
+  }
+  /** Flat tunnel layers muted from street zoom, with the opacity each had. */
+  private mutedTunnels = new Map<string, unknown>()
+  /** Layers `muteFlatTunnels` has already judged. */
+  private tunnelChecked = new Set<string>()
+
+  /**
+   * Bridges as 3D decks and tunnels as cuts down to their portals, with the
+   * terrain and 3D objects both on: each stands on or digs into the ground the
+   * terrain gives, so without it they would float. The flat layers are muted
+   * under them rather than hidden, so their tiles keep loading for them to read.
+   */
+  private applyDecks() {
+    const map = this.mapInstance
+    const active = this.decksWanted() && !!map.getTerrain?.()
+    const drawn = this.objectsShown()
+    const flavor = this.options.theme === 'dark' ? 'dark' : 'light'
+    // Probed rather than read off `getStyle()`, which the deck layer would otherwise serialise on every styledata.
+    const routes = () => {
+      const ids: string[] = []
+      for (let i = 0; map.getSource(`route-${i}`); i++) ids.push(`route-${i}`)
+      for (const group of this.layerGroups.values()) if (group instanceof TripGroup) ids.push(...group.routeSources())
+      if (map.getSource(GUIDANCE_ROUTE_SOURCE)) ids.push(GUIDANCE_ROUTE_SOURCE)
+      return ids
+    }
+    if (active && drawn && !this.tunnelLayer) {
+      this.tunnelLayer = new TunnelLayer({ tiles: this.tileServerUrl ? buildTileUrl(this.tileServerUrl, TUNNEL_CUT_TILES) : '' }, deckPalette(flavor, this.options.mapStyle), { terrain: fineTerrain, carver: this.terrainCarver })
+      shadowCasters.add(this.tunnelLayer)
+      map.addLayer(this.tunnelLayer as any, firstLabelLayer(map))
+    } else if (!(active && drawn) && this.tunnelLayer) {
+      shadowCasters.delete(this.tunnelLayer)
+      if (map.getLayer(this.tunnelLayer.id)) map.removeLayer(this.tunnelLayer.id)
+      this.tunnelLayer = null
+    }
+    if (active && !this.deckLayer) {
+      this.deckLayer = new BakedBridgeLayer(
+        { profiles: { source: DETAIL_SOURCE, layer: BRIDGE_DECK_TILES }, routes, track: id => (id === GUIDANCE_ROUTE_SOURCE ? this.deckRouteTrack : null), hd: () => !!this.builtHdRoads },
+        this.deckPalette(flavor),
+      )
+      this.deckLayer.setOpacity(this.surfaceOpacity())
+      this.deckLayer.setDrawn(drawn)
+      this.deckLayer.onBuilt = () => {
+        this.objectLayer?.refresh()
+        this.applyDecks()
+        for (const listener of this.deckListeners) listener()
+      }
+      shadowCasters.add(this.deckLayer)
+      // Under the objects: a deck end is drawn toward the eye, and what stands on it must be drawn after.
+      map.addLayer(this.deckLayer as any, map.getLayer(OBJECT_LAYER_ID) ? OBJECT_LAYER_ID : firstLabelLayer(map))
+    } else if (!active && this.deckLayer) {
+      shadowCasters.delete(this.deckLayer)
+      if (map.getLayer(this.deckLayer.id)) map.removeLayer(this.deckLayer.id)
+      this.deckLayer = null
+    }
+    const detail = map.getSource(DETAIL_SOURCE) as { tiles?: string[]; setTiles?: (tiles: string[]) => void } | undefined
+    const tiles = detail?.tiles?.[0] && withDeckPieces(detail.tiles[0], this.decksWanted() && this.terrainOn)
+    if (tiles && tiles !== detail!.tiles![0]) detail!.setTiles!([tiles])
+    const covered = active && !!this.deckLayer?.covered
+    const labelKey = covered ? this.deckLayer!.version : null
+    // By id, not `getStyle()`, which serialises the whole style on every deck that arrives.
+    const layers = map.getLayersOrder().map(id => map.getLayer(id)).filter(layer => !!layer).map(layer => ({ id: layer.id, type: layer.type, 'source-layer': layer.sourceLayer }))
+    // A name or arrow placed along a bridge stands on its deck rather than on the ground beneath.
+    if (labelKey !== this.bridgeLabelKey) this.bridgeLabels?.update()
+    this.bridgeLabelKey = labelKey
+    for (const { id } of layers.filter(isFlatBridge)) {
+      if (covered === this.mutedBridges.has(id)) continue
+      map.setLayerMuted(id, covered)
+      if (covered) this.mutedBridges.add(id)
+      else this.mutedBridges.delete(id)
+    }
+    this.terrainCarver.set(ROOFED_DECKS, new Map([...roofCuts(drawn ? this.deckLayer?.standing() ?? [] : [])].map(([key, f]) => [key, cutCarving(f)])), { rank: 2, focus: true })
+    this.terrainCarver.carveTiles()
+    this.muteFlatTunnels()
+    this.elevateLines()
+  }
+
+  /** Raise barrelman's overlay lines, and the stations on them, onto the decks and into the tunnels while those are drawn, including any added since. */
+  private elevateLines() {
+    const map = this.mapInstance
+    const active = !!this.deckLayer
+    for (const id of map.getLayersOrder()) {
+      const layer = map.getLayer(id)
+      if (layer && raisesSymbol(layer) && !!map.getLayoutProperty(id, HEIGHT_PROPERTY) !== active) {
+        map.setLayoutProperty(id, HEIGHT_PROPERTY, active ? (STATION_HEIGHT as any) : undefined)
+        map.setLayoutProperty(id, ANCHOR_PROPERTY, active ? (STATION_ANCHOR as any) : undefined)
+      }
+      if (!layer || !elevatesLine(layer)) continue
+      if (!!map.getLayoutProperty(id, PROFILE_PROPERTY as any) === active) continue
+      map.setLayoutProperty(id, PROFILE_PROPERTY as any, active ? ELEVATION_PROFILE : undefined)
+      if (seesThrough(layer)) map.setPaintProperty(id, OCCLUSION_PROPERTY as any, active ? 0 : undefined)
+      if (holdsWidth(layer)) map.setPaintProperty(id, PITCH_PROPERTY as any, active ? 'viewport' : undefined)
+    }
+  }
+
+  /** Mute the flat tunnels under the tunnel layer, including any layer added since it was drawn. */
+  private muteFlatTunnels() {
+    const map = this.mapInstance
+    if (!this.tunnelLayer) {
+      for (const [id, value] of this.mutedTunnels) if (map.getLayer(id)) map.setPaintProperty(id, 'line-opacity', value as any)
+      this.mutedTunnels.clear()
+      this.tunnelChecked.clear()
+      return
+    }
+    // A layer that has left the style is judged afresh if it comes back.
+    for (const id of this.tunnelChecked) {
+      if (map.getLayer(id)) continue
+      this.tunnelChecked.delete(id)
+      this.mutedTunnels.delete(id)
+    }
+    // Runs on every styledata, so each layer is judged once, from its own spec
+    // rather than a serialisation of the whole style.
+    for (const id of map.getLayersOrder()) {
+      if (this.tunnelChecked.has(id)) continue
+      this.tunnelChecked.add(id)
+      const style = map.getLayer(id)
+      // Drawn at their depth instead.
+      if (style?.type !== 'line' || elevatesLine(style)) continue
+      const layer = style.serialize()
+      if (!isFlatTunnel(layer as any)) continue
+      const value = map.getPaintProperty(id, 'line-opacity')
+      this.mutedTunnels.set(id, value)
+      map.setPaintProperty(id, 'line-opacity', mutedTunnelOpacity(value, layer as any) as any)
+    }
+  }
+
+  protected override terrainSource() {
+    return terrainSource(true)
+  }
+
+  protected override terrainSpec() {
+    return { ...super.terrainSpec(), shading: TERRAIN_SHADING }
+  }
+
+  override setMap3dTerrain(value: boolean) {
+    this.terrainOn = value
+    super.setMap3dTerrain(value)
+    this.applyDecks()
   }
 
   override setBuildingShade(value: boolean) {
@@ -742,53 +1418,85 @@ export class MaplibreStrategy extends MapStrategy {
     this.applyBuildingShade()
   }
 
+  override setPlantDay(day: number | null) {
+    this.plantDay = day
+    this.applyYear()
+  }
+
+  override setSeasons(value: boolean) {
+    this.seasons = value
+    const flavor = this.options.theme === 'dark' ? 'dark' : 'light'
+    this.objectLayer?.setFlavor(objectPalette(flavor), seasonRamps(flavor, value))
+    this.applyYear()
+  }
+
+  private applyYear() {
+    this.objectLayer?.setYear(this.plantYear())
+    this.applyGround()
+  }
+
+  /** Grass, cemeteries and woods in the plants' season, or the style's own green with seasons off; woods turn to soil under the 3D forest. */
+  private applyGround() {
+    const map = this.mapInstance
+    const flavor = this.options.theme === 'dark' ? 'dark' : 'light'
+    const year = this.plantYear()
+    for (const layer of Object.keys(GROUND_LAYERS) as GroundLayer[]) {
+      if (!map.getLayer(layer)) continue
+      const style = this.options.mapStyle
+      const color = this.seasons ? groundColor(layer, flavor, year, style) : baseGroundColor(layer, flavor, style)
+      const key = `${color}|${this.map3dObjects}`
+      if (this.groundPaint.get(layer) === key) continue
+      this.groundPaint.set(layer, key)
+      map.setPaintProperty(layer, 'fill-color', layer === WOOD_LAYER && this.map3dObjects ? forestFloorColor(color, flavor) : color)
+    }
+  }
+
+  /** Where the plants' year stands: the chosen day, or today in the hemisphere in view; high summer with seasons off. */
+  private plantYear(): number {
+    if (!this.seasons) return MIDSUMMER
+    return yearAt(this.plantDay ?? dayOfYear(new Date()), this.mapInstance.getCenter().lat)
+  }
+
+  override setShadowMode(mode: ShadowMode) {
+    this.shadowMode = mode
+    const shade = liveBuildingShade()
+    if (!shade) return
+    shade.visibility = pitch => shadowStrength(mode, pitch)
+    this.mapInstance.triggerRepaint()
+  }
+
   /**
-   * Reconcile the lighting layer with the two switches that gate it.
+   * Reconcile the shading with the two switches that gate it.
    *
    * Kept apart from the setters because both of them feed it and each has to
    * leave the other's preference alone — turning 3D buildings off and back on
    * must not silently clear the shading, which is what happens if the two share
-   * a single flag. Flat buildings get no shading: there is nothing to light, and
-   * the layer walks the same buckets either way, so it would spend the whole
-   * per-frame cost on zero-height geometry.
-   *
-   * The layer takes over drawing the buildings, so the style's own extrusion is
-   * muted rather than removed: at opacity 0 MapLibre skips the draw but still
-   * builds and keeps the tiles and buckets, which is exactly the geometry the
-   * layer borrows. Dropping the layer restores the opacity and the built-in
-   * draw resumes, with no other state to unwind.
+   * a single flag. Flat buildings get no shading: there is nothing to light.
    */
   private applyBuildingShade() {
     const buildingLayerId = layerGroups.building3d
     if (!this.mapInstance.getLayer(buildingLayerId)) return
 
     const active = this.buildingShade && this.map3dBuildings
-    const present = !!this.mapInstance.getLayer(BUILDING_SHADE_LAYER_ID)
-    if (active && !present) {
-      const flavor = this.options.theme === 'dark' ? 'dark' : 'light'
-      // Directional shading and cast shadows have to agree on where the sun is;
-      // the layer reads its direction from the style light rather than from its
-      // own options, so this has to be set before it draws.
-      this.mapInstance.setLight(shadeLight())
-      this.mapInstance.addLayer(
-        createBuildingShade(
-          buildingLayerId,
-          flavor,
-          this.mapInstance.getLayer(buildingLayerId)?.minzoom,
-        ) as any,
-        this.layerAfter(buildingLayerId),
-      )
-      this.shadowAlphaAtNoon = undefined
+    const flavor = this.options.theme === 'dark' ? 'dark' : 'light'
+    if (active) {
+      const key = `${flavor}|${this.options.mapStyle}`
+      if (!liveBuildingShade() || this.shadeKey !== key) {
+        const shade = createBuildingShade(this.mapInstance, flavor, this.mapInstance.getLayer(buildingLayerId)?.minzoom, themeShading(this.options.mapStyle, flavor))
+        this.shadeKey = key
+        shade.opacity = this.buildingOpacity
+        this.shadowAlphaAtNoon = undefined
+        this.setShadowMode(this.shadowMode)
+      }
+      // The shading outlives a style, and reads the sun from the style's light: a new style needs it set again.
       this.updateSunShadow()
-    } else if (!active && present) {
-      this.mapInstance.removeLayer(BUILDING_SHADE_LAYER_ID)
+    } else if (liveBuildingShade()) {
+      removeBuildingShade(this.mapInstance)
     }
-    this.mapInstance.setPaintProperty(
-      buildingLayerId,
-      'fill-extrusion-opacity',
-      active ? 0 : 1,
-    )
+    this.mapInstance.setPaintProperty(buildingLayerId, 'fill-extrusion-opacity', this.buildingOpacity)
   }
+
+  private shadeKey?: string
 
   /**
    * Point the shadows where the real sun is, for wherever the map is looking.
@@ -796,9 +1504,8 @@ export class MaplibreStrategy extends MapStrategy {
    * Direction and length both come from the sun's actual position, so a map of
    * Manhattan in the afternoon throws its shadows east and long, and the same
    * view at noon throws them short — and a city in the other hemisphere throws
-   * them the other way entirely. `daylight` folds in the sunrise and sunset
-   * ramp, taking the cast shadow to nothing overnight while the ambient
-   * occlusion that separates one building from the next stays put.
+   * them the other way entirely. After sunset the moon, or the sky's glow when
+   * it is down, takes over with softer shadows; see `castShadow`.
    *
    * Recomputed on `moveend` rather than per frame: the sun moves a quarter of a
    * degree a minute, and the answer only depends on where the map is and what
@@ -806,21 +1513,19 @@ export class MaplibreStrategy extends MapStrategy {
    * time can change without the camera moving.
    */
   private updateSunShadow() {
-    const layer = this.mapInstance.getLayer(BUILDING_SHADE_LAYER_ID)
-      ? (liveBuildingShade() as any)
-      : null
+    const layer = liveBuildingShade()
 
     const { lng, lat } = this.mapInstance.getCenter()
-    const sun = sunShadow(new Date(), lat, lng)
+    const sun = castShadow(new Date(), lat, lng)
 
     if (!layer) return
 
     layer.shadowOffset = sun.offset
-    layer._heightScale = sun.heightScale
+    layer.heightScale = sun.heightScale
     // Hold the tuned darkness as the daylight maximum rather than overwriting
     // it, so the settings panel and the flavor still have the final say.
-    this.shadowAlphaAtNoon ??= layer.shadowAlpha as number
-    layer.shadowAlpha = this.shadowAlphaAtNoon * sun.daylight
+    this.shadowAlphaAtNoon ??= layer.shadowAlpha
+    layer.shadowAlpha = this.shadowAlphaAtNoon * sun.strength
 
     this.mapInstance.setLight(shadeLight(sun.offset, sun.altitude))
     this.mapInstance.triggerRepaint()
@@ -828,12 +1533,6 @@ export class MaplibreStrategy extends MapStrategy {
 
   private shadowAlphaAtNoon?: number
   private sunTimer?: ReturnType<typeof setInterval>
-
-  /** The id of the layer drawn directly above `layerId`, if any. */
-  private layerAfter(layerId: string): string | undefined {
-    const ids = this.mapInstance.getStyle().layers.map((l: any) => l.id)
-    return ids[ids.indexOf(layerId) + 1]
-  }
 
   /**
    * The basemap's own transit POIs, hidden while the transit layer group draws
@@ -875,18 +1574,26 @@ export class MaplibreStrategy extends MapStrategy {
 
   /** The style's own filter for a layer, plus whichever of ours currently apply to it. */
   private applyBasemapFilter(id: string) {
-    if (!this.mapInstance.getLayer(id)) return
+    const layer = this.mapInstance.getLayer(id)
+    if (!layer) return
     if (!this.baseFilters.has(id)) {
       this.baseFilters.set(id, this.mapInstance.getFilter(id) ?? null)
     }
-    this.mapInstance.setFilter(
-      id,
-      combineFilters([
+    const filter = combineFilters([
         this.baseFilters.get(id),
         this.transitPoisHidden && layerGroups.poi.includes(id) && ['!', isTransitPoi()],
+        // An unnamed recycling point is a street container, drawn as a 3D bin
+        // from the zoom furniture appears, and bins carry no badge. A named
+        // one is a recycling centre: it keeps its badge and gets no bin.
+        this.map3dObjects && layerGroups.poi.includes(id) && [
+          'step', ['zoom'], true,
+          FURNITURE_OBJECTS.minzoom,
+          ['!', ['all', ['==', ['get', 'subclass'], 'recycling'], ['!', ['has', 'name']]]],
+        ],
         this.basemapHiders.get(id)?.size && NEVER_MATCH,
-      ]),
-    )
+      ])
+    // Validating a filter serialises the whole style; these are built here and known good.
+    this.mapInstance.setFilter(id, filter, { validate: false })
   }
 
   /** A new style brings its own filters, so ours are rebuilt on top of them. */
@@ -902,19 +1609,17 @@ export class MaplibreStrategy extends MapStrategy {
   private basemapHiders = new Map<string, Set<string>>()
   private transitPoisHidden = false
 
-  getBasemapFromTheme() {
-    if (!this.tileServerUrl) {
-      // Fallback: minimal empty style when no tile server is configured
-      return { version: 8 as const, sources: {}, layers: [] }
-    }
+  private styleOptions(tileServerUrl: string) {
     const theme = this.options.theme === 'dark' ? 'dark' : 'light'
-    return buildMapStyle({
-      tileServerUrl: this.tileServerUrl,
-      theme,
+    return {
+      tileServerUrl,
+      theme: theme as 'light' | 'dark',
       mapStyle: this.options.mapStyle,
       poiStyle: this.poiStyle(),
+      hdRoads: this.hdRoads(),
       categoryColors: this.categoryColors(theme),
-    })
+      decks: this.decksWanted() && this.terrainOn,
+    }
   }
 
   setMapTheme(theme: MapTheme) {
@@ -923,12 +1628,81 @@ export class MaplibreStrategy extends MapStrategy {
   }
 
   setBasemap(basemap: Basemap) {
-    this.currentBasemap = basemap
+    this.currentBasemap = basemap ?? 'standard'
     this.reloadStyle()
+  }
+
+  override setSatelliteImagery(stack: readonly ImagerySource[]) {
+    if (JSON.stringify(stack) === JSON.stringify(this.imagery)) return
+    const hadMesh = this.labelsOnMesh()
+    this.imagery = stack
+    if (this.currentBasemap === 'standard' || this.roadsOnly()) return
+    // The mesh brings the decks' source into the style with it.
+    if (this.mapInstance.isStyleLoaded() && hadMesh === this.labelsOnMesh()) {
+      this.swapImagery()
+      void this.applyPhotorealistic()
+    } else this.reloadStyle()
+  }
+
+  /**
+   * Draw the stack's 3D tiles over its rasters and under the labels, or stop.
+   * The renderer is loaded on first use; most maps never need it.
+   */
+  private async applyPhotorealistic() {
+    const map = this.mapInstance
+    const wanted = this.currentBasemap === 'standard' || this.roadsOnly() ? undefined : photorealisticSource(this.imagery)
+    const url = wanted?.kind === '3d-tiles' ? wanted.url : null
+    if (this.photorealistic?.url === url) return
+    if (this.photorealistic && map.getLayer(this.photorealistic.layer.id)) map.removeLayer(this.photorealistic.layer.id)
+    this.photorealistic = null
+    if (!url) return
+
+    const style = map.style
+    const { PhotorealisticLayer } = await import('@/lib/imagery/photorealistic-layer')
+    if (map.style !== style || this.photorealistic) return
+    const layer = new PhotorealisticLayer({
+      url,
+      groundAt: (lng, lat) => this.groundHeight(lng, lat) ?? 0,
+      onCredits: credits => mapEventBus.emit('imagery:credits', credits),
+      auth: apiFetchAuth,
+    })
+    this.photorealistic = { url, layer }
+    map.addLayer(layer, firstAboveImagery(map))
+  }
+
+  /**
+   * Trees, furniture, landmarks and raised decks belong to the drawn map. Over
+   * aerial imagery they stand on top of the photographed ones, and Google's
+   * mesh already holds them all.
+   */
+  private objectsShown() {
+    return this.map3dObjects && this.currentBasemap === 'standard'
+  }
+
+  /** Hybrid's names over Google's mesh, which raise onto its bridges from decks loaded but left undrawn. */
+  private labelsOnMesh() {
+    return this.currentBasemap === 'hybrid' && !this.roadsOnly() && !!photorealisticSource(this.imagery)
+  }
+
+  private decksWanted() {
+    return this.objectsShown() || this.labelsOnMesh()
+  }
+
+  /** Replace the imagery under the rest of the style, which a full reload would rebuild for nothing. */
+  private swapImagery() {
+    const map = this.mapInstance
+    const style = map.getStyle()
+    for (const { id } of style.layers) if (isImageryStyleId(id)) map.removeLayer(id)
+    for (const id of Object.keys(style.sources)) if (isImageryStyleId(id)) map.removeSource(id)
+    const beneath = map.getStyle().layers[0]?.id
+    const { sources, layers } = imageryStyle(this.imagery)
+    for (const [id, source] of Object.entries(sources)) map.addSource(id, source)
+    for (const layer of layers) map.addLayer(layer, beneath)
   }
 
   setMapStyle(styleId: MapStyleId) {
     this.options.mapStyle = styleId
+    this.deckLayer?.setPalette(this.deckPalette(this.options.theme === 'dark' ? 'dark' : 'light'))
     this.reloadStyle()
   }
 
@@ -963,11 +1737,7 @@ export class MaplibreStrategy extends MapStrategy {
    * by the basemap are the same colour.
    */
   private categoryColors(theme: 'light' | 'dark') {
-    const store = useCategoryPaletteStore()
-    const isDark = theme === 'dark'
-    return Object.fromEntries(
-      store.palette.map(c => [c.id, isDark ? c.colors.dark : c.colors.light]),
-    )
+    return useCategoryPaletteStore().categoryColors(theme === 'dark')
   }
 
   /**
@@ -979,20 +1749,37 @@ export class MaplibreStrategy extends MapStrategy {
     return useMapStore().settings.poiStyle ?? 'badge'
   }
 
-  /**
-   * The live transform, which is where everything the camera API does not
-   * reach lives.
-   *
-   * The transit fork keeps it on `_camera` rather than having Map extend the
-   * camera; plain MapLibre exposes it on the map itself. Try both, so the
-   * reach survives either layout.
-   */
-  private transform(): InternalTransform | undefined {
-    const instance = this.mapInstance as unknown as {
-      _camera?: { transform?: InternalTransform }
-      transform?: InternalTransform
-    }
-    return instance._camera?.transform ?? instance.transform
+  /** The value the current style was built with; see `setHdRoads`. */
+  private builtHdRoads?: boolean
+
+  private hdRoads(): boolean {
+    this.builtHdRoads = useMapStore().hdRoads
+    return this.builtHdRoads
+  }
+
+  /** Lane geometry is baked into the style, so a change rebuilds it. */
+  override setHdRoads(value: boolean) {
+    if (this.builtHdRoads === undefined || this.builtHdRoads === value) return
+    this.reloadStyle()
+  }
+
+  /** The value the current style was built with; see `setRoadsOnly`. */
+  private builtRoadsOnly?: boolean
+
+  private roadsOnly(): boolean {
+    this.builtRoadsOnly = usePowerStore().saver === 'extreme'
+    return this.builtRoadsOnly
+  }
+
+  override setRenderBudget(budget: MapRenderBudget) {
+    this.frameCap?.set(budget.minFrameMs)
+    const ratio = Math.min(window.devicePixelRatio || 1, budget.maxPixelRatio)
+    if (ratio !== this.mapInstance.getPixelRatio()) this.mapInstance.setPixelRatio(ratio)
+  }
+
+  override setRoadsOnly(value: boolean) {
+    if (this.builtRoadsOnly === undefined || this.builtRoadsOnly === value) return
+    this.reloadStyle()
   }
 
   /**
@@ -1064,34 +1851,16 @@ export class MaplibreStrategy extends MapStrategy {
     this.updateClipPlanes(topDown)
   }
 
-  /**
-   * Close the clip planes around the map in the plan view, and hand them back
-   * to MapLibre in every other view.
-   *
-   * `transform` is typed read-only because the mutators are internal, but the
-   * near and far planes are the one thing a near-orthographic camera has to
-   * take over — there is no styling or camera API that reaches them. Guarded
-   * on the method existing so a MapLibre that drops it degrades to the old
-   * z-fighting rather than throwing on every pitch event.
-   */
+  /** Close the clip planes around the map in the plan view, and hand them back to MapLibre in every other view. */
   private updateClipPlanes(topDown: boolean) {
-    const transform = this.transform()
-    if (!transform?.overrideNearFarZ || !transform.clearNearFarZOverride) return
-
+    const map = this.mapInstance
     if (!topDown) {
-      if (transform.autoCalculateNearFarZ) return
-      transform.clearNearFarZOverride()
-      this.mapInstance.triggerRepaint()
+      map.setNearFarZ(null)
       return
     }
-
-    const near = transform.cameraToCenterDistance * ORTHO_NEAR
-    // The distance also moves with the viewport, so this has to re-run on
-    // resize; a repaint on every pitch event with nothing to change would be
-    // wasted work.
-    if (transform.autoCalculateNearFarZ === false && Math.abs(transform.nearZ - near) < 1) return
-    transform.overrideNearFarZ(near, transform.cameraToCenterDistance * ORTHO_FAR)
-    this.mapInstance.triggerRepaint()
+    const fov = (map.getVerticalFieldOfView() * Math.PI) / 180
+    const distance = map.getContainer().clientHeight / 2 / Math.tan(fov / 2)
+    map.setNearFarZ({ nearZ: distance * ORTHO_NEAR, farZ: distance * ORTHO_FAR })
   }
 
   /**
@@ -1131,21 +1900,15 @@ export class MaplibreStrategy extends MapStrategy {
     if (!this.tileServerUrl) {
       return { version: 8, sources: {}, layers: [] } as StyleSpecification
     }
-    const theme = this.options.theme === 'dark' ? 'dark' : 'light'
-    const styleOpts = {
-      tileServerUrl: this.tileServerUrl,
-      theme: theme as 'light' | 'dark',
-      mapStyle: this.options.mapStyle,
-      poiStyle: this.poiStyle(),
-      categoryColors: this.categoryColors(theme),
-    }
+    const styleOpts = this.styleOptions(this.tileServerUrl)
 
     const style = (() => {
+      if (this.roadsOnly()) return buildRoadsOnlyStyle(styleOpts)
       switch (this.currentBasemap) {
         case 'satellite':
-          return buildSatelliteStyle({ ...styleOpts, hybrid: false })
+          return buildSatelliteStyle({ ...styleOpts, hybrid: false, imagery: this.imagery })
         case 'hybrid':
-          return buildSatelliteStyle({ ...styleOpts, hybrid: true })
+          return buildSatelliteStyle({ ...styleOpts, hybrid: true, imagery: this.imagery, deckSource: this.labelsOnMesh() })
         default:
           return buildMapStyle(styleOpts)
       }
@@ -1270,12 +2033,21 @@ export class MaplibreStrategy extends MapStrategy {
   }
 
   destroy() {
+    this.poiElevation?.detach()
+    this.bridgeLabels?.detach()
+    this.golfPins?.detach()
+    this.indoor?.detach()
+    this.chartPaper?.detach()
+    this.indoorTerrain?.detach()
+    this.indoorFlights?.detach()
     try {
       this.destroyPoiClickHandling()
       this.poiHandlerCleanup?.()
       this.poiHandlerCleanup = null
       this.unwatchTheme?.()
+      this.frameCap?.dispose()
       if (this.sunTimer) clearInterval(this.sunTimer)
+      if (liveBuildingShade()) removeBuildingShade(this.mapInstance)
 
       // Remove the map instance
       if (this.mapInstance) {
@@ -1358,53 +2130,6 @@ export class MaplibreStrategy extends MapStrategy {
 
 
 
-
-  protected override fitMapToTrips(trips: TripsResponse, visibleTripIds: Set<string>) {
-    const visibleTrips = trips.trips.filter(trip => visibleTripIds.has(trip.id))
-    if (visibleTrips.length === 0) return
-
-    const bounds = new LngLatBounds()
-
-    visibleTrips.forEach(trip => {
-      trip.segments.forEach(segment => {
-        if (segment.geometry) {
-          segment.geometry.forEach(coord => {
-            bounds.extend([coord.lng, coord.lat])
-          })
-        }
-      })
-    })
-
-    // Extend by the request waypoints too — route geometry is snapped to
-    // the road graph and may diverge from the user-specified waypoint
-    // (e.g. a POI pinned slightly off the nearest road). Including the
-    // waypoints guarantees every pin stays in view after the fit.
-    trips.request?.waypoints?.forEach(wp => {
-      const c = wp?.coordinate
-      if (c && typeof c.lat === 'number' && typeof c.lng === 'number') {
-        bounds.extend([c.lng, c.lat])
-      }
-    })
-
-    if (bounds.isEmpty()) return
-
-    const appStore = useAppStore()
-    const padding = calculateFitPadding(
-      toContainerRect(
-        appStore.visibleMapArea,
-        this.container.getBoundingClientRect(),
-      ),
-      this.container.clientWidth,
-      this.container.clientHeight,
-    )
-
-    this.mapInstance.fitBounds(bounds, {
-      padding,
-      duration: 1000,
-      // Building-level cap so a very short route doesn't zoom past street level.
-      maxZoom: 19,
-    })
-  }
 
   /**
    * POI interaction.

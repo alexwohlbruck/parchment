@@ -18,7 +18,7 @@
  * return them newest-first for display.
  */
 
-import { loadBlob, saveBlob } from '@/lib/identity/personal-blob'
+import { BlobUnreadableError, loadBlob, saveBlob } from '@/lib/identity/personal-blob'
 import {
   getNetworkErrorKind,
   isRetriableNetworkError,
@@ -56,6 +56,8 @@ export interface RecentsStore<T> {
   record(item: T, userId: string): void
   /** Current in-memory snapshot, newest-first. */
   list(): T[]
+  /** Keep only the entries `keep` accepts, saving the rest away when any go. */
+  retain(keep: (item: T) => boolean, userId: string): void
   /** Wipe locally and on the server. */
   clear(userId: string): Promise<void>
   /** Force any pending flush now (e.g. from a beforeunload handler). */
@@ -146,9 +148,12 @@ export function createRecentsStore<T>(
     try {
       blob = await loadBlob<RecentsBlob<T>>(config.blobType, userId)
     } catch (error) {
-      if (!isRetriableNetworkError(getNetworkErrorKind(error))) throw error
-      // Offline or unreachable: keep the mirrored entries and stay
-      // un-hydrated so the next call tries the server again.
+      const retriable =
+        error instanceof BlobUnreadableError ||
+        isRetriableNetworkError(getNetworkErrorKind(error))
+      if (!retriable) throw error
+      // Offline, unreachable, or sealed under keys this device doesn't
+      // have yet: keep the mirrored entries and stay un-hydrated.
       loadedForUserId = userId
       return snapshot()
     }
@@ -213,6 +218,15 @@ export function createRecentsStore<T>(
     }
   }
 
+  function retain(keep: (item: T) => boolean, userId: string): void {
+    if (loadedForUserId !== userId || !cache) return
+    const kept = cache.filter(keep)
+    if (kept.length === cache.length) return
+    cache = kept
+    writeLocal(userId)
+    scheduleFlush(userId)
+  }
+
   async function clear(userId: string): Promise<void> {
     cache = []
     loadedForUserId = userId
@@ -247,5 +261,5 @@ export function createRecentsStore<T>(
     pendingUserId = null
   }
 
-  return { hydrate, record, list: snapshot, clear, flush, _resetForTest }
+  return { hydrate, record, list: snapshot, retain, clear, flush, _resetForTest }
 }

@@ -47,6 +47,9 @@ import {
   type LayerStoreItem,
 } from '@/lib/map/layer-templates'
 import { i18n } from '@/lib/i18n'
+import { useHistoryStore } from '@/stores/history.store'
+import { previousValues } from '@/lib/history/previous-values'
+import { partitionArchived } from '@/lib/map/layer-archive'
 
 /**
  * What a user is allowed to change about a default template. The definition
@@ -104,11 +107,15 @@ function buildDefaultStatePatch(
  * narrowed to the one signature this file uses. `legacy: false` keeps it
  * reactive, so labels still follow a locale change.
  */
-const translate = (i18n.global as any).t as (key: string) => string
+const translate = (i18n.global as any).t as (
+  key: string,
+  named?: Record<string, unknown>,
+) => string
 
 export const useLayersStore = defineStore('layers', () => {
   const layersService = useLayersService()
   const crudService = useLayerCrudService()
+  const history = useHistoryStore()
   const integrationsStore = useIntegrationsStore()
 
   // ==========================================================================
@@ -294,6 +301,7 @@ export const useLayersStore = defineStore('layers', () => {
       isSubLayer: template.isSubLayer ?? false,
       enabled: state?.enabled ?? true,
       integrationId: template.integrationId ?? null,
+      archivedAt: state?.archivedAt ?? null,
       origin: 'default',
       userId: 'template',
       createdAt: TEMPLATE_PLACEHOLDER_TIMESTAMP,
@@ -320,6 +328,7 @@ export const useLayersStore = defineStore('layers', () => {
           ? state.parentGroupId
           : (template.parentGroupId ?? null),
       integrationId: template.integrationId ?? null,
+      archivedAt: state?.archivedAt ?? null,
       origin: 'default',
       userId: 'template',
       createdAt: TEMPLATE_PLACEHOLDER_TIMESTAMP,
@@ -451,7 +460,7 @@ export const useLayersStore = defineStore('layers', () => {
     return configuredIntegrationSet.value.has(integrationId.toLowerCase())
   }
 
-  const filteredMergedLayers = computed(() => {
+  const availableLayers = computed(() => {
     const set = configuredIntegrationSet.value
     return mergedLayers.value.filter(l => {
       if (!l.integrationId) return true
@@ -459,13 +468,22 @@ export const useLayersStore = defineStore('layers', () => {
     })
   })
 
-  const allLayerGroups = computed(() => {
+  const availableGroups = computed(() => {
     const set = configuredIntegrationSet.value
     return mergedGroups.value.filter(g => {
       if (!g.integrationId) return true
       return set.has(g.integrationId.toLowerCase())
     })
   })
+
+  // Everything downstream — the map, the selector, the library list — sees
+  // only what isn't archived. The library lists the rest separately.
+  const archivePartition = computed(() =>
+    partitionArchived(availableLayers.value, availableGroups.value),
+  )
+  const filteredMergedLayers = computed(() => archivePartition.value.layers)
+  const allLayerGroups = computed(() => archivePartition.value.groups)
+  const archivedItems = computed(() => archivePartition.value.archived)
 
   // ==========================================================================
   // LAYER STORE (pre-defined bundles the user can add to their library)
@@ -632,7 +650,7 @@ export const useLayersStore = defineStore('layers', () => {
   function upsertLocalState(
     templateId: string,
     type: DefaultStateType,
-    patch: DefaultStatePatch,
+    patch: Omit<DefaultStatePatch, 'archived'> & { archivedAt?: string | null },
   ) {
     // Build a new row object rather than mutating the existing one in place.
     // The computed `defaultStateIndex` is built from this array, and in-place
@@ -666,6 +684,7 @@ export const useLayersStore = defineStore('layers', () => {
           showInLayerSelector: patch.showInLayerSelector ?? null,
           groupId: patch.groupId ?? null,
           parentGroupId: patch.parentGroupId ?? null,
+          archivedAt: patch.archivedAt ?? null,
           createdAt: now,
           updatedAt: now,
         },
@@ -705,7 +724,7 @@ export const useLayersStore = defineStore('layers', () => {
   // LAYER CRUD — routes to state/clone/userLayers based on id
   // ==========================================================================
 
-  async function addLayer(
+  async function createLayer(
     layer: Omit<Layer, 'id' | 'userId' | 'createdAt' | 'updatedAt'>,
   ) {
     const newLayer = await crudService.createLayer(layer)
@@ -714,7 +733,7 @@ export const useLayersStore = defineStore('layers', () => {
     return newLayer
   }
 
-  async function updateLayer(id: string, updates: Partial<Layer>) {
+  async function applyLayerUpdate(id: string, updates: Partial<Layer>) {
     // Virtual layers/groups (saved places) have no server row — a PATCH
     // would 404. Visibility is the only mutable thing about them and it
     // flows through the override maps instead.
@@ -745,7 +764,7 @@ export const useLayersStore = defineStore('layers', () => {
     return updatedLayer
   }
 
-  async function removeLayer(id: string) {
+  async function deleteLayer(id: string) {
     // Virtual layers/groups (saved places) have no server row — a PATCH
     // would 404. Visibility is the only mutable thing about them and it
     // flows through the override maps instead.
@@ -766,6 +785,82 @@ export const useLayersStore = defineStore('layers', () => {
     syncLayersToCache()
   }
 
+  type NewLayer = Omit<Layer, 'id' | 'userId' | 'createdAt' | 'updatedAt'>
+
+  /** A user layer's own fields, as `addLayer` takes them, to make it again. */
+  function newLayerOf(layer: Layer): NewLayer {
+    const { id: _id, userId: _u, createdAt: _c, updatedAt: _up, ...fields } =
+      JSON.parse(JSON.stringify(layer)) as Layer
+    return fields
+  }
+
+  async function addLayer(layer: NewLayer) {
+    const created = await createLayer(layer)
+    let id = created.id
+    history.record(
+      {
+        label: translate('history.created', { name: layer.name }),
+        undoneLabel: translate('history.deleted', { name: layer.name }),
+        undo: () => deleteLayer(id),
+        redo: async () => {
+          id = (await createLayer(layer)).id
+        },
+      },
+      { quiet: true },
+    )
+    return created
+  }
+
+  async function updateLayer(id: string, updates: Partial<Layer>) {
+    if (isFixedLayer(id)) return applyLayerUpdate(id, updates)
+    const previous = previousValues(layers.value.find(l => l.id === id), updates)
+    const name = layers.value.find(l => l.id === id)?.name ?? ''
+    const updated = await applyLayerUpdate(id, updates)
+    history.record(
+      {
+        label: translate('history.updated', { name }),
+        undoneLabel: translate('history.changedBack', { name }),
+        undo: () => applyLayerUpdate(id, previous),
+        redo: () => applyLayerUpdate(id, updates),
+      },
+      { quiet: true },
+    )
+    return updated
+  }
+
+  /** Virtual and core layers have nothing a user can change, or take back. */
+  const isFixedLayer = (id: string) =>
+    isVirtualLayerId(id) || Object.values(CORE_LAYER_IDS).includes(id as any)
+
+  async function removeLayer(id: string) {
+    const layer = layers.value.find(l => l.id === id)
+    const owned = userOwnedLayers.value.some(l => l.id === id)
+    await deleteLayer(id)
+    if (!layer || isFixedLayer(id)) return
+    const label = translate('history.deleted', { name: layer.name })
+    const undoneLabel = translate('history.restored', { name: layer.name })
+    if (isTemplateId(id)) {
+      history.record({
+        label,
+        undoneLabel,
+        undo: () => patchDefaultLayerState(id, { hidden: false }),
+        redo: () => patchDefaultLayerState(id, { hidden: true }),
+      })
+      return
+    }
+    if (!owned) return
+    const fields = newLayerOf(layer)
+    let current = id
+    history.record({
+      label,
+      undoneLabel,
+      undo: async () => {
+        current = (await createLayer(fields)).id
+      },
+      redo: () => deleteLayer(current),
+    })
+  }
+
   // ==========================================================================
   // LAYER GROUP CRUD
   // ==========================================================================
@@ -779,7 +874,7 @@ export const useLayersStore = defineStore('layers', () => {
     return newGroup
   }
 
-  async function updateLayerGroup(id: string, updates: Partial<LayerGroup>) {
+  async function applyGroupUpdate(id: string, updates: Partial<LayerGroup>) {
     // Virtual layers/groups (saved places) have no server row — a PATCH
     // would 404. Visibility is the only mutable thing about them and it
     // flows through the override maps instead.
@@ -800,6 +895,26 @@ export const useLayersStore = defineStore('layers', () => {
     if (index !== -1) userOwnedGroups.value[index] = updatedGroup
     syncGroupsToCache()
     return updatedGroup
+  }
+
+  async function updateLayerGroup(id: string, updates: Partial<LayerGroup>) {
+    if (isVirtualLayerId(id)) return
+    const previous = previousValues(
+      allLayerGroups.value.find(g => g.id === id),
+      updates,
+    )
+    const name = allLayerGroups.value.find(g => g.id === id)?.name ?? ''
+    const updated = await applyGroupUpdate(id, updates)
+    history.record(
+      {
+        label: translate('history.updated', { name }),
+        undoneLabel: translate('history.changedBack', { name }),
+        undo: () => applyGroupUpdate(id, previous),
+        redo: () => applyGroupUpdate(id, updates),
+      },
+      { quiet: true },
+    )
+    return updated
   }
 
   async function removeLayerGroup(id: string) {
@@ -860,11 +975,42 @@ export const useLayersStore = defineStore('layers', () => {
     userOwnedGroups.value = userOwnedGroups.value.filter(
       g => !allIds.has(g.id),
     )
-    userOwnedLayers.value = userOwnedLayers.value.filter(
-      l => !l.groupId || !allIds.has(l.groupId),
+    // The server ungroups the layers rather than deleting them.
+    userOwnedLayers.value = userOwnedLayers.value.map(l =>
+      l.groupId && allIds.has(l.groupId) ? { ...l, groupId: null } : l,
     )
     syncGroupsToCache()
     syncLayersToCache()
+  }
+
+  async function setArchived(id: string, kind: DefaultStateType, archived: boolean) {
+    if (isVirtualLayerId(id)) return
+
+    if (isTemplateId(id)) {
+      upsertLocalState(id, kind, {
+        archivedAt: archived ? new Date().toISOString() : null,
+      })
+      syncStateToCache()
+      try {
+        await crudService.upsertDefaultUserState(id, kind, { archived })
+      } catch (error) {
+        await loadLayers()
+        throw error
+      }
+      return
+    }
+
+    if (kind === 'layer') {
+      const updated = await crudService.updateLayer(id, { archived })
+      const index = userOwnedLayers.value.findIndex(l => l.id === id)
+      if (index !== -1) userOwnedLayers.value[index] = updated
+      syncLayersToCache()
+    } else {
+      const updated = await crudService.updateLayerGroup(id, { archived })
+      const index = userOwnedGroups.value.findIndex(g => g.id === id)
+      if (index !== -1) userOwnedGroups.value[index] = updated
+      syncGroupsToCache()
+    }
   }
 
   // ==========================================================================
@@ -1214,6 +1360,7 @@ export const useLayersStore = defineStore('layers', () => {
     groupsWithLayers: groupsWithLayersList,
     mainReorderableItems: mainReorderableItemsList,
     groupTree,
+    archivedItems,
     getGroupTotalLayerCount,
 
     // Layer store
@@ -1228,6 +1375,7 @@ export const useLayersStore = defineStore('layers', () => {
     addLayerGroup,
     updateLayerGroup,
     removeLayerGroup,
+    setArchived,
 
     // Optimistic visibility
     updateLayerVisibility,

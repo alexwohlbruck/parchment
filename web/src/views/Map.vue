@@ -12,6 +12,7 @@ import LayerControl from '@/components/map/controls/LayerControl.vue'
 import StreetViewControl from '@/components/map/street-view/StreetViewControl.vue'
 import ZoomControl from '@/components/map/controls/ZoomControl.vue'
 import CompassControl from '@/components/map/controls/CompassControl.vue'
+import FloorControl from '@/components/map/controls/FloorControl.vue'
 import LocateControl from '@/components/map/controls/LocateControl.vue'
 import ScaleControl from '@/components/map/controls/ScaleControl.vue'
 import AttributionControl from '@/components/map/controls/AttributionControl.vue'
@@ -27,6 +28,7 @@ import { storeToRefs } from 'pinia'
 import { useStreetViewLayersService } from '@/services/layers/features/street-view-layers.service'
 
 import WeatherControl from '@/components/weather/WeatherControl.vue'
+import BatterySaverControl from '@/components/power/BatterySaverControl.vue'
 import MeasureTool from '@/components/map/tools/MeasureTool.vue'
 import RadiusTool from '@/components/map/tools/RadiusTool.vue'
 import IsochroneTool from '@/components/map/tools/IsochroneTool.vue'
@@ -40,6 +42,8 @@ import { emptyCanvasBody, type Canvas } from '@/types/canvas.types'
 import { LayerType } from '@/types/map.types'
 import { usePlaceService } from '@/services/place/place.service'
 import { SearchIcon } from 'lucide-vue-next'
+import GuidanceReturnBar from '@/components/guidance/GuidanceReturnBar.vue'
+import { useGuidanceStore } from '@/stores/guidance.store'
 
 const route = useRoute()
 const router = useRouter()
@@ -57,8 +61,7 @@ const canvasesStore = useCanvasesStore()
 const { currentPlace } = usePlaceService()
 const isBottomSheetView = computed(() => {
   const isSubview = route.matched.length > 1 && route.name !== AppRoute.MAP
-  const isNotDialog = !route.meta.dialog
-  return isSubview && isNotDialog
+  return isSubview && !route.meta.dialog && !route.meta.immersive
 })
 
 // Back button mirrors browser-back behavior. vue-router stores the previous
@@ -130,7 +133,9 @@ watch(
     // Directions opens at peek (just the inputs) and expands to full once
     // suggestions load — see the watcher below. Other views open at half.
     bottomSheetSnapIndex.value =
-      name === AppRoute.DIRECTIONS ? 0 : MOBILE_DEFAULT_SNAP_INDEX
+      name === AppRoute.DIRECTIONS
+        ? 0
+        : MOBILE_DEFAULT_SNAP_INDEX
   },
 )
 
@@ -157,7 +162,11 @@ const pipSwapped = ref(false)
 const mountTeleports = ref(false)
 const streetView = ref(false)
 const mapUIArea = computed(() => appStore.mapUIArea)
-const hideUI = computed(() => !!route.meta?.hideUI)
+const hideUI = computed(() => !!route.meta?.hideUI || appStore.chromeHeld)
+// A view that takes over the whole map (turn-by-turn) replaces the sheets and the map's chrome.
+const immersive = computed(() => !!route.meta?.immersive)
+const guidance = useGuidanceStore()
+const guidingInBackground = computed(() => guidance.isActive && !immersive.value)
 
 // ── Floating street imagery peek (Apple "Look Around" style) ──────────────────
 // Tracks whether entering street view auto-enabled the street view layer group,
@@ -218,8 +227,18 @@ const streetPeekStyle = computed<CSSProperties>(() => {
 
 // 4.5rem = the cluster's resting offset (overlay p-2 + mb-16); min() keeps
 // the transform from pushing the buttons down when the sheet sits below it.
+/** A measuring tool's sheet covers the bottom of a phone, so the controls ride above it. */
+const toolLiftStyle = computed<CSSProperties>(() => {
+  const covered = mapToolsStore.sheetHeight
+  if (!isMobileScreen.value || !covered) return {}
+  return {
+    transform: `translateY(min(0px, calc(4.5rem + env(safe-area-inset-bottom) - ${covered + PEEK_INSET}px)))`,
+  }
+})
+
 const mapFabsLiftStyle = computed<CSSProperties>(() => {
   if (!isMobileScreen.value) return {}
+  if (toolLiftStyle.value.transform) return toolLiftStyle.value
   const sheet = appStore.componentDimensions.get('map-content-sheet')
   if (!sheet) return {}
   const visible = Math.round(window.innerHeight - sheet.y)
@@ -265,7 +284,7 @@ watch(isBottomSheetView, async (isOpen, wasOpen) => {
     // dialog route (e.g. /settings/integrations) or a full-screen takeover
     // (e.g. /street/:id street view). The user wants to stay there; pushing to
     // MAP here would bounce them back immediately.
-    if (wasOpen && !route.meta.dialog && !route.meta.hideUI) {
+    if (wasOpen && !route.meta.dialog && !route.meta.hideUI && !route.meta.immersive) {
       router.push({ name: AppRoute.MAP })
     }
   }
@@ -277,7 +296,7 @@ watch(isBottomSheetView, async (isOpen, wasOpen) => {
 // sheet's close event would bounce mobile street view straight back to the map.
 function onOpenChange(value: boolean) {
   bottomSheetOpen.value = value
-  if (!value && !route.meta.dialog && !route.meta.hideUI) {
+  if (!value && !route.meta.dialog && !route.meta.hideUI && !route.meta.immersive) {
     router.push({ name: AppRoute.MAP })
   }
 }
@@ -430,6 +449,7 @@ defineExpose({
     <template v-if="isMobileScreen">
       <bottom-sheet
         parent-id="map"
+        panel
         :open="bottomSheetOpen"
         @update:open="onOpenChange"
         :custom-snap-points="MOBILE_SNAP_POINTS"
@@ -437,6 +457,7 @@ defineExpose({
         :active-snap-point="bottomSheetActiveSnapPoint"
         @update:active-snap-point-index="onBottomSheetSnapIndexChange"
         :dismissable="sheetMeta?.dismissable !== false"
+        :max-obstructing-snap-index="sheetMeta?.maxObstructingSnapIndex"
         show-drag-handle
         dynamic-peek
         adjust-map-padding
@@ -451,7 +472,7 @@ defineExpose({
             @home="handleHome"
           />
         </template>
-        <router-view />
+        <router-view v-if="!immersive" />
       </bottom-sheet>
     </template>
 
@@ -471,14 +492,14 @@ defineExpose({
         @back="handleBack"
         @home="handleHome"
       >
-        <router-view />
+        <router-view v-if="!immersive" />
       </LeftSheet>
     </template>
 
     <!-- Map canvas -->
     <div id="mainContent" class="flex-1 relative w-full h-full">
       <!-- Map UI controls positioned within map container -->
-      <template v-if="!hideUI">
+      <template v-if="!hideUI && !immersive">
         <!-- z-50 above drawers -->
         <div
           class="absolute z-50 p-2 flex justify-between gap-2 pointer-events-none inset-0 safe-area-inset"
@@ -498,9 +519,12 @@ defineExpose({
           <div class="flex flex-col items-end gap-2" />
           <!-- Center (top): centered within visible (unobstructed) map area -->
           <div
-            class="absolute inset-0 flex items-start justify-center pointer-events-none pt-2"
-            :style="{ paddingLeft: `${mapLeftObstruction}px` }"
+            class="absolute inset-0 flex flex-col items-center gap-2 pointer-events-none safe-area-inset"
+            :style="{ paddingLeft: `calc(${mapLeftObstruction}px + 0.5rem + env(safe-area-inset-left))` }"
           >
+            <div v-if="guidingInBackground" class="w-full md:max-w-sm">
+              <GuidanceReturnBar />
+            </div>
             <Transition
               enter-active-class="transition-all duration-200 ease-out"
               enter-from-class="opacity-0 -translate-y-2"
@@ -532,9 +556,11 @@ defineExpose({
               <div
                 v-if="isNavTransitioning"
                 class="pointer-events-auto flex gap-2 items-start transition-[padding] duration-300 ease-out"
+                :class="{ 'mt-16': guidingInBackground && isMobileScreen }"
                 :style="topLeftBufferStyle"
               >
                 <WeatherControl />
+                <BatterySaverControl />
                 <ScaleControl />
               </div>
             </transition-slide>
@@ -551,8 +577,9 @@ defineExpose({
             <transition-slide appear no-opacity :offset="[0, '130%']">
               <div
                 v-if="isNavTransitioning"
-                class="pointer-events-auto mt-auto flex items-center gap-2"
+                class="pointer-events-auto mt-auto flex items-center gap-2 transition-transform duration-300"
                 :class="{ 'mb-16': isMobileScreen }"
+                :style="toolLiftStyle"
               >
                 <AttributionControl />
                 <CameraPositionControl />
@@ -570,6 +597,7 @@ defineExpose({
               <div class="pointer-events-auto flex flex-col gap-2">
                 <ZoomControl />
                 <CompassControl />
+                <FloorControl />
               </div>
 
               <!-- Right bottom -->
@@ -646,6 +674,8 @@ defineExpose({
           <StreetImageryPeek />
         </div>
       </Transition>
+
+      <router-view v-if="immersive" />
 
       <template v-if="mountTeleports">
         <Teleport

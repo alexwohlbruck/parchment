@@ -6,7 +6,8 @@ import { AppRoute } from '@/router'
 import { useLayersStore } from '@/stores/layers.store'
 import { useLayersService } from '@/services/layers/layers.service'
 import { useMapService } from '@/services/map/map.service'
-import { useAppService } from '@/services/app.service'
+import { useLayerDelete } from '@/composables/library/useLayerDelete'
+import { useArchiveService } from '@/services/library/archive.service'
 import type { Layer } from '@/types/map.types'
 import * as LucideIcons from 'lucide-vue-next'
 import { Switch } from '@/components/ui/switch'
@@ -22,6 +23,7 @@ import {
   PencilIcon,
   MoveIcon,
   TrashIcon,
+  ArchiveIcon,
 } from 'lucide-vue-next'
 import {
   Tooltip,
@@ -50,7 +52,8 @@ const router = useRouter()
 const layersStore = useLayersStore()
 const layersService = useLayersService()
 const mapService = useMapService()
-const appService = useAppService()
+const { deleteLayer } = useLayerDelete()
+const archiveService = useArchiveService()
 
 /**
  * Only the user's own layers are editable. System layers are projected from a
@@ -92,15 +95,6 @@ function handleUngroup() {
   }
 }
 
-async function deleteLayer() {
-  const confirmed = await appService.confirm({
-    title: t('layers.actions.deleteLayer'),
-    description: t('library.confirmDelete', { name: props.layer.name }),
-    destructive: true,
-  })
-  if (!confirmed) return
-  await layersStore.removeLayer(props.layer.id)
-}
 
 async function toggleLayer(enabled: boolean) {
   await layersService.setLayerShownInSelector(
@@ -193,8 +187,15 @@ async function toggleLayer(enabled: boolean) {
         </DropdownMenuItem>
         <DropdownMenuItem
           v-if="!isVirtual"
+          @click="archiveService.setLayerArchived(layer, true)"
+        >
+          <ArchiveIcon class="size-3 mr-2" />
+          {{ t('general.archive') }}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          v-if="!isVirtual"
           class="text-destructive"
-          @click="deleteLayer"
+          @click="deleteLayer(layer)"
         >
           <TrashIcon class="size-3 mr-2" />
           {{ t('layers.actions.deleteLayer') }}

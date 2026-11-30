@@ -1,6 +1,8 @@
 import { Elysia, t } from 'elysia'
+import { makeClientRateLimit } from '../middleware/rate-limit.middleware'
 import { optionalAuth } from '../middleware/auth.middleware'
 import { DEFAULT_LANGUAGE } from '../lib/i18n/i18n.types'
+import { searchAlongNavRoute } from '../services/route-search.service'
 import * as searchService from '../services/search.service'
 import * as brandService from '../services/brand.service'
 import { integrationManager } from '../services/integrations'
@@ -18,6 +20,7 @@ import { i18nPlugin } from '../lib/i18n/plugin'
 const searchRouter = new Elysia({ prefix: '/search' })
   .use(i18nPlugin)
   .use(optionalAuth)
+  .use(makeClientRateLimit({ name: 'search', limit: 300 }))
 
   .get(
     '/',
@@ -52,8 +55,8 @@ const searchRouter = new Elysia({ prefix: '/search' })
     {
       query: t.Object({
         q: t.Optional(t.String()),
-        lat: t.Optional(t.String()),
-        lng: t.Optional(t.String()),
+        lat: t.Optional(t.String({ description: 'Latitude to bias results toward. Places are only searched when lat and lng are both given.' })),
+        lng: t.Optional(t.String({ description: 'Longitude to bias results toward.' })),
         radius: t.Optional(t.Union([t.String(), t.Number()])),
         maxResults: t.Optional(t.Union([t.String(), t.Number()])),
         autocomplete: t.Optional(t.Union([t.String(), t.Boolean()])),
@@ -61,6 +64,10 @@ const searchRouter = new Elysia({ prefix: '/search' })
       detail: {
         tags: ['Search'],
         summary: 'Search for places',
+        description:
+          'Place matches are ranked by text relevance decayed with distance from lat/lng, so nearby matches lead and a distant match surfaces only when nothing closer matches. Exact-name cities and towns are listed first.\n\n' +
+          'A full search (`autocomplete=false`) carries `match` when the query clearly means one result: a typed coordinate, the category it names (a category scoring 0.8 or more), a brand named exactly what was typed, the nearest address with the typed house number and street, or a top-ranked place or transit line whose name holds every typed word and that no other place nearby shares. Clients open it directly instead of listing results.\n\n' +
+          'Every response also carries `intent`: `lookup` for a name or address, `browse` for a category with filters category search can apply exactly (`category`, `attributes`, `tags` and `openNow`, e.g. "cafes with outdoor seating open now"), or `ask` for a query that needs judgement, such as "quiet cafe for a date" or a question.',
       },
     },
   )
@@ -173,6 +180,39 @@ const searchRouter = new Elysia({ prefix: '/search' })
     },
   )
 
+  .post(
+    '/along-route',
+    async ({ body, status, t }) => {
+      try {
+        return { results: await searchAlongNavRoute(body) }
+      } catch (err) {
+        logError('Error searching along the navigated route', err)
+        return status(500, {
+          message: err instanceof Error ? err.message : t('errors.search.routeSearchFailed'),
+        })
+      }
+    },
+    {
+      body: t.Object({
+        route: t.Array(t.Object({ lat: t.Number(), lng: t.Number() }), { minItems: 2, maxItems: 500 }),
+        mode: t.Union([t.Literal('walking'), t.Literal('cycling'), t.Literal('driving')]),
+        query: t.Optional(t.String()),
+        categories: t.Optional(t.Array(t.String())),
+        limit: t.Optional(t.Number({ minimum: 1, maximum: 20 })),
+      }),
+      detail: {
+        tags: ['Search'],
+        summary: 'Search ahead on the route being navigated',
+        description:
+          'Finds places within a corridor around the route still ahead (250 m walking, 500 m cycling, '
+          + '2 km driving), ordered by distance along it. Each result carries `alongDistance` in metres '
+          + 'and `detourSeconds`: the extra time stopping there adds over staying on the route, or null '
+          + 'when the detour could not be routed. Send the remaining route from the current position, '
+          + 'simplified to at most 500 points.',
+      },
+    },
+  )
+
   // TODO: Remove client-side category cache. Return category suggestions in search endpoint
   .post(
     '/category',
@@ -237,6 +277,12 @@ const searchRouter = new Elysia({ prefix: '/search' })
       detail: {
         tags: ['Search'],
         summary: 'Search by category/preset',
+        description:
+          'Browses places nearest-first for a preset id from `/search/categories`. Besides kinds of place, '
+          + 'presets cover attributes a place has (`outdoor_seating/yes`, `wheelchair/yes`, `takeaway/yes`, …): '
+          + 'those match any kind of place whose OSM tags fit one of the preset\'s `tagSets`, and leave out '
+          + 'roads, transit platforms and unnamed features. Group ids (`group/seating`, `group/restrooms`, …) '
+          + 'browse several kinds of place at once, merged nearest-first.',
       },
     },
   )
@@ -308,6 +354,19 @@ const searchRouter = new Elysia({ prefix: '/search' })
     },
   )
 
+  .get(
+    '/categories/place-types',
+    ({ language }) => ({ labels: categoryService.getPlaceTypeLabels(language) }),
+    {
+      detail: {
+        tags: ['Search'],
+        summary: 'Get place type names by map icon',
+        description:
+          'Maps each place icon name to the place type it stands for, in the request language. Lets clients name a saved place\'s type from its stored icon alone.',
+      },
+    },
+  )
+
   // Categories endpoint for loading OSM presets
   .get(
     '/categories',
@@ -339,6 +398,9 @@ const searchRouter = new Elysia({ prefix: '/search' })
       detail: {
         tags: ['Search'],
         summary: 'Get all categories/presets',
+        description:
+          'Schema presets, plus place attributes (`wheelchair/yes`) and groups (`group/seating`) that '
+          + 'gather several kinds of place under one need. Browse any of them with `/search/category`.',
       },
     },
   )

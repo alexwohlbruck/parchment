@@ -1,9 +1,11 @@
 import { createSharedComposable } from '@vueuse/core'
 import { toast } from '@/lib/toast'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import { useCollectionsStore } from '@/stores/library/collections.store'
 import { useBookmarksStore } from '@/stores/library/bookmarks.store'
 import { useFriendsStore } from '@/stores/friends.store'
+import { useFriendKeyPinsStore } from '@/stores/friends/friend-key-pins.store'
 import { useIdentityStore } from '@/stores/identity.store'
 import { useEncryptedPointsStore } from '@/stores/library/encrypted-points.store'
 import type {
@@ -13,6 +15,7 @@ import type {
   DecryptedPoint,
 } from '@/types/library.types'
 import { api } from '@/lib/api'
+import { AppRoute } from '@/router'
 import { getSeed } from '@/lib/identity/key-storage'
 import {
   collectionMetadataOf,
@@ -34,6 +37,9 @@ import {
   upgradeCollectionToE2ee,
 } from '@/lib/identity/collection-scheme-switch'
 import { useAuthStore } from '@/stores/auth.store'
+import { useArchiveService } from '@/services/library/archive.service'
+import { useHistoryStore } from '@/stores/history.store'
+import { previousValues } from '@/lib/history/previous-values'
 
 // TODO: i18n error messages
 
@@ -85,20 +91,22 @@ function isOwnCollection(collection: Collection): boolean {
  * Open the envelope a collection's owner sealed for this user and keep the
  * key it carries. A new key version drops places decrypted under the old one.
  */
-function openShareEnvelope(collection: Collection) {
+async function openShareEnvelope(collection: Collection) {
   if (!collection.shareEnvelope || !collection.senderHandle) return
   const sender = useFriendsStore().friends.find(
     f => f.friendHandle === collection.senderHandle,
   )
   const recipientPrivateKey = useIdentityStore().encryptionPrivateKey
   if (!sender?.friendEncryptionKey || !recipientPrivateKey) return
+  const trusted = await useFriendKeyPinsStore().trustedKeys(sender)
+  if (!trusted) return
   try {
     const share = openCollectionShare({
       envelope: collection.shareEnvelope,
       recipientPrivateKey,
-      senderPublicKey: importPublicKey(sender.friendEncryptionKey),
+      senderPublicKey: importPublicKey(trusted.encryptionKey),
     })
-    if (!share.key) return
+    if (!share.key || share.collectionId !== collection.id) return
     const keysStore = useCollectionKeysStore()
     const version = share.keyVersion ?? 1
     if (keysStore.get(collection.id)?.version !== version) {
@@ -140,7 +148,7 @@ async function collectionKey(collection: Collection): Promise<Uint8Array | null>
  */
 async function hydrateDecryptedMetadata<T extends Collection>(collection: T): Promise<T> {
   collection.locked = false
-  if (!isOwnCollection(collection)) openShareEnvelope(collection)
+  if (!isOwnCollection(collection)) await openShareEnvelope(collection)
 
   const source = await collectionKeySource(collection)
   if (!collection.metadataEncrypted) {
@@ -182,10 +190,23 @@ function isUnnamedStarter(collection: Collection): boolean {
 
 export const useCollectionsService = createSharedComposable(() => {
   const collectionsStore = useCollectionsStore()
+  const historyStore = useHistoryStore()
+  const archiveService = useArchiveService()
   const authStore = useAuthStore()
   const friendsStore = useFriendsStore()
   const identityStore = useIdentityStore()
   const { t } = useI18n()
+  const router = useRouter()
+
+  function viewCollectionAction(collectionId: string | undefined) {
+    if (!collectionId) return undefined
+    return {
+      label: t('general.view'),
+      onClick: () => {
+        router.push({ name: AppRoute.COLLECTION, params: { id: collectionId } })
+      },
+    }
+  }
 
   function getCollectionDisplayName(collection: Collection | null): string {
     if (!collection) return ''
@@ -209,52 +230,54 @@ export const useCollectionsService = createSharedComposable(() => {
     })
   }
 
+  /** Owned and shared collections, decrypted. Throws when the server can't be read. */
+  async function loadCollections(): Promise<Collection[]> {
+    // Fetch owned + shared in parallel. Both are merged into the same
+    // list the UI renders, but the `role` field on each item tells the
+    // component whether to show write affordances. Owned rows have no
+    // role set — we stamp 'owner' for consistency downstream.
+    const [ownedResp, sharedResp] = await Promise.all([
+      api.get('/library/collections'),
+      api.get('/library/collections/shared-with-me').catch(() => ({
+        // Graceful degradation: older servers won't expose this endpoint
+        // yet. Treat as "no shared collections" rather than failing the
+        // whole library fetch.
+        data: [] as Collection[],
+      })),
+    ])
+    const owned = ((ownedResp.data ?? []) as Collection[]).map((c) => ({
+      ...c,
+      role: 'owner' as const,
+    }))
+    const shared = (sharedResp.data ?? []) as Collection[]
+
+    // Shared rows decrypt their display metadata from an ECIES envelope
+    // keyed by the sender's long-term X25519 pubkey — which lives on the
+    // friend record. The library view doesn't currently preload friends
+    // (it's done on-demand elsewhere), so the first library fetch after
+    // app start can race ahead of the friends store. Force a load now so
+    // decryption has what it needs.
+    if (shared.length > 0 && friendsStore.friends.length === 0) {
+      await friendsStore.loadFriends()
+    }
+
+    // Owner rows decrypt the K_m envelope; shared rows fall into the ECIES
+    // share-envelope branch inside hydrateDecryptedMetadata.
+    const hydrated = await Promise.all(
+      [...owned, ...shared].map(hydrateDecryptedMetadata),
+    )
+
+    await Promise.all(hydrated.filter(isUnnamedStarter).map(nameStarterCollection))
+
+    collectionsStore.setCollections(hydrated)
+    return hydrated
+  }
+
   async function fetchCollections() {
     try {
-      // Fetch owned + shared in parallel. Both are merged into the same
-      // list the UI renders, but the `role` field on each item tells the
-      // component whether to show write affordances. Owned rows have no
-      // role set — we stamp 'owner' for consistency downstream.
-      const [ownedResp, sharedResp] = await Promise.all([
-        api.get('/library/collections'),
-        api.get('/library/collections/shared-with-me').catch(() => ({
-          // Graceful degradation: older servers won't expose this endpoint
-          // yet. Treat as "no shared collections" rather than failing the
-          // whole library fetch.
-          data: [] as Collection[],
-        })),
-      ])
-      const owned = ((ownedResp.data ?? []) as Collection[]).map((c) => ({
-        ...c,
-        role: 'owner' as const,
-      }))
-      const shared = (sharedResp.data ?? []) as Collection[]
-
-      // Shared rows decrypt their display metadata from an ECIES envelope
-      // keyed by the sender's long-term X25519 pubkey — which lives on the
-      // friend record. The library view doesn't currently preload friends
-      // (it's done on-demand elsewhere), so the first library fetch after
-      // app start can race ahead of the friends store. Force a load now so
-      // decryption has what it needs.
-      if (shared.length > 0 && friendsStore.friends.length === 0) {
-        await friendsStore.loadFriends()
-      }
-
-      const userId = authStore.me?.id
-      const hydrated = await Promise.all(
-        [...owned, ...shared].map(async (c) => {
-          // Owner rows decrypt the K_m envelope; shared rows fall into
-          // the ECIES share-envelope branch inside hydrateDecryptedMetadata.
-          return hydrateDecryptedMetadata(c)
-        }),
-      )
-
-      await Promise.all(hydrated.filter(isUnnamedStarter).map(nameStarterCollection))
-
-      collectionsStore.setCollections(hydrated)
-      return hydrated
+      return await loadCollections()
     } catch (error) {
-      toast.error(t('services.collections.fetchError'))
+      toast.error(t('services.collections.fetchError'), { cause: error })
       return []
     }
   }
@@ -294,77 +317,109 @@ export const useCollectionsService = createSharedComposable(() => {
       collectionsStore.updateCollection(hydrated)
       return hydrated
     } catch (error) {
-      toast.error(t('services.collections.fetchOneError'))
+      toast.error(t('services.collections.fetchOneError'), { cause: error })
       return null
     }
   }
 
+  async function create(params: CreateCollectionParams): Promise<Collection> {
+    const metadata = collectionMetadataOf(params)
+    const isPublic = params.isPublic ?? false
+    let created: Collection
+
+    if (params.scheme === 'user-e2ee') {
+      const { data } = await api.post<Collection>('/library/collections', {
+        scheme: 'user-e2ee',
+        isPublic,
+      })
+      const { data: sealed } = await api.put<Collection>(
+        `/library/collections/${data.id}`,
+        { metadataEncrypted: await buildMetadataEnvelope(data, metadata) },
+      )
+      created = await hydrateDecryptedMetadata({ ...sealed, role: 'owner' })
+    } else {
+      const { data } = await api.post<Collection>('/library/collections', {
+        ...metadata,
+        isPublic,
+      })
+      created = { ...data, role: 'owner' }
+    }
+
+    collectionsStore.updateCollection(created)
+    return created
+  }
+
+  async function remove(id: string) {
+    await api.delete(`/library/collections/${id}`)
+    collectionsStore.removeCollection(id)
+  }
+
   async function createCollection(params: CreateCollectionParams) {
     try {
-      const metadata = collectionMetadataOf(params)
-      const isPublic = params.isPublic ?? false
-      let created: Collection
-
-      if (params.scheme === 'user-e2ee') {
-        const { data } = await api.post<Collection>('/library/collections', {
-          scheme: 'user-e2ee',
-          isPublic,
-        })
-        const { data: sealed } = await api.put<Collection>(
-          `/library/collections/${data.id}`,
-          { metadataEncrypted: await buildMetadataEnvelope(data, metadata) },
-        )
-        created = await hydrateDecryptedMetadata({ ...sealed, role: 'owner' })
-      } else {
-        const { data } = await api.post<Collection>('/library/collections', {
-          ...metadata,
-          isPublic,
-        })
-        created = { ...data, role: 'owner' }
-      }
-
-      collectionsStore.updateCollection(created)
-      toast.success(t('services.collections.createSuccess'))
+      const created = await create(params)
+      let id = created.id
+      historyStore.record(
+        {
+          label: t('history.created', { name: getCollectionDisplayName(created) }),
+          undoneLabel: t('history.deleted', { name: getCollectionDisplayName(created) }),
+          undo: () => remove(id),
+          redo: async () => {
+            id = (await create(params)).id
+          },
+        },
+        { view: viewCollectionAction(created.id) },
+      )
       return created
     } catch (error) {
-      toast.error(t('services.collections.createError'))
+      toast.error(t('services.collections.createError'), { cause: error })
       return null
     }
+  }
+
+  async function applyUpdate(id: string, updates: Partial<Collection>) {
+    const current = collectionsStore.getCollectionById(id)
+    if (!current) throw new Error(`Collection ${id} is not loaded`)
+    const e2ee = current.scheme === 'user-e2ee'
+    const metadataChanged =
+      updates.name !== undefined ||
+      updates.description !== undefined ||
+      updates.icon !== undefined ||
+      updates.iconPack !== undefined ||
+      updates.iconColor !== undefined
+
+    const body: Record<string, unknown> = {}
+    if (updates.isPublic !== undefined) body.isPublic = updates.isPublic
+
+    if (metadataChanged) {
+      const merged = collectionMetadataOf({ ...current, ...updates })
+      if (e2ee) body.metadataEncrypted = await buildMetadataEnvelope(current, merged)
+      else Object.assign(body, merged)
+    }
+
+    const response = await api.put(`/library/collections/${id}`, body)
+    const hydrated = await hydrateDecryptedMetadata({
+      ...(response.data as Collection),
+      role: current.role,
+    })
+
+    collectionsStore.updateCollection(hydrated)
+    return hydrated
   }
 
   async function updateCollection(id: string, updates: Partial<Collection>) {
     try {
       const current = collectionsStore.getCollectionById(id)
-      if (!current) throw new Error(`Collection ${id} is not loaded`)
-      const e2ee = current.scheme === 'user-e2ee'
-      const metadataChanged =
-        updates.name !== undefined ||
-        updates.description !== undefined ||
-        updates.icon !== undefined ||
-        updates.iconPack !== undefined ||
-        updates.iconColor !== undefined
-
-      const body: Record<string, unknown> = {}
-      if (updates.isPublic !== undefined) body.isPublic = updates.isPublic
-
-      if (metadataChanged) {
-        const merged = collectionMetadataOf({ ...current, ...updates })
-        if (e2ee) body.metadataEncrypted = await buildMetadataEnvelope(current, merged)
-        else Object.assign(body, merged)
-      }
-
-      const response = await api.put(`/library/collections/${id}`, body)
-      const hydrated = await hydrateDecryptedMetadata({
-        ...(response.data as Collection),
-        role: current.role,
+      const previous = previousValues(current, updates)
+      const hydrated = await applyUpdate(id, updates)
+      historyStore.record({
+        label: t('history.updated', { name: getCollectionDisplayName(hydrated) }),
+        undoneLabel: t('history.changedBack', { name: getCollectionDisplayName(hydrated) }),
+        undo: () => applyUpdate(id, previous),
+        redo: () => applyUpdate(id, updates),
       })
-
-      collectionsStore.updateCollection(hydrated)
-
-      toast.success(t('services.collections.updateSuccess'))
       return hydrated
     } catch (error) {
-      toast.error(t('services.collections.updateError'))
+      toast.error(t('services.collections.updateError'), { cause: error })
       return null
     }
   }
@@ -427,16 +482,26 @@ export const useCollectionsService = createSharedComposable(() => {
 
   async function deleteCollection(id: string) {
     try {
-      await api.delete(`/library/collections/${id}`)
-
-      collectionsStore.removeCollection(id)
+      await remove(id)
       toast.success(t('services.collections.deleteSuccess'))
 
       return true
     } catch (error) {
-      toast.error(t('services.collections.deleteError'))
+      toast.error(t('services.collections.deleteError'), { cause: error })
       return false
     }
+  }
+
+  function setArchived(id: string, archived: boolean) {
+    return archiveService.setArchived(
+      {
+        id,
+        path: `/library/collections/${id}`,
+        read: () => collectionsStore.getCollectionById(id)?.archivedAt,
+        write: archivedAt => collectionsStore.setArchivedAt(id, archivedAt),
+      },
+      archived,
+    )
   }
 
   async function getBookmarksInCollection(collectionId: string) {
@@ -446,7 +511,7 @@ export const useCollectionsService = createSharedComposable(() => {
       )
       return response.data
     } catch (error) {
-      toast.error(t('services.collections.fetchBookmarksError'))
+      toast.error(t('services.collections.fetchBookmarksError'), { cause: error })
       return []
     }
   }
@@ -468,7 +533,7 @@ export const useCollectionsService = createSharedComposable(() => {
         updatedAt: string
       }>
     } catch (error) {
-      toast.error('Failed to fetch encrypted points')
+      toast.error('Failed to fetch encrypted points', { cause: error })
       return []
     }
   }
@@ -586,12 +651,15 @@ export const useCollectionsService = createSharedComposable(() => {
   }
 
   return {
+    viewCollectionAction,
+    loadCollections,
     fetchCollections,
     fetchCollectionById,
     createCollection,
     updateCollection,
     changeScheme,
     deleteCollection,
+    setArchived,
     getBookmarksInCollection,
     getCollectionDisplayName,
     getEncryptedPoints,

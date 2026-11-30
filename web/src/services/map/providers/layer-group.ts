@@ -1,3 +1,4 @@
+import { ROUTE_BAND } from '@/lib/map/route-band'
 import { MapStrategy } from '@/services/map/providers/map.strategy'
 import { haversineMeters } from '@/lib/geo/geo-line'
 import {
@@ -9,17 +10,16 @@ import { Layer, LayerType, MapEngine } from '@/types/map.types'
 import { palette } from '@/lib/palette'
 import { FeatureCollection } from 'geojson'
 import { toRaw } from 'vue'
-import {
-  getTravelModeColor,
-  getTravelModeCaseColor,
-} from '@/lib/directions/travel-mode-colors'
+import { getSegmentColor, getSegmentCaseColor } from '@/lib/directions/segment-colors'
 import {
   type RouteProfileType,
   getEdgeColor,
   getEdgeCaseColor,
 } from '@/lib/directions/route-profile-colors'
 import type { RouteEdgeSegment } from '@/types/directions.types'
-import { adjustLightness } from '@/lib/utils'
+import { replacedTransferWalks, stationWalkFeatures } from '@/lib/transit/station/station-walks'
+import { getTravelModeCaseColor, getTravelModeColor } from '@/lib/directions/travel-mode-colors'
+import { EXTERIOR_LEVEL, INDOOR_STATE } from '@/lib/map-style/indoor-layers'
 
 /** A collection of map layers created and torn down as one unit. */
 export class MapLayerGroup {
@@ -162,6 +162,11 @@ export class MapLayerGroup {
 export class TripGroup extends MapLayerGroup {
   trip: Trip
   private sources: Set<string> = new Set() // Track all sources created by this group
+
+  /** The sources carrying the trip's route lines. */
+  routeSources(): string[] {
+    return [...this.sources].filter(id => id.includes('-segment-'))
+  }
   private _routeProfiles: Map<number, RouteProfileType | null> = new Map()
 
   constructor(map: MapStrategy, trip: Trip, routeProfile?: RouteProfileType | null) {
@@ -258,9 +263,10 @@ export class TripGroup extends MapLayerGroup {
    * Build all trip visualization layers
    */
   private build(): void {
+    const replaced = replacedTransferWalks(this.trip.segments)
     this.trip.segments.forEach((segment, segmentIndex) => {
       if (!segment.geometry) return
-      this._addSegmentLayer(segment, segmentIndex)
+      if (!replaced.has(segmentIndex)) this._addSegmentLayer(segment, segmentIndex)
 
       // Add connector between segments
       if (segmentIndex < this.trip.segments.length - 1) {
@@ -275,6 +281,47 @@ export class TripGroup extends MapLayerGroup {
 
     // Don't add origin/destination layers here since waypoint markers are managed separately
     // this._addOriginDestinationLayers()
+    this._addStationWalkLayers()
+  }
+
+  /** Walks inside stations, dashed like a path underground; faded off the floor the indoor picker shows. */
+  private _addStationWalkLayers(): void {
+    const data = stationWalkFeatures(this.trip.segments)
+    if (!data.features.length) return
+    const sourceId = `${this.id}-station-walks`
+    this.map.removeSource(sourceId)
+    this.map.addSource(sourceId, { type: 'geojson', data })
+    this.sources.add(sourceId)
+
+    const shownLevel = ['global-state', INDOOR_STATE.level]
+    const offFloor = [
+      'all',
+      ['!=', ['coalesce', ['global-state', INDOOR_STATE.venue], 0], 0],
+      ['!=', shownLevel, EXTERIOR_LEVEL],
+      ['has', 'level'],
+      ['!=', ['get', 'level'], shownLevel],
+    ]
+    const opacity = ['case', offFloor, 0.3, 1]
+    const line = (id: string, order: number, paint: Record<string, unknown>) =>
+      this.addLayer({
+        id,
+        groupId: this.id,
+        name: `Trip ${this.trip.id} ${id.endsWith('case') ? 'Station Walk Case' : 'Station Walk'}`,
+        type: LayerType.CUSTOM,
+        showInLayerSelector: true,
+        visible: true,
+        engine: [MapEngine.MAPLIBRE],
+        order,
+        configuration: {
+          id,
+          type: 'line',
+          source: sourceId,
+          layout: { 'line-join': 'round', 'line-cap': 'butt' },
+          paint: { 'line-opacity': opacity, ...paint },
+        } as any,
+      })
+    line(`${this.id}-station-walk-case`, 0, { 'line-color': getTravelModeCaseColor('walking'), 'line-width': 6, 'line-opacity': ['*', opacity, 0.35] })
+    line(`${this.id}-station-walk`, 1, { 'line-color': getTravelModeColor('walking'), 'line-width': 4, 'line-dasharray': [1.4, 1] })
   }
 
   /**
@@ -335,7 +382,7 @@ export class TripGroup extends MapLayerGroup {
           'circle-radius': 3,
           'circle-color': '#ffffff',
           'circle-stroke-width': 1.5,
-          'circle-stroke-color': this._getSegmentColor(segment),
+          'circle-stroke-color': getSegmentColor(segment),
           'circle-opacity': 1,
         },
       } as any,
@@ -398,10 +445,11 @@ export class TripGroup extends MapLayerGroup {
         id: caseLayerId,
         type: 'line',
         source: sourceId,
-        slot: 'middle',
+        slot: 'route',
+        metadata: ROUTE_BAND,
         layout: { 'line-join': 'round', 'line-cap': 'round' },
         paint: {
-          'line-color': this._getSegmentCaseColor(segment),
+          'line-color': getSegmentCaseColor(segment),
           'line-width': 8,
           'line-opacity': 1.0,
           'line-emissive-strength': 1,
@@ -424,10 +472,11 @@ export class TripGroup extends MapLayerGroup {
         id: layerId,
         type: 'line',
         source: sourceId,
-        slot: 'middle',
+        slot: 'route',
+        metadata: ROUTE_BAND,
         layout: { 'line-join': 'round', 'line-cap': 'round' },
         paint: {
-          'line-color': this._getSegmentColor(segment),
+          'line-color': getSegmentColor(segment),
           'line-width': 6,
           'line-opacity': 1.0,
           'line-emissive-strength': 1,
@@ -450,8 +499,8 @@ export class TripGroup extends MapLayerGroup {
     if (!segment.geometry || !Array.isArray(segment.geometry)) return
     const geometry = segment.geometry
     const edgeSegments = segment.edgeSegments!
-    const defaultColor = this._getSegmentColor(segment)
-    const defaultCaseColor = this._getSegmentCaseColor(segment)
+    const defaultColor = getSegmentColor(segment)
+    const defaultCaseColor = getSegmentCaseColor(segment)
 
     const sourceId = `${this.id}-segment-${segmentIndex}`
     const layerId = `${this.id}-segment-layer-${segmentIndex}`
@@ -503,7 +552,8 @@ export class TripGroup extends MapLayerGroup {
         id: caseLayerId,
         type: 'line',
         source: sourceId,
-        slot: 'middle',
+        slot: 'route',
+        metadata: ROUTE_BAND,
         layout: { 'line-join': 'round', 'line-cap': 'round' },
         paint: {
           'line-gradient': caseStops,
@@ -529,7 +579,8 @@ export class TripGroup extends MapLayerGroup {
         id: layerId,
         type: 'line',
         source: sourceId,
-        slot: 'middle',
+        slot: 'route',
+        metadata: ROUTE_BAND,
         layout: { 'line-join': 'round', 'line-cap': 'round' },
         paint: {
           'line-gradient': mainStops,
@@ -710,7 +761,8 @@ export class TripGroup extends MapLayerGroup {
         id: caseLayerId,
         type: 'line',
         source: sourceId,
-        slot: 'middle',
+        slot: 'route',
+        metadata: ROUTE_BAND,
         layout: {
           'line-join': 'round',
           'line-cap': 'round',
@@ -740,7 +792,8 @@ export class TripGroup extends MapLayerGroup {
         id: layerId,
         type: 'line',
         source: sourceId,
-        slot: 'middle',
+        slot: 'route',
+        metadata: ROUTE_BAND,
         layout: {
           'line-join': 'round',
           'line-cap': 'round',
@@ -786,30 +839,5 @@ export class TripGroup extends MapLayerGroup {
       }
     }
     this.sources.clear()
-  }
-
-  private _getSegmentColor(segment: TripSegment): string {
-    const { mode, lineColor } = segment
-    if (lineColor) {
-      // GTFS route colors often lack the '#' prefix — Mapbox silently ignores invalid colors
-      return lineColor.startsWith('#') ? lineColor : `#${lineColor}`
-    }
-
-    // Use the travel mode color constants to match the trip list UI
-    return getTravelModeColor(mode)
-  }
-
-  private _getSegmentCaseColor(segment: TripSegment): string {
-    const { mode, lineColor } = segment
-    if (lineColor) {
-      // Transit segments carry a GTFS route color. Derive a darker shade so the
-      // casing reads as an outline rather than blending into the main line,
-      // matching the main/case contrast used for other travel modes.
-      const hex = lineColor.startsWith('#') ? lineColor : `#${lineColor}`
-      return adjustLightness(hex, -12)
-    }
-
-    // Use the travel mode case color constants to match the trip list UI
-    return getTravelModeCaseColor(mode)
   }
 }

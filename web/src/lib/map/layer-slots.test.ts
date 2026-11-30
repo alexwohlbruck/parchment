@@ -1,5 +1,13 @@
 import { describe, test, expect } from 'vitest'
-import { belowLabelsBeforeId, belowRoadsBeforeId, slotBeforeId } from './layer-slots'
+import { ROUTE_BAND } from './route-band'
+import {
+  belowLabelsBeforeId,
+  belowPoisBeforeId,
+  belowRoadsBeforeId,
+  mapboxSlot,
+  routeBandLift,
+  slotBeforeId,
+} from './layer-slots'
 
 /**
  * Both halves shipped wrong. The cycling lanes drew over the POI names and
@@ -26,6 +34,34 @@ describe('where an overlay slots into the basemap', () => {
 
   test('middle lands below the first label', () => {
     expect(belowLabelsBeforeId(STYLE)).toBe('Oneway')
+  })
+
+  test('poi lands under the lowest POI badge layer, above its dots and the other labels', () => {
+    const withPois = [
+      ...STYLE,
+      { id: 'POI dots', type: 'symbol', 'source-layer': 'poi' },
+      { id: 'POI', type: 'symbol', 'source-layer': 'poi' },
+      { id: 'POI badges', type: 'symbol', 'source-layer': 'poi' },
+    ]
+    expect(belowPoisBeforeId(withPois)).toBe('POI')
+    expect(slotBeforeId(withPois, 'poi')).toBe('POI')
+  })
+
+  test('poi still finds the POI layers once they are lifted onto the raised source', () => {
+    const raised = [
+      ...STYLE,
+      { id: 'Building 3D', type: 'fill-extrusion', 'source-layer': 'building' },
+      { id: 'POI', type: 'symbol', source: 'poi-dots-raised' },
+    ]
+    expect(belowPoisBeforeId(raised)).toBe('POI')
+  })
+
+  test('poi falls back to under the labels without basemap POIs', () => {
+    expect(belowPoisBeforeId(STYLE)).toBe('Oneway')
+  })
+
+  test('poi resolves to the band under the labels on Mapbox Standard', () => {
+    expect(mapboxSlot('poi')).toBe('middle')
   })
 
   test('the transit network ends the ground sooner than the labels do', () => {
@@ -204,5 +240,34 @@ describe('where an overlay slots into the basemap', () => {
   test('bottom is below middle', () => {
     const at = (id: string | undefined) => STYLE.findIndex(l => l.id === id)
     expect(at(slotBeforeId(STYLE, 'bottom'))).toBeLessThan(at(slotBeforeId(STYLE, 'middle')))
+  })
+})
+
+describe('a trip line over the transit network', () => {
+  const STYLE = [
+    { id: 'Minor road', type: 'line' },
+    { id: 'portolan-ribbon-mta-steady', type: 'line' },
+    { id: 'Building 3D', type: 'fill-extrusion' },
+    { id: 'portolan-ribbon-mta-steady-ghost', type: 'line' },
+    { id: 'portolan-stations', type: 'symbol' },
+    { id: 'Road labels', type: 'symbol' },
+  ]
+
+  test('route lands above every ribbon, ghosts included, and under the stations', () => {
+    expect(slotBeforeId(STYLE, 'route')).toBe('portolan-stations')
+  })
+
+  test('route falls back to under the labels without a transit network', () => {
+    expect(slotBeforeId(STYLE.filter(l => !l.id.startsWith('portolan-')), 'route')).toBe('Road labels')
+  })
+
+  test('a ribbon mounted over a trip line lifts the trip line back above it', () => {
+    const trip = [
+      { id: 'trip-a-case', type: 'line', metadata: ROUTE_BAND },
+      { id: 'trip-a', type: 'line', metadata: ROUTE_BAND },
+    ]
+    expect(routeBandLift([STYLE[0], ...trip, ...STYLE.slice(1)])).toEqual({ ids: ['trip-a-case', 'trip-a'], before: 'portolan-stations' })
+    expect(routeBandLift([...STYLE.slice(0, 4), ...trip, ...STYLE.slice(4)])).toBeNull()
+    expect(routeBandLift(STYLE)).toBeNull()
   })
 })

@@ -28,7 +28,10 @@ import {
   _resetRegionsForTest,
 } from './portolan-client'
 import { api } from '@/lib/api'
+import { orderBullets } from '@/lib/transit/transit-bullets'
+import { splitFeedId } from '@/lib/transit/transit-alerts'
 import { portolanClassOf, type PortolanIndexEntry } from '@/types/portolan.types'
+import type { TransitRouteType } from '@server/types/trip.types'
 
 export interface PortolanBullet {
   label: string
@@ -139,7 +142,7 @@ export function bulletFor(
   routeId: string,
   lat?: number,
   lng?: number,
-  routeType?: number | null,
+  routeType?: number | TransitRouteType | null,
   name?: string | null,
 ): PortolanBullet | null {
   // touch the generation so Vue re-evaluates when a fetch lands
@@ -190,4 +193,127 @@ export function resetPortolanBullets(regionList: PortolanIndexEntry[] = []) {
 export function setPortolanRouteIndex(feed: string, idx: RouteIndex | null) {
   indexes[feed] = idx
   state.generation++
+}
+
+/** A route as a stop list knows it. */
+export interface StopRouteRef {
+  routeId: string
+  routeShortName: string | null
+  routeLongName: string | null
+  routeType: number | null
+  routeColor: string | null
+  routeTextColor?: string | null
+}
+
+/** A route's bullet as drawn at one stop: portolan's curated glyph where
+ *  the pyramid covering the stop has one, the feed's own name and colours
+ *  where it does not. */
+export interface ResolvedStopBullet<R extends StopRouteRef = StopRouteRef> {
+  route: R
+  label: string
+  color: string | null
+  shape?: string
+  /** The feed's text colour — only meaningful for an uncurated bullet. */
+  textColor: string | null
+}
+
+/**
+ * One route's bullet at one stop.
+ *
+ * The map is usually open beside the stop list drawing the same lines, so
+ * the glyphs have to agree — a notched square in one and a plain circle in
+ * the other reads as two different routes. Passing the stop's own point
+ * picks the pyramid covering it, and the route type keeps a metro 4 from
+ * matching a commuter-rail one.
+ */
+export function stopBulletFor<R extends StopRouteRef>(
+  route: R,
+  stop: { lat: number; lng: number },
+): ResolvedStopBullet<R> {
+  const name = route.routeShortName || route.routeLongName
+  const b = bulletFor(route.routeId, stop.lat, stop.lng, route.routeType, name)
+  return {
+    route,
+    label: b?.label || name || '',
+    color: b?.color || route.routeColor,
+    shape: b?.shape,
+    textColor: b?.color ? null : route.routeTextColor ?? null,
+  }
+}
+
+/**
+ * A stop's routes as bullets, in the order a station header puts them.
+ *
+ * The server returns them by its own SQL sort (station-before-transfer,
+ * then route type and short name), which reads as a different system from
+ * the one the header shows for the same station. `orderBullets` is that
+ * shared rule — it sorts by the bullet's own glyph and colour, which is
+ * what a rider is actually scanning.
+ */
+export function stopBulletsFor<R extends StopRouteRef>(
+  routes: readonly R[],
+  stop: { lat: number; lng: number },
+): ResolvedStopBullet<R>[] {
+  return orderBullets(
+    routes.map(r => stopBulletFor(r, stop)),
+    b => ({ label: b.label, color: b.color, id: b.route.routeId }),
+  )
+}
+
+/** A trip segment, as much of it as its line's colours need. */
+interface LineSegment {
+  mode: string
+  routeType?: number | TransitRouteType | null
+  lineName?: string
+  lineColor?: string | null
+  lineTextColor?: string | null
+  departureStop?: { location?: { lat: number; lng: number } }
+  transitDetails?: { route?: { id?: string } }
+  routeOptions?: { id?: string; shortName?: string; color?: string | null; textColor?: string | null }[]
+}
+
+function boardingPoint(seg: LineSegment) {
+  return seg.mode === 'transit' ? seg.departureStop?.location : undefined
+}
+
+
+function curatedColors(
+  routeId: string | undefined,
+  name: string | undefined,
+  routeType: number | TransitRouteType | null | undefined,
+  at: { lat: number; lng: number },
+) {
+  if (!routeId) return null
+  const b = bulletFor(splitFeedId(routeId).localId, at.lat, at.lng, routeType, name)
+  return b?.color ? { color: b.color, textColor: null } : null
+}
+
+/**
+ * A trip with its lines in the colours the map draws them. Names stay the
+ * feed's own: departures, guidance and recovery match runs by them.
+ */
+export function withCuratedLineColors<T extends { segments: object[] }>(trip: T): T {
+  return {
+    ...trip,
+    segments: (trip.segments as LineSegment[]).map(seg => {
+      const at = boardingPoint(seg)
+      if (!at) return seg
+      const own = curatedColors(seg.transitDetails?.route?.id, seg.lineName, seg.routeType, at)
+      return {
+        ...seg,
+        ...(own && { lineColor: own.color, lineTextColor: own.textColor }),
+        routeOptions: seg.routeOptions?.map(o => {
+          const c = curatedColors(o.id, o.shortName, seg.routeType, at)
+          return c ? { ...o, ...c } : o
+        }),
+      }
+    }),
+  }
+}
+
+/** Trips with their lines in the map's colours, once the indexes covering them have loaded. */
+export async function withCuratedTripColors<T extends { segments: object[] }>(trips: T[]): Promise<T[]> {
+  const points = trips.flatMap(t => t.segments as LineSegment[]).map(boardingPoint)
+  await Promise.all(points.map(p => ensureBulletsAt(p?.lat, p?.lng)))
+  return trips.map(withCuratedLineColors)
 }

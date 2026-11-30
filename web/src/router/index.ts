@@ -21,24 +21,32 @@ import Lookout from '@/views/lookout/Lookout.vue'
 
 import { useAuthStore } from '@/stores/auth.store'
 import { isChunkLoadError } from '@/lib/network-errors'
+import type { SheetMeta } from '@/types/app.types'
 
 export enum AppRoute {
   OFFLINE = 'offline',
   SIGNIN = 'signin',
+  OAUTH_CONSENT = 'oauth-consent',
   MAP = 'map',
   PLACE = 'place',
   PLACE_PROVIDER = 'place-provider',
   PLACE_LOCATION = 'place-location',
   PLACE_COORDS = 'place-coords',
+  MY_LOCATION = 'my-location',
   STREET = 'street',
   DIRECTIONS = 'directions',
   TRIP = 'trip',
+  GUIDANCE = 'guidance',
+  ROUTE_PREVIEW = 'route-preview',
   SEARCH_RESULTS = 'search-results',
+  ASK = 'ask',
+  CONNECT_OPENROUTER = 'connect-openrouter',
   LIBRARY = 'library',
   LIBRARY_COLLECTIONS = 'library-collections',
   LIBRARY_ROUTES = 'library-routes',
   LIBRARY_LAYERS = 'library-layers',
   LIBRARY_CANVASES = 'library-canvases',
+  LIBRARY_ARCHIVE = 'library-archive',
   LAYER_EDITOR_NEW = 'layer-editor-new',
   LAYER_EDITOR = 'layer-editor',
   CANVAS_EDITOR = 'canvas-editor',
@@ -58,8 +66,10 @@ export enum AppRoute {
   ROLE_DETAIL = 'role-detail',
   PERMISSIONS_PAGE = 'permissions',
   PERMISSION_DETAIL = 'permission-detail',
-  VEHICLES = 'vehicles',
+  NAVIGATION_SETTINGS = 'navigation',
+  ASK_SETTINGS = 'ask-settings',
   INTEGRATIONS = 'integrations',
+  SYSTEM_INTEGRATIONS = 'system-integrations',
   DEVELOPER = 'developer',
   NOTE = 'note',
   NOTE_CREATE = 'note-create',
@@ -71,6 +81,9 @@ export enum AppRoute {
   TRANSIT_ROUTE = 'transit-route',
   DASHBOARD = 'dashboard',
   TIMELINE = 'timeline',
+  OFFLINE_MAPS = 'offline-maps',
+  OFFLINE_MAPS_NEW = 'offline-maps-new',
+  OFFLINE_MAPS_EDIT = 'offline-maps-edit',
   NOT_FOUND = 'not-found',
 }
 
@@ -86,6 +99,9 @@ const DEV_ROUTES: RouteRecordRaw[] = import.meta.env.DEV
       },
     ]
   : []
+
+// Opening the sheet past half shouldn't shrink the square that frames the area.
+const OFFLINE_AREA_SHEET: SheetMeta = { maxObstructingSnapIndex: 1 }
 
 function keepDefaultView(to, from) {
   if (from.matched.length) {
@@ -107,6 +123,15 @@ const router = createRouter({
       meta: {
         hideUI: true,
         transition: 'slide',
+      },
+    },
+    {
+      path: '/oauth/authorize',
+      name: AppRoute.OAUTH_CONSENT,
+      component: () => import('@/views/auth/OAuthConsent.vue'),
+      meta: {
+        auth: true,
+        hideUI: true,
       },
     },
     {
@@ -155,10 +180,42 @@ const router = createRouter({
           }),
         },
         {
+          path: '/connect/openrouter',
+          name: AppRoute.CONNECT_OPENROUTER,
+          component: () => import('@/views/ask/ConnectOpenRouter.vue'),
+        },
+        {
+          path: '/ask',
+          name: AppRoute.ASK,
+          component: () => import('@/views/ask/Ask.vue'),
+          props: route => ({
+            question: route.query.q,
+            skill: route.query.skill,
+            placeId: route.query.place,
+            placeName: route.query.name,
+            lat: route.query.lat,
+            lng: route.query.lng,
+            thread: route.query.thread,
+          }),
+        },
+        {
           path: '/directions/trip/:id',
           name: AppRoute.TRIP,
           component: TripDetail,
           props: true,
+        },
+        {
+          path: '/navigate',
+          name: AppRoute.GUIDANCE,
+          component: () => import('@/views/guidance/Guidance.vue'),
+          // Guidance takes over the whole screen: no rail, sheet or map chrome.
+          meta: { immersive: true },
+        },
+        {
+          path: '/navigate/preview',
+          name: AppRoute.ROUTE_PREVIEW,
+          component: () => import('@/views/guidance/RoutePreview.vue'),
+          meta: { immersive: true },
         },
         {
           path: '/place/:type/:id',
@@ -179,6 +236,11 @@ const router = createRouter({
           path: '/place/coords/:lat/:lng',
           name: AppRoute.PLACE_COORDS,
           component: Place,
+        },
+        {
+          path: '/location',
+          name: AppRoute.MY_LOCATION,
+          component: () => import('@/views/location/MyLocation.vue'),
         },
         {
           path: '/transit/route/:feedId/:routeId',
@@ -238,6 +300,15 @@ const router = createRouter({
               component: () => import('@/views/library/canvases/Canvases.vue'),
             },
           ],
+        },
+        {
+          path: '/library/archive/:kind(collections|routes|layers|canvases)',
+          name: AppRoute.LIBRARY_ARCHIVE,
+          component: () => import('@/views/library/Archive.vue'),
+          props: true,
+          meta: {
+            auth: true,
+          },
         },
         {
           path: '/library/collections/:id',
@@ -363,6 +434,24 @@ const router = createRouter({
             auth: true,
           },
         },
+        {
+          path: '/offline-maps',
+          name: AppRoute.OFFLINE_MAPS,
+          component: () => import('@/views/offline/OfflineMaps.vue'),
+        },
+        {
+          path: '/offline-maps/new',
+          name: AppRoute.OFFLINE_MAPS_NEW,
+          component: () => import('@/views/offline/NewOfflineMap.vue'),
+          meta: { sheet: OFFLINE_AREA_SHEET },
+        },
+        {
+          path: '/offline-maps/:id/edit',
+          name: AppRoute.OFFLINE_MAPS_EDIT,
+          component: () => import('@/views/offline/NewOfflineMap.vue'),
+          meta: { sheet: OFFLINE_AREA_SHEET },
+          props: true,
+        },
       ],
     },
     {
@@ -398,9 +487,18 @@ const router = createRouter({
           redirect: '/settings/appearance',
         },
         {
+          path: '/settings/navigation',
+          name: AppRoute.NAVIGATION_SETTINGS,
+          component: () => import('@/views/settings/pages/NavigationPage.vue'),
+        },
+        {
+          path: '/settings/ask',
+          name: AppRoute.ASK_SETTINGS,
+          component: () => import('@/views/settings/pages/AskPage.vue'),
+        },
+        {
           path: '/settings/vehicles',
-          name: AppRoute.VEHICLES,
-          component: () => import('@/views/settings/pages/Vehicles.vue'),
+          redirect: { path: '/settings/navigation', hash: '#vehicles' },
         },
         {
           path: '/settings/users',
@@ -436,6 +534,11 @@ const router = createRouter({
           path: '/settings/integrations',
           name: AppRoute.INTEGRATIONS,
           component: Integrations,
+        },
+        {
+          path: '/settings/system-integrations',
+          name: AppRoute.SYSTEM_INTEGRATIONS,
+          component: () => import('@/views/settings/pages/SystemIntegrations.vue'),
         },
         ...DEV_ROUTES,
       ],

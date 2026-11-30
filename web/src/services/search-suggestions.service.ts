@@ -5,7 +5,8 @@
  * brands and GTFS stops with the server autocomplete, deduping so one entity
  * never lands in two groups.
  */
-import { useDark } from '@vueuse/core'
+import { storeToRefs } from 'pinia'
+import { useThemeStore } from '@/stores/theme.store'
 import { i18n } from '@/lib/i18n'
 import type { PlaceCategory } from '@/types/place.types'
 import { COMMON_CATEGORIES } from '@/lib/place/common-categories'
@@ -15,17 +16,32 @@ import { getBookmarkPlaceId } from '@/lib/place/place-route'
 import { getCategoryColor } from '@/services/place/place-colors'
 import { recentPlaceIdentity, recentSearchIdentity, RecentSearchEntry, RecentPlaceEntry } from '@/lib/recents'
 import { useBookmarksStore } from '@/stores/library/bookmarks.store'
+import { useCollectionsStore } from '@/stores/library/collections.store'
+import { collectionIcon } from '@/lib/library/collection-display'
+import type { Bookmark } from '@/types/library.types'
+import type { IconBadge } from '@/types/app.types'
 import { useCommandService } from '@/services/command.service'
 import { useSearchService } from '@/services/search.service'
 import { useMapStore } from '@/stores/map.store'
 import { useRecentsStore } from '@/stores/recents.store'
+import { toLngLat } from '@/lib/geo/lng-lat'
+import { intentFilters, LOOKUP_INTENT } from '@/lib/search/query-intent'
+import type { QueryIntent } from '@/types/search.types'
+import { useAskService } from '@/services/ask/ask.service'
+import { isAskOffered } from '@/lib/ask/ask-access'
+import { useAskPreferencesStore } from '@/stores/preferences/ask-preferences.store'
+
+export const ASK_OPTION = 'ask'
+export const FULL_SEARCH_OPTION = 'full-search'
+export const RECENT_ASK_PREFIX = 'recent-ask:'
+export const BROWSE_OPTION_PREFIX = 'browse:'
 
 export async function buildSearchSuggestions(
   _query?: string,
   signal?: AbortSignal,
 ): Promise<CommandArgumentOption[]> {
   const t = (i18n.global as unknown as { t: (k: string, n?: any) => string }).t
-  const isDark = useDark()
+  const { isDark } = storeToRefs(useThemeStore())
   const placeSearchService = useSearchService()
 
   // Use the command service to get the current search query
@@ -82,6 +98,19 @@ export async function buildSearchSuggestions(
         },
       }
     }
+    if (e.kind === 'ask') {
+      return {
+        at: e.at,
+        identity: recentSearchIdentity(e),
+        option: {
+          value: `${RECENT_ASK_PREFIX}${encodeURIComponent(JSON.stringify({ q: e.query, thread: e.threadId }))}`,
+          name: e.query,
+          iconName: 'MessageCircleQuestion',
+          iconColor: getCategoryColor('default', isDark.value),
+          group: 'recents',
+        },
+      }
+    }
     return {
       at: e.at,
       identity: recentSearchIdentity(e),
@@ -92,6 +121,42 @@ export async function buildSearchSuggestions(
         iconColor: getCategoryColor('default', isDark.value),
         group: 'recents',
       },
+    }
+  }
+
+  const bookmarksStore = useBookmarksStore()
+  const bookmarksByPlaceId = new Map(
+    bookmarksStore.bookmarks.map(b => [getBookmarkPlaceId(b), b] as const),
+  )
+  const collectionsById = new Map(
+    useCollectionsStore().collections.map(c => [c.id, c] as const),
+  )
+
+  // The collections a place is saved in, newest first.
+  const savedBadges = (bookmark: Bookmark): IconBadge[] => {
+    const badges = (bookmark.collectionIds ?? [])
+      .map(id => collectionsById.get(id))
+      .filter(c => c !== undefined)
+      .map(collectionIcon)
+    if (badges.length || bookmark.frequentType) return badges
+    return [{ icon: 'Bookmark', iconPack: 'lucide', color: 'cobalt' }]
+  }
+
+  const placeBadges = (placeId: string) => {
+    const bookmark = bookmarksByPlaceId.get(placeId)
+    return bookmark && savedBadges(bookmark)
+  }
+
+  // A saved place keeps its own look, with its collections as badges.
+  const savedPlaceLook = (bookmark: Bookmark) => {
+    const chip = frequentChipMeta(bookmark)
+    return {
+      ...(!bookmark.frequentType && { description: bookmark.address || undefined }),
+      iconName: chip.icon,
+      iconPack: chip.iconPack,
+      color: chip.color,
+      iconColor: undefined,
+      badges: savedBadges(bookmark),
     }
   }
 
@@ -108,6 +173,8 @@ export async function buildSearchSuggestions(
         (e.category || 'default') as PlaceCategory,
         isDark.value,
       ),
+      badges: placeBadges(e.id),
+      bullet: e.bullet,
       group: 'recents',
     },
   })
@@ -127,6 +194,7 @@ export async function buildSearchSuggestions(
     ]
       .sort((a, b) => b.at - a.at)
       .slice(0, 8)
+      .map(r => ({ ...r, option: { ...r.option, recentId: r.identity } }))
 
   // ── Empty query → frequents, common categories, recents. ──
   if (!q) {
@@ -140,7 +208,6 @@ export async function buildSearchSuggestions(
     void recentsStore.ensurePlacesHydrated()
 
     // Frequents: Home / Work / School / custom, rendered as tiles.
-    const bookmarksStore = useBookmarksStore()
     const frequentItems = bookmarksStore.bookmarks
       .filter(b => b.frequentType)
       .slice(0, 8)
@@ -195,45 +262,58 @@ export async function buildSearchSuggestions(
   const recentIdentities = new Set(recentEntries.map(r => r.identity))
   const recentItems = recentEntries.map(r => r.option)
 
-  const fullSearchItem = searchText.trim()
-    ? [
-        {
-          value: 'search-more-results',
-          name: searchText,
-          iconName: 'Search',
-          iconColor: getCategoryColor('default', isDark.value),
-          group: 'fullSearch',
-        },
-      ]
-    : []
+  const askAccess = useAskService().loadAccess().catch(() => null)
+  const askItem = async (intent: QueryIntent): Promise<CommandArgumentOption[]> => {
+    const access = await askAccess
+    if (!isAskOffered(access)) return []
+    return [
+      {
+        value: ASK_OPTION,
+        name: searchText,
+        iconName: 'MessageCircleQuestion',
+        iconColor: getCategoryColor('default', isDark.value),
+        group: intent.intent === 'ask' && useAskPreferencesStore().preferences.suggest ? 'ask' : 'askLast',
+      },
+    ]
+  }
+
+  const browseItem = (intent: QueryIntent): CommandArgumentOption[] => {
+    const { category, attributes = [], openNow } = intent
+    if (intent.intent !== 'browse' || !category) return []
+    const payload = encodeURIComponent(JSON.stringify({
+      categoryId: category.id,
+      categoryName: category.name,
+      filters: intentFilters(intent),
+    }))
+    return [
+      {
+        value: `${BROWSE_OPTION_PREFIX}${payload}`,
+        name: [
+          category.name,
+          ...attributes.map(a => a.name),
+          ...(openNow ? [t('palette.commands.search.browse.openNow')] : []),
+        ].join(' · '),
+        iconName: 'ListFilter',
+        iconColor: getCategoryColor('default', isDark.value),
+        group: 'browse',
+      },
+    ]
+  }
 
   try {
     // Get map center for location-aware search
     const mapStore = useMapStore()
-    const center = mapStore.mapCamera.center
-
-    let lng, lat
-    if (Array.isArray(center)) {
-      ;[lng, lat] = center
-    } else if (typeof center === 'object') {
-      lng =
-        'lng' in center
-          ? center.lng
-          : 'lon' in center
-          ? center.lon
-          : 0
-      lat = center.lat || 0
-    }
+    const { lng, lat } = toLngLat(mapStore.mapCamera.center)
 
     // The server returns categories and places interleaved by relevance score.
     // Trust the server's ordering — no client-side category search or re-sort.
-    const searchResults =
-      await placeSearchService.getAutocompleteSuggestions({
+    const { results: searchResults, intent } =
+      await placeSearchService.getAutocomplete({
         query: searchText,
         lat,
         lng,
       }, signal)
-    const results = searchResults
+    const mapped = searchResults
       .map(result => {
         // Brand suggestion ("See all McDonald's locations"): encode the
         // key + name so the action can browse it; own group + icon.
@@ -306,6 +386,27 @@ export async function buildSearchSuggestions(
           }
         }
 
+        // A bookmark comes back under its own id; open and dedupe it as
+        // the place it saves.
+        if (result.type === 'bookmark') {
+          const bookmark = bookmarksStore.getBookmarkById(result.id)
+          const placeId = (bookmark && getBookmarkPlaceId(bookmark)) || result.id
+          return {
+            identity: `place:${placeId}`,
+            bookmarked: true,
+            option: {
+              value: placeId,
+              name: result.title,
+              description: result.description,
+              iconName: result.icon || 'Bookmark',
+              iconPack: result.iconPack || 'lucide',
+              iconColor: getCategoryColor('default', isDark.value),
+              ...(bookmark && savedPlaceLook(bookmark)),
+              group: 'places',
+            },
+          }
+        }
+
         const itemValue = result.type === 'category'
           ? `category:${result.id}`
           : result.id
@@ -324,18 +425,32 @@ export async function buildSearchSuggestions(
             iconName: result.icon || 'MapPin',
             iconPack: result.iconPack || 'lucide',
             iconColor: getCategoryColor(iconCategory, isDark.value),
+            badges: placeBadges(result.id),
             group: result.type === 'category' ? 'categories' : 'places',
           },
         }
       })
-      // Drop live results already surfaced in the Recents section.
-      .filter(r => !recentIdentities.has(r.identity))
+    const bookmarkIdentities = new Set(
+      mapped.filter(r => r.bookmarked).map(r => r.identity),
+    )
+    const results = mapped
+      // Drop live results already surfaced in the Recents section, and
+      // plain place hits for a place that is also a bookmark result.
+      .filter(r =>
+        !recentIdentities.has(r.identity) &&
+        (r.bookmarked || !bookmarkIdentities.has(r.identity)),
+      )
       .map(r => r.option)
 
-    return [...fullSearchItem, ...recentItems, ...results]
+    return [
+      ...browseItem(intent),
+      ...(await askItem(intent)),
+      ...recentItems,
+      ...results,
+    ]
   } catch (error) {
     console.error('Error loading search suggestions:', error)
     // Still surface recents even when the server search fails.
-    return [...fullSearchItem, ...recentItems]
+    return [...(await askItem(LOOKUP_INTENT)), ...recentItems]
   }
 }

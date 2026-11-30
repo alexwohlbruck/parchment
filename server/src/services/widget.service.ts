@@ -8,7 +8,7 @@ import { IntegrationCapabilityId } from '../types/integration.types'
 import { OverpassIntegration } from './integrations/overpass-integration'
 import { BarrelmanIntegration } from './integrations/barrelman-integration'
 import { resolveBarrelmanConfig } from './barrelman.service'
-import { isTransitStop, getGTFSRouteTypesFromTags } from '../lib/transit-utils'
+import { isTransitStop, getGTFSRouteTypesFromTags, isRailStopWithinStation } from '../lib/transit-utils'
 import { getPlaceOsmTags } from '../lib/place-tags'
 import { resolveBoardWindow, shapeBoard } from '../lib/departure-board'
 import { matchTags } from '../lib/osm-presets'
@@ -87,6 +87,9 @@ const EXCLUDE_OSM_TAG_PREFIXES = [
   'alt_name:', 'official_name:', 'check_date', 'survey:date', 'disused:',
   // website:* sub-keys (website:menu, website:facebook, etc.) are surfaced in the contact panel
   'website:',
+  // Bulk-import bookkeeping IDs (USGS, NYC DoITT, Census TIGER, …)
+  'gnis:', 'nycdoitt:', 'tiger:', 'nhd:', 'NHD:', 'lacounty:', 'chicago:',
+  'massgis:', 'osak:', 'nhs:',
 ]
 
 /** Wikidata QID pattern — these are reference IDs, not useful to display */
@@ -129,7 +132,8 @@ export function resolveWidgetDescriptors(
     if (center) {
       // The mode the place's own tags claim, so the stop search prefers a stop
       // of that mode over whatever happens to be closest.
-      const routeTypes = getGTFSRouteTypesFromTags(getPlaceOsmTags(place))
+      const tags = getPlaceOsmTags(place)
+      const routeTypes = getGTFSRouteTypesFromTags(tags)
       const stationName = transitInfo?.name || place.name?.value
 
       descriptors.push({
@@ -147,6 +151,7 @@ export function resolveWidgetDescriptors(
           // belong to. Nearest-wins gets it wrong wherever a neighbouring
           // station's platforms sit closer to the node than the station's own.
           ...(stationName ? { name: stationName } : {}),
+          ...(isRailStopWithinStation(tags) ? { complex: '1' } : {}),
           // Keep onestopIds for backwards compatibility with cached data
           ...(transitInfo?.onestopId ? { onestopIds: (transitInfo.onestopIds || [transitInfo.onestopId]).join(',') } : {}),
         },
@@ -344,6 +349,7 @@ interface BarrelmanDeparture {
   serviceDate?: string
   route: { id: string; feedId: string; shortName?: string; longName?: string; type: number; color?: string; textColor?: string; agencyId?: string; agencyName?: string }
   headsign?: string
+  directionLabel?: string
   directionId?: string
   departureTime: string
   arrivalTime: string
@@ -388,6 +394,7 @@ function adaptDeparture(dep: BarrelmanDeparture, timezone: string): TransitDepar
     realTime: dep.realTime,
     headsign: dep.headsign,
     direction: dep.headsign,
+    ...(dep.directionLabel && { directionLabel: dep.directionLabel }),
     trip: {
       id: dep.tripId,
       headsign: dep.headsign,
@@ -893,14 +900,14 @@ function scoreAndRankChildren(
       const hasName = Boolean(p.name?.value)
       if (hasName) return true
       const addr = p.address?.value
-      if (addr?.street || addr?.housenumber || addr?.full) return true
+      if (addr?.street1 || addr?.formatted) return true
       const typeRaw = (p.placeType?.value || '').toLowerCase().replace(/\s+/g, '_')
       return !REQUIRE_NAME_TYPES.has(typeRaw)
     })
     .map((p) => {
       const hasName = Boolean(p.name?.value)
       const addr = p.address?.value
-      const hasAddress = Boolean(addr?.street || addr?.housenumber || addr?.full)
+      const hasAddress = Boolean(addr?.street1 || addr?.formatted)
       const relevance = (hasName ? 2 : 0) + (hasAddress ? 1 : 0)
 
       const presetId = p.icon?.presetId || ''
@@ -983,7 +990,7 @@ async function fetchChildrenInArea(
  * Parent strategy: find the most specific interesting area spatially containing this place.
  * Uses Overpass is_in() as the primary source — works purely on geometry, so it finds
  * spatial parents (e.g. the park containing a playground) even without explicit OSM
- * relation membership. Falls back to Nominatim hierarchy for admin-only lookups.
+ * relation membership.
  */
 async function fetchParentPlaces(
   osmId: string,
@@ -1050,50 +1057,10 @@ async function fetchParentPlaces(
           }
         }
       } catch (error) {
-        logError('[Widget/Parent] is_in query failed, falling back to Nominatim', error)
+        logError('[Widget/Parent] is_in query failed', error)
       }
     }
   }
 
-  // Admin strategy (or is_in fallback): use Nominatim hierarchy
-  const nominatimIntegration = integrationManager.getIntegration('nominatim')
-  if (!nominatimIntegration) {
-    logger.debug('[Widget/RelatedPlaces] Nominatim integration not configured')
-    return []
-  }
-
-  try {
-    const baseUrl = nominatimIntegration.config.baseUrl || 'https://nominatim.openstreetmap.org'
-    const relations = await nominatimIntegration.adapter.lookupParentRelations(osmId, baseUrl)
-
-    if (!relations.length) return []
-
-    const filtered = relations.filter((rel) => {
-      const tags = rel.tags || {}
-      if (adminOnly) {
-        return tags.admin_level || tags.boundary === 'administrative'
-      }
-      return (
-        tags.amenity || tags.landuse || tags.leisure || tags.tourism ||
-        tags.shop || tags.type === 'site' || tags.type === 'multipolygon'
-      )
-    })
-
-    const parents: RelatedParent[] = filtered.map((rel) => ({
-      id: rel.id,
-      name: rel.name || 'Unknown',
-      placeType: rel.placeType || 'Area',
-      tags: rel.tags,
-    }))
-
-    // Admin: pick the most specific (first) admin level
-    if (adminOnly && parents.length > 1) {
-      return [parents[0]]
-    }
-
-    return parents
-  } catch (error) {
-    logError('[Widget/RelatedPlaces] Error fetching parent places', error)
-    return []
-  }
+  return []
 }

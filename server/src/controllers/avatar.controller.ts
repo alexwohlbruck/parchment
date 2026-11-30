@@ -1,93 +1,51 @@
 import Elysia, { t } from 'elysia'
-import { readFile, mkdir, unlink } from 'fs/promises'
-import { existsSync } from 'fs'
-import { resolve } from 'path'
-import sharp from 'sharp'
-import { eq } from 'drizzle-orm'
-import { db } from '../db'
-import { users } from '../schema/users.schema'
 import { requireAuth } from '../middleware/auth.middleware'
 import { i18nPlugin } from '../lib/i18n/plugin'
+import { removeAvatar, setAvatar } from '../services/avatar.service'
+import { UnreadableImageError } from '../lib/webp'
+import { sniffImageType, type RasterImageType } from '../lib/image-type'
 
-const AVATARS_DIR = resolve(__dirname, '../../data/uploads/avatars')
-const MAX_SIZE = 2 * 1024 * 1024 // 2MB
-const AVATAR_SIZE = 256
-const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp']
-
-async function ensureAvatarsDir() {
-  if (!existsSync(AVATARS_DIR)) {
-    await mkdir(AVATARS_DIR, { recursive: true })
-  }
-}
-
-function avatarPath(userId: string) {
-  return resolve(AVATARS_DIR, `${userId}.webp`)
-}
+const MAX_SIZE = 2 * 1024 * 1024
+const ALLOWED_TYPES: RasterImageType[] = ['image/jpeg', 'image/png', 'image/webp']
 
 const app = new Elysia({ prefix: '/users' })
-
-app.get(
-  '/:id/avatar',
-  async ({ params: { id }, set }) => {
-    const filePath = avatarPath(id)
-    if (!existsSync(filePath)) {
-      set.status = 404
-      return
-    }
-
-    const buffer = await readFile(filePath)
-    return new Response(buffer, {
-      headers: {
-        'Content-Type': 'image/webp',
-        'Cache-Control': 'public, max-age=3600, must-revalidate',
-      },
-    })
-  },
-  {
-    params: t.Object({ id: t.String() }),
-    detail: {
-      tags: ['Users'],
-      summary: 'Get user avatar',
-    },
-  },
-)
 
 app.use(i18nPlugin).use(requireAuth).post(
   '/me/avatar',
   async ({ body: { file }, user, set, t }) => {
-    if (!ALLOWED_TYPES.includes(file.type)) {
-      set.status = 400
-      return { message: t('errors.avatar.invalidType') }
-    }
-
     if (file.size > MAX_SIZE) {
       set.status = 400
       return { message: t('errors.avatar.tooLarge') }
     }
 
-    await ensureAvatarsDir()
+    const bytes = new Uint8Array(await file.arrayBuffer())
+    const type = sniffImageType(bytes)
+    if (!type || !ALLOWED_TYPES.includes(type)) {
+      set.status = 400
+      return { message: t('errors.avatar.invalidType') }
+    }
 
-    const buffer = Buffer.from(await file.arrayBuffer())
-    await sharp(buffer)
-      .resize(AVATAR_SIZE, AVATAR_SIZE, { fit: 'cover' })
-      .webp({ quality: 85 })
-      .toFile(avatarPath(user.id))
-
-    const pictureUrl = `/users/${user.id}/avatar`
-    await db
-      .update(users)
-      .set({ picture: pictureUrl, updatedAt: new Date() })
-      .where(eq(users.id, user.id))
-
-    return { picture: pictureUrl }
+    try {
+      return { picture: await setAvatar(user.id, bytes) }
+    } catch (error) {
+      if (!(error instanceof UnreadableImageError)) throw error
+      set.status = 400
+      return { message: t('errors.avatar.invalidType') }
+    }
   },
   {
     body: t.Object({
       file: t.File(),
     }),
+    response: {
+      200: t.Object({ picture: t.String({ description: 'Absolute URL of the new avatar' }) }),
+      400: t.Object({ message: t.String() }),
+    },
     detail: {
       tags: ['Users'],
       summary: 'Upload avatar',
+      description:
+        'Accepts a JPEG, PNG or WebP up to 2MB (judged by its contents, not its name), center-crops it to a 256px square WebP and sets it as the caller’s picture. Each upload gets a new URL, so it can be cached indefinitely.',
     },
   },
 )
@@ -95,16 +53,7 @@ app.use(i18nPlugin).use(requireAuth).post(
 app.use(requireAuth).delete(
   '/me/avatar',
   async ({ user, set }) => {
-    const filePath = avatarPath(user.id)
-    if (existsSync(filePath)) {
-      await unlink(filePath)
-    }
-
-    await db
-      .update(users)
-      .set({ picture: null, updatedAt: new Date() })
-      .where(eq(users.id, user.id))
-
+    await removeAvatar(user.id)
     set.status = 204
   },
   {

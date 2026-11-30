@@ -77,6 +77,23 @@ describe('resolveSnapPoints', () => {
     ).toEqual(['125px', 0.5, 1])
   })
 
+  test('scales authored pixel detents with the interface size, not fractions', () => {
+    expect(
+      resolveSnapPoints({ base: ['120px', 0.5, 1], viewportHeight: VH, scale: 1.25 }),
+    ).toEqual(['150px', 0.5, 1])
+  })
+
+  test('leaves a measured peek unscaled', () => {
+    expect(
+      resolveSnapPoints({
+        base: ['125px', '400px', 1],
+        measuredPeekPx: 200,
+        viewportHeight: VH,
+        scale: 1.5,
+      }),
+    ).toEqual(['200px', '600px', 1])
+  })
+
   test('swaps a measured peek into the first slot', () => {
     expect(
       resolveSnapPoints({
@@ -106,6 +123,41 @@ describe('resolveSnapPoints', () => {
     })
     const px = points.map(p => snapPointToPixels(p, VH))
     expect(px).toEqual([...px].sort((a, b) => a - b))
+  })
+
+  test('lifts every detent off the bottom edge, in pixels', () => {
+    expect(
+      resolveSnapPoints({
+        base: ['120px', 0.5],
+        viewportHeight: VH,
+        insets: { top: 40, bottom: 0 },
+        lift: 20,
+      }),
+    ).toEqual(['140px', `${VH / 2 + 20}px`])
+  })
+
+  test('swaps a measured detent into the middle slot', () => {
+    expect(
+      resolveSnapPoints({
+        base: ['65px', 0.5, 1],
+        measuredPeekPx: 450,
+        measuredIndex: 1,
+        viewportHeight: VH,
+        insets: { top: 0, bottom: 30 },
+      }),
+    ).toEqual(['95px', '450px', 1])
+  })
+
+  test('keeps a measured middle detent between its neighbours', () => {
+    const resolve = (measuredPeekPx: number) =>
+      resolveSnapPoints({
+        base: ['65px', 0.5, 1],
+        measuredPeekPx,
+        measuredIndex: 1,
+        viewportHeight: VH,
+      })[1]
+    expect(resolve(900)).toBe('776px')
+    expect(resolve(40)).toBe('89px')
   })
 
   test('handles an empty list', () => {

@@ -8,20 +8,24 @@ import {
   h,
   type Component,
 } from 'vue'
-import { useRouter, type RouteLocationRaw } from 'vue-router'
+import { useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
 import { useAppService } from '@/services/app.service'
 import { useMapService } from '@/services/map/map.service'
 import { useDirectionsService } from '@/services/directions.service'
 import { useGeocodingService } from '@/services/geocoding.service'
+import { loadWhatFreeWords } from '@server/lib/whatfreewords'
 import { mapEventBus } from '@/lib/event-bus'
-import { LngLat } from '@/types/map.types'
+import { LngLat, type MapEvents } from '@/types/map.types'
 import { useDirectionsStore } from '@/stores/directions.store'
 import { useMapStore } from '@/stores/map.store'
 import { useMapToolsStore } from '@/stores/map-tools.store'
 import { useIsochroneStore } from '@/stores/isochrone.store'
 import { useVehiclesStore } from '@/stores/vehicles.store'
+import { useAskStore } from '@/stores/ask.store'
+import { useAskService } from '@/services/ask/ask.service'
+import { isAskOffered } from '@/lib/ask/ask-access'
 import { VEHICLE_TYPE_LABELS } from '@/lib/transit/vehicle-mode-mapping'
 import type { VehicleType } from '@/types/multimodal.types'
 import { encode } from 'pluscodes'
@@ -52,6 +56,7 @@ import {
   RadarIcon,
   CrosshairIcon,
   CarFrontIcon,
+  MessageCircleQuestionIcon,
 } from 'lucide-vue-next'
 import ResponsiveDropdown from '@/components/responsive/ResponsiveDropdown.vue'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -70,6 +75,7 @@ import {
 import { AppRoute } from '@/router'
 
 const router = useRouter()
+const route = useRoute()
 const appService = useAppService()
 const directionsService = useDirectionsService()
 const directionsStore = useDirectionsStore()
@@ -77,6 +83,8 @@ const mapStore = useMapStore()
 const mapToolsStore = useMapToolsStore()
 const isochroneStore = useIsochroneStore()
 const vehiclesStore = useVehiclesStore()
+const askStore = useAskStore()
+const askService = useAskService()
 const { t } = useI18n()
 const { openExternalLink } = useExternalLink()
 
@@ -96,6 +104,8 @@ const geocodedRoute = ref<RouteLocationRaw | null>(null)
 /** The reverse-geocoded place itself — kept for its resolved POI icon. */
 const geocodedPlace = ref<Place | null>(null)
 const isGeocoding = ref(false)
+/** The point's what3words address, once the word data has loaded. */
+const what3words = ref<string | null>(null)
 
 /**
  * The place's own POI icon, styled exactly as it is on the place detail
@@ -107,18 +117,28 @@ const geocodedPlaceIcon = computed<Component>(() => {
   return () => h(PlaceCategoryIcon, { place })
 })
 
+function openContextMenu(e: MapEvents['contextmenu']) {
+  if (route.meta.immersive) return
+  contextMenuPosition.value = { x: e.point.x + 52, y: e.point.y - 4 } // TODO: Fix offset (something to do with viewport width, sidebar)
+  clickedLngLat.value = e.lngLat
+  clickedPoint.value = e.point
+  showContextMenu.value = true
+}
+
 onMounted(() => {
-  mapEventBus.on('contextmenu', e => {
-    contextMenuPosition.value = { x: e.point.x + 52, y: e.point.y - 4 } // TODO: Fix offset (something to do with viewport width, sidebar)
-    clickedLngLat.value = e.lngLat
-    clickedPoint.value = e.point
-    showContextMenu.value = true
-  })
+  mapEventBus.on('contextmenu', openContextMenu)
 })
 
 onUnmounted(() => {
-  mapEventBus.off('contextmenu')
+  mapEventBus.off('contextmenu', openContextMenu)
 })
+
+watch(
+  () => route.meta.immersive,
+  immersive => {
+    if (immersive) showContextMenu.value = false
+  },
+)
 
 function copyCoordinates(lngLat: LngLat) {
   const coordString = `${lngLat.lat}, ${lngLat.lng}`
@@ -131,6 +151,27 @@ function copyPlusCode(lngLat: LngLat) {
   if (plusCode) {
     navigator.clipboard.writeText(plusCode)
     appService.toast.info(t('messages.plusCodeCopied'))
+  }
+}
+
+function copyWhat3words(words: string) {
+  navigator.clipboard.writeText(`///${words}`)
+  appService.toast.info(t('messages.what3wordsCopied'))
+}
+
+/**
+ * Works out the point's what3words address on the device. The word data
+ * loads on the first menu open (and is precached for offline use), so the
+ * row can appear a moment after the rest of the menu.
+ */
+async function loadWhat3words(lngLat: LngLat) {
+  what3words.value = null
+  try {
+    const words = (await loadWhatFreeWords()).latLngToWords(lngLat.lat, lngLat.lng)
+    // The menu may have moved on to another point while the data loaded.
+    if (clickedLngLat.value === lngLat) what3words.value = words
+  } catch {
+    // Leave the row out; the other copy formats still work.
   }
 }
 
@@ -178,6 +219,19 @@ function openPlaceAtLocation() {
   }
 }
 
+function askAboutPoint() {
+  const lngLat = clickedLngLat.value
+  if (!lngLat) return
+  const osm = geocodedPlace.value?.externalIds?.osm
+  const name = geocodedPlaceName.value || geocodedAddress.value || undefined
+  router.push({
+    name: AppRoute.ASK,
+    query: osm
+      ? { place: `osm/${osm}`, name }
+      : { lat: lngLat.lat.toString(), lng: lngLat.lng.toString(), name },
+  })
+}
+
 function openCoordinateDetail() {
   if (!clickedLngLat.value) return
   router.push({
@@ -192,6 +246,8 @@ function openCoordinateDetail() {
 // Reverse geocode when context menu opens
 watch([showContextMenu, clickedLngLat], async ([isOpen, lngLat]) => {
   if (isOpen && lngLat) {
+    void loadWhat3words(lngLat)
+    askService.loadAccess().catch(() => null)
     geocodedPlaceName.value = null
     geocodedAddress.value = null
     geocodedRoute.value = null
@@ -228,6 +284,7 @@ watch([showContextMenu, clickedLngLat], async ([isOpen, lngLat]) => {
       isGeocoding.value = false
     }
   } else {
+    what3words.value = null
     geocodedPlaceName.value = null
     geocodedAddress.value = null
     geocodedRoute.value = null
@@ -362,6 +419,16 @@ const menuItems = computed<MenuItemDefinition[]>(() => {
     })
   }
 
+  if (isAskOffered(askStore.access)) {
+    items.push({
+      type: 'item',
+      id: 'ask',
+      label: t('ask.aboutPoint'),
+      icon: MessageCircleQuestionIcon,
+      onSelect: askAboutPoint,
+    })
+  }
+
   // Add note
   items.push({
     type: 'item',
@@ -492,7 +559,31 @@ const menuItems = computed<MenuItemDefinition[]>(() => {
     const coords = clickedLngLat.value
     const plusCode = encode({ latitude: coords.lat, longitude: coords.lng })
 
-    const copyItems: MenuItemDefinition[] = [
+    // The readable name and address first, then the codes.
+    const copyItems: MenuItemDefinition[] = []
+
+    if (geocodedPlaceName.value) {
+      copyItems.push({
+        type: 'item',
+        id: 'copy-place-name',
+        label: geocodedPlaceName.value,
+        onSelect: copyPlaceName,
+      })
+    }
+
+    if (
+      geocodedAddress.value &&
+      geocodedAddress.value !== geocodedPlaceName.value
+    ) {
+      copyItems.push({
+        type: 'item',
+        id: 'copy-address',
+        label: geocodedAddress.value,
+        onSelect: copyAddress,
+      })
+    }
+
+    copyItems.push(
       {
         type: 'item',
         id: 'copy-coords',
@@ -505,28 +596,15 @@ const menuItems = computed<MenuItemDefinition[]>(() => {
         label: plusCode || '',
         onSelect: () => copyPlusCode(coords),
       },
-    ]
+    )
 
-    // Add place name copy option if available
-    if (geocodedPlaceName.value) {
+    const words = what3words.value
+    if (words) {
       copyItems.push({
         type: 'item',
-        id: 'copy-place-name',
-        label: geocodedPlaceName.value,
-        onSelect: copyPlaceName,
-      })
-    }
-
-    // Add address copy option if available (and different from place name)
-    if (
-      geocodedAddress.value &&
-      geocodedAddress.value !== geocodedPlaceName.value
-    ) {
-      copyItems.push({
-        type: 'item',
-        id: 'copy-address',
-        label: geocodedAddress.value,
-        onSelect: copyAddress,
+        id: 'copy-what3words',
+        label: `///${words}`,
+        onSelect: () => copyWhat3words(words),
       })
     }
 

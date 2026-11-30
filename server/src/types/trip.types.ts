@@ -2,8 +2,11 @@
 // Based on detailed requirements specification
 
 import { Coordinate, RouteInstruction, RouteEdgeSegment } from './unified-routing.types'
+import type { DrivingSide, InstructionLanePlan, LaneGeometry } from './unified-routing.types'
 import type { Language } from '../lib/i18n/i18n.types'
 import type { Place } from './place.types'
+import type { DepartureProfile, TripModeToken } from './departure-profile.types'
+import type { StationGuidance } from './station-guidance.types'
 
 // =============================================================================
 // CORE TYPES
@@ -46,18 +49,23 @@ export type EnergyType = 'electric' | 'gas' | 'diesel' | 'hybrid'
 // REQUEST TYPES
 // =============================================================================
 
-export type SortPreference =
-  | 'shortest'
-  | 'earliest_arrival'
-  | 'cheapest'
-  | 'fewest_transfers'
-  | 'least_walking'
-  | 'greenest'
+export const SORT_PREFERENCES = [
+  'shortest',
+  'earliest_arrival',
+  'cheapest',
+  'fewest_transfers',
+  'least_walking',
+  'greenest',
+] as const
+
+export type SortPreference = (typeof SORT_PREFERENCES)[number]
 
 export interface TripRequest {
   waypoints: Waypoint[] // minimum 2
   selectedMode?: SelectedMode // Filter trips by mode
   sortPreference?: SortPreference
+  /** Modes the rider does not use. The explicitly selected mode is exempt. */
+  excludedModes?: TripModeToken[]
   routingPreferences?: RoutingPreferences
   availableVehicles?: Vehicle[]
   knownAccessPoints?: AccessPoint[]
@@ -85,6 +93,10 @@ export interface Waypoint {
   arriveBy?: string
   /** Minutes to spend at this waypoint before continuing. */
   dwellTime?: number
+
+  /** The traveller's compass heading and speed (m/s) when the origin is where they are now. */
+  heading?: number
+  speed?: number
 }
 
 export interface Vehicle {
@@ -155,11 +167,10 @@ export interface TripResponse {
   latestEndTime: string
   hazards?: Hazard[]
   warnings?: TripWarning[]
+  departureProfile?: DepartureProfile
   dataSources: DataSource[]
   requestId?: string
   generatedAt: string
-  /** Vehicles parked during this trip (for return-trip planning). */
-  parkedVehicles?: ParkedVehicle[]
 }
 
 export interface TripWarning {
@@ -172,6 +183,7 @@ export interface TripWarning {
 
 export interface TripSegment {
   segmentIndex: number
+  hazards?: import('./unified-routing.types').RouteHazard[]
   legIndex?: number
   mode: Mode
   ownership?: OwnershipType
@@ -201,16 +213,33 @@ export interface TripSegment {
   minElevation?: number // meters
   // Per-edge surface/road/safety data
   edgeSegments?: RouteEdgeSegment[]
+
+  // Driving: the side traffic keeps to, and where barrelman has the lanes, the
+  // route drawn in them and the lanes to take at each maneuver
+  drivingSide?: DrivingSide
+  laneGeometry?: LaneGeometry
+  lanePlan?: InstructionLanePlan[]
   /** Station entrance this walk uses (snapped during enrichment). `role`
    *  is 'enter' for an access walk into a station, 'exit' for an egress
    *  walk out of one. */
   stationEntrance?: StationEntranceRef
+  /** A transfer walk that leaves the paid area between two stations the
+   *  agency does not connect, so the next ride means paying again. */
+  streetTransfer?: boolean
 }
 
 export interface StationEntranceRef {
   role: 'enter' | 'exit'
   name?: string
+  /** The entrance's own OSM `ref`. */
+  ref?: string
   description?: string
+  /** Where the entrance is, from the streets around it: "Broadway & West 28th Street · NW corner". */
+  cornerLabel?: string
+  /** False for an exit-only entrance; absent when unknown. */
+  entryAllowed?: boolean
+  /** False for an entry-only entrance; absent when unknown. */
+  exitAllowed?: boolean
   /** OSM access-point type: subway_entrance, train_station_entrance,
    *  elevator, etc. */
   accessType?: string
@@ -261,13 +290,16 @@ export interface SharedMobilityDetails {
   }
 }
 
-export interface TransitDetails {
+export interface TransitDetails extends StationGuidance {
   route: TransitRoute
   trip: TransitTrip
   stops: TransitStop[]
   departureStop: TransitStop
   arrivalStop: TransitStop
   headsign?: string
+  /** What the boarding platform's signs call this direction ("Uptown & The
+   *  Bronx"). Absent where unknown; show the headsign instead. */
+  directionLabel?: string
   shortName?: string
   color?: string
   textColor?: string
@@ -460,15 +492,7 @@ export interface SegmentState {
   currentLocation: Coordinate
   currentMode: Mode
   carryingVehicle?: Vehicle
-  parkedVehicles: ParkedVehicle[]
   energy?: EnergyState // For electric vehicles
-}
-
-export interface ParkedVehicle {
-  vehicle: Vehicle
-  location: Coordinate
-  parkedAt: string // ISO timestamp
-  cost?: CurrencyAmount // Parking cost
 }
 
 export interface EnergyState {

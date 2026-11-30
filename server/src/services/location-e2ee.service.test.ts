@@ -8,22 +8,25 @@
  * Note: These tests mock the database layer to test service logic in isolation.
  */
 
-import { describe, test, expect, beforeEach, mock, spyOn } from 'bun:test'
+import { describe, test, expect, beforeEach, mock, spyOn, type Mock } from 'bun:test'
 
 // Mock the database module before importing the service
+type QueryMock = Mock<(...args: unknown[]) => unknown>
+const chainable = (): QueryMock => mock<(...args: unknown[]) => unknown>(() => mockDb)
+
 const mockDb = {
-  select: mock(() => mockDb),
-  insert: mock(() => mockDb),
-  update: mock(() => mockDb),
-  delete: mock(() => mockDb),
-  from: mock(() => mockDb),
-  where: mock(() => mockDb),
-  set: mock(() => mockDb),
-  values: mock(() => mockDb),
-  limit: mock(() => mockDb),
-  orderBy: mock(() => mockDb),
+  select: chainable(),
+  insert: chainable(),
+  update: chainable(),
+  delete: chainable(),
+  from: chainable(),
+  where: chainable(),
+  set: chainable(),
+  values: chainable(),
+  limit: chainable(),
+  orderBy: chainable(),
   returning: mock(() => Promise.resolve([])),
-  leftJoin: mock(() => mockDb),
+  leftJoin: chainable(),
 }
 
 // Mock modules
@@ -51,6 +54,8 @@ import {
   storeEncryptedLocation,
   getEncryptedLocationForFriend,
   getEncryptedLocationsFromFriends,
+  sweepStaleLocations,
+  LOCATION_RETENTION_MS,
 } from './location-e2ee.service'
 
 describe('Location Sharing Configuration', () => {
@@ -193,10 +198,12 @@ describe('Location Sharing Configuration', () => {
       mockInsertQuery.insert.mockReturnValue(mockInsertQuery)
       mockInsertQuery.values.mockReturnValue(mockInsertQuery)
 
+      mockDb.delete.mockClear()
       const config = await setLocationSharingConfig('user-123', 'alice@other.server', {
         enabled: true,
       })
 
+      expect(mockDb.delete).not.toHaveBeenCalled()
       expect(config.friendHandle).toBe('alice@other.server')
       expect(config.enabled).toBe(true)
     })
@@ -238,11 +245,13 @@ describe('Location Sharing Configuration', () => {
       mockUpdateQuery.set.mockReturnValue(mockUpdateQuery)
       mockUpdateQuery.where.mockReturnValue(mockUpdateQuery)
 
+      mockDb.delete.mockClear()
       const config = await setLocationSharingConfig('user-123', 'alice@other.server', {
         enabled: false,
       })
 
       expect(config.enabled).toBe(false)
+      expect(mockDb.delete).toHaveBeenCalledTimes(1)
     })
   })
 
@@ -481,3 +490,37 @@ describe('Integration Scenarios', () => {
   })
 })
 
+
+describe('sweepStaleLocations', () => {
+  beforeEach(() => {
+    mockDb.delete.mockClear()
+    mockDb.where.mockClear()
+    mockDb.returning.mockReset()
+  })
+
+  test('deletes rows past the retention window and reports how many', async () => {
+    const rows = [
+      { userId: 'u1', forFriendHandle: 'bob@test.parchment.app' },
+      { userId: 'u2', forFriendHandle: 'amy@test.parchment.app' },
+    ]
+    mockDb.delete.mockReturnValueOnce({
+      where: () => ({ returning: async () => rows }),
+    })
+    const aliasQuery = {
+      from: mock(() => aliasQuery),
+      where: mock(() => aliasQuery),
+      limit: mock(() => Promise.resolve([])),
+    }
+    mockDb.select.mockReturnValue(aliasQuery)
+
+    expect(await sweepStaleLocations(new Date(LOCATION_RETENTION_MS * 2))).toBe(2)
+    expect(mockDb.delete).toHaveBeenCalledTimes(1)
+  })
+
+  test('does nothing when every location is recent', async () => {
+    mockDb.delete.mockReturnValueOnce({
+      where: () => ({ returning: async () => [] }),
+    })
+    expect(await sweepStaleLocations()).toBe(0)
+  })
+})

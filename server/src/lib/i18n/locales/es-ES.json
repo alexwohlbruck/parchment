@@ -20,7 +20,9 @@
       "challengeNotFound": "No se pudo encontrar la cookie de desafío",
       "invalidSession": "Sesión inválida o expirada",
       "otpExpired": "Ese código ha expirado. Solicita uno nuevo para iniciar sesión.",
-      "insufficientPermissions": "Permisos insuficientes"
+      "insufficientPermissions": "Permisos insuficientes",
+      "tokenScope": "Este token no permite eso",
+      "tokenNotAllowed": "Los tokens no sirven aquí. Inicia sesión."
     },
     "notFound": {
       "place": "Lugar no encontrado",
@@ -35,9 +37,12 @@
     "place": {
       "invalidParams": "Proporcione source+id, name+lat+lng o lat+lng",
       "invalidOsmType": "Tipo OSM no válido. El formato debe ser \"type/id\" donde type es node, way o relation.",
+      "listingUnsupported": "Solo se pueden cambiar los anuncios de lugares de OpenStreetMap.",
+      "listingInvalid": "Ese enlace no es la página de un local en este sitio.",
       "notFoundWithParams": "Lugar no encontrado con los parámetros proporcionados",
       "retrievalError": "Error al recuperar datos del lugar",
-      "coordinatesRequired": "Se requieren lat y lng"
+      "coordinatesRequired": "Se requieren lat y lng",
+      "invalidStay": "Elige una estancia de 1 a 30 noches a partir de hoy"
     },
     "server": {
       "internal": "Se produjo un error interno del servidor",
@@ -45,7 +50,7 @@
       "endpointNotFound": "Este endpoint no existe"
     },
     "rateLimit": {
-      "exceeded": "Se superó el límite de solicitudes"
+      "exceeded": "Demasiados intentos. Espera un poco y vuelve a intentarlo"
     },
     "integration": {
       "failed": "La solicitud al servicio externo falló",
@@ -113,11 +118,17 @@
       "brandSearchFailed": "Error al ejecutar la búsqueda por marca"
     },
     "friends": {
-      "invalidHandle": "Formato de handle no válido. Use alias@domain"
+      "invalidHandle": "Formato de handle no válido. Use alias@domain",
+      "remoteLocationUnsupported": "Aún no puedes compartir tu ubicación con amigos de otros servidores",
+      "shareExpiryInPast": "Elige una hora futura para dejar de compartir"
     },
     "sharing": {
+      "alreadyShared": "Ya lo compartes con esta persona",
+      "remoteDeliveryFailed": "No se pudo contactar con el servidor de esta persona; no se compartió nada",
+      "resourceNotFound": "No encontrado",
       "collectionNotPermitted": "No tienes permiso para compartir esta colección",
-      "federationEnvelopeRequired": "Compartir entre servidores requiere federationSignature + federationNonce + federationTimestamp"
+      "federationEnvelopeRequired": "Compartir entre servidores requiere federationSignature + federationNonce + federationTimestamp",
+      "notFriends": "Solo puedes compartir con tus amigos"
     },
     "library": {
       "collectionNotFound": "Colección no encontrada",
@@ -125,6 +136,7 @@
       "collectionDeleteFailed": "Colección no encontrada o error al eliminar",
       "collectionViewerReadOnly": "El rol de lector no puede modificar esta colección",
       "collectionPointsViewerReadOnly": "El rol de lector no puede modificar los puntos cifrados de esta colección",
+      "pointCreateFailed": "No se pudo guardar el punto",
       "pointNotFound": "Punto no encontrado",
       "bookmarkCreateFailed": "Error al crear el marcador",
       "bookmarkUpdateFailed": "Marcador no encontrado o error al actualizar",
@@ -179,6 +191,7 @@
       "impersonationNotAllowed": "La suplantación no está disponible en producción",
       "cannotImpersonateSelf": "No puedes suplantarte a ti mismo",
       "eraseConfirmationRequired": "Se requiere confirmación. Envía `{ \"confirm\": \"erase-all-my-data\" }`.",
+      "stepUpFailed": "No pudimos confirmar que eres tú. Inténtalo de nuevo.",
       "invalidAlias": "Alias no válido. Usa entre 3 y 30 caracteres alfanuméricos o guiones bajos.",
       "noPendingRevocation": "No hay ninguna revocación pendiente"
     },
@@ -188,7 +201,15 @@
     "feedback": {
       "unavailable": "Los comentarios no están disponibles en este servidor",
       "fetchFailed": "No se pudieron cargar los tableros de comentarios",
-      "submitFailed": "No se pudieron enviar los comentarios"
+      "submitFailed": "No se pudieron enviar los comentarios",
+      "tooManyScreenshots": "Adjunta hasta 4 capturas de pantalla",
+      "invalidScreenshot": "Las capturas deben ser imágenes JPEG, PNG o WebP de menos de 10 MB"
+    },
+    "ask": {
+      "notConfigured": "Preguntar no está configurado en este servidor",
+      "notPermitted": "Preguntar requiere Premium o tu propia clave de OpenRouter",
+      "quotaExceeded": "Ya usaste las preguntas de este mes en Preguntar",
+      "turnedOff": "Preguntar está desactivado en tu configuración"
     }
   },
   "chips": {
@@ -344,11 +365,40 @@
     "internet_access_paid": "Wi-Fi de pago",
     "internet_access_customers": "Wi-Fi (clientes)"
   },
+  "placeAttributes": {
+    "outdoorSeating": "Terraza",
+    "wheelchair": "Accesible en silla de ruedas",
+    "accessibleRestroom": "Baño accesible",
+    "freeWifi": "Wi-Fi gratis",
+    "takeout": "Para llevar",
+    "delivery": "A domicilio",
+    "driveThrough": "Autoservicio",
+    "airConditioning": "Aire acondicionado",
+    "bar": "Con barra",
+    "dogFriendly": "Se admiten perros",
+    "vegan": "Opciones veganas",
+    "vegetarian": "Opciones vegetarianas",
+    "glutenFree": "Opciones sin gluten",
+    "halal": "Halal",
+    "babyChanging": "Cambiador de bebés",
+    "liveMusic": "Música en vivo",
+    "reservations": "Acepta reservas",
+    "open24Hours": "Abierto 24 horas",
+    "lgbtqFriendly": "LGBTQ+ friendly"
+  },
+  "placeGroups": {
+    "restrooms": "Baños",
+    "seating": "Asientos",
+    "pizza": "Pizza",
+    "petFacilities": "Áreas para mascotas",
+    "trashAndRecycling": "Basura y reciclaje",
+    "swimming": "Natación"
+  },
   "email": {
     "verificationCode": {
-      "subject": "Verificación de correo de Parchment",
+      "subject": "Tu código de verificación de Parchment",
       "heading": "Inicia sesión en Parchment",
-      "body": "Introduce este código para verificar tu identidad.",
+      "body": "Tu código de verificación es:",
       "expiry": "Este código caduca en 15 minutos.",
       "ignore": "Si no has solicitado esto, puedes ignorar este correo."
     },
@@ -400,6 +450,36 @@
       "ferryTerminal": "Terminal de ferri",
       "busStop": "Parada de autobús",
       "transitStop": "Parada de transporte público"
+    }
+  },
+  "placeType": {
+    "country": "País",
+    "state": "Estado",
+    "province": "Provincia",
+    "region": "Región",
+    "county": "Condado",
+    "city": "Ciudad",
+    "town": "Pueblo",
+    "village": "Aldea",
+    "municipality": "Municipio",
+    "borough": "Distrito municipal",
+    "district": "Distrito",
+    "township": "Municipio",
+    "neighborhood": "Barrio",
+    "hamlet": "Caserío",
+    "postalCode": "Código postal"
+  },
+  "routing": {
+    "onto": "{{action}} por {{road}}"
+  },
+  "webPlace": {
+    "note": {
+      "intro": "{{name}} no aparece en el mapa.",
+      "opensSoon": "Su sitio web dice que aún no ha abierto, así que está etiquetado como en construcción.",
+      "replaces": "Reemplaza a {{element}}, que ahora no tiene ningún negocio.",
+      "replacesNamed": "Reemplaza a {{element}} ({{former}}), que ha cerrado.",
+      "found": "Encontrado en {{site}} con Parchment.",
+      "tags": "Etiquetas sugeridas:"
     }
   }
 }

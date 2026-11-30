@@ -42,8 +42,59 @@ export const schemaConfigs: Partial<Record<string, SchemaConfig>> = {
       },
     },
   },
+  esriSchema: {
+    fieldConfig: {
+      apiKey: {
+        label: 'API key',
+        description: 'An ArcGIS Location Platform key with the Basemaps privilege',
+        inputProps: { type: 'password', autocomplete: 'new-password' },
+      },
+    },
+  },
+  serpapiSchema: {
+    fieldConfig: {
+      apiKey: {
+        label: 'API key',
+        description: 'From serpapi.com. Each price check is one search',
+        inputProps: { type: 'password', autocomplete: 'new-password' },
+      },
+    },
+  },
+  liteapiSchema: {
+    fieldConfig: {
+      apiKey: {
+        label: 'API key',
+        description: 'From Developer tools in the Nuitée Connect dashboard. A sandbox key prices without booking',
+        inputProps: { type: 'password', autocomplete: 'new-password' },
+      },
+      whitelabelUrl: {
+        label: 'White-label site',
+        description: 'Your booking site, where guests check out',
+        inputProps: { placeholder: 'https://book.example.com' },
+      },
+    },
+  },
+  openrouterSchema: {
+    fieldConfig: {
+      apiKey: {
+        label: 'API key',
+        inputProps: { type: 'password', autocomplete: 'new-password' },
+      },
+      model: {
+        label: 'Model',
+        description: 'Any OpenRouter model id that supports tools',
+        inputProps: { placeholder: 'anthropic/claude-haiku-5.5' },
+      },
+    },
+  },
   quackbackSchema: {
     fieldConfig: {
+      widgetSecret: {
+        label: 'Widget signing secret',
+        description:
+          'Optional. Enables feedback portal login. Copy from Quackback Settings → Widget → Install, and enable Widget sign-in under Portal access.',
+        inputProps: { type: 'password', autocomplete: 'new-password' },
+      },
       url: {
         label: 'Instance URL',
         description: 'Base URL of your Quackback instance',
@@ -118,6 +169,10 @@ export const configSchemas: Record<
     apiKey: z.string().min(1, 'MAP_KEY is required').describe('public'),
   }),
 
+  esriSchema: z.object({
+    apiKey: z.string().min(1, 'API key is required'),
+  }),
+
   hostConfigSchema: z.object({
     host: z.string().url('Please enter a valid URL'),
     apiKey: z.string().min(1, 'API Key is required'),
@@ -143,7 +198,22 @@ export const configSchemas: Record<
     redirectUri: z.string().url('Please enter a valid URL').optional(),
   }),
 
+  serpapiSchema: z.object({
+    apiKey: z.string().min(1, 'API key is required'),
+  }),
+
+  liteapiSchema: z.object({
+    apiKey: z.string().min(1, 'API key is required'),
+    whitelabelUrl: z.string().url('Please enter a valid URL').startsWith('https://', 'Use an https URL'),
+  }),
+
+  openrouterSchema: z.object({
+    apiKey: z.string().min(1, 'API key is required'),
+    model: z.string().optional(),
+  }),
+
   quackbackSchema: z.object({
+    widgetSecret: z.string().optional(),
     url: z.string().url('Please enter a valid URL'),
     apiKey: z.string().min(1, 'API key is required'),
   }),
@@ -244,6 +314,17 @@ export const configSchemas: Record<
       .url('Please enter a valid URL')
       .default('https://api.barrelman.dev'),
     apiKey: z.string().optional(),
+    routingHost: z
+      .string()
+      .url('Please enter a valid URL')
+      .optional()
+      .describe(
+        'Another Barrelman to route through. The host above answers when it cannot.',
+      ),
+    routingApiKey: z
+      .string()
+      .optional()
+      .describe('API key for the routing host, if it differs'),
   }),
 
   axiomSchema: z.object({

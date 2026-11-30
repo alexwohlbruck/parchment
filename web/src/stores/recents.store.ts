@@ -10,11 +10,15 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import type { Place } from '@/types/place.types'
+import type { RouteDetail } from '@/types/transit.types'
 import { formatAddress } from '@/lib/place/place-details'
 import { useAuthStore } from '@/stores/auth.store'
 import {
   recentSearches,
   recentPlaces,
+  recentPlaceIdentity,
+  recentSearchIdentity,
+  transitRouteToRecentPlace,
   type RecentSearchEntry,
   type RecentPlaceEntry,
 } from '@/lib/recents'
@@ -168,6 +172,23 @@ export const useRecentsStore = defineStore('recents', () => {
     searches.value = recentSearches.list()
   }
 
+  /** Record a question asked in Ask, so it reopens that conversation. */
+  function recordAskSearch(question: string, threadId: string) {
+    const userId = currentUserId()
+    const query = question.trim()
+    if (!userId || !query) return
+    recentSearches.record({ query, kind: 'ask', threadId, iconName: 'MessageCircleQuestion', at: Date.now() }, userId)
+    searches.value = recentSearches.list()
+  }
+
+  /** Forget Ask questions, all of them or one conversation's. */
+  function forgetAskSearches(threadId?: string) {
+    const userId = currentUserId()
+    if (!userId) return
+    recentSearches.retain(e => e.kind !== 'ask' || (threadId !== undefined && e.threadId !== threadId), userId)
+    searches.value = recentSearches.list()
+  }
+
   function recordPlace(place: Partial<Place>) {
     const userId = currentUserId()
     if (!userId) return
@@ -175,6 +196,25 @@ export const useRecentsStore = defineStore('recents', () => {
     if (!entry) return
     recentPlaces.record(entry, userId)
     places.value = recentPlaces.list()
+  }
+
+  function recordTransitRoute(route: RouteDetail) {
+    const userId = currentUserId()
+    if (!userId) return
+    recentPlaces.record(transitRouteToRecentPlace(route), userId)
+    places.value = recentPlaces.list()
+  }
+
+  /** Forget one recent, by its `recentSearchIdentity` or `recentPlaceIdentity`. */
+  function forget(identity: string) {
+    const userId = currentUserId()
+    if (!userId) return
+    const keepSearch = (e: RecentSearchEntry) => recentSearchIdentity(e) !== identity
+    const keepPlace = (e: RecentPlaceEntry) => recentPlaceIdentity(e) !== identity
+    recentSearches.retain(keepSearch, userId)
+    recentPlaces.retain(keepPlace, userId)
+    searches.value = searches.value.filter(keepSearch)
+    places.value = places.value.filter(keepPlace)
   }
 
   async function clearSearches() {
@@ -197,9 +237,13 @@ export const useRecentsStore = defineStore('recents', () => {
     ensureSearchesHydrated,
     ensurePlacesHydrated,
     recordSearch,
+    recordAskSearch,
+    forgetAskSearches,
     recordCategorySearch,
     recordBrandSearch,
     recordPlace,
+    recordTransitRoute,
+    forget,
     clearSearches,
     clearPlaces,
   }

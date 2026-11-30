@@ -1,5 +1,5 @@
 import mitt from 'mitt'
-import { computed, ref, toRaw } from 'vue'
+import { computed, ref, shallowRef, toRaw } from 'vue'
 import { defineStore } from 'pinia'
 import {
   Basemap,
@@ -17,9 +17,14 @@ import {
   LocateFlySpeed,
   StartupLocation,
   GridSnapMode,
+  ShadowMode,
+  MAP_STYLE_IDS,
 } from '@/types/map.types'
 import { MapStrategy } from '@/services/map/providers/map.strategy'
 import { useStorage } from '@vueuse/core'
+import type { IndoorFocus } from '@/lib/indoor/indoor-venue'
+import { resolveHdRoads } from '@/lib/map-style/hd-roads'
+import { DEFAULT_IMAGERY_STACK } from '@server/constants/default-imagery'
 
 const emitter = mitt<MapEvents>()
 
@@ -28,21 +33,25 @@ const defaultSettings: MapSettings = {
   engine: MapEngine.MAPLIBRE,
   projection: MapProjection.GLOBE,
   basemap: 'standard',
-  mapStyle: 'parchment',
+  mapStyle: 'charlotte',
   poiStyle: 'badge',
-  terrain3d: false,
+  terrain3d: true,
   buildings3d: true,
   objects3d: true,
+  shadows: ShadowMode.ALWAYS,
+  plantDay: null,
+  seasons: true,
   poiLabels: true,
   roadLabels: true,
   transitLabels: true,
   placeLabels: true,
-  hdRoads: false,
-  indoorMaps: false,
+  hdRoads: null,
+  indoorMaps: true,
   northUpSnap: true,
   gridSnapMode: GridSnapMode.NORTH_UP,
   locateFlySpeed: LocateFlySpeed.NORMAL,
   startupLocation: StartupLocation.LAST_VISITED,
+  satelliteImagery: [...DEFAULT_IMAGERY_STACK],
 }
 
 // Compute default control settings based on screen size (mobile vs desktop)
@@ -84,7 +93,7 @@ export const useMapStore = defineStore('map', () => {
     return mapStrategy
   }
 
-  const settings = useStorage<MapSettings>('map', defaultSettings)
+  const settings = useStorage<MapSettings>('map', { ...defaultSettings })
 
   /**
    * The user's own appearance settings, parked while a canvas overrides them.
@@ -122,6 +131,46 @@ export const useMapStore = defineStore('map', () => {
     settings.value.buildings3d = settings.value.objects3d ?? true
   }
   if (settings.value.objects3d === undefined) settings.value.objects3d = true
+  settings.value.shadows ??= ShadowMode.ALWAYS
+  settings.value.plantDay ??= null
+  settings.value.seasons ??= true
+  settings.value.satelliteImagery ??= [...DEFAULT_IMAGERY_STACK]
+  settings.value.basemap ??= 'standard'
+  // A retired style id, such as the one Charlotte had while it was called Parchment.
+  if (!MAP_STYLE_IDS.includes(settings.value.mapStyle)) settings.value.mapStyle = defaultSettings.mapStyle
+
+  // HD roads became default-on for MapLibre. A stored `false` from the old
+  // default can't be told apart from a chosen one, so clear it once.
+  const hdRoadsDefaultApplied = useStorage('map-hd-roads-default', false)
+  if (!hdRoadsDefaultApplied.value) {
+    if (settings.value.hdRoads === false) settings.value.hdRoads = null
+    hdRoadsDefaultApplied.value = true
+  }
+
+  // Indoor maps became default-on once MapLibre drew them; clear the old default once.
+  const indoorDefaultApplied = useStorage('map-indoor-default', false)
+  if (!indoorDefaultApplied.value) {
+    settings.value.indoorMaps = true
+    indoorDefaultApplied.value = true
+  }
+
+  /** The user's own settings, whatever a canvas is showing over them. */
+  const ownSettings = computed<MapSettings>(() => ({
+    ...settings.value,
+    ...parkedSettings.value,
+  }))
+
+  function setOwnSettings(patch: Partial<MapSettings>) {
+    for (const key of Object.keys(patch) as Array<keyof MapSettings>) {
+      const target = key in parkedSettings.value ? parkedSettings.value : settings.value
+      Object.assign(target, { [key]: patch[key] })
+    }
+  }
+
+  const hdRoads = computed(() =>
+    resolveHdRoads(settings.value.hdRoads, settings.value.engine),
+  )
+
   const controlSettings = useStorage<MapControlSettings>(
     'map-controls',
     getDefaultControlSettings(),
@@ -159,6 +208,10 @@ export const useMapStore = defineStore('map', () => {
     settings.value.poiStyle = poiStyle
   }
 
+  function setSatelliteImagery(ids: string[]) {
+    settings.value.satelliteImagery = ids
+  }
+
   // Event methods
   function on<K extends keyof MapEvents>(
     event: K,
@@ -180,6 +233,9 @@ export const useMapStore = defineStore('map', () => {
 
   const pegman = ref<Pegman | null>(null)
 
+  /** The venue whose floors the picker offers, and the one showing. */
+  const indoorFocus = shallowRef<IndoorFocus>(null)
+
   function setPegman(pegman_: Pegman) {
     pegman.value = pegman_
   }
@@ -194,17 +250,22 @@ export const useMapStore = defineStore('map', () => {
     setMapStrategy,
     getMapStrategy,
     settings,
+    ownSettings,
+    setOwnSettings,
+    hdRoads,
     controlSettings,
     mapCamera,
     setMapCamera,
     setBasemap,
     setMapStyle,
     setPoiStyle,
+    setSatelliteImagery,
     on,
     off,
     emit,
     pegman,
     setPegman,
     clearPegman,
+    indoorFocus,
   }
 })

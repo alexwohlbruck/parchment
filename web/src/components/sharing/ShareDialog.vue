@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import {
   Dialog,
@@ -25,6 +26,7 @@ import { useCollectionsService } from '@/services/library/collections.service'
 import { sealCollectionShare } from '@/lib/identity/collection-share'
 
 import { useFriendsStore } from '@/stores/friends.store'
+import { useFriendKeyPinsStore } from '@/stores/friends/friend-key-pins.store'
 import { useIdentityStore } from '@/stores/identity.store'
 import { useAuthStore } from '@/stores/auth.store'
 import { useServerUrl, api } from '@/lib/api'
@@ -45,6 +47,7 @@ import {
   sign as signEd25519,
 } from '@/lib/identity/federation-crypto'
 import { rotateCollectionKey } from '@/lib/identity/collection-rotation'
+import { isRemoteHandle } from '@/lib/identity/handle'
 import type { Collection, ShareRole } from '@/types/library.types'
 
 /**
@@ -74,6 +77,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const router = useRouter()
 const serverUrl = useServerUrl()
 const friendsStore = useFriendsStore()
 const identityStore = useIdentityStore()
@@ -149,7 +153,7 @@ async function refreshShares() {
     shares.value = list.filter(s => s.status !== 'revoked')
   } catch (err) {
     console.error('Failed to load shares', err)
-    toast.error(t('sharing.errors.loadFailed'))
+    toast.error(t('sharing.errors.loadFailed'), { cause: err })
   } finally {
     loading.value = false
   }
@@ -205,27 +209,34 @@ const publicUrl = computed(() => {
   return buildPublicLinkUrl(window.location.origin, publicToken.value)
 })
 
-/**
- * Does this handle live on a server other than our own? If yes, the share
- * will travel over federation and the client must sign an envelope so the
- * remote peer can verify the sender + payload haven't been tampered with.
- */
-function isRemoteHandle(handle: string): boolean {
-  const domain = serverDomain.value
-  if (!domain) return false
-  const [, recipientDomain] = handle.split('@')
-  if (!recipientDomain) return false
-  return recipientDomain !== domain
+function showIdentityWarning() {
+  toast.warning(t('sharing.errors.identityRequired'), {
+    id: 'identity-required',
+    action: {
+      label: t('notifications.manageIdentity'),
+      onClick: () => {
+        emit('update:open', false)
+        void router.push({ path: '/settings/account', hash: '#identity' })
+      },
+    },
+  })
 }
 
 async function addShare(friendHandle: string, role: ShareRole = 'viewer') {
   if (!isSetupComplete.value || !encryptionPrivateKey.value) {
-    toast.warning(t('sharing.errors.identityRequired'))
+    showIdentityWarning()
     return
   }
   const friend = friends.value.find(f => f.friendHandle === friendHandle)
   if (!friend?.friendEncryptionKey) {
     toast.error(t('sharing.errors.missingFriendKey'))
+    return
+  }
+  const trusted = await useFriendKeyPinsStore().trustedKeys(friend)
+  if (!trusted) {
+    toast.error(t('sharing.errors.friendKeysChanged', {
+      name: friend.friendName || friendHandle.split('@')[0],
+    }))
     return
   }
 
@@ -236,7 +247,7 @@ async function addShare(friendHandle: string, role: ShareRole = 'viewer') {
       ? await collectionsService.collectionKey(props.collection)
       : undefined
     if (isPrivate && !key) {
-      toast.warning(t('sharing.errors.identityRequired'))
+      showIdentityWarning()
       return
     }
     const encrypted = sealCollectionShare({
@@ -247,7 +258,7 @@ async function addShare(friendHandle: string, role: ShareRole = 'viewer') {
         keyVersion: props.collection.metadataKeyVersion ?? 1,
       },
       ownerPrivateKey: encryptionPrivateKey.value,
-      recipientPublicKey: importPublicKey(friend.friendEncryptionKey),
+      recipientPublicKey: importPublicKey(trusted.encryptionKey),
     })
 
     // Build the v2 federation envelope when the recipient is remote. The
@@ -257,9 +268,9 @@ async function addShare(friendHandle: string, role: ShareRole = 'viewer') {
     let federationSignature: string | undefined
     let federationNonce: string | undefined
     let federationTimestamp: string | undefined
-    if (isRemoteHandle(friendHandle)) {
+    if (isRemoteHandle(friendHandle, serverDomain.value)) {
       if (!signingPrivateKey.value) {
-        toast.warning(t('sharing.errors.identityRequired'))
+        showIdentityWarning()
         return
       }
       federationNonce = generateFederationNonce()
@@ -299,7 +310,12 @@ async function addShare(friendHandle: string, role: ShareRole = 'viewer') {
     emit('changed')
   } catch (err) {
     console.error('Failed to create share', err)
-    toast.error(t('sharing.errors.createFailed'))
+    const notFriends =
+      (err as { response?: { status?: number } })?.response?.status === 403
+    toast.error(
+      t(notFriends ? 'sharing.errors.notFriends' : 'sharing.errors.createFailed'),
+      { cause: err },
+    )
   } finally {
     mutating.value = false
   }
@@ -314,7 +330,7 @@ async function onChangeRole(row: AccessRow, newRole: ShareRole) {
     emit('changed')
   } catch (err) {
     console.error('Failed to change role', err)
-    toast.error(t('sharing.errors.roleChangeFailed'))
+    toast.error(t('sharing.errors.roleChangeFailed'), { cause: err })
     await refreshShares()
   } finally {
     mutating.value = false
@@ -339,7 +355,7 @@ async function onRemove(row: AccessRow) {
     // return ciphertext they can't decrypt.
     if (props.collection.scheme === 'user-e2ee') {
       if (!encryptionPrivateKey.value || !authStore.me?.id) {
-        toast.warning(t('sharing.errors.identityRequired'))
+        showIdentityWarning()
         return
       }
 
@@ -348,20 +364,19 @@ async function onRemove(row: AccessRow) {
       const { data: pointsResp } = await api.get(
         `/library/collections/${props.collection.id}/encrypted-points`,
       )
-      const remainingShares = activeShares.value
-        .filter(s => s.id !== row.shareId)
-        .map(s => {
-          const friend = friends.value.find(
-            f => f.friendHandle === s.recipientHandle,
-          )
-          if (!friend?.friendEncryptionKey) return null
-          return {
-            id: s.id,
-            recipientHandle: s.recipientHandle,
-            recipientEncryptionKey: friend.friendEncryptionKey,
-          }
-        })
-        .filter((x): x is NonNullable<typeof x> => x !== null)
+      const remaining = activeShares.value.filter(s => s.id !== row.shareId)
+      const remainingShares = remaining.flatMap(s => {
+        const key = friends.value.find(
+          f => f.friendHandle === s.recipientHandle,
+        )?.friendEncryptionKey
+        return key
+          ? [{ id: s.id, recipientHandle: s.recipientHandle, recipientEncryptionKey: key }]
+          : []
+      })
+      if (remainingShares.length !== remaining.length) {
+        toast.error(t('sharing.errors.remainingKeysMissing'))
+        return
+      }
 
       await rotateCollectionKey({
         collection: props.collection,
@@ -382,7 +397,7 @@ async function onRemove(row: AccessRow) {
     emit('changed')
   } catch (err) {
     console.error('Failed to revoke share', err)
-    toast.error(t('sharing.errors.revokeFailed'))
+    toast.error(t('sharing.errors.revokeFailed'), { cause: err })
   } finally {
     mutating.value = false
   }
@@ -396,7 +411,7 @@ async function onMintPublicLink() {
     emit('changed')
   } catch (err) {
     console.error('Failed to mint public link', err)
-    toast.error(t('sharing.errors.publicLinkFailed'))
+    toast.error(t('sharing.errors.publicLinkFailed'), { cause: err })
   } finally {
     mutating.value = false
   }
@@ -410,7 +425,7 @@ async function onRevokePublicLink() {
     emit('changed')
   } catch (err) {
     console.error('Failed to revoke public link', err)
-    toast.error(t('sharing.errors.publicLinkRevokeFailed'))
+    toast.error(t('sharing.errors.publicLinkRevokeFailed'), { cause: err })
   } finally {
     mutating.value = false
   }
@@ -421,8 +436,8 @@ async function onCopyPublicLink() {
   try {
     await navigator.clipboard.writeText(publicUrl.value)
     toast.success(t('sharing.publicLink.copied'))
-  } catch {
-    toast.error(t('sharing.errors.copyFailed'))
+  } catch (error) {
+    toast.error(t('sharing.errors.copyFailed'), { cause: error })
   }
 }
 

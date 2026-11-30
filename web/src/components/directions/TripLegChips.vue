@@ -7,6 +7,7 @@ import {
 } from '@/lib/directions/travel-mode-colors'
 import { getModeIcon, getSegmentIcon } from '@/lib/directions/travel-mode-icons'
 import { tripChips, type TripChip } from '@/lib/directions/trip-chips'
+import { formatDurationParts } from '@/lib/time-format'
 import type { TripOption } from '@/types/directions.types'
 
 const props = defineProps<{ segments: TripOption['segments'] }>()
@@ -27,14 +28,14 @@ function badgeStyle(chip: Extract<TripChip, { kind: 'transit' }>) {
         class="size-3 shrink-0 text-muted-foreground/40"
       />
 
-      <span v-if="chip.kind === 'transit'" class="inline-flex items-center gap-1">
+      <span v-if="chip.kind === 'transit'" class="inline-flex items-center gap-1 min-w-0">
         <component
           :is="getSegmentIcon('transit', chip.routeType)"
           class="size-3.5 text-muted-foreground"
         />
         <span
           v-if="chip.label"
-          class="rounded px-1.5 py-px text-[11px] font-bold leading-[1.35] text-white"
+          class="rounded px-1.5 py-px text-[11px] font-bold leading-[1.35] text-white truncate max-w-40"
           :class="!chip.color && getTravelModeCssClass('transit')"
           :style="badgeStyle(chip)"
         >
@@ -53,7 +54,7 @@ function badgeStyle(chip: Extract<TripChip, { kind: 'transit' }>) {
             color: getTravelModeColor(chip.kind === 'walk' ? 'walking' : chip.mode),
           }"
         />
-        {{ chip.minutes }}<span class="text-[10px] font-normal">min</span>
+        <span v-for="part in formatDurationParts(chip.minutes * 60).parts" :key="part.unit">{{ part.value }}<span class="text-[10px] font-normal">{{ part.unit }}</span></span>
       </span>
     </template>
   </div>

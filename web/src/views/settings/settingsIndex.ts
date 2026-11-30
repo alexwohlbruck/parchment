@@ -1,16 +1,18 @@
 import {
-  ActivityIcon,
+  MessageCircleQuestionIcon,
   BlocksIcon,
-  CarFrontIcon,
   CodeIcon,
+  ServerCogIcon,
   CogIcon,
   Contact2Icon,
   PaintbrushIcon,
+  RouteIcon,
   UserRoundIcon,
 } from 'lucide-vue-next'
 import { PermissionId, type PermissionRule } from '@/types/auth.types'
 import type { Icon } from '@/types/app.types'
 import type { ThemeColor } from '@/lib/utils'
+import { IntegrationScope } from '@/types/integrations.types'
 
 // The settings index drives the in-page sub-navigation, the cross-tab
 // settings search, the sidebar's top-level tabs, and the command palette
@@ -45,8 +47,9 @@ export type SettingsPageDef = {
   // it belongs to the same product, with light/dark-aware tints rendered
   // by ItemIcon.
   iconColor: ThemeColor
-  disabled?: boolean
   permissions?: PermissionRule
+  admin?: boolean
+  integrationScope?: IntegrationScope
   sections: SettingsSectionDef[]
 }
 
@@ -116,6 +119,12 @@ export const settingsIndex: SettingsPageDef[] = [
         titleKey: 'settings.account.passkeys.title',
         keywords: ['webauthn', 'biometric', 'security key'],
       },
+      {
+        id: 'export',
+        titleKey: 'dataExport.title',
+        descriptionKey: 'dataExport.description',
+        keywords: ['download', 'backup', 'takeout', 'gdpr', 'gpx', 'kml', 'geojson', 'zip'],
+      },
     ],
   },
   {
@@ -170,14 +179,122 @@ export const settingsIndex: SettingsPageDef[] = [
       {
         id: 'floor-numbering',
         titleKey: 'settings.behavior.floorNumbering.title',
-        descriptionKey: 'settings.behavior.floorNumbering.description',
         keywords: ['floors', 'levels', 'ground floor'],
       },
       {
         id: 'units',
         titleKey: 'settings.behavior.units.title',
-        descriptionKey: 'settings.behavior.units.description',
         keywords: ['metric', 'imperial', 'temperature', 'distance', 'speed'],
+      },
+      {
+        id: 'battery-saver',
+        titleKey: 'settings.behavior.batterySaver.title',
+        keywords: ['battery', 'power', 'low power', 'energy', 'oled'],
+        items: [
+          { titleKey: 'settings.behavior.batterySaver.auto' },
+        ],
+      },
+      {
+        id: 'home-screen',
+        titleKey: 'settings.behavior.homeScreen.title',
+        keywords: ['sheet', 'drawer', 'library', 'peek'],
+      },
+    ],
+  },
+  {
+    pageId: 'navigation',
+    to: '/settings/navigation',
+    icon: RouteIcon,
+    iconColor: 'teal',
+    sections: [
+      {
+        id: 'modes',
+        titleKey: 'settings.navigation.modes.title',
+        descriptionKey: 'settings.navigation.modes.description',
+        keywords: ['transit', 'bike', 'bike share', 'scooter', 'rideshare', 'driving', 'car'],
+      },
+      {
+        id: 'trip-preference',
+        titleKey: 'settings.navigation.tripPreference.title',
+        keywords: ['sort', 'fastest', 'cheapest', 'transfers', 'walking', 'balanced'],
+      },
+      {
+        id: 'routing',
+        titleKey: 'settings.navigation.routing.title',
+        keywords: ['routing engine', 'ferries', 'parking', 'vehicle location'],
+      },
+      {
+        id: 'routing-walking',
+        titleKey: 'settings.navigation.routing.modes.walking',
+        keywords: ['hills', 'lit paths', 'walking speed', 'wheelchair'],
+      },
+      {
+        id: 'routing-biking',
+        titleKey: 'settings.navigation.routing.modes.biking',
+        keywords: ['bike type', 'hills', 'surface', 'paved', 'cycling speed'],
+      },
+      {
+        id: 'routing-transit',
+        titleKey: 'settings.navigation.routing.modes.transit',
+        keywords: ['walking distance', 'transfers', 'arrive early', 'buffer', 'wheelchair'],
+      },
+      {
+        id: 'routing-driving',
+        titleKey: 'settings.navigation.routing.modes.driving',
+        keywords: ['highways', 'tolls', 'hov'],
+      },
+      {
+        id: 'vehicles',
+        titleKey: 'settings.vehicles.title',
+        descriptionKey: 'settings.vehicles.description',
+        keywords: ['car', 'bike', 'scooter', 'vehicle', 'parking', 'location'],
+      },
+      {
+        id: 'guidance',
+        titleKey: 'guidance.settings.title',
+        keywords: ['camera', 'north up', 'heading up', '3d', 'look ahead', 'turn by turn', 'speed limit'],
+      },
+      {
+        id: 'voice',
+        titleKey: 'guidance.settings.voiceTitle',
+        keywords: ['voice', 'speech', 'speaking speed'],
+      },
+      {
+        id: 'location-marker',
+        titleKey: 'guidance.vehicle.title',
+        descriptionKey: 'guidance.vehicle.description',
+        keywords: ['puck', 'arrow', 'car', 'color', 'marker'],
+      },
+    ],
+  },
+  {
+    pageId: 'ask',
+    to: '/settings/ask',
+    icon: MessageCircleQuestionIcon,
+    iconColor: 'violet',
+    sections: [
+      {
+        id: 'ask',
+        titleKey: 'settings.ask.title',
+        keywords: ['ai', 'assistant', 'turn off', 'disable', 'questions'],
+        items: [{ titleKey: 'settings.ask.enabled.title' }, { titleKey: 'settings.ask.suggest.title' }],
+      },
+      {
+        id: 'ask-data',
+        titleKey: 'settings.ask.data.title',
+        keywords: ['location', 'privacy', 'web search', 'internet'],
+        items: [{ titleKey: 'settings.ask.shareLocation.title' }, { titleKey: 'settings.ask.webSearch.title' }],
+      },
+      {
+        id: 'ask-history',
+        titleKey: 'settings.ask.history.title',
+        keywords: ['conversations', 'threads', 'delete', 'expire', 'retention'],
+        items: [{ titleKey: 'settings.ask.history.save.title' }, { titleKey: 'settings.ask.history.keep.title' }],
+      },
+      {
+        id: 'ask-key',
+        titleKey: 'settings.ask.key.title',
+        keywords: ['openrouter', 'api key', 'model'],
       },
     ],
   },
@@ -192,9 +309,14 @@ export const settingsIndex: SettingsPageDef[] = [
         titleKey: 'settings.appearance.appTheme.title',
         keywords: ['dark mode', 'light mode', 'color', 'accent'],
         items: [
+          { titleKey: 'settings.appearance.appTheme.uiTheme.title', keywords: ['parchment', 'modern', 'chart'] },
           { titleKey: 'settings.appearance.appTheme.color.title' },
           { titleKey: 'settings.appearance.appTheme.radius.title' },
           { titleKey: 'settings.appearance.appTheme.theme.title' },
+          {
+            titleKey: 'settings.appearance.appTheme.uiScale.title',
+            keywords: ['scale', 'zoom', 'text size', 'font size'],
+          },
         ],
       },
       {
@@ -205,8 +327,7 @@ export const settingsIndex: SettingsPageDef[] = [
           { titleKey: 'settings.mapSettings.configuration.3dTerrain' },
           {
             titleKey: 'settings.mapSettings.configuration.hdRoads',
-            descriptionKey:
-              'settings.mapSettings.configuration.hdRoadsDescription',
+            keywords: ['hd roads', 'turn arrows'],
           },
           {
             titleKey: 'settings.mapSettings.configuration.indoorMaps',
@@ -238,7 +359,13 @@ export const settingsIndex: SettingsPageDef[] = [
       {
         id: 'style',
         titleKey: 'settings.mapSettings.style.title',
-        items: [{ titleKey: 'settings.mapSettings.style.mapStyle' }],
+        items: [
+          { titleKey: 'settings.mapSettings.style.mapStyle' },
+          {
+            titleKey: 'settings.mapSettings.style.imagery.title',
+            descriptionKey: 'settings.mapSettings.style.imagery.description',
+          },
+        ],
       },
       {
         id: 'layers',
@@ -248,44 +375,38 @@ export const settingsIndex: SettingsPageDef[] = [
     ],
   },
   {
-    pageId: 'vehicles',
-    to: '/settings/vehicles',
-    icon: CarFrontIcon,
-    iconColor: 'teal',
-    sections: [
-      {
-        id: 'vehicles',
-        titleKey: 'settings.vehicles.title',
-        descriptionKey: 'settings.vehicles.description',
-        keywords: ['car', 'bike', 'scooter', 'vehicle', 'parking', 'location'],
-      },
-    ],
-  },
-  {
     pageId: 'integrations',
     to: '/settings/integrations',
     icon: BlocksIcon,
     iconColor: 'amber',
+    integrationScope: IntegrationScope.USER,
+    permissions: PermissionId.INTEGRATIONS_READ_USER,
+    sections: [
+      {
+        id: 'integrations',
+        titleKey: 'settings.integrations.title',
+        keywords: ['integration', 'connector', 'account', 'osm', 'dawarich'],
+      },
+    ],
+  },
+  {
+    pageId: 'system-integrations',
+    to: '/settings/system-integrations',
+    icon: ServerCogIcon,
+    iconColor: 'amber',
+    admin: true,
+    integrationScope: IntegrationScope.SYSTEM,
     permissions: {
       any: [
-        PermissionId.INTEGRATIONS_READ_USER,
         PermissionId.INTEGRATIONS_READ_SYSTEM,
         PermissionId.INTEGRATIONS_WRITE_SYSTEM,
       ],
     },
     sections: [
       {
-        id: 'integrations',
-        titleKey: 'settings.integrations.title',
-        descriptionKey: 'settings.integrations.description',
-        keywords: [
-          'integration',
-          'connector',
-          'service',
-          'api',
-          'osm',
-          'mapbox',
-        ],
+        id: 'system-integrations',
+        titleKey: 'settings.system-integrations.title',
+        keywords: ['integration', 'connector', 'service', 'api', 'mapbox'],
       },
     ],
   },
@@ -294,6 +415,7 @@ export const settingsIndex: SettingsPageDef[] = [
     to: '/settings/users',
     icon: Contact2Icon,
     iconColor: 'sky',
+    admin: true,
     permissions: {
       any: [
         PermissionId.USERS_READ,
@@ -320,15 +442,6 @@ export const settingsIndex: SettingsPageDef[] = [
       },
     ],
   },
-  {
-    pageId: 'system',
-    to: '/settings/system',
-    icon: ActivityIcon,
-    iconColor: 'parchment',
-    disabled: true,
-    permissions: PermissionId.SYSTEM_READ,
-    sections: [],
-  },
   // Dev-only entry — surfaces the GPX track simulator for testing
   // location-aware features without physically moving. The whole entry
   // is omitted from the array in production builds, so the page never
@@ -340,6 +453,7 @@ export const settingsIndex: SettingsPageDef[] = [
           to: '/settings/developer',
           icon: CodeIcon,
           iconColor: 'iris' as const,
+          admin: true,
           sections: [
             {
               id: 'gpx-simulator',
@@ -357,6 +471,12 @@ export const settingsIndex: SettingsPageDef[] = [
               titleKey: 'settings.developer.buildingShading.title',
               descriptionKey: 'settings.developer.buildingShading.description',
               keywords: ['building', 'shadow', 'shading', 'occlusion', 'edge', '3d', 'lighting'],
+            },
+            {
+              id: 'battery-run',
+              titleKey: 'settings.developer.batteryRun.title',
+              descriptionKey: 'settings.developer.batteryRun.description',
+              keywords: ['battery', 'power', 'saver', 'drain', 'gps'],
             },
             {
               id: 'dev-info',

@@ -40,21 +40,22 @@ mock.module('./routing.service', () => ({
 }))
 
 // Mock transit routing service — used for transit legs
-const mockGetTransitRoute = mock<AnyAsync>(async () => ({
-  itineraries: [],
-  metadata: { searchWindow: 3600 },
-}))
 const mockGetIntermodalRoute = mock<AnyAsync>(async () => ({
   itineraries: [],
   metadata: { searchWindow: 3600 },
 }))
 const mockGetNearestEntrance = mock<AnyAsync>(async () => null)
+const mockFindEntrances = mock<AnyAsync>(async () => null)
+const mockGetRoutesForStop = mock<AnyAsync>(async () => [])
+const mockGetStopDepartures = mock<AnyAsync>(async () => null)
 
 mock.module('./transit-routing.service', () => ({
   transitRoutingService: {
-    getTransitRoute: mockGetTransitRoute,
     getIntermodalRoute: mockGetIntermodalRoute,
     getNearestEntrance: mockGetNearestEntrance,
+    findEntrances: mockFindEntrances,
+    getRoutesForStop: mockGetRoutesForStop,
+    getStopDepartures: mockGetStopDepartures,
   },
 }))
 
@@ -63,6 +64,12 @@ const mockSearchByCategory = mock<AnyAsync>(async () => [])
 
 mock.module('./search.service', () => ({
   searchByCategory: mockSearchByCategory,
+}))
+
+const mockForwardGeocode = mock<AnyAsync>(async () => ({ results: [], integrationId: null }))
+
+mock.module('./geocoding.service', () => ({
+  forwardGeocode: mockForwardGeocode,
 }))
 
 // ── Import under test (after mocks) ──────────────────────────────────────────
@@ -218,11 +225,16 @@ let tripService: InstanceType<typeof TripService>
 
 beforeEach(() => {
   mockGetRoute.mockReset()
-  mockGetTransitRoute.mockReset()
   mockGetIntermodalRoute.mockReset()
   mockGetNearestEntrance.mockReset()
   mockGetNearestEntrance.mockImplementation(async () => null)
   mockSearchByCategory.mockReset()
+  mockGetRoutesForStop.mockReset()
+  mockGetRoutesForStop.mockImplementation(async () => [])
+  mockGetStopDepartures.mockReset()
+  mockGetStopDepartures.mockImplementation(async () => null)
+  mockForwardGeocode.mockReset()
+  mockForwardGeocode.mockImplementation(async () => ({ results: [], integrationId: null }))
   tripService = new TripService()
 
   // Default transit mock — no itineraries (tests opt in)
@@ -285,36 +297,6 @@ describe('TripService — mode generation', () => {
 
 
 describe('TripService — buildTransitSegment', () => {
-  test('maps MOTIS BUS mode correctly', () => {
-    const mode = (tripService as any).mapMotisMode('BUS')
-    expect(mode).toBe('bus')
-  })
-
-  test('maps MOTIS RAIL mode correctly', () => {
-    const mode = (tripService as any).mapMotisMode('RAIL')
-    expect(mode).toBe('rail')
-  })
-
-  test('maps MOTIS SUBWAY mode correctly', () => {
-    const mode = (tripService as any).mapMotisMode('SUBWAY')
-    expect(mode).toBe('subway')
-  })
-
-  test('maps MOTIS TRAM mode correctly', () => {
-    const mode = (tripService as any).mapMotisMode('TRAM')
-    expect(mode).toBe('tram')
-  })
-
-  test('maps MOTIS FERRY mode correctly', () => {
-    const mode = (tripService as any).mapMotisMode('FERRY')
-    expect(mode).toBe('ferry')
-  })
-
-  test('maps unknown MOTIS mode to bus', () => {
-    const mode = (tripService as any).mapMotisMode('UNKNOWN_MODE')
-    expect(mode).toBe('bus')
-  })
-
   test('builds transit segment with CO2 estimate', () => {
     const leg = {
       mode: 'BUS',
@@ -333,12 +315,7 @@ describe('TripService — buildTransitSegment', () => {
       routeId: 'route-9x',
     }
 
-    const segment = (tripService as any).buildTransitSegment(
-      leg,
-      CHARLOTTE_ORIGIN,
-      CHARLOTTE_DEST,
-      '2026-01-15T08:05:00Z',
-    )
+    const segment = (tripService as any).buildTransitSegment(leg)
 
     expect(segment.co2).toBeCloseTo(5000 * 0.00005, 5) // ~50g/km
     expect(segment.mode).toBe('transit')
@@ -360,12 +337,7 @@ describe('TripService — buildTransitSegment', () => {
       departureDelay: 120, // 2 minutes late
     }
 
-    const segment = (tripService as any).buildTransitSegment(
-      leg,
-      CHARLOTTE_ORIGIN,
-      CHARLOTTE_DEST,
-      '2026-01-15T08:05:00Z',
-    )
+    const segment = (tripService as any).buildTransitSegment(leg)
 
     expect(segment.details.transitDetails.realTimeData).toBe(true)
     expect(segment.details.transitDetails.delay).toBe(120)
@@ -385,12 +357,7 @@ describe('TripService — buildTransitSegment', () => {
       headsign: 'Downtown',
     }
 
-    const segment = (tripService as any).buildTransitSegment(
-      leg,
-      CHARLOTTE_ORIGIN,
-      CHARLOTTE_DEST,
-      '2026-01-15T08:05:00Z',
-    )
+    const segment = (tripService as any).buildTransitSegment(leg)
 
     expect(segment.details.transitDetails.realTimeData).toBeUndefined()
     expect(segment.details.transitDetails.delay).toBeUndefined()
@@ -418,12 +385,7 @@ describe('TripService — buildTransitSegment', () => {
       ],
     }
 
-    const segment = (tripService as any).buildTransitSegment(
-      leg,
-      CHARLOTTE_ORIGIN,
-      CHARLOTTE_DEST,
-      '2026-01-15T08:05:00Z',
-    )
+    const segment = (tripService as any).buildTransitSegment(leg)
 
     const opts = segment.details.transitDetails.routeOptions
     expect(opts).toBeDefined()
@@ -445,12 +407,7 @@ describe('TripService — buildTransitSegment', () => {
       interchangeableRoutes: [{ routeId: 'r9x', shortName: '9X' }],
     }
 
-    const segment = (tripService as any).buildTransitSegment(
-      leg,
-      CHARLOTTE_ORIGIN,
-      CHARLOTTE_DEST,
-      '2026-01-15T08:05:00Z',
-    )
+    const segment = (tripService as any).buildTransitSegment(leg)
 
     expect(segment.details.transitDetails.routeOptions).toBeUndefined()
   })
@@ -461,6 +418,8 @@ describe('TripService — buildTransitSegment', () => {
     // twice — dedupe by shortName instead.
     const mk = (start: string, routeId: string, shortName: string) => ({
       earliestStartTime: start,
+      latestEndTime: start,
+      tripStats: { totalDuration: 600 },
       segments: [
         {
           mode: 'transit',
@@ -487,6 +446,45 @@ describe('TripService — buildTransitSegment', () => {
     expect(opts.map((o: { shortName?: string }) => o.shortName)).toEqual(['2', '3'])
   })
 
+  describe('mergeTripGroup survivor', () => {
+    // Same stops, different departures: the 4 leaves first but is slower.
+    const departure = (route: string, start: string, end: string, duration: number) => ({
+      earliestStartTime: start,
+      latestEndTime: end,
+      tripStats: { totalDuration: duration },
+      segments: [{
+        mode: 'transit',
+        endTime: end,
+        details: { transitDetails: { route: { id: route, shortName: route } } },
+      }],
+    })
+    const early = departure('4', '2026-01-15T08:00:00Z', '2026-01-15T08:30:00Z', 1800)
+    const late = departure('5', '2026-01-15T08:05:00Z', '2026-01-15T08:25:00Z', 1200)
+    const merge = (group: unknown[], sort?: string, arriveBy = false) =>
+      (tripService as any).mergeTripGroup(group, sort, arriveBy)
+
+    test('depart-at keeps the earliest arrival, not the first to leave', () => {
+      expect(merge([early, late]).earliestStartTime).toBe(late.earliestStartTime)
+    })
+
+    test('depart-at breaks an arrival tie on the shorter ride', () => {
+      const slow = departure('4', '2026-01-15T08:00:00Z', '2026-01-15T08:25:00Z', 1500)
+      expect(merge([slow, late]).tripStats.totalDuration).toBe(1200)
+    })
+
+    test('arrive-by keeps the latest departure', () => {
+      const lastOut = departure('5', '2026-01-15T08:10:00Z', '2026-01-15T08:29:00Z', 1140)
+      expect(merge([late, lastOut, early], undefined, true).earliestStartTime)
+        .toBe(lastOut.earliestStartTime)
+    })
+
+    test('a named sort decides before arrive-by does', () => {
+      const slowLast = departure('5', '2026-01-15T08:10:00Z', '2026-01-15T08:45:00Z', 2100)
+      expect(merge([slowLast, early], undefined, true)).toBe(slowLast)
+      expect(merge([slowLast, early], 'shortest', true)).toBe(early)
+    })
+  })
+
   test('realtime without delay only sets realTimeData flag', () => {
     const leg = {
       mode: 'BUS',
@@ -503,12 +501,7 @@ describe('TripService — buildTransitSegment', () => {
       // no departureDelay field
     }
 
-    const segment = (tripService as any).buildTransitSegment(
-      leg,
-      CHARLOTTE_ORIGIN,
-      CHARLOTTE_DEST,
-      '2026-01-15T08:05:00Z',
-    )
+    const segment = (tripService as any).buildTransitSegment(leg)
 
     expect(segment.details.transitDetails.realTimeData).toBe(true)
     expect(segment.details.transitDetails.delay).toBeUndefined()
@@ -532,12 +525,7 @@ describe('TripService — buildTransitSegment', () => {
       },
     }
 
-    const segment = (tripService as any).buildTransitSegment(
-      leg,
-      CHARLOTTE_ORIGIN,
-      CHARLOTTE_DEST,
-      '2026-01-15T08:05:00Z',
-    )
+    const segment = (tripService as any).buildTransitSegment(leg)
 
     expect(segment.geometry).toHaveLength(3)
     expect(segment.geometry[0]).toEqual({ lat: 35.21, lng: -80.85 })
@@ -562,12 +550,7 @@ describe('TripService — buildTransitSegment', () => {
       },
     }
 
-    const segment = (tripService as any).buildTransitSegment(
-      leg,
-      CHARLOTTE_ORIGIN,
-      CHARLOTTE_DEST,
-      '2026-01-15T08:05:00Z',
-    )
+    const segment = (tripService as any).buildTransitSegment(leg)
 
     // Should compute a non-zero distance from the geometry
     expect(segment.distance).toBeGreaterThan(0)
@@ -590,12 +573,7 @@ describe('TripService — buildTransitSegment', () => {
       ],
     }
 
-    const segment = (tripService as any).buildTransitSegment(
-      leg,
-      CHARLOTTE_ORIGIN,
-      CHARLOTTE_DEST,
-      '2026-01-15T08:05:00Z',
-    )
+    const segment = (tripService as any).buildTransitSegment(leg)
 
     // stops = [departure, ...intermediate, arrival]
     const stops = segment.details.transitDetails.stops
@@ -659,6 +637,44 @@ describe('TripService — planTrip with transit', () => {
     expect(response.trips.length).toBeGreaterThanOrEqual(1)
   })
 
+  test('a rail leg reads by its branch, with the train number on the trip', async () => {
+    mockGetRoutesForStop.mockImplementation(async () => [
+      { routeId: '9', feedId: '38', routeShortName: null, routeLongName: 'Port Washington Branch', routeType: 2 },
+    ])
+    mockGetIntermodalRoute.mockImplementation(async () => ({
+      itineraries: [makeTransitItinerary({
+        legs: [{
+          mode: 'REGIONAL_RAIL',
+          transitLeg: true,
+          from: { name: 'Penn Station', lat: 35.21, lng: -80.85, stopId: '38_237' },
+          to: { name: 'Flushing-Main St', lat: 35.225, lng: -80.845, stopId: '38_55' },
+          startTime: '2026-01-15T08:00:00Z',
+          endTime: '2026-01-15T08:20:00Z',
+          duration: 1200,
+          distance: 15000,
+          routeId: '38_9',
+          routeShortName: '354',
+          routeLongName: 'Port Washington Branch',
+          headsign: 'Port Washington',
+        }],
+      })],
+      metadata: { searchWindow: 3600 },
+    }))
+
+    const response = await tripService.planTrip({
+      waypoints: [CHARLOTTE_ORIGIN, CHARLOTTE_DEST],
+      selectedMode: 'transit',
+      preferredDepartureTime: '2026-01-15T08:00:00Z',
+    })
+
+    const td = response.trips[0].trip.segments
+      .find((s) => s.mode === 'transit')!.details!.transitDetails!
+    expect(mockGetRoutesForStop).toHaveBeenCalledWith('38', '237')
+    expect(td.shortName).toBe('Port Washington Branch')
+    expect(td.route.shortName).toBeUndefined()
+    expect(td.trip.shortName).toBe('354')
+  })
+
   test('ranks trips by duration (fastest first)', async () => {
     // Walking: slow
     mockGetRoute.mockImplementation(async () => makeBasicWalkRoute(1000, 720))
@@ -719,7 +735,6 @@ describe('TripService — time constraints', () => {
           currentTime: '2026-01-15T08:30:00Z',
           currentLocation: { lat: 35.21, lng: -80.85 },
           currentMode: 'walking',
-          parkedVehicles: [],
         },
       )
 
@@ -740,7 +755,6 @@ describe('TripService — time constraints', () => {
           currentTime: '2026-01-15T08:30:00Z',
           currentLocation: { lat: 35.21, lng: -80.85 },
           currentMode: 'walking',
-          parkedVehicles: [],
         },
       )
 
@@ -761,7 +775,6 @@ describe('TripService — time constraints', () => {
           currentTime: '2026-01-15T08:15:00Z',
           currentLocation: { lat: 35.21, lng: -80.85 },
           currentMode: 'walking',
-          parkedVehicles: [],
         },
       )
 
@@ -783,7 +796,6 @@ describe('TripService — time constraints', () => {
           currentTime: '2026-01-15T08:30:00Z',
           currentLocation: { lat: 35.21, lng: -80.85 },
           currentMode: 'walking',
-          parkedVehicles: [],
         },
       )
 
@@ -802,7 +814,6 @@ describe('TripService — time constraints', () => {
           currentTime: '2026-01-15T08:00:00Z',
           currentLocation: { lat: 35.21, lng: -80.85 },
           currentMode: 'walking',
-          parkedVehicles: [],
         },
       )
 
@@ -823,7 +834,6 @@ describe('TripService — time constraints', () => {
           currentTime: '2026-01-15T08:00:00Z',
           currentLocation: { lat: 35.21, lng: -80.85 },
           currentMode: 'walking',
-          parkedVehicles: [],
         },
       )
 
@@ -842,7 +852,6 @@ describe('TripService — time constraints', () => {
           currentTime: '2026-01-15T08:00:00Z',
           currentLocation: { lat: 35.21, lng: -80.85 },
           currentMode: 'walking',
-          parkedVehicles: [],
         },
       )
 
@@ -1110,7 +1119,7 @@ describe('TripService — scoring', () => {
     })
 
     test('balanced weights sum to 1.0', () => {
-      const weights = (tripService as any).getScoreWeights()
+      const weights = tripService['getScoreWeights']()
       const sum = Object.values(weights).reduce(
         (a: number, b: number) => a + b,
         0,
@@ -1324,7 +1333,7 @@ describe('TripService — scoring', () => {
     }
 
     /** Dispatch intermodal responses by pre-transit mode, like MOTIS would. */
-    function mockIntermodalByAccessMode() {
+    function mockIntermodalByAccessMode({ walkTransit = true } = {}) {
       mockGetIntermodalRoute.mockImplementation(async (req: any) => {
         if (req.preTransitModes?.includes('CAR_PARKING')) {
           return {
@@ -1339,7 +1348,7 @@ describe('TripService — scoring', () => {
           }
         }
         return {
-          itineraries: [makeTransitItinerary()],
+          itineraries: walkTransit ? [makeTransitItinerary()] : [],
           metadata: { searchWindow: 3600 },
         }
       })
@@ -1368,6 +1377,46 @@ describe('TripService — scoring', () => {
       expect(modes).toContain('transit')
     })
 
+    test('excluded modes never query their access variants', async () => {
+      mockIntermodalByAccessMode()
+      mockGetRoute.mockImplementation(async () => makeBasicWalkRoute(300, 240))
+
+      const response = await tripService.planTrip({
+        waypoints: [CHARLOTTE_ORIGIN, CHARLOTTE_DEST],
+        selectedMode: 'transit',
+        excludedModes: ['driving', 'biking', 'bikeshare', 'transit'],
+        availableVehicles: [bikeVehicle, carVehicle],
+        preferredDepartureTime: '2026-01-15T08:00:00Z',
+      })
+
+      const queried = mockGetIntermodalRoute.mock.calls.flatMap(([req]: any[]) => [
+        ...(req.preTransitModes ?? []), ...(req.postTransitModes ?? []),
+      ])
+      expect(queried).not.toContain('CAR_PARKING')
+      expect(queried).not.toContain('BIKE')
+      expect(queried).not.toContain('RENTAL')
+      expect(response.trips.length).toBeGreaterThan(0)
+      for (const { trip } of response.trips) {
+        expect(trip.segments.every((s) => s.mode === 'walking' || s.mode === 'transit')).toBe(true)
+      }
+    })
+
+    test('excluding transit in multi skips the transit planner', async () => {
+      mockIntermodalByAccessMode()
+      mockGetRoute.mockImplementation(async () => makeBasicWalkRoute(3000, 900))
+
+      const response = await tripService.planTrip({
+        waypoints: [CHARLOTTE_ORIGIN, CHARLOTTE_DEST],
+        selectedMode: 'multi',
+        excludedModes: ['transit', 'bikeshare'],
+        preferredDepartureTime: '2026-01-15T08:00:00Z',
+      })
+
+      expect(mockGetIntermodalRoute).not.toHaveBeenCalled()
+      expect(response.trips.some((t) => t.trip.segments.some((s) => s.mode === 'transit'))).toBe(false)
+      expect(response.trips.some((t) => t.trip.segments.some((s) => s.mode === 'driving'))).toBe(true)
+    })
+
     test('generates car+transit candidates when car is available', async () => {
       mockIntermodalByAccessMode()
       mockGetRoute.mockImplementation(async () => makeBasicWalkRoute(300, 240))
@@ -1390,7 +1439,7 @@ describe('TripService — scoring', () => {
       expect(modes).toContain('transit')
     })
 
-    test('car+transit trip populates parkedVehicles at the parking spot', async () => {
+    test('car+transit trip rides the registered car', async () => {
       mockIntermodalByAccessMode()
       mockGetRoute.mockImplementation(async () => makeBasicWalkRoute(300, 240))
 
@@ -1406,15 +1455,7 @@ describe('TripService — scoring', () => {
       )
       expect(carTransit).toBeDefined()
 
-      // Parked where the driving leg ends, when it ends
-      expect(carTransit!.trip.parkedVehicles).toBeDefined()
-      expect(carTransit!.trip.parkedVehicles!.length).toBe(1)
-      const parked = carTransit!.trip.parkedVehicles![0]
-      expect(parked.vehicle.type).toBe('car')
-      expect(parked.parkedAt).toBe('2026-01-15T08:05:00Z')
       const driveSeg = carTransit!.trip.segments.find((s) => s.mode === 'driving')!
-      expect(parked.location).toEqual(driveSeg.end.location)
-      // The ride segment is tagged with the user's vehicle
       expect(driveSeg.vehicle?.id).toBe('car-1')
     })
 
@@ -1450,7 +1491,8 @@ describe('TripService — scoring', () => {
         location: { lat: 35.215, lng: -80.870 },
       }
 
-      mockIntermodalByAccessMode()
+      // Walking to the bus would beat walking 1 km to the bike first.
+      mockIntermodalByAccessMode({ walkTransit: false })
       mockGetRoute.mockImplementation(async () => makeBasicWalkRoute(300, 180))
 
       const response = await tripService.planTrip({
@@ -1562,6 +1604,26 @@ describe('TripService — scoring', () => {
       expect(bikeEnd).toBeLessThanOrEqual(transitStart)
     })
 
+    test('a vehicle parked in another city is never walked to', async () => {
+      const elsewhere = { lat: 40.7128, lng: -74.006 }
+      mockIntermodalByAccessMode()
+      mockGetRoute.mockImplementation(async () => makeBasicWalkRoute(300, 240))
+
+      const response = await tripService.planTrip({
+        waypoints: [CHARLOTTE_ORIGIN, CHARLOTTE_DEST],
+        selectedMode: 'multi',
+        availableVehicles: [
+          { ...carVehicle, location: elsewhere },
+          { ...bikeVehicle, location: elsewhere },
+        ],
+        preferredDepartureTime: '2026-01-15T08:00:00Z',
+      })
+
+      expect(response.trips.length).toBeGreaterThan(0)
+      const requested = JSON.stringify([...mockGetRoute.mock.calls, ...mockGetIntermodalRoute.mock.calls])
+      expect(requested).not.toContain(String(elsewhere.lat))
+    })
+
     // Park-and-ride and bike-to-station describe the network, not the user's
     // garage. A rider who has never registered a vehicle must still be offered
     // them — MOTIS locates the parking and the rack.
@@ -1615,7 +1677,6 @@ describe('TripService — scoring', () => {
         )!
         const driveSeg = carTransit.trip.segments.find((s) => s.mode === 'driving')!
         expect(driveSeg.vehicle).toBeUndefined()
-        expect(carTransit.trip.parkedVehicles).toBeUndefined()
       })
 
       test('starts at the origin rather than a vehicle location', async () => {
@@ -1942,9 +2003,7 @@ describe('TripService — scoring', () => {
       expect(segs[rideIdx + 1].mode).toBe('walking')
       expect(segs[rideIdx + 2].mode).toBe('transit')
 
-      expect(trip!.trip.parkedVehicles?.[0].location).toEqual(
-        stationRack.geometry.value.center,
-      )
+      expect(segs[rideIdx].end.location).toEqual(stationRack.geometry.value.center)
     })
 
     test('locks the bike, then walks in without missing the boarding', async () => {
@@ -2154,42 +2213,6 @@ describe('TripService — scoring', () => {
       }
     })
 
-    test('parking trip populates parkedVehicles on response', async () => {
-      const car = {
-        id: 'car-1',
-        type: 'car' as const,
-        location: { lat: 35.209, lng: -80.860 },
-      }
-      mockSearchByCategory.mockImplementation(async () => [mockParking[0]])
-      mockGetRoute.mockImplementation(async () => makeBasicWalkRoute(300, 180))
-
-      const response = await tripService.planTrip({
-        waypoints: [CHARLOTTE_ORIGIN, CHARLOTTE_DEST],
-        selectedMode: 'driving',
-        availableVehicles: [car],
-        routingPreferences: { useKnownParkingLocations: true },
-        preferredDepartureTime: '2026-01-15T08:00:00Z',
-      })
-
-      const parkingTrip = response.trips.find((t) => {
-        const segs = t.trip.segments
-        return (
-          segs.length >= 2 &&
-          segs[segs.length - 1].mode === 'walking' &&
-          segs.some((s) => s.mode === 'driving')
-        )
-      })
-
-      if (parkingTrip) {
-        expect(parkingTrip.trip.parkedVehicles).toBeDefined()
-        expect(parkingTrip.trip.parkedVehicles!.length).toBe(1)
-        expect(parkingTrip.trip.parkedVehicles![0].vehicle.type).toBe('car')
-        expect(parkingTrip.trip.parkedVehicles![0].location.lat).toBe(mockParking[0].geometry.value.center.lat)
-        expect(parkingTrip.trip.parkedVehicles![0].location.lng).toBe(mockParking[0].geometry.value.center.lng)
-        expect(parkingTrip.trip.parkedVehicles![0].parkedAt).toBeDefined()
-      }
-    })
-
     test('handles parking search failure gracefully', async () => {
       mockSearchByCategory.mockImplementation(async () => {
         throw new Error('Overpass timeout')
@@ -2333,41 +2356,6 @@ describe('TripService — validateRequest', () => {
         ],
       }),
     ).not.toThrow()
-  })
-})
-
-// ── Haversine distance ──────────────────────────────────────────────────────
-
-describe('TripService — haversineDistance', () => {
-  const haversine = (a: any, b: any) =>
-    (TripService as any).haversineDistance(a, b)
-
-  test('same point returns 0', () => {
-    const p = { lat: 35.2271, lng: -80.8431 }
-    expect(haversine(p, p)).toBe(0)
-  })
-
-  test('Charlotte to Raleigh ~209km', () => {
-    const charlotte = { lat: 35.2271, lng: -80.8431 }
-    const raleigh = { lat: 35.7796, lng: -78.6382 }
-    const dist = haversine(charlotte, raleigh)
-    // Allow ±5km tolerance
-    expect(dist).toBeGreaterThan(204_000)
-    expect(dist).toBeLessThan(214_000)
-  })
-
-  test('short distance ~500m', () => {
-    const a = { lat: 35.2271, lng: -80.8431 }
-    const b = { lat: 35.2316, lng: -80.8431 }
-    const dist = haversine(a, b)
-    expect(dist).toBeGreaterThan(400)
-    expect(dist).toBeLessThan(600)
-  })
-
-  test('symmetry: distance(a,b) === distance(b,a)', () => {
-    const a = { lat: 35.2271, lng: -80.8431 }
-    const b = { lat: 35.7796, lng: -78.6382 }
-    expect(haversine(a, b)).toBe(haversine(b, a))
   })
 })
 
@@ -2741,6 +2729,36 @@ describe('TripService — filterQualityTrips', () => {
     const strategies = result.map((c: any) => (tripService as any).getTripMode(c.trip))
     expect(strategies).toContain('driving+transit:access')
   })
+
+  test('strategy representatives leave walk+transit most of its lines', () => {
+    function via(strategySegments: any[], line: string, totalDuration: number) {
+      const c = makeTransitCandidate(null, totalDuration)
+      c.trip.segments = [
+        ...strategySegments,
+        { mode: 'transit', duration: totalDuration - 600, details: { transitDetails: { shortName: line } } },
+        { mode: 'walking', duration: 300 },
+      ]
+      return c
+    }
+    const ride = (mode: string, extra: object = {}) => ({ mode, duration: 300, ...extra })
+    // Five other ways of reaching transit, every one ranked ahead of walking.
+    const others = [
+      via([ride('driving')], 'P', 1700),
+      via([ride('biking')], 'Q', 1710),
+      via([ride('biking', { ownership: 'shared' })], 'R', 1720),
+      via([ride('rideshare')], 'S', 1730),
+      via([ride('walking'), { ...ride('transit'), details: { transitDetails: { shortName: 'T' } } }, ride('biking')], 'U', 1740),
+    ]
+    const walkLines = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].map(
+      (line, i) => via([ride('walking')], line, 1800 + i * 10),
+    )
+
+    const result = (tripService as any).filterQualityTrips([...others, ...walkLines])
+    const strategies: string[] = result.map((c: any) => (tripService as any).getTripMode(c.trip))
+
+    expect(strategies.filter((s) => s === 'transit').length).toBe(5)
+    expect(new Set(strategies).size).toBe(6)
+  })
 })
 
 // ── rankByMetric (direct ranking) ──────────────────────────────────────────────────────────
@@ -2814,6 +2832,195 @@ describe('TripService — fare gate delay', () => {
   })
 })
 
+describe('TripService — entrance cache', () => {
+  test('retries a lookup that found nothing instead of caching it', async () => {
+    const found = { osmId: 'n9', lat: 40.1, lon: -73.1, accessType: 'subway_entrance' }
+    let calls = 0
+    mockGetNearestEntrance.mockImplementation(async () => (++calls === 1 ? null : found) as any)
+    try {
+      const lookup = () => (tripService as any).cachedNearestEntrance(40.1, -73.1, 150)
+      expect(await lookup()).toBeNull()
+      expect(await lookup()).toEqual(found)
+      expect(await lookup()).toEqual(found)
+      expect(calls).toBe(2)
+    } finally {
+      mockGetNearestEntrance.mockImplementation(async () => null)
+    }
+  })
+})
+
+describe('TripService — destination-signed entrances', () => {
+  // The ride runs north from Stop A to Stop B; one side of Stop B is signed
+  // for a place to the south, the other for a place to the north.
+  const SOUTH = { lat: 35.1, lng: -80.85 }
+  const NORTH = { lat: 35.35, lng: -80.84 }
+  const entrance = (osmId: string, description: string, distanceM: number) => ({
+    osmId, name: null, description, wheelchair: null, level: '0',
+    accessType: 'subway_entrance', lat: 35.2251, lon: -80.8451, distanceM,
+  })
+  const toSouth = entrance('n1', '1 trains to Southpark', 10)
+  const toNorth = entrance('n2', '1 trains to Northlake', 30)
+  const place = (center: { lat: number; lng: number }) => ({ geometry: { value: { center } } })
+
+  const planNorthboundRide = async () => {
+    mockGetIntermodalRoute.mockImplementation(async () => ({
+      itineraries: [makeTransitItinerary({
+        legs: [
+          {
+            mode: 'SUBWAY', transitLeg: true,
+            from: { name: 'Stop A', lat: 35.21, lng: -80.85, stopId: 'stop-a' },
+            to: { name: 'Stop B', lat: 35.225, lng: -80.845, stopId: 'stop-b' },
+            startTime: '2026-01-15T08:00:00Z', endTime: '2026-01-15T08:20:00Z',
+            duration: 1200, distance: 5000, routeShortName: '1', headsign: 'Northlake',
+            geometry: { type: 'LineString', coordinates: [[-80.85, 35.21], [-80.845, 35.225]] },
+          },
+          {
+            mode: 'WALK', transitLeg: false,
+            from: { name: 'Stop B', lat: 35.225, lng: -80.845, stopId: 'stop-b' },
+            to: { name: 'Destination', lat: 35.2304, lng: -80.8433 },
+            startTime: '2026-01-15T08:20:00Z', endTime: '2026-01-15T08:25:00Z',
+            duration: 300, distance: 250,
+          },
+        ],
+      })],
+      metadata: { searchWindow: 7200 },
+    }) as any)
+    const response = await tripService.planTrip({
+      waypoints: [{ location: { lat: 35.21, lng: -80.85 }, type: 'origin' }, CHARLOTTE_DEST],
+      selectedMode: 'transit',
+      preferredDepartureTime: '2026-01-15T07:55:00Z',
+    })
+    const ride = response.trips.find((t: any) => t.trip.segments.some((x: any) => x.mode === 'transit'))
+    return ride?.trip.segments.at(-1)?.stationEntrance
+  }
+
+  test('alights through the entrance signed for where the train is heading', async () => {
+    mockGetNearestEntrance.mockImplementation(async () => toSouth as any)
+    mockSearchByCategory.mockImplementation(async (preset: string) =>
+      preset === 'railway/subway_entrance'
+        ? [toSouth, toNorth].map((e) => ({
+            id: e.osmId, name: { value: e.name }, tags: { description: e.description },
+            geometry: { value: { center: { lat: e.lat, lng: e.lon } } },
+          }))
+        : [])
+    mockForwardGeocode.mockImplementation(async (q: string) => ({
+      results: [place(q === 'Southpark' ? SOUTH : NORTH)],
+      integrationId: 'barrelman',
+    }))
+
+    expect((await planNorthboundRide())?.description).toBe('1 trains to Northlake')
+  })
+
+  test('keeps the nearest entrance when its destination cannot be found', async () => {
+    mockGetNearestEntrance.mockImplementation(async () => toSouth as any)
+
+    expect((await planNorthboundRide())?.description).toBe('1 trains to Southpark')
+  })
+})
+
+describe('TripService — entry- and exit-only entrances', () => {
+  const entrance = (osmId: string, name: string, distanceM: number, flags: object) => ({
+    osmId, name, description: null, wheelchair: null, level: '0', accessType: 'subway_entrance',
+    lat: 35.2251, lon: -80.8451, distanceM, cornerLabel: `${name} · NE corner`, ...flags,
+  })
+
+  test('never leaves a station by an entry-only entrance', async () => {
+    mockFindEntrances.mockImplementation(async () => [
+      entrance('n1', 'Entry Only', 5, { entryAllowed: true, exitAllowed: false }),
+      entrance('n2', 'Both Ways', 40, { entryAllowed: null, exitAllowed: null }),
+    ] as any)
+    mockGetIntermodalRoute.mockImplementation(async () => ({
+      itineraries: [makeTransitItinerary({
+        legs: [
+          {
+            mode: 'SUBWAY', transitLeg: true,
+            from: { name: 'Stop A', lat: 35.21, lng: -80.85, stopId: 'stop-a' },
+            to: { name: 'Stop B', lat: 35.225, lng: -80.845, stopId: 'stop-b' },
+            startTime: '2026-01-15T08:00:00Z', endTime: '2026-01-15T08:20:00Z',
+            duration: 1200, distance: 5000, routeShortName: '1', headsign: 'Northlake',
+            directionLabel: 'Uptown',
+            geometry: { type: 'LineString', coordinates: [[-80.85, 35.21], [-80.845, 35.225]] },
+          },
+          {
+            mode: 'WALK', transitLeg: false,
+            from: { name: 'Stop B', lat: 35.225, lng: -80.845, stopId: 'stop-b' },
+            to: { name: 'Destination', lat: 35.2304, lng: -80.8433 },
+            startTime: '2026-01-15T08:20:00Z', endTime: '2026-01-15T08:25:00Z',
+            duration: 300, distance: 250,
+          },
+        ],
+      })],
+      metadata: { searchWindow: 7200 },
+    }) as any)
+    try {
+      const response = await tripService.planTrip({
+        waypoints: [{ location: { lat: 35.21, lng: -80.85 }, type: 'origin' }, CHARLOTTE_DEST],
+        selectedMode: 'transit',
+        preferredDepartureTime: '2026-01-15T07:55:00Z',
+      })
+      const ride = response.trips.find((t: any) => t.trip.segments.some((x: any) => x.mode === 'transit'))
+      const segments = ride!.trip.segments
+      expect(segments.at(-1)?.stationEntrance).toMatchObject({ role: 'exit', name: 'Both Ways', cornerLabel: 'Both Ways · NE corner' })
+      expect(segments.find((x: any) => x.mode === 'transit')?.details?.transitDetails?.directionLabel).toBe('Uptown')
+    } finally {
+      mockFindEntrances.mockImplementation(async () => null)
+    }
+  })
+})
+
+describe('TripService — station guidance from barrelman', () => {
+  const walk = {
+    source: 'graph', estimate: false, seconds: 70, uncertaintyS: 10, metres: 60, levels: 1,
+    from: { id: 'p1', kind: 'platform', name: null, lat: 35.225, lng: -80.845, level: -1 },
+    to: { id: 'node/7', kind: 'entrance', name: null, lat: 35.2262, lng: -80.8446, level: 0 },
+  }
+  const exit = {
+    id: 'node/7', name: null, ref: null, cornerLabel: 'Trade Street & Tryon Street · SW corner',
+    lat: 35.2262, lng: -80.8446, streetSeconds: 120, stationSeconds: 70, totalSeconds: 190, walk,
+  }
+  const boardingPosition = { section: 'back', fraction: 0.1, savesSeconds: 90, toward: 'exit', landmark: exit.cornerLabel }
+
+  test('leaves by the exit barrelman chose and carries its guidance', async () => {
+    mockFindEntrances.mockClear()
+    mockGetIntermodalRoute.mockImplementation(async () => ({
+      itineraries: [makeTransitItinerary({
+        legs: [
+          {
+            mode: 'SUBWAY', transitLeg: true,
+            from: { name: 'Stop A', lat: 35.21, lng: -80.85, stopId: 'stop-a' },
+            to: { name: 'Stop B', lat: 35.225, lng: -80.845, stopId: 'stop-b' },
+            startTime: '2026-01-15T08:00:00Z', endTime: '2026-01-15T08:20:00Z',
+            duration: 1200, distance: 5000, routeShortName: '1', headsign: 'Northlake',
+            geometry: { type: 'LineString', coordinates: [[-80.85, 35.21], [-80.845, 35.225]] },
+            exit, boardingPosition,
+          },
+          {
+            mode: 'WALK', transitLeg: false,
+            from: { name: 'Stop B', lat: 35.225, lng: -80.845, stopId: 'stop-b' },
+            to: { name: 'Destination', lat: 35.2304, lng: -80.8433 },
+            startTime: '2026-01-15T08:20:00Z', endTime: '2026-01-15T08:25:00Z',
+            duration: 300, distance: 250,
+          },
+        ],
+      })],
+      metadata: { searchWindow: 7200 },
+    }) as any)
+    const response = await tripService.planTrip({
+      waypoints: [{ location: { lat: 35.21, lng: -80.85 }, type: 'origin' }, CHARLOTTE_DEST],
+      selectedMode: 'transit',
+      preferredDepartureTime: '2026-01-15T07:55:00Z',
+    })
+    const segments = response.trips.find((t: any) => t.trip.segments.some((x: any) => x.mode === 'transit'))!.trip.segments
+    const egress = segments.at(-1)!
+    expect(egress.start.location).toEqual({ lat: 35.2262, lng: -80.8446 })
+    expect(egress.stationEntrance).toMatchObject({ role: 'exit', cornerLabel: exit.cornerLabel })
+    const details = segments.find((x: any) => x.mode === 'transit')?.details?.transitDetails
+    expect(details?.exit).toEqual(exit as any)
+    expect(details?.boardingPosition).toEqual(boardingPosition as any)
+    expect(mockFindEntrances).not.toHaveBeenCalled()
+  })
+})
+
 describe('TripService — in-station transfers', () => {
   test('transfer walk between two subway legs keeps MOTIS path: no entrance snap, wait stretched', async () => {
     mockGetNearestEntrance.mockClear()
@@ -2883,6 +3090,52 @@ describe('TripService — in-station transfers', () => {
       expect(mockGetNearestEntrance.mock.calls.length).toBe(2)
     } finally {
       mockGetNearestEntrance.mockImplementation(async () => null)
+      mockGetIntermodalRoute.mockImplementation(async () => ({
+        itineraries: [],
+        metadata: { searchWindow: 0 },
+      }) as any)
+    }
+  })
+
+  test('an unshaped in-station transfer is drawn platform to platform', async () => {
+    const subway = (from: string, to: string, dep: string, arr: string, line: string, a: number[], b: number[]) => ({
+      mode: 'SUBWAY', transitLeg: true,
+      from: { name: from, lat: a[0], lng: a[1], stopId: from },
+      to: { name: to, lat: b[0], lng: b[1], stopId: to },
+      startTime: dep, endTime: arr, duration: 600, distance: 4000,
+      routeShortName: line, headsign: 'Uptown',
+      geometry: { type: 'LineString', coordinates: [[a[1], a[0]], [b[1], b[0]]] },
+    })
+    mockGetIntermodalRoute.mockImplementation(async () => ({
+      itineraries: [makeTransitItinerary({
+        legs: [
+          subway('L', 'USQ-L', '2026-01-15T08:05:00Z', '2026-01-15T08:15:00Z', 'L', [35.21, -80.85], [35.225, -80.845]),
+          {
+            mode: 'WALK', transitLeg: false,
+            from: { name: 'USQ-L', lat: 35.225, lng: -80.845, stopId: 'USQ-L' },
+            to: { name: 'USQ-4', lat: 35.2251, lng: -80.8441, stopId: 'USQ-4' },
+            startTime: '2026-01-15T08:15:00Z', endTime: '2026-01-15T08:17:00Z',
+            duration: 120, distance: 93,
+          },
+          subway('USQ-4', 'Bowling Green', '2026-01-15T08:20:00Z', '2026-01-15T08:28:00Z', '4', [35.2251, -80.8441], [35.2304, -80.8433]),
+        ],
+      })],
+      metadata: { searchWindow: 7200 },
+    }) as any)
+
+    try {
+      const response = await tripService.planTrip({
+        waypoints: [CHARLOTTE_ORIGIN, CHARLOTTE_DEST],
+        selectedMode: 'transit',
+        preferredDepartureTime: '2026-01-15T07:50:00Z',
+      })
+      const segs = response.trips[0].trip.segments as any[]
+      const transfer = segs.find((s, i) => s.mode === 'walking' && segs[i - 1]?.mode === 'transit' && segs[i + 1]?.mode === 'transit')
+      expect(transfer.geometry).toEqual([
+        { lat: 35.225, lng: -80.845 },
+        { lat: 35.2251, lng: -80.8441 },
+      ])
+    } finally {
       mockGetIntermodalRoute.mockImplementation(async () => ({
         itineraries: [],
         metadata: { searchWindow: 0 },
@@ -3054,7 +3307,7 @@ describe('TripService — in-station transfers', () => {
 
 describe('TripService — applyDurationDominance', () => {
   const cand = (durationSec: number, overall: number) => ({
-    trip: { tripStats: { totalDuration: durationSec } },
+    trip: { segments: [], tripStats: { totalDuration: durationSec } },
     score: { overall },
   })
 
@@ -3083,11 +3336,24 @@ describe('TripService — applyDurationDominance', () => {
     expect(only.score.overall).toBe(0.5)
   })
 
+  test('a street transfer ranks behind an in-system trip a few minutes slower', () => {
+    const ref = '2026-06-12T16:00:00Z'
+    const trip = (durMin: number, streetTransfer = false) => ({
+      segments: [{ mode: 'walking', streetTransfer }],
+      tripStats: { totalDuration: durMin * 60 },
+      latestEndTime: new Date(new Date(ref).getTime() + durMin * 60000).toISOString(),
+    })
+    const outside = (tripService as any).scoreTime(trip(30, true), ref)
+    const inside = (tripService as any).scoreTime(trip(36), ref)
+    expect(inside).toBeGreaterThan(outside)
+  })
+
   test('cost counts as time: paid last-mile loses to free walking', () => {
     // Same transit spine; one ends with a $7.86 shared bike saving 5 min.
     // Generalized: 50min + 7.86*200s ≈ 76min vs 55min — walking wins.
     const ref = '2026-06-12T16:00:00Z'
     const trip = (durMin: number, cost?: number) => ({
+      segments: [],
       tripStats: { totalDuration: durMin * 60, totalCost: cost ? { value: cost, currency: 'USD' } : undefined },
       latestEndTime: new Date(new Date(ref).getTime() + durMin * 60000).toISOString(),
     })
@@ -3250,7 +3516,6 @@ describe('TripService — segment planners', () => {
     currentTime: '2026-01-15T08:00:00Z',
     currentLocation: CHARLOTTE_ORIGIN.location,
     currentMode: 'walking' as const,
-    parkedVehicles: [],
   }
 
   describe('planWalkingSegment', () => {
@@ -3301,24 +3566,6 @@ describe('TripService — segment planners', () => {
         baseState,
       )
       expect(result).toBeNull()
-    })
-
-    test('preserves parkedVehicles in resulting state', async () => {
-      mockGetRoute.mockImplementation(async () => makeBasicWalkRoute(500, 360))
-      const parkedVehicles = [
-        {
-          vehicle: { id: 'car-1', type: 'car' },
-          location: { lat: 35.21, lng: -80.85 },
-          parkedAt: '2026-01-15T07:50:00Z',
-        },
-      ]
-
-      const result = await (tripService as any).planWalkingSegment(
-        CHARLOTTE_ORIGIN,
-        CHARLOTTE_DEST,
-        { ...baseState, parkedVehicles },
-      )
-      expect(result.state.parkedVehicles).toEqual(parkedVehicles)
     })
 
     test('calculates endTime from startTime + duration', async () => {
@@ -3469,8 +3716,6 @@ describe('TripService — segment planners', () => {
         { useKnownVehicleLocations: true },
       )
       expect(result).not.toBeNull()
-      expect(result.state.parkedVehicles.length).toBe(1)
-      expect(result.state.parkedVehicles[0].vehicle.type).toBe('car')
     })
   })
 })
@@ -3694,6 +3939,38 @@ describe('TripService — multi-stop journeys', () => {
     expect(modesOf(driving)).toEqual(['driving', 'driving'])
   })
 
+  test('a car parked near a stop is walked back to for the next leg', async () => {
+    const lot = { lat: 35.2205, lng: -80.8505 }
+    mockSearchByCategory.mockImplementation(async () => [
+      { geometry: { value: { center: lot } }, name: { value: 'Midpoint Deck' }, tags: {} },
+    ])
+    mockGetRoute.mockImplementation(async (_points: any, profile: string) =>
+      profile === 'auto' ? makeBasicWalkRoute(9000, 600) : makeBasicWalkRoute(300, 240))
+
+    const response = await multiStop({
+      selectedMode: 'driving',
+      routingPreferences: { useKnownParkingLocations: true },
+    })
+    const parked = response.trips.find((t) => t.trip.segments[0].end.label === 'Midpoint Deck')!
+    const secondLeg = parked.trip.segments.filter((s) => s.legIndex === 1)
+
+    expect(secondLeg.map((s) => s.mode)).toEqual(['walking', 'driving', 'walking'])
+    expect(secondLeg[0].end.location).toEqual(lot)
+    expect(secondLeg[1].start.location).toEqual(lot)
+  })
+
+  test('a car driven to a stop is not walked back to where it started', async () => {
+    mockGetRoute.mockImplementation(async (_points: any, profile: string) =>
+      profile === 'auto' ? makeBasicWalkRoute(9000, 600) : makeBasicWalkRoute(100, 80))
+    const car = { id: 'car-1', type: 'car', location: CHARLOTTE_ORIGIN.location }
+
+    const response = await multiStop({ selectedMode: 'driving', availableVehicles: [car] })
+    const driving = response.trips.find((t) => modesOf(t).includes('driving'))!
+
+    expect(driving.trip.segments.filter((s) => s.legIndex === 1).map((s) => s.mode))
+      .toEqual(['driving'])
+  })
+
   test('each leg departs when the one before it arrives', async () => {
     mockGetRoute.mockImplementation(async () => makeBasicWalkRoute(1200, 900))
 
@@ -3739,5 +4016,67 @@ describe('TripService — multi-stop journeys', () => {
     })
 
     expect(response.trips[0].trip.segments.every((s) => (s.legIndex ?? 0) === 0)).toBe(true)
+  })
+})
+
+describe('TripService — departure profiles', () => {
+  const at = (min: number) => new Date(Date.parse('2026-01-15T08:00:00Z') + min * 60_000).toISOString()
+  const place = (name: string, stopId?: string) => ({ name, lat: 35.21, lng: -80.85, stopId })
+  const walk = (from: number, to: number) => ({
+    mode: 'WALK', transitLeg: false, from: place('w'), to: place('w'),
+    startTime: at(from), endTime: at(to), duration: (to - from) * 60, distance: 200,
+  })
+  const bus = (route: string, stop: string, from: number, to: number) => ({
+    mode: 'BUS', transitLeg: true, from: place(stop, `1_${stop}`), to: place(`${stop} end`, `1_${stop}-end`),
+    startTime: at(from), endTime: at(to), duration: (to - from) * 60, distance: 3000,
+    routeShortName: route, routeId: `1_${route}`, tripId: `${route}-${from}`, agencyName: 'CATS',
+  })
+  const itinerary = (legs: Record<string, any>[]) => ({
+    duration: 0, startTime: at(0), endTime: legs[legs.length - 1].endTime, transfers: 0, legs,
+  })
+  const oneSeat = itinerary([walk(0, 5), bus('9X', 'a', 5, 25), walk(25, 30)])
+  const tightTransfer = itinerary([walk(0, 3), bus('7', 'c', 3, 10), walk(10, 12), bus('8', 'd', 12, 24), walk(24, 28)])
+  const boards: Record<string, Array<[string, number]>> = {
+    a: [['9X', 5], ['9X', 20], ['9X', 35]],
+    c: [['7', 3], ['7', 18]],
+    d: [['8', 12], ['8', 42]],
+  }
+
+  const serveBoards = async ({ stopId }: { stopId: string }) => [{
+    departures: (boards[stopId] ?? []).map(([route, min]) => ({
+      tripId: `${route}-${min}`, route: { shortName: route }, departureTime: at(min),
+    })),
+  }]
+
+  const plan = () => tripService.planTrip({
+    waypoints: [CHARLOTTE_ORIGIN, CHARLOTTE_DEST],
+    selectedMode: 'transit',
+    sortPreference: 'shortest',
+    preferredDepartureTime: at(0),
+  })
+  const firstRoute = (response: Awaited<ReturnType<typeof plan>>) =>
+    response.trips[0].trip.segments.find((s) => s.mode === 'transit')?.details?.transitDetails?.route.shortName
+
+  beforeEach(() => {
+    mockGetIntermodalRoute.mockImplementation(async () => ({
+      itineraries: [oneSeat, tightTransfer], metadata: { searchWindow: 3600 },
+    }))
+  })
+
+  test('profiles each transit trip from its stop boards', async () => {
+    mockGetStopDepartures.mockImplementation(serveBoards)
+    const response = await plan()
+    const trip = response.trips.find((c) => c.trip.segments.some((s) =>
+      s.details?.transitDetails?.route.shortName === '9X'))!.trip
+    const profile = trip.departureProfile!
+    expect(profile.runs.map((r) => r.departAt)).toEqual([at(5), at(20), at(35)])
+    expect(profile.runs[profile.plannedRunIndex].arriveAt).toBe(trip.segments[trip.segments.length - 1].endTime)
+  })
+
+  test('ranks a trip with a likely missed connection below a slower one-seat ride', async () => {
+    expect(firstRoute(await plan())).toBe('7')
+    mockGetStopDepartures.mockImplementation(serveBoards)
+    tripService = new TripService()
+    expect(firstRoute(await plan())).toBe('9X')
   })
 })

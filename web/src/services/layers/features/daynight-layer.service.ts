@@ -1,36 +1,43 @@
 import type { Layer } from '@/types/map.types'
-import { MapStrategy } from '@/services/map/providers/map.strategy'
-import { renderDayNightCanvas } from '@/lib/map/daynight-canvas'
+import type { MapStrategy } from '@/services/map/providers/map.strategy'
+import { renderDayNightCanvas } from '@/lib/daynight/daynight-canvas'
+import { DAYNIGHT_LAYER_ID, DAYNIGHT_SOURCE_ID, MERCATOR_LATITUDE_LIMIT, NIGHT_LIGHTS_ATTRIBUTION, dayNightOpacity } from '@/lib/daynight/daynight'
+import { MapEngine, MapProjection } from '@/types/map.types'
+import { isMapTimeLive, mapTime, onMapTimeChange } from '@/services/map/map-time.service'
 
-const DAYNIGHT_SOURCE_ID = 'daynight'
-const DAYNIGHT_LAYER_ID = 'daynight-overlay'
 const UPDATE_INTERVAL_MS = 60_000
 const CANVAS_WIDTH = 720
 const CANVAS_HEIGHT = 360
+/** Coalesces a dragged time slider into one redraw per pause. */
+const TIME_CHANGE_DEBOUNCE_MS = 80
 
 const IMAGE_COORDINATES: [[number, number], [number, number], [number, number], [number, number]] = [
-  [-180, 85],
-  [180, 85],
-  [180, -85],
-  [-180, -85],
+  [-180, MERCATOR_LATITUDE_LIMIT],
+  [180, MERCATOR_LATITUDE_LIMIT],
+  [180, -MERCATOR_LATITUDE_LIMIT],
+  [-180, -MERCATOR_LATITUDE_LIMIT],
 ]
 
 export function useDayNightLayerService() {
   let initialized = false
   let intervalId: ReturnType<typeof setInterval> | null = null
   let currentStrategy: MapStrategy | null = null
+  let detach: (() => void) | null = null
+  /** Whether the canvas missed an update while the layer was hidden. */
+  let stale = false
+  let pendingTimeChange: ReturnType<typeof setTimeout> | null = null
 
   function isDayNightLayer(layer: Layer): boolean {
     return layer.configuration?.id === DAYNIGHT_LAYER_ID
   }
 
   function initializeDayNightLayer(mapStrategy: MapStrategy, layer: Layer) {
-    if (initialized && currentStrategy === mapStrategy) return
+    if (initialized && currentStrategy === mapStrategy && mapStrategy.mapInstance.getLayer(DAYNIGHT_LAYER_ID)) return
     cleanup()
     currentStrategy = mapStrategy
     const map = mapStrategy.mapInstance
 
-    const canvas = renderDayNightCanvas(CANVAS_WIDTH, CANVAS_HEIGHT)
+    const canvas = renderDayNightCanvas(CANVAS_WIDTH, CANVAS_HEIGHT, mapTime())
     const dataUrl = canvas.toDataURL('image/png')
 
     if (!map.getSource(DAYNIGHT_SOURCE_ID)) {
@@ -47,13 +54,7 @@ export function useDayNightLayerService() {
         type: 'raster',
         source: DAYNIGHT_SOURCE_ID,
         paint: {
-          'raster-opacity': [
-            'interpolate', ['linear'], ['zoom'],
-            0, 1,
-            6, 0.7,
-            8, 0.2,
-            9, 0,
-          ] as any,
+          'raster-opacity': dayNightOpacity(usesGlobeLighting()),
           'raster-fade-duration': 0,
         },
         layout: {
@@ -62,14 +63,56 @@ export function useDayNightLayerService() {
       } as any)
     }
 
-    intervalId = setInterval(() => updateCanvas(map), UPDATE_INTERVAL_MS)
+    const source = map.getSource(DAYNIGHT_SOURCE_ID) as { attribution?: string } | undefined
+    if (source && mapStrategy.options.engine === MapEngine.MAPLIBRE) {
+      source.attribution = NIGHT_LIGHTS_ATTRIBUTION
+      map.fire('sourcedata', { dataType: 'source', sourceDataType: 'metadata', sourceId: DAYNIGHT_SOURCE_ID })
+    }
+    const onProjection = () => {
+      if (map.getLayer(DAYNIGHT_LAYER_ID)) {
+        map.setPaintProperty(DAYNIGHT_LAYER_ID, 'raster-opacity', dayNightOpacity(usesGlobeLighting()))
+      }
+    }
+    const maplibre = mapStrategy.options.engine === MapEngine.MAPLIBRE
+    const onStyleData = () => {
+      if (stale && map.getLayer(DAYNIGHT_LAYER_ID)) updateCanvas(map)
+    }
+    if (maplibre) map.on('projectiontransition', onProjection)
+    map.on('styledata', onStyleData)
+    map.on('remove', cleanup)
+    const offTimeChange = onMapTimeChange(() => {
+      if (pendingTimeChange) clearTimeout(pendingTimeChange)
+      pendingTimeChange = setTimeout(() => {
+        pendingTimeChange = null
+        updateCanvas(map)
+        map.triggerRepaint?.()
+      }, TIME_CHANGE_DEBOUNCE_MS)
+    })
+    detach = () => {
+      if (maplibre) map.off('projectiontransition', onProjection)
+      map.off('styledata', onStyleData)
+      map.off('remove', cleanup)
+      offTimeChange()
+    }
+    intervalId = setInterval(() => {
+      if (isMapTimeLive()) updateCanvas(map)
+    }, UPDATE_INTERVAL_MS)
     initialized = true
+  }
+
+  function usesGlobeLighting() {
+    return currentStrategy?.options.engine === MapEngine.MAPLIBRE
+      && currentStrategy.options.projection === MapProjection.GLOBE
   }
 
   function updateCanvas(map: any) {
     const source = map.getSource(DAYNIGHT_SOURCE_ID)
     if (!source) return
-    const canvas = renderDayNightCanvas(CANVAS_WIDTH, CANVAS_HEIGHT)
+    // Drawing and encoding the canvas holds the main thread for a few frames: not for a hidden layer, and not mid-gesture.
+    if (map.getLayoutProperty(DAYNIGHT_LAYER_ID, 'visibility') === 'none') return void (stale = true)
+    if (map.isMoving?.()) return void map.once('moveend', () => updateCanvas(map))
+    stale = false
+    const canvas = renderDayNightCanvas(CANVAS_WIDTH, CANVAS_HEIGHT, mapTime())
     source.updateImage({
       url: canvas.toDataURL('image/png'),
       coordinates: IMAGE_COORDINATES,
@@ -77,6 +120,12 @@ export function useDayNightLayerService() {
   }
 
   function cleanup() {
+    detach?.()
+    detach = null
+    if (pendingTimeChange) {
+      clearTimeout(pendingTimeChange)
+      pendingTimeChange = null
+    }
     if (intervalId) {
       clearInterval(intervalId)
       intervalId = null

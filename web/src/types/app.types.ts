@@ -1,8 +1,17 @@
 import { Globe2Icon } from 'lucide-vue-next'
 import type { Component, VNode } from 'vue'
+import type { LocationShareState } from '@/lib/friends/share-duration'
 import { ZodObject } from 'zod'
+import type { ThemeColor } from '@/lib/utils'
 
 export type Icon = typeof Globe2Icon
+
+/** A small icon pinned to the corner of a larger one. */
+export interface IconBadge {
+  icon?: string
+  iconPack?: 'lucide' | 'maki'
+  color?: ThemeColor
+}
 
 export enum DialogType {
   Component,
@@ -10,13 +19,14 @@ export enum DialogType {
   Prompt,
   AutoForm,
   Template,
+  SignOut,
 }
 
 export type AppEvents = {
   'palette:open': void
   'palette:focus': void
   'hotkeys:open': void
-  'location-config:changed': { friendHandle: string; enabled: boolean }
+  'location-config:changed': { friendHandle: string } & LocationShareState
 }
 
 export interface BaseDialogOptions {
@@ -75,4 +85,6 @@ export type DialogOptions =
 export interface SheetMeta {
   dismissable?: boolean
   snapPoints?: (number | string)[]
+  /** Past this detent the sheet stops shrinking the map's visible area. */
+  maxObstructingSnapIndex?: number
 }

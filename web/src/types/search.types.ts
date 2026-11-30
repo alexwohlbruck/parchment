@@ -1,25 +1,9 @@
 import { Component } from 'vue'
 import { Place, TransitLineRef, TransitStopRef } from '@/types/place.types'
 
-// Category/Preset types for OSM tagging schema
-export interface CategoryResult {
-  id: string
-  type: 'category'
-  name: string
-  description?: string
-  icon?: string        // raw OSM preset icon string
-  iconName?: string    // resolved icon name ready for ItemIcon
-  iconPack?: 'lucide' | 'maki'
-  iconCategory?: string
-  color?: string
-  // OSM metadata for building Overpass queries
-  tags: Record<string, string>
-  addTags?: Record<string, string>
-  geometry: string[]
-  fields?: string[]
-  searchable: boolean
-  aliases?: string[]
-}
+import type { QueryIntent } from '@server/types/search.types'
+
+export type { CategoryResult, QueryIntent } from '@server/types/search.types'
 
 /** A brand suggestion in search results ("See all McDonald's locations"). */
 export interface BrandSearchMeta {
@@ -39,6 +23,7 @@ export interface SearchResult {
   title: string
   description?: string
   icon?: string
+  iconCategory?: string
   color?: string
   metadata: {
     // Brand metadata
@@ -109,6 +94,8 @@ export interface AutocompleteResult {
   // Transit metadata: how to open a GTFS line or GTFS-only stop
   transitLine?: TransitLineRef
   transitStop?: TransitStopRef
+  /** Preset of a place large enough to hold precise destinations, like an airport's terminals. */
+  arrivalPresetId?: string
 }
 
 export interface SearchOptions {
@@ -124,12 +111,17 @@ export interface SearchResponse {
   query: string
   results: SearchResult[]
   totalCount: number
+  /** The id of the one result the query clearly means: a place, category, brand or transit line. */
+  match?: string
+  intent?: QueryIntent
 }
 
 export interface AutocompleteResponse {
   query: string
   results: AutocompleteResult[]
   totalCount: number
+  /** Absent from servers older than query intent. */
+  intent?: QueryIntent
 }
 
 // Legacy types for compatibility

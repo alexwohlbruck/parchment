@@ -12,7 +12,7 @@
  */
 
 import type { LngLat } from '@/types/map.types'
-import { distanceMeters } from '@/lib/measure/measure'
+import { haversineMeters } from '@/lib/geo/geo-line'
 
 /** Walking pace assumed when the plan carries no usable distance. */
 const DEFAULT_WALK_SPEED_MPS = 1.35
@@ -38,6 +38,8 @@ export interface AccessWalk {
   /** Live position; ignored when absent or too coarse to be meaningful. */
   position?: LngLat | null
   accuracyM?: number | null
+  /** Reached by bike or car rather than on foot: the plan's own pace stands, unclamped. */
+  ridden?: boolean
 }
 
 /**
@@ -56,11 +58,10 @@ export function remainingAccessWalkSec(walk: AccessWalk, nowMs: number): number 
     walk.position &&
     (walk.accuracyM == null || walk.accuracyM <= MAX_USABLE_ACCURACY_M)
   ) {
-    const pace = walk.distanceM
-      ? clamp(walk.distanceM / planned, MIN_WALK_SPEED_MPS, MAX_WALK_SPEED_MPS)
-      : DEFAULT_WALK_SPEED_MPS
+    const planPace = walk.distanceM ? walk.distanceM / planned : DEFAULT_WALK_SPEED_MPS
+    const pace = walk.ridden ? planPace : clamp(planPace, MIN_WALK_SPEED_MPS, MAX_WALK_SPEED_MPS)
     const remaining =
-      (distanceMeters(walk.position, walk.stop) * DETOUR_FACTOR) / pace
+      (haversineMeters(walk.position.lat, walk.position.lng, walk.stop.lat, walk.stop.lng) * DETOUR_FACTOR) / pace
     return clamp(remaining, 0, planned)
   }
 
@@ -77,6 +78,7 @@ export function remainingAccessWalkSec(walk: AccessWalk, nowMs: number): number 
  * How a run reads on the board:
  *   • departed     — already gone
  *   • unreachable  — still upcoming, but not on foot from where the rider is
+ *   • run          — not at a walk, but at `runFactor` times walking pace
  *   • hurry        — you'd make it, but with less than your grace period spare
  *   • ok           — comfortable
  *
@@ -87,24 +89,52 @@ export function remainingAccessWalkSec(walk: AccessWalk, nowMs: number): number 
  * All four are cosmetic. Rebooking is never gated on them: the rider knows
  * things we don't (they're on the platform, they'll run, they're being driven).
  */
-export type DepartureReachability = 'departed' | 'unreachable' | 'hurry' | 'ok'
+export type DepartureReachability = 'departed' | 'unreachable' | 'run' | 'hurry' | 'ok'
 
 export function departureReachability(
   departureMs: number,
   nowMs: number,
   remainingWalkSec: number,
   graceSec = 0,
+  /** How much faster than walking the rider can run; null when they can't. */
+  runFactor: number | null = null,
 ): DepartureReachability {
   const leadMs = departureMs - nowMs
   if (leadMs < 0) return 'departed'
   const walkMs = Math.max(0, remainingWalkSec) * 1000
-  if (leadMs < walkMs) return 'unreachable'
+  if (leadMs < walkMs) return runFactor && leadMs * runFactor >= walkMs ? 'run' : 'unreachable'
   // Comfortable means the walk *plus* the rider's margin fits in the lead.
   const comfortableMs = walkMs + Math.max(0, graceSec) * 1000
   if (comfortableMs > 0 && leadMs < comfortableMs) return 'hurry'
   return 'ok'
 }
 
+/** Spare time on the way to a stop under which the rider is told to hurry. */
+export const APPROACH_MARGIN_SEC = 120
+
+/** How a rider walking to a stop is doing against the departure, for guidance. */
+export function approachReach(
+  departureMs: number,
+  nowMs: number,
+  remainingWalkSec: number,
+  runFactor: number | null = null,
+): DepartureReachability {
+  return departureReachability(departureMs, nowMs, remainingWalkSec, APPROACH_MARGIN_SEC, runFactor)
+}
+
+/** The vehicle has gone, or can't be reached even at the rider's fastest pace. */
+export const isOutOfReach = (state: DepartureReachability) => state === 'departed' || state === 'unreachable'
+
 function clamp(v: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, v))
+}
+
+/** Further than this from both the start and the boarding stop, a departed run is probably being ridden. */
+const RIDING_CLEAR_M = 400
+
+/** Whether the rider looks to be on the run rather than to have missed it. */
+export function seemsAboard(here: LngLat | null | undefined, stop: LngLat | undefined, start: LngLat | undefined): boolean {
+  if (!here || !stop) return false
+  const away = (p?: LngLat) => !p || haversineMeters(here.lat, here.lng, p.lat, p.lng) > RIDING_CLEAR_M
+  return away(stop) && away(start)
 }

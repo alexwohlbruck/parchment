@@ -18,6 +18,7 @@ import {
   watch,
 } from 'vue'
 import { useHotkeys } from '@/composables/useHotkeys'
+import { useUndoScope } from '@/composables/useUndoScope'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
@@ -39,6 +40,7 @@ import type { CanvasMapSettings } from '@/types/canvas.types'
 import CanvasContextMenu from '@/components/library/canvas/CanvasContextMenu.vue'
 import { useDrawOverlay } from '@/composables/canvas/useDrawOverlay'
 import { annotationFeature } from '@/lib/canvas/canvas-annotations'
+import { splitAnnotations } from '@/lib/canvas/canvas-geo'
 import { useRoutesService } from '@/services/library/routes.service'
 import DetailPanelLayout from '@/components/sheet/layouts/DetailPanelLayout.vue'
 import AddCanvasLayerDialog from '@/components/library/canvas/AddCanvasLayerDialog.vue'
@@ -67,6 +69,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { EmptyState } from '@/components/ui/empty-state'
 import { CloudCheckIcon } from '@/components/ui/icons'
 import type { ThemeColor } from '@/lib/utils'
+import { useMapService } from '@/services/map/map.service'
 import {
   cloneCanvasBody,
   emptyCanvasBody,
@@ -139,6 +142,7 @@ watch(
   },
 )
 
+const mapService = useMapService()
 const canvas = computed(() => canvases.value.find(c => c.id === props.id))
 
 /** The working copy. Nothing here reaches the server until it is saved. */
@@ -160,6 +164,7 @@ const saving = ref(false)
 function load() {
   body.value = cloneCanvasBody(canvas.value?.body)
   saved.value = body.value
+  if (body.value.camera) mapService.flyTo(body.value.camera)
   // Nothing before the canvas was opened is undoable.
   history.reset()
 }
@@ -290,6 +295,12 @@ function canvasOwnsUndo(element: Element) {
   return !(element as HTMLInputElement).value
 }
 
+useUndoScope({
+  undo: () => history.undo(),
+  redo: () => history.redo(),
+  allowInInput: canvasOwnsUndo,
+})
+
 // Esc drops the armed tool before it does anything else — the reflex when a
 // tool is live is "get me out of this", not "leave this view".
 useHotkeys([
@@ -300,14 +311,6 @@ useHotkeys([
       if (annotations.isArmed.value) annotations.disarm()
     },
   },
-  { key: 'mod+z', allowInInput: canvasOwnsUndo, handler: () => history.undo() },
-  {
-    key: 'mod+shift+z',
-    allowInInput: canvasOwnsUndo,
-    handler: () => history.redo(),
-  },
-  // What Windows reaches for, and harmless everywhere else.
-  { key: 'mod+y', allowInInput: canvasOwnsUndo, handler: () => history.redo() },
   { key: 'p', handler: () => annotations.arm('pin') },
   { key: 'l', handler: () => annotations.arm('line') },
   { key: 'r', handler: () => annotations.arm('route') },
@@ -629,7 +632,19 @@ function addImportedData(result: {
   collection: unknown
   format: string
 }) {
-  const collection = result.collection as CanvasDataLayer['data']
+  const { annotations, rest: collection } = splitAnnotations(
+    result.collection as CanvasDataLayer['data'],
+  )
+  body.value = annotations.reduce(
+    (next, annotation) =>
+      fileInDestination(
+        { ...next, annotations: [...(next.annotations ?? []), annotation] },
+        annotation.id,
+      ),
+    body.value,
+  )
+  if (!collection.features.length) return
+
   const render = inferRender(countGeometries(collection))
   addLayer({
     id: newCanvasId('cl'),
@@ -848,6 +863,7 @@ const saveStatus = computed(() => {
         v-if="canvas"
         :canvas="canvas"
         :map-settings="body.mapSettings"
+        :body="body"
         @update:map-settings="setMapSettings"
         @edit="renameOpen = true"
         @deleted="close"

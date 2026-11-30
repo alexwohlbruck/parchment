@@ -12,6 +12,7 @@ import type { Language } from '../lib/i18n/i18n.types'
 import { searchBookmarks as searchBookmarksService } from './library/bookmarks.service'
 import { lookupPlacesByNameAndLocation } from './place.service'
 import { categoryService } from './category.service'
+import { classifyQuery } from './query-intent.service'
 import {
   IntegrationCapabilityId,
   IntegrationId,
@@ -21,7 +22,11 @@ import {
 import { integrationManager } from './integrations'
 import { getBrandSuggestions } from './brand.service'
 import { resolvePresetIcon } from '../lib/place-categories'
-import { isPlacePermanentlyClosed } from '../lib/place-tags'
+import { getPlaceGroup } from '../lib/place-groups'
+import { isDestination, isPlacePermanentlyClosed } from '../lib/place-tags'
+import { resolveCoordinateQuery } from './coordinate-search.service'
+import { hasArrivalPoints } from '../lib/place/arrival-points'
+import { confidentMatch, normalizeName } from '../lib/search/confident-match'
 
 /**
  * Relevance subtracted from a permanently closed place, large enough to drop it
@@ -29,49 +34,6 @@ import { isPlacePermanentlyClosed } from '../lib/place-tags'
  */
 const PERMANENTLY_CLOSED_PENALTY = 1
 
-
-function parseCoordinateQuery(query: string): { lat: number; lng: number } | null {
-  const trimmed = query.trim()
-
-  // "35.2271, -80.8431" or "35.2271,-80.8431"
-  const commaMatch = trimmed.match(/^(-?\d{1,3}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)$/)
-  if (commaMatch) {
-    return validateAndNormalizeCoords(parseFloat(commaMatch[1]), parseFloat(commaMatch[2]))
-  }
-
-  // "35.2271 -80.8431" (both must have decimals to avoid "123 Main" false positives)
-  const spaceMatch = trimmed.match(/^(-?\d{1,3}\.\d+)\s+(-?\d{1,3}\.\d+)$/)
-  if (spaceMatch) {
-    return validateAndNormalizeCoords(parseFloat(spaceMatch[1]), parseFloat(spaceMatch[2]))
-  }
-
-  // "35.2271N 80.8431W" or "35.2271N, 80.8431W"
-  const nsewMatch = trimmed.match(/^(\d{1,3}(?:\.\d+)?)\s*([NSns])\s*,?\s*(\d{1,3}(?:\.\d+)?)\s*([EWew])$/)
-  if (nsewMatch) {
-    let lat = parseFloat(nsewMatch[1])
-    let lng = parseFloat(nsewMatch[3])
-    if (/[Ss]/.test(nsewMatch[2])) lat = -lat
-    if (/[Ww]/.test(nsewMatch[4])) lng = -lng
-    return validateAndNormalizeCoords(lat, lng)
-  }
-
-  return null
-}
-
-function validateAndNormalizeCoords(a: number, b: number): { lat: number; lng: number } | null {
-  if (!isFinite(a) || !isFinite(b)) return null
-
-  if (Math.abs(a) <= 90 && Math.abs(b) <= 180) {
-    return { lat: a, lng: b }
-  }
-
-  // Auto-swap if user entered lng,lat order
-  if (Math.abs(b) <= 90 && Math.abs(a) <= 180) {
-    return { lat: b, lng: a }
-  }
-
-  return null
-}
 
 /**
  * Convert a CategoryResult/preset to a SearchResult
@@ -109,10 +71,9 @@ const ADDRESS_QUERY = /^\s*\d+[a-z]?\s+\S/i
 const STREET_QUERY =
   /\S\s+(st|street|av|ave|avenue|blvd|boulevard|rd|road|dr|drive|ln|lane|ct|court|pl|place|pkwy|parkway|hwy|highway|way|cir|circle|ter|terrace)\.?\s*$/i
 
-/** Normalize a brand/query string for exact-match comparison. */
-function normalizeBrandText(s: string): string {
-  return s.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, ' ').trim()
-}
+/** Relevance of a partial brand match when a place is named exactly what was
+ *  typed: below the first five places (0.90 down to 0.82). */
+const BRAND_BELOW_NAMED_PLACE = 0.8
 
 /**
  * Convert a brand catalog row to a SearchResult ("See all McDonald's
@@ -141,6 +102,11 @@ function convertBrandToSearchResult(brand: BrandSummary): SearchResult {
   }
 }
 
+/** Ways and relations have an outline to look inside; nodes are only a point. */
+function hasOutline(id: string): boolean {
+  return id.startsWith('osm/way/') || id.startsWith('osm/relation/')
+}
+
 /**
  * Convert a full SearchResult to a lightweight AutocompleteResult
  */
@@ -149,6 +115,7 @@ function convertToAutocompleteResult(result: SearchResult): AutocompleteResult {
   let lat: number | undefined, lng: number | undefined
   let category: AutocompleteResult['category'] | undefined
   let brand: AutocompleteResult['brand'] | undefined
+  let arrivalPresetId: string | undefined
 
   if (result.type === 'bookmark' && result.metadata.bookmark) {
     lat = result.metadata.bookmark.lat
@@ -156,6 +123,8 @@ function convertToAutocompleteResult(result: SearchResult): AutocompleteResult {
   } else if (result.type === 'place' && result.metadata.place) {
     lat = result.metadata.place.geometry.value.center.lat
     lng = result.metadata.place.geometry.value.center.lng
+    const presetId = result.metadata.place.icon?.presetId
+    if (hasOutline(result.id) && hasArrivalPoints(presetId)) arrivalPresetId = presetId
   } else if (result.type === 'category' && result.metadata.category) {
     // Categories don't have coordinates, but include category metadata
     category = result.metadata.category
@@ -186,6 +155,7 @@ function convertToAutocompleteResult(result: SearchResult): AutocompleteResult {
     brand,
     transitLine: result.metadata.transitLine,
     transitStop: result.metadata.transitStop,
+    ...(arrivalPresetId && { arrivalPresetId }),
   }
 }
 
@@ -348,9 +318,11 @@ export async function search(
   // Collect all results with normalized relevance scores (0-1) for interleaving
   const scoredResults: Array<{ result: SearchResult; relevance: number }> = []
 
-  // Coordinate detection — inject synthetic result if query looks like coordinates
+  // A query naming a point (coordinates, a plus code, a what3words address)
+  // gets a synthetic result for that point, ahead of everything else.
   if (query) {
-    const coords = parseCoordinateQuery(query)
+    const reference = lat != null && lng != null ? { lat, lng } : undefined
+    const coords = await resolveCoordinateQuery(query, reference)
     if (coords) {
       const coordId = `coords/${coords.lat}/${coords.lng}`
       const timestamp = new Date().toISOString()
@@ -358,17 +330,17 @@ export async function search(
         result: {
           id: coordId,
           type: 'place',
-          title: `${coords.lat}, ${coords.lng}`,
-          description: 'Coordinates',
+          title: coords.title,
+          description: coords.description,
           icon: 'MapPin',
           iconPack: 'lucide',
           metadata: {
             place: {
               id: coordId,
               externalIds: {},
-              name: { value: `${coords.lat}, ${coords.lng}`, sourceId: 'input', timestamp },
+              name: { value: coords.title, sourceId: 'input', timestamp },
               description: null,
-              placeType: { value: 'Coordinates', sourceId: 'input', timestamp },
+              placeType: { value: coords.kind, sourceId: 'input', timestamp },
               icon: { icon: 'MapPin', iconPack: 'lucide' as const },
               geometry: {
                 value: {
@@ -467,15 +439,25 @@ export async function search(
   // Brand suggestions: an exact-name brand pins above the individual locations
   // (places top out at 0.9); a fuzzy brand match sits just alongside them,
   // except under a street or address, where it only pushes those results down.
+  //
+  // When a place is named exactly what was typed, that place is what the user
+  // means, and a brand that only starts with the same word comes after the
+  // first few places instead: "austin" put Austin Bank (4 locations) second,
+  // under the city, and "portland" did the same with Portland Glass.
   if (brands.length > 0) {
-    const qNorm = normalizeBrandText(query || '')
+    const qNorm = normalizeName(query || '')
     const streetQuery = ADDRESS_QUERY.test(query || '') || STREET_QUERY.test(query || '')
+    const placeNamedAsTyped = scoredResults.some(
+      (s) => s.result.type === 'place' && normalizeName(s.result.title || '') === qNorm,
+    )
     for (let i = 0; i < brands.length; i++) {
-      const exact = normalizeBrandText(brands[i].name) === qNorm
+      const exact = normalizeName(brands[i].name) === qNorm
       if (!exact && streetQuery) continue
       scoredResults.push({
         result: convertBrandToSearchResult(brands[i]),
-        relevance: exact ? 0.97 : 0.9 - i * 0.02,
+        relevance: exact
+          ? 0.97
+          : (placeNamedAsTyped ? BRAND_BELOW_NAMED_PLACE : 0.9) - i * 0.02,
       })
     }
   }
@@ -488,21 +470,30 @@ export async function search(
   // Apply result limit
   const limitedResults = allResults.slice(0, maxResults)
 
-  // Return autocomplete format if requested
+  const intent = classifyQuery(query, {
+    language,
+    resultTitles: limitedResults.map((r) => r.title),
+  })
+
   if (autocomplete) {
-    const autocompleteResults = limitedResults.map(convertToAutocompleteResult)
     return {
       query,
-      results: autocompleteResults,
+      results: limitedResults.map(convertToAutocompleteResult),
       totalCount: allResults.length,
+      intent,
     } as AutocompleteResponse
   }
 
-  // Return full format
   return {
     query,
     results: limitedResults,
     totalCount: allResults.length,
+    intent,
+    match: confidentMatch(
+      query,
+      scoredResults.slice(0, maxResults),
+      lat != null && lng != null ? { lat, lng } : undefined,
+    ),
   } as SearchResponse
 }
 
@@ -538,56 +529,110 @@ const CATEGORY_TAG_KEYS = new Set([
   'club', 'gambling', 'advertising', 'cuisine',
 ])
 
-/**
- * Derive the primary Barrelman category and extra OSM tag filters from a preset ID.
- *
- * The iD tagging schema uses hierarchical preset IDs like `amenity/restaurant/pizza`
- * where the full tags are `{amenity:"restaurant", cuisine:"pizza"}`. Barrelman's DB only
- * stores the primary category (`amenity/restaurant`), so we must:
- *   1. Send the parent preset ID as the category filter
- *   2. Pass the additional discriminating tags (cuisine=pizza) as a secondary filter
- *
- * Attribute presets (`internet_access/wlan` — the "WiFi" shortcut) have no
- * category at all: they come back with an empty `categoryId` and browse purely
- * on tags, which finds every cafe, library or hotel carrying the tag.
- */
-function derivePresetFilter(presetId: string): {
-  categoryId: string
+interface PresetFilter {
+  /** Barrelman categories a place may have any one of; empty browses on tags alone. */
+  categoryIds: string[]
   filterTags: Record<string, string>
-} {
-  const preset = categoryService.getCategoryById(presetId)
-  const presetTags = (preset?.tags || {}) as Record<string, string>
+}
 
-  const tagKeys = Object.keys(presetTags)
-  if (tagKeys.length > 0 && !tagKeys.some(key => CATEGORY_TAG_KEYS.has(key))) {
-    // Wildcard values can't be matched by JSONB containment. If that's all the
-    // preset has, fall through rather than browsing with no filter at all.
-    const filterTags = Object.fromEntries(
-      Object.entries(presetTags).filter(([, value]) => value !== '*'),
+/**
+ * The barrelman category and extra tag filters for one set of preset tags.
+ * Barrelman files a place under `key/value` for each of its primary tags, so
+ * `amenity/restaurant/pizza` (`amenity=restaurant`, `cuisine=pizza`) browses
+ * `amenity/restaurant` filtered on `cuisine=pizza`. The preset id's own key
+ * wins when the tags hold several primary keys.
+ *
+ * Tags with no primary key (`internet_access=wlan`) describe something a place
+ * has rather than is, and browse on tags alone.
+ */
+function derivePresetFilter(
+  presetId: string,
+  presetTags: Record<string, string>,
+): PresetFilter {
+  // Wildcards can't be matched by JSONB containment.
+  const concrete = Object.fromEntries(
+    Object.entries(presetTags).filter(([, value]) => value !== '*'),
+  )
+  const idKey = presetId.split('/')[0]
+  const key = CATEGORY_TAG_KEYS.has(idKey) && idKey in concrete
+    ? idKey
+    : Object.keys(concrete).find((k) => CATEGORY_TAG_KEYS.has(k))
+
+  if (key) {
+    const { [key]: value, ...filterTags } = concrete
+    return { categoryIds: [`${key}/${value}`], filterTags }
+  }
+  if (Object.keys(concrete).length > 0) return { categoryIds: [], filterTags: concrete }
+  return { categoryIds: presetId ? [presetId] : [], filterTags: {} }
+}
+
+/**
+ * One filter per way a place can match the preset. Most presets have one; a
+ * preset with `tagSets` (outdoor seating: `yes`, `garden`, `terrace`, …) has
+ * one per set, since barrelman's tag filter is exact containment. A group
+ * gathers its members' filters.
+ */
+function derivePresetFilters(presetId: string): PresetFilter[] {
+  const group = getPlaceGroup(presetId)
+  if (group) {
+    return group.members.flatMap((member) =>
+      typeof member === 'string'
+        ? derivePresetFilters(member)
+        : [derivePresetFilter('', member)],
     )
-    if (Object.keys(filterTags).length > 0) return { categoryId: '', filterTags }
   }
+  const preset = categoryService.getCategoryById(presetId)
+  const tagSets = preset?.tagSets?.length
+    ? preset.tagSets
+    : [(preset?.tags || {}) as Record<string, string>]
+  return tagSets.map((tags) => derivePresetFilter(presetId, tags))
+}
 
-  const parts = presetId.split('/')
-  if (parts.length <= 2) {
-    // Top-level preset (e.g. amenity/restaurant) — no extra filtering needed
-    return { categoryId: presetId, filterTags: {} }
-  }
-
-  // Sub-preset (e.g. amenity/restaurant/pizza): derive extra tags by diffing against parent
-  const parentId = `${parts[0]}/${parts[1]}`
-  const parentPreset = categoryService.getCategoryById(parentId)
-  const parentTags = (parentPreset?.tags || {}) as Record<string, string>
-
-  // Filter tags = tags the sub-preset adds beyond the parent (e.g. cuisine=pizza)
-  const filterTags: Record<string, string> = {}
-  for (const [key, value] of Object.entries(presetTags)) {
-    if (parentTags[key] !== value) {
-      filterTags[key] = value
+/**
+ * Folds filters with the same tag filter into one request: barrelman matches a
+ * place in any of the listed categories, so benches and picnic tables share a
+ * browse. Tag-only filters match any category and stay on their own.
+ */
+export function combinePresetFilters(filters: PresetFilter[]): PresetFilter[] {
+  const combined = new Map<string, PresetFilter>()
+  for (const filter of filters) {
+    const tags = Object.entries(filter.filterTags).sort(([a], [b]) => a.localeCompare(b))
+    const key = JSON.stringify([filter.categoryIds.length > 0, tags])
+    const existing = combined.get(key)
+    if (!existing) {
+      combined.set(key, { categoryIds: [...filter.categoryIds], filterTags: filter.filterTags })
+      continue
+    }
+    for (const id of filter.categoryIds) {
+      if (!existing.categoryIds.includes(id)) existing.categoryIds.push(id)
     }
   }
+  return [...combined.values()]
+}
 
-  return { categoryId: parentId, filterTags }
+/** The browse requests one page of `presetId` fans out to, before any widening. */
+export function presetBrowseFilters(presetId: string): PresetFilter[] {
+  return combinePresetFilters(derivePresetFilters(presetId))
+}
+
+function distanceToCenter(place: Place, bounds: MapBounds): number {
+  const center = place.geometry?.value?.center
+  if (!center) return Infinity
+  const midLat = (bounds.north + bounds.south) / 2
+  const midLng = (bounds.east + bounds.west) / 2
+  const dLng = (center.lng - midLng) * Math.cos((midLat * Math.PI) / 180)
+  return Math.hypot(center.lat - midLat, dLng)
+}
+
+/** Nearest-first union of per-filter result lists, each a place once. */
+function mergeNearest(lists: Place[][], bounds: MapBounds): Place[] {
+  const byId = new Map<string, Place>()
+  for (const place of lists.flat()) {
+    if (!byId.has(place.id)) byId.set(place.id, place)
+  }
+  return [...byId.values()].sort(
+    (a, b) => distanceToCenter(a, bounds) - distanceToCenter(b, bounds),
+  )
 }
 
 /**
@@ -626,18 +671,35 @@ export async function searchByCategory(
     )
   }
 
-  // Resolve sub-preset IDs to parent category + filter tags
-  const { categoryId, filterTags } = derivePresetFilter(presetId)
+  const filters = presetBrowseFilters(presetId)
 
-  const mergedTags = { ...filterTags, ...options.tags }
+  const run = ({ categoryIds, filterTags }: PresetFilter, limit?: number, offset?: number) => {
+    const mergedTags = { ...filterTags, ...options.tags }
+    return searchCapability.searchByCategory(categoryIds, options.bounds, {
+      limit,
+      offset,
+      filterTags: Object.keys(mergedTags).length > 0 ? mergedTags : undefined,
+      sort: options.sort,
+      filter: options.filter,
+    })
+  }
 
-  return await searchCapability.searchByCategory(categoryId, options.bounds, {
-    limit: options.limit,
-    offset: options.offset,
-    filterTags: Object.keys(mergedTags).length > 0 ? mergedTags : undefined,
-    sort: options.sort,
-    filter: options.filter,
-  })
+  const tagOnly = filters.some((filter) => !filter.categoryIds.length)
+  if (filters.length === 1 && !tagOnly) {
+    return run(filters[0], options.limit, options.offset)
+  }
+
+  // No filter's own page lines up with the merged one, so each fetches up to
+  // the end of the requested page. A tag-only browse also brings back roads and
+  // platforms that get dropped, so it fetches twice that.
+  const limit = options.limit ?? 20
+  const offset = options.offset ?? 0
+  const fetchCount = (offset + limit) * (tagOnly ? 2 : 1)
+  const lists = await Promise.all(filters.map(async (filter) => {
+    const places = await run(filter, fetchCount, 0)
+    return filter.categoryIds.length ? places : places.filter(isDestination)
+  }))
+  return mergeNearest(lists, options.bounds).slice(offset, offset + limit)
 }
 
 /**

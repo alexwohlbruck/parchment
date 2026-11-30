@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import PanelLayout from '@/components/sheet/layouts/PanelLayout.vue'
 import { PencilIcon } from 'lucide-vue-next'
 import { useQuickEditService } from '@/services/quick-edit.service'
+import { usePlaceService } from '@/services/place/place.service'
 import { useMapService } from '@/services/map/map.service'
 import { useAppService } from '@/services/app.service'
 import { useExternalLink } from '@/composables/useExternalLink'
@@ -21,6 +22,7 @@ import QuickEditForm from '@/components/quick-edit/QuickEditForm.vue'
 import BrandLogo from '@/components/quick-edit/BrandLogo.vue'
 import { useDuplicateMarkers } from '@/composables/quick-edit/useDuplicateMarkers'
 import { whenMapReady } from '@/composables/map/whenMapReady'
+import { retagForPreset } from '@/lib/quick-edit/preset-tags'
 import type {
   BrandChoice,
   DuplicateCandidate,
@@ -33,6 +35,7 @@ const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()
 const quickEditService = useQuickEditService()
+const placeService = usePlaceService()
 const { addVueMarker, removeMarker } = useMapService()
 const { toast } = useAppService()
 const { openExternalLink } = useExternalLink()
@@ -44,6 +47,8 @@ const lat = ref(Number(route.query.lat))
 const lng = ref(Number(route.query.lng))
 const preset = ref<EditablePreset | null>(null)
 const tags = reactive<Record<string, string>>({})
+/** Tags carried in from a place found on its own website, kept through a change of type. */
+const draft = ref<Record<string, string>>({})
 const duplicates = ref<DuplicateCandidate[]>([])
 const submitting = ref(false)
 const sandboxServer = ref<string | null>(null)
@@ -84,6 +89,7 @@ watch(
     lng.value = Number(nextLng)
     preset.value = null
     duplicates.value = []
+    draft.value = {}
     for (const key of Object.keys(tags)) delete tags[key]
     showPin()
   },
@@ -96,7 +102,15 @@ onMounted(async () => {
   if (server && server.server !== 'production') {
     sandboxServer.value = server.serverUrl.replace(/^https?:\/\//, '')
   }
+  if (typeof route.query.place === 'string') await loadDraft(route.query.place)
 })
+
+async function loadDraft(placeId: string) {
+  const unmapped = (await placeService.lookupPlaceById(placeId))?.unmapped
+  if (!unmapped) return
+  draft.value = unmapped.tags
+  if (unmapped.presetId) await selectPreset({ id: unmapped.presetId } as PresetSummary)
+}
 
 onUnmounted(() => {
   clearTimeout(labelTimer)
@@ -145,12 +159,7 @@ watch(
 async function selectPreset(result: PresetSummary) {
   preset.value = await quickEditService.getPreset(result.id)
   for (const key of Object.keys(tags)) delete tags[key]
-  for (const [key, value] of Object.entries({
-    ...preset.value.tags,
-    ...preset.value.addTags,
-  })) {
-    if (value !== '*') tags[key] = value
-  }
+  Object.assign(tags, retagForPreset({ ...draft.value }, null, preset.value))
 
   placeMarker()
   duplicates.value = await quickEditService.findDuplicates(
@@ -200,6 +209,7 @@ async function handleSubmit(comment: string) {
   submitting.value = true
   try {
     const result = await quickEditService.submitEdit({
+      webPlaceId: typeof route.query.place === 'string' ? route.query.place : undefined,
       comment: comment || t('quickEdit.defaultAddComment', { name: tags.name || preset.value.name }),
       action: 'create',
       element: {
@@ -212,7 +222,7 @@ async function handleSubmit(comment: string) {
     announceSubmitted(result.changesetId)
     router.replace({ name: AppRoute.MAP })
   } catch (error: any) {
-    toast.error(error.response?.data?.message ?? t('quickEdit.submitError'))
+    toast.error(error.response?.data?.message ?? t('quickEdit.submitError'), { cause: error })
   } finally {
     submitting.value = false
   }

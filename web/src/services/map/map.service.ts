@@ -17,8 +17,11 @@ import {
   LocateFlySpeed,
   StartupLocation,
   GridSnapMode,
+  ShadowMode,
 } from '@/types/map.types'
 import type { Place } from '@/types/place.types'
+import type { FloorRequest } from '@/lib/indoor/indoor-venue'
+import { captureMapSnapshot } from './map-snapshot'
 import { useMapStore } from '@/stores/map.store'
 import { useLayersStore } from '@/stores/layers.store'
 import { useLayersService } from '@/services/layers/layers.service'
@@ -28,12 +31,15 @@ import { useMarkerLayersService } from '@/services/layers/markers/marker-layers.
 import { useNotesLayerService } from '@/services/layers/features/notes-layer.service'
 import { useBookmarksLayerService } from '@/services/layers/features/bookmarks-layer.service'
 import { useCollectionMarkersLayerService } from '@/services/layers/features/collection-markers-layer.service'
+import { useRecentPlacesLayerService } from '@/services/layers/features/recent-places-layer.service'
 import { useEnvironmentDataService } from '@/services/layers/features/environment-data.service'
 import { useTimelineLayerService } from '@/services/layers/features/timeline-layer.service'
 import { usePortolanTransitService } from '@/services/layers/features/portolan/portolan-transit.service'
 import { usePortolanTransitStore } from '@/stores/portolan.store'
+import { useLayerAppearanceStore } from '@/stores/layer-appearance.store'
 import { useAppStore } from '@/stores/app.store'
 import { createAnimationHold } from '@/lib/map/animation-hold'
+import { trackHeldPointers } from '@/lib/map/held-pointers'
 import {
   calculateCameraPadding,
   calculateFitPadding,
@@ -49,10 +55,14 @@ import {
   GRID_SNAP_THRESHOLD_DEG,
 } from '@/lib/geo/grid-orientation'
 import { useDirectionsStore } from '@/stores/directions.store'
+import { boundsFillView, tripsBounds } from '@/lib/directions/trip-bounds'
+import type { TripsResponse } from '@/types/directions.types'
 import { useThemeStore } from '@/stores/theme.store'
+import { usePowerStore } from '@/stores/power.store'
+import { mapRenderBudget } from '@/lib/power/power-saver'
 import { useIntegrationsStore } from '@/stores/integrations.store'
 import { IntegrationId } from '@server/types/integration.types'
-import { createSharedComposable, useDark } from '@vueuse/core'
+import { createSharedComposable, tryOnScopeDispose } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { MapboxStrategy } from '@/services/map/providers/mapbox.strategy'
 import { MaplibreStrategy } from '@/services/map/providers/maplibre.strategy'
@@ -69,8 +79,7 @@ import { useCollectionsStore } from '@/stores/library/collections.store'
 import { api } from '@/lib/api'
 import { useAuthService } from '@/services/auth.service'
 import { PermissionId } from '@/types/auth.types'
-
-const dark = useDark()
+import { availableImagery, resolveImageryStack } from '@/lib/imagery/imagery-stack'
 
 
 function mapService() {
@@ -83,6 +92,7 @@ function mapService() {
   const notesLayerService = useNotesLayerService()
   const bookmarksLayerService = useBookmarksLayerService()
   const collectionMarkersLayerService = useCollectionMarkersLayerService()
+  const recentPlacesLayerService = useRecentPlacesLayerService()
   const environmentDataService = useEnvironmentDataService()
   const timelineLayerService = useTimelineLayerService()
   const portolanTransitService = usePortolanTransitService()
@@ -91,6 +101,12 @@ function mapService() {
   const integrationsStore = useIntegrationsStore()
   const themeStore = useThemeStore()
   const authService = useAuthService()
+  const imageryStack = computed(() =>
+    resolveImageryStack(
+      mapStore.settings.satelliteImagery ?? [],
+      availableImagery(layersStore.layers, authService.hasPermission(PermissionId.PREMIUM_PHOTOREALISTIC_3D)),
+    ),
+  )
   const { settings } = storeToRefs(mapStore)
   const { layers } = storeToRefs(layersStore)
   const { accentColor, isDark } = storeToRefs(themeStore)
@@ -100,7 +116,7 @@ function mapService() {
 
   // Track map loading state and queued operations
   const isMapReady = ref(false)
-  const queuedTrips = ref<{ trips: any; visibleTripIds: Set<string> } | null>(
+  const queuedTrips = ref<{ trips: TripsResponse; visibleTripIds: Set<string> } | null>(
     null,
   )
   let isReinitializingForLanguage = false
@@ -146,7 +162,7 @@ function mapService() {
 
     const options = {
       ...settings,
-      theme: dark.value ? MapTheme.DARK : MapTheme.LIGHT,
+      theme: isDark.value ? MapTheme.DARK : MapTheme.LIGHT,
       camera: mapCamera,
     }
 
@@ -166,6 +182,7 @@ function mapService() {
           options,
           accessToken,
           proxyBaseUrl,
+          imageryStack.value,
         )
       }
     }
@@ -303,6 +320,10 @@ function mapService() {
 
     bindMapEvent('moveend', data => {
       mapStore.setMapCamera(data)
+    })
+
+    bindMapEvent('indoor', focus => {
+      mapStore.indoorFocus = focus
     })
 
     // When the user finishes a manual rotation, snap to north and/or the local
@@ -484,6 +505,18 @@ function mapService() {
     }
   }
 
+  // Allowing location from the browser prompt flies there, as if the locate button were pressed.
+  watch(
+    () => useGeolocationService().permissionState.value,
+    async (state, previous) => {
+      if (state !== 'granted' || previous !== 'prompt') return
+      if (!isMapReady.value) await new Promise<void>(resolve => {
+        const stop = watch(isMapReady, ready => { if (ready) { stop(); resolve() } })
+      })
+      locateUser()
+    },
+  )
+
   function onMapLoad() {
     // NOTE: Layer initialization happens in onStyleLoad() after style is fully loaded
     // This function only handles map-level setup that doesn't require the style to be loaded
@@ -495,11 +528,26 @@ function mapService() {
 
   }
 
+  /**
+   * Whether the style is parsed and can take layers. Not `isStyleLoaded()`:
+   * MapLibre reports that false until every source has finished loading its
+   * tiles, so waiting on it landed every layer and filter change below just
+   * after the first tiles were laid out, and each one sent them all back to
+   * the workers to be laid out again.
+   */
+  function styleParsed(): boolean {
+    const map = mapStrategy?.mapInstance as any
+    try {
+      const layers = typeof map?.getLayersOrder === 'function' ? map.getLayersOrder() : map?.getStyle?.()?.layers
+      return (layers?.length ?? 0) > 0
+    } catch {
+      return false
+    }
+  }
+
   function onStyleLoad() {
-    // Wait for style to be fully loaded before initializing layers
     const initializeAfterStyleLoad = () => {
-      if (!mapStrategy?.mapInstance?.isStyleLoaded()) {
-        // Style not fully loaded yet, wait a bit and try again
+      if (!styleParsed()) {
         setTimeout(initializeAfterStyleLoad, 50)
         return
       }
@@ -538,6 +586,10 @@ function mapService() {
         layersService.initializeLayers(allLayers, mapStrategy),
       )
 
+      useLayerAppearanceStore()
+        .applyAll(mapStrategy)
+        .catch(error => console.error('[map] layer appearances failed to apply', error))
+
       // Groups whose cartography the basemap draws — the cycling tint is the
       // road layer itself, recoloured. `setStyle` brings those back hidden, and
       // only a toggle switched them on, so without this a reload or a theme
@@ -568,6 +620,10 @@ function mapService() {
       // Initialize notes layer for OSM notes overlay
       initStep('notes', () =>
         notesLayerService.initializeNotesLayer(mapStrategy),
+      )
+
+      initStep('recent places', () =>
+        recentPlacesLayerService.initializeRecentPlacesLayer(mapStrategy),
       )
 
       // Initialize the saved places overlay (bookmarks + decrypted E2EE
@@ -629,10 +685,7 @@ function mapService() {
 
       // Show queued trips if any
       if (queuedTrips.value) {
-        mapStrategy?.setTrips(
-          queuedTrips.value.trips,
-          queuedTrips.value.visibleTripIds,
-        )
+        showTrips(queuedTrips.value.trips, queuedTrips.value.visibleTripIds)
         queuedTrips.value = null
       }
 
@@ -653,11 +706,13 @@ function mapService() {
     mapStrategy?.setRoadLabels(mapStore.settings.roadLabels)
     mapStrategy?.setTransitLabels(mapStore.settings.transitLabels)
     mapStrategy?.setPlaceLabels(mapStore.settings.placeLabels)
-    mapStrategy?.setMap3dObjects(mapStore.settings.objects3d)
-    mapStrategy?.setMap3dTerrain(mapStore.settings.terrain3d)
-    mapStrategy?.setMap3dBuildings(mapStore.settings.buildings3d)
-    mapStrategy?.setMap3dObjects(mapStore.settings.objects3d)
-    mapStrategy?.setHdRoads(mapStore.settings.hdRoads)
+    mapStrategy?.setMap3dTerrain(terrain3d.value)
+    mapStrategy?.setMap3dBuildings(buildings3d.value)
+    mapStrategy?.setMap3dObjects(objects3d.value)
+    mapStrategy?.setShadowMode(shadows.value)
+    mapStrategy?.setPlantDay(plantDay.value)
+    mapStrategy?.setSeasons(mapStore.settings.seasons ?? true)
+    mapStrategy?.setHdRoads(mapStore.hdRoads)
     mapStrategy?.setIndoorMaps(mapStore.settings.indoorMaps)
   }
 
@@ -706,6 +761,8 @@ function mapService() {
 
   function flyTo(camera: Partial<MapCamera>) {
     const adjustedCamera = adjustCameraForVisibleCenter(camera)
+    // A padding change mid-flight is a jumpTo that would stop the flight dead.
+    paddingHold.begin((camera.duration ?? 1000) + 100)
     mapStrategy.flyTo(adjustedCamera)
   }
 
@@ -759,6 +816,9 @@ function mapService() {
    * scene, even when it lands late (a cold load readies the map after the fit).
    */
   let fitOwesPadding = false
+  let paddingAfterMove = false
+  const heldPointers = trackHeldPointers(() => mapContainer, () => updateMapPadding())
+  tryOnScopeDispose(() => heldPointers.dispose())
 
   /**
    * Change the transform padding without moving anything on screen.
@@ -1034,25 +1094,28 @@ function mapService() {
     mapStore.settings.objects3d = value ?? !mapStore.settings.objects3d
   }
 
-  watch(
-    () => mapStore.settings.terrain3d,
-    value => {
-      mapStrategy?.setMap3dTerrain(value)
-    },
-  )
+  // Battery saver holds 3D off without touching the user's own settings.
+  const powerStore = usePowerStore()
+  const terrain3d = computed(() => mapStore.settings.terrain3d && !powerStore.saving)
+  const buildings3d = computed(() => mapStore.settings.buildings3d && !powerStore.saving)
+  const objects3d = computed(() => mapStore.settings.objects3d && !powerStore.saving)
+  const shadows = computed(() => (powerStore.saving ? ShadowMode.OFF : mapStore.settings.shadows))
+  // Pinned only from the developer page, so a production build always follows today.
+  const plantDay = computed(() => (import.meta.env.DEV ? (mapStore.settings.plantDay ?? null) : null))
 
+  watch(terrain3d, value => mapStrategy?.setMap3dTerrain(value))
+  watch(buildings3d, value => mapStrategy?.setMap3dBuildings(value))
+  watch(objects3d, value => mapStrategy?.setMap3dObjects(value))
+  watch(shadows, mode => mapStrategy?.setShadowMode(mode))
+  watch(plantDay, day => mapStrategy?.setPlantDay(day))
+  watch(() => mapStore.settings.seasons, value => mapStrategy?.setSeasons(value ?? true))
   watch(
-    () => mapStore.settings.buildings3d,
-    value => {
-      mapStrategy?.setMap3dBuildings(value)
-    },
+    () => powerStore.saver === 'extreme',
+    value => mapStrategy?.setRoadsOnly(value),
   )
-
   watch(
-    () => mapStore.settings.objects3d,
-    value => {
-      mapStrategy?.setMap3dObjects(value)
-    },
+    () => powerStore.saver,
+    saver => mapStrategy?.setRenderBudget(mapRenderBudget(saver)),
   )
 
   function togglePoiLabels(value?: boolean) {
@@ -1079,7 +1142,6 @@ function mapService() {
     roadLabels: (v: boolean) => mapStrategy?.setRoadLabels(v),
     transitLabels: (v: boolean) => mapStrategy?.setTransitLabels(v),
     placeLabels: (v: boolean) => mapStrategy?.setPlaceLabels(v),
-    hdRoads: (v: boolean) => mapStrategy?.setHdRoads(v),
     indoorMaps: (v: boolean) => mapStrategy?.setIndoorMaps(v),
   } as const
 
@@ -1100,8 +1162,16 @@ function mapService() {
   const toggleTransitLabels = (v?: boolean) =>
     setStrategyToggle('transitLabels', v)
   const togglePlaceLabels = (v?: boolean) => setStrategyToggle('placeLabels', v)
-  const toggleHdRoads = (v?: boolean) => setStrategyToggle('hdRoads', v)
   const toggleIndoorMaps = (v?: boolean) => setStrategyToggle('indoorMaps', v)
+
+  // Not in the table: the map follows the engine's default until the user chooses.
+  watch(
+    () => mapStore.hdRoads,
+    value => mapStrategy?.setHdRoads(value),
+  )
+  function toggleHdRoads(value?: boolean) {
+    mapStore.settings.hdRoads = value ?? !mapStore.hdRoads
+  }
 
   function toggleNorthUpSnap(value?: boolean) {
     // Default-on: a persisted settings object may predate this key.
@@ -1141,6 +1211,18 @@ function mapService() {
     const target = roundPadding(padding as Padding)
     if (paddingEquals(target, map.getPadding())) {
       fitOwesPadding = false
+      return
+    }
+    // setPadding's jumpTo cancels gestures and eases; a finger down may be starting one.
+    if (heldPointers.count > 0) return
+    if (map.isMoving?.()) {
+      if (!paddingAfterMove) {
+        paddingAfterMove = true
+        map.once('moveend', () => {
+          paddingAfterMove = false
+          updateMapPadding()
+        })
+      }
       return
     }
     if (fitOwesPadding) {
@@ -1187,7 +1269,7 @@ function mapService() {
     if (ready) updateMapPadding()
   })
 
-  watch(dark, newDark => {
+  watch(isDark, newDark => {
     mapStrategy?.setMapTheme(newDark ? MapTheme.DARK : MapTheme.LIGHT)
   })
 
@@ -1256,6 +1338,8 @@ function mapService() {
     },
   )
 
+  watch(imageryStack, stack => mapStrategy?.setSatelliteImagery(stack))
+
   watch(
     () => mapStore.settings.mapStyle,
     styleId => {
@@ -1290,7 +1374,7 @@ function mapService() {
           : new Set<string>()
 
         if (isMapReady.value && mapStrategy) {
-          mapStrategy.setTrips(trips, defaultTripIds)
+          showTrips(trips, defaultTripIds)
         } else {
           queuedTrips.value = { trips, visibleTripIds: defaultTripIds }
         }
@@ -1304,7 +1388,7 @@ function mapService() {
   )
 
   // Note: selectedTripId changes are handled by setVisibleTrips(), showAllTrips(), 
-  // and showOnlyWaypoints() which explicitly call mapStrategy.setTrips().
+  // and showOnlyWaypoints() which explicitly call showTrips().
   // Instruction markers are automatically managed by marker-layers.service via its own watcher.
 
   function destroy() {
@@ -1339,6 +1423,7 @@ function mapService() {
       searchResultsLayerService.removeSearchResultsLayer(mapStrategy)
       bookmarksLayerService.removeBookmarksLayer(mapStrategy)
       collectionMarkersLayerService.removeCollectionMarkersLayer(mapStrategy)
+      recentPlacesLayerService.removeRecentPlacesLayer(mapStrategy)
     }
 
     // Unbind the portolan renderer's map listeners and drop its layers
@@ -1347,6 +1432,51 @@ function mapService() {
     // Remove every listener registered by bindMapEvents().
     unbindMapEvents()
     mapStrategy?.destroy() // Remove map instance
+  }
+
+  /**
+   * Get the geographic bounds of the visible (unobstructed) map area.
+   * Uses appStore.visibleMapArea to account for left sheet, bottom sheet,
+   * and other obstructing components, then unprojects the corners to
+   * geographic coordinates. Falls back to full viewport bounds.
+   */
+  function getVisibleBounds(): MapBounds | null {
+    const map = mapStrategy?.mapInstance
+    if (!map?.unproject) return mapStrategy?.getBounds() || null
+
+    const viewportArea = appStore.visibleMapArea
+    if (!viewportArea || !viewportArea.width || !viewportArea.height) {
+      return mapStrategy?.getBounds() || null
+    }
+
+    // `unproject` reads container-relative pixels, and the obstruction
+    // bounds are viewport-relative — on desktop the sidebar sits between
+    // the two origins.
+    const visibleArea = mapContainer
+      ? toContainerRect(viewportArea, mapContainer.getBoundingClientRect())
+      : viewportArea
+
+    // Unproject the four corners of the visible area rect (pixel → lng/lat)
+    const nw = map.unproject([visibleArea.x, visibleArea.y])
+    const ne = map.unproject([visibleArea.x + visibleArea.width, visibleArea.y])
+    const sw = map.unproject([visibleArea.x, visibleArea.y + visibleArea.height])
+    const se = map.unproject([visibleArea.x + visibleArea.width, visibleArea.y + visibleArea.height])
+
+    if (!nw || !ne || !sw || !se) return mapStrategy?.getBounds() || null
+
+    return {
+      north: Math.max(nw.lat, ne.lat, sw.lat, se.lat),
+      south: Math.min(nw.lat, ne.lat, sw.lat, se.lat),
+      east: Math.max(nw.lng, ne.lng, sw.lng, se.lng),
+      west: Math.min(nw.lng, ne.lng, sw.lng, se.lng),
+    }
+  }
+
+  function showTrips(trips: TripsResponse, visibleTripIds: Set<string>) {
+    if (!mapStrategy?.setTrips(trips, visibleTripIds)) return
+    const bounds = tripsBounds(trips, visibleTripIds)
+    // Hovering down the list, the trips between the same two places mostly fit the view already; refitting each one swings the camera.
+    if (bounds && !boundsFillView(bounds, getVisibleBounds())) fitBounds(bounds, { duration: 1000 })
   }
 
   /**
@@ -1370,7 +1500,7 @@ function mapService() {
     }
 
     if (isMapReady.value && mapStrategy) {
-      mapStrategy.setTrips(trips, visibleTripIds)
+      showTrips(trips, visibleTripIds)
     } else {
       queuedTrips.value = { trips, visibleTripIds }
     }
@@ -1389,7 +1519,7 @@ function mapService() {
     directionsStore.setSelectedTripId(null)
 
     if (isMapReady.value && mapStrategy) {
-      mapStrategy.setTrips(trips, allTripIds)
+      showTrips(trips, allTripIds)
     } else {
       queuedTrips.value = { trips, visibleTripIds: allTripIds }
     }
@@ -1406,7 +1536,7 @@ function mapService() {
     const noTripIds = new Set<string>()
 
     if (isMapReady.value && mapStrategy) {
-      mapStrategy.setTrips(trips, noTripIds)
+      showTrips(trips, noTripIds)
       // Reset selected trip to null when showing only waypoints
       directionsStore.setSelectedTripId(null)
     } else {
@@ -1521,6 +1651,10 @@ function mapService() {
   }
 
   return {
+    captureSnapshot(signal: AbortSignal) {
+      const map = mapStrategy?.mapInstance
+      return map ? captureMapSnapshot(map, signal) : Promise.resolve(null)
+    },
     initializeMap,
     resize,
     updateMapPadding,
@@ -1539,6 +1673,8 @@ function mapService() {
     togglePlaceLabels,
     toggleHdRoads,
     toggleIndoorMaps,
+    setIndoorLevel: (level: number | null) => mapStrategy?.setIndoorLevel(level),
+    requestIndoorLevel: (request: FloorRequest | null) => mapStrategy?.requestIndoorLevel(request),
     toggleNorthUpSnap,
     destroy,
     on,
@@ -1595,43 +1731,7 @@ function mapService() {
       return mapStrategy?.getBounds() || null
     },
 
-    /**
-     * Get the geographic bounds of the visible (unobstructed) map area.
-     * Uses appStore.visibleMapArea to account for left sheet, bottom sheet,
-     * and other obstructing components, then unprojects the corners to
-     * geographic coordinates. Falls back to full viewport bounds.
-     */
-    getVisibleBounds(): MapBounds | null {
-      const map = mapStrategy?.mapInstance
-      if (!map?.unproject) return mapStrategy?.getBounds() || null
-
-      const viewportArea = appStore.visibleMapArea
-      if (!viewportArea || !viewportArea.width || !viewportArea.height) {
-        return mapStrategy?.getBounds() || null
-      }
-
-      // `unproject` reads container-relative pixels, and the obstruction
-      // bounds are viewport-relative — on desktop the sidebar sits between
-      // the two origins.
-      const visibleArea = mapContainer
-        ? toContainerRect(viewportArea, mapContainer.getBoundingClientRect())
-        : viewportArea
-
-      // Unproject the four corners of the visible area rect (pixel → lng/lat)
-      const nw = map.unproject([visibleArea.x, visibleArea.y])
-      const ne = map.unproject([visibleArea.x + visibleArea.width, visibleArea.y])
-      const sw = map.unproject([visibleArea.x, visibleArea.y + visibleArea.height])
-      const se = map.unproject([visibleArea.x + visibleArea.width, visibleArea.y + visibleArea.height])
-
-      if (!nw || !ne || !sw || !se) return mapStrategy?.getBounds() || null
-
-      return {
-        north: Math.max(nw.lat, ne.lat, sw.lat, se.lat),
-        south: Math.min(nw.lat, ne.lat, sw.lat, se.lat),
-        east: Math.max(nw.lng, ne.lng, sw.lng, se.lng),
-        west: Math.min(nw.lng, ne.lng, sw.lng, se.lng),
-      }
-    },
+    getVisibleBounds,
 
     // Get current map center
     getCenter() {

@@ -116,12 +116,32 @@ export const permissions: {
   {
     id: PermissionId.PREMIUM_NAVIGATION,
     name: 'Premium navigation',
-    description: 'Advanced routing preferences, voice guidance, and navigation features',
+    description: 'Advanced routing preferences, voice guidance, travel time previews, and navigation features',
   },
   {
     id: PermissionId.PREMIUM_LOCATION_SHARING,
     name: 'Premium location sharing',
     description: 'Advanced real-time location sharing features',
+  },
+  {
+    id: PermissionId.PREMIUM_ASK,
+    name: 'Ask',
+    description: 'Ask on the system model with the Premium allowance (ASK_QUESTIONS_PREMIUM)',
+  },
+  {
+    id: PermissionId.PREMIUM_PHOTOREALISTIC_3D,
+    name: 'Photorealistic 3D',
+    description: 'Google Photorealistic 3D Tiles as a satellite imagery source',
+  },
+  {
+    id: PermissionId.ASK_BASIC,
+    name: 'Ask (Basic)',
+    description: 'Ask on the system model with the Basic allowance (ASK_QUESTIONS_BASIC)',
+  },
+  {
+    id: PermissionId.ASK_TRIAL,
+    name: 'Ask (Free)',
+    description: 'Ask on the system model with the free allowance (ASK_QUESTIONS_TRIAL)',
   },
   {
     id: PermissionId.LIBRARY_READ,
@@ -162,5 +182,10 @@ export const permissions: {
     id: PermissionId.NOTES_WRITE,
     name: 'Map notes',
     description: 'Create and edit map notes on OpenStreetMap',
+  },
+  {
+    id: PermissionId.PLACES_LISTINGS_WRITE,
+    name: 'Correct business listings',
+    description: 'Change which Google, Foursquare or other listing a place is matched to, for everyone',
   },
 ]

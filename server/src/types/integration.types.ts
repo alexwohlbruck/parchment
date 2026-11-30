@@ -1,9 +1,16 @@
-import type {
-  AttributedValue,
+import type { HotelCandidate } from '../lib/place/hotel-match'
+import type { EntrancePurpose } from '../lib/transit/entrance-choice'
+import type { SpeechCapability } from './speech.types'
+import type { LanguageModelCapability } from './language-model.types'
+import type { StationGuidance } from './station-guidance.types'
+import type { TransitPriority } from '../lib/transit/transit-gate'
+import type { StopBoard } from '../lib/transit/route-options'
+import {
   Place,
-  Review,
-  SourceReference,
   TransitDeparture,
+  type AttributedValue,
+  type Review,
+  type SourceReference,
 } from './place.types'
 import { Source } from '../lib/constants'
 import { IntegrationId, IntegrationCapabilityId } from './integration.enums'
@@ -16,6 +23,10 @@ import {
   MatrixRequest,
   MatrixResponse,
   UnifiedRoute,
+  RouteLanes,
+  RouteLanesRequest,
+  RoutePointHazard,
+  RoutePointHazardsRequest,
 } from './unified-routing.types'
 import type {
   LocationHistory,
@@ -103,24 +114,27 @@ export interface PlaceInfoCapability {
   ): Promise<Place | null>
 }
 
-// TODO: Return types
 export interface GeocodingCapability {
   geocode(
     query: string,
     lat?: number,
     lng?: number,
     options?: { language?: import('../lib/i18n').Language },
-  ): Promise<any[]>
+  ): Promise<Place[]>
   reverseGeocode(
     lat: number,
     lng: number,
     options?: { language?: import('../lib/i18n').Language },
-  ): Promise<any[]>
+  ): Promise<Place[]>
 }
 
 export interface RoutingCapability {
   getRoute(request: RouteRequest): Promise<UnifiedRoute>
   getMatrix?(request: MatrixRequest): Promise<MatrixResponse>
+  /** Lane-level geometry and lane plans for a driven route; null where the engine has none. */
+  getLanes?(request: RouteLanesRequest): Promise<RouteLanes | null>
+  /** Hazards read from OSM tags along a route; null where the engine has none. */
+  getHazards?(request: RoutePointHazardsRequest): Promise<RoutePointHazard[] | null>
   
   // Metadata about what this routing engine supports
   metadata?: RoutingCapabilityMetadata
@@ -129,8 +143,9 @@ export interface RoutingCapability {
 // Support level for each routing preference
 // 'range' = engine supports 0-1 float values (render as 5-stop slider)
 // 'boolean' = engine only supports on/off (render as toggle switch)
+// 'full' = engine takes the value as-is (enum or unbounded number)
 // false = engine does not support this preference
-export type PreferenceSupportLevel = 'range' | 'boolean' | false
+export type PreferenceSupportLevel = 'range' | 'boolean' | 'full' | false
 
 // Metadata describing routing engine capabilities
 export interface RoutingCapabilityMetadata {
@@ -192,13 +207,14 @@ export interface MapBounds {
 
 export interface SearchCategoryCapability {
   /**
-   * Search a POI category, nearest-first. Viewport-scoped, then widened (nearest
-   * matches within a wide area) when the viewport holds fewer than `minResults`,
-   * so a thin category still returns nearby results. Supports `offset` for scroll
-   * pagination.
+   * Search POI categories, nearest-first; a place in any of `categoryIds`
+   * matches, and an empty list browses on `filterTags` alone. Viewport-scoped,
+   * then widened (nearest matches within a wide area) when the viewport holds
+   * fewer than `minResults`, so a thin category still returns nearby results.
+   * Supports `offset` for scroll pagination.
    */
   searchByCategory(
-    presetId: string,
+    categoryIds: string[],
     bounds: MapBounds,
     options?: {
       limit?: number
@@ -287,14 +303,44 @@ export interface StationEntrance {
   lat: number
   lon: number
   distanceM: number
+  /** The entrance's own OSM `ref`, where mapped. */
+  ref?: string | null
+  /** Where the entrance is, from the streets around it: "Broadway & West 28th Street · NW corner". */
+  cornerLabel?: string | null
+  /** False for an exit-only entrance; null or absent when unknown. */
+  entryAllowed?: boolean | null
+  /** False for an entry-only entrance; null or absent when unknown. */
+  exitAllowed?: boolean | null
+}
+
+export interface EntranceQuery {
+  maxDistanceM?: number
+  wheelchair?: boolean
+  purpose?: EntrancePurpose
+  limit?: number
 }
 
 export interface TransitRoutingCapability {
   getTransitRoute(request: TransitRouteRequest): Promise<TransitRouteResponse>
-  getIntermodalRoute?(request: IntermodalRouteRequest): Promise<TransitRouteResponse>
-  getNearbyStops(request: NearbyStopsRequest): Promise<NearbyStopResult[]>
+  getIntermodalRoute?(
+    request: IntermodalRouteRequest,
+    priority?: TransitPriority,
+  ): Promise<TransitRouteResponse>
   getRoutesForStop(feedId: string, stopId: string): Promise<StopRouteResult[]>
-  getNearestEntrance?(lat: number, lon: number, maxDistanceM?: number, wheelchair?: boolean): Promise<StationEntrance | null>
+  getNearestEntrance?(lat: number, lon: number, maxDistanceM?: number, wheelchair?: boolean, purpose?: EntrancePurpose): Promise<StationEntrance | null>
+  /** Every entrance near a coordinate, nearest first; null when the provider can't list them. */
+  findEntrances?(lat: number, lon: number, query: EntranceQuery): Promise<StationEntrance[] | null>
+  /** Departure boards for one stop's station, from `time` for `windowMinutes`. */
+  getStopDepartures?(query: StopDeparturesQuery): Promise<StopBoard[] | null>
+}
+
+export interface StopDeparturesQuery {
+  feedId: string
+  stopId: string
+  /** ISO 8601 start of the window. */
+  time: string
+  windowMinutes: number
+  n: number
 }
 
 export interface TransitRouteRequest {
@@ -366,7 +412,7 @@ export interface TransitItinerary {
   }
 }
 
-export interface TransitLeg {
+export interface TransitLeg extends StationGuidance {
   mode: string
   from: TransitLegPlace
   to: TransitLegPlace
@@ -415,27 +461,6 @@ export interface TransitLegPlace {
   platformCode?: string
 }
 
-export interface NearbyStopsRequest {
-  lat: number
-  lng: number
-  radius?: number
-  limit?: number
-}
-
-export interface NearbyStopResult {
-  stopId: string
-  feedId: string
-  stopName: string
-  stopCode: string | null
-  lat: number
-  lng: number
-  distance: number
-  locationType: number
-  parentStation: string | null
-  wheelchairBoarding: number
-  platformCode: string | null
-}
-
 export interface StopRouteResult {
   routeId: string
   feedId: string
@@ -445,6 +470,8 @@ export interface StopRouteResult {
   routeColor: string | null
   routeTextColor: string | null
   agencyName: string | null
+  /** `station` calls here; `transfer` is reached in-system via transfers.txt. */
+  via?: 'station' | 'transfer' | 'nearby'
 }
 
 export interface WeatherData {
@@ -499,8 +526,16 @@ export interface AirQuality {
   stationName?: string // Name of the OpenAQ station, when source === 'openaq'
 }
 
+/** The next few hours at a place, as far as road conditions go. */
+export interface WeatherOutlook {
+  rain: boolean
+  /** Celsius. */
+  minTemperature: number
+}
+
 export interface WeatherCapability {
   getWeather(lat: number, lng: number, lang?: string): Promise<WeatherData>
+  getOutlook?(lat: number, lng: number): Promise<WeatherOutlook>
 }
 
 /** A board feedback can be filed against (bugs, feature requests, …). */
@@ -515,6 +550,19 @@ export interface FeedbackBoard {
 export interface FeedbackAuthor {
   email: string
   name?: string
+}
+
+export interface FeedbackIdentity extends FeedbackAuthor {
+  id: string
+}
+
+export interface FeedbackBoardsResponse {
+  boards: FeedbackBoard[]
+  portalLoginEnabled: boolean
+}
+
+export interface FeedbackPortalLogin {
+  url: string
 }
 
 export interface FeedbackSubmission {
@@ -534,6 +582,11 @@ export interface SubmittedFeedback {
 export interface FeedbackCapability {
   listBoards(): Promise<FeedbackBoard[]>
   submitFeedback(input: FeedbackSubmission): Promise<SubmittedFeedback>
+  isPortalLoginEnabled?(): boolean
+  createPortalLogin?(
+    identity: FeedbackIdentity,
+    postUrl?: string,
+  ): Promise<FeedbackPortalLogin>
 }
 
 /** Logging / observability (e.g. OTLP export to Axiom). No methods; config-only. */
@@ -544,7 +597,7 @@ export interface SpatialParentsCapability {
 }
 
 export interface SpatialChildrenCapability {
-  getChildren(areaId: string, categories?: string[], limit?: number): Promise<Place[]>
+  getChildren(areaId: string, categories?: string[], limit?: number, offset?: number): Promise<Place[]>
 }
 
 export interface SearchAlongRouteCapability {
@@ -683,9 +736,103 @@ export interface ReviewsCapability {
   ): Promise<PlaceReviews | null>
 }
 
+// ── Hotel rates ──────────────────────────────────────────────────────
+
+export type { HotelCandidate }
+
+export interface StayRatesRequest {
+  /** The provider's id for the hotel, from the place's stored provider match. */
+  hotelId: string
+  /** YYYY-MM-DD */
+  checkin: string
+  /** YYYY-MM-DD */
+  checkout: string
+  adults: number
+  currency: string
+  /** ISO 3166-1 alpha-2 country the guest books from. */
+  guestNationality: string
+}
+
+export interface StayMoney {
+  amount: number
+  currency: string
+}
+
+export interface StayRoom {
+  offerId: string
+  name: string
+  /** Total for the whole stay, taxes the hotel collects up front included. */
+  total: StayMoney
+  /** Charged at the property on top of the total. */
+  payAtProperty: StayMoney | null
+  board: string | null
+  /** Free cancellation until this ISO instant, or null when the rate can't be refunded. */
+  freeCancellationUntil: string | null
+  /** Checkout for this exact offer. */
+  bookingUrl: string
+}
+
+export interface StayRates {
+  provider: string
+  hotelId: string
+  rooms: StayRoom[]
+  /** The hotel's page on the provider's booking site, prefilled with the dates and guests. */
+  bookingUrl: string | null
+}
+
+export interface HotelRatesCapability {
+  /** Live room rates for one of the provider's hotels. */
+  getStayRates(request: StayRatesRequest): Promise<StayRates>
+  /** The provider's hotels within `radius` metres, those loosely matching `name` when given. */
+  findHotels(center: { lat: number; lng: number }, radius: number, name?: string): Promise<HotelCandidate[]>
+  /** One hotel by the provider's id, or null when it no longer exists. */
+  getHotel(hotelId: string): Promise<HotelCandidate | null>
+}
+
+/** The dates and guests a stay is priced for. */
+export type Stay = Omit<StayRatesRequest, 'hotelId'>
+
+/** One seller's price for a stay. */
+export interface StayOffer {
+  seller: string
+  logo: string | null
+  /** The hotel's own site. */
+  official: boolean
+  /** Google's featured sellers, shown above the rest. */
+  featured: boolean
+  /** Sold through Parchment's booking partner. */
+  bookHere: boolean
+  /** Per night, before taxes and fees. */
+  nightly: StayMoney | null
+  /** The whole stay with taxes and fees. */
+  total: StayMoney | null
+  freeCancellation: boolean
+  /** The seller's booking page for these dates and guests. */
+  url: string
+}
+
+export interface StayOffers {
+  offers: StayOffer[]
+}
+
+export interface GoogleHotelsSearch {
+  /** Candidates keyed by property token. */
+  candidates: HotelCandidate[]
+  /** Set when Google resolved the query to one hotel and returned its prices with it. */
+  property?: { candidate: HotelCandidate; offers: StayOffer[] }
+}
+
+export interface HotelPricesCapability {
+  /** Hotels matching a query, priced for the stay when Google resolves it to one. */
+  searchHotels(query: string, stay: Stay): Promise<GoogleHotelsSearch>
+  /** Every seller's price for one hotel by its property token. */
+  getOffers(propertyToken: string, stay: Stay): Promise<StayOffer[]>
+}
+
 // ── Capability container ─────────────────────────────────────────────
 
 export interface IntegrationCapabilities {
+  tts?: SpeechCapability
   search?: SearchCapability
   searchCategory?: SearchCategoryCapability
   brandCatalog?: BrandCatalogCapability
@@ -704,8 +851,11 @@ export interface IntegrationCapabilities {
   locationHistory?: LocationHistoryCapability
   transitRouting?: TransitRoutingCapability
   rideshareEstimate?: RideshareEstimateCapability
+  hotelRates?: HotelRatesCapability
+  hotelPrices?: HotelPricesCapability
   feedback?: FeedbackCapability
   reviews?: ReviewsCapability
+  languageModel?: LanguageModelCapability
 }
 
 /**

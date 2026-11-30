@@ -78,18 +78,18 @@ export function getSearchResultCategory(place: Place): PlaceCategory {
  */
 export function getSearchResultName(place: Place): string {
   // Handle bookmarks - always use bookmark name over place name
-  if (place.placeType.value === 'bookmark' && place.bookmark) {
+  if (place.placeType?.value === 'bookmark' && place.bookmark) {
     return place.bookmark.name
   }
 
   // Handle current location
   if (place.id === 'current-location') {
-    return place.name.value || 'Current Location'
+    return place.name?.value || 'Current location'
   }
 
   // If place has a name, use it
-  if (place.name.value) {
-    return place.name.value
+  if (place.name?.value) {
+    return place.name?.value
   }
 
   // For unnamed places, prefer the type label (e.g. "Drinking Water") over
@@ -308,18 +308,33 @@ export function createSearchResultsRoute(options: {
   query?: string
   categoryId?: string
   categoryName?: string
+  categoryIconCategory?: string
   overpassQuery?: string
+  /** Results filters to start with, by filter id. */
+  filters?: Record<string, string>
 }) {
   const routeQuery: Record<string, string> = {}
 
   if (options.query) routeQuery.q = options.query
   if (options.categoryId) routeQuery.categoryId = options.categoryId
   if (options.categoryName) routeQuery.categoryName = options.categoryName
+  if (options.categoryIconCategory) routeQuery.categoryIconCategory = options.categoryIconCategory
   if (options.overpassQuery) routeQuery.overpassQuery = options.overpassQuery
+  for (const [id, value] of Object.entries(options.filters ?? {})) {
+    routeQuery[`f.${id}`] = value
+  }
 
   return {
     name: AppRoute.SEARCH_RESULTS,
     query: routeQuery,
+  }
+}
+
+/** Every location of a brand. The name keeps its casing for name-only brands, whose tag values are case-sensitive. */
+export function createBrandResultsRoute(brandKey: string, brandName?: string) {
+  return {
+    name: AppRoute.SEARCH_RESULTS,
+    query: { brandKey, ...(brandName ? { brandName } : {}) },
   }
 }
 

@@ -3,6 +3,7 @@ import { getLanguageCode } from './i18n'
 import { getChipLabel } from './display-chips'
 import { translate } from './i18n/translate'
 import { logWarn, logger } from './logger'
+import { placeTypeLabel } from './place-type-label'
 
 export type GeometryType = 'point' | 'line' | 'area' | 'vertex' | 'relation'
 
@@ -511,21 +512,27 @@ export function getPresetFields(
     const translations = loadTranslations(language)
     const fieldTranslations = translations.presets?.fields || {}
 
-    const resolveFieldRefs = (fieldIds: string[]): string[] => {
-      return fieldIds.flatMap((fieldId) => {
-        if (fieldId.startsWith('{') && fieldId.endsWith('}')) {
-          const refId = fieldId.slice(1, -1)
-          const refPreset = loadPresets()[refId]
-          return refPreset ? refPreset.fields || [] : []
-        }
-        return [fieldId]
+    // "{other}" pulls in that preset's own list, fields from fields and moreFields from moreFields.
+    const resolveFieldRefs = (
+      fieldIds: string[],
+      list: 'fields' | 'moreFields',
+      seen = new Set<string>(),
+    ): string[] =>
+      fieldIds.flatMap((fieldId) => {
+        const refId = fieldId.match(/^\{(.+)\}$/)?.[1]
+        if (!refId) return [fieldId]
+        if (seen.has(refId)) return []
+        seen.add(refId)
+        const refPreset = loadPresets()[refId]
+        return refPreset ? resolveFieldRefs(refPreset[list] || [], list, seen) : []
       })
-    }
 
-    const primaryIds = new Set(resolveFieldRefs(preset.fields || []))
+    const primaryIds = new Set(resolveFieldRefs(preset.fields || [], 'fields'))
     const allFieldIds = [
-      ...primaryIds,
-      ...resolveFieldRefs(preset.moreFields || []),
+      ...new Set([
+        ...primaryIds,
+        ...resolveFieldRefs(preset.moreFields || [], 'moreFields'),
+      ]),
     ]
 
     return allFieldIds
@@ -593,6 +600,10 @@ export function getPresetFields(
   })
 }
 
+export function listPresets(): PresetDefinition[] {
+  return Object.values(loadPresets())
+}
+
 export function getPresetById(id: string): PresetDefinition | null {
   const data = loadPresets()
   return data[id] || null
@@ -603,6 +614,10 @@ export function getPlaceType(
   language: Language = 'en-US',
   geometry: GeometryType = 'point',
 ): string {
+  // Countries, states, counties, cities: no iD preset names these well.
+  const division = placeTypeLabel(tags, language)
+  if (division) return division
+
   const match = matchTags(tags, geometry)
   if (match?.preset) {
     return getPresetName(match.preset, language)

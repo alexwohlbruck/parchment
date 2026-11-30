@@ -3,7 +3,11 @@ import type { Language } from '../lib/i18n/i18n.types'
 import { getLanguageCode } from '../lib/i18n'
 import { getPlaceCategory, resolvePresetIcon } from '../lib/place-categories'
 import { PRESET_NAME_OVERRIDES } from '../lib/osm-presets'
+import { PLACE_ATTRIBUTES } from '../lib/place-attributes'
+import { PLACE_GROUPS, nameLengthBonus, withoutReplacedPresets } from '../lib/place-groups'
+import { translate } from '../lib/i18n/translate'
 import { logWarn } from '../lib/logger'
+import { placeTypeLabels } from '../lib/place-type-labels'
 
 /**
  * Custom aliases for common colloquial / alternative names not in the iD schema.
@@ -114,6 +118,30 @@ const CUSTOM_ALIASES: Record<string, string[]> = {
 
 
 /**
+ * Categories barrelman derives that the iD schema has no preset for, so they
+ * would otherwise never match a search. `power/outlet` is barrelman's umbrella
+ * for every place with a public power outlet: individual sockets, device
+ * charging stations, power supply cabinets, and venues such as cafes tagged
+ * `power_supply` or with a household or USB `socket:*`. Browsing it sends
+ * `categories: ['power/outlet']` like any other category.
+ *
+ * "charger" alone is left out: it should keep finding EV charging.
+ */
+const DERIVED_CATEGORIES: Array<{ id: string; name: string; icon: string; tags: Record<string, string>; aliases: string[] }> = [
+  {
+    id: 'power/outlet',
+    name: 'Power Outlet',
+    icon: 'PlugZap',
+    tags: { power: 'outlet' },
+    aliases: [
+      'power outlets', 'outlet', 'electrical outlet', 'power socket', 'wall socket',
+      'plug socket', 'socket', 'plug', 'phone charger', 'phone charging', 'charge phone',
+      'charge my phone', 'device charging', 'laptop charging', 'usb charging', 'place to charge',
+    ],
+  },
+]
+
+/**
  * Check if two strings are a fuzzy prefix match — one is a prefix of the other
  * and the length difference is small. Handles plurals in any language without
  * hardcoded suffix rules:
@@ -154,6 +182,7 @@ interface CachedCategoryData {
 
 // Cache by API language code (en, es) to avoid recomputing
 const categoryCache = new Map<string, CachedCategoryData>()
+const labelCache = new WeakMap<CategoryResult[], Record<string, string>>()
 
 export class CategoryService {
   /**
@@ -322,6 +351,65 @@ export class CategoryService {
         return a.name.localeCompare(b.name)
       })
 
+      // Derived categories go first, after the sort. The client loads only the
+      // first 1000 (category.store), and a one-tag category sorts far past that,
+      // so a derived one at the end was missing from the client's registry: the
+      // results header fell back to the raw id and showed no icon.
+      const derivedCategories: CategoryResult[] = []
+      for (const derived of DERIVED_CATEGORIES) {
+        const resolved = resolvePresetIcon(derived.id, derived.icon)
+        derivedCategories.push({
+          id: derived.id,
+          type: 'category',
+          name: derived.name,
+          icon: derived.icon,
+          iconName: resolved.icon,
+          iconPack: resolved.iconPack,
+          iconCategory: getPlaceCategory(derived.id),
+          tags: derived.tags,
+          geometry: ['point', 'area'],
+          searchable: true,
+          aliases: derived.aliases,
+        })
+      }
+      const t = translate(language)
+      for (const attribute of PLACE_ATTRIBUTES) {
+        derivedCategories.push({
+          id: attribute.id,
+          type: 'category',
+          name: t(`placeAttributes.${attribute.nameKey}`),
+          icon: attribute.icon,
+          iconName: attribute.icon,
+          iconPack: 'lucide',
+          iconCategory: attribute.category,
+          tags: attribute.tagSets[0],
+          tagSets: attribute.tagSets,
+          geometry: ['point', 'area'],
+          searchable: true,
+          aliases: attribute.aliases,
+        })
+      }
+      for (const group of PLACE_GROUPS) {
+        const replaced = categories.find((c) => c.id === group.replaces)
+        derivedCategories.push({
+          id: group.id,
+          type: 'category',
+          name: t(`placeGroups.${group.nameKey}`),
+          icon: group.icon,
+          iconName: group.icon,
+          iconPack: 'lucide',
+          iconCategory: group.category,
+          tags: {},
+          geometry: ['point', 'area'],
+          searchable: true,
+          aliases: [
+            ...group.aliases,
+            ...(replaced ? [replaced.name, ...(replaced.aliases ?? [])] : []),
+          ],
+        })
+      }
+      categories.unshift(...derivedCategories)
+
       // Cache the results
       const cacheData: CachedCategoryData = {
         categories,
@@ -408,13 +496,12 @@ export class CategoryService {
       }
 
       if (score > 0) {
-        const lengthBonus = Math.max(0, 50 - category.name.length)
-        score += lengthBonus
+        score += nameLengthBonus(category)
         matches.push({ category, score })
       }
     }
 
-    return matches
+    return withoutReplacedPresets(matches)
       .sort((a, b) => b.score - a.score)
       .slice(0, maxResults)
   }
@@ -454,6 +541,17 @@ export class CategoryService {
   ): CategoryResult | null {
     const categories = this.loadCategories(language)
     return categories.find((cat) => cat.id === categoryId) || null
+  }
+
+  /** Place type names keyed by the icon a place is drawn with. */
+  getPlaceTypeLabels(language: Language = 'en'): Record<string, string> {
+    const categories = this.loadCategories(language)
+    let labels = labelCache.get(categories)
+    if (!labels) {
+      labels = placeTypeLabels(categories)
+      labelCache.set(categories, labels)
+    }
+    return labels
   }
 
   /**

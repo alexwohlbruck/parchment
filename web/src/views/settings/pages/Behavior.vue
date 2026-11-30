@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia'
-import { watch } from 'vue'
+import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/stores/app.store'
 import { useAuthStore } from '@/stores/auth.store'
+import { useDeviceOnlyStore } from '@/stores/preferences/device-only.store'
 import { useCommandStore } from '@/stores/command.store'
 import { CommandName } from '@/stores/command.store'
 import {
@@ -18,6 +19,8 @@ import {
 import type { Locale } from '@/lib/i18n'
 import { updatePreferences } from '@/services/preferences.service'
 import { useMapStore } from '@/stores/map.store'
+import { usePowerStore } from '@/stores/power.store'
+import { POWER_SAVERS, strongerSaver } from '@/lib/power/power-saver'
 import { useMapService } from '@/services/map/map.service'
 import { SettingsSection, SettingsItem } from '@/components/settings'
 import { useResponsive } from '@/lib/utils'
@@ -42,14 +45,22 @@ import {
   LayersIcon,
   CompassIcon,
   Grid2x2,
+  PanelBottom,
+  BatteryLowIcon,
+  BatteryWarningIcon,
+  LeafIcon,
+  PlugZapIcon,
 } from 'lucide-vue-next'
 
 const appStore = useAppStore()
 const authStore = useAuthStore()
+const deviceOnly = useDeviceOnlyStore()
 const commandStore = useCommandStore()
 const mapStore = useMapStore()
+const power = usePowerStore()
 const mapService = useMapService()
-const { unitSystem, floorNumbering, shakeForFeedback } = storeToRefs(appStore)
+const { unitSystem, floorNumbering, shakeForFeedback, homeSheetStart } =
+  storeToRefs(appStore)
 const { settings } = storeToRefs(mapStore)
 const { locale } = useI18n()
 
@@ -76,15 +87,19 @@ async function toggleShakeForFeedback(enabled: boolean) {
 }
 const projectionCommand = commandStore.useCommand(CommandName.MAP_PROJECTION)
 
-// Persist language and unit preferences to backend when logged in
+const NORMAL_THRESHOLDS = [0.5, 0.3, 0.2, 0.15]
+const EXTREME_THRESHOLDS = [0.15, 0.1, 0.05]
+const percent = (level: number) => `${Math.round(level * 100)}%`
+const lowBattery = computed(() => strongerSaver(power.choice, power.fromBattery) !== power.choice)
+
 watch(
-  [locale, unitSystem],
-  ([newLocale, newUnitSystem]) => {
-    if (!authStore.me) return
-    updatePreferences({
-      language: newLocale as Locale,
-      unitSystem: newUnitSystem as UnitSystem,
-    }).catch(() => {
+  () => ({
+    language: deviceOnly.isDeviceOnly('account.language') ? undefined : (locale.value as Locale),
+    unitSystem: deviceOnly.isDeviceOnly('account.unitSystem') ? undefined : unitSystem.value,
+  }),
+  updates => {
+    if (!authStore.me || (!updates.language && !updates.unitSystem)) return
+    updatePreferences(updates).catch(() => {
       // Ignore errors (e.g. network); local state is already updated
     })
   },
@@ -102,6 +117,7 @@ watch(
       <SettingsItem
         v-if="languageCommand"
         :title="languageCommand.name"
+        sync-key="account.language"
         :description="languageCommand.description"
         :icon="LanguagesIcon"
       >
@@ -173,6 +189,7 @@ watch(
       <SettingsItem
         v-if="projectionCommand"
         :title="projectionCommand.name"
+        sync-key="app.map.projection"
         :description="projectionCommand.description"
         :icon="projectionCommand.icon"
         :command-id="CommandName.MAP_PROJECTION"
@@ -184,7 +201,7 @@ watch(
           "
         >
           <SelectTrigger class="w-fit">
-            <SelectValue placeholder="Choose an option" />
+            <SelectValue />
           </SelectTrigger>
           <SelectContent>
             <SelectGroup>
@@ -204,6 +221,7 @@ watch(
 
       <SettingsItem
         :title="$t('settings.mapSettings.rotation.northUpSnap')"
+        sync-key="app.map.northUpSnap"
         :description="$t('settings.mapSettings.rotation.northUpSnapDescription')"
         :icon="CompassIcon"
       >
@@ -215,6 +233,7 @@ watch(
 
       <SettingsItem
         :title="$t('settings.mapSettings.rotation.gridSnap')"
+        sync-key="app.map.gridSnapMode"
         :description="$t('settings.mapSettings.rotation.gridSnapDescription')"
         :icon="Grid2x2"
       >
@@ -249,6 +268,7 @@ watch(
     >
       <SettingsItem
         :title="$t('settings.mapSettings.location.startupLocation')"
+        sync-key="app.map.startupLocation"
         :description="$t('settings.mapSettings.location.startupLocationDescription')"
         :icon="Navigation2Icon"
       >
@@ -277,6 +297,7 @@ watch(
 
       <SettingsItem
         :title="$t('settings.mapSettings.location.locateFlySpeed')"
+        sync-key="app.map.locateFlySpeed"
         :icon="GaugeIcon"
       >
         <Select
@@ -313,7 +334,7 @@ watch(
     >
       <SettingsItem
         :title="$t('settings.behavior.floorNumbering.system')"
-        :description="$t('settings.behavior.floorNumbering.description')"
+        sync-key="app.general.floorNumbering"
         :icon="LayersIcon"
       >
         <Select v-model="floorNumbering">
@@ -338,7 +359,7 @@ watch(
     <SettingsSection id="units" :title="$t('settings.behavior.units.title')">
       <SettingsItem
         :title="$t('settings.behavior.units.system')"
-        :description="$t('settings.behavior.units.description')"
+        sync-key="account.unitSystem"
         :icon="Gauge"
       >
         <Select v-model="unitSystem">
@@ -352,6 +373,116 @@ watch(
               </SelectItem>
               <SelectItem :value="UnitSystem.IMPERIAL">
                 {{ $t('settings.behavior.units.imperial') }}
+              </SelectItem>
+            </SelectGroup>
+          </SelectContent>
+        </Select>
+      </SettingsItem>
+    </SettingsSection>
+
+    <SettingsSection
+      id="battery-saver"
+      :title="$t('settings.behavior.batterySaver.title')"
+    >
+      <SettingsItem
+        :title="$t('settings.behavior.batterySaver.level')"
+        :description="
+          lowBattery
+            ? $t('settings.behavior.batterySaver.lowBattery')
+            : $t('settings.behavior.batterySaver.levelDescription')
+        "
+        :icon="LeafIcon"
+      >
+        <Select v-model="power.choice">
+          <SelectTrigger class="w-fit">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectGroup>
+              <SelectItem v-for="saver in POWER_SAVERS" :key="saver" :value="saver">
+                {{ $t(`settings.behavior.batterySaver.values.${saver}`) }}
+              </SelectItem>
+            </SelectGroup>
+          </SelectContent>
+        </Select>
+      </SettingsItem>
+
+      <template v-if="power.batterySupported">
+        <SettingsItem
+          :title="$t('settings.behavior.batterySaver.auto')"
+          :description="$t('settings.behavior.batterySaver.autoDescription')"
+          :icon="PlugZapIcon"
+        >
+          <Switch v-model="power.auto.enabled" />
+        </SettingsItem>
+
+        <template v-if="power.auto.enabled">
+          <SettingsItem
+            :title="$t('settings.behavior.batterySaver.normalAt')"
+            :icon="BatteryLowIcon"
+          >
+            <Select
+              :model-value="String(power.auto.normalAt)"
+              @update:model-value="v => (power.auto.normalAt = Number(v))"
+            >
+              <SelectTrigger class="w-fit">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem v-for="level in NORMAL_THRESHOLDS" :key="level" :value="String(level)">
+                    {{ percent(level) }}
+                  </SelectItem>
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </SettingsItem>
+
+          <SettingsItem
+            :title="$t('settings.behavior.batterySaver.extremeAt')"
+            :icon="BatteryWarningIcon"
+          >
+            <Select
+              :model-value="String(power.auto.extremeAt)"
+              @update:model-value="v => (power.auto.extremeAt = Number(v))"
+            >
+              <SelectTrigger class="w-fit">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem v-for="level in EXTREME_THRESHOLDS" :key="level" :value="String(level)">
+                    {{ percent(level) }}
+                  </SelectItem>
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </SettingsItem>
+        </template>
+      </template>
+    </SettingsSection>
+
+    <SettingsSection
+      v-if="isMobileScreen"
+      id="home-screen"
+      :title="$t('settings.behavior.homeScreen.title')"
+    >
+      <SettingsItem
+        :title="$t('settings.behavior.homeScreen.sheetStart')"
+        sync-key="app.general.homeSheetStart"
+        :icon="PanelBottom"
+      >
+        <Select v-model="homeSheetStart">
+          <SelectTrigger class="w-fit">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectGroup>
+              <SelectItem value="search">
+                {{ $t('settings.behavior.homeScreen.search') }}
+              </SelectItem>
+              <SelectItem value="library">
+                {{ $t('settings.behavior.homeScreen.library') }}
               </SelectItem>
             </SelectGroup>
           </SelectContent>

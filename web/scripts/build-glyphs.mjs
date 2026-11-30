@@ -9,11 +9,11 @@
  * not draw. Generating the composite stacks ourselves is what lets the style
  * name its fonts exactly as MapTiler Streets does.
  *
- * Geist is OFL and Noto Sans is OFL, so both are ours to redistribute.
+ * Geist, Inter, Roboto and Noto Sans are all OFL or Apache, so ours to redistribute.
  * They arrive from @fontsource as woff2 (there is no ttf release), which
  * `wawoff2` turns back into the sfnt fontnik needs.
  *
- * Run with: bun run build:glyphs
+ * Run with: bun run build:glyphs [stack name…]
  */
 import { readFile, writeFile, mkdir, readdir } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
@@ -52,11 +52,42 @@ const LAST_RANGE = 0x2fff
  * like a corrupt-font problem when it is a URL-encoding one.
  */
 const STACKS = [
-  { name: 'Geist Regular', weight: '400-normal', fallback: 'NotoSans-Regular.ttf' },
-  { name: 'Geist Medium', weight: '500-normal', fallback: 'NotoSans-Regular.ttf' },
-  { name: 'Geist SemiBold', weight: '600-normal', fallback: 'NotoSans-Regular.ttf' },
-  { name: 'Geist Bold', weight: '700-normal', fallback: 'NotoSans-Regular.ttf' },
+  { name: 'Geist Regular', weight: '400-normal', style: 'Regular' },
+  { name: 'Geist Medium', weight: '500-normal', style: 'Medium' },
+  { name: 'Geist SemiBold', weight: '600-normal', style: 'SemiBold' },
+  { name: 'Geist Bold', weight: '700-normal', style: 'Bold' },
+  // The Cupertino and Mountain View map themes' families: the nearest open
+  // faces to SF Pro and to the one Google Maps sets its labels in.
+  ...['Inter', 'Roboto'].flatMap(family => [
+    { name: `${family} Regular`, weight: '400-normal', style: 'Regular' },
+    { name: `${family} Medium`, weight: '500-normal', style: 'Medium' },
+    { name: `${family} SemiBold`, weight: '600-normal', style: 'SemiBold' },
+    { name: `${family} Bold`, weight: '700-normal', style: 'Bold' },
+  ]),
+  // Water names. @fontsource ships no Geist italic, so it is vendored from the
+  // `geist` package.
+  { name: 'Geist Italic', vendor: 'Geist-Italic.ttf', style: 'Regular', noto: 'NotoSans-Italic.ttf' },
+  ...['Inter', 'Roboto', 'EB Garamond'].map(family => (
+    { name: `${family} Italic`, family, weight: '400-italic', style: 'Regular', noto: 'NotoSans-Italic.ttf' }
+  )),
+  // Cupertino's tall, narrow district names.
+  { name: 'Barlow Condensed SemiBold', family: 'Barlow Condensed', weight: '600-normal', style: 'SemiBold' },
+  // The Parchment chart theme: Garamond for the working labels, Fell types for
+  // the engraved town names and the italic seas and rivers.
+  ...['Regular', 'Medium', 'SemiBold', 'Bold'].map((style, i) => (
+    { name: `EB Garamond ${style}`, family: 'EB Garamond', weight: `${400 + 100 * i}-normal`, style }
+  )),
+  { name: 'IM Fell English Italic', family: 'IM Fell English', weight: '400-italic', style: 'Regular', noto: 'NotoSans-Italic.ttf' },
+  { name: 'IM Fell English SC Regular', family: 'IM Fell English SC', weight: '400-normal', style: 'Regular' },
 ]
+
+/**
+ * Noto faces under Geist, in order, for scripts neither Geist nor Noto Sans
+ * covers: syllabics (Inuktitut, Cree, Ojibwe) and Cherokee, which name
+ * Indigenous lands. Static instances at each stack's weight, cut from Google
+ * Fonts' variable files with `fonttools varLib.instancer`.
+ */
+const SCRIPT_FALLBACKS = ['NotoSansCanadianAboriginal', 'NotoSansCherokee']
 
 /**
  * Geist ships Latin only, where Roboto carried nine subsets — so for anything
@@ -72,6 +103,11 @@ const STACKS = [
 const SUBSET_DIRS = {
   Roboto: resolve(WEB, 'node_modules/@fontsource/roboto/files'),
   Geist: resolve(WEB, 'node_modules/@fontsource/geist-sans/files'),
+  Inter: resolve(WEB, 'node_modules/@fontsource/inter/files'),
+  'Barlow Condensed': resolve(WEB, 'node_modules/@fontsource/barlow-condensed/files'),
+  'EB Garamond': resolve(WEB, 'node_modules/@fontsource/eb-garamond/files'),
+  'IM Fell English': resolve(WEB, 'node_modules/@fontsource/im-fell-english/files'),
+  'IM Fell English SC': resolve(WEB, 'node_modules/@fontsource/im-fell-english-sc/files'),
 }
 
 /** @fontsource splits each weight across these subsets. */
@@ -83,7 +119,7 @@ const SUBSETS = [
 /** Every subset @fontsource ships for a family at one weight, as sfnt. */
 async function familyFaces(family, weight) {
   const dir = SUBSET_DIRS[family]
-  const slug = family.toLowerCase() === 'geist' ? 'geist-sans' : family.toLowerCase()
+  const slug = family === 'Geist' ? 'geist-sans' : family.toLowerCase().replace(/ /g, '-')
   const out = []
   for (const subset of SUBSETS) {
     const file = join(dir, `${slug}-${subset}-${weight}.woff2`)
@@ -103,10 +139,14 @@ async function main() {
   }
   await mkdir(OUT, { recursive: true })
 
-  for (const stack of STACKS) {
+  const only = process.argv.slice(2)
+  for (const stack of STACKS.filter(s => !only.length || only.includes(s.name))) {
     const faces = [
-      ...(await familyFaces(stack.name.split(' ')[0], stack.weight)),
-      await readFile(join(VENDOR, stack.fallback)),
+      ...(stack.vendor
+        ? [await readFile(join(VENDOR, stack.vendor))]
+        : await familyFaces(stack.family ?? stack.name.split(' ')[0], stack.weight)),
+      await readFile(join(VENDOR, stack.noto ?? 'NotoSans-Regular.ttf')),
+      ...(await Promise.all(SCRIPT_FALLBACKS.map(f => readFile(join(VENDOR, `${f}-${stack.style}.ttf`))))),
     ]
     const dir = join(OUT, stack.name)
     await mkdir(dir, { recursive: true })

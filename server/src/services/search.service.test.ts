@@ -1,10 +1,13 @@
 import { describe, test, expect, beforeEach, mock } from 'bun:test'
+import type { searchBookmarks } from './library/bookmarks.service'
+import type { lookupPlacesByNameAndLocation } from './place.service'
+import type { Bookmark } from '../types/library.types'
 
 // ── Mock dependencies before imports ─────────────────────────────────────────
 //   (bun:test hoists mock.module() calls above import statements)
 
-const mockSearchBookmarks = mock(() => Promise.resolve([]))
-const mockLookupPlaces = mock(() => Promise.resolve([]))
+const mockSearchBookmarks = mock<typeof searchBookmarks>(async () => [])
+const mockLookupPlaces = mock<typeof lookupPlacesByNameAndLocation>(async () => [])
 const mockSearchCategories = mock(() => [] as any[])
 const mockSearchCategoriesWithScores = mock(() => [] as any[])
 const mockGetCategoryById = mock((_id: string) => null as any)
@@ -44,7 +47,8 @@ mock.module('./brand.service', () => ({
 }))
 
 // ── Import under test (after mocks) ──────────────────────────────────────────
-import { search, searchByCategory } from './search.service'
+import { presetBrowseFilters, search, searchByCategory } from './search.service'
+import { PLACE_GROUPS } from '../lib/place-groups'
 
 // ── Test fixtures ─────────────────────────────────────────────────────────────
 
@@ -98,13 +102,33 @@ function makePlace(overrides: Record<string, any> = {}): any {
   }
 }
 
+function makeBookmark(overrides: Partial<Bookmark> = {}): Bookmark {
+  return {
+    id: 'bm-1',
+    externalIds: {},
+    name: 'Bookmark',
+    address: null,
+    icon: 'star',
+    iconPack: 'lucide',
+    iconColor: '#000',
+    frequentType: null,
+    userId: 'user-1',
+    createdAt: new Date(0),
+    updatedAt: new Date(0),
+    lat: 0,
+    lng: 0,
+    ...overrides,
+  }
+}
+
 describe('search service', () => {
   beforeEach(() => {
     mockSearchBookmarks.mockClear()
     mockLookupPlaces.mockClear()
     mockSearchCategories.mockClear()
     mockSearchCategoriesWithScores.mockClear()
-    mockGetCategoryById.mockClear()
+    mockGetCategoryById.mockReset()
+    mockGetCategoryById.mockReturnValue(null)
     mockGetCachedIntegration.mockClear()
     mockGetConfiguredIntegrations.mockClear()
     // Safe defaults
@@ -355,6 +379,32 @@ describe('search service', () => {
       expect(resp.results).toEqual([])
     })
 
+    test('a partial brand match sits below a place named exactly what was typed', async () => {
+      mockLookupPlaces.mockResolvedValue([
+        makePlace({ id: 'osm/relation/113314', name: { value: 'Austin', sourceId: 'osm', timestamp: '' } }),
+        makePlace({ id: 'osm/relation/2', name: { value: 'Austin County', sourceId: 'osm', timestamp: '' } }),
+        makePlace({ id: 'osm/way/3', name: { value: 'Austin Tower', sourceId: 'osm', timestamp: '' } }),
+      ])
+      mockGetBrandSuggestions.mockResolvedValue([brand('Austin Bank')])
+
+      const resp = (await search('user-1', { query: 'austin', lat: 37.77, lng: -122.41 })) as any
+
+      expect(resp.results.map((r: any) => r.title)).toEqual(['Austin', 'Austin County', 'Austin Tower', 'Austin Bank'])
+    })
+
+    test('a brand still leads when no place has the typed name', async () => {
+      // "starbuks": the locations are named Starbucks, not what was typed.
+      mockLookupPlaces.mockResolvedValue([
+        makePlace({ id: 'osm/node/1', name: { value: 'Starbucks', sourceId: 'osm', timestamp: '' } }),
+        makePlace({ id: 'osm/node/2', name: { value: 'Starbucks', sourceId: 'osm', timestamp: '' } }),
+      ])
+      mockGetBrandSuggestions.mockResolvedValue([brand('Starbucks')])
+
+      const resp = (await search('user-1', { query: 'starbuks', lat: 35.22, lng: -80.84 })) as any
+
+      expect(resp.results[1].type).toBe('brand')
+    })
+
     test('keeps fuzzy brand matches for ordinary queries', async () => {
       mockGetBrandSuggestions.mockResolvedValue([brand('New York Life')])
 
@@ -391,10 +441,12 @@ describe('search service', () => {
 
   describe('search — bookmark results', () => {
     test('includes bookmark results with type "bookmark"', async () => {
-      mockSearchBookmarks.mockResolvedValue([{
-        id: 'bm-1', name: 'Home', frequentType: 'home',
-        lat: 37.77, lng: -122.41, icon: 'Home', iconColor: '#ff0000',
-      }])
+      mockSearchBookmarks.mockResolvedValue([
+        makeBookmark({
+          id: 'bm-1', name: 'Home', frequentType: 'home',
+          lat: 37.77, lng: -122.41, icon: 'Home', iconColor: '#ff0000',
+        }),
+      ])
       const resp = await search('user-1', { query: 'home' }) as any
       const bm = resp.results.find((r: any) => r.type === 'bookmark')
       expect(bm).toBeDefined()
@@ -402,31 +454,37 @@ describe('search service', () => {
     })
 
     test('uses preset icon for home/work/school bookmarks', async () => {
-      mockSearchBookmarks.mockResolvedValue([{
-        id: 'bm-1', name: 'My Office', frequentType: 'work',
-        lat: 0, lng: 0, icon: 'star', iconColor: '#000',
-      }])
+      mockSearchBookmarks.mockResolvedValue([
+        makeBookmark({
+          id: 'bm-1', name: 'My Office', frequentType: 'work',
+          lat: 0, lng: 0, icon: 'star', iconColor: '#000',
+        }),
+      ])
       const resp = await search('user-1', { query: 'work' }) as any
       const bm = resp.results.find((r: any) => r.type === 'bookmark')
       expect(bm.icon).toBe('Building')
     })
 
     test('sets description to capitalized preset type for preset bookmarks', async () => {
-      mockSearchBookmarks.mockResolvedValue([{
-        id: 'bm-1', name: 'Our House', frequentType: 'home',
-        lat: 0, lng: 0, icon: 'Home', iconColor: '#000',
-      }])
+      mockSearchBookmarks.mockResolvedValue([
+        makeBookmark({
+          id: 'bm-1', name: 'Our House', frequentType: 'home',
+          lat: 0, lng: 0, icon: 'Home', iconColor: '#000',
+        }),
+      ])
       const resp = await search('user-1', { query: 'home' }) as any
       const bm = resp.results.find((r: any) => r.type === 'bookmark')
       expect(bm.description).toBe('Home')
     })
 
     test('uses "Bookmarked • address" description for non-preset bookmarks', async () => {
-      mockSearchBookmarks.mockResolvedValue([{
-        id: 'bm-1', name: 'Coffee Shop', frequentType: null,
-        lat: 0, lng: 0, icon: 'star', iconColor: '#000',
-        address: '42 Oak St',
-      }])
+      mockSearchBookmarks.mockResolvedValue([
+        makeBookmark({
+          id: 'bm-1', name: 'Coffee Shop', frequentType: null,
+          lat: 0, lng: 0, icon: 'star', iconColor: '#000',
+          address: '42 Oak St',
+        }),
+      ])
       const resp = await search('user-1', { query: 'coffee' }) as any
       const bm = resp.results.find((r: any) => r.type === 'bookmark')
       expect(bm.description).toBe('Bookmarked • 42 Oak St')
@@ -458,23 +516,20 @@ describe('search service', () => {
       await searchByCategory('amenity/restaurant', { bounds })
 
       expect(cap.searchByCategory).toHaveBeenCalledWith(
-        'amenity/restaurant',
+        ['amenity/restaurant'],
         bounds,
         expect.objectContaining({ filterTags: undefined }),
       )
     })
 
-    test('sub-preset (3 parts): passes parent ID and diff tags as filterTags', async () => {
+    test('sub-preset: browses its primary tag, filtered on the rest', async () => {
       const cap = setupCapability()
-      // First call: full sub-preset tags
-      mockGetCategoryById.mockReturnValueOnce({ tags: { amenity: 'restaurant', cuisine: 'pizza' } })
-      // Second call: parent preset tags
-      mockGetCategoryById.mockReturnValueOnce({ tags: { amenity: 'restaurant' } })
+      mockGetCategoryById.mockReturnValue({ tags: { amenity: 'restaurant', cuisine: 'pizza' } })
 
       await searchByCategory('amenity/restaurant/pizza', { bounds })
 
       expect(cap.searchByCategory).toHaveBeenCalledWith(
-        'amenity/restaurant',
+        ['amenity/restaurant'],
         bounds,
         expect.objectContaining({ filterTags: { cuisine: 'pizza' } }),
       )
@@ -482,9 +537,7 @@ describe('search service', () => {
 
     test('sub-preset with multiple diff tags passes all extra tags', async () => {
       const cap = setupCapability()
-      mockGetCategoryById
-        .mockReturnValueOnce({ tags: { amenity: 'restaurant', cuisine: 'sushi', delivery: 'yes' } })
-        .mockReturnValueOnce({ tags: { amenity: 'restaurant' } })
+      mockGetCategoryById.mockReturnValue({ tags: { amenity: 'restaurant', cuisine: 'sushi', delivery: 'yes' } })
 
       await searchByCategory('amenity/restaurant/sushi', { bounds })
 
@@ -499,7 +552,7 @@ describe('search service', () => {
       await searchByCategory('internet_access/wlan', { bounds })
 
       expect(cap.searchByCategory).toHaveBeenCalledWith(
-        '',
+        [],
         bounds,
         expect.objectContaining({ filterTags: { internet_access: 'wlan' } }),
       )
@@ -512,10 +565,115 @@ describe('search service', () => {
       await searchByCategory('internet_access', { bounds })
 
       expect(cap.searchByCategory).toHaveBeenCalledWith(
-        'internet_access',
+        ['internet_access'],
         bounds,
         expect.objectContaining({ filterTags: undefined }),
       )
+    })
+
+    test('preset with tag sets: one tag-only browse per set', async () => {
+      const cap = setupCapability()
+      mockGetCategoryById.mockReturnValue({
+        tags: { outdoor_seating: 'yes' },
+        tagSets: [{ outdoor_seating: 'yes' }, { outdoor_seating: 'garden' }],
+      })
+
+      await searchByCategory('outdoor_seating/yes', { bounds, limit: 10 })
+
+      const calls = cap.searchByCategory.mock.calls as any[]
+      expect(calls.map((c) => [c[0], c[2].filterTags])).toEqual([
+        [[], { outdoor_seating: 'yes' }],
+        [[], { outdoor_seating: 'garden' }],
+      ])
+    })
+
+    test('preset whose id differs from its tags browses the tag value', async () => {
+      const cap = setupCapability()
+      mockGetCategoryById.mockReturnValue({ tags: { amenity: 'recycling', recycling_type: 'container' } })
+
+      await searchByCategory('amenity/recycling_container', { bounds })
+
+      expect(cap.searchByCategory).toHaveBeenCalledWith(
+        ['amenity/recycling'],
+        bounds,
+        expect.objectContaining({ filterTags: { recycling_type: 'container' } }),
+      )
+    })
+
+    describe('groups', () => {
+      const presets = require('@openstreetmap/id-tagging-schema/dist/presets.min.json')
+      const browses = (cap: ReturnType<typeof setupCapability>) =>
+        (cap.searchByCategory.mock.calls as any[]).map((c) => [c[0], c[2].filterTags])
+
+      beforeEach(() => {
+        mockGetCategoryById.mockImplementation((id: string) => presets[id] ?? null)
+      })
+
+      test('restrooms browse toilets and places tagged toilets=yes', async () => {
+        const cap = setupCapability()
+        await searchByCategory('group/restrooms', { bounds })
+        expect(browses(cap)).toEqual([
+          [['amenity/toilets'], undefined],
+          [[], { toilets: 'yes' }],
+        ])
+      })
+
+      test('members sharing a tag filter share one browse', async () => {
+        const cap = setupCapability()
+        await searchByCategory('group/seating', { bounds })
+        expect(browses(cap)).toEqual([
+          [[
+            'amenity/bench', 'leisure/picnic_table', 'tourism/picnic_site',
+            'leisure/outdoor_seating', 'leisure/bleachers', 'amenity/lounger',
+          ], undefined],
+          [['amenity/shelter'], { shelter_type: 'picnic_shelter' }],
+        ])
+      })
+
+      test('a raw tag set on a primary key browses it as a category', async () => {
+        const cap = setupCapability()
+        await searchByCategory('group/pizza', { bounds })
+        expect(browses(cap)).toEqual([[['cuisine/pizza'], undefined]])
+      })
+
+      test.each(PLACE_GROUPS.map((g) => g.id))('%s fans out to at most 3 browses', (id) => {
+        expect(presetBrowseFilters(id).length).toBeLessThanOrEqual(3)
+      })
+    })
+
+    test('preset with tag sets: merges nearest-first, dedupes, and pages', async () => {
+      const at = (id: string, lat: number) =>
+        makePlace({ id, geometry: { value: { type: 'point', center: { lat, lng: -122.415 } } } })
+      const cap = setupCapability()
+      cap.searchByCategory
+        .mockResolvedValueOnce([at('near', 37.7751), at('far', 37.79)] as any)
+        .mockResolvedValueOnce([at('mid', 37.778), at('near', 37.7751)] as any)
+      mockGetCategoryById.mockReturnValue({
+        tags: { outdoor_seating: 'yes' },
+        tagSets: [{ outdoor_seating: 'yes' }, { outdoor_seating: 'garden' }],
+      })
+
+      const page = await searchByCategory('outdoor_seating/yes', { bounds, limit: 2, offset: 1 })
+
+      expect(page.map((p) => p.id)).toEqual(['mid', 'far'])
+      for (const call of cap.searchByCategory.mock.calls as any[]) {
+        expect(call[2]).toMatchObject({ limit: 6, offset: 0 })
+      }
+    })
+
+    test('tag-only browse drops roads, routes and unnamed features', async () => {
+      const cap = setupCapability()
+      cap.searchByCategory.mockResolvedValueOnce([
+        makePlace({ id: 'footway', tags: { highway: 'footway', wheelchair: 'yes' } }),
+        makePlace({ id: 'line', tags: { type: 'route', opening_hours: '24/7' } }),
+        makePlace({ id: 'gate', name: { value: null }, tags: { barrier: 'gate' } }),
+        makePlace({ id: 'cafe', tags: { amenity: 'cafe', wheelchair: 'yes' } }),
+      ] as any)
+      mockGetCategoryById.mockReturnValue({ tags: { wheelchair: 'yes' } })
+
+      const places = await searchByCategory('wheelchair/yes', { bounds })
+
+      expect(places.map((p) => p.id)).toEqual(['cafe'])
     })
 
     test('returns empty array when no integration is configured', async () => {

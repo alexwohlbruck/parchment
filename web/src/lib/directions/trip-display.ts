@@ -3,6 +3,8 @@
  *
  * Kept out of the view so each rule can be read — and tested — on its own.
  */
+import type { TFn } from '@/lib/guidance/instructions/instruction-text'
+
 export const TRIP_MODE_COLORS = {
   walking: 'bg-cobalt-500',
   driving: 'bg-violet-500',
@@ -76,10 +78,6 @@ export function joinStatus(base: string, extra: string | null): string {
   return extra ? `${base} — ${extra}` : base
 }
 
-export function formatCo2(kg: number): string {
-  return kg >= 1 ? `${kg.toFixed(1)} kg` : `${Math.round(kg * 1000)} g`
-}
-
 export function movingDuration(segment: {
   duration?: number
   waitSeconds?: number
@@ -94,24 +92,44 @@ export function waitMinutes(segment: { waitSeconds?: number }): number {
 }
 
 /**
- * A real entrance name reads "Enter at <name>". A train-direction description
- * says which platform a stair serves — useful entering, noise exiting, since
- * you are heading for the street. Empty when the entrance carries nothing
- * usable; never fabricated.
+ * "Enter at <place>": OSM name or ref, else the corner. A direction description
+ * helps entering and is noise exiting. Empty when nothing names the entrance.
  */
 export function entrancePhrase(
   entrance:
-    | { role?: string; name?: string | null; description?: string | null }
+    | {
+        role?: string
+        name?: string | null
+        ref?: string | null
+        cornerLabel?: string | null
+        description?: string | null
+      }
     | null
     | undefined,
+  t: TFn,
 ): string {
   if (!entrance) return ''
-  const verb = entrance.role === 'exit' ? 'Exit' : 'Enter'
-  if (entrance.name) return `${verb} at ${entrance.name}`
-  if (entrance.role !== 'exit' && entrance.description) {
-    return `${verb} · ${entrance.description}`
+  const exit = entrance.role === 'exit'
+  const place = entrance.name || entrance.ref || entrance.cornerLabel
+  if (place) return t(exit ? 'directions.entrance.exitAt' : 'directions.entrance.enterAt', { place })
+  if (!exit && entrance.description) {
+    return t('directions.entrance.enterToward', { description: entrance.description })
   }
   return ''
+}
+
+/** The direction as signed ("Uptown & The Bronx") with its terminal second, else the headsign alone. */
+export function rideDirection(segment: {
+  directionLabel?: string
+  headsign?: string
+  lineLongName?: string
+}): { label?: string; toward?: string } {
+  const { directionLabel, headsign } = segment
+  if (!directionLabel) return { label: headsign || segment.lineLongName }
+  return {
+    label: directionLabel,
+    toward: headsign && headsign.toLowerCase() !== directionLabel.toLowerCase() ? headsign : undefined,
+  }
 }
 
 /** Paint for the rail inside a transit card: the line's own colour, full strength. */
@@ -163,4 +181,27 @@ export function railStyleAt(
 /** Suggestions are shown in the planner's ranking, best first. */
 export function byRank<T extends { rank: number }>(trips: readonly T[]): T[] {
   return [...trips].sort((a, b) => a.rank - b.rank)
+}
+
+export function formatCurrency(cost: { currency: string; amount: number }): string {
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency: cost.currency }).format(cost.amount)
+}
+
+interface RentalPricing {
+  currency: string
+  estimatedCost: number
+  unlockPrice: number
+  perMinuteRate: number
+}
+
+/** "≈ $12.12" — estimated single-ride fare. */
+export function formatRentalFare(p: RentalPricing): string {
+  return `≈ ${formatCurrency({ currency: p.currency, amount: p.estimatedCost })}`
+}
+
+/** "$4.99 unlock + $0.41/min" — the rate card behind the estimate. */
+export function formatFareBreakdown(p: RentalPricing): string {
+  const unlock = `${formatCurrency({ currency: p.currency, amount: p.unlockPrice })} unlock`
+  if (p.perMinuteRate <= 0) return unlock
+  return `${unlock} + ${formatCurrency({ currency: p.currency, amount: p.perMinuteRate })}/min`
 }

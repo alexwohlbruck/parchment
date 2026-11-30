@@ -17,6 +17,7 @@ import {
   MountainSnowIcon,
   Building2Icon,
   TreePineIcon,
+  SproutIcon,
   MapIcon,
   MilestoneIcon,
   InfoIcon,
@@ -24,11 +25,28 @@ import {
   MapPinIcon,
   RouteIcon,
   DoorOpenIcon,
+  SunIcon,
 } from 'lucide-vue-next'
-import { useThemeStore, allColors } from '@/stores/theme.store'
+import {
+  useThemeStore,
+  allColors,
+  colorSchemes,
+  uiScales,
+  uiThemes,
+  type ColorScheme,
+  type UiTheme,
+} from '@/stores/theme.store'
 import { useMapStore } from '@/stores/map.store'
+import { usePowerStore } from '@/stores/power.store'
 import { useMapService } from '@/services/map/map.service'
-import { MapEngine, type MapStyleId, type PoiStyleId } from '@/types/map.types'
+import {
+  MAP_STYLE_IDS,
+  MAP_STYLE_NAMES,
+  MapEngine,
+  ShadowMode,
+  type MapStyleId,
+  type PoiStyleId,
+} from '@/types/map.types'
 import { palette } from '@/lib/palette'
 import type { PaletteColor } from '@/lib/palette'
 import { storeToRefs } from 'pinia'
@@ -37,14 +55,16 @@ import { SettingsSection, SettingsItem } from '@/components/settings'
 import { CommandName } from '@/stores/command.store'
 import Layers from '@/components/library/layers/LayerList.vue'
 import ControlSettingsSection from '@/components/map/controls/ControlSettingsSection.vue'
+import ImageryStackSettings from '@/components/map/imagery/ImageryStackSettings.vue'
 
 // Theme store
 const themeStore = useThemeStore()
-const { isDark, accentColor, radius } = storeToRefs(themeStore)
-const { toggleDark, setAccentColor, setRadius } = themeStore
+const { colorScheme, accentColor, radius, uiScale, uiTheme } = storeToRefs(themeStore)
+const { setColorScheme, setAccentColor, setRadius, setUiScale, setUiTheme } = themeStore
 
 // Map store
 const mapStore = useMapStore()
+const power = usePowerStore()
 const mapService = useMapService()
 const { settings } = storeToRefs(mapStore)
 
@@ -77,13 +97,33 @@ const handleColorChange = (value: any) => {
       id="app-theme"
       :title="$t('settings.appearance.appTheme.title')"
     >
-      <SettingsItem :title="$t('settings.appearance.appTheme.color.title')">
+      <SettingsItem :title="$t('settings.appearance.appTheme.uiTheme.title')" sync-key="app.theme.uiTheme">
+        <Select
+          :model-value="uiTheme"
+          @update:model-value="value => setUiTheme(value as UiTheme)"
+        >
+          <SelectTrigger class="w-fit">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem
+              v-for="theme in uiThemes"
+              :key="theme"
+              :value="theme"
+            >
+              {{ $t(`settings.appearance.appTheme.uiTheme.values.${theme}`) }}
+            </SelectItem>
+          </SelectContent>
+        </Select>
+      </SettingsItem>
+
+      <SettingsItem :title="$t('settings.appearance.appTheme.color.title')" sync-key="app.theme.accentColor">
         <Select
           :model-value="accentColor"
           @update:model-value="handleColorChange"
         >
           <SelectTrigger class="w-fit">
-            <SelectValue placeholder="Choose an option" />
+            <SelectValue />
           </SelectTrigger>
           <SelectContent>
             <SelectGroup>
@@ -107,14 +147,14 @@ const handleColorChange = (value: any) => {
         </Select>
       </SettingsItem>
 
-      <SettingsItem :title="$t('settings.appearance.appTheme.radius.title')">
-        <div class="flex items-center gap-2">
+      <SettingsItem :title="$t('settings.appearance.appTheme.radius.title')" sync-key="app.theme.radius">
+        <div class="flex min-w-0 items-center gap-2">
           <Span class="text-sm text-muted-foreground font-medium">
             {{ sliderRadius[0] }}
           </Span>
           <Slider
             v-model="sliderRadius"
-            class="w-48"
+            class="w-48 min-w-0"
             :default-value="[0.5]"
             :max="1"
             :step="0.25"
@@ -125,21 +165,43 @@ const handleColorChange = (value: any) => {
 
       <SettingsItem
         :title="$t('settings.appearance.appTheme.theme.title')"
+        sync-key="app.theme.colorScheme"
         :command-id="CommandName.TOGGLE_THEME"
       >
         <Select
-          :model-value="isDark ? 'dark' : 'light'"
-          @update:model-value="value => toggleDark(value === 'dark')"
+          :model-value="colorScheme"
+          @update:model-value="value => setColorScheme(value as ColorScheme)"
         >
           <SelectTrigger class="w-fit">
-            <SelectValue placeholder="Choose an option" />
+            <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="light">
-              {{ $t('settings.appearance.appTheme.theme.values.light') }}
+            <SelectItem
+              v-for="scheme in colorSchemes"
+              :key="scheme"
+              :value="scheme"
+            >
+              {{ $t(`settings.appearance.appTheme.theme.values.${scheme}`) }}
             </SelectItem>
-            <SelectItem value="dark">
-              {{ $t('settings.appearance.appTheme.theme.values.dark') }}
+          </SelectContent>
+        </Select>
+      </SettingsItem>
+
+      <SettingsItem :title="$t('settings.appearance.appTheme.uiScale.title')">
+        <Select
+          :model-value="String(uiScale)"
+          @update:model-value="value => setUiScale(Number(value))"
+        >
+          <SelectTrigger class="w-fit">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem
+              v-for="scale in uiScales"
+              :key="scale"
+              :value="String(scale)"
+            >
+              {{ `${Math.round(scale * 100)}%` }}
             </SelectItem>
           </SelectContent>
         </Select>
@@ -150,6 +212,7 @@ const handleColorChange = (value: any) => {
     <SettingsSection
       id="configuration"
       :title="$t('settings.mapSettings.configuration.title')"
+      :description="power.saving ? $t('settings.mapSettings.configuration.batterySaverNote') : undefined"
     >
       <SettingsItem
         :title="$t('settings.mapSettings.configuration.3dBuildings')"
@@ -164,15 +227,47 @@ const handleColorChange = (value: any) => {
       <SettingsItem
         v-if="settings.engine === MapEngine.MAPLIBRE"
         :title="$t('settings.mapSettings.configuration.3dObjects')"
-        :description="
-          $t('settings.mapSettings.configuration.3dObjectsDescription')
-        "
         :icon="TreePineIcon"
       >
         <Switch
           :model-value="settings.objects3d"
           @update:model-value="mapService.toggle3dObjects()"
         />
+      </SettingsItem>
+
+      <SettingsItem
+        v-if="isMaplibre"
+        :title="$t('settings.mapSettings.configuration.season.toggle')"
+        :icon="SproutIcon"
+      >
+        <Switch
+          :model-value="settings.seasons ?? true"
+          @update:model-value="v => (settings.seasons = v)"
+        />
+      </SettingsItem>
+
+      <SettingsItem
+        v-if="isMaplibre"
+        :title="$t('settings.mapSettings.configuration.shadows.title')"
+        :icon="SunIcon"
+      >
+        <Select
+          :model-value="settings.shadows"
+          @update:model-value="v => (settings.shadows = v as ShadowMode)"
+        >
+          <SelectTrigger class="w-fit">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem
+              v-for="mode in Object.values(ShadowMode)"
+              :key="mode"
+              :value="mode"
+            >
+              {{ $t(`settings.mapSettings.configuration.shadows.values.${mode}`) }}
+            </SelectItem>
+          </SelectContent>
+        </Select>
       </SettingsItem>
 
       <SettingsItem
@@ -187,28 +282,23 @@ const handleColorChange = (value: any) => {
       </SettingsItem>
 
       <SettingsItem
-        v-if="settings.engine === MapEngine.MAPBOX"
         :title="$t('settings.mapSettings.configuration.hdRoads')"
-        :description="
-          $t('settings.mapSettings.configuration.hdRoadsDescription')
-        "
         :icon="RouteIcon"
         :badge="$t('settings.mapSettings.configuration.experimental')"
       >
         <Switch
-          :model-value="settings.hdRoads"
+          :model-value="mapStore.hdRoads"
           @update:model-value="mapService.toggleHdRoads()"
         />
       </SettingsItem>
 
       <SettingsItem
-        v-if="settings.engine === MapEngine.MAPBOX"
         :title="$t('settings.mapSettings.configuration.indoorMaps')"
+        sync-key="app.map.indoorMaps"
         :description="
           $t('settings.mapSettings.configuration.indoorMapsDescription')
         "
         :icon="DoorOpenIcon"
-        :badge="$t('settings.mapSettings.configuration.experimental')"
       >
         <Switch
           :model-value="settings.indoorMaps"
@@ -218,6 +308,7 @@ const handleColorChange = (value: any) => {
 
       <SettingsItem
         :title="$t('settings.mapSettings.configuration.poiLabels')"
+        sync-key="app.map.poiLabels"
         :icon="InfoIcon"
       >
         <Switch
@@ -228,6 +319,7 @@ const handleColorChange = (value: any) => {
 
       <SettingsItem
         :title="$t('settings.mapSettings.configuration.roadLabels')"
+        sync-key="app.map.roadLabels"
         :icon="MilestoneIcon"
       >
         <Switch
@@ -238,6 +330,7 @@ const handleColorChange = (value: any) => {
 
       <SettingsItem
         :title="$t('settings.mapSettings.configuration.transitLabels')"
+        sync-key="app.map.transitLabels"
         :icon="TrainIcon"
       >
         <Switch
@@ -248,6 +341,7 @@ const handleColorChange = (value: any) => {
 
       <SettingsItem
         :title="$t('settings.mapSettings.configuration.placeLabels')"
+        sync-key="app.map.placeLabels"
         :icon="MapPinIcon"
       >
         <Switch
@@ -265,6 +359,7 @@ const handleColorChange = (value: any) => {
     >
       <SettingsItem
         :title="$t('settings.mapSettings.style.mapStyle')"
+        sync-key="app.map.mapStyle"
         :description="
           isMaplibre
             ? $t('settings.mapSettings.style.descriptionMaplibre')
@@ -288,7 +383,9 @@ const handleColorChange = (value: any) => {
             <SelectItem v-if="!isMaplibre" value="mapbox-standard">
               Mapbox Standard
             </SelectItem>
-            <SelectItem value="parchment">Parchment</SelectItem>
+            <SelectItem v-for="style in MAP_STYLE_IDS" :key="style" :value="style">
+              {{ MAP_STYLE_NAMES[style] }}
+            </SelectItem>
           </SelectContent>
         </Select>
       </SettingsItem>
@@ -296,7 +393,7 @@ const handleColorChange = (value: any) => {
       <SettingsItem
         v-if="isMaplibre"
         :title="$t('settings.mapSettings.style.poiStyle')"
-        :description="$t('settings.mapSettings.style.poiStyleDescription')"
+        sync-key="app.map.poiStyle"
         :icon="MapPinIcon"
       >
         <Select
@@ -316,6 +413,8 @@ const handleColorChange = (value: any) => {
           </SelectContent>
         </Select>
       </SettingsItem>
+
+      <ImageryStackSettings v-if="isMaplibre" />
     </SettingsSection>
 
     <!-- Layers configuration -->

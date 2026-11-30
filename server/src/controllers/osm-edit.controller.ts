@@ -17,6 +17,7 @@ import {
   getLiveElement,
   submitEdit,
   getPendingEdits,
+  getEditHistory,
   OsmEditError,
 } from '../services/osm-edit.service'
 import type { OsmElementType } from '../types/osm-edit.types'
@@ -25,7 +26,8 @@ import { IntegrationId } from '../types/integration.enums'
 import type { OverpassIntegration } from '../services/integrations/overpass-integration'
 import { getOsmConfig } from '../config/osm.config'
 import { logError } from '../lib/logger'
-import { haversineMeters } from '../util/geometry-conversion'
+import { metersBetween } from '../util/geometry-conversion'
+import { resolveWebPlace } from '../services/web-place-listings.service'
 
 const OSM_ELEMENT_TYPE = t.Union([
   t.Literal('node'),
@@ -230,7 +232,7 @@ publicApi.get(
             lat: center.lat,
             lng: center.lng,
             distanceM: Math.round(
-              haversineMeters(query.lat, query.lng, center.lat, center.lng),
+              metersBetween(query, center),
             ),
           }]
         }),
@@ -367,7 +369,9 @@ authedApi.post(
   '/edits',
   async ({ user, body, status }) => {
     try {
-      return await submitEdit(user.id, body)
+      const result = await submitEdit(user.id, body)
+      if (body.webPlaceId) await resolveWebPlace(body.webPlaceId, 'added').catch((error) => logError('Failed to resolve a web place', error))
+      return result
     } catch (error: any) {
       if (error instanceof OsmEditError) {
         return status(editErrorStatus(error), {
@@ -392,12 +396,13 @@ authedApi.post(
         lon: t.Optional(t.Number({ minimum: -180, maximum: 180 })),
         tags: t.Record(t.String(), t.String()),
       }),
+      webPlaceId: t.Optional(t.String({ description: 'The place found on the web this edit adds, so it gets no automatic note' })),
     }),
     detail: {
       tags: ['OSM'],
       summary: 'Submit a quick edit to OpenStreetMap',
       description:
-        "Creates a changeset, uploads the change, and closes the changeset using the user's connected OSM account.",
+        "Creates a changeset, uploads the change, and closes the changeset using the user's connected OSM account. With `webPlaceId`, the place found on the web is marked added, so it won't get an automatic note when its listing expires.",
     },
   },
 )
@@ -422,6 +427,22 @@ authedApi.get(
     detail: {
       tags: ['OSM'],
       summary: "List the user's pending quick edits",
+    },
+  },
+)
+
+/**
+ * GET /osm/edits/history — Every quick edit the user has submitted.
+ */
+authedApi.get(
+  '/edits/history',
+  async ({ user }) => ({ edits: await getEditHistory(user.id) }),
+  {
+    detail: {
+      tags: ['OSM'],
+      summary: "List all of the user's quick edits",
+      description:
+        'Pending and resolved edits alike, newest first. Used by data export.',
     },
   },
 )

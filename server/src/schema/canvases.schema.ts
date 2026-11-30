@@ -1,3 +1,4 @@
+import type { FeatureCollection } from 'geojson'
 import {
   pgTable,
   text,
@@ -82,6 +83,7 @@ export const canvases = pgTable(
     // Reserved for a future Yjs / CRDT document format; not in use yet.
     futureCrdtFormatVersion: integer('future_crdt_format_version'),
 
+    archivedAt: timestamp('archived_at'),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at').defaultNow().notNull(),
   },
@@ -137,10 +139,36 @@ export interface CanvasCollectionLayer {
   iconColor?: string | null
 }
 
+/** Points, lines or shapes held inline on the canvas, drawn in one style. */
+export interface CanvasDataLayer {
+  id: string
+  kind: 'data'
+  name: string
+  visible: boolean
+  render: 'points' | 'lines' | 'shapes' | 'heatmap'
+  data: FeatureCollection
+  url?: string
+  origin?: { format: 'geojson' | 'kml' | 'gpx' | 'csv' | 'drawn'; filename?: string }
+  style?: { color?: string; size?: number; opacity?: number; labelProperty?: string | null }
+}
+
+/** A saved route, drawn as its path. */
+export interface CanvasRouteLayer {
+  id: string
+  kind: 'route'
+  routeId: string
+  visible: boolean
+  color?: string | null
+  /** This canvas's own word for it; the route keeps its own name. */
+  name?: string
+}
+
 export type CanvasLayer =
   | CanvasStyleLayer
   | CanvasLibraryLayer
   | CanvasCollectionLayer
+  | CanvasDataLayer
+  | CanvasRouteLayer
 
 export interface CanvasBody {
   layers: CanvasLayer[]

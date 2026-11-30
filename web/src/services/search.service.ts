@@ -8,11 +8,21 @@ import {
   SearchResponse,
   AutocompleteResult,
   AutocompleteResponse,
+  QueryIntent,
 } from '@/types/search.types'
+import { LOOKUP_INTENT } from '@/lib/search/query-intent'
 import type { Place } from '@/types/place.types'
 import { useIntegrationsStore } from '@/stores/integrations.store'
 import { IntegrationId } from '@server/types/integration.types'
 import { MapBounds } from '@/types/map.types'
+import { isOffline } from '@/lib/connectivity'
+import { getNetworkErrorKind, isRetriableNetworkError } from '@/lib/network-errors'
+import { localAutocomplete, coordinateResult, what3wordsResult } from '@/lib/search/local-search'
+import { useBookmarksStore } from '@/stores/library/bookmarks.store'
+import { useEncryptedPointsStore } from '@/stores/library/encrypted-points.store'
+import { useRecentsStore } from '@/stores/recents.store'
+import { hasOfflineRegions, searchOffline } from '@/services/offline/offline-engine.service'
+import { packagePlaceAsResult } from '@/lib/offline/search/package-place'
 
 interface AdvancedSearchResponse {
   query: string
@@ -47,16 +57,6 @@ interface CategorySearchResponse {
   executedAt: string
 }
 
-interface RouteSearchOptions {
-  query?: string
-  buffer?: number
-  categories?: string[]
-  tags?: Record<string, string>
-  limit?: number
-  semantic?: boolean
-  autocomplete?: boolean
-}
-
 interface BrandSearchOptions {
   brandKey: string
   brandName?: string
@@ -85,23 +85,17 @@ interface BrandSearchResponse {
   executedAt: string
 }
 
-interface RouteSearchResponse {
-  route: any
-  results: Place[]
-  totalCount: number
-  executedAt: string
-}
-
 function searchService() {
   const loading = ref(false)
   const suggestions = ref<SearchResult[] | AutocompleteResult[]>([])
   const error = ref<string | null>(null)
   const lastAdvancedResults = ref<Place[]>([])
 
-  async function search(
+  /** One `/search` round trip; throws on failure, unlike `search`. */
+  async function requestSearch(
     options: SearchOptions,
     signal?: AbortSignal,
-  ): Promise<SearchResult[] | AutocompleteResult[]> {
+  ): Promise<SearchResponse | AutocompleteResponse> {
     const {
       query = '',
       lat,
@@ -111,43 +105,128 @@ function searchService() {
       autocomplete = true,
     } = options
 
+    const params: Record<string, string | number> = {}
+
+    if (query.trim()) {
+      params.q = query
+    }
+
+    if (lat !== undefined && lng !== undefined) {
+      params.lat = lat.toString()
+      params.lng = lng.toString()
+    }
+
+    if (radius) {
+      params.radius = radius.toString()
+    }
+
+    if (maxResults) {
+      params.maxResults = maxResults.toString()
+    }
+
+    params.autocomplete = autocomplete.toString()
+
+    const response = autocomplete
+      ? await api.get<AutocompleteResponse>('/search', { params, signal })
+      : await api.get<SearchResponse>('/search', { params, signal })
+
+    suggestions.value = response.data.results
+    return response.data
+  }
+
+  /** `requestSearch` with loading and error state; null when it failed. */
+  async function trackedSearch(
+    options: SearchOptions,
+    signal?: AbortSignal,
+  ): Promise<SearchResponse | AutocompleteResponse | null> {
     loading.value = true
     error.value = null
 
     try {
-      const params: Record<string, string | number> = {}
-
-      if (query.trim()) {
-        params.q = query
-      }
-
-      if (lat !== undefined && lng !== undefined) {
-        params.lat = lat.toString()
-        params.lng = lng.toString()
-      }
-
-      if (radius) {
-        params.radius = radius.toString()
-      }
-
-      if (maxResults) {
-        params.maxResults = maxResults.toString()
-      }
-
-      params.autocomplete = autocomplete.toString()
-
-      const response = autocomplete
-        ? await api.get<AutocompleteResponse>('/search', { params, signal })
-        : await api.get<SearchResponse>('/search', { params, signal })
-
-      suggestions.value = response.data.results
-      return response.data.results
+      return await requestSearch(options, signal)
     } catch (err) {
-      if (axios.isCancel(err)) return []
+      if (axios.isCancel(err)) return null
       console.error('Error in search:', err)
       error.value =
         err instanceof Error ? err.message : 'Unknown error occurred'
-      return []
+      return null
+    } finally {
+      loading.value = false
+    }
+  }
+
+  async function search(
+    options: SearchOptions,
+    signal?: AbortSignal,
+  ): Promise<SearchResult[] | AutocompleteResult[]> {
+    return (await trackedSearch(options, signal))?.results ?? []
+  }
+
+  /** The committed search, plus the one result it clearly means, if any. */
+  async function fullSearch(
+    options: SearchOptions,
+    signal?: AbortSignal,
+  ): Promise<Partial<SearchResponse> & Pick<SearchResponse, 'results'>> {
+    const response = await trackedSearch({ ...options, autocomplete: false }, signal)
+    return response ? (response as SearchResponse) : { results: [] }
+  }
+
+  /**
+   * Matches from data already on the device: a typed coordinate, saved
+   * places (including e2ee points decrypted this session) and recent places.
+   */
+  async function searchLocally(options: SearchOptions): Promise<AutocompleteResult[]> {
+    const center =
+      options.lat != null && options.lng != null
+        ? { lat: options.lat, lng: options.lng }
+        : undefined
+    const coords = coordinateResult(options.query, center) ?? (await what3wordsResult(options.query))
+    if (coords) return [coords]
+
+    const recentsStore = useRecentsStore()
+    await recentsStore.ensurePlacesHydrated().catch(() => {})
+    const encryptedPoints = Object.values(useEncryptedPointsStore().pointsByCollection).flat()
+
+    const limit = options.maxResults ?? 20
+    const mine = localAutocomplete(
+      options.query,
+      {
+        savedPlaces: [...useBookmarksStore().bookmarks, ...encryptedPoints],
+        recentPlaces: recentsStore.places,
+      },
+      { center, limit },
+    )
+    if (!hasOfflineRegions() || mine.length >= limit) return mine
+    // Saved areas fill in after the user's own places, which are likelier to be what they want.
+    const saved = await searchOffline(options.query, center, limit).catch(() => [])
+    const seen = new Set(mine.map(r => r.id))
+    const fromAreas = saved.map(packagePlaceAsResult).filter(r => !seen.has(r.id))
+    return [...mine, ...fromAreas].slice(0, limit)
+  }
+
+  /**
+   * Server autocomplete and what the query is after, answered from local data
+   * instead when the device is offline or the server can't be reached, so
+   * search keeps working.
+   */
+  async function getAutocomplete(
+    options: SearchOptions,
+    signal?: AbortSignal,
+  ): Promise<{ results: AutocompleteResult[]; intent: QueryIntent }> {
+    const local = async () => ({ results: await searchLocally(options), intent: LOOKUP_INTENT })
+    if (isOffline.value) return local()
+
+    loading.value = true
+    error.value = null
+    try {
+      const data = (await requestSearch({ ...options, autocomplete: true }, signal)) as AutocompleteResponse
+      return { results: data.results, intent: data.intent ?? LOOKUP_INTENT }
+    } catch (err) {
+      if (axios.isCancel(err)) return { results: [], intent: LOOKUP_INTENT }
+      error.value = err instanceof Error ? err.message : 'Unknown error occurred'
+      if (isRetriableNetworkError(getNetworkErrorKind(err))) return local()
+      console.error('Error in search:', err)
+      return { results: [], intent: LOOKUP_INTENT }
     } finally {
       loading.value = false
     }
@@ -157,8 +236,7 @@ function searchService() {
     options: SearchOptions,
     signal?: AbortSignal,
   ): Promise<AutocompleteResult[]> {
-    const results = await search({ ...options, autocomplete: true }, signal)
-    return results as AutocompleteResult[]
+    return (await getAutocomplete(options, signal)).results
   }
 
   async function searchByCategory(
@@ -276,30 +354,6 @@ function searchService() {
     }
   }
 
-  async function searchAlongRoute(
-    route: { type: 'LineString'; coordinates: number[][] },
-    options: RouteSearchOptions = {},
-  ): Promise<Place[]> {
-    loading.value = true
-    error.value = null
-
-    try {
-      const response = await api.post<RouteSearchResponse>(
-        '/search/route',
-        { route, ...options },
-      )
-
-      return response.data.results
-    } catch (err) {
-      console.error('Error in route search:', err)
-      error.value =
-        err instanceof Error ? err.message : 'Failed to execute route search'
-      throw err
-    } finally {
-      loading.value = false
-    }
-  }
-
   function clearAdvancedResults(): void {
     lastAdvancedResults.value = []
     error.value = null
@@ -310,11 +364,13 @@ function searchService() {
     suggestions,
     error,
     lastAdvancedResults,
+    getAutocomplete,
     getAutocompleteSuggestions,
     search,
+    fullSearch,
+    searchLocally,
     searchByCategory,
     searchByBrand,
-    searchAlongRoute,
     isAdvancedSearchAvailable,
     executeOverpassQuery,
     clearAdvancedResults,

@@ -8,7 +8,7 @@ import { useCommandStore } from '@/stores/command.store'
 import { useAppStore } from '@/stores/app.store'
 import { capitalize } from '@/lib/string'
 import { isTauri, getIsTauri } from '@/lib/api'
-import { useWindowSize } from '@vueuse/core'
+import { useEventListener, useWindowSize } from '@vueuse/core'
 import { useMapService } from '@/services/map/map.service'
 import { useUpdater } from '@/composables/useUpdater'
 import { appEventBus } from '@/lib/event-bus'
@@ -27,6 +27,7 @@ import {
 } from '@/components/ui/sidebar'
 import ParchmentLogo from '@/assets/parchment.svg?component'
 import AccountDropdown from '@/components/navigation/AccountDropdown.vue'
+import SidebarRecents from '@/components/navigation/SidebarRecents.vue'
 import {
   CornerUpRightIcon,
   SettingsIcon,
@@ -38,9 +39,12 @@ import {
   HistoryIcon,
   LayoutDashboardIcon,
   TelescopeIcon,
+  MessageCircleQuestionIcon,
+  CloudDownloadIcon,
 } from 'lucide-vue-next'
 import UpdateBanner from '@/components/navigation/UpdateBanner.vue'
 import SyncStatus from '@/components/sync/SyncStatus.vue'
+import RecoveryWordsHint from '@/components/identity/RecoveryWordsHint.vue'
 import { useHotkeys } from '@/composables/useHotkeys'
 import { useFullscreen } from '@/composables/useFullscreen'
 import { CommandName } from '@/stores/command.store'
@@ -54,6 +58,10 @@ import ResponsiveHoverCard from '@/components/responsive/ResponsiveHoverCard.vue
 import FeedbackDialog from '@/components/feedback/FeedbackDialog.vue'
 import IntegrationHealthDot from '@/components/integration/IntegrationHealthDot.vue'
 import { useFeedback } from '@/composables/integrations/useFeedback'
+import { useAskStore } from '@/stores/ask.store'
+import { useAuthStore } from '@/stores/auth.store'
+import { useAskService } from '@/services/ask/ask.service'
+import { isAskOffered } from '@/lib/ask/ask-access'
 
 const router = useRouter()
 const route = useRoute()
@@ -143,6 +151,9 @@ watch([windowWidth, windowHeight], () => nextTick(publishBounds), {
   flush: 'post',
 })
 
+// The rail slides in after mounting; measure where it settled.
+useEventListener(() => sidebarRef.value?.$el as HTMLElement | undefined, 'transitionend', publishBounds)
+
 onMounted(async () => {
   // The obstructing-components map is keyed by name; we publish bounds
   // manually rather than letting it track the component, so the entry only
@@ -167,13 +178,11 @@ onMounted(async () => {
 })
 
 async function handleRestartToUpdate() {
-  try {
-    toast.loading(t('profileMenu.updateInstalling'), { id: 'updater' })
-    await installUpdate()
-    toast.success(t('profileMenu.updateAvailable'), { id: 'updater' })
-  } catch (e) {
-    toast.error(e instanceof Error ? e.message : String(e), { id: 'updater' })
-  }
+  await toast.promise(installUpdate, {
+    loading: t('profileMenu.updateInstalling'),
+    success: t('profileMenu.updateAvailable'),
+    error: e => (e instanceof Error ? e.message : String(e)),
+  }, { id: 'updater' }).catch(() => {})
 }
 
 // ==================== NAVIGATION ====================
@@ -187,6 +196,17 @@ interface NavItem {
   onClick?: () => void
 }
 
+const askStore = useAskStore()
+const askService = useAskService()
+const authStore = useAuthStore()
+watch(
+  () => authStore.me?.id,
+  id => {
+    if (id) askService.loadAccess({ fresh: true }).catch(() => null)
+  },
+  { immediate: true },
+)
+
 const items = computed<NavItem[]>(() => [
   {
     label: t('palette.commands.search.name'),
@@ -196,9 +216,11 @@ const items = computed<NavItem[]>(() => [
   },
   { label: t('dashboard.title'), icon: LayoutDashboardIcon, to: '/dashboard' },
   { label: t('directions.title'), icon: CornerUpRightIcon, to: '/directions' },
+  ...(isAskOffered(askStore.access) ? [{ label: t('ask.title'), icon: MessageCircleQuestionIcon, to: '/ask' }] : []),
   { label: capitalize(t('library.title')), icon: LibraryIcon, to: '/library' },
   { label: 'Lookout', icon: TelescopeIcon, to: '/lookout' },
   { label: t('timeline.title'), icon: HistoryIcon, to: '/timeline' },
+  { label: t('offlineMaps.title'), icon: CloudDownloadIcon, to: '/offline-maps' },
 ])
 
 /**
@@ -317,10 +339,13 @@ defineExpose({
           @click="item.to ? handleNavClick($event, item.to) : item.onClick?.()"
         />
       </SidebarMenu>
+
+      <SidebarRecents />
     </SidebarContent>
 
     <!-- Slot for custom banner alerts. Default: the Tauri update banner. -->
-    <div class="px-2">
+    <div class="flex flex-col gap-1.5 px-2">
+      <RecoveryWordsHint :collapsed="collapsed" />
       <SyncStatus :collapsed="collapsed" />
       <slot name="banner">
         <template

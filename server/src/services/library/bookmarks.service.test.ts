@@ -3,11 +3,12 @@
  *
  * `updateBookmark` carries the subtlety. It deliberately splits two cases:
  *
- *   - changing bookmark FIELDS is owner-only (the `userId` filter enforces it);
- *   - changing only `collectionIds` edits pivot rows, so a collection owner or
- *     editor may re-link a bookmark someone else created — access control
- *     already happened in the controller. That path must NOT apply the owner
- *     filter, or Alice couldn't remove a bookmark Bob added to her collection.
+ *   - changing bookmark FIELDS is for the author, while they can still write
+ *     every collection holding it;
+ *   - changing `collectionIds` edits pivot rows, so a collection owner or
+ *     editor may re-link a bookmark someone else created, but only within the
+ *     collections they can write and the owners they reach it through, and
+ *     never deletes a bookmark they don't own.
  *
  * The orphan path is the other trap: when the last collection link is removed
  * the bookmark row is deleted inline using the PRE-delete collection set,
@@ -38,6 +39,12 @@ mock.module('../realtime/emit', () => ({
     bookmark: emitBookmark,
     bookmarkAcrossCollections: emitAcrossCollections,
   },
+}))
+
+const writableCollectionIds = mock(async (_userId: string, ids: string[]) => ids)
+mock.module('../sharing.service', () => ({
+  writableCollectionIds,
+  grantsLocalAccess: () => undefined,
 }))
 
 mock.module('../../lib/logger', () => ({
@@ -71,6 +78,8 @@ beforeEach(() => {
   dbMock.reset()
   emitBookmark.mockClear()
   emitAcrossCollections.mockClear()
+  writableCollectionIds.mockClear()
+  writableCollectionIds.mockImplementation(async (_userId: string, ids: string[]) => ids)
 })
 
 describe('getBookmarkById', () => {
@@ -164,6 +173,8 @@ describe('createBookmark', () => {
 describe('updateBookmark — ownership split', () => {
   test('a field change is scoped to the owner', async () => {
     dbMock.setReturningRows([bookmark])
+    dbMock.queueSelect([bookmark])
+    dbMock.queueSelect([]) // current links
     dbMock.queueSelect([]) // post-update collection read
 
     const result = await updateBookmark('bm-1', 'user-1', { name: 'Renamed' })
@@ -175,17 +186,29 @@ describe('updateBookmark — ownership split', () => {
     expect(dbMock.updated[0]).toMatchObject({ name: 'Renamed' })
   })
 
-  test('a field change on someone else’s bookmark returns null', async () => {
-    dbMock.setReturningRows([])
+  test('a field change on someone else’s bookmark is refused', async () => {
+    dbMock.queueSelect([bookmark])
+    dbMock.queueSelect([])
 
-    expect(await updateBookmark('bm-1', 'other', { name: 'x' })).toBeNull()
+    expect(await updateBookmark('bm-1', 'other', { name: 'x' })).toBeUndefined()
+    expect(dbMock.updateCount).toBe(0)
+  })
+
+  test('an author who lost write access to a holding collection cannot edit it', async () => {
+    dbMock.queueSelect([bookmark])
+    dbMock.queueSelect([{ collectionId: 'theirs' }])
+    writableCollectionIds.mockImplementation(async () => [])
+
+    expect(await updateBookmark('bm-1', 'user-1', { name: 'x' })).toBeUndefined()
+    expect(dbMock.updateCount).toBe(0)
   })
 
   test('a collection-only change skips the owner-filtered update', async () => {
     // Alice must be able to unlink a bookmark Bob created in her collection.
     dbMock.queueSelect([bookmark]) // unfiltered lookup
     dbMock.queueSelect([{ collectionId: 'col-1' }]) // current links
-    dbMock.queueSelect([{ value: 1 }]) // remaining count
+    dbMock.queueSelect([{ userId: 'alice' }]) // owners of writable links
+    dbMock.queueSelect([{ userId: 'alice' }]) // owners of additions
     dbMock.queueSelect([{ collectionId: 'col-2' }]) // post-update links
 
     const result = await updateBookmark('bm-1', 'not-the-owner', {
@@ -198,16 +221,18 @@ describe('updateBookmark — ownership split', () => {
     expect(dbMock.updated.some((u: any) => 'name' in u)).toBe(false)
   })
 
-  test('a collection-only change on a missing bookmark returns null', async () => {
+  test('a collection-only change on a missing bookmark is refused', async () => {
     dbMock.queueSelect([])
 
     expect(
       await updateBookmark('missing', 'user-1', { collectionIds: [] }),
-    ).toBeNull()
+    ).toBeUndefined()
   })
 
   test('converts lat/lng into geometry', async () => {
     dbMock.setReturningRows([bookmark])
+    dbMock.queueSelect([bookmark])
+    dbMock.queueSelect([])
     dbMock.queueSelect([])
 
     await updateBookmark('bm-1', 'user-1', { lat: 1, lng: 2 } as any)
@@ -217,6 +242,8 @@ describe('updateBookmark — ownership split', () => {
 
   test('never lets a caller rewrite id, userId or externalIds', async () => {
     dbMock.setReturningRows([bookmark])
+    dbMock.queueSelect([bookmark])
+    dbMock.queueSelect([])
     dbMock.queueSelect([])
 
     await updateBookmark('bm-1', 'user-1', {
@@ -237,6 +264,8 @@ describe('updateBookmark — ownership split', () => {
     // creation, and have no picker. A stale or hand-rolled client must not be
     // able to change them after the fact.
     dbMock.setReturningRows([bookmark])
+    dbMock.queueSelect([bookmark])
+    dbMock.queueSelect([])
     dbMock.queueSelect([])
 
     await updateBookmark('bm-1', 'user-1', {
@@ -258,6 +287,7 @@ describe('updateBookmark — ownership split', () => {
 describe('updateBookmark — collection membership diff', () => {
   test('adds newly listed collections', async () => {
     dbMock.setReturningRows([bookmark])
+    dbMock.queueSelect([bookmark])
     dbMock.queueSelect([{ collectionId: 'col-1' }]) // current
     dbMock.queueSelect([{ collectionId: 'col-1' }, { collectionId: 'col-2' }])
 
@@ -272,6 +302,7 @@ describe('updateBookmark — collection membership diff', () => {
 
   test('removes collections that dropped off the list', async () => {
     dbMock.setReturningRows([bookmark])
+    dbMock.queueSelect([bookmark])
     dbMock.queueSelect([{ collectionId: 'col-1' }, { collectionId: 'col-2' }])
     dbMock.queueSelect([{ value: 1 }]) // still linked somewhere
     dbMock.queueSelect([{ collectionId: 'col-1' }])
@@ -286,6 +317,7 @@ describe('updateBookmark — collection membership diff', () => {
 
   test('emits unlinked for the removed collections', async () => {
     dbMock.setReturningRows([bookmark])
+    dbMock.queueSelect([bookmark])
     dbMock.queueSelect([{ collectionId: 'col-1' }, { collectionId: 'col-2' }])
     dbMock.queueSelect([{ value: 1 }])
     dbMock.queueSelect([{ collectionId: 'col-1' }])
@@ -304,6 +336,8 @@ describe('updateBookmark — collection membership diff', () => {
 
   test('leaves membership alone when collectionIds is omitted', async () => {
     dbMock.setReturningRows([bookmark])
+    dbMock.queueSelect([bookmark])
+    dbMock.queueSelect([{ collectionId: 'col-1' }])
     dbMock.queueSelect([{ collectionId: 'col-1' }])
 
     await updateBookmark('bm-1', 'user-1', { name: 'Renamed' })
@@ -314,6 +348,8 @@ describe('updateBookmark — collection membership diff', () => {
 
   test('emits the updated bookmark with its post-update collections', async () => {
     dbMock.setReturningRows([bookmark])
+    dbMock.queueSelect([bookmark])
+    dbMock.queueSelect([{ collectionId: 'col-1' }])
     dbMock.queueSelect([{ collectionId: 'col-1' }])
 
     await updateBookmark('bm-1', 'user-1', { name: 'Renamed' })
@@ -329,6 +365,7 @@ describe('updateBookmark — collection membership diff', () => {
 describe('updateBookmark — orphan deletion', () => {
   function orphaning() {
     dbMock.setReturningRows([bookmark])
+    dbMock.queueSelect([bookmark])
     dbMock.queueSelect([{ collectionId: 'col-1' }]) // current links
     dbMock.queueSelect([{ value: 0 }]) // nothing left after removal
   }
@@ -366,6 +403,71 @@ describe('updateBookmark — orphan deletion', () => {
     await updateBookmark('bm-1', 'user-1', { name: 'Renamed', collectionIds: [] })
 
     expect(emitBookmark).not.toHaveBeenCalled()
+  })
+})
+
+describe('updateBookmark — membership access', () => {
+  const othersBookmark = { ...bookmark, userId: 'owner' }
+
+  test('refuses a caller who neither owns it nor writes a collection holding it', async () => {
+    dbMock.queueSelect([othersBookmark])
+    dbMock.queueSelect([{ collectionId: 'col-1' }])
+    writableCollectionIds.mockImplementation(async () => [])
+
+    const result = await updateBookmark('bm-1', 'stranger', {
+      collectionIds: ['mine'],
+    })
+
+    expect(result).toBeUndefined()
+    expect(dbMock.insertCount).toBe(0)
+    expect(dbMock.deleteCount).toBe(0)
+  })
+
+  test('refuses an editor linking it into another owner’s collection', async () => {
+    dbMock.queueSelect([othersBookmark])
+    dbMock.queueSelect([{ collectionId: 'shared' }])
+    dbMock.queueSelect([{ userId: 'owner' }])
+    dbMock.queueSelect([{ userId: 'editor' }])
+    writableCollectionIds.mockImplementation(async () => ['shared'])
+
+    const result = await updateBookmark('bm-1', 'editor', {
+      collectionIds: ['shared', 'editors-own'],
+    })
+
+    expect(result).toBeUndefined()
+    expect(dbMock.insertCount).toBe(0)
+  })
+
+  test('only unlinks collections the caller can write', async () => {
+    dbMock.queueSelect([othersBookmark])
+    dbMock.queueSelect([{ collectionId: 'shared' }, { collectionId: 'private' }])
+    dbMock.queueSelect([{ collectionId: 'private' }])
+    writableCollectionIds.mockImplementation(async () => ['shared'])
+
+    await updateBookmark('bm-1', 'editor', { collectionIds: [] })
+
+    expect(emitAcrossCollections).toHaveBeenCalledWith(
+      'bookmark:unlinked',
+      { id: 'bm-1', collectionIds: ['shared'] },
+      ['shared'],
+    )
+  })
+
+  test('never deletes a bookmark the caller does not own', async () => {
+    dbMock.queueSelect([othersBookmark])
+    dbMock.queueSelect([{ collectionId: 'shared' }])
+    dbMock.queueSelect([])
+
+    const result = await updateBookmark('bm-1', 'editor', { collectionIds: [] })
+
+    expect(result).not.toBeNull()
+    // Only the pivot row goes; the bookmark itself stays.
+    expect(dbMock.deleteCount).toBe(1)
+    expect(emitAcrossCollections).not.toHaveBeenCalledWith(
+      'bookmark:deleted',
+      expect.anything(),
+      expect.anything(),
+    )
   })
 })
 

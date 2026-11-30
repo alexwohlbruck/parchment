@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import TripItem from './TripItem.vue'
+import TripBar from './TripBar.vue'
 
 // ── Stub the heavy, environment-coupled dependencies ─────────────────────────
 vi.mock('@/services/map/map.service', () => ({
@@ -19,6 +20,7 @@ vi.mock('vue-i18n', () => ({
 vi.mock('@/lib/directions/travel-mode-icons', () => ({
   getSegmentIcon: () => ({ template: '<i class="seg-icon" />' }),
   getModeIcon: () => ({ template: '<i class="mode-icon" />' }),
+  getTripTypeIcon: () => ({ template: '<i class="mode-icon" />' }),
 }))
 vi.mock('@/lib/directions/travel-mode-colors', () => ({
   getTravelModeCssClass: (m: string) => `mode-${m}`,
@@ -56,23 +58,22 @@ function mountTrip(segments: Record<string, unknown>[]) {
 }
 
 describe('TripItem timeline rendering', () => {
-  it('renders transit legs as pills and walking as the dotted track (no pill)', () => {
+  it('renders transit legs as rides and walking as the dotted track (no pill)', () => {
     const wrapper = mountTrip([
       seg({ mode: 'walking' }),
       seg({ mode: 'transit', lineName: 'Q', lineColor: 'FCCC0A', lineTextColor: '000000', routeType: 'subway', headsign: 'Coney Island' }),
       seg({ mode: 'walking' }),
     ])
-    // Two walk segments + one transit ⇒ exactly one pill rendered
-    const pills = wrapper.findAll('[title]').filter(n => n.attributes('title')?.length)
-    expect(pills.length).toBe(1)
+    // Two walk segments + one transit ⇒ exactly one ride bar rendered
+    expect(wrapper.findAll('[data-bar]').length).toBe(1)
     // The single pill shows the line name
     expect(wrapper.text()).toContain('Q')
-    // Walking is not labelled as a pill anywhere
+    // Walking is not drawn as a ride anywhere
     const walkLabels = wrapper.findAll('.mode-walking')
     expect(walkLabels.length).toBe(0)
   })
 
-  it('shows a single quiet headsign line, not a card row', () => {
+  it('leads a transit trip with its direction instead of its type', () => {
     const wrapper = mountTrip([
       seg({ mode: 'walking' }),
       seg({ mode: 'transit', lineName: 'A', headsign: 'Inwood-207 St', routeType: 'subway' }),
@@ -81,6 +82,7 @@ describe('TripItem timeline rendering', () => {
     // toward key is rendered (i18n stub echoes key+args)
     expect(wrapper.text()).toContain('directions.toward')
     expect(wrapper.text()).toContain('Inwood-207 St')
+    expect(wrapper.text()).not.toContain('directions.tripTypes')
   })
 
   it('splits a transfer walk into a walking span and a trailing wait span', () => {
@@ -97,7 +99,7 @@ describe('TripItem timeline rendering', () => {
       }),
       seg({ mode: 'transit', lineName: 'F', routeType: 'subway', startTime: new Date('2026-06-12T14:07:00Z') }),
     ])
-    const spans = (wrapper.vm as unknown as {
+    const spans = (wrapper.findComponent(TripBar).vm as unknown as {
       trackSpans: { type: string; width: number }[]
     }).trackSpans
     const walk = spans.find((s) => s.type === 'walk')
@@ -115,29 +117,28 @@ describe('TripItem timeline rendering', () => {
       seg({ mode: 'walking', duration: 600, distance: 800 }),
       seg({ mode: 'transit', lineName: 'Q', routeType: 'subway', duration: 600 }),
     ])
-    const spans = (wrapper.vm as unknown as {
+    const spans = (wrapper.findComponent(TripBar).vm as unknown as {
       trackSpans: { type: string }[]
     }).trackSpans
     expect(spans.some((s) => s.type === 'wait')).toBe(false)
     expect(spans.some((s) => s.type === 'walk')).toBe(true)
   })
 
-  it('renders a walking-only trip as a single pill, not the dotted track', () => {
+  it('renders a walking-only trip as a single ride, not the dotted track', () => {
     const wrapper = mountTrip([
       seg({ mode: 'walking', duration: 600, distance: 800 }),
     ])
-    const vm = wrapper.vm as unknown as {
+    const vm = wrapper.findComponent(TripBar).vm as unknown as {
       trackSpans: unknown[]
       isWalkingOnly: boolean
     }
     // No dotted ticks — the walk is a solid pill instead.
     expect(vm.isWalkingOnly).toBe(true)
     expect(vm.trackSpans.length).toBe(0)
-    const pills = wrapper.findAll('[title]').filter((n) => n.attributes('title')?.length)
-    expect(pills.length).toBe(1)
-    // Walking-mode pill (mocked getTravelModeCssClass → "mode-walking";
-    // real class is bg-cobalt-400 — the blue pill)
-    expect(pills[0].classes()).toContain('mode-walking')
+    const bars = wrapper.findAll('[data-bar]')
+    expect(bars.length).toBe(1)
+    // Walking-mode bar (mocked getTravelModeCssClass → "mode-walking")
+    expect(bars[0].classes()).toContain('mode-walking')
   })
 
   it('labels trips by combination type, not longest mode', () => {
@@ -183,7 +184,7 @@ describe('TripItem timeline rendering', () => {
     expect(directShare.text()).toContain('directions.tripTypes.bikeshare')
   })
 
-  it('renders a pill per vehicle leg for multi-transfer trips', () => {
+  it('renders a ride per vehicle leg for multi-transfer trips', () => {
     const wrapper = mountTrip([
       seg({ mode: 'walking' }),
       seg({ mode: 'transit', lineName: 'B49', routeType: 'bus' }),
@@ -191,8 +192,7 @@ describe('TripItem timeline rendering', () => {
       seg({ mode: 'transit', lineName: 'A', routeType: 'subway' }),
       seg({ mode: 'walking' }),
     ])
-    const pills = wrapper.findAll('[title]').filter(n => n.attributes('title')?.length)
-    expect(pills.length).toBe(2)
+    expect(wrapper.findAll('[data-bar]').length).toBe(2)
     expect(wrapper.text()).toContain('B49')
     expect(wrapper.text()).toContain('A')
   })

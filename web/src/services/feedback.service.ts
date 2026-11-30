@@ -1,27 +1,42 @@
 import { api } from '@/lib/api'
+import type {
+  FeedbackBoardsResponse,
+  FeedbackPortalLogin,
+  SubmittedFeedback,
+} from '@server/types/integration.types'
 
-export interface FeedbackBoard {
-  id: string
-  name: string
-  slug: string
-  description: string | null
+export type {
+  FeedbackBoard,
+  SubmittedFeedback,
+} from '@server/types/integration.types'
+
+export async function fetchFeedbackBoards(): Promise<FeedbackBoardsResponse> {
+  const { data } = await api.get<FeedbackBoardsResponse>('/feedback/boards')
+  return data
 }
 
-export interface SubmittedFeedback {
-  id: string
-  url: string | null
+export async function createFeedbackPortalLogin(
+  postUrl?: string,
+): Promise<FeedbackPortalLogin> {
+  const { data } = await api.post<FeedbackPortalLogin>(
+    '/feedback/portal-login',
+    { postUrl },
+  )
+  return data
 }
 
-export async function fetchFeedbackBoards(): Promise<FeedbackBoard[]> {
-  const { data } = await api.get<{ boards: FeedbackBoard[] }>('/feedback/boards')
-  return data.boards
-}
-
-export async function submitFeedback(input: {
+export async function submitFeedback({
+  screenshots,
+  ...fields
+}: {
   boardId: string
   title: string
   content: string
+  screenshots: File[]
 }): Promise<SubmittedFeedback> {
-  const { data } = await api.post<SubmittedFeedback>('/feedback', input)
+  const form = new FormData()
+  for (const [key, value] of Object.entries(fields)) form.set(key, value)
+  for (const file of screenshots) form.append('screenshots', file)
+  const { data } = await api.post<SubmittedFeedback>('/feedback', form)
   return data
 }

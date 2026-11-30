@@ -4,27 +4,61 @@
  * Centralized geolocation service that provides reactive user location data
  * to all parts of the application. Uses VueUse's useGeolocation under the hood.
  *
- * Starts tracking immediately on initialization — the browser will silently
- * succeed if permission is already granted, or prompt the user if not yet decided.
- * Call resume() explicitly to trigger a permission prompt when the user clicks locate.
+ * Tracking starts when resume() is first called — the browser silently succeeds if
+ * permission is already granted, or prompts if not yet decided. While held, resume()
+ * waits until the hold is lifted, so nothing prompts mid-onboarding.
  */
 
-import { computed, ref, watch } from 'vue'
-import { createSharedComposable, useGeolocation } from '@vueuse/core'
+import { computed, ref, shallowRef, watch } from 'vue'
+import { createSharedComposable } from '@vueuse/core'
 import type { LngLat } from '@/types/map.types'
+import { usePowerStore } from '@/stores/power.store'
+import { guidanceEngine } from '@/services/guidance/guidance-engine.service'
+import { locationWatchOptions } from '@/lib/power/power-saver'
 
 export type GeolocationPermissionState = 'granted' | 'denied' | 'prompt' | 'unknown'
 
 function geolocationService() {
-  const {
-    coords,
-    error,
-    isSupported,
-    resume,
-    pause,
-  } = useGeolocation({
-    immediate: true, // Start watchPosition immediately — no async permission gate
-    enableHighAccuracy: true,
+  const power = usePowerStore()
+  const isSupported = computed(() => typeof navigator !== 'undefined' && 'geolocation' in navigator)
+  const coords = ref<Omit<GeolocationCoordinates, 'toJSON'>>({
+    accuracy: 0,
+    latitude: Infinity,
+    longitude: Infinity,
+    altitude: null,
+    altitudeAccuracy: null,
+    heading: null,
+    speed: null,
+  })
+  const locatedAt = ref<number | null>(null)
+  const error = shallowRef<GeolocationPositionError | null>(null)
+  const watchOptions = computed(() => locationWatchOptions(power.saver, guidanceEngine.active.value))
+  let watchId: number | undefined
+
+  function resume() {
+    if (!isSupported.value || watchId !== undefined) return
+    watchId = navigator.geolocation.watchPosition(
+      position => {
+        locatedAt.value = position.timestamp
+        coords.value = position.coords
+        error.value = null
+      },
+      e => (error.value = e),
+      watchOptions.value,
+    )
+  }
+
+  function pause() {
+    if (watchId === undefined) return
+    navigator.geolocation.clearWatch(watchId)
+    watchId = undefined
+  }
+
+  // A watch keeps the options it started with.
+  watch(watchOptions, () => {
+    if (watchId === undefined) return
+    pause()
+    resume()
   })
 
   const permissionState = ref<GeolocationPermissionState>('unknown')
@@ -78,12 +112,22 @@ function geolocationService() {
    * Request geolocation permission and start tracking.
    * If already tracking, this is a no-op.
    */
+  let held = false
+  let wanted = false
+
   function startTracking() {
-    resume()
+    wanted = true
+    if (!held) resume()
+  }
+
+  function hold(value: boolean) {
+    held = value
+    if (!held && wanted) resume()
   }
 
   return {
     coords,
+    locatedAt,
     error,
     isSupported,
     permissionState,
@@ -93,6 +137,7 @@ function geolocationService() {
     heading,
     resume: startTracking,
     pause,
+    hold,
   }
 }
 

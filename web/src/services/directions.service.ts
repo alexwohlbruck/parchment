@@ -1,11 +1,15 @@
-import { watch, ref } from 'vue'
+import { watch, ref, toRaw } from 'vue'
 import axios from 'axios'
 import { storeToRefs } from 'pinia'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '@/lib/api'
 import { createSharedComposable } from '@vueuse/core'
 import { useGeolocationService } from '@/services/geolocation.service'
+import { useOrientationService } from '@/services/orientation.service'
+import { startMotion } from '@/lib/directions/start-motion'
 import { useDirectionsStore } from '@/stores/directions.store'
+import { useNavigationPreferencesStore } from '@/stores/preferences/navigation-preferences.store'
+import { TRIP_SORTS, type TripSort } from '@/lib/preferences/navigation-preferences'
 import { Waypoint } from '@/types/map.types'
 import { TripsResponse, WaypointType } from '@/types/directions.types'
 import { LngLat } from 'mapbox-gl'
@@ -15,6 +19,12 @@ import { getSearchResultName } from '@/lib/search/search-result'
 import { useVehiclesStore } from '@/stores/vehicles.store'
 import { usePlaceService } from '@/services/place/place.service'
 import { constraintRequestFields } from '@/lib/directions/waypoint-time'
+import { mapCandidate } from '@/lib/directions/trip-response'
+import { withCuratedTripColors } from '@/services/layers/features/portolan/portolan-bullets'
+import { isOffline } from '@/lib/connectivity'
+import { getNetworkErrorKind, isRetriableNetworkError } from '@/lib/network-errors'
+import { hasOfflineRegions, planOffline } from '@/services/offline/offline-engine.service'
+import { OFFLINE_SOURCE_ID } from '@/lib/offline/packages'
 import {
   serializeDirectionsQuery,
   parseDirectionsQuery,
@@ -23,10 +33,12 @@ import {
 } from '@/lib/directions/directions-url'
 
 const MIN_WAYPOINTS = 2
+const CURRENT_LOCATION_ID = 'current-location'
 
 function directionsService() {
   const store = useDirectionsStore()
-  const { waypoints, selectedMode, sortPreference, departureTime, routingPreferences } = storeToRefs(store)
+  const { waypoints, selectedMode, sortPreference, effectiveSort, departureTime, routingPreferences } = storeToRefs(store)
+  const { excludedModes } = storeToRefs(useNavigationPreferencesStore())
 
   const lastRequestKey = ref('')
   const isRequesting = ref(false)
@@ -38,6 +50,16 @@ function directionsService() {
     isSupported: isGeolocationSupported,
     resume,
   } = useGeolocationService()
+  const orientation = useOrientationService()
+
+  function currentMotion() {
+    return startMotion({
+      course: coords.value.heading,
+      speed: coords.value.speed,
+      compass: orientation.heading.value,
+      compassAccuracy: orientation.headingAccuracy.value,
+    })
+  }
 
   /**
    * Generate unique key for request deduplication
@@ -47,7 +69,7 @@ function directionsService() {
       .filter(wp => wp.lngLat)
       .map(wp => `${wp.lngLat!.lat},${wp.lngLat!.lng}`)
       .join(';')
-    return `${coords}|${mode}|${sortPreference.value || ''}|${departureTime.value || ''}|${JSON.stringify(prefs)}`
+    return `${coords}|${mode}|${effectiveSort.value}|${excludedModes.value.join(',')}|${departureTime.value || ''}|${JSON.stringify(prefs)}`
   }
 
   /** Active vehicles whose location the user is happy to route from. */
@@ -62,6 +84,12 @@ function directionsService() {
         name: v.name ?? undefined,
         location: v.lastKnownLocation!,
       }))
+  }
+
+  /** The address line the router snaps onto, so a building is reached from its own street. */
+  function waypointAddress(place?: Place) {
+    const address = place?.address?.value
+    return address?.street1 || address?.formatted || undefined
   }
 
   /**
@@ -82,11 +110,14 @@ function directionsService() {
               ? 'destination'
               : 'via',
         label: wp.place ? getSearchResultName(wp.place as Place) : '',
+        address: waypointAddress(wp.place as Place | undefined),
         // Per-waypoint time constraints
         ...constraintRequestFields(wp.timeConstraint),
+        ...(i === 0 && wp.place?.id === CURRENT_LOCATION_ID && currentMotion()),
       })),
       selectedMode: selectedMode.value,
-      ...(sortPreference.value && { sortPreference: sortPreference.value }),
+      ...(effectiveSort.value !== 'balanced' && { sortPreference: effectiveSort.value }),
+      excludedModes: excludedModes.value,
       availableVehicles: collectAvailableVehicles(),
       routingPreferences: routingPreferences.value,
       ...(departureTime.value && { preferredDepartureTime: departureTime.value }),
@@ -102,8 +133,12 @@ function directionsService() {
    * request must not win the race — otherwise its late response overwrites
    * (or, worse, the early-return guard suppressed) the results for the
    * inputs the user actually wants.
+   *
+   * `quiet` re-plans the same search in place: no spinner, no plan cache, and
+   * the shown results survive a failure.
    */
-  async function getDirections() {
+  async function getDirections({ quiet = false } = {}) {
+    refreshCurrentLocation()
     const validWaypoints = waypoints.value.filter(wp => wp.lngLat)
 
     // Need at least 2 waypoints — drop any in-flight request and clear.
@@ -125,7 +160,15 @@ function directionsService() {
 
     // Identical to the request already in flight (or the last one resolved) —
     // nothing to do.
-    if (requestKey === lastRequestKey.value) return
+    if (!quiet && requestKey === lastRequestKey.value) return
+
+    // Back from a trip's page: the list it left is still in the store. Show it
+    // as is, and refresh it quietly once it's older than a leave-now plan lasts.
+    if (!quiet && requestKey === store.plannedKey && store.trips) {
+      lastRequestKey.value = requestKey
+      if (!departureTime.value && Date.now() - store.plannedAt > LEAVE_NOW_CACHE_TTL_MS) void getDirections({ quiet: true })
+      return
+    }
 
     // Supersede any in-flight request: its inputs are now stale.
     abortController.value?.abort()
@@ -134,7 +177,7 @@ function directionsService() {
 
     lastRequestKey.value = requestKey
     isRequesting.value = true
-    store.setLoading(true)
+    if (!quiet) store.setLoading(true)
 
     try {
       const request = buildTripRequest(validWaypoints)
@@ -143,56 +186,36 @@ function directionsService() {
       // response (same trip ids and times) instead of re-planning — a page
       // refresh on a trip detail lands back on the identical trip.
       const planKey = planCacheKey(request)
-      const cached = readPlanCache(planKey)
+      const cached = quiet ? null : readPlanCache(planKey, request.preferredDepartureTime ? PLAN_CACHE_TTL_MS : LEAVE_NOW_CACHE_TTL_MS)
       if (cached) {
         store.setTrips(cached)
+        store.setPlanned(requestKey)
+        void nameCurrentLocationOrigin(cached)
         return
       }
 
-      const { data } = await api.post('/directions/', request, {
-        signal: controller.signal,
-        timeout: 30_000,
-      })
+      const data = isOffline.value
+        ? await planFromSavedAreas(request)
+        : await api
+            .post('/directions/', request, { signal: controller.signal, timeout: 30_000 })
+            .then(r => r.data)
+            .catch(async error => {
+              if (!isRetriableNetworkError(getNetworkErrorKind(error))) throw error
+              return (await planFromSavedAreas(request)) ?? Promise.reject(error)
+            })
+      if (!data) throw new Error('No saved area covers this trip')
 
-      // Transform response to UI format
-      const serverWaypoints: Array<{ label?: string }> = data.request?.waypoints ?? []
-      const response: TripsResponse = {
-        request: {
-          waypoints: validWaypoints.map((wp, i) => {
-            const place = wp.place
-            return {
-              id: `wp-${i}`,
-              coordinate: { lat: wp.lngLat!.lat, lng: wp.lngLat!.lng },
-              type:
-                i === 0 || i === validWaypoints.length - 1
-                  ? WaypointType.STOP
-                  : WaypointType.VIA,
-              name: (place ? getSearchResultName(place as Place) : '') || serverWaypoints[i]?.label || '',
-              // Pass through the full Place for POI rendering in the trip timeline
-              ...(place ? { place } : {}),
-            }
-          }),
-          availableVehicles: request.availableVehicles.map(v => v.type),
-          maxOptions: 5,
-          includeWalking: true,
-          preferences: { optimize: 'time', alternatives: true },
-        },
-        trips: data.trips.map((c: any, i: number) => mapCandidate(c, i)),
-        earliestStart:
-          data.trips[0]?.trip.earliestStartTime || new Date().toISOString(),
-        latestEnd:
-          data.trips[0]?.trip.latestEndTime ||
-          new Date(Date.now() + 3600000).toISOString(),
-        metadata: data.metadata,
-      }
+      const response = await toTripsResponse(data, validWaypoints, request)
 
-      store.setTrips(response)
+      store.setTrips(response, { keepSelection: quiet })
+      store.setPlanned(requestKey)
       writePlanCache(planKey, response)
+      void nameCurrentLocationOrigin(response)
     } catch (error) {
       // Aborted by a newer request — leave all state to that request.
       if (axios.isCancel(error)) return
       console.error('Failed to fetch directions:', error)
-      store.unsetTrips()
+      if (!quiet) store.unsetTrips()
       lastRequestKey.value = '' // Allow retry
     } finally {
       // Only the request that is still current may clear the shared loading
@@ -206,26 +229,128 @@ function directionsService() {
     }
   }
 
+  /** Trips planned on the device from saved areas, or null when none covers the trip. */
+  async function planFromSavedAreas(request: ReturnType<typeof buildTripRequest>) {
+    if (!hasOfflineRegions()) return null
+    const ends = [request.waypoints[0], request.waypoints.at(-1)!]
+    const response = await planOffline({
+      origin: ends[0].location,
+      destination: ends[1].location,
+      selectedMode: request.selectedMode,
+      departAfter: request.preferredDepartureTime ? Date.parse(request.preferredDepartureTime) : Date.now(),
+      requestId: request.requestId,
+    })
+    if (!response?.trips.length) return null
+    return { ...response, request, metadata: { ...response.metadata, providers: [OFFLINE_SOURCE_ID] } }
+  }
+
+  /** The planner's answer for these waypoints, as the trips the panel lists. */
+  async function toTripsResponse(
+    data: any,
+    validWaypoints: Waypoint[],
+    request: ReturnType<typeof buildTripRequest>,
+  ): Promise<TripsResponse> {
+    const serverWaypoints: Array<{ label?: string }> = data.request?.waypoints ?? []
+    return {
+      request: {
+        waypoints: validWaypoints.map((wp, i) => {
+          const place = wp.place
+          return {
+            id: `wp-${i}`,
+            coordinate: { lat: wp.lngLat!.lat, lng: wp.lngLat!.lng },
+            type:
+              i === 0 || i === validWaypoints.length - 1
+                ? WaypointType.STOP
+                : WaypointType.VIA,
+            name: (place ? getSearchResultName(place as Place) : '') || serverWaypoints[i]?.label || '',
+            // Pass through the full Place for POI rendering in the trip timeline
+            ...(place ? { place } : {}),
+          }
+        }),
+        availableVehicles: request.availableVehicles.map(v => v.type),
+        maxOptions: 5,
+        includeWalking: true,
+        preferences: { optimize: 'time', alternatives: true },
+      },
+      trips: await withCuratedTripColors(data.trips.map((c: any, i: number) => mapCandidate(c, i, validWaypoints.map(wp => wp.place)))),
+      earliestStart:
+        data.trips[0]?.trip.earliestStartTime || new Date().toISOString(),
+      latestEnd:
+        data.trips[0]?.trip.latestEndTime ||
+        new Date(Date.now() + 3600000).toISOString(),
+      metadata: data.metadata,
+    }
+  }
+
+  /** Shows a plan made elsewhere (Ask) for the current waypoints, exactly as if Directions had planned it. */
+  async function showPlan(data: any): Promise<TripsResponse> {
+    const validWaypoints = waypoints.value.filter(wp => wp.lngLat)
+    const request = buildTripRequest(validWaypoints)
+    // Claim these inputs before awaiting, so the auto-plan watcher doesn't plan them again.
+    abortController.value?.abort()
+    lastRequestKey.value = getRequestKey(validWaypoints, selectedMode.value, routingPreferences.value)
+    const response = await toTripsResponse(data, validWaypoints, request)
+    store.setTrips(response)
+    store.setPlanned(lastRequestKey.value)
+    writePlanCache(planCacheKey(request), response)
+    return response
+  }
+
+  /**
+   * Names the point a current-location trip sets out from. "Current location"
+   * follows the traveller; the trip's origin is where they stood when it was planned.
+   */
+  async function nameCurrentLocationOrigin(response: TripsResponse) {
+    const origin = response.request.waypoints[0]
+    if (origin?.place?.id !== CURRENT_LOCATION_ID) return
+    const { lat, lng } = origin.coordinate
+    const geocoded = await useGeocodingService()
+      .reverseGeocode({ lat, lng, limit: 1 })
+      .catch(() => null)
+    const found = geocoded?.results[0]
+    const planned = store.trips?.request
+    if (!found || !planned || toRaw(planned) !== response.request) return
+    const name = getSearchResultName(found)
+    if (!name) return
+    const entry = planned.waypoints[0]
+    entry.name = name
+    entry.place = { ...entry.place!, name: { value: name, sourceId: found.name?.sourceId ?? '' } }
+  }
+
+  /** Moves current-location waypoints to the latest fix. */
+  function refreshCurrentLocation() {
+    const fresh = getCurrentLocationWaypoint()?.lngLat
+    if (!fresh) return
+    waypoints.value.forEach((wp, index) => {
+      if (wp.place?.id !== CURRENT_LOCATION_ID || !wp.lngLat) return
+      if (wp.lngLat.lat === fresh.lat && wp.lngLat.lng === fresh.lng) return
+      store.setWaypoint(index, getCurrentLocationWaypoint()!)
+    })
+  }
+
   // ── Plan cache (sessionStorage) ─────────────────────────────────────
   // One entry: the latest plan, keyed by its full request (minus volatile
   // fields). Survives refresh within the tab; cross-device sharing goes
   // through the URL → re-plan → trip-signature match path instead.
   const PLAN_CACHE_KEY = 'parchment:last-plan'
   const PLAN_CACHE_TTL_MS = 30 * 60_000
+  /** A leave-now plan goes stale as its trains leave; past this, plan afresh. */
+  const LEAVE_NOW_CACHE_TTL_MS = 2 * 60_000
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   function planCacheKey(request: any): string {
     const { requestId: _id, availableVehicles: _v, ...stable } = request
-    return JSON.stringify(stable)
+    const waypoints = stable.waypoints.map(({ heading: _h, speed: _s, ...wp }: { heading?: number; speed?: number }) => wp)
+    return JSON.stringify({ ...stable, waypoints })
   }
 
-  function readPlanCache(key: string): TripsResponse | null {
+  function readPlanCache(key: string, ttlMs: number): TripsResponse | null {
     try {
       const raw = sessionStorage.getItem(PLAN_CACHE_KEY)
       if (!raw) return null
       const entry = JSON.parse(raw)
       if (entry.key !== key) return null
-      if (Date.now() - entry.savedAt > PLAN_CACHE_TTL_MS) return null
+      if (Date.now() - entry.savedAt > ttlMs) return null
       return entry.response as TripsResponse
     } catch {
       return null
@@ -247,139 +372,6 @@ function directionsService() {
   /**
    * Normalize mode names from backend to frontend
    */
-  function normalizeMode(mode: string): string {
-    const map: Record<string, string> = {
-      biking: 'cycling',
-      walking: 'walking',
-      driving: 'driving',
-      transit: 'transit',
-    }
-    return map[mode] || mode
-  }
-
-  /**
-   * Extract transit-specific fields from a segment's transitDetails.
-   * Returns an object with lineName, lineColor, headsign, etc. —
-   * or empty object if not a transit segment.
-   */
-  function extractTransitFields(seg: any) {
-    const td = seg.details?.transitDetails
-    if (!td) return {}
-    return {
-      lineName: td.shortName || td.route?.shortName,
-      lineColor: td.color || td.route?.color,
-      lineTextColor: td.textColor || td.route?.textColor,
-      lineLongName: td.route?.longName,
-      headsign: td.headsign || td.trip?.headsign,
-      // Interchangeable routes on shared track (e.g. the 4 and the 5). Present
-      // (length > 1) on merged legs — render "4 or 5" and union the board.
-      routeOptions: (td.routeOptions ?? []).map((r: any) => ({
-        shortName: r.shortName,
-        color: r.color,
-        textColor: r.textColor,
-      })),
-      directionId: td.directionId,
-      vehicleNumber: td.shortName || td.route?.shortName,
-      agencyName: td.route?.agency?.name,
-      agencyId: td.route?.agency?.id,
-      routeType: td.route?.type,
-      tripId: td.trip?.id,
-      departureStop: td.departureStop,
-      arrivalStop: td.arrivalStop,
-      intermediateStops: td.stops?.slice(1, -1), // exclude first/last
-      realTimeData: td.realTimeData,
-      delay: td.delay,
-      transitDetails: td,
-    }
-  }
-
-  /**
-   * Map a single raw backend segment to the flattened UI format.
-   */
-  function mapSegment(seg: any, id: string, legIndex: number) {
-    return {
-      id,
-      type: 'route',
-      legIndex,
-      mode: normalizeMode(seg.mode),
-      vehicleType: seg.vehicle?.type || seg.mode,
-      startTime: new Date(seg.startTime),
-      endTime: new Date(seg.endTime),
-      duration: seg.duration,
-      distance: seg.distance,
-      waitSeconds: seg.waitSeconds,
-      geometry: seg.geometry,
-      instructions: seg.instructions,
-      totalElevationGain: seg.totalElevationGain,
-      totalElevationLoss: seg.totalElevationLoss,
-      maxElevation: seg.maxElevation,
-      minElevation: seg.minElevation,
-      edgeSegments: seg.edgeSegments,
-      start: seg.start,
-      end: seg.end,
-      ownership: seg.ownership ?? 'personal',
-      carryingVehicle: seg.carryingVehicle ?? false,
-      rideshareDetails: seg.details?.rideshareDetails ?? null,
-      sharedMobilityDetails: seg.details?.sharedMobilityDetails ?? null,
-      stationEntrance: seg.stationEntrance ?? null,
-      ...extractTransitFields(seg),
-    }
-  }
-
-  /** Map one scored backend candidate to the flattened UI trip. */
-  function mapCandidate(candidate: any, idx: number): any {
-    const stats = candidate.trip.tripStats
-    return {
-      id: `${candidate.trip.requestId || `trip-${Date.now()}`}-${idx}`,
-      mode: normalizeMode(candidate.trip.segments[0]?.mode || 'walking'),
-      vehicleType: candidate.trip.segments[0]?.vehicle?.type || 'walking',
-      summary: {
-        totalDuration: stats.totalDuration,
-        totalDistance: stats.totalDistance,
-        hasTolls: false,
-        hasHighways: false,
-        hasFerries: false,
-      },
-      segments: flattenSegments(candidate.trip.segments),
-      startTime: new Date(candidate.trip.earliestStartTime),
-      endTime: new Date(candidate.trip.latestEndTime),
-      isRecommended: candidate.rank === 1,
-      rank: candidate.rank,
-      provider: 'multimodal',
-      cost: stats.totalCost
-        ? { total: { amount: stats.totalCost.value, currency: stats.totalCost.currency } }
-        : undefined,
-      co2Emissions: stats.totalCo2 ?? undefined,
-    }
-  }
-
-  /**
-   * Flatten multimodal segments into single array.
-   * Transit segments get extra fields (lineName, lineColor, stops, etc.).
-   */
-  function flattenSegments(segments: any[]): any[] {
-    return segments.flatMap(segment => {
-      if (segment.details?.multimodalSegments) {
-        return segment.details.multimodalSegments.map(
-          (seg: any, i: number) =>
-            mapSegment(
-              seg,
-              `segment-${segment.segmentIndex}-${i}`,
-              seg.legIndex ?? segment.legIndex ?? 0,
-            ),
-        )
-      }
-
-      return [
-        mapSegment(
-          segment,
-          `segment-${segment.segmentIndex}`,
-          segment.legIndex ?? 0,
-        ),
-      ]
-    })
-  }
-
   /**
    * Fill in everything a waypoint's place record is missing.
    *
@@ -494,6 +486,12 @@ function directionsService() {
     store.setWaypoints([{ lngLat: null }, { lngLat: null }] as Waypoint[])
   }
 
+  /** Drops the planned trip and its waypoints, and with them everything they draw on the map. */
+  function clearTrip() {
+    clearWaypoints()
+    store.unsetTrips()
+  }
+
   function removeWaypoint(index: number) {
     if (waypoints.value.length <= MIN_WAYPOINTS) {
       store.setWaypoint(index, { ...waypoints.value[index], lngLat: null })
@@ -524,28 +522,20 @@ function directionsService() {
     ) {
       return null
     }
+    return currentLocationWaypoint(coords.value.latitude, coords.value.longitude)
+  }
 
-    const currentLocationPlace: Place = {
-      id: 'current-location',
-      name: { value: 'Current Location' },
-      geometry: {
-        value: {
-          type: 'point',
-          center: {
-            lat: coords.value.latitude,
-            lng: coords.value.longitude,
-          },
-        },
-      },
+  /** The "Current location" waypoint at a position the caller already knows. */
+  function currentLocationWaypoint(lat: number, lng: number): Waypoint {
+    const place = {
+      id: CURRENT_LOCATION_ID,
+      name: { value: 'Current location' },
+      geometry: { value: { type: 'point', center: { lat, lng } } },
       externalIds: {},
       address: null,
       placeType: { value: 'current_location' },
     } as Place
-
-    return {
-      lngLat: new LngLat(coords.value.longitude, coords.value.latitude),
-      place: currentLocationPlace,
-    }
+    return { lngLat: new LngLat(lng, lat), place }
   }
 
   /**
@@ -606,7 +596,8 @@ function directionsService() {
       const settled = waypoints.value.filter(wp => wp.lngLat)
       planned.forEach((entry, i) => {
         const place = settled[i]?.place
-        if (!place || entry.place === place) return
+        // A current-location stop keeps the name it was planned under.
+        if (!place || entry.place === place || place.id === CURRENT_LOCATION_ID) return
         entry.place = place
         entry.name = getSearchResultName(place as Place)
       })
@@ -646,7 +637,7 @@ function directionsService() {
     while (wps.length < MIN_WAYPOINTS) wps.push({ lngLat: null } as Waypoint)
 
     if (state.mode) store.selectedMode = state.mode as typeof selectedMode.value
-    if (state.sort) store.sortPreference = state.sort as typeof sortPreference.value
+    if (TRIP_SORTS.includes(state.sort as TripSort)) store.sortPreference = state.sort as TripSort
     if (state.depart) store.departureTime = state.depart
     store.setWaypoints(wps)
     return true
@@ -685,8 +676,8 @@ function directionsService() {
   // see mutations that precede them. The immediate run plans from the
   // hydrated state (and no-ops harmlessly when fewer than 2 waypoints).
   watch(
-    [waypoints, selectedMode, sortPreference, departureTime, routingPreferences],
-    getDirections,
+    [waypoints, selectedMode, effectiveSort, excludedModes, departureTime, routingPreferences],
+    () => getDirections(),
     { deep: true, immediate: true },
   )
 
@@ -697,16 +688,22 @@ function directionsService() {
 
   return {
     getDirections,
+    showPlan,
+    collectAvailableVehicles,
+    replan: () => getDirections({ quiet: true }),
+    refreshCurrentLocation,
     fillWaypoint,
     setWaypoint,
     setWaypoints,
     clearWaypoints,
+    clearTrip,
     removeWaypoint,
     addWaypoint,
     moveWaypoint,
     directionsFrom,
     directionsTo,
     getCurrentLocationWaypoint,
+    currentLocationWaypoint,
     populateOriginWithCurrentLocation,
   }
 }

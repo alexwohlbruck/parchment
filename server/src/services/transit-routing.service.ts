@@ -1,14 +1,16 @@
 import {
   IntegrationCapabilityId,
-  type TransitRouteRequest,
   type IntermodalRouteRequest,
   type TransitRouteResponse,
-  type NearbyStopsRequest,
-  type NearbyStopResult,
   type StopRouteResult,
   type StationEntrance,
+  type EntranceQuery,
+  type StopDeparturesQuery,
 } from '../types/integration.types'
+import type { EntrancePurpose } from '../lib/transit/entrance-choice'
+import type { StopBoard } from '../lib/transit/route-options'
 import { integrationManager } from './integrations'
+import type { TransitPriority } from '../lib/transit/transit-gate'
 
 /**
  * Transit routing service — bridges the integration system to the
@@ -20,44 +22,20 @@ import { integrationManager } from './integrations'
  */
 export class TransitRoutingService {
   /**
-   * Plan a transit trip between two points.
-   *
-   * Delegates to the configured transit routing integration (Barrelman →
-   * MOTIS). The response contains itineraries with walking + transit legs;
-   * callers (e.g. TripService) are responsible for replacing walking legs
-   * with accurate GraphHopper routes.
-   */
-  async getTransitRoute(
-    request: TransitRouteRequest,
-  ): Promise<TransitRouteResponse> {
-    const capability = this.getTransitRoutingCapability()
-    return capability.getTransitRoute(request)
-  }
-
-  /**
    * Intermodal routing with pre/post-transit mode selection.
    *
-   * Requires MOTIS to have OSM street data loaded. Falls back to
-   * getTransitRoute() if the integration doesn't support intermodal.
+   * Requires MOTIS to have OSM street data loaded. Falls back to the
+   * capability's plain transit route if it doesn't support intermodal.
    */
   async getIntermodalRoute(
     request: IntermodalRouteRequest,
+    priority?: TransitPriority,
   ): Promise<TransitRouteResponse> {
     const capability = this.getTransitRoutingCapability()
     if (capability.getIntermodalRoute) {
-      return capability.getIntermodalRoute(request)
+      return capability.getIntermodalRoute(request, priority)
     }
     return capability.getTransitRoute(request)
-  }
-
-  /**
-   * Find transit stops near a coordinate.
-   */
-  async getNearbyStops(
-    request: NearbyStopsRequest,
-  ): Promise<NearbyStopResult[]> {
-    const capability = this.getTransitRoutingCapability()
-    return capability.getNearbyStops(request)
   }
 
   /**
@@ -82,12 +60,13 @@ export class TransitRoutingService {
     lon: number,
     maxDistanceM?: number,
     wheelchair?: boolean,
+    purpose?: EntrancePurpose,
   ): Promise<StationEntrance | null> {
     try {
       const capability = this.getTransitRoutingCapability()
       if (capability.getNearestEntrance) {
         // await so a rejected promise is caught here, not surfaced to callers
-        return await capability.getNearestEntrance(lat, lon, maxDistanceM, wheelchair)
+        return await capability.getNearestEntrance(lat, lon, maxDistanceM, wheelchair, purpose)
       }
       return null
     } catch {
@@ -95,15 +74,23 @@ export class TransitRoutingService {
     }
   }
 
-  /**
-   * Check if transit routing is available.
-   */
-  isTransitRoutingAvailable(): boolean {
-    const integrations =
-      integrationManager.getConfiguredIntegrationsByCapability(
-        IntegrationCapabilityId.TRANSIT_ROUTING,
-      )
-    return integrations.length > 0
+  /** Every entrance near a coordinate, or null when the provider can't list them. */
+  async findEntrances(lat: number, lon: number, query: EntranceQuery): Promise<StationEntrance[] | null> {
+    try {
+      return (await this.getTransitRoutingCapability().findEntrances?.(lat, lon, query)) ?? null
+    } catch {
+      return null
+    }
+  }
+
+  /** Departure boards for a stop, or null when they cannot be had. */
+  async getStopDepartures(query: StopDeparturesQuery): Promise<StopBoard[] | null> {
+    try {
+      const capability = this.getTransitRoutingCapability()
+      return (await capability.getStopDepartures?.(query)) ?? null
+    } catch {
+      return null
+    }
   }
 
   /**

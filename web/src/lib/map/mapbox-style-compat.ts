@@ -1,4 +1,4 @@
-import { Layer, MaplibreLayerType } from '@/types/map.types'
+import { Layer, MapEngine, MaplibreLayerType } from '@/types/map.types'
 
 // List of Mapbox paint properties that are not supported by Maplibre
 const MAPBOX_PAINT_PROPERTIES = [
@@ -44,6 +44,13 @@ const MAPBOX_TO_MAPLIBRE_FONTS: Record<string, string> = {
   'DIN Pro Italic':         'Geist Regular',
   'Arial Unicode MS Bold':  'Geist Bold',
   'Arial Unicode MS Regular': 'Geist Regular',
+}
+
+const MAPLIBRE_FONTS = new Set(Object.values(MAPBOX_TO_MAPLIBRE_FONTS))
+
+/** A Mapbox font's MapLibre face; a name that already is one, such as the basemap's own, passes through. */
+function maplibreFont(font: string): string {
+  return MAPBOX_TO_MAPLIBRE_FONTS[font] ?? (MAPLIBRE_FONTS.has(font) ? font : 'Geist Regular')
 }
 
 /**
@@ -164,7 +171,7 @@ export function mapboxLayerToMaplibreLayer(
     if (Array.isArray(maplibreConfig.layout['text-font'])) {
       const stack = maplibreConfig.layout['text-font']
         .filter((entry: unknown) => typeof entry === 'string')
-        .map((font: string) => MAPBOX_TO_MAPLIBRE_FONTS[font] ?? 'Geist Regular')
+        .map(maplibreFont)
       maplibreConfig.layout['text-font'] = [stack[0] ?? 'Geist Regular']
     } else if (maplibreConfig.type === 'symbol') {
       // No text-font specified — inject a known-good default so MapLibre doesn't
@@ -187,4 +194,26 @@ export function mapboxLayerToMaplibreLayer(
     ...layer,
     configuration: maplibreConfig,
   } as any
+}
+
+const EMISSIVE_KEYS: Record<string, string> = {
+  fill: 'fill-emissive-strength',
+  line: 'line-emissive-strength',
+  circle: 'circle-emissive-strength',
+  symbol: 'text-emissive-strength',
+}
+
+/**
+ * Keep an overlay at full brightness under Mapbox's night lighting. MapLibre
+ * has no lighting and rejects the whole layer if the property is present.
+ */
+export function withEmissive<T extends { type: string; paint?: object }>(
+  layer: T,
+  engine: MapEngine,
+): T {
+  const key = EMISSIVE_KEYS[layer.type]
+  if (engine !== MapEngine.MAPBOX || !key) return layer
+  const paint = (layer.paint ?? {}) as Record<string, unknown>
+  if (key in paint) return layer
+  return { ...layer, paint: { ...paint, [key]: 1 } }
 }

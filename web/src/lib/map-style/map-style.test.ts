@@ -13,6 +13,7 @@ import { describe, test, expect, beforeEach, afterEach } from 'vitest'
 import { readFileSync, existsSync } from 'node:fs'
 import { resolve as resolvePath } from 'node:path'
 import { validateStyleMin, featureFilter, expression, latest } from '@maplibre/maplibre-gl-style-spec'
+import { FIXTURE_DOTS_LAYER, FIXTURE_LAYER, FIXTURE_ZOOMS } from './fixture-layers'
 import {
   buildMapStyle,
   buildRoadsOnlyStyle,
@@ -2940,12 +2941,33 @@ describe('indoor layers', () => {
 })
 
 describe('fixtures', () => {
+  const layers = buildLayers({ flavor: 'light' }) as any[]
+  const dots = layers.find(l => l.id === FIXTURE_DOTS_LAYER)
+  const signs = layers.find(l => l.id === FIXTURE_LAYER)
+  const shows = (layer: any, zoom: number, kind: string) =>
+    featureFilter(layer.filter, layer.id, { indoorFixtures: '' }).filter({ zoom } as any, { type: 1, properties: { id: 'node/1', kind } } as any, {} as any)
+
   test('sign entrances and lifts under the places, in resolved colours', () => {
-    const layers = buildLayers({ flavor: 'light' }) as any[]
-    const at = layers.findIndex(l => l.id === 'Fixtures')
-    expect(at).toBeGreaterThan(-1)
-    expect(JSON.stringify(layers[at])).not.toMatch(/@[a-z_]+/)
-    expect(at).toBeLessThan(layers.findIndex(l => l.type === 'symbol' && l['source-layer'] === 'poi'))
+    for (const layer of [dots, signs]) {
+      const at = layers.indexOf(layer)
+      expect(at).toBeGreaterThan(-1)
+      expect(JSON.stringify(layer)).not.toMatch(/@[a-z_]+/)
+      expect(at).toBeLessThan(layers.findIndex(l => l.type === 'symbol' && l['source-layer'] === 'poi'))
+    }
+  })
+
+  test.each(Object.keys(FIXTURE_ZOOMS.dot))('a %s is a dot, then a sign once close in, never both', kind => {
+    const dotAt = (FIXTURE_ZOOMS.dot as any)[kind]
+    const signAt = (FIXTURE_ZOOMS.sign as any)[kind]
+    expect(shows(dots, dotAt - 1, kind)).toBe(false)
+    expect(shows(dots, dotAt, kind)).toBe(true)
+    expect(shows(signs, dotAt, kind)).toBe(false)
+    expect(shows(dots, signAt, kind)).toBe(false)
+    expect(shows(signs, signAt, kind)).toBe(true)
+  })
+
+  test('a dot never takes a label\'s place', () => {
+    expect(dots.layout['icon-ignore-placement']).toBe(true)
   })
 })
 

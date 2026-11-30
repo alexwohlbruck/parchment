@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { baseGroundColor, groundColor } from './seasonal-ground'
+import { paletteFromStyle, themeFromPalette } from './style-palette'
+import { setCustomThemes } from './themes'
 
 const parse = (hsl: string) => (hsl.match(/-?[\d.]+/g) ?? []).map(Number)
 const day = (d: number) => d / 365
@@ -37,5 +39,17 @@ describe('groundColor', () => {
 
   test('keeps night fills dark', () => {
     for (const d of [20, 120, 185, 290]) expect(parse(groundColor('Grass', 'dark', day(d)))[2]).toBeLessThan(30)
+  })
+
+  test('tints a style authored in hex', () => {
+    const palette = paletteFromStyle('charlotte')
+    setCustomThemes({ 'custom:hex': themeFromPalette(palette) })
+    try {
+      const [h, s, l] = parse(groundColor('Cemetery', 'light', day(20), 'custom:hex'))
+      expect([h, s, l].every(Number.isFinite)).toBe(true)
+      expect(l).toBeGreaterThan(50)
+    } finally {
+      setCustomThemes({})
+    }
   })
 })

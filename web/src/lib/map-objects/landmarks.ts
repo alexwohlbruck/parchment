@@ -20,7 +20,7 @@
 import { BUILDING_3D_TILES, COASTER_TRACK_TILES } from '@/lib/map-style/detail-layers'
 import { coveredNear, type Coverage } from './landmark-coverage'
 import { FACADE_FLAVOR, type FacadeFlavor } from '@/lib/map/facade-shader'
-import { hsl } from '@/lib/map-decks/palette'
+import { colorRgb } from '@/lib/map-decks/palette'
 import lightTokens from '@/lib/map-style/tokens.light.json'
 import darkTokens from '@/lib/map-style/tokens.dark.json'
 
@@ -48,13 +48,13 @@ export type LandmarkFlavor = {
 export const LANDMARK_FLAVOR: Record<'light' | 'dark', LandmarkFlavor> = {
   // Lifted toward its neighbours' lightness and a little way into their colour, so a landmark keeps its own hue.
   light: {
-    palette: [hsl(lightTokens.building_3d_fill_extrusion_color)],
+    palette: [colorRgb(lightTokens.building_3d_fill_extrusion_color)],
     harmony: { building: 0.2, other: 0.08 }, harmonyFloor: 0.78, harmonyNeutral: 0, lift: { building: 0.35, other: 0.1 }, tone: { building: 0, other: 0 },
     facade: FACADE_FLAVOR.light,
   },
   // Dimmed to the night map's lightness, or a stone tower glows among its neighbours, so its own hue can stay.
   dark: {
-    palette: [hsl(darkTokens.building_3d_fill_extrusion_color)],
+    palette: [colorRgb(darkTokens.building_3d_fill_extrusion_color)],
     harmony: { building: 0.4, other: 0.4 }, harmonyFloor: 0.35, harmonyNeutral: 0.8, lift: { building: 0, other: 0 }, tone: { building: 0.75, other: 0.7 },
     facade: FACADE_FLAVOR.dark,
   },

@@ -4,26 +4,23 @@ import type { MapStyleId } from '@/types/map.types'
 import { palette } from '@/lib/palette'
 import { TRAVELLED_CASE_COLOR, TRAVELLED_COLOR } from '@/lib/guidance/route-line'
 import type { DeckPalette } from './deck.types'
+import { parseColor } from '@/lib/map-style/poi-badge'
 
 type Rgb = [number, number, number]
 
 const rgb = (hex: string): Rgb =>
   [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255) as Rgb
 
-/** An `hsl(h, s%, l%)` colour as rgb, 0-1. */
-export function hsl(text: string): Rgb {
-  const [h, s, l] = (text.match(/-?[\d.]+/g) ?? []).map(Number)
-  const [sat, light] = [s / 100, l / 100]
-  const k = (n: number) => (n + h / 30) % 12
-  const a = sat * Math.min(light, 1 - light)
-  return [0, 8, 4].map(n => light - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1))) as Rgb
+/** A CSS colour as rgb, 0-1. */
+export function colorRgb(text: string): Rgb {
+  return parseColor(text).slice(0, 3).map(v => v / 255) as Rgb
 }
 
 /** The basemap's own road and path colours, which a deck takes below street zoom, for the walkways it carries and for a street deck's top beside its carriageway. */
 const basemap = (flavor: FlavorId, style?: MapStyleId) => {
   const t = themeTokens(style, flavor)
   const asphalt = themeRoadSurface(style, flavor)?.asphalt
-  return { ...(asphalt && { surface: hsl(asphalt) }), lowRoad: hsl(t.road_minor), lowMajor: hsl(t.road_major), lowHighway: hsl(t.road_highway), lowPath: hsl(t.path_surface), walkway: hsl(t.path_surface), deck: hsl(t.path_surface) }
+  return { ...(asphalt && { surface: colorRgb(asphalt) }), lowRoad: colorRgb(t.road_minor), lowMajor: colorRgb(t.road_major), lowHighway: colorRgb(t.road_highway), lowPath: colorRgb(t.path_surface), walkway: colorRgb(t.path_surface), deck: colorRgb(t.path_surface) }
 }
 
 /** The asphalt and paint match the flat roads' (see `road-markings.ts`), so a deck reads as the same road. */

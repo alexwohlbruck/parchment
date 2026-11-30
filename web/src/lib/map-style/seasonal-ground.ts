@@ -6,6 +6,7 @@
 import type { MapStyleId } from '@/types/map.types'
 import type { FlavorId } from './build'
 import { themeTokens } from './themes'
+import { parseColorToHsl } from '@/lib/color-tint'
 
 /** The fills that change, by layer id, and the token each one's own colour comes from. */
 export const GROUND_LAYERS = {
@@ -54,11 +55,9 @@ function at(keys: Key[], day: number): [hue: number, saturation: number, lightne
   return [lerp(hueA, hueB), lerp(a[2], b[2]), lerp(a[3], b[3]), lerp(a[4], b[4])]
 }
 
-const parse = (hsl: string) => (hsl.match(/-?[\d.]+/g) ?? []).map(Number) as [number, number, number]
-
 /** A fill's colour on a point in the plants' year (0-1), as `hsl()`. */
 export function groundColor(layer: GroundLayer, flavor: FlavorId, year: number, style?: MapStyleId): string {
-  const [h, s, l] = parse(baseGroundColor(layer, flavor, style))
+  const { h, s, l } = parseColorToHsl(baseGroundColor(layer, flavor, style)) ?? { h: 0, s: 0, l: 50 }
   const [hue, saturation, lightness, weight] = at(KEYS[layer], (((year % 1) + 1) % 1) * 365)
   const toward = (from: number, to: number) => from + (to - from) * weight
   const sat = Math.min(100, s * toward(1, saturation))

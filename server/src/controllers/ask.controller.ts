@@ -6,6 +6,7 @@ import { resolveAskAccess } from '../services/ask/ask-model.service'
 import { runAsk } from '../services/ask/ask-agent.service'
 import { recordAskQuestion } from '../services/ask/ask-usage.service'
 import { meterModel } from '../lib/ask/ask-usage'
+import { askDenial } from '../lib/ask/ask-denied'
 import { knownPlaces } from '../lib/ask/known-places'
 import { RoutingPreferencesSchema, TripModeTokenSchema, VehicleSchema } from '../types/directions-api.types'
 import { getAskPreferences } from '../services/user-preferences.service'
@@ -46,21 +47,8 @@ const app = new Elysia()
     async ({ body, user, language, request, status, t }) => {
       const access = await resolveAskAccess(user.id)
       if (!access.allowed) {
-        switch (access.reason) {
-          case 'quota-exceeded':
-            return status(429, {
-              message: t('errors.ask.quotaExceeded'),
-              reason: access.reason,
-              limit: access.limit,
-              resetsAt: access.resetsAt,
-            })
-          case 'not-permitted':
-            return status(403, { message: t('errors.ask.notPermitted'), reason: access.reason })
-          case 'turned-off':
-            return status(403, { message: t('errors.ask.turnedOff'), reason: access.reason })
-          default:
-            return status(501, { message: t('errors.ask.notConfigured'), reason: access.reason })
-        }
+        const denial = askDenial(access, t)
+        return status(denial.code, denial.body)
       }
 
       const meter = meterModel(access.model)

@@ -142,6 +142,7 @@ import { isFlatBridge } from '@/lib/map-decks/flat-bridges'
 import { TunnelLayer } from '@/lib/map-tunnels/tunnel-layer'
 import { TerrainCarver, cutCarving } from '@/lib/map-terrain/carver'
 import { roofCuts } from '@/lib/map-decks/roofs'
+import { landings, landTile } from '@/lib/map-decks/landings'
 import { isFlatTunnel, mutedTunnelOpacity } from '@/lib/map-tunnels/flat-tunnels'
 import { ANCHOR_PROPERTY, ELEVATION_PROFILE, HEIGHT_PROPERTY, OCCLUSION_PROPERTY, PITCH_PROPERTY, PROFILE_PROPERTY, STATION_ANCHOR, STATION_HEIGHT, elevatesLine, holdsWidth, raisesSymbol, seesThrough } from '@/lib/map-elevation/elevated-lines'
 import { buildTileUrl, withDeckPieces } from '@/lib/map-style/build'
@@ -309,6 +310,8 @@ const OBJECT_LAYER_ID = 'map-objects'
 const LANDMARK_LAYER_ID = 'map-landmarks'
 /** The terrain carver's owner for the ground carved over decks that run under a roof. */
 const ROOFED_DECKS = 'roofed-decks'
+/** The terrain carver's owner for the ground levelled to each deck where it comes down to its road. */
+const DECK_LANDINGS = 'deck-landings'
 
 /** Longest the object models wait for the first tiles; see `firstTilesLaidOut`. */
 const FIRST_TILES_WAIT_MS = 3000
@@ -1344,7 +1347,9 @@ export class MaplibreStrategy extends MapStrategy {
       if (covered) this.mutedBridges.add(id)
       else this.mutedBridges.delete(id)
     }
-    this.terrainCarver.set(ROOFED_DECKS, new Map([...roofCuts(drawn ? this.deckLayer?.standing() ?? [] : [])].map(([key, f]) => [key, cutCarving(f)])), { rank: 2, focus: true })
+    const stands = drawn ? this.deckLayer?.standing() ?? [] : []
+    this.terrainCarver.set(ROOFED_DECKS, new Map([...roofCuts(stands)].map(([key, f]) => [key, cutCarving(f)])), { rank: 2, focus: true })
+    this.terrainCarver.set(DECK_LANDINGS, new Map([...landings(stands)].map(([key, l]) => [key, { bounds: l.bounds, carve: (tile, at) => landTile(tile, at, l) }])), { rank: 3, focus: true })
     this.terrainCarver.carveTiles()
     this.muteFlatTunnels()
     this.elevateLines()

@@ -539,25 +539,11 @@ export function mergePlaces(
       }
     }
 
-    // Ensure only one photo is marked as primary (highest priority source wins)
-    if (result.photos.length > 0) {
-      // Find the photo with the highest source priority
-      let primaryPhotoIndex = 0
-      let highestPriority = getSourcePriority(result.photos[0].sourceId)
-      
-      for (let i = 1; i < result.photos.length; i++) {
-        const priority = getSourcePriority(result.photos[i].sourceId)
-        if (priority > highestPriority) {
-          highestPriority = priority
-          primaryPhotoIndex = i
-        }
-      }
-      
-      // Set primary status
-      result.photos.forEach((photo, index) => {
-        photo.value.isPrimary = index === primaryPhotoIndex
-      })
-    }
+    // Curated sources lead the gallery and supply the primary photo; review photos follow.
+    result.photos.sort((a, b) => getSourcePriority(b.sourceId) - getSourcePriority(a.sourceId))
+    result.photos.forEach((photo, index) => {
+      photo.value.isPrimary = index === 0
+    })
 
     // Merge sources
     const existingSourceIds = new Set(result.sources.map((src) => src.id))

@@ -3,14 +3,17 @@
 ### Added
 
 * Campuses, parks, hospitals, airports, shopping centres and residential communities are named in large type in the middle of their grounds once you zoom in far enough to see them as an area.
+* Places show open reviews, ratings and photos from Mangrove, and search finds places by what their reviews say. Sign in with Mangrove (OpenStreetMap, Bluesky, Google, GitHub or a passkey) to write your own.
 
 ### Changed
 
+* Building entrances and exits show as small dots from closer street zooms, turning into door signs once you zoom right in.
 * On a phone, the menu on your Home and Work tiles opens as a sheet with bigger buttons.
 * Saved places in search keep their own icon, with a badge for each collection they're in (up to 3).
 
 ### Fixed
 
+* Buildings on hills no longer sink into the 3D terrain, and short ones on a slope stand clear of it.
 * Swiping away a sheet stacked on another no longer drags the one behind it along.
 * On a trip with several stops, directions walk you back to where you parked before driving or riding to the next stop.
 

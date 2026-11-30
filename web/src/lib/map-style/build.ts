@@ -54,7 +54,7 @@ import {
   withoutIndoorPlaces,
 } from './indoor-layers'
 import { trackLayers, racewayLayer } from './track-layers'
-import { fixtureLayer, withFixtures } from './fixture-layers'
+import { fixtureLayers, withFixtures } from './fixture-layers'
 import { stepsLayers } from './steps-layers'
 import { ROAD_GLYPH_TILES, asphaltRoads, darkenRoads, roadMarkingLayers, signalLayer } from './road-markings'
 import { withTypography } from './typography'
@@ -531,7 +531,7 @@ export function buildLayers(options: {
   }
 
   const indoorLabels = resolve(indoorLabelLayers(flavor, detailLabel), tokens, categories, flavor)
-  const fixtures = resolve(fixtureLayer(), tokens, categories, flavor)
+  const fixtures = resolve(fixtureLayers(), tokens, categories, flavor)
   const layers = spliceIndoorLayers(spliceDetailLayers(darkenRoads(converted, flavor, mapStyle), flavor, hdRoads, detailLabel, mapStyle), flavor, indoorLabels, fixtures)
   const engraved = themeEngraved(mapStyle) ? withChartEngraving(layers, flavor) : layers
   return (withTypography(engraved, themeTypography(mapStyle)) as LayerSpecification[]).map(withEntrance)
@@ -541,7 +541,7 @@ export function buildLayers(options: {
 const INDOOR_PLACE_TILES = ['poi', 'aeroway']
 
 /** Floor plans before the buildings, so faded towers show a basement through them; labels on top, placed first. */
-function spliceIndoorLayers(layers: any[], flavor: FlavorId, labels: any[], fixtures: any): any[] {
+function spliceIndoorLayers(layers: any[], flavor: FlavorId, labels: any[], fixtures: any[]): any[] {
   const out = layers.map(l => {
     if (l.type !== 'symbol' || l.source !== SOURCE) return l
     const indoor = INDOOR_PLACE_TILES.includes(l['source-layer']) ? { ...l, filter: withoutIndoorPlaces(l.filter) } : l
@@ -552,7 +552,7 @@ function spliceIndoorLayers(layers: any[], flavor: FlavorId, labels: any[], fixt
   out.splice(firstBuilding < 0 ? out.length : firstBuilding, 0, indoorUndergroundLayer(flavor), indoorFootprintLayer(flavor, SOURCE), ...indoorLayers(flavor))
   // Under the places, which win a collision with a door; the floor plan's labels over all.
   const firstPoi = out.findIndex(l => l.type === 'symbol' && l['source-layer'] === 'poi')
-  out.splice(firstPoi < 0 ? out.length : firstPoi, 0, fixtures)
+  out.splice(firstPoi < 0 ? out.length : firstPoi, 0, ...fixtures)
   out.push(...labels)
   return out
 }

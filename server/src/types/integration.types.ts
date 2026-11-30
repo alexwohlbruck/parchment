@@ -713,6 +713,12 @@ export interface RideshareEstimateCapability {
   ): Promise<RideshareEstimateResponse>
 }
 
+/**
+ * Writing reviews from the web client, through the provider's signer. Reviews
+ * are read from barrelman, which imports them, along with the place.
+ */
+export type ReviewsCapability = Record<string, never>
+
 // ── Hotel rates ──────────────────────────────────────────────────────
 
 export type { HotelCandidate }
@@ -831,6 +837,7 @@ export interface IntegrationCapabilities {
   hotelRates?: HotelRatesCapability
   hotelPrices?: HotelPricesCapability
   feedback?: FeedbackCapability
+  reviews?: ReviewsCapability
   languageModel?: LanguageModelCapability
 }
 

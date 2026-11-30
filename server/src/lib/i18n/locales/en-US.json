@@ -198,6 +198,10 @@
     "vehicle": {
       "notFound": "Vehicle not found"
     },
+    "mapStyle": {
+      "notFound": "Map style not found",
+      "generationFailed": "Couldn't design that style. Try describing it another way"
+    },
     "feedback": {
       "unavailable": "Feedback is not available on this server",
       "fetchFailed": "Failed to load feedback boards",

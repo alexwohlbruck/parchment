@@ -198,6 +198,10 @@
     "vehicle": {
       "notFound": "Vehículo no encontrado"
     },
+    "mapStyle": {
+      "notFound": "Estilo de mapa no encontrado",
+      "generationFailed": "No se pudo diseñar ese estilo. Prueba a describirlo de otra forma"
+    },
     "feedback": {
       "unavailable": "Los comentarios no están disponibles en este servidor",
       "fetchFailed": "No se pudieron cargar los tableros de comentarios",

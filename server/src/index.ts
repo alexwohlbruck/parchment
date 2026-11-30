@@ -44,6 +44,7 @@ import {
   avatar as avatarController,
   files as filesController,
   vehicles as vehiclesController,
+  mapStyles as mapStylesController,
   feedback as feedbackController,
   speech as speechController,
   ask as askController,
@@ -139,6 +140,7 @@ async function main() {
   app.use(avatarController)
   app.use(filesController)
   app.use(vehiclesController)
+  app.use(mapStylesController)
   app.use(feedbackController)
   app.use(speechController)
   app.use(askController)

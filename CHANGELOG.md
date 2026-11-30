@@ -2,6 +2,8 @@
 
 ### Added
 
+* Make your own map style in **Settings → Appearance**: pick every color for day and night, or describe a look and get one designed for you.
+
 ### Changed
 
 * Saved places in search keep their own icon, with a badge for each collection they're in (up to 3).

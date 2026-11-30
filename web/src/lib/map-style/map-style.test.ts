@@ -13,7 +13,7 @@ import { describe, test, expect, beforeEach, afterEach } from 'vitest'
 import { readFileSync, existsSync } from 'node:fs'
 import { resolve as resolvePath } from 'node:path'
 import { validateStyleMin, featureFilter, expression, latest } from '@maplibre/maplibre-gl-style-spec'
-import { FIXTURE_DOTS_LAYER, FIXTURE_LAYER, FIXTURE_ZOOMS } from './fixture-layers'
+import { FIXTURE_DOTS_LAYER, FIXTURE_LAYER, FIXTURE_ZOOMS, fixtureLayers } from './fixture-layers'
 import {
   buildMapStyle,
   buildRoadsOnlyStyle,
@@ -2964,6 +2964,14 @@ describe('fixtures', () => {
     expect(shows(signs, dotAt, kind)).toBe(false)
     expect(shows(dots, signAt, kind)).toBe(false)
     expect(shows(signs, signAt, kind)).toBe(true)
+  })
+
+  test('a dot wears the sign\'s own blue, see-through', () => {
+    const tokenLayer = (fixtureLayers() as any[]).find(l => l.id === FIXTURE_DOTS_LAYER)
+    expect(tokenLayer.paint['icon-color']).toBe('@poi_transit_ring')
+    expect(tokenLayer.paint['icon-halo-color']).toBe('@poi_transit_plate')
+    expect(JSON.stringify((fixtureLayers() as any[]).find(l => l.id === FIXTURE_LAYER).layout['icon-image'])).toContain('@poi_transit_ring')
+    expect(dots.paint['icon-opacity']).toBeLessThan(1)
   })
 
   test('a dot never takes a label\'s place', () => {

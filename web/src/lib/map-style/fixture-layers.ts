@@ -31,7 +31,7 @@ const zoomOf = (zooms: Record<string, number>) =>
 const notIndoor = ['!', ['in', ['concat', ';', ['get', 'id'], ';'], ['global-state', INDOOR_FIXTURES_STATE]]]
 const sortKey = ['match', kind, 'station_entrance', 0, 'elevator', 1, 2]
 
-/** A mini dot in the default place colour, never in a label's way, until the sign takes over. */
+/** A mini dot in the sign's own blue, see-through, never in a label's way, until the sign takes over. */
 function fixtureDotLayer(): any {
   return {
     id: FIXTURE_DOTS_LAYER,
@@ -48,9 +48,10 @@ function fixtureDotLayer(): any {
       'symbol-sort-key': sortKey,
     },
     paint: {
-      'icon-color': '@@category-dot-fill:default',
-      'icon-halo-color': '@@category-dot-edge:default',
+      'icon-color': '@poi_transit_ring',
+      'icon-halo-color': '@poi_transit_plate',
       'icon-halo-width': 1,
+      'icon-opacity': 0.7,
     },
   }
 }

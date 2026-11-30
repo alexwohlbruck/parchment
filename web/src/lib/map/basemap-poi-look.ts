@@ -1,5 +1,6 @@
 /** The basemap's POI symbol layers, and the look an overlay borrows to pass for one. */
 import { POI_DOTS_LAYER } from '@/lib/map-style/poi-dots'
+import { BUILDING_LABELS_LAYER } from '@/lib/map-style/building-labels'
 import { POI_BADGE_PREFIX } from '@/lib/map-style/poi-badge'
 
 /** The GeoJSON source the POI layers move onto once they are lifted to roof height. */
@@ -48,9 +49,9 @@ export interface BasemapPoiLook {
   badges: boolean
 }
 
-/** Layout and paint of the first labelled basemap POI layer, or null when the style has none. */
+/** Layout and paint of the first labelled basemap POI layer, or null when the style has none. A building's dot is not a place's look. */
 export function basemapPoiLook(layers: readonly StyleLayer[]): BasemapPoiLook | null {
-  const poi = layers.find(l => isBasemapPoiBadgeLayer(l) && l.layout?.['text-field'] !== undefined)
+  const poi = layers.find(l => isBasemapPoiBadgeLayer(l) && l.id !== BUILDING_LABELS_LAYER && l.layout?.['text-field'] !== undefined)
   if (!poi) return null
   const image = poi.layout?.['icon-image']
   return {

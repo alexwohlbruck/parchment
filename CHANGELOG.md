@@ -2,7 +2,7 @@
 
 ### Added
 
-* Campuses, parks, hospitals and airports are named in large type in the middle of their grounds once you zoom in far enough to see them as an area.
+* Campuses, parks, hospitals, airports, shopping centres and residential communities are named in large type in the middle of their grounds once you zoom in far enough to see them as an area.
 
 ### Changed
 

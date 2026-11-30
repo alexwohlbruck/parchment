@@ -99,6 +99,7 @@ export const EXPORT: ExportData = {
     ],
   },
   vehicles: { vehicles: [] },
+  mapStyles: { styles: [] },
   preferences: {
     language: 'en-US',
     unitSystem: 'metric',

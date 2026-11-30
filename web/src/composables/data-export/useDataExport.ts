@@ -21,6 +21,8 @@ import {
 } from '@/lib/data-export/export-documents'
 import { useAuthStore } from '@/stores/auth.store'
 import { useVehiclesStore } from '@/stores/vehicles.store'
+import { useMapStylesStore } from '@/stores/map-styles.store'
+import { useMapStyleService } from '@/services/map-style.service'
 import { useRecentsStore } from '@/stores/recents.store'
 import { useAuthService } from '@/services/auth.service'
 import { useCollectionsService } from '@/services/library/collections.service'
@@ -58,6 +60,8 @@ export function useDataExport() {
 
   const authStore = useAuthStore()
   const vehiclesStore = useVehiclesStore()
+  const mapStylesStore = useMapStylesStore()
+  const mapStyleService = useMapStyleService()
   const recentsStore = useRecentsStore()
   const authService = useAuthService()
   const collectionsService = useCollectionsService()
@@ -104,6 +108,11 @@ export function useDataExport() {
       await vehiclesStore.fetchVehicles()
       if (vehiclesStore.error) throw new Error(vehiclesStore.error)
       return { vehicles: vehiclesStore.vehicles }
+    },
+
+    async mapStyles() {
+      await mapStyleService.fetchStyles()
+      return { styles: mapStylesStore.styles }
     },
 
     async preferences() {

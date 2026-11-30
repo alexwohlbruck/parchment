@@ -18,6 +18,7 @@ describe('exportFiles', () => {
       'routes.json',
       'routes.gpx',
       'vehicles.json',
+      'map-styles.json',
       'preferences.json',
       'history.json',
       'friends.json',
@@ -42,7 +43,7 @@ describe('packageExport', () => {
 
     expect(filename).toBe('parchment-export-2026-11-27.zip')
     expect(blob.type).toBe('application/zip')
-    expect(manifest.modules).toHaveLength(9)
+    expect(manifest.modules).toHaveLength(10)
     expect(manifest.files.map((f: { path: string }) => f.path).sort()).toEqual(
       Object.keys(files).filter(p => p !== MANIFEST_PATH).sort(),
     )

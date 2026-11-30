@@ -4739,6 +4739,10 @@
         "title": "Vehicles",
         "description": "Your vehicles and where you parked them"
       },
+      "mapStyles": {
+        "title": "Map styles",
+        "description": "Styles you designed, in both day and night"
+      },
       "preferences": {
         "title": "Preferences",
         "description": "Settings that follow your account"

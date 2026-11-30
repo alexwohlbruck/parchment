@@ -7,6 +7,7 @@ import type { Bookmark, DecryptedPoint, EncryptionScheme, ResharingPolicy } from
 import type { CanvasBody } from '@/types/canvas.types'
 import type { RouteBody, RouteMode } from '@/types/routes.types'
 import type { UserVehicle } from '@/types/multimodal.types'
+import type { CustomMapStyle } from '@/types/map-style.types'
 import type { RecentPlaceEntry, RecentSearchEntry } from '@/lib/recents'
 import type { OsmEdit } from '@server/schema/osm-edits.schema'
 import type { UserPreferences } from '@/types/preferences.types'
@@ -19,6 +20,7 @@ export const EXPORT_MODULES = [
   'library',
   'routes',
   'vehicles',
+  'mapStyles',
   'preferences',
   'history',
   'friends',
@@ -119,6 +121,7 @@ export interface ExportData {
   }
   routes: { routes: ExportedRoute[] }
   vehicles: { vehicles: UserVehicle[] }
+  mapStyles: { styles: CustomMapStyle[] }
   preferences: UserPreferences
   history: { searches: RecentSearchEntry[]; places: RecentPlaceEntry[] }
   friends: {

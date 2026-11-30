@@ -4463,6 +4463,10 @@
         "title": "Vehículos",
         "description": "Tus vehículos y dónde los aparcaste"
       },
+      "mapStyles": {
+        "title": "Estilos de mapa",
+        "description": "Los estilos que diseñaste, de día y de noche"
+      },
       "preferences": {
         "title": "Preferencias",
         "description": "Ajustes que te siguen en tu cuenta"

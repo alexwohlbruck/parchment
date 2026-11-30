@@ -30,8 +30,8 @@ const basemap = (flavor: FlavorId, style?: MapStyleId) => {
 export const DECK_PALETTE: Record<FlavorId, DeckPalette> = {
   light: {
     surface: [0.56, 0.57, 0.58],
-    concrete: [0.84, 0.83, 0.8],
-    parapet: [0.91, 0.9, 0.87],
+    concrete: [0.88, 0.88, 0.9],
+    parapet: [0.96, 0.96, 0.97],
     track: [0.78, 0.77, 0.75],
     rail: [0.5, 0.5, 0.5],
     white: [0.98, 0.97, 0.96],
@@ -46,8 +46,8 @@ export const DECK_PALETTE: Record<FlavorId, DeckPalette> = {
   },
   dark: {
     surface: [0.24, 0.25, 0.26],
-    concrete: [0.31, 0.32, 0.34],
-    parapet: [0.37, 0.38, 0.4],
+    concrete: [0.45, 0.47, 0.53],
+    parapet: [0.55, 0.57, 0.63],
     track: [0.3, 0.31, 0.32],
     rail: [0.46, 0.46, 0.47],
     white: [0.64, 0.64, 0.62],

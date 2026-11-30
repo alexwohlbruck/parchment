@@ -7,6 +7,7 @@ import { mapTime } from '@/services/map/map-time.service'
 import { MILKY_WAY_ATTRIBUTION } from '@/lib/map-globe/celestial'
 import { attachGolfPins } from '@/services/map/golf-pins.service'
 import { attachIndoor } from '@/services/map/indoor.service'
+import { attachCampusLabels } from '@/services/map/campus-labels.service'
 import { attachChartPaper } from '@/services/map/chart-paper.service'
 import { attachIndoorTerrain } from '@/services/map/indoor-terrain.service'
 import { attachIndoorFlights } from '@/services/map/indoor-flights.service'
@@ -375,6 +376,7 @@ export class MaplibreStrategy extends MapStrategy {
   private bridgeLabels: ReturnType<typeof attachBridgeLabels> | null = null
   private golfPins: ReturnType<typeof attachGolfPins> | null = null
   private indoor: ReturnType<typeof attachIndoor> | null = null
+  private campusLabels: ReturnType<typeof attachCampusLabels> | null = null
   private chartPaper: ReturnType<typeof attachChartPaper> | null = null
   private indoorTerrain: ReturnType<typeof attachIndoorTerrain> | null = null
   private indoorFlights: ReturnType<typeof attachIndoorFlights> | null = null
@@ -558,6 +560,7 @@ export class MaplibreStrategy extends MapStrategy {
     this.indoorTerrain = attachIndoorTerrain(this.mapInstance, fineTerrain, this.terrainCarver)
     this.indoorFlights = attachIndoorFlights(this.mapInstance, () => (this.options.theme === 'dark' ? 'dark' : 'light'))
     this.chartPaper = attachChartPaper(this.mapInstance, () => (this.options.theme === 'dark' ? 'dark' : 'light'))
+    this.campusLabels = attachCampusLabels(this.mapInstance)
     this.indoor = attachIndoor(this.mapInstance, {
       focus: focus => {
         this.indoorFlights?.refresh()
@@ -2037,6 +2040,7 @@ export class MaplibreStrategy extends MapStrategy {
     this.bridgeLabels?.detach()
     this.golfPins?.detach()
     this.indoor?.detach()
+    this.campusLabels?.detach()
     this.chartPaper?.detach()
     this.indoorTerrain?.detach()
     this.indoorFlights?.detach()

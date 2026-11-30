@@ -2,6 +2,8 @@
 
 ### Added
 
+* Campuses, parks, hospitals and airports are named in large type in the middle of their grounds once you zoom in far enough to see them as an area.
+
 ### Changed
 
 * On a phone, the menu on your Home and Work tiles opens as a sheet with bigger buttons.

@@ -70,6 +70,7 @@ import {
 import { barrelmanBuildingsReady, barrelmanBuildingsTiles } from './barrelman-buildings'
 import { poiDotLayer, POI_DOTS_LAYER } from './poi-dots'
 import { BUILDING_LABELS_LAYER, withBuildingLabels } from './building-labels'
+import { CAMPUS_LABELS_LAYER, CAMPUS_PLACE_TILES, campusState, withCampusLabels, withoutCampusPlaces } from './campus-labels'
 import { BASEMAP_CONTINENT_LABELS, GLOBE_CONTINENT_LABELS, GLOBE_NAMES, GLOBE_SOURCE, globeSources, withGlobeLayers } from './globe-layers'
 import { NEIGHBOURHOOD_SOURCE, NEIGHBOURHOOD_TILES, neighbourhoodSource, withNeighbourhoodLabels } from './neighbourhood-labels'
 import { ABORIGINAL_LANDS_SOURCE, ABORIGINAL_LANDS_TILES, aboriginalLandsSource, withAboriginalLands } from './aboriginal-lands'
@@ -362,6 +363,7 @@ export const layerGroups = {
   poi: [
     POI_DOTS_LAYER,
     BUILDING_LABELS_LAYER,
+    CAMPUS_LABELS_LAYER,
     ...idsWhere(
       l => l.type === 'symbol' && ['poi', 'housenumber', 'aerodrome_label', 'mountain_peak'].includes(l['source-layer']),
     ),
@@ -512,6 +514,7 @@ export function buildLayers(options: {
   base = useBarrelmanBuildings(base, flavor, paint)
   base = withPoiDots(base)
   base = withBuildingLabels(base)
+  base = withCampusLabels(base, BASEMAP_POI_LAYER)
   base = withGlobeLayers(base, flavor, themeGlobe(mapStyle, flavor))
 
   const converted = withAboriginalLands(withNeighbourhoodLabels(base
@@ -539,9 +542,11 @@ const INDOOR_PLACE_TILES = ['poi', 'aeroway']
 
 /** Floor plans before the buildings, so faded towers show a basement through them; labels on top, placed first. */
 function spliceIndoorLayers(layers: any[], flavor: FlavorId, labels: any[], fixtures: any): any[] {
-  const out = layers.map(l =>
-    l.type === 'symbol' && l.source === SOURCE && INDOOR_PLACE_TILES.includes(l['source-layer']) ? { ...l, filter: withoutIndoorPlaces(l.filter) }
-    : l)
+  const out = layers.map(l => {
+    if (l.type !== 'symbol' || l.source !== SOURCE) return l
+    const indoor = INDOOR_PLACE_TILES.includes(l['source-layer']) ? { ...l, filter: withoutIndoorPlaces(l.filter) } : l
+    return CAMPUS_PLACE_TILES.includes(l['source-layer']) ? { ...indoor, filter: withoutCampusPlaces(indoor.filter) } : indoor
+  })
   const isBuilding = (l: any) => l['source-layer'] === 'building' || l['source-layer'] === BUILDING_3D_TILES
   const firstBuilding = out.findIndex(isBuilding)
   out.splice(firstBuilding < 0 ? out.length : firstBuilding, 0, indoorUndergroundLayer(flavor), indoorFootprintLayer(flavor, SOURCE), ...indoorLayers(flavor))
@@ -833,7 +838,7 @@ export function buildMapStyle(options: BasemapStyleOptions): StyleSpecification 
       ...globeSources(origin()),
       [ABORIGINAL_LANDS_SOURCE]: aboriginalLandsSource(buildTileUrl(tileServerUrl, ABORIGINAL_LANDS_TILES)),
     },
-    state: indoorState(),
+    state: { ...indoorState(), ...campusState() },
     sky: themeSky(mapStyle, flavor),
     layers: buildLayers({ flavor, categoryColors, lang, poiStyle, hdRoads, mapStyle }).map(hidingReplaced),
   } as StyleSpecification
@@ -886,7 +891,7 @@ export function buildSatelliteStyle(
   return {
     version: 8,
     name: hybrid ? 'Parchment hybrid' : 'Parchment satellite',
-    ...(hybrid ? { state: indoorState() } : {}),
+    ...(hybrid ? { state: { ...indoorState(), ...campusState() } } : {}),
     // Daylight regardless of app theme, for the same reason hybrid's labels are
     // fixed: the ground here is aerial photography, taken in the day.
     sky: themeSky(mapStyle, 'light'),

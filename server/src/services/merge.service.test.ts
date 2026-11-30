@@ -30,6 +30,7 @@ import {
   getAddressString,
   createTurfPoint,
   mergePlacesCollection,
+  mergePlaces,
 } from './merge.service'
 import { SOURCE } from '../lib/constants'
 
@@ -529,5 +530,18 @@ describe('mergePlaces — permanent closure survives the merge', () => {
 
     expect(merged.openingHours!.value.isPermanentlyClosed).toBe(false)
     expect(merged.openingHours!.value.regularHours).toHaveLength(1)
+  })
+})
+
+describe('mergePlaces — photos', () => {
+  const photo = (url: string, sourceId: string) => ({ value: { url, sourceId }, sourceId })
+
+  test('curated photos lead and supply the primary; review photos keep their order after', () => {
+    const merged = mergePlaces(
+      place({ photos: [photo('https://r/1', SOURCE.MANGROVE), photo('https://r/2', SOURCE.MANGROVE)] }),
+      place({ photos: [photo('https://commons/1', SOURCE.WIKIPEDIA)] }),
+    )
+    expect(merged.photos.map((p: any) => p.value.url)).toEqual(['https://commons/1', 'https://r/1', 'https://r/2'])
+    expect(merged.photos.map((p: any) => p.value.isPrimary)).toEqual([true, false, false])
   })
 })

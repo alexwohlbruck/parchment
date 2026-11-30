@@ -70,7 +70,7 @@ import {
 import { barrelmanBuildingsReady, barrelmanBuildingsTiles } from './barrelman-buildings'
 import { poiDotLayer, POI_DOTS_LAYER } from './poi-dots'
 import { BUILDING_LABELS_LAYER, withBuildingLabels } from './building-labels'
-import { CAMPUS_LABELS_LAYER, CAMPUS_PLACE_TILES, campusState, withCampusAreas, withCampusLabels, withoutCampusPlaces } from './campus-labels'
+import { CAMPUS_LABELS_LAYER, CAMPUS_PLACE_TILES, campusState, withCampus, withCampusAreas, withCampusLabels, withoutCampusPlaces } from './campus-labels'
 import { BASEMAP_CONTINENT_LABELS, GLOBE_CONTINENT_LABELS, GLOBE_NAMES, GLOBE_SOURCE, globeSources, withGlobeLayers } from './globe-layers'
 import { NEIGHBOURHOOD_SOURCE, NEIGHBOURHOOD_TILES, neighbourhoodSource, withNeighbourhoodLabels } from './neighbourhood-labels'
 import { ABORIGINAL_LANDS_SOURCE, ABORIGINAL_LANDS_TILES, aboriginalLandsSource, withAboriginalLands } from './aboriginal-lands'
@@ -434,7 +434,7 @@ export function buildTileUrl(tileServerUrl: string, source = 'basemap'): string 
 
 function detailTileUrl(tileServerUrl: string, source: string, decks: boolean): string {
   const url = buildTileUrl(tileServerUrl, source)
-  return source === DETAIL_TILES ? withDeckPieces(withFixtures(withElevationFormat(url)), decks) : url
+  return source === DETAIL_TILES ? withDeckPieces(withCampus(withFixtures(withElevationFormat(url))), decks) : url
 }
 
 function origin(): string {

@@ -35,6 +35,9 @@ export function withoutCampusPlaces(filter: unknown): unknown {
   return combineFilters([filter, ['<', ['zoom'], takeoverZoom]])
 }
 
+/** Asked of the detail bundle once it carries campus labels, past the day-long tile caches. */
+export const withCampus = (url: string) => `${url}${url.includes('?') ? '&' : '?'}campus=1`
+
 export function campusState() {
   return { [CAMPUS_STATE]: { default: {} } }
 }

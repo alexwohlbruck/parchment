@@ -51,6 +51,11 @@ describe('campus labels', () => {
     expect(PROMOTED_REFS[CAMPUS_TILES]).toBe('poi_id')
   })
 
+  test('asks for detail tiles past the caches that predate campus labels', () => {
+    const style = buildMapStyle({ tileServerUrl: 'https://example.test/tiles', theme: 'light' } as any) as any
+    expect(style.sources.detail.tiles[0]).toContain('campus=1')
+  })
+
   test('the style starts with nothing taken over', () => {
     const style = buildMapStyle({ tileServerUrl: 'https://example.test/tiles', theme: 'light' } as any)
     expect((style as any).state[CAMPUS_STATE]).toEqual({ default: {} })

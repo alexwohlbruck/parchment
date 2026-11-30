@@ -8,6 +8,7 @@
 
 ### Fixed
 
+* Swiping away a sheet stacked on another no longer drags the one behind it along.
 * On a trip with several stops, directions walk you back to where you parked before driving or riding to the next stop.
 
 ## [0.27.4] - 2026-11-28

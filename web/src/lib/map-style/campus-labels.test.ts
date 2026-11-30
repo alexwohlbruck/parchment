@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest'
-import { featureFilter } from '@maplibre/maplibre-gl-style-spec'
+import { featureFilter, createExpression } from '@maplibre/maplibre-gl-style-spec'
+import { MAP_STYLE_IDS } from '@/types/map.types'
 import { buildLayers, buildMapStyle } from './build'
-import { CAMPUS_LABELS_LAYER, CAMPUS_STATE, campusTakeovers } from './campus-labels'
+import { CAMPUS_AREAS_LAYER, CAMPUS_LABELS_LAYER, CAMPUS_STATE, campusTakeovers } from './campus-labels'
 import { CAMPUS_TILES, PROMOTED_REFS } from './detail-layers'
 
 const layers = buildLayers({ flavor: 'light' }) as any[]
@@ -61,5 +62,37 @@ describe('campus labels', () => {
       { id: 2062883822, properties: { label_zoom: '16' } },
       { properties: { label_zoom: 15 } },
     ])).toEqual({ [churchId]: 17, 2062883822: 16 })
+  })
+})
+
+describe('campus areas', () => {
+  const tint = (layers: any[], cls: string, property: string) => {
+    const area = layers.find(l => l.id === CAMPUS_AREAS_LAYER)
+    const value = area.paint[property]
+    const expr = createExpression(value, { type: property === 'fill-color' ? 'color' : 'number', 'property-type': 'data-driven', expression: { interpolated: true, parameters: ['zoom', 'feature'] } } as any)
+    if (expr.result !== 'success') throw new Error(JSON.stringify(expr.value))
+    return expr.value.evaluate({ zoom: 16 } as any, { type: 3, properties: { class: cls } } as any)
+  }
+  const land = (layers: any[], id: string) => layers.find(l => l.id === id).paint['fill-color']
+
+  test.each(MAP_STYLE_IDS.flatMap(style => (['light', 'dark'] as const).map(flavor => [style, flavor])))(
+    'wear %s %s\'s own land colours, a hospital its hospital fill and a school its school fill',
+    (mapStyle, flavor) => {
+      const themed = buildLayers({ flavor, mapStyle } as any) as any[]
+      expect(JSON.stringify(themed.find(l => l.id === CAMPUS_AREAS_LAYER).paint)).not.toContain('@')
+      expect(tint(themed, 'hospital', 'fill-color').toString()).toBe(tint([{ id: CAMPUS_AREAS_LAYER, paint: { 'fill-color': land(themed, 'Hospital') } }], 'x', 'fill-color').toString())
+      expect(tint(themed, 'university', 'fill-color').toString()).toBe(tint([{ id: CAMPUS_AREAS_LAYER, paint: { 'fill-color': land(themed, 'School') } }], 'x', 'fill-color').toString())
+    },
+  )
+
+  test('other grounds take only a faint wash', () => {
+    expect(tint(layers, 'place_of_worship', 'fill-opacity')).toBeLessThan(0.1)
+    expect(tint(layers, 'hospital', 'fill-opacity')).toBe(1)
+  })
+
+  test('sits under the land cover, so a park\'s woods and lawns still show', () => {
+    const at = layers.findIndex(l => l.id === CAMPUS_AREAS_LAYER)
+    expect(at).toBeLessThan(layers.findIndex(l => l['source-layer'] === 'landcover'))
+    expect(at).toBeGreaterThan(layers.findIndex(l => l.id === 'Residential'))
   })
 })

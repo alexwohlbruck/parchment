@@ -5,10 +5,21 @@
  * the same feature id as the basemap's POI, so that POI hides from that zoom
  * and a click on the name opens the same place.
  */
-import { CAMPUS_TILES, DETAIL_SOURCE } from './detail-layers'
+import { CAMPUS_AREA_TILES, CAMPUS_TILES, DETAIL_SOURCE } from './detail-layers'
 import { combineFilters } from './combine-filters'
 
 export const CAMPUS_LABELS_LAYER = 'Campus labels'
+export const CAMPUS_AREAS_LAYER = 'Campus areas'
+
+/** Each kind of grounds in the theme's own land colour for it, and how strongly; anything else is a faint wash of ink. */
+const AREA_TINTS: Array<[string[], string, number]> = [
+  [['hospital', 'clinic', 'doctors', 'dentist'], '@hospital_fill_color', 1],
+  [['school', 'university', 'college', 'kindergarten', 'childcare'], '@school_fill_color', 1],
+  [['park', 'garden', 'nature_reserve', 'village_green', 'golf_course', 'recreation_ground', 'playground', 'dog_park', 'common', 'sport'], '@grass_fill_color', 0.35],
+  [['cemetery', 'grave_yard'], '@cemetery_fill_color', 1],
+  [['airport'], '@airport_zone_fill_color', 1],
+]
+const NEUTRAL_TINT = { color: '@label_ink_strong', opacity: 0.07 }
 
 /** Style `state` key: basemap POI id → the zoom its campus label takes over. */
 export const CAMPUS_STATE = 'campusLabels'
@@ -60,6 +71,30 @@ function campusLabelLayer(poi: any): any {
     },
     paint: { ...pick(poi.paint, ['text-color', 'text-halo-color', 'text-halo-width', 'text-halo-blur']), 'text-opacity': 1 },
   }
+}
+
+function campusAreaLayer(): any {
+  const kind = (pick: (tint: [string[], string, number]) => unknown, fallback: unknown) =>
+    ['match', ['get', 'class'], ...AREA_TINTS.flatMap(t => [t[0], pick(t)]), fallback]
+  return {
+    id: CAMPUS_AREAS_LAYER,
+    type: 'fill',
+    source: DETAIL_SOURCE,
+    'source-layer': CAMPUS_AREA_TILES,
+    minzoom: 13,
+    paint: {
+      'fill-color': kind(t => t[1], NEUTRAL_TINT.color),
+      'fill-opacity': ['interpolate', ['linear'], ['zoom'], 13, 0, 14, kind(t => t[2], NEUTRAL_TINT.opacity)],
+      'fill-antialias': false,
+    },
+  }
+}
+
+/** Under the land cover, so a park's woods and lawns still show on its grounds. */
+export function withCampusAreas(layers: any[]): any[] {
+  const at = layers.findIndex(l => l['source-layer'] === 'landcover')
+  if (at < 0) return layers
+  return [...layers.slice(0, at), campusAreaLayer(), ...layers.slice(at)]
 }
 
 /** Above the POI layer, so a campus's name wins the space from the small places on its grounds. */

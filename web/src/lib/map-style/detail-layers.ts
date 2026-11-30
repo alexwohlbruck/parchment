@@ -101,6 +101,7 @@ export const BRIDGE_DECK_TILES = 'bridge_decks'
 export const TUNNEL_CUT_TILES = 'tunnel_cuts'
 /** Campus names; see `campus-labels.ts`. */
 export const CAMPUS_TILES = 'campus_labels'
+export const CAMPUS_AREA_TILES = 'campus_areas'
 
 export const PARKING_LAYER = 'Parking'
 export const PARKING_CASING_LAYER = 'Parking outline'

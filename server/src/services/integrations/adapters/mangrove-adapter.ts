@@ -1,83 +1,97 @@
-import type { PlaceReviews } from '../../../types/integration.types'
-import type { AttributedValue, Review } from '../../../types/place.types'
+import type {
+  AttributedValue,
+  PlacePhoto,
+  Review,
+  SourceReference,
+} from '../../../types/place.types'
 import { SOURCE } from '../../../lib/constants'
-import { mangroveSubjectUrl, originalSignature } from '../../../lib/mangrove'
+import { mangroveSubject, mangroveSubjectUrl, type ReviewSubject } from '../../../lib/mangrove'
 
-export interface MangroveReview {
-  signature: string
-  payload: {
-    sub: string
-    iat: number
-    action?: string | null
-    rating?: number | null
-    opinion?: string | null
-    metadata?: {
-      nickname?: string
-      preferred_username?: string
-      given_name?: string
-      family_name?: string
-    } | null
-  }
+/** The `reviews` block barrelman returns with a place, imported from Mangrove's dump. */
+export interface BarrelmanReviews {
+  /** Mean of the rated reviews, 0–100. */
+  rating: number | null
+  count: number
+  ratedCount: number
+  items: Array<{
+    id: string
+    source: string
+    rating: number | null
+    text: string | null
+    author: string | null
+    language: string | null
+    license: string
+    images: Array<{ src: string; label: string | null }>
+    createdAt: string
+    updatedAt: string
+  }>
 }
 
-function authorName(metadata: MangroveReview['payload']['metadata']) {
-  if (!metadata) return undefined
-  const fullName = [metadata.given_name, metadata.family_name]
-    .filter(Boolean)
-    .join(' ')
-  return metadata.nickname || metadata.preferred_username || fullName || undefined
+export interface AdaptedReviews {
+  reviews: AttributedValue<Review>[]
+  ratings?: {
+    rating: AttributedValue<number>
+    reviewCount: AttributedValue<number>
+  }
+  photos: AttributedValue<PlacePhoto>[]
+  source: SourceReference
 }
 
 export function adaptMangroveReviews(
-  results: MangroveReview[],
-  sub: string,
-): PlaceReviews | null {
-  if (!results.length) return null
-
+  block: BarrelmanReviews | null | undefined,
+  subject: ReviewSubject | null,
+): AdaptedReviews | null {
+  if (!block?.count) return null
+  const timestamp = new Date().toISOString()
   const attr = <T>(value: T): AttributedValue<T> => ({
     value,
     sourceId: SOURCE.MANGROVE,
+    timestamp,
   })
 
-  const reviews: AttributedValue<Review>[] = []
-  const ratings: number[] = []
+  const reviews = block.items.flatMap((item) =>
+    item.text
+      ? [
+          attr<Review>({
+            id: item.id,
+            text: item.text,
+            rating: item.rating == null ? undefined : item.rating / 100,
+            authorName: item.author ?? undefined,
+            createdAt: item.createdAt,
+            language: item.language ?? undefined,
+          }),
+        ]
+      : [],
+  )
 
-  for (const result of results) {
-    const { payload } = result
-    const rating = payload.rating ?? undefined
-    if (rating !== undefined) ratings.push(rating)
-
-    const text = payload.opinion?.trim()
-    if (!text) continue
-
-    reviews.push(
-      attr({
-        id: originalSignature(result),
-        text,
-        rating: rating === undefined ? undefined : rating / 100,
-        authorName: authorName(payload.metadata),
-        createdAt: new Date(payload.iat * 1000).toISOString(),
+  const photos = block.items.flatMap((item) =>
+    item.images.map((image) =>
+      attr<PlacePhoto>({
+        url: image.src,
+        sourceId: SOURCE.MANGROVE,
+        alt: image.label ?? undefined,
+        metadata: {
+          license: item.license,
+          ...(item.author ? { author: item.author } : {}),
+        },
       }),
-    )
-  }
-
-  reviews.sort((a, b) => b.value.createdAt!.localeCompare(a.value.createdAt!))
-
-  const mean = ratings.reduce((sum, r) => sum + r, 0) / ratings.length
+    ),
+  )
 
   return {
     reviews,
-    ratings: ratings.length
-      ? {
-          rating: attr(Number((mean / 100).toFixed(2))),
-          reviewCount: attr(ratings.length),
-        }
-      : undefined,
+    ratings:
+      block.rating == null
+        ? undefined
+        : {
+            rating: attr(Number((block.rating / 100).toFixed(2))),
+            reviewCount: attr(block.ratedCount),
+          },
+    photos,
     source: {
       id: SOURCE.MANGROVE,
       name: 'Mangrove',
-      url: mangroveSubjectUrl(sub),
-      updated: new Date().toISOString(),
+      ...(subject ? { url: mangroveSubjectUrl(mangroveSubject(subject)) } : {}),
     },
   }
 }

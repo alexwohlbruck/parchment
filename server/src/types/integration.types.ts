@@ -5,13 +5,7 @@ import type { LanguageModelCapability } from './language-model.types'
 import type { StationGuidance } from './station-guidance.types'
 import type { TransitPriority } from '../lib/transit/transit-gate'
 import type { StopBoard } from '../lib/transit/route-options'
-import {
-  Place,
-  TransitDeparture,
-  type AttributedValue,
-  type Review,
-  type SourceReference,
-} from './place.types'
+import { Place, TransitDeparture } from './place.types'
 import { Source } from '../lib/constants'
 import { IntegrationId, IntegrationCapabilityId } from './integration.enums'
 import type {
@@ -34,7 +28,6 @@ import type {
   PlaceVisitHistory,
   PlaceVisitHistoryRequest,
 } from './location-history.types'
-import type { ReviewSubject } from '../lib/mangrove'
 
 export {
   IntegrationId,
@@ -720,21 +713,11 @@ export interface RideshareEstimateCapability {
   ): Promise<RideshareEstimateResponse>
 }
 
-export interface PlaceReviews {
-  reviews: AttributedValue<Review>[]
-  ratings?: {
-    rating: AttributedValue<number>
-    reviewCount: AttributedValue<number>
-  }
-  source: SourceReference
-}
-
-export interface ReviewsCapability {
-  getReviews(
-    subject: ReviewSubject,
-    options?: { signal?: AbortSignal },
-  ): Promise<PlaceReviews | null>
-}
+/**
+ * Writing reviews from the web client, through the provider's signer. Reviews
+ * are read from barrelman, which imports them, along with the place.
+ */
+export type ReviewsCapability = Record<string, never>
 
 // ── Hotel rates ──────────────────────────────────────────────────────
 

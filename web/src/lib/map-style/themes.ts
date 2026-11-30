@@ -5,10 +5,11 @@
  * them, so a theme only names the colours it changes and inherits every token
  * it does not — a new layer or token added to the spec lands in every theme.
  */
-import type { MapStyleId } from '@/types/map.types'
+import type { BuiltinMapStyleId, MapStyleId } from '@/types/map.types'
 import type { ThemeShading } from '@/lib/map/building-shade'
 import type { FlavorId } from './build'
 import type { GlobePalette } from './globe-layers'
+import { parseColor } from './poi-badge'
 import lightTokens from './tokens.light.json'
 import darkTokens from './tokens.dark.json'
 
@@ -16,7 +17,7 @@ type Tokens = Record<string, string>
 type Sky = Record<string, string | number>
 type PerFlavor<T> = Partial<Record<FlavorId, T>>
 
-interface MapTheme {
+export interface MapTheme {
   tokens?: PerFlavor<Tokens>
   sky?: PerFlavor<Sky>
   /** Casts for buildings that record no colour of their own; none draws them all in the plain building colour. */
@@ -43,7 +44,7 @@ export interface RoadSurface {
 
 export interface Typography {
   /** Stands in for Geist at the same weight; `build-glyphs.mjs` generates its stacks. */
-  family: 'Inter' | 'Roboto' | 'EB Garamond'
+  family: 'Geist' | 'Inter' | 'Roboto' | 'EB Garamond'
   /** Every label's size, for a family that sets smaller than Geist at the same size. */
   textScale?: number
   roadLabels?: { transform: 'uppercase' | 'none'; letterSpacing: number }
@@ -87,8 +88,14 @@ const BASE_SKY: Record<FlavorId, Sky> = {
   },
 }
 
+/** A colour in any authored form at the given opacity. */
+export function withAlpha(color: string, alpha: number): string {
+  const [r, g, b] = parseColor(color)
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`
+}
+
 /** Every land class at once, so a theme's ground cannot leave one tinted the old way. */
-function land(c: {
+export function land(c: {
   ground: string
   urban: string
   commercial: string
@@ -113,10 +120,10 @@ function land(c: {
     residential_fill_color_2: c.urban,
     commercial_fill_color: c.commercial,
     industrial_fill_color: c.industrial,
-    industrial_fill_color_2: c.industrial.replace('hsl(', 'hsla(').replace(')', ', 0.2)'),
+    industrial_fill_color_2: withAlpha(c.industrial, 0.2),
     industrial_fill_color_3: c.industrial,
     industrial_fill_color_4: c.industrial,
-    industrial_fill_color_5: c.industrial.replace('hsl(', 'hsla(').replace(')', ', 0.5)'),
+    industrial_fill_color_5: withAlpha(c.industrial, 0.5),
     grass_fill_color: c.grass,
     wood_fill_color: c.wood,
     stadium_fill_color: c.pitch,
@@ -136,7 +143,7 @@ function land(c: {
   }
 }
 
-function roads(c: {
+export function roads(c: {
   highway: string
   highwayCasing: string
   major: string
@@ -163,7 +170,7 @@ function roads(c: {
   }
 }
 
-function buildings(c: { roof: string; edge: string; flat: string }): Tokens {
+export function buildings(c: { roof: string; edge: string; flat: string }): Tokens {
   return {
     building_3d_fill_extrusion_color: c.roof,
     building_roof_edge: c.edge,
@@ -173,7 +180,7 @@ function buildings(c: { roof: string; edge: string; flat: string }): Tokens {
   }
 }
 
-function labels(c: { strong: string; muted: string; road: string; halo: string; water: string; waterHalo: string }): Tokens {
+export function labels(c: { strong: string; muted: string; road: string; halo: string; water: string; waterHalo: string }): Tokens {
   return {
     label_ink_strong: c.strong,
     label_ink_muted: c.muted,
@@ -612,16 +619,25 @@ const CHART: MapTheme = {
   engraved: true,
 }
 
-const THEMES: Record<MapStyleId, MapTheme> = {
+const THEMES: Record<BuiltinMapStyleId, MapTheme> = {
   charlotte: {},
   chart: CHART,
   cupertino: CUPERTINO,
   'mountain-view': MOUNTAIN_VIEW,
 }
 
-const theme = (style: MapStyleId | undefined): MapTheme => THEMES[style ?? 'charlotte'] ?? {}
-
+const customThemes = new Map<string, MapTheme>()
 const tokenCache = new Map<string, Tokens>()
+
+/** The user's own styles, by id; replaces the whole set. */
+export function setCustomThemes(themes: Record<string, MapTheme>) {
+  customThemes.clear()
+  for (const [id, custom] of Object.entries(themes)) customThemes.set(id, custom)
+  tokenCache.clear()
+}
+
+const theme = (style: MapStyleId | undefined): MapTheme =>
+  THEMES[(style ?? 'charlotte') as BuiltinMapStyleId] ?? customThemes.get(style!) ?? {}
 
 /** The theme's colour tokens for a flavor, over the generated ones. */
 export function themeTokens(style: MapStyleId | undefined, flavor: FlavorId): Tokens {

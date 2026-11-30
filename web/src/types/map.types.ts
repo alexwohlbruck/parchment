@@ -12,8 +12,18 @@ export const BASEMAPS = ['standard', 'satellite', 'hybrid'] as const
 export type Basemap = (typeof BASEMAPS)[number]
 /** Basemap style. Light/dark is driven by the app theme, not by this. */
 export const MAP_STYLE_IDS = ['charlotte', 'chart', 'cupertino', 'mountain-view'] as const
-export type MapStyleId = (typeof MAP_STYLE_IDS)[number]
-export const MAP_STYLE_NAMES: Record<MapStyleId, string> = {
+export type BuiltinMapStyleId = (typeof MAP_STYLE_IDS)[number]
+/** One of the user's own styles, by its saved id. */
+export type CustomMapStyleId = `custom:${string}`
+export type MapStyleId = BuiltinMapStyleId | CustomMapStyleId
+
+export const customMapStyleId = (id: string): CustomMapStyleId => `custom:${id}`
+export const isCustomMapStyleId = (value: unknown): value is CustomMapStyleId =>
+  typeof value === 'string' && value.startsWith('custom:') && value.length > 'custom:'.length
+export const isMapStyleId = (value: unknown): value is MapStyleId =>
+  MAP_STYLE_IDS.includes(value as BuiltinMapStyleId) || isCustomMapStyleId(value)
+
+export const MAP_STYLE_NAMES: Record<BuiltinMapStyleId, string> = {
   charlotte: 'Charlotte',
   chart: 'Parchment',
   cupertino: 'Cupertino',

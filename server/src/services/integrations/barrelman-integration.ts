@@ -67,6 +67,7 @@ import { transitLineSubtitle, transitModeLabel, transitStopLabel } from '../../l
 import { peliasLayerLabel } from '../../lib/place-type-label'
 import { rankCodesByProximity } from '../../lib/barrelman-search-rank'
 import { streetHints } from '../../lib/directions/street-hint'
+import { adaptMangroveReviews, type BarrelmanReviews } from './adapters/mangrove-adapter'
 
 /**
  * All Barrelman HTTP traffic flows through one bounded connection pool.
@@ -236,6 +237,8 @@ interface BarrelmanPlaceResult {
     coordinates: number[]
   } | null
   full_geometry?: any | null  // real shape GeoJSON (polygon, linestring, etc.)
+  /** Open reviews, on place lookups only. */
+  reviews?: BarrelmanReviews | null
   // Search-specific
   text_rank?: number
   distance_m?: number | null
@@ -777,6 +780,17 @@ export class BarrelmanIntegration
     // (r.osm_type may be stored as uppercase 'N'/'W'/'R' in some DB versions)
     const osmTypeFromId = r.id.split('/')[0]
     const isRealOsmType = ['node', 'way', 'relation'].includes(osmTypeFromId)
+    // Fall back to the street address as the display name for unnamed
+    // address-bearing features (e.g. a bare building polygon). This makes a
+    // building opened directly by OSM id identical to the same building
+    // reached via a Pelias address, and — because downstream third-party
+    // enrichment only runs when a place has a name — lets both surface the
+    // same Foursquare/phone data.
+    const name = getLocalizedName(tags, language, r.name) || address?.street1 || null
+    const reviews = adaptMangroveReviews(
+      r.reviews,
+      name && center ? { name, lat: center.lat, lng: center.lng } : null,
+    )
     const osmUrl = isRealOsmType
       ? `https://www.openstreetmap.org/${osmTypeFromId}/${r.osm_id}`
       : undefined
@@ -787,24 +801,13 @@ export class BarrelmanIntegration
       // mis-parsed into a dead /place/pelias/openaddresses:address:us URL.)
       id: isPelias ? r.id : `${SOURCE.OSM}/${r.id}`,
       externalIds,
-
-      // Fall back to the street address as the display name for unnamed
-      // address-bearing features (e.g. a bare building polygon). This makes a
-      // building opened directly by OSM id identical to the same building
-      // reached via a Pelias address, and — because downstream third-party
-      // enrichment only runs when a place has a name — lets both surface the
-      // same Foursquare/phone data.
-      name: {
-        value: getLocalizedName(tags, language, r.name) || address?.street1 || null,
-        sourceId,
-        timestamp,
-      },
+      name: { value: name, sourceId, timestamp },
       description: null,
       placeType: { value: placeTypeLabel, sourceId, timestamp },
       icon,
 
       geometry: { value: geometry, sourceId, timestamp },
-      photos: [],
+      photos: reviews?.photos ?? [],
       address: address ? { value: address, sourceId, timestamp } : null,
 
       contactInfo: {
@@ -821,6 +824,7 @@ export class BarrelmanIntegration
 
       tags: r.tags || {},
       summary,
+      ...(reviews ? { reviews: reviews.reviews, ratings: reviews.ratings } : {}),
 
       sources: [
         {
@@ -828,6 +832,7 @@ export class BarrelmanIntegration
           name: isRealOsmType ? 'OpenStreetMap' : 'Parchment',
           ...(osmUrl ? { url: osmUrl } : {}),
         },
+        ...(reviews ? [reviews.source] : []),
       ],
 
       lastUpdated: timestamp,

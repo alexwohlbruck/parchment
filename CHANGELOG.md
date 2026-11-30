@@ -2,6 +2,8 @@
 
 ### Added
 
+* Places show open reviews, ratings and photos from Mangrove, and search finds places by what their reviews say. Sign in with Mangrove (OpenStreetMap, Bluesky, Google, GitHub or a passkey) to write your own.
+
 ### Changed
 
 * On a phone, the menu on your Home and Work tiles opens as a sheet with bigger buttons.

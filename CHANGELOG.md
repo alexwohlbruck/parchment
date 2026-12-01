@@ -4,7 +4,11 @@
 
 ### Changed
 
+* 3D bridges have rounded concrete sides that stand out from the road they carry, light in light mode and dark in dark mode.
+
 ### Fixed
+
+* 3D bridges meet the road at each end without a step, gap or shaded band, and the road leading onto one sits on a level embankment instead of draping over the slope.
 
 ## [0.28.0] - 2026-11-30
 
@@ -20,7 +24,6 @@
 * On a phone, the menu on your Home and Work tiles opens as a sheet with bigger buttons.
 * Saved places in search keep their own icon, with a badge for each collection they're in (up to 3).
 * Switching between light and dark mode recolours the map in place, almost instantly, instead of reloading it.
-* 3D bridges have rounded concrete sides that stand out from the road they carry, light in light mode and dark in dark mode.
 
 ### Fixed
 
@@ -28,7 +31,6 @@
 * Recent places, search results and saved places on the map show their full-size icon with the name below it again, instead of a tiny icon under the name.
 * Buildings on hills no longer sink into the 3D terrain, and short ones on a slope stand clear of it.
 * Indoor floor plans no longer flicker with patches of ground showing through the floor in 3D terrain.
-* 3D bridges meet the road at each end without a step, gap or shaded band, and the road leading onto one sits on a level embankment instead of draping over the slope.
 * Swiping away a sheet stacked on another no longer drags the one behind it along.
 * On a trip with several stops, directions walk you back to where you parked before driving or riding to the next stop.
 

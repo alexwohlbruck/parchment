@@ -325,8 +325,8 @@ export class BakedBridgeLayer {
       near.set(file, Math.min(near.get(file) ?? Infinity, distanceOutside(bounds, center)))
       if (meets(bounds, core)) inside.add(file)
     }
-    // The preview's own decks stand in for the served ones wherever they reach.
-    const area = this.preview?.length ? this.preview.map(p => p.bounds).reduce((a, b) => ({ minX: Math.min(a.minX, b.minX), minY: Math.min(a.minY, b.minY), maxX: Math.max(a.maxX, b.maxX), maxY: Math.max(a.maxY, b.maxY) })) : null
+    // The preview's own decks stand in for the served ones they overlap.
+    const replaced = (this.preview ?? []).filter(p => meets(p.bounds, view)).map(p => p.bounds)
     const features = queryFeatures(this.map, source, layer).filter(f => {
       const key = `${f.properties?.id}|${f.properties?.mesh ?? f.properties?.line}`
       let bounds = this.bounds.get(key)
@@ -337,7 +337,7 @@ export class BakedBridgeLayer {
         if (this.bounds.size >= 2000) this.bounds.clear()
         this.bounds.set(key, bounds)
       }
-      if (!meets(bounds, view) || (area && meets(bounds, area))) return false
+      if (!meets(bounds, view) || replaced.some(r => meets(bounds, r))) return false
       place(f.properties?.mesh, bounds)
       return true
     })

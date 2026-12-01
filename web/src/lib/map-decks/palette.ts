@@ -1,5 +1,6 @@
 import type { FlavorId } from '@/lib/map-style/build'
 import { themeRoadSurface, themeTokens } from '@/lib/map-style/themes'
+import { roadColors } from '@/lib/map-style/road-markings'
 import type { MapStyleId } from '@/types/map.types'
 import { palette } from '@/lib/palette'
 import { TRAVELLED_CASE_COLOR, TRAVELLED_COLOR } from '@/lib/guidance/route-line'
@@ -29,7 +30,7 @@ const basemap = (flavor: FlavorId, style?: MapStyleId) => {
 /** The asphalt and paint match the flat roads' (see `road-markings.ts`), so a deck reads as the same road. */
 export const DECK_PALETTE: Record<FlavorId, DeckPalette> = {
   light: {
-    surface: [0.56, 0.57, 0.58],
+    surface: hsl(roadColors('light').asphalt),
     concrete: [0.88, 0.88, 0.9],
     parapet: [0.96, 0.96, 0.97],
     track: [0.78, 0.77, 0.75],
@@ -45,9 +46,9 @@ export const DECK_PALETTE: Record<FlavorId, DeckPalette> = {
     ...basemap('light'),
   },
   dark: {
-    surface: [0.24, 0.25, 0.26],
-    concrete: [0.45, 0.47, 0.53],
-    parapet: [0.55, 0.57, 0.63],
+    surface: hsl(roadColors('dark').asphalt),
+    concrete: [0.17, 0.18, 0.21],
+    parapet: [0.29, 0.3, 0.34],
     track: [0.3, 0.31, 0.32],
     rail: [0.46, 0.46, 0.47],
     white: [0.64, 0.64, 0.62],

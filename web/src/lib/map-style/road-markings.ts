@@ -56,7 +56,7 @@ const COLORS: Record<FlavorId, { asphalt: string; kerb: string; island: string; 
   },
 }
 
-const colors = (flavor: FlavorId, style?: MapStyleId) => ({ ...COLORS[flavor], ...themeRoadSurface(style, flavor) })
+export const roadColors = (flavor: FlavorId, style?: MapStyleId) => ({ ...COLORS[flavor], ...themeRoadSurface(style, flavor) })
 
 const fadeIn = ['interpolate', ['linear'], ['zoom'], FROM, 0, TO, 1]
 /** Over a fill still fading in, an edge would draw darker than it; it waits for the fill. */
@@ -120,7 +120,7 @@ export function cycleTrack(path: any, flavor: FlavorId): any[] {
  * over its paths.
  */
 export function asphaltRoads(layers: any[], flavor: FlavorId, style?: MapStyleId): any[] {
-  const asphalt = colors(flavor, style).asphalt
+  const asphalt = roadColors(flavor, style).asphalt
   return layers.flatMap(layer => {
     // Over the basemap's own cycling tints of the path, which would otherwise hide it.
     const path = PATHS.find(id => layer.id === `${id}${CYCLING_SUFFIX}`)
@@ -156,7 +156,7 @@ export function darkenRoads(layers: any[], flavor: FlavorId, mapStyle?: MapStyle
 
 /** One band of lane geometry: at grade, or on bridges. */
 export function roadMarkingLayers(flavor: FlavorId, bridge: boolean, mapStyle?: MapStyleId): any[] {
-  const c = colors(flavor, mapStyle)
+  const c = roadColors(flavor, mapStyle)
   const band = ['==', ['coalesce', ['get', 'bridge'], false], bridge]
   const suffix = bridge ? ' bridge' : ''
   const paint = ['match', ['get', 'color'], 'yellow', c.yellow, c.white]

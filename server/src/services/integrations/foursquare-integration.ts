@@ -1,3 +1,4 @@
+import { budgetedFetch } from '../../lib/upstream-budget'
 import type {
   Integration,
   IntegrationConfig,
@@ -108,7 +109,7 @@ export class FoursquareIntegration
       url.searchParams.set('query', 'coffee')
       url.searchParams.set('ll', '40.7128,-74.006')
       url.searchParams.set('limit', '1')
-      const response = await fetch(url.toString(), {
+      const response = await budgetedFetch(IntegrationId.FOURSQUARE, url.toString(), {
         headers: this.headers(config.apiKey),
         signal: AbortSignal.timeout(10_000),
       })
@@ -180,7 +181,7 @@ export class FoursquareIntegration
       url.searchParams.set('limit', String(limit))
       url.searchParams.set('fields', SEARCH_FIELDS)
 
-      const response = await fetch(url.toString(), {
+      const response = await budgetedFetch(IntegrationId.FOURSQUARE, url.toString(), {
         headers: this.headers(this.config.apiKey, options?.language),
         signal: options?.signal ?? AbortSignal.timeout(10_000),
       })
@@ -226,7 +227,7 @@ export class FoursquareIntegration
       const url = new URL(`${this.baseUrl}/places/${encodeURIComponent(fsqId)}`)
       url.searchParams.set('fields', DETAIL_FIELDS)
 
-      const response = await fetch(url.toString(), {
+      const response = await budgetedFetch(IntegrationId.FOURSQUARE, url.toString(), {
         headers: this.headers(this.config.apiKey, options?.language),
         signal: AbortSignal.timeout(10_000),
       })
@@ -271,7 +272,7 @@ export class FoursquareIntegration
       url.searchParams.set('sort', 'popular')
       url.searchParams.set('fields', TIP_FIELDS)
 
-      const response = await fetch(url.toString(), {
+      const response = await budgetedFetch(IntegrationId.FOURSQUARE, url.toString(), {
         headers: this.headers(this.config.apiKey, language),
         signal: AbortSignal.timeout(10_000),
       })
@@ -314,7 +315,7 @@ export class FoursquareIntegration
       url.searchParams.set('city', city)
       url.searchParams.set('cc', cc)
 
-      const response = await fetch(url.toString(), {
+      const response = await budgetedFetch(IntegrationId.FOURSQUARE, url.toString(), {
         headers: this.headers(this.config.apiKey, options?.language),
         signal: options?.signal ?? AbortSignal.timeout(10_000),
       })

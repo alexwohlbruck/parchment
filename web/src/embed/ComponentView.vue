@@ -37,9 +37,41 @@ function onWheel(e: WheelEvent) {
   send({ type: 'wheel', deltaX: e.deltaX * unit, deltaY: e.deltaY * unit })
 }
 
+/**
+ * A vertical swipe over the component is the page's too, but a frame keeps
+ * its touches: the page never sees them. So it is handed on as wheel steps,
+ * as a wheel would be. Sideways swipes (a row of chips) stay the
+ * component's; a swipe is one or the other, decided by its first move.
+ */
+let touch: { x: number; y: number; vertical: boolean | null } | null = null
+function onTouchStart(e: TouchEvent) {
+  const t = e.touches[0]
+  touch = e.touches.length === 1 && t ? { x: t.clientX, y: t.clientY, vertical: null } : null
+}
+function onTouchMove(e: TouchEvent) {
+  const t = e.touches[0]
+  if (!touch || !t) return
+  const dx = touch.x - t.clientX
+  const dy = touch.y - t.clientY
+  if (touch.vertical === null) {
+    if (Math.abs(dx) < 4 && Math.abs(dy) < 4) return
+    touch.vertical = Math.abs(dy) > Math.abs(dx)
+  }
+  if (!touch.vertical) return
+  if (e.cancelable) e.preventDefault()
+  touch.x = t.clientX
+  touch.y = t.clientY
+  if (dy) send({ type: 'wheel', deltaX: 0, deltaY: dy })
+}
+const onTouchEnd = () => (touch = null)
+
 let observer: ResizeObserver | undefined
 onMounted(() => {
   window.addEventListener('wheel', onWheel, { passive: true })
+  window.addEventListener('touchstart', onTouchStart, { passive: true })
+  window.addEventListener('touchmove', onTouchMove, { passive: false })
+  window.addEventListener('touchend', onTouchEnd)
+  window.addEventListener('touchcancel', onTouchEnd)
   if (!root.value) return
   // The root's own box misses whatever its children push past it — a shadow,
   // a slider's thumb, a focus ring — so the content's full scroll height is
@@ -56,6 +88,10 @@ onMounted(() => {
 onBeforeUnmount(() => {
   observer?.disconnect()
   window.removeEventListener('wheel', onWheel)
+  window.removeEventListener('touchstart', onTouchStart)
+  window.removeEventListener('touchmove', onTouchMove)
+  window.removeEventListener('touchend', onTouchEnd)
+  window.removeEventListener('touchcancel', onTouchEnd)
 })
 </script>
 

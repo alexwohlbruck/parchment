@@ -29,6 +29,8 @@ on:
 env:
   REGISTRY: docker.io
   RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+  # vue-tsc outgrows the ~2 GB default heap on the macOS runners
+  NODE_OPTIONS: --max-old-space-size=4096
 
 # ─── PHASE 1: TEST ────────────────────────────────────────────────────────────
 

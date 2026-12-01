@@ -6,10 +6,14 @@
  * and a click on the name opens the same place.
  */
 import { CAMPUS_AREA_TILES, CAMPUS_TILES, DETAIL_SOURCE } from './detail-layers'
+import { createExpression } from '@maplibre/maplibre-gl-style-spec'
 import { combineFilters } from './combine-filters'
 
 export const CAMPUS_LABELS_LAYER = 'Campus labels'
 export const CAMPUS_AREAS_LAYER = 'Campus areas'
+
+const CAMPUS_MIN_ZOOM = 13
+const CAMPUS_TEXT_SIZE = 16
 
 /** Each kind of grounds in the theme's own land colour for it, and how strongly; anything else is a faint wash of ink. */
 const AREA_TINTS: Array<[string[], string, number]> = [
@@ -42,19 +46,56 @@ export function campusState() {
   return { [CAMPUS_STATE]: { default: {} } }
 }
 
-/** Basemap POI id → takeover zoom, from the campus features in view. */
-export function campusTakeovers(features: { id?: string | number; properties?: Record<string, unknown> }[]) {
+/** Basemap POI id → takeover zoom: the grounds' own zoom, or sooner where the basemap would already draw the place. */
+export function campusTakeovers(
+  features: { id?: string | number; properties?: Record<string, unknown> }[],
+  appears: Record<string, number> = {},
+) {
   const out: Record<string, number> = {}
   for (const f of features) {
     const zoom = Number(f.properties?.label_zoom)
-    if (f.id != null && Number.isFinite(zoom)) out[String(f.id)] = zoom
+    if (f.id == null || !Number.isFinite(zoom)) continue
+    const id = String(f.id)
+    out[id] = Math.max(CAMPUS_MIN_ZOOM, Math.min(zoom, appears[id] ?? zoom))
   }
   return out
 }
 
-const CAMPUS_TEXT_SIZE = 16
+const OPACITY_SPEC = {
+  type: 'number',
+  'property-type': 'data-driven',
+  expression: { interpolated: true, parameters: ['zoom', 'feature'] },
+} as any
 
-/** The POI's own badge with the name under it, a size up, in the POI's face and category ink. */
+/** The first whole zoom in [from, to) at which any of a POI layer's opacities shows the feature. */
+export function firstVisibleZoom(
+  opacities: unknown[],
+  feature: { id?: string | number; properties?: Record<string, unknown> },
+  from: number,
+  to: number,
+): number | undefined {
+  const evaluators = opacities.flatMap(o => {
+    if (o === undefined) return [() => 1]
+    const parsed = createExpression(o, OPACITY_SPEC)
+    return parsed.result === 'success' ? [(zoom: number) => parsed.value.evaluate({ zoom } as any, { type: 'Point', ...feature } as any)] : []
+  })
+  for (let zoom = from; zoom < to; zoom++) {
+    if (evaluators.some(e => Number(e(zoom)) > 0)) return zoom
+  }
+  return undefined
+}
+
+/** Per feature: `small` until the zoom its grounds read as an area, `big` from then on. */
+function fromLabelZoom(small: unknown, big: unknown): unknown {
+  const zoom = ['to-number', ['get', 'label_zoom']]
+  const at = (z: number) => ['case', ['<=', zoom, z], big, small]
+  return ['step', ['zoom'], at(CAMPUS_MIN_ZOOM), ...[14, 15, 16, 17].flatMap(z => [z, at(z)]), 18, big]
+}
+
+/**
+ * The POI's own badge and name at the middle of the grounds, from whenever the
+ * POI itself would appear; a size up once the grounds read as an area.
+ */
 function campusLabelLayer(poi: any): any {
   const pick = (o: Record<string, unknown> = {}, keys: string[]) =>
     Object.fromEntries(keys.filter(k => k in o).map(k => [k, o[k]]))
@@ -66,15 +107,15 @@ function campusLabelLayer(poi: any): any {
     type: 'symbol',
     source: DETAIL_SOURCE,
     'source-layer': CAMPUS_TILES,
-    minzoom: 13,
-    filter: ['all', ['has', 'name'], ['>=', ['zoom'], ['to-number', ['get', 'label_zoom']]]],
+    minzoom: CAMPUS_MIN_ZOOM,
+    filter: ['all', ['has', 'name'], ['>=', ['zoom'], ['coalesce', ['get', ['to-string', ['id']], takeovers], ['to-number', ['get', 'label_zoom']]]]],
     layout: {
       ...pick(poi.layout, ['text-font', 'text-line-height', 'icon-image', 'icon-size', 'icon-anchor']),
       'text-field': ['get', 'name'],
-      'text-size': CAMPUS_TEXT_SIZE,
+      'text-size': fromLabelZoom(poiSize, CAMPUS_TEXT_SIZE),
       'text-max-width': 8,
       'text-anchor': 'top',
-      'text-offset': [dx * scale, dy * scale],
+      'text-offset': fromLabelZoom(['literal', [dx, dy]], ['literal', [dx * scale, dy * scale]]),
       'text-padding': 4,
       'symbol-sort-key': ['to-number', ['get', 'label_zoom']],
     },
@@ -94,7 +135,7 @@ function campusAreaLayer(): any {
     type: 'fill',
     source: DETAIL_SOURCE,
     'source-layer': CAMPUS_AREA_TILES,
-    minzoom: 13,
+    minzoom: CAMPUS_MIN_ZOOM,
     paint: {
       'fill-color': kind(t => t[1], NEUTRAL_TINT.color),
       'fill-opacity': ['interpolate', ['linear'], ['zoom'], 13, 0, 14, kind(t => t[2], NEUTRAL_TINT.opacity)],

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { featureFilter, createExpression } from '@maplibre/maplibre-gl-style-spec'
 import { MAP_STYLE_IDS } from '@/types/map.types'
 import { buildLayers, buildMapStyle } from './build'
-import { CAMPUS_AREAS_LAYER, CAMPUS_LABELS_LAYER, CAMPUS_STATE, campusTakeovers } from './campus-labels'
+import { CAMPUS_AREAS_LAYER, CAMPUS_LABELS_LAYER, CAMPUS_STATE, campusTakeovers, firstVisibleZoom } from './campus-labels'
 import { CAMPUS_TILES, PROMOTED_REFS } from './detail-layers'
 
 const layers = buildLayers({ flavor: 'light' }) as any[]
@@ -34,12 +34,11 @@ describe('campus labels', () => {
     expect(draws(campus, 17, feature)).toBe(true)
   })
 
-  test('is the POI\'s badge over a larger name, in the POI\'s face and ink', () => {
+  test('is the POI\'s badge over its name, in the POI\'s face and ink', () => {
     expect(campus['source-layer']).toBe(CAMPUS_TILES)
     expect(campus.layout['icon-image']).toEqual(poi.layout['icon-image'])
     expect(campus.paint['icon-opacity']).toBe(1)
     expect(campus.layout['text-anchor']).toBe('top')
-    expect(campus.layout['text-size']).toBeGreaterThan(poi.layout['text-size'])
     expect(campus.layout['text-font']).toEqual(poi.layout['text-font'])
     expect(campus.paint['text-color']).toEqual(poi.paint['text-color'])
   })
@@ -68,6 +67,33 @@ describe('campus labels', () => {
       { id: 2062883822, properties: { label_zoom: '16' } },
       { properties: { label_zoom: 15 } },
     ])).toEqual({ [churchId]: 17, 2062883822: 16 })
+  })
+
+  test('take over from wherever the basemap would already draw the place, but not before campus tiles exist', () => {
+    const features = [{ id: churchId, properties: { label_zoom: 17 } }, { id: 1, properties: { label_zoom: 16 } }]
+    expect(campusTakeovers(features, { [churchId]: 15, 1: 11 })).toEqual({ [churchId]: 15, 1: 13 })
+  })
+
+  test('the campus label draws from the zoom it takes over, at the same point at every zoom after', () => {
+    const feature = { id: churchId, properties: { name: church.name, class: church.class, label_zoom: 17 } }
+    const state = { [CAMPUS_STATE]: { [churchId]: 15 } }
+    expect(draws(campus, 14, feature, state)).toBe(false)
+    expect(draws(campus, 15, feature, state)).toBe(true)
+  })
+
+  test('the name is POI-sized until the grounds read as an area', () => {
+    const size = createExpression(campus.layout['text-size'], { type: 'number', 'property-type': 'data-driven', expression: { interpolated: true, parameters: ['zoom', 'feature'] } } as any)
+    if (size.result !== 'success') throw new Error(JSON.stringify(size.value))
+    const at = (zoom: number) => size.value.evaluate({ zoom } as any, { type: 1, properties: { label_zoom: 17 } } as any)
+    expect(at(15)).toBe(poi.layout['text-size'])
+    expect(at(17)).toBeGreaterThan(poi.layout['text-size'])
+  })
+
+  test('a place first draws at the first zoom its POI layer shows it', () => {
+    const opacities = [poi.paint['icon-opacity'], poi.paint['text-opacity']]
+    const school = { id: 1, properties: { class: 'college', subclass: 'university', name: 'Queens University', importance: 40 } }
+    expect(firstVisibleZoom(opacities, school, 0, 18)).toBe(14)
+    expect(firstVisibleZoom(opacities, { id: 2, properties: { class: 'college', importance: 60 } }, 0, 18)).toBe(12)
   })
 })
 

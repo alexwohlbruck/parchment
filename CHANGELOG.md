@@ -4,7 +4,7 @@
 
 ### Changed
 
-* Names of campuses, parks and other large grounds keep their icon above them, in slightly smaller type.
+* Names of campuses, parks and other large grounds keep their icon and stay in the same spot at every zoom, in slightly smaller type.
 
 ### Fixed
 

@@ -19,7 +19,7 @@ function appWithLimit(limit: number) {
   })
 }
 
-const call = (app: Elysia, token?: string) =>
+const call = (app: { handle: (request: Request) => Promise<Response> }, token?: string) =>
   app.handle(
     new Request('http://localhost/thing', {
       headers: token ? { Authorization: `Bearer ${token}` } : {},

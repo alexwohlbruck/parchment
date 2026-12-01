@@ -142,6 +142,9 @@
                 "hint": {
                   "type": "string"
                 },
+                "unlimited": {
+                  "type": "boolean"
+                },
                 "createdAt": {
                   "anyOf": [
                     {
@@ -219,6 +222,7 @@
                 "name",
                 "scopes",
                 "hint",
+                "unlimited",
                 "createdAt",
                 "lastUsedAt",
                 "expiresAt"
@@ -261,6 +265,9 @@
                       },
                       "hint": {
                         "type": "string"
+                      },
+                      "unlimited": {
+                        "type": "boolean"
                       },
                       "createdAt": {
                         "anyOf": [
@@ -339,6 +346,7 @@
                       "name",
                       "scopes",
                       "hint",
+                      "unlimited",
                       "createdAt",
                       "lastUsedAt",
                       "expiresAt"
@@ -383,6 +391,9 @@
                       "hint": {
                         "type": "string"
                       },
+                      "unlimited": {
+                        "type": "boolean"
+                      },
                       "createdAt": {
                         "anyOf": [
                           {
@@ -460,6 +471,7 @@
                       "name",
                       "scopes",
                       "hint",
+                      "unlimited",
                       "createdAt",
                       "lastUsedAt",
                       "expiresAt"
@@ -504,6 +516,9 @@
                       "hint": {
                         "type": "string"
                       },
+                      "unlimited": {
+                        "type": "boolean"
+                      },
                       "createdAt": {
                         "anyOf": [
                           {
@@ -581,6 +596,7 @@
                       "name",
                       "scopes",
                       "hint",
+                      "unlimited",
                       "createdAt",
                       "lastUsedAt",
                       "expiresAt"
@@ -638,6 +654,9 @@
                     "hint": {
                       "type": "string"
                     },
+                    "unlimited": {
+                      "type": "boolean"
+                    },
                     "createdAt": {
                       "anyOf": [
                         {
@@ -718,6 +737,7 @@
                     "name",
                     "scopes",
                     "hint",
+                    "unlimited",
                     "createdAt",
                     "lastUsedAt",
                     "expiresAt",
@@ -760,6 +780,9 @@
                     "hint": {
                       "type": "string"
                     },
+                    "unlimited": {
+                      "type": "boolean"
+                    },
                     "createdAt": {
                       "anyOf": [
                         {
@@ -840,6 +863,7 @@
                     "name",
                     "scopes",
                     "hint",
+                    "unlimited",
                     "createdAt",
                     "lastUsedAt",
                     "expiresAt",
@@ -882,6 +906,9 @@
                     "hint": {
                       "type": "string"
                     },
+                    "unlimited": {
+                      "type": "boolean"
+                    },
                     "createdAt": {
                       "anyOf": [
                         {
@@ -962,10 +989,54 @@
                     "name",
                     "scopes",
                     "hint",
+                    "unlimited",
                     "createdAt",
                     "lastUsedAt",
                     "expiresAt",
                     "secret"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              },
+              "multipart/form-data": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
                   ]
                 }
               }
@@ -977,7 +1048,7 @@
           "Auth"
         ],
         "summary": "Create a personal access token",
-        "description": "Returns the secret once; only its hash is stored. Send it as `Authorization: Bearer <secret>` to reach the routes and MCP tools its scopes allow. Scoped tokens can never manage tokens, sessions or the account.",
+        "description": "Returns the secret once; only its hash is stored. Send it as `Authorization: Bearer <secret>` to reach the routes and MCP tools its scopes allow. Scoped tokens can never manage tokens, sessions or the account. Requests made with a token are rate-limited per token; an `unlimited` token, which only an admin can create, is not.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1022,6 +1093,10 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "unlimited": {
+                    "description": "Skip every rate limit. Needs the `access-tokens:unlimited` permission.",
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -1072,6 +1147,10 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "unlimited": {
+                    "description": "Skip every rate limit. Needs the `access-tokens:unlimited` permission.",
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -1122,6 +1201,10 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "unlimited": {
+                    "description": "Skip every rate limit. Needs the `access-tokens:unlimited` permission.",
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -3726,14 +3809,6 @@
           "DeviceTransfer"
         ],
         "description": "Cancel a device-transfer session. Empties it rather than deleting it, so it still counts toward the hourly limit.",
-        "responses": {
-          "200": {}
-        }
-      }
-    },
-    "/device-transfer/sweep": {
-      "post": {
-        "operationId": "postDevice-transferSweep",
         "responses": {
           "200": {}
         }
@@ -8408,7 +8483,7 @@
         "parameters": [],
         "operationId": "postDirectionsTrips",
         "summary": "Persist a planned trip snapshot",
-        "description": "Saves the chosen trip and its planning inputs under a random capability token so trip URLs survive refresh and can be shared across devices. Snapshots expire after 30 days.",
+        "description": "Saves the chosen trip and its planning inputs under a random capability token so trip URLs survive refresh and can be shared across devices. Snapshots expire after 30 days, are capped at 512 KB, and each client can save 30 an hour.",
         "tags": [
           "Trip Planning"
         ],

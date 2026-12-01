@@ -314,6 +314,14 @@ function mapService() {
       onStyleLoad()
     })
 
+    bindMapEvent('restyle', () => {
+      placePolygonLayerService.updatePlacePolygonColors(mapStrategy)
+      searchResultsLayerService.restyleSearchResultsLayer(mapStrategy)
+      recentPlacesLayerService.restyleRecentPlacesLayer(mapStrategy)
+      collectionMarkersLayerService.restyleCollectionMarkersLayer(mapStrategy)
+      portolanTransitService.restylePortolanTransit(mapStrategy)
+    })
+
     bindMapEvent('move', data => {
       mapStore.emit('move', data)
     })
@@ -1269,9 +1277,10 @@ function mapService() {
     if (ready) updateMapPadding()
   })
 
+  // After the DOM update, so colours read off the page's CSS are the new theme's.
   watch(isDark, newDark => {
     mapStrategy?.setMapTheme(newDark ? MapTheme.DARK : MapTheme.LIGHT)
-  })
+  }, { flush: 'post' })
 
   // Watch for language preference changes and update map labels
   watch(storedLocale, newLocale => {

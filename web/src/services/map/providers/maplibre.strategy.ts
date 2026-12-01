@@ -7,6 +7,7 @@ import { mapTime } from '@/services/map/map-time.service'
 import { MILKY_WAY_ATTRIBUTION } from '@/lib/map-globe/celestial'
 import { attachGolfPins } from '@/services/map/golf-pins.service'
 import { attachIndoor } from '@/services/map/indoor.service'
+import { attachCampusLabels } from '@/services/map/campus-labels.service'
 import { attachChartPaper } from '@/services/map/chart-paper.service'
 import { attachIndoorTerrain } from '@/services/map/indoor-terrain.service'
 import { attachIndoorFlights } from '@/services/map/indoor-flights.service'
@@ -151,6 +152,8 @@ import { buildTileUrl, withDeckPieces } from '@/lib/map-style/build'
 import { INDOOR_LAYER_PREFIX } from '@/lib/map-style/indoor-layers'
 import { showsBasement, type FloorRequest } from '@/lib/indoor/indoor-venue'
 import { fadedPaint } from '@/lib/map-style/surface-fade'
+import { layerChanges, styleChanges, type PropertyChange } from '@/lib/map-style/restyle'
+import { raisedLayerId } from '@/lib/map-decks/bridge-labels'
 
 /** How solid the 3D buildings, and the rest of the surface but the transit network, stay while a floor plan shows a basement under them. */
 const BASEMENT_BUILDING_OPACITY = 0
@@ -380,6 +383,7 @@ export class MaplibreStrategy extends MapStrategy {
   private bridgeLabels: ReturnType<typeof attachBridgeLabels> | null = null
   private golfPins: ReturnType<typeof attachGolfPins> | null = null
   private indoor: ReturnType<typeof attachIndoor> | null = null
+  private campusLabels: ReturnType<typeof attachCampusLabels> | null = null
   private chartPaper: ReturnType<typeof attachChartPaper> | null = null
   private indoorTerrain: ReturnType<typeof attachIndoorTerrain> | null = null
   private indoorFlights: ReturnType<typeof attachIndoorFlights> | null = null
@@ -565,6 +569,7 @@ export class MaplibreStrategy extends MapStrategy {
     this.indoorTerrain = attachIndoorTerrain(this.mapInstance, fineTerrain, this.terrainCarver)
     this.indoorFlights = attachIndoorFlights(this.mapInstance, () => (this.options.theme === 'dark' ? 'dark' : 'light'))
     this.chartPaper = attachChartPaper(this.mapInstance, () => (this.options.theme === 'dark' ? 'dark' : 'light'))
+    this.campusLabels = attachCampusLabels(this.mapInstance)
     this.indoor = attachIndoor(this.mapInstance, {
       focus: focus => {
         this.indoorFlights?.refresh()
@@ -595,6 +600,7 @@ export class MaplibreStrategy extends MapStrategy {
       // The old decks' labels are not this style's to leave out.
       this.bridgeLabelKey = null
       this.groundPaint.clear()
+      this.overlays.clear()
       this.reapplyBasemapFilters()
       this.setupPoiHandlers()
       this.updateCameraProjection()
@@ -1635,8 +1641,50 @@ export class MaplibreStrategy extends MapStrategy {
   }
 
   setMapTheme(theme: MapTheme) {
+    if (this.options.theme === theme) return
     this.options.theme = theme
-    this.reloadStyle()
+    if (!this.restyle()) this.reloadStyle()
+  }
+
+  /**
+   * Repaint the live style as the current options would build it, keeping its
+   * tiles and 3D layers. False when the new style needs more than property
+   * writes, or the old one has not finished loading.
+   */
+  private restyle(): boolean {
+    const map = this.mapInstance
+    const from = this.builtStyle
+    if (!from || !map.style?._loaded) return false
+    const to = this.buildCurrentStyle()
+    const changes = styleChanges(from, to)
+    if (!changes) return false
+
+    // The faded values were saved in the old theme's colours.
+    const basement = this.fadedSurface.size > 0
+    if (basement) this.fadeSurface(false)
+    for (const change of changes.properties) {
+      if (!map.getLayer(change.layer)) continue
+      this.applyChange(change)
+      const raised = raisedLayerId(change.layer)
+      if (map.getLayer(raised)) this.applyChange({ ...change, layer: raised })
+    }
+    if (changes.sky) map.setSky(changes.sky.value as any)
+    if (basement) this.fadeSurface(true)
+
+    const flavor = this.options.theme === 'dark' ? 'dark' : 'light'
+    this.groundPaint.clear()
+    this.applyGround()
+    this.applyBuildingShade()
+    this.objectLayer?.setFlavor(objectPalette(flavor), seasonRamps(flavor, this.seasons))
+    this.landmarkLayer?.setFlavor(LANDMARK_FLAVOR[flavor])
+    this.deckLayer?.setPalette(this.deckPalette(flavor))
+    this.tunnelLayer?.setPalette(deckPalette(flavor, this.options.mapStyle))
+    this.indoorFlights?.restyle()
+    this.chartPaper?.restyle()
+    for (const { layer } of [...this.overlays.values()]) this.restyleLayer(layer)
+    map.triggerRepaint()
+    mapEventBus.emit('restyle', map)
+    return true
   }
 
   setBasemap(basemap: Basemap) {
@@ -1908,6 +1956,9 @@ export class MaplibreStrategy extends MapStrategy {
     this.mapInstance.setStyle(this.buildCurrentStyle(), { diff: false })
   }
 
+  /** The style the map was last handed, which `restyle` diffs against. */
+  private builtStyle?: StyleSpecification
+
   private buildCurrentStyle(): StyleSpecification {
     if (!this.tileServerUrl) {
       return { version: 8, sources: {}, layers: [] } as StyleSpecification
@@ -1930,7 +1981,8 @@ export class MaplibreStrategy extends MapStrategy {
     // every rebuild — a theme or basemap switch would otherwise drop a globe
     // back to Mercator, and the initial style is where the setting first
     // reaches the map at all.
-    return { ...style, projection: { type: maplibreProjection(this.options.projection) } }
+    this.builtStyle = { ...style, projection: { type: maplibreProjection(this.options.projection) } }
+    return this.builtStyle
   }
 
   setMapLanguage(locale: string): boolean {
@@ -1954,11 +2006,28 @@ export class MaplibreStrategy extends MapStrategy {
     }
   }
 
+  private toMaplibreConfiguration(layer: Layer): any {
+    return (mapboxLayerToMaplibreLayer(applyThemedStreetViewStyling(layer), this.options.theme === MapTheme.DARK) as any).configuration
+  }
+
+  /** Each overlay as `addLayer` drew it, so a theme switch can repaint it without a style reload. */
+  private overlays = new Map<string, { layer: Layer; type: string; paint?: Record<string, unknown>; layout?: Record<string, unknown> }>()
+
+  override restyleLayer(layer: Layer) {
+    const configuration = this.toMaplibreConfiguration(layer)
+    const drawn = this.overlays.get(configuration.id)
+    if (!drawn || this.mapInstance.getLayer(configuration.id)?.type !== drawn.type) return
+    for (const change of layerChanges({ id: configuration.id, ...drawn }, configuration)) this.applyChange(change)
+    this.overlays.set(configuration.id, { layer, type: drawn.type, paint: configuration.paint, layout: configuration.layout })
+  }
+
+  private applyChange({ layer, kind, name, value }: PropertyChange) {
+    if (kind === 'paint') this.mapInstance.setPaintProperty(layer, name as PaintProperty, value as any, { validate: false })
+    else this.mapInstance.setLayoutProperty(layer, name as any, value, { validate: false })
+  }
+
   addLayer(layer: Layer, overwrite: boolean = false) {
-    const { configuration }: any = mapboxLayerToMaplibreLayer(
-      applyThemedStreetViewStyling(layer),
-      useThemeStore().isDark,
-    )
+    const configuration = this.toMaplibreConfiguration(layer)
 
     if (typeof configuration.source === 'object') {
       const { id: sourceId, ...sourceOptions } = configuration.source
@@ -2004,6 +2073,7 @@ export class MaplibreStrategy extends MapStrategy {
           },
           before && this.mapInstance.getLayer(before) ? before : undefined,
         )
+        this.overlays.set(configuration.id, { layer, type: configuration.type, paint: configuration.paint, layout: configuration.layout })
         if (layer.type === LayerType.STREET_VIEW) {
           this.streetViewLayerIds.add(configuration.id)
         }
@@ -2015,6 +2085,7 @@ export class MaplibreStrategy extends MapStrategy {
 
   // TODO: Use maplibre Layer['configuration']['id']
   removeLayer(layerId: string) {
+    this.overlays.delete(layerId)
     if (this.mapInstance.getLayer(layerId)) {
       this.mapInstance.removeLayer(layerId)
     }
@@ -2049,6 +2120,7 @@ export class MaplibreStrategy extends MapStrategy {
     this.bridgeLabels?.detach()
     this.golfPins?.detach()
     this.indoor?.detach()
+    this.campusLabels?.detach()
     this.chartPaper?.detach()
     this.indoorTerrain?.detach()
     this.indoorFlights?.detach()

@@ -79,13 +79,13 @@ describe('routing', () => {
     expect(res.status).toBe(404)
   })
 
-  test('rejects an unauthenticated caller', async () => {
+  test('serves a signed-out caller', async () => {
     setAuthUser(null)
+    fetchResponses = [jsonResponse({ isochrones: { features: [] } })]
 
     const res = await req(app).get('/isochrone', { query: origin })
 
-    expect(res.status).toBe(401)
-    expect(fetchCalls).toHaveLength(0)
+    expect(res.status).toBe(200)
   })
 })
 
@@ -209,11 +209,12 @@ describe('GET /isochrone/modes', () => {
     expect(res.headers.get('cache-control')).toBe('public, max-age=3600')
   })
 
-  test('rejects an unauthenticated caller', async () => {
+  test('serves a signed-out caller', async () => {
     setAuthUser(null)
+    fetchResponses = [jsonResponse({ modes: [] })]
 
     const res = await req(app).get('/isochrone/modes')
 
-    expect(res.status).toBe(401)
+    expect(res.status).toBe(200)
   })
 })

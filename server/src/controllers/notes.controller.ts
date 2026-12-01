@@ -11,6 +11,7 @@ import {
 import { getOsmConfig } from '../config/osm.config'
 import { i18nPlugin } from '../lib/i18n/plugin'
 import { logError } from '../lib/logger'
+import { makeIpRateLimit } from '../middleware/rate-limit.middleware'
 
 
 /**
@@ -51,7 +52,7 @@ function notesFailure(error: any, message: string) {
   return [notesErrorStatus(error), { message }] as const
 }
 
-const app = new Elysia({ prefix: '/notes' })
+const app = new Elysia({ prefix: '/notes' }).use(makeIpRateLimit({ name: 'notes', limit: 60 }))
 
 /**
  * GET /notes — Fetch notes in a bounding box (public, no auth required).

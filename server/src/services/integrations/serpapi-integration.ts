@@ -1,3 +1,4 @@
+import { budgetedFetch } from '../../lib/upstream-budget'
 import type {
   GoogleHotelsSearch,
   HotelCandidate,
@@ -54,7 +55,7 @@ export class SerpApiIntegration implements Integration<SerpApiConfig> {
   async testConnection(config: SerpApiConfig): Promise<IntegrationTestResult> {
     if (!this.validateConfig(config)) return { success: false, message: 'API key is required' }
     try {
-      const res = await fetch(`https://serpapi.com/account.json?${new URLSearchParams({ api_key: config.apiKey.trim() })}`, {
+      const res = await budgetedFetch(IntegrationId.SERPAPI, `https://serpapi.com/account.json?${new URLSearchParams({ api_key: config.apiKey.trim() })}`, {
         signal: AbortSignal.timeout(8_000),
       })
       if (res.status === 401) return { success: false, message: 'Invalid API key' }
@@ -78,7 +79,7 @@ export class SerpApiIntegration implements Integration<SerpApiConfig> {
       ...params,
       api_key: this.config.apiKey,
     })
-    const res = await fetch(`${SERPAPI_SEARCH_URL}?${query}`, { signal: AbortSignal.timeout(20_000) })
+    const res = await budgetedFetch(IntegrationId.SERPAPI, `${SERPAPI_SEARCH_URL}?${query}`, { signal: AbortSignal.timeout(20_000) })
     const body = (await res.json().catch(() => ({}))) as SerpHotelsResponse
     if (body.error && NO_RESULTS.test(body.error)) return null
     if (!res.ok || body.error) throw new Error(`SerpApi google_hotels: ${res.status} ${body.error ?? ''}`.trim())

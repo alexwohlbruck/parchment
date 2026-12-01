@@ -1,10 +1,11 @@
 import Elysia, { t } from 'elysia'
-import { and, eq, gt, isNull, lte, sql } from 'drizzle-orm'
+import { and, eq, gt, isNull, sql } from 'drizzle-orm'
 import { db } from '../db'
 import { deviceTransferSessions } from '../schema/device-transfer.schema'
 import { generateId } from '../util'
 import { requireAuth } from '../middleware/auth.middleware'
 import { i18nPlugin } from '../lib/i18n/plugin'
+import { TRANSFER_RATE_WINDOW_MS } from '../services/device-transfer.service'
 
 /**
  * Device-to-device recovery transfer relay (Part C.8).
@@ -22,11 +23,10 @@ import { i18nPlugin } from '../lib/i18n/plugin'
 const app = new Elysia().use(i18nPlugin)
 
 const SESSION_TTL_MS = 60_000
-const RATE_LIMIT_WINDOW_MS = 60 * 60_000
 const RATE_LIMIT_MAX_SESSIONS = 3
 
 async function activeSessionCount(userId: string): Promise<number> {
-  const windowStart = new Date(Date.now() - RATE_LIMIT_WINDOW_MS)
+  const windowStart = new Date(Date.now() - TRANSFER_RATE_WINDOW_MS)
   const rows = await db
     .select({ count: sql<number>`count(*)::int` })
     .from(deviceTransferSessions)
@@ -238,26 +238,5 @@ app.use(requireAuth).delete(
     },
   },
 )
-
-/**
- * Periodic sweep. Not automatically scheduled; ops can run via a cron or a
- * Bun worker. Empties expired sessions at once, and deletes rows only once
- * they've aged out of the rate-limit window.
- */
-app.post('/device-transfer/sweep', async () => {
-  await db
-    .update(deviceTransferSessions)
-    .set({ sealedSeed: null, senderSignature: null })
-    .where(lte(deviceTransferSessions.expiresAt, new Date()))
-  await db
-    .delete(deviceTransferSessions)
-    .where(
-      lte(
-        deviceTransferSessions.createdAt,
-        new Date(Date.now() - RATE_LIMIT_WINDOW_MS),
-      ),
-    )
-  return { success: true }
-})
 
 export default app

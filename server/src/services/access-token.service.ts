@@ -41,6 +41,7 @@ function summarize(row: AccessToken): AccessTokenSummary {
     name: row.name,
     scopes: knownScopes(row.scopes),
     hint: row.hint,
+    unlimited: row.unlimited,
     createdAt: row.createdAt,
     lastUsedAt: row.lastUsedAt,
     expiresAt: row.kind === 'oauth' ? row.refreshExpiresAt : row.expiresAt,
@@ -52,6 +53,7 @@ export async function createPersonalToken(
   name: string,
   scopes: TokenScope[],
   lifetimeDays: PersonalTokenLifetime,
+  unlimited = false,
 ): Promise<CreatedAccessToken> {
   const secret = generateSecret(PERSONAL_TOKEN_PREFIX)
   const [row] = await db
@@ -64,6 +66,7 @@ export async function createPersonalToken(
       scopes,
       tokenHash: hashSecret(secret),
       hint: hintOf(secret),
+      unlimited,
       expiresAt: lifetimeDays === null ? null : new Date(Date.now() + lifetimeDays * DAY_MS),
     })
     .returning()
@@ -84,6 +87,7 @@ export async function listAccessTokens(userId: string): Promise<AccessTokenSumma
 
 /** True when a token of this user's was removed. */
 export async function revokeAccessToken(userId: string, tokenId: string): Promise<boolean> {
+  rateProfiles.clear()
   const removed = await db
     .delete(accessTokens)
     .where(and(eq(accessTokens.id, tokenId), eq(accessTokens.userId, userId)))
@@ -106,6 +110,33 @@ export async function authenticateAccessToken(secret: string): Promise<TokenGran
     await db.update(accessTokens).set({ lastUsedAt: now }).where(eq(accessTokens.id, row.id))
   }
   return { tokenId: row.id, userId: row.userId, scopes: knownScopes(row.scopes), expiresAt: row.expiresAt }
+}
+
+export interface TokenRateProfile {
+  tokenId: string
+  unlimited: boolean
+}
+
+const RATE_PROFILE_TTL_MS = 60_000
+const rateProfiles = new Map<string, { profile: TokenRateProfile | null; until: number }>()
+
+/** How a bearer secret is rate-limited, cached briefly so limits don't cost a query per request. */
+export async function tokenRateProfile(secret: string): Promise<TokenRateProfile | null> {
+  const hash = hashSecret(secret)
+  const now = Date.now()
+  const cached = rateProfiles.get(hash)
+  if (cached && cached.until > now) return cached.profile
+
+  const [row] = await db
+    .select({ id: accessTokens.id, unlimited: accessTokens.unlimited, expiresAt: accessTokens.expiresAt })
+    .from(accessTokens)
+    .where(eq(accessTokens.tokenHash, hash))
+  const profile = row && (!row.expiresAt || row.expiresAt.getTime() > now)
+    ? { tokenId: row.id, unlimited: row.unlimited }
+    : null
+  if (rateProfiles.size > 10_000) rateProfiles.clear()
+  rateProfiles.set(hash, { profile, until: now + RATE_PROFILE_TTL_MS })
+  return profile
 }
 
 export interface IssuedOAuthTokens {

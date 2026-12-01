@@ -61,25 +61,25 @@ beforeEach(() => {
   ])
 })
 
-describe('auth gating', () => {
-  test('GET /geocoding/forward rejects an unauthenticated caller', async () => {
+describe('signed-out access', () => {
+  test('GET /geocoding/forward serves a signed-out caller', async () => {
     setAuthUser(null)
 
     const res = await req(app).get('/geocoding/forward', { query: { query: 'x' } })
 
-    expect(res.status).toBe(401)
-    expect(geocode).not.toHaveBeenCalled()
+    expect(res.status).toBe(200)
+    expect(geocode).toHaveBeenCalled()
   })
 
-  test('GET /geocoding/reverse rejects an unauthenticated caller', async () => {
+  test('GET /geocoding/reverse serves a signed-out caller', async () => {
     setAuthUser(null)
 
     const res = await req(app).get('/geocoding/reverse', {
       query: { lat: '35.2', lng: '-80.8' },
     })
 
-    expect(res.status).toBe(401)
-    expect(reverseGeocode).not.toHaveBeenCalled()
+    expect(res.status).toBe(200)
+    expect(reverseGeocode).toHaveBeenCalled()
   })
 })
 

@@ -15,6 +15,7 @@ export async function createAccessToken(input: {
   name: string
   scopes: TokenScope[]
   expiresInDays: PersonalTokenLifetime
+  unlimited?: boolean
 }): Promise<CreatedAccessToken> {
   const { data } = await api.post<CreatedAccessToken>('/auth/tokens', input)
   return data

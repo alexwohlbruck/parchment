@@ -43,9 +43,6 @@ const OCCLUSION_FS = `#version 300 es
     color = vec4(1.0);
   }`
 
-/** The share of the ground's bias under which a deck is far enough off the ground to close it in: a metre or so up. */
-const OCCLUDING_BIAS = 0.7
-
 type Program = { uniforms: string[]; initialized?: boolean; program: WebGLProgram; u: Record<string, WebGLUniformLocation | null>; position: number; lift: number; bias: number }
 
 function link(gl: WebGL2RenderingContext, vs: string, fs: string, uniforms: string[]): Program {
@@ -120,7 +117,7 @@ export class MeshShadow {
     gl.bindVertexArray(null)
     gl.useProgram(p.program)
     gl.uniformMatrix4fv(p.u.u_matrix, false, lightAbout(frame.matrix, mesh.origin))
-    gl.uniform1f(p.u.u_max, TOUCHDOWN.bias * OCCLUDING_BIAS)
+    gl.uniform1f(p.u.u_max, TOUCHDOWN.bias * TOUCHDOWN.occluding)
     this.drawWith(gl, p)
   }
 

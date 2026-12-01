@@ -44,6 +44,7 @@ export function attachChartPaper(map: MaplibreMap, flavor: () => FlavorId) {
   if (map.isStyleLoaded()) onStyleLoad()
 
   return {
+    restyle: onStyleLoad,
     detach() {
       map.off('style.load', onStyleLoad)
       sheet.remove()

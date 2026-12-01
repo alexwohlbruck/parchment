@@ -8,7 +8,7 @@
 
 import { Elysia } from 'elysia'
 import { makeClientRateLimit } from '../middleware/rate-limit.middleware'
-import { requireAuth } from '../middleware/auth.middleware'
+import { optionalAuth } from '../middleware/auth.middleware'
 import { requestBarrelman } from '../services/barrelman.service'
 import {
   ISOCHRONE_MODES,
@@ -83,7 +83,7 @@ function badRequest(message: string): Response {
 // collection root registers as `/isochrone/`, and that trailing slash is what
 // ends up in the OpenAPI spec and the generated docs.
 const app = new Elysia()
-  .use(requireAuth)
+  .use(optionalAuth)
   .use(makeClientRateLimit({ name: 'isochrone', limit: 60 }))
 
 app.get('/isochrone', ({ query }) => {

@@ -47,6 +47,7 @@ export function attachIndoorFlights(map: any, flavor: () => FlavorId) {
   add()
 
   return {
+    restyle: () => layer?.setFlavor(INDOOR_FLIGHT_PALETTE[flavor()]),
     /** Places the flights again for the floors now showing. */
     refresh: () => layer?.refresh(),
     setEnabled(value: boolean) {

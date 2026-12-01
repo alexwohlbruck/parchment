@@ -60,7 +60,7 @@ beforeEach(() => {
   ]
 })
 
-describe('authentication', () => {
+describe('signed-out access', () => {
   const routes = [
     '/transit/vehicles',
     '/transit/shapes',
@@ -76,13 +76,12 @@ describe('authentication', () => {
   ]
 
   for (const path of routes) {
-    test(`GET ${path} rejects an unauthenticated caller`, async () => {
+    test(`GET ${path} serves a signed-out caller`, async () => {
       setAuthUser(null)
 
       const res = await req(app).get(path)
 
-      expect(res.status).toBe(401)
-      expect(fetchCalls).toHaveLength(0)
+      expect(res.status).not.toBe(401)
     })
   }
 })

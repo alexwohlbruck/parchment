@@ -28,6 +28,7 @@ import { getOsmConfig } from '../config/osm.config'
 import { logError } from '../lib/logger'
 import { metersBetween } from '../util/geometry-conversion'
 import { resolveWebPlace } from '../services/web-place-listings.service'
+import { makeIpRateLimit } from '../middleware/rate-limit.middleware'
 
 const OSM_ELEMENT_TYPE = t.Union([
   t.Literal('node'),
@@ -88,7 +89,9 @@ function presetPayload(presetId: string, language: Language) {
  * osm-oauth.controller.ts), so the authed routes get a separate one and the
  * two are merged at the bottom.
  */
-const publicApi = new Elysia({ prefix: '/osm' }).use(i18nPlugin)
+const publicApi = new Elysia({ prefix: '/osm' })
+  .use(i18nPlugin)
+  .use(makeIpRateLimit({ name: 'osm-public', limit: 120 }))
 
 /**
  * GET /osm/presets/search — Search tagging presets by name for the picker.

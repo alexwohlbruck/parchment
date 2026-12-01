@@ -1,12 +1,12 @@
 /**
  * Endpoint tests for the GBFS controller.
  *
- * Shared mobility availability, served by Barrelman. Authenticated, and served
- * off `/gbfs` — it used to sit under the tile proxy, which it never was.
+ * Shared mobility availability, served by Barrelman off `/gbfs`. Public, except
+ * the premium station alternatives.
  */
 
 import { describe, test, expect, mock, beforeEach, afterAll } from 'bun:test'
-import { authMockModule, setAuthUser, resetAuth } from '../test/auth-mock'
+import { authMockModule, setAuthUser, setHasPermission, resetAuth } from '../test/auth-mock'
 import { createTestApp, req } from '../test/app'
 
 let configuredIntegrations: any[] = []
@@ -83,13 +83,22 @@ describe('GET /gbfs/nearby-stations', () => {
     expect(res.headers.get('cache-control')).toBe('no-cache')
   })
 
-  test('rejects an unauthenticated caller', async () => {
+  test('serves a signed-out caller', async () => {
     setAuthUser(null)
+    fetchResponses = [jsonResponse({ stations: [] })]
 
     const res = await req(app).get('/gbfs/nearby-stations')
 
-    expect(res.status).toBe(401)
-    expect(fetchCalls).toHaveLength(0)
+    expect(res.status).toBe(200)
+  })
+
+  test('serves a caller without premium navigation', async () => {
+    setHasPermission(false)
+    fetchResponses = [jsonResponse({ stations: [] })]
+
+    const res = await req(app).get('/gbfs/nearby-stations')
+
+    expect(res.status).toBe(200)
   })
 
   test('501s when Barrelman is not configured', async () => {
@@ -119,11 +128,32 @@ describe('GET /gbfs/systems', () => {
     expect(JSON.stringify(res.body)).not.toContain('barrelman-key')
   })
 
-  test('rejects an unauthenticated caller', async () => {
+  test('serves a signed-out caller', async () => {
     setAuthUser(null)
+    fetchResponses = [jsonResponse({ systems: [] })]
 
     const res = await req(app).get('/gbfs/systems')
 
+    expect(res.status).toBe(200)
+  })
+})
+
+describe('GET /gbfs/station/alternatives', () => {
+  const query = { lat: '1', lng: '1', need: 'dock' }
+
+  test('rejects a signed-out caller', async () => {
+    setAuthUser(null)
+
+    const res = await req(app).get('/gbfs/station/alternatives', { query })
+
     expect(res.status).toBe(401)
+  })
+
+  test('rejects a caller without premium navigation', async () => {
+    setHasPermission(false)
+
+    const res = await req(app).get('/gbfs/station/alternatives', { query })
+
+    expect(res.status).toBe(403)
   })
 })

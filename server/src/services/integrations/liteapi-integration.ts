@@ -1,3 +1,4 @@
+import { budgetedFetch } from '../../lib/upstream-budget'
 import type {
   HotelCandidate,
   HotelRatesCapability,
@@ -71,7 +72,7 @@ export class LiteApiIntegration implements Integration<LiteApiConfig> {
       return { success: false, message: 'API key and an https white-label URL are required' }
     }
     try {
-      const res = await fetch(`${LITEAPI_BASE}/data/currencies`, {
+      const res = await budgetedFetch(IntegrationId.LITEAPI, `${LITEAPI_BASE}/data/currencies`, {
         headers: { 'X-API-Key': config.apiKey.trim() },
         signal: AbortSignal.timeout(8_000),
       })
@@ -85,7 +86,7 @@ export class LiteApiIntegration implements Integration<LiteApiConfig> {
 
   private async request<T>(path: string, init: RequestInit = {}, timeoutMs = 10_000): Promise<T> {
     if (!this.config) throw new Error('LiteAPI is not configured')
-    const res = await fetch(`${LITEAPI_BASE}${path}`, {
+    const res = await budgetedFetch(IntegrationId.LITEAPI, `${LITEAPI_BASE}${path}`, {
       ...init,
       headers: {
         'X-API-Key': this.config.apiKey,

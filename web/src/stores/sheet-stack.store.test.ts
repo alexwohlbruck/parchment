@@ -52,10 +52,10 @@ describe('useSheetStackStore', () => {
     const stack = useSheetStackStore()
     stack.push(sheet('collections'))
     stack.push(sheet('menu'))
-    stack.setEdge('collections', { top: 300, dragging: false })
-    stack.setEdge('menu', { top: 600, dragging: true })
+    stack.setEdge('collections', 300)
+    stack.setEdge('menu', 600)
 
-    expect(stack.frontEdge()).toEqual({ top: 600, dragging: true })
+    expect(stack.frontEdge()).toBe(600)
   })
 
   test('dismissFront closes only the front sheet', () => {

@@ -2,12 +2,13 @@
  * Transit endpoints.
  *
  * Live vehicle positions, route topology, stop departures and station detail,
- * all served by Barrelman. Every route requires auth: without it, anyone could
- * enumerate live vehicle positions and the full route graph anonymously.
+ * all served by Barrelman. Public, since signed-out users plan transit trips
+ * too, and limited per client.
  */
 
 import { Elysia, t } from 'elysia'
-import { requireAuth } from '../middleware/auth.middleware'
+import { optionalAuth } from '../middleware/auth.middleware'
+import { makeClientRateLimit } from '../middleware/rate-limit.middleware'
 import { requestBarrelman } from '../services/barrelman.service'
 import { findBoardingCandidates } from '../services/boarding-candidates.service'
 import {
@@ -16,7 +17,9 @@ import {
   type ServiceBoard,
 } from '../lib/service-window'
 
-const app = new Elysia({ prefix: '/transit' }).use(requireAuth)
+const app = new Elysia({ prefix: '/transit' })
+  .use(optionalAuth)
+  .use(makeClientRateLimit({ name: 'transit', limit: 300 }))
 
 app.get('/vehicles', ({ query }) =>
   requestBarrelman('/transit/vehicles', query, { cacheControl: 'no-cache' }),

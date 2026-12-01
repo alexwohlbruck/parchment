@@ -209,7 +209,6 @@
         "name": "Search",
         "description": "Search for places, businesses, and amenities",
         "keywords": "find locate",
-        "bookmarked": "Bookmarked",
         "arguments": {
           "places": {
             "name": "Places"
@@ -2944,7 +2943,32 @@
       "title": "Reviews",
       "ratings": "{count} rating | {count} ratings",
       "showAll": "Show all {count} reviews",
-      "showLess": "Show less"
+      "showLess": "Show less",
+      "writeOnMangrove": "Write a review on Mangrove",
+      "yours": "Your review",
+      "write": "Write a review",
+      "empty": "No reviews yet.",
+      "form": {
+        "opinion": "What was it like?",
+        "nickname": "Name shown with your review (optional)",
+        "publicNotice": "Reviews are published openly on Mangrove under CC BY 4.0, where anyone can read and reuse them.",
+        "post": "Post review",
+        "update": "Update review",
+        "edit": "Edit",
+        "delete": "Delete",
+        "posted": "Review posted",
+        "updated": "Review updated",
+        "deleted": "Review deleted",
+        "failed": "Couldn't save your review"
+      },
+      "signIn": {
+        "title": "Sign in to Mangrove to post",
+        "description": "Your review is published under your Mangrove account, the same one used on mangrove.reviews and other apps.",
+        "waiting": "Finish signing in in the new window…",
+        "passkey": "Passkey",
+        "expired": "Your Mangrove sign-in expired. Sign in again to continue.",
+        "failed": "Couldn't sign in to Mangrove"
+      }
     },
     "tabs": {
       "overview": "Overview",
@@ -3356,22 +3380,22 @@
         }
       },
       "tokens": {
-        "title": "Access tokens",
-        "description": "Let a script or an MCP client use your account. Each token reaches only what you allow.",
-        "create": "New token",
-        "empty": "No tokens yet",
+        "title": "API keys",
+        "description": "Use the Parchment API from your own scripts and tools. Each key reaches only what you allow.",
+        "create": "New key",
+        "empty": "No keys yet",
         "neverUsed": "Never used",
         "lastUsed": "Used {when}",
         "expires": "Expires {date}",
         "neverExpires": "Never expires",
         "revoke": "Revoke",
         "revokeTitle": "Revoke {name}?",
-        "revokeDescription": "Anything using this token stops working right away.",
-        "revokeFailed": "Couldn't revoke the token",
+        "revokeDescription": "Anything using this key stops working right away.",
+        "revokeFailed": "Couldn't revoke the key",
         "dialog": {
-          "title": "New access token",
+          "title": "New API key",
           "name": "Name",
-          "namePlaceholder": "Claude Desktop",
+          "namePlaceholder": "Home dashboard",
           "scopes": "What it can do",
           "lifetime": "Expires",
           "lifetimes": {
@@ -3380,13 +3404,15 @@
             "365": "In a year",
             "never": "Never"
           },
-          "submit": "Create token",
-          "failed": "Couldn't create the token",
-          "createdTitle": "Copy your token",
+          "submit": "Create key",
+          "failed": "Couldn't create the key",
+          "createdTitle": "Copy your key",
           "createdDescription": "You won't see it again. Send it as a bearer token.",
           "copy": "Copy",
-          "copied": "Token copied"
-        }
+          "copied": "Key copied",
+          "unlimited": "No rate limit"
+        },
+        "unlimited": "No rate limit"
       },
       "apps": {
         "title": "Connected apps",
@@ -3855,6 +3881,7 @@
         "transitRouting": "Transit Routing",
         "rideshareEstimate": "Rideshare",
         "feedback": "Feedback",
+        "reviews": "Reviews",
         "languageModel": "Agents",
         "hotelRates": "Hotel prices",
         "hotelPrices": "Hotel price comparison"
@@ -3877,6 +3904,7 @@
         "wikidata": "Structured knowledge base for enriching place information",
         "wikipedia": "Free encyclopedia content and place descriptions",
         "wikimedia": "Free media repository for place images",
+        "mangrove": "Open, community-written place reviews and ratings",
         "openweathermap": "Weather data and air quality information",
         "axiom": "Send server logs and traces to Axiom for debugging and monitoring",
         "barrelman": "Self-hosted OSM search and spatial engine",
@@ -4007,6 +4035,38 @@
       "title": "Where this setting lives",
       "synced": "All your devices",
       "deviceOnly": "Only this device"
+    },
+    "connections": {
+      "title": "Connections",
+      "assistants": {
+        "title": "AI assistants",
+        "description": "Let Claude, ChatGPT or another assistant search places, plan trips and use your library. You'll sign in and choose what it can reach.",
+        "url": {
+          "title": "Connector URL",
+          "copied": "Connector URL copied"
+        },
+        "needsPremium": {
+          "title": "Assistants need Premium",
+          "description": "Upgrade to connect an assistant to your account"
+        },
+        "askOff": {
+          "title": "Ask is off",
+          "description": "Turn on Ask to let assistants connect",
+          "action": "Turn on"
+        }
+      },
+      "developers": {
+        "title": "For developers",
+        "docs": {
+          "title": "API docs",
+          "description": "Every endpoint, with examples",
+          "action": "Open"
+        },
+        "limits": {
+          "title": "Rate limits",
+          "description": "{count} requests a minute without a key. Each key gets its own allowance."
+        }
+      }
     }
   },
   "notes": {

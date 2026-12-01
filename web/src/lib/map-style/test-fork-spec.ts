@@ -12,4 +12,11 @@ export function registerForkSpec() {
   paint['fill-extrusion-roof-color'] ??= { ...paint['fill-extrusion-color'] }
   paint['fill-extrusion-facade-style'] ??= { ...paint['fill-extrusion-base'], expression: { interpolated: false, parameters: ['zoom', 'feature', 'feature-state'] } }
   paint['fill-extrusion-facade-seed'] ??= { ...paint['fill-extrusion-facade-style'] }
+  spec['layout_fill-extrusion']['fill-extrusion-ground'] ??= {
+    type: 'enum',
+    values: { footprint: {}, center: {} },
+    default: 'footprint',
+    expression: { interpolated: false, parameters: ['zoom'] },
+    'property-type': 'data-constant',
+  }
 }

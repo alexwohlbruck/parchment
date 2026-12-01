@@ -137,6 +137,25 @@ export function useCollectionMarkersLayerService() {
   }
 
   /** Idempotent; called on every `style.load`, which drops sources, layers and images. */
+  function collectionLabelsLayer() {
+    const labels = toLayer(COLLECTION_LABELS_LAYER_CONFIG)
+    labels.configuration = {
+      ...labels.configuration,
+      layout: poiLabelLayout(look),
+      paint: { ...collectionLabelPaint(useThemeStore().isDark), ...look?.paint },
+    }
+    return labels
+  }
+
+  /** Follows a basemap repainted in place, whose look the labels borrow. */
+  function restyleCollectionMarkersLayer(mapStrategy: MapStrategy) {
+    const map = mapStrategy.mapInstance
+    if (!map.getLayer(COLLECTION_LABELS_LAYER_ID)) return
+    look = basemapPoiLook(map.getStyle()?.layers ?? [])
+    mapStrategy.restyleLayer(collectionLabelsLayer())
+    void updateData(mapStrategy)
+  }
+
   function initializeCollectionMarkersLayer(mapStrategy: MapStrategy) {
     if (!mapStrategy) return
     const map = mapStrategy.mapInstance
@@ -153,15 +172,7 @@ export function useCollectionMarkersLayerService() {
       look = basemapPoiLook(map.getStyle()?.layers ?? [])
       mapStrategy.addLayer(toLayer(COLLECTION_MARKERS_LAYER_CONFIG))
     }
-    if (!map.getLayer(COLLECTION_LABELS_LAYER_ID)) {
-      const labels = toLayer(COLLECTION_LABELS_LAYER_CONFIG)
-      labels.configuration = {
-        ...labels.configuration,
-        layout: poiLabelLayout(look),
-        paint: { ...collectionLabelPaint(useThemeStore().isDark), ...look?.paint },
-      }
-      mapStrategy.addLayer(labels)
-    }
+    if (!map.getLayer(COLLECTION_LABELS_LAYER_ID)) mapStrategy.addLayer(collectionLabelsLayer())
 
     if (interactionBoundTo !== map) {
       registerInteraction(mapStrategy)
@@ -197,6 +208,7 @@ export function useCollectionMarkersLayerService() {
 
   return {
     initializeCollectionMarkersLayer,
+    restyleCollectionMarkersLayer,
     removeCollectionMarkersLayer,
   }
 }

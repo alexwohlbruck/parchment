@@ -16,6 +16,10 @@ import { getBookmarkPlaceId } from '@/lib/place/place-route'
 import { getCategoryColor } from '@/services/place/place-colors'
 import { recentPlaceIdentity, recentSearchIdentity, RecentSearchEntry, RecentPlaceEntry } from '@/lib/recents'
 import { useBookmarksStore } from '@/stores/library/bookmarks.store'
+import { useCollectionsStore } from '@/stores/library/collections.store'
+import { collectionIcon } from '@/lib/library/collection-display'
+import type { Bookmark } from '@/types/library.types'
+import type { IconBadge } from '@/types/app.types'
 import { useCommandService } from '@/services/command.service'
 import { useSearchService } from '@/services/search.service'
 import { useMapStore } from '@/stores/map.store'
@@ -121,9 +125,40 @@ export async function buildSearchSuggestions(
   }
 
   const bookmarksStore = useBookmarksStore()
-  const bookmarkedPlaceIds = new Set(
-    bookmarksStore.bookmarks.map(getBookmarkPlaceId).filter(Boolean),
+  const bookmarksByPlaceId = new Map(
+    bookmarksStore.bookmarks.map(b => [getBookmarkPlaceId(b), b] as const),
   )
+  const collectionsById = new Map(
+    useCollectionsStore().collections.map(c => [c.id, c] as const),
+  )
+
+  // The collections a place is saved in, newest first.
+  const savedBadges = (bookmark: Bookmark): IconBadge[] => {
+    const badges = (bookmark.collectionIds ?? [])
+      .map(id => collectionsById.get(id))
+      .filter(c => c !== undefined)
+      .map(collectionIcon)
+    if (badges.length || bookmark.frequentType) return badges
+    return [{ icon: 'Bookmark', iconPack: 'lucide', color: 'cobalt' }]
+  }
+
+  const placeBadges = (placeId: string) => {
+    const bookmark = bookmarksByPlaceId.get(placeId)
+    return bookmark && savedBadges(bookmark)
+  }
+
+  // A saved place keeps its own look, with its collections as badges.
+  const savedPlaceLook = (bookmark: Bookmark) => {
+    const chip = frequentChipMeta(bookmark)
+    return {
+      ...(!bookmark.frequentType && { description: bookmark.address || undefined }),
+      iconName: chip.icon,
+      iconPack: chip.iconPack,
+      color: chip.color,
+      iconColor: undefined,
+      badges: savedBadges(bookmark),
+    }
+  }
 
   const recentPlaceToEntry = (e: RecentPlaceEntry): RecentEntry => ({
     at: e.at,
@@ -131,15 +166,14 @@ export async function buildSearchSuggestions(
     option: {
       value: e.id,
       name: e.title,
-      description: bookmarkedPlaceIds.has(e.id)
-        ? [t('palette.commands.search.bookmarked'), e.subtitle].filter(Boolean).join(' · ')
-        : e.subtitle,
+      description: e.subtitle,
       iconName: e.icon || 'MapPin',
       iconPack: (e.iconPack || 'lucide') as 'lucide' | 'maki',
       iconColor: getCategoryColor(
         (e.category || 'default') as PlaceCategory,
         isDark.value,
       ),
+      badges: placeBadges(e.id),
       bullet: e.bullet,
       group: 'recents',
     },
@@ -367,6 +401,7 @@ export async function buildSearchSuggestions(
               iconName: result.icon || 'Bookmark',
               iconPack: result.iconPack || 'lucide',
               iconColor: getCategoryColor('default', isDark.value),
+              ...(bookmark && savedPlaceLook(bookmark)),
               group: 'places',
             },
           }
@@ -390,6 +425,7 @@ export async function buildSearchSuggestions(
             iconName: result.icon || 'MapPin',
             iconPack: result.iconPack || 'lucide',
             iconColor: getCategoryColor(iconCategory, isDark.value),
+            badges: placeBadges(result.id),
             group: result.type === 'category' ? 'categories' : 'places',
           },
         }

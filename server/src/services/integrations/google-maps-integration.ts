@@ -1,3 +1,4 @@
+import { budgetedFetch } from '../../lib/upstream-budget'
 import type {
   Integration,
   IntegrationConfig,
@@ -71,7 +72,7 @@ export class GoogleMapsIntegration implements Integration<GoogleMapsConfig> {
         input: 'test',
       }
 
-      const response = await fetch(url, {
+      const response = await budgetedFetch(IntegrationId.GOOGLE_MAPS, url, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -139,7 +140,7 @@ export class GoogleMapsIntegration implements Integration<GoogleMapsConfig> {
         { url: url.toString().replace(this.config.apiKey, '[API_KEY]') },
         'Google Place Details URL',
       )
-      const response = await fetch(url.toString(), {
+      const response = await budgetedFetch(IntegrationId.GOOGLE_MAPS, url.toString(), {
         method: 'GET',
         headers: {
           'X-Goog-Api-Key': this.config.apiKey,
@@ -198,7 +199,7 @@ export class GoogleMapsIntegration implements Integration<GoogleMapsConfig> {
       const queryString = new URLSearchParams(params).toString()
       const fullUrl = `${url}?${queryString}`
 
-      const response = await fetch(fullUrl)
+      const response = await budgetedFetch(IntegrationId.GOOGLE_MAPS, fullUrl)
       if (!response.ok) {
         throw new Error(`Google API error: ${response.status}`)
       }
@@ -280,7 +281,7 @@ export class GoogleMapsIntegration implements Integration<GoogleMapsConfig> {
       const queryString = new URLSearchParams(params).toString()
       const fullUrl = `${url}?${queryString}`
 
-      const response = await fetch(fullUrl)
+      const response = await budgetedFetch(IntegrationId.GOOGLE_MAPS, fullUrl)
       if (!response.ok) {
         throw new Error(`Google API error: ${response.status}`)
       }
@@ -393,7 +394,7 @@ export class GoogleMapsIntegration implements Integration<GoogleMapsConfig> {
         'Google Places Text Search URL',
       )
 
-      const response = await fetch(url, {
+      const response = await budgetedFetch(IntegrationId.GOOGLE_MAPS, url, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

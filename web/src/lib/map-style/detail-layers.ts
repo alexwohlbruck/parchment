@@ -99,6 +99,9 @@ export const GOLF_PIN_SOURCE = 'golf-pins'
 export const BRIDGE_DECK_TILES = 'bridge_decks'
 /** The cut down to each tunnel portal, solved by barrelman; read by the tunnel layer, not styled. */
 export const TUNNEL_CUT_TILES = 'tunnel_cuts'
+/** Campus names; see `campus-labels.ts`. */
+export const CAMPUS_TILES = 'campus_labels'
+export const CAMPUS_AREA_TILES = 'campus_areas'
 
 export const PARKING_LAYER = 'Parking'
 export const PARKING_CASING_LAYER = 'Parking outline'
@@ -229,7 +232,7 @@ const SURFACE_ONLY = [
 ] as any
 
 /** The source-layers whose `id` property, an OSM ref, MapLibre takes as the feature id, so a landmark can mark what it replaces by ref. */
-export const PROMOTED_REFS = { [BUILDING_3D_TILES]: 'id', [COASTER_TRACK_TILES]: 'id' }
+export const PROMOTED_REFS = { [BUILDING_3D_TILES]: 'id', [COASTER_TRACK_TILES]: 'id', [CAMPUS_TILES]: 'poi_id' }
 
 export function detailSources(tileUrl: (source: string) => string) {
   return {

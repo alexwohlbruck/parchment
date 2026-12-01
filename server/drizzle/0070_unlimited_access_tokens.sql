@@ -1,0 +1,1 @@
+ALTER TABLE "access_tokens" ADD COLUMN "unlimited" boolean DEFAULT false NOT NULL;

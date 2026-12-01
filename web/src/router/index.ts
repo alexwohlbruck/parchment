@@ -437,6 +437,11 @@ const router = createRouter({
           component: () => import('@/views/settings/pages/AskPage.vue'),
         },
         {
+          path: '/settings/connections',
+          name: AppRoute.CONNECTIONS,
+          component: () => import('@/views/settings/pages/ConnectionsPage.vue'),
+        },
+        {
           path: '/settings/vehicles',
           redirect: { path: '/settings/navigation', hash: '#vehicles' },
         },

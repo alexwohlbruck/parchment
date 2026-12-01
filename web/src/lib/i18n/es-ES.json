@@ -3273,22 +3273,22 @@
         }
       },
       "tokens": {
-        "title": "Tokens de acceso",
-        "description": "Deja que un script o un cliente MCP use tu cuenta. Cada token llega solo a lo que permitas.",
-        "create": "Nuevo token",
-        "empty": "Aún no hay tokens",
+        "title": "Claves de API",
+        "description": "Usa la API de Parchment desde tus propios scripts y herramientas. Cada clave llega solo a lo que permitas.",
+        "create": "Nueva clave",
+        "empty": "Aún no hay claves",
         "neverUsed": "Nunca usado",
         "lastUsed": "Usado {when}",
         "expires": "Vence el {date}",
         "neverExpires": "No vence",
         "revoke": "Revocar",
         "revokeTitle": "¿Revocar {name}?",
-        "revokeDescription": "Todo lo que use este token dejará de funcionar de inmediato.",
-        "revokeFailed": "No se pudo revocar el token",
+        "revokeDescription": "Todo lo que use esta clave dejará de funcionar de inmediato.",
+        "revokeFailed": "No se pudo revocar la clave",
         "dialog": {
-          "title": "Nuevo token de acceso",
+          "title": "Nueva clave de API",
           "name": "Nombre",
-          "namePlaceholder": "Claude Desktop",
+          "namePlaceholder": "Panel de casa",
           "scopes": "Qué puede hacer",
           "lifetime": "Vence",
           "lifetimes": {
@@ -3297,13 +3297,15 @@
             "365": "En un año",
             "never": "Nunca"
           },
-          "submit": "Crear token",
-          "failed": "No se pudo crear el token",
-          "createdTitle": "Copia tu token",
+          "submit": "Crear clave",
+          "failed": "No se pudo crear la clave",
+          "createdTitle": "Copia tu clave",
           "createdDescription": "No lo volverás a ver. Envíalo como token bearer.",
           "copy": "Copiar",
-          "copied": "Token copiado"
-        }
+          "copied": "Clave copiada",
+          "unlimited": "Sin límite de uso"
+        },
+        "unlimited": "Sin límite de uso"
       },
       "apps": {
         "title": "Apps conectadas",
@@ -3849,6 +3851,38 @@
       "title": "Dónde se guarda este ajuste",
       "synced": "Todos tus dispositivos",
       "deviceOnly": "Solo este dispositivo"
+    },
+    "connections": {
+      "title": "Conexiones",
+      "assistants": {
+        "title": "Asistentes de IA",
+        "description": "Deja que Claude, ChatGPT u otro asistente busque lugares, planifique viajes y use tu biblioteca. Iniciarás sesión y elegirás a qué puede acceder.",
+        "url": {
+          "title": "URL del conector",
+          "copied": "URL del conector copiada"
+        },
+        "needsPremium": {
+          "title": "Los asistentes necesitan Premium",
+          "description": "Mejora tu plan para conectar un asistente a tu cuenta"
+        },
+        "askOff": {
+          "title": "Preguntar está desactivado",
+          "description": "Activa Preguntar para que los asistentes se conecten",
+          "action": "Activar"
+        }
+      },
+      "developers": {
+        "title": "Para desarrolladores",
+        "docs": {
+          "title": "Documentación de la API",
+          "description": "Todos los endpoints, con ejemplos",
+          "action": "Abrir"
+        },
+        "limits": {
+          "title": "Límites de uso",
+          "description": "{count} solicitudes por minuto sin clave. Cada clave tiene su propio límite."
+        }
+      }
     }
   },
   "notes": {

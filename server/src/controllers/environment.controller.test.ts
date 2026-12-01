@@ -175,7 +175,7 @@ describe('GET /environment/tiles/aqi/:z/:x/:y', () => {
   })
 })
 
-describe('authenticated overlay routes', () => {
+describe('overlay routes', () => {
   const routes = [
     '/environment/air-quality',
     '/environment/wildfire/hotspots',
@@ -184,12 +184,12 @@ describe('authenticated overlay routes', () => {
   ]
 
   for (const path of routes) {
-    test(`GET ${path} rejects an unauthenticated caller`, async () => {
+    test(`GET ${path} serves a signed-out caller`, async () => {
       setAuthUser(null)
 
       const res = await req(app).get(path, { query: { bbox: BBOX } })
 
-      expect(res.status).toBe(401)
+      expect(res.status).toBe(200)
     })
 
     test(`GET ${path} returns an empty FeatureCollection for a bad bbox`, async () => {

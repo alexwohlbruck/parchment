@@ -2986,6 +2986,14 @@ describe('indoor colours', () => {
   })
 })
 
+describe('indoor ground', () => {
+  test('stands every indoor extrusion on the ground at its centre, where the venue is levelled', () => {
+    const extrusions = (buildLayers({ flavor: 'light' }) as any[]).filter(l => l.id.startsWith('Indoor ') && l.type === 'fill-extrusion')
+    expect(extrusions.length).toBeGreaterThan(0)
+    for (const layer of extrusions) expect(layer.layout?.['fill-extrusion-ground'], layer.id).toBe('center')
+  })
+})
+
 describe('poiBadgeColors', () => {
   const categoryColors = { education: 'hsl(30, 50%, 70%)' }
 

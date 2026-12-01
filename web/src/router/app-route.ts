@@ -47,6 +47,7 @@ export enum AppRoute {
   PERMISSION_DETAIL = 'permission-detail',
   NAVIGATION_SETTINGS = 'navigation',
   ASK_SETTINGS = 'ask-settings',
+  CONNECTIONS = 'connections',
   INTEGRATIONS = 'integrations',
   SYSTEM_INTEGRATIONS = 'system-integrations',
   DEVELOPER = 'developer',

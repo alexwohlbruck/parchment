@@ -24,6 +24,8 @@ export interface AccessTokenSummary {
   scopes: TokenScope[]
   /** The secret's first characters, enough to tell tokens apart. */
   hint: string
+  /** Exempt from rate limits. */
+  unlimited: boolean
   createdAt: Date
   lastUsedAt: Date | null
   expiresAt: Date | null

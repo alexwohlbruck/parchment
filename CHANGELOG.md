@@ -2,6 +2,14 @@
 
 ### Added
 
+### Changed
+
+### Fixed
+
+## [0.28.0] - 2026-11-30
+
+### Added
+
 * A Connections page in Settings gathers your API keys, apps you've connected, and the link for connecting Claude, ChatGPT or another assistant.
 * Campuses, parks, hospitals, airports, shopping centres and residential communities are named in large type in the middle of their grounds once you zoom in far enough to see them as an area.
 * Places show open reviews, ratings and photos from Mangrove, and search finds places by what their reviews say. Sign in with Mangrove (OpenStreetMap, Bluesky, Google, GitHub or a passkey) to write your own.

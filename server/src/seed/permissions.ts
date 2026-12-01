@@ -188,4 +188,9 @@ export const permissions: {
     name: 'Correct business listings',
     description: 'Change which Google, Foursquare or other listing a place is matched to, for everyone',
   },
+  {
+    id: PermissionId.ACCESS_TOKENS_UNLIMITED,
+    name: 'Unlimited API keys',
+    description: 'Create API keys that skip every rate limit',
+  },
 ]

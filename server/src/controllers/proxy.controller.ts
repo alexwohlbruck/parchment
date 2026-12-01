@@ -21,6 +21,7 @@ import { logError } from '../lib/logger'
 import { ESRI_TILE_HOST } from '../services/integrations/esri-integration'
 import { permissions } from '../middleware/auth.middleware'
 import { PermissionId } from '../types/auth.types'
+import { GOOGLE_3D_TILES, UpstreamBudget, UpstreamBudgetExceeded, spendUpstream } from '../lib/upstream-budget'
 
 const app = new Elysia({ prefix: '/proxy' })
 
@@ -30,6 +31,20 @@ const SOURCE_NAME_RE = /^[a-z0-9_-]{1,64}$/i
 const isTileCoord = (...values: string[]) => values.every((v) => TILE_COORD_RE.test(v))
 const isSourceName = (...values: string[]) => values.every((v) => SOURCE_NAME_RE.test(v))
 const badTileRequest = () => new Response('Invalid tile request', { status: 400 })
+
+/** Null while `service` has budget left today, else the 503 to answer with. */
+function overBudget(service: string): Response | null {
+  try {
+    spendUpstream(service)
+    return null
+  } catch (error) {
+    if (!(error instanceof UpstreamBudgetExceeded)) throw error
+    return new Response('Daily limit reached', {
+      status: 503,
+      headers: { 'Retry-After': String(UpstreamBudget.resetsIn()) },
+    })
+  }
+}
 
 // Helper function to proxy tile requests with integration API key
 async function proxyTileRequest(
@@ -50,6 +65,9 @@ async function proxyTileRequest(
     ) {
       return new Response(`${integrationId} not configured`, { status: 501 })
     }
+
+    const spent = overBudget(integrationId)
+    if (spent) return spent
 
     const apiKey =
       systemIntegration.config.apiKey || systemIntegration.config.accessToken
@@ -92,6 +110,8 @@ app.get(
       .getConfiguredIntegrations()
       .find((i) => i.integrationId === IntegrationId.ESRI)?.config?.apiKey
     if (!apiKey) return new Response('esri not configured', { status: 501 })
+    const spent = overBudget(IntegrationId.ESRI)
+    if (spent) return spent
 
     try {
       const response = await fetch(
@@ -139,6 +159,8 @@ const google3d = new Elysia().use(permissions(PermissionId.PREMIUM_PHOTOREALISTI
       .getConfiguredIntegrations()
       .find((i) => i.integrationId === IntegrationId.GOOGLE_MAPS)?.config?.apiKey
     if (!apiKey) return new Response('google-maps not configured', { status: 501 })
+    const spent = overBudget(GOOGLE_3D_TILES)
+    if (spent) return spent
 
     // The renderer sends a placeholder key so it attaches the session the way
     // it would against Google; the real key replaces it here.

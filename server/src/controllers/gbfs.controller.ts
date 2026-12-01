@@ -2,19 +2,21 @@
  * GBFS shared mobility endpoints.
  *
  * Dock and vehicle availability for bikeshare / scooter systems, served by
- * Barrelman. Authenticated for the same reason as transit: live availability
- * shouldn't be enumerable anonymously.
+ * Barrelman. Public like the feeds it relays, limited per client.
  */
 
 import { Elysia, t } from 'elysia'
-import { permissions, requireAuth } from '../middleware/auth.middleware'
+import { optionalAuth, permissions } from '../middleware/auth.middleware'
+import { makeClientRateLimit } from '../middleware/rate-limit.middleware'
 import { requestBarrelman } from '../services/barrelman.service'
 import { rankAlternatives, type NearbyStation } from '../lib/dock-alternatives'
 import { PermissionId } from '../types/auth.types'
 
 const ALTERNATIVES_RADIUS_METERS = 700
 
-const app = new Elysia({ prefix: '/gbfs' }).use(requireAuth)
+const app = new Elysia({ prefix: '/gbfs' })
+  .use(optionalAuth)
+  .use(makeClientRateLimit({ name: 'gbfs', limit: 120 }))
 
 app.get('/nearby-stations', ({ query }) =>
   requestBarrelman('/gbfs/nearby-stations', query, { cacheControl: 'no-cache' }),
@@ -37,7 +39,8 @@ app.get('/station', ({ query }) =>
   },
 )
 
-app.use(permissions(PermissionId.PREMIUM_NAVIGATION)).get(
+// Its own instance: a guard added to `app` would also cover the routes above.
+const premium = new Elysia().use(permissions(PermissionId.PREMIUM_NAVIGATION)).get(
   '/station/alternatives',
   async ({ query, status }) => {
     const original = { lat: query.lat, lng: query.lng }
@@ -71,5 +74,7 @@ app.use(permissions(PermissionId.PREMIUM_NAVIGATION)).get(
     },
   },
 )
+
+app.use(premium)
 
 export default app

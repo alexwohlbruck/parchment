@@ -1,4 +1,4 @@
-import { index, pgEnum, pgTable, text, timestamp } from 'drizzle-orm/pg-core'
+import { boolean, index, pgEnum, pgTable, text, timestamp } from 'drizzle-orm/pg-core'
 import { users } from './users.schema'
 import { oauthClients } from './oauth.schema'
 import { ACCESS_TOKEN_KINDS } from '../types/access-token.types'
@@ -19,6 +19,8 @@ export const accessTokens = pgTable(
     scopes: text('scopes').array().notNull(),
     tokenHash: text('token_hash').notNull().unique(),
     hint: text('hint').notNull(),
+    /** Skips every request rate limit; only an admin can make one. */
+    unlimited: boolean('unlimited').notNull().default(false),
     expiresAt: timestamp('expires_at'),
     refreshHash: text('refresh_hash').unique(),
     refreshExpiresAt: timestamp('refresh_expires_at'),

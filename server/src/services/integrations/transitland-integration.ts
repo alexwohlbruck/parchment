@@ -1,3 +1,4 @@
+import { budgetedFetch } from '../../lib/upstream-budget'
 import {
   IntegrationConfig,
   IntegrationTestResult,
@@ -89,7 +90,7 @@ export class TransitlandIntegration implements Integration<TransitlandConfig> {
       const testUrl =
         'https://transit.land/api/v2/tiles/routes/tiles/0/0/0.pbf?apikey=' +
         encodeURIComponent(config.apiKey)
-      const response = await fetch(testUrl)
+      const response = await budgetedFetch(IntegrationId.TRANSITLAND, testUrl)
 
       if (!response.ok) {
         return {
@@ -128,7 +129,7 @@ export class TransitlandIntegration implements Integration<TransitlandConfig> {
     if (name) params.append('search', name)
 
     try {
-      const response = await fetch(`${baseUrl}?${params.toString()}`)
+      const response = await budgetedFetch(IntegrationId.TRANSITLAND, `${baseUrl}?${params.toString()}`)
       if (!response.ok) return []
 
       const data = await response.json()
@@ -164,7 +165,7 @@ export class TransitlandIntegration implements Integration<TransitlandConfig> {
     if (options?.limit) params.append('limit', options.limit.toString())
 
     try {
-      const response = await fetch(`${url}?${params.toString()}`)
+      const response = await budgetedFetch(IntegrationId.TRANSITLAND, `${url}?${params.toString()}`)
       if (!response.ok) return []
 
       const data = await response.json()
@@ -338,7 +339,7 @@ export class TransitlandIntegration implements Integration<TransitlandConfig> {
       const fullUrl = `${url}?${params.toString()}`
 
       const fetchStart = Date.now()
-      const response = await fetch(fullUrl)
+      const response = await budgetedFetch(IntegrationId.TRANSITLAND, fullUrl)
       const fetchTime = Date.now() - fetchStart
       logger.debug(`[PERF] Transitland API fetch: ${fetchTime}ms`)
 

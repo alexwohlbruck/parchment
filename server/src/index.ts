@@ -58,6 +58,8 @@ import { clearProductCache } from './services/subscription.service'
 import { bootstrapRealtime } from './services/realtime/bootstrap'
 import { startSessionWatchdog } from './services/realtime/session-watchdog.service'
 import { startListingSweeper } from './services/web-place-listings.service'
+import { startDeviceTransferSweep } from './services/device-transfer.service'
+import { apiRateLimit } from './middleware/rate-limit.middleware'
 import { syncPermissionsAndRoles } from './seed/sync-permissions'
 import { i18nPlugin } from './lib/i18n/plugin'
 import { translatorFor } from './lib/i18n/translate'
@@ -101,6 +103,7 @@ async function main() {
 
   app.use(loggerMiddleware)
   app.use(cors(corsConfig))
+  app.use(apiRateLimit)
   app.use(swagger(swaggerConfig))
   app.use(i18nPlugin)
 
@@ -185,6 +188,7 @@ async function main() {
   startLocationRetentionSweep()
   startSessionWatchdog()
   startListingSweeper()
+  startDeviceTransferSweep()
 
   try {
     logger.debug('i18n configured')

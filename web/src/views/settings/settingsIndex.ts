@@ -1,6 +1,7 @@
 import {
   MessageCircleQuestionIcon,
   BlocksIcon,
+  CableIcon,
   CodeIcon,
   ServerCogIcon,
   CogIcon,
@@ -295,6 +296,29 @@ export const settingsIndex: SettingsPageDef[] = [
         id: 'ask-key',
         titleKey: 'settings.ask.key.title',
         keywords: ['openrouter', 'api key', 'model'],
+      },
+    ],
+  },
+  {
+    pageId: 'connections',
+    to: '/settings/connections',
+    icon: CableIcon,
+    iconColor: 'cobalt',
+    sections: [
+      {
+        id: 'assistants',
+        titleKey: 'settings.connections.assistants.title',
+        keywords: ['mcp', 'claude', 'chatgpt', 'ai', 'connector', 'assistant', 'oauth', 'connected apps'],
+      },
+      {
+        id: 'access-tokens',
+        titleKey: 'settings.auth.tokens.title',
+        keywords: ['api key', 'token', 'access token', 'script', 'bearer'],
+      },
+      {
+        id: 'developers',
+        titleKey: 'settings.connections.developers.title',
+        keywords: ['api', 'docs', 'documentation', 'rate limit', 'swagger'],
       },
     ],
   },

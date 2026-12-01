@@ -41,7 +41,9 @@ function usageText(token: AccessTokenSummary) {
   const expiry = token.expiresAt
     ? t('settings.auth.tokens.expires', { date: dayjs(token.expiresAt).format('ll') })
     : t('settings.auth.tokens.neverExpires')
-  return [scopesText(token), used, expiry].join(' · ')
+  const parts = [scopesText(token), used, expiry]
+  if (token.unlimited) parts.unshift(t('settings.auth.tokens.unlimited'))
+  return parts.join(' · ')
 }
 
 async function revoke(token: AccessTokenSummary) {

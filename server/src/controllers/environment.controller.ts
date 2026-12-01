@@ -1,5 +1,6 @@
 import { Elysia, t } from 'elysia'
-import { requireAuth } from '../middleware/auth.middleware'
+import { optionalAuth } from '../middleware/auth.middleware'
+import { makeClientRateLimit } from '../middleware/rate-limit.middleware'
 import { getStationsGeoJson } from '../services/air-quality.service'
 import { parseBbox, EMPTY_FC } from '../lib/wildfire'
 import { getFireHotspots, getFirePerimeters, getSmokePlumes } from '../services/wildfire.service'
@@ -87,8 +88,10 @@ tileApp.get(
   { params: tileParams },
 )
 
-// Authenticated data routes (GeoJSON overlays).
-const app = new Elysia({ prefix: '/environment' }).use(requireAuth)
+// GeoJSON overlays.
+const app = new Elysia({ prefix: '/environment' })
+  .use(optionalAuth)
+  .use(makeClientRateLimit({ name: 'environment', limit: 120 }))
 
 // Air quality — OpenAQ ground stations (needs the OpenAQ integration configured)
 app.get(

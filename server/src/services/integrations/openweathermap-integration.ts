@@ -1,3 +1,4 @@
+import { budgetedFetch } from '../../lib/upstream-budget'
 import {
   IntegrationConfig,
   IntegrationTestResult,
@@ -84,7 +85,7 @@ export class OpenWeatherMapIntegration implements Integration<OpenWeatherMapConf
       // Using the simpler current weather API which is always available
       const url = `https://api.openweathermap.org/data/2.5/weather?lat=51.5074&lon=-0.1278&appid=${config.apiKey}&units=metric`
 
-      const response = await fetch(url)
+      const response = await budgetedFetch(IntegrationId.OPENWEATHERMAP, url)
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}))
@@ -126,7 +127,7 @@ export class OpenWeatherMapIntegration implements Integration<OpenWeatherMapConf
       
       // Fetch weather data using Current Weather API 2.5 (free tier)
       const weatherUrl = `${this.WEATHER_URL}?lat=${lat}&lon=${lng}&appid=${this.config.apiKey}&units=metric&lang=${languageCode}`
-      const weatherResponse = await fetch(weatherUrl)
+      const weatherResponse = await budgetedFetch(IntegrationId.OPENWEATHERMAP, weatherUrl)
 
       if (!weatherResponse.ok) {
         const errorData = await weatherResponse.json().catch(() => ({}))
@@ -177,7 +178,7 @@ export class OpenWeatherMapIntegration implements Integration<OpenWeatherMapConf
   /** The next six hours, from the two 3-hour forecast steps after now. */
   async getOutlook(lat: number, lng: number): Promise<WeatherOutlook> {
     this.ensureInitialized()
-    const response = await fetch(`${this.FORECAST_URL}?lat=${lat}&lon=${lng}&cnt=2&units=metric&appid=${this.config.apiKey}`)
+    const response = await budgetedFetch(IntegrationId.OPENWEATHERMAP, `${this.FORECAST_URL}?lat=${lat}&lon=${lng}&cnt=2&units=metric&appid=${this.config.apiKey}`)
     if (!response.ok) throw new Error(`Forecast API error: ${response.status}`)
     return outlookFromForecast(await response.json())
   }

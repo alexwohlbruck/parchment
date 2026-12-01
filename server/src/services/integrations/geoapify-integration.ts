@@ -1,3 +1,4 @@
+import { spendUpstream } from '../../lib/upstream-budget'
 import axios from 'axios'
 import {
   IntegrationConfig,
@@ -135,6 +136,7 @@ export class GeoapifyIntegration implements Integration<GeoapifyConfig> {
         apiKey: config.apiKey,
       }
 
+      spendUpstream(IntegrationId.GEOAPIFY)
       const response = await axios.get(url, { params })
       
       if (response.status === 200 && response.data) {
@@ -182,6 +184,7 @@ export class GeoapifyIntegration implements Integration<GeoapifyConfig> {
 
       params.filter = `rect:${bounds.west},${bounds.south},${bounds.east},${bounds.north}`
 
+      spendUpstream(IntegrationId.GEOAPIFY)
       const response = await axios.get(this.placesBaseUrl, { params })
 
       if (!response.data.features) {
@@ -245,6 +248,7 @@ export class GeoapifyIntegration implements Integration<GeoapifyConfig> {
         }
       }
 
+      spendUpstream(IntegrationId.GEOAPIFY)
       const response = await axios.get(url, { params })
 
       if (!response.data?.features) {
@@ -293,6 +297,7 @@ export class GeoapifyIntegration implements Integration<GeoapifyConfig> {
         params.bias = `proximity:${lng},${lat}`
       }
 
+      spendUpstream(IntegrationId.GEOAPIFY)
       const response = await axios.get(url, { params })
 
       if (!response.data?.features) {
@@ -331,6 +336,7 @@ export class GeoapifyIntegration implements Integration<GeoapifyConfig> {
         format: 'geojson',
       }
 
+      spendUpstream(IntegrationId.GEOAPIFY)
       const response = await axios.get(url, { params })
 
       if (!response.data?.features) {
@@ -365,6 +371,7 @@ export class GeoapifyIntegration implements Integration<GeoapifyConfig> {
         format: 'geojson',
       }
 
+      spendUpstream(IntegrationId.GEOAPIFY)
       const response = await axios.get(url, { params })
 
       if (!response.data?.features?.[0]) {
@@ -455,6 +462,7 @@ export class GeoapifyIntegration implements Integration<GeoapifyConfig> {
         '[Geoapify] Routing request params',
       )
 
+      spendUpstream(IntegrationId.GEOAPIFY)
       const response = await axios.get(url, { params })
 
       if (!response.data) {

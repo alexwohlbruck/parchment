@@ -4,6 +4,12 @@
 
 ### Changed
 
+### Fixed
+
+## [0.28.1] - 2026-12-01
+
+### Changed
+
 * 3D bridges have rounded concrete sides that stand out from the road they carry, light in light mode and dark in dark mode.
 
 ### Fixed

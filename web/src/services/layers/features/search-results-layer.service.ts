@@ -126,6 +126,13 @@ export function useSearchResultsLayerService() {
     }
   }
 
+  /** Follows a basemap repainted in place, whose look the labels borrow. */
+  function restyleSearchResultsLayer(mapStrategy: MapStrategy) {
+    const map = mapStrategy.mapInstance
+    if (!map.getLayer(SEARCH_RESULTS_LABELS_LAYER_ID)) return
+    mapStrategy.restyleLayer(createSearchResultsLayer(basemapPoiLook(map.getStyle()?.layers ?? [])))
+  }
+
   function initializeSearchResultsReactivity(mapStrategy: MapStrategy) {
     if (!mapStrategy || searchResultsReactivityInitialized) return
 
@@ -327,6 +334,7 @@ export function useSearchResultsLayerService() {
   return {
     createSearchResultsLayer,
     initializeSearchResultsLayer,
+    restyleSearchResultsLayer,
     updateSearchResultsData,
     updateSearchResultsHoverState,
     removeSearchResultsLayer,

@@ -314,6 +314,13 @@ function mapService() {
       onStyleLoad()
     })
 
+    bindMapEvent('restyle', () => {
+      searchResultsLayerService.restyleSearchResultsLayer(mapStrategy)
+      recentPlacesLayerService.restyleRecentPlacesLayer(mapStrategy)
+      collectionMarkersLayerService.restyleCollectionMarkersLayer(mapStrategy)
+      portolanTransitService.restylePortolanTransit(mapStrategy)
+    })
+
     bindMapEvent('move', data => {
       mapStore.emit('move', data)
     })

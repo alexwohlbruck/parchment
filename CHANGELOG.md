@@ -4,6 +4,8 @@
 
 ### Changed
 
+* Names of campuses, parks and other large grounds keep their icon and stay in the same spot at every zoom, in slightly smaller type.
+
 ### Fixed
 
 ## [0.28.1] - 2026-12-01

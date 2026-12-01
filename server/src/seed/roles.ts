@@ -68,24 +68,11 @@ const alpha: Role = {
   id: 'alpha',
   name: 'Alpha tester',
   description:
-    'A privileged tester with every premium feature plus read-only admin access to users, roles, permissions, system integrations, and system status. Can invite new users (including other alpha testers), but cannot edit or remove them, grant a role above their own, or view integration secrets.',
+    'A privileged tester with every premium feature plus read-only access to system integrations and system status.',
   permissions: [
-    // Every premium feature (inherits the basic + premium permission sets)
     ...(premium.permissions as PermissionId[]),
-    // Read-only admin access. Deliberately excludes USERS_UPDATE/USERS_DELETE,
-    // every ROLES write permission, and INTEGRATIONS_WRITE_SYSTEM —
-    // system-integration secrets are only returned on the write path, so
-    // read-system alone never exposes them.
-    PermissionId.USERS_READ,
-    PermissionId.ROLES_READ,
-    PermissionId.PERMISSIONS_READ,
     PermissionId.INTEGRATIONS_READ_SYSTEM,
     PermissionId.SYSTEM_READ,
-    // Invite-only user creation. The invite endpoint lets a caller without
-    // USERS_UPDATE grant only the default 'user' role plus roles they hold —
-    // so alpha can invite plain users and other alpha testers, but never an
-    // elevated account like admin.
-    PermissionId.USERS_CREATE,
   ],
 }
 

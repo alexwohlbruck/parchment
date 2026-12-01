@@ -10,6 +10,7 @@
 * Building entrances and exits show as small dots from closer street zooms, turning into door signs once you zoom right in.
 * On a phone, the menu on your Home and Work tiles opens as a sheet with bigger buttons.
 * Saved places in search keep their own icon, with a badge for each collection they're in (up to 3).
+* Switching between light and dark mode recolours the map in place, almost instantly, instead of reloading it.
 
 ### Fixed
 

@@ -7,7 +7,6 @@ import { mercator, metresPerUnit, standing, TOUCHDOWN, BOX_MIN, underWay, runsWi
 import { translate } from '@/lib/map-objects/object-layer'
 import { HD_FADE } from '@/lib/map-style/road-markings'
 import { liveBuildingShade } from '@/lib/map/building-shade'
-import type { OcclusionFrame } from 'maplibre-gl'
 import type { GroundOcclusion, SunFrame } from '@/lib/map/sun-shadow'
 import { queryFeatures } from '../map-query'
 import { routeOverlay } from './route-overlay'
@@ -149,9 +148,6 @@ export class BakedBridgeLayer {
   get shadowVersion() { return this.version }
   receiveSun(frame: SunFrame) { this.sun = frame }
   receiveOcclusion(occlusion: GroundOcclusion) { this.occlusion = occlusion }
-  drawOcclusion(gl: WebGL2RenderingContext, frame: OcclusionFrame) {
-    if (this.covered && this.drawn) for (const [id, part] of this.parts) if (this.wanted.has(id)) part.shadow.drawOcclusion(gl, frame)
-  }
   drawSunDepth(gl: WebGL2RenderingContext, frame: SunFrame) {
     if (this.covered && this.drawn) for (const [id, part] of this.parts) if (this.wanted.has(id)) part.shadow.drawSunDepth(gl, frame, this.exaggeration())
   }
@@ -911,7 +907,7 @@ export class BakedBridgeLayer {
         this.pending.delete(id)
         const buffers = uploadMesh(gl, data)
         const shadow = new MeshShadow()
-        shadow.set(gl, buffers.position, data.ranges.paintFrom, data.origin, buffers.indices, buffers.lift, buffers.bias)
+        shadow.set(gl, buffers.position, data.ranges.paintFrom, data.origin, buffers.indices, buffers.lift)
         this.parts.set(id, { data: { origin: data.origin, ranges: data.ranges, stands: data.stands, under: data.under, tracks: data.tracks }, buffers, shadow, bytes, bounds: standBounds(data.stands), extent: extentOf(data.position, data.origin) })
         this.partGrid = null
         this.bytes += bytes

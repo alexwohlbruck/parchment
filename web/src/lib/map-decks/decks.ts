@@ -833,8 +833,8 @@ export function vertex(out: Mesh, p: ArrayLike<number>, n: ArrayLike<number>, co
 
 const NO_SPREAD = [0, 0, 0]
 
-/** Metres toward the eye a deck's surface is drawn where it lies on the ground, fading to none `fade` metres up: the drawn terrain is coarser than the deck's. Under `occluding` of the full bias, a metre or so up, it closes the ground in. */
-export const TOUCHDOWN = { bias: 1.5, fade: 3, occluding: 0.7 }
+/** Metres toward the eye a deck's surface is drawn where it lies on the ground, fading to none `fade` metres up: the drawn terrain is coarser than the deck's. */
+export const TOUCHDOWN = { bias: 1.5, fade: 3 }
 
 /** The bias for a surface `height` metres over the ground. */
 export const touchdown = (height: number) => TOUCHDOWN.bias * Math.max(0, Math.min(1, 1 - height / TOUCHDOWN.fade))

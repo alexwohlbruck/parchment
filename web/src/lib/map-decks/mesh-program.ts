@@ -2,7 +2,7 @@
  * The flat-shaded, sun-lit program decks and tunnels draw with, and the
  * buffers a built mesh is uploaded into.
  */
-import { TOUCHDOWN, type Mesh } from './decks'
+import type { Mesh } from './decks'
 import { linkProgram, programReady } from '@/lib/map/rendering/gl-program'
 import { MATERIALS } from './baked/mesh-file'
 import { bindOcclusion, bindSun, GROUND_OCCLUSION_GLSL, GROUND_OCCLUSION_UNIFORMS, lightAbout, SUN_SHADOW_GLSL, SUN_SHADOW_UNIFORMS, type GroundOcclusion, type SunFrame } from '@/lib/map/sun-shadow'
@@ -84,9 +84,7 @@ const FS = `#version 300 es
   ${GROUND_OCCLUSION_GLSL}
   void main() {
     float shadow = u_shadowAlpha * sunShade(v_sun, v_slope);
-    // Only as low as the surface lies under the occlusion it casts, so it never darkens in its own.
-    float grade = smoothstep(${TOUCHDOWN.occluding.toFixed(2)}, 1.0, v_grade);
-    float occlusion = grade > 0.0 ? grade * groundOcclusion(v_occlusion) : 0.0;
+    float occlusion = v_grade > 0.0 ? v_grade * groundOcclusion(v_occlusion) : 0.0;
     fragColor = vec4(v_color * (1.0 - shadow) * (1.0 - occlusion) + u_shadowColor * shadow, 1.0);
   }`
 

@@ -1,7 +1,7 @@
 {
   "name": "parchment",
   "private": true,
-  "version": "0.27.3",
+  "version": "0.27.4",
   "type": "module",
   "scripts": {
     "dev": "vite --host",
@@ -83,9 +83,10 @@
     "latest": "^0.2.0",
     "lucide-static": "^0.511.0",
     "lucide-vue-next": "0.475.0",
+    "mangrove-reviews": "^0.8.1",
     "mapbox-gl": "^3.27.0",
     "mapillary-js": "^4.1.2",
-    "maplibre-gl": "github:alexwohlbruck/maplibre-gl-js#v6.20.0-transit.1-terrain.2",
+    "maplibre-gl": "github:alexwohlbruck/maplibre-gl-js#v6.20.0-transit.1-terrain.3",
     "mitt": "^3.0.1",
     "modern-screenshot": "^4.7.0",
     "mousetrap": "^1.6.5",

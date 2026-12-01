@@ -4,7 +4,7 @@ import { computed } from 'vue'
 const props = withDefaults(
   defineProps<{
     name: string
-    size?: 'xs' | 'sm' | 'md' | 'lg'
+    size?: '2xs' | 'xs' | 'sm' | 'md' | 'lg'
   }>(),
   {
     size: 'md',
@@ -30,6 +30,8 @@ const svgContent = computed(() => {
 
 const sizeClass = computed(() => {
   switch (props.size) {
+    case '2xs':
+      return 'size-2.5'
     case 'xs':
       return 'size-3'
     case 'sm':

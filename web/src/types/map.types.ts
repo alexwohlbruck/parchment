@@ -231,6 +231,8 @@ export type MapEvents = {
   // programmatic camera moves). Drives the north-up and city-grid snap.
   rotateend: MapCamera
   'style.load': MapInstance
+  /** The live style repainted in place, for a theme switch, without a `style.load`. */
+  restyle: MapInstance
   contextmenu: {
     lngLat: LngLat
     point: { x: number; y: number }

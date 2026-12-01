@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { basemapPoiLook, isBasemapPoiLayer, RAISED_POI_SOURCE } from './basemap-poi-look'
+import { BUILDING_LABELS_LAYER } from '@/lib/map-style/building-labels'
 
 const SIZE = ['interpolate', ['linear'], ['zoom'], 15, 11, 18, 13]
 
@@ -16,6 +17,12 @@ describe('basemapPoiLook', () => {
   const layers = [
     { id: 'Building 3D', type: 'fill-extrusion', 'source-layer': 'building' },
     { id: 'POI dots', type: 'symbol', source: RAISED_POI_SOURCE, layout: { 'icon-size': 0.5 } },
+    {
+      id: BUILDING_LABELS_LAYER,
+      type: 'symbol',
+      source: RAISED_POI_SOURCE,
+      layout: { 'icon-image': 'circle', 'icon-size': 0.4, 'text-field': ['get', 'name'], 'text-anchor': 'bottom' },
+    },
     {
       id: 'Food',
       type: 'symbol',
@@ -50,11 +57,12 @@ describe('basemapPoiLook', () => {
   })
 
   test('knows when the style composites badges', () => {
-    const food = { ...layers[2], layout: { ...layers[2].layout, 'icon-image': ['concat', 'poi|', ['get', 'class']] } }
+    const base = layers.find(l => l.id === 'Food')!
+    const food = { ...base, layout: { ...base.layout, 'icon-image': ['concat', 'poi|', ['get', 'class']] } }
     expect(basemapPoiLook([food])?.badges).toBe(true)
   })
 
   test('is null for a style with no POI labels', () => {
-    expect(basemapPoiLook(layers.slice(0, 2))).toBeNull()
+    expect(basemapPoiLook(layers.filter(l => l.id !== 'Food'))).toBeNull()
   })
 })

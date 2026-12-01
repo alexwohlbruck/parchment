@@ -260,6 +260,23 @@ describe('BarrelmanIntegration', () => {
       mockAxiosPost.mockResolvedValueOnce({ data: [] })
       expect(await integration.searchPlaces('nothing')).toEqual([])
     })
+
+    test('carries imported reviews, their photos and a Mangrove credit', async () => {
+      const reviews = {
+        rating: 90, count: 1, ratedCount: 1,
+        items: [{
+          id: 'sig-1', source: 'mangrove', rating: 90, text: 'Lovely', author: 'ana', language: null,
+          license: 'CC-BY-4.0', images: [{ src: 'https://files.mangrove.reviews/a', label: null }],
+          createdAt: '2026-11-01T00:00:00.000Z', updatedAt: '2026-11-01T00:00:00.000Z',
+        }],
+      }
+      mockAxiosPost.mockResolvedValueOnce({ data: [{ ...baseResult, name: 'Cafe', reviews }] })
+      const [place] = await integration.searchPlaces('cafe')
+      expect(place.reviews?.map((r) => r.value.text)).toEqual(['Lovely'])
+      expect(place.ratings?.rating.value).toBe(0.9)
+      expect(place.photos.map((p) => p.value.url)).toEqual(['https://files.mangrove.reviews/a'])
+      expect(place.sources.map((s) => s.id)).toEqual(['osm', 'mangrove'])
+    })
   })
 
   describe('adaptPlace — geometry', () => {

@@ -2,14 +2,32 @@
 
 ### Added
 
+* Campuses, parks, hospitals, airports, shopping centres and residential communities are named in large type in the middle of their grounds once you zoom in far enough to see them as an area.
+* Places show open reviews, ratings and photos from Mangrove, and search finds places by what their reviews say. Sign in with Mangrove (OpenStreetMap, Bluesky, Google, GitHub or a passkey) to write your own.
+
+### Changed
+
+* Building entrances and exits show as small dots from closer street zooms, turning into door signs once you zoom right in.
+* On a phone, the menu on your Home and Work tiles opens as a sheet with bigger buttons.
+* Saved places in search keep their own icon, with a badge for each collection they're in (up to 3).
+* Switching between light and dark mode recolours the map in place, almost instantly, instead of reloading it.
+
+### Fixed
+
+* Recent places, search results and saved places on the map show their full-size icon with the name below it again, instead of a tiny icon under the name.
+* Buildings on hills no longer sink into the 3D terrain, and short ones on a slope stand clear of it.
+* Swiping away a sheet stacked on another no longer drags the one behind it along.
+* On a trip with several stops, directions walk you back to where you parked before driving or riding to the next stop.
+
+## [0.27.4] - 2026-11-28
+
+### Added
+
 * Connect Claude, ChatGPT and other MCP apps by signing in to Parchment, and choose what each one can see and change.
 * Create access tokens in **Settings → Account** that reach only what you allow, and revoke them or disconnect apps anytime.
 * Command palette options mark the one currently in use with a check, like your theme, map style or units.
 * Export your data from **Settings → Account**, all at once or one part at a time. Places also come as GeoJSON and KML, and routes as GPX.
-
-### Changed
-
-### Fixed
+* Directions to an airport, campus, hospital or zoo now ask where inside it you're headed: its terminals, buildings or attractions, plus parking when you're driving.
 
 ## [0.27.3] - 2026-11-27
 

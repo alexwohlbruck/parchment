@@ -14,12 +14,6 @@ import { useBookmarksStore } from '@/stores/library/bookmarks.store'
 import { useBookmarksService } from '@/services/library/bookmarks.service'
 import { useDirectionsService } from '@/services/directions.service'
 import { PlaceCard } from '@/components/place/card'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
 import { ItemIcon } from '@/components/ui/item-icon'
 import { AppRoute } from '@/router'
 import type { Bookmark } from '@/types/library.types'
@@ -163,6 +157,33 @@ function openBookmark(bookmark: Bookmark) {
 async function removePreset(bookmark: Bookmark) {
   await bookmarksService.clearFrequent(bookmark.id)
 }
+
+function placeMenuItems(bookmark: Bookmark): MenuItemDefinition[] {
+  return [
+    {
+      type: 'item',
+      id: 'directions',
+      label: t('directions.directions'),
+      icon: NavigationIcon,
+      onSelect: () => startDirections(bookmark),
+    },
+    {
+      type: 'item',
+      id: 'open',
+      label: t('general.open'),
+      icon: MapPinIcon,
+      onSelect: () => openBookmark(bookmark),
+    },
+    {
+      type: 'item',
+      id: 'remove',
+      label: t('general.remove'),
+      icon: Trash2Icon,
+      variant: 'destructive',
+      onSelect: () => removePreset(bookmark),
+    },
+  ]
+}
 </script>
 
 <template>
@@ -185,30 +206,23 @@ async function removePreset(bookmark: Bookmark) {
         @click="startDirections(entry.bookmark)"
       >
         <template #trailing>
-          <DropdownMenu>
-            <DropdownMenuTrigger as-child @click.stop>
+          <ResponsiveDropdown
+            align="end"
+            content-class="w-44"
+            :items="placeMenuItems(entry.bookmark)"
+            :title="entry.title"
+          >
+            <template #trigger="{ open }">
               <button
+                type="button"
                 class="shrink-0 size-5 rounded-md flex items-center justify-center text-muted-foreground hover:bg-secondary/70 hover:text-foreground transition-colors"
                 :aria-label="t('general.more')"
+                @click.stop="open"
               >
                 <MoreVerticalIcon class="size-3.5" />
               </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" class="w-44">
-              <DropdownMenuItem @click="startDirections(entry.bookmark)">
-                <NavigationIcon class="size-4 mr-2" />
-                {{ t('directions.directions') }}
-              </DropdownMenuItem>
-              <DropdownMenuItem @click="openBookmark(entry.bookmark)">
-                <MapPinIcon class="size-4 mr-2" />
-                {{ t('general.open') }}
-              </DropdownMenuItem>
-              <DropdownMenuItem class="text-destructive" @click="removePreset(entry.bookmark)">
-                <Trash2Icon class="size-4 mr-2" />
-                {{ t('general.remove') }}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+            </template>
+          </ResponsiveDropdown>
         </template>
       </PlaceCard>
 

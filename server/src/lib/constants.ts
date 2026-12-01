@@ -22,6 +22,7 @@ export const SOURCE = {
   GEOAPIFY: 'geoapify',
   TRANSITLAND: 'transitland',
   OVERTURE: 'overture',
+  MANGROVE: 'mangrove',
   /** A business's own website, for places OSM doesn't have yet. */
   WEB: 'web',
 } as const
@@ -52,6 +53,7 @@ export const SOURCE_PRIORITIES = {
   [SOURCE.YELP]: 50,
   [SOURCE.FOURSQUARE]: 40,
   [SOURCE.TRIPADVISOR]: 40,
+  [SOURCE.MANGROVE]: 35,
   [SOURCE.OPENTABLE]: 30,
   [SOURCE.WEB]: 60, // The business's own site outranks listings about it
 } as const
@@ -75,6 +77,7 @@ export const INTEGRATION_PRIORITIES: Partial<Record<IntegrationId, number>> = {
   [IntegrationId.VALHALLA]: 60, // Fast, free, good coverage for routing
   [IntegrationId.OVERPASS]: 50, // Slowest, free, supports any OSM tags (fallback)
   [IntegrationId.WIKIMEDIA]: 45, // Free, images, depends on Wikidata
+  [IntegrationId.MANGROVE]: 35, // Free, open reviews; sparse, so ranks below Foursquare
 } as const
 
 // TODO: Refactor business status to common schema

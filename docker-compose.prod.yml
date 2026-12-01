@@ -8,7 +8,7 @@ services:
   # Parchment backend server DB
   parchment-db:
     container_name: parchment-db
-    image: kartoza/postgis:latest
+    image: kartoza/postgis:18.6-3.6.4--v2026.10.25
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}

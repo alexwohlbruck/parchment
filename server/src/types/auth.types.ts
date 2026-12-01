@@ -37,6 +37,7 @@ export enum PermissionId {
   LOCATION_SHARING = 'location:sharing',
   NOTES_WRITE = 'notes:write',
   PLACES_LISTINGS_WRITE = 'places:listings:write',
+  ACCESS_TOKENS_UNLIMITED = 'access-tokens:unlimited',
 }
 
 export type PermissionRule =

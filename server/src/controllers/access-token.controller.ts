@@ -12,6 +12,8 @@ import {
   PERSONAL_TOKEN_DAYS,
   TOKEN_SCOPES,
 } from '../types/access-token.types'
+import { getPermissions, hasPermission } from '../services/auth.service'
+import { PermissionId } from '../types/auth.types'
 
 const scopeSchema = t.UnionEnum(TOKEN_SCOPES)
 
@@ -21,6 +23,7 @@ const summaryFields = {
   name: t.String(),
   scopes: t.Array(scopeSchema),
   hint: t.String(),
+  unlimited: t.Boolean(),
   createdAt: t.Date(),
   lastUsedAt: t.Nullable(t.Date()),
   expiresAt: t.Nullable(t.Date()),
@@ -45,22 +48,29 @@ const app = new Elysia({ prefix: '/auth/tokens' })
   .use(createLimit)
   .post(
     '/',
-    async ({ user, body, set }) => {
+    async ({ user, body, set, status, t }) => {
+      if (body.unlimited && !hasPermission(await getPermissions(user.id), PermissionId.ACCESS_TOKENS_UNLIMITED)) {
+        return status(403, { message: t('errors.auth.forbidden') })
+      }
       set.status = 201
-      return createPersonalToken(user.id, body.name.trim(), body.scopes, body.expiresInDays)
+      return createPersonalToken(user.id, body.name.trim(), body.scopes, body.expiresInDays, body.unlimited)
     },
     {
       body: t.Object({
         name: t.String({ minLength: 1, maxLength: 60 }),
         scopes: t.Array(scopeSchema, { minItems: 1, uniqueItems: true }),
         expiresInDays: t.Nullable(t.UnionEnum(PERSONAL_TOKEN_DAYS)),
+        unlimited: t.Optional(t.Boolean({ description: 'Skip every rate limit. Needs the `access-tokens:unlimited` permission.' })),
       }),
-      response: { 201: t.Object({ ...summaryFields, secret: t.String() }) },
+      response: {
+        201: t.Object({ ...summaryFields, secret: t.String() }),
+        403: t.Object({ message: t.String() }),
+      },
       detail: {
         tags: ['Auth'],
         summary: 'Create a personal access token',
         description:
-          'Returns the secret once; only its hash is stored. Send it as `Authorization: Bearer <secret>` to reach the routes and MCP tools its scopes allow. Scoped tokens can never manage tokens, sessions or the account.',
+          'Returns the secret once; only its hash is stored. Send it as `Authorization: Bearer <secret>` to reach the routes and MCP tools its scopes allow. Scoped tokens can never manage tokens, sessions or the account. Requests made with a token are rate-limited per token; an `unlimited` token, which only an admin can create, is not.',
       },
     },
   )

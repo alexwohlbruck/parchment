@@ -31,6 +31,7 @@
  * Objects are read from the same vector source their flat form is drawn from,
  * so the two cannot disagree about what exists.
  */
+import { styleLight } from '@/lib/map/style-light'
 import { Births, GRACE_SECONDS, GROW_SECONDS } from './births'
 import { sourceFeatureSteps } from '@/lib/map/source-features'
 import { ghostBlend } from '@/lib/map/ghost-blend'
@@ -1610,9 +1611,7 @@ export class ObjectLayer {
    * normals the horizontal part is reversed.
    */
   private lightDirection(): [number, number, number] {
-    const light = this.map.style?.light
-    const position = light?.getCartesianPosition?.() ?? light?.properties?.get?.('position')
-    const [x, y, z] = Array.isArray(position) ? position : [0.4, -0.6, 0.7]
+    const [x, y, z] = styleLight(this.map).position
     const length = Math.hypot(x, y, z) || 1
     return [-x / length, -y / length, z / length]
   }

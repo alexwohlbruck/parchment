@@ -8,7 +8,7 @@
 
 * On a phone, the menu on your Home and Work tiles opens as a sheet with bigger buttons.
 * Saved places in search keep their own icon, with a badge for each collection they're in (up to 3).
-* 3D bridges have rounded concrete sides that stand out from the road they carry, light by day and dark in dark mode.
+* 3D bridges have rounded concrete sides that stand out from the road they carry, light in light mode and dark in dark mode.
 
 ### Fixed
 

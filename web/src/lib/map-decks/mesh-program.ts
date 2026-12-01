@@ -18,6 +18,7 @@ const VS = `#version 300 es
   uniform float u_travelled;
   uniform mat4 u_sunLight;
   uniform vec3 u_light;
+  uniform vec2 u_relief;
   uniform float u_hd;
   uniform vec3 u_eye;
   uniform float u_per_metre;
@@ -45,12 +46,15 @@ const VS = `#version 300 es
     float sun = dot(n, u_light) * 0.5 + 0.5;
     float sky = n.z * 0.5 + 0.5;
     float lit = mix(0.62, 1.0, mix(sun, sky, 0.6));
-    // A deck's top is the flat road's colour, unshaded, so it meets the road it carries.
+    // A deck's top is shaded as the terrain shades the road draped on it (FORK.md, terrain relief shading), so it meets that road in one colour.
     // A route vertex carries its metres along the route in y; behind u_travelled it takes the travelled slot.
     int shift = a_color.y >= 0.0 && a_color.y < u_travelled ? ${MATERIALS.indexOf('travelled') - MATERIALS.indexOf('route')} : 0;
     vec3 high = u_materials ? u_palette[routeSlot(int(a_color.x), shift)] : a_color;
     vec3 low = u_materials ? u_palette[routeSlot(int(a_low.x), shift)] : a_low;
-    v_color = mix(low, high, u_hd) * max(lit, n.z);
+    float slope = mix(1.0 - u_relief.x, 1.0, clamp(dot(n, u_light), 0.0, 1.0));
+    float level = mix(1.0 - u_relief.x, 1.0, clamp(u_light.z, 0.0, 1.0));
+    float relief = clamp(mix(1.0, slope / max(level, 0.05), u_relief.y), 0.3, 1.5);
+    v_color = mix(low, high, u_hd) * mix(max(lit, n.z), relief, smoothstep(0.85, 0.95, n.z));
     // Lifted: a structure stands its true height over the exaggerated ground beneath it.
     vec3 p = vec3(a_position.xy, u_lifted ? a_position.z + (u_elevation_scale - 1.0) * a_lift : a_position.z * u_elevation_scale);
     // A painted line is widened to at least u_min_px across on screen, as the flat roads' lines are.
@@ -158,6 +162,8 @@ export function eyeOf(m: ArrayLike<number>): [number, number, number] | null {
 /** What every mesh drawn in a frame shares besides the light. */
 export type MeshFrame = {
   elevationScale?: number; palette?: Float32Array
+  /** The style light's intensity and the terrain's `shading`, which shade a top as the terrain shades its slope. */
+  relief?: { intensity: number; strength: number }
   /** How far toward street zoom the view is, 1 there. */
   hd?: number; minLinePx?: number; pixelRatio?: number
   /** The buildings' shadows: their sun shadow map, and how dark and what colour a shadow is. */
@@ -176,7 +182,7 @@ export type MeshView = {
   eye?: [number, number, number] | null; perMetre?: number
 }
 
-type Locations = { uniforms: Record<'matrix' | 'light' | 'hd' | 'eye' | 'perMetre' | 'viewport' | 'minPx' | 'sunLight' | 'shadowAlpha' | 'shadowColor' | 'occlusionUv' | 'gradeBias' | 'elevationScale' | 'lifted' | 'materials' | 'palette' | 'travelled', WebGLUniformLocation | null>; sun: Record<string, WebGLUniformLocation | null>; occlusion: Record<string, WebGLUniformLocation | null>; attributes: number[]; frame: SunFrame | null; ground: GroundOcclusion | null }
+type Locations = { uniforms: Record<'matrix' | 'light' | 'relief' | 'hd' | 'eye' | 'perMetre' | 'viewport' | 'minPx' | 'sunLight' | 'shadowAlpha' | 'shadowColor' | 'occlusionUv' | 'gradeBias' | 'elevationScale' | 'lifted' | 'materials' | 'palette' | 'travelled', WebGLUniformLocation | null>; sun: Record<string, WebGLUniformLocation | null>; occlusion: Record<string, WebGLUniformLocation | null>; attributes: number[]; frame: SunFrame | null; ground: GroundOcclusion | null }
 const locations = new WeakMap<WebGLProgram, Locations>()
 
 const BLACK = [0, 0, 0]
@@ -187,7 +193,7 @@ function locate(gl: WebGL2RenderingContext, program: WebGLProgram): Locations {
   if (at) return at
   const u = (name: string) => gl.getUniformLocation(program, name)
   at = {
-    uniforms: { elevationScale: u('u_elevation_scale'), lifted: u('u_lifted'), materials: u('u_materials'), palette: u('u_palette[0]'), travelled: u('u_travelled'), matrix: u('u_matrix'), light: u('u_light'), hd: u('u_hd'), eye: u('u_eye'), perMetre: u('u_per_metre'), viewport: u('u_viewport'), minPx: u('u_min_px'), sunLight: u('u_sunLight'), shadowAlpha: u('u_shadowAlpha'), shadowColor: u('u_shadowColor'), occlusionUv: u('u_occlusionUv'), gradeBias: u('u_grade_bias') },
+    uniforms: { elevationScale: u('u_elevation_scale'), lifted: u('u_lifted'), materials: u('u_materials'), palette: u('u_palette[0]'), travelled: u('u_travelled'), matrix: u('u_matrix'), light: u('u_light'), relief: u('u_relief'), hd: u('u_hd'), eye: u('u_eye'), perMetre: u('u_per_metre'), viewport: u('u_viewport'), minPx: u('u_min_px'), sunLight: u('u_sunLight'), shadowAlpha: u('u_shadowAlpha'), shadowColor: u('u_shadowColor'), occlusionUv: u('u_occlusionUv'), gradeBias: u('u_grade_bias') },
     sun: Object.fromEntries(SUN_SHADOW_UNIFORMS.map(name => [name, u(name)])),
     occlusion: Object.fromEntries(GROUND_OCCLUSION_UNIFORMS.map(name => [name, u(name)])),
     attributes: ['a_position', 'a_normal', 'a_color', 'a_low', 'a_bias', 'a_spread', 'a_lift'].map(name => gl.getAttribLocation(program, name)),
@@ -207,6 +213,7 @@ export function useMeshProgram(gl: WebGL2RenderingContext, program: WebGLProgram
   if (frame.palette) gl.uniform3fv(at.uniforms.palette, frame.palette)
   const l = Math.hypot(light[0], light[1], light[2]) || 1
   gl.uniform3f(at.uniforms.light, light[0] / l, light[1] / l, light[2] / l)
+  gl.uniform2f(at.uniforms.relief, frame.relief?.intensity ?? 0, frame.relief?.strength ?? 0)
   gl.uniform1f(at.uniforms.hd, frame.hd ?? 1)
   gl.uniform2f(at.uniforms.viewport, gl.drawingBufferWidth, gl.drawingBufferHeight)
   gl.uniform1f(at.uniforms.minPx, (frame.minLinePx ?? 0) * (frame.pixelRatio ?? 1))

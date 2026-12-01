@@ -930,9 +930,11 @@ export class BakedBridgeLayer {
     const projection = args?.defaultProjectionData?.mainMatrix ?? args?.modelViewProjectionMatrix ?? args
     const [from, to] = HD_FADE
     const hd = this.sources.hd?.() === false ? 0 : Math.max(0, Math.min(1, (this.map.getZoom() - from) / (to - from)))
-    const exaggeration = this.map.getTerrain?.()?.exaggeration ?? 1
+    const terrain = this.map.getTerrain?.()
+    const exaggeration = terrain?.exaggeration ?? 1
     const shade = liveBuildingShade()
     useMeshProgram(gl, this.program, this.map.style?.light?.getCartesianPosition?.() ?? [0.4, -0.6, 0.7], {
+      relief: { intensity: this.map.style?.light?.properties?.get?.('intensity') ?? 0.5, strength: terrain?.shading ?? 0 },
       hd, palette: this.colors, elevationScale: exaggeration, minLinePx: MIN_LINE_PX, pixelRatio: this.map.getPixelRatio?.() ?? 1,
       // The sun's map is this frame's only: a frame the buildings skip leaves none.
       sun: { frame: this.sun, alpha: shade ? shade.shadowAlpha * shade.groundOpacity() : 0, color: shade?.shadowColor },

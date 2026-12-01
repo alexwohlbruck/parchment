@@ -16,6 +16,7 @@
 
 * Recent places, search results and saved places on the map show their full-size icon with the name below it again, instead of a tiny icon under the name.
 * Buildings on hills no longer sink into the 3D terrain, and short ones on a slope stand clear of it.
+* Indoor floor plans no longer flicker with patches of ground showing through the floor in 3D terrain.
 * Swiping away a sheet stacked on another no longer drags the one behind it along.
 * On a trip with several stops, directions walk you back to where you parked before driving or riding to the next stop.
 

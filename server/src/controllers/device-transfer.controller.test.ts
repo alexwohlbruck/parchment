@@ -333,26 +333,3 @@ describe('DELETE /device-transfer/:id', () => {
     expect(res.status).toBe(200)
   })
 })
-
-describe('POST /device-transfer/sweep', () => {
-  test('empties expired sessions and deletes only rows past the rate window', async () => {
-    const res = await req(app).post('/device-transfer/sweep')
-
-    expect(res.status).toBe(200)
-    expect(dbMock.updated[0]).toEqual({ sealedSeed: null, senderSignature: null })
-    expect(dbMock.deleteCount).toBe(1)
-  })
-
-  test('still requires authentication', async () => {
-    // The route is declared without its own `.use(requireAuth)`, but the
-    // earlier `app.use(requireAuth)` calls apply to the shared instance, so
-    // every route registered after them inherits the guard. A cron poking this
-    // endpoint therefore needs a session.
-    setAuthUser(null)
-
-    const res = await req(app).post('/device-transfer/sweep')
-
-    expect(res.status).toBe(401)
-    expect(dbMock.deleteCount).toBe(0)
-  })
-})

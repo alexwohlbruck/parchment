@@ -1,5 +1,5 @@
 import { Elysia, t } from 'elysia'
-import { makeClientRateLimit } from '../middleware/rate-limit.middleware'
+import { byClient, makeClientRateLimit, rateLimitHandler } from '../middleware/rate-limit.middleware'
 import { CoordinateSchema, RoutingPreferencesSchema, TripModeTokenSchema, VehicleSchema } from '../types/directions-api.types'
 import { randomBytes } from 'node:crypto'
 import { eq } from 'drizzle-orm'
@@ -569,7 +569,8 @@ app.get(
 // access control, like an unlisted link. Rows expire after 30 days.
 
 const PLANNED_TRIP_TTL_MS = 30 * 24 * 3600 * 1000
-const PLANNED_TRIP_MAX_BYTES = 1_500_000
+const PLANNED_TRIP_MAX_BYTES = 512_000
+const tripSnapshotLimit = rateLimitHandler({ name: 'trip-snapshots', limit: 30, windowMs: 60 * 60_000 }, byClient)
 
 app.post(
   '/trips',
@@ -589,6 +590,7 @@ app.post(
     return { id, expiresAt: expiresAt.toISOString() }
   },
   {
+    beforeHandle: tripSnapshotLimit,
     body: t.Object({
       request: t.Any(),
       trip: t.Any(),
@@ -598,7 +600,8 @@ app.post(
       description:
         'Saves the chosen trip and its planning inputs under a random ' +
         'capability token so trip URLs survive refresh and can be shared ' +
-        'across devices. Snapshots expire after 30 days.',
+        'across devices. Snapshots expire after 30 days, are capped at 512 KB, ' +
+        'and each client can save 30 an hour.',
       tags: ['Trip Planning'],
     },
   },

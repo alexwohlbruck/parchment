@@ -2,6 +2,7 @@
 
 ### Added
 
+* A Connections page in Settings gathers your API keys, apps you've connected, and the link for connecting Claude, ChatGPT or another assistant.
 * Campuses, parks, hospitals, airports, shopping centres and residential communities are named in large type in the middle of their grounds once you zoom in far enough to see them as an area.
 * Places show open reviews, ratings and photos from Mangrove, and search finds places by what their reviews say. Sign in with Mangrove (OpenStreetMap, Bluesky, Google, GitHub or a passkey) to write your own.
 
@@ -14,6 +15,7 @@
 
 ### Fixed
 
+* Transit departures, bike share, address lookup, travel-time maps and wildfire and air quality overlays work without signing in.
 * Recent places, search results and saved places on the map show their full-size icon with the name below it again, instead of a tiny icon under the name.
 * Buildings on hills no longer sink into the 3D terrain, and short ones on a slope stand clear of it.
 * Indoor floor plans no longer flicker with patches of ground showing through the floor in 3D terrain.

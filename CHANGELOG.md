@@ -13,7 +13,7 @@
 ### Fixed
 
 * Buildings on hills no longer sink into the 3D terrain, and short ones on a slope stand clear of it.
-* 3D bridges meet the road at each end without a step or gap.
+* 3D bridges meet the road at each end without a step, gap or shaded band, and the road leading onto one sits on a level embankment instead of draping over the slope.
 * Swiping away a sheet stacked on another no longer drags the one behind it along.
 * On a trip with several stops, directions walk you back to where you parked before driving or riding to the next stop.
 

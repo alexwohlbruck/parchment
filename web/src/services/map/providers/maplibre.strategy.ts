@@ -142,7 +142,7 @@ import { isFlatBridge } from '@/lib/map-decks/flat-bridges'
 import { TunnelLayer } from '@/lib/map-tunnels/tunnel-layer'
 import { TerrainCarver, cutCarving } from '@/lib/map-terrain/carver'
 import { roofCuts } from '@/lib/map-decks/roofs'
-import { landings, landTile } from '@/lib/map-decks/landings'
+import { landings } from '@/lib/map-decks/landings'
 import { isFlatTunnel, mutedTunnelOpacity } from '@/lib/map-tunnels/flat-tunnels'
 import { ANCHOR_PROPERTY, ELEVATION_PROFILE, HEIGHT_PROPERTY, OCCLUSION_PROPERTY, PITCH_PROPERTY, PROFILE_PROPERTY, STATION_ANCHOR, STATION_HEIGHT, elevatesLine, holdsWidth, raisesSymbol, seesThrough } from '@/lib/map-elevation/elevated-lines'
 import { buildTileUrl, withDeckPieces } from '@/lib/map-style/build'
@@ -1349,7 +1349,8 @@ export class MaplibreStrategy extends MapStrategy {
     }
     const stands = drawn ? this.deckLayer?.standing() ?? [] : []
     this.terrainCarver.set(ROOFED_DECKS, new Map([...roofCuts(stands)].map(([key, f]) => [key, cutCarving(f)])), { rank: 2, focus: true })
-    this.terrainCarver.set(DECK_LANDINGS, new Map([...landings(stands)].map(([key, l]) => [key, { bounds: l.bounds, carve: (tile, at) => landTile(tile, at, l) }])), { rank: 3, focus: true })
+    // Finer terrain only, its ground left as it is.
+    this.terrainCarver.set(DECK_LANDINGS, new Map([...landings(stands)].map(([key, bounds]) => [key, { bounds, carve: () => false }])), { rank: 3, focus: true })
     this.terrainCarver.carveTiles()
     this.muteFlatTunnels()
     this.elevateLines()

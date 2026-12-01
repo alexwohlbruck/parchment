@@ -11,6 +11,7 @@
  *
  * Only drawn with the terrain on, from street zoom; the flat tunnels below it.
  */
+import { styleLight } from '@/lib/map/style-light'
 import { MercatorCoordinate } from 'maplibre-gl'
 import { translate } from '@/lib/map-objects/object-layer'
 import { along, holds, type Bounds, type Mesh, type Point } from '@/lib/map-decks/decks'
@@ -364,7 +365,7 @@ export class TunnelLayer {
 
     const projection = args?.defaultProjectionData?.mainMatrix ?? args?.modelViewProjectionMatrix ?? args
     const matrix = translate(projection, [this.origin[0], this.origin[1], 0])
-    const light = this.map.style?.light?.getCartesianPosition?.() ?? [0.4, -0.6, 0.7]
+    const light = styleLight(this.map).position
     const [near, far]: [number, number] = args?.depthRangeFor3D ?? [0, 1]
     gl.enable(gl.DEPTH_TEST)
     gl.depthMask(true)

@@ -1,4 +1,5 @@
 import type { DeckPalette, DeckSources, RouteSpan } from '../deck.types'
+import { styleLight } from '@/lib/map/style-light'
 import { ghostBlend } from '@/lib/map/ghost-blend'
 import { programReady } from '@/lib/map/rendering/gl-program'
 import { bindMesh, deleteMesh, eyeOf, linkMeshProgram, uploadMesh, useMeshProgram, type MeshBuffers } from '../mesh-program'
@@ -933,8 +934,9 @@ export class BakedBridgeLayer {
     const terrain = this.map.getTerrain?.()
     const exaggeration = terrain?.exaggeration ?? 1
     const shade = liveBuildingShade()
-    useMeshProgram(gl, this.program, this.map.style?.light?.getCartesianPosition?.() ?? [0.4, -0.6, 0.7], {
-      relief: { intensity: this.map.style?.light?.properties?.get?.('intensity') ?? 0.5, strength: terrain?.shading ?? 0 },
+    const light = styleLight(this.map)
+    useMeshProgram(gl, this.program, light.position, {
+      relief: { intensity: light.intensity, strength: terrain?.shading ?? 0 },
       hd, palette: this.colors, elevationScale: exaggeration, minLinePx: MIN_LINE_PX, pixelRatio: this.map.getPixelRatio?.() ?? 1,
       // The sun's map is this frame's only: a frame the buildings skip leaves none.
       sun: { frame: this.sun, alpha: shade ? shade.shadowAlpha * shade.groundOpacity() : 0, color: shade?.shadowColor },

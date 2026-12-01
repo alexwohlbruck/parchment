@@ -325,7 +325,9 @@ export class BakedBridgeLayer {
       near.set(file, Math.min(near.get(file) ?? Infinity, distanceOutside(bounds, center)))
       if (meets(bounds, core)) inside.add(file)
     }
-    const features = this.preview ? [] : queryFeatures(this.map, source, layer).filter(f => {
+    // The preview's own decks stand in for the served ones wherever they reach.
+    const area = this.preview?.length ? this.preview.map(p => p.bounds).reduce((a, b) => ({ minX: Math.min(a.minX, b.minX), minY: Math.min(a.minY, b.minY), maxX: Math.max(a.maxX, b.maxX), maxY: Math.max(a.maxY, b.maxY) })) : null
+    const features = queryFeatures(this.map, source, layer).filter(f => {
       const key = `${f.properties?.id}|${f.properties?.mesh ?? f.properties?.line}`
       let bounds = this.bounds.get(key)
       if (!bounds) {
@@ -335,7 +337,7 @@ export class BakedBridgeLayer {
         if (this.bounds.size >= 2000) this.bounds.clear()
         this.bounds.set(key, bounds)
       }
-      if (!meets(bounds, view)) return false
+      if (!meets(bounds, view) || (area && meets(bounds, area))) return false
       place(f.properties?.mesh, bounds)
       return true
     })
@@ -352,7 +354,7 @@ export class BakedBridgeLayer {
       place(file, bounds)
     }
     this.missing = [...decks.values()].some(d => !BRIDGE_MESH_FILE.test(d.file))
-    this.settled = !!this.preview || (!!this.map.getSource(source) && !!this.map.isSourceLoaded?.(source))
+    this.settled = !!this.map.getSource(source) && !!this.map.isSourceLoaded?.(source)
     this.lastView = { view, core, center }
     if (this.expectsTiles() && this.tileMode !== false) this.wantTiles(view, core)
     else {

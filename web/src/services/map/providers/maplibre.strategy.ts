@@ -150,6 +150,7 @@ import { INDOOR_LAYER_PREFIX } from '@/lib/map-style/indoor-layers'
 import { showsBasement, type FloorRequest } from '@/lib/indoor/indoor-venue'
 import { fadedPaint } from '@/lib/map-style/surface-fade'
 import { layerChanges, styleChanges, type PropertyChange } from '@/lib/map-style/restyle'
+import { raisedLayerId } from '@/lib/map-decks/bridge-labels'
 
 /** How solid the 3D buildings, and the rest of the surface but the transit network, stay while a floor plan shows a basement under them. */
 const BASEMENT_BUILDING_OPACITY = 0
@@ -1649,7 +1650,12 @@ export class MaplibreStrategy extends MapStrategy {
     // The faded values were saved in the old theme's colours.
     const basement = this.fadedSurface.size > 0
     if (basement) this.fadeSurface(false)
-    for (const change of changes.properties) if (map.getLayer(change.layer)) this.applyChange(change)
+    for (const change of changes.properties) {
+      if (!map.getLayer(change.layer)) continue
+      this.applyChange(change)
+      const raised = raisedLayerId(change.layer)
+      if (map.getLayer(raised)) this.applyChange({ ...change, layer: raised })
+    }
     if (changes.sky) map.setSky(changes.sky.value as any)
     if (basement) this.fadeSurface(true)
 

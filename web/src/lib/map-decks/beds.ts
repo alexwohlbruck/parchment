@@ -10,10 +10,10 @@ import { boundsOf, metresPerUnit, type Bounds, type Chain, type DeckSurface, typ
 import type { Elevation } from '@/lib/map-terrain/carve'
 
 /**
- * Metres the bed reaches back under the deck, past its end at most, and across beyond the road;
- * the steepest it climbs or falls per metre to the ground, and how far its banks reach and how steep.
+ * Metres the bed reaches past its end at most, and across beyond the road; the steepest it climbs or
+ * falls per metre to the ground, and how far its banks reach, beside it and back under the deck, and how steep.
  */
-export const BED = { under: 1, reach: 150, grade: 0.06, shoulder: 1, bankOut: 8, bank: 0.5 }
+export const BED = { reach: 150, grade: 0.06, shoulder: 1, bankOut: 8, bank: 0.5 }
 
 /** A bed: its deck end, the unit direction out along the road, the road's half width, and its height at each metre out. */
 export type Bed = { key: string; at: Point; out: Point; half: number; profile: number[]; bounds: Bounds }
@@ -50,7 +50,7 @@ export function bedsOf(stands: Array<{ chain: Chain; surface: DeckSurface }>, na
       const half = Math.max(...chain.edges)
       const scale = metresPerUnit(at[1])
       const tip: Point = [at[0] + (out[0] * (profile.length - 1)) / scale, at[1] + (out[1] * (profile.length - 1)) / scale]
-      beds.push({ key: `${at[0]},${at[1]}`, at, out, half, profile, bounds: boundsOf([at, tip], half + BED.shoulder + BED.bankOut + BED.under) })
+      beds.push({ key: `${at[0]},${at[1]}`, at, out, half, profile, bounds: boundsOf([at, tip], half + BED.shoulder + BED.bankOut) })
     }
   }
   return beds
@@ -62,7 +62,7 @@ function placeOn({ at, out, half, profile }: Bed, [x, y]: Point): { along: numbe
   const [dx, dy] = [(x - at[0]) * scale, (y - at[1]) * scale]
   const along = dx * out[0] + dy * out[1]
   const across = Math.abs(dx * out[1] - dy * out[0])
-  if (along < -BED.under || along > profile.length - 1 || across > half + BED.shoulder + BED.bankOut) return null
+  if (along < -BED.bankOut || along > profile.length - 1 || across > half + BED.shoulder + BED.bankOut) return null
   return { along, across }
 }
 
@@ -74,7 +74,7 @@ export function bedHeight(bed: Bed, p: Point, ground: number): number | null {
   const s = Math.max(0, on.along)
   const k = Math.min(profile.length - 2, Math.floor(s))
   const top = profile.length < 2 ? profile[0] : profile[k] + (profile[k + 1] - profile[k]) * (s - k)
-  const beyond = on.across - half - BED.shoulder
+  const beyond = Math.max(on.across - half - BED.shoulder, -on.along)
   if (beyond <= 0) return top
   const slack = BED.bank * beyond
   return Math.min(top + slack, Math.max(top - slack, ground))

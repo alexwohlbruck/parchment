@@ -10,10 +10,10 @@ import { boundsOf, metresPerUnit, type Bounds, type Chain, type DeckSurface, typ
 import type { Elevation } from '@/lib/map-terrain/carve'
 
 /**
- * Metres the bed reaches past its end at most, and across beyond the road; the steepest it climbs or
- * falls per metre to the ground, and how far its banks reach, beside it and back under the deck, and how steep.
+ * Metres the bed reaches past its end at most, and level beyond the road's edges; the steepest it climbs or
+ * falls per metre to the ground; how far its banks reach, and how steep they are beside it and back under the deck.
  */
-export const BED = { reach: 150, grade: 0.06, shoulder: 1, bankOut: 8, bank: 0.5 }
+export const BED = { reach: 150, grade: 0.06, shoulder: 3, bankOut: 15, bank: 0.2, under: 0.5 }
 
 /** A bed: its deck end, the unit direction out along the road, the road's half width, and its height at each metre out. */
 export type Bed = { key: string; at: Point; out: Point; half: number; profile: number[]; bounds: Bounds }
@@ -74,9 +74,8 @@ export function bedHeight(bed: Bed, p: Point, ground: number): number | null {
   const s = Math.max(0, on.along)
   const k = Math.min(profile.length - 2, Math.floor(s))
   const top = profile.length < 2 ? profile[0] : profile[k] + (profile[k + 1] - profile[k]) * (s - k)
-  const beyond = Math.max(on.across - half - BED.shoulder, -on.along)
-  if (beyond <= 0) return top
-  const slack = BED.bank * beyond
+  const slack = Math.max(BED.bank * (on.across - half - BED.shoulder), -BED.under * on.along)
+  if (slack <= 0) return top
   return Math.min(top + slack, Math.max(top - slack, ground))
 }
 

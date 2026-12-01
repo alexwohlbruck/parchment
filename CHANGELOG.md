@@ -6,6 +6,16 @@
 
 ### Fixed
 
+## [0.28.1] - 2026-12-01
+
+### Changed
+
+* 3D bridges have rounded concrete sides that stand out from the road they carry, light in light mode and dark in dark mode.
+
+### Fixed
+
+* 3D bridges meet the road at each end without a step, gap or shaded band, and the road leading onto one sits on a level embankment instead of draping over the slope.
+
 ## [0.28.0] - 2026-11-30
 
 ### Added

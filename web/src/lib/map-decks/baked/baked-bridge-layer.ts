@@ -1,4 +1,6 @@
 import type { DeckPalette, DeckSources, RouteSpan } from '../deck.types'
+import { styleLight } from '@/lib/map/style-light'
+import { tileZoomFrame } from '../tile-zoom'
 import { ghostBlend } from '@/lib/map/ghost-blend'
 import { programReady } from '@/lib/map/rendering/gl-program'
 import { bindMesh, deleteMesh, eyeOf, linkMeshProgram, uploadMesh, useMeshProgram, type MeshBuffers } from '../mesh-program'
@@ -7,7 +9,6 @@ import { mercator, metresPerUnit, standing, TOUCHDOWN, BOX_MIN, underWay, runsWi
 import { translate } from '@/lib/map-objects/object-layer'
 import { HD_FADE } from '@/lib/map-style/road-markings'
 import { liveBuildingShade } from '@/lib/map/building-shade'
-import type { OcclusionFrame } from 'maplibre-gl'
 import type { GroundOcclusion, SunFrame } from '@/lib/map/sun-shadow'
 import { queryFeatures } from '../map-query'
 import { routeOverlay } from './route-overlay'
@@ -149,9 +150,6 @@ export class BakedBridgeLayer {
   get shadowVersion() { return this.version }
   receiveSun(frame: SunFrame) { this.sun = frame }
   receiveOcclusion(occlusion: GroundOcclusion) { this.occlusion = occlusion }
-  drawOcclusion(gl: WebGL2RenderingContext, frame: OcclusionFrame) {
-    if (this.covered && this.drawn) for (const [id, part] of this.parts) if (this.wanted.has(id)) part.shadow.drawOcclusion(gl, frame)
-  }
   drawSunDepth(gl: WebGL2RenderingContext, frame: SunFrame) {
     if (this.covered && this.drawn) for (const [id, part] of this.parts) if (this.wanted.has(id)) part.shadow.drawSunDepth(gl, frame, this.exaggeration())
   }
@@ -325,7 +323,9 @@ export class BakedBridgeLayer {
       near.set(file, Math.min(near.get(file) ?? Infinity, distanceOutside(bounds, center)))
       if (meets(bounds, core)) inside.add(file)
     }
-    const features = this.preview ? [] : queryFeatures(this.map, source, layer).filter(f => {
+    // The preview's own decks stand in for the served ones they overlap.
+    const replaced = (this.preview ?? []).filter(p => meets(p.bounds, view)).map(p => p.bounds)
+    const features = queryFeatures(this.map, source, layer).filter(f => {
       const key = `${f.properties?.id}|${f.properties?.mesh ?? f.properties?.line}`
       let bounds = this.bounds.get(key)
       if (!bounds) {
@@ -335,7 +335,7 @@ export class BakedBridgeLayer {
         if (this.bounds.size >= 2000) this.bounds.clear()
         this.bounds.set(key, bounds)
       }
-      if (!meets(bounds, view)) return false
+      if (!meets(bounds, view) || replaced.some(r => meets(bounds, r))) return false
       place(f.properties?.mesh, bounds)
       return true
     })
@@ -352,7 +352,7 @@ export class BakedBridgeLayer {
       place(file, bounds)
     }
     this.missing = [...decks.values()].some(d => !BRIDGE_MESH_FILE.test(d.file))
-    this.settled = !!this.preview || (!!this.map.getSource(source) && !!this.map.isSourceLoaded?.(source))
+    this.settled = !!this.map.getSource(source) && !!this.map.isSourceLoaded?.(source)
     this.lastView = { view, core, center }
     if (this.expectsTiles() && this.tileMode !== false) this.wantTiles(view, core)
     else {
@@ -909,7 +909,7 @@ export class BakedBridgeLayer {
         this.pending.delete(id)
         const buffers = uploadMesh(gl, data)
         const shadow = new MeshShadow()
-        shadow.set(gl, buffers.position, data.ranges.paintFrom, data.origin, buffers.indices, buffers.lift, buffers.bias)
+        shadow.set(gl, buffers.position, data.ranges.paintFrom, data.origin, buffers.indices, buffers.lift)
         this.parts.set(id, { data: { origin: data.origin, ranges: data.ranges, stands: data.stands, under: data.under, tracks: data.tracks }, buffers, shadow, bytes, bounds: standBounds(data.stands), extent: extentOf(data.position, data.origin) })
         this.partGrid = null
         this.bytes += bytes
@@ -932,10 +932,13 @@ export class BakedBridgeLayer {
     const projection = args?.defaultProjectionData?.mainMatrix ?? args?.modelViewProjectionMatrix ?? args
     const [from, to] = HD_FADE
     const hd = this.sources.hd?.() === false ? 0 : Math.max(0, Math.min(1, (this.map.getZoom() - from) / (to - from)))
-    const exaggeration = this.map.getTerrain?.()?.exaggeration ?? 1
+    const terrain = this.map.getTerrain?.()
+    const exaggeration = terrain?.exaggeration ?? 1
     const shade = liveBuildingShade()
-    useMeshProgram(gl, this.program, this.map.style?.light?.getCartesianPosition?.() ?? [0.4, -0.6, 0.7], {
-      hd, palette: this.colors, elevationScale: exaggeration, minLinePx: MIN_LINE_PX, pixelRatio: this.map.getPixelRatio?.() ?? 1,
+    const light = styleLight(this.map)
+    useMeshProgram(gl, this.program, light.position, {
+      relief: { intensity: light.intensity, strength: terrain?.shading ?? 0 },
+      hd, tiles: this.map.transform?.worldSize ? { frame: tileZoomFrame(this.map.transform), from } : undefined, palette: this.colors, elevationScale: exaggeration, minLinePx: MIN_LINE_PX, pixelRatio: this.map.getPixelRatio?.() ?? 1,
       // The sun's map is this frame's only: a frame the buildings skip leaves none.
       sun: { frame: this.sun, alpha: shade ? shade.shadowAlpha * shade.groundOpacity() : 0, color: shade?.shadowColor },
       occlusion: { map: this.occlusion, gradeBias: TOUCHDOWN.bias },

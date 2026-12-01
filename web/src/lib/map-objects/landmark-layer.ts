@@ -36,6 +36,7 @@
  * none in view stays idle, and it holds them at rest for anyone who prefers
  * reduced motion.
  */
+import { styleLight } from '@/lib/map/style-light'
 import { sourceFeatureSteps } from '@/lib/map/source-features'
 import { parseGlb, poseGlb, type GlbAnimation, type GlbModel } from './glb.mjs'
 import {
@@ -1867,14 +1868,7 @@ export class LandmarkLayer {
    * frame, turned with the camera when it is anchored to the viewport.
    */
   private light(): { position: [number, number, number]; intensity: number } {
-    const light = this.map.style?.light
-    const p = light?.getCartesianPosition?.() ?? light?.properties?.get?.('position')
-    let [x, y, z] = Array.isArray(p) ? p : p ? [p.x, p.y, p.z] : [0.5, -0.6, 0.62]
-    if (light?.properties?.get?.('anchor') === 'viewport') {
-      const th = (this.map.getBearing() * Math.PI) / 180
-      ;[x, y] = [x * Math.cos(th) - y * Math.sin(th), x * Math.sin(th) + y * Math.cos(th)]
-    }
-    return { position: [x, y, z], intensity: light?.properties?.get?.('intensity') ?? 0.5 }
+    return styleLight(this.map)
   }
 }
 

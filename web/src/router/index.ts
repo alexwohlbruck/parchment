@@ -68,6 +68,7 @@ export enum AppRoute {
   PERMISSION_DETAIL = 'permission-detail',
   NAVIGATION_SETTINGS = 'navigation',
   ASK_SETTINGS = 'ask-settings',
+  CONNECTIONS = 'connections',
   INTEGRATIONS = 'integrations',
   SYSTEM_INTEGRATIONS = 'system-integrations',
   DEVELOPER = 'developer',
@@ -495,6 +496,11 @@ const router = createRouter({
           path: '/settings/ask',
           name: AppRoute.ASK_SETTINGS,
           component: () => import('@/views/settings/pages/AskPage.vue'),
+        },
+        {
+          path: '/settings/connections',
+          name: AppRoute.CONNECTIONS,
+          component: () => import('@/views/settings/pages/ConnectionsPage.vue'),
         },
         {
           path: '/settings/vehicles',

@@ -187,6 +187,25 @@ export function useRecentPlacesLayerService() {
     boundMap = null
   }
 
+  function recentPlacesLayer() {
+    const layer = toLayer(RECENT_PLACES_LAYER_CONFIG)
+    layer.configuration = {
+      ...layer.configuration,
+      layout: { ...(look?.layout ?? layer.configuration.layout), ...RECENT_PLACES_OWN_LAYOUT },
+      paint: { ...recentPlacesPaint(useThemeStore().isDark), ...look?.paint },
+    }
+    return layer
+  }
+
+  /** Follows a basemap repainted in place, whose look the layer borrows. */
+  function restyleRecentPlacesLayer(mapStrategy: MapStrategy) {
+    const map = mapStrategy.mapInstance
+    if (!map.getLayer(RECENT_PLACES_LAYER_ID)) return
+    look = basemapPoiLook(map.getStyle()?.layers ?? [])
+    mapStrategy.restyleLayer(recentPlacesLayer())
+    void updateData(mapStrategy)
+  }
+
   /** Idempotent; called on every `style.load`, which drops sources, layers and images. */
   function initializeRecentPlacesLayer(mapStrategy: MapStrategy) {
     if (!mapStrategy) return
@@ -202,13 +221,7 @@ export function useRecentPlacesLayerService() {
 
     if (!map.getLayer(RECENT_PLACES_LAYER_ID)) {
       look = basemapPoiLook(map.getStyle()?.layers ?? [])
-      const layer = toLayer(RECENT_PLACES_LAYER_CONFIG)
-      layer.configuration = {
-        ...layer.configuration,
-        layout: { ...(look?.layout ?? layer.configuration.layout), ...RECENT_PLACES_OWN_LAYOUT },
-        paint: { ...recentPlacesPaint(useThemeStore().isDark), ...look?.paint },
-      }
-      mapStrategy.addLayer(layer)
+      mapStrategy.addLayer(recentPlacesLayer())
     }
 
     if (boundMap !== map) {
@@ -245,6 +258,7 @@ export function useRecentPlacesLayerService() {
 
   return {
     initializeRecentPlacesLayer,
+    restyleRecentPlacesLayer,
     removeRecentPlacesLayer,
   }
 }

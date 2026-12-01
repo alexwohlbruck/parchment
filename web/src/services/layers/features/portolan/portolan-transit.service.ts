@@ -322,6 +322,7 @@ export function usePortolanTransitService() {
   return {
     isPortolanTransitEnabled,
     initializePortolanTransit,
+    restylePortolanTransit,
     teardownPortolanTransit,
     setServiceTime,
     setClassVisibility,
@@ -1108,6 +1109,24 @@ function isPortolanTransitEnabled(): boolean {
     )
   } catch {
     return false // pinia not up yet (unit tests, early boot)
+  }
+}
+
+/** Follows a basemap repainted in place: the dims, the station lettering and the ferry lanes all take after it. */
+function restylePortolanTransit(mapStrategy: MapStrategy | undefined) {
+  if (!mapStrategy?.mapInstance || mapStrategy !== activeStrategy || !map) return
+  themeDark = mapStrategy.options.theme === MapTheme.DARK
+  if (isolatedRoute || networkDimmed) applyRibbonDim()
+  if (networkDimmed) applyStationDim()
+  refreshLabelPaint()
+  const ferry = basemapFerryPaint().color
+  for (const feed of mounted) {
+    for (const id of [ferryId(feed), ghostId(ferryId(feed))]) {
+      const drawn = ribbonPaint.get(id)
+      if (!drawn || !map.getLayer(id)) continue
+      drawn.color = ferry
+      map.setPaintProperty(id, 'line-color', ferry)
+    }
   }
 }
 

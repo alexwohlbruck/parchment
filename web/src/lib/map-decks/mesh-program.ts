@@ -20,6 +20,8 @@ const VS = `#version 300 es
   uniform vec3 u_light;
   uniform vec2 u_relief;
   uniform float u_hd;
+  uniform vec4 u_tiles;
+  uniform float u_hd_from;
   uniform vec3 u_eye;
   uniform float u_per_metre;
   uniform vec2 u_viewport;
@@ -54,7 +56,14 @@ const VS = `#version 300 es
     float slope = mix(1.0 - u_relief.x, 1.0, clamp(dot(n, u_light), 0.0, 1.0));
     float level = mix(1.0 - u_relief.x, 1.0, clamp(u_light.z, 0.0, 1.0));
     float relief = clamp(mix(1.0, slope / max(level, 0.05), u_relief.y), 0.3, 1.5);
-    v_color = mix(low, high, u_hd) * mix(max(lit, n.z), relief, smoothstep(0.85, 0.95, n.z));
+    // Street detail only where the ground around is loaded at street zoom: far off in a pitched view it is not (tile-zoom.ts).
+    float hd = u_hd;
+    if (u_tiles.y > 0.0) {
+      float across = length(a_position.xy - u_eye.xy);
+      float distance = max(length(vec2(across, u_tiles.w)), 1e-12);
+      hd *= step(u_hd_from, u_tiles.x + log2(u_tiles.y / distance) + u_tiles.z * log2(u_tiles.w / distance) * 0.5);
+    }
+    v_color = mix(low, high, hd) * mix(max(lit, n.z), relief, smoothstep(0.85, 0.95, n.z));
     // Lifted: a structure stands its true height over the exaggerated ground beneath it.
     vec3 p = vec3(a_position.xy, u_lifted ? a_position.z + (u_elevation_scale - 1.0) * a_lift : a_position.z * u_elevation_scale);
     // A painted line is widened to at least u_min_px across on screen, as the flat roads' lines are.
@@ -166,6 +175,8 @@ export type MeshFrame = {
   relief?: { intensity: number; strength: number }
   /** How far toward street zoom the view is, 1 there. */
   hd?: number; minLinePx?: number; pixelRatio?: number
+  /** The frame's share of the zoom tiles load at (`tileZoomFrame`), and the zoom street detail loads from. */
+  tiles?: { frame: [number, number, number, number]; from: number }
   /** The buildings' shadows: their sun shadow map, and how dark and what colour a shadow is. */
   sun?: { frame: SunFrame | null; alpha: number; color?: readonly number[] }
   /** The ground's occlusion, and the bias a vertex lying on the ground has: what lies there is darkened as the ground is. */
@@ -182,7 +193,7 @@ export type MeshView = {
   eye?: [number, number, number] | null; perMetre?: number
 }
 
-type Locations = { uniforms: Record<'matrix' | 'light' | 'relief' | 'hd' | 'eye' | 'perMetre' | 'viewport' | 'minPx' | 'sunLight' | 'shadowAlpha' | 'shadowColor' | 'occlusionUv' | 'gradeBias' | 'elevationScale' | 'lifted' | 'materials' | 'palette' | 'travelled', WebGLUniformLocation | null>; sun: Record<string, WebGLUniformLocation | null>; occlusion: Record<string, WebGLUniformLocation | null>; attributes: number[]; frame: SunFrame | null; ground: GroundOcclusion | null }
+type Locations = { uniforms: Record<'matrix' | 'light' | 'relief' | 'hd' | 'tiles' | 'hdFrom' | 'eye' | 'perMetre' | 'viewport' | 'minPx' | 'sunLight' | 'shadowAlpha' | 'shadowColor' | 'occlusionUv' | 'gradeBias' | 'elevationScale' | 'lifted' | 'materials' | 'palette' | 'travelled', WebGLUniformLocation | null>; sun: Record<string, WebGLUniformLocation | null>; occlusion: Record<string, WebGLUniformLocation | null>; attributes: number[]; frame: SunFrame | null; ground: GroundOcclusion | null }
 const locations = new WeakMap<WebGLProgram, Locations>()
 
 const BLACK = [0, 0, 0]
@@ -193,7 +204,7 @@ function locate(gl: WebGL2RenderingContext, program: WebGLProgram): Locations {
   if (at) return at
   const u = (name: string) => gl.getUniformLocation(program, name)
   at = {
-    uniforms: { elevationScale: u('u_elevation_scale'), lifted: u('u_lifted'), materials: u('u_materials'), palette: u('u_palette[0]'), travelled: u('u_travelled'), matrix: u('u_matrix'), light: u('u_light'), relief: u('u_relief'), hd: u('u_hd'), eye: u('u_eye'), perMetre: u('u_per_metre'), viewport: u('u_viewport'), minPx: u('u_min_px'), sunLight: u('u_sunLight'), shadowAlpha: u('u_shadowAlpha'), shadowColor: u('u_shadowColor'), occlusionUv: u('u_occlusionUv'), gradeBias: u('u_grade_bias') },
+    uniforms: { elevationScale: u('u_elevation_scale'), lifted: u('u_lifted'), materials: u('u_materials'), palette: u('u_palette[0]'), travelled: u('u_travelled'), matrix: u('u_matrix'), light: u('u_light'), relief: u('u_relief'), hd: u('u_hd'), tiles: u('u_tiles'), hdFrom: u('u_hd_from'), eye: u('u_eye'), perMetre: u('u_per_metre'), viewport: u('u_viewport'), minPx: u('u_min_px'), sunLight: u('u_sunLight'), shadowAlpha: u('u_shadowAlpha'), shadowColor: u('u_shadowColor'), occlusionUv: u('u_occlusionUv'), gradeBias: u('u_grade_bias') },
     sun: Object.fromEntries(SUN_SHADOW_UNIFORMS.map(name => [name, u(name)])),
     occlusion: Object.fromEntries(GROUND_OCCLUSION_UNIFORMS.map(name => [name, u(name)])),
     attributes: ['a_position', 'a_normal', 'a_color', 'a_low', 'a_bias', 'a_spread', 'a_lift'].map(name => gl.getAttribLocation(program, name)),
@@ -215,6 +226,9 @@ export function useMeshProgram(gl: WebGL2RenderingContext, program: WebGLProgram
   gl.uniform3f(at.uniforms.light, light[0] / l, light[1] / l, light[2] / l)
   gl.uniform2f(at.uniforms.relief, frame.relief?.intensity ?? 0, frame.relief?.strength ?? 0)
   gl.uniform1f(at.uniforms.hd, frame.hd ?? 1)
+  const tiles = frame.tiles?.frame ?? [0, 0, 0, 0]
+  gl.uniform4f(at.uniforms.tiles, tiles[0], tiles[1], tiles[2], tiles[3])
+  gl.uniform1f(at.uniforms.hdFrom, frame.tiles?.from ?? 0)
   gl.uniform2f(at.uniforms.viewport, gl.drawingBufferWidth, gl.drawingBufferHeight)
   gl.uniform1f(at.uniforms.minPx, (frame.minLinePx ?? 0) * (frame.pixelRatio ?? 1))
   const sun = frame.sun?.frame ? frame.sun : null

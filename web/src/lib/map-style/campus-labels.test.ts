@@ -34,10 +34,11 @@ describe('campus labels', () => {
     expect(draws(campus, 17, feature)).toBe(true)
   })
 
-  test('is a larger, centred name with no icon, in the POI\'s face and ink', () => {
+  test('is the POI\'s badge over a larger name, in the POI\'s face and ink', () => {
     expect(campus['source-layer']).toBe(CAMPUS_TILES)
-    expect(campus.layout['icon-image']).toBeUndefined()
-    expect(campus.layout['text-anchor']).toBe('center')
+    expect(campus.layout['icon-image']).toEqual(poi.layout['icon-image'])
+    expect(campus.paint['icon-opacity']).toBe(1)
+    expect(campus.layout['text-anchor']).toBe('top')
     expect(campus.layout['text-size']).toBeGreaterThan(poi.layout['text-size'])
     expect(campus.layout['text-font']).toEqual(poi.layout['text-font'])
     expect(campus.paint['text-color']).toEqual(poi.paint['text-color'])

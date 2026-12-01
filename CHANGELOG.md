@@ -4,6 +4,8 @@
 
 ### Changed
 
+* Names of campuses, parks and other large grounds keep their icon above them, in slightly smaller type.
+
 ### Fixed
 
 ## [0.28.0] - 2026-11-30

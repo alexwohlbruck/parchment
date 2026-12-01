@@ -1,6 +1,6 @@
 /**
  * Names of campuses, parks, hospitals and airports, centred on their grounds
- * once the grounds read as an area, as Mapbox Standard draws them. Barrelman
+ * once the grounds read as an area. Barrelman
  * serves one point per place with the zoom it takes over from the POI, under
  * the same feature id as the basemap's POI, so that POI hides from that zoom
  * and a click on the name opens the same place.
@@ -52,10 +52,15 @@ export function campusTakeovers(features: { id?: string | number; properties?: R
   return out
 }
 
-/** The name alone, larger, in the POI's own face and category ink. */
+const CAMPUS_TEXT_SIZE = 16
+
+/** The POI's own badge with the name under it, a size up, in the POI's face and category ink. */
 function campusLabelLayer(poi: any): any {
   const pick = (o: Record<string, unknown> = {}, keys: string[]) =>
     Object.fromEntries(keys.filter(k => k in o).map(k => [k, o[k]]))
+  const poiSize = typeof poi.layout?.['text-size'] === 'number' ? poi.layout['text-size'] : CAMPUS_TEXT_SIZE
+  const [dx, dy] = (poi.layout?.['text-offset'] as [number, number] | undefined) ?? [0, 1.1]
+  const scale = poiSize / CAMPUS_TEXT_SIZE
   return {
     id: CAMPUS_LABELS_LAYER,
     type: 'symbol',
@@ -64,15 +69,20 @@ function campusLabelLayer(poi: any): any {
     minzoom: 13,
     filter: ['all', ['has', 'name'], ['>=', ['zoom'], ['to-number', ['get', 'label_zoom']]]],
     layout: {
-      ...pick(poi.layout, ['text-font', 'text-line-height']),
+      ...pick(poi.layout, ['text-font', 'text-line-height', 'icon-image', 'icon-size', 'icon-anchor']),
       'text-field': ['get', 'name'],
-      'text-size': 18,
+      'text-size': CAMPUS_TEXT_SIZE,
       'text-max-width': 8,
-      'text-anchor': 'center',
+      'text-anchor': 'top',
+      'text-offset': [dx * scale, dy * scale],
       'text-padding': 4,
       'symbol-sort-key': ['to-number', ['get', 'label_zoom']],
     },
-    paint: { ...pick(poi.paint, ['text-color', 'text-halo-color', 'text-halo-width', 'text-halo-blur']), 'text-opacity': 1 },
+    paint: {
+      ...pick(poi.paint, ['text-color', 'text-halo-color', 'text-halo-width', 'text-halo-blur', 'icon-color', 'icon-halo-color', 'icon-halo-width']),
+      'text-opacity': 1,
+      'icon-opacity': 1,
+    },
   }
 }
 

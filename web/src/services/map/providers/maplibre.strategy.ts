@@ -142,7 +142,9 @@ import { isFlatBridge } from '@/lib/map-decks/flat-bridges'
 import { TunnelLayer } from '@/lib/map-tunnels/tunnel-layer'
 import { TerrainCarver, cutCarving } from '@/lib/map-terrain/carver'
 import { roofCuts } from '@/lib/map-decks/roofs'
-import { landings } from '@/lib/map-decks/landings'
+import { bedsOf, bedTile } from '@/lib/map-decks/beds'
+import { terrainSampler, type TerrainSampler } from '@/lib/map-decks/ground'
+import { TERRAIN_TILES } from '@/lib/map-style/terrain'
 import { isFlatTunnel, mutedTunnelOpacity } from '@/lib/map-tunnels/flat-tunnels'
 import { ANCHOR_PROPERTY, ELEVATION_PROFILE, HEIGHT_PROPERTY, OCCLUSION_PROPERTY, PITCH_PROPERTY, PROFILE_PROPERTY, STATION_ANCHOR, STATION_HEIGHT, elevatesLine, holdsWidth, raisesSymbol, seesThrough } from '@/lib/map-elevation/elevated-lines'
 import { buildTileUrl, withDeckPieces } from '@/lib/map-style/build'
@@ -311,7 +313,7 @@ const LANDMARK_LAYER_ID = 'map-landmarks'
 /** The terrain carver's owner for the ground carved over decks that run under a roof. */
 const ROOFED_DECKS = 'roofed-decks'
 /** The terrain carver's owner for the ground levelled to each deck where it comes down to its road. */
-const DECK_LANDINGS = 'deck-landings'
+const DECK_BEDS = 'deck-beds'
 
 /** Longest the object models wait for the first tiles; see `firstTilesLaidOut`. */
 const FIRST_TILES_WAIT_MS = 3000
@@ -387,6 +389,8 @@ export class MaplibreStrategy extends MapStrategy {
   private objectModels: Promise<Record<string, GlbModel>> | null = null
   private landmarkLayer: LandmarkLayer | null = null
   /** What the tunnels and the landmarks carve into the terrain, together. */
+  /** The natural ground the road beds past deck ends ease down to. */
+  private bedGround: TerrainSampler | null = null
   private terrainCarver = new TerrainCarver(() => this.mapInstance, (areas, owner) => fineTerrain.focus(areas, owner))
   /** The ids marked replaced, by `source|source-layer`. */
   private replacedFeatures = new Map<string, Set<string | number>>()
@@ -1349,8 +1353,10 @@ export class MaplibreStrategy extends MapStrategy {
     }
     const stands = drawn ? this.deckLayer?.standing() ?? [] : []
     this.terrainCarver.set(ROOFED_DECKS, new Map([...roofCuts(stands)].map(([key, f]) => [key, cutCarving(f)])), { rank: 2, focus: true })
-    // Finer terrain only, its ground left as it is.
-    this.terrainCarver.set(DECK_LANDINGS, new Map([...landings(stands)].map(([key, bounds]) => [key, { bounds, carve: () => false }])), { rank: 3, focus: true })
+    this.bedGround = stands.length ? terrainSampler(map, this.bedGround, () => this.applyDecks(), template => (template === TERRAIN_TILES ? (z, x, y) => fineTerrain.heights(z, x, y) : undefined)) : this.bedGround
+    const ground = this.bedGround?.ground
+    const beds = ground ? bedsOf(stands, p => ground.at(p)) : []
+    this.terrainCarver.set(DECK_BEDS, new Map(beds.map(bed => [bed.key, { bounds: bed.bounds, carve: (tile, at) => bedTile(tile, at, bed.bounds, beds) }])), { rank: 3, focus: true })
     this.terrainCarver.carveTiles()
     this.muteFlatTunnels()
     this.elevateLines()

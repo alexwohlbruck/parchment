@@ -1,0 +1,32 @@
+import { describe, expect, test } from 'vitest'
+import { BED, bedTile, bedsOf } from './beds'
+import { mercator, metresPerUnit, type Chain, type DeckSurface, type Point } from './decks'
+
+describe('road beds', () => {
+  // A deck running east whose east end, 3 m over flat ground at 100 m, meets a road on the ground.
+  const end = mercator([-80.8, 35.06])
+  const metre = 1 / metresPerUnit(end[1])
+  const at = (east: number, north = 0): Point => [end[0] + east * metre, end[1] - north * metre]
+  const points = [at(-60), at(-30), at(0)]
+  const chain = { points, grounded: [false, true], layer: 1, width: 8, kind: 'road', edges: [4, 4] } as Chain
+  const surface = { points, z: [109, 106, 103], d: [0, 30, 60], width: 8 } as DeckSurface
+  const beds = bedsOf([{ chain, surface }], () => 100)
+
+  test('carves a level road out from the deck end into a tile, and carving it again changes nothing more', () => {
+    const dim = 256
+    const pixels = new Float32Array((dim + 4) ** 2).fill(100)
+    const index = (x: number, y: number) => (y + 2) * (dim + 4) + x + 2
+    const tile = { dim, border: 2, get: (x: number, y: number) => pixels[index(x, y)], set: (x: number, y: number, v: number) => { pixels[index(x, y)] = v } }
+    const z = 17
+    const tileAt: [number, number, number] = [z, Math.floor(end[0] * 2 ** z), Math.floor(end[1] * 2 ** z)]
+    expect(bedTile(tile, tileAt, beds[0].bounds, beds)).toBe(true)
+    const pixel = ([x, y]: Point) => [Math.round((x * 2 ** z - tileAt[1]) * dim), Math.round((y * 2 ** z - tileAt[2]) * dim)] as const
+    const height = (p: Point) => tile.get(...pixel(p))
+    expect(height(at(10))).toBeCloseTo(103 - 10 * BED.grade, 1)
+    expect(height(at(10, 4))).toBeCloseTo(height(at(10)), 1)
+    expect(height(at(10, -4))).toBeCloseTo(height(at(10)), 1)
+    const once = pixels.slice()
+    expect(bedTile(tile, tileAt, beds[0].bounds, beds)).toBe(false)
+    expect(pixels).toEqual(once)
+  })
+})

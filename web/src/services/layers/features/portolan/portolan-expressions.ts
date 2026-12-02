@@ -390,7 +390,7 @@ export function stationServesRoute(
 // ── bullet strips (dynamic.ts:133-171) ─────────────────────────────────
 
 /** Bullet image id for one route; the image itself is generated on
- *  demand by the styleimagemissing handler. */
+ *  demand by the map's missing-image drawer. */
 export const bulletId = (label: string, hex: string, shape = '') =>
   `blt-${hex || '888888'}-${shape}-${label}`
 

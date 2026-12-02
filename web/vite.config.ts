@@ -6,6 +6,7 @@ import svgLoader from 'vite-svg-loader'
 import { VitePWA } from 'vite-plugin-pwa'
 import { readFileSync } from 'fs'
 import { createRequire } from 'module'
+import { SPLASH_BG, appleSplashLinks } from './scripts/splash-screens.mjs'
 
 const pkg = JSON.parse(readFileSync('./package.json', 'utf-8'))
 
@@ -78,6 +79,14 @@ function previewTitle(): Plugin {
     name: 'preview-title',
     transformIndexHtml: (html) =>
       html.replace(/<title>.*?<\/title>/, `<title>${escaped} · Parchment</title>`),
+  }
+}
+
+/** iOS ignores the manifest's splash, so link a launch image per screen size. */
+function appleLaunchImages(): Plugin {
+  return {
+    name: 'apple-launch-images',
+    transformIndexHtml: (html) => html.replace('<!-- apple-splash -->', appleSplashLinks()),
   }
 }
 
@@ -169,6 +178,7 @@ export default defineConfig({
     }),
     maplibreWorkerChunk(),
     previewTitle(),
+    appleLaunchImages(),
     previewIdentity(),
     // Offline-capable PWA. Custom worker (src/service-worker.ts) precaches only the app
     // shell — the full dist is ~24MB across 1600+ files, mostly lazy chunks
@@ -188,8 +198,8 @@ export default defineConfig({
         start_url: '/',
         scope: '/',
         display: 'standalone',
-        background_color: '#ffffff',
-        theme_color: '#ffffff',
+        background_color: SPLASH_BG,
+        theme_color: SPLASH_BG,
         icons: [
           { src: '/icons/pwa-192.png', sizes: '192x192', type: 'image/png' },
           { src: '/icons/pwa-512.png', sizes: '512x512', type: 'image/png' },

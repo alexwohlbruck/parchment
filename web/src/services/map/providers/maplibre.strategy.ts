@@ -1,4 +1,5 @@
 import { MOON_ATTRIBUTION } from '@/lib/map-globe/moon'
+import { onRotationGestureSettled } from '@/lib/map/rotation-gesture'
 import { CLOUDS_ATTRIBUTION } from '@/lib/map-globe/clouds'
 import { attachPoiElevation } from '@/services/map/poi-elevation.service'
 import { attachBridgeLabels } from '@/services/map/bridge-labels.service'
@@ -671,12 +672,7 @@ export class MaplibreStrategy extends MapStrategy {
         pitch: this.mapInstance.getPitch(),
       })
     })
-    // Surface user-driven rotation gestures so the service can apply the
-    // city-grid orientation snap. Programmatic camera moves (compass-drag
-    // jumpTo, the snap easeTo itself) carry no originalEvent — skip them so we
-    // only snap when the user finishes rotating by hand, and never loop.
-    this.mapInstance.on('rotateend', (e: any) => {
-      if (!e?.originalEvent) return
+    onRotationGestureSettled(this.mapInstance, () => {
       mapEventBus.emit('rotateend', {
         center: this.mapInstance.getCenter(),
         zoom: this.mapInstance.getZoom(),

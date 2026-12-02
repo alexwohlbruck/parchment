@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, nextTick, watch, computed, type CSSProperties } from 'vue'
+import { ref, onMounted, nextTick, watch, computed, defineAsyncComponent, type CSSProperties } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { AppRoute } from '@/router'
 import { useResponsive } from '@/lib/utils'
@@ -7,7 +7,6 @@ import { useResponsive } from '@/lib/utils'
 import { TransitionSlide } from '@morev/vue-transitions'
 import { useAppStore } from '@/stores/app.store'
 import Map from '@/components/map/MapCanvas.vue'
-import StreetView from '@/components/map/street-view/StreetView.vue'
 import LayerControl from '@/components/map/controls/LayerControl.vue'
 import StreetViewControl from '@/components/map/street-view/StreetViewControl.vue'
 import ZoomControl from '@/components/map/controls/ZoomControl.vue'
@@ -44,6 +43,8 @@ import { usePlaceService } from '@/services/place/place.service'
 import { SearchIcon } from 'lucide-vue-next'
 import GuidanceReturnBar from '@/components/guidance/GuidanceReturnBar.vue'
 import { useGuidanceStore } from '@/stores/guidance.store'
+
+const StreetView = defineAsyncComponent(() => import('@/components/map/street-view/StreetView.vue'))
 
 const route = useRoute()
 const router = useRouter()

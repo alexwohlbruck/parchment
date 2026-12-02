@@ -1664,7 +1664,7 @@ function mapService() {
    * enabled and over a known gridded city), whichever aligned bearing is
    * closest. We disable the engine's built-in bearingSnap and do north snapping
    * here too, so both toggles take effect live without recreating the map.
-   * Invoked on a user rotateend and from the compass drag handler.
+   * Invoked once a user rotation settles and from the compass drag handler.
    */
   function snapRotation() {
     const map = mapStrategy?.mapInstance

@@ -2,7 +2,7 @@
  * Portolan marker/bullet image baking.
  *
  * Marker dots, bundle pills and route bullets are canvas-drawn the first
- * time a layer asks for them (styleimagemissing), so any feed's colors
+ * time a layer asks for them (the map's missing-image drawer), so any feed's colors
  * and labels work with no sprite sheet. Ids are content-addressed —
  * dots-<hex@off;…>, pill-<span>, blt-<hex>-<shape>-<label>,
  * row-<blt|blt|…> — so a repeated request is a cache hit inside MapLibre.
@@ -84,7 +84,20 @@ const lumaOf = (hex: string) => {
  *  `opacity-40`, so the two views fade a line by the same amount. */
 const DIM_ALPHA = 0.4
 
+// Every image ends in getImageData, so keep the canvases off the GPU: a
+// read back from an accelerated canvas stalls on the GPU each time.
+function context2d(cv: HTMLCanvasElement): CanvasRenderingContext2D {
+  return cv.getContext('2d', { willReadFrequently: true })!
+}
+
+const bullets = new Map<string, HTMLCanvasElement | null>()
+
 function bulletCanvas(id: string): HTMLCanvasElement | null {
+  if (!bullets.has(id)) bullets.set(id, drawBullet(id))
+  return bullets.get(id)!
+}
+
+function drawBullet(id: string): HTMLCanvasElement | null {
   // A line that is not running here is drawn, not dropped: a rider looks
   // for the bullet they know, and its absence reads as "wrong station"
   // rather than "not now". Faded says the second thing. Matches the stop
@@ -100,7 +113,7 @@ function bulletCanvas(id: string): HTMLCanvasElement | null {
   const cv = document.createElement('canvas')
   cv.width = 2
   cv.height = 2
-  let ctx = cv.getContext('2d')!
+  let ctx = context2d(cv)
   ctx.font = '600 9.5px system-ui, sans-serif'
   const tw = ctx.measureText(label).width
   // 1:1 for one or two glyphs, a pill once it is a word — and whatever
@@ -111,7 +124,7 @@ function bulletCanvas(id: string): HTMLCanvasElement | null {
   const hh = Math.ceil(h * (shape === 'triangle' ? 1.15 : 1))
   cv.width = w * 2
   cv.height = hh * 2
-  ctx = cv.getContext('2d')!
+  ctx = context2d(cv)
   ctx.scale(2, 2)
   // Faded whole — fill and numeral together — so the bullet keeps its
   // shape and stays legible while plainly stepping back.
@@ -131,13 +144,13 @@ function bulletCanvas(id: string): HTMLCanvasElement | null {
 }
 
 /** Draw the image for a content-addressed id, or null when the id is not
- *  one of ours (lets other styleimagemissing consumers coexist). */
+ *  one of ours (lets the map's other image drawers answer it). */
 export function drawPortolanImage(id: string): ImageData | null {
   const cv = document.createElement('canvas')
   const draw = (w: number, h: number) => {
     cv.width = w * 2
     cv.height = h * 2
-    const ctx = cv.getContext('2d')!
+    const ctx = context2d(cv)
     ctx.scale(2, 2)
     return ctx
   }
@@ -198,7 +211,7 @@ export function drawPortolanImage(id: string): ImageData | null {
     const vgap = 2 * 2
     cv.width = w
     cv.height = rowH * rows.length + vgap * (rows.length - 1)
-    const ctx = cv.getContext('2d')!
+    const ctx = context2d(cv)
     let y = 0
     for (const r of rows) {
       let x = Math.round((w - rowW(r)) / 2)
@@ -213,7 +226,7 @@ export function drawPortolanImage(id: string): ImageData | null {
   if (id.startsWith('blt-')) {
     const single = bulletCanvas(id)
     return single
-      ? single.getContext('2d')!.getImageData(0, 0, single.width, single.height)
+      ? context2d(single).getImageData(0, 0, single.width, single.height)
       : null
   }
   return null

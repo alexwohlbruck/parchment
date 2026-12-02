@@ -169,6 +169,31 @@ describe('buildLayerOptions', () => {
     expect(options[0].sources).toHaveLength(1)
   })
 
+  it('saves the merged pyramid once, and its own pyramid only for a feed outside it', () => {
+    const options = buildLayerOptions({
+      ...base,
+      portolan: {
+        ...base.portolan,
+        feeds: [...base.portolan.feeds, { feed: 'amtrak', maxzoom: 15 }],
+        merged: { feeds: ['nyc'], maxzoom: 18, bounds: [-80, 35, -70, 45], version: 'v2' },
+        tileQuery: (url: string) => `${url}${url.includes('?') ? '&' : '?'}elevation=e`,
+      },
+      groups: [group({ id: 'transit', name: 'Transit' })],
+      layers: [layer({ id: 't', type: LayerType.TRANSIT, groupId: 'transit' })],
+    })
+    const transit = options.find(o => o.id === 'transit')!
+    expect(transit.sources.map(s => [s.tiles[0], s.maxzoom, s.files])).toEqual([
+      [
+        'https://api/proxy/portolan/_merged/{z}/{x}/{y}.mvt?v=v2&elevation=e',
+        16,
+        ['https://api/proxy/portolan/_merged/tiles.json', 'https://api/proxy/portolan/_merged/style.json'],
+      ],
+      ['https://api/proxy/portolan/amtrak/{z}/{x}/{y}.mvt?elevation=e', 15, ['https://api/proxy/portolan/amtrak/style.json']],
+    ])
+    expect(transit.sources[0].bounds).toEqual([-80, 35, -70, 45])
+    expect(transit.files).toEqual(['https://api/proxy/portolan/index.json'])
+  })
+
   it('leaves out layers with nothing to save', () => {
     const options = buildLayerOptions({
       ...base,

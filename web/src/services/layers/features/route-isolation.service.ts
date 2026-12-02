@@ -269,10 +269,10 @@ export function useRouteIsolationService() {
       networkDimmed = false
       portolan.setNetworkDim(false)
     }
-    portolan.setIsolatedRoute(token)
-    portolan.setIsolatedRouteGeometry(runningGeometry.value, route.routeColor)
     fadeTransitNetwork(mapInstance, null)
     fadeTransitNetwork(mapInstance, networkDimOpacity(), { skipPortolan: true })
+    portolan.setIsolatedRoute(token)
+    portolan.setIsolatedRouteGeometry(runningGeometry.value, route.routeColor)
   }
 
   /** No pyramid draws this route: portolan draws its own shape and stops. */

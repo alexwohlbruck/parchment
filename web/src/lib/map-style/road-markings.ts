@@ -133,12 +133,42 @@ export function asphaltRoads(layers: any[], flavor: FlavorId, style?: MapStyleId
       const color = layer.paint['line-color']
       return { ...layer, paint: { ...layer.paint, 'line-color': ['interpolate', ['linear'], ['zoom'], FROM, color, TO, asphalt] } }
     }
+    if (layer.id === ONEWAY && typeof (layer.paint?.['icon-opacity'] ?? 1) === 'number') {
+      const opacity = layer.paint?.['icon-opacity'] ?? 1
+      const fade = (from: number, to: number) => ['interpolate', ['linear'], ['zoom'], FROM, from, TO, to]
+      // Light on the asphalt, where the basemap's colour for light roads would vanish.
+      return [{ ...layer, paint: { ...layer.paint, 'icon-opacity': fade(opacity, 0) } },
+        onewayArrows({ ...layer, paint: { ...layer.paint, 'icon-color': roadColors(flavor, style).white, 'icon-opacity': fade(0, 0.6) } })]
+    }
     if (ROAD_CASINGS.includes(layer.id) && typeof (layer.paint?.['line-opacity'] ?? 1) === 'number') {
       const opacity = layer.paint?.['line-opacity'] ?? 1
       return { ...layer, paint: { ...layer.paint, 'line-opacity': ['interpolate', ['linear'], ['zoom'], FROM, opacity, TO, 0] } }
     }
     return layer
   })
+}
+
+const ONEWAY = 'Oneway'
+
+/** The basemap's one-way arrows moved off the centreline and onto the lanes as drawn. */
+function onewayArrows(basemap: any): any {
+  return {
+    id: `${ONEWAY} lanes`,
+    type: 'symbol',
+    source: DETAIL_SOURCE,
+    'source-layer': ROAD_GLYPH_TILES,
+    minzoom: FROM,
+    filter: ['==', ['get', 'glyph'], 'oneway'],
+    layout: {
+      'icon-image': basemap.layout['icon-image'],
+      'icon-size': basemap.layout['icon-size'],
+      'icon-padding': basemap.layout['icon-padding'],
+      // The sprite points east; a glyph's direction is a bearing.
+      'icon-rotate': ['-', ['get', 'direction'], 90],
+      'icon-rotation-alignment': 'map',
+    },
+    paint: basemap.paint,
+  }
 }
 
 /**

@@ -1,6 +1,6 @@
 import { computed, shallowRef } from 'vue'
 import { useMapService } from '@/services/map/map.service'
-import { ensureRegions, proxyBase } from '@/services/layers/features/portolan/portolan-client'
+import { ensureMerged, ensureRegions, proxyBase, type PortolanMerged } from '@/services/layers/features/portolan/portolan-client'
 import { useLayersStore } from '@/stores/layers.store'
 import { withElevationFormat } from '@/lib/map-elevation/elevated-lines'
 import { buildLayerOptions, type StyleSourceSpec } from '@/lib/offline/layer-options'
@@ -28,6 +28,8 @@ export function useOfflineLayerOptions() {
 
   const feeds = shallowRef<PortolanIndexEntry[]>([])
   void ensureRegions().then(list => (feeds.value = list))
+  const merged = shallowRef<PortolanMerged | null>(null)
+  void ensureMerged().then(m => (merged.value = m))
 
   const options = computed(() => {
     const map = mapService.isMapReady.value ? mapService.mapStrategy?.mapInstance : null
@@ -50,7 +52,7 @@ export function useOfflineLayerOptions() {
       fontstacks: fontstacks(style.layers ?? []),
       layers: layersStore.userLayers,
       groups: layersStore.allLayerGroups,
-      portolan: { base: proxyBase(), feeds: feeds.value, tileQuery: withElevationFormat },
+      portolan: { base: proxyBase(), feeds: feeds.value, merged: merged.value, tileQuery: withElevationFormat },
     })
   })
 

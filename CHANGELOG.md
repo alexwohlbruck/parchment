@@ -4,6 +4,8 @@
 
 ### Changed
 
+* Navigation uses less battery: the map redraws only as fast as you're moving, and barely at all while you're stopped.
+
 ### Fixed
 
 ## [0.28.2] - 2026-12-02

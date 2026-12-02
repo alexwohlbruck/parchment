@@ -7,6 +7,7 @@
 * The installed app opens on a dark launch screen that matches its icon, instead of a white one.
 
 * Names of campuses, parks and other large grounds keep their icon and stay in the same spot at every zoom, in slightly smaller type.
+* The map pans and zooms more smoothly with transit lines shown.
 
 ### Fixed
 

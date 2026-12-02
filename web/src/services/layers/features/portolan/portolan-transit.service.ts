@@ -300,6 +300,7 @@ const ribbonPaint = new Map<
 // ── symbol hydration state ─────────────────────────────────────────────
 let stationsRaw: any | null = null
 let hydratedKeys = new Set<string>()
+let hydratedTiles: string | null = null
 let hydrateQueued = 0
 
 function clearMounts() {
@@ -313,6 +314,7 @@ function clearMounts() {
 
 function clearHydration() {
   hydratedKeys = new Set()
+  hydratedTiles = null
   stationsRaw = null
 }
 
@@ -1998,7 +2000,10 @@ function labelsItsOwnName(p: any): boolean {
 
 /** The station-name face for whatever basemap is loaded; see `labelFontFor`. */
 function basemapLabelFont(): string[] {
-  return labelFontFor(map?.getStyle?.()?.layers ?? [], LABEL_FONT)
+  const symbols = styleLayers()
+    .filter(l => l?.type === 'symbol')
+    .map(l => ({ id: l.id, type: l.type, layout: { 'text-font': map.getLayoutProperty(l.id, 'text-font') } }))
+  return labelFontFor(symbols, LABEL_FONT)
 }
 
 /** The symbol stack, above every ribbon (MapView.vue:1016-1254). Symbols
@@ -2516,6 +2521,9 @@ function requestHydrate() {
  *  across cached zoom levels. */
 function hydrateSymbols() {
   if (!hydrationReady()) return
+  const tiles = loadedTiles()
+  if (stationsRaw && tiles !== null && tiles === hydratedTiles) return
+  hydratedTiles = tiles
   const seen = new Set<string>()
   const feats: any[] = []
   for (const sid of tileSourceIds()) {
@@ -2552,6 +2560,28 @@ function hydrateSymbols() {
   if (stationsRaw && sameKeys(seen, hydratedKeys)) return
   hydratedKeys = seen
   prepareStations({ type: 'FeatureCollection', features: feats })
+}
+
+/** Which tile data every feed source holds right now, or null where the
+ *  engine does not say. A sweep reads nothing else, so an unchanged answer
+ *  means an unchanged sweep. */
+const tileData = new WeakMap<object, number>()
+let tileDataSeq = 0
+function loadedTiles(): string | null {
+  const registry = map?.style?.tileManagers
+  if (!registry) return null
+  const parts: string[] = []
+  for (const sid of tileSourceIds()) {
+    const manager = registry[sid]
+    if (typeof manager?.getRenderableIds !== 'function') return null
+    for (const id of manager.getRenderableIds()) {
+      const index = manager.getTileByID(id)?.latestFeatureIndex
+      if (!index) continue
+      if (!tileData.has(index)) tileData.set(index, ++tileDataSeq)
+      parts.push(`${sid}/${id}/${tileData.get(index)}`)
+    }
+  }
+  return parts.join(',')
 }
 
 function sameKeys(a: Set<string>, b: Set<string>): boolean {

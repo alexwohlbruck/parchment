@@ -121,6 +121,12 @@ export const settingsIndex: SettingsPageDef[] = [
         keywords: ['webauthn', 'biometric', 'security key'],
       },
       {
+        id: 'import',
+        titleKey: 'libraryImport.title',
+        descriptionKey: 'libraryImport.description',
+        keywords: ['google maps', 'apple maps', 'takeout', 'guide', 'migrate', 'lists', 'starred', 'saved places'],
+      },
+      {
         id: 'export',
         titleKey: 'dataExport.title',
         descriptionKey: 'dataExport.description',

@@ -17,6 +17,7 @@ import { ensureHazardSignImages, HAZARD_SIGN_IMAGE } from './hazard-sign-images'
 import { slotBeforeId } from '@/lib/map/layer-slots'
 import type { RouteSpan } from '@/lib/map-decks/deck.types'
 import { getSegmentCaseColor, getSegmentColor } from '@/lib/directions/segment-colors'
+import { onViewSettled } from '@/lib/map/view-settled'
 
 const ROUTE = 'guidance-route'
 /** Read by the 3D bridge decks, which lift the route onto themselves. */
@@ -44,6 +45,7 @@ export class GuidanceRouteLayer {
   private turnAt: number | null = null
   private lastHazards = ''
   private lastSignFilter = ''
+  private signAts: number[] = []
   private progressAt: ((d: number) => number) | undefined
   /** Where the route is laid over bridge decks, so the flat line leaves those stretches to them. */
   private hidden: RouteSpan[] = []
@@ -104,7 +106,7 @@ export class GuidanceRouteLayer {
       },
       slotBeforeId(map.getStyle().layers, 'top'),
     )
-    map.on('moveend', this.declutterHazards)
+    this.stopSettled = onViewSettled(map, this.declutterHazards)
   }
 
   /** Browsing the route: signs from further out, colliding among themselves, and bubbles thinned on screen. */
@@ -118,6 +120,7 @@ export class GuidanceRouteLayer {
     else for (const { marker } of this.hazardMarkers.values()) marker.setVisible(true)
   }
 
+  private readonly stopSettled: () => void
   private readonly declutterHazards = () => {
     if (!this.overview) return
     const entries = [...this.hazardMarkers.values()]
@@ -128,9 +131,11 @@ export class GuidanceRouteLayer {
   }
 
   private hazardData(): GeoJSON.FeatureCollection {
+    const signs = this.route.hazards.filter(h => isHazardSign(h.kind))
+    this.signAts = signs.map(h => h.startDistance).sort((a, b) => a - b)
     return {
       type: 'FeatureCollection',
-      features: this.route.hazards.filter(h => isHazardSign(h.kind)).map(h => ({
+      features: signs.map(h => ({
         type: 'Feature',
         properties: { kind: h.kind, at: h.startDistance },
         geometry: { type: 'Point', coordinates: lngLat(drawnPoint(this.route, h.startDistance)) },
@@ -179,7 +184,9 @@ export class GuidanceRouteLayer {
   }
 
   private filterSigns(travelled: number, turnAt: number | null): void {
-    const ahead = ['>=', ['get', 'at'], Math.round(travelled + SIGN_PASS_METERS)]
+    // The first sign still ahead: the filter only changes as one is passed, not with every metre.
+    const passed = travelled + SIGN_PASS_METERS
+    const ahead = ['>=', ['get', 'at'], this.signAts.find(at => at >= passed) ?? Number.MAX_SAFE_INTEGER]
     const filter = turnAt == null ? ahead : ['all', ahead, ['>=', ['abs', ['-', ['get', 'at'], turnAt]], SIGN_TURN_CLEARANCE_METERS]]
     const key = JSON.stringify(filter)
     if (key === this.lastSignFilter) return
@@ -252,7 +259,7 @@ export class GuidanceRouteLayer {
   }
 
   destroy(): void {
-    this.map.off('moveend', this.declutterHazards)
+    this.stopSettled()
     this.callout.hide()
     this.showHazards([])
     for (const id of [HAZARDS, ROUTE, `${ROUTE}-case`]) {

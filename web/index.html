@@ -8,12 +8,28 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" content="%SPLASH_BG%" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
+    <!-- apple-splash -->
     <title>Parchment</title>
+    <style>
+      #splash {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483647;
+        display: grid;
+        place-items: center;
+        background: %SPLASH_BG%;
+      }
+      #splash img {
+        width: %SPLASH_MARK%;
+        height: %SPLASH_MARK%;
+      }
+    </style>
   </head>
   <body>
+    <div id="splash" aria-hidden="true"><img src="/parchment.svg" alt="" /></div>
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

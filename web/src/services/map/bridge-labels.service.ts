@@ -86,9 +86,11 @@ export function attachBridgeLabels(map: any, decks: () => LabelDecks | null) {
       }
       labels.push(tile)
     }
-    if (labels.length === written?.size && labels.every(tile => written!.has(tile))) return
+    // Most tiles raise nothing, and one of those coming or going leaves the sources as they are.
+    const raisedTiles = labels.filter(tile => RAISED_SOURCE_LAYERS.some(sourceLayer => tile[sourceLayer].length))
+    if (raisedTiles.length === written?.size && raisedTiles.every(tile => written!.has(tile))) return
     yield
-    written = new Set(labels)
+    written = new Set(raisedTiles)
     for (const sourceLayer of RAISED_SOURCE_LAYERS)
       map.getSource(raisedSource(sourceLayer))?.setData({ type: 'FeatureCollection', features: labels.flatMap(tile => tile[sourceLayer]) })
     clip({ type: 'MultiPolygon', coordinates: [...footprints.coordinates, ...stretchFootprints(labels.flatMap(tile => [...tile.transportation, ...tile.transportation_name])).coordinates] })

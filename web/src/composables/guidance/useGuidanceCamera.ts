@@ -1,6 +1,6 @@
 import { computed, onScopeDispose, ref, watch } from 'vue'
 import type { Map as MaplibreMap, MapLibreEvent } from 'maplibre-gl'
-import { LngLat } from 'mapbox-gl'
+import { LngLat } from 'maplibre-gl'
 import { useMapStore } from '@/stores/map.store'
 import { useMapService } from '@/services/map/map.service'
 import { PLACE_POINT_ZOOM } from '@/lib/place/place-camera'

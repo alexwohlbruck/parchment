@@ -2,7 +2,7 @@
 import { computed, inject, ref, markRaw, h, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { LngLat } from 'mapbox-gl'
+import { LngLat } from 'maplibre-gl'
 import {
   MoreVerticalIcon,
   NavigationIcon,

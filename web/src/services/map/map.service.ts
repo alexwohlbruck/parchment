@@ -64,7 +64,6 @@ import { useIntegrationsStore } from '@/stores/integrations.store'
 import { IntegrationId } from '@server/types/integration.types'
 import { createSharedComposable, tryOnScopeDispose } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
-import { MapboxStrategy } from '@/services/map/providers/mapbox.strategy'
 import { MaplibreStrategy } from '@/services/map/providers/maplibre.strategy'
 import { mapEventBus } from '@/lib/event-bus'
 import { MapStrategy } from '@/services/map/providers/map.strategy'
@@ -152,7 +151,7 @@ function mapService() {
     }
   })
 
-  function getMapStrategy(
+  async function getMapStrategy(
     container: string | HTMLElement,
     mapEngine: MapEngine,
     accessToken?: string,
@@ -170,8 +169,10 @@ function mapService() {
     const languageCode = language ? language.split('-')[0] : undefined
 
     switch (mapEngine) {
-      case MapEngine.MAPBOX:
+      case MapEngine.MAPBOX: {
+        const { MapboxStrategy } = await import('@/services/map/providers/mapbox.strategy')
         return new MapboxStrategy(container, options, accessToken, languageCode)
+      }
       case MapEngine.MAPLIBRE: {
         // Route tile requests through the Parchment server's proxy to avoid
         // CORS issues with the Barrelman tile server.  The proxy handles
@@ -239,7 +240,7 @@ function mapService() {
     }
   }
 
-  function initializeMap(container: HTMLElement, mapEngine: MapEngine) {
+  async function initializeMap(container: HTMLElement, mapEngine: MapEngine) {
     mapContainer = container as HTMLElement
 
     // Fall back to MapLibre if user doesn't have premium access to Mapbox
@@ -262,7 +263,7 @@ function mapService() {
     // Get current language for initialization
     const currentLanguage = storedLocale.value
 
-    mapStrategy = getMapStrategy(
+    mapStrategy = await getMapStrategy(
       container,
       effectiveEngine,
       accessToken,
@@ -1001,7 +1002,7 @@ function mapService() {
     }
   }
 
-  function setMapEngine(mapEngine: MapEngine) {
+  async function setMapEngine(mapEngine: MapEngine) {
     // User explicitly selecting Mapbox without premium → redirect to account billing
     if (mapEngine === MapEngine.MAPBOX && !canUseMapboxEngine.value) {
       router.push({ name: AppRoute.ACCOUNT, hash: '#plan' })
@@ -1040,7 +1041,7 @@ function mapService() {
     // Get current language for initialization
     const currentLanguage = storedLocale.value
 
-    mapStrategy = getMapStrategy(
+    mapStrategy = await getMapStrategy(
       mapContainer,
       mapEngine,
       accessToken,

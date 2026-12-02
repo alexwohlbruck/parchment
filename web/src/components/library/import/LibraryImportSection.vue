@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { siApple, siGooglemaps } from 'simple-icons'
 import { UploadIcon } from 'lucide-vue-next'
 import { SettingsSection } from '@/components/settings'
@@ -38,6 +39,7 @@ const {
   reset,
 } = useLibraryImport()
 const { hasIdentity } = useCollectionPrivacy()
+const { t } = useI18n()
 
 const fileInput = ref<HTMLInputElement | null>(null)
 const guideLink = ref('')
@@ -47,6 +49,29 @@ const guessedCount = computed(() =>
     .filter(list => selectedLists.value.includes(list.key))
     .reduce((sum, list) => sum + counts.value[list.key].guessed, 0),
 )
+
+const headline = computed(() => {
+  const totals = result.value
+  if (!totals) return ''
+  const imported = totals.places + totals.frequents
+  if (imported) return t('libraryImport.done.places', { count: imported }, imported)
+  return t(totals.alreadySaved ? 'libraryImport.done.nothingNew' : 'libraryImport.done.none')
+})
+
+const doneDetails = computed(() => {
+  const totals = result.value
+  if (!totals) return ''
+  const parts: [string, number][] = [
+    ['lists', totals.lists],
+    ['frequents', totals.frequents],
+    ['alreadySaved', totals.alreadySaved],
+    ['notFound', totals.notFound],
+  ]
+  return parts
+    .filter(([, count]) => count > 0)
+    .map(([key, count]) => t(`libraryImport.done.${key}`, { count }, count))
+    .join(' · ')
+})
 
 function onFiles(event: Event) {
   const input = event.target as HTMLInputElement
@@ -180,12 +205,10 @@ function toggleList(key: string, checked: boolean) {
     <template v-else-if="step === 'done' && result">
       <div class="flex flex-col gap-5">
         <div class="flex flex-col gap-1">
-          <H6>{{ $t('libraryImport.done.places', { count: result.places }, result.places) }}</H6>
-          <Caption>
-            {{ $t('libraryImport.done.lists', { count: result.lists }, result.lists) }}
-            <template v-if="result.frequents"> · {{ $t('libraryImport.done.frequents', { count: result.frequents }, result.frequents) }}</template>
-            <template v-if="result.skipped"> · {{ $t('libraryImport.done.skipped', { count: result.skipped }, result.skipped) }}</template>
-          </Caption>
+          <H6>
+            {{ headline }}
+          </H6>
+          <Caption v-if="doneDetails">{{ doneDetails }}</Caption>
           <Caption v-if="failure" class="text-destructive">
             {{ $t(`libraryImport.failures.${failure}`) }}
           </Caption>

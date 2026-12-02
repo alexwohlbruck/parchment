@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { countList, listCenter, resolveOrder } from './import-review'
+import { countList, listOrder, placedCenter, resolveOrder } from './import-review'
 import type { ImportList, ResolvedCandidate } from './import.types'
 
 const list: ImportList = {
@@ -29,19 +29,26 @@ describe('countList', () => {
   })
 })
 
-describe('listCenter', () => {
+describe('placedCenter', () => {
   it('averages placed entries and ignores guesses, which may be in the wrong city', () => {
     const byKey = { a: resolved('a', 'guessed', 50, 50), b: resolved('b', 'matched', 10, 20), c: resolved('c', 'located', 12, 22) }
-    expect(listCenter(list, byKey)).toEqual({ lat: 11, lng: 21 })
+    expect(placedCenter(list.entries, byKey)).toEqual({ lat: 11, lng: 21 })
   })
 
   it('has no center before anything is placed', () => {
-    expect(listCenter(list, {})).toBeUndefined()
+    expect(placedCenter(list.entries, {})).toBeUndefined()
   })
 })
 
 describe('resolveOrder', () => {
   it('puts entries with coordinates first', () => {
     expect(resolveOrder(list).map(entry => entry.key)).toEqual(['b', 'c', 'a', 'd'])
+  })
+})
+
+describe('listOrder', () => {
+  it('puts the lists with the most coordinates first', () => {
+    const bare: ImportList = { key: 'bare', name: 'Bare', kind: 'list', entries: [{ key: 'x', name: 'X' }] }
+    expect(listOrder([bare, list]).map(l => l.key)).toEqual(['l', 'bare'])
   })
 })

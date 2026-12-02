@@ -4852,10 +4852,13 @@
     },
     "done": {
       "places": "Imported 1 place | Imported {count} places",
-      "lists": "into 1 list | into {count} lists",
+      "lists": "In 1 list | In {count} lists",
       "frequents": "1 frequent place | {count} frequent places",
-      "skipped": "1 not added | {count} not added",
-      "again": "Import more"
+      "again": "Import more",
+      "alreadySaved": "1 already saved | {count} already saved",
+      "notFound": "1 couldn't be found | {count} couldn't be found",
+      "nothingNew": "Everything here is already saved",
+      "none": "Nothing was imported"
     },
     "notes": {
       "title": "1 place isn't on the map yet | {count} places aren't on the map yet",

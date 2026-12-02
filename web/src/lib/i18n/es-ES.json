@@ -4576,10 +4576,13 @@
     },
     "done": {
       "places": "Se importó 1 lugar | Se importaron {count} lugares",
-      "lists": "en 1 lista | en {count} listas",
+      "lists": "En 1 lista | En {count} listas",
       "frequents": "1 lugar frecuente | {count} lugares frecuentes",
-      "skipped": "1 sin añadir | {count} sin añadir",
-      "again": "Importar más"
+      "again": "Importar más",
+      "alreadySaved": "1 ya guardado | {count} ya guardados",
+      "notFound": "1 no se encontró | {count} no se encontraron",
+      "nothingNew": "Todo esto ya estaba guardado",
+      "none": "No se importó nada"
     },
     "notes": {
       "title": "1 lugar aún no está en el mapa | {count} lugares aún no están en el mapa",

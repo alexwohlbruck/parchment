@@ -5,8 +5,9 @@ import { closestThemeColor } from '@/lib/utils'
 import { toLngLat } from '@/lib/geo/lng-lat'
 import { isSamePlace } from '@/lib/library/external-ids'
 import { readGoogleTakeout } from '@/lib/library/import/google-takeout'
+import { isCoordinateName } from '@/lib/library/import/google-maps-url'
 import { readTakeoutFiles } from '@/lib/library/import/takeout-files'
-import { countList, listCenter, resolveOrder, type ResolvedByKey } from '@/lib/library/import/import-review'
+import { countList, listOrder, placedCenter, resolveOrder, type ResolvedByKey } from '@/lib/library/import/import-review'
 import type { ImportList, ImportedPlace, LabeledEntry } from '@/lib/library/import/import.types'
 import {
   NOTE_BATCH,
@@ -39,7 +40,8 @@ export interface UnmappedPlace {
 export interface ImportResult {
   lists: number
   places: number
-  skipped: number
+  alreadySaved: number
+  notFound: number
   frequents: number
 }
 
@@ -96,11 +98,13 @@ export function useLibraryImport() {
 
   async function resolveLists() {
     progress.value = { done: 0, total: lists.value.reduce((sum, list) => sum + list.entries.length, 0) }
-    for (const list of lists.value) {
+    const everything = lists.value.flatMap(list => list.entries)
+    for (const list of listOrder(lists.value)) {
       const entries = resolveOrder(list)
       for (let i = 0; i < entries.length; i += RESOLVE_BATCH) {
         const batch = entries.slice(i, i + RESOLVE_BATCH)
-        const answers = await resolveImportBatch(batch, listCenter(list, resolved.value) ?? mapCenter())
+        const near = placedCenter(list.entries, resolved.value) ?? placedCenter(everything, resolved.value) ?? mapCenter()
+        const answers = await resolveImportBatch(batch, near)
         resolved.value = { ...resolved.value, ...Object.fromEntries(answers.map(answer => [answer.key, answer])) }
         progress.value = { ...progress.value, done: progress.value.done + batch.length }
       }
@@ -185,12 +189,32 @@ export function useLibraryImport() {
     }))
   }
 
-  async function saveList(list: ImportList): Promise<{ saved: number; skipped: number }> {
-    const collection = await targetCollection(list)
-    if (!collection) return { saved: 0, skipped: list.entries.length }
+  /** Adds the place to a collection, reusing the user's bookmark for it when they already saved it elsewhere. */
+  async function fileBookmark(fields: CreateBookmarkParams, collectionId: string): Promise<Bookmark> {
+    const saved = bookmarksStore.bookmarks.find(
+      bookmark =>
+        !bookmark.frequentType &&
+        Array.isArray(bookmark.collectionIds) &&
+        isSamePlace(fields.externalIds, bookmark.externalIds as Record<string, string>),
+    )
+    if (saved) {
+      const collectionIds = [...saved.collectionIds!, collectionId]
+      const { data } = await api.put<Bookmark>(`/library/bookmarks/${saved.id}`, { collectionIds })
+      bookmarksStore.updateBookmark(saved.id, { ...data, collectionIds })
+      return { ...data, collectionIds }
+    }
+    const { data } = await api.post<Bookmark>('/library/bookmarks', { ...fields, collectionIds: [collectionId] })
+    bookmarksStore.addBookmark(data)
+    return data
+  }
+
+  async function saveList(list: ImportList): Promise<{ saved: number; alreadySaved: number }> {
     const places = list.entries.flatMap(entry => resolved.value[entry.key]?.place ?? [])
+    if (places.length === 0) return { saved: 0, alreadySaved: 0 }
+    const collection = await targetCollection(list)
+    if (!collection) throw new Error(`Couldn't create a collection for ${list.name}`)
     const isPrivate = collection.scheme === 'user-e2ee'
-    const existing: Bookmark[] = isPrivate ? [] : await collectionsService.getBookmarksInCollection(collection.id)
+    const existing: Bookmark[] = isPrivate ? [] : [...(collectionsStore.getCollectionById(collection.id)?.bookmarks ?? [])]
     let saved = 0
     for (const place of places) {
       const fields = bookmarkFields(place)
@@ -199,11 +223,10 @@ export function useLibraryImport() {
         continue
       }
       if (existing.some(bookmark => isSamePlace(fields.externalIds, bookmark.externalIds as Record<string, string>))) continue
-      const { data } = await api.post<Bookmark>('/library/bookmarks', { ...fields, collectionIds: [collection.id] })
-      existing.push(data)
+      existing.push(await fileBookmark(fields, collection.id))
       saved++
     }
-    return { saved, skipped: list.entries.length - saved }
+    return { saved, alreadySaved: places.length - saved }
   }
 
   /** Home and Work only when none is set yet; other labels unless one by that name exists. */
@@ -235,13 +258,14 @@ export function useLibraryImport() {
     step.value = 'saving'
     const chosen = lists.value.filter(list => selectedLists.value.includes(list.key))
     progress.value = { done: 0, total: chosen.length }
-    const totals: ImportResult = { lists: 0, places: 0, skipped: 0, frequents: 0 }
+    const totals: ImportResult = { lists: 0, places: 0, alreadySaved: 0, notFound: 0, frequents: 0 }
     try {
       for (const list of chosen) {
-        const { saved, skipped } = await saveList(list)
-        totals.lists++
+        const { saved, alreadySaved } = await saveList(list)
+        if (saved) totals.lists++
         totals.places += saved
-        totals.skipped += skipped
+        totals.alreadySaved += alreadySaved
+        totals.notFound += counts.value[list.key].missing
         progress.value = { ...progress.value, done: progress.value.done + 1 }
       }
       totals.frequents = await saveFrequents()
@@ -255,7 +279,7 @@ export function useLibraryImport() {
     unmapped.value = chosen.flatMap(list =>
       list.entries.flatMap(entry => {
         const answer = resolved.value[entry.key]
-        return answer?.status === 'located' && answer.place
+        return answer?.status === 'located' && answer.place && !isCoordinateName(answer.place.name)
           ? [{ key: entry.key, name: answer.place.name, lat: answer.place.lat, lng: answer.place.lng }]
           : []
       }),

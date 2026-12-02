@@ -38,3 +38,8 @@ export function readGoogleMapsUrl(url: string): GoogleMapsLink {
   const search = path.match(/\/maps\/search\/([^/]+)/)
   return coordinates(search?.[1] ?? parsed.searchParams.get('q') ?? parsed.searchParams.get('query'))
 }
+
+/** Google names a dropped pin after its coordinates, which is no place a mapper could add. */
+export function isCoordinateName(name: string): boolean {
+  return COORDINATE_PAIR.test(name.trim())
+}

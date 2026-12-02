@@ -46,10 +46,12 @@ precacheAndRoute(self.__WB_MANIFEST)
 // Every navigation serves the app shell — this is what makes a cold offline
 // launch render at all. Except `/oauth/`: those are real static pages that
 // close themselves, and serving the shell there boots a second copy of the app
-// inside the OAuth popup.
+// inside the OAuth popup. And except `/embed`, its own page (src/embed): a
+// visitor who had opened the app would otherwise get the whole app, sign-in
+// screen and all, inside somebody else's iframe.
 registerRoute(
   new NavigationRoute(createHandlerBoundToURL('index.html'), {
-    denylist: [/^\/oauth\//],
+    denylist: [/^\/oauth\//, /^\/embed/],
   }),
 )
 

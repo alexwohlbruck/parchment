@@ -1457,6 +1457,16 @@ function ensureFeedStyle(feed: string): Promise<void> {
   return p
 }
 
+/**
+ * Fetch feeds' manifests before they are mounted, for a caller that knows
+ * where the map is going (the embed's preload). They are `no-cache` on the
+ * wire, so warming the HTTP cache would not save the trip; this keeps them
+ * where `mountFeed` reads them.
+ */
+export function prefetchFeedStyles(feeds: string[]): Promise<void> {
+  return Promise.all(feeds.map(ensureFeedStyle)).then(() => undefined)
+}
+
 const styleForFeed = (feed: string) => feedStyles.get(feed) ?? null
 
 /** In-flight per-feed manifest fetches, so a burst of reconciles asks once. */

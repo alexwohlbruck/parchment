@@ -99,6 +99,25 @@ describe('day/night layer lifecycle', () => {
     service.cleanup()
   })
 
+  it('does not redraw for a chosen time that went away and came back', () => {
+    vi.useFakeTimers()
+    const pinned = new Date('2026-06-21T03:00:00Z')
+    setMapTime(pinned)
+    const h = host()
+    const service = useDayNightLayerService()
+    service.initializeDayNightLayer(h.strategy, h.layer)
+    setMapTime(null)
+    setMapTime(pinned)
+    vi.advanceTimersByTime(100)
+    expect(renderDayNightCanvas).toHaveBeenCalledOnce()
+    expect(h.sources.get('daynight').updateImage).not.toHaveBeenCalled()
+    // A different time still redraws.
+    setMapTime(new Date('2026-06-21T04:00:00Z'))
+    vi.advanceTimersByTime(100)
+    expect(h.sources.get('daynight').updateImage).toHaveBeenCalledOnce()
+    service.cleanup()
+  })
+
   it('holds a chosen time instead of following the clock', () => {
     vi.useFakeTimers()
     const h = host()

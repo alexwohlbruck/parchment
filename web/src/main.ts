@@ -22,6 +22,7 @@ import { MotionPlugin } from '@vueuse/motion'
 import VueVirtualScroller from 'vue-virtual-scroller'
 import { initVaulChromeWorkaround } from '@/lib/vaul-chrome-workaround'
 import { setupPWA } from '@/lib/pwa'
+import { setMarkerAppContext } from '@/lib/map/vue-marker'
 import { prefetchRouteChunks } from '@/lib/router-chunk-prefetch'
 import '@/services/library/sync-bootstrap'
 
@@ -38,6 +39,7 @@ app.use(i18n)
 app.use(VueTransitions)
 app.use(MotionPlugin)
 app.use(VueVirtualScroller)
+setMarkerAppContext(app._context)
 
 initVaulChromeWorkaround()
 // Dev-only GPX track simulator. Dynamically imported so `@/dev/` never enters

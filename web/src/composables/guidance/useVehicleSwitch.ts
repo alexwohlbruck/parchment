@@ -2,7 +2,7 @@ import { onScopeDispose, shallowRef, watch } from 'vue'
 import { useGuidanceStore } from '@/stores/guidance.store'
 import { rideStops, secondsToStop } from '@/lib/guidance/transit-progress'
 import { earlierRun, liveRun, rankCandidates, RETIME_MS, RideObserver, vehicleVerdict, type CandidateSet, type RankedCandidate, type VehicleCandidate } from '@/lib/guidance/vehicle-switch'
-import { approachOf, liveDepartureMs, ridePace, retimedRun, type Approach, type BoardingPath } from '@/lib/guidance/vehicle-approach'
+import { approachOf, closingSpeed, CLOSING_WINDOW_MS, hasLeft, liveDepartureMs, ridePace, retimedRun, type Approach, type BoardingPath } from '@/lib/guidance/vehicle-approach'
 import { pointAt } from '@/lib/guidance/nav-route'
 import { fetchVehicleCandidates } from '@/services/guidance/vehicle-candidates.service'
 import { guidanceClock } from '@/services/guidance/guidance-clock'
@@ -31,6 +31,10 @@ interface Watch {
   fetching: boolean
   done: boolean
   ridingSinceMs: number | null
+  /** The booked run seen gone past the stop; a vehicle only gets further away after that. */
+  left: { tripId: string; atMs: number } | null
+  /** The booked run's recent distances from the stop, to tell how fast it is coming. */
+  track: { tripId: string; atMs: number; meters: number }[]
 }
 
 export interface VehicleQuestion {
@@ -64,6 +68,8 @@ export function useVehicleSwitch() {
       fetching: false,
       done: false,
       ridingSinceMs: null,
+      left: null,
+      track: [],
     }
   }
 
@@ -92,8 +98,10 @@ export function useVehicleSwitch() {
     }
     const booked = set.candidates.find(c => c.tripId === segment.tripId)
     const approach = booked ? approachTo(watched.segmentIndex, booked, nowMs) : null
-    guidance.setBoardingApproach(approach && { segmentIndex: watched.segmentIndex, ...approach })
-    if (booked && approach) return retimeFromPosition(watched, booked, approach, set.known, nowMs)
+    if (booked && approach) retimeFromPosition(watched, booked, approach, set.known, nowMs)
+    const gone = !!booked && watched.left?.tripId === booked.tripId
+    guidance.setBoardingApproach(approach && { segmentIndex: watched.segmentIndex, ...approach, passed: approach.passed || gone })
+    if (booked && approach) return
     const run = liveRun(segment, set, nowMs)
     if (run) void guidance.retimeRide(watched.segmentIndex, run, set.known)
   }
@@ -114,6 +122,12 @@ export function useVehicleSwitch() {
     return { route, boardS: board.s, alightS: alight.s, stop: segment.departureStop?.location ?? pointAt(route, board.s) }
   }
 
+  function closingOf(watched: Watch, tripId: string, approach: Approach): number | null {
+    const kept = watched.track.filter(f => f.tripId === tripId && approach.atMs - f.atMs <= CLOSING_WINDOW_MS && f.atMs < approach.atMs)
+    watched.track = [...kept, { tripId, atMs: approach.atMs, meters: approach.meters }]
+    return closingSpeed(watched.track)
+  }
+
   /** The booked run's departure from where its vehicle is, which outlasts a prediction the feed has let lapse. */
   function retimeFromPosition(watched: Watch, run: VehicleCandidate, approach: Approach, known: string[], nowMs: number) {
     const segment = guidance.segments[watched.segmentIndex]
@@ -121,7 +135,9 @@ export function useVehicleSwitch() {
     if (!segment?.startTime || !segment.endTime || !path) return
     const plannedMs = new Date(segment.startTime).getTime()
     const pace = ridePace(path, plannedMs, new Date(segment.endTime).getTime())
-    const departureMs = liveDepartureMs(approach, run.departureMs, pace, nowMs)
+    const left = watched.left?.tripId === run.tripId ? watched.left : null
+    const departureMs = left ? left.atMs : liveDepartureMs(approach, run.departureMs, pace, nowMs, closingOf(watched, run.tripId, approach))
+    if (!left && hasLeft(approach, run.departureMs, nowMs)) watched.left = { tripId: run.tripId, atMs: departureMs }
     if (Math.abs(departureMs - plannedMs) < RETIME_MS) return
     void guidance.retimeRide(watched.segmentIndex, retimedRun(run, departureMs), known)
   }

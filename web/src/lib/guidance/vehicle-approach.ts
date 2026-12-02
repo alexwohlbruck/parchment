@@ -16,7 +16,11 @@ const PASSED_WITHIN_METERS = 600
 /** Road distance over straight-line distance, for a vehicle still on its way. */
 const DETOUR = 1.3
 /** How much faster than its timetable a vehicle may run between stops. */
-const FASTEST = 1.6
+const FASTEST = 1.3
+/** A run the feed still expects this far off hasn't left: its vehicle is finishing an earlier trip of its block. */
+export const STILL_TO_COME_MS = 4 * 60_000
+/** Only a prediction about to run out is checked against how far away the vehicle still is. */
+const OVERRULE_WITHIN_MS = 5 * 60_000
 /** A vehicle at the stop still lets riders on. */
 const DWELL_MS = 20_000
 const MIN_PACE = 3
@@ -47,6 +51,11 @@ export function approachOf(path: BoardingPath, position: LngLat & { atMs: number
   return { meters, passed, atMs: position.atMs }
 }
 
+/** Gone past the stop on this run, rather than on an earlier trip of its block. */
+export function hasLeft(approach: Approach, feedMs: number | null, nowMs: number): boolean {
+  return approach.passed && !(feedMs != null && feedMs - nowMs > STILL_TO_COME_MS)
+}
+
 /** The ride's timetabled speed, stops and dwell included, in m/s. */
 export function ridePace(path: BoardingPath, startMs: number, endMs: number): number {
   const sec = (endMs - startMs) / 1000
@@ -59,12 +68,27 @@ export function ridePace(path: BoardingPath, startMs: number, endMs: number): nu
  * still to come and the vehicle could make it; a stale one that has run out
  * while the vehicle is still on its way gives way to the vehicle's own distance.
  */
-export function liveDepartureMs(approach: Approach, feedMs: number | null, paceMps: number, nowMs: number): number {
-  if (approach.passed) return Math.min(approach.atMs, feedMs ?? approach.atMs)
-  const soonest = approach.atMs + (approach.meters / (paceMps * FASTEST)) * 1000
-  if (feedMs != null && feedMs > nowMs + DWELL_MS) return Math.max(feedMs, soonest)
-  const eta = approach.atMs + ((approach.meters * DETOUR) / paceMps) * 1000
+export function liveDepartureMs(approach: Approach, feedMs: number | null, paceMps: number, nowMs: number, closingMps: number | null = null): number {
+  if (hasLeft(approach, feedMs, nowMs)) return Math.min(approach.atMs, feedMs ?? approach.atMs)
+  if (approach.passed && feedMs != null) return feedMs
+  const closing = closingMps ?? 0
+  if (feedMs != null && feedMs > nowMs + DWELL_MS) {
+    if (closingMps == null || feedMs - nowMs > OVERRULE_WITHIN_MS) return feedMs
+    return Math.max(feedMs, approach.atMs + (approach.meters / (Math.max(paceMps, closing) * FASTEST)) * 1000)
+  }
+  const eta = approach.atMs + (approach.meters / Math.max(paceMps / DETOUR, closing)) * 1000
   return Math.max(eta, nowMs + DWELL_MS)
+}
+
+/** How long a run's fixes are kept to measure how fast it is closing in. */
+export const CLOSING_WINDOW_MS = 3 * 60_000
+const MIN_CLOSING_SPAN_MS = 60_000
+
+/** How fast the vehicle has been closing on the stop over its recent fixes, straight-line, or null without enough of them. */
+export function closingSpeed(samples: { atMs: number; meters: number }[]): number | null {
+  const first = samples[0], last = samples.at(-1)
+  if (!first || !last || last.atMs - first.atMs < MIN_CLOSING_SPAN_MS) return null
+  return Math.max(0, (first.meters - last.meters) / ((last.atMs - first.atMs) / 1000))
 }
 
 /** `run` with its departure at `departureMs`, its later calls held back by however much later that is. */

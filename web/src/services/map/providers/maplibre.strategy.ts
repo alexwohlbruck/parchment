@@ -171,13 +171,14 @@ import {
   MIDSUMMER,
   dayOfYear,
   objectPalette,
+  rampAt,
   seasonRamps,
   yearAt,
 } from '@/lib/map-objects'
 import { LandmarkLayer } from '@/lib/map-objects/landmark-layer'
 import { GROUND_LAYERS, baseGroundColor, groundColor, type GroundLayer } from '@/lib/map-style/seasonal-ground'
 import { themeEngraved, themeShading } from '@/lib/map-style/themes'
-import { INSIDE_STATE, LANDMARK_FLAVOR, REPLACEABLE_SOURCE_LAYERS, REPLACED_STATE, replaceablePaint, replacedIds } from '@/lib/map-objects/landmarks'
+import { INSIDE_STATE, landmarkFlavor, REPLACEABLE_SOURCE_LAYERS, REPLACED_STATE, replaceablePaint, replacedIds } from '@/lib/map-objects/landmarks'
 import { FURNITURE_OBJECTS } from '@/lib/map-objects/furniture'
 import {
   terrainSource,
@@ -1011,7 +1012,7 @@ export class MaplibreStrategy extends MapStrategy {
       return
     }
     if (this.landmarkLayer && map.getLayer(LANDMARK_LAYER_ID)) {
-      this.landmarkLayer.setFlavor(LANDMARK_FLAVOR[flavor])
+      this.landmarkLayer.setFlavor(this.landmarkFlavor(flavor))
       return
     }
 
@@ -1021,9 +1022,12 @@ export class MaplibreStrategy extends MapStrategy {
       source: LANDMARK_SOURCE,
       sourceLayer: LANDMARK_TILES,
       modelUrl: file => `${base}/${LANDMARK_TILES}/models/${file}`,
-      flavor: LANDMARK_FLAVOR[flavor],
+      flavor: this.landmarkFlavor(flavor),
       carver: this.terrainCarver,
       heights: (z, x, y) => fineTerrain.heights(z, x, y),
+      onSurfaces: () => {
+        if (this.landmarkLayer === layer) this.objectLayer?.regather()
+      },
       // Ignored once this layer is no longer the live one: a style swap
       // removes it after the next style's filters are already in place.
       onReplace: replaced => {
@@ -1218,6 +1222,7 @@ export class MaplibreStrategy extends MapStrategy {
       seasons: { ramps: seasonRamps(flavor, this.seasons), deciduous: DECIDUOUS, year: this.plantYear() },
       standOn: (lng, lat, along) => this.deckLayer?.standOn(lng, lat, along) ?? null,
       surfaceAt: (lng, lat) => this.deckLayer?.surfaceAt(lng, lat) ?? null,
+      landmarkAt: (lng, lat) => this.landmarkLayer?.standOn(lng, lat) ?? null,
     })
     // Above the buildings, below every label. Against the buildings the depth
     // buffer decides — both write depth, so a tree in front of a tower hides
@@ -1251,6 +1256,16 @@ export class MaplibreStrategy extends MapStrategy {
   }
 
   private deckRouteColors: { route: string; casing: string } | null = null
+  /** The landmarks' flavor in this map style: their trees the object layer's and their lawns the basemap's grass, both in the plants' season. */
+  private landmarkFlavor(flavor: 'light' | 'dark') {
+    const style = this.options.mapStyle
+    const year = this.plantYear()
+    const leaves = Object.entries(seasonRamps(flavor, this.seasons)).flatMap(([role, ramp]) =>
+      [[role, rampAt(ramp, year, 0).color], [`${role}-alt`, rampAt(ramp, year, 1).color]])
+    const grass = this.seasons ? groundColor('Grass', flavor, year, style) : baseGroundColor('Grass', flavor, style)
+    return landmarkFlavor(flavor, style, { ...objectPalette(flavor), ...Object.fromEntries(leaves) }, grass)
+  }
+
   private deckPalette(flavor: 'light' | 'dark') {
     const colors = this.deckRouteColors
     const base = deckPalette(flavor, this.options.mapStyle)
@@ -1467,7 +1482,16 @@ export class MaplibreStrategy extends MapStrategy {
       this.groundPaint.set(layer, key)
       map.setPaintProperty(layer, 'fill-color', layer === WOOD_LAYER && this.map3dObjects ? forestFloorColor(color, flavor) : color)
     }
+    // A landmark's lawns and trees turn with the park beside it.
+    const key = `${flavor}|${this.options.mapStyle}|${this.seasons}|${year.toFixed(3)}`
+    if (this.landmarkLayer && key !== this.landmarkSeason) {
+      this.landmarkSeason = key
+      this.landmarkLayer.setFlavor(this.landmarkFlavor(flavor))
+    }
   }
+
+  /** The season the landmarks' planting was last painted for; see `applyGround`. */
+  private landmarkSeason = ''
 
   /** Where the plants' year stands: the chosen day, or today in the hemisphere in view; high summer with seasons off. */
   private plantYear(): number {
@@ -1676,7 +1700,7 @@ export class MaplibreStrategy extends MapStrategy {
     this.applyGround()
     this.applyBuildingShade()
     this.objectLayer?.setFlavor(objectPalette(flavor), seasonRamps(flavor, this.seasons))
-    this.landmarkLayer?.setFlavor(LANDMARK_FLAVOR[flavor])
+    this.landmarkLayer?.setFlavor(this.landmarkFlavor(flavor))
     this.deckLayer?.setPalette(this.deckPalette(flavor))
     this.tunnelLayer?.setPalette(deckPalette(flavor, this.options.mapStyle))
     this.indoorFlights?.restyle()

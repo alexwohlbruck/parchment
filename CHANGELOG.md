@@ -15,10 +15,12 @@
 * Names of campuses, parks and other large grounds keep their icon and stay in the same spot at every zoom, in slightly smaller type.
 * The map pans and zooms more smoothly with transit lines shown.
 * Transit lines load faster and draw across the whole map at low zoom, not just near you.
+* Lawns, planting and footbridges on 3D landmarks take the map's own grass, tree and path colours, and change with the theme and seasons.
 
 ### Fixed
 
 * Water under long 3D bridges like the Golden Gate and Manhattan Bridge no longer rises in walls up to the deck.
+* Trees and benches in parks built over water or on roofs, such as Little Island, stand on the park instead of at the water line below it.
 * Turning the map near north snaps it back to north on phones again, even when your fingers are still moving as you let go.
 * Route bullets, station dots and indoor floor art show on the map again.
 * Turning, zooming and flying across a city with 3D bridges and landmarks is smooth again; 0.28.1 made it stutter.

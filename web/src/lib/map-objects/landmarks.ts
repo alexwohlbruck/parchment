@@ -21,6 +21,10 @@ import { BUILDING_3D_TILES, COASTER_TRACK_TILES } from '@/lib/map-style/detail-l
 import { coveredNear, type Coverage } from './landmark-coverage'
 import { FACADE_FLAVOR, type FacadeFlavor } from '@/lib/map/facade-shader'
 import { hsl } from '@/lib/map-decks/palette'
+import { themeTokens } from '@/lib/map-style/themes'
+import type { FlavorId } from '@/lib/map-style/build'
+import type { MapStyleId } from '@/types/map.types'
+import type { ObjectPalette } from './object-layer'
 import lightTokens from '@/lib/map-style/tokens.light.json'
 import darkTokens from '@/lib/map-style/tokens.dark.json'
 
@@ -43,6 +47,55 @@ export type LandmarkFlavor = {
   tone: Record<LandmarkKind, number>
   /** Window glass and lit windows, shared with the extrusions; `night` also lights the doors. */
   facade: FacadeFlavor
+  /** The map's own colours for the materials it paints; see `SURFACE_ROLES`. */
+  surfaces: LandmarkSurfaces
+}
+
+/** sRGB, 0–1. */
+type Rgb = [number, number, number]
+
+/**
+ * What the map paints a landmark's planting and walkways in, so they are the
+ * map's trees, grass and paths rather than the model's idea of them: the
+ * object layer's foliage and bark, the basemap's grass and path fills.
+ */
+export type LandmarkSurfaces = {
+  foliage: Rgb
+  /** The bluer green foliage drifts toward, patch by patch. */
+  foliageAlt: Rgb
+  bark: Rgb
+  grass: Rgb
+  path: Rgb
+  pathCasing: Rgb
+}
+
+/**
+ * The surfaces from the basemap's tokens alone. Grass is the grass fill as the
+ * map draws it, at half opacity over the land; foliage and bark stand in
+ * until `landmarkFlavor` is handed the object layer's palette.
+ */
+function basemapSurfaces(flavor: FlavorId, style?: MapStyleId, grassFill?: string): LandmarkSurfaces {
+  const t = themeTokens(style, flavor)
+  const land = hsl(t.background_background_color_2)
+  const grass = hsl(grassFill ?? t.grass_fill_color).map((c, i) => (c + land[i]) / 2) as Rgb
+  const foliage = hsl(t.wood_fill_color)
+  return { foliage, foliageAlt: foliage, bark: foliage.map(c => c * 0.6) as Rgb, grass, path: hsl(t.path_surface), pathCasing: hsl(t.path_bridge_casing) }
+}
+
+/**
+ * A flavor for one map style: the basemap's grass (`grass`, an `hsl()` fill
+ * colour, for a seasonal one) and paths of that style, and the object
+ * layer's shrubs and bark, so a landmark's planting is the planting beside it.
+ */
+export function landmarkFlavor(flavor: FlavorId, style?: MapStyleId, objects?: ObjectPalette, grass?: string): LandmarkFlavor {
+  const surfaces = basemapSurfaces(flavor, style, grass)
+  // A model's foliage is planting OSM doesn't map, beds and hedges, so it keeps its leaf through
+  // the year as the object layer's shrubs do; its trees are the map's own (see STYLE.md there).
+  const leaf = objects?.shrub ? 'shrub' : 'foliage'
+  if (objects?.[leaf]) surfaces.foliage = objects[leaf] as Rgb
+  surfaces.foliageAlt = (objects?.[`${leaf}-alt`] as Rgb | undefined) ?? surfaces.foliage
+  if (objects?.bark) surfaces.bark = objects.bark as Rgb
+  return { ...LANDMARK_FLAVOR[flavor], surfaces }
 }
 
 export const LANDMARK_FLAVOR: Record<'light' | 'dark', LandmarkFlavor> = {
@@ -51,12 +104,14 @@ export const LANDMARK_FLAVOR: Record<'light' | 'dark', LandmarkFlavor> = {
     palette: [hsl(lightTokens.building_3d_fill_extrusion_color)],
     harmony: { building: 0.2, other: 0.08 }, harmonyFloor: 0.78, harmonyNeutral: 0, lift: { building: 0.35, other: 0.1 }, tone: { building: 0, other: 0 },
     facade: FACADE_FLAVOR.light,
+    surfaces: basemapSurfaces('light'),
   },
   // Dimmed to the night map's lightness, or a stone tower glows among its neighbours, so its own hue can stay.
   dark: {
     palette: [hsl(darkTokens.building_3d_fill_extrusion_color)],
     harmony: { building: 0.4, other: 0.4 }, harmonyFloor: 0.35, harmonyNeutral: 0.8, lift: { building: 0, other: 0 }, tone: { building: 0.75, other: 0.7 },
     facade: FACADE_FLAVOR.dark,
+    surfaces: basemapSurfaces('dark'),
   },
 }
 
@@ -114,7 +169,36 @@ export const isWire = (material: string) => material.startsWith('wire')
 export const isFineWire = (material: string) => isWire(material) && material.endsWith('-fine')
 
 /** How the draw shader treats a material, beyond its colour and emission. */
-export const ROLE = { plain: 0, window: 1, lamp: 2, wire: 3, fineWire: 4, neon: 5 } as const
+export const ROLE = { plain: 0, window: 1, lamp: 2, wire: 3, fineWire: 4, neon: 5, foliage: 6, bark: 7, grass: 8, path: 9, pathCasing: 10 } as const
+
+/**
+ * Materials the map paints itself, by name prefix as windows are: a model's
+ * leaves, trunks, lawns and walkways take the map's colours for them (see
+ * `LandmarkSurfaces`), not the model's, so a landmark's planting is the map's
+ * planting and its footbridge the path it carries on from. The model's own
+ * colour is what other readers draw. `path-casing` is checked before `path`.
+ */
+export const SURFACE_ROLES: ReadonlyArray<[prefix: string, role: number, surface: keyof LandmarkSurfaces]> = [
+  ['foliage', ROLE.foliage, 'foliage'],
+  ['bark', ROLE.bark, 'bark'],
+  ['grass', ROLE.grass, 'grass'],
+  ['path-casing', ROLE.pathCasing, 'pathCasing'],
+  ['path', ROLE.path, 'path'],
+]
+
+const surfaceRole = (material: string) => SURFACE_ROLES.find(([prefix]) => material === prefix || material.startsWith(`${prefix}-`))
+
+/** The map's colour for a material it paints, or the model's own. */
+export function materialColor(material: string, own: Rgb, surfaces: LandmarkSurfaces): Rgb {
+  const role = surfaceRole(material)
+  return role ? surfaces[role[2]] : own
+}
+
+/** Whether objects (trees, benches) stand on a material: the ground a model lays down, its lawns and walkways. */
+export const isStandable = (material: string) => {
+  const role = surfaceRole(material)?.[1]
+  return role === ROLE.grass || role === ROLE.path
+}
 
 export const materialRole = (material: string): number =>
   isWindow(material) ? ROLE.window
@@ -122,7 +206,7 @@ export const materialRole = (material: string): number =>
       : isNeon(material) ? ROLE.neon
         : isFineWire(material) ? ROLE.fineWire
           : isWire(material) ? ROLE.wire
-            : ROLE.plain
+            : surfaceRole(material)?.[1] ?? ROLE.plain
 
 /** What a material emits (sRGB glow and an intensity, added in linear light), or null. */
 export function materialEmission(
@@ -389,6 +473,19 @@ export function insideFootprint(
 
 /** Samples per side of the grid the ground under a landmark is read on. */
 export const GROUND_GRID = 7
+
+/** A map point in a placed model's plan, in its own units: `modelToLngLat` undone. */
+export function lngLatToModel(
+  landmark: Pick<Landmark, 'lng' | 'lat' | 'bearing' | 'scale'>,
+  lng: number,
+  lat: number,
+): [x: number, z: number] {
+  const k = Math.cos((landmark.lat * Math.PI) / 180) * 111320
+  const b = (landmark.bearing * Math.PI) / 180
+  const east = (lng - landmark.lng) * k
+  const south = -(lat - landmark.lat) * 110574
+  return [(Math.cos(b) * east + Math.sin(b) * south) / landmark.scale, (-Math.sin(b) * east + Math.cos(b) * south) / landmark.scale]
+}
 
 /**
  * Where a point in a placed model's plan lands on the map: model (x, z) in its

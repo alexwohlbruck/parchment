@@ -61,6 +61,7 @@ import {
   mergedTileTemplate,
   perFeedRegions,
 } from '@/lib/transit/portolan-merged'
+import { addImageDrawer } from '@/lib/map/missing-images'
 import router, { AppRoute } from '@/router'
 import { api } from '@/lib/api'
 import { densifyLine } from '@/lib/geo/geo-densify'
@@ -238,6 +239,7 @@ let listenersBound = false
 let boundHandlers: { [event: string]: any } = {}
 let boundLayerHandlers: Array<{ event: string; layer: string; fn: any }> = []
 let stopConnectivityWatch: (() => void) | null = null
+let removeImageDrawer: (() => void) | null = null
 let warnedOnce = false
 
 const feedStyles = new Map<string, PortolanStyleSet | null>()
@@ -1262,15 +1264,15 @@ function warnOnce(msg: string) {
 function bindListeners() {
   if (!map || listenersBound) return
   listenersBound = true
+  // marker dots, bundle pills and route bullets are canvas-drawn the
+  // first time a layer asks for them — any feed's colors and labels
+  // work with no sprite sheet
+  const m = map
+  removeImageDrawer = addImageDrawer(m, id => {
+    const image = drawPortolanImage(id)
+    if (image) m.addImage(id, image, { pixelRatio: 2 })
+  })
   boundHandlers = {
-    // marker dots, bundle pills and route bullets are canvas-drawn the
-    // first time a layer asks for them — any feed's colors and labels
-    // work with no sprite sheet (MapView.vue:1932-1936)
-    styleimagemissing: (e: any) => {
-      if (!e.id || map.hasImage(e.id)) return
-      const image = drawPortolanImage(e.id)
-      if (image) map.addImage(e.id, image, { pixelRatio: 2 })
-    },
     // symbols re-materialize as tiles come and go; the hydrator dedupes
     moveend: () => {
       requestSync()
@@ -1417,6 +1419,8 @@ function unbindListeners() {
   boundLayerHandlers = []
   stopConnectivityWatch?.()
   stopConnectivityWatch = null
+  removeImageDrawer?.()
+  removeImageDrawer = null
   if (hydrateQueued) {
     cancelAnimationFrame(hydrateQueued)
     hydrateQueued = 0
@@ -2112,7 +2116,7 @@ function addSymbolLayers() {
     paint: { ...emissive('icon') },
     layout: {
       // icon id precomputed per feature (dots-…/pill-…), drawn on demand
-      // by styleimagemissing. A dot's slot offset is baked into its image
+      // by the missing-image drawer. A dot's slot offset is baked into its image
       // so icon-rotate carries it to the correct side of the corridor.
       'icon-image': ['get', 'icon'],
       // grows with the ribbon it marks — see applyStationScale
@@ -2667,7 +2671,7 @@ function sameKeys(a: Set<string>, b: Set<string>): boolean {
 
 /** Normalize the hydrated symbols and make them the live stations data —
  *  everything downstream (applyStations, time gating, class toggles,
- *  styleimagemissing icons) runs from here. */
+ *  drawn icons) runs from here. */
 function prepareStations(fc: any | null) {
   if (fc?.features) {
     const measurer = rowMeasurer()

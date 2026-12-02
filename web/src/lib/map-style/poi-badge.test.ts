@@ -269,6 +269,8 @@ describe('resolving a missing image', () => {
       setMissingStyleImageResolver: (r: ((id: string) => void) | null) => {
         resolver = r
       },
+      on: () => {},
+      off: () => {},
     }
   }
 

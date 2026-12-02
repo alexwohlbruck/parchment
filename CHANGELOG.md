@@ -4,6 +4,8 @@
 
 ### Changed
 
+* The app now opens on a dark launch screen with the Parchment mark instead of a blank white page.
+
 * Names of campuses, parks and other large grounds keep their icon and stay in the same spot at every zoom, in slightly smaller type.
 
 ### Fixed

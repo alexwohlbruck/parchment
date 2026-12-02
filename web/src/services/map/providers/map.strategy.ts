@@ -327,6 +327,9 @@ export class MapStrategy {
   /** Raises the camera's centre this far above the ground, as over a bridge deck; 0 rests it on the ground. */
   liftCenter(_metres: number) {}
 
+  /** Spaces the map's own redraws, such as label fades, at least this far apart while a camera paces itself; 0 lifts it. */
+  paceFrames(_ms: number) {}
+
   /** Colours routes lifted onto bridge decks, or restores the default with null. */
   setDeckRouteColors(_colors: { route: string; casing: string } | null) {}
 

@@ -208,6 +208,7 @@ import {
 } from '@/lib/map/building-shade'
 import { shadowStrength } from '@/lib/map/shadow-mode'
 import { setFrameTaskBudget } from '@/lib/map/rendering/frame-task'
+import { onViewSettled } from '@/lib/map/view-settled'
 /** Milliseconds of each frame the map's background tasks share, at rest and while the camera moves. */
 const RESTING_TASK_BUDGET = 4
 const MOVING_TASK_BUDGET = 2
@@ -457,7 +458,8 @@ export class MaplibreStrategy extends MapStrategy {
     })
 
     this.frameCap = createFrameCap(this.mapInstance)
-    this.frameCap.set(mapRenderBudget(usePowerStore().saver).minFrameMs)
+    this.budgetFrameMs = mapRenderBudget(usePowerStore().saver).minFrameMs
+    this.applyFrameCap()
 
     // A console handle for poking the live map — camera, transform, layers —
     // without wiring anything through the app. Dev builds only.
@@ -662,8 +664,8 @@ export class MaplibreStrategy extends MapStrategy {
     })
     // While the camera moves a frame is the map's to draw: background work gets half its share of it.
     this.mapInstance.on('movestart', () => setFrameTaskBudget(MOVING_TASK_BUDGET))
-    this.mapInstance.on('moveend', () => {
-      setFrameTaskBudget(RESTING_TASK_BUDGET)
+    this.mapInstance.on('moveend', () => setFrameTaskBudget(RESTING_TASK_BUDGET))
+    onViewSettled(this.mapInstance, () => {
       this.updateSunShadow()
       this.applyYear()
       mapEventBus.emit('moveend', {
@@ -1855,8 +1857,20 @@ export class MaplibreStrategy extends MapStrategy {
     return this.builtRoadsOnly
   }
 
+  private budgetFrameMs = 0
+  private pacedFrameMs = 0
+  private applyFrameCap() {
+    this.frameCap?.set(Math.max(this.budgetFrameMs, this.pacedFrameMs))
+  }
+
+  override paceFrames(ms: number) {
+    this.pacedFrameMs = ms
+    this.applyFrameCap()
+  }
+
   override setRenderBudget(budget: MapRenderBudget) {
-    this.frameCap?.set(budget.minFrameMs)
+    this.budgetFrameMs = budget.minFrameMs
+    this.applyFrameCap()
     const ratio = Math.min(window.devicePixelRatio || 1, budget.maxPixelRatio)
     if (ratio !== this.mapInstance.getPixelRatio()) this.mapInstance.setPixelRatio(ratio)
   }

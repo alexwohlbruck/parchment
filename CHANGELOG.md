@@ -11,6 +11,7 @@
 
 ### Fixed
 
+* Water under long 3D bridges like the Golden Gate and Manhattan Bridge no longer rises in walls up to the deck.
 * Turning the map near north snaps it back to north on phones again, even when your fingers are still moving as you let go.
 
 * Turning, zooming and flying across a city with 3D bridges and landmarks is smooth again; 0.28.1 made it stutter.

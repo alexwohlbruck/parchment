@@ -20,7 +20,6 @@ import { MotionPlugin } from '@vueuse/motion'
 import VueVirtualScroller from 'vue-virtual-scroller'
 import { initVaulChromeWorkaround } from '@/lib/vaul-chrome-workaround'
 import { setupPWA } from '@/lib/pwa'
-import { hideSplash } from '@/lib/splash'
 import { prefetchRouteChunks } from '@/lib/router-chunk-prefetch'
 import '@/services/library/sync-bootstrap'
 
@@ -63,7 +62,6 @@ effectScope().run(() => {
 void setupPWA()
 
 app.mount('#app')
-hideSplash()
 
 // Pull the lazily-loaded views in while there's a connection, so they can
 // still be opened once there isn't.

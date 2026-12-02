@@ -1,7 +1,7 @@
 /** Edge colour of the app icon, so the launch screen and the icon read as one surface. */
 export const SPLASH_BG = '#1a1a1a'
 
-/** Mark size in CSS pixels, shared by the iOS launch images and the boot splash in index.html. */
+/** Mark size in CSS pixels on the iOS launch images. */
 export const SPLASH_MARK = 112
 
 /** Portrait screens in CSS pixels; iOS only uses a startup image whose media query matches exactly. */

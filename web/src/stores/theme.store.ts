@@ -1,4 +1,4 @@
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { toRefs, useStorage, useToggle } from '@vueuse/core'
 import { type Theme, themes } from '@/lib/registry/themes'
 import { defineStore } from 'pinia'
@@ -129,7 +129,6 @@ export const useThemeStore = defineStore('theme', () => {
   function initAccentColor() {
     document.documentElement.style.setProperty('--radius', `${radius.value}rem`)
     document.documentElement.classList.add(`theme-${accentColor.value}`)
-    syncBrowserChrome()
   }
 
   function setAccentColor(color: Theme['name']) {
@@ -142,20 +141,6 @@ export const useThemeStore = defineStore('theme', () => {
     )
     document.documentElement.classList.add(`theme-${accentColor}`)
   })
-
-  /* Browser chrome: status bar and title bar follow the app background */
-
-  function syncBrowserChrome() {
-    const background = getComputedStyle(document.documentElement)
-      .getPropertyValue('--background')
-      .trim()
-    if (!background) return
-    document
-      .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', `hsl(${background})`)
-  }
-
-  watch([isDark, accentColor], () => nextTick(syncBrowserChrome))
 
   const themeClass = computed(() => `theme-${config.value.accentColor}`)
 

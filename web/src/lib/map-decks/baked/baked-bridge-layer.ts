@@ -18,6 +18,7 @@ import { decodeMesh, decodeTilePieces, DecoderLost } from './mesh-decoder'
 import { deckField, type DeckPiece } from './deck-tile'
 import { deckCover } from './cover'
 import { deckFootprints } from '../footprints'
+import { onViewSettled } from '@/lib/map/view-settled'
 
 const MIN_LINE_PX = 1
 const RAILS_FROM = 17.5
@@ -99,6 +100,7 @@ export class BakedBridgeLayer {
   /** Detail tiles in view at a deck zoom whose pieces are not decoded yet. */
   private waitingTiles = new Set<string>()
   private scheduled?: ReturnType<typeof setTimeout>
+  private stopSettled?: () => void
   private tileSync?: ReturnType<typeof setTimeout>
   private rebuildTimer?: ReturnType<typeof setTimeout>
   private sun: SunFrame | null = null
@@ -244,7 +246,7 @@ export class BakedBridgeLayer {
     map.on('sourcedata', this.changed)
     map.on('sourcedataloading', this.loading)
     map.on('sourcedataabort', this.aborted)
-    map.on('moveend', this.changed)
+    this.stopSettled = onViewSettled(map, this.changed)
     map.on('move', this.moving)
     map.on('terrain', this.changed)
     map.on('styledata', this.routesChanged)
@@ -258,7 +260,7 @@ export class BakedBridgeLayer {
     map.off('sourcedata', this.changed)
     map.off('sourcedataloading', this.loading)
     map.off('sourcedataabort', this.aborted)
-    map.off('moveend', this.changed)
+    this.stopSettled?.()
     map.off('move', this.moving)
     map.off('terrain', this.changed)
     map.off('styledata', this.routesChanged)

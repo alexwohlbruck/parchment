@@ -2,6 +2,7 @@
 import { CAMPUS_TILES, DETAIL_SOURCE } from '@/lib/map-style/detail-layers'
 import { CAMPUS_STATE, campusTakeovers, firstVisibleZoom } from '@/lib/map-style/campus-labels'
 import { BASEMAP_POI_LAYER, SOURCE as BASEMAP_SOURCE } from '@/lib/map-style/build'
+import { onViewSettled } from '@/lib/map/view-settled'
 
 type Feature = { id?: string | number; properties?: Record<string, unknown> }
 
@@ -51,13 +52,13 @@ export function attachCampusLabels(map: any) {
 
   map.on('sourcedata', onSourceData)
   map.on('style.load', onStyleLoad)
-  map.on('moveend', schedule)
+  const stopSettled = onViewSettled(map, schedule)
 
   return {
     detach() {
       map.off('sourcedata', onSourceData)
       map.off('style.load', onStyleLoad)
-      map.off('moveend', schedule)
+      stopSettled()
       if (queued) clearTimeout(queued)
     },
   }

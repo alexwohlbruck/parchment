@@ -9,6 +9,7 @@ import { carvePads, pad, padHeight, padSamples, type Pad } from '@/lib/map-terra
 import type { FineTerrain } from '@/lib/map-style/fine-terrain'
 import { INDOOR_FLOOR_LAYER, INDOOR_MINZOOM, INDOOR_SOURCE, INDOOR_VENUE_TILES } from '@/lib/map-style/indoor-layers'
 import { TERRAIN_TILES } from '@/lib/map-style/terrain'
+import { onViewSettled } from '@/lib/map/view-settled'
 
 const LAYER_ID = 'indoor-terrain'
 /** Venues remembered, so panning back to one does not sample it again. */
@@ -82,7 +83,7 @@ export function attachIndoorTerrain(map: any, terrain: FineTerrain, carver: Terr
 
   map.on('sourcedata', onSourceData)
   map.on('style.load', onStyleLoad)
-  map.on('moveend', schedule)
+  const stopSettled = onViewSettled(map, schedule)
   map.on('terrain', schedule)
   if (map.isStyleLoaded?.()) onStyleLoad()
 
@@ -94,7 +95,7 @@ export function attachIndoorTerrain(map: any, terrain: FineTerrain, carver: Terr
     detach() {
       map.off('sourcedata', onSourceData)
       map.off('style.load', onStyleLoad)
-      map.off('moveend', schedule)
+      stopSettled()
       map.off('terrain', schedule)
       if (queued) clearTimeout(queued)
       levelling.cancel()

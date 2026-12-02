@@ -3,6 +3,7 @@ import { frameTask } from '@/lib/map/rendering/frame-task'
 import { sourceFeatureSteps } from '@/lib/map/source-features'
 import { DETAIL_SOURCE, GOLF_PIN_SOURCE, GOLF_TILES } from '@/lib/map-style/detail-layers'
 import { golfPinSites } from '@/lib/map-objects/golf'
+import { onViewSettled } from '@/lib/map/view-settled'
 
 export function attachGolfPins(map: any) {
   let queued = 0
@@ -44,13 +45,13 @@ export function attachGolfPins(map: any) {
 
   map.on('sourcedata', onSourceData)
   map.on('style.load', onStyleLoad)
-  map.on('moveend', schedule)
+  const stopSettled = onViewSettled(map, schedule)
 
   return {
     detach() {
       map.off('sourcedata', onSourceData)
       map.off('style.load', onStyleLoad)
-      map.off('moveend', schedule)
+      stopSettled()
       if (queued) clearTimeout(queued)
       pinning.cancel()
     },

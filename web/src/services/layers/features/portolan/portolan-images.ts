@@ -2,7 +2,7 @@
  * Portolan marker/bullet image baking.
  *
  * Marker dots, bundle pills and route bullets are canvas-drawn the first
- * time a layer asks for them (styleimagemissing), so any feed's colors
+ * time a layer asks for them (the map's missing-image drawer), so any feed's colors
  * and labels work with no sprite sheet. Ids are content-addressed —
  * dots-<hex@off;…>, pill-<span>, blt-<hex>-<shape>-<label>,
  * row-<blt|blt|…> — so a repeated request is a cache hit inside MapLibre.
@@ -144,7 +144,7 @@ function drawBullet(id: string): HTMLCanvasElement | null {
 }
 
 /** Draw the image for a content-addressed id, or null when the id is not
- *  one of ours (lets other styleimagemissing consumers coexist). */
+ *  one of ours (lets the map's other image drawers answer it). */
 export function drawPortolanImage(id: string): ImageData | null {
   const cv = document.createElement('canvas')
   const draw = (w: number, h: number) => {

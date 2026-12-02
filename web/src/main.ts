@@ -1,5 +1,7 @@
 import { createApp, effectScope, watchEffect } from 'vue'
 import { createPinia } from 'pinia'
+import { until } from '@vueuse/core'
+import { useGuidanceStore } from '@/stores/guidance.store'
 import { useGeolocationService } from '@/services/geolocation.service'
 import { useAuthStore } from '@/stores/auth.store'
 import { useAppStore } from '@/stores/app.store'
@@ -55,7 +57,8 @@ effectScope().run(() => {
   geolocation.resume()
 })
 
-void setupPWA()
+// An update would otherwise reload mid-trip and drop the navigation session.
+void setupPWA({ beforeReload: () => until(() => useGuidanceStore(pinia).isActive).toBe(false).then(() => {}) })
 
 await localeReady.catch(() => {})
 app.mount('#app')

@@ -4,6 +4,7 @@ import canvases from './canvases.controller'
 import collections from './collections.controller'
 import layers from './layers.controller'
 import routes from './routes.controller'
+import trips from './trips.controller'
 
 const app = new Elysia({ prefix: '/library' })
   .use(bookmarks)
@@ -11,5 +12,6 @@ const app = new Elysia({ prefix: '/library' })
   .use(collections)
   .use(layers)
   .use(routes)
+  .use(trips)
 
 export default app

@@ -1242,6 +1242,7 @@ app.use(requireAuth).post(
         collections: body.collections,
         routes: body.routes,
         canvases: body.canvases,
+        trips: body.trips,
         shares: body.shares,
         incomingShares: body.incomingShares,
         friendPins: body.friendPins,
@@ -1288,6 +1289,7 @@ app.use(requireAuth).post(
       ),
       routes: t.Optional(t.Array(rotationRecord)),
       canvases: t.Optional(t.Array(rotationRecord)),
+      trips: t.Optional(t.Array(rotationRecord)),
       shares: t.Optional(t.Array(rotationEnvelope)),
       incomingShares: t.Optional(t.Array(rotationEnvelope)),
       friendPins: t.Optional(
@@ -1316,7 +1318,7 @@ app.use(requireAuth).post(
       description:
         'Atomic rotation commit. Applies new public keys and every record ' +
         're-encrypted under the new seed (blobs, collections and points, ' +
-        'routes, canvases, share envelopes both ways, friend pins, passkey ' +
+        'routes, canvases, saved trips, share envelopes both ways, friend pins, passkey ' +
         'slots) in one transaction gated by a CAS on kmVersion. Slots not ' +
         're-sealed are deleted. 409 when another device rotated first; 422 ' +
         'when a seed-derived record is missing, a private collection is ' +

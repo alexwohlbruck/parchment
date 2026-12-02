@@ -150,3 +150,120 @@ describe('portolan rebuild', () => {
     service.teardownPortolanTransit()
   })
 })
+
+describe('portolan merged pyramid', () => {
+  const sleep = (ms: number) => new Promise(r => setTimeout(r, ms))
+  const NYC = { feed: 'nyc', bounds: [-74.3, 40.5, -73.6, 41], maxzoom: 16 }
+  const AMTRAK = { feed: 'amtrak', bounds: [-80, 35, -70, 45], maxzoom: 15 }
+
+  /** A map that takes sources and layers; anything else it is asked is a no-op. */
+  function mountingMap() {
+    const layers: any[] = [{ id: 'background' }, { id: 'road-label', type: 'symbol' }]
+    const sources: Record<string, any> = { basemap: {} }
+    const addLayer = (spec: any, before?: string) => {
+      const i = before ? layers.findIndex(l => l.id === before) : -1
+      layers.splice(i >= 0 ? i : layers.length, 0, spec)
+    }
+    const addSource = (id: string, spec: any) => {
+      sources[id] = { ...spec, setData: () => {} }
+    }
+    const target: Record<string, any> = {
+      style: { addLayer, addSource },
+      addLayer,
+      addSource,
+      getLayersOrder: () => layers.map(l => l.id),
+      getLayer: (id: string) => layers.find(l => l.id === id),
+      getSource: (id: string) => sources[id],
+      removeLayer: (id: string) => {
+        const i = layers.findIndex(l => l.id === id)
+        if (i >= 0) layers.splice(i, 1)
+      },
+      removeSource: (id: string) => {
+        delete sources[id]
+      },
+      getStyle: () => ({ layers: [...layers], sources: { ...sources } }),
+      getBounds: () => ({ getWest: () => -74, getSouth: () => 40.7, getEast: () => -73.9, getNorth: () => 40.8 }),
+      querySourceFeatures: () => [],
+      sources,
+    }
+    return new Proxy(target, { get: (t, k: string) => (k in t ? t[k] : () => undefined) }) as any
+  }
+
+  function stubFetch(merged: unknown) {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) => {
+        const body = url.endsWith('/index.json')
+          ? [NYC, AMTRAK]
+          : url.endsWith('/_merged/tiles.json')
+            ? merged
+            : url.endsWith('/_merged/style.json')
+              ? { modes: { metro: { width: 2, opacity: 1 } } }
+              : null
+        return Promise.resolve({ ok: body !== null, json: () => Promise.resolve(body) })
+      }),
+    )
+  }
+
+  async function freshModules() {
+    vi.resetModules()
+    localStorage.setItem(FLAG_KEY, '1')
+    const service = (await import('./portolan-transit.service')).usePortolanTransitService()
+    const connectivity = await import('@/lib/connectivity')
+    return { service, connectivity }
+  }
+
+  const tileSources = (map: any) =>
+    Object.keys(map.sources).filter((s: string) => s.startsWith('portolan-tiles-')).sort()
+
+  afterEach(() => {
+    localStorage.removeItem(FLAG_KEY)
+    vi.unstubAllGlobals()
+  })
+
+  test('draws the merged feeds from one source and the rest per feed', async () => {
+    stubFetch({ feeds: ['nyc'], maxzoom: 18, version: 'v1' })
+    const { service } = await freshModules()
+    const map = mountingMap()
+    service.initializePortolanTransit(strategyFor(map))
+    await sleep(50)
+
+    expect(tileSources(map)).toEqual(['portolan-tiles-_merged', 'portolan-tiles-amtrak'])
+    const merged = map.sources['portolan-tiles-_merged']
+    expect(merged.tiles[0]).toMatch(/\/_merged\/\{z\}\/\{x\}\/\{y\}\.mvt\?v=v1&elevation=/)
+    expect(merged.maxzoom).toBe(18)
+    expect(map.getLayer('portolan-ribbon-steady-_merged')).toBeTruthy()
+    service.teardownPortolanTransit()
+  })
+
+  test('mounts every feed on its own without a merged pyramid', async () => {
+    stubFetch(null)
+    const { service } = await freshModules()
+    const map = mountingMap()
+    service.initializePortolanTransit(strategyFor(map))
+    await sleep(50)
+
+    expect(tileSources(map)).toEqual(['portolan-tiles-amtrak', 'portolan-tiles-nyc'])
+    service.teardownPortolanTransit()
+  })
+
+  test('falls back to per-feed pyramids offline when no region saved the merged one', async () => {
+    stubFetch({ feeds: ['nyc'], maxzoom: 18, version: 'v1' })
+    const { service, connectivity } = await freshModules()
+    const map = mountingMap()
+    service.initializePortolanTransit(strategyFor(map))
+    await sleep(50)
+    expect(tileSources(map)).toContain('portolan-tiles-_merged')
+
+    connectivity.reportServerUnreachable()
+    await sleep(250)
+    expect(tileSources(map)).toEqual(['portolan-tiles-amtrak', 'portolan-tiles-nyc'])
+
+    connectivity.reportServerReachable()
+    await sleep(250)
+    expect(tileSources(map)).toEqual(['portolan-tiles-_merged', 'portolan-tiles-amtrak'])
+
+    service.teardownPortolanTransit()
+    connectivity._resetConnectivityForTests()
+  })
+})

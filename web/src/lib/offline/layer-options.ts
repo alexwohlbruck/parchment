@@ -1,6 +1,7 @@
 import type { Layer, LayerGroup } from '@/types/map.types'
 import { LayerType } from '@/types/map.types'
-import type { PortolanIndexEntry } from '@/types/portolan.types'
+import type { PortolanIndexEntry, PortolanMergedTileJSON } from '@/types/portolan.types'
+import { MERGED_FEED, mergedTileTemplate, perFeedRegions } from '@/lib/transit/portolan-merged'
 import type { OfflineLayerOption, OfflineSource, OfflineSourceKind } from '@/types/offline.types'
 import { isEnumerableTemplate } from './tiles'
 
@@ -88,20 +89,35 @@ export function spriteFiles(sprite: string | undefined): string[] {
 export interface PortolanSet {
   base: string
   feeds: PortolanIndexEntry[]
+  merged?: PortolanMergedTileJSON | null
   tileQuery: (url: string) => string
 }
 
 function portolanOption(portolan: PortolanSet): Pick<OfflineLayerOption, 'sources' | 'files'> {
   const feedUrl = (feed: string, file: string) => `${portolan.base}/${encodeURIComponent(feed)}/${file}`
+  const pyramid = (tiles: string, maxzoom: number | undefined, bounds: number[] | undefined, files: string[]) => ({
+    kind: 'vector' as const,
+    tiles: [portolan.tileQuery(tiles)],
+    minzoom: 0,
+    maxzoom: Math.min(maxzoom ?? 15, MAX_ZOOM.vector),
+    ...(bounds?.length === 4 ? { bounds: bounds as OfflineSource['bounds'] } : {}),
+    files,
+  })
+  const { merged } = portolan
   return {
-    sources: portolan.feeds.map(f => ({
-      kind: 'vector' as const,
-      tiles: [portolan.tileQuery(feedUrl(f.feed, '{z}/{x}/{y}.mvt'))],
-      minzoom: 0,
-      maxzoom: Math.min(f.maxzoom ?? 15, MAX_ZOOM.vector),
-      ...(f.bounds?.length === 4 ? { bounds: f.bounds as OfflineSource['bounds'] } : {}),
-      files: [feedUrl(f.feed, 'style.json')],
-    })),
+    sources: [
+      ...(merged
+        ? [
+            pyramid(mergedTileTemplate(portolan.base, merged.version), merged.maxzoom, merged.bounds, [
+              feedUrl(MERGED_FEED, 'tiles.json'),
+              feedUrl(MERGED_FEED, 'style.json'),
+            ]),
+          ]
+        : []),
+      ...perFeedRegions(portolan.feeds, merged).map(f =>
+        pyramid(feedUrl(f.feed, '{z}/{x}/{y}.mvt'), f.maxzoom, f.bounds, [feedUrl(f.feed, 'style.json')]),
+      ),
+    ],
     files: [`${portolan.base}/index.json`],
   }
 }

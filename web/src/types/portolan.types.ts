@@ -37,6 +37,16 @@ export interface PortolanTileJSON {
   vector_layers?: { id: string; minzoom?: number; maxzoom?: number }[]
 }
 
+/** /_merged/tiles.json — one pyramid holding every feed in `feeds`, each
+ *  feature tagged with its owning feed as `_feed`. */
+export interface PortolanMergedTileJSON {
+  feeds: string[]
+  minzoom?: number
+  maxzoom: number
+  bounds?: number[]
+  version?: string
+}
+
 /** Per-class render style from the feed's resolved style manifest
  *  (<out>.style.json, served next to the pyramid). Colors ride inline in
  *  the tiles; the manifest carries width/opacity multipliers per class. */

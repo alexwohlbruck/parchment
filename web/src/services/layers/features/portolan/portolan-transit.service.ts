@@ -23,8 +23,10 @@
  *     localStorage.setItem('parchment.portolan-transit', '1'); location.reload()
  *
  * Rendering architecture (MapView.vue:1288-1512):
- *  - one vector source per feed pyramid, built from /proxy/portolan/index.json
- *    alone (bounds + maxzoom ride in the index; the tile template is fixed);
+ *  - one vector source for the merged pyramid (/_merged, every feed sharing
+ *    one style manifest, each feature tagged `_feed`) and one per remaining
+ *    feed pyramid, built from /proxy/portolan/index.json alone (bounds +
+ *    maxzoom ride in the index; the tile template is fixed);
  *  - steady ribbons render straight off the vector tiles, one layer per
  *    feed, each tile drawing the band of its own zoom (TILE_BAND_FILTER);
  *  - transitions/bridges render off the vector tiles too: the tiler ships
@@ -44,7 +46,22 @@ import { routeBandLift } from '@/lib/map/layer-slots'
 import { withElevationFormat } from '@/lib/map-elevation/elevated-lines'
 import { getVersion } from 'maplibre-gl'
 import { networkDim } from './portolan-isolation-tuning'
-import { proxyBase, ensureRegions } from './portolan-client'
+import {
+  ensureMerged,
+  ensureRegions,
+  isMergedSaved,
+  proxyBase,
+  type PortolanMerged,
+} from './portolan-client'
+import { watch } from 'vue'
+import { isOffline } from '@/lib/connectivity'
+import {
+  featureFeed,
+  MERGED_FEED,
+  mergedTileTemplate,
+  perFeedRegions,
+} from '@/lib/transit/portolan-merged'
+import { addImageDrawer } from '@/lib/map/missing-images'
 import router, { AppRoute } from '@/router'
 import { api } from '@/lib/api'
 import { densifyLine } from '@/lib/geo/geo-densify'
@@ -106,7 +123,9 @@ const ISOLATED_LINE_GHOST = 'portolan-isolated-line-ghost'
 const SRC_DRAWN_LINES = 'portolan-drawn-lines'
 const DRAWN_LINES = 'portolan-drawn-lines'
 const DRAWN_LINES_GHOST = 'portolan-drawn-lines-ghost'
-const srcTiles = (feed: string) => `portolan-tiles-${feed}`
+const TILE_SOURCE_PREFIX = 'portolan-tiles-'
+const srcTiles = (feed: string) => `${TILE_SOURCE_PREFIX}${feed}`
+const feedOfSource = (sid: string) => sid.slice(TILE_SOURCE_PREFIX.length)
 const steadyId = (feed: string) => `portolan-ribbon-steady-${feed}`
 const rampId = (kind: string, feed: string) => `portolan-ribbon-${kind}-${feed}`
 const ferryId = (feed: string) => `portolan-ribbon-ferry-${feed}`
@@ -219,6 +238,8 @@ function emissive(kind: 'line' | 'text' | 'icon'): Record<string, number> {
 let listenersBound = false
 let boundHandlers: { [event: string]: any } = {}
 let boundLayerHandlers: Array<{ event: string; layer: string; fn: any }> = []
+let stopConnectivityWatch: (() => void) | null = null
+let removeImageDrawer: (() => void) | null = null
 let warnedOnce = false
 
 const feedStyles = new Map<string, PortolanStyleSet | null>()
@@ -554,7 +575,7 @@ function isolatedLineStyle(): { color: string; w: number; o: number } {
     for (const f of map.querySourceFeatures(sid, { sourceLayer: 'ribbons' })) {
       const routes = `,${f.properties?.routes ?? ''},`
       if (!routes.includes(`,${isolatedRoute},`)) continue
-      const st = styleForFeed(sid.slice('portolan-tiles-'.length))
+      const st = styleForFeed(feedOfSource(sid))
       const m = modeStyle(st, f.properties?.mode as string)
       return {
         color: f.properties?.route_color
@@ -1243,15 +1264,15 @@ function warnOnce(msg: string) {
 function bindListeners() {
   if (!map || listenersBound) return
   listenersBound = true
+  // marker dots, bundle pills and route bullets are canvas-drawn the
+  // first time a layer asks for them — any feed's colors and labels
+  // work with no sprite sheet
+  const m = map
+  removeImageDrawer = addImageDrawer(m, id => {
+    const image = drawPortolanImage(id)
+    if (image) m.addImage(id, image, { pixelRatio: 2 })
+  })
   boundHandlers = {
-    // marker dots, bundle pills and route bullets are canvas-drawn the
-    // first time a layer asks for them — any feed's colors and labels
-    // work with no sprite sheet (MapView.vue:1932-1936)
-    styleimagemissing: (e: any) => {
-      if (!e.id || map.hasImage(e.id)) return
-      const image = drawPortolanImage(e.id)
-      if (image) map.addImage(e.id, image, { pixelRatio: 2 })
-    },
     // symbols re-materialize as tiles come and go; the hydrator dedupes
     moveend: () => {
       requestSync()
@@ -1278,7 +1299,7 @@ function bindListeners() {
     sourcedata: (e: any) => {
       if (
         typeof e.sourceId === 'string' &&
-        e.sourceId.startsWith('portolan-tiles-') &&
+        e.sourceId.startsWith(TILE_SOURCE_PREFIX) &&
         e.isSourceLoaded
       ) {
         requestHydrate()
@@ -1386,6 +1407,7 @@ function bindListeners() {
     ]),
   ]
   for (const { event, layer, fn } of boundLayerHandlers) map.on(event, layer, fn)
+  stopConnectivityWatch = watch(isOffline, () => requestSync())
 }
 
 function unbindListeners() {
@@ -1395,6 +1417,10 @@ function unbindListeners() {
   boundHandlers = {}
   for (const { event, layer, fn } of boundLayerHandlers) map.off(event, layer, fn)
   boundLayerHandlers = []
+  stopConnectivityWatch?.()
+  stopConnectivityWatch = null
+  removeImageDrawer?.()
+  removeImageDrawer = null
   if (hydrateQueued) {
     cancelAnimationFrame(hydrateQueued)
     hydrateQueued = 0
@@ -1557,7 +1583,7 @@ function cancelResync() {
 async function sync() {
   const m = map
   if (!m) return
-  const regions = await ensureRegions()
+  const [regions, merged] = await Promise.all([ensureRegions(), drawableMerged()])
   if (!regions.length || map !== m) return
   // Those awaits outlast the style on a cold cache — ~90 requests before the
   // first ribbon — and a first paint has no style.load left to wait for.
@@ -1566,7 +1592,8 @@ async function sync() {
     return
   }
   const built = addSourcesAndLayers(regions)
-  const mountedAny = await reconcileFeeds(regions)
+  const mergedChanged = reconcileMerged(merged)
+  const mountedAny = await reconcileFeeds(perFeedRegions(regions, merged))
   if (map !== m) return
   // Runs on every moveend; the re-applies are for what was just added, and
   // each costs a setData or a style edit, so a pan that added nothing skips them.
@@ -1575,7 +1602,7 @@ async function sync() {
     applyStations()
   }
   remeasureRows()
-  if (built || mountedAny) {
+  if (built || mountedAny || mergedChanged) {
     applyTileFilters()
     applyRibbonDim()
   }
@@ -1683,7 +1710,7 @@ async function reconcileFeeds(regions: PortolanIndexEntry[]): Promise<boolean> {
   const { want, drop } = planMounts(
     regions,
     { w: b.getWest(), s: b.getSouth(), e: b.getEast(), n: b.getNorth() },
-    mounted,
+    new Set([...mounted].filter(feed => feed !== MERGED_FEED)),
   )
   for (const feed of drop) unmountFeed(feed)
 
@@ -1738,24 +1765,42 @@ function addSourcesAndLayers(regions: PortolanIndexEntry[]): boolean {
  * it decides which tiles to pull.
  */
 function mountFeed(r: PortolanIndexEntry) {
-  if (mounted.has(r.feed) || !map?.getSource(SRC_STATIONS)) return
-  if (map.getSource(srcTiles(r.feed))) return
-  mounted.add(r.feed)
+  mountPyramid({
+    feed: r.feed,
+    tiles: `${proxyBase()}/${encodeURIComponent(r.feed)}/{z}/{x}/{y}.mvt`,
+    maxzoom: r.maxzoom ?? 15,
+    bounds: r.bounds,
+    style: styleForFeed(r.feed),
+  })
+}
 
-  const src = srcTiles(r.feed)
+interface Pyramid {
+  feed: string
+  tiles: string
+  maxzoom: number
+  bounds?: number[]
+  style: PortolanStyleSet | null
+}
+
+function mountPyramid(p: Pyramid) {
+  if (mounted.has(p.feed) || !map?.getSource(SRC_STATIONS)) return
+  if (map.getSource(srcTiles(p.feed))) return
+  mounted.add(p.feed)
+
+  const src = srcTiles(p.feed)
   addSource(src, {
     type: 'vector',
-    tiles: [withElevationFormat(`${proxyBase()}/${encodeURIComponent(r.feed)}/{z}/{x}/{y}.mvt`)],
+    tiles: [withElevationFormat(p.tiles)],
     minzoom: 0,
-    maxzoom: r.maxzoom ?? 15, // the renderer overzooms above the pyramid top
-    ...(r.bounds?.length === 4 ? { bounds: r.bounds } : {}),
+    maxzoom: p.maxzoom, // the renderer overzooms above the pyramid top
+    ...(p.bounds?.length === 4 ? { bounds: p.bounds } : {}),
   })
-  const { w, o } = modeExprs(styleForFeed(r.feed))
+  const { w, o } = modeExprs(p.style)
 
   const filter: Expr = ['all', TILE_BAND_FILTER, NOT_FERRY, ['==', ['get', 'kind'], 'steady']]
   addRibbonLayer(
     {
-      id: steadyId(r.feed),
+      id: steadyId(p.feed),
       type: 'line',
       source: src,
       'source-layer': 'ribbons',
@@ -1777,7 +1822,7 @@ function mountFeed(r: PortolanIndexEntry) {
     const filter: Expr = ['all', TILE_BAND_FILTER, NOT_FERRY, ['==', ['get', 'kind'], kind]]
     addRibbonLayer(
       {
-        id: rampId(kind, r.feed),
+        id: rampId(kind, p.feed),
         type: 'line',
         source: src,
         'source-layer': 'ribbons',
@@ -1801,7 +1846,41 @@ function mountFeed(r: PortolanIndexEntry) {
       true,
     )
   }
-  addFerryLayer(r.feed)
+  addFerryLayer(p.feed)
+}
+
+/** The merged pyramid's source spec as last mounted; a change remounts it. */
+let mergedMountKey = ''
+
+/**
+ * The merged manifest when the map can draw it. Offline, only a saved region
+ * can supply its tiles; without one, the per-feed pyramids older regions
+ * saved are what can still draw transit.
+ */
+async function drawableMerged(): Promise<PortolanMerged | null> {
+  const merged = await ensureMerged()
+  if (!merged || !isOffline.value) return merged
+  return (await isMergedSaved()) ? merged : null
+}
+
+/** Mount or drop the merged pyramid; true when the map changed. */
+function reconcileMerged(merged: PortolanMerged | null): boolean {
+  if (!map?.getSource(SRC_STATIONS)) return false
+  const key = merged ? `${merged.version ?? ''}|${merged.maxzoom}` : ''
+  const on = mounted.has(MERGED_FEED)
+  if (on && key === mergedMountKey) return false
+  if (on) unmountFeed(MERGED_FEED)
+  mergedMountKey = key
+  if (!merged) return on
+  feedStyles.set(MERGED_FEED, merged.style)
+  mountPyramid({
+    feed: MERGED_FEED,
+    tiles: mergedTileTemplate(proxyBase(), merged.version),
+    maxzoom: merged.maxzoom,
+    bounds: merged.bounds,
+    style: merged.style,
+  })
+  return true
 }
 
 /**
@@ -2037,7 +2116,7 @@ function addSymbolLayers() {
     paint: { ...emissive('icon') },
     layout: {
       // icon id precomputed per feature (dots-…/pill-…), drawn on demand
-      // by styleimagemissing. A dot's slot offset is baked into its image
+      // by the missing-image drawer. A dot's slot offset is baked into its image
       // so icon-rotate carries it to the correct side of the corridor.
       'icon-image': ['get', 'icon'],
       // grows with the ribbon it marks — see applyStationScale
@@ -2462,7 +2541,7 @@ function tileSourceIds(): string[] {
   // serialize every layer just to list the source ids.
   const registry = map?.style?.tileManagers ?? map?.style?.sourceCaches
   const ids = registry ? Object.keys(registry) : Object.keys(map?.getStyle?.()?.sources ?? {})
-  return ids.filter(s => s.startsWith('portolan-tiles-'))
+  return ids.filter(s => s.startsWith(TILE_SOURCE_PREFIX))
 }
 
 /** One sweep per frame, never one per event: every region source fires
@@ -2533,7 +2612,7 @@ function hydrateSymbols() {
       : ['stations', 'markers']) {
       for (const f of map.querySourceFeatures(sid, { sourceLayer: sl })) {
         const p = { ...f.properties }
-        p._feed = sid.slice('portolan-tiles-'.length)
+        p._feed = featureFeed(p, feedOfSource(sid))
         // Cats: the anchor is part of the identity — a route repeats the
         // same vec at every single-bullet chain along its line.
         // Stations/markers: name+routes at one coordinate IS the symbol.
@@ -2592,7 +2671,7 @@ function sameKeys(a: Set<string>, b: Set<string>): boolean {
 
 /** Normalize the hydrated symbols and make them the live stations data —
  *  everything downstream (applyStations, time gating, class toggles,
- *  styleimagemissing icons) runs from here. */
+ *  drawn icons) runs from here. */
 function prepareStations(fc: any | null) {
   if (fc?.features) {
     const measurer = rowMeasurer()

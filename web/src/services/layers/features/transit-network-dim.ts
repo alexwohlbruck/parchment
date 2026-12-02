@@ -101,7 +101,7 @@ export function fadeTransitNetwork(
       for (const prop of OPACITY_PROPS[layer.type] ?? []) {
         const key = `${layerId}|${prop}`
         if (opacity === null) {
-          map.setPaintProperty(layerId, prop, savedOpacity.get(key) ?? null)
+          if (savedOpacity.has(key)) map.setPaintProperty(layerId, prop, savedOpacity.get(key) ?? null)
         } else {
           if (!savedOpacity.has(key)) {
             savedOpacity.set(key, map.getPaintProperty(layerId, prop))

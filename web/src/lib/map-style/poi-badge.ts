@@ -25,6 +25,7 @@
  */
 import { sdfDistance, SDF_BUFFER } from './sdf.mjs'
 import { MARKER_BADGE_RING_WIDTH } from '@/lib/map-marker/marker-metrics.mjs'
+import { addImageDrawer, type MissingImageHost } from '@/lib/map/missing-images'
 
 /** Marks an image the sprite cannot supply and this module has to build. */
 export const POI_BADGE_PREFIX = 'poi|'
@@ -466,11 +467,9 @@ function shift(mask: Float32Array, w: number, h: number, dy: number): Float32Arr
 // ---------------------------------------------------------------------------
 
 /** The slice of MapLibre's `Map` this needs, so the module stays testable. */
-export interface BadgeHost {
+export interface BadgeHost extends MissingImageHost {
   getImage(id: string): { data?: SdfSource; pixelRatio?: number; sdf?: boolean } | undefined
-  hasImage(id: string): boolean
   addImage(id: string, image: ComposedImage, options: { pixelRatio: number }): unknown
-  setMissingStyleImageResolver(resolver: ((id: string) => void) | null): unknown
 }
 
 /**
@@ -481,8 +480,7 @@ export interface BadgeHost {
  * dozen, and they are cached from then on.
  */
 export function registerPoiBadges(map: BadgeHost): void {
-  map.setMissingStyleImageResolver(id => {
-    if (map.hasImage(id)) return
+  addImageDrawer(map, id => {
     const parts = parseBadgeName(id)
     if (!parts) return
     const source = map.getImage(parts.art)

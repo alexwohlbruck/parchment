@@ -8,12 +8,13 @@
 * The installed app opens on a dark launch screen that matches its icon, instead of a white one.
 * Names of campuses, parks and other large grounds keep their icon and stay in the same spot at every zoom, in slightly smaller type.
 * The map pans and zooms more smoothly with transit lines shown.
+* Transit lines load faster and draw across the whole map at low zoom, not just near you.
 
 ### Fixed
 
 * Water under long 3D bridges like the Golden Gate and Manhattan Bridge no longer rises in walls up to the deck.
 * Turning the map near north snaps it back to north on phones again, even when your fingers are still moving as you let go.
-
+* Route bullets, station dots and indoor floor art show on the map again.
 * Turning, zooming and flying across a city with 3D bridges and landmarks is smooth again; 0.28.1 made it stutter.
 
 ## [0.28.1] - 2026-12-01

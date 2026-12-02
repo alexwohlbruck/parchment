@@ -8,6 +8,7 @@
 
 ### Fixed
 
+* Phones and tablets without a mouse no longer show keyboard shortcut hints like Ctrl K.
 * Turning the map near north snaps it back to north on phones again, even when your fingers are still moving as you let go.
 
 ## [0.28.1] - 2026-12-01

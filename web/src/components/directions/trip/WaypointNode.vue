@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ItemIcon } from '@/components/ui/item-icon'
+import PlaceIcon from '@/components/place/card/PlaceIcon.vue'
 import type { RouteWaypointDisplay } from '@/composables/directions/useRouteWaypoints'
 
 const props = defineProps<{
@@ -12,8 +12,9 @@ const iconed = () => props.waypoint.role !== 'origin' || props.waypoint.ownIcon
 </script>
 
 <template>
-  <ItemIcon
+  <PlaceIcon
     v-if="iconed()"
+    :place-id="size === 'rail' ? waypoint.display.id : null"
     :icon="waypoint.display.icon"
     :icon-pack="waypoint.display.iconPack"
     :color="waypoint.display.color"

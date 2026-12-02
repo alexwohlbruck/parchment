@@ -11,7 +11,7 @@ import {
 } from '@/services/place/place-display'
 import { usePlaceService } from '@/services/place/place.service'
 import { useThemeStore } from '@/stores/theme.store'
-import { ItemIcon } from '@/components/ui/item-icon'
+import PlaceIcon from './PlaceIcon.vue'
 import RouteBullet from '@/components/transit/bullets/RouteBullet.vue'
 import { ItemRow, ITEM_ROW_SIZES } from '@/components/ui/item-row'
 
@@ -209,8 +209,10 @@ function onClick() {
           :size="BULLET_SLOT[iconScale].size"
         />
       </span>
-      <ItemIcon
+      <PlaceIcon
         v-else-if="showIcon"
+        :place-id="item.id"
+        :bookmark="bookmark"
         :icon="item.icon"
         :icon-pack="item.iconPack"
         :color="item.color"

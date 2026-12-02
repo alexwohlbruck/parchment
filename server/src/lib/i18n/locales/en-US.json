@@ -210,6 +210,10 @@
       "notPermitted": "Ask needs Premium or your own OpenRouter key",
       "quotaExceeded": "You've used this month's Ask questions",
       "turnedOff": "Ask is turned off in your settings"
+    },
+    "libraryImport": {
+      "appleUnavailable": "Apple Maps guides can't be imported on this server yet.",
+      "badGuideLink": "That isn't a shared Apple Maps guide link."
     }
   },
   "chips": {
@@ -481,5 +485,8 @@
       "found": "Found on {{site}} with Parchment.",
       "tags": "Suggested tags:"
     }
+  },
+  "libraryImport": {
+    "note": "{{name}} is missing from the map. A Parchment user has it saved at this spot."
   }
 }

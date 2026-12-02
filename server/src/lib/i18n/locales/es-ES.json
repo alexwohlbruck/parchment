@@ -210,6 +210,10 @@
       "notPermitted": "Preguntar requiere Premium o tu propia clave de OpenRouter",
       "quotaExceeded": "Ya usaste las preguntas de este mes en Preguntar",
       "turnedOff": "Preguntar está desactivado en tu configuración"
+    },
+    "libraryImport": {
+      "appleUnavailable": "Este servidor todavía no puede importar guías de Apple Maps.",
+      "badGuideLink": "Ese no es un enlace compartido de una guía de Apple Maps."
     }
   },
   "chips": {
@@ -481,5 +485,8 @@
       "found": "Encontrado en {{site}} con Parchment.",
       "tags": "Etiquetas sugeridas:"
     }
+  },
+  "libraryImport": {
+    "note": "Falta {{name}} en el mapa. Un usuario de Parchment lo tiene guardado en este lugar."
   }
 }

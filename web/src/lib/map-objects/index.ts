@@ -165,5 +165,5 @@ export function objectPalette(flavor: FlavorId): ObjectPalette {
 }
 
 export { ObjectLayer } from './object-layer'
-export { DECIDUOUS, MIDSUMMER, dayOfYear, seasonRamps, yearAt } from './seasons'
+export { DECIDUOUS, MIDSUMMER, dayOfYear, rampAt, seasonRamps, yearAt } from './seasons'
 export type { ObjectInstance, ObjectSourceSpec, ObjectPalette } from './object-layer'

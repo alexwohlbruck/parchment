@@ -43,10 +43,11 @@ import {
   elevationGround, groundContacts, groundModel, groundSink, modelGround, type Contact, type ElevationGround, type ModelGround,
 } from './landmark-ground'
 import {
-  ENTRANCE_GLOW, FLOODLIGHT, GROUND_GRID, materialRole, NEON_GLOW, ROLE, groundGrid, insideFootprint, isWindow, materialEmission, MAX_ENTRANCES, modelToLngLat, paletteFor, parseLandmark,
+  ENTRANCE_GLOW, FLOODLIGHT, GROUND_GRID, lngLatToModel, materialColor, materialRole, NEON_GLOW, ROLE, groundGrid, insideFootprint, isWindow, materialEmission, MAX_ENTRANCES, modelToLngLat, paletteFor, parseLandmark,
   polygonRings, type Footprint, type Landmark, type LandmarkFlavor, type LandmarkKind,
 } from './landmarks'
 import { batchPrimitives, MAX_BATCH_MATERIALS } from './landmark-batches'
+import { standingSurface, surfaceHeight, type StandingSurface } from './landmark-surfaces'
 import { HALO_FLOATS, NEON_HALO, neonHalos, packHalos } from './neon-halos'
 import { frameTask } from '@/lib/map/rendering/frame-task'
 import { planCoverage, type Coverage } from './landmark-coverage'
@@ -295,6 +296,51 @@ const FINE_WIRE = [0.9, 1.6]
  */
 const GLASS_EDGE = { strength: 0.85, power: 3 }
 
+/**
+ * The map's own materials (see `SURFACE_ROLES`): foliage drifts toward its
+ * bluer green and in value over `scale` metres, as a stand of the object
+ * layer's trees does tree by tree; grass by a few percent over wider
+ * patches. Lawns and walkways seen from above are drawn at the map's flat
+ * colour, shadows aside, so a deck meets the path it carries on from
+ * without a seam; their sides and anything sloped are lit as the rest.
+ */
+const SURFACE = {
+  foliage: { scale: 0.35, value: [0.88, 1.08] as const },
+  grass: { scale: 0.2, value: [0.95, 1.04] as const },
+  /** n.z over which a face goes from lit to flat. */
+  flat: [0.8, 0.97] as const,
+  /** How dark the sun's shadow is on a flat surface: the buildings' on the ground. */
+  shadow: 0.25,
+}
+
+const SURFACE_GLSL = `
+  uniform vec3 u_foliageAlt;
+  float hash3(vec3 p) {
+    p = fract(p * 0.3183099 + 0.1);
+    p *= 17.0;
+    return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+  }
+  /** Value noise, 0–1, smooth between whole-unit lattice points. */
+  float noise3(vec3 x) {
+    vec3 i = floor(x), f = fract(x);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(mix(hash3(i), hash3(i + vec3(1, 0, 0)), f.x), mix(hash3(i + vec3(0, 1, 0)), hash3(i + vec3(1, 1, 0)), f.x), f.y),
+      mix(mix(hash3(i + vec3(0, 0, 1)), hash3(i + vec3(1, 0, 1)), f.x), mix(hash3(i + vec3(0, 1, 1)), hash3(i + vec3(1, 1, 1)), f.x), f.y),
+      f.z);
+  }
+  bool isSurface(float role) { return role >= ${ROLE.foliage}.0 && role <= ${ROLE.pathCasing}.0; }
+  bool isFlatSurface(float role) { return role >= ${ROLE.grass}.0 && role <= ${ROLE.pathCasing}.0; }
+  vec3 surfaceColor(vec3 base, float role, vec3 at) {
+    if (role == ${ROLE.foliage}.0) {
+      float patches = noise3(at * ${SURFACE.foliage.scale.toFixed(2)});
+      base = mix(base, u_foliageAlt, smoothstep(0.25, 0.75, patches));
+      return base * mix(${SURFACE.foliage.value[0].toFixed(2)}, ${SURFACE.foliage.value[1].toFixed(2)}, noise3(at * ${(SURFACE.foliage.scale * 3).toFixed(2)} + 7.0));
+    }
+    if (role == ${ROLE.grass}.0) return base * mix(${SURFACE.grass.value[0].toFixed(2)}, ${SURFACE.grass.value[1].toFixed(2)}, noise3(at * ${SURFACE.grass.scale.toFixed(2)}));
+    return base;
+  }`
+
 const DRAW_FS = `#version 300 es
   precision highp float;
   flat in vec3 v_color;
@@ -341,6 +387,7 @@ const DRAW_FS = `#version 300 es
   ${MASK}
   ${FACADE_GLSL}
   ${FACADE_SHADE_GLSL}
+  ${SURFACE_GLSL}
   out vec4 fragColor;
   const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
   /** The share of a pixel a wire covers, drawn as its opacity: a fan of them finer than a pixel is a haze rather than moiré. */
@@ -365,13 +412,15 @@ const DRAW_FS = `#version 300 es
     // Glass keeps most of its own tint: seen through, a pale blue is what makes it read as glass. A sign keeps all of its colour.
     bool glass = u_opacity < 1.0;
     bool neon = v_role == ${ROLE.neon}.0;
+    // The map's own colours are already the map's: nothing to pull toward it.
+    bool surface = isSurface(v_role);
     vec3 pulled = u_palette * mix(u_harmonyFloor, 0.95, dot(base, LUMA));
     vec3 toned = min(base * dot(pulled, LUMA) / max(dot(base, LUMA), 0.02), 1.0);
-    base = glass || neon ? base : mix(base + (1.0 - base) * u_paint_lift, toned, u_paint_tone);
+    base = glass || neon ? base : surface ? surfaceColor(base, v_role, v_model) : mix(base + (1.0 - base) * u_paint_lift, toned, u_paint_tone);
     // White and grey take the night colour; a coloured material keeps its own hue.
     float chroma = (max(base.r, max(base.g, base.b)) - min(base.r, min(base.g, base.b))) / max(max(base.r, max(base.g, base.b)), 0.02);
     float harmony = mix(max(u_harmony, u_harmonyNeutral), u_harmony, smoothstep(0.08, 0.35, chroma));
-    base = mix(base, pulled, neon ? 0.0 : glass ? u_harmony * 0.3 : harmony);
+    base = mix(base, pulled, neon || surface ? 0.0 : glass ? u_harmony * 0.3 : harmony);
     vec3 n = normalize(v_normal);
     // A double-sided face seen from behind is lit as the side you can see.
     if (!gl_FrontFacing) n = -n;
@@ -388,6 +437,8 @@ const DRAW_FS = `#version 300 es
     float rise = max(v_above, 0.0) / max(u_height, 1.0);
     float band = rise < u_band ? (exp(-3.0 * rise / u_band) - 0.0498) * 1.0524 : 0.0;
     shaded *= 1.0 - u_occlusion * band * (1.0 - smoothstep(0.7, 0.95, n.z));
+    if (isFlatSurface(v_role))
+      shaded = mix(shaded, base * (1.0 - ${SURFACE.shadow.toFixed(2)} * inShadow), smoothstep(${SURFACE.flat[0].toFixed(2)}, ${SURFACE.flat[1].toFixed(2)}, n.z));
     if (v_role == ${ROLE.window}.0) {
       vec3 mn = abs(v_modelNormal);
       bool wall = mn.y < 0.6;
@@ -574,7 +625,7 @@ const HALO_FS = `#version 300 es
 /** Metres from a door's glow's centre to where it fades out. */
 const GLOW_RADIUS = 2.5
 
-type BatchLighting = { night: boolean; colors: Float32Array; emissions: Float32Array }
+type BatchLighting = { flavor: LandmarkFlavor; colors: Float32Array; emissions: Float32Array }
 
 /** One draw: a single textured primitive, or several untextured ones; see `batchPrimitives`. */
 type Batch = {
@@ -626,6 +677,8 @@ type Model = {
   height: number
   /** Where it could touch the ground, once loaded; see `groundContacts`. */
   contacts: Contact[] | null
+  /** Its lawns and walkways, for objects to stand on, once loaded; null for a model with none. See `standOn`. */
+  surface: StandingSurface | null
   /** Its signs' glows, packed by `packHalos` once loaded, and on the GPU once uploaded; see HALO_VS. */
   halos: { data: Float32Array; vao: WebGLVertexArrayObject | null; buffer: WebGLBuffer | null } | null
   /** The pools its lamps and signs throw on the ground, by `landmarkPools` once loaded, and on the GPU once first drawn. */
@@ -639,6 +692,8 @@ export type Replaced = { refs: string[]; featureIds: number[] }
 
 type Placement = Landmark & {
   placed: Anchor
+  /** Metres up the map its origin is drawn: the ground it was set on, plus its elevation. */
+  origin: number
   /** The drawn ground over its placed origin, per grid point, in model units; see GROUND. */
   ground: Float32Array
   /** How its elevation changes the ground it meets; see GROUND. */
@@ -744,6 +799,8 @@ export class LandmarkLayer {
       carver?: TerrainCarver
       /** Reads the terrain source's tiles, where something nearer than the network has them. */
       heights?: HeightsLoader
+      /** Called when the ground landmarks lay down for objects changes: a model with lawns loaded, or moved; see `standOn`. */
+      onSurfaces?: () => void
     },
   ) {
     this.id = options.id
@@ -782,7 +839,7 @@ export class LandmarkLayer {
     this.draw = new LazyProgram(DRAW_VS, DRAW_FS,
       ['u_matrix', 'u_local', 'u_turn', 'u_colors', 'u_painted', 'u_lightpos', 'u_lightintensity', 'u_mask', 'u_cutoff',
         'u_emissions', 'u_panes', 'u_ground', 'u_bounds', 'u_ground_at', 'u_floor', 'u_node',
-        'u_palette', 'u_harmony', 'u_harmonyFloor', 'u_harmonyNeutral', 'u_paint_lift', 'u_paint_tone', 'u_height', 'u_crown', 'u_seed', 'u_scale', 'u_opacity', 'u_eye', 'u_ghost',
+        'u_palette', 'u_foliageAlt', 'u_harmony', 'u_harmonyFloor', 'u_harmonyNeutral', 'u_paint_lift', 'u_paint_tone', 'u_height', 'u_crown', 'u_seed', 'u_scale', 'u_opacity', 'u_eye', 'u_ghost',
         'u_occlusion', 'u_band', ...FACADE_UNIFORMS, 'u_sun', ...SUN_SHADOW_UNIFORMS, 'u_lightUv', ...LAMP_LIGHT_UNIFORMS], 'landmarks')
     this.sunDepth = new LazyProgram(DRAW_VS, SUN_DEPTH_FS,
       ['u_matrix', 'u_local', 'u_turn', 'u_mask', 'u_cutoff', 'u_scale', 'u_sun', 'u_emissions',
@@ -945,6 +1002,7 @@ export class LandmarkLayer {
     const cast = placements.map(castKey).join(';')
     if (cast !== this.cast) this.version++
     this.cast = cast
+    this.reportSurfaces()
     this.carveFills()
     // The low model is always wanted, detailed or not: it is what stands in
     // until the detail model arrives, and its footprint is what hides the
@@ -1055,7 +1113,7 @@ export class LandmarkLayer {
     project(landmark.lng, landmark.lat, base + landmark.elevation, placed)
     const elevated = elevationGround(landmark.elevation, landmark.scale, !!sample)
     const doors = new Float32Array(landmark.entrances.flat())
-    return { ...landmark, placed, ground, elevated, detailed, doors }
+    return { ...landmark, placed, origin: base + landmark.elevation, ground, elevated, detailed, doors }
   }
 
   /**
@@ -1150,6 +1208,44 @@ export class LandmarkLayer {
    * it. Nothing until the low model is in, since that is what decides which
    * buildings make way.
    */
+  /**
+   * The highest lawn or walkway a drawn landmark lays down over a point, in
+   * the terrain's metres, or null: what a tree or a bench OSM maps on a park
+   * built over the water stands on, since the terrain under it is the river.
+   * From the model drawn there now, so a tree meets the detail model's deck.
+   */
+  standOn(lng: number, lat: number): number | null {
+    let best: number | null = null
+    for (const p of this.placements) {
+      const model = this.drawnModel(p)
+      const surface = model?.surface ?? this.models.get(p.model)?.surface
+      if (!surface) continue
+      const [x, z] = lngLatToModel(p, lng, lat)
+      const y = surfaceHeight(surface, x, z)
+      if (y === null) continue
+      const h = p.origin + y * p.scale
+      if (best === null || h > best) best = h
+    }
+    return best
+  }
+
+  /** What `standOn` answers from, last reported. */
+  private surfaces = ''
+
+  /** Tell the objects to stand again when the ground landmarks lay down for them has changed. */
+  private reportSurfaces() {
+    const key = this.placements
+      .flatMap(p => {
+        const model = this.drawnModel(p)
+        const surface = model?.surface ?? this.models.get(p.model)?.surface
+        return surface ? [`${p.id}:${model === this.models.get(p.model) ? 'low' : 'detail'}:${p.origin.toFixed(2)}`] : []
+      })
+      .join('|')
+    if (key === this.surfaces) return
+    this.surfaces = key
+    this.options.onSurfaces?.()
+  }
+
   private drawnModel(p: Placement): Model | null {
     const low = this.models.get(p.model)
     if (!low?.batches) return null
@@ -1305,7 +1401,7 @@ export class LandmarkLayer {
       return
     }
     const model: Model = {
-      pending: null, batches: null, footprint: null, used: now, animation: null, pose: null, castPose: null, reach: 0, height: 0, contacts: null, halos: null, lights: null, glows: null, kind: 'building',
+      pending: null, batches: null, footprint: null, used: now, animation: null, pose: null, castPose: null, reach: 0, height: 0, contacts: null, surface: null, halos: null, lights: null, glows: null, kind: 'building',
     }
     this.models.set(file, model)
     void (async () => {
@@ -1326,6 +1422,7 @@ export class LandmarkLayer {
       // so both are what the model covers as it stands, not all it sweeps.
       model.footprint = { minX: glb.min[0], maxX: glb.max[0], minZ: glb.min[2], maxZ: glb.max[2] }
       model.contacts = groundContacts(glb.primitives, model.footprint)
+      model.surface = standingSurface(glb.primitives)
       model.animation = glb.animation
       model.height = glb.max[1]
       model.reach = Math.max(-glb.min[0], glb.max[0], -glb.min[2], glb.max[2], glb.max[1])
@@ -1429,6 +1526,8 @@ export class LandmarkLayer {
       for (const image of images) image?.close()
       model.pending = null
       this.version++
+      // A detail model with lawns takes over from the low one only once it is on the GPU.
+      if (model.surface) this.reportSurfaces()
     }
   }
 
@@ -1614,6 +1713,7 @@ export class LandmarkLayer {
       const seed = seedOf(p.id)
       gl.uniform1f(u.u_seed, seed)
       gl.uniform3fv(u.u_palette, paletteFor(flavor, seed))
+      gl.uniform3fv(u.u_foliageAlt, flavor.surfaces.foliageAlt)
       gl.uniform1f(u.u_harmony, flavor.harmony[model.kind])
       gl.uniform1f(u.u_paint_lift, flavor.lift[model.kind])
       gl.uniform1f(u.u_paint_tone, flavor.tone[model.kind])
@@ -1858,19 +1958,20 @@ export class LandmarkLayer {
 
   /** A batch's colour and emission tables for the current flavour, kept until it changes. */
   private lighting(batch: Batch & { lit?: BatchLighting }): BatchLighting {
-    const night = this.options.flavor.facade.night > 0
-    if (batch.lit?.night === night) return batch.lit
+    const flavor = this.options.flavor
+    const night = flavor.facade.night > 0
+    if (batch.lit?.flavor === flavor) return batch.lit
     const colors = new Float32Array(batch.materials.length * 3)
     // Linear emission, and in w the material's role.
     const emissions = new Float32Array(batch.materials.length * 4)
     batch.materials.forEach(({ color, name }, i) => {
-      colors.set(color, i * 3)
+      colors.set(materialColor(name, color, flavor.surfaces), i * 3)
       const light = materialEmission(name, night)
       const k = light?.intensity ?? 0
       const glow = light?.glow ?? [0, 0, 0]
       emissions.set([Math.pow(glow[0], 2.2) * k, Math.pow(glow[1], 2.2) * k, Math.pow(glow[2], 2.2) * k, materialRole(name)], i * 4)
     })
-    return (batch.lit = { night, colors, emissions })
+    return (batch.lit = { flavor, colors, emissions })
   }
 
   /** MapLibre caches GL state; tell it what we touched. See `ObjectLayer.render`. */

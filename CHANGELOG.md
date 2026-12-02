@@ -4,6 +4,7 @@
 
 ### Changed
 
+* The app opens faster: the first download is about 45% smaller.
 * Names of campuses, parks and other large grounds keep their icon and stay in the same spot at every zoom, in slightly smaller type.
 
 ### Fixed

@@ -136,8 +136,9 @@ export function asphaltRoads(layers: any[], flavor: FlavorId, style?: MapStyleId
     if (layer.id === ONEWAY && typeof (layer.paint?.['icon-opacity'] ?? 1) === 'number') {
       const opacity = layer.paint?.['icon-opacity'] ?? 1
       const fade = (from: number, to: number) => ['interpolate', ['linear'], ['zoom'], FROM, from, TO, to]
+      // Light on the asphalt, where the basemap's colour for light roads would vanish.
       return [{ ...layer, paint: { ...layer.paint, 'icon-opacity': fade(opacity, 0) } },
-        onewayArrows({ ...layer, paint: { ...layer.paint, 'icon-opacity': fade(0, opacity) } })]
+        onewayArrows({ ...layer, paint: { ...layer.paint, 'icon-color': roadColors(flavor, style).white, 'icon-opacity': fade(0, 0.6) } })]
     }
     if (ROAD_CASINGS.includes(layer.id) && typeof (layer.paint?.['line-opacity'] ?? 1) === 'number') {
       const opacity = layer.paint?.['line-opacity'] ?? 1

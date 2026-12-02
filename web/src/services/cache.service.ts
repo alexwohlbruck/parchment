@@ -11,6 +11,7 @@ import { useEncryptedPointsStore } from '@/stores/library/encrypted-points.store
 import { useCollectionKeysStore } from '@/stores/library/collection-keys.store'
 import { useFriendsStore } from '@/stores/friends.store'
 import { useFriendKeyPinsStore } from '@/stores/friends/friend-key-pins.store'
+import { useSavedTripsStore } from '@/stores/library/saved-trips.store'
 
 /**
  * Clear all cached user data from localStorage and Pinia stores.
@@ -33,6 +34,7 @@ export function clearAllUserCaches() {
   // Resets the in-memory refs too; removing the keys alone lets useStorage write them back.
   useFriendsStore().clear()
   useFriendKeyPinsStore().clear()
+  useSavedTripsStore().clear()
   
   // Clear any other localStorage keys that should be removed on sign out
   // Add additional keys here as needed

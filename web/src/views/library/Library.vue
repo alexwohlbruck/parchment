@@ -12,6 +12,7 @@ import { useCollectionsStore } from '@/stores/library/collections.store'
 import { useLayersStore } from '@/stores/layers.store'
 import { useRoutesStore } from '@/stores/library/routes.store'
 import { useCanvasesStore } from '@/stores/library/canvases.store'
+import { useSavedTripsStore } from '@/stores/library/saved-trips.store'
 import { useI18n } from 'vue-i18n'
 import { ArchiveIcon } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
@@ -26,14 +27,17 @@ const collectionsStore = useCollectionsStore()
 const layersStore = useLayersStore()
 const routesStore = useRoutesStore()
 const canvasesStore = useCanvasesStore()
+const savedTripsStore = useSavedTripsStore()
 const { collections } = storeToRefs(collectionsStore)
 const { userLayers } = storeToRefs(layersStore)
 const { routes } = storeToRefs(routesStore)
 const { canvases } = storeToRefs(canvasesStore)
+const { trips } = storeToRefs(savedTripsStore)
 
 const tabs = [
   { id: 'collections', route: AppRoute.LIBRARY_COLLECTIONS },
   { id: 'routes', route: AppRoute.LIBRARY_ROUTES },
+  { id: 'trips', route: AppRoute.LIBRARY_TRIPS },
   { id: 'layers', route: AppRoute.LIBRARY_LAYERS },
   { id: 'canvases', route: AppRoute.LIBRARY_CANVASES },
 ]
@@ -45,6 +49,7 @@ const tabCounts = computed<Record<string, number | null>>(() => ({
   collections: unarchived(collections.value),
   layers: userLayers.value.length || null,
   routes: unarchived(routes.value),
+  trips: unarchived(trips.value),
   canvases: unarchived(canvases.value),
 }))
 

@@ -25,6 +25,7 @@ export enum AppRoute {
   LIBRARY_ROUTES = 'library-routes',
   LIBRARY_LAYERS = 'library-layers',
   LIBRARY_CANVASES = 'library-canvases',
+  LIBRARY_TRIPS = 'library-trips',
   LIBRARY_ARCHIVE = 'library-archive',
   LAYER_EDITOR_NEW = 'layer-editor-new',
   LAYER_EDITOR = 'layer-editor',

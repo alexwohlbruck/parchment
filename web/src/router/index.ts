@@ -223,10 +223,15 @@ const router = createRouter({
               name: AppRoute.LIBRARY_CANVASES,
               component: () => import('@/views/library/canvases/Canvases.vue'),
             },
+            {
+              path: 'trips',
+              name: AppRoute.LIBRARY_TRIPS,
+              component: () => import('@/views/library/trips/Trips.vue'),
+            },
           ],
         },
         {
-          path: '/library/archive/:kind(collections|routes|layers|canvases)',
+          path: '/library/archive/:kind(collections|routes|layers|canvases|trips)',
           name: AppRoute.LIBRARY_ARCHIVE,
           component: () => import('@/views/library/Archive.vue'),
           props: true,

@@ -54,6 +54,10 @@ import { canColorBy, tripProfiles } from '@/lib/directions/trip-strip'
 import { useRouteWaypoints } from '@/composables/directions/useRouteWaypoints'
 import { useAuthService } from '@/services/auth.service'
 import { PermissionId } from '@/types/auth.types'
+import { useSavedTripsService } from '@/services/library/saved-trips.service'
+import { useSavedTripsStore } from '@/stores/library/saved-trips.store'
+import { useTripShare } from '@/composables/directions/useTripShare'
+import { savedTripKey, tripEndpoints, tripRequestQuery } from '@/lib/directions/saved-trip'
 import { useTransitAlertsStore } from '@/stores/transit-alerts.store'
 import { splitFeedId, isInEffect, sortByRelevance, withRouteDetours } from '@/lib/transit/transit-alerts'
 import type { ServiceAlert } from '@/types/transit.types'
@@ -755,6 +759,47 @@ function previewRoute() {
 
 const tripId = computed(() => route.params.id as string)
 
+// ── Save and share ──────────────────────────────────────────────────
+const authService = useAuthService()
+const savedTripsService = useSavedTripsService()
+const savedTripsStore = useSavedTripsStore()
+const tripShare = useTripShare()
+const canSave = computed(() => authService.hasPermission(PermissionId.LIBRARY_WRITE))
+
+/** This trip's planning inputs, signed with the itinerary as it stands after any rebooking. */
+const tripRequest = computed(() => ({
+  ...tripRequestQuery(route.query),
+  ...(trip.value ? { sig: tripSignature(trip.value.segments) } : {}),
+}))
+const savedTrip = computed(() =>
+  trip.value ? savedTripsStore.byKey.get(savedTripKey(tripRequest.value, trip.value)) : undefined,
+)
+const savingTrip = ref(false)
+
+function tripName(): string {
+  const { from, to } = tripEndpoints(tripRequest.value)
+  if (from && to) return translate('library.trips.fromTo', { from, to })
+  return to ? translate('library.trips.to', { place: to }) : translate('library.entities.trips.untitled')
+}
+
+async function toggleSaved() {
+  const t = trip.value
+  if (!t || savingTrip.value) return
+  savingTrip.value = true
+  try {
+    if (savedTrip.value) await savedTripsService.deleteTrip(savedTrip.value.id)
+    else await savedTripsService.saveTrip(tripName(), { request: tripRequest.value, trip: JSON.parse(JSON.stringify(t)) })
+  } finally {
+    savingTrip.value = false
+  }
+}
+
+function shareTrip() {
+  if (trip.value) void tripShare.shareTrip(tripRequest.value, trip.value, savedTrip.value?.name ?? tripName())
+}
+
+watch(canSave, can => { if (can) void savedTripsService.ensureLoaded() }, { immediate: true })
+
 // Server-persisted snapshot (the `pt` capability token in the URL): the
 // exact trip as originally planned, immune to schedule drift. Fetched when
 // the in-memory plan can't supply the trip — refresh, another device.
@@ -764,11 +809,19 @@ const recovering = ref(false)
 
 async function recoverPersistedTrip() {
   const pt = route.query.pt as string | undefined
-  if (!pt || persistedTrip.value || recovering.value) return
+  const st = route.query.st as string | undefined
+  if ((!pt && !st) || persistedTrip.value || recovering.value) return
   recovering.value = true
   try {
-    const { data } = await api.get(`/directions/trips/${pt}`)
-    persistedTrip.value = data.trip
+    if (st) {
+      await savedTripsService.ensureLoaded()
+      persistedTrip.value = savedTripsStore.getById(st)?.body?.trip ?? null
+    }
+    if (!persistedTrip.value && pt) {
+      const { data } = await api.get(`/directions/trips/${pt}`)
+      persistedTrip.value = data.trip
+      tripShare.remember(tripRequest.value, data.trip, pt)
+    }
   } catch {
     // Unknown/expired snapshot — the sig/re-plan path may still recover it
   } finally {
@@ -817,7 +870,7 @@ const scheduledOnly = computed(() => {
 })
 
 watch(
-  () => [tripId.value, route.query.pt],
+  () => [tripId.value, route.query.pt, route.query.st],
   () => {
     const list = directionsStore.trips?.trips
     if (!list?.some(t => t.id === tripId.value)) void recoverPersistedTrip()
@@ -1058,11 +1111,19 @@ const routeWaypoints = useRouteWaypoints(() => ({
             <NavigationIcon class="size-4" />
             {{ startLabel }}
           </Button>
-          <Button variant="ghost" size="icon-md" :aria-label="translate('general.share')">
+          <Button variant="ghost" size="icon-md" :aria-label="translate('general.share')" @click="shareTrip">
             <ShareIcon class="size-4" />
           </Button>
-          <Button variant="ghost" size="icon-md" :aria-label="translate('general.save')">
-            <BookmarkIcon class="size-4" />
+          <Button
+            v-if="canSave"
+            variant="ghost"
+            size="icon-md"
+            :aria-label="translate(savedTrip ? 'general.unsave' : 'general.save')"
+            :aria-pressed="!!savedTrip"
+            :disabled="savingTrip"
+            @click="toggleSaved"
+          >
+            <BookmarkIcon class="size-4" :class="savedTrip && 'fill-current'" />
           </Button>
         </div>
       </div>

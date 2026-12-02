@@ -2,7 +2,6 @@ import { createI18n } from 'vue-i18n'
 import { useStorage } from '@vueuse/core'
 import { watch, type Ref } from 'vue'
 import enUS from './en-US.json'
-import esES from './es-ES.json'
 
 type TranslationsSchema = typeof enUS
 export type Locale = 'en-US' | 'es-ES'
@@ -19,19 +18,29 @@ const getBrowserLocale = (): Locale => {
 // Create reactive storage for locale
 export const storedLocale = useStorage<Locale>('locale', getBrowserLocale())
 
-export const i18n = createI18n<[TranslationsSchema | any], Locale>({
+export const i18n = createI18n({
   legacy: false,
   locale: storedLocale.value,
   fallbackLocale: 'en-US',
-  messages: {
-    'en-US': enUS,
-    'es-ES': esES,
-  },
+  messages: { 'en-US': enUS } as Partial<Record<Locale, TranslationsSchema>>,
 })
+
+const localeLoaders: Record<Exclude<Locale, 'en-US'>, () => Promise<{ default: unknown }>> = {
+  'es-ES': () => import('./es-ES.json'),
+}
+
+async function loadLocaleMessages(locale: Locale) {
+  if (locale === 'en-US' || i18n.global.availableLocales.includes(locale)) return
+  const { default: messages } = await localeLoaders[locale]()
+  i18n.global.setLocaleMessage(locale, messages as TranslationsSchema)
+}
+
+export const localeReady = loadLocaleMessages(storedLocale.value)
 
 // Sync i18n locale with stored locale (locale is a Ref in composition API)
 const localeRef = i18n.global.locale as unknown as Ref<Locale>
-watch(storedLocale, (newLocale) => {
+watch(storedLocale, async (newLocale) => {
+  await loadLocaleMessages(newLocale)
   localeRef.value = newLocale
 })
 

@@ -6,6 +6,8 @@
 
 ### Fixed
 
+* Navigation no longer says your bus has left while it's still on its way: it follows the bus's live position, and shows how far away it is while you wait.
+
 ## [0.28.2] - 2026-12-02
 
 ### Changed

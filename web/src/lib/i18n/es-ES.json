@@ -2374,6 +2374,8 @@
         "missed-stop": "Pasaste {stop}. Bájate en la próxima parada"
       },
       "departsIn": "Sale en {duration}",
+      "vehicleAway": "A {distance}",
+      "vehicleAtStop": "En la parada",
       "departingNow": "Saliendo ahora",
       "from": "desde {stop}",
       "stopsLeft": "{n} parada | {n} paradas",

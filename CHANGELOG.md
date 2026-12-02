@@ -13,6 +13,7 @@
 ### Fixed
 
 * Turning the map near north snaps it back to north on phones again, even when your fingers are still moving as you let go.
+* Route bullets, station dots and indoor floor art show on the map again.
 
 ## [0.28.1] - 2026-12-01
 

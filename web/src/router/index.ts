@@ -2,22 +2,6 @@ import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 
 import Signin from '@/views/auth/Signin.vue'
 import Map from '@/views/Map.vue'
-import Directions from '@/views/directions/Directions.vue'
-import TripDetail from '@/views/directions/TripDetail.vue'
-import Place from '@/views/place/Place.vue'
-import Settings from '@/views/settings/Settings.vue'
-import Account from '@/views/settings/pages/Account.vue'
-import Behavior from '@/views/settings/pages/Behavior.vue'
-import Appearance from '@/views/settings/pages/appearance/Appearance.vue'
-import Users from '@/views/settings/pages/Users.vue'
-import Library from '@/views/library/Library.vue'
-import Collection from '@/views/library/collections/Collection.vue'
-import NotFound from '@/views/NotFound.vue'
-import OfflineView from '@/views/OfflineView.vue'
-import Collections from '@/views/library/collections/Collections.vue'
-import Layers from '@/views/library/layers/Layers.vue'
-import Integrations from '@/views/settings/pages/Integrations.vue'
-import Lookout from '@/views/lookout/Lookout.vue'
 
 import { useAuthStore } from '@/stores/auth.store'
 import { isChunkLoadError } from '@/lib/network-errors'
@@ -154,7 +138,7 @@ const router = createRouter({
         {
           path: '/offline',
           name: AppRoute.OFFLINE,
-          component: OfflineView,
+          component: () => import('@/views/OfflineView.vue'),
         },
         {
           path: '/dashboard',
@@ -167,7 +151,7 @@ const router = createRouter({
         {
           path: '/directions',
           name: AppRoute.DIRECTIONS,
-          component: Directions,
+          component: () => import('@/views/directions/Directions.vue'),
         },
         {
           path: '/search',
@@ -202,7 +186,7 @@ const router = createRouter({
         {
           path: '/directions/trip/:id',
           name: AppRoute.TRIP,
-          component: TripDetail,
+          component: () => import('@/views/directions/TripDetail.vue'),
           props: true,
         },
         {
@@ -221,22 +205,22 @@ const router = createRouter({
         {
           path: '/place/:type/:id',
           name: AppRoute.PLACE,
-          component: Place,
+          component: () => import('@/views/place/Place.vue'),
         },
         {
           path: '/place/provider/:provider/:placeId',
           name: AppRoute.PLACE_PROVIDER,
-          component: Place,
+          component: () => import('@/views/place/Place.vue'),
         },
         {
           path: '/place/location/:name/:lat/:lng',
           name: AppRoute.PLACE_LOCATION,
-          component: Place,
+          component: () => import('@/views/place/Place.vue'),
         },
         {
           path: '/place/coords/:lat/:lng',
           name: AppRoute.PLACE_COORDS,
-          component: Place,
+          component: () => import('@/views/place/Place.vue'),
         },
         {
           path: '/location',
@@ -274,7 +258,7 @@ const router = createRouter({
         {
           path: '/library',
           name: AppRoute.LIBRARY,
-          component: Library,
+          component: () => import('@/views/library/Library.vue'),
           redirect: { name: AppRoute.LIBRARY_COLLECTIONS },
           meta: {
             auth: true,
@@ -283,7 +267,7 @@ const router = createRouter({
             {
               path: 'collections',
               name: AppRoute.LIBRARY_COLLECTIONS,
-              component: Collections,
+              component: () => import('@/views/library/collections/Collections.vue'),
             },
             {
               path: 'routes',
@@ -293,7 +277,7 @@ const router = createRouter({
             {
               path: 'layers',
               name: AppRoute.LIBRARY_LAYERS,
-              component: Layers,
+              component: () => import('@/views/library/layers/Layers.vue'),
             },
             {
               path: 'canvases',
@@ -314,7 +298,7 @@ const router = createRouter({
         {
           path: '/library/collections/:id',
           name: AppRoute.COLLECTION,
-          component: Collection,
+          component: () => import('@/views/library/collections/Collection.vue'),
           props: true,
         },
         {
@@ -381,7 +365,7 @@ const router = createRouter({
         {
           path: '/lookout',
           name: AppRoute.LOOKOUT,
-          component: Lookout,
+          component: () => import('@/views/lookout/Lookout.vue'),
           meta: {
             auth: true,
           },
@@ -460,7 +444,7 @@ const router = createRouter({
       name: AppRoute.SETTINGS,
       components: {
         default: Map,
-        dialogContent: Settings,
+        dialogContent: () => import('@/views/settings/Settings.vue'),
       },
       meta: {
         auth: true,
@@ -471,17 +455,17 @@ const router = createRouter({
         {
           path: '/settings/account',
           name: AppRoute.ACCOUNT,
-          component: Account,
+          component: () => import('@/views/settings/pages/Account.vue'),
         },
         {
           path: '/settings/behavior',
           name: AppRoute.BEHAVIOR,
-          component: Behavior,
+          component: () => import('@/views/settings/pages/Behavior.vue'),
         },
         {
           path: '/settings/appearance',
           name: AppRoute.APPEARANCE,
-          component: Appearance,
+          component: () => import('@/views/settings/pages/appearance/Appearance.vue'),
         },
         {
           path: '/settings/map',
@@ -509,7 +493,7 @@ const router = createRouter({
         {
           path: '/settings/users',
           name: AppRoute.USERS,
-          component: Users,
+          component: () => import('@/views/settings/pages/Users.vue'),
         },
         {
           path: '/settings/users/:id',
@@ -539,7 +523,7 @@ const router = createRouter({
         {
           path: '/settings/integrations',
           name: AppRoute.INTEGRATIONS,
-          component: Integrations,
+          component: () => import('@/views/settings/pages/Integrations.vue'),
         },
         {
           path: '/settings/system-integrations',
@@ -567,7 +551,7 @@ const router = createRouter({
     {
       path: '/:pathMatch(.*)*',
       name: AppRoute.NOT_FOUND,
-      component: NotFound,
+      component: () => import('@/views/NotFound.vue'),
     },
   ],
 })

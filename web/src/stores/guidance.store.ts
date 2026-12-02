@@ -41,6 +41,7 @@ import { estimatedPuck, estimatedStage, RideEstimator, rideFix, VEHICLE_ACCURACY
 import { AlightWatch, offLineNear } from '@/lib/guidance/alight-watch'
 import { applyDepartureChange, cascadeAfter, moveBoarding, rollupTrip, withLeg, type RebookableSegment, type RebookableTrip } from '@/lib/directions/trip-rebooking'
 import { boardedRun, retargetedRide, type VehicleCandidate } from '@/lib/guidance/vehicle-switch'
+import type { Approach } from '@/lib/guidance/vehicle-approach'
 import { earliestItinerary } from '@/lib/guidance/better-itinerary'
 import { getRouteTypeKey } from '@/lib/transit/transit'
 import { nextRunAfter, type LineRun } from '@/services/transit/transit-departures.service'
@@ -176,6 +177,11 @@ export const useGuidanceStore = defineStore('guidance', () => {
   const alightWatch = new AlightWatch()
   /** The ridden vehicle's latest realtime position, by segment. */
   let rideVehicle: { segment: number; position: LngLat; t: number } | null = null
+  /** Where the vehicle the rider is waiting for is, relative to their stop. */
+  const boardingApproach = shallowRef<(Approach & { segmentIndex: number }) | null>(null)
+  function setBoardingApproach(approach: (Approach & { segmentIndex: number }) | null) {
+    boardingApproach.value = approach
+  }
   const rebooking = ref(false)
   /** Lanes for each step whose approach has tagged or painted arrows; per route. */
   const lanePlans = shallowRef(new Map<number, LanePlan>())
@@ -854,6 +860,7 @@ export const useGuidanceStore = defineStore('guidance', () => {
     passedSegments.value = []
     continuation.value = null
     transit.value = null
+    boardingApproach.value = null
     leaveRide()
     handoff.value = null
     status.value = 'navigating'
@@ -1039,6 +1046,8 @@ export const useGuidanceStore = defineStore('guidance', () => {
     rideEstimate,
     alight,
     observeRideVehicle,
+    boardingApproach,
+    setBoardingApproach,
     rebooking,
     catchNextRun,
     retargetRide,

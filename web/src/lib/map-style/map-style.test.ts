@@ -2729,6 +2729,18 @@ describe('HD roads and railways', () => {
     expect(JSON.stringify(glyphs.filter)).toContain('road-')
     expect(style.layers.find(l => l.id === 'Traffic signal')).toMatchObject({ layout: { 'icon-image': 'traffic-signals' } })
   })
+
+  test('hands the one-way arrows over from the centreline to the lanes as drawn', () => {
+    const layers = buildMapStyle({ ...opts, theme: 'light', hdRoads: true }).layers as any[]
+    const centreline = layers.find(l => l.id === 'Oneway')
+    const lanes = layers.find(l => l.id === 'Oneway lanes')
+    const opacity = (layer: any, zoom: number) =>
+      (expression.createExpression(layer.paint['icon-opacity'], latest.paint_symbol['icon-opacity'] as any) as any).value.evaluate({ zoom })
+    expect(lanes).toMatchObject({ 'source-layer': ROAD_GLYPH_TILES, filter: ['==', ['get', 'glyph'], 'oneway'] })
+    expect(opacity(centreline, 17)).toBe(0)
+    expect(opacity(lanes, 17)).toBe(opacity(centreline, 15))
+    expect(layers.indexOf(lanes)).toBe(layers.indexOf(centreline) + 1)
+  })
 })
 
 describe('HD roads off', () => {

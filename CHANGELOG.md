@@ -12,6 +12,7 @@
 ### Fixed
 
 * Turning the map near north snaps it back to north on phones again, even when your fingers are still moving as you let go.
+* On detailed streets, one-way arrows sit on the lanes instead of pointing every which way where roads split or merge.
 
 ## [0.28.1] - 2026-12-01
 

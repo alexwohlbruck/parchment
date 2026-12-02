@@ -2,6 +2,9 @@
 
 ### Added
 
+* Import your saved lists, starred places and Home and Work from Google Maps, or a shared Apple Maps guide, in Account settings.
+* After an import, ask OpenStreetMap mappers to add saved places that aren't on the map yet.
+
 ### Changed
 
 ### Fixed

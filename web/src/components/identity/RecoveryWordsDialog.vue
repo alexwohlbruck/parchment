@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { defineAsyncComponent, ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
 import { useIdentityStore } from '@/stores/identity.store'
@@ -33,11 +33,12 @@ import {
 
 import RecoveryWordsSetupContent from './RecoveryWordsSetupContent.vue'
 import PasskeyOfferContent from './PasskeyOfferContent.vue'
-import TransferIdentityDialog from './TransferIdentityDialog.vue'
 import { useDialogCompletion } from '@/composables/useDialogCompletion'
 import RecoveryWordsDisplay from './RecoveryWordsDisplay.vue'
 import RecoveryWordCheck from './RecoveryWordCheck.vue'
 import ResetVerifyStep from './ResetVerifyStep.vue'
+
+const TransferIdentityDialog = defineAsyncComponent(() => import('./TransferIdentityDialog.vue'))
 
 type Mode = 'setup' | 'import' | 'view'
 type SetupStep =

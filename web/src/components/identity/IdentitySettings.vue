@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue'
+import { defineAsyncComponent, ref, computed, onMounted, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import { useIdentityStore } from '@/stores/identity.store'
@@ -12,7 +12,6 @@ import { Spinner } from '@/components/ui/spinner'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import RecoveryWordsDialog from './RecoveryWordsDialog.vue'
 import RotateKeysDialog from './RotateKeysDialog.vue'
-import TransferIdentityDialog from './TransferIdentityDialog.vue'
 import {
   Key,
   User,
@@ -25,6 +24,8 @@ import {
   Fingerprint,
   AlertTriangle,
 } from 'lucide-vue-next'
+
+const TransferIdentityDialog = defineAsyncComponent(() => import('./TransferIdentityDialog.vue'))
 
 const { t } = useI18n()
 const identityStore = useIdentityStore()

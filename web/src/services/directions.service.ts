@@ -12,7 +12,7 @@ import { useNavigationPreferencesStore } from '@/stores/preferences/navigation-p
 import { TRIP_SORTS, type TripSort } from '@/lib/preferences/navigation-preferences'
 import { Waypoint } from '@/types/map.types'
 import { TripsResponse, WaypointType } from '@/types/directions.types'
-import { LngLat } from 'mapbox-gl'
+import { LngLat } from 'maplibre-gl'
 import type { Place } from '@/types/place.types'
 import { useGeocodingService } from '@/services/geocoding.service'
 import { getSearchResultName } from '@/lib/search/search-result'

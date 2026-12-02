@@ -4,6 +4,12 @@
 
 ### Changed
 
+### Fixed
+
+## [0.28.2] - 2026-12-02
+
+### Changed
+
 * The app opens faster: the first download is about 45% smaller.
 * The installed app opens on a dark launch screen that matches its icon, instead of a white one.
 * Names of campuses, parks and other large grounds keep their icon and stay in the same spot at every zoom, in slightly smaller type.

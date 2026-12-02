@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ref, shallowRef, computed, provide, watch, useTemplateRef } from 'vue'
 import { useMediaQuery, useResizeObserver } from '@vueuse/core'
-import { domToCanvas } from 'modern-screenshot'
 import { useI18n } from 'vue-i18n'
 import { useIntegrationsStore } from '@/stores/integrations.store'
 import { useAuthStore } from '@/stores/auth.store'
@@ -181,7 +180,7 @@ function prepareFace() {
   }
   const idle = window.requestIdleCallback ?? ((run: () => void) => setTimeout(run, 50))
   pendingFace = new Promise(resolve => {
-    idle(() => domToCanvas(card, { scale: Math.min(window.devicePixelRatio || 1, 2) }).then(resolve, () => resolve(null)))
+    idle(() => import('modern-screenshot').then(({ domToCanvas }) => domToCanvas(card, { scale: Math.min(window.devicePixelRatio || 1, 2) })).then(resolve, () => resolve(null)))
   })
 }
 

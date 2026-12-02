@@ -60,9 +60,9 @@ onMounted(() => {
   // Watch for integrations to be ready and then initialize map
   watch(
     [() => canInitializeMapContainer.value],
-    ([canInit]) => {
+    async ([canInit]) => {
       if (canInit && mapContainer.value && !mapStrategy) {
-        const result = mapService.initializeMap(
+        const result = await mapService.initializeMap(
           mapContainer.value,
           mapStore.settings.engine,
         )
@@ -82,7 +82,7 @@ onMounted(() => {
   // Watch for Mapbox integration changes and refresh map
   watch(
     () => integrationsStore.integrationConfigurations,
-    (newConfigs, oldConfigs) => {
+    async (newConfigs, oldConfigs) => {
       if (mapStore.settings.engine !== MapEngine.MAPBOX) return
       if (!mapContainer.value) return
       
@@ -98,7 +98,7 @@ onMounted(() => {
         mapStrategy = undefined as any
         
         // Reinitialize if we can
-        const result = mapService.initializeMap(
+        const result = await mapService.initializeMap(
           mapContainer.value,
           mapStore.settings.engine,
         )

@@ -1,3 +1,3 @@
-import IconPicker from './IconPicker.vue'
+import { defineAsyncComponent } from 'vue'
 
-export { IconPicker }
+export const IconPicker = defineAsyncComponent(() => import('./IconPicker.vue'))

@@ -3,7 +3,7 @@ import { createPinia } from 'pinia'
 import { useGeolocationService } from '@/services/geolocation.service'
 import { useAuthStore } from '@/stores/auth.store'
 import { useAppStore } from '@/stores/app.store'
-import { i18n } from '@/lib/i18n'
+import { i18n, localeReady } from '@/lib/i18n'
 import './style.css'
 import '@fontsource/geist-sans/400.css'
 import '@fontsource/geist-sans/500.css'
@@ -26,10 +26,6 @@ import '@/services/library/sync-bootstrap'
 import '@morev/vue-transitions/styles'
 import '@/styles/themes.css'
 import '@/styles/ui-parchment.css'
-
-// TODO: Move to dedicated file
-// import 'mapillary-js/dist/mapillary.css'
-import 'mapillary-js/dist/mapillary.css'
 
 const app = createApp(App)
 const pinia = createPinia()
@@ -61,6 +57,7 @@ effectScope().run(() => {
 
 void setupPWA()
 
+await localeReady.catch(() => {})
 app.mount('#app')
 
 // Pull the lazily-loaded views in while there's a connection, so they can

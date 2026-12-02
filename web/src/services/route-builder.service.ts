@@ -1,7 +1,7 @@
 import { ref, watch } from 'vue'
 import axios from 'axios'
 import { storeToRefs } from 'pinia'
-import { LngLat } from 'mapbox-gl'
+import { LngLat } from 'maplibre-gl'
 import { createSharedComposable } from '@vueuse/core'
 import { api } from '@/lib/api'
 import { useRouteBuilderStore } from '@/stores/route-builder.store'

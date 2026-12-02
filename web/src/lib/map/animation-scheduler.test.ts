@@ -113,4 +113,24 @@ describe('animation-scheduler', () => {
     flushFrames(5)
     expect(tick.mock.calls.length).toBe(before)
   })
+
+  test('a tick with nothing to draw for a while sleeps instead of waking every frame', () => {
+    const tick = vi.fn(() => 500)
+    register(tick)
+    flushFrames(1)
+    expect(tick).toHaveBeenCalledTimes(1)
+    flushFrames(20)
+    expect(tick).toHaveBeenCalledTimes(1)
+    flushFrames(20)
+    expect(tick).toHaveBeenCalledTimes(2)
+  })
+
+  test('requestTick wakes a sleeping loop at once', () => {
+    const tick = vi.fn(() => 500)
+    register(tick)
+    flushFrames(1)
+    requestTick()
+    flushFrames(1)
+    expect(tick).toHaveBeenCalledTimes(2)
+  })
 })

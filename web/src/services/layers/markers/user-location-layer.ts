@@ -273,8 +273,8 @@ export class UserLocationLayer extends BaseMarkerLayer {
   }
 
   /** While navigating the puck follows the engine; it is always animating. */
-  private tickNavigation(fullId: string, now: number): 'active' {
-    if (!guidanceEngine.frameDue(now)) return 'active'
+  private tickNavigation(fullId: string, now: number): 'active' | number {
+    if (!guidanceEngine.frameDue(now)) return guidanceEngine.untilFrame(now)
     const puck = guidanceEngine.sample()
     if (!puck || !this.mapAPI) return 'active'
     this.mapAPI.setMarkerLngLat(fullId, puck.position)

@@ -30,6 +30,26 @@ describe('road beds', () => {
     expect(pixels).toEqual(once)
   })
 
+  test('a tile is carved the same whichever other beds are in view', () => {
+    const dim = 256
+    const z = 17
+    const tileAt: [number, number, number] = [z, Math.floor(end[0] * 2 ** z), Math.floor(end[1] * 2 ** z)]
+    const carved = (all: typeof beds) => {
+      const pixels = new Float32Array((dim + 4) ** 2).fill(100)
+      const index = (x: number, y: number) => (y + 2) * (dim + 4) + x + 2
+      const tile = { dim, border: 2, get: (x: number, y: number) => pixels[index(x, y)], set: (x: number, y: number, v: number) => { pixels[index(x, y)] = v } }
+      bedTile(tile, tileAt, beds[0].bounds, all)
+      return pixels
+    }
+    // One bed crossing the first at an angle, whose banks reach into its pixels, and one a kilometre off.
+    const slant = Math.SQRT1_2
+    const crossing = { ...beds[0], key: 'crossing', at: at(20, -30), out: [slant, -slant] as Point, profile: beds[0].profile.map(h => h + 2) }
+    const far = { ...beds[0], key: 'far', at: at(1000, 1000) }
+    expect(carved([beds[0], far])).toEqual(carved(beds))
+    expect(carved([beds[0], crossing])).not.toEqual(carved(beds))
+    expect(carved([beds[0], crossing, far])).toEqual(carved([beds[0], crossing]))
+  })
+
   test('lays no bed at an end a tile cut mid-span, which still carries the deck\'s grounded flag', () => {
     const cut = { ...surface, z: [80, 78, 76], ground: [-1, -1, -1] } as DeckSurface
     expect(bedsOf([{ chain, surface: cut }], () => -1)).toEqual([])

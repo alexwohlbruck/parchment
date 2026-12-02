@@ -71,6 +71,26 @@ function placeOn({ at, out, half, profile }: Bed, [x, y]: Point): { along: numbe
   return { along, across }
 }
 
+const footprints = new WeakMap<Bed, Bounds>()
+
+/** Rounding room for a pixel on a footprint's edge, a few centimetres in mercator units. */
+const SLACK = 1e-9
+
+/** The box round every point `placeOn` places on a bed. */
+function footprintOf(bed: Bed): Bounds {
+  const known = footprints.get(bed)
+  if (known) return known
+  const { at, out, half, profile } = bed
+  const scale = metresPerUnit(at[1])
+  const across = half + BED.shoulder + BED.bankOut
+  const corners: Point[] = []
+  for (const along of [-BED.bankOut, profile.length - 1])
+    for (const side of [-across, across]) corners.push([at[0] + (along * out[0] + side * out[1]) / scale, at[1] + (along * out[1] - side * out[0]) / scale])
+  const box = boundsOf(corners)
+  footprints.set(bed, box)
+  return box
+}
+
 /** The bed's height at a point, the ground there being `ground`; null off the bed. */
 export function bedHeight(bed: Bed, p: Point, ground: number): number | null {
   const on = placeOn(bed, p)
@@ -103,11 +123,18 @@ export function bedTile(tile: Elevation, [z, tx, ty]: [number, number, number], 
   const px = (v: number, t: number) => (v * n - t) * dim
   const [x0, x1] = [Math.max(-border, Math.floor(px(bounds.minX, tx))), Math.min(dim + border - 1, Math.ceil(px(bounds.maxX, tx)))]
   const [y0, y1] = [Math.max(-border, Math.floor(px(bounds.minY, ty))), Math.min(dim + border - 1, Math.ceil(px(bounds.maxY, ty)))]
+  const [left, right, top, bottom] = [(tx + x0 / dim) / n, (tx + x1 / dim) / n, (ty + y0 / dim) / n, (ty + y1 / dim) / n]
+  // Only the beds that reach these pixels: a city's worth of deck ends tested per pixel is most of the cost.
+  const near = beds.filter(bed => {
+    const box = footprintOf(bed)
+    return box.minX - SLACK <= right && box.maxX + SLACK >= left && box.minY - SLACK <= bottom && box.maxY + SLACK >= top
+  })
+  if (!near.length) return false
   let changed = false
   for (let y = y0; y <= y1; y++)
     for (let x = x0; x <= x1; x++) {
       const ground = tile.get(x, y)
-      const next = onBeds(beds, [(tx + x / dim) / n, (ty + y / dim) / n], ground)
+      const next = onBeds(near, [(tx + x / dim) / n, (ty + y / dim) / n], ground)
       if (next === null || Math.abs(next - ground) < 0.01) continue
       tile.set(x, y, next)
       changed = true

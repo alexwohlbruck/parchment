@@ -106,6 +106,9 @@ const EVICT_EVERY_MS = 5_000
  */
 const LINGER_MS = 1500
 
+/** Milliseconds a moving part's shadow holds a pose: the maps it is cast into are drawn again at this pace, not every frame. */
+const CAST_POSE_MS = 66
+
 /** Its name among the terrain carver's owners; ranked first, so a tunnel is cut into filled ground. */
 const CARVER_OWNER = 'landmarks'
 
@@ -615,6 +618,8 @@ type Model = {
   animation: GlbAnimation | null
   /** The moving nodes' matrices, and the clip time they are for. */
   pose: { at: number; nodes: Map<number, Float32Array> } | null
+  /** The pose its shadow is cast in; see `CAST_POSE_MS`. */
+  castPose: { at: number; nodes: Map<number, Float32Array> } | null
   /** Metres from its origin that it reaches, sideways or up, once loaded. */
   reach: number
   /** Metres from its ground to its top, once loaded. */
@@ -644,6 +649,10 @@ type Placement = Landmark & {
   doors: Float32Array
 }
 
+/** All of a placement that its shadow and its foot on the ground are drawn from. */
+const castKey = (p: Placement) =>
+  `${p.id}|${p.detailed}|${p.placed.x},${p.placed.y},${p.placed.z}|${p.bearing},${p.scale}|${p.elevated.groundAt},${p.elevated.floor}|${p.ground.join()}`
+
 export class LandmarkLayer {
   id: string
   type = 'custom' as const
@@ -663,14 +672,16 @@ export class LandmarkLayer {
   private models = new Map<string, Model>()
   private placements: Placement[] = []
   private version = 0
+  /** What the placements cast as of the last gather; see `castKey`. */
+  private cast = ''
 
   /**
    * Changes whenever what this layer casts does, so the shading can keep
-   * its shadow map between frames. Not cacheable while a landmark fades out,
-   * or while a moving part turns on screen: its shadow turns with it.
+   * its shadow map between frames. While a moving part turns on screen its
+   * shadow turns with it, a pose every `CAST_POSE_MS`.
    */
   get shadowVersion(): number {
-    return this.leaving.length || this.moving ? NaN : this.version
+    return this.moving ? -1 - Math.floor(performance.now() / CAST_POSE_MS) : this.version
   }
   /** Whether a moving part was drawn on screen in the last frame. */
   private moving = false
@@ -896,7 +907,6 @@ export class LandmarkLayer {
     let features = yield* sourceFeatureSteps(this.map, this.options.source, this.options.sourceLayer)
     if (this.preview) features = [...features.filter(f => !this.preview!.supersede?.includes(f?.properties?.id)), ...(this.preview.features ?? [])]
     const terrain = this.groundSampler()
-    this.version++
     const previous = new Map(this.placements.map(p => [p.id, p]))
     const minzoom = (l: Landmark) => l.minzoom - (previous.has(l.id) ? MINZOOM_HYSTERESIS : 0)
     const detailed = (l: Landmark) =>
@@ -932,6 +942,9 @@ export class LandmarkLayer {
       if (!this.map) return
     }
     this.placements = placements
+    const cast = placements.map(castKey).join(';')
+    if (cast !== this.cast) this.version++
+    this.cast = cast
     this.carveFills()
     // The low model is always wanted, detailed or not: it is what stands in
     // until the detail model arrives, and its footprint is what hides the
@@ -962,7 +975,9 @@ export class LandmarkLayer {
    * have been laid out again, so the swap back has no gap.
    */
   private leave(gone: Placement[], present: Set<string>) {
-    this.leaving = [...this.leaving.filter(p => !present.has(p.id) && !gone.some(g => g.id === p.id)), ...gone]
+    const leaving = [...this.leaving.filter(p => !present.has(p.id) && !gone.some(g => g.id === p.id)), ...gone]
+    if (leaving.length !== this.leaving.length || gone.length) this.version++
+    this.leaving = leaving
     if (!gone.length) return
     const token = ++this.lingering
     const started = performance.now()
@@ -978,6 +993,7 @@ export class LandmarkLayer {
       })
       if (loaded || performance.now() - started > LINGER_MS) {
         this.leaving = []
+        this.version++
         this.map.triggerRepaint?.()
       } else setTimeout(check, 100)
     }
@@ -1289,7 +1305,7 @@ export class LandmarkLayer {
       return
     }
     const model: Model = {
-      pending: null, batches: null, footprint: null, used: now, animation: null, pose: null, reach: 0, height: 0, contacts: null, halos: null, lights: null, glows: null, kind: 'building',
+      pending: null, batches: null, footprint: null, used: now, animation: null, pose: null, castPose: null, reach: 0, height: 0, contacts: null, halos: null, lights: null, glows: null, kind: 'building',
     }
     this.models.set(file, model)
     void (async () => {
@@ -1495,7 +1511,7 @@ export class LandmarkLayer {
       gl.uniformMatrix3fv(u.u_local, false, localMatrix(p.bearing, p.scale))
       gl.uniformMatrix3fv(u.u_turn, false, localMatrix(p.bearing, 1))
       this.groundUniforms(gl, u, p)
-      this.drawBatches(gl, model.batches, u, false, this.poseOf(model), 'opaque')
+      this.drawBatches(gl, model.batches, u, false, this.castPoseOf(model), 'opaque')
     }
     gl.bindVertexArray(null)
   }
@@ -1521,7 +1537,7 @@ export class LandmarkLayer {
       gl.uniformMatrix3fv(u.u_turn, false, localMatrix(p.bearing, 1))
       gl.uniform1f(u.u_scale, p.scale)
       this.groundUniforms(gl, u, p)
-      this.drawBatches(gl, model.batches, u, false, this.poseOf(model), 'opaque')
+      this.drawBatches(gl, model.batches, u, false, this.castPoseOf(model), 'opaque')
     }
     gl.blendEquation(gl.FUNC_ADD)
     gl.disable(gl.BLEND)
@@ -1637,11 +1653,15 @@ export class LandmarkLayer {
    * someone who has asked for less motion. Shared by every placement of the
    * model, and by its shadow, within a frame.
    */
-  private poseOf(model: Model, now = performance.now()): Map<number, Float32Array> | null {
+  private poseOf(model: Model, now = performance.now(), held: 'pose' | 'castPose' = 'pose'): Map<number, Float32Array> | null {
     if (!model.animation) return null
     const at = this.stillness?.matches ? 0 : now / 1000
-    if (model.pose?.at !== at) model.pose = { at, nodes: poseGlb(model, at) ?? new Map() }
-    return model.pose.nodes
+    if (model[held]?.at !== at) model[held] = { at, nodes: poseGlb(model, at) ?? new Map() }
+    return model[held]!.nodes
+  }
+
+  private castPoseOf(model: Model) {
+    return this.poseOf(model, Math.floor(performance.now() / CAST_POSE_MS) * CAST_POSE_MS, 'castPose')
   }
 
   /**

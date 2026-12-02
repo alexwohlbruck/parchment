@@ -2,6 +2,8 @@
 
 ### Added
 
+* Saved places show which collections they're in as small badges on their icon, in recents, search results, lists and trips.
+
 ### Changed
 
 ### Fixed

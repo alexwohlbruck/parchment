@@ -16,6 +16,7 @@
 * Turning the map near north snaps it back to north on phones again, even when your fingers are still moving as you let go.
 * Route bullets, station dots and indoor floor art show on the map again.
 * Turning, zooming and flying across a city with 3D bridges and landmarks is smooth again; 0.28.1 made it stutter.
+* On detailed streets, one-way arrows sit on the lanes instead of pointing every which way where roads split or merge.
 
 ## [0.28.1] - 2026-12-01
 

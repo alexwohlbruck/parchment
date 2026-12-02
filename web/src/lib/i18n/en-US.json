@@ -2450,6 +2450,8 @@
         "missed-stop": "You passed {stop}. Get off at the next stop"
       },
       "departsIn": "Departs in {duration}",
+      "vehicleAway": "{distance} away",
+      "vehicleAtStop": "At the stop",
       "departingNow": "Departing now",
       "from": "From {stop}",
       "stopsLeft": "{n} stop | {n} stops",

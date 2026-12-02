@@ -644,6 +644,10 @@ type Placement = Landmark & {
   doors: Float32Array
 }
 
+/** All of a placement that its shadow and its foot on the ground are drawn from. */
+const castKey = (p: Placement) =>
+  `${p.id}|${p.detailed}|${p.placed.x},${p.placed.y},${p.placed.z}|${p.bearing},${p.scale}|${p.elevated.groundAt},${p.elevated.floor}|${p.ground.join()}`
+
 export class LandmarkLayer {
   id: string
   type = 'custom' as const
@@ -663,14 +667,16 @@ export class LandmarkLayer {
   private models = new Map<string, Model>()
   private placements: Placement[] = []
   private version = 0
+  /** What the placements cast as of the last gather; see `castKey`. */
+  private cast = ''
 
   /**
    * Changes whenever what this layer casts does, so the shading can keep
-   * its shadow map between frames. Not cacheable while a landmark fades out,
-   * or while a moving part turns on screen: its shadow turns with it.
+   * its shadow map between frames. Not cacheable while a moving part turns
+   * on screen: its shadow turns with it.
    */
   get shadowVersion(): number {
-    return this.leaving.length || this.moving ? NaN : this.version
+    return this.moving ? NaN : this.version
   }
   /** Whether a moving part was drawn on screen in the last frame. */
   private moving = false
@@ -896,7 +902,6 @@ export class LandmarkLayer {
     let features = yield* sourceFeatureSteps(this.map, this.options.source, this.options.sourceLayer)
     if (this.preview) features = [...features.filter(f => !this.preview!.supersede?.includes(f?.properties?.id)), ...(this.preview.features ?? [])]
     const terrain = this.groundSampler()
-    this.version++
     const previous = new Map(this.placements.map(p => [p.id, p]))
     const minzoom = (l: Landmark) => l.minzoom - (previous.has(l.id) ? MINZOOM_HYSTERESIS : 0)
     const detailed = (l: Landmark) =>
@@ -932,6 +937,9 @@ export class LandmarkLayer {
       if (!this.map) return
     }
     this.placements = placements
+    const cast = placements.map(castKey).join(';')
+    if (cast !== this.cast) this.version++
+    this.cast = cast
     this.carveFills()
     // The low model is always wanted, detailed or not: it is what stands in
     // until the detail model arrives, and its footprint is what hides the
@@ -962,7 +970,9 @@ export class LandmarkLayer {
    * have been laid out again, so the swap back has no gap.
    */
   private leave(gone: Placement[], present: Set<string>) {
-    this.leaving = [...this.leaving.filter(p => !present.has(p.id) && !gone.some(g => g.id === p.id)), ...gone]
+    const leaving = [...this.leaving.filter(p => !present.has(p.id) && !gone.some(g => g.id === p.id)), ...gone]
+    if (leaving.length !== this.leaving.length || gone.length) this.version++
+    this.leaving = leaving
     if (!gone.length) return
     const token = ++this.lingering
     const started = performance.now()
@@ -978,6 +988,7 @@ export class LandmarkLayer {
       })
       if (loaded || performance.now() - started > LINGER_MS) {
         this.leaving = []
+        this.version++
         this.map.triggerRepaint?.()
       } else setTimeout(check, 100)
     }

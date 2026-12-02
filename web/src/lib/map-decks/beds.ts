@@ -33,19 +33,24 @@ function profileOf(at: Point, out: Point, z: number, natural: (p: Point) => numb
   return profile
 }
 
+/** Metres over its baked ground a grounded end may stand; the bake pins one to it. */
+const AT_GRADE = 1.5
+
 /** The bed past each end of these road decks that meets a way on the ground; a bed whose ground has not loaded is left out. */
 export function bedsOf(stands: Array<{ chain: Chain; surface: DeckSurface }>, natural: (p: Point) => number | null): Bed[] {
   const beds: Bed[] = []
   for (const { chain, surface } of stands) {
-    const { points, z } = surface
+    const { points, z, ground } = surface
     if (chain.kind !== 'road' || points.length < 2) continue
     for (const end of [0, 1] as const) {
-      if (!chain.grounded[end]) continue
-      const [at, inner] = end ? [points[points.length - 1], points[points.length - 2]] : [points[0], points[1]]
+      const i = end ? points.length - 1 : 0
+      // A tile's piece of a deck keeps the whole deck's flags, so an end cut mid-span still reads as grounded.
+      if (!chain.grounded[end] || (ground?.length === points.length && Math.abs(z[i] - ground[i]) > AT_GRADE)) continue
+      const [at, inner] = [points[i], points[end ? i - 1 : 1]]
       const length = Math.hypot(at[0] - inner[0], at[1] - inner[1])
       if (!length) continue
       const out: Point = [(at[0] - inner[0]) / length, (at[1] - inner[1]) / length]
-      const profile = profileOf(at, out, z[end ? z.length - 1 : 0], natural)
+      const profile = profileOf(at, out, z[i], natural)
       if (!profile) continue
       const half = Math.max(...chain.edges)
       const scale = metresPerUnit(at[1])

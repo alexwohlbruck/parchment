@@ -29,4 +29,10 @@ describe('road beds', () => {
     expect(bedTile(tile, tileAt, beds[0].bounds, beds)).toBe(false)
     expect(pixels).toEqual(once)
   })
+
+  test('lays no bed at an end a tile cut mid-span, which still carries the deck\'s grounded flag', () => {
+    const cut = { ...surface, z: [80, 78, 76], ground: [-1, -1, -1] } as DeckSurface
+    expect(bedsOf([{ chain, surface: cut }], () => -1)).toEqual([])
+    expect(bedsOf([{ chain, surface: { ...surface, ground: [100, 100, 103] } as DeckSurface }], () => 100)).toHaveLength(1)
+  })
 })

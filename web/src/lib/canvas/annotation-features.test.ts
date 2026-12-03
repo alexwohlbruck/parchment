@@ -12,7 +12,7 @@ import {
   TOOL_AUTOCOMPLETES,
   TOOL_MINIMUM,
 } from './annotation-tools'
-import { annotation } from './annotation-fixtures'
+import { annotation } from '@/test/fixtures/canvas/annotation-fixtures'
 
 describe('annotationFeature', () => {
   it('draws a pin as a point', () => {

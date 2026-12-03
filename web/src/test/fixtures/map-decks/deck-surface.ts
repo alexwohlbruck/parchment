@@ -1,5 +1,5 @@
-import { along, boundsOf, metresPerUnit } from './deck-geometry'
-import { type DeckSurface, type Point } from './deck.types'
+import { along, boundsOf, metresPerUnit } from '@/lib/map-decks/deck-geometry'
+import { type DeckSurface, type Point } from '@/lib/map-decks/deck.types'
 
 /** A straight two-point road deck with its drawn top; `half` metres each side. */
 export function testSurface(points: [Point, Point], z: [number, number], ground: number[] = z.map(v => v - 8), half = 6, extra: Partial<DeckSurface> = {}): DeckSurface {

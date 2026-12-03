@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { decodeStreetGraph } from '@/lib/offline/streets/street-graph'
 import { decodeTimetable, localMidnight } from '@/lib/offline/transit/timetable'
 import { planOfflineTrips, stopNodesFor } from './offline-trips'
-import { T, ZONE, plus, timetablePkg } from './offline-fixtures'
+import { T, ZONE, plus, timetablePkg } from '@/test/fixtures/offline/offline-fixtures'
 
 describe('offline trips', () => {
   const graph = decodeStreetGraph(plus)

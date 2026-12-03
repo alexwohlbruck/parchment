@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { decodeTimetable, departuresFrom, localMidnight } from './timetable'
 import { planJourneys } from './raptor'
-import { T, ZONE, timetablePkg } from '@/lib/offline/offline-fixtures'
+import { T, ZONE, timetablePkg } from '@/test/fixtures/offline/offline-fixtures'
 
 describe('transit planning', () => {
   const tt = decodeTimetable(timetablePkg)

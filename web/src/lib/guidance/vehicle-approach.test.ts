@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { buildNavRoute, pointAt } from './nav-route'
-import { polyline } from './test-routes'
+import { polyline } from '@/test/fixtures/guidance/nav-routes'
 import { approachOf, closingSpeed, hasLeft, liveDepartureMs, ridePace, retimedRun, type Approach, type BoardingPath } from './vehicle-approach'
 import type { VehicleCandidate } from './vehicle-switch'
 import { projectLatLng } from '@/lib/geo/geodesy'

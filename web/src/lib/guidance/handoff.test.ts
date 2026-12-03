@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { buildNavRoute, pointAt, stepIndexAt } from './nav-route'
 import { describeHandoff, dueHandoff } from './handoff'
-import { polyline } from './test-routes'
+import { polyline } from '@/test/fixtures/guidance/nav-routes'
 import type { PuckState } from './guidance-engine'
 
 const drive = polyline([[0, 500]])

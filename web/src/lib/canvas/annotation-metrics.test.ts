@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { annotationFeature } from './annotation-features'
 import { annotationMeasurement, annotationMetrics } from './annotation-metrics'
-import { annotation } from './annotation-fixtures'
+import { annotation } from '@/test/fixtures/canvas/annotation-fixtures'
 
 describe('annotationMeasurement', () => {
   it('measures a line along its path', () => {

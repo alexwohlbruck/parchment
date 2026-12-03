@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { decodeStreetGraph, nearestNode } from './street-graph'
 import { pathManeuvers, shortestPath, travelTimes } from './street-router'
-import { D, plus, streets } from '@/lib/offline/offline-fixtures'
+import { D, plus, streets } from '@/test/fixtures/offline/offline-fixtures'
 
 describe('street routing', () => {
   const graph = decodeStreetGraph(plus)

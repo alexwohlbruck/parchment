@@ -6,7 +6,7 @@ import {
   annotationIconSpecs,
   annotationStyle,
 } from './annotation-style'
-import { annotation } from './annotation-fixtures'
+import { annotation } from '@/test/fixtures/canvas/annotation-fixtures'
 
 describe('annotationStyle', () => {
   it('draws a mark that was never styled exactly as it always was', () => {

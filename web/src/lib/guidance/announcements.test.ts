@@ -3,7 +3,7 @@ import { buildNavRoute, pointAt, smoothedBearingAt, stepIndexAt, type NavRoute }
 import { Announcer, destinationSide, leadDistances, type Announcement } from './announcements'
 import { announcementText } from './phrases'
 import type { PuckState } from './guidance-engine'
-import { cityDrive, gridWalk, polyline, translator } from './test-routes'
+import { cityDrive, gridWalk, polyline, translator } from '@/test/fixtures/guidance/nav-routes'
 import { speechDuration } from './speech-rate'
 import en from '@/lib/i18n/en-US.json'
 import { projectLatLng } from '@/lib/geo/geodesy'

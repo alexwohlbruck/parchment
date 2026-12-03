@@ -11,7 +11,7 @@ import {
   roamProgress,
   straightSegment,
 } from './free-roam'
-import { cityDrive } from './test-routes'
+import { cityDrive } from '@/test/fixtures/guidance/nav-routes'
 import type { RouteHazard } from '@/types/directions.types'
 import { distanceMeters } from '@/lib/geo/geodesy'
 

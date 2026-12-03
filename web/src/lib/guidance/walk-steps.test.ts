@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import type { RouteEdgeSegment, RouteInstruction } from '@/types/directions.types'
 import { maneuverKind } from '@/lib/directions/maneuver'
 import { buildNavRoute, type NavRoute } from './nav-route'
-import { polyline } from './test-routes'
+import { polyline } from '@/test/fixtures/guidance/nav-routes'
 
 type Step = Partial<RouteInstruction> & { at: number }
 

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { corridorMeters, joinPlan, STALE_FIX_MS, startEligibility, type RouteSegment } from './start-eligibility'
-import { polyline } from './test-routes'
+import { polyline } from '@/test/fixtures/guidance/nav-routes'
 import { projectLatLng } from '@/lib/geo/geodesy'
 
 const NOW = 1_800_000_000_000

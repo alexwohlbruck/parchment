@@ -38,7 +38,7 @@ import {
 // `registerRealtimeHandlers` at import time, so we just need to make sure
 // those modules run. A dedicated bootstrap file keeps the side-effect
 // imports in one obvious place.
-import '@/services/realtime/realtime-bootstrap'
+import '@/realtime-bootstrap'
 
 import { SIDEBAR_WIDTH } from '@/components/ui/sidebar'
 import DesktopNavigation from '@/components/shell/nav/DesktopNavigation.vue'

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { buildNavRoute, pointAt } from './nav-route'
 import { GuidanceEngine } from './guidance-engine'
 import { DEFAULT_OFF_ROUTE_OPTIONS, OffRouteDetector, offRouteOptionsFor, type OffRouteInput } from './off-route'
-import { polyline } from './test-routes'
+import { polyline } from '@/test/fixtures/guidance/nav-routes'
 import { projectLatLng } from '@/lib/geo/geodesy'
 
 const onRoute: OffRouteInput = { offset: 0, accuracy: 5, speed: 1.4, courseError: 0, s: 200, distanceToManeuver: 100 }

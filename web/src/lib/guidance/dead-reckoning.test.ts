@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { buildNavRoute } from './nav-route'
 import { coastSpeed, maneuverLimit, MANEUVER_OVERRUN, plausibleSpeed, reachAhead } from './dead-reckoning'
-import { cityDrive, polyline } from './test-routes'
+import { cityDrive, polyline } from '@/test/fixtures/guidance/nav-routes'
 
 describe('plausibleSpeed', () => {
   test('bounds a walker far below a driver, and a driver by the road', () => {

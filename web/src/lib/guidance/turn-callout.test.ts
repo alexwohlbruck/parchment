@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { buildNavRoute } from './nav-route'
 import { turnCallout } from './turn-callout'
-import { polyline } from './test-routes'
+import { polyline } from '@/test/fixtures/guidance/nav-routes'
 
 const geometry = polyline([[0, 100], [270, 100]])
 const route = buildNavRoute([

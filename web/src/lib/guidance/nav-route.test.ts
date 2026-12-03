@@ -11,7 +11,7 @@ import {
   stepIndexAt,
   type NavSegmentInput,
 } from './nav-route'
-import { cityDrive, polyline } from './test-routes'
+import { cityDrive, polyline } from '@/test/fixtures/guidance/nav-routes'
 import { distanceMeters, projectLatLng } from '@/lib/geo/geodesy'
 
 describe('buildNavRoute', () => {

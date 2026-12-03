@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { buildNavRoute, pointAt } from './nav-route'
 import { matchToRoute } from './route-matcher'
-import { polyline } from './test-routes'
+import { polyline } from '@/test/fixtures/guidance/nav-routes'
 import { projectLatLng } from '@/lib/geo/geodesy'
 
 describe('matchToRoute', () => {

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { buildNavRoute } from './nav-route'
 import { drawnProgress, laneOffset, pointBeside, routeGradient } from './route-line'
 import { getSegmentColor, getSegmentCaseColor } from '@/lib/directions/segment-colors'
-import { polyline } from './test-routes'
+import { polyline } from '@/test/fixtures/guidance/nav-routes'
 
 const walkThenDrive = buildNavRoute([
   { mode: 'walking', geometry: polyline([[0, 100]]) },

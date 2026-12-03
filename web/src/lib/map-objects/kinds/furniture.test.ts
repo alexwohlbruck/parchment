@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'vitest'
 import { bearingOf, headingToBearing, furnitureInstance } from './furniture'
-import { load } from '@/lib/map-objects/test-models'
+import { load } from '@/test/fixtures/map-objects/models'
 
 describe('street furniture', () => {
   const at = (props: Record<string, unknown>) =>

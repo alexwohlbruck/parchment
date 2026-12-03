@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import type { DepartureProfile, DepartureRun } from '@/types/trip.types'
-import { translator } from '@/lib/guidance/test-routes'
+import { translator } from '@/test/fixtures/guidance/nav-routes'
 import en from '@/lib/i18n/en-US.json'
 import {
   adviceReach,

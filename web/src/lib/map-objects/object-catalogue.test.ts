@@ -22,7 +22,7 @@ import { CATALOGUE_MODELS, OBJECT_MODELS, OBJECT_SOLID } from './object-catalogu
 import { objectPalette } from './object-palette'
 import { FAR_SUFFIX, nearOf } from './object-models'
 import { FRONT_FACE } from './object-layer'
-import { MODELS, load } from './test-models'
+import { MODELS, load } from '@/test/fixtures/map-objects/models'
 
 const ALL = Object.keys({ ...TREE_MODELS, ...FURNITURE_MODELS, ...SPORT_MODELS, ...GOLF_MODELS, ...LINE_MODELS, ...POWER_MODELS, ...AREA_MODELS, ...SOLAR_MODELS })
 

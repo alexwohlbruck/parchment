@@ -7,7 +7,7 @@ import {
   moveNode,
   removeNode,
 } from './annotation-nodes'
-import { annotation } from './annotation-fixtures'
+import { annotation } from '@/test/fixtures/canvas/annotation-fixtures'
 
 describe('reshaping a mark', () => {
   it('hands back a handle for every position', () => {

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { buildNavRoute, pointAt } from './nav-route'
 import { rideStops, type TransitSegmentInput } from './transit-progress'
-import { polyline } from './test-routes'
+import { polyline } from '@/test/fixtures/guidance/nav-routes'
 import {
   boardedRun,
   rankCandidates,

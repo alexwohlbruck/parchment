@@ -191,6 +191,12 @@ export const useMapStore = defineStore('map', () => {
   // (moveend) is the only writer that persists.
   const mapCamera = ref<MapCamera>(persistedCamera.value)
 
+  const isMapReady = ref(false)
+  // Interaction states the map controls show and hide on.
+  const isRotatedOrPitched = ref(false)
+  const isCurrentlyRotating = ref(false)
+  const isCurrentlyZooming = ref(false)
+
   function setMapCamera(camera: MapCamera) {
     mapCamera.value = camera
     persistedCamera.value = camera
@@ -255,6 +261,10 @@ export const useMapStore = defineStore('map', () => {
     hdRoads,
     controlSettings,
     mapCamera,
+    isMapReady,
+    isRotatedOrPitched,
+    isCurrentlyRotating,
+    isCurrentlyZooming,
     setMapCamera,
     setBasemap,
     setMapStyle,

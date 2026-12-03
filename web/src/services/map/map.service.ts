@@ -123,17 +123,17 @@ function mapService() {
   let mapStrategy: MapStrategy
   let mapContainer: HTMLElement
 
-  // Track map loading state and queued operations
-  const isMapReady = ref(false)
+  const {
+    isMapReady,
+    isRotatedOrPitched,
+    isCurrentlyRotating,
+    isCurrentlyZooming,
+  } = storeToRefs(mapStore)
   const queuedTrips = ref<{ trips: TripsResponse; visibleTripIds: Set<string> } | null>(
     null,
   )
   let isReinitializingForLanguage = false
 
-  // Track map interaction states for conditional control visibility
-  const isRotatedOrPitched = ref(false)
-  const isCurrentlyRotating = ref(false)
-  const isCurrentlyZooming = ref(false)
   let rotatingHideTimeout: ReturnType<typeof setTimeout> | null = null
   let zoomingHideTimeout: ReturnType<typeof setTimeout> | null = null
   const CONTROL_HIDE_DELAY = 1500 // ms before hiding controls after interaction stops

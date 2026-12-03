@@ -12,7 +12,6 @@ import {
   LayerType,
   LocateFlySpeed,
   StartupLocation,
-  GridSnapMode,
   ShadowMode,
 } from '@/types/map.types'
 import type { Place } from '@/types/place.types'
@@ -44,12 +43,7 @@ import {
   toContainerRect,
   type Padding,
 } from '@/lib/map/camera/map-padding'
-import {
-  findGriddedCity,
-  gridOrientations,
-  angularDistanceDeg,
-  GRID_SNAP_THRESHOLD_DEG,
-} from '@/lib/geo/grid-orientation'
+import { rotationSnapBearing } from '@/lib/map/camera/rotation-snap'
 import { useDirectionsStore } from '@/stores/directions/directions.store'
 import { boundsFillView, tripsBounds } from '@/lib/directions/trip-bounds'
 import type { TripsResponse } from '@/types/directions.types'
@@ -285,17 +279,16 @@ function mapService() {
       return null
     }
 
-    // Get credentials for the map engine
-    const accessToken = getMapEngineCredentials(effectiveEngine)
+    return createStrategy(container, effectiveEngine)
+  }
 
-    // Get current language for initialization
-    const currentLanguage = storedLocale.value
-
+  /** Builds the engine's strategy in the container and wires the service to it. */
+  function createStrategy(container: HTMLElement, engine: MapEngine): MapStrategy {
     mapStrategy = getMapStrategy(
       container,
-      effectiveEngine,
-      accessToken,
-      currentLanguage,
+      engine,
+      getMapEngineCredentials(engine),
+      storedLocale.value,
     )
     mapStore.setMapStrategy(mapStrategy)
 
@@ -1075,24 +1068,9 @@ function mapService() {
       return
     }
 
-    // Get credentials for the map engine
-    const accessToken = getMapEngineCredentials(mapEngine)
-
-    // Get current language for initialization
-    const currentLanguage = storedLocale.value
-
-    mapStrategy = getMapStrategy(
-      mapContainer,
-      mapEngine,
-      accessToken,
-      currentLanguage,
-    )
-    mapStore.setMapStrategy(mapStrategy)
-
-    // Re-bind bus listeners for the new strategy. destroy() above removed
-    // all listeners, so without this the new map would never fire
-    // onMapLoad / onStyleLoad and layers would never be re-registered.
-    bindMapEvents()
+    // Re-binds the bus listeners too: destroy() above removed them all, and
+    // without them the new map would never fire onMapLoad / onStyleLoad.
+    createStrategy(mapContainer, mapEngine)
   }
 
   function setMapProjection(projection: MapProjection) {
@@ -1588,39 +1566,13 @@ function mapService() {
     const map = mapStrategy?.mapInstance
     if (!map) return
 
-    const current = map.getBearing()
-    const targets: number[] = []
-
-    // North-up snap (replaces the engine's native bearingSnap).
-    if (mapStore.settings.northUpSnap !== false) {
-      targets.push(0)
-    }
-
-    // City street-grid snap.
-    const mode = mapStore.settings.gridSnapMode ?? GridSnapMode.NORTH_UP
-    if (mode !== GridSnapMode.OFF) {
-      const center = map.getCenter()
-      const city = center
-        ? findGriddedCity({ lng: center.lng, lat: center.lat })
-        : null
-      if (city) targets.push(...gridOrientations(city.bearing, mode))
-    }
-
-    if (targets.length === 0) return
-
-    // Snap to the nearest enabled target, if within threshold and not already
-    // aligned (a redundant easeTo would needlessly re-fire rotate events).
-    let best = targets[0]
-    let bestDelta = Infinity
-    for (const target of targets) {
-      const delta = angularDistanceDeg(current, target)
-      if (delta < bestDelta) {
-        bestDelta = delta
-        best = target
-      }
-    }
-
-    if (bestDelta > GRID_SNAP_THRESHOLD_DEG || bestDelta < 0.1) return
+    const best = rotationSnapBearing({
+      bearing: map.getBearing(),
+      center: map.getCenter(),
+      northUpSnap: mapStore.settings.northUpSnap,
+      gridSnapMode: mapStore.settings.gridSnapMode,
+    })
+    if (best === null) return
 
     map.easeTo({ bearing: best, duration: 300 })
   }

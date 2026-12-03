@@ -103,7 +103,6 @@ watch(
       // Ignore errors (e.g. network); local state is already updated
     })
   },
-  { deep: true },
 )
 </script>
 

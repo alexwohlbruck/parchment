@@ -329,7 +329,7 @@ watch(
       radiusMeters.value,
       radiusConfirmed.value,
     ] as const,
-  ([active, center, confirmed]) => {
+  ([active, center, edgePoint, _meters, _confirmed]) => {
     if (!active) {
       teardownClickOverride()
       teardownMouseMove()
@@ -343,7 +343,7 @@ watch(
       if (!isDraggingCenter.value && !isDraggingEdge.value) {
         syncRadiusMarkers()
       }
-      if (!confirmed) {
+      if (!edgePoint) {
         setupMouseMove()
       } else {
         teardownMouseMove()

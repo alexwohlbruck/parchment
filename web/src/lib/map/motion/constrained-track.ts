@@ -1,7 +1,13 @@
 import type { LngLat } from '@/types/map.types'
 import { distanceMeters, lerpLatLng, bearingDeg } from '@/lib/geo/geodesy'
 import { clamp } from '@/lib/math'
-import { type Track, buildTrack, easeOut, STALENESS_CAP_SEC, MIN_DR_SPEED } from '@/lib/map/motion/movement-interpolation'
+import {
+  type Track,
+  buildTrack,
+  easeOut,
+  STALENESS_CAP_SEC,
+  MIN_DR_SPEED,
+} from '@/lib/map/motion/movement-interpolation'
 
 /** A Track constrained to a known polyline (GTFS route shape). */
 export interface ConstrainedTrack extends Track {

@@ -1,5 +1,22 @@
-import { type Point, type Chain, type DeckSurface, type Hit, type UnderWay } from '@/lib/map-decks/deck.types'
-import { sideAt, metresPerUnit, holds, beside, along, type SegmentIndex, INDEX_CELL, cellKey, segmentIndex, nearSegments } from '@/lib/map-decks/deck-geometry'
+import {
+  type Point,
+  type Chain,
+  type DeckSurface,
+  type Hit,
+  type UnderWay,
+} from '@/lib/map-decks/deck.types'
+import {
+  sideAt,
+  metresPerUnit,
+  holds,
+  beside,
+  along,
+  type SegmentIndex,
+  INDEX_CELL,
+  cellKey,
+  segmentIndex,
+  nearSegments,
+} from '@/lib/map-decks/deck-geometry'
 import { topZ } from '@/lib/map-decks/deck-mesh'
 
 /** Every deck segment by grid cell, grown by its deck's half width: each point looks only in its own cell. */

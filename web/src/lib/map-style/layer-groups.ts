@@ -1,6 +1,15 @@
 import spec from '@/lib/map-style/spec.json'
-import { GOLF_HOLE_LABEL_LAYER, GOLF_PIN_LAYER, DISC_GOLF_BASKET_LAYER } from '@/lib/map-style/detail-layers'
-import { BASEMAP_AERIALWAY_LAYERS, PISTE_SYMBOL_LAYER, PISTE_LABEL_LAYER, LIFT_LABEL_LAYER } from '@/lib/map-style/ski-layers'
+import {
+  GOLF_HOLE_LABEL_LAYER,
+  GOLF_PIN_LAYER,
+  DISC_GOLF_BASKET_LAYER,
+} from '@/lib/map-style/detail-layers'
+import {
+  BASEMAP_AERIALWAY_LAYERS,
+  PISTE_SYMBOL_LAYER,
+  PISTE_LABEL_LAYER,
+  LIFT_LABEL_LAYER,
+} from '@/lib/map-style/ski-layers'
 import { TRANSIT_POI_CLASSES } from '@/lib/map-style/transit-poi.mjs'
 import { CYCLING_SUFFIX } from '@/lib/map-style/cycling.mjs'
 import { CYCLING_WAYS_LAYER_IDS } from '@/lib/map-style/cycling-layers'

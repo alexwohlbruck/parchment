@@ -92,9 +92,30 @@ import { liveBuildingShade, type OcclusionFrame } from '@/lib/map/lighting/build
 import { LazyProgram, type Uniforms } from '@/lib/map/rendering/gl-program'
 import { METERS_PER_DEGREE } from '@/lib/geo/earth'
 import { IDENTITY_MATRIX } from '@/lib/map/rendering/matrix'
-import { LOC, DRAW_VS, CROWN_MIN_HEIGHT, CROWN_SHARE, DRAW_FS, SUN_DEPTH_FS, SEED_FS, GLOW_VS, GLOW_FS, HALO_VS, HALO_FS, GLOW_RADIUS } from '@/lib/map-objects/landmarks/landmark-shaders'
+import {
+  LOC,
+  DRAW_VS,
+  CROWN_MIN_HEIGHT,
+  CROWN_SHARE,
+  DRAW_FS,
+  SUN_DEPTH_FS,
+  SEED_FS,
+  GLOW_VS,
+  GLOW_FS,
+  HALO_VS,
+  HALO_FS,
+  GLOW_RADIUS,
+} from '@/lib/map-objects/landmarks/landmark-shaders'
 import { type Anchor, anchorMatrix, eyeOf, localMatrix } from '@/lib/map/rendering/matrix'
-import { type Placement, type Reach, placementKey, rememberedFills, groupByTile, reachesTile, landmarksUnder } from '@/lib/map-objects/landmarks/landmark-tiles'
+import {
+  type Placement,
+  type Reach,
+  placementKey,
+  rememberedFills,
+  groupByTile,
+  reachesTile,
+  landmarksUnder,
+} from '@/lib/map-objects/landmarks/landmark-tiles'
 
 
 /** Debounce for rebuilding the placement list; see `ObjectLayer.invalidate`. */

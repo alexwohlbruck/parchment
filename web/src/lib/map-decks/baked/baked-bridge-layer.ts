@@ -37,8 +37,24 @@ import { deckField, type DeckPiece } from './deck-tile'
 import { deckCover } from './cover'
 import { deckFootprints } from '../footprints'
 import { onViewSettled } from '@/lib/map/camera/view-settled'
-import { DECK_TILE_ZOOMS, deckTileOf, coveredBy, childrenDrawn, tileBounds } from '@/lib/map-decks/baked/deck-tile-cover'
-import { type Stand, type Part, DECK_REACH, extentOf, PART_CELL, PART_ROW, NONE, standBounds, distanceOutside } from '@/lib/map-decks/baked/part-index'
+import {
+  DECK_TILE_ZOOMS,
+  deckTileOf,
+  coveredBy,
+  childrenDrawn,
+  tileBounds,
+} from '@/lib/map-decks/baked/deck-tile-cover'
+import {
+  type Stand,
+  type Part,
+  DECK_REACH,
+  extentOf,
+  PART_CELL,
+  PART_ROW,
+  NONE,
+  standBounds,
+  distanceOutside,
+} from '@/lib/map-decks/baked/part-index'
 
 const MIN_LINE_PX = 1
 const RAILS_FROM = 17.5

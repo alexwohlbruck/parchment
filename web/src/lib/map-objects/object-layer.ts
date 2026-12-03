@@ -47,7 +47,12 @@ import {
   type SeasonRamp,
 } from './seasons'
 import { GOLF_FLAG_MIN_PITCH as FLUTTER_MIN_PITCH } from '@/lib/map-style/detail-layers'
-import { bindSun, lightAbout, SUN_SHADOW_UNIFORMS, type SunFrame } from '@/lib/map/lighting/sun-shadow'
+import {
+  bindSun,
+  lightAbout,
+  SUN_SHADOW_UNIFORMS,
+  type SunFrame,
+} from '@/lib/map/lighting/sun-shadow'
 import { liveBuildingShade } from '@/lib/map/lighting/building-shade'
 import {
   billboardScale,
@@ -60,10 +65,42 @@ import {
 import { LazyProgram, type Uniforms } from '@/lib/map/rendering/gl-program'
 import { followPaced, isFollowing, onViewSettled } from '@/lib/map/camera/view-settled'
 import { IDENTITY_MATRIX } from '@/lib/map/rendering/matrix'
-import { type ObjectPalette, type ObjectSourceSpec, type StandOn, type SurfaceAt, type Placed } from '@/lib/map-objects/object.types'
-import { RAMPS_UNIT, GROW_RIPPLE_SECONDS, KEY_CELLS, VS, FS, FLUTTER, LAMPS, LAMP_GLOW, LOC, DEPTH_FS, SUN_VS } from '@/lib/map-objects/object-shaders'
-import { mercatorPerPixel, project, groundPlane, unproject } from '@/lib/map-objects/object-projection'
-import { FAR_SUFFIX, nearOf, OCCLUDING_HEIGHT, shadowModel, modelWidth, SHEER, modelLength, crownOcclusion } from '@/lib/map-objects/object-models'
+import {
+  type ObjectPalette,
+  type ObjectSourceSpec,
+  type StandOn,
+  type SurfaceAt,
+  type Placed,
+} from '@/lib/map-objects/object.types'
+import {
+  RAMPS_UNIT,
+  GROW_RIPPLE_SECONDS,
+  KEY_CELLS,
+  VS,
+  FS,
+  FLUTTER,
+  LAMPS,
+  LAMP_GLOW,
+  LOC,
+  DEPTH_FS,
+  SUN_VS,
+} from '@/lib/map-objects/object-shaders'
+import {
+  mercatorPerPixel,
+  project,
+  groundPlane,
+  unproject,
+} from '@/lib/map-objects/object-projection'
+import {
+  FAR_SUFFIX,
+  nearOf,
+  OCCLUDING_HEIGHT,
+  shadowModel,
+  modelWidth,
+  SHEER,
+  modelLength,
+  crownOcclusion,
+} from '@/lib/map-objects/object-models'
 import { translate } from '@/lib/map/rendering/matrix'
 
 

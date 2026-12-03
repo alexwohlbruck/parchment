@@ -1,4 +1,10 @@
-import { FLOODLIGHT, GROUND_GRID, NEON_GLOW, ROLE, MAX_ENTRANCES } from '@/lib/map-objects/landmarks/landmarks'
+import {
+  FLOODLIGHT,
+  GROUND_GRID,
+  NEON_GLOW,
+  ROLE,
+  MAX_ENTRANCES,
+} from '@/lib/map-objects/landmarks/landmarks'
 import { MAX_BATCH_MATERIALS } from '@/lib/map-objects/landmarks/landmark-batches'
 import { FACADE_GLSL, FACADE_SHADE_GLSL, FACADE_STYLE } from '@/lib/map/lighting/facade-shader'
 import { SUN_SHADOW_GLSL } from '@/lib/map/lighting/sun-shadow'

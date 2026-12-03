@@ -75,10 +75,22 @@ import {
   themeTypography,
 } from './themes'
 import { withChartEngraving } from './chart-engraving'
-import { type FlavorId, type PlaceCategoryId, FALLBACK_CATEGORY_COLORS, tokenMap, resolve } from '@/lib/map-style/tokens'
+import {
+  type FlavorId,
+  type PlaceCategoryId,
+  FALLBACK_CATEGORY_COLORS,
+  tokenMap,
+  resolve,
+} from '@/lib/map-style/tokens'
 import { specLayers } from '@/lib/map-style/layer-groups'
 import { buildTileUrl, detailTileUrl, origin, vectorSource } from '@/lib/map-style/tile-urls'
-import { BUILDING_ROOF_EDGE_LAYER, withRoundedRoofEdge, type BuildingPaint, paintedBuildingColor, withBuildingColor } from '@/lib/map-style/building-paint'
+import {
+  BUILDING_ROOF_EDGE_LAYER,
+  withRoundedRoofEdge,
+  type BuildingPaint,
+  paintedBuildingColor,
+  withBuildingColor,
+} from '@/lib/map-style/building-paint'
 
 /**
  * Assembles the basemap style from the converted layer spec and a flavor's

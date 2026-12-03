@@ -1,6 +1,12 @@
 import type { LayerSpecification, StyleSpecification } from 'maplibre-gl'
 import { origin, vectorSource } from '@/lib/map-style/tile-urls'
-import { type BasemapStyleOptions, buildLayers, SOURCE, GLYPHS_PATH, SPRITE_PATH } from '@/lib/map-style/build'
+import {
+  type BasemapStyleOptions,
+  buildLayers,
+  SOURCE,
+  GLYPHS_PATH,
+  SPRITE_PATH,
+} from '@/lib/map-style/build'
 
 /** Grey for each kind of road kept by the roads-only style, brightest first. */
 const ROADS_ONLY_LINES: [RegExp, string][] = [

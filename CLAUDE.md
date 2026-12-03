@@ -108,7 +108,7 @@ this repo started as "just a few more files here".
 - Before writing a helper, grep for it. Distance, capitalize and countdown
   formatting each existed 3–6 times here.
 - Two exports with the same name in one package hide dead code: a live
-  `getRouteColor` in `lib/transit/transit.ts` masked an unused one next to it
+  `getRouteColor` in the old `lib/transit/transit.ts` masked an unused one next to it
   long enough that the whole file it lived in went stale unnoticed.
 - Frontend types that mirror the server must re-export from `@server/...`, not
   restate the shape. See `types/place.types.ts` for the pattern.
@@ -144,6 +144,26 @@ to production this way.
 Test the shipped module, never a copy of its logic pasted into the test file.
 If a test needs to reimplement a component's computed to test it, extract that
 computed to `lib/` and test it there.
+
+## Server architecture (`server/src`)
+
+Same idea as the frontend: organise by **module**, then by layer.
+
+| Directory | Holds | Never holds |
+|---|---|---|
+| `controllers/<module>/` | Routes, validation schemas, guards, API docs, a call into a service | Database queries, outbound requests, business rules |
+| `services/<module>/` | Business logic, database access, external I/O | Elysia request or response objects, status codes |
+| `services/integrations/<provider>/` | One provider's integration, adapter and fixtures; `core/` holds the registry and manager | Provider calls made from other services or controllers |
+| `lib/<module>/` | Pure helpers with a test beside them | Database, outbound HTTP, Elysia, anything from `services/` or `controllers/` |
+| `schema/` | Drizzle tables, flat (drizzle-kit globs the folder) | Types the API sends that are not table rows |
+| `types/` | API and domain types | Runtime code |
+
+**Dependencies point one way:** `controllers → services → lib`.
+
+- The web client imports server files through `@server/`. Moving or renaming one means updating the client import in the same change.
+- A type the API sends is defined once here and re-exported by the client. Dates on the wire are strings: use `Serialized<T>` from `types/wire.types.ts`.
+- Tests mock modules by literal path (`mock.module`). After moving an exported symbol, grep the tests for mocks of its old module: a stale mock keeps passing while mocking nothing.
+- Registration order of controllers and guards is behaviour in Elysia. Do not reorder `.use()` calls as a tidy-up.
 
 ## UI copy and choices
 

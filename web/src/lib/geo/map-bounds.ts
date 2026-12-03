@@ -67,3 +67,24 @@ export function boundsOfPoints(
   }
   return Number.isFinite(minLat) ? { minLat, minLng, maxLat, maxLng } : null
 }
+
+/** A box reaching `radiusKm` each way from a point; longitude scales by cos(lat). */
+export function boundsAround(center: { lat: number; lng: number }, radiusKm: number): MapBounds {
+  const latDelta = radiusKm / 111
+  const lngDelta = radiusKm / (111 * Math.cos((center.lat * Math.PI) / 180))
+  return {
+    north: center.lat + latDelta,
+    south: center.lat - latDelta,
+    east: center.lng + lngDelta,
+    west: center.lng - lngDelta,
+  }
+}
+
+export function boundsContain(bounds: MapBounds, point: { lat: number; lng: number }): boolean {
+  return (
+    point.lat <= bounds.north &&
+    point.lat >= bounds.south &&
+    point.lng <= bounds.east &&
+    point.lng >= bounds.west
+  )
+}

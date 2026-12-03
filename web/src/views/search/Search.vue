@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import * as filterQuery from '@/lib/search/filter-query'
 import OfflineDataNotice from '@/components/offline/OfflineDataNotice.vue'
 import { ref, watch, onMounted, onUnmounted, computed, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -17,7 +18,6 @@ import type { QueryIntent, SearchResult } from '@/types/search.types'
 import PlaceList from '@/components/place/card/PlaceList.vue'
 import FindOnWebRow from '@/components/place/FindOnWebRow.vue'
 import SearchFilterChips from '@/components/search/SearchFilterChips.vue'
-import { HOURS_FILTER_ID } from '@/lib/search/search-filters'
 import StatusMessage from '@/components/ui/status-message/StatusMessage.vue'
 import { useRouter } from 'vue-router'
 import { getPlaceRoute } from '@/lib/place/place-route'
@@ -34,7 +34,12 @@ import { useThemeStore } from '@/stores/theme.store'
 import { ItemIcon } from '@/components/ui/item-icon'
 import { useAuthService } from '@/services/auth/auth.service'
 import { PermissionId } from '@/types/auth.types'
-import { boundsOfPoints, newViewFraction } from '@/lib/geo/map-bounds'
+import {
+  boundsAround,
+  boundsContain,
+  boundsOfPoints,
+  newViewFraction,
+} from '@/lib/geo/map-bounds'
 import { useGeolocationService } from '@/services/device/geolocation.service'
 import { Spinner } from '@/components/ui/spinner'
 import { findScrollAncestor } from '@/lib/scroll-ancestor'
@@ -87,26 +92,11 @@ const unlistedHoursBreak = computed(() =>
 )
 
 function filtersToQuery(): Record<string, string | undefined> {
-  const q: Record<string, string | undefined> = {}
-
-  if (searchStore.sortBy !== 'relevance') {
-    q.sort = searchStore.sortBy
-  }
-
-  for (const def of searchStore.activeFilterDefs) {
-    const value = searchStore.filters[def.id]
-    if (value === undefined || value === null) continue
-    if (value === def.defaultValue) continue
-    if (Array.isArray(value) && value.length === 0) continue
-    if (def.type === 'toggle') {
-      q[`f.${def.id}`] = '1'
-    } else if (Array.isArray(value)) {
-      q[`f.${def.id}`] = value.join(',')
-    } else {
-      q[`f.${def.id}`] = String(value)
-    }
-  }
-  return q
+  return filterQuery.filtersToQuery(
+    searchStore.activeFilterDefs,
+    searchStore.filters,
+    searchStore.sortBy,
+  )
 }
 
 function restoreFiltersFromQuery() {
@@ -115,23 +105,8 @@ function restoreFiltersFromQuery() {
     searchStore.setSortBy(query.sort)
   }
   for (const [key, raw] of Object.entries(query)) {
-    if (!key.startsWith('f.') || typeof raw !== 'string') continue
-    // Links saved before hours became one filter carry `f.openNow=1`.
-    if (key === 'f.openNow') {
-      searchStore.setFilter(HOURS_FILTER_ID, 'now')
-      continue
-    }
-    const filterId = key.slice(2)
-    const def = searchStore.activeFilterDefs.find(d => d.id === filterId)
-    if (!def) continue
-    if (def.type === 'toggle') {
-      // A check field's filter also arrives as its tag value, `yes`.
-      searchStore.setFilter(filterId, raw === '1' || raw === 'yes')
-    } else if (def.type === 'multi-select') {
-      searchStore.setFilter(filterId, raw.split(',').filter(Boolean))
-    } else {
-      searchStore.setFilter(filterId, raw)
-    }
+    const parsed = filterQuery.parseFilterParam(key, raw, searchStore.activeFilterDefs)
+    if (parsed) searchStore.setFilter(parsed.id, parsed.value)
   }
 }
 
@@ -157,15 +132,7 @@ const hasGeolocation = computed(() => geolocationService.hasLocation.value)
 function nearbyBounds(): MapBounds | null {
   const ll = geolocationService.lngLat.value
   if (!ll) return null
-  // ~0.045 degrees ≈ 5 km at the equator; scale longitude by cos(lat)
-  const latDelta = NEARBY_RADIUS_KM / 111
-  const lngDelta = NEARBY_RADIUS_KM / (111 * Math.cos((ll.lat * Math.PI) / 180))
-  return {
-    north: ll.lat + latDelta,
-    south: ll.lat - latDelta,
-    east: ll.lng + lngDelta,
-    west: ll.lng - lngDelta,
-  }
+  return boundsAround(ll, NEARBY_RADIUS_KM)
 }
 
 // "Search this area" state lives in the store so the map overlay can read it
@@ -479,13 +446,7 @@ async function performSearch(opts: { refit?: boolean } = {}) {
       } else if (searchType.value === 'category' && bounds) {
         const inView = places.filter(p => {
           const c = p.geometry?.value?.center
-          return (
-            !!c &&
-            c.lat <= bounds.north &&
-            c.lat >= bounds.south &&
-            c.lng <= bounds.east &&
-            c.lng >= bounds.west
-          )
+          return !!c && boundsContain(bounds, c)
         }).length
         if (inView < CATEGORY_MIN_RESULTS) {
           frameNearestResults(places, CATEGORY_FIT_COUNT)

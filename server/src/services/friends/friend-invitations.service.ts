@@ -1,7 +1,6 @@
 import type { FederationResult } from '../../types/federation.types'
 import { and, eq, gt, isNull, or } from 'drizzle-orm'
 import { db } from '../../db'
-import { users } from '../../schema/users.schema'
 import { friendships } from '../../schema/friendships.schema'
 import {
   friendInvitations,
@@ -20,7 +19,7 @@ import { getUserHandle, getUserIdentity } from '../user/user.service'
 import { parseHandle } from '../../lib/federation/handle'
 import { generateId } from '../../lib/id'
 import { emit } from '../realtime/emit'
-import { findLocalUserIdByHandle } from './friendships.service'
+import { findLocalUserIdByAlias, findLocalUserIdByHandle } from './friendships.service'
 
 /** The nonce and timestamp a client signed into a v2 federation envelope. */
 export interface ClientEnvelope {
@@ -139,13 +138,9 @@ export async function sendFriendInvitation(
     const parsed = parseHandle(toHandle)
     if (!parsed) return { success: false, error: 'Invalid handle' }
 
-    const localRecipient = await db
-      .select({ id: users.id })
-      .from(users)
-      .where(eq(users.alias, parsed.alias))
-      .limit(1)
+    const localRecipientId = await findLocalUserIdByAlias(parsed.alias)
 
-    if (!localRecipient[0]) {
+    if (!localRecipientId) {
       return { success: false, error: 'User not found' }
     }
 
@@ -170,7 +165,7 @@ export async function sendFriendInvitation(
       id: generateId(),
       fromHandle,
       toHandle,
-      localUserId: localRecipient[0].id,
+      localUserId: localRecipientId,
       direction: 'incoming' as InvitationDirection,
       status: 'pending' as InvitationStatus,
       originServer: getServerDomain(),
@@ -183,7 +178,7 @@ export async function sendFriendInvitation(
       'friend-invitation:created',
       outgoingInvitation[0],
       fromUserId,
-      { userId: localRecipient[0].id },
+      { userId: localRecipientId },
     )
 
     return { success: true, invitation: outgoingInvitation[0] }

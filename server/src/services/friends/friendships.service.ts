@@ -273,15 +273,19 @@ export async function syncFriendKeys(
 // Federation Handlers - Called by federation.service when receiving messages
 // ============================================================================
 
-export async function findLocalUserIdByHandle(handle: string): Promise<string | null> {
-  const parsed = parseHandle(handle)
-  if (!parsed) return null
+export async function findLocalUserIdByAlias(alias: string): Promise<string | null> {
   const [row] = await db
     .select({ id: users.id })
     .from(users)
-    .where(eq(users.alias, parsed.alias))
+    .where(eq(users.alias, alias))
     .limit(1)
   return row?.id ?? null
+}
+
+export async function findLocalUserIdByHandle(handle: string): Promise<string | null> {
+  const parsed = parseHandle(handle)
+  if (!parsed) return null
+  return findLocalUserIdByAlias(parsed.alias)
 }
 
 /**

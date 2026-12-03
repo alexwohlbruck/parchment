@@ -2,7 +2,6 @@ import type { FederationResult } from '../../types/federation.types'
 import type { RemoteUserInfo } from '../../types/federation.types'
 import { and, eq } from 'drizzle-orm'
 import { db } from '../../db'
-import { users } from '../../schema/users.schema'
 import { friendships } from '../../schema/friendships.schema'
 import { friendInvitations } from '../../schema/friend-invitations.schema'
 import { parseHandle } from '../../lib/federation/handle'
@@ -12,6 +11,7 @@ import { invitationExpiry } from './friend-invitations.service'
 import {
   cleanupLocationSharingForFriend,
   isFriend,
+  findLocalUserIdByAlias,
 } from './friendships.service'
 
 /**
@@ -40,13 +40,9 @@ export async function handleIncomingRelationshipRevoke(
     return { success: false, error: 'Invalid recipient handle' }
   }
 
-  const localUser = await db
-    .select({ id: users.id })
-    .from(users)
-    .where(eq(users.alias, parsed.alias))
-    .limit(1)
+  const localUserId = await findLocalUserIdByAlias(parsed.alias)
 
-  if (!localUser[0]) {
+  if (!localUserId) {
     // Nothing to revoke on our side.
     return { success: true }
   }
@@ -55,7 +51,7 @@ export async function handleIncomingRelationshipRevoke(
     .delete(friendships)
     .where(
       and(
-        eq(friendships.userId, localUser[0].id),
+        eq(friendships.userId, localUserId),
         eq(friendships.friendHandle, fromHandle),
       ),
     )
@@ -67,7 +63,7 @@ export async function handleIncomingRelationshipRevoke(
     .delete(friendInvitations)
     .where(
       and(
-        eq(friendInvitations.localUserId, localUser[0].id),
+        eq(friendInvitations.localUserId, localUserId),
         eq(friendInvitations.fromHandle, fromHandle),
       ),
     )
@@ -75,7 +71,7 @@ export async function handleIncomingRelationshipRevoke(
     .delete(friendInvitations)
     .where(
       and(
-        eq(friendInvitations.localUserId, localUser[0].id),
+        eq(friendInvitations.localUserId, localUserId),
         eq(friendInvitations.toHandle, fromHandle),
       ),
     )
@@ -89,7 +85,7 @@ export async function handleIncomingRelationshipRevoke(
     .delete(shares)
     .where(
       and(
-        eq(shares.userId, localUser[0].id),
+        eq(shares.userId, localUserId),
         eq(shares.recipientHandle, fromHandle),
       ),
     )
@@ -97,12 +93,12 @@ export async function handleIncomingRelationshipRevoke(
     .delete(incomingShares)
     .where(
       and(
-        eq(incomingShares.userId, localUser[0].id),
+        eq(incomingShares.userId, localUserId),
         eq(incomingShares.senderHandle, fromHandle),
       ),
     )
 
-  await cleanupLocationSharingForFriend(localUser[0].id, fromHandle)
+  await cleanupLocationSharingForFriend(localUserId, fromHandle)
 
   return { success: true }
 }
@@ -119,14 +115,9 @@ export async function handleIncomingFriendInvite(
   const parsed = parseHandle(toHandle)
   if (!parsed) return { success: false, error: 'Invalid recipient handle' }
 
-  // Find local user
-  const localUser = await db
-    .select({ id: users.id })
-    .from(users)
-    .where(eq(users.alias, parsed.alias))
-    .limit(1)
+  const localUserId = await findLocalUserIdByAlias(parsed.alias)
 
-  if (!localUser[0]) {
+  if (!localUserId) {
     return { success: false, error: 'Recipient not found' }
   }
 
@@ -151,7 +142,7 @@ export async function handleIncomingFriendInvite(
     id: generateId(),
     fromHandle,
     toHandle,
-    localUserId: localUser[0].id,
+    localUserId: localUserId,
     direction: 'incoming',
     status: 'pending',
     originServer: parseHandle(fromHandle)?.domain || '',
@@ -173,13 +164,9 @@ export async function handleIncomingFriendAccept(
   const parsed = parseHandle(toHandle)
   if (!parsed) return { success: false, error: 'Invalid recipient handle' }
 
-  const localUser = await db
-    .select({ id: users.id })
-    .from(users)
-    .where(eq(users.alias, parsed.alias))
-    .limit(1)
+  const localUserId = await findLocalUserIdByAlias(parsed.alias)
 
-  if (!localUser[0]) {
+  if (!localUserId) {
     return { success: false, error: 'Local user not found' }
   }
 
@@ -187,7 +174,7 @@ export async function handleIncomingFriendAccept(
     .delete(friendInvitations)
     .where(
       and(
-        eq(friendInvitations.localUserId, localUser[0].id),
+        eq(friendInvitations.localUserId, localUserId),
         eq(friendInvitations.fromHandle, toHandle),
         eq(friendInvitations.toHandle, fromHandle),
         eq(friendInvitations.direction, 'outgoing'),
@@ -200,7 +187,7 @@ export async function handleIncomingFriendAccept(
     return { success: false, error: 'Original invitation not found' }
   }
 
-  if (await isFriend(localUser[0].id, fromHandle)) {
+  if (await isFriend(localUserId, fromHandle)) {
     return { success: true }
   }
 
@@ -208,7 +195,7 @@ export async function handleIncomingFriendAccept(
     .insert(friendships)
     .values({
       id: generateId(),
-      userId: localUser[0].id,
+      userId: localUserId,
       friendHandle: fromHandle,
       friendSigningKey: senderInfo.signingKey,
       friendEncryptionKey: senderInfo.encryptionKey,

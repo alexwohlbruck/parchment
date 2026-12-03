@@ -3276,9 +3276,9 @@
           "descriptionUnsaved": "These 24 words replace your old recovery key. Write them down and keep them somewhere safe."
         },
         "check": {
-          "prompt": "Type these 3 words from your saved copy",
+          "prompt": "Type this word from your saved copy",
           "wordLabel": "Word {number}",
-          "start": "I've saved them",
+          "start": "Check my copy",
           "showAgain": "Show my words again",
           "savedToast": "Recovery words saved"
         },

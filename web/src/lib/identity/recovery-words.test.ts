@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { bytesToBase64, generateSeed } from './federation-crypto'
 import {
   parseRecoveryWords,
-  pickCheckPositions,
+  pickCheckPosition,
   RECOVERY_WORD_COUNT,
   RecoveryWordsError,
   sameRecoveryWord,
@@ -69,10 +69,9 @@ describe('base64 recovery keys from before the words', () => {
 })
 
 describe('word check', () => {
-  test('asks for distinct positions in reading order', () => {
-    const rolls = [0.99, 0.5, 0.5, 0]
-    const positions = pickCheckPositions(3, () => rolls.shift()!)
-    expect(positions).toEqual([0, 12, 23])
+  test('asks for a position within the phrase', () => {
+    expect(pickCheckPosition(() => 0)).toBe(0)
+    expect(pickCheckPosition(() => 0.99)).toBe(23)
   })
 
   test('ignores case and stray spaces', () => {

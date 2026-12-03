@@ -237,7 +237,7 @@ export const useIdentityStore = defineStore('identity', () => {
   /**
    * Complete setup after user confirms they've saved their recovery words
    */
-  async function completeSetup(): Promise<{ success: boolean; error?: string }> {
+  async function completeSetup({ checked }: { checked: boolean }): Promise<{ success: boolean; error?: string }> {
     if (!pendingSeed.value || !pendingKeys.value) {
       return { success: false, error: 'No pending setup' }
     }
@@ -253,8 +253,7 @@ export const useIdentityStore = defineStore('identity', () => {
       // the new signingKey before we try to ship any client-signed
       // messages to them.
       await refreshIdentity()
-      // Setup only completes once the user has retyped words from their copy.
-      markRecoveryWordsSaved()
+      if (checked) markRecoveryWordsSaved()
 
       // Clear pending state
       pendingSeed.value = null
@@ -610,7 +609,8 @@ export const useIdentityStore = defineStore('identity', () => {
    */
   async function rotateKeys(options: {
     onProgress?: (phase: RotationPhase) => void
-    confirmRecoveryWords: (words: string[]) => Promise<boolean>
+    /** Null when the user backs out; otherwise whether they retyped a word from their copy. */
+    confirmRecoveryWords: (words: string[]) => Promise<{ checked: boolean } | null>
   }): Promise<{
     success: boolean
     error?: string
@@ -636,6 +636,7 @@ export const useIdentityStore = defineStore('identity', () => {
     }
     const friendsStore = useFriendsStore()
     await friendsStore.loadAll().catch(() => {})
+    let checked = false
 
     // Fetch current kmVersion for the CAS advance. If the server 404s
     // here something is badly off (user deleted out from under us) —
@@ -666,7 +667,11 @@ export const useIdentityStore = defineStore('identity', () => {
         friendEncryptionKey: handle =>
           friendsStore.friends.find(f => f.friendHandle === handle)
             ?.friendEncryptionKey,
-        confirmRecoveryWords: options.confirmRecoveryWords,
+        confirmRecoveryWords: async words => {
+          const confirmation = await options.confirmRecoveryWords(words)
+          checked = !!confirmation?.checked
+          return !!confirmation
+        },
         onProgress: options.onProgress,
       })
 
@@ -674,8 +679,7 @@ export const useIdentityStore = defineStore('identity', () => {
       // happened during rotation; just reflect it locally.
       localKeys.value = await getLocalIdentity()
       await refreshIdentity()
-      // Rotation only commits once the new words were retyped.
-      markRecoveryWordsSaved()
+      if (checked) markRecoveryWordsSaved()
       return { success: true, slotResults: result.slotResults }
     } catch (err) {
       if (err instanceof RotationConflictError) {

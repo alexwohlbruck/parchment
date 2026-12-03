@@ -31,57 +31,63 @@ beforeEach(() => {
 
 const WORDS = Array.from({ length: 24 }, (_, i) => `word${i + 1}`)
 
+const buttonNamed = (wrapper: ReturnType<typeof mount>, name: string) =>
+  wrapper.findAll('button').find(button => button.text() === name)!
+
 async function passWordCheck(wrapper: ReturnType<typeof mount>) {
-  await wrapper.findAll('button').find(button => button.text() === 'settings.identity.recoveryKey.check.start')!.trigger('click')
-  const labels = wrapper.findAll('label')
-  expect(labels).toHaveLength(3)
-  for (const label of labels) {
-    // The i18n mock renders the key, so the asked position comes from which word unlocks it.
-    const input = label.get('input')
-    for (const word of WORDS) {
-      await input.setValue(word)
-      if (label.find('svg').exists()) break
-    }
+  await buttonNamed(wrapper, 'settings.identity.recoveryKey.check.start').trigger('click')
+  expect(wrapper.findAll('input')).toHaveLength(1)
+  // The i18n mock renders the key, so the asked position comes from which word unlocks it.
+  const input = wrapper.get('input')
+  for (const word of WORDS) {
+    await input.setValue(word)
+    if (wrapper.find('label svg').exists()) break
   }
 }
 
-test('copies the words as one phrase and saves only after 3 are retyped', async () => {
+test('copies the words as one phrase and continues without a check', async () => {
   const wrapper = mount(RecoveryWordsSetupContent)
   expect(wrapper.findAll('li')).toHaveLength(24)
   await wrapper.findAll('button').find(button => button.text().includes('copyToClipboard'))!.trigger('click')
   expect(mocks.copy).toHaveBeenCalledWith(WORDS.join(' '), 'settings.identity.recoveryKey.setup.keyCopiedToast')
 
-  await wrapper.findAll('button').find(button => button.text() === 'settings.identity.recoveryKey.check.start')!.trigger('click')
-  expect(wrapper.findAll('li')).toHaveLength(0)
-  const confirm = () => wrapper.findAll('button').find(button => button.text() === 'general.continue')!
-  expect(confirm().attributes('disabled')).toBeDefined()
-  await wrapper.findAll('input')[0].setValue('not-the-word')
-  expect(confirm().attributes('disabled')).toBeDefined()
-  expect(mocks.complete).not.toHaveBeenCalled()
-
-  await wrapper.findAll('button').find(button => button.text() === 'settings.identity.recoveryKey.check.showAgain')!.trigger('click')
-  await passWordCheck(wrapper)
-  await confirm().trigger('click')
+  await buttonNamed(wrapper, 'general.continue').trigger('click')
   await flushPromises()
-  expect(mocks.complete).toHaveBeenCalledOnce()
+  expect(mocks.complete).toHaveBeenCalledWith({ checked: false })
   expect(wrapper.emitted('confirm')).toHaveLength(1)
   wrapper.unmount()
 })
 
-test('keeps the word check out of reach while the words are generating', () => {
+test('marks the words saved once a word is retyped', async () => {
+  const wrapper = mount(RecoveryWordsSetupContent)
+  await buttonNamed(wrapper, 'settings.identity.recoveryKey.check.start').trigger('click')
+  expect(wrapper.findAll('li')).toHaveLength(0)
+  const confirm = () => buttonNamed(wrapper, 'general.continue')
+  await wrapper.get('input').setValue('not-the-word')
+  expect(confirm().attributes('disabled')).toBeDefined()
+
+  await buttonNamed(wrapper, 'settings.identity.recoveryKey.check.showAgain').trigger('click')
+  await passWordCheck(wrapper)
+  await confirm().trigger('click')
+  await flushPromises()
+  expect(mocks.complete).toHaveBeenCalledWith({ checked: true })
+  expect(wrapper.emitted('confirm')).toHaveLength(1)
+  wrapper.unmount()
+})
+
+test('keeps setup out of reach while the words are generating', () => {
   identity.pendingRecoveryWords = null
   const wrapper = mount(RecoveryWordsSetupContent)
-  const buttons = wrapper.findAll('button')
-  expect(buttons.find(button => button.text() === 'settings.identity.recoveryKey.check.start')!.attributes('disabled')).toBeDefined()
-  expect(buttons.find(button => button.text().includes('copyToClipboard'))!.attributes('disabled')).toBeDefined()
+  expect(buttonNamed(wrapper, 'settings.identity.recoveryKey.check.start').attributes('disabled')).toBeDefined()
+  expect(buttonNamed(wrapper, 'general.continue').attributes('disabled')).toBeDefined()
+  expect(wrapper.findAll('button').find(button => button.text().includes('copyToClipboard'))!.attributes('disabled')).toBeDefined()
   wrapper.unmount()
 })
 
 test('keeps setup errors visible without completing', async () => {
   mocks.complete.mockResolvedValue({ success: false, error: 'Could not save' })
   const wrapper = mount(RecoveryWordsSetupContent)
-  await passWordCheck(wrapper)
-  await wrapper.findAll('button').find(button => button.text() === 'general.continue')!.trigger('click')
+  await buttonNamed(wrapper, 'general.continue').trigger('click')
   await flushPromises()
   expect(wrapper.get('[role="alert"]').text()).toContain('Could not save')
   expect(wrapper.emitted('confirm')).toBeUndefined()

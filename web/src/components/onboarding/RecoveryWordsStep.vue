@@ -17,15 +17,14 @@ onMounted(async () => {
   validation?.setCanContinue(false)
   await identityStore.startSetup()
   validation?.register(async () => {
-    if (!contentRef.value?.hasSavedKey) return false
-    return await contentRef.value.handleConfirm()
+    return (await contentRef.value?.handleConfirm()) ?? false
   })
 })
 
 watch(
-  () => contentRef.value?.hasSavedKey,
-  saved => {
-    validation?.setCanContinue(!!saved)
+  () => contentRef.value?.canContinue,
+  canContinue => {
+    validation?.setCanContinue(!!canContinue)
   },
 )
 </script>

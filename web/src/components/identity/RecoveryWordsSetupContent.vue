@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
 import { useIdentityStore } from '@/stores/identity.store'
@@ -25,14 +25,15 @@ const { pendingRecoveryWords, isLoading } = storeToRefs(identityStore)
 
 const { copied, copy } = useClipboard()
 const checking = ref(false)
-const hasSavedKey = ref(false)
+const checked = ref(false)
 const error = ref<string | null>(null)
+const canContinue = computed(() => !!pendingRecoveryWords.value && (!checking.value || checked.value))
 
 async function handleConfirm(): Promise<boolean> {
-  if (!hasSavedKey.value) return false
+  if (!canContinue.value) return false
 
   error.value = null
-  const result = await identityStore.completeSetup()
+  const result = await identityStore.completeSetup({ checked: checked.value })
 
   if (result.success) {
     emit('confirm')
@@ -45,7 +46,7 @@ async function handleConfirm(): Promise<boolean> {
 
 function showWords() {
   checking.value = false
-  hasSavedKey.value = false
+  checked.value = false
 }
 
 function reset() {
@@ -53,7 +54,7 @@ function reset() {
   error.value = null
 }
 
-defineExpose({ reset, hasSavedKey, handleConfirm })
+defineExpose({ reset, canContinue, handleConfirm })
 </script>
 
 <template>
@@ -79,30 +80,35 @@ defineExpose({ reset, hasSavedKey, handleConfirm })
         {{ t('settings.identity.recoveryKey.setup.importantDescription') }}
       </p>
 
-      <Button :disabled="!pendingRecoveryWords" @click="checking = true">
+      <button
+        type="button"
+        class="self-start text-sm text-muted-foreground hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
+        :disabled="!pendingRecoveryWords"
+        @click="checking = true"
+      >
         {{ t('settings.identity.recoveryKey.check.start') }}
-      </Button>
+      </button>
     </template>
 
     <template v-else-if="pendingRecoveryWords">
-      <RecoveryWordCheck v-model:passed="hasSavedKey" :words="pendingRecoveryWords" />
+      <RecoveryWordCheck v-model:passed="checked" :words="pendingRecoveryWords" />
 
       <button type="button" class="self-start text-sm text-muted-foreground hover:text-foreground" @click="showWords">
         {{ t('settings.identity.recoveryKey.check.showAgain') }}
       </button>
-
-      <Alert v-if="error" variant="destructive" role="alert">
-        <AlertDescription>{{ error }}</AlertDescription>
-      </Alert>
-
-      <Button
-        v-if="!props.hideFooter"
-        :disabled="!hasSavedKey || isLoading"
-        @click="handleConfirm"
-      >
-        <Spinner v-if="isLoading" class="h-4 w-4 mr-2" />
-        {{ t('general.continue') }}
-      </Button>
     </template>
+
+    <Alert v-if="error" variant="destructive" role="alert">
+      <AlertDescription>{{ error }}</AlertDescription>
+    </Alert>
+
+    <Button
+      v-if="!props.hideFooter"
+      :disabled="!canContinue || isLoading"
+      @click="handleConfirm"
+    >
+      <Spinner v-if="isLoading" class="h-4 w-4 mr-2" />
+      {{ t('general.continue') }}
+    </Button>
   </div>
 </template>

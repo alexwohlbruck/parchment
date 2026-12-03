@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { TripSegmentView } from '@/lib/directions/trip-response'
 import { computed, onBeforeUnmount, ref, watch, type HTMLAttributes } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ChevronDownIcon, SignpostIcon, TrendingUpIcon, TriangleAlertIcon } from 'lucide-vue-next'
@@ -18,7 +19,7 @@ import type { RouteInstruction } from '@/types/directions.types'
 
 const props = defineProps<{
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  segment: any
+  segment: TripSegmentView
   segmentIndex: number
   title: string
   railAbove?: { class?: HTMLAttributes['class']; style?: HTMLAttributes['style'] }

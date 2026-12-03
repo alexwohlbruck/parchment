@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { TripSegmentView } from '@/lib/directions/trip-response'
 import { computed, ref, watch, type HTMLAttributes } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AlertTriangleIcon, ArrowRight, ChevronDownIcon } from 'lucide-vue-next'
@@ -18,7 +19,7 @@ import type { ServiceAlert } from '@/types/transit.types'
 
 const props = defineProps<{
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  segment: any
+  segment: TripSegmentView
   /** Colour of the timeline rail arriving above the card. */
   railAbove?: { class?: HTMLAttributes['class']; style?: HTMLAttributes['style'] }
   alerts?: ServiceAlert[]

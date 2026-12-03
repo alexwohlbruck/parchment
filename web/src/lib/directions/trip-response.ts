@@ -82,8 +82,15 @@ function mapSegment(seg: any, id: string, legIndex: number) {
   }
 }
 
+/** One leg part as the trip UI reads it: the planner's segment with its transit details lifted to the top. */
+export type TripSegmentView = ReturnType<typeof mapSegment> &
+  Partial<Exclude<ReturnType<typeof extractTransitFields>, Record<string, never>>>
+
+/** A planned trip as the trip UI reads it. */
+export type TripView = ReturnType<typeof mapCandidate>
+
 /** Map one scored backend candidate to the flattened UI trip; `places` holds each waypoint's place, by index. */
-export function mapCandidate(candidate: any, idx: number, places: WaypointPlace[] = []): any {
+export function mapCandidate(candidate: any, idx: number, places: WaypointPlace[] = []) {
   const stats = candidate.trip.tripStats
   return {
     id: `${candidate.trip.requestId || `trip-${Date.now()}`}-${idx}`,
@@ -113,7 +120,7 @@ export function mapCandidate(candidate: any, idx: number, places: WaypointPlace[
 type WaypointPlace = { id?: string } | null | undefined
 
 /** Gives each leg's last segment the place of the waypoint it ends at, which the planner only knows by coordinates. */
-function withLegEndPlaces(segments: any[], places: WaypointPlace[]): any[] {
+function withLegEndPlaces(segments: TripSegmentView[], places: WaypointPlace[]): TripSegmentView[] {
   return segments.map((seg, i) => {
     const place = places[seg.legIndex + 1]
     const lastOfLeg = segments[i + 1]?.legIndex !== seg.legIndex
@@ -126,7 +133,7 @@ function withLegEndPlaces(segments: any[], places: WaypointPlace[]): any[] {
  * Flatten multimodal segments into single array.
  * Transit segments get extra fields (lineName, lineColor, stops, etc.).
  */
-function flattenSegments(segments: any[]): any[] {
+function flattenSegments(segments: any[]): TripSegmentView[] {
   return segments.flatMap(segment => {
     if (segment.details?.multimodalSegments) {
       return segment.details.multimodalSegments.map(

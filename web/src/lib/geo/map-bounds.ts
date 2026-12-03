@@ -1,14 +1,10 @@
-export interface MapBounds {
-  north: number
-  south: number
-  east: number
-  west: number
-}
+import type { MapBounds } from '@/types/map.types'
 
 /**
  * Return the area of a lat/lng bounding box in square degrees.
  * Used for comparing relative viewport sizes; not a geographic area measurement.
  */
+
 export function calculateBoundsArea(bounds: MapBounds): number {
   const width = Math.abs(bounds.east - bounds.west)
   const height = Math.abs(bounds.north - bounds.south)

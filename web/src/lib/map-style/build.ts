@@ -1,7 +1,7 @@
 import type { LayerSpecification, StyleSpecification } from 'maplibre-gl'
 import { imageryStyle, type ImagerySource } from '@/lib/imagery/imagery-stack'
 import { withElevationFormat } from '@/lib/map-elevation/elevated-lines'
-import type { MapStyleId } from '@/types/map.types'
+import type { MapStyleId, PoiStyleId } from '@/types/map.types'
 import { MapProjection } from '@/types/map.types'
 import { getCustomColorTint } from '@/lib/color/color-tint'
 import { hidingReplaced } from '@/lib/map-objects/landmarks/landmarks'
@@ -102,7 +102,6 @@ export type FlavorId = 'light' | 'dark'
  * Streets v4. Colours come from their family palette rather than Parchment's
  * categories, so it reads as their map does.
  */
-export type PoiStyleId = 'badge' | 'glyph'
 
 export const POI_STYLES: PoiStyleId[] = ['badge', 'glyph']
 

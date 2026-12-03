@@ -1,8 +1,6 @@
 /** Venue outlines whole again from the tile-clipped pieces a vector source returns. */
 import { convexHull, mercator, type Point } from '@/lib/map-decks/decks'
-import { parseVenueLevels } from './indoor-venue'
-
-type VenueFeature = { properties: Record<string, unknown> | null; geometry: { type: string; coordinates: any } }
+import { parseVenueLevels, type VenueFeature } from './indoor-venue'
 
 /** Each venue's outline in mercator units, by venue id; the outline is a convex hull, so the hull of its pieces is the whole of it. */
 export function venueOutlines(features: VenueFeature[]): Map<number, Point[]> {

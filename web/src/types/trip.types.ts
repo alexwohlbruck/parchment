@@ -58,7 +58,7 @@ export interface Coordinate {
   lng: number
 }
 
-export interface Waypoint {
+export interface TripEndpoint {
   location: Coordinate
   address?: string
   label?: string
@@ -182,8 +182,8 @@ export interface TripSegment {
   ownership?: OwnershipType
   vehicle?: Vehicle
   carryingVehicle?: boolean
-  start: Waypoint
-  end: Waypoint
+  start: TripEndpoint
+  end: TripEndpoint
   startTime: string
   endTime: string
   duration: number // seconds

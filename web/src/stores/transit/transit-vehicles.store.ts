@@ -15,16 +15,10 @@ import { defineStore } from 'pinia'
 import { send as wsSend, connectionState } from '@/services/realtime/realtime.service'
 import { registerRealtimeHandlers } from '@/services/realtime/realtime-events'
 import type { TransitVehiclePosition } from '@/types/trip.types'
+import type { MapBounds } from '@/types/map.types'
 
 /** Drop vehicles whose last report is older than this (ms). */
 const STALE_THRESHOLD_MS = 2 * 60 * 1000
-
-interface Bounds {
-  north: number
-  south: number
-  east: number
-  west: number
-}
 
 export const useTransitVehiclesStore = defineStore(
   'transit-vehicles',
@@ -33,7 +27,7 @@ export const useTransitVehiclesStore = defineStore(
     const vehicles = ref<Map<string, TransitVehiclePosition>>(new Map())
     const isSubscribed = ref(false)
 
-    let getBoundsFn: (() => Bounds | null) | null = null
+    let getBoundsFn: (() => MapBounds | null) | null = null
 
     // ── Getters ────────────────────────────────────────────────────────
     const vehicleList = computed(() => Array.from(vehicles.value.values()))
@@ -41,7 +35,7 @@ export const useTransitVehiclesStore = defineStore(
 
     // ── WebSocket subscription ─────────────────────────────────────────
 
-    function subscribe(getBounds: () => Bounds | null) {
+    function subscribe(getBounds: () => MapBounds | null) {
       if (isSubscribed.value) return
       getBoundsFn = getBounds
 

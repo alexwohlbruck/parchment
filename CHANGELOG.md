@@ -9,6 +9,8 @@
 
 ### Fixed
 
+* Search no longer hides a place behind a nearby one with a similar name, such as a restaurant on the Coney Island boardwalk behind Coney Island itself.
+
 ## [0.28.2] - 2026-12-02
 
 ### Changed

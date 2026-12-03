@@ -316,6 +316,15 @@ describe('mergePlacesCollection — merge decisions', () => {
     expect(merged).toHaveLength(2)
   })
 
+  test('never merges two different OSM elements, such as an area and a restaurant named after it', () => {
+    const merged = mergePlacesCollection([
+      place({ id: 'area', name: 'Coney Island', externalIds: { [SOURCE.OSM]: 'way/506996041' } }),
+      place({ id: 'restaurant', name: "Tom's Coney Island", externalIds: { [SOURCE.OSM]: 'way/248474804' } }),
+    ])
+
+    expect(merged).toHaveLength(2)
+  })
+
   test('never merges an intersection with a non-intersection', () => {
     // A tram stop named after the crossing sits right on top of it.
     const merged = mergePlacesCollection([
@@ -446,6 +455,15 @@ describe('mergePlacesCollection — primary selection', () => {
 
     expect(merged).toHaveLength(1)
     expect(merged[0].id).toBe('osm')
+  })
+
+  test('the primary keeps its own ids and takes only missing ones from the rest', () => {
+    const merged = mergePlacesCollection([
+      place({ id: 'fsq', name: 'Starbucks', sources: [{ id: SOURCE.FOURSQUARE }], externalIds: { [SOURCE.FOURSQUARE]: 'f2', [SOURCE.YELP]: 'y1' } }),
+      place({ id: 'osm', name: 'Starbucks', sources: [{ id: SOURCE.OSM }], externalIds: { [SOURCE.OSM]: 'node/1', [SOURCE.FOURSQUARE]: 'f1' } }),
+    ])
+
+    expect(merged[0].externalIds).toEqual({ [SOURCE.OSM]: 'node/1', [SOURCE.FOURSQUARE]: 'f1', [SOURCE.YELP]: 'y1' })
   })
 
   test('order in the input does not decide the winner', () => {

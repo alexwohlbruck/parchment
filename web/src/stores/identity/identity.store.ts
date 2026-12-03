@@ -11,16 +11,17 @@ import {
   updateAlias as updateAliasService,
   clearLocalIdentity,
   verifyAndSyncKeys,
+  fetchKmVersion,
+  type Identity,
+  type RecoveryImportResult,
+} from '@/services/identity/identity.service'
+import {
   fetchWrappedKeySlots,
   enrollPasskeySlot,
   enrollExistingPasskeyAsSlot,
   unlockSeedWithPasskey,
-  resetServerIdentity,
-  fetchKmVersion,
-  type Identity,
-  type RecoveryImportResult,
-  type ResetProof,
-} from '@/services/identity/identity.service'
+} from '@/services/identity/passkey-slot.service'
+import { resetServerIdentity, type ResetProof } from '@/services/identity/identity-reset.service'
 import { useAuthService } from '@/services/auth/auth.service'
 import { useAuthStore } from '@/stores/auth.store'
 import { exportPublicKey, type DerivedKeys } from '@/lib/identity/key-derivation'
@@ -34,46 +35,10 @@ import { getSeed } from '@/lib/identity/key-storage'
 import { resetBlobKeyVersion } from '@/services/identity/personal-blob.service'
 import { flushAllPendingRevocations } from '@/services/identity/revocations.service'
 import { useFriendsStore } from '@/stores/friends/friends.store'
+import { isUserCancellation, friendlyWebAuthnError } from '@/lib/identity/webauthn-errors'
 
 const RECOVERY_WORDS_REMINDER_INTERVAL_MS = 120 * 24 * 60 * 60 * 1000
 
-/**
- * True if the given error is a user-cancelled WebAuthn prompt (closed
- * the biometric sheet, hit escape, tapped outside, etc.). Callers
- * should generally *skip* error toasts for this case — the user
- * intentionally backed out and already knows.
- */
-function isUserCancellation(err: unknown): boolean {
-  return (
-    err instanceof Error &&
-    (err.name === 'NotAllowedError' || err.name === 'AbortError')
-  )
-}
-
-/**
- * Map WebAuthn DOMException names to short, plain-English messages.
- * The `Cancelled. Try again.` string is intentionally friendly — if a
- * caller DOES decide to surface it (e.g. inline in a dialog where the
- * user should retry, not as a toast), this is what they show.
- */
-function friendlyWebAuthnError(err: unknown): string {
-  if (err instanceof Error) {
-    if (isUserCancellation(err)) {
-      return 'Cancelled. Try again.'
-    }
-    if (err.name === 'InvalidStateError') {
-      return 'This passkey is already added.'
-    }
-    if (err.name === 'NotSupportedError') {
-      return "Your device doesn't support passkeys."
-    }
-    if (err.name === 'SecurityError') {
-      return 'Your browser blocked the prompt.'
-    }
-    return err.message
-  }
-  return 'Something went wrong.'
-}
 
 export const useIdentityStore = defineStore('identity', () => {
   // State

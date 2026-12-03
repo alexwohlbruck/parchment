@@ -4695,7 +4695,16 @@
       "more": "More details"
     },
     "wikiLink": "About {label} on the OpenStreetMap wiki",
-    "viewChangeset": "View"
+    "viewChangeset": "View",
+    "closed": {
+      "action": "Mark as closed",
+      "title": "{name} has closed for good",
+      "description": "It comes off the map after the next data update. The building and address stay.",
+      "replaced": "Something else is here now",
+      "tagChanges": "Tag changes",
+      "submit": "Mark as closed",
+      "defaultComment": "Mark {name} as closed"
+    }
   },
   "myLocation": {
     "title": "My location",

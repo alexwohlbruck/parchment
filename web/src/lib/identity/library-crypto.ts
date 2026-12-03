@@ -20,7 +20,7 @@ import {
   decryptEnvelopeString,
   type AAD,
 } from './crypto-envelope'
-import { deriveCollectionKey } from './federation-crypto'
+import { deriveCollectionKey } from './key-derivation'
 import type { DecryptedPoint } from '@/types/library.types'
 import type { IconPack } from '@/types/icon.types'
 

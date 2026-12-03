@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import { bytesToBase64, generateSeed } from './federation-crypto'
+import { bytesToBase64 } from './base64'
+import { generateSeed } from './key-derivation'
 import {
   parseRecoveryWords,
   pickCheckPosition,

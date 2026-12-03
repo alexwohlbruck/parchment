@@ -11,11 +11,7 @@ vi.mock('@/lib/api', () => ({
   api: { get: hoisted.get, put: hoisted.put, delete: vi.fn() },
 }))
 
-import {
-  deriveAllKeys,
-  exportPublicKey,
-  generateSeed,
-} from '@/lib/identity/federation-crypto'
+import { deriveAllKeys, exportPublicKey, generateSeed } from '@/lib/identity/key-derivation'
 import {
   BlobUnreadableError,
   StaleKeysError,

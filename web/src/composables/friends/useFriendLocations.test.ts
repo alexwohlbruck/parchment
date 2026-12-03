@@ -10,14 +10,9 @@
 
 import { describe, test, expect, beforeEach, vi, afterEach } from 'vitest'
 import { ref } from 'vue'
-import {
-  generateSeed,
-  deriveAllKeys,
-  encryptLocationForFriendV2,
-  exportPublicKey,
-  type FriendShareBinding,
-  type LocationData,
-} from '@/lib/identity/federation-crypto'
+import { generateSeed, deriveAllKeys, exportPublicKey } from '@/lib/identity/key-derivation'
+import { encryptLocationForFriendV2, type FriendShareBinding } from '@/lib/identity/friend-encryption'
+import { type LocationData } from '@/lib/friends/location-data'
 
 // Mock the stores and services
 const mockFriends = ref<any[]>([])

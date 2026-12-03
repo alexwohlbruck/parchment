@@ -1,199 +1,21 @@
-/**
- * Unit tests for frontend cryptographic utilities
- *
- * Tests cover:
- * - Seed generation and key derivation
- * - Ed25519 signing and verification
- * - X25519 key exchange and shared secrets
- * - AES-GCM encryption and decryption
- * - Friend-to-friend E2EE
- * - Location encryption/decryption
- */
-
 import { describe, test, expect, beforeAll } from 'vitest'
 import {
   generateSeed,
-  deriveSigningKeyPair,
   deriveEncryptionKeyPair,
   deriveAllKeys,
-  sign,
-  verify,
-  deriveSharedSecret,
-  exportPublicKey,
-  importPublicKey,
-  buildSignableMessage,
   derivePersonalKey,
   deriveCollectionKey,
+  type KeyPair,
+} from './key-derivation'
+import { sign, verify, buildSignableMessage } from './signing'
+import {
+  deriveSharedSecret,
   deriveAesKeyFromSharedSecret,
   encrypt,
   decrypt,
   encryptForFriend,
   decryptFromFriend,
-  type KeyPair,
-} from './federation-crypto'
-
-describe('Seed Generation', () => {
-  test('generates 32-byte seed', () => {
-    const seed = generateSeed()
-    expect(seed).toBeInstanceOf(Uint8Array)
-    expect(seed.length).toBe(32)
-  })
-
-  test('generates unique seeds', () => {
-    const seed1 = generateSeed()
-    const seed2 = generateSeed()
-    expect(seed1).not.toEqual(seed2)
-  })
-
-  test('seed has good entropy (not all zeros or ones)', () => {
-    const seed = generateSeed()
-    const uniqueBytes = new Set(seed)
-    // A random 32-byte seed should have many unique byte values
-    expect(uniqueBytes.size).toBeGreaterThan(10)
-  })
-})
-
-describe('Key Derivation', () => {
-  let seed: Uint8Array
-
-  beforeAll(() => {
-    seed = generateSeed()
-  })
-
-  test('derives signing keypair from seed', () => {
-    const keyPair = deriveSigningKeyPair(seed)
-    expect(keyPair.privateKey).toBeInstanceOf(Uint8Array)
-    expect(keyPair.publicKey).toBeInstanceOf(Uint8Array)
-    expect(keyPair.privateKey.length).toBe(32)
-    expect(keyPair.publicKey.length).toBe(32)
-  })
-
-  test('derives encryption keypair from seed', () => {
-    const keyPair = deriveEncryptionKeyPair(seed)
-    expect(keyPair.privateKey).toBeInstanceOf(Uint8Array)
-    expect(keyPair.publicKey).toBeInstanceOf(Uint8Array)
-    expect(keyPair.privateKey.length).toBe(32)
-    expect(keyPair.publicKey.length).toBe(32)
-  })
-
-  test('signing and encryption keys are different', () => {
-    const signing = deriveSigningKeyPair(seed)
-    const encryption = deriveEncryptionKeyPair(seed)
-    expect(signing.privateKey).not.toEqual(encryption.privateKey)
-    expect(signing.publicKey).not.toEqual(encryption.publicKey)
-  })
-
-  test('deriveAllKeys returns both keypairs', () => {
-    const keys = deriveAllKeys(seed)
-    expect(keys.signing).toBeDefined()
-    expect(keys.encryption).toBeDefined()
-    expect(keys.signing.privateKey.length).toBe(32)
-    expect(keys.encryption.privateKey.length).toBe(32)
-  })
-
-  test('same seed produces same keys', () => {
-    const keys1 = deriveAllKeys(seed)
-    const keys2 = deriveAllKeys(seed)
-    expect(keys1.signing.privateKey).toEqual(keys2.signing.privateKey)
-    expect(keys1.signing.publicKey).toEqual(keys2.signing.publicKey)
-    expect(keys1.encryption.privateKey).toEqual(keys2.encryption.privateKey)
-    expect(keys1.encryption.publicKey).toEqual(keys2.encryption.publicKey)
-  })
-
-  test('different seeds produce different keys', () => {
-    const otherSeed = generateSeed()
-    const keys1 = deriveAllKeys(seed)
-    const keys2 = deriveAllKeys(otherSeed)
-    expect(keys1.signing.privateKey).not.toEqual(keys2.signing.privateKey)
-    expect(keys1.encryption.privateKey).not.toEqual(keys2.encryption.privateKey)
-  })
-})
-
-describe('Public Key Export/Import', () => {
-  test('exports and imports public key correctly', () => {
-    const seed = generateSeed()
-    const keyPair = deriveSigningKeyPair(seed)
-
-    const exported = exportPublicKey(keyPair.publicKey)
-    expect(typeof exported).toBe('string')
-
-    const imported = importPublicKey(exported)
-    expect(imported).toEqual(keyPair.publicKey)
-  })
-})
-
-describe('Ed25519 Signing and Verification', () => {
-  let keyPair: KeyPair
-
-  beforeAll(() => {
-    const seed = generateSeed()
-    keyPair = deriveSigningKeyPair(seed)
-  })
-
-  test('signs and verifies message', async () => {
-    const message = 'Hello, world!'
-    const signature = await sign(message, keyPair.privateKey)
-
-    expect(typeof signature).toBe('string')
-    expect(signature.length).toBeGreaterThan(0)
-
-    const isValid = verify(message, signature, keyPair.publicKey)
-    expect(isValid).toBe(true)
-  })
-
-  test('verification fails with wrong message', async () => {
-    const message = 'Original message'
-    const signature = await sign(message, keyPair.privateKey)
-
-    const isValid = verify('Different message', signature, keyPair.publicKey)
-    expect(isValid).toBe(false)
-  })
-
-  test('verification fails with wrong public key', async () => {
-    const message = 'Test message'
-    const signature = await sign(message, keyPair.privateKey)
-
-    const differentSeed = generateSeed()
-    const differentKeyPair = deriveSigningKeyPair(differentSeed)
-
-    const isValid = verify(message, signature, differentKeyPair.publicKey)
-    expect(isValid).toBe(false)
-  })
-
-  test('verification fails with corrupted signature', async () => {
-    const message = 'Test message'
-    const signature = await sign(message, keyPair.privateKey)
-
-    // Corrupt the signature
-    const corruptedSignature = signature.slice(0, -2) + 'XX'
-
-    const isValid = verify(message, corruptedSignature, keyPair.publicKey)
-    expect(isValid).toBe(false)
-  })
-})
-
-describe('Signable Message Building', () => {
-  test('builds message with sorted keys', () => {
-    const payload = { zebra: 'last', alpha: 'first', beta: 'middle' }
-    const message = buildSignableMessage('TEST', payload)
-    const parsed = JSON.parse(message)
-
-    expect(parsed.type).toBe('TEST')
-    expect(parsed.alpha).toBe('first')
-    expect(parsed.beta).toBe('middle')
-    expect(parsed.zebra).toBe('last')
-    
-    // Verify keys are present in the stringified message
-    expect(message).toContain('"alpha"')
-    expect(message).toContain('"type"')
-  })
-
-  test('produces consistent output regardless of input order', () => {
-    const message1 = buildSignableMessage('TEST', { b: 2, a: 1 })
-    const message2 = buildSignableMessage('TEST', { a: 1, b: 2 })
-    expect(message1).toBe(message2)
-  })
-})
+} from './friend-encryption'
 
 describe('X25519 Shared Secret Derivation', () => {
   test('derives same shared secret from both parties', () => {
@@ -204,10 +26,16 @@ describe('X25519 Shared Secret Derivation', () => {
     const bobKeys = deriveEncryptionKeyPair(bobSeed)
 
     // Alice derives shared secret with Bob's public key
-    const aliceShared = deriveSharedSecret(aliceKeys.privateKey, bobKeys.publicKey)
+    const aliceShared = deriveSharedSecret(
+      aliceKeys.privateKey,
+      bobKeys.publicKey,
+    )
 
     // Bob derives shared secret with Alice's public key
-    const bobShared = deriveSharedSecret(bobKeys.privateKey, aliceKeys.publicKey)
+    const bobShared = deriveSharedSecret(
+      bobKeys.privateKey,
+      aliceKeys.publicKey,
+    )
 
     // Both should be the same
     expect(aliceShared).toEqual(bobShared)
@@ -223,8 +51,14 @@ describe('X25519 Shared Secret Derivation', () => {
     const bobKeys = deriveEncryptionKeyPair(bobSeed)
     const charlieKeys = deriveEncryptionKeyPair(charlieSeed)
 
-    const aliceBobShared = deriveSharedSecret(aliceKeys.privateKey, bobKeys.publicKey)
-    const aliceCharlieShared = deriveSharedSecret(aliceKeys.privateKey, charlieKeys.publicKey)
+    const aliceBobShared = deriveSharedSecret(
+      aliceKeys.privateKey,
+      bobKeys.publicKey,
+    )
+    const aliceCharlieShared = deriveSharedSecret(
+      aliceKeys.privateKey,
+      charlieKeys.publicKey,
+    )
 
     expect(aliceBobShared).not.toEqual(aliceCharlieShared)
   })
@@ -255,7 +89,10 @@ describe('AES Key Derivation', () => {
     const aliceKeys = deriveEncryptionKeyPair(aliceSeed)
     const bobKeys = deriveEncryptionKeyPair(bobSeed)
 
-    const sharedSecret = deriveSharedSecret(aliceKeys.privateKey, bobKeys.publicKey)
+    const sharedSecret = deriveSharedSecret(
+      aliceKeys.privateKey,
+      bobKeys.publicKey,
+    )
     const aesKey = deriveAesKeyFromSharedSecret(sharedSecret)
 
     expect(aesKey.length).toBe(32)
@@ -268,7 +105,10 @@ describe('AES Key Derivation', () => {
     const aliceKeys = deriveEncryptionKeyPair(aliceSeed)
     const bobKeys = deriveEncryptionKeyPair(bobSeed)
 
-    const sharedSecret = deriveSharedSecret(aliceKeys.privateKey, bobKeys.publicKey)
+    const sharedSecret = deriveSharedSecret(
+      aliceKeys.privateKey,
+      bobKeys.publicKey,
+    )
     const aesKey1 = deriveAesKeyFromSharedSecret(sharedSecret, 'context-1')
     const aesKey2 = deriveAesKeyFromSharedSecret(sharedSecret, 'context-2')
 
@@ -307,7 +147,9 @@ describe('AES-GCM Encryption and Decryption', () => {
     const encrypted = encrypt(plaintext, key)
     const wrongEncrypted = encrypt('different', key)
 
-    expect(() => decrypt(encrypted.ciphertext, wrongEncrypted.nonce, key)).toThrow()
+    expect(() =>
+      decrypt(encrypted.ciphertext, wrongEncrypted.nonce, key),
+    ).toThrow()
   })
 
   test('different nonces produce different ciphertexts', () => {
@@ -499,7 +341,10 @@ describe('End-to-End Federation Workflow', () => {
     }
 
     const acceptMessage = buildSignableMessage('FRIEND_ACCEPT', acceptPayload)
-    const acceptSignature = await sign(acceptMessage, bobKeys.signing.privateKey)
+    const acceptSignature = await sign(
+      acceptMessage,
+      bobKeys.signing.privateKey,
+    )
 
     // Alice's server verifies acceptance
     const isValidAccept = verify(

@@ -38,12 +38,8 @@ import {
   openTransferredSeed,
   type SealedTransferPayload,
 } from '@/lib/identity/device-transfer'
-import {
-  deriveAllKeys,
-  importPublicKey,
-  bytesToBase64,
-  base64ToBytes,
-} from '@/lib/identity/federation-crypto'
+import { deriveAllKeys, importPublicKey } from '@/lib/identity/key-derivation'
+import { bytesToBase64, base64ToBytes } from '@/lib/identity/base64'
 import {
   Dialog,
   DialogContent,

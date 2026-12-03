@@ -61,7 +61,7 @@ import {
   deriveEncryptionKeyPair,
   deriveCollectionKey,
   exportPublicKey,
-} from '@/lib/identity/federation-crypto'
+} from '@/lib/identity/key-derivation'
 import { encryptEnvelopeString, decryptEnvelopeString } from '@/lib/identity/crypto-envelope'
 import { decryptCollectionMetadata } from '@/lib/identity/library-crypto'
 import { rotateCollectionKey } from './collection-rotation.service'

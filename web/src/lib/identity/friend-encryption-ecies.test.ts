@@ -14,17 +14,16 @@
  */
 
 import { describe, test, expect, beforeAll } from 'vitest'
+import { deriveAllKeys } from '@/lib/identity/key-derivation'
 import {
-  deriveAllKeys,
   encryptForFriendV2,
   decryptForFriendV2,
   encryptLocationForFriendV2,
   decryptLocationFromFriendV2,
-  base64ToBytes,
-  bytesToBase64,
-  type LocationData,
   type FriendShareBinding,
-} from '@/lib/identity/federation-crypto'
+} from '@/lib/identity/friend-encryption'
+import { type LocationData } from '@/lib/friends/location-data'
+import { base64ToBytes, bytesToBase64 } from '@/lib/identity/base64'
 
 function seedOf(byte: number): Uint8Array {
   const s = new Uint8Array(32)

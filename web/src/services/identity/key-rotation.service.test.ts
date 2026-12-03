@@ -74,7 +74,7 @@ import {
   deriveAllKeys,
   derivePersonalKey,
   exportPublicKey,
-} from '@/lib/identity/federation-crypto'
+} from '@/lib/identity/key-derivation'
 import {
   encryptEnvelopeString,
   type AAD,
@@ -102,7 +102,7 @@ import {
   encryptCanvasBody,
   encryptRouteMetadata,
 } from '@/lib/identity/library-crypto'
-import { deriveCollectionKey, importPublicKey } from '@/lib/identity/federation-crypto'
+import { deriveCollectionKey, importPublicKey } from '@/lib/identity/key-derivation'
 import { seedToRecoveryWords } from '@/lib/identity/recovery-words'
 
 // ---------------------------------------------------------------------------

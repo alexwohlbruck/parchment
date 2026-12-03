@@ -33,7 +33,7 @@ import {
   importPublicKey,
   PERSONAL_KEY_CONTEXT,
   type DerivedKeys,
-} from '@/lib/identity/federation-crypto'
+} from '@/lib/identity/key-derivation'
 import { seedToRecoveryWords } from '@/lib/identity/recovery-words'
 import {
   encryptEnvelopeString,

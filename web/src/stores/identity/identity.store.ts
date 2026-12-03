@@ -23,7 +23,7 @@ import {
 } from '@/services/identity/identity.service'
 import { useAuthService } from '@/services/auth/auth.service'
 import { useAuthStore } from '@/stores/auth.store'
-import { exportPublicKey, type DerivedKeys } from '@/lib/identity/federation-crypto'
+import { exportPublicKey, type DerivedKeys } from '@/lib/identity/key-derivation'
 import {
   rotateMasterKey,
   RotationConflictError,

@@ -10,11 +10,7 @@
 
 import { describe, test, expect, beforeEach, vi, afterEach } from 'vitest'
 import { ref, computed, nextTick } from 'vue'
-import {
-  generateSeed,
-  deriveAllKeys,
-  exportPublicKey,
-} from '@/lib/identity/federation-crypto'
+import { generateSeed, deriveAllKeys, exportPublicKey } from '@/lib/identity/key-derivation'
 
 // Mock the stores and services
 const mockFriends = ref<any[]>([])
@@ -311,7 +307,7 @@ describe('useE2eeLocationBroadcast', () => {
   })
 
   // Encryption integration tests for broadcast live in
-  // federation-crypto-ecies.test.ts, which covers the v2 ECIES path that
+  // friend-encryption-ecies.test.ts, which covers the v2 ECIES path that
   // actually ships.
 
   describe('Geolocation Errors', () => {
@@ -355,6 +351,6 @@ describe('useE2eeLocationBroadcast', () => {
 
 // Location data format is a pure shape type now (no v1 encrypt/decrypt
 // behavior to exercise). Keeping a single round-trip assertion would
-// duplicate the v2 ECIES tests in federation-crypto-ecies.test.ts, so
+// duplicate the v2 ECIES tests in friend-encryption-ecies.test.ts, so
 // this describe block was removed rather than ported.
 

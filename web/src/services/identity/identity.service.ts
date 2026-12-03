@@ -15,11 +15,9 @@ import {
   deriveAllKeys,
   exportPublicKey,
   importPublicKey,
-  sign,
-  buildSignableMessageV2,
-  generateNonce,
   type DerivedKeys,
-} from '@/lib/identity/federation-crypto'
+} from '@/lib/identity/key-derivation'
+import { sign, buildSignableMessageV2, generateNonce } from '@/lib/identity/signing'
 import {
   parseRecoveryWords,
   RecoveryWordsError,

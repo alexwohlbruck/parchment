@@ -24,13 +24,9 @@ import { useFriendsStore } from '@/stores/friends/friends.store'
 import { useIdentityStore } from '@/stores/identity/identity.store'
 import { useFriendKeyPinsStore } from '@/stores/friends/friend-key-pins.store'
 import { isNewerSample, isValidLocationData } from '@/lib/friends/friend-location'
-import {
-  buildRelationshipId,
-  decryptLocationFromFriendV2,
-  importPublicKey,
-  type FriendShareBinding,
-  type LocationData,
-} from '@/lib/identity/federation-crypto'
+import { buildRelationshipId, decryptLocationFromFriendV2, type FriendShareBinding } from '@/lib/identity/friend-encryption'
+import { type LocationData } from '@/lib/friends/location-data'
+import { importPublicKey } from '@/lib/identity/key-derivation'
 import type { LngLat } from '@/types/map.types'
 
 export interface FriendLocation {

@@ -5,9 +5,9 @@
  * Uses @noble/ed25519 and @noble/curves for cryptographic operations.
  */
 
-import * as ed from '@noble/ed25519'
+import { ed } from '@/lib/identity/ed25519'
 import { x25519 } from '@noble/curves/ed25519.js'
-import { sha512, sha256 } from '@noble/hashes/sha2.js'
+import { sha256 } from '@noble/hashes/sha2.js'
 import { hkdf } from '@noble/hashes/hkdf.js'
 import { gcm } from '@noble/ciphers/aes.js'
 import { randomBytes } from '@noble/ciphers/utils.js'
@@ -16,120 +16,10 @@ import {
   decryptEnvelopeBytes,
   type AAD,
 } from './crypto-envelope'
+import { base64ToBytes, bytesToBase64 } from '@/lib/identity/base64'
+import { type LocationData } from '@/lib/friends/location-data'
 
-// Configure ed25519 to use sha512
-ed.hashes.sha512 = (...m) => sha512(ed.etc.concatBytes(...m))
 
-export interface KeyPair {
-  publicKey: Uint8Array
-  privateKey: Uint8Array
-}
-
-export interface DerivedKeys {
-  signing: KeyPair
-  encryption: KeyPair
-}
-
-/**
- * Generate a cryptographically secure 32-byte seed
- * The recovery words encode this seed
- */
-export function generateSeed(): Uint8Array {
-  return crypto.getRandomValues(new Uint8Array(32))
-}
-
-/**
- * Derive an Ed25519 signing keypair from a seed
- * @param seed - 32-byte seed
- * @returns Ed25519 keypair
- */
-export function deriveSigningKeyPair(seed: Uint8Array): KeyPair {
-  // Use HKDF to derive signing key material from seed
-  const signingMaterial = hkdf(
-    sha256,
-    seed,
-    undefined,
-    new TextEncoder().encode('parchment-signing-v1'),
-    32,
-  )
-  const publicKey = ed.getPublicKey(signingMaterial)
-
-  return {
-    privateKey: signingMaterial,
-    publicKey,
-  }
-}
-
-/**
- * Derive an X25519 encryption keypair from a seed
- * @param seed - 32-byte seed
- * @returns X25519 keypair
- */
-export function deriveEncryptionKeyPair(seed: Uint8Array): KeyPair {
-  // Use HKDF to derive encryption key material from seed
-  // Use different info string to get different key
-  const encryptionMaterial = hkdf(
-    sha256,
-    seed,
-    undefined,
-    new TextEncoder().encode('parchment-encryption-v1'),
-    32,
-  )
-  const publicKey = x25519.getPublicKey(encryptionMaterial)
-
-  return {
-    privateKey: encryptionMaterial,
-    publicKey,
-  }
-}
-
-/**
- * Derive both signing and encryption keypairs from a single seed
- * @param seed - 32-byte seed
- * @returns Both keypairs
- */
-export function deriveAllKeys(seed: Uint8Array): DerivedKeys {
-  return {
-    signing: deriveSigningKeyPair(seed),
-    encryption: deriveEncryptionKeyPair(seed),
-  }
-}
-
-/**
- * Sign a message with an Ed25519 private key
- * @param message - Message string to sign
- * @param privateKey - Ed25519 private key (32 bytes)
- * @returns Base64-encoded signature
- */
-export async function sign(
-  message: string,
-  privateKey: Uint8Array,
-): Promise<string> {
-  const messageBytes = new TextEncoder().encode(message)
-  const signature = await ed.signAsync(messageBytes, privateKey)
-  return bytesToBase64(signature)
-}
-
-/**
- * Verify an Ed25519 signature
- * @param message - Original message
- * @param signature - Base64-encoded signature
- * @param publicKey - Ed25519 public key
- * @returns true if valid
- */
-export function verify(
-  message: string,
-  signature: string,
-  publicKey: Uint8Array,
-): boolean {
-  try {
-    const messageBytes = new TextEncoder().encode(message)
-    const signatureBytes = base64ToBytes(signature)
-    return ed.verify(signatureBytes, messageBytes, publicKey)
-  } catch {
-    return false
-  }
-}
 
 /**
  * Derive a shared secret using X25519 ECDH
@@ -145,143 +35,11 @@ export function deriveSharedSecret(
   return x25519.getSharedSecret(myPrivateKey, theirPublicKey)
 }
 
-/**
- * Export a public key as base64 string
- */
-export function exportPublicKey(publicKey: Uint8Array): string {
-  return bytesToBase64(publicKey)
-}
-
-/**
- * Import a public key from base64 string
- */
-export function importPublicKey(base64Key: string): Uint8Array {
-  return base64ToBytes(base64Key)
-}
-
-/**
- * Build a canonical message string for signing (v1, legacy).
- * Retained for message types that have not yet been migrated to v2.
- * New code should use buildSignableMessageV2.
- */
-export function buildSignableMessage(
-  type: string,
-  payload: Record<string, unknown>,
-): string {
-  const sortedPayload = sortObjectKeys(payload) as Record<string, unknown>
-  return JSON.stringify({
-    type,
-    ...sortedPayload,
-  })
-}
-
-/**
- * v2 federation envelope: covers nonce, timestamp, and protocol_version so a
- * signature binds the complete message intent. The server recomputes this
- * string and verifies against the same Ed25519 signature.
- */
-export interface SignableEnvelopeV2 {
-  protocol_version: number
-  message_type: string
-  message_version: number
-  from: string
-  to: string
-  nonce: string
-  timestamp: string
-  payload: Record<string, unknown>
-}
-
-export function buildSignableMessageV2(env: SignableEnvelopeV2): string {
-  return JSON.stringify(
-    sortObjectKeys({
-      protocol_version: env.protocol_version,
-      message_type: env.message_type,
-      message_version: env.message_version,
-      from: env.from,
-      to: env.to,
-      nonce: env.nonce,
-      timestamp: env.timestamp,
-      payload: env.payload,
-    }),
-  )
-}
-
-/**
- * Generate a 16-byte random nonce, base64-encoded. Used by the v2 envelope.
- */
-export function generateNonce(): string {
-  const bytes = new Uint8Array(16)
-  crypto.getRandomValues(bytes)
-  return bytesToBase64(bytes)
-}
 
 // ============================================================================
 // Key Derivation for E2EE
 // ============================================================================
 
-/**
- * HKDF `info` context for the personal encryption key. Also used as the
- * v2-envelope `keyContext` when building AAD for personal-blob ciphertexts
- * (search history, friend pins, user-e2ee integration configs, etc.).
- * Consumers that craft AAD by hand should import this constant — never
- * hard-code the string — so HKDF and AAD stay in lock-step.
- */
-export const PERSONAL_KEY_CONTEXT = 'parchment-personal-v1'
-
-/**
- * Derive a personal encryption key from the user's seed
- * Used for encrypting personal data (saved places, search history, etc.)
- * @param seed - 32-byte user seed
- * @returns 32-byte AES key
- */
-export function derivePersonalKey(seed: Uint8Array): Uint8Array {
-  return hkdf(
-    sha256,
-    seed,
-    undefined,
-    new TextEncoder().encode(PERSONAL_KEY_CONTEXT),
-    32,
-  )
-}
-
-/**
- * Derive the metadata encryption key from the user's seed.
- * Separate HKDF context (parchment-metadata-v1) keeps it domain-separated
- * from the personal key — a misconfiguration that reused one key for
- * both buckets would fail AEAD rather than silently cross-decrypting.
- */
-export function deriveMetadataKey(seed: Uint8Array): Uint8Array {
-  return hkdf(
-    sha256,
-    seed,
-    undefined,
-    new TextEncoder().encode('parchment-metadata-v1'),
-    32,
-  )
-}
-
-/**
- * Derive a collection-specific encryption key
- * Each collection gets a unique key derived from the user's seed + collection ID
- * @param seed - 32-byte user seed
- * @param collectionId - Unique collection identifier
- * @returns 32-byte AES key
- */
-export function deriveCollectionKey(
-  seed: Uint8Array,
-  collectionId: string,
-  keyVersion: number = 1,
-): Uint8Array {
-  // Version 1 keeps the legacy `parchment-collection-${id}` HKDF context for
-  // backward compatibility with collections created before key rotation was
-  // introduced. Higher versions append `-v${n}` so rotation produces a fresh,
-  // independent key that old-revoked share recipients cannot derive.
-  const info =
-    keyVersion === 1
-      ? `parchment-collection-${collectionId}`
-      : `parchment-collection-${collectionId}-v${keyVersion}`
-  return hkdf(sha256, seed, undefined, new TextEncoder().encode(info), 32)
-}
 
 /**
  * Derive an AES key from a shared secret (for friend-to-friend encryption)
@@ -582,73 +340,9 @@ export function decryptLocationFromFriendV2(params: {
 // Location-specific encryption helpers
 // ============================================================================
 
-/**
- * Shape of a location sample shared between friends. Kept here because the
- * v2 encrypt/decrypt helpers in this file + consumers in
- * `useFriendLocations.ts` / `useE2eeLocationBroadcast.ts` all import it.
- *
- * The v1 encrypt/decrypt functions that used to live here
- * (`encryptLocation`, `decryptLocation`, `encryptLocationForFriend`,
- * `decryptLocationFromFriend`) have been removed — all production flows go
- * through `encryptLocationForFriendV2` / `decryptLocationFromFriendV2` with
- * proper AAD binding.
- */
-export interface LocationData {
-  lat: number
-  lng: number
-  accuracy?: number
-  altitude?: number
-  altitudeAccuracy?: number
-  speed?: number
-  heading?: number
-  battery?: number // 0-1 representing battery percentage
-  batteryCharging?: boolean
-  timestamp: number
-}
 
 // ============================================================================
 // Utility functions (exported for general use)
 // ============================================================================
 
-export function base64ToBytes(base64: string): Uint8Array {
-  const binaryString = atob(base64)
-  const bytes = new Uint8Array(binaryString.length)
-  for (let i = 0; i < binaryString.length; i++) {
-    bytes[i] = binaryString.charCodeAt(i)
-  }
-  return bytes
-}
 
-export function bytesToBase64(bytes: Uint8Array): string {
-  let binaryString = ''
-  for (let i = 0; i < bytes.length; i++) {
-    binaryString += String.fromCharCode(bytes[i])
-  }
-  return btoa(binaryString)
-}
-
-/**
- * Lexicographic byte comparison — shorter prefix wins ties. Used to produce a
- * canonical ordering when two parties must agree on input ordering to derive
- * the same symmetric value (SAS digits, safety numbers). Not constant-time;
- * inputs are public keys, not secrets.
- */
-export function compareBytes(a: Uint8Array, b: Uint8Array): number {
-  const len = Math.min(a.length, b.length)
-  for (let i = 0; i < len; i++) {
-    if (a[i] !== b[i]) return a[i] - b[i]
-  }
-  return a.length - b.length
-}
-
-function sortObjectKeys(obj: unknown): unknown {
-  if (typeof obj !== 'object' || obj === null) return obj
-  if (Array.isArray(obj)) return obj.map(sortObjectKeys)
-
-  return Object.keys(obj as Record<string, unknown>)
-    .sort()
-    .reduce((sorted: Record<string, unknown>, key) => {
-      sorted[key] = sortObjectKeys((obj as Record<string, unknown>)[key])
-      return sorted
-    }, {})
-}

@@ -26,7 +26,7 @@
  */
 
 import { api } from '@/lib/api'
-import { deriveCollectionKey } from '@/lib/identity/federation-crypto'
+import { deriveCollectionKey } from '@/lib/identity/key-derivation'
 import { sealForRecipients } from '@/lib/identity/collection-share'
 import { encryptEnvelopeString, decryptEnvelopeString } from '@/lib/identity/crypto-envelope'
 import {

@@ -15,7 +15,7 @@ vi.mock('@/lib/api', () => ({
   api: { post: hoisted.apiPost },
 }))
 
-import { deriveEncryptionKeyPair } from '@/lib/identity/federation-crypto'
+import { deriveEncryptionKeyPair } from '@/lib/identity/key-derivation'
 import {
   decryptCollectionMetadata,
   encryptCollectionMetadata,

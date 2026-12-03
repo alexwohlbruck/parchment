@@ -26,7 +26,7 @@ import {
   decryptEnvelopeString,
   type AAD,
 } from './crypto-envelope'
-import { deriveMetadataKey } from './federation-crypto'
+import { deriveMetadataKey } from './key-derivation'
 
 const METADATA_KEY_CONTEXT = 'parchment-metadata-v1'
 

@@ -72,11 +72,7 @@ vi.mock('@/lib/api', () => ({
   getIsTauri: async () => false,
 }))
 
-import {
-  generateSeed,
-  deriveAllKeys,
-  exportPublicKey,
-} from '@/lib/identity/federation-crypto'
+import { generateSeed, deriveAllKeys, exportPublicKey } from '@/lib/identity/key-derivation'
 import { buildWrappedKmSlot } from '@/lib/identity/passkey-prf'
 import {
   enrollPasskeySlot,

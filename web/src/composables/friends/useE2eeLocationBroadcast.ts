@@ -15,13 +15,9 @@ import {
   STATIONARY_REFRESH_MS,
   broadcastBackoffMs,
 } from '@/lib/friends/friend-location'
-import {
-  buildRelationshipId,
-  encryptLocationForFriendV2,
-  importPublicKey,
-  type FriendShareBinding,
-  type LocationData,
-} from '@/lib/identity/federation-crypto'
+import { buildRelationshipId, encryptLocationForFriendV2, type FriendShareBinding } from '@/lib/identity/friend-encryption'
+import { type LocationData } from '@/lib/friends/location-data'
+import { importPublicKey } from '@/lib/identity/key-derivation'
 import { isShareActive } from '@server/lib/location-share'
 
 interface BatteryManager extends EventTarget {

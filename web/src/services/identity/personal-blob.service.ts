@@ -24,7 +24,7 @@ import {
   derivePersonalKey,
   exportPublicKey,
   PERSONAL_KEY_CONTEXT,
-} from '@/lib/identity/federation-crypto'
+} from '@/lib/identity/key-derivation'
 import { getSeed } from '@/lib/identity/key-storage'
 
 /** This device's seed is older than the account's keys, so writing would strand data. */

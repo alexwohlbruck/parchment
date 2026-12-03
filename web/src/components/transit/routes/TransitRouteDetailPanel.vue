@@ -18,7 +18,7 @@ import ServiceAlerts from '@/components/transit/alerts/ServiceAlerts.vue'
 import { useTransitAlerts } from '@/composables/transit/useTransitAlerts'
 import { alertServiceOverrides, alertStopSkips } from '@/lib/transit/alert-service-overrides'
 import { Separator } from '@/components/ui/separator'
-import { SheetHeader } from '@/components/sheet'
+import SheetHeader from '@/components/sheet/SheetHeader.vue'
 import {
   Select,
   SelectContent,

@@ -9,7 +9,7 @@ import BottomSheet from '@/components/sheet/BottomSheet.vue'
 import AccountDropdown from '@/components/shell/nav/AccountDropdown.vue'
 import SyncStatus from '@/components/sync/SyncStatus.vue'
 import RecoveryWordsHint from '@/components/identity/RecoveryWordsHint.vue'
-import { SheetFooter } from '@/components/sheet'
+import SheetFooter from '@/components/sheet/SheetFooter.vue'
 
 const route = useRoute()
 const appStore = useAppStore()

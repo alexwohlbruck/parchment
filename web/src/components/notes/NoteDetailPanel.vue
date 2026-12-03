@@ -2,7 +2,7 @@
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import DetailPanelLayout from '@/components/sheet/layouts/DetailPanelLayout.vue'
-import { SheetFooter } from '@/components/sheet'
+import SheetFooter from '@/components/sheet/SheetFooter.vue'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Skeleton } from '@/components/ui/skeleton'

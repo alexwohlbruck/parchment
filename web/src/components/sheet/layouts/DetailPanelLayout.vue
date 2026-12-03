@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Button } from '@/components/ui/button'
 import { ArrowLeftIcon } from 'lucide-vue-next'
-import { SheetHeader } from '@/components/sheet'
+import SheetHeader from '@/components/sheet/SheetHeader.vue'
 
 /**
  * Sheet layout with a sticky header containing back button, title, and optional

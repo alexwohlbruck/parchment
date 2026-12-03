@@ -16,7 +16,7 @@ import { useSavedTripsStore } from '@/stores/library/saved-trips.store'
 import { useI18n } from 'vue-i18n'
 import { ArchiveIcon } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
-import { SheetFooter } from '@/components/sheet'
+import SheetFooter from '@/components/sheet/SheetFooter.vue'
 import { CountBadge } from '@/components/ui/count-badge'
 import { useArchivedItems, type ArchiveKind } from '@/composables/library/useArchivedItems'
 

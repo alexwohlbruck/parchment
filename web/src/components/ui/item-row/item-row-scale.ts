@@ -77,11 +77,11 @@ export const ITEM_ROW_SIZES: Record<ItemRowSize, ItemRowScale> = {
 
 /**
  * `rounded-lg` is the app's card radius: the Tailwind scale is remapped onto
- * the user's `--radius` setting in style.css, and `-lg` is the step that maps
+ * the user's `--radius` setting in styles/app.css, and `-lg` is the step that maps
  * to it exactly — the same one `components/ui/card` uses. Nested surfaces drop
  * to `-md` so an inline card inside a card doesn't out-round its container.
  *
- * A bare `border` is deliberate: style.css defaults every element's
+ * A bare `border` is deliberate: styles/app.css defaults every element's
  * border-color to `--color-border`, so `border-border` isn't needed.
  *
  * `depth` is the app's card elevation — an inset top highlight plus a soft

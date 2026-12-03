@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from 'vue'
-import { usePremiumNavigation } from '@/composables/usePremiumNavigation'
+import { usePremiumNavigation } from '@/composables/guidance/usePremiumNavigation'
 import {
   depCountdown,
   formatClockCompact,
@@ -51,7 +51,7 @@ import TripStrip from '@/components/directions/trip/TripStrip.vue'
 import TripColorPicker from '@/components/directions/trip/TripColorPicker.vue'
 import TripColorLegend from '@/components/directions/trip/TripColorLegend.vue'
 import { canColorBy, tripProfiles } from '@/lib/directions/trip-strip'
-import { useRouteWaypoints } from '@/composables/directions/useRouteWaypoints'
+import { useTripWaypoints } from '@/composables/directions/useTripWaypoints'
 import { useAuthService } from '@/services/auth/auth.service'
 import { PermissionId } from '@/types/auth.types'
 import { useSavedTripsService } from '@/services/library/saved-trips.service'
@@ -63,7 +63,7 @@ import { useTransitAlertsStore } from '@/stores/transit/transit-alerts.store'
 import { splitFeedId, isInEffect, sortByRelevance, withRouteDetours } from '@/lib/transit/transit-alerts'
 import type { ServiceAlert } from '@/types/transit.types'
 import PanelLayout from '@/components/sheet/layouts/PanelLayout.vue'
-import { SheetHeader } from '@/components/sheet'
+import SheetHeader from '@/components/sheet/SheetHeader.vue'
 import { useUnits } from '@/composables/useUnits'
 import { useI18n } from 'vue-i18n'
 import OfflineDataNotice from '@/components/offline/OfflineDataNotice.vue'
@@ -1033,7 +1033,7 @@ watch(() => trip.value?.id, () => {
 })
 watch([colorBy, () => trip.value?.id], () => trip.value?.segments.forEach((_, i) => applyLegProfile(i)))
 
-const routeWaypoints = useRouteWaypoints(() => ({
+const routeWaypoints = useTripWaypoints(() => ({
   waypoints: directionsStore.trips?.request?.waypoints,
   startTime: trip.value?.startTime,
   endTime: trip.value?.endTime,

@@ -18,7 +18,7 @@ import { i18n } from '@/lib/i18n'
 // The app's own stylesheets and faces, in the app's order (src/main.ts), so
 // anything the map draws in HTML — labels, markers, popups — is set exactly
 // as it is in the app. The embed is meant to be indistinguishable from it.
-import '@/style.css'
+import '@/styles/app.css'
 import '@fontsource/geist-sans/400.css'
 import '@fontsource/geist-sans/500.css'
 import '@fontsource/geist-sans/600.css'

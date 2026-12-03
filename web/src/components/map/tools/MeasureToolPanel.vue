@@ -2,7 +2,7 @@
 import { XIcon } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
-import { BottomSheet } from '@/components/sheet'
+import BottomSheet from '@/components/sheet/BottomSheet.vue'
 import { useResponsive } from '@/composables/useResponsive'
 import { onUnmounted, ref, watch } from 'vue'
 import { useElementSize } from '@vueuse/core'

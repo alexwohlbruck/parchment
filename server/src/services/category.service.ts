@@ -197,8 +197,6 @@ export class CategoryService {
       return cached.categories
     }
 
-    const start = Date.now()
-
     try {
       // Load presets directly since loadPresets is not exported
       const rawPresets = require('@openstreetmap/id-tagging-schema/dist/presets.min.json')

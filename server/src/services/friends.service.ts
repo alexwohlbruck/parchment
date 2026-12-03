@@ -17,7 +17,6 @@ import {
 import {
   resolveHandle,
   isLocalHandle,
-  buildHandle,
   sendFederationMessage,
   getServerDomain,
   type FederationMessage,

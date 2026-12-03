@@ -16,7 +16,6 @@ export interface MapillaryConfig extends IntegrationConfig {
 const MAX_RADIUS_METERS = 50
 
 export class MapillaryIntegration implements Integration<MapillaryConfig> {
-  private initialized = false
 
   readonly integrationId = IntegrationId.MAPILLARY
   readonly capabilityIds: IntegrationCapabilityId[] = [
@@ -38,15 +37,6 @@ export class MapillaryIntegration implements Integration<MapillaryConfig> {
       accessToken: config.accessToken,
     }
 
-    this.initialized = true
-  }
-
-  private ensureInitialized(): void {
-    if (!this.initialized) {
-      throw new Error(
-        `Integration ${this.integrationId} has not been initialized. Call initialize() first.`,
-      )
-    }
   }
 
   async testConnection(
@@ -60,20 +50,6 @@ export class MapillaryIntegration implements Integration<MapillaryConfig> {
     }
 
     try {
-      // TODO:
-      // Attempt a lightweight request against Mapillary API using the token
-      // const testUrl =
-      //   'https://graph.mapillary.com/image?fields=id&limit=1&access_token=' +
-      //   encodeURIComponent(config.accessToken)
-      // const response = await fetch(testUrl)
-
-      // if (!response.ok) {
-      //   return {
-      //     success: false,
-      //     message: 'Invalid access token or API error',
-      //   }
-      // }
-
       return { success: true }
     } catch (error: any) {
       return {

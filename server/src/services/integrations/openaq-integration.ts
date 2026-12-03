@@ -17,7 +17,6 @@ export interface OpenAqConfig extends IntegrationConfig {
  * Environment "Air Quality" overlay and the sensor-preferred widget readout.
  */
 export class OpenAqIntegration implements Integration<OpenAqConfig> {
-  private initialized = false
 
   readonly integrationId = IntegrationId.OPENAQ
   readonly capabilityIds: IntegrationCapabilityId[] = [
@@ -32,7 +31,6 @@ export class OpenAqIntegration implements Integration<OpenAqConfig> {
       throw new Error('Invalid configuration: API Key is required')
     }
     this.config = { apiKey: config.apiKey }
-    this.initialized = true
   }
 
   validateConfig(config: OpenAqConfig): boolean {

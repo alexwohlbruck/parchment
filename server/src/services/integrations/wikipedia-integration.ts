@@ -39,7 +39,6 @@ export interface WikipediaConfig extends IntegrationConfig {
 export class WikipediaIntegration implements Integration<WikipediaConfig> {
   private initialized = false
   private adapter = new WikipediaAdapter()
-  private config: WikipediaConfig = {}
 
   readonly integrationId = IntegrationId.WIKIPEDIA
   readonly capabilityIds = [IntegrationCapabilityId.PLACE_INFO]
@@ -95,7 +94,6 @@ export class WikipediaIntegration implements Integration<WikipediaConfig> {
    * Initialize the integration with configuration
    */
   initialize(config: WikipediaConfig): void {
-    this.config = config
     this.initialized = true
   }
 

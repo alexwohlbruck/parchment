@@ -7,7 +7,7 @@ import {
   requireAuth,
   getSessionId,
 } from '../middleware/auth.middleware'
-import { appName, origins } from '../config'
+import { origins } from '../config'
 import { Passkey, passkeys } from '../schema/passkeys.schema'
 import { sessions } from '../schema/sessions.schema'
 import { closeSessions } from '../services/realtime/registry.service'
@@ -43,7 +43,6 @@ import type {
   AuthenticatorTransportFuture,
   RegistrationResponseJSON,
 } from '@simplewebauthn/types'
-import { generateId } from '../util'
 import { billing, registrationMode } from '../config'
 import { getSubscriptionStatus } from '../services/subscription.service'
 import {

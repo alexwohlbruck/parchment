@@ -1,7 +1,6 @@
 import { Elysia, t } from 'elysia'
 import { makeClientRateLimit } from '../middleware/rate-limit.middleware'
-import { getSession, permissions, requireAuth } from '../middleware/auth.middleware.js'
-import { DEFAULT_LANGUAGE } from '../lib/i18n/i18n.types'
+import { getSession, permissions } from '../middleware/auth.middleware.js'
 import {
   lookupPlaceByNameAndLocation,
   lookupEnrichedPlaceById,
@@ -64,7 +63,7 @@ app.get(
         // TODO: Move this logic to a helper function
         // Special case for OSM provider: validate format
         if (source === SOURCE.OSM) {
-          const [osmType, rawId] = id?.includes('/')
+          const [osmType] = id?.includes('/')
             ? id.split('/')
             : [null, id]
 

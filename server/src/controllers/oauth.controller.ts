@@ -17,7 +17,6 @@ import {
   RedirectedOAuthError,
   registerClient,
   resolveAuthorizationRequest,
-  type AuthorizationParams,
 } from '../services/oauth.service'
 import {
   refreshOAuthTokens,

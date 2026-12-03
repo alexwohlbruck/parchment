@@ -1,6 +1,6 @@
 import Elysia, { t } from 'elysia'
 import { db } from '../db'
-import { User, users } from '../schema/users.schema'
+import { users } from '../schema/users.schema'
 import { usersToRoles } from '../schema/users-roles.schema'
 import { roles } from '../schema/roles.schema'
 import { sessions } from '../schema/sessions.schema'
@@ -69,7 +69,7 @@ import { billing } from '../config'
 import { logger } from '../lib/logger'
 import { getAdminUserSubscriptionInfo } from '../services/subscription.service'
 import { i18nPlugin } from '../lib/i18n/plugin'
-import { LANGUAGES, type Language } from '../lib/i18n/i18n.types'
+import { LANGUAGES } from '../lib/i18n/i18n.types'
 
 const app = new Elysia({ prefix: '/users' }).use(i18nPlugin)
 

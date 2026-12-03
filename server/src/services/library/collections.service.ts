@@ -6,7 +6,7 @@ import {
   encryptedPoints,
 } from '../../schema/library.schema'
 import { shares, incomingShares, ShareRole } from '../../schema/shares.schema'
-import { and, eq, count, sql, notExists } from 'drizzle-orm'
+import { and, eq, sql, notExists } from 'drizzle-orm'
 import { grantsLocalAccess } from '../sharing.service'
 import { emit } from '../realtime/emit'
 import { resolveCollectionRecipients } from '../realtime/recipients.service'
@@ -15,16 +15,13 @@ import {
   CollectionMetadata,
   CollectionUpdate,
   NewCollection,
-  NewBookmarkCollection,
   Collection,
   CollectionForUser,
 } from '../../types/library.types'
 import type { CollectionScheme } from '../../schema/library.schema'
 import { generateId } from '../../util'
-import { getBookmarkById } from './bookmarks.service'
 import { bookmarks as bookmarksSchema } from '../../schema/library.schema'
 import { inArray } from 'drizzle-orm'
-import { unbookmark } from './bookmarks.service'
 import { createSelectFieldsWithGeometry } from '../../util/geometry-conversion'
 import { randomBytes } from 'node:crypto'
 

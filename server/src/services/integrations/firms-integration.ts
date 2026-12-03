@@ -17,7 +17,6 @@ export interface FirmsConfig extends IntegrationConfig {
  * integration manager. Powers the Environment "Fire hotspots" overlay.
  */
 export class FirmsIntegration implements Integration<FirmsConfig> {
-  private initialized = false
 
   readonly integrationId = IntegrationId.FIRMS
   readonly capabilityIds: IntegrationCapabilityId[] = [
@@ -32,7 +31,6 @@ export class FirmsIntegration implements Integration<FirmsConfig> {
       throw new Error('Invalid configuration: MAP_KEY is required')
     }
     this.config = { apiKey: config.apiKey }
-    this.initialized = true
   }
 
   validateConfig(config: FirmsConfig): boolean {

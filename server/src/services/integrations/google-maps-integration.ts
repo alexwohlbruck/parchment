@@ -2,7 +2,6 @@ import { budgetedFetch } from '../../lib/upstream-budget'
 import type {
   Integration,
   IntegrationConfig,
-  AutocompleteCapability,
   PlaceInfoCapability,
   GeocodingCapability,
   IntegrationTestResult,

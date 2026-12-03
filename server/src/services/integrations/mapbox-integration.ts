@@ -16,7 +16,6 @@ export interface MapboxConfig extends IntegrationConfig {
  * Mapbox integration for map rendering and tiles
  */
 export class MapboxIntegration implements Integration<MapboxConfig> {
-  private initialized = false
 
   readonly integrationId = IntegrationId.MAPBOX
   readonly capabilityIds: IntegrationCapabilityId[] = [
@@ -45,20 +44,6 @@ export class MapboxIntegration implements Integration<MapboxConfig> {
       accessToken: config.accessToken,
     }
 
-    this.initialized = true
-  }
-
-  /**
-   * Ensures the integration has been initialized before performing operations
-   * @throws Error if the integration has not been initialized
-   */
-  // TODO: Review this function in all integrations
-  private ensureInitialized(): void {
-    if (!this.initialized) {
-      throw new Error(
-        `Integration ${this.integrationId} has not been initialized. Call initialize() first.`,
-      )
-    }
   }
 
   /**

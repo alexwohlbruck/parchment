@@ -149,7 +149,6 @@ export class TransitlandIntegration implements Integration<TransitlandConfig> {
     endTime?: string
     limit?: number
   }): Promise<TransitDeparture[]> {
-    const startTime = Date.now()
     logger.debug(`[PERF] Transitland getDepartures: ${onestopId}`)
     
     this.ensureInitialized()

@@ -1,5 +1,5 @@
 import { db } from '../db'
-import { eq, and, isNull, or } from 'drizzle-orm'
+import { eq, and, isNull } from 'drizzle-orm'
 import { generateId } from '../util'
 import {
   integrations,

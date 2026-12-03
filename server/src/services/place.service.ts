@@ -2,10 +2,8 @@ import type { Place } from '../types/place.types'
 import { DEFAULT_LANGUAGE, type Language } from '../lib/i18n/i18n.types'
 import { getLanguageCode } from '../lib/i18n'
 import { mergePlacesCollection, mergePlaces, shouldMergePlaces } from './merge.service'
-import type { PlaceRelation } from '../types/place.types'
 import { Source, SOURCE } from '../lib/constants'
 import { findBookmarkByExternalIds } from './library/bookmarks.service'
-import * as turf from '@turf/turf'
 import { integrationManager } from './integrations'
 import { IntegrationCapabilityId, IntegrationId } from '../types/integration.types'
 import { getWebPlace } from './web-place.service'
@@ -983,7 +981,7 @@ export async function lookupEnrichedPlaceByCoordinates(
   logger.debug(`[PERF] Starting coordinate-based place lookup: lat=${lat}, lng=${lng}`)
 
   try {
-    const { userId, radius = 50, language = DEFAULT_LANGUAGE, addressOnly = false, premiumData = false } = options || {}
+    const { userId, language = DEFAULT_LANGUAGE, addressOnly = false, premiumData = false } = options || {}
 
     // Step 1: Reverse geocode to find place at coordinates. Walks the geocoding
     // integrations by priority (Barrelman first), so a provider with no

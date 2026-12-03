@@ -1,5 +1,4 @@
 import {
-  IntegrationConfig,
   IntegrationTestResult,
   IntegrationCapabilityId,
   IntegrationId,
@@ -11,7 +10,6 @@ import {
   UnifiedRoute,
   TravelMode,
   WaypointType,
-  RouteWaypoint,
   Route,
   RouteLeg,
   RouteInstruction,

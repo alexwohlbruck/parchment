@@ -230,7 +230,6 @@ export async function resolveUserProfileRecipients(
   // this user's federated handle. That's a second query, split into local
   // (resolve to userId) and remote (leave as handle).
   const { users } = await import('../../schema/users.schema')
-  const { inArray } = await import('drizzle-orm')
 
   const [me] = await db
     .select({ alias: users.alias })

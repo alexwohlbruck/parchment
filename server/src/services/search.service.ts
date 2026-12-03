@@ -15,7 +15,6 @@ import { categoryService } from './category.service'
 import { classifyQuery } from './query-intent.service'
 import {
   IntegrationCapabilityId,
-  IntegrationId,
   MapBounds,
   type BrandSummary,
 } from '../types/integration.types'

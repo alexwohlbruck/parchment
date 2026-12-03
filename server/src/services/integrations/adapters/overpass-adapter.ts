@@ -12,7 +12,7 @@ import { buildPlaceIcon } from '../../../lib/place-categories'
 import { parseOpeningHours } from '../../../lib/opening-hours'
 import { isPermanentlyClosedByOsmTags } from '../../../lib/osm-lifecycle'
 import { calculateOSMCenter } from '../../../util/geometry-conversion'
-import { extractTransitIdentifiers, isTransitStopType, createTransitInfo } from '../../../lib/transit-utils'
+import { createTransitInfo } from '../../../lib/transit-utils'
 import { DEFAULT_LANGUAGE, type Language } from '../../../lib/i18n'
 
 // TODO: Move this type def to a shared types file

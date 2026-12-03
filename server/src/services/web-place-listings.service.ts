@@ -1,4 +1,4 @@
-import { and, eq, gt, isNull, lt, sql } from 'drizzle-orm'
+import { and, eq, gt, isNull, sql } from 'drizzle-orm'
 import { db } from '../db'
 import { webPlaceListings, type WebPlaceListing } from '../schema/web-place-listings.schema'
 import { logError, logger } from '../lib/logger'

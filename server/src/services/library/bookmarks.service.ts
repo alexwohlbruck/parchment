@@ -4,10 +4,9 @@ import {
   collections,
   bookmarksCollections,
 } from '../../schema/library.schema'
-import { and, eq, desc, inArray, count, sql, isNotNull } from 'drizzle-orm'
+import { and, eq, desc, inArray, count, isNotNull } from 'drizzle-orm'
 import {
   CreateBookmarkParams,
-  NewBookmark,
   Bookmark,
   BookmarkWithCollections,
   BookmarkCollection,

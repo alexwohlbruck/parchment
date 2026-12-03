@@ -3,7 +3,6 @@ import { byClient, makeClientRateLimit, rateLimitHandler } from '../middleware/r
 import { CoordinateSchema, RoutingPreferencesSchema, TripModeTokenSchema, VehicleSchema } from '../types/directions-api.types'
 import { randomBytes } from 'node:crypto'
 import { eq } from 'drizzle-orm'
-import { DEFAULT_LANGUAGE } from '../lib/i18n/i18n.types'
 import { db } from '../db'
 import { plannedTrips } from '../schema/planned-trips.schema'
 import { hasPremiumNavigation, planTripFor } from '../services/planned-trip.service'
@@ -15,7 +14,6 @@ import { ESTIMATE_MODES } from '../lib/directions/mode-estimates'
 import { optionalAuth } from '../middleware/auth.middleware'
 import {
   TripRequest,
-  SelectedMode,
   VehicleType,
   WaypointType,
   EnergyType,

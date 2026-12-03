@@ -4,7 +4,6 @@ import type {
   IntegrationConfig,
   PlaceInfoCapability,
   IntegrationTestResult,
-  SearchCapability,
   SearchCategoryCapability,
   MapBounds,
 } from '../../types/integration.types'

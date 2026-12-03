@@ -1,6 +1,6 @@
 import { eq, and } from 'drizzle-orm'
 import { db } from '../db'
-import { userVehicles, type UserVehicle, type NewUserVehicle } from '../schema/user-vehicles.schema'
+import { userVehicles, type UserVehicle } from '../schema/user-vehicles.schema'
 import { generateId } from '../util'
 import { getRoutingMode } from '../lib/vehicle-mode-mapping'
 

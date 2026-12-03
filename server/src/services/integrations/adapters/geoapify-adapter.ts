@@ -2,7 +2,6 @@ import type {
   Place,
   PlaceGeometry,
   Address,
-  AttributedValue,
 } from '../../../types/place.types'
 import type {
   UnifiedRoute,
@@ -12,13 +11,11 @@ import type {
   RouteSummary,
   RouteRequest,
   Coordinate,
-  TravelMode,
 } from '../../../types/unified-routing.types'
 import { getPlaceType, getLocalizedName } from '../../../lib/place.utils'
 import { matchTags } from '../../../lib/osm-presets'
 import { buildPlaceIcon } from '../../../lib/place-categories'
 import { SOURCE } from '../../../lib/constants'
-import { getPresetFromGeoapifyCategory } from '../mappings/geoapify-preset-mapping'
 import { logError } from '../../../lib/logger'
 import { DEFAULT_LANGUAGE, type Language } from '../../../lib/i18n'
 

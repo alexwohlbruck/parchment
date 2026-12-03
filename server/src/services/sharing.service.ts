@@ -12,7 +12,6 @@ import {
   Share,
   NewShare,
   IncomingShare,
-  NewIncomingShare,
   ShareRole,
 } from '../schema/shares.schema'
 import { collections } from '../schema/library.schema'

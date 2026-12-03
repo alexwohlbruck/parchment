@@ -1,5 +1,4 @@
 import axios from 'axios'
-import { SOURCE } from '../lib/constants'
 import packageJson from '../../package.json'
 import { logError } from '../lib/logger'
 

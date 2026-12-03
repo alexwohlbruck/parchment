@@ -264,7 +264,7 @@ export class IntegrationManagerService {
   ): IntegrationRecord[] {
     const result: IntegrationRecord[] = []
 
-    for (const [cacheKey, cachedIntegration] of this.integrationsCache) {
+    for (const cachedIntegration of this.integrationsCache.values()) {
       const hasCapability = cachedIntegration.capabilities.some(
         (cap) => cap.id === capabilityId && cap.active,
       )

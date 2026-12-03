@@ -39,7 +39,7 @@ import type {
   RouteRequest,
   UnifiedRoute,
 } from '../../types/unified-routing.types'
-import { TravelMode, WaypointType } from '../../types/unified-routing.types'
+import { TravelMode } from '../../types/unified-routing.types'
 import { getLanguageCode, DEFAULT_LANGUAGE, type Language } from '../../lib/i18n'
 import { BarrelmanGraphHopperAdapter } from './adapters/barrelman-graphhopper-adapter'
 import type {
@@ -48,7 +48,6 @@ import type {
   Address,
   AttributedValue,
   OpeningHours,
-  OpeningTime,
   PlaceIcon,
   TransitLineRef,
   TransitStopRef,

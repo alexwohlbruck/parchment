@@ -5,7 +5,6 @@ import type {
   AttributedValue,
   OpeningHours,
   TransitStopInfo,
-  PlaceRelation,
 } from '../../../types/place.types'
 import { getPlaceType, getLocalizedName } from '../../../lib/place.utils'
 import { matchTags, type GeometryType } from '../../../lib/osm-presets'
@@ -13,8 +12,7 @@ import { buildPlaceIcon } from '../../../lib/place-categories'
 import { SOURCE } from '../../../lib/constants'
 import { parseOpeningHours } from '../../../lib/opening-hours'
 import { isPermanentlyClosedByOsmTags } from '../../../lib/osm-lifecycle'
-import { extractTransitIdentifiers, isTransitStopType, isTransitStop, createTransitInfo } from '../../../lib/transit-utils'
-import { logError } from '../../../lib/logger'
+import { createTransitInfo } from '../../../lib/transit-utils'
 import { DEFAULT_LANGUAGE, type Language } from '../../../lib/i18n'
 
 /**

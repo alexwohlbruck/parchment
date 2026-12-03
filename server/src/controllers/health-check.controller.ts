@@ -1,23 +1,13 @@
-import Elysia, { t } from 'elysia'
+import Elysia from 'elysia'
 import { db } from '../db'
 import { users } from '../schema/users.schema'
 import { integrationManager } from '../services/integrations'
-import {
-  IntegrationCapabilityId,
-  IntegrationId,
-} from '../types/integration.types'
+import { IntegrationCapabilityId } from '../types/integration.types'
 import { logger } from '../lib/logger'
 
 const packageJson = require('../../package.json')
 
-interface ServiceHealth {
-  status: 'healthy' | 'degraded' | 'unhealthy'
-  responseTime?: number
-  error?: string
-  provider?: string
-}
-
-type HealthStatus = ServiceHealth['status']
+type HealthStatus = 'healthy' | 'degraded' | 'unhealthy'
 
 interface CriticalServices {
   database: HealthStatus
@@ -37,7 +27,6 @@ interface HealthResponse {
 const app = new Elysia()
 
 app.get('/', async ({ set }) => {
-  const startTime = Date.now()
   const response: HealthResponse = {
     status: 'healthy',
     version: packageJson.version,
@@ -52,7 +41,6 @@ app.get('/', async ({ set }) => {
 
   try {
     // Check database connectivity
-    const dbStart = Date.now()
     try {
       await db.select().from(users).limit(1)
       // Database is healthy

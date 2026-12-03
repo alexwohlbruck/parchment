@@ -4,7 +4,6 @@ import type {
   RouteLeg,
   RouteEdgeSegment,
   RouteInstruction,
-  RouteSummary,
   UnifiedRoute,
   RouteRequest,
 } from '../../../types/unified-routing.types'

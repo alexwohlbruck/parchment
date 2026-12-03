@@ -1,14 +1,13 @@
 import axios from 'axios'
 import {
   IntegrationConfig,
-  IntegrationDefinition,
   IntegrationTestResult,
   IntegrationCapabilityId,
   IntegrationId,
   Integration,
   PlaceInfoCapability,
 } from '../../types/integration.types'
-import { Place, Address } from '../../types/place.types'
+import { Place } from '../../types/place.types'
 import { SOURCE } from '../../lib/constants'
 import { PeliasAdapter, PeliasFeature } from './adapters/pelias-adapter'
 import { logError, logWarn } from '../../lib/logger'

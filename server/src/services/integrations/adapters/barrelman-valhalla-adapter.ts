@@ -7,13 +7,11 @@ import type {
   RouteSummary,
   UnifiedRoute,
   RouteRequest,
-  TravelMode,
 } from '../../../types/unified-routing.types'
 import type {
   ValhallaResponse,
   ValhallaLeg,
   ValhallaManeuver,
-  ValhallaEdgeSegment,
 } from '../../../types/valhalla.types'
 import {
   mapManeuverType,

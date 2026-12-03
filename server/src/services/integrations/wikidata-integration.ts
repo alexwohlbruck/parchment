@@ -9,7 +9,7 @@ import {
   IntegrationCapabilityId,
   IntegrationId,
 } from '../../types/integration.types'
-import type { Place, PlacePhoto } from '../../types/place.types'
+import type { Place } from '../../types/place.types'
 import { WikidataAdapter } from './adapters/wikidata-adapter'
 import { SOURCE } from '../../lib/constants'
 import { logError, logger } from '../../lib/logger'
@@ -40,7 +40,6 @@ export interface WikidataConfig extends IntegrationConfig {
 export class WikidataIntegration implements Integration<WikidataConfig> {
   private initialized = false
   private adapter = new WikidataAdapter()
-  private config: WikidataConfig = {}
 
   readonly integrationId = IntegrationId.WIKIDATA
   readonly capabilityIds = [IntegrationCapabilityId.PLACE_INFO]
@@ -90,7 +89,6 @@ export class WikidataIntegration implements Integration<WikidataConfig> {
    * Initialize the integration with configuration
    */
   initialize(config: WikidataConfig): void {
-    this.config = config
     this.initialized = true
   }
 

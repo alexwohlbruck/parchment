@@ -40,7 +40,6 @@ export interface WikimediaConfig extends IntegrationConfig {
 export class WikimediaIntegration implements Integration<WikimediaConfig> {
   private initialized = false
   private adapter = new WikimediaAdapter()
-  private config: WikimediaConfig = {}
 
   readonly integrationId = IntegrationId.WIKIMEDIA
   readonly capabilityIds = [IntegrationCapabilityId.PLACE_INFO]
@@ -97,7 +96,6 @@ export class WikimediaIntegration implements Integration<WikimediaConfig> {
    * Initialize the integration with configuration
    */
   initialize(config: WikimediaConfig): void {
-    this.config = config
     this.initialized = true
   }
 

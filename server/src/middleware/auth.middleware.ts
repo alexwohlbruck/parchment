@@ -1,4 +1,4 @@
-import { Elysia, t } from 'elysia'
+import { Elysia } from 'elysia'
 import { verifyRequestOrigin } from 'lucia'
 import type { User, Session } from 'lucia'
 import { lucia } from '../lucia'

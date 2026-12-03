@@ -203,10 +203,11 @@ function navigateToSection(
   route: RouteLocationNormalizedLoaded,
   to: string,
   sectionId: string,
+  query?: Record<string, string>,
 ) {
   const samePage = route.path === to
   const targetHash = `#${sectionId}`
-  if (samePage && route.hash === targetHash) {
+  if (samePage && route.hash === targetHash && !query) {
     // Same destination — router won't re-fire scrollBehavior. Drive the
     // scroll manually so the click still does something useful.
     const el = findSection(sectionId)
@@ -214,9 +215,9 @@ function navigateToSection(
     return
   }
   if (samePage) {
-    router.replace({ path: to, hash: targetHash })
+    router.replace({ path: to, hash: targetHash, query })
   } else {
-    router.push({ path: to, hash: targetHash })
+    router.push({ path: to, hash: targetHash, query })
   }
   // Belt-and-suspenders: kick off the scroll directly. Vue Router's
   // scrollBehavior would also fire, but its document.querySelector can
@@ -304,7 +305,10 @@ export function useSettingsScrollTarget(root?: Ref<HTMLElement | null>) {
 
   return {
     activeSectionId,
-    navigateToSection: (to: string, sectionId: string) =>
-      navigateToSection(router, route, to, sectionId),
+    navigateToSection: (
+      to: string,
+      sectionId: string,
+      query?: Record<string, string>,
+    ) => navigateToSection(router, route, to, sectionId, query),
   }
 }

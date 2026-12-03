@@ -20,6 +20,8 @@ import { segmentAt } from '@/lib/guidance/nav-route'
 import { trackHeldPointers } from '@/lib/map/held-pointers'
 import { isUserGesture, stateAfterGesture, type CameraState } from '@/lib/guidance/camera-gesture'
 import { navCameraMode } from '@/lib/guidance/power-budget'
+import { frameIntervalFor } from '@/lib/guidance/frame-pacing'
+import { FOLLOW_FRAME } from '@/lib/map/view-settled'
 
 const ZOOM_SMOOTH_SEC = 1.2
 const PITCH_SMOOTH_SEC = 1
@@ -28,8 +30,9 @@ const LIFT_SMOOTH_SEC = 0.5
 const LIFT_MIN_METERS = 0.5
 const BEARING_SMOOTH_SEC = 0.5
 const AUTO_RESUME_MS = 10_000
-const CALM_MANEUVER_SEC = 7
-const CALM_FRAME_MS = 33
+/** Springs step at most this far, s, so a long gap between frames doesn't jump the camera. */
+const MAX_STEP_SEC = 0.5
+const PACE_GRACE_MS = 20
 const FOCAL_GAIN = 0.5
 const OVERVIEW_DURATION_MS = 800
 const USER_MOVE_START = ['dragstart', 'zoomstart', 'rotatestart', 'pitchstart'] as const
@@ -76,12 +79,14 @@ export function useGuidanceCamera() {
   }
 
   const tick: Tick = nowMs => {
-    const dt = Math.min(0.1, Math.max(0, (nowMs - lastMs) / 1000))
-    lastMs = nowMs
-    if (!map || state.value !== 'following') return 'idle'
     // Each jump resets MapLibre's gesture handlers, so a held pointer pauses it or a drag could never start.
-    if (heldPointers.count > 0) return 'active'
-    if (!guidanceEngine.frameDue(nowMs)) return 'active'
+    if (!map || state.value !== 'following' || heldPointers.count > 0) {
+      lastMs = nowMs
+      return map && state.value === 'following' ? 'active' : 'idle'
+    }
+    if (!guidanceEngine.frameDue(nowMs)) return guidanceEngine.untilFrame(nowMs)
+    const dt = Math.min(MAX_STEP_SEC, Math.max(0, (nowMs - lastMs) / 1000))
+    lastMs = nowMs
     const route = guidanceEngine.route
     const puck = guidanceEngine.sample()
     const visible = visibleRect()
@@ -115,7 +120,7 @@ export function useGuidanceCamera() {
       zoom: zoom.value,
       pitch: pitch.value,
       bearing: bearing.value,
-    })
+    }, FOLLOW_FRAME)
     stepSpring(lift, deckLiftAt(puck.s), LIFT_SMOOTH_SEC, dt)
     strategy?.liftCenter(lift.value > LIFT_MIN_METERS ? lift.value : 0)
 
@@ -126,8 +131,19 @@ export function useGuidanceCamera() {
       metersPerPixel(zoom.value, puck.position.lat) / Math.max(0.35, Math.cos((pitch.value * Math.PI) / 180))
     focalOffset = Math.max(0, Math.min(3000, focalOffset - error * groundPerPixel * FOCAL_GAIN))
 
-    const settled = Math.abs(zoom.velocity) < 0.02 && Math.abs(bearing.velocity) < 1
-    guidanceEngine.setFrameInterval(settled && target.secondsToManeuver > CALM_MANEUVER_SEC ? CALM_FRAME_MS : 0)
+    const motion = {
+      speed: puck.speed,
+      zoom: zoom.value,
+      lat: puck.position.lat,
+      pitch: pitch.value,
+      zoomVelocity: zoom.velocity,
+      bearingVelocity: bearing.velocity,
+      pitchVelocity: pitch.velocity,
+    }
+    const interval = frameIntervalFor(motion, guidance.powerBudget.frameStepPx)
+    guidanceEngine.setFrameInterval(interval)
+    // The map's own follow-up redraws keep the camera's pace, a frame's grace short of it so they never hold a camera frame back.
+    strategy?.paceFrames(Math.max(0, interval - PACE_GRACE_MS))
     return 'active'
   }
 
@@ -143,6 +159,7 @@ export function useGuidanceCamera() {
     clearResumeTimer()
     heldZoom = null
     syncSpringsToMap()
+    lastMs = performance.now()
     state.value = 'following'
   }
 
@@ -196,6 +213,7 @@ export function useGuidanceCamera() {
 
   const onUserMoveStart = (event: GestureEvent) => {
     if (!isUserGesture(event)) return
+    strategy?.paceFrames(0)
     clearResumeTimer()
     state.value = stateAfterGesture(state.value)
   }
@@ -206,6 +224,7 @@ export function useGuidanceCamera() {
   }
 
   const stopFloor = watch(() => guidance.powerBudget.minFrameMs, ms => guidanceEngine.setFrameFloor(ms), { immediate: true })
+  const stopPace = watch(state, next => next !== 'following' && strategy?.paceFrames(0))
 
   let unregister: (() => void) | null = null
   if (map) {
@@ -217,6 +236,8 @@ export function useGuidanceCamera() {
   onScopeDispose(() => {
     unregister?.()
     stopFloor()
+    stopPace()
+    strategy?.paceFrames(0)
     clearResumeTimer()
     guidanceEngine.setFrameInterval(0)
     guidanceEngine.setFrameFloor(0)

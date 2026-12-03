@@ -20,15 +20,20 @@ export function collectionIcon(collection: Collection): CollectionIcon {
   }
 }
 
-/** Badges for a saved place: its collections newest first, else a plain bookmark. */
+/**
+ * Badges for a saved place: its collections newest first, else a plain bookmark.
+ * `except` leaves out the collection being viewed, which every row would share.
+ */
 export function savedPlaceBadges(
   bookmark: { collectionIds?: string[]; frequentType?: string | null },
   collectionsById: ReadonlyMap<string, Collection>,
+  except?: string,
 ): IconBadge[] {
-  const badges = (bookmark.collectionIds ?? [])
+  const collections = (bookmark.collectionIds ?? [])
     .map(id => collectionsById.get(id))
     .filter(c => c !== undefined)
-    .map(collectionIcon)
-  if (badges.length || bookmark.frequentType) return badges
-  return [{ icon: 'Bookmark', iconPack: 'lucide', color: 'cobalt' }]
+  if (!collections.length && !bookmark.frequentType && !except) {
+    return [{ icon: 'Bookmark', iconPack: 'lucide', color: 'cobalt' }]
+  }
+  return collections.filter(c => c.id !== except).map(collectionIcon)
 }

@@ -12,14 +12,16 @@ const props = defineProps<{
   bookmark?: Bookmark
   /** Already resolved, for callers that computed them alongside the rest of the row. */
   badges?: IconBadge[]
+  /** The collection on screen, whose badge every row would repeat. */
+  exceptCollectionId?: string
 }>()
 
 const placeBadges = usePlaceBadges()
 
 const resolved = computed(() => {
   if (props.badges) return props.badges
-  if (props.bookmark) return placeBadges.forBookmark(props.bookmark)
-  return placeBadges.forPlace(props.placeId)
+  if (props.bookmark) return placeBadges.forBookmark(props.bookmark, props.exceptCollectionId)
+  return placeBadges.forPlace(props.placeId, props.exceptCollectionId)
 })
 </script>
 

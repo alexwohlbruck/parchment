@@ -42,6 +42,10 @@ describe('savedPlaceBadges', () => {
     ])
   })
 
+  test('leaves out the collection being viewed', () => {
+    expect(savedPlaceBadges({ collectionIds: ['coffee'] }, byId, 'coffee')).toEqual([])
+  })
+
   test('a frequent place already says so through its own icon', () => {
     expect(savedPlaceBadges({ frequentType: 'home' }, byId)).toEqual([])
   })

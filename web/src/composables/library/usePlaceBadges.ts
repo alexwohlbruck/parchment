@@ -18,12 +18,12 @@ export function usePlaceBadges() {
     () => new Map(collectionsStore.collections.map(c => [c.id, c] as const)),
   )
 
-  const forBookmark = (bookmark: Bookmark): IconBadge[] =>
-    savedPlaceBadges(bookmark, collectionsById.value)
+  const forBookmark = (bookmark: Bookmark, exceptCollectionId?: string): IconBadge[] =>
+    savedPlaceBadges(bookmark, collectionsById.value, exceptCollectionId)
 
-  const forPlace = (placeId: string | null | undefined): IconBadge[] => {
+  const forPlace = (placeId: string | null | undefined, exceptCollectionId?: string): IconBadge[] => {
     const bookmark = placeId ? bookmarksByPlaceId.value.get(placeId) : undefined
-    return bookmark ? forBookmark(bookmark) : []
+    return bookmark ? forBookmark(bookmark, exceptCollectionId) : []
   }
 
   return { forPlace, forBookmark }

@@ -67,6 +67,8 @@ const props = withDefaults(
      * rather than falling back to the derived lines.
      */
     subtitle?: string
+    /** The collection on screen, so the icon doesn't repeat its badge. */
+    exceptCollectionId?: string
   }>(),
   {
     variant: 'row',
@@ -213,6 +215,7 @@ function onClick() {
         v-else-if="showIcon"
         :place-id="item.id"
         :bookmark="bookmark"
+        :except-collection-id="exceptCollectionId"
         :icon="item.icon"
         :icon-pack="item.iconPack"
         :color="item.color"

@@ -46,7 +46,6 @@ function overBudget(service: string): Response | null {
   }
 }
 
-// Helper function to proxy tile requests with integration API key
 async function proxyTileRequest(
   integrationId: IntegrationId,
   targetUrlFn: (apiKey: string, params: any) => string,
@@ -198,7 +197,6 @@ const google3d = new Elysia().use(permissions(PermissionId.PREMIUM_PHOTOREALISTI
 )
 app.use(google3d)
 
-// Proxy route for Loom tile service
 app.get(
   '/loom/:service/geo/:z/:x/:y',
   async ({ params }) => {
@@ -236,7 +234,6 @@ app.get(
   },
 )
 
-// Proxy Mapillary vector tiles with token from integration
 app.get(
   '/mapillary/:dataset/:version/:z/:x/:y',
   async ({ params }) => {
@@ -260,7 +257,6 @@ app.get(
   },
 )
 
-// Proxy Transitland route tiles with API key from integration
 app.get(
   '/transitland/routes/:z/:x/:y',
   async ({ params }) => {
@@ -283,7 +279,6 @@ app.get(
   },
 )
 
-// Proxy Transitland stop tiles with API key from integration
 app.get(
   '/transitland/stops/:z/:x/:y',
   async ({ params }) => {
@@ -586,23 +581,8 @@ async function fetchMartinTile(
     return { tile: miss, noStore: response.status !== 404 }
   }
 
-    /**
-     * Forward the tile compressed, as Barrelman sent it.
-     *
-     * This used to read the body through `fetch()`'s transparent unzip and
-     * re-emit it with no Content-Encoding, so a tile that left Barrelman at
-     * 275 KB left here at 463 KB, and the CDN re-compressed it for the
-     * browser. That hid the cost on the one hop that crosses a network —
-     * the edge filling its cache from an origin ~100 ms away, where the
-     * extra 190 KB is roughly another round trip of TCP slow start.
-     *
-     * Passed through rather than re-zipped: gzipping a dense tile takes
-     * ~10 ms of synchronous CPU, per tile, on the one thread serving every
-     * request. Only an upstream that sent it plain pays that.
-     *
-     * Stored gzipped too, so the cache's byte budget holds ~1.7x the tiles
-     * and a hit is a straight handoff.
-     */
+    // Kept gzipped as Barrelman sent it: re-zipping a dense tile costs ~10 ms of
+    // synchronous CPU, and the cache holds more tiles compressed.
     // Judged by the gzip magic number, never the header: a fetch that
     // unzipped anyway still reports `content-encoding: gzip`, and trusting
     // it would label plain bytes as gzip and hand every client a corrupt
@@ -628,23 +608,11 @@ async function fetchMartinTile(
   return { tile, noStore: false }
 }
 
-// Proxy vector tile requests through the Barrelman integration.
-//
-// Barrelman fronts Martin at /tiles/{source}/{z}/{x}/{y} — the same prefix the
-// portolan proxy below uses, and the same auth: the integration's apiKey as a
-// Bearer header. This used to address a bare
-// Martin instead, at /{source}/{z}/{x}/{y} on a `martinHost` config field, and
-// both halves of that had rotted: Barrelman moved tiles behind /tiles/* when it
-// made them metered and revocable (there is no unmetered tile key any more),
-// and `martinHost` is not a field `BarrelmanConfig` has ever carried — so the
-// lookup silently returned undefined and every tile went to the localhost
-// default, whatever the integration was pointed at. The basemap drew nothing.
+// Barrelman fronts Martin at /tiles/{source}/{z}/{x}/{y}, authorised with the
+// integration's apiKey as a Bearer header.
 app.get(
   '/barrelman/:source/:z/:x/:y',
   async ({ params, query, headers: reqHeaders }) => {
-    // Served from memory when we have it. Martin answers in 1-6 ms; the rest
-    // of the ~2 s a client used to wait was the trip to the Barrelman host and
-    // back, which a hit removes entirely.
     const gzipOk = acceptsGzip(reqHeaders['accept-encoding'])
     const ifNoneMatch = reqHeaders['if-none-match']
     const { source, z, x, y } = params

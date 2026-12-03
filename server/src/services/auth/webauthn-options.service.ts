@@ -16,24 +16,8 @@ export const rpName = appName
 
 export const rpID = origins.clientHostname.replace(/:\d+$/, '') // Remove port number
 
-/**
- * Create an webauthn-compliant options object to register or authenticate a passkey.
- *
- * Registration declares the WebAuthn `prf` extension with an EMPTY
- * object — no `eval`. This is the canonical reliable pattern:
- *
- *   create → extensions.prf = {}       (just "please enable PRF")
- *   get    → extensions.prf.eval.first = <salt>   (actually evaluate)
- *
- * Including `prf.eval` during create causes authenticators that can't
- * evaluate in-band (Chrome ≤146 + Windows Hello, older Chrome + Touch
- * ID, some FIDO2 keys) to silently drop the entire PRF extension,
- * leaving the resulting credential PRF-disabled forever. We learned
- * this the hard way — see the Feb 2026 incident notes in the passkey
- * handoff doc. The eval always happens in a follow-up assertion
- * request built by `generatePrfEnrollOptionsForCredential` /
- * `generatePrfAssertionOptions` below.
- */
+// Registration and sign-in both request a PRF evaluation with the constant salt. An
+// authenticator that cannot evaluate in-band still enables PRF, and the client follows up with an assertion.
 export async function generateWebauthnOptions(
   method: 'register' | 'authenticate',
   userId?: string,

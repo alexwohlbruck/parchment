@@ -4,6 +4,7 @@
  * location's country (US EPA, EEA, UK DAQI, China, India, Canada AQHI) and
  * delivered on `weather.airQuality`. See server/src/lib/aqi.ts.
  */
+import { displayTemperature } from '@/lib/weather/weather-units'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { aqiSeverityClass } from '@/lib/weather/aqi'
@@ -62,12 +63,7 @@ const temperature = computed(() => {
   const temp = weather.value.temperature
   if (temp === null || temp === undefined || isNaN(temp)) return '–'
 
-  // Convert to Fahrenheit if imperial
-  if (unitSystem.value === UnitSystem.IMPERIAL) {
-    return Math.round((temp * 9) / 5 + 32)
-  }
-
-  return Math.round(temp)
+  return displayTemperature(temp, unitSystem.value === UnitSystem.IMPERIAL)
 })
 
 const temperatureUnit = computed(() => {

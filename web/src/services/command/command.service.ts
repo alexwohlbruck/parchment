@@ -1,4 +1,5 @@
-import { computed, ref, watch } from 'vue'
+import { watch } from 'vue'
+import { storeToRefs } from 'pinia'
 import mousetrap from 'mousetrap'
 import { CommandName } from '@/lib/command/command-name'
 import { useCommandStore } from '@/stores/command/command.store'
@@ -7,20 +8,18 @@ import { type Command } from '@/types/command.types'
 import { createSharedComposable } from '@vueuse/core'
 import { appEventBus } from '@/lib/event-bus'
 import { useCommandUsageStore } from '@/stores/command/command-usage.store'
-
-const activeCommand = ref<Command | null>(null)
-const activeArgumentIndex = ref<number | null>(null)
-const activeArgument = computed(() => {
-  if (activeCommand.value && activeArgumentIndex.value !== null) {
-    return activeCommand.value.arguments?.[activeArgumentIndex.value]
-  }
-  return null
-})
-const argumentsList = ref<ArgumentType[]>([])
+import { useCommandSessionStore } from '@/stores/command/command-session.store'
 
 function commandService() {
   const commandStore = useCommandStore()
   const usageStore = useCommandUsageStore()
+  const {
+    activeCommand,
+    activeArgumentIndex,
+    activeArgument,
+    argumentsList,
+    currentSearchQuery,
+  } = storeToRefs(useCommandSessionStore())
 
   async function executeCommand(command: Command, ...args: ArgumentType[]) {
     if (!command.action) return
@@ -83,7 +82,6 @@ function commandService() {
   }
 
   // Function to update the search query in the command store
-  const currentSearchQuery = ref('')
   function updateSearchQuery(query: string) {
     currentSearchQuery.value = query
     return query

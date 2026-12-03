@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, onMounted, onUnmounted } from 'vue'
+import { computed } from 'vue'
+import { useVehicleClock } from '@/composables/transit/useVehicleClock'
 import {
   Tooltip,
   TooltipContent,
@@ -67,14 +68,8 @@ const routeTypeLabel = computed(() => {
   return 'Transit'
 })
 
-const now = ref(Date.now())
-let tickTimer: ReturnType<typeof setInterval> | null = null
-onMounted(() => {
-  tickTimer = setInterval(() => { now.value = Date.now() }, 1000)
-})
-onUnmounted(() => {
-  if (tickTimer) clearInterval(tickTimer)
-})
+const clock = useVehicleClock()
+const now = computed(() => clock.value.getTime())
 
 const isStale = computed(() => {
   if (!props.timestamp) return true

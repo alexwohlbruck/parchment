@@ -255,6 +255,9 @@ export function shouldMergePlaces(place1: Place, place2: Place): boolean {
   // Pelias dedupes its own output, so two geocoder rows are distinct: a street
   // and an address on it sit side by side under near-identical names.
   if (place1.externalIds?.[SOURCE.PELIAS] && place2.externalIds?.[SOURCE.PELIAS]) return false
+  // Two OSM elements are two places: a restaurant inside an area of the same name stays separate.
+  const [osm1, osm2] = [place1.externalIds?.[SOURCE.OSM], place2.externalIds?.[SOURCE.OSM]]
+  if (osm1 && osm2 && osm1 !== osm2) return false
 
   // Never merge intersections with non-intersections (e.g. a tram stop named
   // "Hawthorne & 8th" co-located with the road intersection)
@@ -367,8 +370,8 @@ export function mergePlaces(
   const result = cloneDeep(primaryPlace)
 
   for (const place of validPlaces) {
-    // Merge external IDs
-    Object.assign(result.externalIds, place.externalIds)
+    // The primary keeps its own ids; others only fill gaps.
+    result.externalIds = { ...place.externalIds, ...result.externalIds }
 
     // Merge attributed values
     result.name = mergeAttributedValue(result.name, place.name) || result.name

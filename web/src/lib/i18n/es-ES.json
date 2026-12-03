@@ -4574,6 +4574,64 @@
       }
     }
   },
+  "libraryImport": {
+    "title": "Importar de otros mapas",
+    "description": "Trae tus lugares guardados de Google Maps o Apple Maps",
+    "google": {
+      "title": "Google Maps",
+      "steps": "Descarga tus lugares guardados desde {takeout} y elige aquí el archivo zip",
+      "takeout": "Google Takeout",
+      "choose": "Elegir archivo"
+    },
+    "apple": {
+      "title": "Apple Maps",
+      "steps": "Comparte una guía en Apple Maps, copia su enlace y pégalo aquí",
+      "placeholder": "Enlace de la guía",
+      "import": "Importar"
+    },
+    "starred": "Lugares destacados",
+    "guide": "Guía de Apple Maps",
+    "reading": "Leyendo tus lugares…",
+    "finding": "Buscando lugares en el mapa… {done} de {total}",
+    "saving": "Guardando listas… {done} de {total}",
+    "review": {
+      "places": "1 lugar | {count} lugares",
+      "missing": "1 no se encontró | {count} no se encontraron",
+      "frequents": "También guarda {names} en tus lugares frecuentes",
+      "guessed": "1 lugar se encontró solo por el nombre; revísalo después de importar | {count} lugares se encontraron solo por el nombre; revísalos después de importar",
+      "save": "Importar",
+      "cancel": "Cancelar"
+    },
+    "done": {
+      "places": "Se importó 1 lugar | Se importaron {count} lugares",
+      "lists": "En 1 lista | En {count} listas",
+      "frequents": "1 lugar frecuente | {count} lugares frecuentes",
+      "again": "Importar más",
+      "alreadySaved": "1 ya guardado | {count} ya guardados",
+      "notFound": "1 no se encontró | {count} no se encontraron",
+      "nothingNew": "Todo esto ya estaba guardado",
+      "none": "No se importó nada"
+    },
+    "notes": {
+      "title": "1 lugar aún no está en el mapa | {count} lugares aún no están en el mapa",
+      "description": "Elige hasta {max} para dejar una nota pidiendo que los añadan. Las notas son públicas y muestran tu nombre de OpenStreetMap.",
+      "connect": "Conecta OpenStreetMap para dejar notas",
+      "submit": "Dejar notas | Dejar 1 nota | Dejar {count} notas",
+      "outcomes": {
+        "noted": "1 nota dejada | {count} notas dejadas",
+        "mapped": "1 ya está en el mapa | {count} ya están en el mapa",
+        "already-noted": "1 ya reportado | {count} ya reportados",
+        "no-account": "Conecta OpenStreetMap para dejar notas | Conecta OpenStreetMap para dejar notas",
+        "failed": "1 nota falló | {count} notas fallaron"
+      }
+    },
+    "failures": {
+      "empty": "No hay lugares guardados en ese archivo. Incluye Guardado y Maps (tus sitios) al descargar desde Takeout.",
+      "unreadable": "No se pudo leer ese archivo",
+      "badLink": "Ese no es un enlace compartido de una guía de Apple Maps",
+      "failed": "Algo salió mal. Inténtalo de nuevo"
+    }
+  },
   "profilePhoto": {
     "cropTitle": "Ajusta tu foto",
     "zoom": "Zoom",

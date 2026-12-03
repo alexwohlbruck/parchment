@@ -4859,6 +4859,64 @@
       }
     }
   },
+  "libraryImport": {
+    "title": "Import from other maps",
+    "description": "Bring your saved places over from Google Maps or Apple Maps",
+    "google": {
+      "title": "Google Maps",
+      "steps": "Download your saved places from {takeout}, then choose the zip file here",
+      "takeout": "Google Takeout",
+      "choose": "Choose file"
+    },
+    "apple": {
+      "title": "Apple Maps",
+      "steps": "Share a guide in Apple Maps, copy its link and paste it here",
+      "placeholder": "Guide link",
+      "import": "Import"
+    },
+    "starred": "Starred places",
+    "guide": "Apple Maps guide",
+    "reading": "Reading your places…",
+    "finding": "Finding places on the map… {done} of {total}",
+    "saving": "Saving lists… {done} of {total}",
+    "review": {
+      "places": "1 place | {count} places",
+      "missing": "1 couldn't be found | {count} couldn't be found",
+      "frequents": "Also saves {names} to your frequent places",
+      "guessed": "1 place was found by name only, so check it after importing | {count} places were found by name only, so check them after importing",
+      "save": "Import",
+      "cancel": "Cancel"
+    },
+    "done": {
+      "places": "Imported 1 place | Imported {count} places",
+      "lists": "In 1 list | In {count} lists",
+      "frequents": "1 frequent place | {count} frequent places",
+      "again": "Import more",
+      "alreadySaved": "1 already saved | {count} already saved",
+      "notFound": "1 couldn't be found | {count} couldn't be found",
+      "nothingNew": "Everything here is already saved",
+      "none": "Nothing was imported"
+    },
+    "notes": {
+      "title": "1 place isn't on the map yet | {count} places aren't on the map yet",
+      "description": "Pick up to {max} to leave a note asking mappers to add them. Notes are public and show your OpenStreetMap name.",
+      "connect": "Connect OpenStreetMap to leave notes",
+      "submit": "Leave notes | Leave 1 note | Leave {count} notes",
+      "outcomes": {
+        "noted": "1 note left | {count} notes left",
+        "mapped": "1 already on the map | {count} already on the map",
+        "already-noted": "1 already reported | {count} already reported",
+        "no-account": "Connect OpenStreetMap to leave notes | Connect OpenStreetMap to leave notes",
+        "failed": "1 note failed | {count} notes failed"
+      }
+    },
+    "failures": {
+      "empty": "No saved places in that file. Include Saved and Maps (your places) when you download from Takeout.",
+      "unreadable": "Couldn't read that file",
+      "badLink": "That isn't a shared Apple Maps guide link",
+      "failed": "Something went wrong. Try again"
+    }
+  },
   "profilePhoto": {
     "cropTitle": "Adjust your photo",
     "zoom": "Zoom",

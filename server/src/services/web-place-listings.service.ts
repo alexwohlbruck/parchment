@@ -1,19 +1,14 @@
 import { and, eq, gt, isNull, lt, sql } from 'drizzle-orm'
 import { db } from '../db'
 import { webPlaceListings, type WebPlaceListing } from '../schema/web-place-listings.schema'
-import { getOsmConfig } from '../config/osm.config'
 import { logError, logger } from '../lib/logger'
-import { normalizeName } from '../lib/web-place/site-page'
-import { openOsmNoteTexts, osmAccountToken, postOsmNote } from './osm-account.service'
-import { mappedNamesake } from './web-place.service'
+import { maySendNotes, noteUnmappedPlace } from './unmapped-notes.service'
 import type { Place } from '../types/place.types'
 
 /** How long a found place stays open before mappers get a note about it. */
 export const LISTING_TTL_MS = 24 * 60 * 60_000
 const SWEEP_INTERVAL_MS = 10 * 60_000
 const SWEEP_BATCH = 20
-/** About 50 m either side, to find a note someone already left about the place. */
-const NOTE_SEARCH_DEG = 0.0005
 
 type Resolution = NonNullable<WebPlaceListing['resolution']>
 
@@ -40,11 +35,6 @@ export async function resolveWebPlace(id: string, resolution: 'added' | 'noted')
     .update(webPlaceListings)
     .set({ resolvedAt: new Date(), resolution })
     .where(and(eq(webPlaceListings.id, id), isNull(webPlaceListings.resolvedAt)))
-}
-
-/** Development servers only post to the OSM sandbox, never to the real map. */
-function maySendNotes(): boolean {
-  return process.env.NODE_ENV === 'production' || getOsmConfig().server !== 'production'
 }
 
 /** Leaves a note for every expired listing no one added or noted, claiming each first so it's posted once. */
@@ -77,19 +67,8 @@ async function noteListing({ place, userId }: WebPlaceListing): Promise<{ resolu
   const name = place.name?.value
   const text = place.unmapped?.noteText
   if (!center || !name || !text) return { resolution: 'failed' }
-  if (await mappedNamesake(name, center, { near: center })) return { resolution: 'mapped' }
-  if (await openNoteNames(name, center)) return { resolution: 'already-noted' }
-  const token = await osmAccountToken(userId)
-  if (!token) return { resolution: 'no-account' }
-  const note = await postOsmNote(token, center.lat, center.lng, text)
-  return { resolution: 'auto-noted', noteId: note?.properties?.id }
-}
-
-/** True when an open note near the place already names it. */
-async function openNoteNames(name: string, { lat, lng }: { lat: number; lng: number }): Promise<boolean> {
-  const bbox = [lng - NOTE_SEARCH_DEG, lat - NOTE_SEARCH_DEG, lng + NOTE_SEARCH_DEG, lat + NOTE_SEARCH_DEG].join(',')
-  const wanted = ` ${normalizeName(name)} `
-  return (await openOsmNoteTexts(bbox)).some((text) => ` ${normalizeName(text)} `.includes(wanted))
+  const { outcome, noteId } = await noteUnmappedPlace({ name, center, text, userId })
+  return { resolution: outcome === 'noted' ? 'auto-noted' : outcome, noteId }
 }
 
 let timer: ReturnType<typeof setInterval> | null = null

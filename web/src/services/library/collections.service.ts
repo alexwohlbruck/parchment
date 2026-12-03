@@ -504,18 +504,6 @@ export const useCollectionsService = createSharedComposable(() => {
     )
   }
 
-  async function getBookmarksInCollection(collectionId: string) {
-    try {
-      const response = await api.get(
-        `/library/collections/${collectionId}/bookmarks`,
-      )
-      return response.data
-    } catch (error) {
-      toast.error(t('services.collections.fetchBookmarksError'), { cause: error })
-      return []
-    }
-  }
-
   // ============================================================================
   // Encrypted Points
   // ============================================================================
@@ -660,7 +648,6 @@ export const useCollectionsService = createSharedComposable(() => {
     changeScheme,
     deleteCollection,
     setArchived,
-    getBookmarksInCollection,
     getCollectionDisplayName,
     getEncryptedPoints,
     fetchAndDecryptPoints,

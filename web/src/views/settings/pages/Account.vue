@@ -21,6 +21,7 @@ import Sessions from '@/components/auth/Sessions.vue'
 import IdentitySettings from '@/components/identity/IdentitySettings.vue'
 import Billing from '@/components/subscription/BillingSection.vue'
 import DataExportSection from '@/components/data-export/DataExportSection.vue'
+import LibraryImportSection from '@/components/library/import/LibraryImportSection.vue'
 
 const authService = useAuthService()
 const authStore = useAuthStore()
@@ -242,6 +243,8 @@ async function saveName() {
       <Sessions />
 
       <Passkeys />
+
+      <LibraryImportSection />
 
       <DataExportSection />
     </template>

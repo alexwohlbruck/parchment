@@ -3,12 +3,16 @@
 ### Added
 
 * Filter search results by hours: open now, open at a time, or open until a time, on any day of the week. Typing it works too: "cafes open until 10pm".
+* Import your saved lists, starred places and Home and Work from Google Maps, or a shared Apple Maps guide, in Account settings.
+* After an import, ask OpenStreetMap mappers to add saved places that aren't on the map yet.
 
 ### Changed
 
 * Place cards say when a place closes or next opens, not just "Open now" or "Closed".
 
 ### Fixed
+
+* Search no longer hides a place behind a nearby one with a similar name, such as a restaurant on the Coney Island boardwalk behind Coney Island itself.
 
 ## [0.28.3] - 2026-12-03
 

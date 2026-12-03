@@ -30,10 +30,12 @@ import {
   siteLinks,
   siteNames,
   sameName,
+  nameMatch,
   normalizeName,
   typedName,
 } from '../lib/web-place/site-page'
 import { OverpassAdapter } from './integrations/adapters/overpass-adapter'
+import { getPlaceOsmTags, isSignpost } from '../lib/place-tags'
 import { isVacantAddress, replacementTags, sameAddress } from '../lib/web-place/address-match'
 import { forwardGeocode, reverseGeocode } from './geocoding.service'
 import { lookupPlacesByNameAndLocation } from './place.service'
@@ -751,19 +753,39 @@ function formerName(tags: Record<string, string>): string | undefined {
 export async function mappedNamesake(name: string, center: LatLng, options: WebPlaceOptions): Promise<Place | undefined> {
   const results = await lookupPlacesByNameAndLocation(name, center, {
     radius: SAME_PLACE_M,
+    onlySources: [SOURCE.OSM],
     language: options.language,
     signal: options.signal,
   })
-  return results.find((place) => {
+  return closestNamesake(results, name, center, SAME_PLACE_M)
+}
+
+/**
+ * The place named `name` within `maxMeters`. Exact names beat prefixed ones,
+ * mapped places beat other sources (allowed only with `anySource`), the place
+ * itself beats a board or stop named after it, and then the closest wins.
+ */
+export function closestNamesake(
+  places: Place[],
+  name: string,
+  center: LatLng,
+  maxMeters: number,
+  { anySource = false }: { anySource?: boolean } = {},
+): Place | undefined {
+  const ranked = places.flatMap((place) => {
     const at = place.geometry?.value?.center
-    return (
-      place.externalIds?.[SOURCE.OSM] &&
-      place.name.value &&
-      sameName(place.name.value, name) &&
-      at &&
-      distance([center.lng, center.lat], [at.lng, at.lat], { units: 'meters' }) <= SAME_PLACE_M
-    )
+    const match = place.name.value ? nameMatch(place.name.value, name) : null
+    const mapped = Boolean(place.externalIds?.[SOURCE.OSM])
+    if (!match || !at || (!mapped && !anySource)) return []
+    const meters = distance([center.lng, center.lat], [at.lng, at.lat], { units: 'meters' })
+    const rank = [match === 'exact' ? 0 : 1, mapped ? 0 : 1, isSignpost(getPlaceOsmTags(place)) ? 1 : 0]
+    return meters <= maxMeters ? [{ place, rank, meters }] : []
   })
+  const byRank = (a: number[], b: number[]) => a.findIndex((value, i) => value !== b[i])
+  return ranked.sort((a, b) => {
+    const i = byRank(a.rank, b.rank)
+    return i >= 0 ? a.rank[i] - b.rank[i] : a.meters - b.meters
+  })[0]?.place
 }
 
 function siteRoot(url: string): string {

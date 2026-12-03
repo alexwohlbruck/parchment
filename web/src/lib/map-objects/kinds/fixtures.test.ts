@@ -31,7 +31,7 @@ describe('fixtureInstance', () => {
   test('has a model for every glyph, built a unit tall so its height scales it back', () => {
     for (const name of Object.keys(FIXTURE_HEIGHTS)) {
       expect(models, name).toHaveProperty(name)
-      const bytes = readFileSync(resolve(__dirname, '../../../public/models', `${name}.glb`))
+      const bytes = readFileSync(resolve(__dirname, '../../../../public/models', `${name}.glb`))
       const { max } = parseGlb(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer)
       expect(max[1], name).toBeCloseTo(1, 2)
     }

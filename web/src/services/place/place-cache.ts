@@ -1,5 +1,3 @@
-import { defineStore } from 'pinia'
-import { ref } from 'vue'
 import type { Place } from '@/types/place.types'
 
 interface CachedPlace {
@@ -27,16 +25,16 @@ const STALE_TTL_MS = 10 * 60 * 1000 // 10 minutes
  * by `useWidgets` on each mount, which is desired for real-time data
  * (transit departures, etc.).
  */
-export const usePlaceCacheStore = defineStore('placeCache', () => {
+export function createPlaceCache() {
   // request-key → record (used for LRU iteration order)
-  const byRequestKey = ref(new Map<string, CachedPlace>())
+  const byRequestKey = new Map<string, CachedPlace>()
   // place.id → record (for cross-lookup hits)
-  const byPlaceId = ref(new Map<string, CachedPlace>())
+  const byPlaceId = new Map<string, CachedPlace>()
 
   function get(requestKey: string, placeId?: string): CachedPlace | null {
-    const direct = byRequestKey.value.get(requestKey)
+    const direct = byRequestKey.get(requestKey)
     if (direct) return direct
-    if (placeId) return byPlaceId.value.get(placeId) ?? null
+    if (placeId) return byPlaceId.get(placeId) ?? null
     return null
   }
 
@@ -44,21 +42,21 @@ export const usePlaceCacheStore = defineStore('placeCache', () => {
     const record: CachedPlace = { data: place, fetchedAt: Date.now() }
 
     // Re-set on the request map promotes recency for LRU.
-    byRequestKey.value.delete(requestKey)
-    byRequestKey.value.set(requestKey, record)
+    byRequestKey.delete(requestKey)
+    byRequestKey.set(requestKey, record)
 
-    if (place.id) byPlaceId.value.set(place.id, record)
+    if (place.id) byPlaceId.set(place.id, record)
 
-    while (byRequestKey.value.size > MAX_SIZE) {
-      const oldestKey = byRequestKey.value.keys().next().value
+    while (byRequestKey.size > MAX_SIZE) {
+      const oldestKey = byRequestKey.keys().next().value
       if (oldestKey === undefined) break
-      const evicted = byRequestKey.value.get(oldestKey)
-      byRequestKey.value.delete(oldestKey)
+      const evicted = byRequestKey.get(oldestKey)
+      byRequestKey.delete(oldestKey)
       // Drop the placeId index too, but only if it still points at the
       // evicted record — a newer entry may share the same place id.
       if (evicted?.data.id) {
-        const current = byPlaceId.value.get(evicted.data.id)
-        if (current === evicted) byPlaceId.value.delete(evicted.data.id)
+        const current = byPlaceId.get(evicted.data.id)
+        if (current === evicted) byPlaceId.delete(evicted.data.id)
       }
     }
   }
@@ -68,12 +66,14 @@ export const usePlaceCacheStore = defineStore('placeCache', () => {
   }
 
   function clear() {
-    byRequestKey.value.clear()
-    byPlaceId.value.clear()
+    byRequestKey.clear()
+    byPlaceId.clear()
   }
 
   return { get, set, isStale, clear }
-})
+}
+
+export const placeCache = createPlaceCache()
 
 /**
  * Build a stable cache key from a query-param map. Sorted to make

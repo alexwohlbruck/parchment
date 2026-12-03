@@ -9,7 +9,7 @@ import type { SourceId } from '@/types/place.types'
 import { SOURCE } from '@/lib/place/sources'
 import { useSearchStore } from '@/stores/search.store'
 import { useBookmarksStore } from '@/stores/library/bookmarks.store'
-import { usePlaceCacheStore, buildPlaceCacheKey } from '@/stores/place/place-cache.store'
+import { placeCache, buildPlaceCacheKey } from '@/services/place/place-cache'
 import { useRecentsStore } from '@/stores/recents.store'
 import { isSamePlace } from '@/lib/library/external-ids'
 import { localPlace, placeIdExternalIds } from '@/lib/search/local-search'
@@ -25,7 +25,6 @@ function placeService() {
   const currentPlace = ref<Partial<Place> | null>(null)
   const loading = ref(false)
   const { toast } = useAppService()
-  const placeCache = usePlaceCacheStore()
   const inFlightPlaceRequests = new Map<string, Promise<Place | null>>()
 
   /**

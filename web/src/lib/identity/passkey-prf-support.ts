@@ -101,7 +101,7 @@ interface PrfExtensionResult {
   results?: PrfResults
 }
 
-type ResponseWithExtensions = {
+export type PrfExtensionResponse = {
   clientExtensionResults?: {
     prf?: PrfExtensionResult
   }
@@ -141,7 +141,7 @@ function coercePrfFirstToBytes(
  * it as bytes. Otherwise null — caller should do a follow-up assertion.
  */
 export function extractPrfOutputFromRegistration(
-  response: ResponseWithExtensions,
+  response: PrfExtensionResponse,
 ): Uint8Array | null {
   return coercePrfFirstToBytes(
     response.clientExtensionResults?.prf?.results?.first,
@@ -153,7 +153,7 @@ export function extractPrfOutputFromRegistration(
  * but without the `enabled` flag.
  */
 export function extractPrfOutputFromAssertion(
-  response: ResponseWithExtensions,
+  response: PrfExtensionResponse,
 ): Uint8Array | null {
   return coercePrfFirstToBytes(
     response.clientExtensionResults?.prf?.results?.first,
@@ -165,7 +165,7 @@ export function extractPrfOutputFromAssertion(
  * seed, so it never leaves the device. `prf.enabled` stays.
  */
 export function withoutPrfOutput<T extends object>(response: T): T {
-  const extensions = (response as ResponseWithExtensions).clientExtensionResults
+  const extensions = (response as PrfExtensionResponse).clientExtensionResults
   if (!extensions?.prf?.results) return response
   const { results: _results, ...prf } = extensions.prf
   return {

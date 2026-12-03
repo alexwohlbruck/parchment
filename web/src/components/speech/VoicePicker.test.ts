@@ -16,6 +16,7 @@ vi.mock('@/lib/i18n', () => ({
   storedLocale: { value: 'en-US' },
   i18n: { global: { t: () => 'Sample' } },
   translate: () => 'Sample',
+  LOCALES: ['en-US', 'es-ES'],
 }))
 
 const ResponsiveDialog = defineComponent({

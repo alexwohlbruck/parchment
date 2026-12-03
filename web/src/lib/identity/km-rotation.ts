@@ -66,7 +66,7 @@ import {
   buildWrappedKmSlot,
   type WrappedKmSlot,
 } from '@/lib/identity/passkey-prf'
-import { extractPrfOutputFromAssertion } from '@/lib/identity/passkey-prf-support'
+import { extractPrfOutputFromAssertion, type PrfExtensionResponse } from '@/lib/identity/passkey-prf-support'
 import { storeSeed } from '@/lib/identity/key-storage'
 import { keepPinsAcrossSeedChange } from '@/lib/identity/key-pinning'
 
@@ -697,13 +697,7 @@ async function resealSlotWithPasskey(params: {
   }
 
   const prfOutput = extractPrfOutputFromAssertion(
-    assertion as {
-      clientExtensionResults?: {
-        prf?: {
-          results?: { first?: ArrayBuffer | ArrayBufferView | string }
-        }
-      }
-    },
+    assertion as PrfExtensionResponse,
   )
   if (!prfOutput) {
     return {

@@ -78,6 +78,7 @@ export const useIntegrationsStore = defineStore('integrations', () => {
   // Helper to safely get array value (handles corrupted cache data)
   const safeConfigurationsArray = () =>
     Array.isArray(integrationConfigurations.value) ? integrationConfigurations.value : []
+  const configurations = computed(safeConfigurationsArray)
   const safeAvailableArray = () => 
     Array.isArray(availableIntegrations.value) ? availableIntegrations.value : []
 
@@ -299,6 +300,7 @@ export const useIntegrationsStore = defineStore('integrations', () => {
   return {
     getIcon,
     integrationConfigurations,
+    configurations,
     availableIntegrations,
     allIntegrations,
     configuredIntegrations,

@@ -9,23 +9,14 @@ import { ExternalLink, AlertCircle } from 'lucide-vue-next'
 import { useSubscriptionService } from '@/services/subscription/subscription.service'
 import { toast } from '@/lib/toast'
 import PlanSelector from '@/components/subscription/PlanSelector.vue'
+import { billingIntervalKey, formatPrice } from '@/lib/subscription/price-format'
 
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const sub = useSubscriptionService()
 
-function formatPrice(amount: number, currency: string) {
-  const formatted = (amount / 100).toFixed(2).replace(/\.00$/, '')
-  const symbol = currency === 'usd' ? '$' : currency.toUpperCase() + ' '
-  return `${symbol}${formatted}`
-}
-
-function formatInterval(interval: string) {
-  return interval === 'year'
-    ? t('settings.billing.perYear')
-    : t('settings.billing.perMonth')
-}
+const formatInterval = (interval: string) => t(billingIntervalKey(interval))
 
 const formattedSubPrice = computed(() => {
   const d = sub.details.value

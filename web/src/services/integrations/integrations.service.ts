@@ -43,7 +43,7 @@ export function useIntegrationService() {
   async function refreshLayersIfNeeded(integrationId?: string) {
     try {
       // Reload layers if the integration involved can affect map layers
-      const configs = Array.isArray(store.integrationConfigurations) ? store.integrationConfigurations : []
+      const configs = store.configurations
       const justUpdated = configs.find(
         i => i.integrationId === integrationId,
       )
@@ -143,9 +143,7 @@ export function useIntegrationService() {
     // Look up the existing record's scheme. For user-e2ee rows, config updates
     // go straight to the personal-blob endpoint (the server never sees the
     // new config) and only capability updates ride the integrations PUT.
-    const configsBefore = Array.isArray(store.integrationConfigurations)
-      ? store.integrationConfigurations
-      : []
+    const configsBefore = store.configurations
     const existing = configsBefore.find((i) => i.id === id)
 
     if (existing?.scheme === 'user-e2ee' && updates.config) {
@@ -174,7 +172,7 @@ export function useIntegrationService() {
     const response = await api.put(`/integrations/${id}`, updates)
 
     await fetchConfiguredIntegrations()
-    const configsAfterUpdate = Array.isArray(store.integrationConfigurations) ? store.integrationConfigurations : []
+    const configsAfterUpdate = store.configurations
     const updated = configsAfterUpdate.find(i => i.id === id)
     await refreshLayersIfNeeded(updated?.integrationId)
     clearNotesCacheIfNeeded(updated?.integrationId)
@@ -186,7 +184,7 @@ export function useIntegrationService() {
     isLoading.value = true
     error.value = null
 
-    const configsBeforeDelete = Array.isArray(store.integrationConfigurations) ? store.integrationConfigurations : []
+    const configsBeforeDelete = store.configurations
     const deleted = configsBeforeDelete.find(i => i.id === id)
 
     await api.delete(`/integrations/${id}`)
@@ -217,7 +215,7 @@ export function useIntegrationService() {
   }
 
   async function toggleIntegrationEnabled(id: string, enabled: boolean) {
-    const configs = Array.isArray(store.integrationConfigurations) ? store.integrationConfigurations : []
+    const configs = store.configurations
     const integration = configs.find(i => i.id === id)
     if (!integration) return
 
@@ -237,7 +235,7 @@ export function useIntegrationService() {
     capabilityId: IntegrationCapabilityId,
     active: boolean,
   ) {
-    const configs = Array.isArray(store.integrationConfigurations) ? store.integrationConfigurations : []
+    const configs = store.configurations
     const integration = configs.find(i => i.id === id)
     if (!integration) return
 

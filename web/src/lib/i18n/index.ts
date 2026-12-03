@@ -8,6 +8,7 @@ export type { Translate }
 
 type TranslationsSchema = typeof enUS
 export type Locale = 'en-US' | 'es-ES'
+export const LOCALES: Locale[] = ['en-US', 'es-ES']
 
 // Get browser default locale
 const getBrowserLocale = (): Locale => {

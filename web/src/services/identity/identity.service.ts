@@ -42,6 +42,7 @@ import {
   extractPrfOutputFromAssertion,
   extractPrfOutputFromRegistration,
 } from '@/lib/identity/passkey-prf-support'
+import type { PrfExtensionResponse } from '@/lib/identity/passkey-prf-support'
 
 export interface Identity {
   handle: string | null
@@ -365,15 +366,7 @@ export async function enrollPasskeySlot(params: {
     params.passkeyName,
   )
 
-  const regResponse = attestationResponse as {
-    clientExtensionResults?: {
-      prf?: {
-        results?: {
-          first?: ArrayBuffer | ArrayBufferView | string
-        }
-      }
-    }
-  }
+  const regResponse = attestationResponse as PrfExtensionResponse
 
   // Fast path: PRF output came back in-band.
   let prfOutput: Uint8Array | null = extractPrfOutputFromRegistration(
@@ -387,15 +380,7 @@ export async function enrollPasskeySlot(params: {
     try {
       const assertion = await params.assertExistingPasskeyForPrf(passkey.id)
       prfOutput = extractPrfOutputFromAssertion(
-        assertion as {
-          clientExtensionResults?: {
-            prf?: {
-              results?: {
-                first?: ArrayBuffer | ArrayBufferView | string
-              }
-            }
-          }
-        },
+        assertion as PrfExtensionResponse,
       )
     } catch {
       // Cancelled, or a provider that rejects PRF outright. The passkey
@@ -468,9 +453,7 @@ export async function enrollExistingPasskeyAsSlot(params: {
   }
 
   const prfOutput = extractPrfOutputFromAssertion(
-    assertion as {
-      clientExtensionResults?: { prf?: { results?: { first?: string } } }
-    },
+    assertion as PrfExtensionResponse,
   )
   if (!prfOutput) {
     return { slotCreated: false, reason: 'prf-unavailable' }
@@ -540,16 +523,7 @@ export async function unlockSeedWithPasskey(params: {
     credentialId = params.prefetched.credentialId
     prfOutput = params.prefetched.prfOutput
   } else {
-    const assertion = (await params.assertPasskeyForPrf()) as {
-      id: string
-      clientExtensionResults?: {
-        prf?: {
-          results?: {
-            first?: ArrayBuffer | ArrayBufferView | string
-          }
-        }
-      }
-    }
+    const assertion = (await params.assertPasskeyForPrf()) as PrfExtensionResponse & { id: string }
     prfOutput = extractPrfOutputFromAssertion(assertion)
     credentialId = assertion.id
   }

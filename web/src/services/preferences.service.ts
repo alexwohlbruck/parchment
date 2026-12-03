@@ -1,5 +1,5 @@
 import { api } from '@/lib/api'
-import { storedLocale } from '@/lib/i18n'
+import { LOCALES, storedLocale } from '@/lib/i18n'
 import type { Locale } from '@/lib/i18n'
 import { useAppStore } from '@/stores/app.store'
 import { UnitSystem } from '@/types/map.types'
@@ -10,10 +10,8 @@ import type { UserPreferences } from '@/types/preferences.types'
 
 export type { UserPreferences }
 
-const SUPPORTED_LOCALES: Locale[] = ['en-US', 'es-ES']
-
 export function toLocale(value: string): Locale {
-  if (SUPPORTED_LOCALES.includes(value as Locale)) return value as Locale
+  if (LOCALES.includes(value as Locale)) return value as Locale
   if (value.startsWith('es')) return 'es-ES'
   return 'en-US'
 }

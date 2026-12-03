@@ -24,6 +24,7 @@ import {
   isRetriableNetworkError,
 } from '@/lib/network-errors'
 import { sleep } from '@/lib/async'
+import type { PrfExtensionResponse } from '@/lib/identity/passkey-prf-support'
 
 function setAuthHeader(token: string | null) {
   if (token) {
@@ -290,15 +291,7 @@ function authService() {
       // sign-in AND seed unwrap. When missing, autoUnlockAfterSignIn
       // falls back to a fresh PRF assertion (two-tap path).
       const prfOutput = extractPrfOutputFromAssertion(
-        attestationResponse as {
-          clientExtensionResults?: {
-            prf?: {
-              results?: {
-                first?: ArrayBuffer | ArrayBufferView | string
-              }
-            }
-          }
-        },
+        attestationResponse as PrfExtensionResponse,
       )
       const prefetched = prfOutput
         ? { credentialId: attestationResponse.id, prfOutput }

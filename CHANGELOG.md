@@ -5,8 +5,11 @@
 ### Changed
 
 * Navigation uses less battery: the map redraws only as fast as you're moving, and barely at all while you're stopped.
+* Keeping the map open uses less battery: your location dot stops animating when you're still, and its pulse plays 3 times instead of forever.
 
 ### Fixed
+
+* Your location dot glides between GPS updates instead of jumping.
 
 ## [0.28.2] - 2026-12-02
 

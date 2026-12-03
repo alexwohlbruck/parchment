@@ -10,7 +10,7 @@ export interface VehicleCandidate {
   line: string
   color?: string
   textColor?: string
-  routeType?: number
+  routeType?: number | string
   headsign?: string
   departureMs: number
   /** The timetable's departure, where the feed predicts its own. */
@@ -240,7 +240,7 @@ export interface RideSegment {
   lineName?: string
   lineColor?: string | null
   lineTextColor?: string
-  routeType?: number
+  routeType?: number | string
   headsign?: string
   realTimeData?: boolean
   /** Seconds behind the timetable at departure. */

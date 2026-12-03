@@ -1,15 +1,16 @@
 import { capitalize } from '@/lib/string'
 
 /** GTFS route_type → the i18n key naming that mode. */
-export function getRouteTypeKey(routeType?: number): string {
+export function getRouteTypeKey(routeType?: number | string): string {
+  const type = routeType as number
   // Extended (1000+) types share a leading digit range with their basic
   // equivalent; only the handful of families we actually name are mapped.
-  if (routeType === 0 || routeType === 900) return 'tram'
-  if (routeType === 1 || (routeType! >= 400 && routeType! <= 405)) return 'subway'
-  if (routeType === 2 || (routeType! >= 100 && routeType! <= 117)) return 'rail'
-  if (routeType === 4 || routeType === 1000 || routeType === 1200) return 'ferry'
-  if (routeType === 3 || (routeType! >= 700 && routeType! <= 800)) return 'bus'
-  if (routeType === 5 || routeType === 6 || routeType === 7) return 'tram'
+  if (type === 0 || type === 900) return 'tram'
+  if (type === 1 || (type >= 400 && type <= 405)) return 'subway'
+  if (type === 2 || (type >= 100 && type <= 117)) return 'rail'
+  if (type === 4 || type === 1000 || type === 1200) return 'ferry'
+  if (type === 3 || (type >= 700 && type <= 800)) return 'bus'
+  if (type === 5 || type === 6 || type === 7) return 'tram'
   return 'vehicle'
 }
 

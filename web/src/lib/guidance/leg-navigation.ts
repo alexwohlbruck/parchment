@@ -26,8 +26,10 @@ export function nextNavigableLeg(trip: TripOption, after: number): number | null
 export type LegSegment = NavSegmentInput & TransitSegmentInput & GuidedSegment & {
   legIndex?: number
   tripId?: string
-  routeType?: number
+  routeType?: number | string
   lineTextColor?: string
+  lineLongName?: string
+  delay?: number
   duration?: number
   ownership?: string
   end?: { label?: string; location?: { lat: number; lng: number }; place?: { id?: string } | null }
@@ -35,7 +37,7 @@ export type LegSegment = NavSegmentInput & TransitSegmentInput & GuidedSegment &
 }
 
 export function legSegments(trip: TripOption, legIndex: number): LegSegment[] {
-  return (trip.segments as LegSegment[]).filter(
+  return trip.segments.filter(
     s => (s.legIndex ?? 0) === legIndex && (s.geometry?.length ?? 0) > 1,
   )
 }

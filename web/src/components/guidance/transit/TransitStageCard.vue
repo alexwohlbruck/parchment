@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { LegSegment } from '@/lib/guidance/leg-navigation'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ArrowRight, ChevronDown, SignalLow, SignalZero } from 'lucide-vue-next'
@@ -19,8 +20,7 @@ import { useDistanceLabel } from '@/composables/guidance/useDistanceLabel'
 
 const props = defineProps<{
   stage: TransitStage
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  segments: any[]
+  segments: LegSegment[]
   nowMs: number
   certainty?: RideCertainty
   busy?: boolean

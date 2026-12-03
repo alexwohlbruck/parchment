@@ -7,7 +7,7 @@ import { transferAt, type GuidedSegment } from '@/lib/transit/station/station-wa
 export interface AfterRideSegment extends GuidedSegment {
   duration?: number
   lineName?: string
-  lineColor?: string
+  lineColor?: string | null
   lineTextColor?: string
   headsign?: string
   directionLabel?: string
@@ -17,7 +17,7 @@ export interface AfterRideSegment extends GuidedSegment {
 
 export interface NextLine {
   name: string
-  color?: string
+  color?: string | null
   textColor?: string
   toward?: string
 }

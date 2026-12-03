@@ -5,7 +5,7 @@ import type { TransitDetails, TransitRoute, TripCandidate, TripSegment } from '@
 import type { Place } from '@/types/place.types'
 
 /** A segment end whose place may be the client's partial copy of a waypoint's place. */
-type SegmentEnd = Omit<TripSegment['end'], 'place'> & { place?: Partial<Place> }
+type SegmentEnd = Omit<TripSegment['end'], 'place'> & { place?: Partial<Place> | null }
 
 /**
  * Extract transit-specific fields from a segment's transitDetails.

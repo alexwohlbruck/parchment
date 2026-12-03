@@ -40,7 +40,7 @@ interface Watch {
 export interface VehicleQuestion {
   segmentIndex: number
   options: RankedCandidate[]
-  routeType?: number
+  routeType?: number | string
 }
 
 /** Works out which run the rider actually boarded, retargets the ride to it, and asks when it can't tell. */

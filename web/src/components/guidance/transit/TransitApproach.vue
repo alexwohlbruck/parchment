@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { LegSegment } from '@/lib/guidance/leg-navigation'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ChevronDown } from 'lucide-vue-next'
@@ -13,8 +14,7 @@ import ApproachRace from './ApproachRace.vue'
 
 const props = defineProps<{
   departureMs: number
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  segment: any
+  segment: Pick<LegSegment, 'lineName' | 'lineColor' | 'lineTextColor'> | undefined
   nowMs: number
   toStopSec: number
   /** Walking to the stop, so running for it is an option. */

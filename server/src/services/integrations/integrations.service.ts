@@ -56,20 +56,8 @@ export class IntegrationSchemeConflictError extends Error {
   }
 }
 
-/**
- * Background retry for system integrations that failed their startup connection
- * test — most often barrelman. It can be warming up during a co-restart (a few
- * seconds) OR genuinely down for an extended period; either way we must re-init
- * it whenever it comes back, because `initializeWithTest` throws on a failed
- * test and leaves the integration OUT of the cache entirely — so search/transit
- * stay dark until it re-initializes.
- *
- * Exponential backoff (10s → capped at 5min), retried indefinitely rather than
- * abandoned after a fixed budget: a bounded budget meant a longer-than-a-minute
- * outage left the dependency excluded until a manual server restart. The cost of
- * retrying forever is one connection test per failed integration per ≤5min —
- * negligible — and each stops the moment it initializes.
- */
+// A system integration that fails its startup test is left out of the cache, so it is
+// retried with backoff (10s up to 5min) for as long as it takes to come back.
 async function retrySystemIntegrations(
   failed: IntegrationRecord[],
   attempt = 1,
@@ -100,16 +88,8 @@ async function retrySystemIntegrations(
   }
 }
 
-/**
- * Reconcile stored capabilities for system integrations with the capabilities
- * the code now declares. System integrations are code-defined (not user-tuned),
- * so when a new capability is added to an integration's `capabilityIds` (e.g.
- * brandCatalog on Barrelman), append it as active — mirroring create-time
- * behavior where all capabilityIds start active. Never removes capabilities an
- * operator may have disabled. Persists to the DB and mutates the in-memory
- * records so this startup uses the updated set. Resolves the long-standing TODO
- * in getConfiguredIntegrations.
- */
+// Appends capabilities the code has gained since a system row was stored, as active.
+// Never removes one an operator may have disabled.
 async function reconcileSystemCapabilities(
   records: IntegrationRecord[],
 ): Promise<void> {
@@ -148,7 +128,6 @@ export async function initializeIntegrations() {
   logger.debug('Initializing integrations on server startup...')
 
   try {
-    // Get system-wide integrations first (where userId is null)
     const systemIntegrations = await getConfiguredIntegrations()
     // Backfill any capabilities added in code since these records were created.
     await reconcileSystemCapabilities(systemIntegrations)
@@ -158,7 +137,6 @@ export async function initializeIntegrations() {
       'System integrations',
     )
 
-    // Initialize system integrations in parallel
     const systemResults = await Promise.allSettled(
       systemIntegrations.map((integration) => {
         logger.debug(
@@ -177,10 +155,7 @@ export async function initializeIntegrations() {
       }
     }
 
-    // Retry the failures in the background (non-blocking) — barrelman in
-    // particular can still be warming up during a co-restart, and its
-    // connection test fails until it's ready. Recovering here avoids the
-    // transit-goes-dark-until-manual-restart trap.
+    // Non-blocking: a dependency may still be warming up.
     const failedSystem = systemIntegrations.filter(
       (_, i) => systemResults[i].status === 'rejected',
     )
@@ -188,11 +163,9 @@ export async function initializeIntegrations() {
       void retrySystemIntegrations(failedSystem)
     }
 
-    // Get all users
     const allUsers = await db.select().from(users)
     logger.debug(`Found ${allUsers.length} users`)
 
-    // Initialize user-specific integrations in parallel
     const userResults = await Promise.allSettled(
       allUsers.map(async (user) => {
         const userIntegrations = await getConfiguredIntegrations(user.id)
@@ -247,7 +220,6 @@ export async function initializeIntegrations() {
   }
 }
 
-// Helper functions
 
 // Track integration-ids we've already warned about this process so startup
 // logs don't repeat the same "unreadable row" error per row.

@@ -9,7 +9,7 @@ import { comfortableShare, legStretches, stretchAt, type Stretch } from '@/lib/d
 import { headsUpHazards, legHeadsUp } from '@/lib/directions/leg-heads-up'
 import { maneuverKind } from '@/lib/directions/maneuver'
 import { modeColor, movingDuration } from '@/lib/directions/trip-display'
-import { getSegmentIcon } from '@/lib/directions/travel-mode-icons'
+import { getSegmentIcon } from '@/components/directions/travel-mode-icons'
 import { hazardCounts } from '@/lib/guidance/hazards'
 import type { RouteProfileType } from '@/lib/directions/route-profile-colors'
 import { formatDurationLong } from '@/lib/time-format'

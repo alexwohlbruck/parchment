@@ -53,7 +53,7 @@ import { useI18n } from 'vue-i18n'
 import { AppRoute } from '@/router/app-route'
 import { freeModeFor } from '@/lib/guidance/free-roam'
 import { useStartFreeRoam } from '@/composables/guidance/useStartFreeRoam'
-import { getModeIcon } from '@/lib/directions/travel-mode-icons'
+import { getModeIcon } from '@/components/directions/travel-mode-icons'
 import { CURRENT_LOCATION_ID } from '@/lib/directions/current-location'
 
 const route = useRoute()

@@ -1,4 +1,4 @@
-import { longestTransitSegment, tripType, type TripTypeSegment } from './trip-type'
+import { longestTransitSegment, tripType, type TripTypeSegment } from '@/lib/directions/trip-type'
 import {
   FootprintsIcon,
   TrainFrontIcon,

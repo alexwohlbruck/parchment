@@ -42,7 +42,7 @@ import {
   PlusIcon,
   TrashIcon,
 } from 'lucide-vue-next'
-import { getVehicleIcon } from '@/lib/directions/travel-mode-icons'
+import { getVehicleIcon } from '@/components/directions/travel-mode-icons'
 
 const { t, te } = useI18n()
 

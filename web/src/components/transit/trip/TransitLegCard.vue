@@ -11,7 +11,7 @@ import ServiceAlertCard from '@/components/transit/alerts/ServiceAlertCard.vue'
 import BoardingHint from './BoardingHint.vue'
 import LegCardSurface from '@/components/directions/trip/LegCardSurface.vue'
 import { TRIP_MODE_COLORS, formatClock, rideDirection, segmentRail } from '@/lib/directions/trip-display'
-import { getSegmentIcon } from '@/lib/directions/travel-mode-icons'
+import { getSegmentIcon } from '@/components/directions/travel-mode-icons'
 import { formatDurationLong } from '@/lib/time-format'
 import type { ServiceAlert } from '@/types/transit.types'
 

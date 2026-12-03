@@ -18,7 +18,7 @@ vi.mock('vue-i18n', async importOriginal => ({
   }),
 }))
 // Icons → trivial stub components so getSegmentIcon/getModeIcon resolve
-vi.mock('@/lib/directions/travel-mode-icons', () => ({
+vi.mock('@/components/directions/travel-mode-icons', () => ({
   getSegmentIcon: () => ({ template: '<i class="seg-icon" />' }),
   getModeIcon: () => ({ template: '<i class="mode-icon" />' }),
   getTripTypeIcon: () => ({ template: '<i class="mode-icon" />' }),

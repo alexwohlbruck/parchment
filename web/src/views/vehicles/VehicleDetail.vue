@@ -19,7 +19,7 @@ import {
   ArrowRightIcon,
   SettingsIcon,
 } from 'lucide-vue-next'
-import { getVehicleIcon } from '@/lib/directions/travel-mode-icons'
+import { getVehicleIcon } from '@/components/directions/travel-mode-icons'
 import { useI18n } from 'vue-i18n'
 import { formatTimeAgo as sharedTimeAgo } from '@/lib/time-format'
 

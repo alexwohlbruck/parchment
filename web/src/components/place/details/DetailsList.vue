@@ -26,7 +26,7 @@ import {
   getTimezoneDifference,
   formatRawHours,
 } from '@/lib/place/place-hours'
-import { resolveIconByName } from '@/lib/place/osm-tag-icons'
+import { resolveIconByName } from '@/components/place/display-chip-icons'
 import { SOURCE } from '@/lib/place/sources'
 import { encode } from 'pluscodes'
 import { loadWhatFreeWords } from '@server/lib/whatfreewords'

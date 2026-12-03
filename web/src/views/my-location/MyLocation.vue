@@ -19,7 +19,7 @@ import { useAppStore } from '@/stores/app.store'
 import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import { UnitSystem } from '@/types/map.types'
 import type { Place } from '@/types/place.types'
-import { getModeIcon } from '@/lib/directions/travel-mode-icons'
+import { getModeIcon } from '@/components/directions/travel-mode-icons'
 
 const { t } = useI18n()
 const router = useRouter()

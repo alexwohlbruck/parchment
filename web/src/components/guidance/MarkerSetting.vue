@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import { vehicleChoice, type PuckMode } from '@/lib/guidance/vehicle-indicator'
-import { getModeIcon } from '@/lib/directions/travel-mode-icons'
+import { getModeIcon } from '@/components/directions/travel-mode-icons'
 import VehiclePicker from './VehiclePicker.vue'
 import VehicleThumbnail from './VehicleThumbnail.vue'
 

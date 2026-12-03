@@ -32,7 +32,7 @@ import type { Route } from '@/types/routes.types'
 import { formatDurationLong } from '@/lib/time-format'
 import { boundsOfPoints } from '@/lib/geo/map-bounds'
 import { StatRow, type StatRowItem } from '@/components/ui/stat'
-import { getModeIcon } from '@/lib/directions/travel-mode-icons'
+import { getModeIcon } from '@/components/directions/travel-mode-icons'
 import { chartGeometry } from '@/lib/directions/chart-geometry'
 
 const props = defineProps<{ id: string }>()

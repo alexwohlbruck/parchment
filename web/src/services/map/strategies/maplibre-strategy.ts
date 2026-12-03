@@ -92,6 +92,7 @@ import {
   BUILDING_HEIGHT_EXPRESSION,
   BUILDING_BASE_EXPRESSION,
   BUILDING_ROOF_EDGE_LAYER,
+  type FlavorId,
 } from '@/lib/map-style'
 import { imageryStyle, isImageryStyleId, photorealisticSource, type ImagerySource } from '@/lib/imagery/imagery-stack'
 import type { PhotorealisticLayer } from '@/lib/imagery/photorealistic-layer'
@@ -516,8 +517,8 @@ export class MaplibreStrategy extends MapStrategy {
     this.bridgeLabels = attachBridgeLabels(this.mapInstance, () => this.deckLayer && { surfaceAt: (lng, lat) => this.deckLayer?.surfaceAt(lng, lat) ?? null, footprints: () => this.deckLayer?.footprints() ?? null, version: this.deckLayer.version })
     this.golfPins = attachGolfPins(this.mapInstance)
     this.indoorTerrain = attachIndoorTerrain(this.mapInstance, fineTerrain, this.terrainCarver)
-    this.indoorFlights = attachIndoorFlights(this.mapInstance, () => (this.options.theme === 'dark' ? 'dark' : 'light'))
-    this.chartPaper = attachChartPaper(this.mapInstance, () => (this.options.theme === 'dark' ? 'dark' : 'light'))
+    this.indoorFlights = attachIndoorFlights(this.mapInstance, () => this.flavor)
+    this.chartPaper = attachChartPaper(this.mapInstance, () => this.flavor)
     this.campusLabels = attachCampusLabels(this.mapInstance)
     this.indoor = attachIndoor(this.mapInstance, {
       focus: focus => {
@@ -844,7 +845,7 @@ export class MaplibreStrategy extends MapStrategy {
   private applyLandmarks() {
     const map = this.mapInstance
     const want = this.objectsShown() && !!this.tileServerUrl && !!map.getSource(LANDMARK_SOURCE)
-    const flavor = this.options.theme === 'dark' ? 'dark' : 'light'
+    const flavor = this.flavor
     // Settings applied while the first tiles load land here too; the wait adds the layer.
     if (want && this.landmarksAfterTiles && this.landmarksAfterTiles === map.style) return
 
@@ -1055,7 +1056,7 @@ export class MaplibreStrategy extends MapStrategy {
     if (!this.objectsShown()) return flat()
     if (!map.style?._loaded) return
 
-    const flavor = this.options.theme === 'dark' ? 'dark' : 'light'
+    const flavor = this.flavor
     // Already drawing: a flavor change is a uniform, not a rebuild.
     if (map.getLayer(OBJECT_LAYER_ID) && this.objectLayer) {
       this.objectLayer.setFlavor(objectPalette(flavor), seasonRamps(flavor, this.seasons))
@@ -1103,8 +1104,12 @@ export class MaplibreStrategy extends MapStrategy {
   }
 
   private deckRouteColors: { route: string; casing: string } | null = null
+  private get flavor(): FlavorId {
+    return this.options.theme === 'dark' ? 'dark' : 'light'
+  }
+
   /** The landmarks' flavor in this map style: their trees the object layer's and their lawns the basemap's grass, both in the plants' season. */
-  private landmarkFlavor(flavor: 'light' | 'dark') {
+  private landmarkFlavor(flavor: FlavorId) {
     const style = this.options.mapStyle
     const year = this.plantYear()
     const leaves = Object.entries(seasonRamps(flavor, this.seasons)).flatMap(([role, ramp]) =>
@@ -1113,7 +1118,7 @@ export class MaplibreStrategy extends MapStrategy {
     return landmarkFlavor(flavor, style, { ...objectPalette(flavor), ...Object.fromEntries(leaves) }, grass)
   }
 
-  private deckPalette(flavor: 'light' | 'dark') {
+  private deckPalette(flavor: FlavorId) {
     const colors = this.deckRouteColors
     const base = deckPalette(flavor, this.options.mapStyle)
     return colors ? withRouteColors(base, colors.route, colors.casing) : base
@@ -1122,7 +1127,7 @@ export class MaplibreStrategy extends MapStrategy {
   setDeckRouteColors(colors: { route: string; casing: string } | null) {
     if (colors?.route === this.deckRouteColors?.route && colors?.casing === this.deckRouteColors?.casing) return
     this.deckRouteColors = colors
-    this.deckLayer?.setPalette(this.deckPalette(this.options.theme === 'dark' ? 'dark' : 'light'))
+    this.deckLayer?.setPalette(this.deckPalette(this.flavor))
   }
 
   private deckRouteTrack: RouteTrack | null = null
@@ -1165,7 +1170,7 @@ export class MaplibreStrategy extends MapStrategy {
     const map = this.mapInstance
     const active = this.decksWanted() && !!map.getTerrain?.()
     const drawn = this.objectsShown()
-    const flavor = this.options.theme === 'dark' ? 'dark' : 'light'
+    const flavor = this.flavor
     // Probed rather than read off `getStyle()`, which the deck layer would otherwise serialise on every styledata.
     const routes = () => {
       const ids: string[] = []
@@ -1299,7 +1304,7 @@ export class MaplibreStrategy extends MapStrategy {
 
   override setSeasons(value: boolean) {
     this.seasons = value
-    const flavor = this.options.theme === 'dark' ? 'dark' : 'light'
+    const flavor = this.flavor
     this.objectLayer?.setFlavor(objectPalette(flavor), seasonRamps(flavor, value))
     this.applyYear()
   }
@@ -1312,7 +1317,7 @@ export class MaplibreStrategy extends MapStrategy {
   /** Grass, cemeteries and woods in the plants' season, or the style's own green with seasons off; woods turn to soil under the 3D forest. */
   private applyGround() {
     const map = this.mapInstance
-    const flavor = this.options.theme === 'dark' ? 'dark' : 'light'
+    const flavor = this.flavor
     const year = this.plantYear()
     for (const layer of Object.keys(GROUND_LAYERS) as GroundLayer[]) {
       if (!map.getLayer(layer)) continue
@@ -1361,7 +1366,7 @@ export class MaplibreStrategy extends MapStrategy {
     if (!this.mapInstance.getLayer(buildingLayerId)) return
 
     const active = this.buildingShade && this.map3dBuildings
-    const flavor = this.options.theme === 'dark' ? 'dark' : 'light'
+    const flavor = this.flavor
     if (active) {
       const key = `${flavor}|${this.options.mapStyle}`
       if (!liveBuildingShade() || this.shadeKey !== key) {
@@ -1493,7 +1498,7 @@ export class MaplibreStrategy extends MapStrategy {
   private transitPoisHidden = false
 
   private styleOptions(tileServerUrl: string) {
-    const theme = this.options.theme === 'dark' ? 'dark' : 'light'
+    const theme = this.flavor
     return {
       tileServerUrl,
       theme: theme as 'light' | 'dark',
@@ -1536,7 +1541,7 @@ export class MaplibreStrategy extends MapStrategy {
     if (changes.sky) map.setSky(changes.sky.value as any)
     if (basement) this.fadeSurface(true)
 
-    const flavor = this.options.theme === 'dark' ? 'dark' : 'light'
+    const flavor = this.flavor
     this.groundPaint.clear()
     this.applyGround()
     this.applyBuildingShade()
@@ -1627,7 +1632,7 @@ export class MaplibreStrategy extends MapStrategy {
 
   setMapStyle(styleId: MapStyleId) {
     this.options.mapStyle = styleId
-    this.deckLayer?.setPalette(this.deckPalette(this.options.theme === 'dark' ? 'dark' : 'light'))
+    this.deckLayer?.setPalette(this.deckPalette(this.flavor))
     this.reloadStyle()
   }
 

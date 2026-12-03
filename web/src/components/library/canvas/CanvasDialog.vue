@@ -22,6 +22,7 @@ import CanvasPrivacySection from './CanvasPrivacySection.vue'
 import PrivacyPicker from '@/components/library/privacy/PrivacyPicker.vue'
 import type { ThemeColor } from '@/lib/color/theme-color'
 import type { Canvas, CanvasScheme } from '@/types/canvas.types'
+import { canvasShareUrl } from '@/lib/canvas/canvas-share'
 
 const open = defineModel<boolean>('open', { required: true })
 
@@ -94,7 +95,7 @@ async function switchScheme(target: CanvasScheme) {
 
 const shareUrl = computed(() =>
   props.canvas?.publicToken
-    ? `${window.location.origin}/c/${props.canvas.publicToken}`
+    ? canvasShareUrl(props.canvas.publicToken)
     : null,
 )
 

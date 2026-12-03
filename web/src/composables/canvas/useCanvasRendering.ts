@@ -75,6 +75,7 @@ import {
   MARKER_CONTRAST_COLOR,
   MARKER_ICON_SIZE,
 } from '@/lib/layers/core-layers'
+import { isAreaTool } from '@/lib/canvas/canvas-geo'
 
 /**
  * The bare glyph a `disc` pin wears, under the same image-id scheme saved
@@ -123,8 +124,6 @@ const STROKE_DASHES: Record<string, number[] | undefined> = {
   dotted: [0.2, 1.8],
 }
 
-/** The tools that draw an area, and so need a fill layer under them. */
-const AREA_TOOLS = new Set(['polygon', 'rectangle', 'circle', 'isochrone'])
 
 /**
  * What a run of marks actually asks the style for.
@@ -168,7 +167,7 @@ function runLayers(annotations: CanvasAnnotation[]): RunLayers {
         cap: style.strokeCap,
       })
     }
-    if (AREA_TOOLS.has(annotation.tool)) fill = true
+    if (isAreaTool(annotation.tool)) fill = true
     if (annotation.label && annotation.labelVisible !== false) labels = true
   }
 

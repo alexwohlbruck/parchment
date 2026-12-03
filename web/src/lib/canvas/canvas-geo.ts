@@ -20,6 +20,9 @@ type StoredAnnotation = Omit<CanvasAnnotation, 'id'>
 
 const AREA_TOOLS: AnnotationTool[] = ['polygon', 'rectangle', 'circle', 'isochrone']
 
+/** Whether a tool draws a shape that takes a fill. */
+export const isAreaTool = (tool: AnnotationTool) => AREA_TOOLS.includes(tool)
+
 function stored(annotation: CanvasAnnotation): StoredAnnotation {
   const { id: _id, routed, isochrone, ...rest } = annotation
   return {
@@ -40,7 +43,7 @@ function simplestyle(
     stroke: color,
     'stroke-width': style.strokeWidth,
     'stroke-opacity': style.strokeOpacity,
-    ...(AREA_TOOLS.includes(annotation.tool) && {
+    ...(isAreaTool(annotation.tool) && {
       fill: style.fillColor,
       'fill-opacity': style.fillOpacity,
     }),

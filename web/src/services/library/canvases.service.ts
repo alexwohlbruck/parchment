@@ -36,6 +36,7 @@ import {
   type CreateCanvasParams,
 } from '@/types/canvas.types'
 import { stampMetadata } from '@/lib/library/display-metadata'
+import { canvasShareUrl } from '@/lib/canvas/canvas-share'
 
 /**
  * Canvases service — fetch, decrypt, and persist user-built maps.
@@ -498,7 +499,7 @@ export const useCanvasesService = createSharedComposable(() => {
       )
       const token = data.publicToken as string
       canvasesStore.upsertCanvas({ ...canvas, publicToken: token, isPublic: true })
-      return `${window.location.origin}/c/${token}`
+      return canvasShareUrl(token)
     } catch (error) {
       const status = (error as { response?: { status?: number } })?.response?.status
       toast.error(

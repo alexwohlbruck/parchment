@@ -33,6 +33,7 @@ import { formatDurationLong } from '@/lib/time-format'
 import { boundsOfPoints } from '@/lib/geo/map-bounds'
 import { StatRow, type StatRowItem } from '@/components/ui/stat'
 import { getModeIcon } from '@/lib/directions/travel-mode-icons'
+import { chartGeometry } from '@/lib/directions/chart-geometry'
 
 const props = defineProps<{ id: string }>()
 
@@ -69,15 +70,7 @@ const stats = computed(
   },
 )
 
-const chartGeometry = computed(() => {
-  const body = route.value?.body
-  if (!body?.geometry) return []
-  return body.geometry.map(([lng, lat], i) => ({
-    lng,
-    lat,
-    elevation: body.elevation?.[i],
-  }))
-})
+const chartPoints = computed(() => chartGeometry(route.value?.body?.geometry ?? [], route.value?.body?.elevation))
 const hasElevation = computed(() => !!route.value?.body?.elevation?.length)
 const isPrivate = computed(() => route.value?.scheme === 'user-e2ee')
 
@@ -170,7 +163,7 @@ async function remove() {
         <div v-if="hasElevation" class="mt-3">
           <ElevationChart
             :segment-index="0"
-            :geometry="chartGeometry"
+            :geometry="chartPoints"
             :mode="route.mode"
             :total-elevation-gain="stats.elevationGain"
             :total-elevation-loss="stats.elevationLoss"

@@ -49,6 +49,7 @@ import type { RouteMode } from '@/types/routes.types'
 import { formatDurationLong } from '@/lib/time-format'
 import { Spinner } from '@/components/ui/spinner'
 import { useUndoScope } from '@/composables/useUndoScope'
+import { chartGeometry } from '@/lib/directions/chart-geometry'
 
 const props = defineProps<{ id?: string }>()
 
@@ -79,14 +80,7 @@ const modes: { id: RouteMode; label: string; icon: any }[] = [
 ]
 
 
-// Build the {lng,lat,elevation} array the ElevationChart expects.
-const chartGeometry = computed(() =>
-  geometry.value.map(([lng, lat], i) => ({
-    lng,
-    lat,
-    elevation: elevation.value[i],
-  })),
-)
+const chartPoints = computed(() => chartGeometry(geometry.value, elevation.value))
 const hasElevation = computed(() => elevation.value.length > 0)
 
 // ── Map click → add waypoint ───────────────────────────────────────────────
@@ -351,7 +345,7 @@ async function confirmSave() {
         <div v-if="hasElevation" class="mt-3">
           <ElevationChart
             :segment-index="0"
-            :geometry="chartGeometry"
+            :geometry="chartPoints"
             :mode="mode"
             :total-elevation-gain="stats?.elevationGain"
             :total-elevation-loss="stats?.elevationLoss"

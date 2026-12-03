@@ -33,7 +33,6 @@ import {
   timetabledRemaining,
   transitStage,
   type RideStop,
-  type TransitSegmentInput,
   type TransitStage,
 } from '@/lib/guidance/transit-progress'
 import { estimatedPuck, estimatedStage, RideEstimator, rideFix, VEHICLE_ACCURACY, type RideEstimate } from '@/lib/guidance/ride-estimator'
@@ -77,8 +76,9 @@ import { DEFAULT_VEHICLE_PREFERENCES, vehicleChoice, type PuckMode, type Vehicle
 import { stationGuideTarget, type StationGuideTarget } from '@/lib/guidance/station-guide'
 import { advanceProgress, startProgress, updateProgress, type StationProgress, type StationReading } from '@/lib/guidance/station-progress'
 import { DEFAULT_STRIDE } from '@/lib/guidance/pedometer'
-import { stationStepText, type GuidedSegment } from '@/lib/transit/station/station-walks'
+import { stationStepText } from '@/lib/transit/station/station-walks'
 import { distanceMeters } from '@/lib/geo/geodesy'
+import { type LegSegment, legSegments, routeLanePlans } from '@/lib/guidance/leg-navigation'
 
 const puckOrigin = (puck: PuckState) => ({
   position: rerouteOrigin(puck.position, puck.bearing, puck.speed),
@@ -115,27 +115,6 @@ export interface GuidanceProgress extends ProgressSummary {
   turnAround: TurnAround | null
 }
 
-type LegSegment = NavSegmentInput & TransitSegmentInput & GuidedSegment & {
-  legIndex?: number
-  tripId?: string
-  routeType?: number
-  lineTextColor?: string
-  duration?: number
-  ownership?: string
-  end?: { label?: string; location?: { lat: number; lng: number }; place?: { id?: string } | null }
-  sharedMobilityDetails?: { stationName?: string; toStationName?: string; availableDocks?: number } | null
-}
-
-export function legSegments(trip: TripOption, legIndex: number): LegSegment[] {
-  return (trip.segments as LegSegment[]).filter(
-    s => (s.legIndex ?? 0) === legIndex && (s.geometry?.length ?? 0) > 1,
-  )
-}
-
-/** The lane plans the route came with, by step. */
-function routeLanePlans(route: NavRoute): Map<number, LanePlan> {
-  return new Map(route.steps.flatMap(step => (step.lanePlan ? [[step.index, step.lanePlan] as const] : [])))
-}
 
 export const useGuidanceStore = defineStore('guidance', () => {
   const navigationPreferences = useNavigationPreferencesStore()

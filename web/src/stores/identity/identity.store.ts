@@ -25,12 +25,8 @@ import { resetServerIdentity, type ResetProof } from '@/services/identity/identi
 import { useAuthService } from '@/services/auth/auth.service'
 import { useAuthStore } from '@/stores/auth.store'
 import { exportPublicKey, type DerivedKeys } from '@/lib/identity/key-derivation'
-import {
-  rotateMasterKey,
-  RotationConflictError,
-  RotationCancelledError,
-  type KeyRotationPhase,
-} from '@/services/identity/key-rotation.service'
+import { rotateMasterKey } from '@/services/identity/key-rotation.service'
+import { RotationConflictError, RotationCancelledError, type KeyRotationPhase } from '@/lib/identity/rotation/rotation-errors'
 import { getSeed } from '@/lib/identity/key-storage'
 import { resetBlobKeyVersion } from '@/services/identity/personal-blob.service'
 import { flushAllPendingRevocations } from '@/services/identity/revocations.service'

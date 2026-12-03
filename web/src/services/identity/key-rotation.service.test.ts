@@ -84,12 +84,8 @@ import {
   encryptCollectionMetadata,
   encryptCollectionPoint,
 } from '@/lib/identity/library-crypto'
-import {
-  rotateMasterKey,
-  RotationAbortedError,
-  RotationCancelledError,
-  RotationConflictError,
-} from './key-rotation.service'
+import { rotateMasterKey } from './key-rotation.service'
+import { RotationAbortedError, RotationCancelledError, RotationConflictError } from '@/lib/identity/rotation/rotation-errors'
 import {
   openCollectionShare,
   sealCollectionShare,

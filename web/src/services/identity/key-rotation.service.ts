@@ -31,18 +31,11 @@ import {
   deriveCollectionKey,
   exportPublicKey,
   importPublicKey,
-  PERSONAL_KEY_CONTEXT,
   type DerivedKeys,
 } from '@/lib/identity/key-derivation'
 import { seedToRecoveryWords } from '@/lib/identity/recovery-words'
+import { encryptEnvelopeString, decryptEnvelopeString } from '@/lib/identity/crypto-envelope'
 import {
-  encryptEnvelopeString,
-  decryptEnvelopeString,
-  type AAD,
-} from '@/lib/identity/crypto-envelope'
-import {
-  encryptCollectionMetadata,
-  decryptCollectionMetadata,
   encryptCollectionPoint,
   decryptCollectionPoint,
   encryptRouteMetadata,
@@ -69,6 +62,8 @@ import {
 import { extractPrfOutputFromAssertion, type PrfExtensionResponse } from '@/lib/identity/passkey-prf-support'
 import { storeSeed } from '@/lib/identity/key-storage'
 import { keepPinsAcrossSeedChange } from '@/lib/identity/key-pinning'
+import { type KeyRotationPhase, RotationConflictError, RotationAbortedError, RotationCancelledError } from '@/lib/identity/rotation/rotation-errors'
+import { type ServerCollection, type ServerSealedRecord, type PreparedEnvelope, type PreparedCollection, personalBlobAad, unreadable, rebuildCollectionMetadata, rebuildSealedRecord } from '@/lib/identity/rotation/rebuild-records'
 
 interface BlobListEntry {
   blobType: string
@@ -82,18 +77,6 @@ interface ServerBlobValue {
   updatedAt: string
 }
 
-interface ServerCollection {
-  id: string
-  scheme: 'server-key' | 'user-e2ee'
-  metadataEncrypted: string | null
-  metadataKeyVersion: number
-}
-
-interface ServerSealedRecord {
-  id: string
-  metadataEncrypted?: string | null
-  bodyEncrypted?: string | null
-}
 
 interface ServerOutgoingShare {
   id: string
@@ -113,62 +96,9 @@ interface ServerIncomingShare {
   status: string
 }
 
-interface PreparedEnvelope {
-  id: string
-  encryptedData: string
-  nonce: string
-}
 
 const LIVE_SHARE_STATUSES = new Set(['pending', 'accepted'])
 
-/**
- * Lifecycle events for the UI to render a progress indicator.
- */
-export type KeyRotationPhase =
-  | { kind: 'starting' }
-  | { kind: 'listing-data' }
-  | { kind: 'reencrypt-blob'; blobType: string; index: number; total: number }
-  | {
-      kind: 'reencrypt-collection'
-      collectionId: string
-      index: number
-      total: number
-    }
-  | {
-      kind: 'resealing-slot'
-      credentialId: string
-      index: number
-      total: number
-    }
-  | { kind: 'confirming-recovery-words' }
-  | { kind: 'committing' }
-  | { kind: 'storing-seed' }
-  | { kind: 'done'; newKmVersion: number }
-
-export class RotationConflictError extends Error {
-  constructor() {
-    super(
-      'Another device rotated your keys first. Sign out and back in so this ' +
-        'device picks up the latest keys, then try again if still needed.',
-    )
-    this.name = 'RotationConflictError'
-  }
-}
-
-/** Something can't be carried over to the new keys, so nothing was changed. */
-export class RotationAbortedError extends Error {
-  constructor(message: string) {
-    super(message)
-    this.name = 'RotationAbortedError'
-  }
-}
-
-export class RotationCancelledError extends Error {
-  constructor() {
-    super('Rotation cancelled. Your keys were not changed.')
-    this.name = 'RotationCancelledError'
-  }
-}
 
 interface RotateParams {
   userId: string
@@ -203,11 +133,6 @@ interface RotateResult {
 interface PreparedBlob {
   blobType: string
   encryptedBlob: string
-}
-interface PreparedCollection {
-  id: string
-  metadataEncrypted?: string
-  points?: Array<{ id: string; encryptedData: string }>
 }
 
 export async function rotateMasterKey(
@@ -440,49 +365,6 @@ export async function rotateMasterKey(
 // Internals
 // ---------------------------------------------------------------------------
 
-function personalBlobAad(userId: string, blobType: string): AAD {
-  return {
-    userId,
-    recordType: 'personal-blob',
-    recordId: blobType,
-    keyContext: PERSONAL_KEY_CONTEXT,
-  }
-}
-
-function unreadable(what: string): RotationAbortedError {
-  return new RotationAbortedError(
-    `Couldn't read ${what} with your current keys, so nothing was changed. Sign out and back in on this device, then try again.`,
-  )
-}
-
-function rebuildCollectionMetadata(params: {
-  userId: string
-  collectionId: string
-  oldEnvelope: string
-  keyVersion: number
-  oldSeed: Uint8Array
-  newSeed: Uint8Array
-}): string {
-  let metadata
-  try {
-    metadata = decryptCollectionMetadata({
-      envelope: params.oldEnvelope,
-      source: { seed: params.oldSeed },
-      userId: params.userId,
-      collectionId: params.collectionId,
-      keyVersion: params.keyVersion,
-    })
-  } catch {
-    throw unreadable('a collection')
-  }
-  return encryptCollectionMetadata({
-    metadata,
-    source: { seed: params.newSeed },
-    userId: params.userId,
-    collectionId: params.collectionId,
-    keyVersion: params.keyVersion,
-  })
-}
 
 /** A private collection's points move to the new seed's key, keeping their ids. */
 async function rebuildCollectionPoints(params: {
@@ -523,29 +405,6 @@ async function rebuildCollectionPoints(params: {
   })
 }
 
-/** Re-encrypt a route's, canvas's or trip's sealed fields; empty when it has none. */
-function rebuildSealedRecord(
-  record: ServerSealedRecord,
-  label: string,
-  reencrypt: Record<'metadata' | 'body', (envelope: string) => string>,
-): Array<{ id: string; metadataEncrypted?: string; bodyEncrypted?: string }> {
-  if (!record.metadataEncrypted && !record.bodyEncrypted) return []
-  try {
-    return [
-      {
-        id: record.id,
-        ...(record.metadataEncrypted && {
-          metadataEncrypted: reencrypt.metadata(record.metadataEncrypted),
-        }),
-        ...(record.bodyEncrypted && {
-          bodyEncrypted: reencrypt.body(record.bodyEncrypted),
-        }),
-      },
-    ]
-  } catch {
-    throw unreadable(`a ${label}`)
-  }
-}
 
 /** Every live share of a private collection, re-sealed with the new owner key. */
 async function resealOutgoingShares(params: {

@@ -1,6 +1,6 @@
 /**
  * Filter + sort state for the Integrations settings page. Extracted from
- * Integrations.vue so the component can focus on rendering — everything
+ * IntegrationsPage.vue so the component can focus on rendering — everything
  * filter-shaped lives here.
  *
  * Usage:

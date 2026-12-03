@@ -1,7 +1,7 @@
 /**
  * Unit tests for integrations page filter, sort, and search logic
  *
- * Tests the filtering/sorting behavior that lives in Integrations.vue
+ * Tests the filtering/sorting behavior that lives in IntegrationsPage.vue
  * by reproducing the same logic against test data.
  */
 

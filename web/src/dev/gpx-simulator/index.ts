@@ -6,7 +6,7 @@
  *     MUST be called before any consumer subscribes (i.e. before
  *     `useGeolocationService()` runs in main.ts).
  *   - `simulatorStore` and `parseGpx` — re-exported for the UI host
- *     (currently the dev-only `Developer.vue` settings page).
+ *     (currently the dev-only `DeveloperPage.vue` settings page).
  *
  * The UI is intentionally NOT mounted here. The settings page
  * imports the store and renders its own controls inline so the

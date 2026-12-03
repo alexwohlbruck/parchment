@@ -1,11 +1,22 @@
-/**
- * Unit tests for integrations page filter, sort, and search logic
- *
- * Tests the filtering/sorting behavior that lives in IntegrationsPage.vue
- * by reproducing the same logic against test data.
- */
+import { beforeEach, describe, test, expect, vi } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
+import { toRaw } from 'vue'
 
-import { describe, test, expect } from 'vitest'
+vi.mock('vue-router', () => ({ useRoute: () => ({ query: {} }) }))
+vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
+vi.mock('@/stores/integrations.store', async () => {
+  const { defineStore } = await import('pinia')
+  const { ref } = await import('vue')
+  return {
+    useIntegrationsStore: defineStore('integrations', () => ({ allIntegrations: ref<unknown[]>([]) })),
+  }
+})
+
+import { useIntegrationsStore } from '@/stores/integrations.store'
+import { useIntegrationFilters, type SortField } from './useIntegrationFilters'
+
+beforeEach(() => setActivePinia(createPinia()))
+
 import {
   IntegrationCapabilityId,
   IntegrationId,
@@ -50,64 +61,46 @@ function makeRecord(
 
 type IntegrationItem = { integration: IntegrationDefinition; config?: IntegrationRecord }
 
-function filterByCapabilities(items: IntegrationItem[], caps: string[]): IntegrationItem[] {
-  if (caps.length === 0) return items
-  return items.filter(({ integration }) =>
-    caps.every(cap => integration.capabilities.includes(cap as IntegrationCapabilityId)),
-  )
+type Filters = ReturnType<typeof useIntegrationFilters>
+
+const filterRef = (filters: Filters, name: string) =>
+  ({
+    capability: filters.selectedCapabilities,
+    cost: filters.costFilter,
+    hosting: filters.hostingFilter,
+    status: filters.statusFilter,
+  })[name]!
+
+/** Runs `items` through the shipped composable in their given order, with `apply` setting the filters. */
+function filtered(items: IntegrationItem[], apply: (filters: Filters) => void): IntegrationItem[] {
+  const entries = new Map(items.map(item => [{ ...item, scope: IntegrationScope.SYSTEM }, item]))
+  ;(useIntegrationsStore() as unknown as { allIntegrations: unknown[] }).allIntegrations = [...entries.keys()]
+  const filters = useIntegrationFilters(IntegrationScope.SYSTEM)
+  filters.sortField.value = 'popularity'
+  apply(filters)
+  return filters.filteredIntegrations.value.map(entry => entries.get(toRaw(entry) as never)!)
 }
 
-function filterByCost(items: IntegrationItem[], cost: string[]): IntegrationItem[] {
-  if (cost.length === 0) return items
-  return items.filter(({ integration }) =>
-    cost.every(v => (v === 'paid' ? integration.paid : !integration.paid)),
-  )
-}
+const filterBy = (name: string) => (items: IntegrationItem[], values: string[]) =>
+  filtered(items, filters => (filterRef(filters, name).value = values))
 
-function filterByHosting(items: IntegrationItem[], hosting: string[]): IntegrationItem[] {
-  if (hosting.length === 0) return items
-  return items.filter(({ integration }) =>
-    hosting.every(v => (v === 'cloud' ? integration.cloud : !integration.cloud)),
-  )
-}
+const filterByCapabilities = filterBy('capability')
+const filterByCost = filterBy('cost')
+const filterByHosting = filterBy('hosting')
+const filterByStatus = filterBy('status')
 
-function filterByStatus(items: IntegrationItem[], status: string[]): IntegrationItem[] {
-  if (status.length === 0) return items
-  return items.filter(({ config }) =>
-    status.every(v => (v === 'connected' ? !!config : !config)),
-  )
+function sortItems(items: IntegrationItem[], field: SortField, ascending: boolean): IntegrationItem[] {
+  return filtered(items, filters => {
+    filters.sortField.value = field
+    filters.sortAscending.value = ascending
+  })
 }
-
-function sortItems(
-  items: IntegrationItem[],
-  field: 'popularity' | 'alphabetical' | 'dateModified',
-  ascending: boolean,
-): IntegrationItem[] {
-  const sorted = [...items]
-  if (field === 'alphabetical') {
-    sorted.sort((a, b) => {
-      const cmp = a.integration.name.localeCompare(b.integration.name)
-      return ascending ? cmp : -cmp
-    })
-  } else if (field === 'dateModified') {
-    sorted.sort((a, b) => {
-      const aTime = a.config?.updatedAt ? new Date(a.config.updatedAt).getTime() : 0
-      const bTime = b.config?.updatedAt ? new Date(b.config.updatedAt).getTime() : 0
-      const cmp = bTime - aTime
-      return ascending ? cmp : -cmp
-    })
-  } else {
-    if (!ascending) sorted.reverse()
-  }
-  return sorted
-}
-
-const exclusiveFilters = new Set(['cost', 'hosting', 'status'])
 
 function toggleFilter(filter: string, arr: string[], value: string): string[] {
-  if (arr.includes(value)) return arr.filter(v => v !== value)
-  if (exclusiveFilters.has(filter)) return [value]
-  return [...arr, value]
+  const filters = useIntegrationFilters(IntegrationScope.SYSTEM)
+  filterRef(filters, filter).value = arr
+  filters.toggleFilter(filter, value)
+  return filterRef(filters, filter).value
 }
 
 const mapbox: IntegrationItem = {

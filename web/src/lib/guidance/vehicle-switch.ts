@@ -251,7 +251,7 @@ export interface RideSegment {
 }
 
 /** A departure moved by less than this has not moved. */
-const RETIME_MS = 30_000
+export const RETIME_MS = 30_000
 
 const toMs = (v?: string | Date) => (v ? new Date(v).getTime() : NaN)
 const shifted = (v: string | Date | undefined, deltaMs: number) => (v ? new Date(toMs(v) + deltaMs).toISOString() : undefined)

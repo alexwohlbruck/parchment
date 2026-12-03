@@ -153,6 +153,7 @@
       "routeUpdateFailed": "Ruta no encontrada o error al actualizar",
       "routeDeleteFailed": "Ruta no encontrada o error al eliminar",
       "canvasNotFound": "Lienzo no encontrado",
+      "tripNotFound": "Viaje no encontrado",
       "privateCollectionBookmark": "Las colecciones privadas guardan los lugares cifrados; guárdalos desde un dispositivo con tu clave"
     },
     "avatar": {

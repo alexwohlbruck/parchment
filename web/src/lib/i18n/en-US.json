@@ -324,7 +324,8 @@
           "canvases": "Canvases",
           "lookout": "Lookout",
           "timeline": "Timeline",
-          "settings": "Settings"
+          "settings": "Settings",
+          "trips": "Trips"
         }
       },
       "toggleTheme": {
@@ -1216,7 +1217,8 @@
       "gone": "This trip is no longer available",
       "goneBody": "Departures have moved on since it was planned.",
       "planAgain": "Plan again",
-      "retry": "Try again"
+      "retry": "Try again",
+      "shareFailed": "Couldn't create a link to this trip"
     },
     "leg": {
       "to": {
@@ -1318,7 +1320,8 @@
     "search": {
       "bookmarks": "Search bookmarks...",
       "collections": "Search collections...",
-      "routes": "Search routes…"
+      "routes": "Search routes…",
+      "trips": "Search trips…"
     },
     "sort": {
       "distance": "Distance"
@@ -1402,6 +1405,13 @@
           "singular": "canvas",
           "plural": "canvases"
         }
+      },
+      "trips": {
+        "title": {
+          "singular": "trip",
+          "plural": "trips"
+        },
+        "untitled": "Untitled trip"
       }
     },
     "dialog": {
@@ -1492,9 +1502,23 @@
         "collections": "Archived collections",
         "routes": "Archived routes",
         "layers": "Archived layers",
-        "canvases": "Archived canvases"
+        "canvases": "Archived canvases",
+        "trips": "Archived trips"
       },
       "empty": "Nothing archived"
+    },
+    "trips": {
+      "fromTo": "{from} to {to}",
+      "to": "To {place}",
+      "rename": "Rename",
+      "unreadable": "Can't open this trip on this device",
+      "loadFailed": "Couldn't load your trips",
+      "saveFailed": "Couldn't save this trip",
+      "deleteFailed": "Couldn't remove this trip",
+      "empty": {
+        "title": "No saved trips yet",
+        "description": "Save a trip from its details to find it here"
+      }
     }
   },
   "services": {
@@ -2450,6 +2474,8 @@
         "missed-stop": "You passed {stop}. Get off at the next stop"
       },
       "departsIn": "Departs in {duration}",
+      "vehicleAway": "{distance} away",
+      "vehicleAtStop": "At the stop",
       "departingNow": "Departing now",
       "from": "From {stop}",
       "stopsLeft": "{n} stop | {n} stops",
@@ -4667,7 +4693,16 @@
       "more": "More details"
     },
     "wikiLink": "About {label} on the OpenStreetMap wiki",
-    "viewChangeset": "View"
+    "viewChangeset": "View",
+    "closed": {
+      "action": "Mark as closed",
+      "title": "{name} has closed for good",
+      "description": "It comes off the map after the next data update. The building and address stay.",
+      "replaced": "Something else is here now",
+      "tagChanges": "Tag changes",
+      "submit": "Mark as closed",
+      "defaultComment": "Mark {name} as closed"
+    }
   },
   "myLocation": {
     "title": "My location",

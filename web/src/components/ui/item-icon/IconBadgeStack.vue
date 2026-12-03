@@ -25,7 +25,7 @@ const fanned = computed(() =>
 </script>
 
 <template>
-  <span class="pointer-events-none absolute -right-1 -bottom-1 size-4">
+  <span class="pointer-events-none absolute -right-1 -bottom-1 z-10 size-4">
     <ItemIcon
       v-for="({ badge, style }, index) in fanned"
       :key="index"

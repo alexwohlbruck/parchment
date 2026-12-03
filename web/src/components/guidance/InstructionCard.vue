@@ -125,6 +125,8 @@ function previewRoute() {
         :no-later-run="noLaterRun"
         :recovering="!!recovery.view.value"
         :picking="picking"
+        :approach="guidance.boardingApproach"
+        :metric="metric"
         @pick-run="picking = !picking"
         @next-run="catchNextRun"
         @another-way="findAnotherWay"

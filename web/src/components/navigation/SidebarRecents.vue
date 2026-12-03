@@ -14,7 +14,7 @@ import {
 } from '@/services/place/place-display'
 import { useScrollFade } from '@/composables/useScrollFade'
 import { SidebarMenu, SidebarMenuItem, SidebarSeparator, useSidebar } from '@/components/ui/sidebar'
-import { ItemIcon } from '@/components/ui/item-icon'
+import PlaceIcon from '@/components/place/card/PlaceIcon.vue'
 
 const RECENTS_LIMIT = 30
 
@@ -77,7 +77,8 @@ const items = computed(() =>
           @click="appStore.leftSheetHidden = false"
         >
           <template #icon>
-            <ItemIcon
+            <PlaceIcon
+              :place-id="display.id"
               :icon="display.icon"
               :icon-pack="display.iconPack"
               :color="display.color"

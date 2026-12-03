@@ -11,19 +11,19 @@ const region = (feed: string) => ({ feed, maxzoom: 15 })
 describe('perFeedRegions', () => {
   const regions = [region('mta-subway'), region('amtrak'), region('lirr')]
 
-  it('keeps every feed when there is no merged pyramid', () => {
-    expect(perFeedRegions(regions, null)).toBe(regions)
+  it('keeps every feed when there are no merged tiers', () => {
+    expect(perFeedRegions(regions, [])).toBe(regions)
   })
 
-  it('leaves out the feeds the merged pyramid draws', () => {
-    const left = perFeedRegions(regions, { feeds: ['mta-subway', 'lirr'] })
-    expect(left.map(r => r.feed)).toEqual(['amtrak'])
+  it('leaves out the feeds any tier draws', () => {
+    const left = perFeedRegions([...regions, region('odd')], [{ feeds: ['mta-subway', 'lirr'] }, { feeds: ['amtrak'] }])
+    expect(left.map(r => r.feed)).toEqual(['odd'])
   })
 })
 
 describe('featureFeed', () => {
   it('prefers the feature’s own feed tag', () => {
-    expect(featureFeed({ _feed: 'lirr' }, '_merged')).toBe('lirr')
+    expect(featureFeed({ _feed: 'lirr' }, '_local')).toBe('lirr')
   })
 
   it('falls back to the pyramid it came from', () => {
@@ -35,11 +35,11 @@ describe('featureFeed', () => {
 
 describe('mergedTileTemplate', () => {
   it('busts caches by version', () => {
-    expect(mergedTileTemplate('https://api/proxy/portolan', 'a b')).toBe(
-      'https://api/proxy/portolan/_merged/{z}/{x}/{y}.mvt?v=a%20b',
+    expect(mergedTileTemplate('https://api/proxy/portolan', '_local', 'a b')).toBe(
+      'https://api/proxy/portolan/_local/{z}/{x}/{y}.mvt?v=a%20b',
     )
-    expect(mergedTileTemplate('https://api/proxy/portolan')).toBe(
-      'https://api/proxy/portolan/_merged/{z}/{x}/{y}.mvt',
+    expect(mergedTileTemplate('https://api/proxy/portolan', '_intercity')).toBe(
+      'https://api/proxy/portolan/_intercity/{z}/{x}/{y}.mvt',
     )
   })
 })

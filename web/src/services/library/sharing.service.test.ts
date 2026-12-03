@@ -22,11 +22,6 @@ describe('buildPublicLinkUrl', () => {
   })
 })
 
-// ===========================================================================
-// HTTP contract tests: verify method + URL + body shape without hitting a
-// real server. Catches breakage where we rename a path or drop a field.
-// ===========================================================================
-
 vi.mock('@/lib/api', () => ({
   api: {
     get: vi.fn(),

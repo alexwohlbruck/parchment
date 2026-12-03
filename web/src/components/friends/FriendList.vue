@@ -75,7 +75,6 @@ async function loadLocationConfigs() {
   }
 }
 
-
 const { syncKeys } = useSyncFriendKeys()
 
 async function handleShare(friendHandle: string, duration: ShareDuration) {

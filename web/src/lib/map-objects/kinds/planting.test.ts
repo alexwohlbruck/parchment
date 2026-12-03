@@ -244,7 +244,6 @@ describe('planting falloff', () => {
   })
 })
 
-
 test('yields before projecting every exclusion area', () => {
   let reads = 0
   const areas = Array.from({ length: 200 }, () => ({

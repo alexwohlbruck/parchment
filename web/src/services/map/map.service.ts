@@ -71,7 +71,6 @@ import { useAuthService } from '@/services/auth/auth.service'
 import { PermissionId } from '@/types/auth.types'
 import { availableImagery, resolveImageryStack } from '@/lib/imagery/imagery-stack'
 
-
 // Mapbox GL is most of the map's code by size, and only premium users who
 // pick the Mapbox engine ever run it. It loads the first time that engine is
 // asked for; MapLibre, the default (and the embed's only engine), never waits
@@ -745,7 +744,6 @@ function mapService() {
     mapStrategy?.setHdRoads(mapStore.hdRoads)
     mapStrategy?.setIndoorMaps(mapStore.settings.indoorMaps)
   }
-
 
   function calculateMapPadding() {
     if (!mapContainer) return null

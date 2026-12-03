@@ -91,8 +91,6 @@ async function switchScheme(target: CanvasScheme) {
   }
 }
 
-// ── Link sharing ─────────────────────────────────────────────────────────────
-
 const shareUrl = computed(() =>
   props.canvas?.publicToken
     ? canvasShareUrl(props.canvas.publicToken)

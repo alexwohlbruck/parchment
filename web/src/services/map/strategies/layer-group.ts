@@ -59,7 +59,6 @@ export class MapLayerGroup {
    * Clean up all layers and sources in this group
    */
   destroy(): void {
-
     // Remove all layers
     for (const layerId of this.layers.keys()) {
       this.removeLayer(layerId)

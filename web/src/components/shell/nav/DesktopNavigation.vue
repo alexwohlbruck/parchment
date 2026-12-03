@@ -123,7 +123,6 @@ useHotkeys([
   },
 ])
 
-// ==================== MAP GEOMETRY ====================
 //
 // The map is a flex sibling of this rail, so every pixel the rail gives up
 // belongs to the canvas. `Sidebar` reports its animated width on each frame
@@ -184,8 +183,6 @@ async function handleRestartToUpdate() {
     error: e => (e instanceof Error ? e.message : String(e)),
   }, { id: 'updater' }).catch(() => {})
 }
-
-// ==================== NAVIGATION ====================
 
 interface NavItem {
   label: string

@@ -2,7 +2,6 @@ import { formatDurationCompact } from '@/lib/time-format'
 import type { TransitStage } from './transit-progress'
 import type { Translate } from '@/lib/i18n/translate.types'
 
-
 const DEPARTING_NOW_SEC = 30
 
 /** "Departs in 4m", or "Departing now" in its last half minute. */

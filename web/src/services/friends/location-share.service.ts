@@ -18,10 +18,6 @@ function toShareConfig(raw: LocationShareConfigResponse): LocationShareConfig {
 }
 
 function locationService() {
-  // ============================================================================
-  // Location Sharing Configuration
-  // ============================================================================
-
   /** Sharing config for every friend with an unexpired share. */
   async function getE2eeConfigs(): Promise<LocationShareConfig[]> {
     const { data } = await api.get('/location/e2ee/config')
@@ -49,10 +45,6 @@ function locationService() {
       `/location/e2ee/config/${encodeURIComponent(friendHandle)}`,
     )
   }
-
-  // ============================================================================
-  // Location Updates
-  // ============================================================================
 
   /**
    * Update location: broadcast encrypted location to friends.

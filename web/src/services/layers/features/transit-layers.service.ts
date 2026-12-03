@@ -17,10 +17,6 @@ const boundHandlers = new WeakMap<object, Map<string, () => void>>()
 export function useTransitLayersService() {
   const router = useRouter()
 
-  // ============================================================================
-  // TRANSIT STOP CLICK HANDLERS
-  // ============================================================================
-
   /**
    * Add click handlers for transit stops to open place detail view
    */
@@ -76,10 +72,6 @@ export function useTransitLayersService() {
       map.off('mouseleave', layerId, handleMouseLeave)
     })
   }
-
-  // ============================================================================
-  // BULK VISIBILITY OPERATIONS
-  // ============================================================================
 
   return {
     addTransitStopClickHandlers,

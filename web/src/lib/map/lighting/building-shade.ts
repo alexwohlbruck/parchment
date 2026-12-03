@@ -201,10 +201,6 @@ export function shadeLight(
   }
 }
 
-// ---------------------------------------------------------------------------
-// Real sun
-// ---------------------------------------------------------------------------
-
 /**
  * Below this the sun is too low to cast a shadow worth drawing: the length runs
  * away toward infinity and the light is doing nothing but grazing. Civil

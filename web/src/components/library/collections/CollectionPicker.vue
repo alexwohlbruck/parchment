@@ -253,7 +253,6 @@ function handleKeydown(event: KeyboardEvent) {
   }
 }
 
-// ── Quick set: Home / Work / School ─────────────────────────────────
 // The preset tag currently pointing at this place's bookmark (if any).
 // Reads from the store so it reacts to set/clear immediately.
 const frequentTypes = FREQUENT_TYPES

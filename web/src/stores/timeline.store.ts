@@ -19,7 +19,6 @@ import type {
 const CACHE_LIMIT = 8
 
 export const useTimelineStore = defineStore('timeline', () => {
-  // ── State ─────────────────────────────────────────────────────────────────
   const range = ref<TimelineRange>(dayRange(new Date()))
   const data = shallowRef<LocationHistory | null>(null)
   const loading = ref(false)
@@ -28,13 +27,11 @@ export const useTimelineStore = defineStore('timeline', () => {
   const cache = new Map<string, LocationHistory>()
   let activeController: AbortController | null = null
 
-  // ── Computed ──────────────────────────────────────────────────────────────
   const entries = computed<LocationHistoryEntry[]>(
     () => data.value?.entries ?? [],
   )
   const dailyStats = computed(() => data.value?.dailyStats ?? [])
 
-  // ── Actions ───────────────────────────────────────────────────────────────
   function setRange(next: TimelineRange) {
     range.value = next
     void load()

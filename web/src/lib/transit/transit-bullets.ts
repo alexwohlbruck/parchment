@@ -171,8 +171,6 @@ export function orderBullets<T>(
   })
 }
 
-// ── stylization ────────────────────────────────────────────────────────
-
 /** Perceived luminance, 0-255, of a 6-digit hex — the same weights the
  *  bullet baker uses to decide dark or light glyphs. */
 export function bulletLuma(color?: string | null): number {

@@ -133,10 +133,6 @@ export function poiBadgeName({ art, plate, ink, ring, lift }: BadgeParts): strin
   return POI_BADGE_PREFIX + [art, plate, ink, ring, lift].join('|')
 }
 
-// ---------------------------------------------------------------------------
-// Colour
-// ---------------------------------------------------------------------------
-
 type Rgba = [number, number, number, number]
 
 /**
@@ -188,10 +184,6 @@ export function parseColor(value: string): Rgba {
 
   return [0, 0, 0, 0]
 }
-
-// ---------------------------------------------------------------------------
-// Masks
-// ---------------------------------------------------------------------------
 
 /**
  * Which pixels lie outside the plate.
@@ -280,10 +272,6 @@ function blur(src: Float32Array, w: number, h: number, radius: number): Float32A
   boxPass(first, second, scratch, w, h, r)
   return second
 }
-
-// ---------------------------------------------------------------------------
-// Composite
-// ---------------------------------------------------------------------------
 
 export type SdfSource = {
   width: number
@@ -461,10 +449,6 @@ function shift(mask: Float32Array, w: number, h: number, dy: number): Float32Arr
   }
   return out
 }
-
-// ---------------------------------------------------------------------------
-// Wiring
-// ---------------------------------------------------------------------------
 
 /** The slice of MapLibre's `Map` this needs, so the module stays testable. */
 export interface BadgeHost extends MissingImageHost {

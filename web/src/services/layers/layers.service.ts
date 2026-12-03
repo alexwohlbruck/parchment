@@ -44,10 +44,6 @@ export function useLayersService() {
   const transitService = useTransitLayersService()
   const dayNightService = useDayNightLayerService()
 
-  // ============================================================================
-  // MAP INTEGRATION
-  // ============================================================================
-
   /**
    * Initialize all layers on the map
    * This is called when the map loads or when the style changes
@@ -119,11 +115,6 @@ export function useLayersService() {
     mapStrategy.removeLayer(layerId)
   }
 
-  // ============================================================================
-  // VISIBILITY MANAGEMENT
-  // Delegated to layer-visibility.service.ts
-  // ============================================================================
-
   const {
     toggleLayerVisibility,
     setLayerVisibility,
@@ -131,10 +122,6 @@ export function useLayersService() {
     setLayerShownInSelector,
     setGroupShownInSelector,
   } = visibilityService
-
-  // ============================================================================
-  // PUBLIC API
-  // ============================================================================
 
   return {
     // Map integration

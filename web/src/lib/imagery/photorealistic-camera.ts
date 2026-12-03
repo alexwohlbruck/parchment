@@ -1,7 +1,6 @@
 import { Matrix4, Vector3 } from 'three'
 import { EQUATOR_CIRCUMFERENCE_M } from '@/lib/geo/earth'
 
-
 /**
  * East-north-up metres around (lng, lat) into MapLibre's Mercator world, where
  * x and y run 0–1 and height is in the same units, raised by `groundOffset`.

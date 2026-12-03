@@ -103,7 +103,6 @@ import {
 } from '@/lib/map-objects/object-models'
 import { translate } from '@/lib/map/rendering/matrix'
 
-
 const NEAR_PIXELS = 850
 
 /**
@@ -132,14 +131,11 @@ const RESTING_SLICE = 8
 const STEP = 256
 const FEATURE_STEP = 8
 
-
 /** The sphere MapLibre projects onto, in metres. */
-
 
 /** A birth for anything already whole, and a death for anything staying: finite, since GPUs disagree on infinities. */
 const LONG_AGO = -1e6
 const NEVER = 1e6
-
 
 const FLUTTER_MS = 3000
 const FLUTTER_FADE_IN_MS = 600
@@ -159,10 +155,8 @@ function flutterOf(role: string, position: Float32Array, far: boolean): [number,
   return [amplitude, min, Math.max(max - min, 1e-4)]
 }
 
-
 /** Texels of the sun's map an object must stand taller than to cast into it. */
 const SUN_MIN_TEXELS = 2
-
 
 /**
  * Which way round an outward-facing triangle lands on screen.
@@ -186,7 +180,6 @@ const SUN_MIN_TEXELS = 2
  * itself and reads as inside-out — dark where the light is.
  */
 export const FRONT_FACE: 'cw' | 'ccw' = 'cw'
-
 
 /** Least room under a deck, in metres, for an object that keeps `clear` of decks. */
 const DECK_CLEARANCE = 3
@@ -246,7 +239,6 @@ type Batch = {
   /** Its instances and one of a model's primitives pointed at the attributes, once, by primitive. */
   arrays?: Map<object, WebGLVertexArrayObject>
 }
-
 
 /** Default positions: a point feature stands where it is. */
 function pointPositions(feature: any): Array<[number, number]> {
@@ -1317,7 +1309,6 @@ export class ObjectLayer {
     return [-x / length, -y / length, z / length]
   }
 }
-
 
 function bindVec3(gl: WebGL2RenderingContext, loc: number, buffer: WebGLBuffer) {
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer)

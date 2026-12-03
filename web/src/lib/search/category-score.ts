@@ -1,14 +1,12 @@
 import type { CategoryResult } from '@/types/search.types'
 import { nameLengthBonus } from '@server/lib/category/place-groups'
 
-// ---------------------------------------------------------------------------
 // Scoring helpers (mirrors server/src/services/search/category.service.ts logic)
 //
 // WHY duplicate? The client fetches all categories once (cached 24 h) and
 // searches them locally for instant, zero-latency autocomplete. An API call
 // per keystroke would add noticeable lag. The algorithm is small and stable;
 // keep both in sync. Ideal long-term: extract to a shared/ package.
-// ---------------------------------------------------------------------------
 
 /**
  * Normalize a word for fuzzy comparison: lowercase, strip common suffixes.

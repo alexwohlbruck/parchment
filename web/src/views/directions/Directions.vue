@@ -93,7 +93,6 @@ async function refresh() {
   }
 }
 
-
 const showPreferences = ref(false)
 const showModeFilter = ref(false)
 const modesFiltered = computed(() => navigationPreferences.excludedModes.length > 0)
@@ -132,7 +131,6 @@ const selectedSort = computed({
   },
 })
 
-// ── Departure time controls ───────────────────────────────────────
 const showTimePicker = ref(false)
 
 /** Format the departure time for the datetime-local input */

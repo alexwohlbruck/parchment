@@ -3,7 +3,6 @@ import type { LngLat } from '@/types/map.types'
 import type { Place } from '@/types/place.types'
 import { METERS_PER_DEGREE } from '@/lib/geo/earth'
 
-
 /** Places of `presetId` within `radius` metres of `center`, nearest first. */
 export async function fetchParkingNear(presetId: string, center: LngLat, radius: number, signal?: AbortSignal): Promise<Place[]> {
   const dLat = radius / METERS_PER_DEGREE

@@ -99,7 +99,6 @@ type SendStage =
 const mode = ref<Mode>(props.initialMode)
 const error = ref<string | null>(null)
 
-// --- Receiver state ---
 const receiveStage = ref<ReceiveStage>('creating')
 const receiverKeypair = ref<{
   privateKey: Uint8Array
@@ -117,7 +116,6 @@ const computedSasReceive = ref<string | null>(null)
 // instead of looping forever and eventually showing a 404.
 const TRANSFER_SESSION_TTL_MS = 60_000
 
-// --- Sender state ---
 const sendStage = ref<SendStage>('scanning')
 const videoEl = ref<HTMLVideoElement | null>(null)
 const canvasEl = ref<HTMLCanvasElement | null>(null)
@@ -180,10 +178,6 @@ function cleanup() {
 function closeDialog() {
   isOpen.value = false
 }
-
-// --------------------------------------------------------------------------
-// Receiver flow
-// --------------------------------------------------------------------------
 
 async function startReceive() {
   resetAllState()
@@ -339,10 +333,6 @@ async function handleCancelTransfer() {
   }
   closeDialog()
 }
-
-// --------------------------------------------------------------------------
-// Sender flow
-// --------------------------------------------------------------------------
 
 async function startSend() {
   resetAllState()

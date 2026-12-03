@@ -138,7 +138,6 @@ export const useAuthStore = defineStore('auth', () => {
     authenticatedUserPromise.value = promise
   }
 
-  // --- Impersonation (dev only) ---
   // Held in memory only, so the admin's token never reaches storage; a reload ends impersonation.
   const originalSession = ref<{
     token: string | null

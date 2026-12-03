@@ -298,7 +298,6 @@ export function useIntegrationFilters(scope: IntegrationScope) {
     totalFilterCount,
     hasActiveFilters,
     filteredIntegrations,
-    // Actions
     toggleFilter,
     removeFilter,
     clearAllFilters,

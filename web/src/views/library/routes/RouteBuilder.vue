@@ -79,11 +79,9 @@ const modes: { id: RouteMode; label: string; icon: Component }[] = [
   { id: 'driving', label: 'Driving', icon: CarFrontIcon },
 ]
 
-
 const chartPoints = computed(() => chartGeometry(geometry.value, elevation.value))
 const hasElevation = computed(() => elevation.value.length > 0)
 
-// ── Map click → add waypoint ───────────────────────────────────────────────
 useMapListener(
   'click',
   (e) => builder.addWaypointAt(e.lngLat),
@@ -92,7 +90,6 @@ useMapListener(
 
 useUndoScope({ undo: store.undo, redo: store.redo })
 
-// ── Lifecycle ────────────────────────────────────────────────────────────────
 onMounted(async () => {
   if (props.id) {
     // Edit an existing saved route.
@@ -117,7 +114,6 @@ onMounted(async () => {
   }
 })
 
-
 // Reset clears the map line/markers when leaving the builder. We snapshot
 // whether we're handing off to directions first so the directions store keeps
 // its waypoints.
@@ -125,7 +121,6 @@ onBeforeRouteLeave(() => {
   store.reset()
 })
 
-// ── Actions ──────────────────────────────────────────────────────────────────
 function close() {
   router.push({ name: AppRoute.LIBRARY_ROUTES })
 }
@@ -136,7 +131,6 @@ function goToDirections() {
   }
 }
 
-// ── Save dialog ───────────────────────────────────────────────────────────────
 const saveOpen = ref(false)
 const saveName = ref('')
 const saveDescription = ref('')

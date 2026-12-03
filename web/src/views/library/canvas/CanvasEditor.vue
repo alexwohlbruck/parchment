@@ -168,7 +168,6 @@ function load() {
   history.reset()
 }
 
-
 // A cold load (opened from a link, or after a reload) has neither the canvas
 // nor the collections it references.
 ;(async () => {
@@ -188,8 +187,6 @@ function load() {
 })()
 
 const isDirty = computed(() => body.value !== saved.value)
-
-// ── Annotations ──────────────────────────────────────────────────────────────
 
 /**
  * The row the panel is pointed at, whichever kind it is. A selected mark also
@@ -367,8 +364,6 @@ const { fitToLayer } = useCanvasRendering(
   { key: 'canvas-editor' },
 )
 
-// ── Layer stack ──────────────────────────────────────────────────────────────
-
 /** The stack, bottom first — the order it draws in, and the order the layer
  *  library already lists layers in. */
 const stack = computed(() => canvasStack(body.value))
@@ -432,8 +427,6 @@ function removeLayer(id: string) {
   if (selectedId.value === id) selectedId.value = null
   body.value = canvasBody.removeLayer(body.value, id)
 }
-
-// ── Groups ───────────────────────────────────────────────────────────────────
 
 /**
  * The group new work is filed in — where the pin and drawing tools aim, and
@@ -522,8 +515,6 @@ function editLayer(layer: CanvasLayer) {
   }
 }
 
-// ── Data layer settings ──────────────────────────────────────────────────────
-
 const editingDataLayerId = ref<string | null>(null)
 
 const editingDataLayer = computed<CanvasDataLayer | null>(() => {
@@ -542,8 +533,6 @@ function patchDataLayer(patch: Partial<CanvasDataLayer>) {
   if (!editingDataLayerId.value) return
   patchLayer(editingDataLayerId.value, patch as Partial<CanvasLayer>)
 }
-
-// ── Adding layers ────────────────────────────────────────────────────────────
 
 const sourcesOpen = ref(false)
 const addOpen = ref(false)
@@ -647,8 +636,6 @@ useCanvasMapSettings(computed(() => body.value.mapSettings))
 function setMapSettings(next: CanvasMapSettings | undefined) {
   body.value = canvasBody.setMapSettings(body.value, next)
 }
-
-// ── Save ─────────────────────────────────────────────────────────────────────
 
 const renameOpen = ref(false)
 

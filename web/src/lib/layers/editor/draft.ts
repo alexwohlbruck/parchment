@@ -373,8 +373,6 @@ export function withGeneratedIds(draft: LayerDraft, seed: string): LayerDraft {
   }
 }
 
-// ── Validation ───────────────────────────────────────────────────────────────
-
 export interface DraftIssue {
   field: string
   /** i18n key under `layers.editor.errors`. */

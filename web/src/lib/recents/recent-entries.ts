@@ -65,7 +65,6 @@ export function recentPlaceIdentity(e: RecentPlaceEntry): string {
   return `place:${e.id}`
 }
 
-
 /** Build a compact recent-place entry from a resolved (possibly partial) place. */
 export function toRecentPlaceEntry(place: Partial<Place>): RecentPlaceEntry | null {
   if (!place.id) return null

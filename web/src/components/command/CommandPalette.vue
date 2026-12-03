@@ -190,7 +190,6 @@ const commandGroups = computed(() => {
   ]
 })
 
-// --- Settings entries in the palette ---------------------------------------
 // The settings index drives a "Settings" group in the palette so users can
 // jump straight to a section by name (e.g. "3D terrain"). A single shared
 // limit keeps the palette from being dominated by settings results when

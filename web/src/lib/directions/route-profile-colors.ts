@@ -44,8 +44,6 @@ export const PROFILE_TABS: ProfileTabDef[] = [
   { id: 'incline', label: 'Incline',       modes: ['cycling', 'walking'] as TravelMode[] },
 ]
 
-// ── Surface categories ──────────────────────────────────────────────
-
 export const SURFACE_CATEGORIES: Record<string, ProfileCategory> = {
   paved_smooth: { label: 'Paved', color: '#7ca06a', caseColor: '#426330', group: 'paved' },
   paved: { label: 'Paved', color: '#7ca06a', caseColor: '#426330', group: 'paved' },
@@ -58,8 +56,6 @@ export const SURFACE_CATEGORIES: Record<string, ProfileCategory> = {
   unknown: { label: 'Unknown', color: '#c1a57b', caseColor: '#a18559', group: 'unknown' },
 }
 
-// ── Incline categories ──────────────────────────────────────────────
-
 export const INCLINE_CATEGORIES: Record<string, ProfileCategory> = {
   steep_up:     { label: 'Steep uphill',     color: '#b33c2c', caseColor: '#761408', group: 'steep_up' },
   moderate_up:  { label: 'Uphill',           color: '#f86f3b', caseColor: '#b12b00', group: 'moderate_up' },
@@ -71,7 +67,6 @@ export const INCLINE_CATEGORIES: Record<string, ProfileCategory> = {
   unknown:      { label: 'Unknown',          color: '#c1a57b', caseColor: '#a18559', group: 'unknown' },
 }
 
-// ── Bike-friendliness categories ────────────────────────────────────
 // Coloured from the bike suitability ramp, at a score inside each band, so
 // the legend matches the map layer. Kept under the 'stress' id internally.
 
@@ -87,8 +82,6 @@ export const STRESS_CATEGORIES: Record<string, ProfileCategory> = {
   very_low:  suitabilityCategory('Very stressful', 'very_low', 15),
   unknown:   { label: 'Unknown', color: '#c1a57b', caseColor: '#a18559', group: 'unknown' },
 }
-
-// ── Infrastructure categories ───────────────────────────────────────
 
 export const INFRASTRUCTURE_CATEGORIES: Record<string, ProfileCategory> = {
   path:      { label: 'Bike path', color: '#1f8a5b', caseColor: '#0f5536', group: 'path' },
@@ -111,8 +104,6 @@ const FACILITY_GROUPS: Record<string, string> = {
 export function getInfrastructureCategory(facility: string | undefined): ProfileCategory {
   return INFRASTRUCTURE_CATEGORIES[FACILITY_GROUPS[facility ?? ''] ?? 'unknown']
 }
-
-// ── Lookup helpers ──────────────────────────────────────────────────
 
 export function getSurfaceCategory(surface: string): ProfileCategory {
   return SURFACE_CATEGORIES[surface] || SURFACE_CATEGORIES.unknown
@@ -163,8 +154,6 @@ export function getSuitabilityCategory(score: number): ProfileCategory {
   const band = score >= 80 ? 'very_high' : score >= 65 ? 'high' : score >= 50 ? 'moderate' : score >= 30 ? 'low' : 'very_low'
   return { ...STRESS_CATEGORIES[band], color: bikeSuitabilityColor(score), caseColor: bikeSuitabilityColor(score, 0.35) }
 }
-
-// ── Generic edge → category resolver ────────────────────────────────
 
 import type { RouteEdgeSegment } from '@/types/directions.types'
 

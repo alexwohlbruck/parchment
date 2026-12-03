@@ -1,4 +1,3 @@
-// ── ids ────────────────────────────────────────────────────────────────
 export const SRC_STATIONS = 'portolan-stations'
 
 export const SRC_ISOLATED_LINE = 'portolan-isolated-line'

@@ -172,7 +172,6 @@ const immersive = computed(() => !!route.meta?.immersive)
 const guidance = useGuidanceStore()
 const guidingInBackground = computed(() => guidance.isActive && !immersive.value)
 
-// ── Floating street imagery peek (Apple "Look Around" style) ──────────────────
 // Tracks whether entering street view auto-enabled the street view layer group,
 // so we only switch it back off on exit if the user didn't have it on already.
 let autoEnabledStreetView = false

@@ -11,8 +11,6 @@
 
 /** Minimal translation function — matches the `t` from `useI18n`. */
 
-// ── Durations ──────────────────────────────────────────────────────────────
-
 /** `2h 5m` / `2h` / `5m`. Dense form, for timelines and trip summaries. */
 import type { Translate } from '@/lib/i18n/translate.types'
 
@@ -69,8 +67,6 @@ export function formatStopwatch(seconds: number): string {
   return `${minutes}:${secs.toString().padStart(2, '0')}`
 }
 
-// ── Clock times ────────────────────────────────────────────────────────────
-
 /**
  * `9:30 AM` from an OSM-style `"09:30"`. With `omitZeroMinutes`, an exact hour
  * renders as `9 AM` — used where the hour alone reads cleaner.
@@ -114,8 +110,6 @@ export function joinClockTime({ hour, minute, period }: ClockParts): string {
   const hours = (hour % 12) + (period === 'PM' ? 12 : 0)
   return `${hours.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`
 }
-
-// ── Relative time ──────────────────────────────────────────────────────────
 
 /** Which bucket an elapsed time falls into, and how many of that unit. */
 export function timeAgoParts(input: Date | string | number): {

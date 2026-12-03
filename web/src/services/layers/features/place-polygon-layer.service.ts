@@ -24,10 +24,6 @@ export function usePlacePolygonLayerService() {
   // (race condition on first load, or style-change resetting layers to empty)
   let pendingPlace: Partial<Place> | null = null
 
-  // ============================================================================
-  // INITIALIZATION
-  // ============================================================================
-
   function initializePlacePolygonLayers(mapStrategy: MapStrategy) {
     if (!mapStrategy) return
 
@@ -68,10 +64,6 @@ export function usePlacePolygonLayerService() {
       updatePlacePolygon(mapStrategy, pendingPlace)
     }
   }
-
-  // ============================================================================
-  // DATA UPDATES
-  // ============================================================================
 
   function updatePlacePolygon(
     mapStrategy: MapStrategy,
@@ -120,10 +112,6 @@ export function usePlacePolygonLayerService() {
       )
     }
   }
-
-  // ============================================================================
-  // THEME UPDATES
-  // ============================================================================
 
   function updatePlacePolygonColors(mapStrategy: MapStrategy) {
     if (!mapStrategy) return

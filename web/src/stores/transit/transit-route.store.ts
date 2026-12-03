@@ -33,9 +33,7 @@ import type {
 } from '@/types/transit.types'
 import type { AlertServiceOverrides } from '@/lib/transit/alert-service-overrides'
 
-
 export const useRouteDetailStore = defineStore('route-detail', () => {
-  // ── State ────────────────────────────────────────────────────────
   const activeRoute = shallowRef<RouteDetail | null>(null)
   const departureContext = ref<DepartureContext | null>(null)
   const isLoading = ref(false)
@@ -117,7 +115,6 @@ export const useRouteDetailStore = defineStore('route-detail', () => {
     return map
   })
 
-  // ── Getters ──────────────────────────────────────────────────────
   const isActive = computed(() => activeRoute.value !== null)
   const routeColor = computed(() =>
     activeRoute.value?.routeColor
@@ -272,8 +269,6 @@ export const useRouteDetailStore = defineStore('route-detail', () => {
     }
     return Math.round(intervals.reduce((a, b) => a + b, 0) / intervals.length)
   })
-
-  // ── Actions ──────────────────────────────────────────────────────
 
   /** Generation counter to guard against concurrent openRoute races. */
   let openGeneration = 0
@@ -433,7 +428,6 @@ export const useRouteDetailStore = defineStore('route-detail', () => {
     selectedDirection.value = headsign
   }
 
-  // ── Vehicle polling ──────────────────────────────────────────────
   // Polls the route-specific endpoint which returns ALL vehicles on
   // the route — no bounding box, no WebSocket subscription needed.
 

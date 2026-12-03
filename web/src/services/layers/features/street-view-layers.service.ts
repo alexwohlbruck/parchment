@@ -10,10 +10,6 @@ import { LayerType } from '@/types/map.types'
 import { MapStrategy } from '@/services/map/strategies/map-strategy'
 
 export function useStreetViewLayersService() {
-  // ============================================================================
-  // BULK VISIBILITY OPERATIONS
-  // ============================================================================
-
   /**
    * Toggle visibility for all street view layers
    *

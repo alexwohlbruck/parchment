@@ -38,7 +38,6 @@ export const useSearchStore = defineStore('search', () => {
   const lastMaxResults = ref<number | null>(null)
   const lastResultCount = ref<number>(0)
 
-  // ── Filter / Sort / Search context state ────────────────────────────────
   const filters = ref<Record<string, any>>({})
   const sortBy = ref<string>('relevance')
   const categoryFields = ref<FieldDefinition[]>([])
@@ -52,13 +51,11 @@ export const useSearchStore = defineStore('search', () => {
            lastResultCount.value >= lastMaxResults.value
   })
 
-  // ── All filter defs (hardcoded + auto-generated from category fields) ──
   const allFilterDefs = computed<FilterDef[]>(() => [
     ...FILTER_DEFINITIONS,
     ...generateFiltersFromFields(categoryFields.value),
   ])
 
-  // ── Available filters & sorts based on current result set ──────────────
   const activeFilterDefs = computed<FilterDef[]>(() =>
     allFilterDefs.value.filter(def => def.isAvailable(searchResults.value)),
   )
@@ -89,7 +86,6 @@ export const useSearchStore = defineStore('search', () => {
     return options
   })
 
-  // ── Filtered & sorted results ──────────────────────────────────────────
   const hoursFilter = computed(() => parseHoursFilter(filters.value[HOURS_FILTER_ID]))
   const hoursMatch = (place: Place, hours: HoursFilter) =>
     matchesHoursFilter(place.openingHours?.value, hours, place.timezone)
@@ -180,7 +176,6 @@ export const useSearchStore = defineStore('search', () => {
     }
   })
 
-  // ── Actions ────────────────────────────────────────────────────────────
   function setSearchResults(places: Place[]) {
     searchResults.value = places
     lastResultCount.value = places.length
@@ -282,7 +277,6 @@ export const useSearchStore = defineStore('search', () => {
   }
 
   return {
-    // State
     searchResults,
     isSearching,
     isMapRefreshing,
@@ -300,7 +294,6 @@ export const useSearchStore = defineStore('search', () => {
     pendingAreaSearch,
     areaSearchRequestId,
 
-    // Computed
     hasResults,
     isLoading,
     hitMaxResults,
@@ -312,7 +305,6 @@ export const useSearchStore = defineStore('search', () => {
     hasActiveFilters,
     serverFilterParams,
 
-    // Actions
     setSearchResults,
     appendSearchResults,
     setCategoryFields,

@@ -75,7 +75,6 @@ function keepAfterMenu(event: Event) {
   keepOpen.value = true
 }
 
-
 async function rename() {
   const name = await appService.prompt({
     title: t('offlineMaps.rename.title'),

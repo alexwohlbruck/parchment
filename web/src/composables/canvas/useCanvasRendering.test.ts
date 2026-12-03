@@ -383,7 +383,6 @@ describe('labels under the map\'s lighting', () => {
   })
 })
 
-
 /**
  * Layers and marks are one stack, so what covers what is whatever the order
  * says — a mark is no longer pinned above every layer. Marks still share a

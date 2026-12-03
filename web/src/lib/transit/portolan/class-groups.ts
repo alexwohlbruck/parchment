@@ -51,8 +51,6 @@ export function classVisibilityFor(
   return out
 }
 
-// ── station identity ───────────────────────────────────────────────────
-
 export interface GtfsIdPair {
   feedOnestopId: string
   stopId: string

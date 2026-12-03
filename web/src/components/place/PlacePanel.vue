@@ -87,7 +87,6 @@ const coordinates = computed(() => {
   return props.place.geometry.value.center
 })
 
-// ── Tabs ────────────────────────────────────────────────────────────────────
 // Overview + Reviews are built-in; widgets that used to open a full sub-page
 // (Related / Visits / Departures) register their own tab at runtime. The
 // active tab lives in the URL as `?tab=` so it's shareable; we use `replace`

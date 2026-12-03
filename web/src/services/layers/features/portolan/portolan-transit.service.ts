@@ -139,7 +139,6 @@ import {
 
 const FLAG_KEY = 'parchment.portolan-transit'
 
-
 const EMPTY_FC = { type: 'FeatureCollection', features: [] } as any
 
 // The atlas labels with Montserrat from CARTO's glyph CDN; parchment's
@@ -168,7 +167,6 @@ const LABEL_FONT_ITALIC = ['Geist Regular']
  */
 const STATION_LINE_HEIGHT = 1.05
 
-// ── module state (one map at a time, like the other layer services) ────
 let map: any = null
 let activeStrategy: MapStrategy | null = null
 
@@ -305,7 +303,6 @@ const ribbonPaint = new Map<
   { color: Expr; opacity: Expr; width: Expr; offset: Expr; ghost: boolean }
 >()
 
-// ── symbol hydration state ─────────────────────────────────────────────
 let stationsRaw: any | null = null
 let hydratedKeys = new Set<string>()
 let hydratedTiles: string | null = null
@@ -325,8 +322,6 @@ function clearHydration() {
   hydratedTiles = null
   stationsRaw = null
 }
-
-// ── the public service ─────────────────────────────────────────────────
 
 export function usePortolanTransitService() {
   return {
@@ -432,7 +427,6 @@ function setIsolatedRouteStops(points: [number, number][] | null) {
   isolatedStops = next
   if (isolatedRoute) applyStations()
 }
-
 
 /**
  * The legs of the itinerary on the map, or null for none.
@@ -687,9 +681,6 @@ function addRouteLine(
     firstLabelLayer(buildings),
   )
 }
-
-// ── drawn routes ───────────────────────────────────────────────────────
-
 
 const DRAWN_DEFAULT_HEX = '007CBF'
 
@@ -1062,7 +1053,6 @@ function portolanRouteToken(
   )
 }
 
-
 /** ON when the Transit layer group's master switch is (its visibility is
  *  the product toggle — portolan.store watches it for init/teardown), OR
  *  when the dev flag is set:
@@ -1200,8 +1190,6 @@ function setClassVisibility(visibility: Record<string, boolean>) {
   applyTileFilters()
   applyStations()
 }
-
-// ── wiring ─────────────────────────────────────────────────────────────
 
 function warnOnce(msg: string) {
   if (warnedOnce) return
@@ -1374,7 +1362,6 @@ function unbindListeners() {
     hydrateQueued = 0
   }
 }
-
 
 /** The feed list, probed once per session. A missing index (portolan not
  *  yet deployed on this barrelman, or barrelman not configured) resolves
@@ -1558,7 +1545,6 @@ async function sync() {
   }
   requestHydrate()
 }
-
 
 /**
  * Add one ribbon layer, placed under the basemap's buildings so a route
@@ -1896,7 +1882,6 @@ function unmountFeed(feed: string) {
   if (map.getSource(srcTiles(feed))) map.removeSource(srcTiles(feed))
 }
 
-
 /**
  * Re-letter the existing labels for whatever the basemap is painting now.
  *
@@ -2179,7 +2164,6 @@ function addSymbolLayers() {
   })
   }
 
-  // ── station labels (MapView.vue:1139-1254) ───────────────────────────
   // The bullet strip hangs below the LAST line of the name: its offset is
   // the height of the shaped text block, measured in ems so it moves with
   // text-size — i.e. with both zoom and rank tier.
@@ -2303,7 +2287,6 @@ function removeAll() {
   }
 }
 
-// ── time + class filters (MapView.vue:1514-1586) ───────────────────────
 // Ribbons gate on the GPU: the acts bit test and the scalar mode ride as
 // layer filters combined with each layer's structural filter. What the
 // GPU cannot do is re-center a thinned bundle, so surviving ribbons keep
@@ -2543,8 +2526,6 @@ function requestHydrate() {
   })
 }
 
-// ── symbol hydration (MapView.vue:1729-1781, prepareStations 585-634) ──
-
 /** ONE hydration for every tiled symbol kind. Symbols cannot render
  *  straight off the vector source: cats carry vec/veclo anchor offsets
  *  as JSON text (MVT values are scalar), and stations/markers need the
@@ -2667,7 +2648,6 @@ function prepareStations(fc: any | null) {
   applyStations()
 }
 
-// ── symbol gating (MapView.vue:910-974) ────────────────────────────────
 // Route-level activity masks are an atlas endpoint parchment does not
 // have, so `masks` is {} everywhere: feature-level acts decide, and a
 // symbol without acts renders always-active — the honest default.

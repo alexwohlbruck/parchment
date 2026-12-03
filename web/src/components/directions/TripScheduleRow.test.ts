@@ -3,7 +3,6 @@ import { mount } from '@vue/test-utils'
 import TripScheduleRow from './TripScheduleRow.vue'
 import TripBar from './TripBar.vue'
 
-// ── Stub the heavy, environment-coupled dependencies ─────────────────────────
 vi.mock('@/services/map/map.service', () => ({
   useMapService: () => ({ showTripOnHover: vi.fn() }),
 }))

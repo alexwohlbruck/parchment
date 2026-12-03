@@ -191,7 +191,6 @@ export async function buildSearchSuggestions(
       .slice(0, 8)
       .map(r => ({ ...r, option: { ...r.option, recentId: r.identity } }))
 
-  // ── Empty query → frequents, common categories, recents. ──
   if (!q) {
     // Deliberately NOT awaited: recents live in an encrypted blob
     // that has to be fetched and decrypted, and blocking on it made
@@ -242,7 +241,6 @@ export async function buildSearchSuggestions(
     ]
   }
 
-  // ── Typed query → server autocomplete + matching recents. ──
   await Promise.all([
     recentsStore.ensureSearchesHydrated(),
     recentsStore.ensurePlacesHydrated(),

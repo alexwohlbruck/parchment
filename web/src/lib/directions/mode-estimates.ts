@@ -66,7 +66,6 @@ export function modesToEstimate(
     mode !== planning && !(planned && mode in planned) && !(estimated && mode in estimated))
 }
 
-
 const TRAVEL_TIMES_KEPT = 30
 
 /** Merges `times` into the entry at `key`, dropping the least recently written past the cap. */

@@ -88,15 +88,12 @@ function send(event: EmbedEvent) {
   window.parent.postMessage({ ...event, channel: EMBED_CHANNEL }, hostOrigin)
 }
 
-// ---- Anonymous setup, before the map exists --------------------------------
-
 integrationsStore.integrationConfigurations = []
 integrationsStore.availableIntegrations = []
 
 themeStore.isDark = params.get('theme') === 'dark'
 themeStore.initAccentColor()
 void paletteStore.loadPalette()
-
 
 /**
  * A new user's layer library, from the server's own template list. Imported
@@ -197,8 +194,6 @@ mapStore.setMapCamera({
   bearing: num('bearing', 0),
 })
 
-// ---- The raw map, for what the service does not wrap -----------------------
-
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const raw = (): any => mapStore.getMapStrategy()?.mapInstance
 
@@ -247,12 +242,8 @@ function camera() {
   }
 }
 
-// ---- Preloading --------------------------------------------------------------
-
 /** What a later shot will draw, fetched ahead of time: see `preload.ts`. */
 const preloader = createPreloader(raw)
-
-// ---- Tracking: the camera steered frame by frame -----------------------------
 
 /**
  * A host scrubbing the camera with scroll, or drifting it, sends a jump every
@@ -303,8 +294,6 @@ function track(map: any, target: Record<string, unknown>) {
     map.fire('moveend')
   }, TRACK_SETTLE_MS)
 }
-
-// ---- Trips: a plan drawn as the app draws it ---------------------------------
 
 /**
  * A plan a component made, drawn by the app's own machinery: the map
@@ -563,8 +552,6 @@ function drawIn(ids: string[], delay: number) {
   }, delay)
 }
 
-// ---- Places: search results drawn as the app draws them ------------------------
-
 /**
  * Places a component's search found, as the app's search results: the
  * search store's results, which the app's own search-results layer draws
@@ -607,8 +594,6 @@ function setPlan(next: TripsResponse, show: string[], frame: EmbedTripFrame = 't
   placePins(plan)
   void showTrips(show, frame, jump, false, duration, reveal)
 }
-
-// ---- Commands ---------------------------------------------------------------
 
 /**
  * Every name the basemap prints — neighbourhoods, districts, streets, water
@@ -780,8 +765,6 @@ function onMessage(e: MessageEvent) {
     send({ type: 'error', message: String((err as Error)?.message ?? err) })
   }
 }
-
-// ---- Lifecycle --------------------------------------------------------------
 
 const offLoad = () => mapEventBus.off('load', onLoad)
 const offStyle = () => mapEventBus.off('style.load', onStyleLoad)

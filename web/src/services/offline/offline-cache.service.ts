@@ -118,8 +118,6 @@ export async function refreshPackage(ref: OfflinePackageRef, signal: AbortSignal
   return (await savePackage(cache, ref, true, signal)) !== null
 }
 
-
-
 /** Drop every saved entry no remaining region needs. */
 export async function pruneOfflineCache(regions: RegionUrls[]): Promise<void> {
   const keep = new Set<string>()

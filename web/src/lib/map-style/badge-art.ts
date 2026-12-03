@@ -81,10 +81,6 @@ async function bakeArt({ pack, name, plate = 'disc' }: BadgeIcon, ratio: number)
   return { width: side, height: side, data, pixelRatio: ratio }
 }
 
-// ---------------------------------------------------------------------------
-// Map layers
-// ---------------------------------------------------------------------------
-
 /** The slice of MapLibre's `Map` this needs. */
 export interface BadgeArtHost {
   hasImage(id: string): boolean
@@ -143,10 +139,6 @@ export async function ensurePoiBadge(
   const art = await ensureBadgeArt(map, icon)
   return art ? poiBadgeName({ art, ...colors }) : ''
 }
-
-// ---------------------------------------------------------------------------
-// DOM markers
-// ---------------------------------------------------------------------------
 
 type SpriteSheet = { index: Record<string, { x: number; y: number; width: number; height: number }>; pixels: ImageData }
 

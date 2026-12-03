@@ -47,10 +47,6 @@ export function useMarkerLayersService() {
   let routeIsolation: ReturnType<typeof useRouteIsolationService> | null = null
   let tripIsolation: ReturnType<typeof useTripIsolationService> | null = null
 
-  // ============================================================================
-  // INITIALIZATION
-  // ============================================================================
-
   /**
    * Initialize marker layers with map strategy
    * Call this after map is loaded
@@ -182,10 +178,6 @@ export function useMarkerLayersService() {
     ))
   }
 
-  // ============================================================================
-  // CLEANUP
-  // ============================================================================
-
   /**
    * Destroy marker layers and clean up
    */
@@ -221,10 +213,6 @@ export function useMarkerLayersService() {
     routeBuilderLineLayer = null
     routeBuilderTurnaroundLayer = null
   }
-
-  // ============================================================================
-  // INSTRUCTION HIGHLIGHTING (for UI interactions)
-  // ============================================================================
 
   /**
    * Highlight a specific instruction point (for UI interactions)

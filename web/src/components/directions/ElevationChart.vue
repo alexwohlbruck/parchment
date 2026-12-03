@@ -49,14 +49,10 @@ const emit = defineEmits<{
 }>()
 const { formatDistance, formatElevation } = useUnits()
 
-// ── Available tabs for the current mode ─────────────────────────────
-
 const visibleTabs = computed(() => {
   const m = props.mode || 'driving'
   return PROFILE_TABS.filter(tab => tab.modes.includes(m as TravelMode))
 })
-
-// ── Toggle state ────────────────────────────────────────────────────
 
 /** Pick the best default tab for the current mode */
 function defaultProfileForMode(mode?: string): RouteProfileType {
@@ -87,8 +83,6 @@ const activeLabel = computed(
   () => visibleTabs.value.find(t => t.id === activeProfile.value)?.label ?? '',
 )
 
-// ── Chart data ──────────────────────────────────────────────────────
-
 const chartData = computed<ChartDataPoint[]>(() => elevationProfile(props.geometry))
 
 const hasElevationData = computed(() =>
@@ -105,8 +99,6 @@ const totalDistance = computed(() => {
   if (chartData.value.length === 0) return 0
   return chartData.value[chartData.value.length - 1].distance
 })
-
-// ── Coordinate mapping ──────────────────────────────────────────────
 
 const CHART_HEIGHT = 120
 
@@ -147,8 +139,6 @@ function yScale(e: number): number {
   return CHART_HEIGHT - ((e - yMin) / range) * CHART_HEIGHT
 }
 
-// ── Colored paths ───────────────────────────────────────────────────
-
 const PRIMARY_COLOR = 'hsl(var(--primary))'
 
 function getEdgeColorByIndex(idx: number): string {
@@ -167,8 +157,6 @@ const coloredPaths = computed<ColoredPath[]>(() =>
     colorOf: getEdgeColorByIndex,
   }),
 )
-
-// ── Custom hover ────────────────────────────────────────────────────
 
 const mouseX = ref<number | null>(null)
 
@@ -260,8 +248,6 @@ const tooltipStyle = computed(() => {
     pointerEvents: 'none' as const,
   }
 })
-
-// ── Summary stats ───────────────────────────────────────────────────
 
 const activeStats = computed(() => (props.edgeSegments ? profileStats(props.edgeSegments, activeProfile.value) : []))
 const activeSummary = computed(() => profileSummary(activeStats.value, activeProfile.value))

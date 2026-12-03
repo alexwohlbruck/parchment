@@ -43,7 +43,6 @@ export interface PortolanBullet {
 
 type RouteIndex = Record<string, PortolanBullet>
 
-
 /** Loaded route indexes, per feed. `null` marks a feed that has none. */
 const indexes = reactive<Record<string, RouteIndex | null>>({})
 const pending = new Map<string, Promise<void>>()
@@ -275,7 +274,6 @@ interface LineSegment {
 function boardingPoint(seg: LineSegment) {
   return seg.mode === 'transit' ? seg.departureStop?.location : undefined
 }
-
 
 function curatedColors(
   routeId: string | undefined,

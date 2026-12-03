@@ -296,14 +296,12 @@ function friendLocationsComposable() {
   }
 
   return {
-    // State
     friendLocations,
     locations,
     hasLocations,
     isLoading,
     error,
 
-    // Actions
     fetchLocations,
     applyEncryptedLocation,
     removeLocation,

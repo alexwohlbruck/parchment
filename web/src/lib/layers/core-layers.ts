@@ -161,7 +161,6 @@ export const EMPTY_SEARCH_RESULTS_GEOJSON = {
   features: [],
 }
 
-// ---------------------------------------------------------------------------
 // Saved places (bookmarks)
 //
 // Two native layers over one GeoJSON source, so the number of saved places
@@ -176,7 +175,6 @@ export const EMPTY_SEARCH_RESULTS_GEOJSON = {
 // Written in the Mapbox dialect (`measure-light`, `symbol-z-elevate`); the
 // MapLibre conversion in `map.utils.ts` strips what that engine can't read, so
 // these must be added through `mapStrategy.addLayer` rather than the raw map.
-// ---------------------------------------------------------------------------
 
 /**
  * The dot, its ring and its glyph are one object drawn as two layers, so all

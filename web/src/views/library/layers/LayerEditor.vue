@@ -114,8 +114,6 @@ watch(existing, load, { immediate: true })
 const isDirty = computed(() => JSON.stringify(draft.value) !== pristine.value)
 const { allowLeave } = useUnsavedChanges(isDirty)
 
-// ── Live preview ─────────────────────────────────────────────────────────────
-
 const previewEnabled = ref(true)
 const hiddenLayerId = computed(() =>
   previewEnabled.value ? existing.value?.configuration?.id : undefined,
@@ -124,8 +122,6 @@ const { error: previewError } = useLayerPreview(draft, {
   enabled: previewEnabled,
   hideLayerId: hiddenLayerId,
 })
-
-// ── Save ─────────────────────────────────────────────────────────────────────
 
 const issues = computed(() => validateDraft(draft.value))
 const saving = ref(false)
@@ -227,8 +223,6 @@ function close() {
   router.push(destination.value)
 }
 
-// ── Import ───────────────────────────────────────────────────────────────────
-
 const importOpen = ref(false)
 
 function applyImport(candidate: ImportCandidate) {
@@ -238,8 +232,6 @@ function applyImport(candidate: ImportCandidate) {
   draft.value = { ...imported, name: draft.value.name || imported.name }
   tab.value = 'style'
 }
-
-// ── Options ──────────────────────────────────────────────────────────────────
 
 function toggleEngine(engine: MapEngine, enabled: boolean) {
   const engines = enabled

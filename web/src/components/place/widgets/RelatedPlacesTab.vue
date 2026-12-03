@@ -14,7 +14,6 @@ import SheetPageHeader from '@/components/sheet/SheetPageHeader.vue'
 import { SkeletonList } from '@/components/ui/skeleton'
 import { parentToPlace } from '@/lib/place/related-places'
 
-
 const props = defineProps<{
   data: WidgetResponse<RelatedPlacesData>
   descriptor: WidgetDescriptor

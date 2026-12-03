@@ -115,7 +115,6 @@ export interface GuidanceProgress extends ProgressSummary {
   turnAround: TurnAround | null
 }
 
-
 export const useGuidanceStore = defineStore('guidance', () => {
   const navigationPreferences = useNavigationPreferencesStore()
   const trip = shallowRef<TripOption | null>(null)

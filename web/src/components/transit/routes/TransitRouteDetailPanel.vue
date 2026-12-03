@@ -98,8 +98,6 @@ const headerBullet = computed(() => {
   return bulletFor(r.routeId, first.lat, first.lng, r.routeType, r.routeShortName || r.routeLongName)
 })
 
-// ── stop service + links ─────────────────────────────────────
-
 const runningAt = computed(() => store.runningAtStops)
 const serviceKnown = computed(() => store.stopServiceKnown)
 
@@ -237,8 +235,6 @@ const nextIsNow = computed(() => {
   return m !== null && m <= 0
 })
 
-// ── Selected vehicle → grey-out stops behind it ─────────────
-
 const selectedVehicleOnRoute = computed(() =>
   vehiclesOnRoute.value.find(vr => vr.vehicleId === selectedId.value) ?? null,
 )
@@ -260,8 +256,6 @@ function isStopPassedBySelected(displayIndex: number): boolean {
     ? stop.distanceAlongRoute > sv.distanceAlongRoute
     : stop.distanceAlongRoute < sv.distanceAlongRoute
 }
-
-// ── Vehicle helpers ──────────────────────────────────────────
 
 function vehicleLabel(vr: VehicleOnRoute): string {
   // Indexed against the full stop list, which is what the vehicle was
@@ -450,8 +444,6 @@ function vehicleTopPx(vr: VehicleOnRoute): number {
 
   return interpolateAlongStops(centers, stops.map(s => s.distanceAlongRoute), vr.distanceAlongRoute)
 }
-
-// ── Lifecycle ────────────────────────────────────────────────
 
 onMounted(() => {
   const context: DepartureContext | undefined = props.originStopName

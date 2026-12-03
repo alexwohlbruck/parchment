@@ -30,7 +30,6 @@ export const usePortolanTransitStore = defineStore('portolan-transit', () => {
 
   let mapStrategy: MapStrategy | undefined
 
-  // ── enablement ───────────────────────────────────────────────────────
   // The group switch is the product toggle; the dev flag is a session
   // constant OR'd in (documented in portolan-transit.service).
   const devFlag = (() => {
@@ -46,7 +45,6 @@ export const usePortolanTransitStore = defineStore('portolan-transit', () => {
   )
   const active = computed(() => devFlag || groupVisible.value)
 
-  // ── class toggles (Rail / Bus / Ferry / Other) ───────────────────────
   const classGroups = computed<Record<TransitClassGroup, boolean>>(() => {
     const out = {} as Record<TransitClassGroup, boolean>
     for (const g of TRANSIT_CLASS_GROUPS) {
@@ -63,8 +61,6 @@ export const usePortolanTransitStore = defineStore('portolan-transit', () => {
   const filterDate = computed(() =>
     appearanceStore.appearanceOf(TRANSIT_GROUP_ID)?.id === 'full-service' ? null : mapTimeStore.time,
   )
-
-  // ── renderer wiring ──────────────────────────────────────────────────
 
   function applyFilters() {
     portolanService.setServiceTime(filterDate.value)

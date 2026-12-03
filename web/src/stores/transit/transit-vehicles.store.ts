@@ -23,17 +23,13 @@ const STALE_THRESHOLD_MS = 2 * 60 * 1000
 export const useTransitVehiclesStore = defineStore(
   'transit-vehicles',
   () => {
-    // ── State ──────────────────────────────────────────────────────────
     const vehicles = shallowRef<Map<string, TransitVehiclePosition>>(new Map())
     const isSubscribed = ref(false)
 
     let getBoundsFn: (() => MapBounds | null) | null = null
 
-    // ── Getters ────────────────────────────────────────────────────────
     const vehicleList = computed(() => Array.from(vehicles.value.values()))
     const count = computed(() => vehicles.value.size)
-
-    // ── WebSocket subscription ─────────────────────────────────────────
 
     function subscribe(getBounds: () => MapBounds | null) {
       if (isSubscribed.value) return
@@ -62,8 +58,6 @@ export const useTransitVehiclesStore = defineStore(
       wsSend({ type: 'transit:viewport', bounds })
     }
 
-    // ── Handle incoming vehicle data ──────────────────────────────────
-
     function applyVehicleUpdate(payload: unknown) {
       const data = payload as {
         vehicles?: TransitVehiclePosition[]
@@ -85,8 +79,6 @@ export const useTransitVehiclesStore = defineStore(
       vehicles.value = merged
     }
 
-    // ── Reconnect handling ────────────────────────────────────────────
-
     function onReconnected() {
       if (isSubscribed.value && getBoundsFn) {
         const bounds = getBoundsFn()
@@ -105,8 +97,6 @@ export const useTransitVehiclesStore = defineStore(
         }
       }
     })
-
-    // ── Register realtime handlers ────────────────────────────────────
 
     registerRealtimeHandlers('transit-vehicles', {
       'transit:vehicles': applyVehicleUpdate,

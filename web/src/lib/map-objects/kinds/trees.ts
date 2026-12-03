@@ -163,10 +163,6 @@ export const TREE_OBJECTS: ObjectSourceSpec = {
   toInstance: treeInstance,
 }
 
-// ---------------------------------------------------------------------------
-// Tree rows
-// ---------------------------------------------------------------------------
-
 /**
  * How far apart trees stand along a row, in metres.
  *
@@ -179,7 +175,6 @@ const ROW_SPACING = 9
 
 /** Beyond this a single row would dominate the whole instance budget. */
 const MAX_PER_ROW = 400
-
 
 /**
  * Walk a row's line and drop a tree every `ROW_SPACING` metres.

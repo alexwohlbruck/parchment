@@ -53,7 +53,6 @@ import { hydrateCanvas } from '@/services/library/canvas-envelope'
 const IDENTITY_REQUIRED =
   'This device has no identity key yet — enter your recovery words first.'
 
-
 export const useCanvasesService = createSharedComposable(() => {
   const syncStore = useSyncStore()
   const t = translate

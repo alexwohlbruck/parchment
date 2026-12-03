@@ -13,7 +13,6 @@ import { STATION_STEP_TYPES } from './station-steps'
 import { canonicalMode } from '@/lib/directions/travel-mode'
 import type { Translate } from '@/lib/i18n/translate.types'
 
-
 /** Miles or kilometres as said aloud: quarters under one, halves under ten, whole beyond. */
 function longDistance(value: number, unit: 'mile' | 'kilometer', t: Translate): string {
   const u = (key: string, named?: Record<string, unknown>) => t(`guidance.voice.units.${key}`, named)

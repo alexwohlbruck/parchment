@@ -13,7 +13,6 @@ import type { PortolanStyleSet } from '@/types/portolan.types'
 // nothing here, so the atlas's `any` convention carries over.
 export type Expr = any
 
-// ── zoom bands (MapView.vue:37-44) ─────────────────────────────────────
 // The pipeline emits one copy of the map per band, and exactly one band
 // may be visible at a time or every ribbon doubles. band_min keys them.
 export const BANDS = [
@@ -44,7 +43,6 @@ export const TILE_BAND_FILTER: Expr = [
   ],
 ]
 
-// ── ribbon offsets (MapView.vue:142-161) ───────────────────────────────
 // Offsets live in DIFFERENT properties depending on the segment kind: a
 // steady segment carries its slot offset in `offset_px` (off_from/off_to
 // are 0), a transition carries the ease endpoints in off_from_px/
@@ -72,7 +70,6 @@ export const TRANSITION_OFFSET: Expr = zoomScaledOffset([
   ['get', 'off_to_px'],
 ])
 
-// ── ribbon width/opacity (MapView.vue:357-381) ─────────────────────────
 export const widthExpr = (w: Expr): Expr => [
   'interpolate',
   ['linear'],
@@ -161,7 +158,6 @@ export const ribbonColorWithAlpha = (color: Expr, opacity: Expr): Expr => [
   ],
 ]
 
-// ── service-time filter (MapView.vue:1526-1561) ────────────────────────
 // hex digits with bit b set — the bit test as a match label set
 export const HEX_BIT = [
   ['1', '3', '5', '7', '9', 'b', 'd', 'f'],
@@ -280,7 +276,6 @@ export function composeFilter(structural: Expr | null, clauses: Expr[]): Expr | 
   return ['all', ...(structural ? [structural] : []), ...clauses]
 }
 
-// ── activity masks (dynamic.ts:28-95) ──────────────────────────────────
 // 168 bits: 7 days x 24 hours, Monday first, hex as 7x6 chars, hour 0 =
 // LSB of each day's word.
 
@@ -387,8 +382,6 @@ export function stationServesRoute(
   return !m || maskActive(m, day, hour)
 }
 
-// ── bullet strips (dynamic.ts:133-171) ─────────────────────────────────
-
 /** Bullet image id for one route; the image itself is generated on
  *  demand by the map's missing-image drawer. */
 export const bulletId = (label: string, hex: string, shape = '') =>
@@ -439,9 +432,6 @@ export function bulletIdsOf(
   })
   return out.map(id => (dim.get(id) ? id + DIM_SUFFIX : id))
 }
-
-
-// ── label colours (light map vs dark map) ──────────────────────────────
 
 /**
  * 0..1 luminance of a CSS colour string, or null if it is not one.
@@ -650,7 +640,6 @@ export function labelPaintFor(
   }
 }
 
-
 /**
  * How heavy a face reads, by name. A face that says nothing about its weight
  * scores 0, so it can never outrank one that does.
@@ -705,9 +694,6 @@ export function labelFontFor(layers: any[], fallback: string[]): string[] {
   }
   return best ?? italic ?? fallback
 }
-
-
-// ── route token disambiguation ─────────────────────────────────────────
 
 /**
  * Choose which portolan token a bare GTFS route id means.

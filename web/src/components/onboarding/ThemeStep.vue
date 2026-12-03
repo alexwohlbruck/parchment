@@ -40,7 +40,6 @@ const languageOptions = computed(() =>
   ),
 )
 
-
 const modeOptions = computed(() => [
   {
     value: 'auto' as const,

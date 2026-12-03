@@ -90,7 +90,6 @@ export const useTripFocusStore = defineStore('trip-focus', () => {
 
   const visibleVehicleIds = emphasizedVehicleIds
 
-  // ── polling ──────────────────────────────────────────────────────
   /** Bumps on every leg change, so a slow feed's answer for a trip the
    *  rider has already left never lands. */
   let fetchGeneration = 0

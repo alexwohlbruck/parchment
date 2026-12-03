@@ -47,7 +47,6 @@ const formatDistance = (meters: number) =>
 
 const { range, entries, dailyStats, loading, error } = storeToRefs(timelineStore)
 
-// ── Range helpers ─────────────────────────────────────────────────────────
 function applyRange(start: Date, end: Date) {
   timelineStore.setRange({ start, end, mode: 'range' })
 }
@@ -90,7 +89,6 @@ function pickDay(day: Date) {
   applyRange(dayjs(day).startOf('day').toDate(), dayjs(day).endOf('day').toDate())
 }
 
-// ── Summary ─────────────────────────────────────────────────────────────
 const summary = computed(() => summarizeEntries(entries.value))
 
 const isSingleDay = computed(() => dayjs(range.value.start).isSame(range.value.end, 'day'))
@@ -111,7 +109,6 @@ function dayMeta(group: { places: number; distance: number }): string {
   return parts.join(' · ')
 }
 
-// ── Map sync ─────────────────────────────────────────────────────────────
 function focusStop(stop: LocationHistoryStop) {
   mapService.flyTo({
     center: { lng: stop.coordinate.lng, lat: stop.coordinate.lat },
@@ -123,7 +120,6 @@ function pickFromChart(date: string) {
   pickDay(dayjs(date).toDate())
 }
 
-// ── Lifecycle ────────────────────────────────────────────────────────────
 function applyDayFromQuery(raw: unknown) {
   if (typeof raw !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(raw)) return false
   const parsed = dayjs(raw)

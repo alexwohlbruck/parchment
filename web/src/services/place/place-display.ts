@@ -111,7 +111,6 @@ const UNINFORMATIVE_PLACE_TYPES = new Set([
   'Area',
 ])
 
-
 const clock = (time: string) => formatClockTime(time, { omitZeroMinutes: true })
 
 /** Open/closed against the place's own clock, wherever its hours can be evaluated. */

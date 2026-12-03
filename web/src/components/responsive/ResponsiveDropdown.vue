@@ -150,8 +150,6 @@ function handleItemClick(item: MenuItem, event?: Event) {
   }
 }
 
-// ── Submenu search ──────────────────────────────────────────────────────
-
 const submenuSearchQueries = reactive<Record<string, string>>({})
 
 function getSubmenuSearchQuery(id: string): string {

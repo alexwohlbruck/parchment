@@ -12,7 +12,6 @@ export interface StationStatus {
   docks: number
 }
 
-
 const STATION_RADIUS_METERS = 60
 
 /** Dev only: stands in for the live count so filling and full stations can be forced. */

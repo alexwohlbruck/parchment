@@ -18,10 +18,6 @@ import { useThemeStore } from '@/stores/theme.store'
 export function useLayerVisibilityService() {
   const themeStore = useThemeStore()
 
-  // ============================================================================
-  // VISIBILITY TOGGLE FUNCTIONS
-  // ============================================================================
-
   /**
    * Toggle a single layer's visibility on the map
    */
@@ -214,10 +210,6 @@ export function useLayerVisibilityService() {
       showInLayerSelector: newState,
     })
   }
-
-  // ============================================================================
-  // HELPER FUNCTIONS
-  // ============================================================================
 
   /**
    * Check if any fadeBasemap layers are visible

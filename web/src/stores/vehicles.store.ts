@@ -46,8 +46,6 @@ export const useVehiclesStore = defineStore('vehicles', () => {
       : null,
   )
 
-  // ── Getters ──────────────────────────────────────────────────────────
-
   const activeVehicles = computed(() =>
     vehicles.value.filter((v) => v.isActive),
   )
@@ -61,8 +59,6 @@ export const useVehiclesStore = defineStore('vehicles', () => {
     if (hours < 168) return 'stale' // 7 days
     return 'very-stale'
   }
-
-  // ── Actions ──────────────────────────────────────────────────────────
 
   async function fetchVehicles() {
     loading.value = true
@@ -136,17 +132,14 @@ export const useVehiclesStore = defineStore('vehicles', () => {
   }
 
   return {
-    // State
     vehicles,
     loading,
     error,
     pickingLocationForVehicleId,
     pickingVehicle,
     pickSession,
-    // Getters
     activeVehicles,
     getLocationStaleness,
-    // Actions
     fetchVehicles,
     createVehicle,
     updateVehicle,

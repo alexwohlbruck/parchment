@@ -17,7 +17,6 @@ import type { ServiceAlert } from '@/types/transit.types'
 import { type AlertQuery, alertQueryKey } from '@/lib/transit/alert-query'
 import { fetchServiceAlerts } from '@/services/transit/transit-alerts.service'
 
-
 /** How long a cached answer stands before we ask again. */
 const TTL_MS = 60_000
 

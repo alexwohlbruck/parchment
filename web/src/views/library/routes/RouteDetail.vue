@@ -74,7 +74,6 @@ const chartPoints = computed(() => chartGeometry(route.value?.body?.geometry ?? 
 const hasElevation = computed(() => !!route.value?.body?.elevation?.length)
 const isPrivate = computed(() => route.value?.scheme === 'user-e2ee')
 
-
 function frameRoute() {
   const geom = route.value?.body?.geometry
   if (!geom || geom.length < 2) return

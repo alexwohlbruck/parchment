@@ -81,7 +81,6 @@ export function platformSpot(segments: GuidedSegment[], kind: StationWalkKind, r
   return kind === 'egress' ? null : (segments[ride]?.boardingPosition?.section ?? 'middle')
 }
 
-
 /** A step's text, with the closing walk along the boarding platform aimed at the spot to board. */
 export function stationStepText(steps: GuidanceStep[], i: number, spot: PlatformSpot | null, t: Translate): string {
   let closing = steps.length - 1

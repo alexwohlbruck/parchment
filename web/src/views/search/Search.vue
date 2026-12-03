@@ -88,8 +88,6 @@ let programmaticMoveUntil = 0
 let suppressUrlSync = false
 let filtersRestored = false
 
-// ── URL ↔ filter/sort sync ──────────────────────────────────────────────
-
 const unlistedHoursBreak = computed(() =>
   searchStore.unlistedHoursStart === null
     ? null
@@ -206,7 +204,6 @@ const categoryIconColor = computed(() => {
 
 // Event listener reference for cleanup
 let searchClickHandler: ((event: Event) => void) | null = null
-
 
 // Search management
 

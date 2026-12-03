@@ -93,7 +93,6 @@ const headingLabel = computed(() => {
 const totalLabel = computed(() => formatStopwatch(state.value.totalDurationMs / 1000))
 const elapsedLabel = computed(() => formatStopwatch(state.value.trackTimeMs / 1000))
 
-
 async function loadFile(file: File) {
   errorMsg.value = null
   try {
@@ -150,7 +149,6 @@ function toggleLoop(value: boolean) {
   simulatorStore.setLoop(value)
 }
 
-// --- Location broadcast ---
 const locationBroadcast = useE2eeLocationBroadcast()
 const isBroadcasting = ref(false)
 
@@ -166,7 +164,6 @@ async function forceBroadcast() {
   }
 }
 
-// --- Impersonation ---
 const router = useRouter()
 const userService = useUserService()
 const authService = useAuthService()

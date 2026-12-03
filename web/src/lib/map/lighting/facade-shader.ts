@@ -7,7 +7,6 @@
  */
 import type { WallShader } from 'maplibre-gl'
 
-
 /** A 0-1 hash of a 2D point; keep inputs small (under ~1e4) for mobile precision. */
 export const FACADE_HASH_GLSL = `
   float facadeHash(vec2 p) {

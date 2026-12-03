@@ -61,7 +61,6 @@ const ICON_NEXT = lucideIcon('<path d="m9 18 6-6-6-6"/>')
 /** Breathing room for the chrome above and below the photo. */
 const CHROME_PADDING = 56
 
-
 /**
  * PhotoSwipe takes its slide padding in pixels, so the notch and home
  * indicator have to be measured rather than left to `env()` in CSS.

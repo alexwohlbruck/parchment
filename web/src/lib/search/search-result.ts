@@ -230,4 +230,3 @@ export function createBrandResultsRoute(brandKey: string, brandName?: string) {
   }
 }
 
-// ── Per-type adapters ─────────────────────────────────────────────────────────

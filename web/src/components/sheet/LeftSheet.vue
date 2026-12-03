@@ -60,7 +60,6 @@ watch(hidden, val => {
   appStore.leftSheetHidden = val
 })
 
-// ==================== ANIMATION ====================
 //
 // `useTransition` drives a single reactive number smoothly between target
 // values. Because the value is reactive, changes fire both:

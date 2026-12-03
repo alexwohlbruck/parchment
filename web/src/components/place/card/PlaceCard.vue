@@ -100,8 +100,6 @@ const item = computed<PlaceDisplay>(() => {
   return props.title ? { ...base, title: props.title } : base
 })
 
-// ── Scale ─────────────────────────────────────────────────────────────────
-
 const scale = computed(() => ITEM_ROW_SIZES[props.size])
 
 /** A bullet sits in the icon's column at roughly the icon's height. */
@@ -111,8 +109,6 @@ const BULLET_SLOT = {
   md: { size: 'lg', width: 'min-w-10' },
   lg: { size: 'lg', width: 'min-w-12' },
 } as const
-
-// ── Which lines render ────────────────────────────────────────────────────
 
 const isChip = computed(() => props.variant === 'chip')
 

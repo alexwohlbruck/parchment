@@ -326,8 +326,3 @@ export function buildTrack(params: {
   }
 }
 
-// ═══════════════════════════════════════════════════════════════════
-// Polyline-constrained interpolation — Phase 3 of GTFS-RT
-// ═══════════════════════════════════════════════════════════════════
-
-

@@ -31,10 +31,6 @@ export function useSearchResultsLayerService() {
   let searchResultsReactivityInitialized = false
   let searchResultsSourceInitialized = false
 
-  // ============================================================================
-  // LAYER CREATION
-  // ============================================================================
-
   function createSearchResultsLayer(look: BasemapPoiLook | null = null): Layer {
     const theme = useThemeStore()
     const palette = useCategoryPaletteStore()
@@ -61,10 +57,6 @@ export function useSearchResultsLayerService() {
       updatedAt: new Date().toISOString(),
     }
   }
-
-  // ============================================================================
-  // INITIALIZATION
-  // ============================================================================
 
   function initializeSearchResultsLayer(mapStrategy: MapStrategy) {
     // Skip if already initialized — but ask the map, not just the flag.
@@ -165,10 +157,6 @@ export function useSearchResultsLayerService() {
     searchResultsReactivityInitialized = true
   }
 
-  // ============================================================================
-  // DATA UPDATES
-  // ============================================================================
-
   function updateSearchResultsData(
     mapStrategy: MapStrategy,
     places: Place[],
@@ -204,10 +192,6 @@ export function useSearchResultsLayerService() {
     if (!mapStrategy) return
     updateSearchResultsVueMarkers(mapStrategy, places, hoveredPlaceId)
   }
-
-  // ============================================================================
-  // VUE MARKERS
-  // ============================================================================
 
   function updateSearchResultsVueMarkers(
     mapStrategy: MapStrategy,
@@ -260,10 +244,6 @@ export function useSearchResultsLayerService() {
     })
   }
 
-  // ============================================================================
-  // CLEANUP
-  // ============================================================================
-
   function removeSearchResultsLayer(mapStrategy: MapStrategy) {
     if (!mapStrategy) return
 
@@ -282,10 +262,6 @@ export function useSearchResultsLayerService() {
     searchResultsReactivityInitialized = false
     searchResultsSourceInitialized = false
   }
-
-  // ============================================================================
-  // HELPER FUNCTIONS
-  // ============================================================================
 
   function createResultsGeoJSON(places: Place[]) {
     const features = places

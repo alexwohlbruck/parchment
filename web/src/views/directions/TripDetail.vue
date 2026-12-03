@@ -95,7 +95,6 @@ const { t: translate } = useI18n()
 const geo = useGeolocationService()
 const { formatDistance } = useUnits()
 
-// ── Upcoming departures per transit segment ─────────────────────────
 // Shows the rider their options beyond the planned departure ("also at
 // 2:21, 2:51"), Transit-app style. Fetched per boarding stop, filtered to
 // the same line and direction. Clicking a later one re-plans the trip
@@ -117,7 +116,6 @@ const nowMs = computed(() => clock.value.getTime())
 const refreshTimer = setInterval(() => { void loadDepartures() }, 30_000)
 onUnmounted(() => clearInterval(refreshTimer))
 
-// ── Service alerts per transit leg ──────────────────────────────────
 // What the agency has published about the line you're about to ride, on the
 // leg it affects. MOTIS hands us feed-prefixed ids ("mta-nyct_B48"); alerts
 // are keyed by the feed-local half, so every id is split before it's asked
@@ -314,8 +312,6 @@ function departuresFor(segmentIndex: number): DepartureOption[] {
   return segmentDepartures.value[segmentIndex] ?? []
 }
 
-
-// ── Departure rebooking ──────────────────────────────────────────────
 // Choosing a later run is pure schedule math on the existing plan — no
 // re-planning. The chosen leg moves to the chosen run; legs before it
 // either shift later (first boarding: leave home later) or keep their
@@ -374,7 +370,6 @@ async function chooseDeparture(segmentIndex: number, departureMs: number): Promi
   }
 }
 
-// ── Departure chip states (Transit-app style) ────────────────────────
 // departed: the vehicle is gone. unreachable: still upcoming, but not on
 // foot from where the rider is. hurry: catchable, but only just — the walk
 // leaves under 3 minutes of slack. live: time comes from GTFS-RT.
@@ -468,9 +463,6 @@ const boardCards = computed(() => {
   return out
 })
 
-
-
-
 const hoveredInstructionKey = ref<string | null>(null)
 
 const guidanceStore = useGuidanceStore()
@@ -498,7 +490,6 @@ function previewRoute() {
 
 const tripId = computed(() => route.params.id as string)
 
-// ── Save and share ──────────────────────────────────────────────────
 const authService = useAuthService()
 const savedTripsService = useSavedTripsService()
 const savedTripsStore = useSavedTripsStore()
@@ -600,7 +591,6 @@ const boarding = computed(() => {
 })
 const advice = computed(() => (trip.value ? adviceFor(trip.value, nowMs.value, boarding.value) : null))
 
-
 /** No live prediction for the run the trip boards: its times are the timetable's. */
 const scheduledOnly = computed(() => {
   if (!advice.value) return false
@@ -676,9 +666,6 @@ watch(
   { immediate: true },
 )
 
-
-
-
 watch(
   trip,
   newTrip => {
@@ -724,7 +711,6 @@ function onInstructionLeave() {
   mapService.clearHighlightedInstructionPoint()
 }
 
-
 const heroDuration = computed(() => {
   if (!trip.value) return { main: '', suffix: '' }
   const s = trip.value.summary.totalDuration
@@ -734,14 +720,12 @@ const heroDuration = computed(() => {
   return { main: String(minutes), suffix: 'min' }
 })
 
-
 const formatDistanceDisplay = (meters: number | undefined): string => {
   if (!meters) return formatDistance(0)
   return formatDistance(meters)
 }
 
 const formatTime = (date: Date | string): string => formatClock(new Date(date))
-
 
 /** The trip-wide colouring picked above the strip; a leg it covers draws by it on the map whether open or not. */
 const colorBy = ref<RouteProfileType | null>(null)

@@ -34,8 +34,6 @@ import {
 /** A Lucide icon component (or any Vue component). */
 export type IconComponent = any
 
-// ── Icon name → component resolver ──────────────────────────────────────────
-
 /**
  * Map of icon string names (as sent by the server in DisplayChip.icon)
  * to Lucide Vue components. Used by the frontend to render chip icons.

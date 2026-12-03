@@ -211,7 +211,6 @@ watch(
 const formatTime = (time: string) =>
   formatClockTime(time, { omitZeroMinutes: true })
 
-
 const distanceText = computed(() => {
   const userLoc = geo.lngLat.value
   const placeCenter = props.place?.geometry?.value?.center

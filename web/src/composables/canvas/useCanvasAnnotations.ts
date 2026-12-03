@@ -214,7 +214,6 @@ export function useCanvasAnnotations(options: {
     }
   }
 
-  // ── Route snapping ─────────────────────────────────────────────────────────
   //
   // The Route tool takes the same clicks as Line, then asks the routing engine
   // to follow the network between them — the same call the route builder uses,
@@ -251,7 +250,6 @@ export function useCanvasAnnotations(options: {
     }
   }
 
-  // ── Doodles ────────────────────────────────────────────────────────────────
   //
   // The only tool that draws by dragging rather than clicking, so it takes
   // the pointer directly instead of going through the map's click. The map's
@@ -309,7 +307,6 @@ export function useCanvasAnnotations(options: {
     if (active) canvas.addEventListener('pointerdown', onDoodleDown, true)
   }
 
-  // ── Isochrones ─────────────────────────────────────────────────────────────
   //
   // One click sets an origin; the engine supplies the shape. The mark isn't
   // committed until it has one, so a canvas never holds an isochrone that is
@@ -521,7 +518,6 @@ export function useCanvasAnnotations(options: {
     routed.value = null
     isochrone.value = null
   }
-
 
   function onMapClick(event: MapEvents['click']) {
     if (!tool.value) return

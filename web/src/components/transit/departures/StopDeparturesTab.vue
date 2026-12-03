@@ -172,7 +172,6 @@ const routeGroups = computed(() =>
   }),
 )
 
-// ── Service alerts ──────────────────────────────────────────
 // One query covers the whole board: the stop itself plus every line calling
 // at it, so each route heading can carry its own badge off a single fetch.
 

@@ -39,8 +39,6 @@ function featureName(feature: Feature): string {
   return text(name ?? title ?? label)
 }
 
-// ── KML ──────────────────────────────────────────────────────────────────────
-
 const kmlCoordinates = (positions: Position[]) =>
   `<coordinates>${positions.map(p => p.join(',')).join(' ')}</coordinates>`
 
@@ -125,8 +123,6 @@ export function toKml(collection: FeatureCollection, name = ''): string {
   )
 }
 
-// ── GPX ──────────────────────────────────────────────────────────────────────
-
 const gpxPoint = (tag: string, [lng, lat, ele]: Position, inner = '') =>
   `<${tag} lat="${lat}" lon="${lng}">${ele != null ? `<ele>${ele}</ele>` : ''}${inner}</${tag}>`
 
@@ -179,8 +175,6 @@ export function toGpx(collection: FeatureCollection, name = ''): string {
   )
 }
 
-// ── CSV ──────────────────────────────────────────────────────────────────────
-
 function csvCell(value: unknown): string {
   const cell = text(value)
   return /[",\n\r]/.test(cell) ? `"${cell.replace(/"/g, '""')}"` : cell
@@ -214,8 +208,6 @@ export function toCsv(collection: FeatureCollection): string {
   const header = [...columns.map(csvCell), 'latitude', 'longitude', 'wkt'].join(',')
   return [header, ...rows].join('\n') + '\n'
 }
-
-// ── Entry point ──────────────────────────────────────────────────────────────
 
 export function writeGeoFile(
   collection: FeatureCollection,

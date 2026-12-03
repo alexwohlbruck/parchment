@@ -241,7 +241,6 @@ const drawerContentRef = ref<InstanceType<typeof DrawerContent> | null>(null)
 const scrollContainer = ref<HTMLElement | null>(null)
 const headerRef = ref<HTMLElement | null>(null)
 
-// ==================== PINNED FOOTER ====================
 //
 // `<SheetFooter>` teleports into `footerHost`. It also registers itself, so we
 // know whether a footer exists before it has painted — the empty host must not
@@ -288,15 +287,12 @@ const { registerDismissing, unregisterDismissing, isDismissing } = sheetStack
 const drawerId =
   props.parentId || `drawer-${Math.random().toString(36).substr(2, 9)}`
 
-// ==================== HELPERS ====================
-
 type SnapPoint = number | string
 
 // Convert any snap point format to pixel height
 const snapPointToPixels = (point: SnapPoint) =>
   toPixels(point, windowHeight.value)
 
-// ==================== OBSTRUCTING BOUNDS ====================
 //
 // Three-phase bounds tracking driven by Vaul's lifecycle events:
 //   - Idle (no drag, no transition in flight) → publish the TARGET bounds
@@ -414,8 +410,6 @@ function stopLiveTracking() {
   }
   liveBounds.value = null
 }
-
-// ---- Vaul event wiring ----
 
 // Vaul fires @drag repeatedly during a user drag. We keep the rAF warm on
 // every call (idempotent — startLiveTracking won't schedule a second loop
@@ -536,7 +530,6 @@ const chromeFade = computed(() =>
   Math.min(Math.max(scrollY.value, 0) / CHROME_HEIGHT, 1),
 )
 
-// ==================== SAFE AREA HANDLING ====================
 // Use refs that only increase to prevent brief resets during init (common in mobile WebViews)
 const { top: safeAreaTop, bottom: safeAreaBottom } = useScreenSafeArea()
 const safeAreaInsetTop = ref(0)
@@ -557,7 +550,6 @@ watch(
   { immediate: true },
 )
 
-// ==================== DYNAMIC PEEK ====================
 //
 // A hosted view marks the bottom of its peek region via `useSheetPeek()`,
 // which calls this registration with the element ref. We measure from the
@@ -651,7 +643,6 @@ watch(
   { flush: 'post', immediate: true },
 )
 
-// ==================== SNAP POINTS ====================
 // Flow: userSnapPoints → snapPoints (with safe area adjustments) → vaul
 
 // The values the parent reasons about (static). The dynamic peek substitutes
@@ -698,8 +689,6 @@ const floatingCardHeight = computed(() => {
   return top == null ? 0 : snapPointToPixels(top) - lift.value
 })
 
-// ==================== SNAP POINT STATE ====================
-
 // Track which index we're at (persists across snapPoints array changes)
 const snapIndex = ref(props.defaultSnapPointIndex ?? 0)
 
@@ -738,7 +727,6 @@ const footerSpace = computed(() => {
   return Math.max(0, visibleHeight.value - peekPx)
 })
 
-// ==================== NESTING ====================
 //
 // A stacked sheet pushes every sheet beneath it back: each one narrows and
 // slides so that a sliver of it peeks out above the front sheet's top edge,
@@ -809,8 +797,6 @@ const recessStyle = computed(() => {
     transition: `scale 0.5s ${SHEET_EASING_CSS}, translate 0.5s ${SHEET_EASING_CSS}`,
   }
 })
-
-// ==================== SNAP POINT SYNCING ====================
 
 // When user drags to a new snap point, update our tracked index
 watch(activeSnapPoint, val => {
@@ -939,8 +925,6 @@ watch(
   },
   { flush: 'sync' }, // Use sync to run before DOM updates
 )
-
-// ==================== TOUCH SCROLL HANDLING ====================
 
 let lastTouchY = 0
 let isScrollingUp = false

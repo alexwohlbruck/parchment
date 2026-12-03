@@ -30,7 +30,6 @@ function weatherService() {
   // Check if weather integration is available and active
   const isWeatherAvailable = computed(() => integrationsStore.isWeatherActive)
 
-
   /**
    * Check if we should update weather based on distance and time
    */

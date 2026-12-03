@@ -117,7 +117,6 @@ import {
   landmarksUnder,
 } from '@/lib/map-objects/landmarks/landmark-tiles'
 
-
 /** Debounce for rebuilding the placement list; see `ObjectLayer.invalidate`. */
 const SETTLE = 80
 
@@ -143,7 +142,6 @@ const MINZOOM_HYSTERESIS = 0.3
 const EVICT_AFTER_MS = 600_000
 const MAX_IDLE_MODELS = 48
 
-
 /** How often to look for models to evict. */
 const EVICT_EVERY_MS = 5_000
 
@@ -161,14 +159,12 @@ const CAST_POSE_MS = 66
 /** Its name among the terrain carver's owners; ranked first, so a tunnel is cut into filled ground. */
 const CARVER_OWNER = 'landmarks'
 
-
 /** A 0–1 value stable per landmark, so its lit windows do not reshuffle as it reloads. */
 function seedOf(id: string): number {
   let h = 2166136261
   for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619)
   return (h >>> 0) / 4294967296
 }
-
 
 type BatchLighting = { flavor: LandmarkFlavor; colors: Float32Array; emissions: Float32Array }
 
@@ -234,7 +230,6 @@ type Model = {
 
 /** What a landmark stands in for: OSM refs, and basemap ids found by footprint. */
 export type Replaced = { refs: string[]; featureIds: number[] }
-
 
 /** All of a placement that its shadow and its foot on the ground are drawn from. */
 const castKey = (p: Placement) =>
@@ -785,7 +780,6 @@ export class LandmarkLayer {
     const detail = p.detailed ? this.models.get(p.detail!.model) : undefined
     return detail?.batches ? detail : low
   }
-
 
   /**
    * Buildings lying wholly on the plan of a landmark that can be drawn —
@@ -1525,7 +1519,6 @@ export class LandmarkLayer {
     return styleLight(this.map)
   }
 }
-
 
 /** Hand a model's buffers and textures back to the GPU. */
 function release(gl: WebGL2RenderingContext, model: Model) {

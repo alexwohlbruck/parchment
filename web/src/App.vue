@@ -93,7 +93,6 @@ watchEffect(() => {
   else if (!wanted) shake.stop()
 })
 
-
 const historyStore = useHistoryStore()
 // Resumes offline map downloads a reload interrupted.
 useOfflineStore()
@@ -327,7 +326,6 @@ watch(
     }
   },
 )
-
 
 function setNavTransitioning(value: boolean) {
   if (viewRef.value?.navTransitioning) {

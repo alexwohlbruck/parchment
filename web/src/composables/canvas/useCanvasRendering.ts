@@ -76,7 +76,6 @@ import {
 } from '@/lib/canvas/render/layer-plans'
 import { annotationRunPlan } from '@/lib/canvas/render/annotation-layers'
 
-
 export interface RenderableCanvas {
   id: string
   body: CanvasBody
@@ -88,7 +87,6 @@ export interface RenderableCanvas {
    */
   suppressedAnnotationId?: string | null
 }
-
 
 export function useCanvasRendering(
   canvases: ComputedRef<RenderableCanvas[]>,

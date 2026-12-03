@@ -1333,7 +1333,6 @@ describe('assembled styles', () => {
     expect(json).toContain(getCustomColorTint('#123456', 'solid', false)!.background)
   })
 
-
   /**
    * The camera can now tilt to 85, where the horizon comes into view. Left
    * unspecified MapLibre's sky is fully transparent, so a steep view would end

@@ -5,7 +5,6 @@ export type CommandUse = { id: string; at: number }
 export const COMMAND_USE_LIMIT = 20
 export const SUGGESTED_COMMAND_LIMIT = 5
 
-
 export function recordCommandUse(
   uses: CommandUse[],
   id: string,

@@ -79,7 +79,6 @@ const filteredCollections = computed(() => {
   return result
 })
 
-
 function toggleSortOrder() {
   sortOrder.value = sortOrder.value === 'asc' ? 'desc' : 'asc'
 }

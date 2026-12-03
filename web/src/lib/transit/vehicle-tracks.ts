@@ -43,8 +43,6 @@ const DEFAULT_MAX_SPEED = 25 // m/s (~90 km/h)
 /** Coasting off-shape runs straight past corners, so it never gets full trust. */
 const FREE_MAX_CONFIDENCE = 0.5
 
-// ── Transit track types ──────────────────────────────────────────
-
 export interface ConstrainedTransitTrack {
   kind: 'constrained'
   polyline: LngLat[]
@@ -88,8 +86,6 @@ export interface FreeTransitTrack {
 }
 
 export type TransitTrack = ConstrainedTransitTrack | FreeTransitTrack
-
-// ── Helpers ──────────────────────────────────────────────────────
 
 /** Integrated distance with exponential speed decay: d(t) = v₀·τ·(1 − e^(−t/τ)) */
 function decayedDist(speed: number, sec: number): number {
@@ -135,8 +131,6 @@ export interface ShapeCache {
   polyline: LngLat[]
   distances: PolylineDistances
 }
-
-// ── Track builders ─────────────────────────────────────────────
 
 export function buildConstrainedTrack(
   existing: TransitTrack | undefined,
@@ -315,7 +309,6 @@ export function stopDistOnShape(
   return snap.fraction * totalLength
 }
 
-// ── Prediction ─────────────────────────────────────────────────
 //
 // The core idea: blend from the current animated position toward a
 // continuously-advancing dead-reckoned ideal. During the transition,

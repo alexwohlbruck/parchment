@@ -34,7 +34,6 @@ import type {
 import { stampMetadata } from '@/lib/library/display-metadata'
 import { hydrateRoute } from '@/services/library/route-envelope'
 
-
 export const useRoutesService = createSharedComposable(() => {
   const syncStore = useSyncStore()
   const t = translate

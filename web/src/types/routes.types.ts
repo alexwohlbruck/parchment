@@ -80,7 +80,6 @@ export interface Route {
   createdAt: string
   updatedAt: string
 
-  // ── Client-only decrypted fields (never serialized to server cleartext) ──
   name?: string
   description?: string
   icon?: string

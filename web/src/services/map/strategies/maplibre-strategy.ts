@@ -290,7 +290,6 @@ function firstLabelLayer(map: MaplibreMap): string | undefined {
   return layers.slice(after + 1).find(layer => layer.type === 'symbol')?.id
 }
 
-
 /**
  * The first layer above the imagery, so a layer added before it lies on the
  * photos and under everything drawn over them: labels, overlays, routes.
@@ -675,10 +674,6 @@ export class MaplibreStrategy extends MapStrategy {
     })
   }
 
-
-
-
-
   setPegman(pegman: Pegman) {
     if (!this.mapInstance.getSource('pegman')) {
       createPegmanLayers(this.mapInstance, false)
@@ -688,7 +683,6 @@ export class MaplibreStrategy extends MapStrategy {
       source.setData(updatePegmanData({ ...pegman, visible: true }))
     }
   }
-
 
   setPoiLabels(value: boolean) {
     this.setLayerGroupVisibility('poi', [...layerGroups.poi, ...layerGroups.detailLabels], value)
@@ -711,7 +705,6 @@ export class MaplibreStrategy extends MapStrategy {
     if (!Array.isArray(ids)) return
     this.setLayerGroupVisibility(name, ids, value)
   }
-
 
   setIndoorMaps(value: boolean) {
     const visibility = value ? 'visible' : 'none'
@@ -1878,8 +1871,6 @@ export class MaplibreStrategy extends MapStrategy {
     return false // MapLibre doesn't require reinitialization
   }
 
-
-
   addSource(sourceId: string, source: any) {
     try {
       // Remove existing source if it exists to prevent conflicts
@@ -1995,9 +1986,6 @@ export class MaplibreStrategy extends MapStrategy {
     )
   }
 
-
-
-
   locate() {
     this.geolocateControl.trigger()
   }
@@ -2097,10 +2085,6 @@ export class MaplibreStrategy extends MapStrategy {
   }
 
   // Note: Waypoint markers are handled by base MapStrategy class
-
-
-
-
 
   /**
    * POI interaction.

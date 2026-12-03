@@ -232,7 +232,6 @@ export class MapStrategy {
     // See map.service.ts locate() which uses useGeolocationService().
   }
 
-
   getBounds(): {
     north: number
     south: number

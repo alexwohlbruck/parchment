@@ -391,10 +391,6 @@ export class MapboxStrategy extends MapStrategy {
     })
   }
 
-
-
-
-
   setPegman(pegman: Pegman) {
     if (!this.mapInstance.getSource('pegman')) {
       createPegmanLayers(this.mapInstance, true)
@@ -405,7 +401,6 @@ export class MapboxStrategy extends MapStrategy {
       source.setData(updatePegmanData({ ...pegman, visible: true }))
     }
   }
-
 
   setPoiLabels(value: boolean) {
     this.mapInstance.setConfigProperty(
@@ -457,7 +452,6 @@ export class MapboxStrategy extends MapStrategy {
       this.mapInstance.getZoom() < GLOBE_FLATTENS_AT
     )
   }
-
 
   setMap3dBuildings(value: boolean) {
     this.mapInstance.setConfigProperty('basemap', 'show3dObjects', value)
@@ -542,8 +536,6 @@ export class MapboxStrategy extends MapStrategy {
     // Return true to indicate that map needs to be reinitialized
     return true
   }
-
-
 
   addSource(sourceId: string, source: any) {
     try {
@@ -644,9 +636,6 @@ export class MapboxStrategy extends MapStrategy {
     )
   }
 
-
-
-
   locate() {
     // Geolocation is now handled by the centralized geolocation service.
     // See map.service.ts locate() which uses useGeolocationService().
@@ -734,10 +723,6 @@ export class MapboxStrategy extends MapStrategy {
 
     this.markers.set(id, marker)
   }
-
-
-
-
 
   // Note: Waypoint and instruction point markers are now handled by base MapStrategy class
 

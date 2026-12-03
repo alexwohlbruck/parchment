@@ -3,7 +3,6 @@ import type { AskExchange, AskHistoryDays, AskThread } from '@/types/ask.types'
 import type { Place } from '@/types/place.types'
 import { DAY_MS } from '@/lib/time'
 
-
 /** Ask threads, end-to-end encrypted on the account like recent searches. */
 export const askThreads = createRecentsStore<AskThread>({
   blobType: 'ask-threads',

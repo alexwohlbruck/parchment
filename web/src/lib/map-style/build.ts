@@ -104,7 +104,6 @@ import {
  * with `bun run build:style`.
  */
 
-
 /**
  * How POIs are drawn.
  *
@@ -116,7 +115,6 @@ import {
  */
 
 export const POI_STYLES: PoiStyleId[] = ['badge', 'glyph']
-
 
 export const SOURCE = 'openmaptiles'
 
@@ -161,7 +159,6 @@ export function maplibreProjection(
 export const GLYPHS_PATH = '/fonts/{fontstack}/{range}.pbf'
 export const SPRITE_PATH = '/sprites/parchment'
 
-
 export interface BasemapStyleOptions {
   /** Base URL of the tile server (e.g. "http://localhost:5001") */
   tileServerUrl: string
@@ -181,23 +178,12 @@ export interface BasemapStyleOptions {
   decks?: boolean
 }
 
-// ---------------------------------------------------------------------------
-// Token resolution
-// ---------------------------------------------------------------------------
-
-
 type LayerOverrides = Record<
   string,
   { layout?: Record<string, unknown>; paint?: Record<string, unknown> }
 >
 const poiStyles = (spec as any).poiStyles as Record<'glyph', LayerOverrides>
 const flavorStyles = (spec as any).flavorStyles as Record<FlavorId, LayerOverrides>
-
-
-// ---------------------------------------------------------------------------
-// Assembly
-// ---------------------------------------------------------------------------
-
 
 /**
  * Rewrite the label field to a language preference, leaving the spec's own
@@ -482,7 +468,6 @@ function spliceDetailLayers(layers: any[], flavor: FlavorId, hdRoads: boolean, d
     if (last >= 0) out.splice(last + 1, 0, layer)
   }
 
-
   // Lane geometry goes on each band of the road network: the ground's under the
   // first bridge and under the track crossing it, the bridges' over the last.
   const bridges = bridgeBandIndex(out)
@@ -521,7 +506,6 @@ function tunnelledTrack(layers: any[]): any[] {
 function liftedTrack(layers: any[]): any[] {
   return layers.map(l => (RAIL_WITH_TUNNELS.includes(l.id) ? { ...l, filter: ['all', l.filter, ['!', IN_TUNNEL]] } : l))
 }
-
 
 /** The full street basemap. */
 export function buildMapStyle(options: BasemapStyleOptions): StyleSpecification {
@@ -615,5 +599,4 @@ export function buildSatelliteStyle(
     layers,
   } as StyleSpecification
 }
-
 

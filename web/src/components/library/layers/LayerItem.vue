@@ -95,7 +95,6 @@ function handleUngroup() {
   }
 }
 
-
 async function toggleLayer(enabled: boolean) {
   await layersService.setLayerShownInSelector(
     props.layer.configuration.id,

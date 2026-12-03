@@ -77,7 +77,6 @@ const REBUILD_MS = 300
 /** A route source's tiles land one by one: lay the route over the decks once they settle. */
 const ROUTE_SYNC_MS = 250
 
-
 export class BakedBridgeLayer {
   readonly id = 'map-decks'
   readonly type = 'custom' as const
@@ -1049,7 +1048,6 @@ export class BakedBridgeLayer {
   }
 }
 
-
 /** Detail tile urls that ask barrelman for deck pieces. */
 export const DECK_PIECES_ASKED = /[?&]decks=1(&|$)/
 /** A read of a deck-zoom tile started alongside MapLibre's load of it, and how many loading tiles hold it. */
@@ -1057,5 +1055,4 @@ type Alongside = { key: string; token: number; controller: AbortController; user
 
 /** Whether the browser answers two requests for one url at once with one download: true but for WebKit. */
 const sharesFetches = () => typeof navigator === 'undefined' || !/AppleWebKit/.test(navigator.userAgent) || /Chrome|Chromium|Edg/.test(navigator.userAgent)
-
 

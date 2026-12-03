@@ -262,7 +262,6 @@ export const useHotkeyStore = defineStore('hotkey', () => {
     ephemeralHotkeysList,
     activeBindingsList,
 
-    // Actions
     registerEphemeralHotkey,
     unregisterEphemeralHotkey,
     registerBinding,

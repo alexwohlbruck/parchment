@@ -136,7 +136,6 @@ export function postedLimit(kmh: number, metric: boolean): number {
   return metric ? Math.round(kmh / 5) * 5 : Math.round(kmh / 1.609344 / 5) * 5
 }
 
-
 /** A fix this coarse can't tell arriving from being across the street. */
 const ARRIVAL_MAX_ACCURACY = 30
 const ARRIVAL_FIX_MAX_AGE_SEC = 15

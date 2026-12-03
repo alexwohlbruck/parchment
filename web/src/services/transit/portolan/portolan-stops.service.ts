@@ -24,7 +24,6 @@ import { feedsAt } from './portolan-bullets.service'
 /** `<feed-onestop>:<stop_id>` → `"node/123"`. */
 type StopIndex = Record<string, string>
 
-
 /** Loaded stop indexes, per feed. `null` marks a feed that publishes none. */
 const indexes = reactive<Record<string, StopIndex | null>>({})
 const pending = new Map<string, Promise<void>>()

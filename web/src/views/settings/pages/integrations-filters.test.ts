@@ -16,8 +16,6 @@ import type {
   IntegrationRecord,
 } from '@/types/integrations.types'
 
-// -- Test data helpers --
-
 function makeDef(
   overrides: Partial<IntegrationDefinition> = {},
 ): IntegrationDefinition {
@@ -51,8 +49,6 @@ function makeRecord(
 }
 
 type IntegrationItem = { integration: IntegrationDefinition; config?: IntegrationRecord }
-
-// -- Reproduce the component's filter/sort logic as pure functions --
 
 function filterByCapabilities(items: IntegrationItem[], caps: string[]): IntegrationItem[] {
   if (caps.length === 0) return items
@@ -106,8 +102,6 @@ function sortItems(
   return sorted
 }
 
-// -- Toggle filter helper (matches component's toggleFilter) --
-
 const exclusiveFilters = new Set(['cost', 'hosting', 'status'])
 
 function toggleFilter(filter: string, arr: string[], value: string): string[] {
@@ -115,8 +109,6 @@ function toggleFilter(filter: string, arr: string[], value: string): string[] {
   if (exclusiveFilters.has(filter)) return [value]
   return [...arr, value]
 }
-
-// -- Fixtures --
 
 const mapbox: IntegrationItem = {
   integration: makeDef({
@@ -154,8 +146,6 @@ const foursquare: IntegrationItem = {
 }
 
 const allItems: IntegrationItem[] = [mapbox, nominatim, foursquare]
-
-// -- Tests --
 
 describe('toggleFilter', () => {
   test('adds value when not present (multi-select filter)', () => {

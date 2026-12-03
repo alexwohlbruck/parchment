@@ -597,7 +597,6 @@ export const useBookmarksService = createSharedComposable(() => {
     )
   }
 
-  // ── Frequents (Home / Work / School / Custom) ───────────────────────
   // Frequents are bookmarks tagged with `frequentType`. Unlike ordinary
   // bookmarks they are *standalone* — not linked to any collection — so they
   // have a dedicated fetch since the collection hydrate

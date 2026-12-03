@@ -232,7 +232,6 @@ export function drawPortolanImage(id: string): ImageData | null {
   return null
 }
 
-// ── label wrap estimation (MapView.vue:536-580) ────────────────────────
 // How many lines a name wraps to: simulate MapLibre's shaping instead of
 // counting characters, because BOTH directions of error show — undercount
 // and the bullet strip lands ON a wrapped line, overcount and it floats

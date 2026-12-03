@@ -50,7 +50,6 @@ const OVERLAY_PREFIX = 'portolan-'
 
 export const isOverlay = (l: { id: string }) => l.id.startsWith(OVERLAY_PREFIX)
 
-
 /**
  * The first stroke the basemap draws — rivers, then the road network.
  *

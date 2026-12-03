@@ -100,7 +100,6 @@ import { useAskStore } from '@/stores/ask.store'
 import { isAskOffered } from '@/lib/ask/ask-access'
 import { CommandName } from '@/lib/command/command-name'
 
-
 // Destinations that open without params. Individual settings pages are
 // already searchable from the top-level palette. Built lazily because the
 // router imports this store, so AppRoute is undefined at module load.

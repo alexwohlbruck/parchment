@@ -32,13 +32,11 @@ export function routeGradientStops(
   const TRANSITION_METERS = 10
   const halfT = Math.min(0.004, (TRANSITION_METERS / totalDist) / 2)
 
-  // ---------- helpers ----------
   const colorFor = (edge: RouteEdgeSegment): string =>
     useCase
       ? getEdgeCaseColor(profile, edge, fallbackColor)
       : getEdgeColor(profile, edge, fallbackColor)
 
-  // ---------- collect solid spans ----------
   // Each span: { start, end, color }   (fractions 0-1)
   interface Span { start: number; end: number; color: string }
   const spans: Span[] = []
@@ -69,7 +67,6 @@ export function routeGradientStops(
     return ['interpolate', ['linear'], ['line-progress'], 0, fallbackColor, 1, fallbackColor]
   }
 
-  // ---------- build interpolate stops ----------
   const raw: Array<{ frac: number; color: string }> = []
 
   for (let i = 0; i < spans.length; i++) {
@@ -96,7 +93,6 @@ export function routeGradientStops(
     raw.push({ frac: 1, color: lastColor })
   }
 
-  // ---------- deduplicate & enforce strictly ascending ----------
   const expr: any[] = ['interpolate', ['linear'], ['line-progress']]
   let lastFrac = -1
 

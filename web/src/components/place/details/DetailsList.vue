@@ -271,7 +271,6 @@ const hoursTimezoneNotice = computed(() =>
   getTimezoneDifference(props.place.timezone, locale.value),
 )
 
-
 </script>
 
 <template>

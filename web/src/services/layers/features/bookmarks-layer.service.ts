@@ -89,10 +89,6 @@ export function useBookmarksLayerService() {
   /** Feature id → its source record, so clicks can route without a store scan. */
   let placesById = new Map<string, SavedPlace>()
 
-  // ==========================================================================
-  // RENDER
-  // ==========================================================================
-
   /**
    * Each collection's look, keyed by id — a place on the map wears its parent
    * collection's icon and colour rather than its own.
@@ -141,10 +137,6 @@ export function useBookmarksLayerService() {
     })
   }
 
-  // ==========================================================================
-  // INTERACTION
-  // ==========================================================================
-
   function registerInteraction(mapStrategy: MapStrategy) {
     const map = mapStrategy.mapInstance
     const canvas = map.getCanvas()
@@ -185,10 +177,6 @@ export function useBookmarksLayerService() {
       }
     })
   }
-
-  // ==========================================================================
-  // LIFECYCLE
-  // ==========================================================================
 
   /**
    * Idempotent, and safe to call on every `style.load` — which is required,

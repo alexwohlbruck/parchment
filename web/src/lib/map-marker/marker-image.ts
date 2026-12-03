@@ -75,10 +75,6 @@ export function parseMarkerImageId(id: string): MarkerImageSpec | null {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Drawing
-// ---------------------------------------------------------------------------
-
 /**
  * The plate's path, in device pixels.
  *
@@ -207,10 +203,6 @@ export async function composeMarkerImage(
     pixelRatio: ratio,
   }
 }
-
-// ---------------------------------------------------------------------------
-// Registration
-// ---------------------------------------------------------------------------
 
 /** The slice of the map this needs, so the module stays testable. */
 export interface MarkerImageHost {

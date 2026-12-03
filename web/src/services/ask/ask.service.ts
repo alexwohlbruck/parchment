@@ -11,7 +11,6 @@ let controller: AbortController | null = null
 
 const t = translate
 
-
 export function useAskService() {
   const askStore = useAskStore()
   const askHistory = useAskHistoryService()

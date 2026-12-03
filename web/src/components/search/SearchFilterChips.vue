@@ -35,8 +35,6 @@ const emit = defineEmits<{
 const sortOpen = ref(false)
 const filterOpen = ref(false)
 
-// ── Sort menu items ─────────────────────────────────────────────────────
-
 const sortMenuItems = computed<MenuItemDefinition[]>(() =>
   props.sortOptions.map(s => ({
     type: 'item' as const,
@@ -51,8 +49,6 @@ const sortLabel = computed(() => {
   const selected = props.sortOptions.find(s => s.id === props.sortBy)
   return selected?.label ?? 'Sort'
 })
-
-// ── Filter menu items ───────────────────────────────────────────────────
 
 const menuFilterDefs = computed(() => props.filterDefs.filter(def => def.type !== 'custom'))
 const hasHoursFilter = computed(() => props.filterDefs.some(def => def.id === HOURS_FILTER_ID))
@@ -99,8 +95,6 @@ const filterMenuItems = computed<MenuItemDefinition[]>(() =>
   }),
 )
 
-// ── Active filter chips ─────────────────────────────────────────────────
-
 const activeFilterChips = computed(() => {
   const chips: { id: string; label: string; value: any; def: FilterDef }[] = []
   for (const def of menuFilterDefs.value) {
@@ -135,8 +129,6 @@ const activeFilterChips = computed(() => {
   }
   return chips
 })
-
-// ── Helpers ─────────────────────────────────────────────────────────────
 
 function getFilterValue(def: FilterDef): any {
   return props.filterValues[def.id] ?? def.defaultValue

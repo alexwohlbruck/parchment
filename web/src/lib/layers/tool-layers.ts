@@ -1,8 +1,3 @@
-// ============================================================================
-// MEASURE TOOL LAYERS
-// Internal layers for the measure tool (line, line case, fill). Colors are set
-// at add/update time by MeasureTool from theme.
-// ============================================================================
 
 export const MEASURE_SOURCE_ID = 'measure-line'
 export const MEASURE_LAYER_ID = 'measure-line-layer'
@@ -52,11 +47,6 @@ export const MEASURE_LINE_LAYER_SPEC = {
   },
 } as const
 
-// ============================================================================
-// RADIUS TOOL LAYERS
-// Circle fill and outline for the radius tool. Colors set at add time from theme.
-// ============================================================================
-
 export const RADIUS_SOURCE_ID = 'radius-circle'
 export const RADIUS_FILL_LAYER_ID = 'radius-fill-layer'
 export const RADIUS_LINE_LAYER_ID = 'radius-line-layer'
@@ -86,13 +76,11 @@ export const RADIUS_LINE_LAYER_SPEC = {
   },
 } as const
 
-// ============================================================================
 // ISOCHRONE TOOL LAYERS
 // Reachability bands and their outlines. One source holds every band; the
 // tool cuts the nested contours into disjoint rings before handing them over,
 // so each band carries its own opacity and nothing compounds where contours
 // overlap. Colors are set at add/update time by IsochroneTool from theme.
-// ============================================================================
 
 export const ISOCHRONE_SOURCE_ID = 'isochrone-bands'
 export const ISOCHRONE_FILL_LAYER_ID = 'isochrone-fill-layer'

@@ -41,7 +41,6 @@ export const DEFAULT_CAMERA_TUNING: CameraTuning = {
   lookAheadMaxDeg: 45,
 }
 
-
 /** Room kept under the puck for the road-name pill, in CSS pixels. */
 export const PUCK_FOOTROOM = 84
 /** Zoom is sized to this share of the map, so a lower puck shows more road ahead rather than zooming in. */

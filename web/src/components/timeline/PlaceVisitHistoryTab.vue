@@ -79,7 +79,6 @@ onBeforeUnmount(() => {
   activeController?.abort()
 })
 
-// ── Stats ──────────────────────────────────────────────────────────────────
 const lastVisitLabel = computed(() => {
   const v = data.value?.lastVisit
   return v ? dayjs(v).fromNow() : null
@@ -98,7 +97,6 @@ const totalDurationLabel = computed(() => {
   return `${Math.round(hours / 24)} days`
 })
 
-// ── Day grouping ───────────────────────────────────────────────────────────
 // Visits arrive newest-first; multiple in the same calendar day are grouped
 // under a single card so the date isn't repeated for every row.
 interface VisitDay {
@@ -123,7 +121,6 @@ const visitDays = computed<VisitDay[]>(() => {
   return Array.from(byDay.values())
 })
 
-// ── Formatters ─────────────────────────────────────────────────────────────
 function dayHeading(date: dayjs.Dayjs): string {
   if (date.isSame(dayjs(), 'day')) return t('timeline.today')
   if (date.isSame(dayjs().subtract(1, 'day'), 'day')) return 'Yesterday'

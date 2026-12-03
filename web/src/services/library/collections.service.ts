@@ -39,7 +39,6 @@ import {
 
 // TODO: i18n error messages
 
-
 export const useCollectionsService = createSharedComposable(() => {
   const collectionsStore = useCollectionsStore()
   const historyStore = useHistoryStore()
@@ -355,10 +354,6 @@ export const useCollectionsService = createSharedComposable(() => {
       archived,
     )
   }
-
-  // ============================================================================
-  // Encrypted Points
-  // ============================================================================
 
   async function getEncryptedPoints(collectionId: string) {
     try {

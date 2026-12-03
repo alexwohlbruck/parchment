@@ -112,7 +112,6 @@ describe('announcementText', () => {
   })
 })
 
-
 describe('initial navigation instruction', () => {
   test('gives the route heading immediately without a position update, once per route', () => {
     const input = cityDrive()
@@ -157,7 +156,6 @@ describe('initial navigation instruction', () => {
     expect(new Announcer(buildNavRoute([]), null).start()).toBeNull()
   })
 })
-
 
 describe('speech timing', () => {
   test('combines turns at a slow chosen rate and spends their separate prompts', () => {

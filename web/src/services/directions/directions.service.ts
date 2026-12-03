@@ -488,7 +488,6 @@ function directionsService() {
     { deep: true, immediate: true },
   )
 
-  // ── Shareable URL state ─────────────────────────────────────────────
   // Directions inputs live in the query string (?wp=lat,lng,label&mode=…)
   // so links can be bookmarked, shared, and reproduced exactly.
   const route = useRoute()

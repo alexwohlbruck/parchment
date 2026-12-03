@@ -71,7 +71,6 @@ describe('OTP entry', () => {
   })
 })
 
-
 describe('resending the email', () => {
   it('sends once while pending, clears the old code, and permits another resend after the cooldown', async () => {
     vi.useFakeTimers()

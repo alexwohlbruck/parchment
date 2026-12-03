@@ -50,9 +50,7 @@ import {
 
 const RECOVERY_WORDS_REMINDER_INTERVAL_MS = 120 * 24 * 60 * 60 * 1000
 
-
 export const useIdentityStore = defineStore('identity', () => {
-  // State
   const identity = ref<Identity | null>(null)
   const localKeys = ref<DerivedKeys | null>(null)
   const isLoading = ref(false)
@@ -105,7 +103,6 @@ export const useIdentityStore = defineStore('identity', () => {
     rotateKeysRequestCounter.value += 1
   }
 
-  // Computed
   const handle = computed(() => identity.value?.handle || null)
   const alias = computed(() => {
     if (!identity.value?.handle) return null
@@ -734,7 +731,6 @@ export const useIdentityStore = defineStore('identity', () => {
   }
 
   return {
-    // State
     identity,
     localKeys,
     isLoading,
@@ -752,7 +748,6 @@ export const useIdentityStore = defineStore('identity', () => {
     rotateKeysRequestCounter,
     requestRotateKeys,
 
-    // Computed
     handle,
     alias,
     domain,
@@ -763,7 +758,6 @@ export const useIdentityStore = defineStore('identity', () => {
     signingPublicKey,
     encryptionPrivateKey,
 
-    // Actions
     initialize,
     startSetup,
     completeSetup,

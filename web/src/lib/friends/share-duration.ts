@@ -44,7 +44,6 @@ export function shareTimeLeft(expiresAt: Date, now = new Date()): ShareTimeLeft 
   return { unit: 'hour', value: Math.round(minutes / 60) }
 }
 
-
 /** "2 hr left" for a timed share; null for one that runs until turned off or has ended. */
 export function formatShareTimeLeft(
   expiresAt: Date | null,

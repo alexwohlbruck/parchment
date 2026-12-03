@@ -501,7 +501,6 @@ export function cyclingStrokeLayers(
   )
 }
 
-
 /**
  * A tint layer per road rung, each carrying that rung's own width.
  *

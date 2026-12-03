@@ -1,6 +1,5 @@
 import type { TripsResponse } from '@/types/directions.types'
 
-// ── Plan cache (sessionStorage) ─────────────────────────────────────
 // One entry: the latest plan, keyed by its full request (minus volatile
 // fields). Survives refresh within the tab; cross-device sharing goes
 // through the URL → re-plan → trip-signature match path instead.

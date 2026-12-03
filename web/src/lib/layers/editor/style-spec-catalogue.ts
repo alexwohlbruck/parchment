@@ -19,8 +19,6 @@
 
 import { MapEngine } from '@/types/map.types'
 
-// ── Layer + source kinds ─────────────────────────────────────────────────────
-
 /** Layer types both engines can draw. Mapbox-only types are handled as raw JSON. */
 export const STYLE_LAYER_KINDS = [
   'fill',
@@ -110,8 +108,6 @@ export function inferLayerKind(document: unknown): StyleLayerKind | null {
   const ranked = Object.entries(counts).sort((a, b) => b[1] - a[1])
   return ranked.length ? (ranked[0][0] as StyleLayerKind) : null
 }
-
-// ── Property catalogue ───────────────────────────────────────────────────────
 
 export type ControlKind =
   /** A CSS colour. */
@@ -377,8 +373,6 @@ export function sectionProperties(
       (!engine || !p.engines || p.engines.includes(engine)),
   )
 }
-
-// ── Values ───────────────────────────────────────────────────────────────────
 
 /**
  * True when a value is a style expression or a legacy stop function rather

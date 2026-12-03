@@ -31,7 +31,6 @@ interface BuilderSnapshot {
 const MAX_HISTORY = 100
 
 export const useRouteBuilderStore = defineStore('route-builder', () => {
-  // ── Session ────────────────────────────────────────────────────────────
   const isActive = ref(false)
   // Set when editing an existing saved route (vs creating a new one).
   const editingRouteId = ref<string | null>(null)
@@ -40,11 +39,9 @@ export const useRouteBuilderStore = defineStore('route-builder', () => {
   // click-to-add. The detail view never attaches the map click listener.
   const readOnly = ref(false)
 
-  // ── User intent (journaled) ──────────────────────────────────────────────
   const mode = ref<RouteMode>('walking')
   const waypoints = ref<RouteWaypoint[]>([])
 
-  // ── Derived path (set by the builder service) ────────────────────────────
   const geometry = shallowRef<Array<[number, number]>>([]) // [lng, lat]
   const elevation = shallowRef<number[]>([]) // meters, aligned to geometry
   const segments = shallowRef<RouteSegment[]>([])
@@ -52,7 +49,6 @@ export const useRouteBuilderStore = defineStore('route-builder', () => {
   const isRouting = ref(false)
   const routeError = ref<string | null>(null)
 
-  // ── History ──────────────────────────────────────────────────────────────
   const past = ref<BuilderSnapshot[]>([])
   const future = ref<BuilderSnapshot[]>([])
 
@@ -103,7 +99,6 @@ export const useRouteBuilderStore = defineStore('route-builder', () => {
     apply(future.value.pop()!)
   }
 
-  // ── Mutations (each records history) ─────────────────────────────────────
   function addWaypoint(wp: RouteWaypoint) {
     record()
     waypoints.value.push(wp)
@@ -172,7 +167,6 @@ export const useRouteBuilderStore = defineStore('route-builder', () => {
     waypoints.value = [...waypoints.value, { ...first }]
   }
 
-  // ── Derived-path setters (no history) ────────────────────────────────────
   function setRouted(payload: {
     geometry: Array<[number, number]>
     elevation?: number[]
@@ -192,7 +186,6 @@ export const useRouteBuilderStore = defineStore('route-builder', () => {
     stats.value = null
   }
 
-  // ── Lifecycle ────────────────────────────────────────────────────────────
   function reset() {
     isActive.value = false
     editingRouteId.value = null
@@ -296,7 +289,6 @@ export const useRouteBuilderStore = defineStore('route-builder', () => {
     // derived setters
     setRouted,
     clearRouted,
-    // lifecycle
     reset,
     start,
     startEditing,

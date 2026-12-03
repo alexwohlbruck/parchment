@@ -25,7 +25,6 @@ const { activeSectionId, navigateToSection } = useSettingsScrollTarget()
 
 const SUBNAV_EXPAND_DURATION_MS = 180
 
-// --- Search state -----------------------------------------------------------
 const searchQuery = ref('')
 const isSearching = computed(() => searchQuery.value.trim().length > 0)
 const searchResults = computed(() => search(searchQuery.value))
@@ -76,7 +75,6 @@ function selectResult(result: SettingsSearchEntry) {
   clearSearch()
 }
 
-// --- Sub-nav active section -------------------------------------------------
 function isActivePage(to: string) {
   if (route.path === to) return true
   const sections = sectionsByPage.value.get(
@@ -116,7 +114,6 @@ function subtitleFor(pageId: string): string {
     .join(' · ')
 }
 
-// --- Cmd+K / Ctrl+K shortcut to focus the settings search -------------------
 function onGlobalKeydown(event: KeyboardEvent) {
   const target = event.target as HTMLElement | null
   const isModifier = event.metaKey || event.ctrlKey

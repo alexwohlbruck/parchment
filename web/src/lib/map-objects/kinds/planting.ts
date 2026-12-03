@@ -407,7 +407,6 @@ const OPEN_DETAIL: Array<[string, (f: any) => boolean]> = [
   [PARKING_TILES, () => true],
 ]
 
-
 /** The basemap's ways, buildings and water, as exclusions. */
 export function builtExclusionsFor(map: any, basemap: string = BASEMAP_SOURCE): ForestExclusions {
   return buildExclusions(sourceFeatures(map, basemap, 'transportation'), [

@@ -86,10 +86,6 @@ function getLayerId(layer: any): string {
   return layer?.configuration?.id || layer?.id
 }
 
-// ---------------------------------------------------------------------------
-// Toggling
-// ---------------------------------------------------------------------------
-
 async function setLayerVisible(layer: Layer, visible: boolean) {
   // A canvas is already switched on and off from the library, and that state
   // lives in the canvases store. Writing an override here as well would make
@@ -136,10 +132,6 @@ async function setGroupVisible(group: LayerGroup, visible: boolean) {
     allLayerGroups.value,
   )
 }
-
-// ---------------------------------------------------------------------------
-// Tree
-// ---------------------------------------------------------------------------
 
 function layerNode(layer: Layer): SelectorNode {
   const meta =

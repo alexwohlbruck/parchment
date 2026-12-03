@@ -35,7 +35,6 @@ export const useFriendsStore = defineStore('friends', () => {
   const isLoading = ref(false)
   const resolvedUsers = ref<Map<string, RemoteUserInfo>>(new Map())
 
-  // Computed
   const pendingIncomingCount = computed(() => incomingInvitations.value.length)
 
   /**
@@ -237,16 +236,13 @@ export const useFriendsStore = defineStore('friends', () => {
   }
 
   return {
-    // State
     friends,
     incomingInvitations,
     outgoingInvitations,
     isLoading,
 
-    // Computed
     pendingIncomingCount,
 
-    // Actions
     loadFriends,
     loadInvitations,
     loadAll,

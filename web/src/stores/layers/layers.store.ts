@@ -66,10 +66,6 @@ export const useLayersStore = defineStore('layers', () => {
   const history = useHistoryStore()
   const integrationsStore = useIntegrationsStore()
 
-  // ==========================================================================
-  // PERSISTED CACHES
-  // ==========================================================================
-
   const cachedUserLayers = useStorage<Layer[] | null>(
     'parchment-user-layers',
     null,
@@ -124,10 +120,6 @@ export const useLayersStore = defineStore('layers', () => {
     return map[id]
   }
 
-  // ==========================================================================
-  // REACTIVE STATE
-  // ==========================================================================
-
   // User-owned DB rows (the user's own custom layers). Never contains
   // template-backed defaults.
   const userOwnedLayers = ref<Layer[]>(
@@ -169,10 +161,6 @@ export const useLayersStore = defineStore('layers', () => {
     return defaultStateIndex.value.get(`${templateId}|group`) ?? null
   }
 
-  // ==========================================================================
-  // CORE LAYERS (hardcoded, client-side only)
-  // ==========================================================================
-
   const coreLayers = computed(() => {
     return CORE_LAYERS.map((layerTemplate, index) => ({
       ...layerTemplate,
@@ -184,9 +172,6 @@ export const useLayersStore = defineStore('layers', () => {
     }))
   })
 
-  // ==========================================================================
-  // LIBRARY MEMBERSHIP (which templates the user has added)
-  // ==========================================================================
   //
   // The rules themselves live in `@/lib/layer-templates`; this is just the
   // reactive wiring around them.
@@ -208,10 +193,6 @@ export const useLayersStore = defineStore('layers', () => {
     )
   }
 
-  // ==========================================================================
-  // MERGED COMPOSITION (templates + user state → visible defaults)
-  // ==========================================================================
-
   function projectDefaultLayer(template: any): Layer | null {
     if (!isDefaultLayerAdded(template)) return null
     return projectTemplateLayer(
@@ -229,10 +210,6 @@ export const useLayersStore = defineStore('layers', () => {
       getGroupVisibilityOverride(template.templateId),
     )
   }
-
-  // ==========================================================================
-  // SAVED PLACES (virtual)
-  // ==========================================================================
 
   /**
    * The user's collections, projected into a layer group. Rebuilt on every
@@ -260,10 +237,6 @@ export const useLayersStore = defineStore('layers', () => {
 
   /** Icon pack / color / count per virtual layer id, for the selector rows. */
   const savedPlacesMeta = computed(() => savedPlaces.value.meta)
-
-  // ==========================================================================
-  // CANVASES (virtual)
-  // ==========================================================================
 
   /**
    * The user's canvases, projected into a layer group. Rebuilt on every read
@@ -333,10 +306,6 @@ export const useLayersStore = defineStore('layers', () => {
     return [...projected, ...customs]
   })
 
-  // ==========================================================================
-  // INTEGRATION FILTERING
-  // ==========================================================================
-
   // Precompute the set of configured integration IDs (lowercased) once per
   // dependency change rather than re-scanning the `configuredIntegrations`
   // array for every layer on every merge. This turns a previously O(n*m)
@@ -379,10 +348,6 @@ export const useLayersStore = defineStore('layers', () => {
   const allLayerGroups = computed(() => archivePartition.value.groups)
   const archivedItems = computed(() => archivePartition.value.archived)
 
-  // ==========================================================================
-  // LAYER STORE (pre-defined bundles the user can add to their library)
-  // ==========================================================================
-
   const layerStoreItems = computed<LayerStoreItem[]>(() =>
     buildLayerStoreItems({
       groupTemplates: defaultGroupTemplates.value,
@@ -405,10 +370,6 @@ export const useLayersStore = defineStore('layers', () => {
   // Kept for backwards compat: some code reads `userLayers` directly.
   // In the new architecture this is just the full merged list.
   const userLayers = filteredMergedLayers
-
-  // ==========================================================================
-  // GROUP TREE / SETTINGS VIEWS
-  // ==========================================================================
 
   const groupTree = computed(() =>
     buildGroupTree(filteredMergedLayers.value, allLayerGroups.value),
@@ -433,10 +394,6 @@ export const useLayersStore = defineStore('layers', () => {
   const mainReorderableItemsList = computed(() =>
     mainReorderableItems(filteredMergedLayers.value, allLayerGroups.value),
   )
-
-  // ==========================================================================
-  // LOADING
-  // ==========================================================================
 
   async function loadLayers() {
     const hasCache =
@@ -519,10 +476,6 @@ export const useLayersStore = defineStore('layers', () => {
     ])
   }
 
-  // ==========================================================================
-  // CACHE SYNC HELPERS
-  // ==========================================================================
-
   function syncLayersToCache() {
     cachedUserLayers.value = [...userOwnedLayers.value]
   }
@@ -532,10 +485,6 @@ export const useLayersStore = defineStore('layers', () => {
   function syncStateToCache() {
     cachedDefaultState.value = [...defaultState.value]
   }
-
-  // ==========================================================================
-  // STATE SIDECAR UPDATES (for default templates)
-  // ==========================================================================
 
   function upsertLocalState(
     templateId: string,
@@ -609,10 +558,6 @@ export const useLayersStore = defineStore('layers', () => {
       await loadLayers()
     }
   }
-
-  // ==========================================================================
-  // LAYER CRUD — routes to state/clone/userLayers based on id
-  // ==========================================================================
 
   async function createLayer(
     layer: Omit<Layer, 'id' | 'userId' | 'createdAt' | 'updatedAt'>,
@@ -750,10 +695,6 @@ export const useLayersStore = defineStore('layers', () => {
       redo: () => deleteLayer(current),
     })
   }
-
-  // ==========================================================================
-  // LAYER GROUP CRUD
-  // ==========================================================================
 
   async function addLayerGroup(
     group: Omit<LayerGroup, 'id' | 'userId' | 'createdAt' | 'updatedAt'>,
@@ -903,10 +844,6 @@ export const useLayersStore = defineStore('layers', () => {
     }
   }
 
-  // ==========================================================================
-  // VISIBILITY (OPTIMISTIC LOCAL UPDATES)
-  // ==========================================================================
-
   // Visibility updates live purely in the local override maps — no DB sync
   // and no mutation of the merged-layer pipeline's source data. This is the
   // single write site that drives every layer/group's visibility regardless
@@ -926,10 +863,6 @@ export const useLayersStore = defineStore('layers', () => {
       [groupId]: visible,
     }
   }
-
-  // ==========================================================================
-  // DRAG AND DROP / REORDERING
-  // ==========================================================================
 
   async function syncReorderUpdates(
     userUpdates: ReorderUpdate[],
@@ -1048,10 +981,6 @@ export const useLayersStore = defineStore('layers', () => {
       isSyncing.value = false
     }
   }
-
-  // ==========================================================================
-  // SERVER URL CHANGE WATCHER
-  // ==========================================================================
 
   watch(useServerUrl(), async (newUrl, oldUrl) => {
     if (newUrl === oldUrl) return

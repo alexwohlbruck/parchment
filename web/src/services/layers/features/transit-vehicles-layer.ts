@@ -45,18 +45,12 @@ import TransitVehicleMarker from '@/components/map/markers/TransitVehicleMarker.
 import type { TransitVehiclePosition } from '@/types/trip.types'
 import { distanceMeters } from '@/lib/geo/geodesy'
 
-// ── Constants ─────────────────────────────────────────────────────
-
 const POSITION_EPSILON_DEG = 0.0000005
 
 /** Max cached shapes (LRU eviction by insertion order). */
 const MAX_SHAPE_CACHE = 100
 
-// ── Shape cache ──────────────────────────────────────────────────
-
 const pendingShapeFetches = new Set<string>()
-
-// ── Layer ─────────────────────────────────────────────────────────
 
 export class TransitVehiclesLayer extends BaseMarkerLayer {
   private layersStore = useLayersStore()
@@ -162,8 +156,6 @@ export class TransitVehiclesLayer extends BaseMarkerLayer {
     }))
   }
 
-  // ── WebSocket subscription lifecycle ──────────────────────────────
-
   private setupPollingWatcher() {
     this.pollingWatchStop?.()
 
@@ -188,8 +180,6 @@ export class TransitVehiclesLayer extends BaseMarkerLayer {
       { immediate: true },
     )
   }
-
-  // ── Shape caching ────────────────────────────────────────────────
 
   private shapeKey(feedId: string, routeId: string): string {
     return `${feedId}:${routeId}`
@@ -220,8 +210,6 @@ export class TransitVehiclesLayer extends BaseMarkerLayer {
         pendingShapeFetches.delete(key)
       })
   }
-
-  // ── Sample watcher ─────────────────────────────────────────────
 
   private startSampleWatcher() {
     this.samplesWatchStop = watch(
@@ -344,8 +332,6 @@ export class TransitVehiclesLayer extends BaseMarkerLayer {
     )
   }
 
-  // ── Marker reconciliation ──────────────────────────────────────
-
   protected updateMarkers(data: MarkerData[]) {
     if (!this.mapAPI) return
     if (this.enabled && !this.enabled.value) return
@@ -413,8 +399,6 @@ export class TransitVehiclesLayer extends BaseMarkerLayer {
     ].join('|')
   }
 
-  // ── Per-frame animation tick ────────────────────────────────────
-
   private tick: Tick = (_rafTime) => {
     if (!this.mapAPI) return 'done'
     if (this.enabled && !this.enabled.value) return 'done'
@@ -441,8 +425,6 @@ export class TransitVehiclesLayer extends BaseMarkerLayer {
     }
     return anyMoved ? 'active' : 'idle'
   }
-
-  // ── Cleanup ─────────────────────────────────────────────────────
 
   destroy() {
     this.pollingWatchStop?.()

@@ -479,7 +479,6 @@ export class TripGroup extends MapLayerGroup {
    * Enhanced destroy method for trip groups
    */
   destroy(): void {
-
     // Remove all layers first
     for (const layerId of this.layers.keys()) {
       try {

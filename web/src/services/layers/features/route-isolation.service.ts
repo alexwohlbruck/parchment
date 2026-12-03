@@ -240,8 +240,6 @@ export function useRouteIsolationService() {
     return portolan.portolanRouteToken(route.routeId, probesAlong(route))
   }
 
-  // ── the three renderers ─────────────────────────────────────────────
-
   function dimNetwork() {
     if (!networkDimmed) {
       networkDimmed = true
@@ -324,8 +322,6 @@ export function useRouteIsolationService() {
     removeLayerIfExists(mapInstance, ROUTE_LAYER_ID)
     removeSourceIfExists(mapInstance, ROUTE_SOURCE_ID)
   }
-
-  // ── deciding who draws ──────────────────────────────────────────────
 
   function applyIsolation(route: RouteDetail) {
     if (!mapInstance) return

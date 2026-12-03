@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { TripSegmentView } from '@/lib/directions/trip-response'
+import type { TripOption } from '@/types/directions.types'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { usePremiumNavigation } from '@/composables/guidance/usePremiumNavigation'
 import {
@@ -556,7 +557,7 @@ async function recoverPersistedTrip() {
 // 1. exact id in the in-memory plan (same session, or session-cache restore)
 // 2. the persisted snapshot (refresh / shared link — exact times)
 // 3. signature match against a fresh re-plan (best effort, ids re-minted)
-const trip = computed(() => {
+const trip = computed<TripOption | null>(() => {
   const list = directionsStore.trips?.trips
   const byId = list?.find(t => t.id === tripId.value)
   if (byId) return byId

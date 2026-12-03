@@ -5,7 +5,7 @@
  * Every value writes straight onto the live layer, whose options are plain
  * fields read once per frame, so the map updates as a slider moves.
  */
-import { computed, onMounted, reactive, ref, watch, onUnmounted} from 'vue'
+import { computed, onMounted, reactive, ref, shallowRef, watch, onUnmounted} from 'vue'
 import {
   liveBuildingShade,
   buildingShadeDefaults,
@@ -101,7 +101,7 @@ export function useBuildingShadeTuner() {
   const isMaplibre = computed(() => mapStore.settings.engine === MapEngine.MAPLIBRE)
 
   const copied = ref(false)
-  const map = ref<any>(null)
+  const map = shallowRef<any>(null)
   const state = reactive<Record<string, number>>({})
   const toggles = reactive<Record<string, boolean>>({
     enabled: true, groundFx: true, followSun: true,

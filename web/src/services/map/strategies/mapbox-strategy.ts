@@ -640,6 +640,8 @@ export class MapboxStrategy extends MapStrategy {
 
   destroy() {
     this.destroyPoiClickHandling()
+    if (this.longPressTimer) clearTimeout(this.longPressTimer)
+    this.longPressTimer = null
     // Clean up theme watcher
     if (this.unwatchTheme) {
       this.unwatchTheme()

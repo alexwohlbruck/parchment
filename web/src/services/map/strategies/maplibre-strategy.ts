@@ -608,7 +608,7 @@ export class MaplibreStrategy extends MapStrategy {
     // While the camera moves a frame is the map's to draw: background work gets half its share of it.
     this.mapInstance.on('movestart', () => setFrameTaskBudget(MOVING_TASK_BUDGET))
     this.mapInstance.on('moveend', () => setFrameTaskBudget(RESTING_TASK_BUDGET))
-    onViewSettled(this.mapInstance, () => {
+    this.stopViewSettled = onViewSettled(this.mapInstance, () => {
       this.updateSunShadow()
       this.applyYear()
       mapEventBus.emit('moveend', {
@@ -1416,6 +1416,7 @@ export class MaplibreStrategy extends MapStrategy {
 
   private shadowAlphaAtNoon?: number
   private sunTimer?: ReturnType<typeof setInterval>
+  private stopViewSettled?: () => void
 
   /**
    * The basemap's own transit POIs, hidden while the transit layer group draws
@@ -2004,6 +2005,7 @@ export class MaplibreStrategy extends MapStrategy {
       this.poiHandlerCleanup?.()
       this.poiHandlerCleanup = null
       this.unwatchTheme?.()
+      this.stopViewSettled?.()
       this.frameCap?.dispose()
       if (this.sunTimer) clearInterval(this.sunTimer)
       if (liveBuildingShade()) removeBuildingShade(this.mapInstance)

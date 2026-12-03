@@ -200,7 +200,7 @@ function routeBuilderService() {
   }
 
   // Re-route whenever the waypoints or mode change while building.
-  watch([waypoints, mode, isActive], connectDots, { deep: true })
+  watch([routeKey, isActive], connectDots)
 
   return {
     connectDots,

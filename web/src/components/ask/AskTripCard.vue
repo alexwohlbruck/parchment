@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { MapPinIcon } from 'lucide-vue-next'
-import TripsList from '@/components/directions/TripsList.vue'
+import TripScheduleList from '@/components/directions/TripScheduleList.vue'
 import { useTripNavigation } from '@/composables/directions/useTripNavigation'
 import { AppRoute } from '@/router/app-route'
 import type { AskTripPlan } from '@/types/ask.types'
@@ -32,7 +32,7 @@ const proposed = computed(() => ({ ...props.plan.trips, trips: trip.value ? [tri
         <span v-if="stop.minutes" class="font-normal text-muted-foreground">· {{ t('ask.trip.minutes', { count: stop.minutes }) }}</span>
       </span>
     </div>
-    <TripsList :trips="proposed" />
+    <TripScheduleList :trips="proposed" />
     <div class="flex items-center justify-end gap-2 border-t border-border/60 p-2">
       <button
         type="button"

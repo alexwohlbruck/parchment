@@ -16,7 +16,7 @@ import {
 import { useDirectionsStore, RIDESHARE_ENABLED } from '@/stores/directions/directions.store'
 import { storeToRefs } from 'pinia'
 import WaypointInput from '@/components/directions/WaypointInput.vue'
-import TripsList from '@/components/directions/TripsList.vue'
+import TripScheduleList from '@/components/directions/TripScheduleList.vue'
 import OfflineDataNotice from '@/components/offline/OfflineDataNotice.vue'
 import TripList from '@/components/directions/TripList.vue'
 import RoutingPreferences from '@/components/directions/preferences/RoutingPreferences.vue'
@@ -455,7 +455,7 @@ useMapListener(
     <!-- Trips results — the time-scaled timeline, or a plain list -->
     <template v-else-if="trips">
       <OfflineDataNotice v-if="plannedOffline" :text="t('offlineMaps.notice.directions')" class="mb-2" />
-      <TripsList
+      <TripScheduleList
         v-if="tripView === 'timeline'"
         :trips="trips"
         :sticky-top="controlsHeight"

@@ -12,7 +12,7 @@ const DEV_ROUTES: RouteRecordRaw[] = import.meta.env.DEV
       {
         path: '/settings/developer',
         name: AppRoute.DEVELOPER,
-        component: () => import('@/views/settings/pages/Developer.vue'),
+        component: () => import('@/views/settings/pages/DeveloperPage.vue'),
       },
     ]
   : []
@@ -39,17 +39,17 @@ export const settingsRoute: RouteRecordRaw = {
     {
       path: '/settings/account',
       name: AppRoute.ACCOUNT,
-      component: () => import('@/views/settings/pages/Account.vue'),
+      component: () => import('@/views/settings/pages/AccountPage.vue'),
     },
     {
       path: '/settings/behavior',
       name: AppRoute.BEHAVIOR,
-      component: () => import('@/views/settings/pages/Behavior.vue'),
+      component: () => import('@/views/settings/pages/BehaviorPage.vue'),
     },
     {
       path: '/settings/appearance',
       name: AppRoute.APPEARANCE,
-      component: () => import('@/views/settings/pages/appearance/Appearance.vue'),
+      component: () => import('@/views/settings/pages/AppearancePage.vue'),
     },
     {
       path: '/settings/map',
@@ -77,7 +77,7 @@ export const settingsRoute: RouteRecordRaw = {
     {
       path: '/settings/users',
       name: AppRoute.USERS,
-      component: () => import('@/views/settings/pages/Users.vue'),
+      component: () => import('@/views/settings/pages/UsersPage.vue'),
     },
     {
       path: '/settings/users/:id',
@@ -107,12 +107,12 @@ export const settingsRoute: RouteRecordRaw = {
     {
       path: '/settings/integrations',
       name: AppRoute.INTEGRATIONS,
-      component: () => import('@/views/settings/pages/Integrations.vue'),
+      component: () => import('@/views/settings/pages/IntegrationsPage.vue'),
     },
     {
       path: '/settings/system-integrations',
       name: AppRoute.SYSTEM_INTEGRATIONS,
-      component: () => import('@/views/settings/pages/SystemIntegrations.vue'),
+      component: () => import('@/views/settings/pages/SystemIntegrationsPage.vue'),
     },
     ...DEV_ROUTES,
   ],

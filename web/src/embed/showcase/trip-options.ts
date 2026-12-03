@@ -21,7 +21,7 @@ import { groupByTripType } from '@/lib/directions/trip-groups'
 import { chicagoTripOptions } from './fixtures/chicago-trip-options'
 import { forMap, fromPlanner, hostCity, onLiveData, planCenter, recommended } from './live-plan'
 
-const TripsList = defineAsyncComponent(() => import('@/components/directions/TripsList.vue'))
+const TripScheduleList = defineAsyncComponent(() => import('@/components/directions/TripScheduleList.vue'))
 const DirectionsLoading = defineAsyncComponent(() => import('@/components/directions/DirectionsLoading.vue'))
 
 /** Re-anchor the fixture this often, so its "Leave in" lines never run out. */
@@ -156,7 +156,7 @@ export default {
             },
             [
               trips.value
-                ? h(TripsList, { trips: trips.value, grouped: true })
+                ? h(TripScheduleList, { trips: trips.value, grouped: true })
                 : h('div', { class: 'flex h-72 items-center justify-center' }, [h(DirectionsLoading)]),
             ],
           )

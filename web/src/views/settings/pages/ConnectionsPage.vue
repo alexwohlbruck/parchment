@@ -5,7 +5,7 @@ import { BookOpenIcon, GaugeIcon } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { SettingsSection, SettingsItem } from '@/components/settings'
 import AssistantConnector from '@/components/settings/connections/AssistantConnector.vue'
-import AccessTokens from '@/components/auth/AccessTokens.vue'
+import AccessTokenList from '@/components/auth/AccessTokenList.vue'
 import { useServerUrl } from '@/lib/api'
 import { DEFAULT_RATE_LIMITS } from '@server/types/rate-limit.types'
 
@@ -19,7 +19,7 @@ const docsUrl = computed(() => new URL('/docs', serverUrl.value).toString())
   <div class="flex flex-col gap-4">
     <AssistantConnector />
 
-    <AccessTokens />
+    <AccessTokenList />
 
     <SettingsSection id="developers" :title="t('settings.connections.developers.title')">
       <SettingsItem

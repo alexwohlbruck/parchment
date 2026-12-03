@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
-import TripItem from './TripItem.vue'
+import TripScheduleRow from './TripScheduleRow.vue'
 import TripBar from './TripBar.vue'
 
 // ── Stub the heavy, environment-coupled dependencies ─────────────────────────
@@ -41,7 +41,7 @@ function seg(partial: Record<string, unknown>) {
 }
 
 function mountTrip(segments: Record<string, unknown>[]) {
-  return mount(TripItem, {
+  return mount(TripScheduleRow, {
     props: {
       trip: {
         id: 't1',
@@ -57,7 +57,7 @@ function mountTrip(segments: Record<string, unknown>[]) {
   })
 }
 
-describe('TripItem timeline rendering', () => {
+describe('TripScheduleRow timeline rendering', () => {
   it('renders transit legs as rides and walking as the dotted track (no pill)', () => {
     const wrapper = mountTrip([
       seg({ mode: 'walking' }),

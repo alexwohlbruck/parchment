@@ -2,7 +2,7 @@
 import { computed, ref, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import dayjs from 'dayjs'
 import type { TripsResponse } from '@/types/directions.types'
-import TripItem from './TripItem.vue'
+import TripScheduleRow from './TripScheduleRow.vue'
 import TripRows from './TripRows.vue'
 import { useTripNavigation } from '@/composables/directions/useTripNavigation'
 import { useTripListAdvice } from '@/composables/directions/useTripAdvice'
@@ -236,7 +236,7 @@ const advice = useTripListAdvice(() => props.trips.trips)
         }"
       >
         <TripRows :trips="trips.trips" :advice="advice" :grouped="grouped" v-slot="{ trip, status, sectioned }">
-          <TripItem
+          <TripScheduleRow
             :trip="trip"
             :status="status"
             :timeline-start="timelineStart.toDate()"

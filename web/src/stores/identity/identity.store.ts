@@ -93,7 +93,7 @@ export const useIdentityStore = defineStore('identity', () => {
   )
 
   // Bumped every time a passkey is enrolled or promoted to recovery.
-  // Components (e.g. Passkeys.vue) that cache the list locally can
+  // Components (e.g. PasskeyList.vue) that cache the list locally can
   // watch this counter and refetch from the server when it changes —
   // lets an enrollment triggered from elsewhere (setup dialog,
   // recovery offer) show up without a full page reload.
@@ -121,7 +121,7 @@ export const useIdentityStore = defineStore('identity', () => {
 
   // Cross-component trigger: incremented by any component that wants
   // IdentitySettings to open its "Rotate keys" dialog (currently
-  // Passkeys.vue's post-delete toast). Watching IdentitySettings
+  // PasskeyList.vue's post-delete toast). Watching IdentitySettings
   // reacts to the bump and opens the dialog. Replaces a previous
   // `window.dispatchEvent` / `window.addEventListener` bridge.
   const rotateKeysRequestCounter = ref(0)

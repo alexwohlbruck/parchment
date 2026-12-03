@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Permissions from '@/components/admin/Permissions.vue'
+import PermissionTable from '@/components/admin/PermissionTable.vue'
 import { useAuthService } from '@/services/auth/auth.service'
 import { PermissionId } from '@/types/auth.types'
 
@@ -7,5 +7,5 @@ const authService = useAuthService()
 </script>
 
 <template>
-  <Permissions v-if="authService.hasPermission(PermissionId.PERMISSIONS_READ)" />
+  <PermissionTable v-if="authService.hasPermission(PermissionId.PERMISSIONS_READ)" />
 </template>

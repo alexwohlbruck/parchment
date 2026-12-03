@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import Otp from './Otp.vue'
+import OtpForm from './OtpForm.vue'
 
 const { signIn, verifyEmail } = vi.hoisted(() => ({
   signIn: vi.fn().mockResolvedValue(undefined),
@@ -20,7 +20,7 @@ afterEach(() => {
 })
 
 function mountOtp() {
-  const wrapper = mount(Otp, { props: { email: 'test@example.com' }, attachTo: document.body })
+  const wrapper = mount(OtpForm, { props: { email: 'test@example.com' }, attachTo: document.body })
   wrappers.push(wrapper)
   return wrapper
 }

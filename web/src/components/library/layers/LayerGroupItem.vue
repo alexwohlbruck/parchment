@@ -151,7 +151,7 @@ const { groupDragOptions, onDragStart, onDragEnd, onDragMove, getLayerKey } =
 // NB: this switch reflects whether the group appears in the layer selector
 // (i.e. `showInLayerSelector`), not the group's map visibility. It's
 // deliberately named to avoid confusion with the toggle used by
-// `LayersSelector.vue` which drives on-map visibility.
+// `LayerSelector.vue` which drives on-map visibility.
 function getGroupEnabledForSelector(): boolean {
   return props.group.showInLayerSelector
 }

@@ -3,7 +3,7 @@ import { ref, computed, onMounted } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useFriendsStore } from '@/stores/friends/friends.store'
 import { useIdentityStore } from '@/stores/identity/identity.store'
-import FriendsList from '@/components/friends/FriendsList.vue'
+import FriendList from '@/components/friends/FriendList.vue'
 import FriendInvitations from '@/components/friends/FriendInvitations.vue'
 import AddFriendDialog from '@/components/friends/AddFriendDialog.vue'
 import RecoveryWordsDialog from '@/components/identity/RecoveryWordsDialog.vue'
@@ -93,7 +93,7 @@ function handleSetupIdentity() {
 
       <TabsContent value="friends" class="flex-1 pt-1.5">
         <template v-if="canAccessFriends">
-          <FriendsList
+          <FriendList
             @add-friend="handleAddFriend"
             @setup-identity="handleSetupIdentity"
           />

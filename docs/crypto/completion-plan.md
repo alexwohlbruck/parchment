@@ -41,7 +41,7 @@ unlock over typing the base64 recovery key whenever any slot exists.
   `hasAnyWrappedKeySlot`), `web/src/stores/identity/identity.store.ts`
   (`enrollPasskey`, `unlockWithPasskey`, `refreshSlotAvailability`,
   `hasAnyPasskeySlot`),
-  `web/src/components/auth/Passkeys.vue` (Add Passkey now enrolls slot
+  `web/src/components/auth/PasskeyList.vue` (Add Passkey now enrolls slot
   when local identity present),
   `web/src/components/friends/RecoveryKeyDialog.vue` (setup adds a
   "passkey offer" step; import prefers passkey unlock with typed-key
@@ -108,7 +108,7 @@ surfaces a toast offering rotation.
   `web/src/stores/identity/identity.store.ts` (`rotateKeys`),
   `web/src/components/friends/RotateKeysDialog.vue` (progress UI),
   `web/src/components/friends/IdentitySettings.vue` (trigger),
-  `web/src/components/auth/Passkeys.vue` (post-delete rotation toast).
+  `web/src/components/auth/PasskeyList.vue` (post-delete rotation toast).
 - Server: `server/src/services/personal-blob.service.ts`
   (`listPersonalBlobTypes`), `server/src/controllers/personal-blob.controller.ts`
   (`GET /me/blobs`).
@@ -189,7 +189,7 @@ device atomically.
   but no Settings button wires to it yet.
 
 ### 5. Display-name set/edit form — **SHIPPED**
-**Status:** shipped. `web/src/views/settings/pages/Account.vue` now has
+**Status:** shipped. `web/src/views/settings/pages/AccountPage.vue` now has
 an inline edit (pencil icon) for first + last name. Saves via the
 existing `PATCH /users/me/profile` endpoint and updates `authStore.me`
 locally so the account dropdown, friend-facing handle, etc., refresh

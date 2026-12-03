@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { TransitionExpand } from '@morev/vue-transitions'
 
-import Otp from '@/components/auth/forms/Otp.vue'
+import OtpForm from '@/components/auth/forms/OtpForm.vue'
 import SigninForm from '@/components/auth/forms/SigninForm.vue'
 import { APP_NAME } from '@/lib/app-info'
 
@@ -119,7 +119,7 @@ function beginOtp({
           <TransitionExpand :duration="300">
             <div :key="step">
               <SigninForm v-if="step === SigninStep.email" @submit="beginOtp" />
-              <Otp
+              <OtpForm
                 v-else
                 :email="email"
                 :server-url="serverUrl"

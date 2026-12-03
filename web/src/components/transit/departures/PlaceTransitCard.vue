@@ -33,7 +33,7 @@ import {
 } from '@/lib/transit/transit-departures'
 import { getRouteBulletLabel } from '@/lib/transit/route-type'
 import StationTransfers from '@/components/transit/departures/StationTransfers.vue'
-import StopDeparturesPage from '@/components/transit/departures/StopDeparturesPage.vue'
+import StopDeparturesTab from '@/components/transit/departures/StopDeparturesTab.vue'
 import { useRouter } from 'vue-router'
 import { AppRoute } from '@/router/app-route'
 import { useOpenDeparture } from '@/composables/transit/useOpenDeparture'
@@ -285,7 +285,7 @@ watch(
       register({
         id: TAB_ID,
         label: t('place.transit.departures'),
-        component: markRaw(StopDeparturesPage),
+        component: markRaw(StopDeparturesTab),
         props: { transitInfo: transitInfo.value, widgetParams: props.widgetParams },
         order: 10,
       })

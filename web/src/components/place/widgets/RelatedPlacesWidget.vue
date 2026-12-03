@@ -11,7 +11,7 @@ import type {
 } from '@/types/place.types'
 import PlaceListItem from '@/components/place/card/PlaceListItem.vue'
 import { usePlaceTabs } from '@/composables/place/usePlaceTabs'
-import RelatedPlacesPage from '@/components/place/widgets/RelatedPlacesPage.vue'
+import RelatedPlacesTab from '@/components/place/widgets/RelatedPlacesTab.vue'
 
 const { t } = useI18n()
 
@@ -93,7 +93,7 @@ watch(
     register({
       id: tabId.value,
       label: headingText.value,
-      component: markRaw(RelatedPlacesPage),
+      component: markRaw(RelatedPlacesTab),
       props: {
         data: props.data,
         descriptor: props.descriptor,

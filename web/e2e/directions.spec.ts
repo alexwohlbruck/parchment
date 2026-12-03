@@ -20,10 +20,8 @@ test.describe('Directions', () => {
     const waypointInputs = page.locator(
       'input[type="text"], input[placeholder*="location"], input[placeholder*="destination"], input[placeholder*="origin"]',
     )
-    const inputCount = await waypointInputs.count()
-
-    // Should have at least 2 waypoint inputs (origin and destination)
-    expect(inputCount).toBeGreaterThanOrEqual(2)
+    // Origin and destination; the view is lazy, so wait for them to render.
+    await expect.poll(() => waypointInputs.count()).toBeGreaterThanOrEqual(2)
   })
 
   test('travel mode selector is visible', async ({ page }) => {

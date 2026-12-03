@@ -1,57 +1,34 @@
-// Frontend types for multimodal trip planning
-// Mirrors the backend types but adapted for frontend use
-
 import type { RouteEdgeSegment } from '@/types/directions.types'
 import type { DrivingSide, InstructionLanePlan, LaneGeometry } from '@server/types/unified-routing.types'
-import type { TransitDetails, TransitRouteType } from '@server/types/trip.types'
+import type {
+  VehicleType,
+  Mode,
+  SelectedMode,
+  SortPreference,
+  WaypointType,
+  OwnershipType,
+  EnergyType,
+  Vehicle,
+  TripStats,
+  CurrencyAmount,
+  SharedMobilityDetails,
+  RideshareDetails,
+  VehicleDetails,
+  Hazard,
+  HazardType,
+  DataSource,
+  DataSourceType,
+  TripScore,
+  TransitDetails,
+  TransitRouteType,
+} from '@server/types/trip.types'
 import type { DepartureProfile } from '@server/types/departure-profile.types'
 
 export type { DepartureProfile, DepartureRun, TripModeToken } from '@server/types/departure-profile.types'
 export { TRIP_MODE_TOKENS } from '@server/types/departure-profile.types'
 
-export type VehicleType =
-  | 'car'
-  | 'bike'
-  | 'scooter'
-  | 'e-bike'
-  | 'e-scooter'
-  | 'moped'
-  | 'truck'
-
-export type Mode =
-  | 'walking'
-  | 'driving'
-  | 'biking'
-  | 'transit'
-  | 'rideshare'
-  | 'paratransit'
-  | 'mixed'
-
-// UI-level mode selection (includes 'multi' for all modes)
-export type SelectedMode =
-  | 'multi'
-  | 'walking'
-  | 'driving'
-  | 'biking'
-  | 'transit'
-  | 'rideshare'
-
 /** How trip suggestions are laid out in the results panel. */
 export type TripView = 'timeline' | 'list'
-
-export type SortPreference =
-  | 'shortest'
-  | 'earliest_arrival'
-  | 'cheapest'
-  | 'fewest_transfers'
-  | 'least_walking'
-  | 'greenest'
-
-export type WaypointType = 'origin' | 'destination' | 'via'
-
-export type OwnershipType = 'personal' | 'shared'
-
-export type EnergyType = 'electric' | 'gas' | 'diesel' | 'hybrid'
 
 export interface Coordinate {
   lat: number
@@ -63,14 +40,6 @@ export interface TripEndpoint {
   address?: string
   label?: string
   type: WaypointType
-}
-
-export interface Vehicle {
-  id: string
-  type: VehicleType
-  energyType?: EnergyType
-  name?: string
-  location?: Coordinate
 }
 
 export interface RoutingPreferences {
@@ -203,20 +172,6 @@ export interface TripSegment {
   minElevation?: number
 }
 
-export interface TripStats {
-  totalDuration: number // seconds
-  totalDistance: number // meters
-  totalCost?: CurrencyAmount
-  totalCo2?: number // grams
-  totalWalkingDistance?: number // meters
-  totalTransfers?: number
-}
-
-export interface CurrencyAmount {
-  value: number
-  currency: string
-}
-
 export interface SegmentDetails {
   transitDetails?: TransitDetails
   rideshareDetails?: RideshareDetails
@@ -224,27 +179,25 @@ export interface SegmentDetails {
   sharedMobilityDetails?: SharedMobilityDetails
 }
 
-export interface SharedMobilityDetails {
-  provider: string
-  stationName?: string
-  toStationName?: string
-  vehicleType: 'bike' | 'ebike' | 'scooter' | 'car' | 'moped' | 'other'
-  propulsionType?: 'human' | 'electric_assist' | 'electric'
-  stationId?: string
-  availableVehicles?: number
-  availableDocks?: number
-  unlockUri?: string
-  /** Fare from the operator's GBFS pricing feed (estimate). */
-  pricing?: {
-    currency: string
-    unlockPrice: number
-    perMinuteRate: number
-    estimatedCost: number
-    planName?: string
-  }
-}
-
 export type {
+  VehicleType,
+  Mode,
+  SelectedMode,
+  SortPreference,
+  WaypointType,
+  OwnershipType,
+  EnergyType,
+  Vehicle,
+  TripStats,
+  CurrencyAmount,
+  SharedMobilityDetails,
+  RideshareDetails,
+  VehicleDetails,
+  Hazard,
+  HazardType,
+  DataSource,
+  DataSourceType,
+  TripScore,
   TransitDetails,
   TransitRoute,
   TransitTrip,
@@ -279,75 +232,6 @@ export interface TransitVehiclePosition {
   previousPosition?: { lat: number; lng: number }
   /** Timestamp of the previous position snapshot. */
   previousTimestamp?: string
-}
-
-export interface RideshareDetails {
-  provider: string
-  productId?: string
-  productName?: string
-  vehicleType: VehicleType
-  estimatedPickupTime?: string
-  pickupEta?: number
-  estimatedPrice?: CurrencyAmount
-  priceRange?: { low: CurrencyAmount; high: CurrencyAmount }
-  surgeMultiplier?: number
-  bookingUrl?: string
-  expiresAt?: string
-  capacity?: number
-}
-
-export interface VehicleDetails {
-  fuelUsed?: number // liters or kWh
-  tollsIncurred?: CurrencyAmount
-  parkingCost?: CurrencyAmount
-  emissions?: number // grams CO2
-}
-
-export interface Hazard {
-  id: string
-  type: HazardType
-  location: Coordinate
-  description: string
-  severity: 'low' | 'medium' | 'high'
-  affectedModes: Mode[]
-  validFrom?: string
-  validTo?: string
-}
-
-export type HazardType =
-  | 'construction'
-  | 'accident'
-  | 'weather'
-  | 'flooding'
-  | 'road_closure'
-  | 'bridge_closure'
-  | 'transit_disruption'
-  | 'unsafe_area'
-
-export interface DataSource {
-  id: string
-  name: string
-  url: string
-  updated?: string
-  updatedBy?: string
-  type: DataSourceType
-}
-
-export type DataSourceType =
-  | 'gtfs_static'
-  | 'gtfs_realtime'
-  | 'routing_engine'
-  | 'rideshare_api'
-  | 'weather_api'
-  | 'traffic_api'
-
-export interface TripScore {
-  overall: number // 0-1, higher is better
-  time: number
-  cost: number
-  comfort: number
-  environmental: number
-  safety: number
 }
 
 export interface TripCandidate {

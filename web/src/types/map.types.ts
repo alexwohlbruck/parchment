@@ -1,4 +1,6 @@
 import type { LngLatLike, Map as MapboxMap } from 'mapbox-gl'
+import type { DefaultLayerUserState } from '@server/schema/layers.schema'
+import type { Serialized } from '@server/types/wire.types'
 import { Map as MaplibreMap } from 'maplibre-gl'
 import type { Image } from 'mapillary-js'
 import { Place } from '@/types/place.types'
@@ -456,25 +458,7 @@ export type FitBoundsFn = (
 
 export type DefaultStateType = 'layer' | 'group'
 
-export interface DefaultUserStateRow {
-  userId: string
-  templateId: string
-  type: DefaultStateType
-  /**
-   * Whether the user removed this template from their library. `null` means
-   * they never said either way, so the template's `installedByDefault` decides.
-   */
-  hidden: boolean | null
-  visible: boolean | null
-  order: number | null
-  enabled: boolean | null
-  showInLayerSelector: boolean | null
-  groupId: string | null
-  parentGroupId: string | null
-  archivedAt?: string | null
-  createdAt: string
-  updatedAt: string
-}
+export type DefaultUserStateRow = Serialized<DefaultLayerUserState>
 
 export interface DefaultStatePatch {
   hidden?: boolean | null

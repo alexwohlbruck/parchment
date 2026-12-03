@@ -34,6 +34,7 @@ function state(patch: Partial<DefaultUserStateRow> = {}): DefaultUserStateRow {
     showInLayerSelector: null,
     groupId: null,
     parentGroupId: null,
+    archivedAt: null,
     createdAt: '',
     updatedAt: '',
     ...patch,

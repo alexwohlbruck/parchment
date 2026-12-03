@@ -1,4 +1,10 @@
 import type { IconPack } from '@/types/icon.types'
+import type { CollectionScheme, ResharingPolicy } from '@server/schema/library.schema'
+import type { ShareRole } from '@server/schema/shares.schema'
+
+export type { CollectionScheme, ResharingPolicy, ShareRole }
+/** Whether a record is readable by the server or end-to-end encrypted. */
+export type EncryptionScheme = CollectionScheme
 
 export interface Bookmark {
   id: string
@@ -52,12 +58,6 @@ export interface DecryptedPoint {
   createdAt?: string
   updatedAt?: string
 }
-
-/** Whether a record is readable by the server or end-to-end encrypted. */
-export type EncryptionScheme = 'server-key' | 'user-e2ee'
-export type CollectionScheme = EncryptionScheme
-export type ResharingPolicy = 'owner-only' | 'editors-can-share'
-export type ShareRole = 'viewer' | 'editor'
 
 export interface Collection {
   id: string

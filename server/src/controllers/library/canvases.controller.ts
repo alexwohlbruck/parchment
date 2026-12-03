@@ -3,7 +3,7 @@ import { permissions } from '../../middleware/auth.middleware.js'
 import { PermissionId } from '../../types/auth.types'
 import * as canvasesService from '../../services/library/canvases.service'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
-import { archiveEndpoints } from './archive'
+import { archiveEndpoints } from './archive-endpoints'
 
 /**
  * Canvases — user-built maps made of stacked layers.

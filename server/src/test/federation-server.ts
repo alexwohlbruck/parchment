@@ -11,7 +11,7 @@ import { Elysia } from 'elysia'
 import { cors } from '@elysiajs/cors'
 import { cors as corsConfig } from '../config'
 import { i18nPlugin } from '../middleware/i18n.middleware'
-import federationController from '../controllers/federation.controller'
+import federationController from '../controllers/federation/federation.controller'
 import { logger } from '../lib/logger'
 
 async function main() {

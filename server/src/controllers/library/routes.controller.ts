@@ -3,7 +3,7 @@ import { permissions } from '../../middleware/auth.middleware.js'
 import { PermissionId } from '../../types/auth.types'
 import * as routesService from '../../services/library/routes.service'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
-import { archiveEndpoints } from './archive'
+import { archiveEndpoints } from './archive-endpoints'
 
 const routesRouter = new Elysia({ prefix: '/routes' })
   .use(i18nPlugin)

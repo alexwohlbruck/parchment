@@ -6,7 +6,7 @@ import * as encryptedPointsService from '../../services/library/encrypted-points
 import * as sharingService from '../../services/sharing/sharing.service'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { logError } from '../../lib/logger'
-import { archiveEndpoints } from './archive'
+import { archiveEndpoints } from './archive-endpoints'
 import {
   ENVELOPE,
   HANDLE,

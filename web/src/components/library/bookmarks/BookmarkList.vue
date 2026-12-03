@@ -12,7 +12,7 @@ import {
 import { Spinner } from '@/components/ui/spinner'
 import { SearchIcon, ArrowUpDownIcon } from 'lucide-vue-next'
 import BookmarkCard from '@/components/library/bookmarks/BookmarkCard.vue'
-import { fuzzyFilter } from '@/lib/utils'
+import { fuzzyFilter } from '@/lib/fuzzy-filter'
 import { useCollectionsService } from '@/services/library/collections.service'
 import { useBookmarksService } from '@/services/library/bookmarks.service'
 import type { Bookmark } from '@/types/library.types'

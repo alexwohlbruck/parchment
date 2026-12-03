@@ -38,7 +38,7 @@ import {
   type DrawStyle,
 } from '@/lib/canvas/canvas-draw-style'
 import { maxMinutesForMode } from '@/lib/directions/isochrone'
-import { themeColorToHex } from '@/lib/utils'
+import { themeColorToHex } from '@/lib/color/theme-color'
 import {
   ANNOTATION_STROKE_CAPS,
   ANNOTATION_STROKE_STYLES,

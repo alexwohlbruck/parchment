@@ -5,7 +5,7 @@ import {
   IntegrationId,
 } from '@server/types/integration.types'
 import { useIntegrationsStore } from '@/stores/integrations.store'
-import { SOURCE } from '@/lib/constants'
+import { SOURCE } from '@/lib/place/sources'
 import type { Place } from '@/types/place.types'
 
 /** Whether an OSM place can be reviewed through Mangrove's signer. */

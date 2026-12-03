@@ -21,7 +21,7 @@ import {
 } from '@/composables/place/useMangroveReview'
 import { useMangroveStore } from '@/stores/mangrove.store'
 import { toast } from '@/lib/toast'
-import { SOURCE } from '@/lib/constants'
+import { SOURCE } from '@/lib/place/sources'
 import {
   SignInCancelledError,
   type MangroveProvider,

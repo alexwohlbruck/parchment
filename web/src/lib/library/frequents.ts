@@ -1,4 +1,4 @@
-import type { ThemeColor } from '@/lib/utils'
+import type { ThemeColor } from '@/lib/color/theme-color'
 
 /**
  * "Frequents" — bookmarks the app treats as fixed, always-available places,

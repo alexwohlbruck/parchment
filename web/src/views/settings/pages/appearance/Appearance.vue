@@ -45,8 +45,8 @@ import {
   type MapStyleId,
   type PoiStyleId,
 } from '@/types/map.types'
-import { palette } from '@/lib/palette'
-import type { PaletteColor } from '@/lib/palette'
+import { palette } from '@/lib/color/palette'
+import type { PaletteColor } from '@/lib/color/palette'
 import { storeToRefs } from 'pinia'
 import { SettingsSection, SettingsItem } from '@/components/settings'
 import { CommandName } from '@/stores/command.store'

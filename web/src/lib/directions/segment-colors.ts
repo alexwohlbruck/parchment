@@ -1,5 +1,5 @@
 import { getTravelModeCaseColor, getTravelModeColor } from './travel-mode-colors'
-import { adjustLightness } from '@/lib/utils'
+import { adjustLightness } from '@/lib/color/color-convert'
 
 type ColoredSegment = { mode: string; lineColor?: string | null }
 

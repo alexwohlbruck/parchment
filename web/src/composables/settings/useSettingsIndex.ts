@@ -3,7 +3,7 @@ import { useI18n } from 'vue-i18n'
 import { useAuthService } from '@/services/auth.service'
 import { useSubscriptionService } from '@/services/subscription.service'
 import { useIntegrationsStore } from '@/stores/integrations.store'
-import { fuzzyFilter } from '@/lib/utils'
+import { fuzzyFilter } from '@/lib/fuzzy-filter'
 import {
   settingsIndex,
   type SettingsPageDef,

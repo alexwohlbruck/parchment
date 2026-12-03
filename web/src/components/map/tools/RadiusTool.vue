@@ -23,7 +23,8 @@ import { storeToRefs } from 'pinia'
 import { useThemeStore } from '@/stores/theme.store'
 import type { LngLat } from '@/types/map.types'
 import { useI18n } from 'vue-i18n'
-import { themeHslToHex, getThemeColorHex } from '@/lib/utils'
+import { themeHslToHex } from '@/lib/color/color-convert'
+import { getThemeColorHex } from '@/lib/color/theme-color'
 import {
   RADIUS_SOURCE_ID,
   RADIUS_FILL_LAYER_ID,

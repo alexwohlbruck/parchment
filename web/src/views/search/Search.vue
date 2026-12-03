@@ -37,7 +37,7 @@ import { PermissionId } from '@/types/auth.types'
 import { boundsOfPoints, newViewFraction } from '@/lib/geo/map-bounds'
 import { useGeolocationService } from '@/services/geolocation.service'
 import { Spinner } from '@/components/ui/spinner'
-import { findScrollAncestor } from '@/lib/scroll'
+import { findScrollAncestor } from '@/lib/scroll-ancestor'
 
 const route = useRoute()
 const router = useRouter()

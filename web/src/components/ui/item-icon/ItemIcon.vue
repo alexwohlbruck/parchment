@@ -1,11 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import {
-  getThemeColorClasses,
-  getThemeColorGhostClasses,
-  getCustomColorTint,
-  type ThemeColor,
-} from '@/lib/utils'
+import { getThemeColorClasses, getThemeColorGhostClasses, type ThemeColor } from '@/lib/color/theme-color'
+import { getCustomColorTint } from '@/lib/color/color-tint'
 import * as LucideIcons from 'lucide-vue-next'
 import { FolderIcon } from 'lucide-vue-next'
 import MakiIcon from './MakiIcon.vue'

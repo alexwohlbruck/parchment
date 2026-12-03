@@ -20,14 +20,14 @@ import { useAbortController } from '@/composables/useAbortController'
 import type { AutocompleteResult } from '@/types/search.types'
 import type { Place } from '@/types/place.types'
 import type { Bookmark } from '@/types/library.types'
-import { type ThemeColor } from '@/lib/utils'
+import { type ThemeColor } from '@/lib/color/theme-color'
 import {
   FREQUENT_META,
   CUSTOM_FREQUENT_ICON,
   isCanonicalFrequent,
   deriveExternalIds,
   type FrequentType,
-} from '@/lib/frequents'
+} from '@/lib/library/frequents'
 
 const props = defineProps<{
   open: boolean

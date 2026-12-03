@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { useResponsive } from '@/lib/utils'
+import { useResponsive } from '@/composables/useResponsive'
 import { useSettingsScrollTarget } from '@/composables/settings/useSettingsScrollTarget'
 
 import Navigation from '@/components/settings/SettingsNavigation.vue'

@@ -16,7 +16,7 @@ import { useLayersStore } from '@/stores/layers.store'
 import { useNotesStore } from '@/stores/notes.store'
 import { useAuthStore } from '@/stores/auth.store'
 import { saveBlob, decryptBlobEnvelope } from '@/lib/identity/personal-blob'
-import { clearIntegrationDegraded } from '@/lib/integration-health'
+import { clearIntegrationDegraded } from '@/lib/integrations/integration-health'
 
 // Personal-blob type namespace for user-e2ee integration configs. Kept in
 // sync with INTEGRATION_CONFIG_BLOB_PREFIX on the server.

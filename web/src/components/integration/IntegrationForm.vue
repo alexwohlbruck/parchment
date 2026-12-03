@@ -20,7 +20,7 @@ import { toTypedSchema } from '@vee-validate/zod'
 import * as z from 'zod'
 import { TransitionExpand } from '@morev/vue-transitions'
 import { useServerUrl } from '@/lib/api'
-import { clearIntegrationDegraded } from '@/lib/integration-health'
+import { clearIntegrationDegraded } from '@/lib/integrations/integration-health'
 import { ExternalLinkIcon, ShieldCheckIcon } from 'lucide-vue-next'
 
 const props = withDefaults(

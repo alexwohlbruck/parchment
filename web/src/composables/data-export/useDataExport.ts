@@ -1,8 +1,8 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { APP_VERSION } from '@/lib/constants'
+import { APP_VERSION } from '@/lib/app-info'
 import { toast } from '@/lib/toast'
-import { saveFile, saveNeedsTap } from '@/lib/file-save'
+import { saveFile, saveNeedsTap } from '@/lib/platform/file-save'
 import { packageExport } from '@/lib/data-export/export-archive'
 import type { ExportData, ExportModuleId } from '@/lib/data-export/export-format'
 import {

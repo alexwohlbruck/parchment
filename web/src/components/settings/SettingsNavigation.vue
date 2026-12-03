@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useResponsive } from '@/lib/utils'
+import { useResponsive } from '@/composables/useResponsive'
 import { H3, Caption } from '@/components/ui/typography'
 import Button from '@/components/ui/button/Button.vue'
 import { Input } from '@/components/ui/input'
@@ -13,7 +13,7 @@ import {
   type SettingsSearchEntry,
 } from '@/composables/settings/useSettingsIndex'
 import { useSettingsScrollTarget } from '@/composables/settings/useSettingsScrollTarget'
-import { getThemeColorGhostClasses } from '@/lib/utils'
+import { getThemeColorGhostClasses } from '@/lib/color/theme-color'
 import IntegrationHealthDot from '@/components/integration/IntegrationHealthDot.vue'
 
 const route = useRoute()

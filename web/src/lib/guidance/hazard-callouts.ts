@@ -2,7 +2,7 @@
 // the route, the other alertable kinds as bubbles, both clear of the next turn's.
 
 import type { RouteHazardKind } from '@/types/directions.types'
-import { palette } from '@/lib/palette'
+import { palette } from '@/lib/color/palette'
 import { isAlertable, isAtTurn } from './hazards'
 import type { NavHazard, NavRoute } from './nav-route'
 

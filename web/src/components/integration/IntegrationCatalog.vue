@@ -22,7 +22,7 @@ import { useIntegrationsStore } from '@/stores/integrations.store'
 import { useIntegrationService } from '@/services/integration.service'
 import { useAppService } from '@/services/app.service'
 import { useAuthService } from '@/services/auth.service'
-import { canConfigureScope } from '@/lib/integration-permissions'
+import { canConfigureScope } from '@/lib/integrations/integration-permissions'
 import type { IntegrationScope } from '@/types/integrations.types'
 import {
   useIntegrationFilters,

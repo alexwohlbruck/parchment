@@ -2,7 +2,7 @@ import { markRaw } from 'vue'
 import { i18n } from '@/lib/i18n'
 import { useAppService } from '@/services/app.service'
 import { useCollectionsService } from '@/services/library/collections.service'
-import type { ThemeColor } from '@/lib/utils'
+import type { ThemeColor } from '@/lib/color/theme-color'
 import type {
   CreateCollectionParams,
   Collection,

@@ -2,7 +2,7 @@ import type { FlavorId } from '@/lib/map-style/build'
 import { themeRoadSurface, themeTokens } from '@/lib/map-style/themes'
 import { roadColors } from '@/lib/map-style/road-markings'
 import type { MapStyleId } from '@/types/map.types'
-import { palette } from '@/lib/palette'
+import { palette } from '@/lib/color/palette'
 import { TRAVELLED_CASE_COLOR, TRAVELLED_COLOR } from '@/lib/guidance/route-line'
 import type { DeckPalette } from './deck.types'
 

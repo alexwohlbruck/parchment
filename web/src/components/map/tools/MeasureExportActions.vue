@@ -14,7 +14,7 @@ import { useCanvasesService } from '@/services/library/canvases.service'
 import { canvasCollection } from '@/lib/canvas/canvas-geo'
 import { exportGeoFile } from '@/lib/geo-file/geo-write'
 import type { GeoFormat } from '@/lib/geo-file/geo-format'
-import { themeColorToHex } from '@/lib/utils'
+import { themeColorToHex } from '@/lib/color/theme-color'
 import { emptyCanvasBody, type CanvasAnnotation } from '@/types/canvas.types'
 
 const props = defineProps<{

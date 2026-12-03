@@ -15,7 +15,7 @@ import {
   FormItem,
   FormMessage,
 } from '@/components/ui/form'
-import { type ThemeColor } from '@/lib/utils'
+import { type ThemeColor } from '@/lib/color/theme-color'
 
 const { t } = useI18n()
 const layersStore = useLayersStore()

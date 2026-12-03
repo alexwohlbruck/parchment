@@ -1,5 +1,5 @@
 import { useStorage } from '@vueuse/core'
-import { jsonSerializer } from '@/lib/storage-serializer'
+import { jsonSerializer } from '@/lib/storage/json-serializer'
 
 /**
  * Client-side health for third-party integrations, keyed by integration id.

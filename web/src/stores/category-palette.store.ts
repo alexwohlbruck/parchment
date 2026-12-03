@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { api } from '@/lib/api'
-import { useAppDataCache } from '@/lib/app-data-cache'
+import { useAppDataCache } from '@/lib/storage/app-data-cache'
 import type { PlaceCategory } from '@/types/place.types'
 
 export interface PlaceCategoryDefinition {

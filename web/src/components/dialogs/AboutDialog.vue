@@ -14,7 +14,7 @@ import {
 import BrandIcon from '@/components/ui/brand-icon/BrandIcon.vue'
 import { useMapStore } from '@/stores/map.store'
 import { MapEngine } from '@/types/map.types'
-import { APP_NAME, APP_VERSION } from '@/lib/constants'
+import { APP_NAME, APP_VERSION } from '@/lib/app-info'
 import { CONTRIBUTORS } from '@/lib/about/contributors'
 import { OPEN_SOURCE, openSourceCount } from '@/lib/about/open-source'
 import AboutDisclosure from '@/components/about/AboutDisclosure.vue'

@@ -3,7 +3,7 @@ import { useIntegrationService } from '@/services/integration.service'
 import {
   clearIntegrationDegraded,
   markIntegrationDegraded,
-} from '@/lib/integration-health'
+} from '@/lib/integrations/integration-health'
 
 const integrationId = (payload: unknown): string | undefined =>
   (payload as { integrationId?: string } | undefined)?.integrationId

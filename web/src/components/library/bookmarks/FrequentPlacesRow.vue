@@ -29,7 +29,7 @@ import {
   CUSTOM_FREQUENT_ICON,
   CUSTOM_FREQUENT_LABEL_KEY,
   type FrequentType,
-} from '@/lib/frequents'
+} from '@/lib/library/frequents'
 import { getPlaceRoute } from '@/lib/place/place-route'
 
 // Colored icon chips for the "Set as frequent" menu. ResponsiveDropdown renders

@@ -27,7 +27,7 @@ import {
 import { useLayersStore } from '@/stores/layers.store'
 import { useCollectionsStore } from '@/stores/library/collections.store'
 import { useRoutesStore } from '@/stores/library/routes.store'
-import type { ThemeColor } from '@/lib/utils'
+import type { ThemeColor } from '@/lib/color/theme-color'
 import type { CanvasLayer } from '@/types/canvas.types'
 import { useInlineRename } from '@/composables/useInlineRename'
 import { Input } from '@/components/ui/input'

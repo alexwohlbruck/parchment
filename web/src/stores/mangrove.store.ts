@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed } from 'vue'
 import { useStorage } from '@vueuse/core'
-import { jsonSerializer } from '@/lib/storage-serializer'
+import { jsonSerializer } from '@/lib/storage/json-serializer'
 import type { MangroveSession } from '@/services/place/mangrove-review.service'
 
 /** The person's session with Mangrove's signer, which signs reviews for them. */

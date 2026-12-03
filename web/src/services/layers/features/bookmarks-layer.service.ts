@@ -24,7 +24,7 @@ import { useLayersStore } from '@/stores/layers.store'
 import { useMapToolsStore } from '@/stores/map-tools.store'
 import type { Layer } from '@/types/map.types'
 import { ensureIconImages } from '@/lib/map/map-icon-images'
-import { themeColorToHex } from '@/lib/utils'
+import { themeColorToHex } from '@/lib/color/theme-color'
 import { getPlaceRouteFromExternalIds } from '@/lib/place/place-route'
 import { mapPoiClickPolicy } from '@/lib/map/map-poi-interaction'
 import {

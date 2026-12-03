@@ -28,7 +28,8 @@ import { storeToRefs } from 'pinia'
 import { useThemeStore } from '@/stores/theme.store'
 import type { LngLat } from '@/types/map.types'
 import { useI18n } from 'vue-i18n'
-import { themeHslToHex, getThemeColorHex, adjustLightness } from '@/lib/utils'
+import { themeHslToHex, adjustLightness } from '@/lib/color/color-convert'
+import { getThemeColorHex } from '@/lib/color/theme-color'
 import {
   MEASURE_FILL_SOURCE_ID,
   MEASURE_FILL_LAYER_ID,

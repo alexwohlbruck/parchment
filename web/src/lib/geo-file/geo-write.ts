@@ -9,7 +9,7 @@
 import type { Feature, FeatureCollection, Geometry, Position } from 'geojson'
 import { toWkt } from '@/lib/geo-file/wkt'
 import { GEO_FORMATS, geoFilename, type GeoFormat } from '@/lib/geo-file/geo-format'
-import { saveFile } from '@/lib/file-save'
+import { saveFile } from '@/lib/platform/file-save'
 
 /** Simplestyle keys, which KML writes as a style rather than as data. */
 const STYLE_KEYS = new Set([

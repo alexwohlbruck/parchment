@@ -66,7 +66,7 @@ import type {
 import { presetLayers } from '@/lib/canvas/data-presets'
 import { useRoutesStore } from '@/stores/library/routes.store'
 import { useFriendLocationFeatures } from '@/composables/friends/useFriendLocationFeatures'
-import { themeColorToHex } from '@/lib/utils'
+import { themeColorToHex } from '@/lib/color/theme-color'
 import { useThemeStore } from '@/stores/theme.store'
 import {
   BOOKMARKS_CIRCLES_LAYER_CONFIG,

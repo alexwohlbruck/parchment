@@ -5,7 +5,7 @@ import {
   drawableBookmarks,
 } from './collection-markers'
 import { markerPaint } from '@/lib/map-marker'
-import { FREQUENT_META } from '@/lib/frequents'
+import { FREQUENT_META } from '@/lib/library/frequents'
 import type { Bookmark } from '@/types/library.types'
 
 function bookmark(overrides: Partial<Bookmark> = {}): Bookmark {

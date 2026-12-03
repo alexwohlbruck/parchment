@@ -21,7 +21,7 @@ import {
 import { useLayersService } from '@/services/layers/layers.service'
 import { useIntegrationsStore } from '@/stores/integrations.store'
 import { useStorage } from '@vueuse/core'
-import { jsonSerializer } from '@/lib/storage-serializer'
+import { jsonSerializer } from '@/lib/storage/json-serializer'
 import {
   CORE_LAYERS,
   CORE_LAYER_IDS,

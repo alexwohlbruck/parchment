@@ -180,10 +180,7 @@ import { loadGlobeTile } from '@/lib/map-style/globe-tiles'
 const fineTerrain = new FineTerrain()
 addProtocol(FINE_TERRAIN_PROTOCOL, async params => ({ data: await fineTerrain.tile(params.url) }))
 addProtocol(GLOBE_PROTOCOL, async (params, abort) => ({ data: await loadGlobeTile(params.url, abort.signal) }))
-import {
-  rgbToHex,
-  adjustLightness,
-} from '@/lib/utils'
+import { rgbToHex, adjustLightness } from '@/lib/color/color-convert'
 import {
   createBuildingShade,
   liveBuildingShade,

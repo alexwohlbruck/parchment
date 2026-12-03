@@ -15,7 +15,7 @@ import {
   FREQUENT_TYPES,
   FREQUENT_META,
   type FrequentType,
-} from '@/lib/frequents'
+} from '@/lib/library/frequents'
 import { createCollectionFromDialog } from './collection-dialog'
 import { storeToRefs } from 'pinia'
 import type {
@@ -23,7 +23,8 @@ import type {
   Collection,
 } from '@/types/library.types'
 import type { Place } from '@/types/place.types'
-import { getThemeColorClasses, fuzzyFilter } from '@/lib/utils'
+import { getThemeColorClasses } from '@/lib/color/theme-color'
+import { fuzzyFilter } from '@/lib/fuzzy-filter'
 import { api } from '@/lib/api'
 import { isOffline } from '@/lib/connectivity'
 import { isOfflineId } from '@/lib/sync/offline-id'

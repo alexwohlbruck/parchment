@@ -9,7 +9,7 @@ import { useAuthService } from '@/services/auth.service'
 import { useAppService } from '@/services/app.service'
 import { isTauri, setServerUrl, useServerUrl } from '@/lib/api'
 import { useStorage } from '@vueuse/core'
-import { DEFAULT_SERVER_URL } from '@/lib/constants'
+import { DEFAULT_SERVER_URL } from '@/lib/app-info'
 
 const { t } = useI18n()
 

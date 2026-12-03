@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, watch, onMounted, nextTick } from 'vue'
 import { provideSheetPage } from '@/composables/sheet/useSheetPage'
-import { findScrollAncestor } from '@/lib/scroll'
+import { findScrollAncestor } from '@/lib/scroll-ancestor'
 
 // Stack lifecycle and route reconciliation (path-change clears, view-query
 // sync) are owned by the composable now — see `provideSheetPage`.

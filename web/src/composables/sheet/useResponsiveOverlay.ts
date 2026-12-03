@@ -1,5 +1,5 @@
 import { ref, watch, type Ref } from 'vue'
-import { useResponsive } from '@/lib/utils'
+import { useResponsive } from '@/composables/useResponsive'
 
 /**
  * Common props shared by all responsive overlay components

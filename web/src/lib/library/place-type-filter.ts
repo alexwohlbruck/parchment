@@ -1,6 +1,6 @@
 import type { Bookmark } from '@/types/library.types'
-import type { ThemeColor } from '@/lib/utils'
-import { frequentChipMeta } from '@/lib/frequents'
+import type { ThemeColor } from '@/lib/color/theme-color'
+import { frequentChipMeta } from '@/lib/library/frequents'
 
 /** Place type names keyed by icon name, as `/search/categories/place-types` serves them. */
 export type PlaceTypeLabels = Record<string, string>

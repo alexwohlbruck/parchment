@@ -12,7 +12,7 @@ import {
 } from 'lucide-vue-next'
 import { PermissionId, type PermissionRule } from '@/types/auth.types'
 import type { Icon } from '@/types/app.types'
-import type { ThemeColor } from '@/lib/utils'
+import type { ThemeColor } from '@/lib/color/theme-color'
 import { IntegrationScope } from '@/types/integrations.types'
 
 // The settings index drives the in-page sub-navigation, the cross-tab

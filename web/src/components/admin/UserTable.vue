@@ -11,7 +11,7 @@ import { useUserService } from '@/services/user.service'
 import { useAppService } from '@/services/app.service'
 import { useAuthService } from '@/services/auth.service'
 import { useAuthStore } from '@/stores/auth.store'
-import { useResponsive } from '@/lib/utils'
+import { useResponsive } from '@/composables/useResponsive'
 
 import InviteUserForm from './InviteUserForm.vue'
 import DeleteConfirmForm from './DeleteConfirmForm.vue'

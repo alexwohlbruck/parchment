@@ -11,7 +11,7 @@
 import { describe, test, expect, beforeEach } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import { useIntegrationsStore } from '@/stores/integrations.store'
-import { clearAllIntegrationHealth } from '@/lib/integration-health'
+import { clearAllIntegrationHealth } from '@/lib/integrations/integration-health'
 import { IntegrationId, IntegrationCapabilityId, IntegrationScope } from '@server/types/integration.types'
 import type { IntegrationRecord } from '@server/types/integration.types'
 

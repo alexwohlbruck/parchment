@@ -10,7 +10,7 @@ import { ColumnDef } from '@tanstack/vue-table'
 import { useAppService } from '@/services/app.service'
 import { useAuthService } from '@/services/auth.service'
 import { useAuthStore } from '@/stores/auth.store'
-import { useResponsive } from '@/lib/utils'
+import { useResponsive } from '@/composables/useResponsive'
 import { toast } from '@/lib/toast'
 
 import { Session as OriginalSession } from '@/types/session.types'

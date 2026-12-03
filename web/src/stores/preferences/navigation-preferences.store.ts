@@ -1,7 +1,7 @@
 import { computed } from 'vue'
 import { defineStore } from 'pinia'
 import { useStorage } from '@vueuse/core'
-import { jsonSerializer } from '@/lib/storage-serializer'
+import { jsonSerializer } from '@/lib/storage/json-serializer'
 import {
   DEFAULT_SPEECH_PREFERENCES,
   DEFAULT_TRANSIT_BUFFER_MINUTES,

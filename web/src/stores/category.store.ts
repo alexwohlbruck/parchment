@@ -3,7 +3,7 @@ import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '@/lib/api'
 import { CategoryResult } from '@/types/search.types'
-import { useAppDataCache } from '@/lib/app-data-cache'
+import { useAppDataCache } from '@/lib/storage/app-data-cache'
 import { nameLengthBonus, withoutReplacedPresets } from '@server/lib/place-groups'
 
 // ---------------------------------------------------------------------------

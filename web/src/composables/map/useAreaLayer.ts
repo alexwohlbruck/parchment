@@ -4,7 +4,8 @@ import { computed, onUnmounted, watch } from 'vue'
 import { useMapService } from '@/services/map/map.service'
 import { useThemeStore } from '@/stores/theme.store'
 import { mapEventBus } from '@/lib/event-bus'
-import { themeHslToHex, getThemeColorHex } from '@/lib/utils'
+import { themeHslToHex } from '@/lib/color/color-convert'
+import { getThemeColorHex } from '@/lib/color/theme-color'
 import { AREA_FILL_LAYER_SPEC, AREA_LINE_LAYER_SPEC } from '@/constants/layers'
 
 export interface AreaLayerIds {

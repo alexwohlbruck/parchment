@@ -4,7 +4,7 @@ import { computed } from 'vue'
 import { type Hotkey } from '@/types/command.types'
 import { useCommandService } from '@/services/command.service'
 import { useHotkeyStore } from '@/stores/hotkey.store'
-import { isApplePlatform } from '@/lib/platform'
+import { isApplePlatform } from '@/lib/platform/platform'
 
 const commandService = useCommandService()
 const hotkeyStore = useHotkeyStore()

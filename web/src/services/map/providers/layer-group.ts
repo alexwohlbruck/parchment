@@ -6,7 +6,7 @@ import {
   TimelineSegment as TripSegment,
 } from '@/types/directions.types'
 import { Layer, LayerType, MapEngine } from '@/types/map.types'
-import { palette } from '@/lib/palette'
+import { palette } from '@/lib/color/palette'
 import { toRaw } from 'vue'
 import { getSegmentColor, getSegmentCaseColor } from '@/lib/directions/segment-colors'
 import {

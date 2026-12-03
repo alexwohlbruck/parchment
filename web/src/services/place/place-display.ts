@@ -5,14 +5,14 @@ import type { Bookmark } from '@/types/library.types'
 import type { RecentPlaceEntry, RecentSearchEntry } from '@/lib/recents'
 import type { RouteBulletStyle } from '@/types/transit.types'
 import type { AutocompleteResult } from '@/types/search.types'
-import type { ThemeColor } from '@/lib/utils'
+import type { ThemeColor } from '@/lib/color/theme-color'
 import { AppRoute } from '@/router'
 import { getPlaceRoute, getPlaceRouteFromExternalIds, getResultPlaceRoute } from '@/lib/place/place-route'
 import { formatAddress } from '@/lib/place/place-details'
 import { resolveOpeningStatus } from '@/lib/place/place-hours'
 import { formatClockTime } from '@/lib/time-format'
 import { getCategoryColor } from '@/services/place/place-colors'
-import { frequentChipMeta } from '@/lib/frequents'
+import { frequentChipMeta } from '@/lib/library/frequents'
 import {
   getSearchResultIconName,
   getSearchResultIconPack,

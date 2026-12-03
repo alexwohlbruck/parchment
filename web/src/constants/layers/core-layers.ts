@@ -9,7 +9,7 @@ import {
   getPlacePolygonFillColor,
   getPlacePolygonStrokeColor,
 } from './helpers'
-import { getCustomColorTint } from '@/lib/color-tint'
+import { getCustomColorTint } from '@/lib/color/color-tint'
 import {
   markerGlyphSizeForRadius,
   MARKER_PLATE_SIZE,

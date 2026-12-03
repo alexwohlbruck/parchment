@@ -11,7 +11,7 @@ import {
   formatCameraReadoutText,
 } from '@/lib/map/map-camera'
 import CopyButton from '@/components/CopyButton.vue'
-import { useResponsive } from '@/lib/utils'
+import { useResponsive } from '@/composables/useResponsive'
 
 const mapService = useMapService()
 const { controlSettings } = storeToRefs(useMapStore())

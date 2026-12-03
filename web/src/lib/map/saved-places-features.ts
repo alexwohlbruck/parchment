@@ -25,7 +25,7 @@ import {
   isCanonicalFrequent,
   CUSTOM_FREQUENT_ICON,
   CUSTOM_FREQUENT_COLOR,
-} from '@/lib/frequents'
+} from '@/lib/library/frequents'
 
 /** How a collection wants its places drawn. */
 export interface CollectionStyle {

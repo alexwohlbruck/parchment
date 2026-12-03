@@ -52,7 +52,7 @@ import { speak, releaseSpeech, unlockSpeech, stopSpeech } from '@/services/speec
 import { navigationSpeechRate, speechDuration } from '@/lib/guidance/speech-rate'
 import { useNavigationPreferencesStore } from '@/stores/preferences/navigation-preferences.store'
 import { SOUND_MODES, type SoundMode } from '@/lib/guidance/guidance-preferences'
-import { hapticImpact } from '@/lib/haptics'
+import { hapticImpact } from '@/lib/platform/haptics'
 import { i18n, storedLocale } from '@/lib/i18n'
 import { useAppStore } from '@/stores/app.store'
 import { UnitSystem, type LngLat } from '@/types/map.types'

@@ -5,7 +5,7 @@ import { TransitionExpand } from '@morev/vue-transitions'
 
 import Otp from '@/components/auth/forms/Otp.vue'
 import SigninForm from '@/components/auth/forms/SigninForm.vue'
-import { APP_NAME } from '@/lib/constants'
+import { APP_NAME } from '@/lib/app-info'
 
 const { t } = useI18n()
 

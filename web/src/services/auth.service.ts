@@ -17,7 +17,7 @@ import {
 } from '@/lib/identity/passkey-prf-support'
 import { Session } from '@/types/session.types'
 import { PermissionId, PermissionRule, User } from '@/types/auth.types'
-import { auth as deviceStore } from '@/lib/device-store'
+import { auth as deviceStore } from '@/lib/platform/device-store'
 import { i18n } from '@/lib/i18n'
 import {
   getNetworkErrorKind,

@@ -1,8 +1,8 @@
 <script lang="ts" setup>
 import { computed, toRefs } from 'vue'
 import { CommandArgumentOption } from '@/types/command.types'
-import { palette } from '@/lib/palette'
-import type { PaletteColor } from '@/lib/palette'
+import { palette } from '@/lib/color/palette'
+import type { PaletteColor } from '@/lib/color/palette'
 
 const props = defineProps<{
   argumentOption: CommandArgumentOption

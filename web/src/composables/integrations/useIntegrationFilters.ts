@@ -17,7 +17,7 @@ import {
   IntegrationScope,
 } from '@/types/integrations.types'
 import { useIntegrationsStore } from '@/stores/integrations.store'
-import { fuzzyFilter } from '@/lib/utils'
+import { fuzzyFilter } from '@/lib/fuzzy-filter'
 
 export type SortField = 'popularity' | 'alphabetical' | 'dateModified'
 

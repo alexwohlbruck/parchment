@@ -7,7 +7,7 @@ import { useGeolocationService } from '@/services/geolocation.service'
 import { useDirectionsService } from '@/services/directions.service'
 import { useDirectionsStore } from '@/stores/directions.store'
 import { useNavigationPreferencesStore } from '@/stores/preferences/navigation-preferences.store'
-import { frequentChipMeta } from '@/lib/frequents'
+import { frequentChipMeta } from '@/lib/library/frequents'
 import { toLngLat } from '@/lib/geo/lng-lat'
 import type { AskEndpoint, AskWhere } from '@/types/ask.types'
 

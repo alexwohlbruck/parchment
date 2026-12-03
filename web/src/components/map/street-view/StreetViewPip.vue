@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { AppRoute } from '@/router'
-import { useResponsive } from '@/lib/utils'
+import { useResponsive } from '@/composables/useResponsive'
 import { Button } from '@/components/ui/button'
 import { Maximize2Icon, XIcon } from 'lucide-vue-next'
 import { TransitionExpand } from '@morev/vue-transitions'

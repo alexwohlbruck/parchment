@@ -1,7 +1,7 @@
 import { computed, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '@/lib/api'
-import { closestThemeColor } from '@/lib/utils'
+import { closestThemeColor } from '@/lib/color/theme-color'
 import { toLngLat } from '@/lib/geo/lng-lat'
 import { isSamePlace } from '@/lib/library/external-ids'
 import { readGoogleTakeout } from '@/lib/library/import/google-takeout'

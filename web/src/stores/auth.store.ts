@@ -5,10 +5,10 @@ import { defineStore } from 'pinia'
 import { PermissionId, User } from '@/types/auth.types'
 import { Session } from '@/types/session.types'
 import { isTauri } from '@/lib/api'
-import { auth as deviceStore } from '@/lib/device-store'
+import { auth as deviceStore } from '@/lib/platform/device-store'
 import { api } from '@/lib/api'
 import { useStorage } from '@vueuse/core'
-import { jsonSerializer } from '@/lib/storage-serializer'
+import { jsonSerializer } from '@/lib/storage/json-serializer'
 
 export const useAuthStore = defineStore('auth', () => {
   const router = useRouter()

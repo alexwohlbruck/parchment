@@ -22,7 +22,7 @@ import { canvasCollection } from '@/lib/canvas/canvas-geo'
 import { exportGeoFile } from '@/lib/geo-file/geo-write'
 import type { GeoFormat } from '@/lib/geo-file/geo-format'
 import { geoExportItems } from '@/components/geo-file/geo-export-items'
-import { themeColorToHex } from '@/lib/utils'
+import { themeColorToHex } from '@/lib/color/theme-color'
 import {
   ArchiveIcon,
   ArchiveRestoreIcon,

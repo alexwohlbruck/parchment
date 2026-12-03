@@ -22,7 +22,7 @@ vi.mock('@/services/app.service', () => ({ useAppService: () => ({}) }))
 vi.mock('@/services/integration.service', () => ({ useIntegrationService: () => ({}) }))
 vi.mock('@/services/cache.service', () => ({ clearAllUserCaches: vi.fn() }))
 vi.mock('@/services/preferences.service', () => ({ fetchPreferences: vi.fn() }))
-vi.mock('@/lib/device-store', () => ({ auth: {} }))
+vi.mock('@/lib/platform/device-store', () => ({ auth: {} }))
 
 import { useAuthService } from './auth.service'
 

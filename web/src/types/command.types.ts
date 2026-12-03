@@ -2,7 +2,7 @@ import { Component } from 'vue'
 import { Icon, IconBadge } from '@/types/app.types'
 import { MapEngine } from '@/types/map.types'
 import type { RouteBulletStyle } from '@/types/transit.types'
-import type { ThemeColor } from '@/lib/utils'
+import type { ThemeColor } from '@/lib/color/theme-color'
 
 export type Hotkey = string[]
 

@@ -183,7 +183,7 @@ export default defineConfig({
     // Offline-capable PWA. Custom worker (src/service-worker.ts) precaches only the app
     // shell — the full dist is ~24MB across 1600+ files, mostly lazy chunks
     // that runtime caching picks up as they're used. Registration happens in
-    // src/lib/pwa.ts (production web only, not Tauri).
+    // src/lib/platform/pwa.ts (production web only, not Tauri).
     VitePWA({
       strategies: 'injectManifest',
       srcDir: 'src',

@@ -19,7 +19,7 @@ import {
   savedPlaceIconSpecs,
 } from './saved-places-features'
 import type { SavedPlacesVisibility } from './saved-places-layers'
-import { FREQUENT_META, CUSTOM_FREQUENT_ICON } from '@/lib/frequents'
+import { FREQUENT_META, CUSTOM_FREQUENT_ICON } from '@/lib/library/frequents'
 import type { Bookmark, DecryptedPoint } from '@/types/library.types'
 
 function bookmark(overrides: Partial<Bookmark> = {}): Bookmark {

@@ -11,7 +11,7 @@
  * this under node, and the tests run it without a map.
  */
 
-import { getCustomColorTint } from '@/lib/color-tint'
+import { getCustomColorTint } from '@/lib/color/color-tint'
 import type { MarkerShape } from './marker-shape'
 
 export type { MarkerShape }

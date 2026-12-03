@@ -26,8 +26,8 @@ import {
   isRetriableNetworkError,
 } from '@/lib/network-errors'
 import { newOfflineId } from '@/lib/sync/offline-id'
-import { closestThemeColor } from '@/lib/utils'
-import { type FrequentType } from '@/lib/frequents'
+import { closestThemeColor } from '@/lib/color/theme-color'
+import { type FrequentType } from '@/lib/library/frequents'
 import type {
   CreateBookmarkMutation,
   RemoveBookmarkMutation,

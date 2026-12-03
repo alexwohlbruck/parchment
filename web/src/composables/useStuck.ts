@@ -1,5 +1,5 @@
 import { ref, watch, onUnmounted, type Ref } from 'vue'
-import { findScrollAncestor } from '@/lib/scroll'
+import { findScrollAncestor } from '@/lib/scroll-ancestor'
 
 /**
  * Tracks whether a `position: sticky` element is actually covering content.

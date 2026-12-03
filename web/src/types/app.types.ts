@@ -2,7 +2,7 @@ import { Globe2Icon } from 'lucide-vue-next'
 import type { Component, VNode } from 'vue'
 import type { LocationShareState } from '@/lib/friends/share-duration'
 import { ZodObject } from 'zod'
-import type { ThemeColor } from '@/lib/utils'
+import type { ThemeColor } from '@/lib/color/theme-color'
 
 export type Icon = typeof Globe2Icon
 

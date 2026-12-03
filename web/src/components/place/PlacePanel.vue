@@ -16,7 +16,7 @@ import { AppRoute } from '@/router'
 import { LngLat } from 'maplibre-gl'
 import { useDirectionsService } from '@/services/directions.service'
 import type { Place } from '@/types/place.types'
-import { findScrollAncestor } from '@/lib/scroll'
+import { findScrollAncestor } from '@/lib/scroll-ancestor'
 import { Skeleton, SkeletonText } from '@/components/ui/skeleton'
 
 import PlaceHeader from './header/PlaceHeader.vue'

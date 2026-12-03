@@ -2,7 +2,7 @@ import axios, { AxiosError } from 'axios'
 import { toast } from '@/lib/toast'
 import { useStorage } from '@vueuse/core'
 import { watchEffect } from 'vue'
-import { DEFAULT_SERVER_URL, APP_NAME_SHORT } from '@/lib/constants'
+import { DEFAULT_SERVER_URL, APP_NAME_SHORT } from '@/lib/app-info'
 import router, { AppRoute } from '@/router'
 import { i18n, storedLocale } from '@/lib/i18n'
 import {
@@ -21,7 +21,7 @@ import {
   INTEGRATION_FAILURE_STATUSES,
   clearIntegrationDegraded,
   markIntegrationDegraded,
-} from '@/lib/integration-health'
+} from '@/lib/integrations/integration-health'
 
 // Detect Tauri environment using the Tauri API
 // Try to use @tauri-apps/api/os for reliable detection

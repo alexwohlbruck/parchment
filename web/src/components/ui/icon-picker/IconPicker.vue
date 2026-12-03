@@ -13,13 +13,13 @@ import * as LucideIcons from 'lucide-vue-next'
 import type { LucideIcon } from 'lucide-vue-next'
 import lucideTags from 'lucide-static/tags.json'
 import { useVirtualizer } from '@tanstack/vue-virtual'
+import { fuzzyFilter } from '@/lib/fuzzy-filter'
 import {
-  fuzzyFilter,
   getThemeColorClasses,
   themeColorToHex,
   type ThemeColor,
   THEME_COLORS,
-} from '@/lib/utils'
+} from '@/lib/color/theme-color'
 import { ItemIcon } from '@/components/ui/item-icon'
 import MakiIcon from '@/components/ui/item-icon/MakiIcon.vue'
 import { useI18n } from 'vue-i18n'

@@ -38,7 +38,7 @@ import {
   removeNode,
   type AnnotationNode,
 } from '@/lib/canvas/canvas-annotations'
-import { themeColorToHex } from '@/lib/utils'
+import { themeColorToHex } from '@/lib/color/theme-color'
 
 /**
  * How close the pointer has to be to catch a handle. Shared with the measure

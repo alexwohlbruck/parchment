@@ -1,5 +1,5 @@
 import { Store, load } from '@tauri-apps/plugin-store'
-import { isTauri } from './api'
+import { isTauri } from '@/lib/api'
 
 let store: Store | null = null
 

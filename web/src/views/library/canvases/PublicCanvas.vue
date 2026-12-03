@@ -16,7 +16,7 @@ import CanvasLayerRow from '@/components/library/canvas/CanvasLayerRow.vue'
 import { ItemIcon } from '@/components/ui/item-icon'
 import { Spinner } from '@/components/ui/spinner'
 import { EmptyState } from '@/components/ui/empty-state'
-import type { ThemeColor } from '@/lib/utils'
+import type { ThemeColor } from '@/lib/color/theme-color'
 import { emptyCanvasBody, type Canvas } from '@/types/canvas.types'
 import { LinkIcon } from 'lucide-vue-next'
 

@@ -9,15 +9,15 @@ import {
   type IntegrationRecord,
   type IntegrationScheme,
 } from '@server/types/integration.types'
-import { jsonSerializer } from '@/lib/storage-serializer'
-import { recordScope } from '@/lib/integration-permissions'
+import { jsonSerializer } from '@/lib/storage/json-serializer'
+import { recordScope } from '@/lib/integrations/integration-permissions'
 import {
   clearAllIntegrationHealth,
   clearIntegrationDegraded,
   degradedIntegrations,
   isIntegrationDegraded,
   markIntegrationDegraded,
-} from '@/lib/integration-health'
+} from '@/lib/integrations/integration-health'
 import {
   siFoursquare,
   siGooglemaps,

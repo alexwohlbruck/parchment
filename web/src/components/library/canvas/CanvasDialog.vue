@@ -20,7 +20,7 @@ import { useAppService } from '@/services/app.service'
 import { useIdentityStore } from '@/stores/identity.store'
 import CanvasPrivacySection from './CanvasPrivacySection.vue'
 import PrivacyPicker from '@/components/library/privacy/PrivacyPicker.vue'
-import type { ThemeColor } from '@/lib/utils'
+import type { ThemeColor } from '@/lib/color/theme-color'
 import type { Canvas, CanvasScheme } from '@/types/canvas.types'
 
 const open = defineModel<boolean>('open', { required: true })

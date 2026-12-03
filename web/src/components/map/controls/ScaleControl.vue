@@ -7,7 +7,7 @@ import { MapProjection, ControlVisibility, UnitSystem } from '@/types/map.types'
 import { useMapService } from '@/services/map/map.service'
 import { useMapStore } from '@/stores/map.store'
 import { useAppStore } from '@/stores/app.store'
-import { useResponsive } from '@/lib/utils'
+import { useResponsive } from '@/composables/useResponsive'
 
 const mapService = useMapService()
 const mapStore = useMapStore()

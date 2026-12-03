@@ -27,7 +27,7 @@ import {
   formatRawHours,
 } from '@/lib/place/place-hours'
 import { resolveIconByName } from '@/lib/place/osm-tag-icons'
-import { SOURCE } from '@/lib/constants'
+import { SOURCE } from '@/lib/place/sources'
 import { encode } from 'pluscodes'
 import { loadWhatFreeWords } from '@server/lib/whatfreewords'
 import PlaceSection from './PlaceSection.vue'

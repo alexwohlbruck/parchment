@@ -30,7 +30,7 @@ import { AppRoute } from '@/router'
 import { useCanvasesService } from '@/services/library/canvases.service'
 import { useCanvasesStore } from '@/stores/library/canvases.store'
 import { useAppService } from '@/services/app.service'
-import type { ThemeColor } from '@/lib/utils'
+import type { ThemeColor } from '@/lib/color/theme-color'
 import type { Canvas } from '@/types/canvas.types'
 
 const props = defineProps<{ canvas: Canvas }>()

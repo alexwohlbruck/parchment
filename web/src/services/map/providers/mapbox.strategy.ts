@@ -32,7 +32,8 @@ import { Component, watch } from 'vue'
 import { createVueMarkerElement } from '@/lib/map/vue-marker'
 import { useThemeStore } from '@/stores/theme.store'
 import { useMapToolsStore } from '@/stores/map-tools.store'
-import { getPrimaryThemeHex, adjustLightness, cssHslToHex } from '@/lib/utils'
+import { getPrimaryThemeHex, cssHslToHex } from '@/lib/color/theme-color'
+import { adjustLightness } from '@/lib/color/color-convert'
 import { mapPoiClickPolicy } from '@/lib/map/map-poi-interaction'
 
 /**

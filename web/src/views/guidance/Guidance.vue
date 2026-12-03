@@ -3,7 +3,7 @@ import { computed, defineAsyncComponent, onBeforeUnmount, onUnmounted, provide, 
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { AppRoute } from '@/router'
-import { useResponsive } from '@/lib/utils'
+import { useResponsive } from '@/composables/useResponsive'
 import GuidancePhoneLayout from '@/components/guidance/layouts/GuidancePhoneLayout.vue'
 import GuidanceDashLayout from '@/components/guidance/layouts/GuidanceDashLayout.vue'
 import { GUIDANCE_CONTEXT, MAP_PANELS, type GuidancePanelKind } from '@/components/guidance/context'

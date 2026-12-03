@@ -1,6 +1,6 @@
-import { cssHslToHex } from '@/lib/utils'
+import { cssHslToHex } from '@/lib/color/theme-color'
 import { useStorage } from '@vueuse/core'
-import { DEFAULT_SERVER_URL } from '@/lib/constants'
+import { DEFAULT_SERVER_URL } from '@/lib/app-info'
 
 // Dynamic color functions for reactive theme updates
 export function getPlacePolygonFillColor(): string {

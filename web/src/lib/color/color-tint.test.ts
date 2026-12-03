@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { getCustomColorTint, hexToHsl } from './utils'
+import { getCustomColorTint } from '@/lib/color/color-tint'
+import { hexToHsl } from '@/lib/color/color-convert'
 
 /** WCAG relative luminance, for the contrast assertions below. */
 function luminance(hex: string): number {

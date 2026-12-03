@@ -19,7 +19,7 @@ import { getUserHandle, getUserIdentity } from '../user/user.service'
 import { parseHandle } from '../../lib/federation/handle'
 import { generateId } from '../../lib/id'
 import { emit } from '../realtime/emit'
-import { findLocalUserIdByAlias, findLocalUserIdByHandle } from './friendships.service'
+import { findLocalUserIdByAlias, findLocalUserIdByHandle, friendshipOf } from './friendships.service'
 
 /** The nonce and timestamp a client signed into a v2 federation envelope. */
 export interface ClientEnvelope {
@@ -96,10 +96,7 @@ export async function sendFriendInvitation(
     .select()
     .from(friendships)
     .where(
-      and(
-        eq(friendships.userId, fromUserId),
-        eq(friendships.friendHandle, toHandle),
-      ),
+      friendshipOf(fromUserId, toHandle),
     )
     .limit(1)
 

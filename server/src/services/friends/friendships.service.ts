@@ -95,10 +95,7 @@ export async function removeFriend(
     .select()
     .from(friendships)
     .where(
-      and(
-        eq(friendships.userId, userId),
-        eq(friendships.friendHandle, friendHandle),
-      ),
+      friendshipOf(userId, friendHandle),
     )
     .limit(1)
 
@@ -116,19 +113,13 @@ export async function removeFriend(
     await tx
       .delete(friendships)
       .where(
-        and(
-          eq(friendships.userId, userId),
-          eq(friendships.friendHandle, friendHandle),
-        ),
+        friendshipOf(userId, friendHandle),
       )
     if (friendUserId && myHandle) {
       await tx
         .delete(friendships)
         .where(
-          and(
-            eq(friendships.userId, friendUserId),
-            eq(friendships.friendHandle, myHandle),
-          ),
+          friendshipOf(friendUserId, myHandle),
         )
     }
   })
@@ -202,10 +193,7 @@ export async function updateFriendKeys(
       friendPicture: data.picture,
     })
     .where(
-      and(
-        eq(friendships.userId, userId),
-        eq(friendships.friendHandle, friendHandle),
-      ),
+      friendshipOf(userId, friendHandle),
     )
     .returning()
 
@@ -272,6 +260,13 @@ export async function syncFriendKeys(
 // ============================================================================
 // Federation Handlers - Called by federation.service when receiving messages
 // ============================================================================
+
+export function friendshipOf(userId: string, friendHandle: string) {
+  return and(
+    eq(friendships.userId, userId),
+    eq(friendships.friendHandle, friendHandle),
+  )
+}
 
 export async function findLocalUserIdByAlias(alias: string): Promise<string | null> {
   const [row] = await db

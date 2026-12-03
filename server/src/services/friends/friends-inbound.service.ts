@@ -12,6 +12,7 @@ import {
   cleanupLocationSharingForFriend,
   isFriend,
   findLocalUserIdByAlias,
+  friendshipOf,
 } from './friendships.service'
 
 /**
@@ -50,10 +51,7 @@ export async function handleIncomingRelationshipRevoke(
   await db
     .delete(friendships)
     .where(
-      and(
-        eq(friendships.userId, localUserId),
-        eq(friendships.friendHandle, fromHandle),
-      ),
+      friendshipOf(localUserId, fromHandle),
     )
 
   // Drop any pending invitations between these handles — either direction,

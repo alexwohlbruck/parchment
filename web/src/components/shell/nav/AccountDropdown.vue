@@ -27,9 +27,8 @@ import { Switch } from '@/components/ui/switch'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Separator } from '@/components/ui/separator'
-import ResponsiveDropdown, {
-  type MenuItemDefinition,
-} from '@/components/responsive/ResponsiveDropdown.vue'
+import ResponsiveDropdown from '@/components/responsive/ResponsiveDropdown.vue'
+import type { MenuItemDefinition } from '@/components/responsive/menu.types'
 import {
   SettingsIcon,
   SunIcon,

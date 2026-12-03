@@ -29,7 +29,7 @@ import { isAskOffered } from '@/lib/ask/ask-access'
 import { VEHICLE_TYPE_LABELS } from '@/lib/transit/vehicle-mode-mapping'
 import type { VehicleType } from '@/types/trip.types'
 import { encode } from 'pluscodes'
-import type { MenuItemDefinition } from '@/components/responsive/ResponsiveDropdown.vue'
+import type { MenuItemDefinition } from '@/components/responsive/menu.types'
 import BrandIcon from '@/components/ui/brand-icon/BrandIcon.vue'
 import { useExternalLink } from '@/composables/useExternalLink'
 import {

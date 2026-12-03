@@ -10,9 +10,8 @@
  */
 import { computed, markRaw } from 'vue'
 import { useI18n } from 'vue-i18n'
-import ResponsiveDropdown, {
-  type MenuItemDefinition,
-} from '@/components/responsive/ResponsiveDropdown.vue'
+import ResponsiveDropdown from '@/components/responsive/ResponsiveDropdown.vue'
+import type { MenuItemDefinition } from '@/components/responsive/menu.types'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { useAppService } from '@/services/app.service'

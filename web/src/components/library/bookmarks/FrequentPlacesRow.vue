@@ -19,9 +19,8 @@ import { AppRoute } from '@/router/app-route'
 import type { Bookmark } from '@/types/library.types'
 import type { Place } from '@/types/place.types'
 import SetFrequentDialog from '@/components/library/bookmarks/SetFrequentDialog.vue'
-import ResponsiveDropdown, {
-  type MenuItemDefinition,
-} from '@/components/responsive/ResponsiveDropdown.vue'
+import ResponsiveDropdown from '@/components/responsive/ResponsiveDropdown.vue'
+import type { MenuItemDefinition } from '@/components/responsive/menu.types'
 import {
   FREQUENT_TYPES,
   FREQUENT_META,

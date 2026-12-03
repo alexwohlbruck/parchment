@@ -24,7 +24,8 @@ import CollectionPicker from '@/components/library/collections/CollectionPicker.
 import { ItemIcon } from '@/components/ui/item-icon'
 import { collectionIcon } from '@/lib/library/collection-display'
 import ResponsivePopover from '@/components/responsive/ResponsivePopover.vue'
-import ResponsiveDropdown, { type MenuItemDefinition } from '@/components/responsive/ResponsiveDropdown.vue'
+import ResponsiveDropdown from '@/components/responsive/ResponsiveDropdown.vue'
+import type { MenuItemDefinition } from '@/components/responsive/menu.types'
 import {
   Tooltip,
   TooltipContent,

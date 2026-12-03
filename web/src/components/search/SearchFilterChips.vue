@@ -6,7 +6,8 @@ import {
   MapIcon,
   LocateFixedIcon,
 } from 'lucide-vue-next'
-import ResponsiveDropdown, { type MenuItemDefinition } from '@/components/responsive/ResponsiveDropdown.vue'
+import ResponsiveDropdown from '@/components/responsive/ResponsiveDropdown.vue'
+import type { MenuItemDefinition } from '@/components/responsive/menu.types'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import HoursFilter from '@/components/search/HoursFilter.vue'

@@ -12,9 +12,8 @@ import { Spinner } from '@/components/ui/spinner'
 import { SettingsSection } from '@/components/settings'
 import { toast } from '@/lib/toast'
 import { Camera, Check, Pencil, Trash2 } from 'lucide-vue-next'
-import ResponsiveDropdown, {
-  type MenuItemDefinition,
-} from '@/components/responsive/ResponsiveDropdown.vue'
+import ResponsiveDropdown from '@/components/responsive/ResponsiveDropdown.vue'
+import type { MenuItemDefinition } from '@/components/responsive/menu.types'
 import AvatarPicker from '@/components/profile/AvatarPicker.vue'
 import PasskeyList from '@/components/auth/PasskeyList.vue'
 import SessionList from '@/components/auth/SessionList.vue'

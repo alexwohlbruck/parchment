@@ -8,7 +8,7 @@
 
 import type { PlaceCategory } from '@/types/place.types'
 import type { RouteBulletStyle, RouteDetail } from '@/types/transit.types'
-import { getRouteTypeKey } from '@/lib/transit/transit'
+import { getRouteTypeKey } from '@/lib/transit/route-type'
 import { createRecentsStore } from '@/services/recents/recents-blob.service'
 
 export { createRecentsStore } from '@/services/recents/recents-blob.service'

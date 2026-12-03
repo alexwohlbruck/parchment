@@ -27,11 +27,8 @@ import {
 } from '@/lib/transit/transit-departures'
 import { transferLinesOf, type StationLine } from '@/composables/transit/usePlaceTransitLines'
 import StationTransfers from '@/components/transit/departures/StationTransfers.vue'
-import {
-  formatDepartureTime,
-  getMinutesUntil,
-  getRouteBulletLabel,
-} from '@/lib/transit/transit'
+import { formatDepartureTime, getMinutesUntil } from '@/lib/transit/departure-time'
+import { getRouteBulletLabel } from '@/lib/transit/route-type'
 import PanelLayout from '@/components/sheet/layouts/PanelLayout.vue'
 import SheetPageHeader from '@/components/sheet/SheetPageHeader.vue'
 import { useRouter } from 'vue-router'

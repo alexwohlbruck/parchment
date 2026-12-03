@@ -2,7 +2,7 @@
 import { useI18n } from 'vue-i18n'
 import RouteBullet from '@/components/transit/bullets/RouteBullet.vue'
 import { formatClock } from '@/lib/directions/trip-display'
-import { getRouteTypeKey } from '@/lib/transit/transit'
+import { getRouteTypeKey } from '@/lib/transit/route-type'
 import type { VehicleQuestion } from '@/composables/guidance/useVehicleSwitch'
 import type { VehicleCandidate } from '@/lib/guidance/vehicle-switch'
 

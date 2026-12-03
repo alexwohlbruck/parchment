@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { getRouteBulletLabel, getRouteTypeKey } from './transit'
+import { getRouteBulletLabel, getRouteTypeKey } from './route-type'
 import en from '@/lib/i18n/en-US.json'
 
 /**

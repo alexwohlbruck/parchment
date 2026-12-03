@@ -1,7 +1,7 @@
 import type dayjs from 'dayjs'
 import type { TransitDeparture } from '@/types/place.types'
 import { orderBullets } from './transit-bullets'
-import { getMinutesUntil, formatDepartureTime } from '@/lib/transit/transit'
+import { getMinutesUntil, formatDepartureTime } from '@/lib/transit/departure-time'
 
 /**
  * Grouping a stop's departure board into route → direction → next few runs.

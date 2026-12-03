@@ -31,7 +31,7 @@ import {
   type BoardDeparture,
   type RouteGroup,
 } from '@/lib/transit/transit-departures'
-import { getRouteBulletLabel } from '@/lib/transit/transit'
+import { getRouteBulletLabel } from '@/lib/transit/route-type'
 import StationTransfers from '@/components/transit/departures/StationTransfers.vue'
 import StopDeparturesPage from '@/components/transit/departures/StopDeparturesPage.vue'
 import { useRouter } from 'vue-router'

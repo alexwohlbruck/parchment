@@ -42,7 +42,7 @@ import { applyDepartureChange, cascadeAfter, moveBoarding, rollupTrip, withLeg, 
 import { boardedRun, retargetedRide, type VehicleCandidate } from '@/lib/guidance/vehicle-switch'
 import type { Approach } from '@/lib/guidance/vehicle-approach'
 import { earliestItinerary } from '@/lib/guidance/better-itinerary'
-import { getRouteTypeKey } from '@/lib/transit/transit'
+import { getRouteTypeKey } from '@/lib/transit/route-type'
 import { nextRunAfter, type LineRun } from '@/services/transit/transit-departures.service'
 import { guidanceClock } from '@/services/guidance/guidance-clock'
 import { announcementText } from '@/lib/guidance/phrases'

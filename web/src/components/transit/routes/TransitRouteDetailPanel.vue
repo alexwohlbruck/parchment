@@ -30,7 +30,7 @@ import { useTransitClock } from '@/composables/transit/useTransitClock'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { AppRoute } from '@/router'
-import { formatDepartureTime, getMinutesUntil } from '@/lib/transit/transit'
+import { formatDepartureTime, getMinutesUntil } from '@/lib/transit/departure-time'
 import {
   TrainFrontIcon,
   BusIcon,

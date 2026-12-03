@@ -11,8 +11,8 @@ import DestinationSearch from './DestinationSearch.vue'
 import ParkingPanel from './ParkingPanel.vue'
 import DockPanel from './DockPanel.vue'
 import { useGuidanceStore } from '@/stores/guidance/guidance.store'
-import { parkingTitle } from '../parking-copy'
-import { useGuidanceContext, type GuidancePanelKind } from '../context'
+import { parkingTitle } from '@/components/guidance/parking-display'
+import { useGuidanceContext, type GuidancePanelKind } from '@/components/guidance/guidance-context'
 import type { LngLat } from '@/types/map.types'
 
 const props = defineProps<{

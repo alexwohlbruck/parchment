@@ -48,7 +48,7 @@ import {
 } from 'lucide-vue-next'
 import Kbd from '@/components/ui/kbd/Kbd.vue'
 import IntegrationHealthDot from '@/components/integration/IntegrationHealthDot.vue'
-import AboutDialog from '@/components/dialogs/AboutDialog.vue'
+import AboutDialog from '@/components/about/AboutDialog.vue'
 import FeedbackDialog from '@/components/feedback/FeedbackDialog.vue'
 import { useFeedback } from '@/composables/integrations/useFeedback'
 

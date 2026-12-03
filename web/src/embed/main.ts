@@ -32,7 +32,7 @@ import '@/styles/themes.css'
 import '@/styles/ui-parchment.css'
 import '@/styles/map-canvas.css'
 import router from './router'
-import { loadShowcase } from './components'
+import { loadShowcase } from './showcase-loader'
 
 // `view=component` shows one app component (see components.ts) instead of
 // the map, and never starts the map at all. Each view is its own chunk: the

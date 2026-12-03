@@ -1,7 +1,7 @@
 /** Live location with friends in Seattle: who can see you, and for how long. */
 import { defineAsyncComponent, h, ref } from 'vue'
 import { shareExpiry, type LocationShareState, type ShareDuration } from '@/lib/friends/share-duration'
-import type { ShowcaseEntry } from '../components'
+import type { ShowcaseEntry } from '@/embed/showcase-loader'
 import { friends, mayaLocation } from './fixtures/friends'
 
 const FriendCard = defineAsyncComponent(() => import('@/components/friends/FriendCard.vue'))

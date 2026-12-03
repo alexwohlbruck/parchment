@@ -22,7 +22,7 @@ import AvatarImage from '@/components/ui/avatar/AvatarImage.vue'
 import { Code } from '@/components/ui/code'
 import { Separator } from '@/components/ui/separator'
 import { Spinner } from '@/components/ui/spinner'
-import DataTable from '@/components/table/DataTable.vue'
+import DataTable from '@/components/ui/data-table/DataTable.vue'
 import { Input } from '@/components/ui/input'
 import {
   ChevronLeftIcon,
@@ -131,7 +131,7 @@ async function editUser() {
 async function deleteUser() {
   if (!user.value) return
   const confirmed = await appService.componentDialog({
-    component: (await import('@/components/admin/DeleteConfirmForm.vue')).default,
+    component: (await import('@/components/dialogs/TypeToConfirmForm.vue')).default,
     props: {
       confirmValue: 'delete-user',
       warning: 'This action cannot be undone.',

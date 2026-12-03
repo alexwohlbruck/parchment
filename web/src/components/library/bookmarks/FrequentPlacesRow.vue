@@ -18,7 +18,7 @@ import { ItemIcon } from '@/components/ui/item-icon'
 import { AppRoute } from '@/router/app-route'
 import type { Bookmark } from '@/types/library.types'
 import type { Place } from '@/types/place.types'
-import SetPlaceDialog from '@/components/dashboard/SetPlaceDialog.vue'
+import SetFrequentDialog from '@/components/library/bookmarks/SetFrequentDialog.vue'
 import ResponsiveDropdown, {
   type MenuItemDefinition,
 } from '@/components/responsive/ResponsiveDropdown.vue'
@@ -251,6 +251,6 @@ function placeMenuItems(bookmark: Bookmark): MenuItemDefinition[] {
       </ResponsiveDropdown>
     </div>
 
-    <SetPlaceDialog v-model:open="pickerOpen" :frequent-type="pickerType" />
+    <SetFrequentDialog v-model:open="pickerOpen" :frequent-type="pickerType" />
   </div>
 </template>

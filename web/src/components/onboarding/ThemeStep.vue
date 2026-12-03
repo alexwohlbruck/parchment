@@ -21,7 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { validateKey } from './types'
+import { validateKey } from './context'
 
 const { t, locale } = useI18n()
 const themeStore = useThemeStore()

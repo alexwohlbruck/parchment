@@ -5,7 +5,7 @@ import { BellRingIcon, RouteIcon, Volume2Icon, VolumeXIcon } from 'lucide-vue-ne
 import { Button } from '@/components/ui/button'
 import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import CameraModeButton from './CameraModeButton.vue'
-import { useGuidanceContext } from './context'
+import { useGuidanceContext } from './guidance-context'
 
 const props = defineProps<{ large?: boolean }>()
 const { t } = useI18n()

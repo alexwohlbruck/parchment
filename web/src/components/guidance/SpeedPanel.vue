@@ -5,7 +5,7 @@ import { postedLimit } from '@/lib/guidance/guidance-display'
 import { modeProfile } from '@/lib/guidance/mode-profiles'
 import { displaySpeed, showsLimit, showsSpeedometer, speeding } from '@/lib/guidance/speed-display'
 import { useGuidanceStore } from '@/stores/guidance/guidance.store'
-import { useGuidanceContext } from './context'
+import { useGuidanceContext } from './guidance-context'
 
 defineProps<{ dash?: boolean }>()
 const { t } = useI18n()

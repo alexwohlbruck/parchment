@@ -19,7 +19,7 @@ import type {
   LocationHistorySegment,
   LocationHistoryStop,
 } from '@server/types/location-history.types'
-import type { ShowcaseEntry } from '../components'
+import type { ShowcaseEntry } from '@/embed/showcase-loader'
 
 const TimelineStopRow = defineAsyncComponent(() => import('@/components/timeline/TimelineStopRow.vue'))
 const TimelineSegmentRow = defineAsyncComponent(() => import('@/components/timeline/TimelineSegmentRow.vue'))

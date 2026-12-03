@@ -17,7 +17,7 @@ import { Session as OriginalSession } from '@/types/session.types'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Trash2Icon, LogOutIcon } from 'lucide-vue-next'
-import DataTable from '@/components/table/DataTable.vue'
+import DataTable from '@/components/ui/data-table/DataTable.vue'
 import { SettingsSection } from '@/components/settings'
 dayjs.extend(localizedFormat)
 

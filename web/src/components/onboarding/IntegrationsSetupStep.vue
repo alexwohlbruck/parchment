@@ -7,7 +7,7 @@ import { useIntegrationsStore } from '@/stores/integrations.store'
 import { useIntegrationService } from '@/services/integrations/integrations.service'
 import { IntegrationId } from '@/types/integrations.types'
 import IntegrationTile from '@/components/integration/IntegrationTile.vue'
-import { validateKey } from './types'
+import { validateKey } from './context'
 
 const FREE_IDS: string[] = [
   IntegrationId.NOMINATIM,

@@ -5,7 +5,7 @@ import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import GuidanceEta from './GuidanceEta.vue'
 import ArrivalPanel from './ArrivalPanel.vue'
 import FreeRoamSummary from './FreeRoamSummary.vue'
-import { useGuidanceContext } from './context'
+import { useGuidanceContext } from './guidance-context'
 
 defineProps<{ expanded: boolean }>()
 const emit = defineEmits<{ toggle: [] }>()

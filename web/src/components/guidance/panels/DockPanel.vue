@@ -7,7 +7,7 @@ import { useResultMarkers } from '@/composables/guidance/useResultMarkers'
 import { AUTO_PICK_SECONDS, type StationOption } from '@/lib/guidance/dock-watch'
 import type { PlaceCategoryId } from '@/lib/map-style/build'
 import { toast } from '@/lib/toast'
-import { useGuidanceContext } from '../context'
+import { useGuidanceContext } from '@/components/guidance/guidance-context'
 import AutoPickButton from './AutoPickButton.vue'
 import PickList, { type PickItem } from './PickList.vue'
 

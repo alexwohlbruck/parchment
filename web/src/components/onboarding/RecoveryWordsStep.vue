@@ -4,7 +4,7 @@ import OnboardingHeader from './OnboardingHeader.vue'
 import { ref, inject, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useIdentityStore } from '@/stores/identity/identity.store'
-import { validateKey } from './types'
+import { validateKey } from './context'
 import RecoveryWordsSetupContent from '@/components/identity/RecoveryWordsSetupContent.vue'
 
 const { t } = useI18n()

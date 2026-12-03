@@ -10,7 +10,7 @@ import { AppRoute } from '@/router/app-route'
 
 import { useUserService } from '@/services/auth/user.service'
 
-import DataTable from '@/components/table/DataTable.vue'
+import DataTable from '@/components/ui/data-table/DataTable.vue'
 import { Code } from '@/components/ui/code'
 import { SettingsSection } from '@/components/settings'
 const { t } = useI18n()

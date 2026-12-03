@@ -15,7 +15,7 @@ import Badge from '@/components/ui/badge/Badge.vue'
 import { Checkbox } from '@/components/ui/checkbox'
 import Avatar from '@/components/ui/avatar/Avatar.vue'
 import AvatarImage from '@/components/ui/avatar/AvatarImage.vue'
-import DataTable from '@/components/table/DataTable.vue'
+import DataTable from '@/components/ui/data-table/DataTable.vue'
 import {
   ChevronLeftIcon,
   PencilIcon,
@@ -85,7 +85,7 @@ async function deleteRole() {
   const userCount = role.value.users?.length ?? 0
 
   const confirmed = await appService.componentDialog({
-    component: (await import('@/components/admin/DeleteConfirmForm.vue')).default,
+    component: (await import('@/components/dialogs/TypeToConfirmForm.vue')).default,
     props: {
       confirmValue: roleId,
       warning: 'This action cannot be undone.',

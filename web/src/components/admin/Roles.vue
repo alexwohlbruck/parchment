@@ -10,8 +10,8 @@ import { useAppService } from '@/services/app.service'
 import { useAuthService } from '@/services/auth/auth.service'
 
 import RoleForm from '@/components/admin/RoleForm.vue'
-import DeleteConfirmForm from '@/components/admin/DeleteConfirmForm.vue'
-import DataTable from '@/components/table/DataTable.vue'
+import TypeToConfirmForm from '@/components/dialogs/TypeToConfirmForm.vue'
+import DataTable from '@/components/ui/data-table/DataTable.vue'
 import { Button } from '@/components/ui/button'
 import { Code } from '@/components/ui/code'
 import Badge from '@/components/ui/badge/Badge.vue'
@@ -133,7 +133,7 @@ async function loadPermissions() {
 
 async function deleteRole(role: Role) {
   const confirmed = await appService.componentDialog({
-    component: DeleteConfirmForm,
+    component: TypeToConfirmForm,
     props: {
       confirmValue: role.id,
       warning: 'This action cannot be undone.',

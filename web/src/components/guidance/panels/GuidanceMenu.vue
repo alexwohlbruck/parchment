@@ -14,7 +14,7 @@ import { SOUND_MODES } from '@/lib/guidance/guidance-preferences'
 import { puckMode } from '@/lib/guidance/vehicle-indicator'
 import VehiclePicker from '../VehiclePicker.vue'
 import LiveTripTimeline from '../LiveTripTimeline.vue'
-import { useGuidanceContext } from '../context'
+import { useGuidanceContext } from '@/components/guidance/guidance-context'
 
 const { t } = useI18n()
 const guidance = useGuidanceStore()

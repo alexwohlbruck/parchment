@@ -14,8 +14,8 @@ import { useAuthStore } from '@/stores/auth.store'
 import { useResponsive } from '@/composables/useResponsive'
 
 import InviteUserForm from './InviteUserForm.vue'
-import DeleteConfirmForm from './DeleteConfirmForm.vue'
-import DataTable from '@/components/table/DataTable.vue'
+import TypeToConfirmForm from '@/components/dialogs/TypeToConfirmForm.vue'
+import DataTable from '@/components/ui/data-table/DataTable.vue'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -222,7 +222,7 @@ async function getUsers(page = 1) {
 
 async function deleteUser(user: User) {
   const confirmed = await appService.componentDialog({
-    component: DeleteConfirmForm,
+    component: TypeToConfirmForm,
     props: {
       confirmValue: 'delete-user',
       warning: 'This action cannot be undone.',

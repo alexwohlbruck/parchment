@@ -10,7 +10,7 @@ import {
   formatCameraReadout,
   formatCameraReadoutText,
 } from '@/lib/map/camera/map-camera'
-import CopyButton from '@/components/CopyButton.vue'
+import CopyButton from '@/components/ui/copy-button/CopyButton.vue'
 import { useResponsive } from '@/composables/useResponsive'
 
 const mapService = useMapService()

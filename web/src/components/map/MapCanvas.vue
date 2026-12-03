@@ -11,7 +11,7 @@ import { IntegrationId } from '@/types/integrations.types'
 import ContextMenu from '@/components/map/ContextMenu.vue'
 import MapLoading from '@/components/map/MapLoading.vue'
 import MapboxFallback from '@/components/map/MapboxFallback.vue'
-import VehicleLocationPickerBanner from '@/components/map/VehicleLocationPickerBanner.vue'
+import VehicleLocationPickerBanner from '@/components/vehicles/VehicleLocationPickerBanner.vue'
 
 const mapService = useMapService()
 const mapStore = useMapStore()

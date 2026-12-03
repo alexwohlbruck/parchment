@@ -22,7 +22,7 @@ import { useLayersStore } from '@/stores/layers/layers.store'
 import { useAuthStore } from '@/stores/auth.store'
 import { useLayersService } from '@/services/layers/layers.service'
 import { useMapService } from '@/services/map/map.service'
-import { basemaps } from '@/components/map/map.data'
+import { basemaps } from '@/components/map/layers/basemap-options'
 import { Basemap } from '@/types/map.types'
 import type { Layer, LayerGroup } from '@/types/map.types'
 import {

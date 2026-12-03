@@ -20,7 +20,7 @@ import type { VehicleCandidate, CandidateSet } from '@/lib/guidance/vehicle-swit
 import { followingRuns, runChoices } from '@/lib/guidance/run-choices'
 import { useNavigationPreferencesStore } from '@/stores/preferences/navigation-preferences.store'
 import type { TripOption, TripsResponse } from '@/types/directions.types'
-import type { ShowcaseEntry } from '../components'
+import type { ShowcaseEntry } from '@/embed/showcase-loader'
 import type { EmbedTripFrame } from '../protocol'
 import { sendToHost } from '../host'
 import { BOSTON_TRIP_ID, bostonParkStreetPlan } from './fixtures/boston-park-street'

@@ -6,7 +6,7 @@
 
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import type { GpxPoint } from './gpx-parser'
-import { simulatorStore } from './simulator-store'
+import { simulatorStore } from './gpx-simulator'
 
 function makePoints(): GpxPoint[] {
   // Three evenly-spaced 1-second samples, ~1km east at the equator.

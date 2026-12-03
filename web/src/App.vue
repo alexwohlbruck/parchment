@@ -5,7 +5,7 @@ import { DialogType } from '@/types/app.types'
 import ComponentDialog from '@/components/dialogs/ComponentDialog.vue'
 import ConfirmDialog from '@/components/dialogs/ConfirmDialog.vue'
 import PromptDialog from '@/components/dialogs/PromptDialog.vue'
-import AutoformDialog from '@/components/dialogs/AutoformDialog.vue'
+import AutoFormDialog from '@/components/dialogs/AutoFormDialog.vue'
 import SignOutDialog from '@/components/identity/SignOutDialog.vue'
 
 import { useAppStore } from '@/stores/app.store'
@@ -50,8 +50,8 @@ import { useHotkeys } from '@/composables/useHotkeys'
 import { useHistoryStore } from '@/stores/history.store'
 import { useOfflineStore } from '@/stores/offline.store'
 import DialogView from '@/components/shell/DialogHost.vue'
-import HotkeysMenu from '@/components/HotkeysMenu.vue'
-import ImpersonationBanner from '@/components/ImpersonationBanner.vue'
+import HotkeysMenu from '@/components/command/HotkeysMenu.vue'
+import ImpersonationBanner from '@/components/admin/ImpersonationBanner.vue'
 import OnboardingDialog from '@/components/onboarding/OnboardingDialog.vue'
 import KeyRestoreDialog from '@/components/identity/KeyRestoreDialog.vue'
 import { Toaster } from '@/components/ui/sonner'
@@ -142,7 +142,7 @@ const dialogComponents = {
   [DialogType.Component]: ComponentDialog,
   [DialogType.Confirm]: ConfirmDialog,
   [DialogType.Prompt]: PromptDialog,
-  [DialogType.AutoForm]: AutoformDialog,
+  [DialogType.AutoForm]: AutoFormDialog,
   [DialogType.Template]: ConfirmDialog,
   [DialogType.SignOut]: SignOutDialog,
 }

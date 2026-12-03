@@ -16,9 +16,9 @@ import type { Place } from '@/types/place.types'
 import type { QueryIntent, SearchResult } from '@/types/search.types'
 import PlaceList from '@/components/place/card/PlaceList.vue'
 import FindOnWebRow from '@/components/place/FindOnWebRow.vue'
-import FilterChips from '@/components/map/FilterChips.vue'
+import SearchFilterChips from '@/components/search/SearchFilterChips.vue'
 import { HOURS_FILTER_ID } from '@/lib/search/search-filters'
-import ErrorMessage from '@/components/ErrorMessage.vue'
+import StatusMessage from '@/components/ui/status-message/StatusMessage.vue'
 import { useRouter } from 'vue-router'
 import { getPlaceRoute } from '@/lib/place/place-route'
 import { searchMatchRoute } from '@/lib/search/search-match'
@@ -696,7 +696,7 @@ watch(
     </div>
 
     <div class="-mx-4 overflow-visible">
-      <FilterChips
+      <SearchFilterChips
         class="w-full px-4"
         :filter-defs="searchStore.activeFilterDefs"
         :filter-values="searchStore.filters"
@@ -713,7 +713,7 @@ watch(
     </div>
 
     <!-- Error state (only show if no existing places to display) -->
-    <ErrorMessage
+    <StatusMessage
       v-if="
         searchStore.searchError &&
         !searchStore.isLoading &&

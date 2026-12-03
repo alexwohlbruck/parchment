@@ -20,7 +20,7 @@ import StationStepCard from './transit/StationStepCard.vue'
 import TransitApproach from './transit/TransitApproach.vue'
 import MissedRecovery from './transit/MissedRecovery.vue'
 import RunPicker from './transit/RunPicker.vue'
-import { useGuidanceContext } from './context'
+import { useGuidanceContext } from './guidance-context'
 
 defineProps<{ dash?: boolean }>()
 const { t } = useI18n()

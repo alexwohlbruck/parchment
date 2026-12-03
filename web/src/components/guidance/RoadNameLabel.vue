@@ -10,7 +10,7 @@ import { boxesCrowd } from '@/lib/guidance/declutter'
 import { useAppStore } from '@/stores/app.store'
 import { useMapStore } from '@/stores/map/map.store'
 import { useGuidanceStore } from '@/stores/guidance/guidance.store'
-import { useGuidanceContext } from './context'
+import { useGuidanceContext } from './guidance-context'
 
 const { t } = useI18n()
 const appStore = useAppStore()

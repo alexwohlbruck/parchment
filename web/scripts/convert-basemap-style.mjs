@@ -295,7 +295,7 @@ const DARK_LAND = {
 
 /**
  * Route shields, rebuilt on Mapbox Standard's `road-number-shield` — see that
- * layer in `src/components/map/styles/standard.json`.
+ * layer in `scripts/reference/mapbox-standard.json`.
  *
  * MapTiler splits the job across four layers: a generic one, a US one, and two
  * that stack interstate art on top. We collapse all four into one, the way
@@ -373,7 +373,7 @@ const PITCH_LAYER = 'Stadium'
 /**
  * Sidewalks, footpaths and plazas, on Mapbox Standard's treatment — see
  * `road-path`, `road-path-case` and `road-pedestrian-polygon-fill` in
- * `styles/standard.json`.
+ * `scripts/reference/mapbox-standard.json`.
  *
  * MapTiler draws these the other way round: a wide *white* band with a thin
  * grey dashed line on top of it, which reads as a dotted trail rather than as
@@ -1155,7 +1155,7 @@ function exitShieldLayer(layer) {
  * it, no icon halo, and a thin halo on the text only.
  *
  * Values are taken from Standard's own `poi-label` layer, vendored at
- * `src/components/map/styles/standard.json`. Its light/dark switch is
+ * `scripts/reference/mapbox-standard.json`. Its light/dark switch is
  * `measure-light`, which is Mapbox-only — we resolve the same two colours per
  * flavor at build time instead, so the result matches without the expression.
  */

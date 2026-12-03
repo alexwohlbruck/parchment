@@ -5,4 +5,4 @@ export {
   type ItemRowSize,
   type ItemRowVariant,
   type ItemRowScale,
-} from './scale'
+} from './item-row-scale'

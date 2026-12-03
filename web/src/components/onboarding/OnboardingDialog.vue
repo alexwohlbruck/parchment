@@ -21,7 +21,7 @@ import IntegrationsSetupStep from './IntegrationsSetupStep.vue'
 import OpenStreetMapStep from './OpenStreetMapStep.vue'
 import ThemeStep from './ThemeStep.vue'
 import WelcomeStep from './WelcomeStep.vue'
-import { stepIndexKey, validateKey, type StepValidateFn } from './types'
+import { stepIndexKey, validateKey, type StepValidateFn } from './context'
 
 type StepId = 'welcome' | 'profile' | 'theme' | 'recovery-key' | 'passkey' | 'integrations' | 'openstreetmap'
 

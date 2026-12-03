@@ -32,7 +32,7 @@ export function install(): void {
 }
 
 // Re-exports so the settings page only imports from one place.
-export { simulatorStore } from './simulator-store'
-export type { SimulatorState, Status } from './simulator-store'
+export { simulatorStore } from './gpx-simulator'
+export type { SimulatorState, Status } from './gpx-simulator'
 export { parseGpx, trackDurationSec } from './gpx-parser'
 export type { GpxPoint } from './gpx-parser'

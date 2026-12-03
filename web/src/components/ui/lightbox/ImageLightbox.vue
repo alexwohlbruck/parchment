@@ -5,7 +5,7 @@ import PhotoSwipeLightbox from 'photoswipe/lightbox'
 import type PhotoSwipe from 'photoswipe'
 import type { SlideData } from 'photoswipe'
 import 'photoswipe/style.css'
-import { getCachedImageSize, measureImage } from './imageSize'
+import { getCachedImageSize, measureImage } from './image-size'
 
 export interface LightboxImage {
   /** Full-size source. The thumbnail may point at the same URL. */

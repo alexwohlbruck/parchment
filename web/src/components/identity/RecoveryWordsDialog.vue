@@ -20,7 +20,7 @@ import { Label } from '@/components/ui/label'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Spinner } from '@/components/ui/spinner'
 import { Code } from '@/components/ui/code'
-import CopyButton from '@/components/CopyButton.vue'
+import CopyButton from '@/components/ui/copy-button/CopyButton.vue'
 import {
   Key,
   KeyRound,
@@ -190,7 +190,7 @@ function confirmWordsSaved() {
 
 async function handleResetIdentity() {
   const confirmed = await appService.componentDialog({
-    component: (await import('@/components/admin/DeleteConfirmForm.vue')).default,
+    component: (await import('@/components/dialogs/TypeToConfirmForm.vue')).default,
     props: {
       confirmValue: 'RESET',
       warning: t('settings.identity.recoveryKey.reset.confirmDescription'),

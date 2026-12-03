@@ -2,7 +2,7 @@
 import { ref, watch } from 'vue'
 import { Input } from '@/components/ui/input'
 import { Code } from '@/components/ui/code'
-import CopyButton from '@/components/CopyButton.vue'
+import CopyButton from '@/components/ui/copy-button/CopyButton.vue'
 
 const props = defineProps<{
   confirmValue: string

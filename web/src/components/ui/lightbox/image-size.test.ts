@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { cacheImageSize, clearImageSizeCache, getCachedImageSize, measureImage } from './imageSize'
+import { cacheImageSize, clearImageSizeCache, getCachedImageSize, measureImage } from './image-size'
 
 /** Stands in for the browser's Image, so a test can decide when a load lands. */
 class FakeImage {

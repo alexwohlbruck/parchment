@@ -5,7 +5,7 @@
 import { defineAsyncComponent, h } from 'vue'
 import { useFriendsStore } from '@/stores/friends/friends.store'
 import type { Collection } from '@/types/library.types'
-import type { ShowcaseEntry } from '../components'
+import type { ShowcaseEntry } from '@/embed/showcase-loader'
 import { friends } from './fixtures/friends'
 
 const CollectionCard = defineAsyncComponent(

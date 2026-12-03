@@ -3,7 +3,7 @@ import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useOpenRouterConnect } from '@/services/ask/openrouter-connect.service'
-import ErrorMessage from '@/components/ErrorMessage.vue'
+import StatusMessage from '@/components/ui/status-message/StatusMessage.vue'
 import { Spinner } from '@/components/ui/spinner'
 import { AppRoute } from '@/router/app-route'
 
@@ -30,7 +30,7 @@ onMounted(async () => {
 
 <template>
   <div class="pt-4 px-4">
-    <ErrorMessage
+    <StatusMessage
       v-if="failed"
       type="error"
       :title="t('ask.connect.failed')"

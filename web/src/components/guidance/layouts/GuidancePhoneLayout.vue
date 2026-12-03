@@ -11,7 +11,7 @@ import RoadNameLabel from '../RoadNameLabel.vue'
 import SpeedPanel from '../SpeedPanel.vue'
 import GuidanceMapButtons from '../GuidanceMapButtons.vue'
 import GuidanceSheet from '../GuidanceSheet.vue'
-import { MAP_PANELS, useGuidanceContext } from '../context'
+import { MAP_PANELS, useGuidanceContext } from '@/components/guidance/guidance-context'
 
 const appStore = useAppStore()
 const guidance = useGuidanceStore()

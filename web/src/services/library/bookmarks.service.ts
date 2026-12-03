@@ -35,6 +35,12 @@ import type {
 } from '@/services/library/bookmark-mutations'
 import { isSamePlace } from '@/lib/library/external-ids'
 import { plainClone } from '@/lib/clone'
+import { bookmarkFields } from '@/lib/library/bookmark-fields'
+import {
+  describeSavedChange,
+  isKept,
+  type SavedState,
+} from '@/lib/library/bookmark-history'
 
 /** Plain-JSON snapshot of a (possibly reactive) row, for queue payloads. */
 function snapshot<T>(value: T | undefined): T | undefined {
@@ -71,20 +77,11 @@ export const useBookmarksService = createSharedComposable(() => {
       toast.error(t('services.bookmarks.saveErrorNoCoordinates'))
       return null
     }
-    const placeIcon = place.icon
-    const categoryColor = placeIcon?.category
-      ? categoryPaletteStore.getCategoryColor(placeIcon.category, themeStore.isDark)
+    const category = place.icon?.category
+    const categoryColor = category
+      ? categoryPaletteStore.getCategoryColor(category, themeStore.isDark)
       : null
-    return {
-      externalIds: place.externalIds,
-      name: name || place.name.value || '',
-      address: place.address?.value.formatted,
-      lat: center.lat,
-      lng: center.lng,
-      icon: placeIcon?.icon,
-      iconPack: placeIcon?.iconPack,
-      iconColor: closestThemeColor(categoryColor),
-    }
+    return bookmarkFields(place, center, name, closestThemeColor(categoryColor))
   }
 
   /**
@@ -506,18 +503,10 @@ export const useBookmarksService = createSharedComposable(() => {
     }
   }
 
-  /** A bookmark as undo puts it back: its row and where it is filed. */
-  type SavedState = { bookmark: Bookmark; collectionIds: string[] } | null
-
   function stateOf(id: string): SavedState {
     const bookmark = snapshot(bookmarksStore.getBookmarkById(id))
     if (!bookmark) return null
     return { bookmark, collectionIds: collectionsStore.getCollectionIdsForBookmark(id) }
-  }
-
-  /** The server keeps a bookmark only while it is filed somewhere or is a frequent. */
-  function isKept(state: SavedState): state is NonNullable<SavedState> {
-    return !!state && (state.collectionIds.length > 0 || !!state.bookmark.frequentType)
   }
 
   /**
@@ -581,32 +570,8 @@ export const useBookmarksService = createSharedComposable(() => {
       .join(', ')
   }
 
-  /** A change from one state to another, in words: "Added X to Coffee". */
   function describe(from: SavedState, to: SavedState, undoing: boolean): string {
-    const name = (to ?? from)?.bookmark.name || t('library.entities.bookmarks.title.singular')
-    if (!isKept(to)) return t('history.removed', { name })
-    const added = to.collectionIds.filter(id => !from?.collectionIds.includes(id))
-    const removed = (from?.collectionIds ?? []).filter(id => !to.collectionIds.includes(id))
-    if (!isKept(from)) {
-      if (undoing) {
-        return added.length
-          ? t('history.putBackIn', { name, collection: collectionNames(added) })
-          : t('history.putBack', { name })
-      }
-      return added.length
-        ? t('history.savedTo', { name, collection: collectionNames(added) })
-        : t('history.saved', { name })
-    }
-    if (added.length) {
-      return t(undoing ? 'history.putBackIn' : 'history.addedTo', {
-        name,
-        collection: collectionNames(added),
-      })
-    }
-    if (removed.length) {
-      return t('history.removedFrom', { name, collection: collectionNames(removed) })
-    }
-    return t(undoing ? 'history.changedBack' : 'history.updated', { name })
+    return describeSavedChange(from, to, undoing, t, collectionNames)
   }
 
   /** Put a bookmark change on the undo stack, and toast it. */

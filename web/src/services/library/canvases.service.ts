@@ -21,13 +21,7 @@ import { useAuthStore } from '@/stores/auth.store'
 import { useCanvasesStore } from '@/stores/library/canvases.store'
 import { useHistoryStore } from '@/stores/history.store'
 import { previousValues } from '@/lib/history/previous-values'
-import {
-  encryptCanvasMetadata,
-  decryptCanvasMetadata,
-  encryptCanvasBody,
-  decryptCanvasBody,
-  type CanvasMetadata,
-} from '@/lib/identity/library-crypto'
+import { encryptCanvasMetadata, encryptCanvasBody, type CanvasMetadata } from '@/lib/identity/library-crypto'
 import { emptyCanvasBody } from '@/lib/canvas/canvas-body'
 import {
   type Canvas,
@@ -35,8 +29,8 @@ import {
   type CanvasScheme,
   type CreateCanvasParams,
 } from '@/types/canvas.types'
-import { stampMetadata } from '@/lib/library/display-metadata'
 import { canvasShareUrl } from '@/lib/canvas/canvas-share'
+import { hydrateCanvas } from '@/services/library/canvas-envelope'
 
 /**
  * Canvases service — fetch, decrypt, and persist user-built maps.
@@ -55,60 +49,6 @@ import { canvasShareUrl } from '@/lib/canvas/canvas-share'
 const IDENTITY_REQUIRED =
   'This device has no identity key yet — enter your recovery words first.'
 
-/**
- * Fill in a canvas's display fields and body.
- *
- * A server-key canvas already carries them, so this is a no-op; a user-e2ee
- * one has to be decrypted. One that won't decrypt still flows into the store,
- * flagged, so it renders with a placeholder rather than vanishing.
- */
-async function hydrateCanvas(
-  canvas: Canvas,
-  userId: string | undefined,
-): Promise<Canvas> {
-  if (canvas.scheme === 'server-key') {
-    if (!canvas.body) canvas.body = emptyCanvasBody()
-    return canvas
-  }
-  if (!userId) return canvas
-  const seed = await getSeed()
-  if (!seed) {
-    canvas.undecryptable = true
-    return canvas
-  }
-
-  if (canvas.metadataEncrypted) {
-    try {
-      stampMetadata(
-        canvas,
-        decryptCanvasMetadata({
-          envelope: canvas.metadataEncrypted,
-          seed,
-          userId,
-          canvasId: canvas.id,
-        }),
-      )
-    } catch {
-      canvas.undecryptable = true
-    }
-  }
-
-  if (canvas.bodyEncrypted) {
-    try {
-      canvas.body = decryptCanvasBody<CanvasBody>({
-        envelope: canvas.bodyEncrypted,
-        seed,
-        userId,
-        canvasId: canvas.id,
-      })
-    } catch {
-      canvas.undecryptable = true
-    }
-  }
-
-  if (!canvas.body) canvas.body = emptyCanvasBody()
-  return canvas
-}
 
 export const useCanvasesService = createSharedComposable(() => {
   const syncStore = useSyncStore()

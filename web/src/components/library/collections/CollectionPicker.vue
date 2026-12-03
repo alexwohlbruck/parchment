@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { collectionPickerOrder } from '@/lib/library/collection-order'
 import { computed, ref, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Input } from '@/components/ui/input'
@@ -203,18 +204,10 @@ async function fetchCollectionsForBookmark() {
 const frozenOrder = ref<Map<string, number>>(new Map())
 
 function buildFrozenOrder(): Map<string, number> {
-  const writable = collections.value.filter(isListed)
-  const lastSavedId = lastSavedCollectionId.value
-  const ordered = writable
-    .slice()
-    .sort((a, b) => {
-      // Pin the last-saved collection to the top — it's the most likely
-      // target on first save and matches the badge in the trigger.
-      if (a.id === lastSavedId) return -1
-      if (b.id === lastSavedId) return 1
-      return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
-    })
-  return new Map(ordered.map((c, i) => [c.id, i]))
+  return collectionPickerOrder(
+    collections.value.filter(isListed),
+    lastSavedCollectionId.value,
+  )
 }
 
 const sortedAndFilteredCollections = computed(() => {

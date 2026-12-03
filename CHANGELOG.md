@@ -2,6 +2,9 @@
 
 ### Added
 
+* Save trips to your library, under a new Trips tab.
+* Share a trip as a link that opens it exactly as planned, departure included, on any device.
+
 ### Changed
 
 ### Fixed

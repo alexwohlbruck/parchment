@@ -35,6 +35,7 @@ function inventory(rows: {
   points?: unknown[]
   routes?: unknown[]
   canvases?: unknown[]
+  trips?: unknown[]
   outgoing?: unknown[]
   incoming?: unknown[]
   pins?: unknown[]
@@ -47,6 +48,7 @@ function inventory(rows: {
   if (hasPrivate) dbMock.queueSelect(rows.points ?? [])
   dbMock.queueSelect(rows.routes ?? [])
   dbMock.queueSelect(rows.canvases ?? [])
+  dbMock.queueSelect(rows.trips ?? [])
   if (hasPrivate) dbMock.queueSelect(rows.outgoing ?? [])
   dbMock.queueSelect(rows.incoming ?? [])
   dbMock.queueSelect(rows.pins ?? [])
@@ -154,11 +156,12 @@ describe('commitRotation — coverage', () => {
     expect(error.missing).toEqual(['blob frequents'])
   })
 
-  test('refuses when a route or canvas is left under the old seed', async () => {
+  test('refuses when a route, canvas or trip is left under the old seed', async () => {
     casWins()
     inventory({
       routes: [{ id: 'r1', metadataEncrypted: 'm', bodyEncrypted: 'b' }],
       canvases: [{ id: 'cv1', metadataEncrypted: 'm', bodyEncrypted: null }],
+      trips: [{ id: 't1', metadataEncrypted: 'm', bodyEncrypted: 'b' }],
     })
 
     const error = await commitRotation({
@@ -166,7 +169,7 @@ describe('commitRotation — coverage', () => {
       routes: [{ id: 'r1', metadataEncrypted: 'm2' }],
     }).catch((e) => e)
 
-    expect(error.missing).toEqual(['route r1', 'canvas cv1'])
+    expect(error.missing).toEqual(['route r1', 'canvas cv1', 'trip t1'])
   })
 
   test('refuses when a private collection point is missing', async () => {
@@ -249,7 +252,7 @@ describe('commitRotation — writes', () => {
     expect(dbMock.conflictUpdates[0]).toMatchObject({ kmVersion: 4 })
   })
 
-  test('writes collections, points, routes and canvases', async () => {
+  test('writes collections, points, routes, canvases and trips', async () => {
     casWins()
     inventory()
 
@@ -264,6 +267,7 @@ describe('commitRotation — writes', () => {
       ],
       routes: [{ id: 'r1', metadataEncrypted: 'rm', bodyEncrypted: 'rb' }],
       canvases: [{ id: 'cv1', metadataEncrypted: 'cm' }],
+      trips: [{ id: 't1', metadataEncrypted: 'tm', bodyEncrypted: 'tb' }],
     })
 
     expect(dbMock.updated.slice(1)).toMatchObject([
@@ -271,6 +275,7 @@ describe('commitRotation — writes', () => {
       { encryptedData: 'p1' },
       { metadataEncrypted: 'rm', bodyEncrypted: 'rb' },
       { metadataEncrypted: 'cm' },
+      { metadataEncrypted: 'tm', bodyEncrypted: 'tb' },
     ])
     expect(dbMock.updated[4]).not.toHaveProperty('bodyEncrypted')
   })

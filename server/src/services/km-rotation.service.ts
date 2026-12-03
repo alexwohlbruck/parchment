@@ -34,6 +34,7 @@ import { users } from '../schema/users.schema'
 import { encryptedUserBlobs } from '../schema/personal-blobs.schema'
 import { collections, encryptedPoints } from '../schema/library.schema'
 import { routes } from '../schema/routes.schema'
+import { savedTrips } from '../schema/saved-trips.schema'
 import { canvases } from '../schema/canvases.schema'
 import { shares, incomingShares } from '../schema/shares.schema'
 import { wrappedMasterKeys } from '../schema/wrapped-master-keys.schema'
@@ -103,6 +104,7 @@ export interface CommitRotationParams {
   collections?: RotationCollection[]
   routes?: RotationRecord[]
   canvases?: RotationRecord[]
+  trips?: RotationRecord[]
   /** Outgoing share envelopes, re-sealed with the new encryption key. */
   shares?: RotationEnvelope[]
   /** Envelopes shared with this user, re-sealed with the new encryption key. */
@@ -238,30 +240,8 @@ export async function commitRotation(
       }
     }
 
-    for (const r of params.routes ?? []) {
-      await tx
-        .update(routes)
-        .set({
-          ...(r.metadataEncrypted !== undefined && {
-            metadataEncrypted: r.metadataEncrypted,
-          }),
-          ...(r.bodyEncrypted !== undefined && { bodyEncrypted: r.bodyEncrypted }),
-          updatedAt: now,
-        })
-        .where(and(eq(routes.id, r.id), eq(routes.userId, params.userId)))
-    }
-
-    for (const c of params.canvases ?? []) {
-      await tx
-        .update(canvases)
-        .set({
-          ...(c.metadataEncrypted !== undefined && {
-            metadataEncrypted: c.metadataEncrypted,
-          }),
-          ...(c.bodyEncrypted !== undefined && { bodyEncrypted: c.bodyEncrypted }),
-          updatedAt: now,
-        })
-        .where(and(eq(canvases.id, c.id), eq(canvases.userId, params.userId)))
+    for (const [table, records] of sealedTables(params)) {
+      await writeSealedRecords(tx, table, records, params.userId, now)
     }
 
     await writeShareEnvelopes(tx, params)
@@ -364,10 +344,8 @@ async function assertRotationCovers(
     }
   }
 
-  for (const [label, table, sent] of [
-    ['route', routes, has(params.routes)],
-    ['canvas', canvases, has(params.canvases)],
-  ] as const) {
+  for (const [table, records, label] of sealedTables(params)) {
+    const sent = has(records)
     const rows = await tx
       .select({
         id: table.id,
@@ -455,6 +433,34 @@ async function assertRotationCovers(
  * A static-DH envelope opens with either party's private key, so both the
  * owner's outgoing row and the recipient's mirror carry the same bytes.
  */
+/** Tables whose rows carry a seed-derived metadata and/or body envelope. */
+function sealedTables(params: CommitRotationParams) {
+  return [
+    [routes, params.routes, 'route'],
+    [canvases, params.canvases, 'canvas'],
+    [savedTrips, params.trips, 'trip'],
+  ] as const
+}
+
+async function writeSealedRecords(
+  tx: Tx,
+  table: typeof routes | typeof canvases | typeof savedTrips,
+  records: RotationRecord[] | undefined,
+  userId: string,
+  now: Date,
+) {
+  for (const r of records ?? []) {
+    await tx
+      .update(table)
+      .set({
+        ...(r.metadataEncrypted !== undefined && { metadataEncrypted: r.metadataEncrypted }),
+        ...(r.bodyEncrypted !== undefined && { bodyEncrypted: r.bodyEncrypted }),
+        updatedAt: now,
+      })
+      .where(and(eq(table.id, r.id), eq(table.userId, userId)))
+  }
+}
+
 async function writeShareEnvelopes(
   tx: Tx,
   params: CommitRotationParams,

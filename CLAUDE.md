@@ -46,7 +46,7 @@ The web map runs on our fork of MapLibre GL JS, [`alexwohlbruck/maplibre-gl-js`]
 
 - Nouns, not slogans. "Every way to get there" is not a title: get where? Anything that needs the changelog to make sense has failed.
 - Two to four words. It is rendered next to the version number, not on its own.
-- Name the headline feature when one dominates the release. When the release is a grab-bag with no single theme, take the script's default `Release vX.Y.Z` rather than inventing a theme to cover it.
+- Always pick a real title; never take the script's default `Release vX.Y.Z`. Name the headline feature when one dominates the release. When the release is a grab-bag, name its best or most marketable single change rather than inventing a theme to cover them all.
 - No questions, no imperatives, no wordplay on the product name.
 
 ## Frontend architecture (`web/src`)

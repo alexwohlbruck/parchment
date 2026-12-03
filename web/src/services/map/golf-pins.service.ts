@@ -3,7 +3,7 @@ import { frameTask } from '@/lib/map/rendering/frame-task'
 import { sourceFeatureSteps } from '@/lib/map/source-features'
 import { DETAIL_SOURCE, GOLF_PIN_SOURCE, GOLF_TILES } from '@/lib/map-style/detail-layers'
 import { golfPinSites } from '@/lib/map-objects/golf'
-import { followPaced, onViewSettled } from '@/lib/map/view-settled'
+import { followPaced, isFollowing, onViewSettled } from '@/lib/map/view-settled'
 
 export function attachGolfPins(map: any) {
   let queued = 0
@@ -46,7 +46,8 @@ export function attachGolfPins(map: any) {
 
   map.on('sourcedata', onSourceData)
   map.on('style.load', onStyleLoad)
-  const stopSettled = onViewSettled(map, schedule)
+  // Following, only a new tile can change the answer, and those arrive through `tilesChanged`.
+  const stopSettled = onViewSettled(map, () => isFollowing(map) || schedule())
 
   return {
     detach() {

@@ -6,7 +6,7 @@ const hoisted = vi.hoisted(() => ({
   put: vi.fn(),
 }))
 
-vi.mock('./key-storage', () => ({ getSeed: async () => hoisted.seed }))
+vi.mock('@/lib/identity/key-storage', () => ({ getSeed: async () => hoisted.seed }))
 vi.mock('@/lib/api', () => ({
   api: { get: hoisted.get, put: hoisted.put, delete: vi.fn() },
 }))
@@ -15,14 +15,14 @@ import {
   deriveAllKeys,
   exportPublicKey,
   generateSeed,
-} from './federation-crypto'
+} from '@/lib/identity/federation-crypto'
 import {
   BlobUnreadableError,
   StaleKeysError,
   loadBlob,
   resetBlobKeyVersion,
   saveBlob,
-} from './personal-blob'
+} from './personal-blob.service'
 
 function serverIdentity(seed: Uint8Array, kmVersion: number) {
   return {

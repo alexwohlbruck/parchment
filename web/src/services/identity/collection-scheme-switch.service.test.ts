@@ -15,15 +15,15 @@ vi.mock('@/lib/api', () => ({
   api: { post: hoisted.apiPost },
 }))
 
-import { deriveEncryptionKeyPair } from './federation-crypto'
+import { deriveEncryptionKeyPair } from '@/lib/identity/federation-crypto'
 import {
   decryptCollectionMetadata,
   encryptCollectionMetadata,
-} from './library-crypto'
+} from '@/lib/identity/library-crypto'
 import {
   downgradeCollectionToServerKey,
   upgradeCollectionToE2ee,
-} from './collection-scheme-switch'
+} from './collection-scheme-switch.service'
 import type { Collection } from '@/types/library.types'
 
 const ownerUserId = 'alice'

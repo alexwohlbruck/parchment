@@ -63,9 +63,9 @@ import {
   exportPublicKey,
 } from '@/lib/identity/federation-crypto'
 import { encryptEnvelopeString, decryptEnvelopeString } from '@/lib/identity/crypto-envelope'
-import { decryptCollectionMetadata } from './library-crypto'
-import { rotateCollectionKey } from './collection-rotation'
-import { openCollectionShare } from './collection-share'
+import { decryptCollectionMetadata } from '@/lib/identity/library-crypto'
+import { rotateCollectionKey } from './collection-rotation.service'
+import { openCollectionShare } from '@/lib/identity/collection-share'
 
 const { state, apiPostSpy } = hoisted
 

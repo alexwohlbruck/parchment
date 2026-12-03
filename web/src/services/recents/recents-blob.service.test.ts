@@ -8,12 +8,12 @@
 
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest'
 import { createRecentsStore } from './recents-blob.service'
-import { loadBlob } from '@/lib/identity/personal-blob'
+import { loadBlob } from '@/services/identity/personal-blob.service'
 
 let savedBlobs: Record<string, any[]> = {}
 let loadedValue: any = null
 
-vi.mock('@/lib/identity/personal-blob', () => ({
+vi.mock('@/services/identity/personal-blob.service', () => ({
   loadBlob: vi.fn(async () => loadedValue),
   saveBlob: vi.fn(async (_type: string, userId: string, value: any) => {
     savedBlobs[userId] = (savedBlobs[userId] ?? []).concat(value)

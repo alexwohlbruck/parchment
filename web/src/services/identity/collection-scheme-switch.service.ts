@@ -12,18 +12,18 @@
  */
 
 import { api } from '@/lib/api'
-import { deriveCollectionKey } from './federation-crypto'
-import { sealForRecipients } from './collection-share'
+import { deriveCollectionKey } from '@/lib/identity/federation-crypto'
+import { sealForRecipients } from '@/lib/identity/collection-share'
 import {
   collectionMetadataOf,
   decryptCollectionPoint,
   encryptCollectionMetadata,
   encryptCollectionPoint,
-} from './library-crypto'
-import { getSeed } from './key-storage'
+} from '@/lib/identity/library-crypto'
+import { getSeed } from '@/lib/identity/key-storage'
 import type { Collection, CollectionScheme } from '@/types/library.types'
 import type { IconPack } from '@/types/icon.types'
-import type { EncryptedPointRow, OutgoingShareRow } from './collection-rotation'
+import type { EncryptedPointRow, OutgoingShareRow } from './collection-rotation.service'
 
 /** Existing cleartext bookmark as returned by the library API. */
 export interface ClearBookmarkRow {

@@ -104,7 +104,7 @@ Settings → Identity → "Rotate keys" invokes it. Deleting a passkey
 surfaces a toast offering rotation.
 
 **Code:**
-- Client: `web/src/lib/km-rotation.ts` (orchestrator),
+- Client: `web/src/services/identity/key-rotation.service.ts` (orchestrator),
   `web/src/stores/identity/identity.store.ts` (`rotateKeys`),
   `web/src/components/friends/RotateKeysDialog.vue` (progress UI),
   `web/src/components/friends/IdentitySettings.vue` (trigger),
@@ -214,7 +214,7 @@ cleartext `name`, `description`, `icon`, `icon_color` columns from
   (`Collection` now treats `name/description/icon/iconColor` as
   client-populated post-decrypt), `web/src/components/library/CollectionForm.vue`
   (tolerates undefined fields before decrypt).
-- Rotation: `web/src/lib/km-rotation.ts` now also re-encrypts every
+- Rotation: `web/src/services/identity/key-rotation.service.ts` now also re-encrypts every
   collection's metadata envelope under the new per-collection key during
   rotation (new `reencrypt-collection` progress phase).
 
@@ -265,7 +265,7 @@ blocking — just a feature that's currently invisible.
 ### 9. Cross-device friend-pin sync via personal-blob
 Pins live only on one device today. On a new device you start fresh
 (every friend re-TOFU's), which temporarily weakens the anti-server-
-key-swap story. Infrastructure ready (`web/src/lib/personal-blob.ts`);
+key-swap story. Infrastructure ready (`web/src/services/identity/personal-blob.service.ts`);
 needs a wrapper service that packs/unpacks the pin list. ~half session.
 
 ### 10. Dual-scheme integrations (server-key + user-e2ee) — **PHASE 1 SHIPPED**

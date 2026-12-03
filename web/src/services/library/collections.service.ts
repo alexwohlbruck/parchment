@@ -34,7 +34,7 @@ import { listSharesForResource } from '@/services/library/sharing.service'
 import {
   downgradeCollectionToServerKey,
   upgradeCollectionToE2ee,
-} from '@/lib/identity/collection-scheme-switch'
+} from '@/services/identity/collection-scheme-switch.service'
 import { useAuthStore } from '@/stores/auth.store'
 import { useArchiveService } from '@/services/library/archive.service'
 import { useHistoryStore } from '@/stores/history.store'

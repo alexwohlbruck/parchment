@@ -21,20 +21,20 @@
  *
  * The server is opaque to the whole process — it just swaps ciphertext.
  *
- * Analogous shape to `km-rotation.ts`; the two should be kept visually
+ * Analogous shape to `key-rotation.service.ts`; the two should be kept visually
  * similar when either is edited.
  */
 
 import { api } from '@/lib/api'
-import { deriveCollectionKey } from './federation-crypto'
-import { sealForRecipients } from './collection-share'
-import { encryptEnvelopeString, decryptEnvelopeString } from './crypto-envelope'
+import { deriveCollectionKey } from '@/lib/identity/federation-crypto'
+import { sealForRecipients } from '@/lib/identity/collection-share'
+import { encryptEnvelopeString, decryptEnvelopeString } from '@/lib/identity/crypto-envelope'
 import {
   collectionPointAAD,
   decryptCollectionMetadata,
   encryptCollectionMetadata,
-} from './library-crypto'
-import { getSeed } from './key-storage'
+} from '@/lib/identity/library-crypto'
+import { getSeed } from '@/lib/identity/key-storage'
 import type { Collection } from '@/types/library.types'
 
 /** One point in the collection, as fetched from the server. */

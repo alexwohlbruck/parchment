@@ -18,14 +18,14 @@ import {
   encryptEnvelopeString,
   decryptEnvelopeString,
   type AAD,
-} from './crypto-envelope'
+} from '@/lib/identity/crypto-envelope'
 import {
   deriveAllKeys,
   derivePersonalKey,
   exportPublicKey,
   PERSONAL_KEY_CONTEXT,
-} from './federation-crypto'
-import { getSeed } from './key-storage'
+} from '@/lib/identity/federation-crypto'
+import { getSeed } from '@/lib/identity/key-storage'
 
 /** This device's seed is older than the account's keys, so writing would strand data. */
 export class StaleKeysError extends Error {

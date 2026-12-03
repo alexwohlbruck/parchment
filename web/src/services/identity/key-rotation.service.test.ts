@@ -89,7 +89,7 @@ import {
   RotationAbortedError,
   RotationCancelledError,
   RotationConflictError,
-} from './km-rotation'
+} from './key-rotation.service'
 import {
   openCollectionShare,
   sealCollectionShare,

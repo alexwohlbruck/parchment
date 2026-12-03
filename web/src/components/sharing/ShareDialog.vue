@@ -46,7 +46,7 @@ import {
   generateNonce as generateFederationNonce,
   sign as signEd25519,
 } from '@/lib/identity/federation-crypto'
-import { rotateCollectionKey } from '@/lib/identity/collection-rotation'
+import { rotateCollectionKey } from '@/services/identity/collection-rotation.service'
 import { isRemoteHandle } from '@/lib/identity/handle'
 import type { Collection, ShareRole } from '@/types/library.types'
 

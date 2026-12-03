@@ -29,9 +29,9 @@ import {
   RotationConflictError,
   RotationCancelledError,
   type KeyRotationPhase,
-} from '@/lib/identity/km-rotation'
+} from '@/services/identity/key-rotation.service'
 import { getSeed } from '@/lib/identity/key-storage'
-import { resetBlobKeyVersion } from '@/lib/identity/personal-blob'
+import { resetBlobKeyVersion } from '@/services/identity/personal-blob.service'
 import { flushAllPendingRevocations } from '@/services/identity/revocations.service'
 import { useFriendsStore } from '@/stores/friends/friends.store'
 

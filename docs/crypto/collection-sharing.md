@@ -43,7 +43,7 @@ race can occur. The whole payload is applied in one DB transaction.
 
 Switching is a loud, confirmed action — downgrade shows a destructive
 confirmation because it's a trust escalation. See
-`web/src/lib/collection-scheme-switch.ts` for the orchestrator and
+`web/src/services/identity/collection-scheme-switch.service.ts` for the orchestrator and
 `server/src/services/library/collections.service.ts::changeCollectionScheme`
 for the server-side transaction.
 
@@ -120,7 +120,7 @@ Live read-through for cross-server server-key shares is a Phase 9 item.
   cached the content key); the recommended flow is to follow revoke
   with a `rotate-key` call which re-encrypts the collection under a
   fresh key and drops the revoked recipient's rewrap. See
-  `web/src/lib/collection-rotation.ts`.
+  `web/src/services/identity/collection-rotation.service.ts`.
 - **Public link unguessable.** 32 random bytes via Node's `crypto.randomBytes`.
 - **Scheme switch is atomic.** A single DB transaction swaps the entire
   point set + metadata envelope + every rewrapped share. No observer
@@ -149,8 +149,8 @@ Server:
   `GET /public/collections/:token`
 
 Client:
-- `web/src/lib/collection-rotation.ts` — e2ee revoke rotation
-- `web/src/lib/collection-scheme-switch.ts` — scheme upgrade/downgrade
+- `web/src/services/identity/collection-rotation.service.ts` — e2ee revoke rotation
+- `web/src/services/identity/collection-scheme-switch.service.ts` — scheme upgrade/downgrade
 - `web/src/services/library/sharing.service.ts` — HTTP wrappers
 - `web/src/components/sharing/ShareDialog.vue` — the dialog
 - `web/src/components/sharing/PeopleWithAccessList.vue` — per-row access list

@@ -18,7 +18,7 @@
  * return them newest-first for display.
  */
 
-import { BlobUnreadableError, loadBlob, saveBlob } from '@/lib/identity/personal-blob'
+import { BlobUnreadableError, loadBlob, saveBlob } from '@/services/identity/personal-blob.service'
 import {
   getNetworkErrorKind,
   isRetriableNetworkError,

@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useIdentityStore } from '@/stores/identity/identity.store'
-import type { KeyRotationPhase } from '@/lib/identity/km-rotation'
+import type { KeyRotationPhase } from '@/services/identity/key-rotation.service'
 import {
   Dialog,
   DialogContent,

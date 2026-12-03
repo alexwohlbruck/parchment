@@ -299,7 +299,8 @@
           "defibrillators": "Defibrillators"
         },
         "browse": {
-          "openNow": "Open now"
+          "openNow": "Open now",
+          "openUntil": "Open until {time}"
         },
         "brand": {
           "seeAll": "See all locations",

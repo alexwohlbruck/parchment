@@ -152,6 +152,32 @@ export function isPlaceOpenNow(
 }
 
 /**
+ * Whether a place is open right up to the next time its own clock reads
+ * `time` ("HH:mm"). null when there is no schedule to check.
+ */
+export function isPlaceOpenUntil(
+  hours: OpeningHours | null | undefined,
+  time: string,
+  timezone?: string,
+): boolean | null {
+  if (!hours) return null
+  if (hours.isPermanentlyClosed || hours.isTemporarilyClosed) return false
+  if (hours.isOpen24_7) return true
+  if (!hours.regularHours?.length) return null
+
+  const now = getLocalDayAndTime(timezone)
+  const nowMinutes = toMinutes(now.time)
+  const untilMinutes = toMinutes(time)
+  const daysAhead = untilMinutes > nowMinutes ? 0 : 1
+  const until = ((now.day + daysAhead) * MINUTES_PER_DAY + untilMinutes) % MINUTES_PER_WEEK
+
+  return hours.regularHours.map(toWeekSpan).some(span => {
+    const sinceOpening = forwardDistance(span.start, until)
+    return sinceOpening > 0 && sinceOpening <= span.duration
+  })
+}
+
+/**
  * The mapper's own expression, on one line, for a value we can't evaluate.
  *
  * A seasonal rule or a hand-written note ("by appointment") leaves no schedule

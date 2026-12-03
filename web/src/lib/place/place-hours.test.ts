@@ -14,6 +14,7 @@ import { describe, it, expect, afterEach, vi } from 'vitest'
 import {
   resolveOpeningStatus,
   isPlaceOpenNow,
+  isPlaceOpenUntil,
   getTimezoneDifference,
   formatRawHours,
 } from '@/lib/place/place-hours'
@@ -194,5 +195,43 @@ describe('the raw expression, when nothing can be derived from it', () => {
   it('is empty when there is no original text to fall back on', () => {
     expect(formatRawHours(hours([]))).toBe('')
     expect(formatRawHours(null)).toBe('')
+  })
+})
+
+describe('open until', () => {
+  const cafe = hours([{ day: MON, open: '07:00', close: '22:00' }])
+  const bar = hours([{ day: SAT, open: '22:00', close: '02:00' }])
+
+  it('matches a closing time at or after the one asked for', () => {
+    freeze('2026-08-17T15:00:00Z') // Monday 15:00 UTC
+    expect(isPlaceOpenUntil(cafe, '21:00', 'UTC')).toBe(true)
+    expect(isPlaceOpenUntil(cafe, '22:00', 'UTC')).toBe(true)
+    expect(isPlaceOpenUntil(cafe, '22:30', 'UTC')).toBe(false)
+  })
+
+  it('reads a time earlier than now as tomorrow', () => {
+    freeze('2026-08-16T23:00:00Z') // Sunday 23:00 UTC
+    expect(isPlaceOpenUntil(cafe, '21:00', 'UTC')).toBe(true)
+    freeze('2026-08-17T21:30:00Z') // Monday 21:30 UTC
+    expect(isPlaceOpenUntil(cafe, '21:00', 'UTC')).toBe(false)
+  })
+
+  it('follows a span past midnight', () => {
+    freeze('2026-08-22T20:00:00Z') // Saturday 20:00 UTC
+    expect(isPlaceOpenUntil(bar, '01:00', 'UTC')).toBe(true)
+    expect(isPlaceOpenUntil(bar, '03:00', 'UTC')).toBe(false)
+    expect(isPlaceOpenUntil(bar, '22:00', 'UTC')).toBe(false)
+  })
+
+  it('uses the place\'s clock, not the device\'s', () => {
+    freeze('2026-08-17T23:00:00Z') // Monday 19:00 in New York
+    expect(isPlaceOpenUntil(cafe, '22:00', 'America/New_York')).toBe(true)
+    expect(isPlaceOpenUntil(cafe, '22:00', 'UTC')).toBe(false)
+  })
+
+  it('has no answer without a schedule', () => {
+    expect(isPlaceOpenUntil(null, '22:00')).toBeNull()
+    expect(isPlaceOpenUntil(hours([], { isOpen24_7: true }), '22:00')).toBe(true)
+    expect(isPlaceOpenUntil(hours([], { isTemporarilyClosed: true }), '22:00')).toBe(false)
   })
 })

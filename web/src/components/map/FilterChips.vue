@@ -103,7 +103,9 @@ const activeFilterChips = computed(() => {
     if (value === def.defaultValue) continue
     if (Array.isArray(value) && value.length === 0) continue
 
-    if (def.type === 'toggle') {
+    if (def.chipLabel) {
+      chips.push({ id: def.id, label: def.chipLabel(value), value, def })
+    } else if (def.type === 'toggle') {
       chips.push({ id: def.id, label: def.label, value: true, def })
     } else if (def.type === 'multi-select' && Array.isArray(value)) {
       const options = getFilterOptions(def)

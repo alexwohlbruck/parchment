@@ -5,6 +5,7 @@
 * Saved places show which collections they're in as small badges on their icon, in recents, search results, lists and trips.
 * Save trips to your library, under a new Trips tab.
 * Share a trip as a link that opens it exactly as planned, departure included, on any device.
+* Filter search results to places open until a time you pick, or just type it: "cafes open until 10pm".
 
 ### Changed
 

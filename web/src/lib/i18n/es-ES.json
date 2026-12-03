@@ -297,7 +297,8 @@
           "defibrillators": "Desfibriladores"
         },
         "browse": {
-          "openNow": "Abierto ahora"
+          "openNow": "Abierto ahora",
+          "openUntil": "Abierto hasta las {time}"
         },
         "brand": {
           "seeAll": "Ver todas las ubicaciones",

@@ -16,6 +16,15 @@ describe('intentFilters', () => {
     })
   })
 
+  it('carries a closing time through as its own filter', () => {
+    expect(intentFilters({
+      intent: 'browse',
+      category: { id: 'amenity/cafe', name: 'Cafe' },
+      openUntil: '22:00',
+      residual: '',
+    })).toEqual({ openUntil: '22:00' })
+  })
+
   it('asks for no filters when the intent has none', () => {
     expect(intentFilters({ intent: 'lookup', residual: 'starbucks' })).toEqual({})
   })

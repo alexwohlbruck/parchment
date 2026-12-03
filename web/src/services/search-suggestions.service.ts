@@ -27,6 +27,7 @@ import { useRecentsStore } from '@/stores/recents.store'
 import { toLngLat } from '@/lib/geo/lng-lat'
 import { intentFilters, LOOKUP_INTENT } from '@/lib/search/query-intent'
 import type { QueryIntent } from '@/types/search.types'
+import { formatClockTime } from '@/lib/time-format'
 import { useAskService } from '@/services/ask/ask.service'
 import { isAskOffered } from '@/lib/ask/ask-access'
 import { useAskPreferencesStore } from '@/stores/preferences/ask-preferences.store'
@@ -271,7 +272,7 @@ export async function buildSearchSuggestions(
   }
 
   const browseItem = (intent: QueryIntent): CommandArgumentOption[] => {
-    const { category, attributes = [], openNow } = intent
+    const { category, attributes = [], openNow, openUntil } = intent
     if (intent.intent !== 'browse' || !category) return []
     const payload = encodeURIComponent(JSON.stringify({
       categoryId: category.id,
@@ -285,6 +286,9 @@ export async function buildSearchSuggestions(
           category.name,
           ...attributes.map(a => a.name),
           ...(openNow ? [t('palette.commands.search.browse.openNow')] : []),
+          ...(openUntil
+            ? [t('palette.commands.search.browse.openUntil', { time: formatClockTime(openUntil, { omitZeroMinutes: true }) })]
+            : []),
         ].join(' · '),
         iconName: 'ListFilter',
         iconColor: getCategoryColor('default', isDark.value),

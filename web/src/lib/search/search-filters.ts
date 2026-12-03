@@ -1,7 +1,8 @@
 import type { Component } from 'vue'
 import type { Place } from '@/types/place.types'
 import type { FilterOption } from '@/types/search.types'
-import { isPlaceOpenNow } from '@/lib/place/place-hours'
+import { isPlaceOpenNow, isPlaceOpenUntil } from '@/lib/place/place-hours'
+import { formatClockTime } from '@/lib/time-format'
 import { getOsmTagLabel } from '@/lib/place/osm-tag-labels'
 import * as turf from '@turf/turf'
 import { isFilterableField } from '@server/lib/search/tag-filters'
@@ -25,6 +26,8 @@ export interface FilterDef {
   isAvailable: (places: Place[]) => boolean
   getOptions?: (places: Place[]) => FilterOption[]
   match: (place: Place, value: any) => boolean
+  /** The whole chip text for an active value, in place of "label: option". */
+  chipLabel?: (value: any) => string
   toServerFilter?: (value: any) => Record<string, any> | null
 }
 
@@ -66,6 +69,21 @@ function getOptionLabel(opt: string | { title: string }): string {
   return opt.title
 }
 
+const formatHour = (time: string) => formatClockTime(time, { omitZeroMinutes: true })
+
+const LAST_CLOSING_HOUR = 4
+const MIN_CLOSING_TIMES = 6
+
+/** Each coming hour through the end of tonight, as "HH:00". */
+export function upcomingClosingTimes(now: Date = new Date()): string[] {
+  const nextHour = now.getHours() + 1
+  const untilLateNight = (LAST_CLOSING_HOUR - nextHour + 24) % 24 + 1
+  const count = Math.max(untilLateNight, MIN_CLOSING_TIMES)
+  return Array.from({ length: count }, (_, i) =>
+    `${String((nextHour + i) % 24).padStart(2, '0')}:00`,
+  )
+}
+
 // ── Filter Definitions (hardcoded special filters) ───────────────────────
 
 export const FILTER_DEFINITIONS: FilterDef[] = [
@@ -83,6 +101,21 @@ export const FILTER_DEFINITIONS: FilterDef[] = [
     },
     toServerFilter: (active: boolean) =>
       active ? { hasHours: true } : null,
+  },
+  {
+    id: 'openUntil',
+    type: 'select',
+    label: 'Open until',
+    icon: ClockIcon,
+    defaultValue: null,
+    isAvailable: () => true,
+    getOptions: () =>
+      upcomingClosingTimes().map(time => ({ label: formatHour(time), value: time })),
+    match: (place, time: string | null) => {
+      if (!time) return true
+      return isPlaceOpenUntil(place.openingHours?.value, time, place.timezone) !== false
+    },
+    chipLabel: (time: string) => `Open until ${formatHour(time)}`,
   },
   {
     id: 'access',

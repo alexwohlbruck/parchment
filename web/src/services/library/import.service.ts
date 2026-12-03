@@ -10,7 +10,7 @@ export const NOTE_BATCH = 20
 export type ImportNoteOutcome = 'noted' | 'mapped' | 'already-noted' | 'no-account' | 'failed'
 
 export async function resolveImportBatch(
-  places: Omit<ImportCandidate, 'appleId'>[],
+  places: ImportCandidate[],
   near?: LatLng,
 ): Promise<ResolvedCandidate[]> {
   const { data } = await api.post<ResolvedCandidate[]>('/library/import/resolve', { places, near })
@@ -18,7 +18,7 @@ export async function resolveImportBatch(
 }
 
 export async function readAppleGuide(url: string): Promise<{ name: string | null; places: ResolvedCandidate[] }> {
-  const { data } = await api.post('/library/import/apple-guide', { url }, { timeout: 180_000 })
+  const { data } = await api.post('/library/import/apple-guide', { url }, { timeout: 180_000, silentStatuses: [400] })
   return data
 }
 

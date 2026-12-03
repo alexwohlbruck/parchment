@@ -28,7 +28,7 @@ import { useMapStore } from '@/stores/map.store'
 import type { Bookmark, Collection, CollectionScheme, CreateBookmarkParams } from '@/types/library.types'
 
 export type ImportStep = 'pick' | 'reading' | 'review' | 'saving' | 'done'
-export type ImportFailure = 'empty' | 'unreadable' | 'badLink' | 'appleUnavailable' | 'failed'
+export type ImportFailure = 'empty' | 'unreadable' | 'badLink' | 'failed'
 
 export interface UnmappedPlace {
   key: string
@@ -154,7 +154,7 @@ export function useLibraryImport() {
       showReview()
     } catch (error) {
       const status = (error as { response?: { status?: number } }).response?.status
-      failure.value = status === 400 ? 'badLink' : status === 501 ? 'appleUnavailable' : 'failed'
+      failure.value = status === 400 ? 'badLink' : 'failed'
       step.value = 'pick'
     }
   }

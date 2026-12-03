@@ -3,7 +3,6 @@ import { permissions } from '../../middleware/auth.middleware'
 import { makeUserRateLimit } from '../../middleware/rate-limit.middleware'
 import { PermissionId } from '../../types/auth.types'
 import { i18nPlugin } from '../../lib/i18n/plugin'
-import { isAppleMapsConfigured } from '../../services/apple-maps.service'
 import {
   GuideLinkError,
   MAX_GUIDE_PLACES,
@@ -71,7 +70,6 @@ const app = new Elysia({ prefix: '/import' })
   .post(
     '/apple-guide',
     async ({ body, language, status, t }) => {
-      if (!isAppleMapsConfigured()) return status(501, { error: t('errors.libraryImport.appleUnavailable') })
       try {
         return await resolveAppleGuide(body.url, { language })
       } catch (error) {
@@ -84,7 +82,7 @@ const app = new Elysia({ prefix: '/import' })
       detail: {
         tags: ['Library'],
         summary: 'Read a shared Apple Maps guide',
-        description: `Decodes a shared Apple Maps guide link, looks up its first ${MAX_GUIDE_PLACES} places with Apple Maps, and matches each to an OpenStreetMap place. Answers 501 when the server has no Apple Maps key. Nothing is saved.`,
+        description: `Reads a shared Apple Maps guide from its public web page and matches its first ${MAX_GUIDE_PLACES} places to OpenStreetMap places. Nothing is saved.`,
       },
     },
   )

@@ -212,7 +212,6 @@
       "turnedOff": "Ask is turned off in your settings"
     },
     "libraryImport": {
-      "appleUnavailable": "Apple Maps guides can't be imported on this server yet.",
       "badGuideLink": "That isn't a shared Apple Maps guide link."
     }
   },

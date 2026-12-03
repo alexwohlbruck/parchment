@@ -7,8 +7,6 @@ export interface ImportCandidate {
   address?: string
   /** Google's customer id for the place, the decimal `cid` in its Maps links. */
   googleCid?: string
-  /** An Apple Place ID. */
-  appleId?: string
 }
 
 /**

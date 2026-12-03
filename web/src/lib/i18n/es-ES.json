@@ -4601,7 +4601,6 @@
       "empty": "No hay lugares guardados en ese archivo. Incluye Guardado y Maps (tus sitios) al descargar desde Takeout.",
       "unreadable": "No se pudo leer ese archivo",
       "badLink": "Ese no es un enlace compartido de una guía de Apple Maps",
-      "appleUnavailable": "Este servidor todavía no puede importar guías de Apple Maps",
       "failed": "Algo salió mal. Inténtalo de nuevo"
     }
   },

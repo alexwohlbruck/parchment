@@ -1,51 +1,53 @@
 import { describe, expect, test } from 'bun:test'
-import { AppleGuideError, decodeAppleGuide, guidePayload, isAppleGuideHost } from './apple-guide'
+import { AppleGuideError, isAppleGuideHost, readGuidePage } from './apple-guide'
 
-function varint(value: bigint): number[] {
-  const out: number[] = []
-  do {
-    let byte = Number(value & 0x7fn)
-    value >>= 7n
-    if (value > 0n) byte |= 0x80
-    out.push(byte)
-  } while (value > 0n)
-  return out
+function cachedPlace(name: string, lat: number, lng: number, lines?: string[]) {
+  return {
+    mapsId: { shardedId: { center: { lat, lng } } },
+    component: [
+      { type: 'COMPONENT_TYPE_ENTITY', value: [{ entity: { name: [{ locale: 'en', stringValue: name }] } }] },
+      ...(lines ? [{ type: 'COMPONENT_TYPE_ADDRESS_OBJECT', value: [{ addressObject: { formattedAddressLines: lines } }] }] : []),
+    ],
+  }
 }
 
-function field(number: number, body: number[]): number[] {
-  return [...varint(BigInt((number << 3) | 2)), ...varint(BigInt(body.length)), ...body]
+function page(initialState: unknown): string {
+  return `<html><body><script id="shell-props" type="application/json">${JSON.stringify({ initialState })}</script></body></html>`
 }
 
-function guide(name: string, muids: bigint[]): string {
-  const bytes = [
-    ...field(1, [...new TextEncoder().encode(name)]),
-    ...muids.flatMap(muid => field(2, [...varint(8n), ...varint(1n), ...varint(16n), ...varint(muid)])),
-  ]
-  return Buffer.from(bytes).toString('base64')
-}
-
-describe('decodeAppleGuide', () => {
-  test('reads the name and every place as an Apple Place ID', () => {
-    const decoded = decodeAppleGuide(guide('Café crawl', [0x63802885c8189b2bn, 0x1an]))
-    expect(decoded).toEqual({ name: 'Café crawl', placeIds: ['I63802885C8189B2B', 'I1A'] })
+describe('readGuidePage', () => {
+  test('reads the guide name and each place in guide order', () => {
+    const html = page({
+      cards: [{ opts: {} }, { opts: { collection: { name: ' Test guide ', places: [{ muid: '2' }, { muid: '1' }] } } }],
+      placeCache: {
+        '1': cachedPlace('Apollo Bagels', 40.716, -74.009, ['121 Reade St', 'New York, NY 10013', 'United States']),
+        '2': cachedPlace('Pianoland', 40.609, -73.973),
+      },
+    })
+    expect(readGuidePage(html)).toEqual({
+      name: 'Test guide',
+      places: [
+        { muid: '2', name: 'Pianoland', lat: 40.609, lng: -73.973, address: null },
+        { muid: '1', name: 'Apollo Bagels', lat: 40.716, lng: -74.009, address: '121 Reade St, New York, NY 10013, United States' },
+      ],
+    })
   })
 
-  test('refuses a payload with no places', () => {
-    expect(() => decodeAppleGuide(guide('Empty', []))).toThrow(AppleGuideError)
+  test('falls back to the map annotation for a place missing from the cache', () => {
+    const html = page({
+      cards: [{ opts: { collection: { name: 'Trip', places: [{ muid: '9' }] } } }],
+      annotationsCache: { '9': { title: 'Coney Island', center: [40.575, -73.981] } },
+    })
+    expect(readGuidePage(html).places).toEqual([{ muid: '9', name: 'Coney Island', lat: 40.575, lng: -73.981, address: null }])
   })
 
-  test('refuses something that is not a guide', () => {
-    expect(() => decodeAppleGuide(Buffer.from('hello world').toString('base64'))).toThrow(AppleGuideError)
+  test('refuses a page without guide data', () => {
+    expect(() => readGuidePage('<html>Not found</html>')).toThrow(AppleGuideError)
+    expect(() => readGuidePage(page({ cards: [] }))).toThrow(AppleGuideError)
   })
 })
 
-describe('guidePayload', () => {
-  test('reads both link forms and keeps base64 plus signs', () => {
-    expect(guidePayload(new URL('https://maps.apple.com/guides?user=ab+c%2Bd'))).toBe('ab+c+d')
-    expect(guidePayload(new URL('https://guides.apple.com/?ug=xyz'))).toBe('xyz')
-    expect(guidePayload(new URL('https://maps.apple/ug/short'))).toBeNull()
-  })
-
+describe('isAppleGuideHost', () => {
   test('only accepts Apple hosts over https', () => {
     expect(isAppleGuideHost(new URL('https://maps.apple/ug/x'))).toBe(true)
     expect(isAppleGuideHost(new URL('https://maps.apple.com.evil.com/'))).toBe(false)

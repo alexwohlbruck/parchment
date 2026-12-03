@@ -15,15 +15,8 @@ import { lookupPlacesByNameAndLocation } from '../place.service'
 import { SOURCE } from '../../lib/constants'
 import { sameName } from '../../lib/web-place/site-page'
 import { distance } from '@turf/turf'
-import { expandGuideLink, lookupApplePlace } from '../apple-maps.service'
 import { noteUnmappedPlace, type UnmappedNoteOutcome } from '../unmapped-notes.service'
-import {
-  AppleGuideError,
-  decodeAppleGuide,
-  guidePayload,
-  isAppleGuideHost,
-  type AppleGuide,
-} from '../../lib/library-import/apple-guide'
+import { AppleGuideError, isAppleGuideHost, readGuidePage } from '../../lib/library-import/apple-guide'
 
 interface Located {
   name: string
@@ -97,15 +90,6 @@ async function locateByGoogleCid(candidate: ImportCandidate, bias: LatLng | null
   }
 }
 
-async function locateByAppleId(candidate: ImportCandidate, language?: Language): Promise<Located | null> {
-  const place = await lookupApplePlace(candidate.appleId!, language).catch((error: unknown) => {
-    logError('Apple lookup for an imported place failed', error)
-    return null
-  })
-  if (!place) return null
-  return { name: place.name, center: { lat: place.lat, lng: place.lng }, address: place.address, externalIds: {} }
-}
-
 function locateByCoordinates(candidate: ImportCandidate): Located | null {
   if (candidate.lat == null || candidate.lng == null) return null
   return { name: candidate.name, center: { lat: candidate.lat, lng: candidate.lng }, address: candidate.address ?? null, externalIds: {} }
@@ -158,15 +142,13 @@ export async function resolveCandidates(
   options: { near?: LatLng; language?: Language } = {},
 ): Promise<ResolvedCandidate[]> {
   const { language } = options
-  const direct = await mapPooled(candidates, async (candidate) =>
-    candidate.appleId ? locateByAppleId(candidate, language) : locateByCoordinates(candidate),
-  )
+  const direct = candidates.map(locateByCoordinates)
   const bias = centroid(direct.flatMap((located) => (located ? [located.center] : []))) ?? options.near ?? null
   return mapPooled(candidates, async (candidate, index): Promise<ResolvedCandidate> => {
     const located =
       direct[index] ?? (candidate.googleCid ? await locateByGoogleCid(candidate, bias, language) : null)
     if (located) return { key: candidate.key, ...(await matchToOsm(located, language)) }
-    const guess = bias && candidate.name && !candidate.appleId ? await guessByName(candidate.name, bias, language) : null
+    const guess = bias && candidate.name ? await guessByName(candidate.name, bias, language) : null
     return { key: candidate.key, status: guess ? 'guessed' : 'missing', place: guess }
   })
 }
@@ -176,29 +158,54 @@ export const MAX_GUIDE_PLACES = 300
 
 export class GuideLinkError extends Error {}
 
-/** Reads a shared Apple Maps guide link and resolves every place in it. */
+const GUIDE_FETCH_TIMEOUT_MS = 15_000
+// Apple serves the guide's data only to browsers.
+const BROWSER_USER_AGENT =
+  'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15'
+
+/** The guide's web page, following short links only while they stay on Apple's hosts. */
+async function fetchGuidePage(link: URL): Promise<string> {
+  let url = link
+  for (let hop = 0; hop < 4; hop++) {
+    const response = await fetch(url, {
+      redirect: 'manual',
+      headers: { 'User-Agent': BROWSER_USER_AGENT, 'Accept-Language': 'en' },
+      signal: AbortSignal.timeout(GUIDE_FETCH_TIMEOUT_MS),
+    })
+    const location = response.headers.get('location')
+    if (response.status >= 300 && response.status < 400 && location) {
+      url = new URL(location, url)
+      if (!isAppleGuideHost(url)) throw new GuideLinkError('Redirected away from Apple')
+      continue
+    }
+    if (!response.ok) throw new GuideLinkError(`Apple answered ${response.status}`)
+    return response.text()
+  }
+  throw new GuideLinkError('Too many redirects')
+}
+
+/** Reads a shared Apple Maps guide and matches every place in it to OSM. */
 export async function resolveAppleGuide(
   link: string,
   options: { language?: Language } = {},
 ): Promise<{ name: string | null; places: ResolvedCandidate[] }> {
-  let url: URL | null
+  let url: URL
   try {
     url = new URL(link.trim())
   } catch {
     throw new GuideLinkError('Not a link')
   }
   if (!isAppleGuideHost(url)) throw new GuideLinkError('Not an Apple Maps link')
-  if (!guidePayload(url)) url = await expandGuideLink(url, isAppleGuideHost)
-  const payload = url && guidePayload(url)
-  if (!payload) throw new GuideLinkError('No guide in link')
-  let guide: AppleGuide
+  let guide
   try {
-    guide = decodeAppleGuide(payload)
+    guide = readGuidePage(await fetchGuidePage(url))
   } catch (error) {
     if (error instanceof AppleGuideError) throw new GuideLinkError(error.message)
     throw error
   }
-  const candidates = guide.placeIds.slice(0, MAX_GUIDE_PLACES).map((id) => ({ key: id, name: '', appleId: id }))
+  const candidates: ImportCandidate[] = guide.places
+    .slice(0, MAX_GUIDE_PLACES)
+    .map(({ muid, name, lat, lng, address }) => ({ key: muid, name, lat, lng, address: address ?? undefined }))
   return { name: guide.name, places: await resolveCandidates(candidates, options) }
 }
 

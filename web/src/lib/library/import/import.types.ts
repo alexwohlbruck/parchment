@@ -8,7 +8,7 @@ import type {
 export type { ImportCandidate, ImportedPlace, ImportStatus, ResolvedCandidate }
 
 /** One saved place as another app exported it. */
-export interface ImportEntry extends Omit<ImportCandidate, 'appleId'> {
+export interface ImportEntry extends ImportCandidate {
   note?: string
 }
 

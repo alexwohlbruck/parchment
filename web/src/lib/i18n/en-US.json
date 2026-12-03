@@ -4877,7 +4877,6 @@
       "empty": "No saved places in that file. Include Saved and Maps (your places) when you download from Takeout.",
       "unreadable": "Couldn't read that file",
       "badLink": "That isn't a shared Apple Maps guide link",
-      "appleUnavailable": "Apple Maps guides can't be imported on this server yet",
       "failed": "Something went wrong. Try again"
     }
   },

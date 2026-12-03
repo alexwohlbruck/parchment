@@ -11,6 +11,7 @@
 ### Changed
 
 * Place cards say when a place closes or next opens, not just "Open now" or "Closed".
+* OSM Notes is back in the map layers menu without adding it from the store first.
 
 ### Fixed
 

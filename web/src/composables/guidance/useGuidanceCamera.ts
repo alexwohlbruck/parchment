@@ -20,7 +20,7 @@ import { segmentAt } from '@/lib/guidance/nav-route'
 import { trackHeldPointers } from '@/lib/map/held-pointers'
 import { isUserGesture, stateAfterGesture, type CameraState } from '@/lib/guidance/camera-gesture'
 import { navCameraMode } from '@/lib/guidance/power-budget'
-import { frameIntervalFor } from '@/lib/guidance/frame-pacing'
+import { frameIntervalFor, CRUISE_SECONDS } from '@/lib/guidance/frame-pacing'
 import { FOLLOW_FRAME } from '@/lib/map/view-settled'
 
 const ZOOM_SMOOTH_SEC = 1.2
@@ -140,7 +140,7 @@ export function useGuidanceCamera() {
       bearingVelocity: bearing.velocity,
       pitchVelocity: pitch.velocity,
     }
-    const interval = frameIntervalFor(motion, guidance.powerBudget.frameStepPx)
+    const interval = frameIntervalFor(motion, guidance.powerBudget.frameStepPx, target.secondsToManeuver > CRUISE_SECONDS)
     guidanceEngine.setFrameInterval(interval)
     // The map's own follow-up redraws keep the camera's pace, a frame's grace short of it so they never hold a camera frame back.
     strategy?.paceFrames(Math.max(0, interval - PACE_GRACE_MS))

@@ -16,45 +16,30 @@ const BASIC_ROLE_ID = 'basic'
 
 const PREMIUM_ROLE_ID = 'premium'
 
-export async function assignBasicRole(userId: string) {
+async function assignRole(userId: string, roleId: string, label: string) {
   await db
     .insert(usersToRoles)
-    .values({ userId, roleId: BASIC_ROLE_ID })
+    .values({ userId, roleId })
     .onConflictDoNothing()
-  logger.info({ userId }, 'Assigned basic role')
+  logger.info({ userId }, `Assigned ${label} role`)
 }
 
-export async function removeBasicRole(userId: string) {
+async function removeRole(userId: string, roleId: string, label: string) {
   await db
     .delete(usersToRoles)
     .where(
       and(
         eq(usersToRoles.userId, userId),
-        eq(usersToRoles.roleId, BASIC_ROLE_ID),
+        eq(usersToRoles.roleId, roleId),
       ),
     )
-  logger.info({ userId }, 'Removed basic role')
+  logger.info({ userId }, `Removed ${label} role`)
 }
 
-export async function assignPremiumRole(userId: string) {
-  await db
-    .insert(usersToRoles)
-    .values({ userId, roleId: PREMIUM_ROLE_ID })
-    .onConflictDoNothing()
-  logger.info({ userId }, 'Assigned premium role')
-}
-
-export async function removePremiumRole(userId: string) {
-  await db
-    .delete(usersToRoles)
-    .where(
-      and(
-        eq(usersToRoles.userId, userId),
-        eq(usersToRoles.roleId, PREMIUM_ROLE_ID),
-      ),
-    )
-  logger.info({ userId }, 'Removed premium role')
-}
+export const assignBasicRole = (userId: string) => assignRole(userId, BASIC_ROLE_ID, 'basic')
+export const removeBasicRole = (userId: string) => removeRole(userId, BASIC_ROLE_ID, 'basic')
+export const assignPremiumRole = (userId: string) => assignRole(userId, PREMIUM_ROLE_ID, 'premium')
+export const removePremiumRole = (userId: string) => removeRole(userId, PREMIUM_ROLE_ID, 'premium')
 
 /**
  * Assign the role for a given tier, removing the other paid role if present.

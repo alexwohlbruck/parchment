@@ -16,6 +16,20 @@ export const rpName = appName
 
 export const rpID = origins.clientHostname.replace(/:\d+$/, '') // Remove port number
 
+function withPrfEval<T extends { extensions?: object }>(options: T) {
+  return {
+    ...options,
+    extensions: {
+      ...(options.extensions ?? {}),
+      prf: {
+        eval: {
+          first: bytesToBase64url(derivePrfSalt()),
+        },
+      },
+    },
+  }
+}
+
 // Registration and sign-in both request a PRF evaluation with the constant salt. An
 // authenticator that cannot evaluate in-band still enables PRF, and the client follows up with an assertion.
 export async function generateWebauthnOptions(
@@ -60,17 +74,7 @@ export async function generateWebauthnOptions(
       // client does a follow-up assertion. The key guarantee from the
       // spec: if the authenticator processes the extension at all,
       // `prf.enabled` is a reliable signal that PRF-on-get will work.
-      return {
-        ...regOptions,
-        extensions: {
-          ...(regOptions.extensions ?? {}),
-          prf: {
-            eval: {
-              first: bytesToBase64url(derivePrfSalt()),
-            },
-          },
-        },
-      }
+      return withPrfEval(regOptions)
     case 'authenticate':
       // Include the PRF extension in SIGN-IN options too so a
       // recovery-enabled authenticator can evaluate PRF in-band
@@ -81,17 +85,7 @@ export async function generateWebauthnOptions(
       const authOptions = await generateAuthenticationOptions({
         rpID,
       })
-      return {
-        ...authOptions,
-        extensions: {
-          ...(authOptions.extensions ?? {}),
-          prf: {
-            eval: {
-              first: bytesToBase64url(derivePrfSalt()),
-            },
-          },
-        },
-      }
+      return withPrfEval(authOptions)
   }
 }
 
@@ -131,17 +125,7 @@ export async function generatePrfEnrollOptionsForCredential(
     userVerification: 'required',
   })
 
-  return {
-    ...baseOptions,
-    extensions: {
-      ...(baseOptions.extensions ?? {}),
-      prf: {
-        eval: {
-          first: bytesToBase64url(derivePrfSalt()),
-        },
-      },
-    },
-  }
+  return withPrfEval(baseOptions)
 }
 
 /**
@@ -175,15 +159,5 @@ export async function generatePrfAssertionOptions(userId: User['id']) {
     userVerification: 'required',
   })
 
-  return {
-    ...baseOptions,
-    extensions: {
-      ...(baseOptions.extensions ?? {}),
-      prf: {
-        eval: {
-          first: bytesToBase64url(derivePrfSalt()),
-        },
-      },
-    },
-  }
+  return withPrfEval(baseOptions)
 }

@@ -8,7 +8,7 @@ import type { CanvasBody } from '@/types/canvas.types'
 import type { RouteBody, RouteMode } from '@/types/routes.types'
 import type { UserVehicle } from '@/types/trip.types'
 import type { RecentPlaceEntry, RecentSearchEntry } from '@/lib/recents/recent-entries'
-import type { OsmEdit } from '@server/schema/osm-edits.schema'
+import type { OsmEdit } from '@/types/quick-edit.types'
 import type { UserPreferences } from '@/types/preferences.types'
 import type { IconPack } from '@/types/icon.types'
 

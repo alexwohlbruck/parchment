@@ -2,7 +2,6 @@
 import { computed, ref, watch } from 'vue'
 import { ClockIcon } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { TimePicker } from '@/components/ui/time-picker'
 import ResponsivePopover from '@/components/responsive/ResponsivePopover.vue'
 import {
@@ -18,6 +17,8 @@ const STEP_MINUTES = 5
 const props = defineProps<{
   /** A serialized hours filter, or null when results aren't filtered by hours. */
   modelValue: string | null
+  /** What a filter would leave of the current results. */
+  preview: (value: string) => { matches: number; unlisted: number }
 }>()
 
 const emit = defineEmits<{ 'update:modelValue': [value: string | null] }>()
@@ -66,10 +67,19 @@ function loadDraft() {
 
 watch(open, isOpen => { if (isOpen) loadDraft() })
 
+const draft = computed(() => serializeHoursFilter(
+  mode.value === 'now' ? { mode: 'now' } : { mode: mode.value, time: time.value, day: day.value },
+))
+
+const outcome = computed(() => {
+  if (!open.value) return ''
+  const { matches, unlisted } = props.preview(draft.value)
+  const found = `${matches} ${matches === 1 ? 'place' : 'places'}`
+  return unlisted ? `${found} · ${unlisted} with no hours listed` : found
+})
+
 function apply() {
-  emit('update:modelValue', serializeHoursFilter(
-    mode.value === 'now' ? { mode: 'now' } : { mode: mode.value, time: time.value, day: day.value },
-  ))
+  emit('update:modelValue', draft.value)
   open.value = false
 }
 
@@ -86,14 +96,14 @@ function clear() {
     align="start"
     :side-offset="8"
     fit-content
-    desktop-content-class="w-80 p-0"
+    desktop-content-class="w-[21rem] p-0"
   >
     <template #trigger>
       <Button
         variant="outline"
         size="xs"
         class="rounded-full gap-1 bg-background"
-        :class="current && 'border-primary text-primary'"
+        :class="current && 'border-primary/60 bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary'"
       >
         <ClockIcon class="size-3.5" />
         <span>{{ current ? hoursFilterLabel(current) : 'Hours' }}</span>
@@ -101,42 +111,52 @@ function clear() {
     </template>
 
     <template #content>
-      <div class="p-4 space-y-4">
-        <ToggleGroup
-          type="single"
-          :model-value="mode"
-          class="grid grid-cols-3 gap-1"
-          @update:model-value="v => v && (mode = v as HoursFilterMode)"
-        >
-          <ToggleGroupItem
+      <div class="p-4 space-y-3">
+        <div role="radiogroup" aria-label="Hours" class="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1">
+          <button
             v-for="option in MODES"
             :key="option.value"
-            :value="option.value"
-            variant="outline"
-            class="h-10 w-full text-xs data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
+            type="button"
+            role="radio"
+            :aria-checked="mode === option.value"
+            class="h-9 rounded-md text-sm font-medium transition-colors cursor-pointer"
+            :class="mode === option.value
+              ? 'bg-background text-foreground shadow-sm'
+              : 'text-muted-foreground hover:text-foreground'"
+            @click="mode = option.value"
           >
             {{ option.label }}
-          </ToggleGroupItem>
-        </ToggleGroup>
+          </button>
+        </div>
 
-        <div v-if="mode !== 'now'" class="space-y-2">
-          <div class="grid grid-cols-7 gap-1">
-            <Button
+        <template v-if="mode !== 'now'">
+          <div role="radiogroup" aria-label="Day" class="flex gap-1">
+            <button
               v-for="option in days"
               :key="option.label"
-              :variant="day === option.value ? 'default' : 'outline'"
-              class="h-10 px-0 text-xs"
+              type="button"
+              role="radio"
+              :aria-checked="day === option.value"
+              class="h-8 rounded-full text-xs font-medium transition-colors cursor-pointer"
+              :class="[
+                option.value === null ? 'px-3' : 'flex-1',
+                day === option.value
+                  ? 'bg-primary text-primary-foreground'
+                  : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+              ]"
               @click="day = option.value"
             >
               {{ option.label }}
-            </Button>
+            </button>
           </div>
 
           <TimePicker v-model="time" :step="STEP_MINUTES" />
-        </div>
+        </template>
 
-        <div class="flex gap-2">
-          <Button v-if="current" variant="outline" class="h-11 flex-1 text-xs" @click="clear">
+        <p class="text-center text-xs text-muted-foreground tabular-nums">{{ outcome }}</p>
+
+        <div class="flex items-center gap-2">
+          <Button v-if="current" variant="ghost" class="h-11 px-4 text-sm text-muted-foreground" @click="clear">
             Clear
           </Button>
           <Button class="h-11 flex-1 text-sm" @click="apply">Done</Button>

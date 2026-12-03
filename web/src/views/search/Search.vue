@@ -80,6 +80,12 @@ let filtersRestored = false
 
 // ── URL ↔ filter/sort sync ──────────────────────────────────────────────
 
+const unlistedHoursBreak = computed(() =>
+  searchStore.unlistedHoursStart === null
+    ? null
+    : { index: searchStore.unlistedHoursStart, title: 'Hours not listed' },
+)
+
 function filtersToQuery(): Record<string, string | undefined> {
   const q: Record<string, string | undefined> = {}
 
@@ -699,6 +705,7 @@ watch(
         :sort-by="searchStore.sortBy"
         :search-context="searchStore.searchContext"
         :has-geolocation="hasGeolocation"
+        :preview-hours="searchStore.previewHoursFilter"
         @update:filter="searchStore.setFilter"
         @update:sort-by="searchStore.setSortBy"
         @update:search-context="searchStore.setSearchContext"
@@ -737,6 +744,7 @@ watch(
         <OfflineDataNotice v-if="isOffline && searchStore.hasResults" :text="t('offlineMaps.notice.search')" class="mb-2" />
         <PlaceList
           :places="searchStore.filteredSearchResults"
+          :section-break="unlistedHoursBreak"
           :loading="searchStore.isSearching && !searchStore.hasResults"
           :offline="isOffline && !searchStore.hasResults"
           @retry="performSearch()"

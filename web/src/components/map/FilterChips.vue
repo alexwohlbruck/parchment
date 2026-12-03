@@ -22,6 +22,7 @@ const props = defineProps<{
   sortBy: string
   searchContext: 'map' | 'nearby'
   hasGeolocation: boolean
+  previewHours: (value: string) => { matches: number; unlisted: number }
 }>()
 
 const emit = defineEmits<{
@@ -235,6 +236,7 @@ function isOptionSelected(def: FilterDef, optionValue: any): boolean {
       <HoursFilter
         v-if="hasHoursFilter"
         :model-value="filterValues[HOURS_FILTER_ID] ?? null"
+        :preview="previewHours"
         @update:model-value="emit('update:filter', HOURS_FILTER_ID, $event)"
       />
 

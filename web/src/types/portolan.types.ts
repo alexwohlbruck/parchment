@@ -37,8 +37,8 @@ export interface PortolanTileJSON {
   vector_layers?: { id: string; minzoom?: number; maxzoom?: number }[]
 }
 
-/** /_merged/tiles.json — one pyramid holding every feed in `feeds`, each
- *  feature tagged with its owning feed as `_feed`. */
+/** A merged tier's tiles.json — one pyramid holding every feed in `feeds`,
+ *  each feature tagged with its owning feed as `_feed`. */
 export interface PortolanMergedTileJSON {
   feeds: string[]
   minzoom?: number

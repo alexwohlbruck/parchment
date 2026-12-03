@@ -70,6 +70,7 @@ import { encryptedUserBlobs } from '../schema/personal-blobs.schema'
 import { bookmarks, collections } from '../schema/library.schema'
 import { canvases } from '../schema/canvases.schema'
 import { routes } from '../schema/routes.schema'
+import { savedTrips } from '../schema/saved-trips.schema'
 import { integrations } from '../schema/integrations.schema'
 import {
   encryptedLocations,
@@ -180,6 +181,7 @@ export async function resetUserIdentity(userId: string): Promise<void> {
     await tx.delete(bookmarks).where(eq(bookmarks.userId, userId))
     await tx.delete(canvases).where(eq(canvases.userId, userId))
     await tx.delete(routes).where(eq(routes.userId, userId))
+    await tx.delete(savedTrips).where(eq(savedTrips.userId, userId))
 
     // user-e2ee integrations only. These rows never enter the adapter
     // cache (`createIntegration` skips `initializeIntegration` for the

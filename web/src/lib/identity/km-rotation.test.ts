@@ -97,6 +97,8 @@ import {
 } from '@/lib/identity/collection-share'
 import {
   decryptCanvasBody,
+  encryptTripBody,
+  decryptTripBody,
   decryptRouteMetadata,
   encryptCanvasBody,
   encryptRouteMetadata,
@@ -145,6 +147,7 @@ beforeEach(() => {
   getHandlers.clear()
   postHandlers.clear()
   getHandlers.set('/library/routes', () => ({ data: [] }))
+  getHandlers.set('/library/trips', () => ({ data: [] }))
   getHandlers.set('/library/canvases', () => ({ data: [] }))
   getHandlers.set('/sharing/outgoing', () => ({ data: { shares: [] } }))
   getHandlers.set('/sharing/incoming', () => ({ data: { shares: [] } }))
@@ -642,7 +645,7 @@ describe('rotateMasterKey — routes, canvases and shares', () => {
     return captured
   }
 
-  test('re-encrypts routes and canvases under the new seed', async () => {
+  test('re-encrypts routes, canvases and saved trips under the new seed', async () => {
     const oldSeed = generateSeed()
     getHandlers.set('/library/routes', () => ({
       data: [
@@ -673,6 +676,15 @@ describe('rotateMasterKey — routes, canvases and shares', () => {
         },
       ],
     }))
+    getHandlers.set('/library/trips', () => ({
+      data: [
+        {
+          id: 't1',
+          metadataEncrypted: null,
+          bodyEncrypted: encryptTripBody({ body: { sig: 'x' }, seed: oldSeed, userId, tripId: 't1' }),
+        },
+      ],
+    }))
     const commit = captureCommit()
 
     const result = await rotateMasterKey({
@@ -683,6 +695,14 @@ describe('rotateMasterKey — routes, canvases and shares', () => {
       assertPasskeyForSlot: vi.fn(),
     })
 
+    expect(
+      decryptTripBody({
+        envelope: commit.body.trips[0].bodyEncrypted,
+        seed: result.newSeed,
+        userId,
+        tripId: 't1',
+      }),
+    ).toEqual({ sig: 'x' })
     expect(commit.body.routes).toHaveLength(1)
     expect(
       decryptRouteMetadata({

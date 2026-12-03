@@ -11,7 +11,7 @@ export const NOTES_LAYER_TEMPLATES: DefaultLayerTemplate[] = [
   {
     templateId: 'default:osm-notes',
     description: 'Open map issues reported by the OpenStreetMap community.',
-    installedByDefault: false,
+    installedByDefault: true,
     name: 'OSM Notes',
     type: LayerType.NOTES,
     engine: ['mapbox', 'maplibre'],

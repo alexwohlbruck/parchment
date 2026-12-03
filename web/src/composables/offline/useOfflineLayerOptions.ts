@@ -28,7 +28,7 @@ export function useOfflineLayerOptions() {
 
   const feeds = shallowRef<PortolanIndexEntry[]>([])
   void ensureRegions().then(list => (feeds.value = list))
-  const merged = shallowRef<PortolanMerged | null>(null)
+  const merged = shallowRef<PortolanMerged[]>([])
   void ensureMerged().then(m => (merged.value = m))
 
   const options = computed(() => {

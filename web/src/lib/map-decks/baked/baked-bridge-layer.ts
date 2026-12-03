@@ -38,6 +38,8 @@ const TILE_SYNC_MS = 100
 /** Milliseconds before a tile whose pieces failed is read again. */
 const TILE_RETRY_MS = 10_000
 const REBUILD_MS = 300
+/** A route source's tiles land one by one: lay the route over the decks once they settle. */
+const ROUTE_SYNC_MS = 250
 
 type Stand = NonNullable<ReturnType<typeof standing>>
 type Part = { data: Pick<BakedMesh, 'origin' | 'ranges' | 'stands' | 'under' | 'tracks'>; buffers: MeshBuffers; shadow: MeshShadow; bytes: number; bounds: Bounds | null; /** Where its vertices lie, for leaving it undrawn out of sight; null draws it always. */ extent: Bounds | null }
@@ -103,6 +105,7 @@ export class BakedBridgeLayer {
   private stopSettled?: () => void
   private tileSync?: ReturnType<typeof setTimeout>
   private rebuildTimer?: ReturnType<typeof setTimeout>
+  private routeSyncTimer?: ReturnType<typeof setTimeout>
   private sun: SunFrame | null = null
   private occlusion: GroundOcclusion | null = null
   private bytes = 0
@@ -179,7 +182,7 @@ export class BakedBridgeLayer {
     // The ids as of the last styledata: listing them serialises the whole style, too slow for every tile.
     if (event?.sourceId && this.routeSources.includes(event.sourceId)) {
       this.routeDirty = true
-      this.syncRoute()
+      this.routeSyncTimer ??= setTimeout(() => { this.routeSyncTimer = undefined; this.syncRoute() }, ROUTE_SYNC_MS)
       return
     }
     if (event?.sourceId && event.sourceId !== this.sources.profiles?.source) return
@@ -269,6 +272,8 @@ export class BakedBridgeLayer {
     this.tileSync = undefined
     clearTimeout(this.rebuildTimer)
     this.rebuildTimer = undefined
+    clearTimeout(this.routeSyncTimer)
+    this.routeSyncTimer = undefined
     for (const request of this.requests.values()) request.abort()
     this.requests.clear()
     for (const index of this.indexes.values()) if (index instanceof AbortController) index.abort()

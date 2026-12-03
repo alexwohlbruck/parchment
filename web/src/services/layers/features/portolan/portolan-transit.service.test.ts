@@ -151,10 +151,11 @@ describe('portolan rebuild', () => {
   })
 })
 
-describe('portolan merged pyramid', () => {
+describe('portolan merged tiers', () => {
   const sleep = (ms: number) => new Promise(r => setTimeout(r, ms))
   const NYC = { feed: 'nyc', bounds: [-74.3, 40.5, -73.6, 41], maxzoom: 16 }
   const AMTRAK = { feed: 'amtrak', bounds: [-80, 35, -70, 45], maxzoom: 15 }
+  const ODD = { feed: 'odd', bounds: [-74.1, 40.6, -73.8, 40.9], maxzoom: 16 }
 
   /** A map that takes sources and layers; anything else it is asked is a no-op. */
   function mountingMap() {
@@ -189,17 +190,21 @@ describe('portolan merged pyramid', () => {
     return new Proxy(target, { get: (t, k: string) => (k in t ? t[k] : () => undefined) }) as any
   }
 
-  function stubFetch(merged: unknown) {
+  const LOCAL = { feeds: ['nyc'], maxzoom: 18, version: 'v1' }
+  const INTERCITY = { feeds: ['amtrak'], maxzoom: 15, version: 'v1' }
+
+  function stubFetch(tiers: Record<string, unknown>) {
     vi.stubGlobal(
       'fetch',
       vi.fn((url: string) => {
+        const tier = /\/(_\w+)\/(tiles|style)\.json$/.exec(url)
         const body = url.endsWith('/index.json')
-          ? [NYC, AMTRAK]
-          : url.endsWith('/_merged/tiles.json')
-            ? merged
-            : url.endsWith('/_merged/style.json')
-              ? { modes: { metro: { width: 2, opacity: 1 } } }
-              : null
+          ? [NYC, AMTRAK, ODD]
+          : tier && tiers[tier[1]]
+            ? tier[2] === 'tiles'
+              ? tiers[tier[1]]
+              : { modes: { metro: { width: 2, opacity: 1 } } }
+            : null
         return Promise.resolve({ ok: body !== null, json: () => Promise.resolve(body) })
       }),
     )
@@ -221,47 +226,49 @@ describe('portolan merged pyramid', () => {
     vi.unstubAllGlobals()
   })
 
-  test('draws the merged feeds from one source and the rest per feed', async () => {
-    stubFetch({ feeds: ['nyc'], maxzoom: 18, version: 'v1' })
+  test('draws each tier from its own source and only an odd feed on its own', async () => {
+    stubFetch({ _local: LOCAL, _intercity: INTERCITY })
     const { service } = await freshModules()
     const map = mountingMap()
     service.initializePortolanTransit(strategyFor(map))
     await sleep(50)
 
-    expect(tileSources(map)).toEqual(['portolan-tiles-_merged', 'portolan-tiles-amtrak'])
-    const merged = map.sources['portolan-tiles-_merged']
-    expect(merged.tiles[0]).toMatch(/\/_merged\/\{z\}\/\{x\}\/\{y\}\.mvt\?v=v1&elevation=/)
-    expect(merged.maxzoom).toBe(18)
-    expect(map.getLayer('portolan-ribbon-steady-_merged')).toBeTruthy()
+    expect(tileSources(map)).toEqual(['portolan-tiles-_intercity', 'portolan-tiles-_local', 'portolan-tiles-odd'])
+    const local = map.sources['portolan-tiles-_local']
+    expect(local.tiles[0]).toMatch(/\/_local\/\{z\}\/\{x\}\/\{y\}\.mvt\?v=v1&elevation=/)
+    expect(local.maxzoom).toBe(18)
+    expect(map.sources['portolan-tiles-_intercity'].maxzoom).toBe(15)
+    expect(map.getLayer('portolan-ribbon-steady-_local')).toBeTruthy()
+    expect(map.getLayer('portolan-ribbon-steady-_intercity')).toBeTruthy()
     service.teardownPortolanTransit()
   })
 
-  test('mounts every feed on its own without a merged pyramid', async () => {
-    stubFetch(null)
+  test('mounts every feed on its own without merged tiers', async () => {
+    stubFetch({})
     const { service } = await freshModules()
     const map = mountingMap()
     service.initializePortolanTransit(strategyFor(map))
     await sleep(50)
 
-    expect(tileSources(map)).toEqual(['portolan-tiles-amtrak', 'portolan-tiles-nyc'])
+    expect(tileSources(map)).toEqual(['portolan-tiles-amtrak', 'portolan-tiles-nyc', 'portolan-tiles-odd'])
     service.teardownPortolanTransit()
   })
 
-  test('falls back to per-feed pyramids offline when no region saved the merged one', async () => {
-    stubFetch({ feeds: ['nyc'], maxzoom: 18, version: 'v1' })
+  test('falls back to per-feed pyramids offline when no region saved the tiers', async () => {
+    stubFetch({ _local: LOCAL, _intercity: INTERCITY })
     const { service, connectivity } = await freshModules()
     const map = mountingMap()
     service.initializePortolanTransit(strategyFor(map))
     await sleep(50)
-    expect(tileSources(map)).toContain('portolan-tiles-_merged')
+    expect(tileSources(map)).toContain('portolan-tiles-_local')
 
     connectivity.reportServerUnreachable()
     await sleep(250)
-    expect(tileSources(map)).toEqual(['portolan-tiles-amtrak', 'portolan-tiles-nyc'])
+    expect(tileSources(map)).toEqual(['portolan-tiles-amtrak', 'portolan-tiles-nyc', 'portolan-tiles-odd'])
 
     connectivity.reportServerReachable()
     await sleep(250)
-    expect(tileSources(map)).toEqual(['portolan-tiles-_merged', 'portolan-tiles-amtrak'])
+    expect(tileSources(map)).toEqual(['portolan-tiles-_intercity', 'portolan-tiles-_local', 'portolan-tiles-odd'])
 
     service.teardownPortolanTransit()
     connectivity._resetConnectivityForTests()

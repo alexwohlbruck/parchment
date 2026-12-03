@@ -5,6 +5,7 @@
 * Saved places show which collections they're in as small badges on their icon, in recents, search results, lists and trips.
 * Save trips to your library, under a new Trips tab.
 * Share a trip as a link that opens it exactly as planned, departure included, on any device.
+* Mark a closed business as closed when editing it on OpenStreetMap. It comes off the map, and its building and address stay.
 
 ### Changed
 

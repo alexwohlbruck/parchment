@@ -1,0 +1,135 @@
+import Elysia, { t } from 'elysia'
+import { permissions } from '../../middleware/auth.middleware'
+import { PermissionId } from '../../types/auth.types'
+import {
+  getPersonalBlob,
+  putPersonalBlob,
+  StaleKmVersion,
+  deletePersonalBlob,
+  listPersonalBlobTypes,
+} from '../../services/user/personal-blob.service'
+import { i18nPlugin } from '../../middleware/i18n.middleware'
+import { publish } from '../../services/realtime/event-bus.service'
+import { INTEGRATION_CONFIG_BLOB_PREFIX } from '../../services/integrations/integrations.service'
+import { BLOB, KEY_VERSION, NONCE } from '../../types/payload-limits.types'
+
+// A blob write under integration-config:* IS an integration edit (user-e2ee
+// configs live here, not in the integrations table) — notify the user's
+// other devices just like the integrations endpoints do.
+function emitIfIntegrationConfig(userId: string, blobType: string): void {
+  if (!blobType.startsWith(INTEGRATION_CONFIG_BLOB_PREFIX)) return
+  publish(
+    'integration:updated',
+    { integrationId: blobType.slice(INTEGRATION_CONFIG_BLOB_PREFIX.length) },
+    { localUserIds: [userId], remoteHandles: [] },
+  )
+}
+
+/**
+ * Personal-blob storage.
+ *
+ * Opaque container for client-encrypted data keyed by blobType.
+ * The server doesn't know or care what's inside.
+ */
+const app = new Elysia().use(i18nPlugin)
+
+const ALLOWED_TYPE_PATTERN = /^[a-zA-Z0-9._:-]{1,64}$/
+
+app.use(permissions(PermissionId.LIBRARY_READ)).get(
+  '/me/blobs',
+  async ({ user }) => {
+    const rows = await listPersonalBlobTypes(user.id)
+    return { blobs: rows }
+  },
+  {
+    detail: {
+      tags: ['PersonalBlob'],
+      description:
+        'List every personal-blob type the caller has stored, plus its ' +
+        'current kmVersion. Used by the client-side rotation orchestrator.',
+    },
+  },
+)
+
+app.use(permissions(PermissionId.LIBRARY_READ)).get(
+  '/me/blobs/:type',
+  async ({ user, params: { type }, status, t }) => {
+    if (!ALLOWED_TYPE_PATTERN.test(type)) {
+      return status(400, { message: t('errors.personalBlob.invalidType') })
+    }
+    const blob = await getPersonalBlob(user.id, type)
+    // A personal blob is a singleton-per-user slot; "not stored yet" is an
+    // empty slot, not a missing resource. Return 204 (No Content) so clients
+    // (and the network tab) don't treat a fresh/never-synced blob as an error.
+    if (!blob) return status(204)
+    return blob
+  },
+  {
+    params: t.Object({ type: t.String() }),
+    detail: {
+      tags: ['PersonalBlob'],
+      description:
+        'Get a client-encrypted personal blob by type. Returns 204 (No ' +
+        'Content) when the caller has no blob of that type yet.',
+    },
+  },
+)
+
+app.use(permissions(PermissionId.LIBRARY_WRITE)).put(
+  '/me/blobs/:type',
+  async ({ user, params: { type }, body, status, t }) => {
+    if (!ALLOWED_TYPE_PATTERN.test(type)) {
+      return status(400, { message: t('errors.personalBlob.invalidType') })
+    }
+    try {
+      await putPersonalBlob(user.id, type, {
+        encryptedBlob: body.encryptedBlob,
+        nonce: body.nonce ?? '',
+        kmVersion: body.kmVersion ?? 1,
+      })
+    } catch (err) {
+      if (err instanceof StaleKmVersion) {
+        return status(409, { message: err.message, kmVersion: err.current })
+      }
+      throw err
+    }
+    emitIfIntegrationConfig(user.id, type)
+    return { success: true }
+  },
+  {
+    params: t.Object({ type: t.String() }),
+    body: t.Object({
+      encryptedBlob: BLOB,
+      nonce: t.Optional(NONCE),
+      kmVersion: t.Optional(KEY_VERSION),
+    }),
+    detail: {
+      tags: ['PersonalBlob'],
+      description:
+        'Upsert a client-encrypted personal blob by type. `kmVersion` is the ' +
+        'master-key version the blob was sealed under (default 1); 409 when ' +
+        "it isn't the account's current version, so a device holding a " +
+        'rotated-out seed cannot overwrite data sealed under the new one.',
+    },
+  },
+)
+
+app.use(permissions(PermissionId.LIBRARY_WRITE)).delete(
+  '/me/blobs/:type',
+  async ({ user, params: { type }, status, t }) => {
+    if (!ALLOWED_TYPE_PATTERN.test(type)) {
+      return status(400, { message: t('errors.personalBlob.invalidType') })
+    }
+    await deletePersonalBlob(user.id, type)
+    return { success: true }
+  },
+  {
+    params: t.Object({ type: t.String() }),
+    detail: {
+      tags: ['PersonalBlob'],
+      description: 'Delete a client-encrypted personal blob by type',
+    },
+  },
+)
+
+export default app

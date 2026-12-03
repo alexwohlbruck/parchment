@@ -13,12 +13,11 @@
 
 import { watch, type WatchStopHandle } from 'vue'
 import { BaseMarkerLayer, type MarkerData } from './base-marker-layer'
-import { useRouteBuilderStore } from '@/stores/route-builder.store'
-import { useRouteBuilderService } from '@/services/route-builder.service'
+import { useRouteBuilderStore } from '@/stores/library/route-builder.store'
+import { useRouteBuilderService } from '@/services/library/route-builder.service'
 import { getTravelModeColor, getTravelModeCaseColor } from '@/lib/directions/travel-mode-colors'
-import type { MapStrategy } from '@/services/map/providers/map.strategy'
-import RouteBuilderWaypointMarker from '@/components/map/markers/RouteBuilderWaypointMarker.vue'
-import RouteBuilderTurnaroundMarker from '@/components/map/markers/RouteBuilderTurnaroundMarker.vue'
+import type { MapStrategy } from '@/services/map/strategies/map-strategy'
+import { markerComponent } from '@/services/map/marker-components'
 
 export class RouteBuilderLayer extends BaseMarkerLayer {
   private store = useRouteBuilderStore()
@@ -27,7 +26,7 @@ export class RouteBuilderLayer extends BaseMarkerLayer {
   constructor() {
     super({
       idPrefix: 'route-builder-wp-',
-      component: RouteBuilderWaypointMarker,
+      component: markerComponent('routeBuilderWaypoint'),
       zIndex: 4, // above directions waypoints while building
     })
   }
@@ -90,7 +89,7 @@ export class RouteBuilderTurnaroundLayer extends BaseMarkerLayer {
   constructor() {
     super({
       idPrefix: 'route-builder-turn-',
-      component: RouteBuilderTurnaroundMarker,
+      component: markerComponent('routeBuilderTurnaround'),
       zIndex: 4,
     })
   }

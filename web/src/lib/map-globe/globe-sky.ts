@@ -5,7 +5,7 @@ import { ATMOSPHERE_GLSL } from './atmosphere'
 import { GlobeTexture } from './globe-texture'
 import { Exposure, meterExposure } from './exposure'
 import { galacticRotation } from './celestial'
-import { DAYNIGHT_LAYER_ID, globeSunDirection } from '@/lib/daynight/daynight'
+import { DAYNIGHT_LAYER_ID, globeSunDirection } from '@/lib/map-daynight/daynight'
 import type { CustomLayerInterface, CustomRenderMethodInput, Map } from 'maplibre-gl'
 import { LazyProgram } from '@/lib/map/rendering/gl-program'
 

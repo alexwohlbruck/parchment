@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { BED, bedTile, bedsOf } from './beds'
-import { mercator, metresPerUnit, type Chain, type DeckSurface, type Point } from './decks'
+import { mercator, metresPerUnit } from './deck-geometry'
+import { type Chain, type DeckSurface, type Point } from './deck.types'
 
 describe('road beds', () => {
   // A deck running east whose east end, 3 m over flat ground at 100 m, meets a road on the ground.

@@ -1,10 +1,11 @@
 import type { Collection } from '@/types/library.types'
 import type { IconBadge } from '@/types/app.types'
-import type { ThemeColor } from '@/lib/utils'
+import type { ThemeColor } from '@/lib/color/theme-color'
+import type { IconPack } from '@/types/icon.types'
 
 export interface CollectionIcon {
   icon?: string
-  iconPack: 'lucide' | 'maki'
+  iconPack: IconPack
   color: ThemeColor
 }
 

@@ -4,8 +4,8 @@ import { useMediaQuery, useResizeObserver } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
 import { useIntegrationsStore } from '@/stores/integrations.store'
 import { useAuthStore } from '@/stores/auth.store'
-import { fetchIdentityFromServer } from '@/services/identity.service'
-import { useSubscriptionService } from '@/services/subscription.service'
+import { fetchIdentityFromServer } from '@/services/identity/identity.service'
+import { useSubscriptionService } from '@/services/subscription/subscription.service'
 import {
   Dialog,
   DialogContent,
@@ -21,7 +21,7 @@ import IntegrationsSetupStep from './IntegrationsSetupStep.vue'
 import OpenStreetMapStep from './OpenStreetMapStep.vue'
 import ThemeStep from './ThemeStep.vue'
 import WelcomeStep from './WelcomeStep.vue'
-import { stepIndexKey, validateKey, type StepValidateFn } from './types'
+import { stepIndexKey, validateKey, type StepValidateFn } from './context'
 
 type StepId = 'welcome' | 'profile' | 'theme' | 'recovery-key' | 'passkey' | 'integrations' | 'openstreetmap'
 

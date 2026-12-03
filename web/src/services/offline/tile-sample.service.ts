@@ -1,4 +1,4 @@
-import { latToTileY, lngToTileX, tileUrl } from '@/lib/offline/tiles'
+import { latToTileY, lngToTileX, tileUrl } from '@/lib/offline/tile-math'
 import type { Bounds, OfflineSource } from '@/types/offline.types'
 
 const MAX_SAMPLES = 500

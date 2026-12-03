@@ -1,15 +1,6 @@
-import { createRecentsStore } from '@/lib/recents/recents-store'
 import type { AskExchange, AskHistoryDays, AskThread } from '@/types/ask.types'
 import type { Place } from '@/types/place.types'
-
-const DAY_MS = 86_400_000
-
-/** Ask threads, end-to-end encrypted on the account like recent searches. */
-export const askThreads = createRecentsStore<AskThread>({
-  blobType: 'ask-threads',
-  maxEntries: 100,
-  identityOf: thread => thread.id,
-})
+import { DAY_MS } from '@/lib/time'
 
 /** What a place card needs, without reviews, photos and widgets. */
 function compactPlace(place: Place): Place {

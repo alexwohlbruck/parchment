@@ -1,5 +1,6 @@
 import { MIN_DISMOUNT_METERS } from '@/lib/guidance/hazards'
 import type { RouteHazard, RouteHazardKind } from '@/types/directions.types'
+import { canonicalMode } from './travel-mode'
 
 /** What a leg's card warns about, by how the traveller moves. Lights, signs and ordinary crosswalks are just the city. */
 const HEADS_UP: Record<string, RouteHazardKind[]> = {
@@ -27,7 +28,7 @@ const pushed = (hazard: RouteHazard) => (hazard.endDistance ?? hazard.startDista
 
 /** Every hazard on the leg worth warning about, in route order. */
 export function headsUpHazards(segment: HazardSource): RouteHazard[] {
-  const kinds = new Set(HEADS_UP[segment.mode === 'biking' ? 'cycling' : segment.mode ?? ''] ?? [])
+  const kinds = new Set(HEADS_UP[canonicalMode(segment.mode ?? '')] ?? [])
   return (segment.hazards ?? []).filter(hazard => kinds.has(hazard.kind) && (hazard.kind !== 'dismount' || pushed(hazard) >= MIN_DISMOUNT_METERS))
 }
 

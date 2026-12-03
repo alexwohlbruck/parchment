@@ -1,7 +1,7 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppService } from '@/services/app.service'
-import { useFriendsStore } from '@/stores/friends.store'
+import { useFriendsStore } from '@/stores/friends/friends.store'
 import { useFriendLocations } from '@/composables/friends/useFriendLocations'
 
 /** Refresh friends' keys, then their locations, behind a loading toast. */

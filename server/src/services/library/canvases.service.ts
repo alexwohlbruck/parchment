@@ -1,3 +1,5 @@
+import type { PublicLink } from '../../types/library.types'
+import { archivedAtValue } from './archive-sql'
 import { db } from '../../db'
 import {
   canvases,
@@ -6,9 +8,9 @@ import {
   type NewCanvas,
 } from '../../schema/canvases.schema'
 import type { CollectionScheme } from '../../schema/library.schema'
-import { and, eq, desc, getTableColumns, sql } from 'drizzle-orm'
-import { generateId } from '../../util'
-import { randomBytes } from 'node:crypto'
+import { and, eq, desc, getTableColumns } from 'drizzle-orm'
+import { generateId } from '../../lib/id'
+import { newPublicLinkToken } from './public-link-token'
 
 /**
  * Canvases service — persistence for user-built maps.
@@ -196,7 +198,7 @@ export class PublicLinkNotAllowedOnE2eeError extends Error {
 export async function createPublicLink(
   id: string,
   userId: string,
-): Promise<{ publicToken: string; publicRole: 'viewer' } | null> {
+): Promise<PublicLink | null> {
   const canvas = await getCanvasById(id, userId)
   if (!canvas) return null
   if (canvas.scheme !== 'server-key') {
@@ -206,7 +208,7 @@ export async function createPublicLink(
     return { publicToken: canvas.publicToken, publicRole: 'viewer' }
   }
 
-  const token = randomBytes(32).toString('base64url')
+  const token = newPublicLinkToken()
   const [updated] = await db
     .update(canvases)
     .set({
@@ -264,7 +266,7 @@ export async function setCanvasArchived(
 ): Promise<CanvasSummary | undefined> {
   const [updated] = await db
     .update(canvases)
-    .set({ archivedAt: archived ? sql`coalesce(${canvases.archivedAt}, now())` : null })
+    .set({ archivedAt: archivedAtValue(canvases.archivedAt, archived) })
     .where(and(eq(canvases.id, id), eq(canvases.userId, userId)))
     .returning(canvasSummary)
   return updated

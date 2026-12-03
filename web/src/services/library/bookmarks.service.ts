@@ -1,10 +1,11 @@
+import type { ResponseError } from '@/lib/network-errors'
 import { createSharedComposable } from '@vueuse/core'
 import { toast } from '@/lib/toast'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth.store'
 import { useBookmarksStore } from '@/stores/library/bookmarks.store'
 import { useCollectionsStore } from '@/stores/library/collections.store'
-import { useCategoryPaletteStore } from '@/stores/category-palette.store'
+import { useCategoryPaletteStore } from '@/stores/place/category-palette.store'
 import { useSyncStore } from '@/stores/sync.store'
 import { useHistoryStore } from '@/stores/history.store'
 import { useThemeStore } from '@/stores/theme.store'
@@ -16,7 +17,7 @@ import type {
   DecryptedPoint,
 } from '@/types/library.types'
 import { useCollectionsService } from '@/services/library/collections.service'
-import { useEncryptedPointsStore } from '@/stores/library/encrypted-points.store'
+import { useEncryptedPointsStore } from '@/stores/library/private-points.store'
 import { encryptCollectionPoint } from '@/lib/identity/library-crypto'
 import { ref } from 'vue'
 import { api } from '@/lib/api'
@@ -26,19 +27,25 @@ import {
   isRetriableNetworkError,
 } from '@/lib/network-errors'
 import { newOfflineId } from '@/lib/sync/offline-id'
-import { closestThemeColor } from '@/lib/utils'
-import { type FrequentType } from '@/lib/frequents'
+import { closestThemeColor } from '@/lib/color/theme-color'
+import { type FrequentType } from '@/lib/library/frequents'
 import type {
   CreateBookmarkMutation,
   RemoveBookmarkMutation,
   UpdateBookmarkMutation,
-} from '@/services/library/bookmarks.sync'
+} from '@/services/library/bookmark-mutations'
 import { isSamePlace } from '@/lib/library/external-ids'
-import { canWriteCollection } from '@/lib/library/collection-access'
+import { plainClone } from '@/lib/clone'
+import { bookmarkFields } from '@/lib/library/bookmark-fields'
+import {
+  describeSavedChange,
+  isKept,
+  type SavedState,
+} from '@/lib/library/bookmark-history'
 
 /** Plain-JSON snapshot of a (possibly reactive) row, for queue payloads. */
 function snapshot<T>(value: T | undefined): T | undefined {
-  return value === undefined ? undefined : JSON.parse(JSON.stringify(value))
+  return value === undefined ? undefined : plainClone(value)
 }
 
 // TODO: i18n error messages
@@ -71,20 +78,11 @@ export const useBookmarksService = createSharedComposable(() => {
       toast.error(t('services.bookmarks.saveErrorNoCoordinates'))
       return null
     }
-    const placeIcon = place.icon
-    const categoryColor = placeIcon?.category
-      ? categoryPaletteStore.getCategoryColor(placeIcon.category, themeStore.isDark)
+    const category = place.icon?.category
+    const categoryColor = category
+      ? categoryPaletteStore.getCategoryColor(category, themeStore.isDark)
       : null
-    return {
-      externalIds: place.externalIds,
-      name: name || place.name.value || '',
-      address: place.address?.value.formatted,
-      lat: center.lat,
-      lng: center.lng,
-      icon: placeIcon?.icon,
-      iconPack: placeIcon?.iconPack,
-      iconColor: closestThemeColor(categoryColor),
-    }
+    return bookmarkFields(place, center, name, closestThemeColor(categoryColor))
   }
 
   /**
@@ -428,7 +426,8 @@ export const useBookmarksService = createSharedComposable(() => {
         }
         return null
       }
-    } catch (error: any) {
+    } catch (caught) {
+      const error = caught as ResponseError
       if (isRetriableNetworkError(getNetworkErrorKind(error))) {
         return updateOffline()
       }
@@ -506,18 +505,10 @@ export const useBookmarksService = createSharedComposable(() => {
     }
   }
 
-  /** A bookmark as undo puts it back: its row and where it is filed. */
-  type SavedState = { bookmark: Bookmark; collectionIds: string[] } | null
-
   function stateOf(id: string): SavedState {
     const bookmark = snapshot(bookmarksStore.getBookmarkById(id))
     if (!bookmark) return null
     return { bookmark, collectionIds: collectionsStore.getCollectionIdsForBookmark(id) }
-  }
-
-  /** The server keeps a bookmark only while it is filed somewhere or is a frequent. */
-  function isKept(state: SavedState): state is NonNullable<SavedState> {
-    return !!state && (state.collectionIds.length > 0 || !!state.bookmark.frequentType)
   }
 
   /**
@@ -581,32 +572,8 @@ export const useBookmarksService = createSharedComposable(() => {
       .join(', ')
   }
 
-  /** A change from one state to another, in words: "Added X to Coffee". */
   function describe(from: SavedState, to: SavedState, undoing: boolean): string {
-    const name = (to ?? from)?.bookmark.name || t('library.entities.bookmarks.title.singular')
-    if (!isKept(to)) return t('history.removed', { name })
-    const added = to.collectionIds.filter(id => !from?.collectionIds.includes(id))
-    const removed = (from?.collectionIds ?? []).filter(id => !to.collectionIds.includes(id))
-    if (!isKept(from)) {
-      if (undoing) {
-        return added.length
-          ? t('history.putBackIn', { name, collection: collectionNames(added) })
-          : t('history.putBack', { name })
-      }
-      return added.length
-        ? t('history.savedTo', { name, collection: collectionNames(added) })
-        : t('history.saved', { name })
-    }
-    if (added.length) {
-      return t(undoing ? 'history.putBackIn' : 'history.addedTo', {
-        name,
-        collection: collectionNames(added),
-      })
-    }
-    if (removed.length) {
-      return t('history.removedFrom', { name, collection: collectionNames(removed) })
-    }
-    return t(undoing ? 'history.changedBack' : 'history.updated', { name })
+    return describeSavedChange(from, to, undoing, t, collectionNames)
   }
 
   /** Put a bookmark change on the undo stack, and toast it. */
@@ -632,25 +599,11 @@ export const useBookmarksService = createSharedComposable(() => {
     )
   }
 
-  function isBookmarkSaved(bookmark: Bookmark) {
-    if (!bookmark.id) return false
-
-    return bookmarksStore.bookmarks.some(
-      existing => existing.id === bookmark.id,
-    )
-  }
-
-  // ── Frequents (Home / Work / School / Custom) ───────────────────────
   // Frequents are bookmarks tagged with `frequentType`. Unlike ordinary
   // bookmarks they are *standalone* — not linked to any collection — so they
   // have a dedicated fetch since the collection hydrate
   // won't surface them. The same place can still be added to a collection
   // separately. A bookmark carries at most one `frequentType`.
-
-  /** All bookmarks tagged with a frequent type, in save order. */
-  function getFrequentBookmarks(): Bookmark[] {
-    return bookmarksStore.bookmarks.filter(b => b.frequentType)
-  }
 
   /**
    * Replace the store with the user's full bookmark list.
@@ -675,23 +628,6 @@ export const useBookmarksService = createSharedComposable(() => {
       // this runs during boot and the user didn't ask for it.
       console.warn('Failed to fetch bookmarks:', e)
     }
-  }
-
-  /**
-   * Pick a collection to file a newly-created preset into. Prefers the most
-   * recently used collection, else the first writable owned collection.
-   * Returns null when the user has no writable collection at all.
-   */
-  function resolveDefaultCollectionId(): string | null {
-    const writable = collectionsStore.collections.filter(
-      c => canWriteCollection(c) && !c.archivedAt,
-    )
-    if (writable.length === 0) return null
-
-    const lastSaved = collectionsStore.lastSavedCollectionId
-    if (lastSaved && writable.some(c => c.id === lastSaved)) return lastSaved
-
-    return writable[0].id
   }
 
   /** Find the id of an already-saved bookmark matching a place's externalIds. */
@@ -780,8 +716,6 @@ export const useBookmarksService = createSharedComposable(() => {
     createBookmark,
     updateBookmark,
     removeBookmark,
-    isBookmarkSaved,
-    getFrequentBookmarks,
     loadBookmarks,
     fetchBookmarks,
     setFrequent,

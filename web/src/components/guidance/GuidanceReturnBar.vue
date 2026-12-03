@@ -2,12 +2,9 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { storeToRefs } from 'pinia'
 import { ChevronRightIcon, NavigationIcon } from 'lucide-vue-next'
-import { AppRoute } from '@/router'
-import { useGuidanceStore } from '@/stores/guidance.store'
-import { useAppStore } from '@/stores/app.store'
-import { UnitSystem } from '@/types/map.types'
+import { AppRoute } from '@/router/app-route'
+import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import { maneuverKind } from '@/lib/directions/maneuver'
 import { bannerDistance } from '@/lib/guidance/guidance-display'
 import { isAboard } from '@/lib/guidance/guidance-layout'
@@ -16,11 +13,12 @@ import { stageHeadline } from '@/lib/guidance/transit-stage-text'
 import ManeuverIcon from '@/components/directions/ManeuverIcon.vue'
 import RouteBullet from '@/components/transit/bullets/RouteBullet.vue'
 import BackgroundGuidance from './BackgroundGuidance.vue'
+import { useUnits } from '@/composables/useUnits'
 
 const { t } = useI18n()
 const router = useRouter()
 const guidance = useGuidanceStore()
-const { unitSystem } = storeToRefs(useAppStore())
+const { isMetric } = useUnits()
 
 // Drawn a tick late so the navigation view has taken its own route line off the map first.
 const settled = ref(false)
@@ -40,7 +38,7 @@ const headline = computed(() => {
   if (!progress.value) return t('guidance.waitingForLocation')
   return bannerHeadline(guidance.status, !progress.value.puck.snapped, t)
 })
-const distance = computed(() => bannerDistance(progress.value?.distanceToNext ?? 0, unitSystem.value === UnitSystem.METRIC))
+const distance = computed(() => bannerDistance(progress.value?.distanceToNext ?? 0, isMetric.value))
 const road = computed(() =>
   next.value ? bannerRoad(next.value.instruction, kind.value, guidance.nextInstruction, guidance.destinationLabel, t) : '',
 )

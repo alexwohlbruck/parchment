@@ -50,7 +50,7 @@ const BUFFER = SDF_BUFFER
  */
 /**
  * Route shields, named `{network}-{ref_length}` the way Mapbox Standard names
- * its own — see `road-number-shield` in `styles/standard.json`, which resolves
+ * its own — see `road-number-shield` in `scripts/reference/mapbox-standard.json`, which resolves
  * `icon-image` by concatenating the route's network with the length of its
  * ref, and falls back to `default-N` for a network it has no art for.
  *

@@ -2,11 +2,12 @@
 // straight on from the traveller, replanned when they leave it or near its end.
 
 import type { LngLat } from '@/types/map.types'
-import { projectLatLng } from '@/lib/map/movement-interpolation'
 import { edgeAt, type NavHazard, type NavRoute, type NavSegmentInput } from './nav-route'
 import type { PuckState } from './guidance-engine'
 import type { ProgressSummary } from './guidance-display'
 import { upcomingHazard } from './hazards'
+import { canonicalMode } from '@/lib/directions/travel-mode'
+import { projectLatLng } from '@/lib/geo/geodesy'
 
 export type FreeMode = 'driving' | 'cycling' | 'walking'
 export const FREE_MODES: FreeMode[] = ['driving', 'cycling', 'walking']
@@ -19,7 +20,7 @@ const HORIZON: Record<FreeMode, { ahead: number; refresh: number }> = {
 }
 
 export function freeModeFor(mode: string): FreeMode | null {
-  const key = mode === 'biking' ? 'cycling' : mode
+  const key = canonicalMode(mode)
   return (FREE_MODES as string[]).includes(key) ? (key as FreeMode) : null
 }
 

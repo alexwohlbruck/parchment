@@ -40,7 +40,7 @@ test.describe('Settings', () => {
     await gotoApp(page, '/settings/appearance')
     
     // Check URL
-    expect(page.url()).toContain('/settings/appearance')
+    await expect(page).toHaveURL(/\/settings\/appearance/)
     
     // App should be visible
     const app = page.locator('#app')
@@ -51,7 +51,7 @@ test.describe('Settings', () => {
     await gotoApp(page, '/settings/map')
     
     // Check URL
-    expect(page.url()).toContain('/settings/appearance')
+    await expect(page).toHaveURL(/\/settings\/appearance/)
     
     // App should be visible
     const app = page.locator('#app')
@@ -100,7 +100,7 @@ test.describe('Settings', () => {
       await page.waitForTimeout(500)
 
       // Should still be on appearance settings
-      expect(page.url()).toContain('/settings/appearance')
+      await expect(page).toHaveURL(/\/settings\/appearance/)
     }
   })
 })

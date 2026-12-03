@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { ItemIcon, IconBadgeStack } from '@/components/ui/item-icon'
-import { usePlaceBadges } from '@/composables/library/usePlaceBadges'
+import { usePlaceBadges } from '@/composables/place/usePlaceBadges'
 import type { Bookmark } from '@/types/library.types'
 import type { IconBadge } from '@/types/app.types'
 

@@ -2,7 +2,7 @@
  * Two friends in Seattle on the same server: Maya, whom you share with for the
  * afternoon and who is down at Pike Place Market, and Theo, not shared with yet.
  */
-import type { Friendship } from '@/services/friends.service'
+import type { Friendship } from '@/services/friends/friends.service'
 import type { FriendLocation } from '@/composables/friends/useFriendLocations'
 
 function friendship(handle: string, name: string): Friendship {

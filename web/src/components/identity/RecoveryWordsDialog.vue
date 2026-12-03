@@ -2,9 +2,9 @@
 import { defineAsyncComponent, ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
-import { useIdentityStore } from '@/stores/identity.store'
+import { useIdentityStore } from '@/stores/identity/identity.store'
 import { useAppService } from '@/services/app.service'
-import type { RecoveryImportResult } from '@/services/identity.service'
+import type { RecoveryImportResult } from '@/services/identity/identity.service'
 import { toast } from '@/lib/toast'
 import {
   Dialog,
@@ -20,7 +20,7 @@ import { Label } from '@/components/ui/label'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Spinner } from '@/components/ui/spinner'
 import { Code } from '@/components/ui/code'
-import CopyButton from '@/components/CopyButton.vue'
+import CopyButton from '@/components/ui/copy-button/CopyButton.vue'
 import {
   Key,
   KeyRound,
@@ -33,7 +33,7 @@ import {
 
 import RecoveryWordsSetupContent from './RecoveryWordsSetupContent.vue'
 import PasskeyOfferContent from './PasskeyOfferContent.vue'
-import { useDialogCompletion } from '@/composables/useDialogCompletion'
+import { useDialogCompletion } from '@/composables/identity/useDialogCompletion'
 import RecoveryWordsDisplay from './RecoveryWordsDisplay.vue'
 import RecoveryWordCheck from './RecoveryWordCheck.vue'
 import ResetVerifyStep from './ResetVerifyStep.vue'
@@ -190,7 +190,7 @@ function confirmWordsSaved() {
 
 async function handleResetIdentity() {
   const confirmed = await appService.componentDialog({
-    component: (await import('@/components/admin/DeleteConfirmForm.vue')).default,
+    component: (await import('@/components/dialogs/TypeToConfirmForm.vue')).default,
     props: {
       confirmValue: 'RESET',
       warning: t('settings.identity.recoveryKey.reset.confirmDescription'),

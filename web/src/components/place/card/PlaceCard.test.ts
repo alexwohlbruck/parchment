@@ -3,7 +3,7 @@ import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createRouter, createMemoryHistory, type Router } from 'vue-router'
 import PlaceCard from './PlaceCard.vue'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import type { Place } from '@/types/place.types'
 
 // Only `useI18n` is stubbed — the real module is still loaded, since the app's

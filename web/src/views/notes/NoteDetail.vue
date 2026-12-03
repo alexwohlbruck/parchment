@@ -8,7 +8,7 @@ import { useMapService } from '@/services/map/map.service'
 import { useAppService } from '@/services/app.service'
 import { MarkerIds } from '@/types/map.types'
 import { LngLat } from 'maplibre-gl'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import type { OsmNote } from '@/types/notes.types'
 import NoteDetailPanel from '@/components/notes/NoteDetailPanel.vue'
 

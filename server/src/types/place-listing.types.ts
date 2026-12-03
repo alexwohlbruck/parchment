@@ -1,4 +1,4 @@
-import type { VenueIds, VenueProvider } from '../lib/place/booking-venues'
+import type { VenueIds, VenueProvider } from '../lib/place/booking/booking-venues'
 
 export interface ListingSummary {
   id: string

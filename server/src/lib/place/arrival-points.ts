@@ -1,5 +1,5 @@
 import type { Place } from '../../types/place.types'
-import { getPlaceOsmTags, isAreaPlace, isDestination } from '../place-tags'
+import { getPlaceOsmTags, isAreaPlace, isDestination } from './place-tags'
 
 export interface ArrivalBounds {
   north: number

@@ -1,7 +1,8 @@
-import type { LngLatLike, Map as MapboxMap, LngLat as MapboxLngLat } from 'mapbox-gl'
+import type { LngLatLike, Map as MapboxMap } from 'mapbox-gl'
+import type { DefaultLayerUserState } from '@server/schema/layers.schema'
+import type { Serialized } from '@server/types/wire.types'
 import { Map as MaplibreMap } from 'maplibre-gl'
-import { Icon } from '@/types/app.types'
-import type { Image, PointOfView } from 'mapillary-js'
+import type { Image } from 'mapillary-js'
 import { Place } from '@/types/place.types'
 import type { IndoorFocus } from '@/lib/indoor/indoor-venue'
 
@@ -115,9 +116,8 @@ export interface MapSettings {
   /** Extrude the basemap's buildings. */
   buildings3d: boolean
   /**
-   * Draw the scene's repeated objects — trees today, street furniture later —
-   * as models rather than as the flat marks that stand in for them. Split from
-   * `buildings3d`, which used to carry both.
+   * Draw the scene's repeated objects (trees today, street furniture later) as
+   * models rather than as the flat marks that stand in for them.
    */
   objects3d: boolean
   /** Cast shadows and ground occlusion under 3D buildings and objects. MapLibre only. */
@@ -295,23 +295,6 @@ export enum MaplibreLayerType {
   BACKGROUND = 'background',
 }
 
-export type MapboxLayerConfiguration = {
-  id: string
-  type: MapboxLayerType
-  source: string | TileSource
-  slot?: string
-  // Allow any additional properties for layer-specific configuration
-  [key: string]: any
-}
-
-export type MaplibreLayerConfiguration = {
-  id: string
-  type: MaplibreLayerType
-  source: string | TileSource
-  // Allow any additional properties for layer-specific configuration
-  [key: string]: any
-}
-
 export enum LayerType {
   CUSTOM = 'custom',
   STREET_VIEW = 'street-view',
@@ -413,26 +396,6 @@ export interface LayerGroupWithLayers extends LayerGroup {
   layers: Layer[]
 }
 
-export enum StreetViewType {
-  MAPILLARY = 'mapillary',
-  STREET_VIEW = 'street-view',
-}
-
-export type StreetViewImage = {
-  type: StreetViewType
-  id: string
-}
-
-export type PegmanLayerType = {
-  POSITION: 'pegman-position'
-  FOV: 'pegman-fov'
-}
-
-export const PEGMAN_LAYERS: PegmanLayerType = {
-  POSITION: 'pegman-position',
-  FOV: 'pegman-fov',
-} as const
-
 export type Pegman = {
   pov: {
     bearing: number
@@ -487,29 +450,35 @@ export enum UnitSystem {
  * fit lands inside the visible map area (not under the sheets) and re-fires
  * once a drawer animation settles.
  */
+export interface FitBoundsOptions {
+  padding?: number | { top?: number; right?: number; bottom?: number; left?: number }
+  duration?: number
+  maxZoom?: number
+  bearing?: number
+  pitch?: number
+  easing?: (t: number) => number
+  animate?: boolean
+  linear?: boolean
+  essential?: boolean
+}
+
 export type FitBoundsFn = (
   bounds: { minLat: number; minLng: number; maxLat: number; maxLng: number },
-  options?: any,
+  options?: FitBoundsOptions,
 ) => void
 
 export type DefaultStateType = 'layer' | 'group'
 
-export interface DefaultUserStateRow {
-  userId: string
-  templateId: string
-  type: DefaultStateType
-  /**
-   * Whether the user removed this template from their library. `null` means
-   * they never said either way, so the template's `installedByDefault` decides.
-   */
-  hidden: boolean | null
-  visible: boolean | null
-  order: number | null
-  enabled: boolean | null
-  showInLayerSelector: boolean | null
-  groupId: string | null
-  parentGroupId: string | null
-  archivedAt?: string | null
-  createdAt: string
-  updatedAt: string
+export type DefaultUserStateRow = Serialized<DefaultLayerUserState>
+
+export interface DefaultStatePatch {
+  hidden?: boolean | null
+  visible?: boolean | null
+  order?: number | null
+  enabled?: boolean | null
+  showInLayerSelector?: boolean | null
+  groupId?: string | null
+  parentGroupId?: string | null
+  /** Sent as a flag; the server stamps `archivedAt`. */
+  archived?: boolean
 }

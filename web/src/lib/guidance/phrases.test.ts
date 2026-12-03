@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { announcementText, spokenDistance } from './phrases'
-import { translator } from './test-routes'
+import { translator } from '@/test/fixtures/guidance/nav-routes'
 import en from '@/lib/i18n/en-US.json'
 import es from '@/lib/i18n/es-ES.json'
 

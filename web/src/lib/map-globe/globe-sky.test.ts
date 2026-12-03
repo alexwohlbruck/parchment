@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CustomRenderMethodInput, Map } from 'maplibre-gl'
 import { GlobeSky } from './globe-sky'
 import { moonPosition } from './moon'
-import { globeSunDirection } from '@/lib/daynight/daynight'
+import { globeSunDirection } from '@/lib/map-daynight/daynight'
 
 function context() {
   const calls = {

@@ -8,6 +8,7 @@
  */
 import { computed } from 'vue'
 import { WifiIcon } from 'lucide-vue-next'
+import { DELAY_NOTICE_SEC } from '@/lib/transit/transit-departures'
 
 interface Props {
   realTime: boolean
@@ -21,7 +22,6 @@ const props = withDefaults(defineProps<Props>(), {
 })
 
 /** Under a minute off is timetable noise, not news. */
-const DELAY_NOTICE_SEC = 60
 
 const delayLabel = computed(() => {
   const delay = props.delay

@@ -6,7 +6,7 @@ import {
   yourVehicleIds,
   boardRunTripId,
 } from './transit-focus'
-import type { TransitVehiclePosition } from '@/types/multimodal.types'
+import type { TransitVehiclePosition } from '@/types/trip.types'
 
 /**
  * Reducing an itinerary to what the map has to know about it.

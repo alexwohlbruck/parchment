@@ -1,44 +1,17 @@
-import { MapPinIcon, LocateIcon } from 'lucide-vue-next'
 import { capitalize } from '@/lib/string'
-import * as LucideIcons from 'lucide-vue-next'
-import { Component } from 'vue'
 import { Place, type PlaceCategory } from '@/types/place.types'
-import { SearchResultType, AutocompleteResult } from '@/types/search.types'
+import { AutocompleteResult } from '@/types/search.types'
 import { formatAddress } from '@/lib/place/place-details'
-import { AppRoute } from '@/router'
-
-/**
- * Get the appropriate icon for a search result
- */
-export function getSearchResultIcon(place: Place): Component {
-  // Handle current location
-  if (place.id === 'current-location') {
-    return LocateIcon
-  }
-
-  // Handle bookmarks - use the stored icon from the database
-  if (place.placeType.value === 'bookmark' && place.bookmark?.icon) {
-    const iconName = place.bookmark.icon
-    const fullName = iconName.endsWith('Icon') ? iconName : `${iconName}Icon`
-
-    const isValidIcon =
-      fullName !== 'icons' &&
-      typeof LucideIcons[fullName as keyof typeof LucideIcons] === 'function'
-
-    if (isValidIcon) {
-      return LucideIcons[fullName as keyof typeof LucideIcons] as Component
-    }
-  }
-
-  return MapPinIcon
-}
+import { AppRoute } from '@/router/app-route'
+import { CURRENT_LOCATION_ID } from '@/lib/directions/current-location'
+import type { IconPack } from '@/types/icon.types'
 
 /**
  * Get the icon name as a string for use with ItemIcon component
  */
 export function getSearchResultIconName(place: Place): string {
   // Handle current location
-  if (place.id === 'current-location') {
+  if (place.id === CURRENT_LOCATION_ID) {
     return 'Locate'
   }
 
@@ -60,8 +33,8 @@ export function getSearchResultIconName(place: Place): string {
 /**
  * Get the icon pack for a place (lucide or maki)
  */
-export function getSearchResultIconPack(place: Place): 'lucide' | 'maki' {
-  if (place.id === 'current-location') return 'lucide'
+export function getSearchResultIconPack(place: Place): IconPack {
+  if (place.id === CURRENT_LOCATION_ID) return 'lucide'
   if (place.placeType.value === 'bookmark' && place.bookmark?.icon) return 'lucide'
   return place.icon?.iconPack || 'lucide'
 }
@@ -83,7 +56,7 @@ export function getSearchResultName(place: Place): string {
   }
 
   // Handle current location
-  if (place.id === 'current-location') {
+  if (place.id === CURRENT_LOCATION_ID) {
     return place.name?.value || 'Current location'
   }
 
@@ -118,87 +91,6 @@ const GENERIC_PLACE_TYPES = new Set([
   'Area',
   'poi',
 ])
-
-/**
- * Get the description for a search result
- */
-export function getSearchResultDescription(place: Place): string {
-  // Handle current location
-  if (place.id === 'current-location') {
-    return 'Your current location'
-  }
-
-  // Handle bookmarks
-  if (place.placeType.value === 'bookmark') {
-    const parts: string[] = []
-
-    // Get preset type from bookmark if available, otherwise use place type
-    const frequentType = place.bookmark?.frequentType || place.placeType.value
-
-    // Add preset type if it exists and isn't just 'bookmark'
-    if (frequentType && frequentType !== 'bookmark') {
-      parts.push(capitalize(frequentType))
-    } else {
-      parts.push('Saved')
-    }
-
-    // Add address if available
-    const address = formatAddress(place)
-    if (address) {
-      parts.push(address)
-    }
-
-    return parts.join(' • ')
-  }
-
-  // Default to formatted address for regular places
-  return formatAddress(place)
-}
-
-/**
- * Determine the search result type based on the place
- */
-export function getSearchResultType(place: Place): SearchResultType {
-  if (place.id === 'current-location') {
-    return SearchResultType.CURRENT_LOCATION
-  }
-
-  if (place.placeType.value === 'bookmark') {
-    return SearchResultType.BOOKMARK
-  }
-
-  return SearchResultType.PLACE
-}
-
-/**
- * Convert a Place object to a standardized SearchResult
- */
-export function placeToSearchResult(place: Place): any {
-  return {
-    id: place.id,
-    value: place.id,
-    name: getSearchResultName(place),
-    description: getSearchResultDescription(place),
-    icon: getSearchResultIcon(place),
-    type: getSearchResultType(place),
-    place,
-  }
-}
-
-/**
- * Get icon for search result type
- */
-export function getSearchResultTypeIcon(type: SearchResultType): Component {
-  switch (type) {
-    case SearchResultType.CURRENT_LOCATION:
-      return LocateIcon
-    case SearchResultType.BOOKMARK:
-      return MapPinIcon
-    case SearchResultType.PLACE:
-    default:
-      return MapPinIcon
-  }
-}
 
 /**
  * Everything an autocomplete row knows that a `Place` can hold.
@@ -267,7 +159,7 @@ export function autocompleteResultToPlace(result: AutocompleteResult): Place {
   if (result.type === 'current_location') {
     return {
       ...shared,
-      id: 'current-location',
+      id: CURRENT_LOCATION_ID,
       name: { value: result.title },
       externalIds: {},
       address: null,
@@ -301,9 +193,6 @@ export function autocompleteResultToPlace(result: AutocompleteResult): Place {
   } as unknown as Place
 }
 
-/**
- * Create a route for search results
- */
 export function createSearchResultsRoute(options: {
   query?: string
   categoryId?: string
@@ -338,157 +227,3 @@ export function createBrandResultsRoute(brandKey: string, brandName?: string) {
   }
 }
 
-// ── Per-type adapters ─────────────────────────────────────────────────────────
-
-/** Shared source field added to all sourced fields when converting from a search result. */
-function sourceField<T>(value: T) {
-  return { value, sourceId: 'search', timestamp: new Date().toISOString() }
-}
-
-/** Shared empty contact info block. */
-function emptyContactInfo() {
-  return { phone: null, email: null, website: null, socials: {} }
-}
-
-/**
- * Convert a bookmark search result (with metadata.bookmark) to a Place.
- */
-export function adaptBookmarkResult(result: any): Place {
-  const bookmark = result.metadata.bookmark
-  return {
-    id: result.id,
-    name: sourceField(result.title),
-    description: result.description ? sourceField(result.description) : null,
-    geometry: sourceField({
-      type: 'point',
-      center: { lat: bookmark.lat, lng: bookmark.lng },
-    }),
-    photos: [],
-    externalIds: bookmark.externalIds || {},
-    address: bookmark.address ? sourceField({ formatted: bookmark.address }) : null,
-    placeType: sourceField('bookmark'),
-    bookmark: {
-      id: bookmark.id,
-      name: result.title,
-      icon: result.icon || 'map-pin',
-      iconColor: result.color || 'magenta',
-      frequentType: bookmark.frequentType,
-      lat: bookmark.lat,
-      lng: bookmark.lng,
-      address: bookmark.address,
-      externalIds: bookmark.externalIds,
-      userId: 'search-user',
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    },
-    contactInfo: emptyContactInfo(),
-    openingHours: null,
-    ratings: undefined,
-    amenities: {},
-    sources: [],
-    lastUpdated: new Date().toISOString(),
-    createdAt: new Date().toISOString(),
-  } as unknown as Place
-}
-
-/**
- * Convert a current_location search result (with metadata.currentLocation) to a Place.
- */
-export function adaptCurrentLocationResult(result: any): Place {
-  const location = result.metadata.currentLocation
-  return {
-    id: 'current-location',
-    name: sourceField(result.title),
-    description: null,
-    geometry: sourceField({
-      type: 'point',
-      center: { lat: location.lat, lng: location.lng },
-    }),
-    photos: [],
-    externalIds: {},
-    address: null,
-    placeType: sourceField('current_location'),
-    contactInfo: emptyContactInfo(),
-    openingHours: null,
-    ratings: undefined,
-    amenities: {},
-    sources: [],
-    lastUpdated: new Date().toISOString(),
-    createdAt: new Date().toISOString(),
-  } as unknown as Place
-}
-
-/**
- * Convert a place search result (with metadata.place) to a Place.
- */
-export function adaptPlaceResult(result: any): Place {
-  const place = result.metadata.place
-
-  const address = place.address
-    ? sourceField({ formatted: place.address })
-    : result.description
-      ? sourceField({ formatted: result.description })
-      : null
-
-  const contactInfo = {
-    phone: place.contactInfo?.phone ? sourceField(place.contactInfo.phone) : null,
-    email: place.contactInfo?.email ? sourceField(place.contactInfo.email) : null,
-    website: place.contactInfo?.website ? sourceField(place.contactInfo.website) : null,
-    socials: {},
-  }
-
-  const ratings = place.ratings
-    ? {
-        rating: place.ratings.rating ? sourceField(place.ratings.rating) : undefined,
-        reviewCount: place.ratings.reviewCount ? sourceField(place.ratings.reviewCount) : undefined,
-      }
-    : undefined
-
-  const amenities = place.amenities
-    ? Object.fromEntries(
-        Object.entries(place.amenities).map(([key, value]) => [key, sourceField(value)]),
-      )
-    : {}
-
-  return {
-    id: result.id,
-    name: sourceField(result.title),
-    description: result.description ? sourceField(result.description) : null,
-    geometry: sourceField({
-      type: 'point',
-      center: { lat: place.lat, lng: place.lng },
-    }),
-    photos: [],
-    externalIds: place.externalIds || {},
-    address,
-    placeType: sourceField(place.placeType || 'place'),
-    contactInfo,
-    openingHours: place.openingHours ? sourceField(place.openingHours) : null,
-    ratings,
-    amenities,
-    sources: [],
-    lastUpdated: new Date().toISOString(),
-    createdAt: new Date().toISOString(),
-  } as unknown as Place
-}
-
-/**
- * Convert a SearchResult object to a Place object for rich display.
- * Dispatches to the appropriate per-type adapter based on `result.type`.
- */
-export function searchResultToPlace(result: any): Place {
-  if (result.metadata) {
-    if (result.type === 'bookmark' && result.metadata.bookmark) {
-      return adaptBookmarkResult(result)
-    }
-    if (result.type === 'current_location' && result.metadata.currentLocation) {
-      return adaptCurrentLocationResult(result)
-    }
-    if (result.type === 'place' && result.metadata.place) {
-      return adaptPlaceResult(result)
-    }
-  }
-
-  // Fallback to autocomplete conversion for simple results
-  return autocompleteResultToPlace(result)
-}

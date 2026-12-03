@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useIdentityStore } from '@/stores/identity.store'
-import { useAuthService } from '@/services/auth.service'
+import { useIdentityStore } from '@/stores/identity/identity.store'
+import { useAuthService } from '@/services/auth/auth.service'
 import type { Passkey } from '@/types/auth.types'
 import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Spinner } from '@/components/ui/spinner'
-import { useBusyOperation } from '@/composables/useDialogCompletion'
+import { useBusyOperation } from '@/composables/identity/useBusyOperation'
 import { Fingerprint } from 'lucide-vue-next'
 
 const props = defineProps<{

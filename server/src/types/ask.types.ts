@@ -1,13 +1,11 @@
+import type { LatLng } from './geo.types'
 import type { AttributedValue, Place, PlaceDraft, Review } from './place.types'
 import type { IsochroneGeometry } from './isochrone.types'
 import type { QueryIntent } from './search.types'
 import type { MultimodalTripResponse, RoutingPreferences, Vehicle } from './trip.types'
 import type { TripModeToken } from './departure-profile.types'
 
-export interface LatLng {
-  lat: number
-  lng: number
-}
+export type { LatLng } from './geo.types'
 
 /** A spot on the map a question is about, when it has no place to look up. */
 export interface AskPoint extends LatLng {

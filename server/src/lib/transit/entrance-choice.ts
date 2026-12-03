@@ -2,7 +2,7 @@
 // The path inside the station is estimated from the straight line until a station graph exists.
 
 import type { Coordinate } from '../../types/unified-routing.types'
-import { metersBetween } from '../../util/geometry-conversion'
+import { metersBetween } from '../geo/distance'
 
 export type EntrancePurpose = 'enter' | 'exit'
 

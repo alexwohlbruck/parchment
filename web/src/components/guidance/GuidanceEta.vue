@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { formatDurationLong } from '@/lib/time-format'
 import { formatClock } from '@/lib/directions/trip-display'
 import { bannerDistance } from '@/lib/guidance/guidance-display'
-import type { GuidanceProgress } from '@/stores/guidance.store'
+import type { GuidanceProgress } from '@/stores/guidance/guidance.store'
 
 const props = defineProps<{ progress: GuidanceProgress | null; metric: boolean; dash?: boolean }>()
 defineEmits<{ exit: [] }>()

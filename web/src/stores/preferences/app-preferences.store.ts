@@ -4,9 +4,9 @@ import { isBoolean, isStringArray, oneOf, pickKnown, pickValid, type Validators 
 import { POI_STYLES } from '@/lib/map-style/build'
 import { saveAppPreferences } from '@/services/preferences.service'
 import { useAppStore, type HomeSheetStart } from '@/stores/app.store'
-import { useIdentityStore } from '@/stores/identity.store'
-import { useLayerAppearanceStore } from '@/stores/layer-appearance.store'
-import { useMapStore } from '@/stores/map.store'
+import { useIdentityStore } from '@/stores/identity/identity.store'
+import { useLayerAppearanceStore } from '@/stores/layers/layer-appearance.store'
+import { useMapStore } from '@/stores/map/map.store'
 import { allColors, allRadii, colorSchemes, uiThemes, useThemeStore, type ColorScheme, type UiTheme } from '@/stores/theme.store'
 import {
   BASEMAPS,

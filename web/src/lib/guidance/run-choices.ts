@@ -1,5 +1,5 @@
 import { approachReach, type DepartureReachability } from '@/lib/transit/transit-reachability'
-import { SAME_RUN_MS } from '@/lib/transit/run'
+import { SAME_RUN_MS } from '@/lib/transit/transit-run'
 import type { CandidateSet, VehicleCandidate } from './vehicle-switch'
 
 export interface RunChoice {

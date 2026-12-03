@@ -16,7 +16,7 @@ import { defineAsyncComponent, h } from 'vue'
 import { ITEM_ROW_SURFACES } from '@/components/ui/item-row'
 import type { AskExchange } from '@/types/ask.types'
 import type { Place } from '@/types/place.types'
-import type { ShowcaseEntry } from '../components'
+import type { ShowcaseEntry } from '@/embed/showcase-loader'
 
 const AskTrace = defineAsyncComponent(() => import('@/components/ask/AskTrace.vue'))
 const AskAnswer = defineAsyncComponent(() => import('@/components/ask/AskAnswer.vue'))

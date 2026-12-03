@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import { useLocationService } from '@/services/location.service'
+import { useLocationService } from '@/services/friends/location-share.service'
 import { useE2eeLocationBroadcast } from '@/composables/friends/useE2eeLocationBroadcast'
 import { appEventBus } from '@/lib/event-bus'
 import {

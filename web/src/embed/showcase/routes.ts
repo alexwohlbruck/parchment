@@ -3,7 +3,7 @@ import { defineAsyncComponent, h } from 'vue'
 import { useAppStore } from '@/stores/app.store'
 import { UnitSystem } from '@/types/map.types'
 import type { Route } from '@/types/routes.types'
-import type { ShowcaseEntry } from '../components'
+import type { ShowcaseEntry } from '@/embed/showcase-loader'
 
 const RouteCard = defineAsyncComponent(() => import('@/components/library/routes/RouteCard.vue'))
 

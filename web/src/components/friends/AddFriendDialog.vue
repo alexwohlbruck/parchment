@@ -2,8 +2,8 @@
 import { ref, computed } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
-import { useFriendsStore } from '@/stores/friends.store'
-import { useIdentityStore } from '@/stores/identity.store'
+import { useFriendsStore } from '@/stores/friends/friends.store'
+import { useIdentityStore } from '@/stores/identity/identity.store'
 import {
   Dialog,
   DialogContent,
@@ -20,7 +20,8 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Card } from '@/components/ui/card'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { UserPlus, Search, AlertCircle, Check, ExternalLink } from 'lucide-vue-next'
-import type { RemoteUserInfo } from '@/services/friends.service'
+import type { RemoteUserInfo } from '@/services/friends/friends.service'
+import { handleAlias, handleInitials } from '@/lib/identity/handle'
 
 const { t } = useI18n()
 
@@ -62,16 +63,8 @@ const isValidHandle = computed(() => {
   return alias.length >= 3 && domain.length >= 3
 })
 
-function getAlias(handle: string) {
-  return handle.split('@')[0]
-}
-
 function getDomain(handle: string) {
   return handle.split('@')[1]
-}
-
-function getInitials(handle: string) {
-  return getAlias(handle).slice(0, 2).toUpperCase()
 }
 
 async function handleSearch() {
@@ -186,10 +179,10 @@ function handleClose() {
         <Card v-if="resolvedUser && !success" class="p-4">
           <div class="flex items-center gap-3">
             <Avatar class="h-12 w-12">
-              <AvatarFallback>{{ getInitials(resolvedUser.handle) }}</AvatarFallback>
+              <AvatarFallback>{{ handleInitials(resolvedUser.handle) }}</AvatarFallback>
             </Avatar>
             <div class="flex-1 min-w-0">
-              <p class="font-medium">{{ getAlias(resolvedUser.handle) }}</p>
+              <p class="font-medium">{{ handleAlias(resolvedUser.handle) }}</p>
               <p class="text-sm text-muted-foreground flex items-center gap-1">
                 @{{ getDomain(resolvedUser.handle) }}
                 <ExternalLink

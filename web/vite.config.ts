@@ -15,7 +15,7 @@ const host = process.env.TAURI_DEV_HOST
 /**
  * Ship the chunk MapLibre's worker imports, under a content-hashed name.
  *
- * `maplibre.strategy.ts` pulls the worker in with `?url`, which copies the file
+ * `maplibre-strategy.ts` pulls the worker in with `?url`, which copies the file
  * verbatim and hands back its URL. Verbatim means its own
  * `import ... from './maplibre-gl-shared.mjs'` is left exactly as written, and
  * Rollup never sees it, so that sibling is never emitted. The dev server gets
@@ -183,7 +183,7 @@ export default defineConfig({
     // Offline-capable PWA. Custom worker (src/service-worker.ts) precaches only the app
     // shell — the full dist is ~24MB across 1600+ files, mostly lazy chunks
     // that runtime caching picks up as they're used. Registration happens in
-    // src/lib/pwa.ts (production web only, not Tauri).
+    // src/lib/platform/pwa.ts (production web only, not Tauri).
     VitePWA({
       strategies: 'injectManifest',
       srcDir: 'src',

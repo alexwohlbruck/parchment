@@ -1,6 +1,6 @@
 import type { Map as MaplibreMap } from 'maplibre-gl'
 import { CHART_MARKER_LAYER, CHART_PATTERNS, chartPattern, paperGrain, patternId } from '@/lib/map-style/chart-engraving'
-import type { FlavorId } from '@/lib/map-style/build'
+import type { FlavorId } from '@/lib/map-style/tokens'
 
 /** Browned edges, as a sheet that has spent years in a chart table. */
 const VIGNETTE: Record<FlavorId, string> = {

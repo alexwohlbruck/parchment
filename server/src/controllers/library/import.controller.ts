@@ -2,7 +2,7 @@ import { Elysia, t } from 'elysia'
 import { permissions } from '../../middleware/auth.middleware'
 import { makeUserRateLimit } from '../../middleware/rate-limit.middleware'
 import { PermissionId } from '../../types/auth.types'
-import { i18nPlugin } from '../../lib/i18n/plugin'
+import { i18nPlugin } from '../../middleware/i18n.middleware'
 import {
   GuideLinkError,
   MAX_GUIDE_PLACES,

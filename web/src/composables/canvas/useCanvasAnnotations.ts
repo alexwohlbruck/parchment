@@ -16,15 +16,17 @@ import { computed, onScopeDispose, ref, watch } from 'vue'
 import type { Position } from 'geojson'
 import { mapEventBus } from '@/lib/event-bus'
 import { useDrawingSurface } from '@/composables/canvas/useDrawingSurface'
-import { useMapToolsStore } from '@/stores/map-tools.store'
+import { useMapToolsStore } from '@/stores/map/map-tools.store'
 import { useIntegrationsStore } from '@/stores/integrations.store'
-import { themeColorToHex } from '@/lib/utils'
+import { themeColorToHex } from '@/lib/color/theme-color'
 import type { OverlayScene } from '@/composables/canvas/useDrawOverlay'
-import { snapWaypointsToPath } from '@/lib/directions/route-snapping'
+import {
+  snapWaypointsToPath,
+} from '@/services/directions/route-snapping.service'
 import { SUPERSEDED, useLatestRequest } from '@/composables/useLatestRequest'
 import type { RouteMode } from '@/types/routes.types'
 import type { IsochroneMode } from '@server/types/isochrone.types'
-import { fetchIsochroneBands } from '@/lib/directions/isochrone-request'
+import { fetchIsochroneBands } from '@/services/directions/isochrone.service'
 import { contourDurations } from '@/lib/directions/isochrone'
 import type { LngLat, MapEvents } from '@/types/map.types'
 import type {
@@ -34,16 +36,22 @@ import type {
 } from '@/types/canvas.types'
 import {
   annotationFeature,
-  annotationStyle,
-  constrainPosition,
-  smoothStroke,
-  createAnnotation,
   guideFeature,
+} from '@/lib/canvas/annotation-features'
+import {
+  createAnnotation,
   isComplete,
   TOOL_AUTOCOMPLETES,
   TOOL_MINIMUM,
+} from '@/lib/canvas/annotation-tools'
+import {
+  constrainPosition,
+  smoothStroke,
+} from '@/lib/canvas/annotation-geometry'
+import {
+  annotationStyle,
   DEFAULT_ANNOTATION_COLOR,
-} from '@/lib/canvas/canvas-annotations'
+} from '@/lib/canvas/annotation-style'
 import { drawStylePatch, type DrawStyle } from '@/lib/canvas/canvas-draw-style'
 
 /** How close to the first vertex closing a shape starts to pull, in pixels. */
@@ -206,11 +214,10 @@ export function useCanvasAnnotations(options: {
     }
   }
 
-  // ── Route snapping ─────────────────────────────────────────────────────────
   //
   // The Route tool takes the same clicks as Line, then asks the routing engine
   // to follow the network between them — the same call the route builder uses,
-  // via `lib/route-snapping`. The straight line shows until the path lands, so
+  // via `services/directions/route-snapping.service`. The straight line shows until the path lands, so
   // the shape never blinks out while a request is in flight.
 
   const routeMode = ref<RouteMode>('walking')
@@ -243,7 +250,6 @@ export function useCanvasAnnotations(options: {
     }
   }
 
-  // ── Doodles ────────────────────────────────────────────────────────────────
   //
   // The only tool that draws by dragging rather than clicking, so it takes
   // the pointer directly instead of going through the map's click. The map's
@@ -301,7 +307,6 @@ export function useCanvasAnnotations(options: {
     if (active) canvas.addEventListener('pointerdown', onDoodleDown, true)
   }
 
-  // ── Isochrones ─────────────────────────────────────────────────────────────
   //
   // One click sets an origin; the engine supplies the shape. The mark isn't
   // committed until it has one, so a canvas never holds an isochrone that is
@@ -327,9 +332,8 @@ export function useCanvasAnnotations(options: {
         signal,
       }),
     )
-    // Changing the mode or the reach asks again, and the ask it replaced
-    // must leave the origin alone — dropping it there used to lose the mark
-    // outright, since the answer still on its way had nothing to commit to.
+    // A superseded ask must leave the origin alone: the answer still on its
+    // way needs it to commit to.
     if (answer === SUPERSEDED) return
     if (!answer) {
       positions.value = []
@@ -388,14 +392,8 @@ export function useCanvasAnnotations(options: {
   })
 
   /**
-   * The cursor says what the next click will do.
-   *
-   * `crosshair` throughout, because every click while a tool is armed places
-   * a point precisely. Mid-shape used to show `copy`, which the browser
-   * draws as an arrow with a green plus badge — a file-manager cursor that
-   * says "drop a copy here", not "add a vertex". The one distinction worth
-   * drawing is the click that *finishes*: over the vertex that would close
-   * the shape, the cursor turns into a pointer.
+   * `crosshair` while a tool is armed, since every click places a point;
+   * `pointer` over the vertex that would close the shape.
    */
   function applyCursor() {
     if (!tool.value) {
@@ -513,7 +511,6 @@ export function useCanvasAnnotations(options: {
     routed.value = null
     isochrone.value = null
   }
-
 
   function onMapClick(event: MapEvents['click']) {
     if (!tool.value) return

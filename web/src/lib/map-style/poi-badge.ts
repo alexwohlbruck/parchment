@@ -25,22 +25,14 @@
  */
 import { sdfDistance, SDF_BUFFER } from './sdf.mjs'
 import { MARKER_BADGE_RING_WIDTH } from '@/lib/map-marker/marker-metrics.mjs'
-import { addImageDrawer, type MissingImageHost } from '@/lib/map/missing-images'
+import { addImageDrawer, type MissingImageHost } from '@/lib/map/images/missing-images'
 
 /** Marks an image the sprite cannot supply and this module has to build. */
 export const POI_BADGE_PREFIX = 'poi|'
 
 /**
- * The outline, in CSS pixels.
- *
- * It used to be an `icon-halo-width` of 1.5 in the flavor's surface colour — a
- * white ring in daylight. Drawn here it can take a colour of its own, and a
- * shade wider now that it is carrying the badge's edge rather than just
- * separating it from the ground. What that colour is, is the style's call; see
- * `COLOR_TINTS` in `color-tint.ts`.
- *
- * Named apart from the app's own marker ring rather than shared with it — see
- * `marker-metrics.mjs` for why the two differ.
+ * The outline, in CSS pixels; its colour is the style's call (`COLOR_TINTS` in
+ * `color-tint.ts`). Kept apart from the app's marker ring: see `marker-metrics.mjs`.
  */
 const RING_WIDTH = MARKER_BADGE_RING_WIDTH
 
@@ -133,10 +125,6 @@ export function poiBadgeName({ art, plate, ink, ring, lift }: BadgeParts): strin
   return POI_BADGE_PREFIX + [art, plate, ink, ring, lift].join('|')
 }
 
-// ---------------------------------------------------------------------------
-// Colour
-// ---------------------------------------------------------------------------
-
 type Rgba = [number, number, number, number]
 
 /**
@@ -188,10 +176,6 @@ export function parseColor(value: string): Rgba {
 
   return [0, 0, 0, 0]
 }
-
-// ---------------------------------------------------------------------------
-// Masks
-// ---------------------------------------------------------------------------
 
 /**
  * Which pixels lie outside the plate.
@@ -281,10 +265,6 @@ function blur(src: Float32Array, w: number, h: number, radius: number): Float32A
   return second
 }
 
-// ---------------------------------------------------------------------------
-// Composite
-// ---------------------------------------------------------------------------
-
 export type SdfSource = {
   width: number
   height: number
@@ -373,9 +353,8 @@ export function composeBadge(src: SdfSource, parts: BadgeParts): ComposedImage {
       const o = (y + pad) * w + (x + pad)
       plate[o] = outside[i] ? cov[i] : 1
       glyph[o] = outside[i] ? 0 : 1 - cov[i]
-      // A band of `ringPx` outside the plate. Masked to the outside, or the
-      // same band would be drawn around the inside of the knockout as well —
-      // which is the muddy rim a wide `icon-halo-width` used to produce.
+      // A band of `ringPx` outside the plate, masked to the outside so it is
+      // not also drawn around the inside of the knockout.
       ring[o] = outside[i]
         ? Math.min(1, Math.max(0, 0.5 - (dist[i] - ringPx))) - cov[i]
         : 0
@@ -461,10 +440,6 @@ function shift(mask: Float32Array, w: number, h: number, dy: number): Float32Arr
   }
   return out
 }
-
-// ---------------------------------------------------------------------------
-// Wiring
-// ---------------------------------------------------------------------------
 
 /** The slice of MapLibre's `Map` this needs, so the module stays testable. */
 export interface BadgeHost extends MissingImageHost {

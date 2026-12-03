@@ -1,5 +1,6 @@
 import { api } from '@/lib/api'
-import { useNotesStore, parseBbox } from '@/stores/notes.store'
+import { useNotesStore } from '@/stores/notes.store'
+import { parseBbox } from '@/lib/notes/note-tiles'
 import type { OsmNote } from '@/types/notes.types'
 
 export function useNotesService() {

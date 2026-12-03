@@ -16,8 +16,6 @@
  */
 import { createMemoryHistory, createRouter } from 'vue-router'
 
-export { AppRoute } from '@/router/app-route'
-
 const router = createRouter({
   history: createMemoryHistory(),
   routes: [{ path: '/:pathMatch(.*)*', component: { render: () => null } }],

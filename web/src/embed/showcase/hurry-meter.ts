@@ -14,13 +14,13 @@
  * the platform, a later one, with time in hand, the whole ride.
  */
 import { defineAsyncComponent, h, onBeforeUnmount, ref, shallowRef } from 'vue'
-import type { GuidanceProgress } from '@/stores/guidance.store'
+import type { GuidanceProgress } from '@/stores/guidance/guidance.store'
 import type { NavStep } from '@/lib/guidance/nav-route'
 import type { VehicleCandidate, CandidateSet } from '@/lib/guidance/vehicle-switch'
 import { followingRuns, runChoices } from '@/lib/guidance/run-choices'
 import { useNavigationPreferencesStore } from '@/stores/preferences/navigation-preferences.store'
 import type { TripOption, TripsResponse } from '@/types/directions.types'
-import type { ShowcaseEntry } from '../components'
+import type { ShowcaseEntry } from '@/embed/showcase-loader'
 import type { EmbedTripFrame } from '../protocol'
 import { sendToHost } from '../host'
 import { BOSTON_TRIP_ID, bostonParkStreetPlan } from './fixtures/boston-park-street'

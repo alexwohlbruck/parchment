@@ -4,8 +4,8 @@ import { useI18n } from 'vue-i18n'
 import { LockIcon } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import RecoveryWordsDialog from '@/components/identity/RecoveryWordsDialog.vue'
-import { useIdentityStore } from '@/stores/identity.store'
-import { useFriendsStore } from '@/stores/friends.store'
+import { useIdentityStore } from '@/stores/identity/identity.store'
+import { useFriendsStore } from '@/stores/friends/friends.store'
 import type { Collection } from '@/types/library.types'
 
 const props = defineProps<{ collection: Collection }>()

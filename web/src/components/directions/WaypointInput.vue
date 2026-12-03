@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { isCoordinateLabel, waypointLabel } from '@/lib/directions/waypoint-label'
 import draggable from 'vuedraggable'
-import { computed, ref, watch, onMounted } from 'vue'
+import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { XIcon, PlusIcon, Check, LocateFixedIcon, ArrowUpDownIcon, GripVerticalIcon, ClockIcon, EllipsisVerticalIcon } from 'lucide-vue-next'
 import WaypointTimePopover from './WaypointTimePopover.vue'
 import { Button } from '@/components/ui/button'
@@ -12,8 +13,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Waypoint, type WaypointTimeConstraint } from '@/types/map.types'
-import { useDirectionsService } from '@/services/directions.service'
-import { useDirectionsStore } from '@/stores/directions.store'
+import { useDirectionsService } from '@/services/directions/directions.service'
+import { useDirectionsStore } from '@/stores/directions/directions.store'
 import { legHandoffTimes } from '@/lib/directions/leg-times'
 import { cascadeConstraints, stopWindows } from '@/lib/directions/leg-schedule'
 import {
@@ -29,17 +30,15 @@ import {
 } from '@/components/ui/combobox'
 import { Place } from '@/types/place.types'
 import { AutocompleteResult } from '@/types/search.types'
-import { useSearchService } from '@/services/search.service'
+import { useSearchService } from '@/services/search/search.service'
 import { useMapCamera } from '@/composables/map/useMapCamera'
 import { useAbortController } from '@/composables/useAbortController'
-import { cn, useResponsive } from '@/lib/utils'
+import { cn } from '@/lib/utils'
+import { useResponsive } from '@/composables/useResponsive'
 import { useDebounceFn } from '@vueuse/core'
 import { Spinner } from '@/components/ui/spinner'
-import {
-  getSearchResultName,
-  autocompleteResultToPlace,
-} from '@/lib/search/search-result'
-import { useGeolocationService } from '@/services/geolocation.service'
+import { autocompleteResultToPlace } from '@/lib/search/search-result'
+import { useGeolocationService } from '@/services/device/geolocation.service'
 import { useI18n } from 'vue-i18n'
 import { PlaceCard } from '@/components/place/card'
 import {
@@ -49,14 +48,15 @@ import {
 } from '@/services/place/place-display'
 import { ItemIcon } from '@/components/ui/item-icon'
 import { useThemeStore } from '@/stores/theme.store'
-import { fuzzyFilter } from '@/lib/utils'
+import { fuzzyFilter } from '@/lib/fuzzy-filter'
 import { useBookmarksStore } from '@/stores/library/bookmarks.store'
-import { frequentChipMeta, type FrequentType } from '@/lib/frequents'
+import { frequentChipMeta, type FrequentType } from '@/lib/library/frequents'
 import type { Bookmark } from '@/types/library.types'
 import { storeToRefs } from 'pinia'
 import { useArrivalPoints } from '@/composables/directions/useArrivalPoints'
 import { useDestinationArrivals } from '@/composables/directions/useDestinationArrivals'
 import { SHOWN_BEFORE_MORE, visibleArrivalPoints } from '@/lib/directions/arrival-points'
+import { CURRENT_LOCATION_ID, hasUsableFix } from '@/lib/directions/current-location'
 
 const searchService = useSearchService()
 const mapCamera = useMapCamera()
@@ -131,20 +131,30 @@ const inputTexts = ref<string[]>([])
 const userModifiedInputs = ref<Set<number>>(new Set())
 const blurPhase = ref<Record<number, 'out' | 'wipe'>>({})
 
-const BLUR_OUT_MS = 200
 const SWAP_AT_MS = 100 // swap text while blur-out is still fading
 const WIPE_IN_MS = 1300
 
+const swapTimers = new Set<ReturnType<typeof setTimeout>>()
+
+function swapLater(run: () => void, ms: number) {
+  const timer = setTimeout(() => {
+    swapTimers.delete(timer)
+    run()
+  }, ms)
+  swapTimers.add(timer)
+}
+
+onBeforeUnmount(() => swapTimers.forEach(clearTimeout))
+
 function triggerTextSwap(index: number, newText: string) {
-  // Phase 1: blur out old text on the input
   blurPhase.value[index] = 'out'
 
-  setTimeout(() => {
-    // Swap text mid-blur and start wipe — overlaps with tail of blur-out
+  swapLater(() => {
+    // Swapped while the blur-out is still fading, so the two overlap.
     inputTexts.value[index] = newText
     blurPhase.value[index] = 'wipe'
 
-    setTimeout(() => {
+    swapLater(() => {
       delete blurPhase.value[index]
     }, WIPE_IN_MS)
   }, SWAP_AT_MS)
@@ -158,10 +168,10 @@ watch(
     newWaypoints.forEach((waypoint, index) => {
       // Only update input text if user hasn't manually modified it
       if (!userModifiedInputs.value.has(index)) {
-        const newText = getWaypointName(waypoint)
+        const newText = waypointLabel(waypoint)
         const oldText = inputTexts.value[index] || ''
         // Animate blur swap only when resolving a name from coordinates
-        const isCoordText = /^-?\d+\.\d+,\s*-?\d+\.\d+$/.test(oldText)
+        const isCoordText = isCoordinateLabel(oldText)
         if (newText && newText !== oldText && isCoordText) {
           triggerTextSwap(index, newText)
         } else {
@@ -252,26 +262,6 @@ function timeProps(index: number) {
   }
 }
 
-function getWaypointName(waypoint: Waypoint) {
-  // Current location renders as a chip beside the caret, so the field itself
-  // stays empty — see `isCurrentLocationChip`.
-  if (waypoint.place?.id === 'current-location') return ''
-  if (waypoint.place) {
-    const placeName = getSearchResultName(waypoint.place as Place)
-    // If place exists but has no name, fall back to coordinates
-    if (placeName) {
-      return placeName
-    }
-  }
-  if (waypoint.lngLat) {
-    // Show coordinates as fallback if no place name available
-    return `${waypoint.lngLat.lat.toFixed(5)}, ${waypoint.lngLat.lng.toFixed(
-      5,
-    )}`
-  }
-  return ''
-}
-
 function selectPlace(index: number, place: Place) {
   const newWaypoints = [...waypoints.value]
 
@@ -289,7 +279,7 @@ function selectPlace(index: number, place: Place) {
   pickedHere.add(place.id)
 
   // Update input text to show the selected place name
-  inputTexts.value[index] = getWaypointName(newWaypoints[index])
+  inputTexts.value[index] = waypointLabel(newWaypoints[index])
 
   // Clear user-modified flag since we're setting a system value
   userModifiedInputs.value.delete(index)
@@ -445,7 +435,7 @@ const getAutocomplete = useDebounceFn(async (index: number, value: string) => {
  */
 function isCurrentLocationChip(index: number): boolean {
   return (
-    waypoints.value[index]?.place?.id === 'current-location' &&
+    waypoints.value[index]?.place?.id === CURRENT_LOCATION_ID &&
     !inputTexts.value[index]
   )
 }
@@ -469,7 +459,7 @@ const waypointMarks = computed(() =>
       // a mark, its own glyph or the pin. Current location is the exception:
       // the chip inside the field already carries that mark.
       showGlyph:
-        (ownIcon || index > 0) && waypoint.place?.id !== 'current-location',
+        (ownIcon || index > 0) && waypoint.place?.id !== CURRENT_LOCATION_ID,
     }
   }),
 )
@@ -489,17 +479,13 @@ const isCurrentLocationUsed = computed(() =>
 // Create current location autocomplete result
 const createCurrentLocationResult = (): AutocompleteResult | null => {
   if (
-    !isGeolocationSupported.value ||
-    !coords.value.latitude ||
-    !coords.value.longitude ||
-    coords.value.latitude === Infinity ||
-    coords.value.longitude === Infinity
+    !isGeolocationSupported.value || !hasUsableFix(coords.value)
   ) {
     return null
   }
 
   return {
-    id: 'current-location',
+    id: CURRENT_LOCATION_ID,
     type: 'current_location',
     title: t('directions.currentLocation', 'Current location'),
     description: t(

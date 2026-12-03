@@ -8,13 +8,13 @@ import { defineAsyncComponent, h } from 'vue'
 import { shareExpiry } from '@/lib/friends/share-duration'
 import { useVehiclesStore } from '@/stores/vehicles.store'
 import type { FriendLocation } from '@/composables/friends/useFriendLocations'
-import type { Friendship } from '@/services/friends.service'
-import type { UserVehicle } from '@/types/multimodal.types'
-import type { ShowcaseEntry } from '../components'
+import type { Friendship } from '@/services/friends/friends.service'
+import type { UserVehicle } from '@/types/trip.types'
+import type { ShowcaseEntry } from '@/embed/showcase-loader'
 import { friends as fixtureFriends } from './fixtures/friends'
 
 const FriendCard = defineAsyncComponent(() => import('@/components/friends/FriendCard.vue'))
-const TrackersList = defineAsyncComponent(() => import('@/components/trackers/TrackersList.vue'))
+const VehicleList = defineAsyncComponent(() => import('@/components/vehicles/VehicleList.vue'))
 
 const STAMP = '2026-09-02T18:00:00.000Z'
 
@@ -46,7 +46,7 @@ function bike(): UserVehicle {
     locationUpdatedAt: new Date(Date.now() - 15 * 60_000).toISOString(),
     createdAt: STAMP,
     updatedAt: STAMP,
-  }
+  } as UserVehicle
 }
 
 export default {
@@ -57,7 +57,7 @@ export default {
     return () =>
       h('div', { class: 'flex flex-col gap-1 pointer-events-none select-none', inert: true }, [
         h(FriendCard, { friend, friendLocation: location, locationConfig: share }),
-        h(TrackersList),
+        h(VehicleList),
       ])
   },
 } satisfies ShowcaseEntry

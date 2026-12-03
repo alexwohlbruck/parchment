@@ -4,6 +4,7 @@ import { haversineMeters } from '@/lib/geo/geo-line'
 import { headsUpHazards } from './leg-heads-up'
 import { getEdgeColor, PROFILE_TABS, type RouteProfileType } from './route-profile-colors'
 import type { RouteEdgeSegment, RouteHazard, TravelMode } from '@/types/directions.types'
+import { canonicalMode } from './travel-mode'
 
 /** Less climbing than this across the trip, and the profile is a flat line not worth the room. */
 export const MIN_PROFILE_GAIN_METERS = 10
@@ -143,7 +144,7 @@ export function stripX(model: TripStripModel, segments: StripSegment[], index: n
 
 /** Whether a leg can be coloured by `profile`: a leg on foot or bike, of a mode the profile covers, with edge data. */
 export function canColorBy(segment: StripSegment, profile: RouteProfileType): boolean {
-  const mode = (segment.mode === 'biking' ? 'cycling' : segment.mode) as TravelMode
+  const mode = canonicalMode(segment.mode) as TravelMode
   return selfPowered(segment.mode) && !!segment.edgeSegments?.length && !!PROFILE_TABS.find(t => t.id === profile)?.modes.includes(mode)
 }
 

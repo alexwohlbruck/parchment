@@ -5,7 +5,7 @@ import {
   projectOntoShape,
 } from '@/lib/transit/route-projection'
 import type { RouteDetailStop } from '@/types/transit.types'
-import type { TransitVehiclePosition } from '@/types/multimodal.types'
+import type { TransitVehiclePosition } from '@/types/trip.types'
 
 /** Four stops on a due-north line, 1000m apart in the route's own metric. */
 const stops: RouteDetailStop[] = [

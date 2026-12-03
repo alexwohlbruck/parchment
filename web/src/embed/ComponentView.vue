@@ -10,7 +10,7 @@
 import { onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
 import { useThemeStore } from '@/stores/theme.store'
 import { sendToHost as send } from './host'
-import type { ShowcaseEntry } from './components'
+import type { ShowcaseEntry } from './showcase-loader'
 
 /** Loaded before mounting (main.ts), so the view exists from the first render. */
 const props = defineProps<{ entry: ShowcaseEntry | null }>()

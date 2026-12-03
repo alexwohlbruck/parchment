@@ -6,7 +6,7 @@ const profiles: Record<string, { tokenId: string; unlimited: boolean }> = {
   pat_ordinary: { tokenId: 'tok-ordinary', unlimited: false },
 }
 
-mock.module('../services/access-token.service', () => ({
+mock.module('../services/auth/access-token.service', () => ({
   isScopedTokenSecret: (secret: string) => secret.startsWith('pat_'),
   tokenRateProfile: async (secret: string) => profiles[secret] ?? null,
 }))

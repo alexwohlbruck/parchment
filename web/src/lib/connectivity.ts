@@ -42,8 +42,6 @@ export const connectivityStatus = computed<ConnectivityStatus>(() => {
   return 'online'
 })
 
-// ── Probing ─────────────────────────────────────────────────────────────
-
 /**
  * Injected by the API layer (`configureConnectivityProbe`). Resolves true
  * when the server answered — with any HTTP status.
@@ -97,8 +95,6 @@ export function configureConnectivityProbe(fn: () => Promise<boolean>): void {
   probe = fn
 }
 
-// ── Evidence from the request layer ─────────────────────────────────────
-
 export function reportServerReachable(): void {
   stopProbing()
   serverReachable.value = true
@@ -139,8 +135,6 @@ export function checkConnectivityNow(): Promise<boolean> {
 function syncNavigatorOnline(): void {
   if (typeof navigator !== 'undefined') navigatorOnline.value = navigator.onLine
 }
-
-// ── Browser events ──────────────────────────────────────────────────────
 
 if (typeof window !== 'undefined') {
   window.addEventListener('online', () => {

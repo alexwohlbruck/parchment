@@ -1,5 +1,5 @@
 import { distance } from '@turf/turf'
-import { planTripFor } from '../planned-trip.service'
+import { planTripFor } from '../directions/planned-trip.service'
 import { createRoute, getRouteById, getRoutes, updateRoute } from '../library/routes.service'
 import { requireLibrary } from './ask-library-tools'
 import { pathFromTrip, type RoutePath } from '../../lib/directions/route-path'
@@ -123,7 +123,7 @@ const editRoute: AskTool<{
   async run(args, context) {
     await requireLibrary(context.userId)
     const route = await getRouteById(args.id, context.userId)
-    const body = route?.body as RouteBody | null | undefined
+    const body = route?.body
     if (!route || route.scheme !== 'server-key' || !body) {
       throw new AskToolError(`Can't change route ${args.id}: use an id create_route or my_routes returned.`)
     }

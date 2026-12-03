@@ -1,5 +1,7 @@
 // Which puck each travel mode draws during navigation, and how big it is drawn.
 
+import { EQUATOR_CIRCUMFERENCE_M } from '@/lib/geo/earth'
+
 export type VehicleModel = 'hatchback' | 'suv' | 'pickup' | 'bike'
 export type VehicleIndicator = 'arrow' | VehicleModel
 export type PuckMode = 'walking' | 'cycling' | 'driving'
@@ -76,7 +78,6 @@ export function hexToLinear(hex: string): [number, number, number] {
   return [channel((n >> 16) & 255), channel((n >> 8) & 255), channel(n & 255)]
 }
 
-const EARTH_CIRCUMFERENCE = 40075016.686
 /** On-screen length a model aims for, in CSS pixels. */
 const TARGET_PIXELS: Record<VehicleModel, number> = { hatchback: 64, suv: 68, pickup: 72, bike: 56 }
 /** The most a model is enlarged past life size, so zoomed-out views do not draw a city block of car. */
@@ -87,7 +88,7 @@ const MAX_EXAGGERATION = 10
  * on screen, never smaller than life and never past the cap.
  */
 export function vehicleScale(model: VehicleModel, length: number, zoom: number, lat: number): number {
-  const metresPerPixel = (EARTH_CIRCUMFERENCE * Math.cos((lat * Math.PI) / 180)) / (512 * 2 ** zoom)
+  const metresPerPixel = (EQUATOR_CIRCUMFERENCE_M * Math.cos((lat * Math.PI) / 180)) / (512 * 2 ** zoom)
   const wanted = (TARGET_PIXELS[model] * metresPerPixel) / length
   return Math.min(MAX_EXAGGERATION, Math.max(1, wanted))
 }

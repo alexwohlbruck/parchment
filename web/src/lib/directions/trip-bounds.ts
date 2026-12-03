@@ -1,11 +1,5 @@
 import type { TripsResponse } from '@/types/directions.types'
-
-export interface Bounds {
-  minLat: number
-  minLng: number
-  maxLat: number
-  maxLng: number
-}
+import type { LatLngBounds } from '@/lib/geo/map-bounds'
 
 /**
  * Bounds of the visible trips' geometry plus the requested waypoints, which
@@ -14,7 +8,7 @@ export interface Bounds {
 export function tripsBounds(
   trips: TripsResponse,
   visibleTripIds: Set<string>,
-): Bounds | null {
+): LatLngBounds | null {
   const bounds = { minLat: Infinity, minLng: Infinity, maxLat: -Infinity, maxLng: -Infinity }
   const extend = (c: { lat?: unknown; lng?: unknown } | null | undefined) => {
     if (typeof c?.lat !== 'number' || typeof c.lng !== 'number') return
@@ -40,7 +34,7 @@ export function tripsBounds(
 
 /** The view already frames these bounds: they sit inside it and span at least `fill` of it one way or the other. */
 export function boundsFillView(
-  bounds: Bounds,
+  bounds: LatLngBounds,
   view: { north: number; south: number; east: number; west: number } | null,
   fill = 0.5,
 ): boolean {

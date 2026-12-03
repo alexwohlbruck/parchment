@@ -2,9 +2,10 @@ import { Elysia, t } from 'elysia'
 import { requireAuth } from '../../middleware/auth.middleware'
 import { permissions } from '../../middleware/auth.middleware'
 import { PermissionId } from '../../types/auth.types'
-import * as layersService from '../../services/layers.service'
+import * as layersService from '../../services/library/layers.service'
 import { LAYER_TYPES, MAP_ENGINES } from '../../schema/layers.schema'
-import { i18nPlugin } from '../../lib/i18n/plugin'
+import { i18nPlugin } from '../../middleware/i18n.middleware'
+import { notFound } from './not-found'
 
 const app = new Elysia().use(i18nPlugin)
 
@@ -20,10 +21,6 @@ function withArchivedAt<T extends { archived?: boolean }>({ archived, ...rest }:
 
 // Each route is wrapped in .group('') to isolate the permissions()
 // middleware — Elysia's .use() leaks to all subsequent routes otherwise.
-
-// ============================================================================
-// USER-OWNED LAYERS (the user's own custom layers)
-// ============================================================================
 
 app.group('', (g) =>
   g
@@ -86,8 +83,7 @@ app.group('', (g) =>
       async ({ user, params: { id }, body, set, t }) => {
         const layer = await layersService.updateLayer(id, user.id, withArchivedAt(body))
         if (!layer) {
-          set.status = 404
-          return { error: t('errors.library.layerNotFound') }
+          return notFound(set, t('errors.library.layerNotFound'))
         }
         return layer
       },
@@ -134,10 +130,6 @@ app.group('', (g) =>
       },
     ),
 )
-
-// ============================================================================
-// LAYER GROUPS (the user's own custom groups)
-// ============================================================================
 
 app.group('', (g) =>
   g
@@ -191,8 +183,7 @@ app.group('', (g) =>
       async ({ user, params: { id }, body, set, t }) => {
         const group = await layersService.updateLayerGroup(id, user.id, withArchivedAt(body))
         if (!group) {
-          set.status = 404
-          return { error: t('errors.library.layerGroupNotFound') }
+          return notFound(set, t('errors.library.layerGroupNotFound'))
         }
         return group
       },
@@ -237,10 +228,6 @@ app.group('', (g) =>
       },
     ),
 )
-
-// ============================================================================
-// MOVE / REORDER (user-owned rows only)
-// ============================================================================
 
 app.group('', (g) =>
   g
@@ -324,10 +311,6 @@ app.group('', (g) =>
       },
     ),
 )
-
-// ============================================================================
-// DEFAULT TEMPLATES + USER STATE
-// ============================================================================
 
 app.group('', (g) =>
   g

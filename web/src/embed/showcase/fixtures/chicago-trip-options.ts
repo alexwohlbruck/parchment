@@ -158,7 +158,7 @@ export function chicagoTripOptions(anchorMs: number): TripsResponse {
         totalDuration: Math.round((end.getTime() - start.getTime()) / 1000),
         totalDistance: segments.reduce((sum, s) => sum + (s.distance ?? 0), 0),
       },
-      segments,
+      segments: segments as unknown as TripOption['segments'],
       ...rest,
     }
   }

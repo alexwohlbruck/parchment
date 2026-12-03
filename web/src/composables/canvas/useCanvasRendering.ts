@@ -23,16 +23,16 @@
  * it, so a render pass that rebuilds everything is one the user can feel.
  */
 
-import { withEmissive } from '@/lib/map/mapbox-style-compat'
+import { withEmissive } from '@/lib/map/style/mapbox-style-compat'
 import { onScopeDispose, watch, type ComputedRef } from 'vue'
 import { storeToRefs } from 'pinia'
-import { useMapStore } from '@/stores/map.store'
+import { useMapStore } from '@/stores/map/map.store'
 import { mapEventBus } from '@/lib/event-bus'
-import { useLayersStore } from '@/stores/layers.store'
+import { useLayersStore } from '@/stores/layers/layers.store'
 import { useBookmarksStore } from '@/stores/library/bookmarks.store'
-import { useEncryptedPointsStore } from '@/stores/library/encrypted-points.store'
+import { useEncryptedPointsStore } from '@/stores/library/private-points.store'
 import { useCollectionsStore } from '@/stores/library/collections.store'
-import type { MapStrategy } from '@/services/map/providers/map.strategy'
+import type { MapStrategy } from '@/services/map/strategies/map-strategy'
 import { NON_OVERLAY_LAYER_TYPES, type Layer } from '@/types/map.types'
 import type {
   CanvasAnnotation,
@@ -44,172 +44,37 @@ import {
   buildSavedPlacesGeoJSON,
   savedPlaceIconSpecs,
   type CollectionStyle,
-} from '@/lib/map/saved-places-features'
-import { ensureIconImages } from '@/lib/map/map-icon-images'
-import { resolveSpecBounds } from '@/lib/layer-editor/bounds'
+} from '@/lib/layers/saved-places-features'
+import { ensureIconImages } from '@/lib/map/images/map-icon-images'
+import { resolveSpecBounds } from '@/services/layers/layer-bounds.service'
 import {
   annotationIconSpecs,
   annotationMarkerSpecs,
-  annotationsCollection,
-  annotationStyle,
-} from '@/lib/canvas/canvas-annotations'
-import {
-  ensureMarkerImages,
-  markerLayers,
-  type MarkerShape,
-} from '@/lib/map-marker'
+} from '@/lib/canvas/annotation-style'
+import { ensureMarkerImages } from '@/lib/map-marker'
 import { canvasStack, stackDrawOrder } from '@/lib/canvas/canvas-stack'
-import type {
-  AnnotationStrokeCap,
-  AnnotationStrokeStyle,
-} from '@/types/canvas.types'
 import { presetLayers } from '@/lib/canvas/data-presets'
 import { useRoutesStore } from '@/stores/library/routes.store'
-import { useFriendLocationFeatures } from '@/composables/friends/useFriendLocationFeatures'
-import { themeColorToHex } from '@/lib/utils'
+import {
+  useFriendLocationFeatures,
+} from '@/composables/friends/useFriendLocationFeatures'
+import { themeColorToHex } from '@/lib/color/theme-color'
 import { useThemeStore } from '@/stores/theme.store'
-import { MapEngine } from '@/types/map.types'
 import {
   BOOKMARKS_CIRCLES_LAYER_CONFIG,
   BOOKMARKS_ICONS_LAYER_CONFIG,
-  MARKER_CIRCLE_RADIUS,
-  MARKER_CONTRAST_COLOR,
-  MARKER_ICON_SIZE,
-} from '@/constants/layers'
-
-/**
- * The bare glyph a `disc` pin wears, under the same image-id scheme saved
- * places use — a pin on a canvas is the same kind of thing as a pin in your
- * library, so it draws from the same registered images.
- */
-const PIN_GLYPH_IMAGE = (BOOKMARKS_ICONS_LAYER_CONFIG.configuration.layout as
-  | Record<string, unknown>
-  | undefined)?.['icon-image']
-
-/**
- * Label colours follow the basemap's lighting, the way the basemap's own
- * labels do: dark text inside a light halo by day, light text inside a dark
- * one at night. A label that doesn't turn with the map is illegible half the
- * time — white-on-white by day, or a dark smear at night.
- *
- * The app's dark mode is what drives the lighting today: it is the only
- * thing that sets Mapbox's `lightPreset` or reloads MapLibre's style. If the
- * preset ever becomes settable on its own, this should read it instead.
- */
-const LABEL_COLORS = {
-  day: { text: '#1f2937', halo: '#ffffff', haloWidth: 1.2 },
-  // A dark halo needs a little more of itself to read against bright ground.
-  night: { text: '#f9fafb', halo: '#0b1220', haloWidth: 1.5 },
-} as const
-
-/**
- * Paint keys that take an emissive strength, by layer type.
- *
- * Mapbox Standard lights the map: at night everything is dimmed as though
- * the sun had gone down, which is right for buildings and wrong for a mark
- * someone drew. Emissive strength says "this makes its own light", so a
- * canvas keeps the colour it was given whatever the hour. MapLibre has no
- * such property and rejects the layer outright, so this only goes on where
- * the engine understands it.
- */
-/**
- * Dash patterns, in multiples of the line's own width so they hold their
- * proportions as a stroke thickens. `line-dasharray` is one of the few paint
- * properties neither engine will read from a feature, so each pattern gets
- * its own layer and the features are filtered between them.
- */
-const STROKE_DASHES: Record<string, number[] | undefined> = {
-  solid: undefined,
-  dashed: [2, 1.5],
-  dotted: [0.2, 1.8],
-}
-
-/** The tools that draw an area, and so need a fill layer under them. */
-const AREA_TOOLS = new Set(['polygon', 'rectangle', 'circle', 'isochrone'])
-
-/**
- * What a run of marks actually asks the style for.
- *
- * A run used to be given every layer any mark could ever need — a fill, four
- * pin layers, a halo and a label layer — whether or not anything in it drew
- * an area or was a pin. Most of them could never match a feature, and a
- * canvas with marks between its layers pays for the whole set again in every
- * run. So the run is read once, and asked for only what it uses.
- *
- * The dash-and-cap pairs come out the same way, and for a harder reason:
- * neither can be read from a feature, so each pair in use needs a line layer
- * of its own. A canvas of solid round-ended marks costs the single one it
- * always did.
- */
-interface RunLayers {
-  strokes: { style: AnnotationStrokeStyle; cap: AnnotationStrokeCap }[]
-  /** The marker shapes its pins wear; one set of layers each. */
-  shapes: MarkerShape[]
-  fill: boolean
-  labels: boolean
-}
-
-function runLayers(annotations: CanvasAnnotation[]): RunLayers {
-  const strokes = new Map<
-    string,
-    { style: AnnotationStrokeStyle; cap: AnnotationStrokeCap }
-  >()
-  const shapes = new Set<MarkerShape>()
-  let fill = false
-  let labels = false
-
-  for (const annotation of annotations) {
-    const style = annotationStyle(annotation)
-    if (annotation.tool === 'pin') {
-      shapes.add(style.markerShape)
-    } else {
-      // Pins draw no stroke, so they ask for no line layer.
-      strokes.set(`${style.strokeStyle}|${style.strokeCap}`, {
-        style: style.strokeStyle,
-        cap: style.strokeCap,
-      })
-    }
-    if (AREA_TOOLS.has(annotation.tool)) fill = true
-    if (annotation.label && annotation.labelVisible !== false) labels = true
-  }
-
-  return { strokes: [...strokes.values()], shapes: [...shapes], fill, labels }
-}
-
-/**
- * The serialised form of a source's data, remembered against the object it
- * came from.
- *
- * A canvas can hold megabytes of imported GeoJSON, and it is handed over as
- * the same object on every pass — so serialising it only to find it had not
- * changed was the most expensive thing a render pass did. Marks are rebuilt
- * each pass and miss the cache, but there is little of them.
- */
-const dataSignatures = new WeakMap<object, string>()
-
-function dataSignature(data: unknown): string {
-  if (typeof data !== 'object' || data === null) return JSON.stringify(data)
-  const cached = dataSignatures.get(data)
-  if (cached !== undefined) return cached
-  const signature = JSON.stringify(data)
-  dataSignatures.set(data, signature)
-  return signature
-}
-
-/**
- * A source spec split in two, because the halves cost different things to
- * act on: everything but the data, which can only be changed by rebuilding
- * the source, and the data itself, which a live source will take in place.
- */
-interface SourceSignature {
-  shape: string
-  data: string
-}
-
-function sourceSignature(spec: Record<string, unknown>): SourceSignature {
-  const { data, ...shape } = spec
-  return { shape: JSON.stringify(shape), data: dataSignature(data) }
-}
+} from '@/lib/layers/core-layers'
+import {
+  type SourceSignature,
+  sourceSignature,
+} from '@/lib/canvas/render/source-signature'
+import {
+  EMPTY_PLAN,
+  scopedId,
+  toLayer,
+  type LayerPlan,
+} from '@/lib/canvas/render/layer-plans'
+import { annotationRunPlan } from '@/lib/canvas/render/annotation-layers'
 
 export interface RenderableCanvas {
   id: string
@@ -221,35 +86,6 @@ export interface RenderableCanvas {
    * the style so it isn't painted twice, slightly out of step with itself.
    */
   suppressedAnnotationId?: string | null
-}
-
-/**
- * `canvas-<key>-<canvasId>-<layerId>`, with a suffix for multi-layer kinds.
- * The key is what keeps two live renderers off each other's layers.
- */
-function scopedId(
-  key: string,
-  canvasId: string,
-  layerId: string,
-  suffix = '',
-) {
-  return `canvas-${key}-${canvasId}-${layerId}${suffix}`
-}
-
-function toLayer(
-  id: string,
-  configuration: Record<string, unknown>,
-  visible: boolean,
-): Layer {
-  return {
-    id,
-    name: id,
-    showInLayerSelector: false,
-    visible,
-    order: 0,
-    groupId: null,
-    configuration: { ...configuration, id },
-  } as unknown as Layer
 }
 
 export function useCanvasRendering(
@@ -300,15 +136,6 @@ export function useCanvasRendering(
       resolveColor: themeColorToHex,
     })
   }
-
-  interface LayerPlan {
-    /** Style-spec sources this layer needs, keyed by the id they go in under. */
-    sources: Record<string, Record<string, unknown>>
-    /** Map layers, each already pointing at a source id rather than a spec. */
-    layers: Layer[]
-  }
-
-  const EMPTY_PLAN: LayerPlan = { sources: {}, layers: [] }
 
   /**
    * What one canvas layer resolves to. Pure apart from registering sprite
@@ -524,7 +351,6 @@ export function useCanvasRendering(
 
     const sourceId = scopedId(options.key, canvas.id, scope, '-source')
     const id = (suffix: string) => scopedId(options.key, canvas.id, scope, suffix)
-    const labels = themeStore.isDark ? LABEL_COLORS.night : LABEL_COLORS.day
     // A pin's glyph — or its whole baked marker — has to be on the map before
     // the layer that names it.
     void ensureIconImages(strategy.mapInstance, annotationIconSpecs(annotations))
@@ -533,189 +359,12 @@ export function useCanvasRendering(
       annotationMarkerSpecs(annotations, themeColorToHex, themeStore.isDark),
     )
 
-    // Only what this run's marks actually draw with — see `runLayers`.
-    const needed = runLayers(annotations)
-    const selected = annotations.some(
-      annotation => annotation.id === canvas.selectedAnnotationId,
-    )
-
-    return {
-      sources: {
-        [sourceId]: {
-          type: 'geojson',
-          data: annotationsCollection(
-            annotations,
-            canvas.selectedAnnotationId ?? null,
-            themeColorToHex,
-            themeStore.isDark,
-          ),
-        },
-      },
-      layers: [
-        ...(needed.fill
-          ? [
-              toLayer(
-                id('-fill'),
-                {
-                  type: 'fill',
-                  source: sourceId,
-                  filter: ['==', ['geometry-type'], 'Polygon'],
-                  paint: {
-                    'fill-color': ['get', 'fillColor'],
-                    'fill-opacity': ['get', 'fillOpacity'],
-                  },
-                },
-                true,
-              ),
-            ]
-          : []),
-        // One layer per dash pattern and cap in the run, and only the pairs
-        // actually in it.
-        //
-        // Neither can be read from a feature. The dash because no engine
-        // will; the cap because the engines pick the *dash texture* from a
-        // constant `line-cap` — round dashes for a round cap, which is what
-        // makes a dotted line read as dots — and a data-driven one leaves
-        // them with no answer, so the dashes come out wrong or not at all.
-        ...needed.strokes.map(({ style, cap }) =>
-          toLayer(
-            id(`-stroke-${style}-${cap}`),
-            {
-              type: 'line',
-              source: sourceId,
-              filter: [
-                'all',
-                ['!=', ['geometry-type'], 'Point'],
-                ['==', ['get', 'strokeStyle'], style],
-                ['==', ['get', 'strokeCap'], cap],
-              ],
-              layout: { 'line-cap': cap, 'line-join': 'round' },
-              paint: {
-                'line-color': ['get', 'color'],
-                'line-width': ['get', 'strokeWidth'],
-                'line-opacity': ['get', 'strokeOpacity'],
-                ...(STROKE_DASHES[style]
-                  ? { 'line-dasharray': STROKE_DASHES[style] }
-                  : {}),
-              },
-            },
-            true,
-          ),
-        ),
-        // A halo under the selected annotation, so clicking one shows. Only
-        // the run holding it needs one.
-        ...(selected
-          ? [
-              toLayer(
-                id('-selected'),
-                {
-                  type: 'circle',
-                  source: sourceId,
-                  filter: [
-                    'all',
-                    ['==', ['geometry-type'], 'Point'],
-                    ['to-boolean', ['get', 'selected']],
-                  ],
-                  paint: {
-                    'circle-color': ['get', 'color'],
-                    'circle-radius': 14,
-                    'circle-opacity': 0.25,
-                  },
-                },
-                true,
-              ),
-            ]
-          : []),
-        // A pin is drawn the way a search result is — the plate, then the glyph
-        // inside it — at full size whatever the zoom. Saved places shrink and
-        // fade on the way out because the low-zoom question is "where have I
-        // saved things"; a pin someone placed on a canvas is answering a
-        // different one and has to stay where and what it was put down as.
-        //
-        // One set of layers per shape *the run's pins actually wear*, filtered
-        // on the pin's own `markerShape`. A disc gets a circle plate with a
-        // glyph over it; a square or a bare glyph is a single symbol drawing
-        // an image that already carries its plate — see
-        // `map-marker/marker-layers` for why the two cannot be the same layer.
-        ...needed.shapes.flatMap(shape =>
-          markerLayers({
-            shape,
-            id: id(`-pins-${shape}`),
-            source: sourceId,
-            filter: [
-              'all',
-              ['==', ['get', 'tool'], 'pin'],
-              ['==', ['get', 'markerShape'], shape],
-            ],
-            plateColor: ['get', 'iconColor'],
-            ringColor: MARKER_CONTRAST_COLOR,
-            radius: ['get', 'markerSize'],
-            image: shape === 'disc' ? PIN_GLYPH_IMAGE : ['get', 'markerImage'],
-            // Tracks the plate, so a bigger pin gets a bigger glyph rather
-            // than the same one floating in more space. A baked marker scales
-            // as a whole, so its ratio is against the size it was baked at
-            // rather than against the glyph's share of the plate.
-            iconSize: [
-              '*',
-              shape === 'disc' ? MARKER_ICON_SIZE : 1,
-              ['/', ['get', 'markerSize'], MARKER_CIRCLE_RADIUS],
-            ],
-            iconOpacity: 1,
-          }).map(layer => toLayer(layer.id, layer as never, true)),
-        ),
-        ...(needed.labels
-          ? [
-              toLayer(
-                id('-labels'),
-                {
-                  type: 'symbol',
-                  source: sourceId,
-                  filter: ['!=', ['get', 'label'], ''],
-                  layout: {
-                    'text-field': ['get', 'label'],
-                    'text-size': ['get', 'labelSize'],
-                    // A label above the mark anchors by its own bottom edge, and so
-                    // on round — the anchor is the opposite of where the text goes.
-                    'text-anchor': [
-                      'match',
-                      ['get', 'labelPosition'],
-                      'top',
-                      'bottom',
-                      'bottom',
-                      'top',
-                      'left',
-                      'right',
-                      'right',
-                      'left',
-                      'center',
-                    ],
-                    'text-offset': [
-                      'match',
-                      ['get', 'labelPosition'],
-                      'top',
-                      ['literal', [0, -1.1]],
-                      'bottom',
-                      ['literal', [0, 1.1]],
-                      'left',
-                      ['literal', [-1.1, 0]],
-                      'right',
-                      ['literal', [1.1, 0]],
-                      ['literal', [0, 0]],
-                    ],
-                    'text-optional': true,
-                  },
-                  paint: {
-                    'text-color': labels.text,
-                    'text-halo-color': labels.halo,
-                    'text-halo-width': labels.haloWidth,
-                  },
-                },
-                true,
-              ),
-            ]
-          : []),
-      ],
-    }
+    return annotationRunPlan(annotations, {
+      sourceId,
+      id,
+      selectedAnnotationId: canvas.selectedAnnotationId,
+      isDark: themeStore.isDark,
+    })
   }
 
   function render() {
@@ -757,10 +406,8 @@ export function useCanvasRendering(
     }
 
     for (const canvas of canvases.value) {
-      // Bottom of the stack draws first, matching how the panel reads.
-      // Marks are gathered into runs: consecutive ones share a source and a
-      // set of style layers, so a canvas whose marks sit together — which is
-      // most of them — still costs the one bundle it used to.
+      // Bottom of the stack draws first, matching how the panel reads. Consecutive
+      // marks are gathered into runs that share one source and set of style layers.
       let run: { annotation: CanvasAnnotation; visible: boolean }[] = []
       const flushRun = () => {
         if (!run.length) return
@@ -812,10 +459,8 @@ export function useCanvasRendering(
     const onRebuiltSource = (layerId: string) =>
       (drawnFrom.get(layerId) ?? []).some(id => rebuilding.has(id))
 
-    // Nothing may reference a source we are about to drop — the engine
-    // refuses outright, and the failed drop used to leave the next addSource
-    // colliding with the source it thought it had removed. So layers come off
-    // first: the ones going away, and the ones sitting on a rebuilt source.
+    // The engine refuses to drop a source a layer still references, so layers
+    // come off first: the ones going away and the ones on a rebuilt source.
     for (const id of [...mountedLayers.keys()]) {
       if (!nextLayers.has(id) || onRebuiltSource(id)) {
         strategy.removeLayer(id)
@@ -834,15 +479,8 @@ export function useCanvasRendering(
     for (const [id, data] of updating) strategy.setSourceData(id, data)
 
     /**
-     * Where the style stops matching what the stack now says, and everything
-     * from there up has to be laid down again.
-     *
-     * The engine has no "move this layer": adding one puts it on top. So a
-     * pass keeps the longest run of layers that are already unchanged *and*
-     * already in the right order, and re-adds the rest in order above it.
-     * Skipping unchanged layers wherever they sat is what used to make a
-     * reorder a no-op — nothing about a layer says where it draws, so two
-     * swapped layers both looked untouched and the map never heard about it.
+     * The engine has no "move this layer"; adding one puts it on top. So keep the
+     * longest run already unchanged and in order, and re-add the rest above it.
      */
     const mounted = [...mountedLayers.keys()]
     let held = 0

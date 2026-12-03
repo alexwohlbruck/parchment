@@ -8,6 +8,7 @@
  */
 
 import type { EncryptionScheme } from '@/types/library.types'
+import type { IconPack } from '@/types/icon.types'
 
 export type RouteMode = 'walking' | 'cycling' | 'driving'
 export type RouteScheme = EncryptionScheme
@@ -79,11 +80,10 @@ export interface Route {
   createdAt: string
   updatedAt: string
 
-  // ── Client-only decrypted fields (never serialized to server cleartext) ──
   name?: string
   description?: string
   icon?: string
-  iconPack?: 'lucide' | 'maki'
+  iconPack?: IconPack
   iconColor?: string
 }
 

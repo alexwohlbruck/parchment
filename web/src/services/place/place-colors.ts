@@ -1,5 +1,5 @@
 import type { PlaceCategory } from '@/types/place.types'
-import { useCategoryPaletteStore } from '@/stores/category-palette.store'
+import { useCategoryPaletteStore } from '@/stores/place/category-palette.store'
 import { markerPaint, type MarkerPaint, type MarkerShape } from '@/lib/map-marker'
 
 /**

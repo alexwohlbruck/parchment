@@ -20,164 +20,37 @@ import {
   type MapMarkerAPI,
   type MarkerData,
 } from '@/services/layers/markers/base-marker-layer'
-import { useLayersStore } from '@/stores/layers.store'
-import { useTransitVehiclesStore } from '@/stores/transit-vehicles.store'
-import { useTransitFocusStore } from '@/stores/transit-focus.store'
+import { useLayersStore } from '@/stores/layers/layers.store'
+import { useTransitVehiclesStore } from '@/stores/transit/transit-vehicles.store'
+import { useTransitFocusStore } from '@/stores/transit/transit-focus.store'
+import { buildPolylineDistances } from '@/lib/map/motion/constrained-track'
+import { pushFix } from '@/lib/transit/vehicle-motion'
 import {
-  buildPolylineDistances,
-  distanceMeters,
-  lerpLatLng,
-  interpolateAlongPolyline,
-  projectLatLng,
-  snapToPolyline,
-  easeOut,
-  clamp,
-  MIN_DR_SPEED,
-  type PolylineDistances,
-} from '@/lib/map/movement-interpolation'
-import {
-  alongTrack,
-  arrivalSpeed,
-  correctionFor,
-  fixConfidence,
-  measuredSpeed,
-  nextSpeed,
-  pushFix,
-  signedProgress,
-  type VehicleFix,
-} from '@/lib/transit/vehicle-motion'
-import { api } from '@/lib/api'
+  buildConstrainedTrack,
+  buildFreeTrack,
+  predictTransit,
+  sampleFix,
+  type SampleRow,
+  type ShapeCache,
+  type TransitTrack,
+} from '@/lib/transit/vehicle-tracks'
+import { fetchRouteShape } from '@/services/transit/transit-shapes.service'
 import type { LngLat } from '@/types/map.types'
 import {
   register as registerTick,
   requestTick,
   type Tick,
-} from '@/lib/map/animation-scheduler'
-import TransitVehicleMarker from '@/components/map/markers/TransitVehicleMarker.vue'
-import type { TransitVehiclePosition } from '@/types/multimodal.types'
-
-// ── Constants ─────────────────────────────────────────────────────
+} from '@/lib/map/motion/animation-scheduler'
+import { markerComponent } from '@/services/map/marker-components'
+import type { TransitVehiclePosition } from '@/types/trip.types'
+import { distanceMeters } from '@/lib/geo/geodesy'
 
 const POSITION_EPSILON_DEG = 0.0000005
-
-/** Duration of the easeOut blend when a new fix arrives (ms). */
-const TRANSITION_MS = 2000
-
-/** Speed halves every this many seconds during dead-reckoning. */
-const DECAY_HALF_LIFE_SEC = 20
-const DECAY_TAU = DECAY_HALF_LIFE_SEC / Math.LN2
-
-/** Stop dead-reckoning after this long without an update. */
-const MAX_COAST_SEC = 60
-
-/** Max realistic speed (m/s) by GTFS route_type. Prevents GPS noise
- *  from making a streetcar appear to fly down the tracks at 50mph. */
-const MAX_SPEED_BY_TYPE: Record<number, number> = {
-  0: 14,   // tram/streetcar: ~50 km/h
-  1: 36,   // subway: ~130 km/h
-  2: 45,   // rail: ~160 km/h
-  3: 25,   // bus: ~90 km/h
-  4: 14,   // ferry: ~50 km/h
-}
-const DEFAULT_MAX_SPEED = 25 // m/s (~90 km/h)
 
 /** Max cached shapes (LRU eviction by insertion order). */
 const MAX_SHAPE_CACHE = 100
 
-/** Coasting off-shape runs straight past corners, so it never gets full trust. */
-const FREE_MAX_CONFIDENCE = 0.5
-
-// ── Transit track types ──────────────────────────────────────────
-
-interface ConstrainedTransitTrack {
-  kind: 'constrained'
-  polyline: LngLat[]
-  cumulativeDistances: number[]
-  totalLength: number
-
-  /** Distance along polyline at the start of the current transition. */
-  blendFromDist: number
-  /** Distance along polyline where the latest GPS fix snapped to. */
-  targetDist: number
-  /** Wall-clock ms when the transition began. */
-  transitionStartMs: number
-  /** Blend duration (ms). 0 on first sample. */
-  transitionDurationMs: number
-
-  smoothedSpeed: number
-  heading: number | null
-  lastSampleTimestamp: number
-  /** Monotonic distance clamp — never renders below this. Updated per frame. */
-  highWaterDist: number
-
-  /** Multiplier on dead-reckoning speed, from `fixConfidence`. */
-  drConfidence: number
-  fixes: VehicleFix[]
-}
-
-interface FreeTransitTrack {
-  kind: 'free'
-
-  blendFrom: LngLat
-  target: LngLat
-  transitionStartMs: number
-  transitionDurationMs: number
-
-  smoothedSpeed: number
-  heading: number | null
-  lastSampleTimestamp: number
-
-  drConfidence: number
-  fixes: VehicleFix[]
-}
-
-type TransitTrack = ConstrainedTransitTrack | FreeTransitTrack
-
-// ── Helpers ──────────────────────────────────────────────────────
-
-/** Integrated distance with exponential speed decay: d(t) = v₀·τ·(1 − e^(−t/τ)) */
-function decayedDist(speed: number, sec: number): number {
-  if (speed < MIN_DR_SPEED) return 0
-  const capped = Math.min(sec, MAX_COAST_SEC)
-  return speed * DECAY_TAU * (1 - Math.exp(-capped / DECAY_TAU))
-}
-
-interface SampleRow {
-  lat: number
-  lng: number
-  timestamp: number
-  speed: number | null
-  heading: number | null
-  routeType: number | string | null
-  nextStopId: string | null
-  nextStopArrival: number | null
-}
-
-function maxSpeedFor(routeType: SampleRow['routeType']): number {
-  const rt = typeof routeType === 'number' ? routeType : 3
-  return MAX_SPEED_BY_TYPE[rt] ?? DEFAULT_MAX_SPEED
-}
-
-function sampleFix(row: SampleRow): VehicleFix {
-  return { lngLat: { lat: row.lat, lng: row.lng }, timestampMs: row.timestamp }
-}
-
-/** Glide over the gap between fixes, so the vehicle arrives as the next one does. */
-function transitionMs(row: SampleRow, existing: TransitTrack): number {
-  const dt = (row.timestamp - existing.lastSampleTimestamp) / 1000
-  return dt > 2 ? dt * 1000 : TRANSITION_MS
-}
-
-// ── Shape cache ──────────────────────────────────────────────────
-
-interface ShapeCache {
-  polyline: LngLat[]
-  distances: PolylineDistances
-}
-
 const pendingShapeFetches = new Set<string>()
-
-// ── Layer ─────────────────────────────────────────────────────────
 
 export class TransitVehiclesLayer extends BaseMarkerLayer {
   private layersStore = useLayersStore()
@@ -223,7 +96,7 @@ export class TransitVehiclesLayer extends BaseMarkerLayer {
 
     super({
       idPrefix: 'transit-vehicle-',
-      component: TransitVehicleMarker,
+      component: markerComponent('transitVehicle'),
       enabled: isEnabled,
       zIndex: 1,
     })
@@ -283,8 +156,6 @@ export class TransitVehiclesLayer extends BaseMarkerLayer {
     }))
   }
 
-  // ── WebSocket subscription lifecycle ──────────────────────────────
-
   private setupPollingWatcher() {
     this.pollingWatchStop?.()
 
@@ -310,8 +181,6 @@ export class TransitVehiclesLayer extends BaseMarkerLayer {
     )
   }
 
-  // ── Shape caching ────────────────────────────────────────────────
-
   private shapeKey(feedId: string, routeId: string): string {
     return `${feedId}:${routeId}`
   }
@@ -321,13 +190,10 @@ export class TransitVehiclesLayer extends BaseMarkerLayer {
     if (this.shapeCache.has(key) || pendingShapeFetches.has(key)) return
     pendingShapeFetches.add(key)
 
-    api
-      .get<{ coordinates: [number, number][] }>('/transit/shapes', {
-        params: { feedId, routeId },
-      })
-      .then(({ data }) => {
-        if (!data.coordinates?.length) return
-        const polyline: LngLat[] = data.coordinates.map(([lng, lat]) => ({
+    fetchRouteShape(feedId, routeId)
+      .then((coordinates) => {
+        if (!coordinates.length) return
+        const polyline: LngLat[] = coordinates.map(([lng, lat]) => ({
           lat,
           lng,
         }))
@@ -344,8 +210,6 @@ export class TransitVehiclesLayer extends BaseMarkerLayer {
         pendingShapeFetches.delete(key)
       })
   }
-
-  // ── Sample watcher ─────────────────────────────────────────────
 
   private startSampleWatcher() {
     this.samplesWatchStop = watch(
@@ -431,9 +295,9 @@ export class TransitVehiclesLayer extends BaseMarkerLayer {
               nextStopArrival: null,
             }
             if (shape) {
-              existing = this.buildConstrainedTrack(undefined, prevRow, shape, now)
+              existing = buildConstrainedTrack(undefined, prevRow, shape, now, this.transitFocusStore.focusedStops)
             } else {
-              existing = this.buildFreeTrack(undefined, prevRow, now)
+              existing = buildFreeTrack(undefined, prevRow, now)
             }
             // Don't set it on this.tracks yet — the current row will
             // immediately overwrite it below using this as `existing`.
@@ -442,12 +306,12 @@ export class TransitVehiclesLayer extends BaseMarkerLayer {
           if (shape) {
             this.tracks.set(
               row.id,
-              this.buildConstrainedTrack(existing, row, shape, now),
+              buildConstrainedTrack(existing, row, shape, now, this.transitFocusStore.focusedStops),
             )
           } else {
             this.tracks.set(
               row.id,
-              this.buildFreeTrack(existing, row, now),
+              buildFreeTrack(existing, row, now),
             )
             if (row.feedId && row.routeId) {
               this.fetchShapeIfNeeded(row.feedId, row.routeId)
@@ -467,258 +331,6 @@ export class TransitVehiclesLayer extends BaseMarkerLayer {
       { immediate: true },
     )
   }
-
-  // ── Track builders ─────────────────────────────────────────────
-
-  private buildConstrainedTrack(
-    existing: TransitTrack | undefined,
-    row: SampleRow,
-    shape: ShapeCache,
-    now: number,
-  ): ConstrainedTransitTrack {
-    const { polyline, distances } = shape
-    const { cumulativeDistances, totalLength } = distances
-    const distAlong = (p: LngLat) =>
-      snapToPolyline(p, polyline, cumulativeDistances, totalLength).fraction * totalLength
-
-    const fixes = pushFix(existing?.fixes ?? [], sampleFix(row))
-    const pathFixes = fixes.map((f) => ({ dist: distAlong(f.lngLat), timestampMs: f.timestampMs }))
-    const newTargetDist = pathFixes[pathFixes.length - 1].dist
-    const heading = snapToPolyline(
-      { lat: row.lat, lng: row.lng }, polyline, cumulativeDistances, totalLength,
-    ).bearing
-    const maxSpeed = maxSpeedFor(row.routeType)
-
-    const base = {
-      kind: 'constrained' as const,
-      polyline,
-      cumulativeDistances,
-      totalLength,
-      transitionStartMs: now,
-      heading,
-      lastSampleTimestamp: row.timestamp,
-      fixes,
-    }
-
-    if (!existing) {
-      return {
-        ...base,
-        blendFromDist: newTargetDist,
-        targetDist: newTargetDist,
-        transitionDurationMs: 0,
-        smoothedSpeed: Math.min(row.speed ?? 0, maxSpeed),
-        highWaterDist: newTargetDist,
-        drConfidence: 0,
-      }
-    }
-
-    const currentDist = existing.kind === 'constrained'
-      ? this.predictConstrainedDist(existing, now)
-      : distAlong(this.predictFree(existing, now))
-
-    const nextStopDist = row.nextStopArrival
-      ? this.findStopDistOnShape(row.nextStopId, polyline, cumulativeDistances, totalLength)
-      : null
-    const smoothedSpeed = nextSpeed({
-      previous: existing.smoothedSpeed,
-      arrival: nextStopDist != null && row.nextStopArrival
-        ? arrivalSpeed(nextStopDist - newTargetDist, row.timestamp, row.nextStopArrival)
-        : null,
-      measured: measuredSpeed(pathFixes),
-      feedReportsSpeed: (row.speed ?? 0) > 0,
-      maxSpeed,
-    })
-
-    const correction = correctionFor(newTargetDist - currentDist)
-    if (correction !== 'glide') {
-      const settled = correction === 'hold' ? currentDist : newTargetDist
-      return {
-        ...base,
-        blendFromDist: settled,
-        targetDist: settled,
-        transitionDurationMs: 0,
-        smoothedSpeed,
-        highWaterDist: settled,
-        drConfidence: 0,
-      }
-    }
-
-    return {
-      ...base,
-      blendFromDist: currentDist,
-      targetDist: newTargetDist,
-      transitionDurationMs: transitionMs(row, existing),
-      smoothedSpeed,
-      highWaterDist: existing.kind === 'constrained' ? existing.highWaterDist : currentDist,
-      drConfidence: fixConfidence(pathFixes),
-    }
-  }
-
-  private buildFreeTrack(
-    existing: TransitTrack | undefined,
-    row: SampleRow,
-    now: number,
-  ): FreeTransitTrack {
-    const samplePos: LngLat = { lat: row.lat, lng: row.lng }
-    const fixes = pushFix(existing?.fixes ?? [], sampleFix(row))
-    const maxSpeed = maxSpeedFor(row.routeType)
-
-    const base = {
-      kind: 'free' as const,
-      transitionStartMs: now,
-      heading: row.heading ?? existing?.heading ?? null,
-      lastSampleTimestamp: row.timestamp,
-      fixes,
-    }
-
-    if (!existing) {
-      return {
-        ...base,
-        blendFrom: samplePos,
-        target: samplePos,
-        transitionDurationMs: 0,
-        smoothedSpeed: Math.min(row.speed ?? 0, maxSpeed),
-        drConfidence: 0,
-      }
-    }
-
-    const currentPos = existing.kind === 'free'
-      ? this.predictFree(existing, now)
-      : this.predictConstrained(existing, now)
-
-    const pathFixes = alongTrack(fixes)
-    const smoothedSpeed = nextSpeed({
-      previous: existing.smoothedSpeed,
-      arrival: null,
-      measured: measuredSpeed(pathFixes),
-      feedReportsSpeed: (row.speed ?? 0) > 0,
-      maxSpeed,
-    })
-
-    const progress = existing.heading != null
-      ? signedProgress(currentPos, samplePos, existing.heading)
-      : 0
-    const correction = correctionFor(progress)
-    if (correction !== 'glide') {
-      const settled = correction === 'hold' ? currentPos : samplePos
-      return {
-        ...base,
-        blendFrom: settled,
-        target: settled,
-        transitionDurationMs: 0,
-        smoothedSpeed,
-        drConfidence: 0,
-      }
-    }
-
-    return {
-      ...base,
-      blendFrom: currentPos,
-      target: samplePos,
-      transitionDurationMs: transitionMs(row, existing),
-      smoothedSpeed,
-      drConfidence: Math.min(fixConfidence(pathFixes), FREE_MAX_CONFIDENCE),
-    }
-  }
-
-  /** Find a stop's distance along the route shape by matching stop position
-   *  to the nearest point on the polyline. Returns null if stop not found. */
-  private findStopDistOnShape(
-    stopId: string | null,
-    polyline: LngLat[],
-    cumulativeDistances: number[],
-    totalLength: number,
-  ): number | null {
-    const stops = this.transitFocusStore.focusedStops
-    if (!stopId || !stops.length) return null
-    // Try exact match and stripped-suffix match (e.g. "101N" → "101")
-    const stop = stops.find(s => s.stopId === stopId)
-      ?? stops.find(s => stopId.startsWith(s.stopId))
-      ?? stops.find(s => s.stopId.startsWith(stopId))
-    if (!stop) return null
-
-    const snap = snapToPolyline(
-      { lat: stop.lat, lng: stop.lng },
-      polyline,
-      cumulativeDistances,
-      totalLength,
-    )
-    return snap.fraction * totalLength
-  }
-
-  // ── Prediction ─────────────────────────────────────────────────
-  //
-  // The core idea: blend from the current animated position toward a
-  // continuously-advancing dead-reckoned ideal. During the transition,
-  // the vehicle eases from where it was to where pure DR says it
-  // should be. After the transition, it's seamlessly on pure DR.
-  // This naturally accelerates when behind and decelerates when ahead.
-
-  private predictTransit(track: TransitTrack, now: number): LngLat {
-    if (track.kind === 'constrained') {
-      return this.predictConstrained(track, now)
-    }
-    return this.predictFree(track, now)
-  }
-
-  private predictConstrained(track: ConstrainedTransitTrack, now: number): LngLat {
-    const dist = this.predictConstrainedDist(track, now)
-    const fraction = track.totalLength > 0 ? dist / track.totalLength : 0
-    return interpolateAlongPolyline(
-      clamp(fraction, 0, 1),
-      track.polyline,
-      track.cumulativeDistances,
-      track.totalLength,
-    ).position
-  }
-
-  private predictConstrainedDist(track: ConstrainedTransitTrack, now: number): number {
-    const elapsed = now - track.transitionStartMs
-    const elapsedSec = elapsed / 1000
-
-    // Phase 1: glide from previous position toward the GPS target
-    // over the sample interval (constant speed, no easing).
-    if (track.transitionDurationMs > 0 && elapsed < track.transitionDurationMs) {
-      const u = elapsed / track.transitionDurationMs
-      const dist = track.blendFromDist + (track.targetDist - track.blendFromDist) * u
-      track.highWaterDist = Math.max(dist, track.highWaterDist)
-      return Math.min(track.highWaterDist, track.totalLength)
-    }
-
-    // Phase 2: coast forward from the fix at a decaying, confidence-scaled speed.
-    const sinceArrival = elapsedSec - (track.transitionDurationMs / 1000)
-    const effectiveSpeed = track.smoothedSpeed * track.drConfidence
-    if (sinceArrival > 0 && effectiveSpeed >= MIN_DR_SPEED && sinceArrival < MAX_COAST_SEC) {
-      const projected = track.targetDist + decayedDist(effectiveSpeed, sinceArrival)
-      track.highWaterDist = Math.max(track.highWaterDist, projected)
-    }
-
-    return Math.min(track.highWaterDist, track.totalLength)
-  }
-
-  private predictFree(track: FreeTransitTrack, now: number): LngLat {
-    const elapsed = now - track.transitionStartMs
-    const elapsedSec = elapsed / 1000
-
-    // Where confidence-scaled dead-reckoning from the target says we should be
-    let idealPos: LngLat
-    const effectiveSpeed = track.smoothedSpeed * track.drConfidence
-    if (effectiveSpeed >= MIN_DR_SPEED && track.heading != null) {
-      const drDist = decayedDist(effectiveSpeed, elapsedSec)
-      idealPos = projectLatLng(track.target, 1, track.heading, drDist)
-    } else {
-      idealPos = track.target
-    }
-
-    if (track.transitionDurationMs > 0 && elapsed < track.transitionDurationMs) {
-      const u = easeOut(elapsed / track.transitionDurationMs)
-      return lerpLatLng(track.blendFrom, idealPos, u)
-    }
-
-    return idealPos
-  }
-
-  // ── Marker reconciliation ──────────────────────────────────────
 
   protected updateMarkers(data: MarkerData[]) {
     if (!this.mapAPI) return
@@ -787,8 +399,6 @@ export class TransitVehiclesLayer extends BaseMarkerLayer {
     ].join('|')
   }
 
-  // ── Per-frame animation tick ────────────────────────────────────
-
   private tick: Tick = (_rafTime) => {
     if (!this.mapAPI) return 'done'
     if (this.enabled && !this.enabled.value) return 'done'
@@ -800,7 +410,7 @@ export class TransitVehiclesLayer extends BaseMarkerLayer {
     for (const [id, track] of this.tracks) {
       const fullId = `${this.idPrefix}${id}`
       if (!this.mapAPI.hasMarker(fullId)) continue
-      const pos = this.predictTransit(track, now)
+      const pos = predictTransit(track, now)
       const prev = this.lastRendered.get(id)
       if (
         prev &&
@@ -815,8 +425,6 @@ export class TransitVehiclesLayer extends BaseMarkerLayer {
     }
     return anyMoved ? 'active' : 'idle'
   }
-
-  // ── Cleanup ─────────────────────────────────────────────────────
 
   destroy() {
     this.pollingWatchStop?.()

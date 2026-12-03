@@ -3,8 +3,8 @@
  * southbound toward Ashmont/Braintree; choosing a run plans around it.
  */
 import { defineAsyncComponent, h, ref } from 'vue'
-import type { BoardCard } from '@/components/transit/departures/DepartureBoard.vue'
-import type { ShowcaseEntry } from '../components'
+import type { BoardCard } from '@/lib/transit/departure-board.types'
+import type { ShowcaseEntry } from '@/embed/showcase-loader'
 
 const DepartureBoard = defineAsyncComponent(
   () => import('@/components/transit/departures/DepartureBoard.vue'),

@@ -1,13 +1,9 @@
-/**
- * Waypoints Marker Layer
- * 
- * Automatically syncs waypoint markers with the directions store state.
- */
+/** Waypoint markers kept in step with the directions store. */
 
 import { BaseMarkerLayer, type MarkerData } from './base-marker-layer'
-import { useDirectionsStore } from '@/stores/directions.store'
-import { useDirectionsService } from '@/services/directions.service'
-import WaypointMarker from '@/components/map/markers/WaypointMarker.vue'
+import { useDirectionsStore } from '@/stores/directions/directions.store'
+import { useDirectionsService } from '@/services/directions/directions.service'
+import { markerComponent } from '@/services/map/marker-components'
 import { guidanceEngine } from '@/services/guidance/guidance-engine.service'
 
 export class WaypointsLayer extends BaseMarkerLayer {
@@ -18,7 +14,7 @@ export class WaypointsLayer extends BaseMarkerLayer {
   constructor() {
     super({
       idPrefix: 'waypoint-',
-      component: WaypointMarker,
+      component: markerComponent('waypoint'),
       zIndex: 3, // Highest priority among map markers
     })
   }

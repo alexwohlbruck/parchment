@@ -1,4 +1,4 @@
-import type { MutationHandler } from './types'
+import type { MutationHandler } from './sync.types'
 
 /**
  * Mutation handlers, keyed by queue-entry `type`. The queue is persisted but

@@ -12,7 +12,7 @@ import { eq } from 'drizzle-orm'
 import { db } from '../../db'
 import { users } from '../../schema/users.schema'
 import { canvases } from '../../schema/canvases.schema'
-import { generateId } from '../../util'
+import { generateId } from '../../lib/id'
 import {
   changeCanvasScheme,
   createCanvas,

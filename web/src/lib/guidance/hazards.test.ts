@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { buildNavRoute } from './nav-route'
 import { crosswalkAfter, hazardCounts, upcomingHazard } from './hazards'
-import { cityDrive, translator } from './test-routes'
+import { cityDrive, translator } from '@/test/fixtures/guidance/nav-routes'
 import { announcementText } from './phrases'
 import en from '@/lib/i18n/en-US.json'
 import type { RouteHazard } from '@/types/directions.types'

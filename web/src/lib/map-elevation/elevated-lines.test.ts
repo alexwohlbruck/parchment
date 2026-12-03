@@ -1,7 +1,7 @@
 import { describe, test, expect } from 'vitest'
 import { expression } from '@maplibre/maplibre-gl-style-spec'
 import { ELEVATION_FORMAT, ELEVATION_PROFILE, STATION_ANCHOR, STATION_HEIGHT, elevatesLine, holdsWidth, raisesSymbol, seesThrough, withElevationFormat } from './elevated-lines'
-import { ROUTE_BAND } from '@/lib/map/route-band'
+import { ROUTE_BAND } from '@/lib/map/style/route-band'
 
 describe('elevated lines', () => {
   test('are the cycling ways and the transit ribbons, tiled or copied out', () => {

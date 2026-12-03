@@ -1,41 +1,46 @@
 <script setup lang="ts">
+import { SHEET_CHROME_BAR } from '@/lib/sheet/sheet-context'
 import dayjs from 'dayjs'
-import duration from 'dayjs/plugin/duration'
-import { computed, onUnmounted, onMounted, inject, type Ref } from 'vue'
+import { computed, onUnmounted, onMounted, inject, type Component } from 'vue'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { useDirectionsService } from '@/services/directions.service'
+import { useDirectionsService } from '@/services/directions/directions.service'
 import { useMapListener } from '@/composables/map/useMapListener'
 import {
-  BusFrontIcon,
   ChartNoAxesGanttIcon,
   ClockIcon,
   ListIcon,
   ListFilterIcon,
   SlidersHorizontalIcon,
   RefreshCwIcon,
-  TrainFrontIcon,
   XIcon,
 } from 'lucide-vue-next'
-import { useDirectionsStore, RIDESHARE_ENABLED } from '@/stores/directions.store'
+import {
+  useDirectionsStore,
+  RIDESHARE_ENABLED,
+} from '@/stores/directions/directions.store'
 import { storeToRefs } from 'pinia'
 import WaypointInput from '@/components/directions/WaypointInput.vue'
-import TripsList from '@/components/directions/TripsList.vue'
+import TripScheduleList from '@/components/directions/TripScheduleList.vue'
 import OfflineDataNotice from '@/components/offline/OfflineDataNotice.vue'
 import TripList from '@/components/directions/TripList.vue'
 import RoutingPreferences from '@/components/directions/preferences/RoutingPreferences.vue'
 import TripModeToggles from '@/components/directions/preferences/TripModeToggles.vue'
 import TripSortSelect from '@/components/directions/preferences/TripSortSelect.vue'
-import { useNavigationPreferencesStore } from '@/stores/preferences/navigation-preferences.store'
+import {
+  useNavigationPreferencesStore,
+} from '@/stores/preferences/navigation-preferences.store'
 import type { TripSort } from '@/lib/preferences/navigation-preferences'
 import DirectionsLoading from '@/components/directions/DirectionsLoading.vue'
 import TravelTimeLabel from '@/components/directions/TravelTimeLabel.vue'
 import { MODE_ICONS } from '@/components/directions/mode-icons'
-import { usePremiumNavigation } from '@/composables/usePremiumNavigation'
+import {
+  usePremiumNavigation,
+} from '@/composables/guidance/usePremiumNavigation'
 import { useModeTravelTimes } from '@/composables/directions/useModeTravelTimes'
 import { useElementSize } from '@vueuse/core'
 import { useSheetPeek } from '@/composables/sheet/useSheetPeek'
 import { Waypoint } from '@/types/map.types'
-import { SelectedMode, type TripView } from '@/types/multimodal.types'
+import { SelectedMode, type TripView } from '@/types/trip.types'
 import PanelLayout from '@/components/sheet/layouts/PanelLayout.vue'
 import { Button } from '@/components/ui/button'
 import {
@@ -53,12 +58,11 @@ import ResponsivePopover from '@/components/responsive/ResponsivePopover.vue'
 import { ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { freeModeFor } from '@/lib/guidance/free-roam'
 import { useStartFreeRoam } from '@/composables/guidance/useStartFreeRoam'
-import { FREE_MODE_ICONS } from '@/components/guidance/free-mode-icons'
-
-dayjs.extend(duration)
+import { getModeIcon } from '@/components/directions/travel-mode-icons'
+import { CURRENT_LOCATION_ID } from '@/lib/directions/current-location'
 
 const route = useRoute()
 const { t } = useI18n()
@@ -89,7 +93,6 @@ async function refresh() {
   }
 }
 
-
 const showPreferences = ref(false)
 const showModeFilter = ref(false)
 const modesFiltered = computed(() => navigationPreferences.excludedModes.length > 0)
@@ -111,7 +114,7 @@ const { height: controlsHeight } = useElementSize(peekRef, undefined, {
 // On mobile, opt the host sheet into its opaque chrome bar — the pinned
 // inputs need to clear the drag handle / close button, and the suggestions
 // must scroll cleanly beneath them. No-op on desktop (no sheet provider).
-const sheetChromeBar = inject<Ref<boolean> | null>('sheetChromeBar', null)
+const sheetChromeBar = inject(SHEET_CHROME_BAR, null)
 onMounted(() => {
   if (sheetChromeBar) sheetChromeBar.value = true
   directionsService.refreshCurrentLocation()
@@ -128,7 +131,6 @@ const selectedSort = computed({
   },
 })
 
-// ── Departure time controls ───────────────────────────────────────
 const showTimePicker = ref(false)
 
 /** Format the departure time for the datetime-local input */
@@ -172,7 +174,7 @@ onUnmounted(() => {
   directionsService.clearTrip()
 })
 
-const allModes: Array<{ type: SelectedMode; icon: any; label: string }> = [
+const allModes: Array<{ type: SelectedMode; icon: Component; label: string }> = [
   {
     type: 'multi',
     icon: MODE_ICONS.multi,
@@ -212,7 +214,7 @@ const modes = allModes.filter(
 // From here with nowhere chosen yet, navigation can start without a destination.
 const freeRoamMode = computed(() => {
   const [origin, ...rest] = waypoints.value
-  if (origin?.place?.id !== 'current-location' || rest.some(wp => wp.lngLat)) return null
+  if (origin?.place?.id !== CURRENT_LOCATION_ID || rest.some(wp => wp.lngLat)) return null
   return freeModeFor(selectedMode.value === 'multi' ? 'driving' : selectedMode.value)
 })
 
@@ -460,7 +462,7 @@ useMapListener(
     <!-- Trips results — the time-scaled timeline, or a plain list -->
     <template v-else-if="trips">
       <OfflineDataNotice v-if="plannedOffline" :text="t('offlineMaps.notice.directions')" class="mb-2" />
-      <TripsList
+      <TripScheduleList
         v-if="tripView === 'timeline'"
         :trips="trips"
         :sticky-top="controlsHeight"
@@ -472,7 +474,7 @@ useMapListener(
 
     <div v-else-if="freeRoamMode" class="flex min-h-[30dvh] items-center justify-center">
       <Button variant="secondary" class="rounded-full" @click="startFreeRoam(freeRoamMode)">
-        <component :is="FREE_MODE_ICONS[freeRoamMode]" class="mr-2 size-4" />
+        <component :is="getModeIcon(freeRoamMode)" class="mr-2 size-4" />
         {{ t(`guidance.free.withoutDestination.${freeRoamMode}`) }}
       </Button>
     </div>

@@ -3,14 +3,13 @@ import type {
   ListingSummary,
   ProviderListing,
 } from '@server/types/place-listing.types'
+import { SOURCE } from '@/lib/place/sources'
 
 export type { ListingSummary, ProviderListing }
 
-const OSM = 'osm'
-
 export async function fetchPlaceListings(id: string): Promise<ProviderListing[]> {
   const { data } = await api.get<{ listings: ProviderListing[] }>('/places/listings', {
-    params: { source: OSM, id },
+    params: { source: SOURCE.OSM, id },
   })
   return data.listings
 }
@@ -21,7 +20,7 @@ export async function fetchListingCandidates(
   q?: string,
 ): Promise<ListingSummary[]> {
   const { data } = await api.get<{ candidates: ListingSummary[] }>('/places/listings/candidates', {
-    params: { source: OSM, id, provider, q: q || undefined },
+    params: { source: SOURCE.OSM, id, provider, q: q || undefined },
   })
   return data.candidates
 }
@@ -31,5 +30,5 @@ export async function correctListing(
   provider: string,
   providerPlaceId: string | null,
 ): Promise<void> {
-  await api.put('/places/listings', { source: OSM, id, provider, providerPlaceId })
+  await api.put('/places/listings', { source: SOURCE.OSM, id, provider, providerPlaceId })
 }

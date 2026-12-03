@@ -2,7 +2,7 @@
  * Floor plans of buildings and station complexes from Barrelman's `indoor` bundle,
  * one feature per level, filtered to each venue's shown level through style state.
  */
-import type { FlavorId } from './build'
+import type { FlavorId } from './tokens'
 import { combineFilters } from './combine-filters'
 import { INDOOR_FIXTURES_STATE, tileBadge } from './fixture-layers'
 import { FLOOR_HEIGHT, WALL_HEIGHT } from '@/lib/indoor/indoor-sizes.mjs'

@@ -7,7 +7,7 @@ import Kbd from '@/components/ui/kbd/Kbd.vue'
 import type { Icon } from '@/types/app.types'
 import type { Hotkey } from '@/types/command.types'
 import { useSidebar } from './context'
-import { SIDEBAR_ROW } from './scale'
+import { SIDEBAR_ROW } from './sidebar-scale'
 
 /**
  * One row: icon, label, and — when there is one — the shortcut that fires it.

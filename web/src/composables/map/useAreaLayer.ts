@@ -1,11 +1,11 @@
 import { drawnOverlayLayer, withGroundProfiles } from '@/lib/map-elevation/over-buildings'
-import { useMapStore } from '@/stores/map.store'
+import { useMapStore } from '@/stores/map/map.store'
 import { computed, onUnmounted, watch } from 'vue'
 import { useMapService } from '@/services/map/map.service'
 import { useThemeStore } from '@/stores/theme.store'
 import { mapEventBus } from '@/lib/event-bus'
-import { themeHslToHex, getThemeColorHex } from '@/lib/utils'
-import { AREA_FILL_LAYER_SPEC, AREA_LINE_LAYER_SPEC } from '@/constants/layers'
+import { themePrimaryHex } from '@/lib/color/theme-color'
+import { AREA_FILL_LAYER_SPEC, AREA_LINE_LAYER_SPEC } from '@/lib/layers/tool-layers'
 
 export interface AreaLayerIds {
   source: string
@@ -28,7 +28,7 @@ export function useAreaLayer(
   const themeStore = useThemeStore()
 
   const color = computed(
-    () => themeHslToHex(themeStore.themePrimary) ?? getThemeColorHex('text-primary'),
+    () => themePrimaryHex(themeStore.themePrimary),
   )
 
   function mapInstance() {

@@ -19,7 +19,8 @@ const toast = vi.fn()
 const openExternalLink = vi.fn()
 
 const environment = vi.hoisted(() => ({ isTauri: false }))
-vi.mock('@/lib/api', () => ({
+vi.mock('@/lib/api', () => ({}))
+vi.mock('@/lib/platform/tauri', () => ({
   get isTauri() {
     return environment.isTauri
   },
@@ -30,7 +31,7 @@ vi.mock('@/lib/toast', () => ({
   }),
 }))
 
-vi.mock('@/composables/integrations/useFeedback', () => ({
+vi.mock('@/composables/feedback/useFeedback', () => ({
   useFeedback: () => ({
     boards,
     portalLoginEnabled,

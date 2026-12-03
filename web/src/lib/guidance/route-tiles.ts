@@ -1,5 +1,6 @@
-import { tileRange } from '@/lib/offline/tiles'
+import { tileRange } from '@/lib/offline/tile-math'
 import { pointAt, type MeasuredLine } from './nav-route'
+import { METERS_PER_DEGREE } from '@/lib/geo/earth'
 
 export interface TileId {
   z: number
@@ -9,7 +10,6 @@ export interface TileId {
 
 /** The route is sampled this often, well under a tile's width at any zoom worth fetching ahead. */
 const SAMPLE_METERS = 150
-const METERS_PER_DEGREE = 111_320
 
 /** The tiles at zoom `z` within `reach` metres of the route between `from` and `to`, in travel order. */
 export function routeTiles(route: MeasuredLine, from: number, to: number, z: number, reach: number): TileId[] {

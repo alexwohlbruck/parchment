@@ -1,6 +1,6 @@
 import { Elysia } from 'elysia'
 import type { IntegrationCredentials } from '../types/integration.types'
-import { i18nPlugin } from '../lib/i18n/plugin'
+import { i18nPlugin } from './i18n.middleware'
 
 /** Header carrying the upstream base URL for an e2ee-scheme capability call. */
 export const INTEGRATION_ENDPOINT_HEADER = 'x-integration-endpoint'

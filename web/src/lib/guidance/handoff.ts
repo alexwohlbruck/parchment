@@ -4,6 +4,7 @@
 import { segmentAt, type NavRoute } from './nav-route'
 import type { PuckState } from './guidance-engine'
 import { modeProfile } from './mode-profiles'
+import { canonicalMode } from '@/lib/directions/travel-mode'
 
 export interface HandoffSegment {
   mode: string
@@ -34,8 +35,8 @@ const STOPPED_SPEED = 2
 const STOPPED_WITHIN_METERS = 300
 
 function kindFor(from: HandoffSegment, to: HandoffSegment): HandoffKind {
-  const fromMode = from.mode === 'biking' ? 'cycling' : from.mode
-  const toMode = to.mode === 'biking' ? 'cycling' : to.mode
+  const fromMode = canonicalMode(from.mode)
+  const toMode = canonicalMode(to.mode)
   if (fromMode === 'driving') return 'park'
   if (fromMode === 'cycling') return from.ownership === 'shared' ? 'dock-bike' : 'lock-bike'
   if (toMode === 'cycling') return to.ownership === 'shared' ? 'unlock-bike' : 'get-on-bike'

@@ -1,5 +1,8 @@
 export * from '@server/types/auth.types'
-import type { PermissionId } from '@server/types/auth.types'
+import type { Passkey as PasskeyRow } from '@server/schema/passkeys.schema'
+import type { Serialized } from '@server/types/wire.types'
+
+export type Passkey = Serialized<PasskeyRow>
 
 export type Role = {
   id: string
@@ -8,14 +11,6 @@ export type Role = {
   createdAt: string
   updatedAt: string
 }
-
-export type AnyPermission = PermissionId[]
-export type PermissionRule =
-  | PermissionId
-  | {
-      all?: PermissionId | PermissionId[]
-      any?: PermissionId[]
-    }
 
 export type User = {
   id: string
@@ -30,14 +25,3 @@ export type User = {
   sessionCount?: number
 }
 
-export type Passkey = {
-  id: string
-  name: string
-  publicKey: string
-  userId: string
-  counter: number
-  deviceType: string
-  backedUp: boolean
-  transports: string
-  createdAt: string
-}

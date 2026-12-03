@@ -12,8 +12,6 @@ import {
   TagIcon,
 } from 'lucide-vue-next'
 
-// ── Types ────────────────────────────────────────────────────────────────
-
 /** A `custom` filter has its own control instead of a row in the filters menu. */
 export type FilterType = 'toggle' | 'select' | 'multi-select' | 'custom'
 
@@ -51,8 +49,6 @@ export interface FieldDefinition {
   options?: Record<string, string | { title: string }>
 }
 
-// ── Helpers ──────────────────────────────────────────────────────────────
-
 function placeCenter(place: Place): [number, number] {
   const c = place.geometry?.value?.center
   return c ? [c.lng, c.lat] : [0, 0]
@@ -68,8 +64,6 @@ function getOptionLabel(opt: string | { title: string }): string {
 }
 
 export const HOURS_FILTER_ID = 'hours'
-
-// ── Filter Definitions (hardcoded special filters) ───────────────────────
 
 export const FILTER_DEFINITIONS: FilterDef[] = [
   {
@@ -133,8 +127,6 @@ export const FILTER_DEFINITIONS: FilterDef[] = [
 
 // Tag keys already handled by hardcoded definitions above
 const HARDCODED_TAG_KEYS = new Set(['access', 'fee'])
-
-// ── Auto-generated filters from OSM field definitions ────────────────────
 
 export function generateFiltersFromFields(fields: FieldDefinition[]): FilterDef[] {
   const seen = new Set<string>()
@@ -216,8 +208,6 @@ function createSemiComboFilter(field: FieldDefinition): FilterDef {
     },
   }
 }
-
-// ── Sort Definitions ─────────────────────────────────────────────────────
 
 export const SORT_DEFINITIONS: SortDef[] = [
   {

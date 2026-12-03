@@ -46,3 +46,12 @@ export type PermissionRule =
       all?: PermissionId | PermissionId[]
       any?: PermissionId[]
     }
+
+export interface SessionSummary {
+  id: string
+  current: boolean
+  createdAt: Date
+  expiresAt: Date
+  ipv4: string | null
+  userAgent: string | null
+}

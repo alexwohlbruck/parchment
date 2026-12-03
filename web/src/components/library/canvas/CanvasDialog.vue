@@ -17,11 +17,12 @@ import { IconPicker } from '@/components/ui/icon-picker'
 import { Spinner } from '@/components/ui/spinner'
 import { useCanvasesService } from '@/services/library/canvases.service'
 import { useAppService } from '@/services/app.service'
-import { useIdentityStore } from '@/stores/identity.store'
+import { useIdentityStore } from '@/stores/identity/identity.store'
 import CanvasPrivacySection from './CanvasPrivacySection.vue'
 import PrivacyPicker from '@/components/library/privacy/PrivacyPicker.vue'
-import type { ThemeColor } from '@/lib/utils'
+import type { ThemeColor } from '@/lib/color/theme-color'
 import type { Canvas, CanvasScheme } from '@/types/canvas.types'
+import { canvasShareUrl } from '@/lib/canvas/canvas-share'
 
 const open = defineModel<boolean>('open', { required: true })
 
@@ -90,11 +91,9 @@ async function switchScheme(target: CanvasScheme) {
   }
 }
 
-// ── Link sharing ─────────────────────────────────────────────────────────────
-
 const shareUrl = computed(() =>
   props.canvas?.publicToken
-    ? `${window.location.origin}/c/${props.canvas.publicToken}`
+    ? canvasShareUrl(props.canvas.publicToken)
     : null,
 )
 

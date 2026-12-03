@@ -17,9 +17,8 @@ import type { Bookmark } from '@/types/library.types'
 import { useAppService } from '@/services/app.service'
 import BookmarkForm from '@/components/library/bookmarks/BookmarkForm.vue'
 import CollectionPicker from '@/components/library/collections/CollectionPicker.vue'
-import ResponsiveDropdown, {
-  type MenuItemDefinition,
-} from '@/components/responsive/ResponsiveDropdown.vue'
+import ResponsiveDropdown from '@/components/responsive/ResponsiveDropdown.vue'
+import type { MenuItemDefinition } from '@/components/responsive/menu.types'
 import { canWriteCollection } from '@/lib/library/collection-access'
 
 const props = defineProps<{

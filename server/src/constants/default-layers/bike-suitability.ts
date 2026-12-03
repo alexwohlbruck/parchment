@@ -1,6 +1,6 @@
 import { DefaultLayerTemplate } from '../../types/layers.types'
 import { LayerType } from '../../schema/layers.schema'
-import { BIKE_SUITABILITY_COLOR_EXPRESSION } from '../../lib/bike-suitability'
+import { BIKE_SUITABILITY_COLOR_EXPRESSION } from '../../lib/directions/bike-suitability'
 import { CYCLING_WAYS_SOURCE } from './cycling'
 
 /**

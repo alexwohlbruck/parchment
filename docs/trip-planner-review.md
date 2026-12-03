@@ -17,7 +17,7 @@
 A code-grounded walkthrough of the multimodal trip planner, end to end, followed by a
 critical review. Every claim below is traced to a specific file and line.
 
-Primary file under review: [`server/src/services/trip.service.ts`](../server/src/services/trip.service.ts) (4,262 lines at time of review).
+Primary file under review: [`server/src/services/directions/trip.service.ts`](../server/src/services/directions/trip.service.ts) (4,262 lines at time of review).
 
 > **Two findings up front that reframe everything:**
 >
@@ -92,7 +92,7 @@ Primary file under review: [`server/src/services/trip.service.ts`](../server/src
 └──────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-**Note on the proxy controller:** `server/src/controllers/proxy.controller.ts` (the
+**Note on the proxy controller:** `server/src/controllers/tiles/tile-proxy.controller.ts` (the
 authenticated `/proxy/transit/*` Barrelman proxy) is **not** in the trip-planning path. It
 serves the *client's* live-vehicle map layers. Trip planning calls Barrelman **server-side**
 through the integration's own `axios` client.

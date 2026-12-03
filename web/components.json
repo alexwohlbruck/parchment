@@ -2,7 +2,7 @@
   "style": "default",
   "typescript": true,
   "tailwind": {
-    "css": "src/style.css",
+    "css": "src/styles/app.css",
     "baseColor": "zinc",
     "cssVariables": true
   },

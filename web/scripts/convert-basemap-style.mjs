@@ -82,7 +82,7 @@ const AVAILABLE = new Set([
 /**
  * OpenMapTiles `poi.class` → Parchment place category.
  *
- * Mirrors the preset rules in `server/src/lib/place-categories.ts`, including
+ * Mirrors the preset rules in `server/src/lib/category/place-categories.ts`, including
  * its ordering quirks: bicycle infrastructure counts as sport before the
  * general shop rule, and lodging / transport both land in commercial_services
  * rather than getting categories of their own.
@@ -295,7 +295,7 @@ const DARK_LAND = {
 
 /**
  * Route shields, rebuilt on Mapbox Standard's `road-number-shield` — see that
- * layer in `src/components/map/styles/standard.json`.
+ * layer in `scripts/reference/mapbox-standard.json`.
  *
  * MapTiler splits the job across four layers: a generic one, a US one, and two
  * that stack interstate art on top. We collapse all four into one, the way
@@ -373,7 +373,7 @@ const PITCH_LAYER = 'Stadium'
 /**
  * Sidewalks, footpaths and plazas, on Mapbox Standard's treatment — see
  * `road-path`, `road-path-case` and `road-pedestrian-polygon-fill` in
- * `styles/standard.json`.
+ * `scripts/reference/mapbox-standard.json`.
  *
  * MapTiler draws these the other way round: a wide *white* band with a thin
  * grey dashed line on top of it, which reads as a dotted trail rather than as
@@ -1150,12 +1150,12 @@ function exitShieldLayer(layer) {
 
 /**
  * Mapbox Standard's POI treatment, which is what the app already draws search
- * results with (`SEARCH_RESULTS_LAYER_CONFIG` in `constants/layers`): a flat
+ * results with (`SEARCH_RESULTS_LAYER_CONFIG` in `lib/layers/core-layers.ts`): a flat
  * category-coloured glyph with the name in the same colour directly beneath
  * it, no icon halo, and a thin halo on the text only.
  *
  * Values are taken from Standard's own `poi-label` layer, vendored at
- * `src/components/map/styles/standard.json`. Its light/dark switch is
+ * `scripts/reference/mapbox-standard.json`. Its light/dark switch is
  * `measure-light`, which is Mapbox-only — we resolve the same two colours per
  * flavor at build time instead, so the result matches without the expression.
  */
@@ -1730,7 +1730,7 @@ const LABEL_TOKENS = {
   // from a fill they happen to share a value with.
   label_halo: { light: 'rgba(255, 255, 255, 0.9)', dark: 'rgba(13, 16, 22, 0.9)' },
   // Kept in step with `LABEL_TEXT_LIGHT_MAP` / `LABEL_TEXT_DARK_MAP` in
-  // `portolan-expressions.ts`, which letters transit stations over whatever
+  // `lib/transit/portolan/expressions.ts`, which letters transit stations over whatever
   // basemap is loaded — including ones that are not this style.
   label_ink_strong: { light: 'hsl(222, 25%, 21%)', dark: 'hsl(222, 25%, 93%)' },
   label_ink_muted: { light: 'hsl(222, 10%, 44%)', dark: 'hsl(220, 12%, 76%)' },

@@ -51,3 +51,15 @@ export interface AuthorizationRequestDetails {
   /** Where to send the user if they decline. */
   denyUrl: string
 }
+
+export interface TokenRateProfile {
+  tokenId: string
+  unlimited: boolean
+}
+
+export interface IssuedOAuthTokens {
+  accessToken: string
+  refreshToken: string
+  expiresIn: number
+  scopes: TokenScope[]
+}

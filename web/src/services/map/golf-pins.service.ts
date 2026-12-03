@@ -1,9 +1,9 @@
 /** Feeds the flat golf pin layer one flag per green, from whichever detail tiles are loaded. */
 import { frameTask } from '@/lib/map/rendering/frame-task'
-import { sourceFeatureSteps } from '@/lib/map/source-features'
+import { sourceFeatureSteps } from '@/lib/map/rendering/source-features'
 import { DETAIL_SOURCE, GOLF_PIN_SOURCE, GOLF_TILES } from '@/lib/map-style/detail-layers'
-import { golfPinSites } from '@/lib/map-objects/golf'
-import { followPaced, isFollowing, onViewSettled } from '@/lib/map/view-settled'
+import { golfPinSites } from '@/lib/map-objects/kinds/golf'
+import { followPaced, isFollowing, onViewSettled } from '@/lib/map/camera/view-settled'
 
 export function attachGolfPins(map: any) {
   let queued = 0

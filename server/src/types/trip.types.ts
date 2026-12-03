@@ -8,10 +8,6 @@ import type { Place } from './place.types'
 import type { DepartureProfile, TripModeToken } from './departure-profile.types'
 import type { StationGuidance } from './station-guidance.types'
 
-// =============================================================================
-// CORE TYPES
-// =============================================================================
-
 export type VehicleType =
   | 'car'
   | 'bike'
@@ -44,10 +40,6 @@ export type WaypointType = 'origin' | 'destination' | 'via'
 export type OwnershipType = 'personal' | 'shared'
 
 export type EnergyType = 'electric' | 'gas' | 'diesel' | 'hybrid'
-
-// =============================================================================
-// REQUEST TYPES
-// =============================================================================
 
 export const SORT_PREFERENCES = [
   'shortest',
@@ -86,7 +78,6 @@ export interface Waypoint {
   /** Full Place object when this waypoint is a real OSM POI (e.g. parking). */
   place?: Place
 
-  // ── Per-waypoint time constraints ──────────────────────────────────
   /** Earliest departure from this waypoint (ISO 8601). */
   departAfter?: string
   /** Latest arrival at this waypoint (ISO 8601). */
@@ -155,10 +146,6 @@ export interface RoutingPreferences {
   preferPavedPaths?: boolean
   safetyVsEfficiency?: number
 }
-
-// =============================================================================
-// RESPONSE TYPES
-// =============================================================================
 
 export interface TripResponse {
   segments: TripSegment[]
@@ -468,25 +455,6 @@ export type DataSourceType =
   | 'weather_api'
   | 'traffic_api'
 
-// =============================================================================
-// SEGMENT PLANNING TYPES
-// =============================================================================
-
-export interface SegmentPlanInput {
-  from: Waypoint
-  to: Waypoint
-  priorState: SegmentState
-  preferences: RoutingPreferences
-  availableVehicles: Vehicle[]
-  departureTime: string
-}
-
-export interface SegmentPlanResult {
-  segment: TripSegment
-  resultingState: SegmentState
-  alternatives?: TripSegment[] // Alternative segments for this leg
-}
-
 export interface SegmentState {
   currentTime: string
   currentLocation: Coordinate
@@ -502,10 +470,6 @@ export interface EnergyState {
   chargingNeeded?: boolean
 }
 
-// =============================================================================
-// TRIP SCORING AND FILTERING
-// =============================================================================
-
 export interface TripScore {
   overall: number // 0-1, higher is better
   time: number
@@ -520,10 +484,6 @@ export interface TripCandidate {
   score: TripScore
   rank: number
 }
-
-// =============================================================================
-// MULTIMODAL TRIP OPTIONS
-// =============================================================================
 
 export interface MultimodalTripResponse {
   request: TripRequest
@@ -543,113 +503,4 @@ export interface TripPlanningError {
   segment?: number
   mode?: Mode
   details?: any
-}
-
-// =============================================================================
-// ROUTING ENGINE INTEGRATION
-// =============================================================================
-
-export interface RoutingEngineConfig {
-  id: string
-  name: string
-  supportedModes: Mode[]
-  baseUrl: string
-  apiKey?: string
-  rateLimit?: number
-  timeout?: number
-}
-
-export interface RoutingEngineRequest {
-  from: Coordinate
-  to: Coordinate
-  mode: Mode
-  vehicle?: Vehicle
-  preferences: RoutingPreferences
-  departureTime?: string
-}
-
-export interface RoutingEngineResponse {
-  segments: TripSegment[]
-  metadata: {
-    engine: string
-    processingTime: number
-    dataVersion?: string
-  }
-}
-
-// =============================================================================
-// GTFS INTEGRATION TYPES
-// =============================================================================
-
-export interface GTFSFeed {
-  id: string
-  name: string
-  url: string
-  realtimeUrls?: {
-    tripUpdates?: string
-    vehiclePositions?: string
-    alerts?: string
-  }
-  timezone: string
-  validFrom: string
-  validTo: string
-  lastUpdated: string
-}
-
-export interface GTFSRealtimeUpdate {
-  feedId: string
-  timestamp: string
-  tripUpdates?: GTFSTripUpdate[]
-  vehiclePositions?: GTFSVehiclePosition[]
-  alerts?: GTFSAlert[]
-}
-
-export interface GTFSTripUpdate {
-  tripId: string
-  routeId?: string
-  delay?: number // seconds
-  timestamp: string
-  stopTimeUpdates: GTFSStopTimeUpdate[]
-}
-
-export interface GTFSStopTimeUpdate {
-  stopId: string
-  stopSequence?: number
-  arrival?: GTFSTimeUpdate
-  departure?: GTFSTimeUpdate
-  scheduleRelationship: 'scheduled' | 'skipped' | 'no_data' | 'unscheduled'
-}
-
-export interface GTFSTimeUpdate {
-  delay?: number // seconds
-  time?: string // ISO timestamp
-  uncertainty?: number // seconds
-}
-
-export interface GTFSVehiclePosition {
-  tripId?: string
-  routeId?: string
-  vehicleId: string
-  position: Coordinate
-  bearing?: number
-  speed?: number // m/s
-  timestamp: string
-}
-
-export interface GTFSAlert {
-  id: string
-  routeIds?: string[]
-  stopIds?: string[]
-  tripIds?: string[]
-  headerText: string
-  descriptionText?: string
-  url?: string
-  effect: TransitAlertEffect
-  cause: TransitAlertCause
-  activePeriods: GTFSActivePeriod[]
-}
-
-export interface GTFSActivePeriod {
-  start?: string // ISO timestamp
-  end?: string // ISO timestamp
 }

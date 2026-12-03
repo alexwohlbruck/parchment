@@ -2,43 +2,39 @@ import type { RouteLocationRaw } from 'vue-router'
 import { capitalize } from '@/lib/string'
 import type { Place, PlaceCategory } from '@/types/place.types'
 import type { Bookmark } from '@/types/library.types'
-import type { RecentPlaceEntry, RecentSearchEntry } from '@/lib/recents'
+import type { RecentPlaceEntry, RecentSearchEntry } from '@/lib/recents/recent-entries'
 import type { RouteBulletStyle } from '@/types/transit.types'
 import type { AutocompleteResult } from '@/types/search.types'
-import type { ThemeColor } from '@/lib/utils'
-import { AppRoute } from '@/router'
+import type { ThemeColor } from '@/lib/color/theme-color'
+import { AppRoute } from '@/router/app-route'
 import { getPlaceRoute, getPlaceRouteFromExternalIds, getResultPlaceRoute } from '@/lib/place/place-route'
 import { formatAddress } from '@/lib/place/place-details'
 import { resolveOpeningStatus } from '@/lib/place/place-hours'
 import { formatClockTime } from '@/lib/time-format'
 import { getCategoryColor } from '@/services/place/place-colors'
-import { frequentChipMeta } from '@/lib/frequents'
+import { frequentChipMeta } from '@/lib/library/frequents'
 import {
   getSearchResultIconName,
   getSearchResultIconPack,
   getSearchResultCategory,
   getSearchResultName,
   createSearchResultsRoute,
+  createBrandResultsRoute,
 } from '@/lib/search/search-result'
+import type { Translate } from '@/lib/i18n/translate.types'
+import { CURRENT_LOCATION_ID } from '@/lib/directions/current-location'
+import type { IconPack } from '@/types/icon.types'
 
 /**
- * The normalized shape every place-like surface renders from.
- *
- * Places reach the UI as several different records — a full `Place`, a saved
- * `Bookmark`, an autocomplete hit — and each used to grow its own icon/title/
- * subtitle logic at the call site. Adapting to `PlaceDisplay` first means
- * `PlaceCard` stays dumb and the derivation rules live in one testable place.
- *
- * Fields are already display-resolved: a `null` means "don't render this line",
- * not "unknown". Suppression rules (an address that just repeats the title, a
- * type that is already the title) are applied by the adapters below.
+ * The normalized shape every place-like surface renders from. Fields are
+ * display-resolved: `null` means "don't render this line", not "unknown".
  */
 export interface PlaceDisplay {
   /** Present when the surface can navigate to a place detail view. */
   id: string | null
   title: string
   icon: string
-  iconPack: 'lucide' | 'maki'
+  iconPack: IconPack
   /** Themed chip colour — bookmarks and frequents, whose look is fixed by type. */
   color?: ThemeColor
   /** Resolved category colour for POIs. Takes precedence over `color` in ItemIcon. */
@@ -60,7 +56,6 @@ export interface PlaceDisplay {
 }
 
 /** Minimal translation function — matches the `t` from `useI18n`. */
-type TFn = (key: string, params?: Record<string, unknown>) => string
 
 /**
  * Build a display record from whatever fields a caller has, defaulting the
@@ -91,7 +86,7 @@ export function makePlaceDisplay(
 
 export interface PlaceDisplayOptions {
   isDark: boolean
-  t: TFn
+  t: Translate
 }
 
 /**
@@ -109,13 +104,12 @@ const UNINFORMATIVE_PLACE_TYPES = new Set([
   'Area',
 ])
 
-
 const clock = (time: string) => formatClockTime(time, { omitZeroMinutes: true })
 
 /** Open/closed against the place's own clock, wherever its hours can be evaluated. */
 function resolveHours(
   place: Place,
-  t: TFn,
+  t: Translate,
 ): { openState: 'open' | 'closed' | null; hoursText: string | null } {
   const status = resolveOpeningStatus(place.openingHours?.value, place.timezone)
   switch (status?.state) {
@@ -196,24 +190,16 @@ export function recentPlaceToDisplay(
   entry: RecentPlaceEntry,
   { isDark }: Pick<PlaceDisplayOptions, 'isDark'>,
 ): PlaceDisplay {
-  return {
+  return makePlaceDisplay({
     id: entry.id,
     title: entry.title,
     icon: entry.icon || 'MapPin',
     iconPack: entry.iconPack ?? 'lucide',
     customColor: getCategoryColor(entry.category ?? 'default', isDark),
-    imageUrl: null,
     bullet: entry.bullet,
-    placeType: null,
     address: entry.subtitle ?? null,
-    summary: null,
-    phone: null,
-    rating: null,
-    reviewCount: null,
-    openState: null,
-    hoursText: null,
     route: getPlaceRoute(entry.id),
-  }
+  })
 }
 
 /**
@@ -230,13 +216,7 @@ export function recentSearchRoute(entry: RecentSearchEntry): RouteLocationRaw {
     })
   }
   if (entry.kind === 'brand' && entry.brandKey) {
-    return {
-      name: AppRoute.SEARCH_RESULTS,
-      query: {
-        brandKey: entry.brandKey,
-        ...(entry.brandName ? { brandName: entry.brandName } : {}),
-      },
-    }
+    return createBrandResultsRoute(entry.brandKey, entry.brandName)
   }
   if (entry.kind === 'ask') {
     return { name: AppRoute.ASK, query: { q: entry.query, ...(entry.threadId ? { thread: entry.threadId } : {}) } }
@@ -319,22 +299,14 @@ const POINT_PLACE_TYPES = new Set([
 ])
 
 /**
- * A directions waypoint.
- *
- * Every surface that draws a stop — the waypoint inputs, the trip timeline,
- * the map markers — has to make the same three-way call: does this stop have
- * an icon of its own, is it your current position, or is it just a point? They
- * used to each decide separately, and drifted: a stop drawn as a restaurant on
- * the map was a numbered disc in the input.
- *
- * `ownIcon` says whether `display.icon` is the stop's own, so a caller can
- * fall back to its own start/stop marks rather than draw a generic pin.
+ * A directions waypoint. `ownIcon` says whether `display.icon` is the stop's own,
+ * so a caller can fall back to its start/stop marks instead of a generic pin.
  */
 export function waypointToDisplay(
   place: Partial<Place> | null | undefined,
   { isDark, t, fallbackTitle = '' }: PlaceDisplayOptions & { fallbackTitle?: string },
 ): { display: PlaceDisplay; ownIcon: boolean } {
-  if (place?.id === 'current-location') {
+  if (place?.id === CURRENT_LOCATION_ID) {
     return {
       display: makePlaceDisplay({
         title: place.name?.value || t('directions.currentLocation'),
@@ -379,21 +351,14 @@ export function waypointToDisplay(
 export function bookmarkToDisplay(bookmark: Bookmark): PlaceDisplay {
   const chip = frequentChipMeta(bookmark)
 
-  return {
+  return makePlaceDisplay({
     id: bookmark.id,
     title: bookmark.name,
     icon: chip.icon,
     iconPack: chip.iconPack,
     color: chip.color,
-    imageUrl: null,
     placeType: bookmark.frequentType ? capitalize(bookmark.frequentType) : null,
     address: bookmark.address ?? null,
-    summary: null,
-    phone: null,
-    rating: null,
-    reviewCount: null,
-    openState: null,
-    hoursText: null,
     route: getPlaceRouteFromExternalIds(bookmark.externalIds) ?? null,
-  }
+  })
 }

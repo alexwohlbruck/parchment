@@ -10,10 +10,8 @@ import {
 } from 'vue'
 
 /**
- * A place-detail tab contributed at runtime by a widget. Widgets that used to
- * push a full-screen sub-page (Related places, Visit history, Departures) now
- * register a tab instead — the panel renders it inline and reflects it in the
- * URL. `component` + `props` are rendered inside the tab's content (embedded).
+ * A place-detail tab a widget registers at runtime. The panel renders
+ * `component` with `props` inline and reflects the active tab in the URL.
  */
 export interface PlaceTab {
   /** Stable id, also the `?tab=` value (e.g. 'visits', 'related:parent'). */

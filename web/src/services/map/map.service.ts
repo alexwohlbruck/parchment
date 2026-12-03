@@ -1,3 +1,4 @@
+import type { FitBoundsOptions } from '@/types/map.types'
 import {
   ENGINE_PROJECTIONS,
   MapCamera,
@@ -5,25 +6,20 @@ import {
   MapProjection,
   MapTheme,
   MapColorTheme,
-  StreetViewType,
-  type Layer,
   type MapEvents,
   type MapBounds,
-  MarkerIds,
   type MarkerId,
   type LngLat,
   LayerType,
-  MapSettings,
   LocateFlySpeed,
   StartupLocation,
-  GridSnapMode,
   ShadowMode,
 } from '@/types/map.types'
 import type { Place } from '@/types/place.types'
 import type { FloorRequest } from '@/lib/indoor/indoor-venue'
-import { captureMapSnapshot } from './map-snapshot'
-import { useMapStore } from '@/stores/map.store'
-import { useLayersStore } from '@/stores/layers.store'
+import { captureMapSnapshot } from '@/lib/map/map-snapshot'
+import { useMapStore } from '@/stores/map/map.store'
+import { useLayersStore } from '@/stores/layers/layers.store'
 import { useLayersService } from '@/services/layers/layers.service'
 import { usePlacePolygonLayerService } from '@/services/layers/features/place-polygon-layer.service'
 import { useSearchResultsLayerService } from '@/services/layers/features/search-results-layer.service'
@@ -35,11 +31,11 @@ import { useRecentPlacesLayerService } from '@/services/layers/features/recent-p
 import { useEnvironmentDataService } from '@/services/layers/features/environment-data.service'
 import { useTimelineLayerService } from '@/services/layers/features/timeline-layer.service'
 import { usePortolanTransitService } from '@/services/layers/features/portolan/portolan-transit.service'
-import { usePortolanTransitStore } from '@/stores/portolan.store'
-import { useLayerAppearanceStore } from '@/stores/layer-appearance.store'
+import { usePortolanTransitStore } from '@/stores/transit/portolan-transit.store'
+import { useLayerAppearanceStore } from '@/stores/layers/layer-appearance.store'
 import { useAppStore } from '@/stores/app.store'
-import { createAnimationHold } from '@/lib/map/animation-hold'
-import { trackHeldPointers } from '@/lib/map/held-pointers'
+import { createAnimationHold } from '@/lib/map/camera/animation-hold'
+import { trackHeldPointers } from '@/lib/map/camera/held-pointers'
 import {
   calculateCameraPadding,
   calculateFitPadding,
@@ -47,40 +43,34 @@ import {
   roundPadding,
   toContainerRect,
   type Padding,
-} from '@/lib/map/map-padding'
-import {
-  findGriddedCity,
-  gridOrientations,
-  angularDistanceDeg,
-  GRID_SNAP_THRESHOLD_DEG,
-} from '@/lib/geo/grid-orientation'
-import { useDirectionsStore } from '@/stores/directions.store'
+} from '@/lib/map/camera/map-padding'
+import { rotationSnapBearing } from '@/lib/map/camera/rotation-snap'
+import { useDirectionsStore } from '@/stores/directions/directions.store'
 import { boundsFillView, tripsBounds } from '@/lib/directions/trip-bounds'
 import type { TripsResponse } from '@/types/directions.types'
 import { useThemeStore } from '@/stores/theme.store'
 import { usePowerStore } from '@/stores/power.store'
 import { mapRenderBudget } from '@/lib/power/power-saver'
 import { useIntegrationsStore } from '@/stores/integrations.store'
-import { IntegrationId } from '@server/types/integration.types'
+import { IntegrationId } from '@/types/integrations.types'
 import { createSharedComposable, tryOnScopeDispose } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
-import type { MapboxStrategy } from '@/services/map/providers/mapbox.strategy'
-import { MaplibreStrategy } from '@/services/map/providers/maplibre.strategy'
+import type { MapboxStrategy } from '@/services/map/strategies/mapbox-strategy'
+import { MaplibreStrategy } from '@/services/map/strategies/maplibre-strategy'
 import { mapEventBus } from '@/lib/event-bus'
-import { MapStrategy } from '@/services/map/providers/map.strategy'
-import { AppRoute } from '@/router'
+import { MapStrategy } from '@/services/map/strategies/map-strategy'
+import { AppRoute } from '@/router/app-route'
 import { useRouter } from 'vue-router'
-import { ref, toRaw, watch, computed, Component } from 'vue'
+import { ref, watch, computed, Component } from 'vue'
 import { storedLocale } from '@/lib/i18n'
-import { useGeolocationService } from '@/services/geolocation.service'
-import { useOrientationService } from '@/services/orientation.service'
+import { useGeolocationService } from '@/services/device/geolocation.service'
+import { useOrientationService } from '@/services/device/orientation.service'
 import { useSearchStore } from '@/stores/search.store'
 import { useCollectionsStore } from '@/stores/library/collections.store'
 import { api } from '@/lib/api'
-import { useAuthService } from '@/services/auth.service'
+import { useAuthService } from '@/services/auth/auth.service'
 import { PermissionId } from '@/types/auth.types'
 import { availableImagery, resolveImageryStack } from '@/lib/imagery/imagery-stack'
-
 
 // Mapbox GL is most of the map's code by size, and only premium users who
 // pick the Mapbox engine ever run it. It loads the first time that engine is
@@ -91,7 +81,7 @@ let mapboxStrategyClass: typeof MapboxStrategy | undefined
 /** Loads the engine's code if it isn't loaded yet; undefined when it is. */
 function loadMapEngine(mapEngine: MapEngine): Promise<void> | undefined {
   if (mapEngine !== MapEngine.MAPBOX || mapboxStrategyClass) return undefined
-  return import('@/services/map/providers/mapbox.strategy').then(m => {
+  return import('@/services/map/strategies/mapbox-strategy').then(m => {
     mapboxStrategyClass = m.MapboxStrategy
   })
 }
@@ -121,24 +111,23 @@ function mapService() {
       availableImagery(layersStore.layers, authService.hasPermission(PermissionId.PREMIUM_PHOTOREALISTIC_3D)),
     ),
   )
-  const { settings } = storeToRefs(mapStore)
   const { layers } = storeToRefs(layersStore)
   const { accentColor, isDark } = storeToRefs(themeStore)
   const router = useRouter()
   let mapStrategy: MapStrategy
   let mapContainer: HTMLElement
 
-  // Track map loading state and queued operations
-  const isMapReady = ref(false)
+  const {
+    isMapReady,
+    isRotatedOrPitched,
+    isCurrentlyRotating,
+    isCurrentlyZooming,
+  } = storeToRefs(mapStore)
   const queuedTrips = ref<{ trips: TripsResponse; visibleTripIds: Set<string> } | null>(
     null,
   )
   let isReinitializingForLanguage = false
 
-  // Track map interaction states for conditional control visibility
-  const isRotatedOrPitched = ref(false)
-  const isCurrentlyRotating = ref(false)
-  const isCurrentlyZooming = ref(false)
   let rotatingHideTimeout: ReturnType<typeof setTimeout> | null = null
   let zoomingHideTimeout: ReturnType<typeof setTimeout> | null = null
   const CONTROL_HIDE_DELAY = 1500 // ms before hiding controls after interaction stops
@@ -290,17 +279,16 @@ function mapService() {
       return null
     }
 
-    // Get credentials for the map engine
-    const accessToken = getMapEngineCredentials(effectiveEngine)
+    return createStrategy(container, effectiveEngine)
+  }
 
-    // Get current language for initialization
-    const currentLanguage = storedLocale.value
-
+  /** Builds the engine's strategy in the container and wires the service to it. */
+  function createStrategy(container: HTMLElement, engine: MapEngine): MapStrategy {
     mapStrategy = getMapStrategy(
       container,
-      effectiveEngine,
-      accessToken,
-      currentLanguage,
+      engine,
+      getMapEngineCredentials(engine),
+      storedLocale.value,
     )
     mapStore.setMapStrategy(mapStrategy)
 
@@ -611,11 +599,7 @@ function mapService() {
         ...layers.value,
       ]
       // Each overlay initializes independently, so one that throws must not
-      // take the rest of the map with it. They used to run as a bare
-      // sequence: a marker component that threw on mount (a tracker whose
-      // own Vue app had no i18n) aborted the whole chain, and every feature
-      // queued behind it — notes, bookmarks, timeline, the portolan ribbons
-      // — was simply absent, with nothing in the UI to say why.
+      // take the rest of the map with it.
       const initStep = (name: string, run: () => void) => {
         try {
           run()
@@ -758,8 +742,6 @@ function mapService() {
     mapStrategy?.setIndoorMaps(mapStore.settings.indoorMaps)
   }
 
-  let isInitializingGroups = false
-
   function calculateMapPadding() {
     if (!mapContainer) return null
     return calculateCameraPadding(
@@ -818,11 +800,11 @@ function mapService() {
   // animating open when the caller fits).
   let pendingFit: {
     bounds: { minLat: number; minLng: number; maxLat: number; maxLng: number }
-    options: any
+    options: FitBoundsOptions | undefined
     lastRefitKey: string
     stopWatch: (() => void) | null
-    stopTimer: any
-    settleTimer: any
+    stopTimer: ReturnType<typeof setTimeout> | null
+    settleTimer: ReturnType<typeof setTimeout> | null
   } | null = null
 
   /**
@@ -901,7 +883,7 @@ function mapService() {
 
   function _fitBoundsNow(
     bounds: { minLat: number; minLng: number; maxLat: number; maxLng: number },
-    options: any,
+    options: FitBoundsOptions | undefined,
   ) {
     if (!mapStrategy || !mapContainer) return
 
@@ -965,7 +947,7 @@ function mapService() {
 
   function fitBounds(
     bounds: { minLat: number; minLng: number; maxLat: number; maxLng: number },
-    options?: any,
+    options?: FitBoundsOptions,
   ) {
     if (!mapStrategy || !mapContainer) return
 
@@ -1081,33 +1063,9 @@ function mapService() {
       return
     }
 
-    // Get credentials for the map engine
-    const accessToken = getMapEngineCredentials(mapEngine)
-
-    // Get current language for initialization
-    const currentLanguage = storedLocale.value
-
-    mapStrategy = getMapStrategy(
-      mapContainer,
-      mapEngine,
-      accessToken,
-      currentLanguage,
-    )
-    mapStore.setMapStrategy(mapStrategy)
-
-    // Re-bind bus listeners for the new strategy. destroy() above removed
-    // all listeners, so without this the new map would never fire
-    // onMapLoad / onStyleLoad and layers would never be re-registered.
-    bindMapEvents()
-  }
-
-  /**
-   * Reinitialize the map with current engine settings.
-   * Useful when integration configuration changes.
-   */
-  function reinitializeMap() {
-    const currentEngine = mapStore.settings.engine
-    setMapEngine(currentEngine)
+    // Re-binds the bus listeners too: destroy() above removed them all, and
+    // without them the new map would never fire onMapLoad / onStyleLoad.
+    createStrategy(mapContainer, mapEngine)
   }
 
   function setMapProjection(projection: MapProjection) {
@@ -1405,17 +1363,6 @@ function mapService() {
     },
   )
 
-  watch(
-    () => directionsStore.directions,
-    directions => {
-      if (directions) {
-        mapStrategy?.setDirections(directions)
-      } else {
-        mapStrategy?.unsetDirections()
-      }
-    },
-  )
-
   // Watch for trip changes - handles route rendering
   // Note: Instruction markers are automatically managed by layers.service
   watch(
@@ -1564,44 +1511,6 @@ function mapService() {
   }
 
   /**
-   * Show all trips on the map
-   */
-  function showAllTrips() {
-    const trips = directionsStore.trips
-    if (!trips) return
-
-    const allTripIds = new Set<string>(trips.trips.map(trip => trip.id))
-
-    // Clear selected trip when showing all trips (no instruction markers)
-    directionsStore.setSelectedTripId(null)
-
-    if (isMapReady.value && mapStrategy) {
-      showTrips(trips, allTripIds)
-    } else {
-      queuedTrips.value = { trips, visibleTripIds: allTripIds }
-    }
-  }
-
-  /**
-   * Show only waypoint markers without any trip routes
-   */
-  function showOnlyWaypoints() {
-    const trips = directionsStore.trips
-    if (!trips) return
-
-    // Pass empty set to hide all trip routes but keep waypoints
-    const noTripIds = new Set<string>()
-
-    if (isMapReady.value && mapStrategy) {
-      showTrips(trips, noTripIds)
-      // Reset selected trip to null when showing only waypoints
-      directionsStore.setSelectedTripId(null)
-    } else {
-      queuedTrips.value = { trips, visibleTripIds: noTripIds }
-    }
-  }
-
-  /**
    * Show specific trip on hover (route line + instruction markers)
    */
   function showTripOnHover(tripId: string) {
@@ -1609,20 +1518,6 @@ function mapService() {
     if (!trips) return
 
     setVisibleTrips([tripId])
-  }
-
-  /**
-   * Show the default trip (first/recommended)
-   */
-  function showDefaultTrip() {
-    const trips = directionsStore.trips
-    if (!trips || trips.trips.length === 0) return
-
-    const firstTrip =
-      trips.trips.find(trip => trip.isRecommended) || trips.trips[0]
-    if (firstTrip) {
-      directionsStore.setSelectedTripId(firstTrip.id)
-    }
   }
 
   /**
@@ -1640,10 +1535,6 @@ function mapService() {
     handler: (data: MapEvents[K]) => void,
   ) {
     mapStore.off(event, handler)
-  }
-
-  function emit<K extends keyof MapEvents>(event: K, data: MapEvents[K]) {
-    mapStore.emit(event, data)
   }
 
   function zoomIn() {
@@ -1670,39 +1561,13 @@ function mapService() {
     const map = mapStrategy?.mapInstance
     if (!map) return
 
-    const current = map.getBearing()
-    const targets: number[] = []
-
-    // North-up snap (replaces the engine's native bearingSnap).
-    if (mapStore.settings.northUpSnap !== false) {
-      targets.push(0)
-    }
-
-    // City street-grid snap.
-    const mode = mapStore.settings.gridSnapMode ?? GridSnapMode.NORTH_UP
-    if (mode !== GridSnapMode.OFF) {
-      const center = map.getCenter()
-      const city = center
-        ? findGriddedCity({ lng: center.lng, lat: center.lat })
-        : null
-      if (city) targets.push(...gridOrientations(city.bearing, mode))
-    }
-
-    if (targets.length === 0) return
-
-    // Snap to the nearest enabled target, if within threshold and not already
-    // aligned (a redundant easeTo would needlessly re-fire rotate events).
-    let best = targets[0]
-    let bestDelta = Infinity
-    for (const target of targets) {
-      const delta = angularDistanceDeg(current, target)
-      if (delta < bestDelta) {
-        bestDelta = delta
-        best = target
-      }
-    }
-
-    if (bestDelta > GRID_SNAP_THRESHOLD_DEG || bestDelta < 0.1) return
+    const best = rotationSnapBearing({
+      bearing: map.getBearing(),
+      center: map.getCenter(),
+      northUpSnap: mapStore.settings.northUpSnap,
+      gridSnapMode: mapStore.settings.gridSnapMode,
+    })
+    if (best === null) return
 
     map.easeTo({ bearing: best, duration: 300 })
   }
@@ -1714,12 +1579,10 @@ function mapService() {
     },
     initializeMap,
     resize,
-    updateMapPadding,
     flyTo,
     jumpTo,
     fitBounds,
     setMapEngine,
-    reinitializeMap,
     setMapProjection,
     toggle3dTerrain,
     toggle3dBuildings,
@@ -1736,7 +1599,6 @@ function mapService() {
     destroy,
     on,
     off,
-    emit,
     setPegman: mapStore.setPegman,
     clearPegman: mapStore.clearPegman,
     addMarker: (id: MarkerId, lngLat: LngLat) =>
@@ -1757,7 +1619,6 @@ function mapService() {
       mapStrategy?.setMarkerLngLat(id, lngLat),
     removeMarkersByPrefix: (prefix: string) =>
       mapStrategy?.removeMarkersByPrefix(prefix),
-    removeAllMarkers: () => mapStrategy?.removeAllMarkers(),
     updatePlacePolygon: (place: Place | null) =>
       placePolygonLayerService.updatePlacePolygon(mapStrategy, place),
     zoomIn,
@@ -1767,10 +1628,7 @@ function mapService() {
     locate: () => locateUser(),
     setMapContainer,
     setVisibleTrips,
-    showAllTrips,
-    showOnlyWaypoints,
     showTripOnHover,
-    showDefaultTrip,
     setRouteProfile: (profile: import('@/lib/directions/route-profile-colors').RouteProfileType | null) =>
       mapStrategy?.setRouteProfile(profile),
     setSegmentRouteProfile: (

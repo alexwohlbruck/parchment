@@ -1,4 +1,4 @@
-import { ref } from 'vue'
+import { storeToRefs } from 'pinia'
 import { createSharedComposable } from '@vueuse/core'
 import axios from 'axios'
 import { useAppService } from '@/services/app.service'
@@ -6,24 +6,25 @@ import { api } from '@/lib/api'
 import type { Place } from '@/types/place.types'
 import type { Bookmark } from '@/types/library.types'
 import type { SourceId } from '@/types/place.types'
-import { SOURCE } from '@/lib/constants'
+import { SOURCE } from '@/lib/place/sources'
 import { useSearchStore } from '@/stores/search.store'
+import { usePlaceStore } from '@/stores/place/place.store'
 import { useBookmarksStore } from '@/stores/library/bookmarks.store'
-import { usePlaceCacheStore, buildPlaceCacheKey } from '@/stores/place-cache.store'
+import { placeCache, buildPlaceCacheKey } from '@/services/place/place-cache'
 import { useRecentsStore } from '@/stores/recents.store'
 import { isSamePlace } from '@/lib/library/external-ids'
 import { localPlace, placeIdExternalIds } from '@/lib/search/local-search'
 import { packageIdFromPlaceId, packagePlaceAsPlace } from '@/lib/offline/search/package-place'
 import { offlinePlace, searchOffline } from '@/services/offline/offline-engine.service'
 import { haversineMeters } from '@/lib/geo/geo-line'
+import { CURRENT_LOCATION_ID } from '@/lib/directions/current-location'
+import type { IconPack } from '@/types/icon.types'
 
 const SAME_STOP_METRES = 150
 
 function placeService() {
-  const currentPlace = ref<Partial<Place> | null>(null)
-  const loading = ref(false)
+  const { currentPlace, loading } = storeToRefs(usePlaceStore())
   const { toast } = useAppService()
-  const placeCache = usePlaceCacheStore()
   const inFlightPlaceRequests = new Map<string, Promise<Place | null>>()
 
   /**
@@ -108,7 +109,7 @@ function placeService() {
    * Returns null for ids nothing can be fetched for (current location,
    * bookmarks, locally-minted stubs).
    */
-  const UNFETCHABLE_ID_PREFIXES = ['current-location', 'shared-wp-', 'coords/']
+  const UNFETCHABLE_ID_PREFIXES = [CURRENT_LOCATION_ID, 'shared-wp-', 'coords/']
 
   async function lookupPlaceById(
     placeId: string,
@@ -317,7 +318,7 @@ function placeService() {
         lat: recent.lat,
         lng: recent.lng,
         icon: recent.icon,
-        iconPack: recent.iconPack as 'lucide' | 'maki' | undefined,
+        iconPack: recent.iconPack as IconPack | undefined,
         externalIds,
       }))
     }

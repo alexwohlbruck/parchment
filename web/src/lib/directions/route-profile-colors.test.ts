@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bikeSuitabilityColor } from '@server/lib/bike-suitability'
+import { bikeSuitabilityColor } from '@server/lib/directions/bike-suitability'
 import { getEdgeCategory } from './route-profile-colors'
 import type { RouteEdgeSegment } from '@/types/directions.types'
 

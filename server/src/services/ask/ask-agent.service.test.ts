@@ -9,18 +9,20 @@ import type {
 
 const mockLookupPlaces = mock(async () => [] as Place[])
 
-mock.module('../place.service', () => ({
+mock.module('../place/place-lookup.service', () => ({
   lookupPlacesByNameAndLocation: mockLookupPlaces,
+}))
+mock.module('../place/place-enrichment.service', () => ({
   lookupEnrichedPlaceById: mock(async () => null),
 }))
-mock.module('../search.service', () => ({
+mock.module('../search/search.service', () => ({
   searchByCategory: mock(async () => []),
   searchAlongRoute: mock(async () => []),
 }))
-mock.module('../category.service', () => ({
+mock.module('../search/category.service', () => ({
   categoryService: { searchCategories: () => [] },
 }))
-mock.module('../geocoding.service', () => ({
+mock.module('../search/geocoding.service', () => ({
   forwardGeocode: mock(async () => ({ results: [] })),
   reverseGeocode: mock(async () => ({ results: [] })),
 }))
@@ -28,8 +30,8 @@ const mockClassify = mock((_query: string, _options: unknown): any => ({
   intent: 'ask',
   residual: '',
 }))
-mock.module('../query-intent.service', () => ({ classifyQuery: mockClassify }))
-mock.module('../barrelman.service', () => ({
+mock.module('../search/query-intent.service', () => ({ classifyQuery: mockClassify }))
+mock.module('../integrations/barrelman/barrelman.service', () => ({
   requestBarrelman: mock(async () => new Response('{}')),
 }))
 

@@ -1,6 +1,6 @@
 import { ref, watch, onUnmounted, type Ref } from 'vue'
 import axios from 'axios'
-import { api } from '@/lib/api'
+import { fetchStreetImageryPreview } from '@/services/place/street-imagery.service'
 import type { StreetImageryPreview } from '@/types/place.types'
 
 export interface Coordinates {
@@ -33,11 +33,8 @@ export function useStreetImagery(coords: Ref<Coordinates | null>) {
 
       loading.value = true
       try {
-        const { data } = await api.get<{ preview: StreetImageryPreview | null }>(
-          '/places/street-imagery',
-          { params: { lat: c.lat, lng: c.lng }, signal },
-        )
-        if (!signal.aborted) preview.value = data.preview
+        const found = await fetchStreetImageryPreview(c.lat, c.lng, signal)
+        if (!signal.aborted) preview.value = found
       } catch (e) {
         if (axios.isCancel(e)) return
         preview.value = null

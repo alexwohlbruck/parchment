@@ -1,8 +1,8 @@
-import { Component } from 'vue'
 import { Icon, IconBadge } from '@/types/app.types'
 import { MapEngine } from '@/types/map.types'
 import type { RouteBulletStyle } from '@/types/transit.types'
-import type { ThemeColor } from '@/lib/utils'
+import type { ThemeColor } from '@/lib/color/theme-color'
+import type { IconPack } from '@/types/icon.types'
 
 export type Hotkey = string[]
 
@@ -20,7 +20,7 @@ export type PaletteItem = {
   keywords?: string
   icon?: Icon
   iconName?: string
-  iconPack?: 'lucide' | 'maki'
+  iconPack?: IconPack
   iconColor?: string
   /** When set, the item renders this image in the icon circle instead of a glyph (e.g. a brand logo). */
   imageUrl?: string
@@ -56,8 +56,11 @@ export type CommandArgument = {
   ) => CommandArgumentOption[] | Promise<CommandArgumentOption[]>
   /** The value currently in effect, marked in the option list. */
   selected?: () => ArgumentType | undefined
-  customItemComponent?: Component
+  /** Options that draw themselves rather than as an icon and a label. */
+  itemKind?: CommandArgumentItemKind
 }
+
+export type CommandArgumentItemKind = 'color'
 
 export type CommandArgumentOption = PaletteItem & {
   value: string | number

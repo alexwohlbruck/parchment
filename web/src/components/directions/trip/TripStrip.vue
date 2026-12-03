@@ -7,13 +7,13 @@ import { getTravelModeColor } from '@/lib/directions/travel-mode-colors'
 import { colorRuns, stripSpan, stripX, tripStrip, type StripSegment } from '@/lib/directions/trip-strip'
 import type { RouteProfileType } from '@/lib/directions/route-profile-colors'
 import { tripBarScale } from '@/lib/directions/trip-bar-scale'
-import type { RouteWaypointDisplay } from '@/composables/directions/useRouteWaypoints'
+import type { TripWaypointDisplay } from '@/composables/directions/useTripWaypoints'
 
 const props = defineProps<{
   segments: (StripSegment & { lineName?: string; lineTextColor?: string | null; legIndex?: number })[]
   /** Live: how far along the trip the traveller is. */
   progress?: { segment: number; offset: number } | null
-  waypoints?: RouteWaypointDisplay[]
+  waypoints?: TripWaypointDisplay[]
   /** Colour the profile by this instead of by travel mode, on the legs it covers. */
   colorBy?: RouteProfileType | null
   /** Carry the background above it down to the bar's centre line, so the strip straddles the edge between the two. */

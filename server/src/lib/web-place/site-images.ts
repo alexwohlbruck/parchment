@@ -1,4 +1,4 @@
-import { attribute } from './site-page'
+import { attribute } from './html-text'
 
 /** Words in an image's alt text, file name, class or id that say it may carry the address. */
 const ADDRESS_HINT = /logo|address|location|visit|contact|find[-_ ]?us|directions|map|hours|sign|storefront|brand/i

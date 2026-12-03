@@ -8,10 +8,8 @@ import {
 } from '../library/canvases.service'
 import { getRouteById, setRouteArchived } from '../library/routes.service'
 import { clientOrigin } from '../../config/origins.config'
-import { askCanvasBody, type CanvasArea, type CanvasPlaceGroup, type CanvasRoute } from '../../lib/ask/ask-canvas'
+import { askCanvasBody, type CanvasArea, type CanvasPlaceGroup, type CanvasRoute } from '../../lib/ask/canvas-body'
 import { ISOCHRONE_MODES, type IsochroneMode } from '../../types/isochrone.types'
-import type { RouteBody } from '../../schema/routes.schema'
-import type { CanvasBody } from '../../schema/canvases.schema'
 import { requireLibrary } from './ask-library-tools'
 import { reachPolygon } from './ask-reach'
 import {
@@ -72,7 +70,7 @@ async function reachArea(area: AreaArg, context: AskContext): Promise<CanvasArea
 async function savedRoute(id: string, context: AskContext): Promise<CanvasRoute> {
   const route = await getRouteById(id, context.userId)
   if (!route) throw new AskToolError(`Unknown route ${id}. Use ids create_route or my_routes returned.`)
-  const geometry = (route.body as RouteBody | null)?.geometry ?? []
+  const geometry = route.body?.geometry ?? []
   return {
     routeId: id,
     path: geometry.map(([lng, lat]) => ({ lat, lng })),
@@ -177,7 +175,7 @@ const myCanvases: AskTool<Record<string, never>> = {
         id: canvas.id,
         name: canvas.name ?? 'Untitled canvas',
         ...(canvas.description && { description: canvas.description }),
-        layers: (canvas.body as CanvasBody | null)?.layers?.length ?? 0,
+        layers: canvas.body?.layers?.length ?? 0,
         shared: !!canvas.publicToken,
         updated: canvas.updatedAt.toISOString().slice(0, 10),
       }))

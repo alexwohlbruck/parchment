@@ -11,47 +11,17 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import type { Place } from '@/types/place.types'
 import type { RouteDetail } from '@/types/transit.types'
-import { formatAddress } from '@/lib/place/place-details'
 import { useAuthStore } from '@/stores/auth.store'
+import { recentSearches, recentPlaces } from '@/services/recents/recents.service'
 import {
-  recentSearches,
-  recentPlaces,
   recentPlaceIdentity,
   recentSearchIdentity,
-  transitRouteToRecentPlace,
+  toRecentPlaceEntry,
   type RecentSearchEntry,
   type RecentPlaceEntry,
-} from '@/lib/recents'
-
-/** Build a compact recent-place entry from a resolved (possibly partial) place. */
-function toRecentPlaceEntry(place: Partial<Place>): RecentPlaceEntry | null {
-  if (!place.id) return null
-
-  const named = place.name?.value ?? null
-  const address = formatAddress(place as Place)
-  const center = place.geometry?.value?.center
-  const coordLabel =
-    center && Number.isFinite(center.lat) && Number.isFinite(center.lng)
-      ? `${center.lat.toFixed(4)}, ${center.lng.toFixed(4)}`
-      : undefined
-
-  const title = named || address || coordLabel || 'Location'
-  const subtitle = named
-    ? address || undefined
-    : place.description?.value || undefined
-
-  return {
-    id: place.id,
-    title,
-    subtitle,
-    icon: place.icon?.icon,
-    iconPack: place.icon?.iconPack,
-    category: place.icon?.category,
-    lat: center?.lat,
-    lng: center?.lng,
-    at: Date.now(),
-  }
-}
+} from '@/lib/recents/recent-entries'
+import { transitRouteToRecentPlace } from '@/lib/recents/transit-route-recent'
+import type { IconPack } from '@/types/icon.types'
 
 export const useRecentsStore = defineStore('recents', () => {
   const authStore = useAuthStore()
@@ -123,7 +93,7 @@ export const useRecentsStore = defineStore('recents', () => {
   function recordCategorySearch(
     categoryId: string,
     name: string,
-    icon?: { iconName?: string; iconPack?: 'lucide' | 'maki'; iconCategory?: string },
+    icon?: { iconName?: string; iconPack?: IconPack; iconCategory?: string },
   ) {
     const userId = currentUserId()
     if (!userId) return

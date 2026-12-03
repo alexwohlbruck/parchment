@@ -8,18 +8,14 @@
  * MapLibre's `symbol-height-offset`. Re-hydrated when tiles settle, and only
  * when the set actually changed, so an idle map stays idle.
  */
-import { sourceFeatureSteps, sourceTileFeatureSteps } from '@/lib/map/source-features'
+import { sourceFeatureSteps, sourceTileFeatureSteps } from '@/lib/map/rendering/source-features'
 import { frameTask } from '@/lib/map/rendering/frame-task'
 import { layerGroups } from '@/lib/map-style'
-import {
-  COLLECTION_MARKERS_SOURCE_ID,
-  RECENT_PLACES_SOURCE_ID,
-  SEARCH_RESULTS_SOURCE_ID,
-} from '@/constants/layers'
-import { footprintIndex, poiElevation, raisedDiff, type BuildingFootprint } from '@/lib/map/poi-elevation'
-import { RAISED_POI_SOURCE } from '@/lib/map/basemap-poi-look'
-import { POINT_SOURCE_MAXZOOM } from '@/lib/map/point-source'
-import { isFollowing, onViewSettled } from '@/lib/map/view-settled'
+import { COLLECTION_MARKERS_SOURCE_ID, RECENT_PLACES_SOURCE_ID, SEARCH_RESULTS_SOURCE_ID } from '@/lib/layers/core-layers'
+import { footprintIndex, poiElevation, raisedDiff, type BuildingFootprint } from '@/lib/map/style/poi-elevation'
+import { RAISED_POI_SOURCE } from '@/lib/map/style/basemap-poi-look'
+import { POINT_SOURCE_MAXZOOM } from '@/lib/map/style/point-source'
+import { isFollowing, onViewSettled } from '@/lib/map/camera/view-settled'
 
 const SOURCE = RAISED_POI_SOURCE
 const KEEPER = 'poi-tiles-keeper'

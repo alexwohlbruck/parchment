@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest'
 import { MeshShadow } from './mesh-shadow'
-import type { SunFrame } from '@/lib/map/sun-shadow'
+import type { SunFrame } from '@/lib/map/lighting/sun-shadow'
 
 test('shares shader programs across indexed bridges and releases them after the last bridge', () => {
   const gl = new Proxy({ createProgram: vi.fn(() => ({})), createBuffer: vi.fn(() => ({})),

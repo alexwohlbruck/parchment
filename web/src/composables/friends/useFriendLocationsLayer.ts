@@ -4,21 +4,21 @@
  * Manages the friend-locations feature globally: hydrates state when the
  * map layer becomes visible and keeps the broadcaster following the
  * sharing settings. Realtime push of friends' locations is handled by
- * `useFriendLocations.realtime.ts` regardless of layer visibility.
+ * `friend-locations-realtime.ts` regardless of layer visibility.
  */
 
 import { watch, computed } from 'vue'
 import { storeToRefs } from 'pinia'
 import { createSharedComposable } from '@vueuse/core'
 import { useRouter } from 'vue-router'
-import { useLayersStore } from '@/stores/layers.store'
-import { useIdentityStore } from '@/stores/identity.store'
-import { useFriendsStore } from '@/stores/friends.store'
+import { useLayersStore } from '@/stores/layers/layers.store'
+import { useIdentityStore } from '@/stores/identity/identity.store'
+import { useFriendsStore } from '@/stores/friends/friends.store'
 import { useFriendLocations } from '@/composables/friends/useFriendLocations'
 import { useE2eeLocationBroadcast } from '@/composables/friends/useE2eeLocationBroadcast'
 import { useMapService } from '@/services/map/map.service'
 import { mapEventBus } from '@/lib/event-bus'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 
 function friendLocationsLayerComposable() {
   const layersStore = useLayersStore()

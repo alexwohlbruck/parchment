@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { toGpx, toKml } from '@/lib/geo-file/geo-write'
 import { parseGeoData } from '@/lib/geo-file/geo-read'
 import { libraryPlaces, routeTracks } from './export-geo'
-import { EXPORT } from './fixtures'
+import { EXPORT } from '@/test/fixtures/data-export/export-fixtures'
 
 describe('libraryPlaces', () => {
   const places = libraryPlaces(EXPORT.library)

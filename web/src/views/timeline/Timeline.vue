@@ -16,13 +16,13 @@ import { useIntegrationsStore } from '@/stores/integrations.store'
 import { useTimelineStore } from '@/stores/timeline.store'
 import { useMapService } from '@/services/map/map.service'
 import type { LocationHistoryStop } from '@server/types/location-history.types'
-import { IntegrationId } from '@server/types/integration.types'
+import { IntegrationId } from '@/types/integrations.types'
 import TimelineStopRow from '@/components/timeline/TimelineStopRow.vue'
 import TimelineSegmentRow from '@/components/timeline/TimelineSegmentRow.vue'
 import DailyDistanceChart from '@/components/timeline/DailyDistanceChart.vue'
 import TimelineRangeNav from '@/components/timeline/TimelineRangeNav.vue'
 import TimelineNoIntegration from '@/components/timeline/TimelineNoIntegration.vue'
-import { useAuthService } from '@/services/auth.service'
+import { useAuthService } from '@/services/auth/auth.service'
 import { PermissionId } from '@/types/auth.types'
 import UpgradeBanner from '@/components/subscription/UpgradeBanner.vue'
 import { StatTile } from '@/components/ui/stat'
@@ -47,7 +47,6 @@ const formatDistance = (meters: number) =>
 
 const { range, entries, dailyStats, loading, error } = storeToRefs(timelineStore)
 
-// ── Range helpers ─────────────────────────────────────────────────────────
 function applyRange(start: Date, end: Date) {
   timelineStore.setRange({ start, end, mode: 'range' })
 }
@@ -90,7 +89,6 @@ function pickDay(day: Date) {
   applyRange(dayjs(day).startOf('day').toDate(), dayjs(day).endOf('day').toDate())
 }
 
-// ── Summary ─────────────────────────────────────────────────────────────
 const summary = computed(() => summarizeEntries(entries.value))
 
 const isSingleDay = computed(() => dayjs(range.value.start).isSame(range.value.end, 'day'))
@@ -111,7 +109,6 @@ function dayMeta(group: { places: number; distance: number }): string {
   return parts.join(' · ')
 }
 
-// ── Map sync ─────────────────────────────────────────────────────────────
 function focusStop(stop: LocationHistoryStop) {
   mapService.flyTo({
     center: { lng: stop.coordinate.lng, lat: stop.coordinate.lat },
@@ -123,7 +120,6 @@ function pickFromChart(date: string) {
   pickDay(dayjs(date).toDate())
 }
 
-// ── Lifecycle ────────────────────────────────────────────────────────────
 function applyDayFromQuery(raw: unknown) {
   if (typeof raw !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(raw)) return false
   const parsed = dayjs(raw)

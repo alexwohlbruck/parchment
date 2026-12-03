@@ -1,14 +1,14 @@
 import { describe, expect, test } from 'vitest'
-import { distanceMeters, projectLatLng } from '@/lib/map/movement-interpolation'
 import { synthesizeDrive } from '@/dev/gpx-simulator/route-drive'
 import { FixNoise, REALISTIC_FIX_MODEL } from '@/dev/gpx-simulator/fix-model'
 import { pointAtTime } from '@/dev/gpx-simulator/gpx-parser'
 import { buildNavRoute, pointAt } from './nav-route'
 import { GuidanceEngine } from './guidance-engine'
 import { drawnPoint } from './route-line'
-import { cityDrive, polyline } from './test-routes'
+import { cityDrive, polyline } from '@/test/fixtures/guidance/nav-routes'
 import { createRandom } from '@/dev/gpx-simulator/fix-model'
 import { syntheticAcceleration } from '@/dev/gpx-simulator/motion-synth'
+import { distanceMeters, projectLatLng } from '@/lib/geo/geodesy'
 
 function replay(seed: number) {
   const route = buildNavRoute([cityDrive()])

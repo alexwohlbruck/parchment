@@ -3,7 +3,7 @@
  * Barrelman serves each parcel and a label point for it, with the name in an
  * Indigenous language (`name_local`) where one is tagged, set over `name`.
  */
-import type { FlavorId } from './build'
+import type { FlavorId } from './tokens'
 
 export const ABORIGINAL_LANDS_SOURCE = 'aboriginal-lands'
 /** The barrelman bundle behind the source. */

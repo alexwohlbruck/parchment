@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
 import SavedTripCard from '@/components/library/trips/SavedTripCard.vue'
 import { useConnectivity } from '@/composables/useConnectivity'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { useSavedTripsService } from '@/services/library/saved-trips.service'
 import { useSavedTripsStore } from '@/stores/library/saved-trips.store'
 

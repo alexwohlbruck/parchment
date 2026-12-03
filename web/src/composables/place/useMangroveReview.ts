@@ -1,6 +1,6 @@
 import { computed, onScopeDispose, ref, shallowRef, watch, type Ref } from 'vue'
-import { useMangroveStore } from '@/stores/mangrove.store'
-import { SOURCE } from '@/lib/constants'
+import { useMangroveStore } from '@/stores/place/mangrove.store'
+import { SOURCE } from '@/lib/place/sources'
 import { useCanReviewPlace } from './useCanReviewPlace'
 import {
   deleteOwnReview,

@@ -33,7 +33,7 @@ import { CacheFirst, NetworkOnly, StaleWhileRevalidate } from 'workbox-strategie
 import { ExpirationPlugin } from 'workbox-expiration'
 import { CacheableResponsePlugin } from 'workbox-cacheable-response'
 import type { RouteHandlerCallbackOptions } from 'workbox-core/types'
-import { OFFLINE_CACHE, offlineCacheKey, toSavedResponse } from './lib/offline/offline-cache'
+import { OFFLINE_CACHE, offlineCacheKey, toSavedResponse } from './lib/offline/offline-cache-key'
 import { CACHED_AT_HEADER, isFreshTile, stampCachedAt } from './lib/offline/tile-freshness'
 
 declare let self: ServiceWorkerGlobalScope

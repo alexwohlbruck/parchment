@@ -1,4 +1,4 @@
-import { Layer, LayerGroup, LayerType, MapEngine } from '../schema/layers.schema'
+import { LayerType, MapEngine } from '../schema/layers.schema'
 
 export interface CreateLayerParams {
   name: string

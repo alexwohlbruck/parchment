@@ -1,13 +1,6 @@
 /**
- * User Location Marker Layer
- *
- * The blue dot showing the user's own position. Uses the same
- * receiver-side dead-reckoning pipeline as the friend-locations layer
- * (same `Track`/`predict` helpers in `@/lib/movement-interpolation`)
- * so the dot glides smoothly between geolocation samples instead of
- * teleporting on every `watchPosition` callback.
- *
- * Single-marker variant — one `Track`, not a Map.
+ * The blue dot for the user's own position, gliding between geolocation samples
+ * on the same dead-reckoning `Track` the friend markers use.
  */
 
 import { watch, type WatchStopHandle } from 'vue'
@@ -16,24 +9,25 @@ import {
   type MapMarkerAPI,
   type MarkerData,
 } from './base-marker-layer'
-import { useGeolocationService } from '@/services/geolocation.service'
-import { useOrientationService } from '@/services/orientation.service'
+import { useGeolocationService } from '@/services/device/geolocation.service'
+import { useOrientationService } from '@/services/device/orientation.service'
 import {
   buildTrack,
   predict,
   type Track,
-} from '@/lib/map/movement-interpolation'
-import { markerStep } from '@/lib/map/marker-pace'
+} from '@/lib/map/motion/movement-interpolation'
+import { markerStep } from '@/lib/map/motion/marker-pace'
 import {
   register as registerTick,
   requestTick,
   type Tick,
-} from '@/lib/map/animation-scheduler'
-import UserLocationMarker from '@/components/map/markers/UserLocationMarker.vue'
+} from '@/lib/map/motion/animation-scheduler'
+import { markerComponent } from '@/services/map/marker-components'
 import { deckLiftAt } from '@/services/guidance/deck-lift.service'
 import { guidanceEngine } from '@/services/guidance/guidance-engine.service'
-import router, { AppRoute } from '@/router'
-import { useGuidanceStore } from '@/stores/guidance.store'
+import router from '@/router'
+import { AppRoute } from '@/router/app-route'
+import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import { sampleFacing } from '@/services/guidance/facing.service'
 
 const MARKER_ID = 'self'
@@ -101,7 +95,7 @@ export class UserLocationLayer extends BaseMarkerLayer {
   constructor() {
     super({
       idPrefix: 'user-location-',
-      component: UserLocationMarker,
+      component: markerComponent('userLocation'),
       zIndex: 0, // Below friend markers
     })
   }

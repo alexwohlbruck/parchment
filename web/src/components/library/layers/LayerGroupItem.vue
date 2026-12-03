@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useLayersStore } from '@/stores/layers.store'
+import { useLayersStore } from '@/stores/layers/layers.store'
 import { useLayersService } from '@/services/layers/layers.service'
 import { useAppService } from '@/services/app.service'
 import { useLayerDelete } from '@/composables/library/useLayerDelete'
 import { useArchiveService } from '@/services/library/archive.service'
 import type { LayerGroupWithLayers, LayerGroup, Layer } from '@/types/map.types'
-import { groupSubtreeMatches, matchesQuery } from '@/lib/map/layer-search'
+import { groupSubtreeMatches, matchesQuery } from '@/lib/layers/layer-search'
 import { useDragAndDrop } from '@/composables/map/useDragAndDrop'
 import * as LucideIcons from 'lucide-vue-next'
 import LayerItemComponent from './LayerItem.vue'
@@ -151,7 +151,7 @@ const { groupDragOptions, onDragStart, onDragEnd, onDragMove, getLayerKey } =
 // NB: this switch reflects whether the group appears in the layer selector
 // (i.e. `showInLayerSelector`), not the group's map visibility. It's
 // deliberately named to avoid confusion with the toggle used by
-// `LayersSelector.vue` which drives on-map visibility.
+// `LayerSelector.vue` which drives on-map visibility.
 function getGroupEnabledForSelector(): boolean {
   return props.group.showInLayerSelector
 }

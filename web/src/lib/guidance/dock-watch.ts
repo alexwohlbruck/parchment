@@ -1,10 +1,10 @@
 // Watching the bike share station a trip depends on: is it likely to have a
 // bike (or a free dock) when the rider gets there?
 
-import type { DockAlternative, DockNeed } from '@server/lib/dock-alternatives'
-import { distanceMeters } from '@/lib/map/movement-interpolation'
+import type { DockAlternative, DockNeed } from '@server/lib/transit/dock-alternatives'
 import { modeProfile } from './mode-profiles'
 import type { LngLat } from '@/types/map.types'
+import { distanceMeters } from '@/lib/geo/geodesy'
 
 export type { DockNeed }
 export type DockRisk = 'ok' | 'at-risk' | 'gone'

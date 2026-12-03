@@ -2,19 +2,19 @@
 
 import { computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import type { MapStrategy } from '@/services/map/providers/map.strategy'
+import type { MapStrategy } from '@/services/map/strategies/map-strategy'
 import type { Layer } from '@/types/map.types'
 import type { Bookmark } from '@/types/library.types'
 import { useCollectionsStore } from '@/stores/library/collections.store'
 import { useThemeStore } from '@/stores/theme.store'
-import { useMapToolsStore } from '@/stores/map-tools.store'
-import { themeColorToHex } from '@/lib/utils'
+import { useMapToolsStore } from '@/stores/map/map-tools.store'
+import { themeColorToHex } from '@/lib/color/theme-color'
 import { ensureMarkerImage, markerImageId, type PlaceMark } from '@/lib/map-marker'
 import { ensurePoiBadge, spriteLoaded } from '@/lib/map-style/badge-art'
-import { poiBadgeTint } from '@/lib/map-style/build'
-import { basemapPoiLook, type BasemapPoiLook } from '@/lib/map/basemap-poi-look'
+import { poiBadgeTint } from '@/lib/map-style/tokens'
+import { basemapPoiLook, type BasemapPoiLook } from '@/lib/map/style/basemap-poi-look'
 import { getPlaceRouteFromExternalIds } from '@/lib/place/place-route'
-import { mapPoiClickPolicy } from '@/lib/map/map-poi-interaction'
+import { mapPoiClickPolicy } from '@/lib/map/interaction/map-poi-interaction'
 import {
   buildCollectionMarkersGeoJSON,
   collectionMarkerColor,
@@ -30,8 +30,8 @@ import {
   COLLECTION_LABELS_LAYER_CONFIG,
   collectionLabelPaint,
   poiLabelLayout,
-} from '@/constants/layers'
-import { POINT_SOURCE_MAXZOOM } from '@/lib/map/point-source'
+} from '@/lib/layers/core-layers'
+import { POINT_SOURCE_MAXZOOM } from '@/lib/map/style/point-source'
 
 const LAYER_IDS = [COLLECTION_MARKERS_LAYER_ID, COLLECTION_LABELS_LAYER_ID]
 

@@ -5,8 +5,8 @@
  * the deck's height.
  */
 import { frameTask } from '@/lib/map/rendering/frame-task'
-import { FOLLOW_SETTLE_MS, isFollowing } from '@/lib/map/view-settled'
-import { sourceTileFeatureSteps } from '@/lib/map/source-features'
+import { FOLLOW_SETTLE_MS, isFollowing } from '@/lib/map/camera/view-settled'
+import { sourceTileFeatureSteps } from '@/lib/map/rendering/source-features'
 import { SOURCE } from '@/lib/map-style'
 import { RAISED_SOURCE_LAYERS, deckReach, raisedLabelLayer, raisedLayerId, raisedSource, raisedTileLabels, stretchFootprints, type DeckReach, type RaisedLabels, type SurfaceAt } from '@/lib/map-decks/bridge-labels'
 import { isFlatBridgeLabel } from '@/lib/map-decks/flat-bridges'

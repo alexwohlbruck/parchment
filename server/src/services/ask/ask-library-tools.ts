@@ -6,8 +6,9 @@ import {
   updateBookmark,
 } from '../library/bookmarks.service'
 import { getBookmarksInCollection, getCollections } from '../library/collections.service'
-import { getUserVehicles } from '../vehicle.service'
-import { getPermissions, hasPermission } from '../auth.service'
+import { getUserVehicles } from '../user/vehicle.service'
+import { hasPermission } from '../auth/auth.service'
+import { getPermissions } from '../auth/permissions.service'
 import { PermissionId } from '../../types/auth.types'
 import { distanceText } from '../../lib/ask/distance-text'
 import { distance } from '@turf/turf'

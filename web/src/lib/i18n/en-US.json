@@ -300,7 +300,8 @@
         },
         "browse": {
           "openNow": "Open now",
-          "openUntil": "Open until {time}"
+          "openUntil": "Open until {time}",
+          "openAt": "Open at {time}"
         },
         "brand": {
           "seeAll": "See all locations",

@@ -57,6 +57,19 @@ describe('classifyQuery', () => {
     expect(classify(query)).toMatchObject({ intent: 'browse', openUntil, residual: '' })
   })
 
+  test.each([
+    ['bakeries open at 6am', '06:00'],
+    ['cafes that open at 7:30 am', '07:30'],
+    ['restaurants open at noon', '12:00'],
+    ['gyms open by 05:00', '05:00'],
+  ])('browses %p for places open at %s', (query, openAt) => {
+    expect(classify(query)).toMatchObject({ intent: 'browse', openAt, residual: '' })
+  })
+
+  test('asks when an opening hour could be morning or evening', () => {
+    expect(classify('restaurants open at 7').intent).toBe('ask')
+  })
+
   test('asks when the closing time is not a time', () => {
     expect(classify('cafes open until late').intent).toBe('ask')
     expect(classify('cafes open until 25').intent).toBe('ask')

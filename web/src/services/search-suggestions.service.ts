@@ -271,8 +271,9 @@ export async function buildSearchSuggestions(
     ]
   }
 
+  const clock = (time: string) => formatClockTime(time, { omitZeroMinutes: true })
   const browseItem = (intent: QueryIntent): CommandArgumentOption[] => {
-    const { category, attributes = [], openNow, openUntil } = intent
+    const { category, attributes = [], openNow, openUntil, openAt } = intent
     if (intent.intent !== 'browse' || !category) return []
     const payload = encodeURIComponent(JSON.stringify({
       categoryId: category.id,
@@ -286,9 +287,8 @@ export async function buildSearchSuggestions(
           category.name,
           ...attributes.map(a => a.name),
           ...(openNow ? [t('palette.commands.search.browse.openNow')] : []),
-          ...(openUntil
-            ? [t('palette.commands.search.browse.openUntil', { time: formatClockTime(openUntil, { omitZeroMinutes: true }) })]
-            : []),
+          ...(openUntil ? [t('palette.commands.search.browse.openUntil', { time: clock(openUntil) })] : []),
+          ...(openAt ? [t('palette.commands.search.browse.openAt', { time: clock(openAt) })] : []),
         ].join(' · '),
         iconName: 'ListFilter',
         iconColor: getCategoryColor('default', isDark.value),

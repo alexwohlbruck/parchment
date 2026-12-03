@@ -1,8 +1,7 @@
 import type { Component } from 'vue'
 import type { Place } from '@/types/place.types'
 import type { FilterOption } from '@/types/search.types'
-import { isPlaceOpenNow, isPlaceOpenUntil } from '@/lib/place/place-hours'
-import { formatClockTime } from '@/lib/time-format'
+import { matchesHoursFilter, parseHoursFilter } from '@/lib/search/hours-filter'
 import { getOsmTagLabel } from '@/lib/place/osm-tag-labels'
 import * as turf from '@turf/turf'
 import { isFilterableField } from '@server/lib/search/tag-filters'
@@ -15,7 +14,8 @@ import {
 
 // ── Types ────────────────────────────────────────────────────────────────
 
-export type FilterType = 'toggle' | 'select' | 'multi-select'
+/** A `custom` filter has its own control instead of a row in the filters menu. */
+export type FilterType = 'toggle' | 'select' | 'multi-select' | 'custom'
 
 export interface FilterDef {
   id: string
@@ -26,8 +26,6 @@ export interface FilterDef {
   isAvailable: (places: Place[]) => boolean
   getOptions?: (places: Place[]) => FilterOption[]
   match: (place: Place, value: any) => boolean
-  /** The whole chip text for an active value, in place of "label: option". */
-  chipLabel?: (value: any) => string
   toServerFilter?: (value: any) => Record<string, any> | null
 }
 
@@ -69,53 +67,25 @@ function getOptionLabel(opt: string | { title: string }): string {
   return opt.title
 }
 
-const formatHour = (time: string) => formatClockTime(time, { omitZeroMinutes: true })
-
-const LAST_CLOSING_HOUR = 4
-const MIN_CLOSING_TIMES = 6
-
-/** Each coming hour through the end of tonight, as "HH:00". */
-export function upcomingClosingTimes(now: Date = new Date()): string[] {
-  const nextHour = now.getHours() + 1
-  const untilLateNight = (LAST_CLOSING_HOUR - nextHour + 24) % 24 + 1
-  const count = Math.max(untilLateNight, MIN_CLOSING_TIMES)
-  return Array.from({ length: count }, (_, i) =>
-    `${String((nextHour + i) % 24).padStart(2, '0')}:00`,
-  )
-}
+export const HOURS_FILTER_ID = 'hours'
 
 // ── Filter Definitions (hardcoded special filters) ───────────────────────
 
 export const FILTER_DEFINITIONS: FilterDef[] = [
   {
-    id: 'openNow',
-    type: 'toggle',
-    label: 'Open Now',
-    icon: ClockIcon,
-    defaultValue: false,
-    isAvailable: () => true,
-    match: (place, active: boolean) => {
-      if (!active) return true
-      const status = isPlaceOpenNow(place.openingHours?.value, place.timezone)
-      return status === true || status === null
-    },
-    toServerFilter: (active: boolean) =>
-      active ? { hasHours: true } : null,
-  },
-  {
-    id: 'openUntil',
-    type: 'select',
-    label: 'Open until',
+    id: HOURS_FILTER_ID,
+    type: 'custom',
+    label: 'Hours',
     icon: ClockIcon,
     defaultValue: null,
     isAvailable: () => true,
-    getOptions: () =>
-      upcomingClosingTimes().map(time => ({ label: formatHour(time), value: time })),
-    match: (place, time: string | null) => {
-      if (!time) return true
-      return isPlaceOpenUntil(place.openingHours?.value, time, place.timezone) !== false
+    match: (place, value: string | null) => {
+      const filter = parseHoursFilter(value)
+      if (!filter) return true
+      return matchesHoursFilter(place.openingHours?.value, filter, place.timezone) !== false
     },
-    chipLabel: (time: string) => `Open until ${formatHour(time)}`,
+    toServerFilter: (value: string | null) =>
+      parseHoursFilter(value) ? { hasHours: true } : null,
   },
   {
     id: 'access',

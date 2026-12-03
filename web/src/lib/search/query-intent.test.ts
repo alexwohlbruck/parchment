@@ -10,19 +10,22 @@ describe('intentFilters', () => {
       openNow: true,
       residual: '',
     })).toEqual({
-      openNow: '1',
+      hours: 'now',
       'tag:internet_access': 'wlan',
       'tag:internet_access:fee': 'no',
     })
   })
 
-  it('carries a closing time through as its own filter', () => {
+  it.each([
+    [{ openUntil: '22:00' }, 'until@22:00'],
+    [{ openAt: '06:00' }, 'at@06:00'],
+  ])('turns %o into the hours filter %s', (asked, hours) => {
     expect(intentFilters({
       intent: 'browse',
       category: { id: 'amenity/cafe', name: 'Cafe' },
-      openUntil: '22:00',
+      ...asked,
       residual: '',
-    })).toEqual({ openUntil: '22:00' })
+    })).toEqual({ hours })
   })
 
   it('asks for no filters when the intent has none', () => {

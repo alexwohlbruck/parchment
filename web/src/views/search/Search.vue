@@ -17,6 +17,7 @@ import type { QueryIntent, SearchResult } from '@/types/search.types'
 import PlaceList from '@/components/place/card/PlaceList.vue'
 import FindOnWebRow from '@/components/place/FindOnWebRow.vue'
 import FilterChips from '@/components/map/FilterChips.vue'
+import { HOURS_FILTER_ID } from '@/lib/search/search-filters'
 import ErrorMessage from '@/components/ErrorMessage.vue'
 import { useRouter } from 'vue-router'
 import { getPlaceRoute } from '@/lib/place/place-route'
@@ -109,6 +110,11 @@ function restoreFiltersFromQuery() {
   }
   for (const [key, raw] of Object.entries(query)) {
     if (!key.startsWith('f.') || typeof raw !== 'string') continue
+    // Links saved before hours became one filter carry `f.openNow=1`.
+    if (key === 'f.openNow') {
+      searchStore.setFilter(HOURS_FILTER_ID, 'now')
+      continue
+    }
     const filterId = key.slice(2)
     const def = searchStore.activeFilterDefs.find(d => d.id === filterId)
     if (!def) continue

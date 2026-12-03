@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'vitest'
-import { distanceMeters } from '@/lib/map/movement-interpolation'
 import { buildNavRoute } from './nav-route'
 import { frameCamera } from './camera-framing'
 import type { PuckState } from './guidance-engine'
@@ -12,8 +11,9 @@ import {
   roamProgress,
   straightSegment,
 } from './free-roam'
-import { cityDrive } from './test-routes'
+import { cityDrive } from '@/test/fixtures/guidance/nav-routes'
 import type { RouteHazard } from '@/types/directions.types'
+import { distanceMeters } from '@/lib/geo/geodesy'
 
 const puckAt = (s: number, snapped = true, speed = 12): PuckState => ({
   position: { lat: 0, lng: 0 },

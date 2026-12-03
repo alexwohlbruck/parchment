@@ -31,8 +31,6 @@ let scrollContainer: HTMLElement | null = null
 let scrollListener: (() => void) | null = null
 let teardownFns: Array<() => void> = []
 
-// --- DOM helpers -----------------------------------------------------------
-
 function findScrollContainer(el: HTMLElement): HTMLElement | null {
   let parent: HTMLElement | null = el.parentElement
   while (parent && parent !== document.body) {
@@ -60,8 +58,6 @@ function findSection(id: string): HTMLElement | null {
     `[data-settings-section][data-section-id="${CSS.escape(id)}"]`,
   )
 }
-
-// --- Active-section tracking ----------------------------------------------
 
 function recomputeActiveSection() {
   if (!scrollContainer) return
@@ -170,8 +166,6 @@ function detachScrollListener() {
   scrollListener = null
 }
 
-// --- Scroll-on-arrival -----------------------------------------------------
-
 function flashAndScroll(el: HTMLElement) {
   el.scrollIntoView({ behavior: 'smooth', block: 'start' })
   el.classList.remove('is-flashing')
@@ -195,8 +189,6 @@ function waitForSectionAndScroll(sectionId: string) {
   }
   requestAnimationFrame(tick)
 }
-
-// --- Navigation -----------------------------------------------------------
 
 function navigateToSection(
   router: Router,
@@ -224,8 +216,6 @@ function navigateToSection(
   // hit the off-screen LeftSheet copy of the section.
   waitForSectionAndScroll(sectionId)
 }
-
-// --- Lifecycle ------------------------------------------------------------
 
 function initializeOwnership(
   root: Ref<HTMLElement | null>,
@@ -291,8 +281,6 @@ function teardownOwnership() {
   rootEl = null
   activeSectionId.value = null
 }
-
-// --- Public API ------------------------------------------------------------
 
 export function useSettingsScrollTarget(root?: Ref<HTMLElement | null>) {
   const route = useRoute()

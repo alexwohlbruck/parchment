@@ -23,13 +23,10 @@ import type {
   RealtimeEvent,
   Recipients,
 } from './event-bus.service'
-import {
-  sendFederationMessage,
-  buildHandle,
-  type FederationMessage,
-} from '../federation.service'
-import { parseHandle } from '../../lib/crypto'
-import { generateNonce } from '../../lib/federation-canonical'
+import { sendFederationMessage, buildHandle } from '../federation/federation.service'
+import { type FederationMessage } from '../../types/federation.types'
+import { parseHandle } from '../../lib/federation/handle'
+import { generateNonce } from '../../lib/federation/canonical-message'
 import { db } from '../../db'
 import { logger } from '../../lib/logger'
 import { eq } from 'drizzle-orm'

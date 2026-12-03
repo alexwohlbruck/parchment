@@ -3,7 +3,7 @@ import { LayerType } from '@/types/map.types'
 import type { PortolanIndexEntry, PortolanMergedTileJSON } from '@/types/portolan.types'
 import { mergedTileTemplate, perFeedRegions } from '@/lib/transit/portolan-merged'
 import type { OfflineLayerOption, OfflineSource, OfflineSourceKind } from '@/types/offline.types'
-import { isEnumerableTemplate } from './tiles'
+import { isEnumerableTemplate } from './tile-math'
 
 export const BASEMAP_OPTION_ID = 'basemap'
 export const TERRAIN_OPTION_ID = 'terrain-3d'

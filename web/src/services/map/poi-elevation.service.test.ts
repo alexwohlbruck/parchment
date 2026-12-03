@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { attachPoiElevation } from './poi-elevation.service'
-import * as heights from '@/lib/map/poi-elevation'
+import * as heights from '@/lib/map/style/poi-elevation'
 
 vi.mock('@/lib/map-style', () => ({ layerGroups: { building3d: 'buildings' } }))
-vi.mock('@/constants/layers', () => ({ COLLECTION_MARKERS_SOURCE_ID: 'collections', SEARCH_RESULTS_SOURCE_ID: 'search', RECENT_PLACES_SOURCE_ID: 'recents' }))
+vi.mock('@/lib/layers/core-layers', () => ({ COLLECTION_MARKERS_SOURCE_ID: 'collections', SEARCH_RESULTS_SOURCE_ID: 'search', RECENT_PLACES_SOURCE_ID: 'recents' }))
 
 function fixture(count = 1, { diffs = false } = {}) {
   const handlers = new Map<string, Set<(event?: any) => void>>()

@@ -1,17 +1,21 @@
 <script setup lang="ts">
 import '@/styles/map-canvas.css'
 import { computed, onMounted, onUnmounted, onActivated, useTemplateRef, watch, nextTick } from 'vue'
-import { useMapStore } from '@/stores/map.store'
+import { useMapStore } from '@/stores/map/map.store'
 import { useIntegrationsStore } from '@/stores/integrations.store'
 import { useMapService } from '@/services/map/map.service'
-import { MapStrategy } from '@/services/map/providers/map.strategy'
+import { setMarkerComponents } from '@/services/map/marker-components'
+import { markerComponents } from '@/components/map/markers/marker-components'
+import { MapStrategy } from '@/services/map/strategies/map-strategy'
 import { MapEngine } from '@/types/map.types'
-import { IntegrationId } from '@server/types/integration.types'
+import { IntegrationId } from '@/types/integrations.types'
 
 import ContextMenu from '@/components/map/ContextMenu.vue'
 import MapLoading from '@/components/map/MapLoading.vue'
 import MapboxFallback from '@/components/map/MapboxFallback.vue'
-import VehicleLocationPickerBanner from '@/components/map/VehicleLocationPickerBanner.vue'
+import VehicleLocationPickerBanner from '@/components/vehicles/VehicleLocationPickerBanner.vue'
+
+setMarkerComponents(markerComponents)
 
 const mapService = useMapService()
 const mapStore = useMapStore()

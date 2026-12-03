@@ -1,6 +1,6 @@
 /** Choosing who can read a collection: the server, or only you. */
 import { defineAsyncComponent, h, ref } from 'vue'
-import type { ShowcaseEntry } from '../components'
+import type { ShowcaseEntry } from '@/embed/showcase-loader'
 
 const PrivacyPicker = defineAsyncComponent(
   () => import('@/components/library/privacy/PrivacyPicker.vue'),

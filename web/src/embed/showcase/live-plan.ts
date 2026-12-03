@@ -21,7 +21,7 @@ import type { TripOption, TripsResponse } from '@/types/directions.types'
 import { WaypointType } from '@/types/directions.types'
 import type { Place as AppPlace } from '@/types/place.types'
 import { mapCandidate } from '@/lib/directions/trip-response'
-import { withCuratedTripColors } from '@/services/layers/features/portolan/portolan-bullets'
+import { withCuratedTripColors } from '@/services/transit/portolan/portolan-bullets.service'
 import type { EmbedLivePlans } from '../protocol'
 import { onHostCommand } from '../host'
 

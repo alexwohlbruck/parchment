@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { CircleSlashIcon } from 'lucide-vue-next'
-import type { AdviceStatus } from '@/lib/directions/trip-advice'
+import type { AdviceStatus } from '@/lib/directions/trip-advice-status'
 
 defineProps<{ status: AdviceStatus }>()
 </script>

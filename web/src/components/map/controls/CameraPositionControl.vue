@@ -2,16 +2,16 @@
 import { computed, onMounted, onUnmounted } from 'vue'
 import { storeToRefs } from 'pinia'
 import { TransitionFade } from '@morev/vue-transitions'
-import { useMapStore } from '@/stores/map.store'
+import { useMapStore } from '@/stores/map/map.store'
 import { useMapService } from '@/services/map/map.service'
 import { useMapCamera } from '@/composables/map/useMapCamera'
 import { ControlVisibility } from '@/types/map.types'
 import {
   formatCameraReadout,
   formatCameraReadoutText,
-} from '@/lib/map/map-camera'
-import CopyButton from '@/components/CopyButton.vue'
-import { useResponsive } from '@/lib/utils'
+} from '@/lib/map/camera/map-camera'
+import CopyButton from '@/components/ui/copy-button/CopyButton.vue'
+import { useResponsive } from '@/composables/useResponsive'
 
 const mapService = useMapService()
 const { controlSettings } = storeToRefs(useMapStore())

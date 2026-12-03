@@ -12,16 +12,16 @@
  */
 import { defineAsyncComponent, h, onBeforeUnmount, shallowRef, watch } from 'vue'
 import { useAppStore } from '@/stores/app.store'
-import { useDirectionsStore } from '@/stores/directions.store'
+import { useDirectionsStore } from '@/stores/directions/directions.store'
 import { UnitSystem } from '@/types/map.types'
 import type { TripsResponse } from '@/types/directions.types'
-import type { ShowcaseEntry } from '../components'
+import type { ShowcaseEntry } from '@/embed/showcase-loader'
 import { sendToHost } from '../host'
 import { groupByTripType } from '@/lib/directions/trip-groups'
 import { chicagoTripOptions } from './fixtures/chicago-trip-options'
 import { forMap, fromPlanner, hostCity, onLiveData, planCenter, recommended } from './live-plan'
 
-const TripsList = defineAsyncComponent(() => import('@/components/directions/TripsList.vue'))
+const TripScheduleList = defineAsyncComponent(() => import('@/components/directions/TripScheduleList.vue'))
 const DirectionsLoading = defineAsyncComponent(() => import('@/components/directions/DirectionsLoading.vue'))
 
 /** Re-anchor the fixture this often, so its "Leave in" lines never run out. */
@@ -156,7 +156,7 @@ export default {
             },
             [
               trips.value
-                ? h(TripsList, { trips: trips.value, grouped: true })
+                ? h(TripScheduleList, { trips: trips.value, grouped: true })
                 : h('div', { class: 'flex h-72 items-center justify-center' }, [h(DirectionsLoading)]),
             ],
           )

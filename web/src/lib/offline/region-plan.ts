@@ -1,5 +1,5 @@
 import type { Bounds, OfflineLayerOption, OfflineRegion, OfflineSource } from '@/types/offline.types'
-import { countTilesByZoom, sourceTileUrls } from './tiles'
+import { countTilesByZoom, sourceTileUrls } from './tile-math'
 
 /** Fallback bytes per tile, for a source no sample has been measured for. */
 const AVERAGE_TILE_BYTES: Record<OfflineSource['kind'], number> = {

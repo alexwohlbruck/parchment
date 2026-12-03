@@ -15,19 +15,13 @@
  * Their colours are declared here for the same reason — the token files are
  * generated too.
  */
-import type { FlavorId } from './build'
+import type { FlavorId } from './tokens'
 import { SDF_BUFFER } from './sdf.mjs'
-import { POINT_SOURCE_MAXZOOM } from '../map/point-source'
+import { POINT_SOURCE_MAXZOOM } from '@/lib/map/style/point-source'
 
 /**
- * One source for every detail overlay a client reads at z≤16.
- *
- * These used to be five separate vector sources, which meant five tile
- * requests for every tile of ground — and a map view is thirty to sixty tiles
- * *per source*. Barrelman serves them as a single bundle (`/tiles/detail`),
- * each still arriving as its own layer under its own name, so only the
- * `source` changed here. Measured against the deployment, a six-tile viewport
- * over Manhattan went from 18 requests to 6, and from 2.04 s to 1.14 s warm.
+ * One source for every detail overlay a client reads at z≤16: Barrelman serves
+ * them as a single bundle (`/tiles/detail`), each under its own layer name.
  */
 export const DETAIL_SOURCE = 'detail'
 
@@ -64,7 +58,7 @@ export const FURNITURE_SOURCE = 'furniture'
  * 3D landmark placements: a point per landmark, carrying its model and the
  * buildings it replaces. Its own source rather than a bundle member, because
  * it is not Martin — Barrelman builds these tiles itself — and because it may
- * one day be served from somewhere else entirely. See `map-objects/landmarks.ts`.
+ * one day be served from somewhere else entirely. See `map-objects/landmarks/landmarks.ts`.
  */
 export const LANDMARK_SOURCE = 'landmarks'
 /** Barrelman's path under /tiles, and the tile's layer name. */

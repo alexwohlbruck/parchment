@@ -12,15 +12,10 @@
  */
 
 import { useStorage } from '@vueuse/core'
-import {
-  encrypt,
-  decrypt,
-  derivePersonalKey,
-  importPublicKey,
-  bytesToBase64,
-  base64ToBytes,
-  compareBytes,
-} from './federation-crypto'
+import { encrypt, decrypt } from './friend-encryption'
+import { compareBytes } from './signing'
+import { derivePersonalKey, importPublicKey } from './key-derivation'
+import { bytesToBase64, base64ToBytes } from './base64'
 import { hkdf } from '@noble/hashes/hkdf.js'
 import { sha256 } from '@noble/hashes/sha2.js'
 import { getSeed } from './key-storage'

@@ -3,7 +3,7 @@
  * next. A right onto Sunset Boulevard in Hollywood, in miles and feet.
  */
 import { defineAsyncComponent, h } from 'vue'
-import type { ShowcaseEntry } from '../components'
+import type { ShowcaseEntry } from '@/embed/showcase-loader'
 import { lanes, progress } from './fixtures/maneuver'
 
 const ManeuverBanner = defineAsyncComponent(() => import('@/components/guidance/ManeuverBanner.vue'))

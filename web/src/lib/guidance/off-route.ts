@@ -1,6 +1,8 @@
 // Hysteresis: leaving the route needs sustained evidence, rejoining needs the
 // vehicle well back inside, so a noisy fix near the line can't flap the state.
 
+import { canonicalMode } from '@/lib/directions/travel-mode'
+
 export interface OffRouteInput {
   /** Perpendicular distance to the route, metres. */
   offset: number
@@ -67,7 +69,7 @@ const MODE_OFF_ROUTE_OPTIONS: Record<string, OffRouteOptions> = {
 }
 
 export function offRouteOptionsFor(mode: string): OffRouteOptions {
-  const key = mode === 'biking' ? 'cycling' : mode
+  const key = canonicalMode(mode)
   return MODE_OFF_ROUTE_OPTIONS[key] ?? DEFAULT_OFF_ROUTE_OPTIONS
 }
 

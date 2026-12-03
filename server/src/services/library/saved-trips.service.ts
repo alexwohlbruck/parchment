@@ -1,7 +1,8 @@
-import { and, desc, eq, sql } from 'drizzle-orm'
+import { and, desc, eq } from 'drizzle-orm'
+import { archivedAtValue } from './archive-sql'
 import { db } from '../../db'
 import { savedTrips, type SavedTrip } from '../../schema/saved-trips.schema'
-import { generateId } from '../../util'
+import { generateId } from '../../lib/id'
 
 export interface SavedTripContent {
   metadataEncrypted?: string
@@ -71,7 +72,7 @@ export async function setSavedTripArchived(
 ): Promise<SavedTrip | undefined> {
   const [updated] = await db
     .update(savedTrips)
-    .set({ archivedAt: archived ? sql`coalesce(${savedTrips.archivedAt}, now())` : null })
+    .set({ archivedAt: archivedAtValue(savedTrips.archivedAt, archived) })
     .where(and(eq(savedTrips.id, id), eq(savedTrips.userId, userId)))
     .returning()
   return updated

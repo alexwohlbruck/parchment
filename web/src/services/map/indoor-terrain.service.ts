@@ -1,15 +1,15 @@
 /** Levels the terrain under each indoor venue in view, so its floors, rooms and walls all stand at one height. */
 import { frameTask } from '@/lib/map/rendering/frame-task'
-import { sourceFeatureSteps } from '@/lib/map/source-features'
+import { sourceFeatureSteps } from '@/lib/map/rendering/source-features'
 import { grownOutline, standsOnGround, venueOutlines } from '@/lib/indoor/venue-outline'
 import { terrainSampler, type TerrainSampler } from '@/lib/map-decks/ground'
-import type { Point } from '@/lib/map-decks/decks'
-import type { Carving, TerrainCarver } from '@/lib/map-terrain/carver'
+import type { Point } from '@/lib/map-decks/deck.types'
+import type { Carving, TerrainCarver } from '@/lib/map-terrain/terrain-carver'
 import { carvePads, pad, padHeight, padSamples, type Pad } from '@/lib/map-terrain/pad'
 import type { FineTerrain } from '@/lib/map-style/fine-terrain'
 import { INDOOR_FLOOR_LAYER, INDOOR_MINZOOM, INDOOR_SOURCE, INDOOR_VENUE_TILES } from '@/lib/map-style/indoor-layers'
 import { TERRAIN_TILES } from '@/lib/map-style/terrain'
-import { onViewSettled } from '@/lib/map/view-settled'
+import { followPaced, onViewSettled } from '@/lib/map/camera/view-settled'
 
 const LAYER_ID = 'indoor-terrain'
 /** Venues remembered, so panning back to one does not sample it again. */
@@ -67,9 +67,10 @@ export function attachIndoorTerrain(map: any, terrain: FineTerrain, carver: Terr
     if (!queued) queued = window.setTimeout(update, 120)
   }
 
+  const tilesChanged = followPaced(map, schedule)
   const onSourceData = (e: any) => {
     if (!e.tile) return
-    if (e.sourceId === INDOOR_SOURCE) schedule()
+    if (e.sourceId === INDOOR_SOURCE) tilesChanged()
     else if (e.sourceId === map.getTerrain?.()?.source && carver.size) {
       // Carved now, before the next frame draws the tile's raw ground under the floors.
       carver.recarveAround(e.tile)

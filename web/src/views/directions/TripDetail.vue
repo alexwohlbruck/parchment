@@ -1,29 +1,30 @@
 <script setup lang="ts">
+import type { TripSegmentView } from '@/lib/directions/trip-response'
+import type { TripOption } from '@/types/directions.types'
 import { computed, onUnmounted, ref, watch } from 'vue'
-import { usePremiumNavigation } from '@/composables/usePremiumNavigation'
+import { usePremiumNavigation } from '@/composables/guidance/usePremiumNavigation'
 import {
-  depCountdown,
+  formatClock,
   formatClockCompact,
   formatCurrency,
-  joinStatus,
   movingDuration,
 } from '@/lib/directions/trip-display'
 import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router'
-import { api } from '@/lib/api'
+import { fetchDeparturesNear } from '@/services/transit/transit-departures.service'
 import { applyDepartureChange, rollupTrip } from '@/lib/directions/trip-rebooking'
 import { sameArrivalDepartAt, walksToFirstStop } from '@/lib/directions/trip-advice'
 import { nextRunAfter } from '@/services/transit/transit-departures.service'
-import { useDirectionsStore } from '@/stores/directions.store'
+import { useDirectionsStore } from '@/stores/directions/directions.store'
 import { useNavigationPreferencesStore } from '@/stores/preferences/navigation-preferences.store'
-import { useTripFocusStore } from '@/stores/trip-focus.store'
-import { useGuidanceStore } from '@/stores/guidance.store'
-import { useRoutePreviewStore } from '@/stores/route-preview.store'
+import { useTripFocusStore } from '@/stores/transit/trip-focus.store'
+import { useGuidanceStore } from '@/stores/guidance/guidance.store'
+import { useRoutePreviewStore } from '@/stores/guidance/route-preview.store'
 import { useStartEligibility } from '@/composables/guidance/useStartEligibility'
 import { useTripAdvice } from '@/composables/directions/useTripAdvice'
 import { useTransitClock } from '@/composables/transit/useTransitClock'
-import { useDirectionsService } from '@/services/directions.service'
+import { useDirectionsService } from '@/services/directions/directions.service'
 import { useMapService } from '@/services/map/map.service'
-import { useGeolocationService } from '@/services/geolocation.service'
+import { useGeolocationService } from '@/services/device/geolocation.service'
 import {
   departureReachability,
   remainingAccessWalkSec,
@@ -41,7 +42,7 @@ import {
   RefreshCwIcon,
   ShareIcon,
 } from 'lucide-vue-next'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { tripSignature } from '@/lib/directions/trip-signature'
 import type { RouteInstruction } from '@/types/directions.types'
 import type { RouteProfileType } from '@/lib/directions/route-profile-colors'
@@ -51,22 +52,36 @@ import TripStrip from '@/components/directions/trip/TripStrip.vue'
 import TripColorPicker from '@/components/directions/trip/TripColorPicker.vue'
 import TripColorLegend from '@/components/directions/trip/TripColorLegend.vue'
 import { canColorBy, tripProfiles } from '@/lib/directions/trip-strip'
-import { useRouteWaypoints } from '@/composables/directions/useRouteWaypoints'
-import { useAuthService } from '@/services/auth.service'
+import { useTripWaypoints } from '@/composables/directions/useTripWaypoints'
+import { useAuthService } from '@/services/auth/auth.service'
 import { PermissionId } from '@/types/auth.types'
 import { useSavedTripsService } from '@/services/library/saved-trips.service'
 import { useSavedTripsStore } from '@/stores/library/saved-trips.store'
 import { useTripShare } from '@/composables/directions/useTripShare'
-import { rememberSnapshot } from '@/services/directions/trip-snapshot.service'
+import { fetchTripSnapshot, rememberSnapshot } from '@/services/directions/trip-snapshot.service'
 import { savedTripKey, tripEndpoints, tripRequestQuery } from '@/lib/directions/saved-trip'
-import { useTransitAlertsStore } from '@/stores/transit-alerts.store'
+import { useTransitAlertsStore } from '@/stores/transit/transit-alerts.store'
 import { splitFeedId, isInEffect, sortByRelevance, withRouteDetours } from '@/lib/transit/transit-alerts'
 import type { ServiceAlert } from '@/types/transit.types'
 import PanelLayout from '@/components/sheet/layouts/PanelLayout.vue'
-import { SheetHeader } from '@/components/sheet'
+import SheetHeader from '@/components/sheet/SheetHeader.vue'
 import { useUnits } from '@/composables/useUnits'
 import { useI18n } from 'vue-i18n'
 import OfflineDataNotice from '@/components/offline/OfflineDataNotice.vue'
+import { plainClone } from '@/lib/clone'
+import {
+  DEPARTURE_PAST_WINDOW_MS,
+  boardRuns,
+  boardWindow,
+  boardingFloorMs,
+  boardingIndex,
+  departureCard,
+  departurePool,
+  isCurrentDeparture,
+  runAlert,
+} from '@/lib/transit/departure-board'
+import type { DepCard, DepartureOption } from '@/lib/transit/departure-board.types'
+import { alertQueryForSegment } from '@/lib/transit/alert-query'
 
 const route = useRoute()
 const router = useRouter()
@@ -81,37 +96,15 @@ const { t: translate } = useI18n()
 const geo = useGeolocationService()
 const { formatDistance } = useUnits()
 
-// ── Upcoming departures per transit segment ─────────────────────────
 // Shows the rider their options beyond the planned departure ("also at
 // 2:21, 2:51"), Transit-app style. Fetched per boarding stop, filtered to
 // the same line and direction. Clicking a later one re-plans the trip
 // anchored to that departure.
-interface DepartureOption {
-  ms: number
-  label: string
-  /** True when the time comes from a GTFS-RT prediction, not the schedule. */
-  realTime: boolean
-  /** Signed seconds against the timetable (+late, -early); realtime runs only. */
-  delaySec?: number
-  /** Timetabled departure, shown struck beside the live time when they differ. */
-  scheduledMs?: number
-  /** The operator has pulled this run. Kept on the board as an explanation
-   *  rather than silently vanishing. */
-  cancelled?: boolean
-  /** Which route this departure is — shown on merged "4 or 5" boards so the
-   *  rider knows whether each run is the 4 or the 5. */
-  route?: { shortName?: string; color?: string; textColor?: string }
-  /** The run's GTFS trip, so a trip-scoped service alert can find its chip. */
-  tripId?: string
-}
 const segmentDepartures = ref<Record<number, DepartureOption[]>>({})
 // Full fetched schedule per segment (superset of the chips) — rebooking
 // resolves runs from this synchronously, so switching departures is instant.
 const segmentSchedule = ref<Record<number, DepartureOption[]>>({})
 
-// How far back to fetch + keep already-departed runs, so the board carries
-// recent past departures (shown struck) as context and they survive a rebook.
-const DEPARTURE_PAST_WINDOW_MS = 30 * 60_000
 // On first entry we default the selection to the soonest catchable run; this
 // guards that to once per trip (refreshes/rebooks must not re-trigger it).
 const didAutoSelectDeparture = ref(false)
@@ -124,7 +117,6 @@ const nowMs = computed(() => clock.value.getTime())
 const refreshTimer = setInterval(() => { void loadDepartures() }, 30_000)
 onUnmounted(() => clearInterval(refreshTimer))
 
-// ── Service alerts per transit leg ──────────────────────────────────
 // What the agency has published about the line you're about to ride, on the
 // leg it affects. MOTIS hands us feed-prefixed ids ("mta-nyct_B48"); alerts
 // are keyed by the feed-local half, so every id is split before it's asked
@@ -132,55 +124,10 @@ onUnmounted(() => clearInterval(refreshTimer))
 const alertsStore = useTransitAlertsStore()
 const segmentAlerts = ref<Record<number, ServiceAlert[]>>({})
 
-/** What this leg is, in the terms an alert feed is keyed by. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function alertQueryForSegment(seg: any): {
-  feedId: string
-  routeIds: string[]
-  stopIds: string[]
-  tripIds: string[]
-} | null {
-  const td = seg.transitDetails
-  const routeId: string | undefined = td?.route?.id
-  if (!routeId) return null
-
-  const { feedId, localId } = splitFeedId(routeId)
-  if (!feedId) return null
-
-  const local = (id?: string) => (id ? splitFeedId(id).localId : null)
-
-  // Interchangeable lines (the 4 and the 5) are one leg to the rider, so an
-  // alert on either of them belongs on this card.
-  const routeIds = [
-    localId,
-    ...((td?.routeOptions ?? []) as Array<{ id?: string }>)
-      .map((r) => local(r.id))
-      .filter(Boolean) as string[],
-  ]
-
-  const stopIds = [
-    td?.departureStop?.id,
-    ...((td?.stops ?? []) as Array<{ id?: string }>).map((s) => s.id),
-    td?.arrivalStop?.id,
-  ]
-    .map((id) => local(id))
-    .filter(Boolean) as string[]
-
-  const tripIds = [local(td?.trip?.id)].filter(Boolean) as string[]
-
-  return {
-    feedId,
-    routeIds: [...new Set(routeIds)],
-    stopIds: [...new Set(stopIds)],
-    tripIds,
-  }
-}
-
 async function loadAlerts() {
   const t = trip.value
   if (!t) return
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const segs = t.segments as any[]
+  const segs = t.segments
   const next: Record<number, ServiceAlert[]> = {}
 
   await Promise.all(
@@ -234,8 +181,7 @@ function legAlerts(segmentIndex: number): ServiceAlert[] {
 async function loadDepartures() {
   const t = trip.value
   if (!t) return
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const segs = t.segments as any[]
+  const segs = t.segments
   const nextChips: Record<number, DepartureOption[]> = {}
   const nextSched: Record<number, DepartureOption[]> = {}
   await Promise.all(
@@ -244,121 +190,29 @@ async function loadDepartures() {
       try {
         const startMs = new Date(seg.startTime).getTime()
 
-        // Earliest run the rider could physically board: mid-trip you can
-        // only board out of the existing platform wait (arrival on foot);
-        // for the first boarding, leaving home earlier is bounded by the
-        // requested departure time (or now).
-        const hasEarlierTransit = segs
-          .slice(0, idx)
-          .some((s) => s.mode === 'transit')
-        let floorMs: number
-        if (hasEarlierTransit) {
-          const prev = segs[idx - 1]
-          floorMs = prev?.mode === 'walking'
-            ? new Date(prev.endTime).getTime() - (prev.waitSeconds ?? 0) * 1000
-            : startMs
-        } else {
-          const requestedMs = directionsStore.departureTime
-            ? new Date(directionsStore.departureTime).getTime()
-            : Date.now()
-          floorMs = requestedMs + (startMs - new Date(t.startTime).getTime())
-        }
+        const requestedMs = directionsStore.departureTime
+          ? new Date(directionsStore.departureTime).getTime()
+          : Date.now()
+        const floorMs = boardingFloorMs(segs, idx, new Date(t.startTime).getTime(), requestedMs)
 
         // Fetch from a fixed past window (anchored on now, not the selected
         // run) so recent departures are always included and don't drop out when
         // the rider picks a later train.
         const fetchFromMs =
           Math.min(floorMs, startMs, nowMs.value) - DEPARTURE_PAST_WINDOW_MS
-        const { data } = await api.get('/transit/departures', {
-          params: {
-            lat: seg.departureStop.location.lat,
-            lng: seg.departureStop.location.lng,
-            radius: 50,
-            n: 60,
-            time: new Date(fetchFromMs).toISOString(),
-          },
+        const data = await fetchDeparturesNear({
+          lat: seg.departureStop.location.lat,
+          lng: seg.departureStop.location.lng,
+          n: 60,
+          fromMs: fetchFromMs,
         })
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const all: any[] = (Array.isArray(data) ? data : []).flatMap(
           (s: { departures?: unknown[] }) => s.departures ?? [],
         )
-        // Merged "4 or 5" legs match any of their interchangeable routes.
-        const routeNames: (string | undefined)[] = seg.routeOptions?.length
-          ? seg.routeOptions.map((o: { shortName?: string }) => o.shortName)
-          : [seg.lineName]
-        // Cancelled runs stay in the pool — a train vanishing off the board
-        // with no explanation is worse than one struck through as cancelled.
-        const sameLine = all.filter((d) => routeNames.includes(d.route?.shortName))
-        // Same direction: by GTFS direction_id when present (reliable across
-        // the 4 and 5, which carry different headsigns), else by headsign.
-        let pool: typeof sameLine
-        if (seg.directionId != null) {
-          const sameDir = sameLine.filter(
-            (d) => String(d.directionId) === String(seg.directionId),
-          )
-          pool = sameDir.length ? sameDir : sameLine
-        } else {
-          const sameDir = sameLine.filter(
-            (d) => d.headsign?.toLowerCase() === seg.headsign?.toLowerCase(),
-          )
-          pool = sameDir.length >= 2 ? sameDir : sameLine
-        }
-        // Dedup by minute; a run is "live" when any source row carries a
-        // GTFS-RT prediction for it. Keep the route so a merged board can show
-        // which train each run is.
-        const byMs = new Map<
-          number,
-          {
-            realTime: boolean
-            delaySec?: number
-            scheduledMs?: number
-            cancelled: boolean
-            route?: DepartureOption['route']
-            tripId?: string
-          }
-        >()
-        for (const d of pool) {
-          const depMs = new Date(d.departureTime).getTime()
-          // Keep already-departed runs (down to the past window) — they show as
-          // departed and give the rider useful "just missed it" context.
-          if (depMs < fetchFromMs) continue
-          const prev = byMs.get(depMs)
-          const schedMs = d.scheduledDepartureTime
-            ? new Date(d.scheduledDepartureTime).getTime()
-            : undefined
-          byMs.set(depMs, {
-            realTime: (prev?.realTime ?? false) || d.realTime === true,
-            delaySec: prev?.delaySec ?? (typeof d.delay === 'number' ? d.delay : undefined),
-            scheduledMs: prev?.scheduledMs ?? schedMs,
-            // A run only counts as cancelled when no source still runs it.
-            cancelled: (prev?.cancelled ?? true) && d.cancelled === true,
-            route: prev?.route ?? (d.route ? runRoute(seg, d.route.shortName) : undefined),
-            tripId: prev?.tripId ?? d.trip?.id,
-          })
-        }
-        const runs: DepartureOption[] = [...byMs.entries()]
-          .sort((a, b) => a[0] - b[0])
-          .map(([ms, info]) => ({
-            ms,
-            realTime: info.realTime,
-            delaySec: info.delaySec,
-            scheduledMs: info.scheduledMs,
-            cancelled: info.cancelled,
-            route: info.route,
-            tripId: info.tripId,
-            label: formatTime(new Date(ms)),
-          }))
+        const runs = boardRuns(departurePool(all, seg), seg, fetchFromMs)
         nextSched[idx] = runs
-        // Window on NOW (not the selected run): a tail of recently-departed
-        // runs (struck context) stays put when the rider picks a later train,
-        // plus the next ~hour of upcoming service — always extended through the
-        // planned run so the selection is never sliced out of view.
-        const cutoff = nowMs.value - 30_000
-        const upcoming = runs.filter((d) => d.ms >= cutoff)
-        const selIdx = upcoming.findIndex((d) => Math.abs(d.ms - startMs) < 30_000)
-        const earlier = runs.filter((d) => d.ms < cutoff).slice(-8)
-        const current = upcoming.slice(0, Math.max(12, selIdx + 2))
-        nextChips[idx] = [...earlier, ...current]
+        nextChips[idx] = boardWindow(runs, nowMs.value, startMs)
       } catch {
         // Departures are an enhancement — skip on failure
       }
@@ -397,8 +251,7 @@ function firstCatchableDeparture(segmentIndex: number): DepartureOption | undefi
 function selectFirstAvailableDeparture() {
   const t = trip.value
   if (!t) return
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const segs = t.segments as any[]
+  const segs = t.segments
   const idx = boardingIndex(segs)
   if (idx < 0) return
   const best = bestDeparture(idx)
@@ -414,9 +267,6 @@ function bestDeparture(segmentIndex: number): DepartureOption | undefined {
   if (!first || targetMs == null) return first
   return departuresFor(segmentIndex).find(d => !d.cancelled && Math.abs(d.ms - targetMs) < 60_000) ?? first
 }
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const boardingIndex = (segs: any[]) => segs.findIndex((s) => s.mode === 'transit' && s.departureStop?.location)
 
 /** The run the rider picked off the board; only its departure moves them off it. */
 const pickedRunMs = ref<number | null>(null)
@@ -434,8 +284,7 @@ function pickDeparture(segmentIndex: number, ms: number) {
 watch([nowMs, segmentDepartures], async () => {
   const t = trip.value
   if (!t || !didAutoSelectDeparture.value || rebooking.value) return
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const segs = t.segments as any[]
+  const segs = t.segments
   const idx = boardingIndex(segs)
   if (idx < 0) return
   const current = departuresFor(idx).find((d) => isCurrentDeparture(segs[idx], d.ms))
@@ -444,7 +293,7 @@ watch([nowMs, segmentDepartures], async () => {
   const start = directionsStore.trips?.request.waypoints[0]?.coordinate
   const missed =
     state === 'departed'
-      ? !seemsAboard(geo.lngLat.value, segs[idx].departureStop.location, start)
+      ? !seemsAboard(geo.lngLat.value, segs[idx].departureStop!.location, start)
       : state === 'unreachable' && current.ms !== pickedRunMs.value
   if (!missed) return
   const next = bestDeparture(idx)
@@ -456,18 +305,10 @@ watch([nowMs, segmentDepartures], async () => {
   })
 })
 
-/** Is this run the one the trip currently boards? */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function isCurrentDeparture(segment: any, ms: number): boolean {
-  return Math.abs(ms - asMs(segment.startTime)) < 30_000
-}
-
 function departuresFor(segmentIndex: number): DepartureOption[] {
   return segmentDepartures.value[segmentIndex] ?? []
 }
 
-
-// ── Departure rebooking ──────────────────────────────────────────────
 // Choosing a later run is pure schedule math on the existing plan — no
 // re-planning. The chosen leg moves to the chosen run; legs before it
 // either shift later (first boarding: leave home later) or keep their
@@ -502,8 +343,7 @@ async function nextDepartureAfter(seg: any, segmentIndex: number, minMs: number)
 async function chooseDeparture(segmentIndex: number, departureMs: number): Promise<boolean> {
   const t = trip.value
   if (!t || rebooking.value) return false
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const segs = t.segments as any[]
+  const segs = t.segments
 
   rebooking.value = true
   try {
@@ -526,7 +366,6 @@ async function chooseDeparture(segmentIndex: number, departureMs: number): Promi
   }
 }
 
-// ── Departure chip states (Transit-app style) ────────────────────────
 // departed: the vehicle is gone. unreachable: still upcoming, but not on
 // foot from where the rider is. hurry: catchable, but only just — the walk
 // leaves under 3 minutes of slack. live: time comes from GTFS-RT.
@@ -539,8 +378,7 @@ async function chooseDeparture(segmentIndex: number, departureMs: number): Promi
 function remainingWalkSec(segmentIndex: number): number {
   const t = trip.value
   if (!t) return 0
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const segs = t.segments as any[]
+  const segs = t.segments
   const isFirst = !segs.slice(0, segmentIndex).some((s) => s.mode === 'transit')
   if (!isFirst) return 0
   const prev = segs[segmentIndex - 1]
@@ -588,129 +426,18 @@ function depState(segmentIndex: number, dep: DepartureOption): DepartureReachabi
   )
 }
 
-/** Minutes late (positive) or early (negative) worth telling the rider about.
- *  Under a minute is timetable noise, not news. */
-const DELAY_NOTICE_SEC = 60
-
-/** What is true about a run. Purely factual — how any of it *looks* is the
- *  board's business, not this view's:
- *   • planned     — the run the trip currently boards
- *   • departed    — already gone
- *   • unreachable — upcoming, but probably not on foot in time
- *   • hurry       — you'd make it with less than your margin spare
- *   • arriving    — imminent, i.e. "now"
- *   • cancelled   — pulled by the operator
- *   • live        — the time is a GTFS-RT prediction rather than the schedule
- *   • delaySec    — how far that prediction sits off the timetable
- *  Every card stays selectable regardless — the rider may well know something
- *  the estimate doesn't. */
-interface DepCard {
-  planned: boolean
-  departed: boolean
-  unreachable: boolean
-  run: boolean
-  hurry: boolean
-  arriving: boolean
-  cancelled: boolean
-  /** Published about this specific run, not the whole leg. */
-  alert?: ServiceAlert
-  live: boolean
-  clickable: boolean
-  lead: string
-  sub: string
-  /** Timetabled time, when a live prediction has superseded it. */
-  scheduledSub?: string
-  delaySec?: number
-  route?: DepartureOption['route']
-  title: string
-}
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function depCard(segment: any, segmentIndex: number, dep: DepartureOption): DepCard {
+function depCard(segment: TripSegmentView, segmentIndex: number, dep: DepartureOption): DepCard {
   const planned = isCurrentDeparture(segment, dep.ms)
   // The advice can stay quiet about the planned run (frequent service); the chip still says what it would to any other.
   const adviceReach = planned && boarding.value?.index === segmentIndex ? advice.value?.reach : undefined
   const state = adviceReach && adviceReach !== 'ok' ? adviceReach : depState(segmentIndex, dep)
-  const departed = state === 'departed'
-  // The reachability hints stand even on the selected card — you still have to
-  // rush for (or have likely missed) it — so `planned` doesn't suppress them.
-  const unreachable = state === 'unreachable'
-  const run = state === 'run'
-  const hurry = state === 'hurry'
-  const cancelled = dep.cancelled === true
-  const { lead, sub } = depCountdown(dep.ms, nowMs.value)
-  const arriving = !departed && !cancelled && lead === 'now'
-  const name = dep.route?.shortName ?? segment.lineName
-  const switchTo = `Switch to the ${name} at ${dep.label}`
-
-  // Only worth showing the timetable alongside the prediction when they
-  // actually disagree — otherwise every live card grows a redundant second time.
-  const delaySec = dep.delaySec
-  const offSchedule =
-    delaySec != null &&
-    Math.abs(delaySec) >= DELAY_NOTICE_SEC &&
-    dep.scheduledMs != null
-  const scheduledSub = offSchedule
-    ? formatClockCompact(new Date(dep.scheduledMs!))
-    : undefined
-  const delayPhrase = offSchedule
-    ? delaySec! > 0
-      ? `${Math.round(delaySec! / 60)} min late`
-      : `${Math.round(-delaySec! / 60)} min early`
-    : null
-
-  // Only alerts naming this exact run — the leg's own alerts already have a
-  // card above the board, and repeating them on twelve chips is noise.
-  const runAlert = dep.tripId
-    ? (segmentAlerts.value[segmentIndex] ?? []).find((a) =>
-        a.informedEntities.some(
-          (e) => e.tripId && e.tripId === splitFeedId(dep.tripId!).localId,
-        ),
-      )
-    : undefined
-
-  return {
-    planned,
-    departed,
-    unreachable,
-    run,
-    hurry,
-    arriving,
-    cancelled,
-    alert: runAlert,
-    live: dep.realTime,
-    clickable: !planned,
-    lead,
-    sub,
-    scheduledSub,
-    delaySec,
-    route: dep.route,
-    // The tooltip spells out what each badge means the first time someone
-    // hovers one, and always says the run is still selectable — the badges
-    // are a read on your chances, not a refusal.
-    title: cancelled
-      ? `Cancelled — the ${name} at ${dep.label} isn't running`
-      : planned
-        ? joinStatus('Planned departure', delayPhrase)
-        : departed
-          ? `Departed at ${dep.label}`
-          : unreachable
-            ? `You may miss this one — the ${name} leaves at ${dep.label}, sooner than you can reach the stop. Pick it anyway if you're closer than we think`
-            : run
-              ? `Catchable if you run — the ${name} leaves at ${dep.label}`
-              : hurry
-              ? `Catchable if you hurry — the ${name} leaves at ${dep.label}`
-              : joinStatus(switchTo, delayPhrase),
-  }
-}
-
-
-/** A run's line in the leg's own colours, which carry any curation the feed's lack. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function runRoute(seg: any, shortName: string): DepartureOption['route'] {
-  const line = seg.routeOptions?.find((o: { shortName?: string }) => o.shortName === shortName)
-    ?? { color: seg.lineColor, textColor: seg.lineTextColor }
-  return { shortName, color: line.color ?? undefined, textColor: line.textColor ?? undefined }
+  return departureCard(
+    segment,
+    dep,
+    state,
+    nowMs.value,
+    runAlert(segmentAlerts.value[segmentIndex] ?? [], dep.tripId),
+  )
 }
 
 /** Per-segment board cards, each enriched with its visual state. Recomputes off
@@ -719,8 +446,7 @@ const boardCards = computed(() => {
   const t = trip.value
   const out: Record<number, Array<DepartureOption & { card: DepCard }>> = {}
   if (!t) return out
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const segs = t.segments as any[]
+  const segs = t.segments
   for (const [key, deps] of Object.entries(segmentDepartures.value)) {
     const idx = Number(key)
     const seg = segs[idx]
@@ -729,9 +455,6 @@ const boardCards = computed(() => {
   }
   return out
 })
-
-
-
 
 const hoveredInstructionKey = ref<string | null>(null)
 
@@ -760,7 +483,6 @@ function previewRoute() {
 
 const tripId = computed(() => route.params.id as string)
 
-// ── Save and share ──────────────────────────────────────────────────
 const authService = useAuthService()
 const savedTripsService = useSavedTripsService()
 const savedTripsStore = useSavedTripsStore()
@@ -788,7 +510,7 @@ async function toggleSaved() {
   savingTrip.value = true
   try {
     if (savedTrip.value) await savedTripsService.deleteTrip(savedTrip.value.id)
-    else await savedTripsService.saveTrip(tripName(), { request: tripRequest.value, trip: JSON.parse(JSON.stringify(t)) })
+    else await savedTripsService.saveTrip(tripName(), { request: tripRequest.value, trip: plainClone(t) })
   } finally {
     savingTrip.value = false
   }
@@ -820,9 +542,9 @@ async function recoverPersistedTrip() {
       persistedTrip.value = savedTripsStore.getById(st)?.body?.trip ?? null
     }
     if (!persistedTrip.value && pt) {
-      const { data } = await api.get(`/directions/trips/${pt}`)
-      persistedTrip.value = data.trip
-      rememberSnapshot(tripRequest.value, data.trip, pt)
+      const trip = await fetchTripSnapshot(pt)
+      persistedTrip.value = trip
+      rememberSnapshot(tripRequest.value, trip, pt)
     }
   } catch {
     // Unknown/expired snapshot — the sig/re-plan path may still recover it
@@ -835,15 +557,14 @@ async function recoverPersistedTrip() {
 // 1. exact id in the in-memory plan (same session, or session-cache restore)
 // 2. the persisted snapshot (refresh / shared link — exact times)
 // 3. signature match against a fresh re-plan (best effort, ids re-minted)
-const trip = computed(() => {
+const trip = computed<TripOption | null>(() => {
   const list = directionsStore.trips?.trips
   const byId = list?.find(t => t.id === tripId.value)
   if (byId) return byId
   if (persistedTrip.value) return persistedTrip.value
   const sig = route.query.sig as string | undefined
   if (!sig || !list) return null
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return list.find(t => tripSignature((t as any).segments) === sig) || null
+  return list.find(t => tripSignature(t.segments) === sig) || null
 })
 
 const startEligibility = useStartEligibility(trip, legToStart)
@@ -853,8 +574,7 @@ watch(() => trip.value && savedTripKey(tripRequest.value, trip.value), () => tri
 const { adviceFor } = useTripAdvice()
 /** The first ride as the board sees it, so the header and the board read the same numbers. */
 const boarding = computed(() => {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const segs = (trip.value?.segments ?? []) as any[]
+  const segs = trip.value?.segments ?? []
   const i = segs.findIndex((s) => s.mode === 'transit')
   if (i < 1 || segs[i - 1].mode === 'transit') return undefined
   const current = departuresFor(i).find((d) => isCurrentDeparture(segs[i], d.ms))
@@ -862,12 +582,10 @@ const boarding = computed(() => {
 })
 const advice = computed(() => (trip.value ? adviceFor(trip.value, nowMs.value, boarding.value) : null))
 
-
 /** No live prediction for the run the trip boards: its times are the timetable's. */
 const scheduledOnly = computed(() => {
   if (!advice.value) return false
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const segs = (trip.value?.segments ?? []) as any[]
+  const segs = trip.value?.segments ?? []
   const i = boardingIndex(segs)
   const current = i >= 0 ? departuresFor(i).find(d => isCurrentDeparture(segs[i], d.ms)) : undefined
   return !(current?.realTime ?? advice.value.live)
@@ -906,8 +624,7 @@ watch(
   [trip, segmentDepartures],
   ([t]) => {
     const ids: Record<number, string> = {}
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    ;((t?.segments ?? []) as any[]).forEach((seg, idx) => {
+    ;(t?.segments ?? []).forEach((seg, idx) => {
       if (seg.mode !== 'transit') return
       const run = departuresFor(idx).find((d) => isCurrentDeparture(seg, d.ms))
       if (run?.tripId) ids[idx] = splitFeedId(run.tripId).localId
@@ -937,9 +654,6 @@ watch(
   },
   { immediate: true },
 )
-
-
-
 
 watch(
   trip,
@@ -986,7 +700,6 @@ function onInstructionLeave() {
   mapService.clearHighlightedInstructionPoint()
 }
 
-
 const heroDuration = computed(() => {
   if (!trip.value) return { main: '', suffix: '' }
   const s = trip.value.summary.totalDuration
@@ -996,19 +709,12 @@ const heroDuration = computed(() => {
   return { main: String(minutes), suffix: 'min' }
 })
 
-
 const formatDistanceDisplay = (meters: number | undefined): string => {
   if (!meters) return formatDistance(0)
   return formatDistance(meters)
 }
 
-const formatTime = (date: Date | string): string => {
-  return new Date(date).toLocaleTimeString([], {
-    hour: 'numeric',
-    minute: '2-digit',
-  })
-}
-
+const formatTime = (date: Date | string): string => formatClock(new Date(date))
 
 /** The trip-wide colouring picked above the strip; a leg it covers draws by it on the map whether open or not. */
 const colorBy = ref<RouteProfileType | null>(null)
@@ -1033,7 +739,7 @@ watch(() => trip.value?.id, () => {
 })
 watch([colorBy, () => trip.value?.id], () => trip.value?.segments.forEach((_, i) => applyLegProfile(i)))
 
-const routeWaypoints = useRouteWaypoints(() => ({
+const routeWaypoints = useTripWaypoints(() => ({
   waypoints: directionsStore.trips?.request?.waypoints,
   startTime: trip.value?.startTime,
   endTime: trip.value?.endTime,
@@ -1194,6 +900,3 @@ const routeWaypoints = useRouteWaypoints(() => ({
   </PanelLayout>
 </template>
 
-<style scoped>
-/* Departure board — clean horizontal scroll, no visible scrollbar */
-</style>

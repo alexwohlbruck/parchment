@@ -2,7 +2,7 @@
  * North on Vine Street in Hollywood, a right onto Sunset Boulevard coming up,
  * then the Hollywood Palladium. About 0.2 mi out, at the 35 mph limit.
  */
-import type { GuidanceProgress } from '@/stores/guidance.store'
+import type { GuidanceProgress } from '@/stores/guidance/guidance.store'
 import type { LanePlan } from '@/lib/guidance/lanes'
 import type { NavStep } from '@/lib/guidance/nav-route'
 

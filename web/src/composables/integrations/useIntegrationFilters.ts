@@ -1,6 +1,6 @@
 /**
  * Filter + sort state for the Integrations settings page. Extracted from
- * Integrations.vue so the component can focus on rendering — everything
+ * IntegrationsPage.vue so the component can focus on rendering — everything
  * filter-shaped lives here.
  *
  * Usage:
@@ -17,7 +17,7 @@ import {
   IntegrationScope,
 } from '@/types/integrations.types'
 import { useIntegrationsStore } from '@/stores/integrations.store'
-import { fuzzyFilter } from '@/lib/utils'
+import { fuzzyFilter } from '@/lib/fuzzy-filter'
 
 export type SortField = 'popularity' | 'alphabetical' | 'dateModified'
 
@@ -51,7 +51,6 @@ export function useIntegrationFilters(scope: IntegrationScope) {
   const integrationStore = useIntegrationsStore()
   const { allIntegrations } = storeToRefs(integrationStore)
 
-  // Search
   const searchQuery = ref('')
 
   // Filter state — seed `selectedCapabilities` from `?capability=` so other
@@ -64,7 +63,6 @@ export function useIntegrationFilters(scope: IntegrationScope) {
   const statusFilter = ref<string[]>([])
   const encryptionFilter = ref<string[]>([])
 
-  // Sort
   const sortField = ref<SortField>('alphabetical')
   const sortAscending = ref(true)
 
@@ -298,7 +296,6 @@ export function useIntegrationFilters(scope: IntegrationScope) {
     totalFilterCount,
     hasActiveFilters,
     filteredIntegrations,
-    // Actions
     toggleFilter,
     removeFilter,
     clearAllFilters,

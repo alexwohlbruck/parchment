@@ -1,6 +1,6 @@
 process.env.TZ = 'UTC'
 
-import { getObservabilityConfig } from './services/observability.config'
+import { getObservabilityConfig } from './services/integrations/observability.service'
 import { initOtel, flushOtel } from './lib/otel'
 import { Elysia } from 'elysia'
 import { swagger } from '@elysiajs/swagger'
@@ -51,21 +51,21 @@ import {
   accessTokens as accessTokensController,
   oauth as oauthController,
 } from './controllers'
-import { initializeIntegrations } from './services/integration.service'
-import { migrateLegacyAvatars } from './services/avatar.service'
-import { startLocationRetentionSweep } from './services/location-e2ee.service'
-import { clearProductCache } from './services/subscription.service'
+import { initializeIntegrations } from './services/integrations/integrations.service'
+import { migrateLegacyAvatars } from './services/user/avatar.service'
+import { startLocationRetentionSweep } from './services/location/location-sweep.service'
+import { clearProductCache } from './services/billing/polar.service'
 import { bootstrapRealtime } from './services/realtime/bootstrap'
 import { startSessionWatchdog } from './services/realtime/session-watchdog.service'
-import { startListingSweeper } from './services/web-place-listings.service'
-import { startDeviceTransferSweep } from './services/device-transfer.service'
+import { startListingSweeper } from './services/web-place/web-place-listings.service'
+import { startDeviceTransferSweep } from './services/identity/device-transfer.service'
 import { apiRateLimit } from './middleware/rate-limit.middleware'
 import { syncPermissionsAndRoles } from './seed/sync-permissions'
-import { i18nPlugin } from './lib/i18n/plugin'
+import { i18nPlugin } from './middleware/i18n.middleware'
 import { translatorFor } from './lib/i18n/translate'
-import { initializeOsmPresets } from './lib/osm-presets'
-import { getServerIdentity } from './lib/server-identity'
-import { assertIntegrationKeyConfigured } from './lib/integration-encryption'
+import { initializeOsmPresets } from './lib/osm/osm-presets'
+import { getServerIdentity } from './lib/federation/server-identity'
+import { assertIntegrationKeyConfigured } from './services/integrations/core/integration-encryption'
 
 async function main() {
   // Fail loud at boot if crypto env vars are missing or invalid — an
@@ -191,7 +191,6 @@ async function main() {
   startDeviceTransferSweep()
 
   try {
-    logger.debug('i18n configured')
     clearProductCache()
     await syncPermissionsAndRoles()
     logger.info('Permissions and roles synced')

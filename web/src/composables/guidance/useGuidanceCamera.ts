@@ -1,15 +1,14 @@
 import { computed, onScopeDispose, ref, watch } from 'vue'
 import type { Map as MaplibreMap, MapLibreEvent } from 'maplibre-gl'
 import { LngLat } from 'maplibre-gl'
-import { useMapStore } from '@/stores/map.store'
+import { useMapStore } from '@/stores/map/map.store'
 import { useMapService } from '@/services/map/map.service'
 import { PLACE_POINT_ZOOM } from '@/lib/place/place-camera'
 import { useAppStore } from '@/stores/app.store'
-import { useGuidanceStore } from '@/stores/guidance.store'
+import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import { guidanceEngine } from '@/services/guidance/guidance-engine.service'
-import { register as registerTick, type Tick } from '@/lib/map/animation-scheduler'
-import { projectLatLng } from '@/lib/map/movement-interpolation'
-import { beyondMapPadding, calculateFitPadding, toContainerRect } from '@/lib/map/map-padding'
+import { register as registerTick, type Tick } from '@/lib/map/motion/animation-scheduler'
+import { beyondMapPadding, calculateFitPadding, toContainerRect } from '@/lib/map/camera/map-padding'
 import { createSpring, stepAngleSpring, stepSpring } from '@/lib/guidance/spring'
 import { deckLiftAt } from '@/services/guidance/deck-lift.service'
 import { sampleFacing } from '@/services/guidance/facing.service'
@@ -17,11 +16,12 @@ import { holdBearing } from '@/lib/guidance/facing'
 import { CAMERA_MODES, frameCamera, framingSpeed, metersPerPixel } from '@/lib/guidance/camera-framing'
 import { createFramingSpeed, holdZoom, stepFramingSpeed } from '@/lib/guidance/framing-speed'
 import { segmentAt } from '@/lib/guidance/nav-route'
-import { trackHeldPointers } from '@/lib/map/held-pointers'
+import { trackHeldPointers } from '@/lib/map/camera/held-pointers'
 import { isUserGesture, stateAfterGesture, type CameraState } from '@/lib/guidance/camera-gesture'
 import { navCameraMode } from '@/lib/guidance/power-budget'
-import { frameIntervalFor } from '@/lib/guidance/frame-pacing'
-import { FOLLOW_FRAME } from '@/lib/map/view-settled'
+import { frameIntervalFor, CRUISE_SECONDS, FOLLOW_PLACEMENT_MS } from '@/lib/guidance/frame-pacing'
+import { FOLLOW_FRAME } from '@/lib/map/camera/view-settled'
+import { projectLatLng } from '@/lib/geo/geodesy'
 
 const ZOOM_SMOOTH_SEC = 1.2
 const PITCH_SMOOTH_SEC = 1
@@ -76,6 +76,11 @@ export function useGuidanceCamera() {
     if (!visible || above == null || !map) return visible
     const bottom = above - map.getContainer().getBoundingClientRect().top
     return { ...visible, height: Math.max(0, Math.min(visible.y + visible.height, bottom) - visible.y) }
+  }
+
+  function unpace() {
+    strategy?.paceFrames(0)
+    strategy?.paceLabels(null)
   }
 
   const tick: Tick = nowMs => {
@@ -140,10 +145,11 @@ export function useGuidanceCamera() {
       bearingVelocity: bearing.velocity,
       pitchVelocity: pitch.velocity,
     }
-    const interval = frameIntervalFor(motion, guidance.powerBudget.frameStepPx)
+    const interval = frameIntervalFor(motion, guidance.powerBudget.frameStepPx, target.secondsToManeuver > CRUISE_SECONDS)
     guidanceEngine.setFrameInterval(interval)
     // The map's own follow-up redraws keep the camera's pace, a frame's grace short of it so they never hold a camera frame back.
     strategy?.paceFrames(Math.max(0, interval - PACE_GRACE_MS))
+    strategy?.paceLabels(FOLLOW_PLACEMENT_MS)
     return 'active'
   }
 
@@ -213,7 +219,7 @@ export function useGuidanceCamera() {
 
   const onUserMoveStart = (event: GestureEvent) => {
     if (!isUserGesture(event)) return
-    strategy?.paceFrames(0)
+    unpace()
     clearResumeTimer()
     state.value = stateAfterGesture(state.value)
   }
@@ -224,7 +230,7 @@ export function useGuidanceCamera() {
   }
 
   const stopFloor = watch(() => guidance.powerBudget.minFrameMs, ms => guidanceEngine.setFrameFloor(ms), { immediate: true })
-  const stopPace = watch(state, next => next !== 'following' && strategy?.paceFrames(0))
+  const stopPace = watch(state, next => next !== 'following' && unpace())
 
   let unregister: (() => void) | null = null
   if (map) {
@@ -237,7 +243,7 @@ export function useGuidanceCamera() {
     unregister?.()
     stopFloor()
     stopPace()
-    strategy?.paceFrames(0)
+    unpace()
     clearResumeTimer()
     guidanceEngine.setFrameInterval(0)
     guidanceEngine.setFrameFloor(0)

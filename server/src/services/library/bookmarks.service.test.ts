@@ -21,14 +21,14 @@ import { createDbMock } from '../../test/db-mock'
 
 const dbMock = createDbMock()
 mock.module('../../db', () => ({ db: dbMock.db }))
-mock.module('../../util', () => ({ generateId: () => 'new-bookmark-id' }))
+mock.module('../../lib/id', () => ({ generateId: () => 'new-bookmark-id' }))
 
-mock.module('../../util/geometry-conversion', () => ({
+mock.module('./geometry-sql', () => ({
   createSelectFieldsWithGeometry: () => ({}),
   createPointFromCoordinates: (lat: number, lng: number) => `POINT(${lng} ${lat})`,
 }))
 
-mock.module('../../util/text-search.util', () => ({
+mock.module('./text-search', () => ({
   createBookmarkSearchCondition: (..._args: unknown[]) => 'search-condition',
 }))
 
@@ -42,7 +42,7 @@ mock.module('../realtime/emit', () => ({
 }))
 
 const writableCollectionIds = mock(async (_userId: string, ids: string[]) => ids)
-mock.module('../sharing.service', () => ({
+mock.module('./collection-access.service', () => ({
   writableCollectionIds,
   grantsLocalAccess: () => undefined,
 }))
@@ -57,7 +57,6 @@ const {
   getBookmarkById,
   createBookmark,
   updateBookmark,
-  unbookmark,
   getCollectionsForBookmark,
   getFrequentBookmarks,
   getBookmarks,
@@ -468,47 +467,6 @@ describe('updateBookmark — membership access', () => {
       expect.anything(),
       expect.anything(),
     )
-  })
-})
-
-describe('unbookmark', () => {
-  test('drops pivot rows then the bookmark itself', async () => {
-    dbMock.queueSelect([{ collectionId: 'col-1' }])
-    dbMock.setReturningRows([bookmark])
-
-    await unbookmark('bm-1', 'user-1')
-
-    expect(dbMock.deleteCount).toBe(2)
-  })
-
-  test('emits deleted with the collections captured before the delete', async () => {
-    dbMock.queueSelect([{ collectionId: 'col-1' }, { collectionId: 'col-2' }])
-    dbMock.setReturningRows([bookmark])
-
-    await unbookmark('bm-1', 'user-1')
-
-    expect(emitAcrossCollections).toHaveBeenCalledWith(
-      'bookmark:deleted',
-      { id: 'bm-1', collectionIds: ['col-1', 'col-2'] },
-      ['col-1', 'col-2'],
-    )
-  })
-
-  test('stays quiet for a standalone bookmark with no collections', async () => {
-    dbMock.queueSelect([])
-    dbMock.setReturningRows([bookmark])
-
-    await unbookmark('bm-1', 'user-1')
-
-    expect(emitAcrossCollections).not.toHaveBeenCalled()
-  })
-
-  test('emits nothing when the delete matched no row', async () => {
-    dbMock.queueSelect([{ collectionId: 'col-1' }])
-    dbMock.setReturningRows([])
-
-    expect(await unbookmark('bm-1', 'other')).toBeUndefined()
-    expect(emitAcrossCollections).not.toHaveBeenCalled()
   })
 })
 

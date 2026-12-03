@@ -8,7 +8,7 @@
 
 import { describe, test, expect } from 'vitest'
 import { comparePin, deriveSafetyNumber } from './key-pinning'
-import { deriveSigningKeyPair, exportPublicKey } from './federation-crypto'
+import { deriveSigningKeyPair, exportPublicKey } from './key-derivation'
 
 function seed(byte: number): Uint8Array {
   const s = new Uint8Array(32)

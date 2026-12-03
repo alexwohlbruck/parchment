@@ -2,8 +2,8 @@ import { describe, expect, test } from 'vitest'
 import { buildNavRoute } from './nav-route'
 import { hasArrived, roadLabel, stepRoad } from './guidance-display'
 import type { Fix, PuckState } from './guidance-engine'
-import { projectLatLng } from '@/lib/map/movement-interpolation'
-import { polyline } from './test-routes'
+import { polyline } from '@/test/fixtures/guidance/nav-routes'
+import { projectLatLng } from '@/lib/geo/geodesy'
 
 // 200 m along a sidewalk that is West 23rd Street's for 80 m and East 23rd Street's after.
 const geometry = polyline([[90, 200]])

@@ -1,6 +1,4 @@
-import { describe, it, expect, vi } from 'vitest'
-
-vi.mock('@/router', () => ({ AppRoute: { SEARCH_RESULTS: 'search-results' } }))
+import { describe, it, expect } from 'vitest'
 
 const { createSearchResultsRoute } = await import('./search-result')
 

@@ -6,6 +6,25 @@
 
 ### Fixed
 
+## [0.28.4] - 2026-12-03
+
+### Added
+
+* Filter search results by hours: open now, open at a time, or open until a time, on any day of the week. Typing it works too: "cafes open until 10pm".
+* Import your saved lists, starred places and Home and Work from Google Maps, or a shared Apple Maps guide, in Account settings.
+* After an import, ask OpenStreetMap mappers to add saved places that aren't on the map yet.
+
+### Changed
+
+* Checking your recovery words after saving them is now optional, and asks for 1 word instead of 3.
+* Navigation loads the map for the road ahead in one go, so it keeps drawing through patchy signal and uses the mobile connection less often.
+* Map tiles you've seen in the last few hours are no longer downloaded again each time they're shown.
+* Place cards say when a place closes or next opens, not just "Open now" or "Closed".
+
+### Fixed
+
+* Search no longer hides a place behind a nearby one with a similar name, such as a restaurant on the Coney Island boardwalk behind Coney Island itself.
+
 ## [0.28.3] - 2026-12-03
 
 ### Added
@@ -18,6 +37,8 @@
 
 ### Changed
 
+* Navigation uses less battery on long straight stretches, and the map does less background work as you drive.
+* Location and compass switch off while the app is in the background, unless you're navigating or sharing your location.
 * Navigation uses less battery: the map redraws only as fast as you're moving, and barely at all while you're stopped.
 * Keeping the map open uses less battery: your location dot stops animating when you're still, and its pulse plays 3 times instead of forever.
 * OSM Notes is back in the map layers menu without adding it from the store first.

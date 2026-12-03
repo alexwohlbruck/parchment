@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { LayerAppearance } from '@/lib/map/layer-appearances'
+import type { LayerAppearance } from '@/lib/layers/layer-appearances'
 
 const props = defineProps<{
   appearances: LayerAppearance[]

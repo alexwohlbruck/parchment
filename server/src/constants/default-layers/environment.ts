@@ -16,7 +16,6 @@ import { LayerType } from '../../schema/layers.schema'
 const EMPTY_GEOJSON = { type: 'FeatureCollection', features: [] } as const
 
 export const ENVIRONMENT_LAYER_TEMPLATES: DefaultLayerTemplate[] = [
-  // ── Air Quality ──────────────────────────────────────────────
   // CAMS (Copernicus) global PM2.5 surface (raster tiles)
   {
     templateId: 'default:env-aqi-heatmap',
@@ -43,7 +42,6 @@ export const ENVIRONMENT_LAYER_TEMPLATES: DefaultLayerTemplate[] = [
     },
   },
 
-  // ── Wildfires ────────────────────────────────────────────────
   // Fire hotspots — NASA FIRMS (vector circles, filled by viewport)
   {
     templateId: 'default:env-fire-hotspots',

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import type { NavRoute } from '../nav-route'
-import { gridWalk } from '../test-routes'
+import { gridWalk } from '@/test/fixtures/guidance/nav-routes'
 import { blocksTo } from './blocks'
 
 const grid = (...starts: number[]) => starts.map((s, i): [number, string] => [s, `Street ${i + 1}`])

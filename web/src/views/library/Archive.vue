@@ -15,7 +15,7 @@ import { useCollectionsService } from '@/services/library/collections.service'
 import { useRoutesService } from '@/services/library/routes.service'
 import { useCanvasesService } from '@/services/library/canvases.service'
 import { useSavedTripsService } from '@/services/library/saved-trips.service'
-import { useLayersStore } from '@/stores/layers.store'
+import { useLayersStore } from '@/stores/layers/layers.store'
 import type { Canvas } from '@/types/canvas.types'
 
 const props = defineProps<{ kind: ArchiveKind }>()

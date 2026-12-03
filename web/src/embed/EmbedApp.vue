@@ -22,13 +22,21 @@
  * Storage is already in memory by the time any of this runs; see
  * `memory-storage.ts`.
  */
+import { urlParamReaders } from './url-params'
+import {
+  bearingBetween,
+  freeFrameArea,
+  tripFramePoints,
+} from './camera-framing'
 import { nextTick, onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
 import { useMapService } from '@/services/map/map.service'
-import { useMapStore } from '@/stores/map.store'
+import { setMarkerComponents } from '@/services/map/marker-components'
+import { markerComponents } from '@/components/map/markers/marker-components'
+import { useMapStore } from '@/stores/map/map.store'
 import { useThemeStore } from '@/stores/theme.store'
 import { useIntegrationsStore } from '@/stores/integrations.store'
-import { useLayersStore } from '@/stores/layers.store'
-import { useCategoryPaletteStore } from '@/stores/category-palette.store'
+import { useLayersStore } from '@/stores/layers/layers.store'
+import { useCategoryPaletteStore } from '@/stores/place/category-palette.store'
 import WaypointMarker from '@/components/map/markers/WaypointMarker.vue'
 import type { TripsResponse } from '@/types/directions.types'
 import type { Place } from '@/types/place.types'
@@ -36,7 +44,7 @@ import { useSearchStore } from '@/stores/search.store'
 import { api } from '@/lib/api'
 import { mapEventBus } from '@/lib/event-bus'
 import { onMapTimeChange, setMapTime } from '@/services/map/map-time.service'
-import { DAYNIGHT_LAYER_ID } from '@/lib/daynight/daynight'
+import { DAYNIGHT_LAYER_ID } from '@/lib/map-daynight/daynight'
 import { globeSkyOptions } from '@/lib/map-globe/globe-sky'
 import { MapEngine, MapProjection } from '@/types/map.types'
 import {
@@ -51,6 +59,8 @@ import {
 import { createPreloader } from './preload'
 
 const container = useTemplateRef<HTMLDivElement>('container')
+setMarkerComponents(markerComponents)
+
 const mapService = useMapService()
 const mapStore = useMapStore()
 const themeStore = useThemeStore()
@@ -59,12 +69,7 @@ const layersStore = useLayersStore()
 const paletteStore = useCategoryPaletteStore()
 
 const params = new URLSearchParams(location.search)
-const num = (key: string, fallback: number) => {
-  const v = Number(params.get(key))
-  return params.has(key) && Number.isFinite(v) ? v : fallback
-}
-const flag = (key: string, fallback: boolean) =>
-  params.has(key) ? params.get(key) !== '0' && params.get(key) !== 'false' : fallback
+const { num, flag } = urlParamReaders(params)
 
 const interactive = flag('interactive', false)
 
@@ -87,15 +92,12 @@ function send(event: EmbedEvent) {
   window.parent.postMessage({ ...event, channel: EMBED_CHANNEL }, hostOrigin)
 }
 
-// ---- Anonymous setup, before the map exists --------------------------------
-
 integrationsStore.integrationConfigurations = []
 integrationsStore.availableIntegrations = []
 
 themeStore.isDark = params.get('theme') === 'dark'
 themeStore.initAccentColor()
 void paletteStore.loadPalette()
-
 
 /**
  * A new user's layer library, from the server's own template list. Imported
@@ -196,8 +198,6 @@ mapStore.setMapCamera({
   bearing: num('bearing', 0),
 })
 
-// ---- The raw map, for what the service does not wrap -----------------------
-
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const raw = (): any => mapStore.getMapStrategy()?.mapInstance
 
@@ -246,12 +246,8 @@ function camera() {
   }
 }
 
-// ---- Preloading --------------------------------------------------------------
-
 /** What a later shot will draw, fetched ahead of time: see `preload.ts`. */
 const preloader = createPreloader(raw)
-
-// ---- Tracking: the camera steered frame by frame -----------------------------
 
 /**
  * A host scrubbing the camera with scroll, or drifting it, sends a jump every
@@ -302,8 +298,6 @@ function track(map: any, target: Record<string, unknown>) {
     map.fire('moveend')
   }, TRACK_SETTLE_MS)
 }
-
-// ---- Trips: a plan drawn as the app draws it ---------------------------------
 
 /**
  * A plan a component made, drawn by the app's own machinery: the map
@@ -363,62 +357,20 @@ function placePins(trips: TripsResponse) {
   })
 }
 
-/**
- * The part of the frame not covered by the host's panel — the largest strip
- * it leaves, as the app's visible map area is — less a little breathing room,
- * and which way it runs: a band across the top or bottom (`wide`), or a strip
- * down one side.
- */
 function freeArea(given?: EmbedRect | null) {
   const map = raw()
   const w = map.getContainer().clientWidth as number
   const h = map.getContainer().clientHeight as number
-  const r = given === undefined ? obstruction : null
-  let free = { x: 0, y: 0, width: w, height: h }
-  const named = given === undefined ? freeRect : given
-  if (named) free = named
-  else if (r) {
-    free = [
-      { x: 0, y: 0, width: Math.max(0, r.x), height: h },
-      { x: r.x + r.width, y: 0, width: Math.max(0, w - (r.x + r.width)), height: h },
-      { x: 0, y: 0, width: w, height: Math.max(0, r.y) },
-      { x: 0, y: r.y + r.height, width: w, height: Math.max(0, h - (r.y + r.height)) },
-    ].sort((a, b) => b.width * b.height - a.width * a.height)[0]!
-    // A panel covering nearly everything leaves nothing to frame in: use it all.
-    if (free.width * free.height < w * h * 0.08) free = { x: 0, y: 0, width: w, height: h }
-  }
-  const mx = Math.min(48, free.width * 0.1) + 8
-  const my = Math.min(32, free.height * 0.12) + 6
-  return {
+  return freeFrameArea(
     w,
     h,
-    box: { x: free.x + mx, y: free.y + my, width: Math.max(24, free.width - 2 * mx), height: Math.max(24, free.height - 2 * my) },
-    wide: free.width >= free.height,
-  }
+    given === undefined ? freeRect : given,
+    given === undefined ? obstruction : null,
+  )
 }
 
-/** Compass bearing from `a` to `b`, in degrees. */
-function bearingBetween(a: { lng: number; lat: number }, b: { lng: number; lat: number }) {
-  const k = Math.cos((((a.lat + b.lat) / 2) * Math.PI) / 180)
-  return (Math.atan2((b.lng - a.lng) * k, b.lat - a.lat) * 180) / Math.PI
-}
-
-/** The points to frame: the shown trips whole, or the way to the first stop and a little of the ride. */
-function framePoints(ids: string[], frame: EmbedTripFrame, from: TripsResponse | null = plan): { lng: number; lat: number }[] {
-  const trips = (from?.trips ?? []).filter(t => ids.includes(t.id))
-  const pts: { lng: number; lat: number }[] = []
-  for (const trip of trips) {
-    for (const seg of trip.segments) {
-      const line = (seg.geometry ?? []) as { lng: number; lat: number }[]
-      if (frame === 'first-leg' && seg.mode === 'transit') {
-        // The platform and the first stretch of the line out of it.
-        pts.push(...line.slice(0, Math.max(2, Math.ceil(line.length * 0.25))))
-        return pts
-      }
-      pts.push(...line)
-    }
-  }
-  return pts
+function framePoints(ids: string[], frame: EmbedTripFrame, from: TripsResponse | null = plan) {
+  return tripFramePoints(ids, frame, from)
 }
 
 /**
@@ -604,8 +556,6 @@ function drawIn(ids: string[], delay: number) {
   }, delay)
 }
 
-// ---- Places: search results drawn as the app draws them ------------------------
-
 /**
  * Places a component's search found, as the app's search results: the
  * search store's results, which the app's own search-results layer draws
@@ -648,8 +598,6 @@ function setPlan(next: TripsResponse, show: string[], frame: EmbedTripFrame = 't
   placePins(plan)
   void showTrips(show, frame, jump, false, duration, reveal)
 }
-
-// ---- Commands ---------------------------------------------------------------
 
 /**
  * Every name the basemap prints — neighbourhoods, districts, streets, water
@@ -822,8 +770,6 @@ function onMessage(e: MessageEvent) {
   }
 }
 
-// ---- Lifecycle --------------------------------------------------------------
-
 const offLoad = () => mapEventBus.off('load', onLoad)
 const offStyle = () => mapEventBus.off('style.load', onStyleLoad)
 
@@ -883,6 +829,10 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  clearTimeout(settleTimer)
+  clearTimeout(reframeTimer)
+  clearTimeout(drawTimer)
+  cancelAnimationFrame(drawFrame)
   window.removeEventListener('message', onMessage)
   offLoad()
   offStyle()

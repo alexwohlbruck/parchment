@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { collectionPickerOrder } from '@/lib/library/collection-order'
 import { computed, ref, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Input } from '@/components/ui/input'
@@ -15,7 +16,7 @@ import {
   FREQUENT_TYPES,
   FREQUENT_META,
   type FrequentType,
-} from '@/lib/frequents'
+} from '@/lib/library/frequents'
 import { createCollectionFromDialog } from './collection-dialog'
 import { storeToRefs } from 'pinia'
 import type {
@@ -23,8 +24,11 @@ import type {
   Collection,
 } from '@/types/library.types'
 import type { Place } from '@/types/place.types'
-import { getThemeColorClasses, fuzzyFilter } from '@/lib/utils'
-import { api } from '@/lib/api'
+import { getThemeColorClasses } from '@/lib/color/theme-color'
+import { fuzzyFilter } from '@/lib/fuzzy-filter'
+import {
+  fetchBookmarkCollectionIds,
+} from '@/services/library/bookmark-requests.service'
 import { isOffline } from '@/lib/connectivity'
 import { isOfflineId } from '@/lib/sync/offline-id'
 import { Separator } from '@/components/ui/separator'
@@ -148,14 +152,8 @@ onMounted(async () => {
 })
 
 /**
- * Which collections this bookmark is in.
- *
- * Local state answers this on its own — the app already holds every
- * collection and the bookmark's membership — so show that immediately and
- * treat the server only as a refresh. It used to fetch first and blank the
- * list on any failure, so offline the picker claimed a saved place belonged
- * to nothing, and one tap would have removed it from collections it was
- * still in.
+ * Which collections this bookmark is in. Local state answers at once and the
+ * server only refreshes it, so the picker stays correct offline.
  */
 function applyCollectionIds(ids: string[]) {
   bookmarkCollectionIds.value = ids
@@ -179,10 +177,7 @@ async function fetchCollectionsForBookmark() {
   if (isOffline.value || isOfflineId(id)) return
 
   try {
-    const response = await api.get(
-      `/library/bookmarks/${id}/collections`,
-    )
-    const ids = response.data.map((collection: Collection) => collection.id)
+    const ids = await fetchBookmarkCollectionIds(id)
     applyCollectionIds(ids)
     // Keep the store in step with the server's answer so the next open
     // renders instantly and correctly.
@@ -205,18 +200,10 @@ async function fetchCollectionsForBookmark() {
 const frozenOrder = ref<Map<string, number>>(new Map())
 
 function buildFrozenOrder(): Map<string, number> {
-  const writable = collections.value.filter(isListed)
-  const lastSavedId = lastSavedCollectionId.value
-  const ordered = writable
-    .slice()
-    .sort((a, b) => {
-      // Pin the last-saved collection to the top — it's the most likely
-      // target on first save and matches the badge in the trigger.
-      if (a.id === lastSavedId) return -1
-      if (b.id === lastSavedId) return 1
-      return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
-    })
-  return new Map(ordered.map((c, i) => [c.id, i]))
+  return collectionPickerOrder(
+    collections.value.filter(isListed),
+    lastSavedCollectionId.value,
+  )
 }
 
 const sortedAndFilteredCollections = computed(() => {
@@ -260,7 +247,6 @@ function handleKeydown(event: KeyboardEvent) {
   }
 }
 
-// ── Quick set: Home / Work / School ─────────────────────────────────
 // The preset tag currently pointing at this place's bookmark (if any).
 // Reads from the store so it reacts to set/clear immediately.
 const frequentTypes = FREQUENT_TYPES

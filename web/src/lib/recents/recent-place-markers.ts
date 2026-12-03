@@ -1,10 +1,10 @@
 /** Recently viewed places as map markers, minus anything the map already marks. */
 
-import type { RecentPlaceEntry } from '@/lib/recents'
+import type { RecentPlaceEntry } from '@/lib/recents/recent-entries'
 import { isSamePlace, type ExternalIds } from '@/lib/library/external-ids'
 import { placeIdExternalIds } from '@/lib/search/local-search'
 import { markerPaint, type MarkerImageSpec, type PlaceMark } from '@/lib/map-marker'
-import type { MapIconPack } from '@/lib/map/map-icon-images'
+import type { MapIconPack } from '@/lib/map/images/map-icon-images'
 
 /** Synthetic layer-selector row; its state lives in the layer visibility overrides. */
 export const RECENT_PLACES_TOGGLE_ID = 'recent-places'

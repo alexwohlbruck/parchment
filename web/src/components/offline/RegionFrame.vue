@@ -8,7 +8,7 @@ import { useElementBounding } from '@vueuse/core'
 import { useMapService } from '@/services/map/map.service'
 import { useAppStore } from '@/stores/app.store'
 import { mapEventBus } from '@/lib/event-bus'
-import { toContainerRect } from '@/lib/map/map-padding'
+import { toContainerRect } from '@/lib/map/camera/map-padding'
 import type { Bounds } from '@/types/offline.types'
 import type { LngLat } from 'maplibre-gl'
 

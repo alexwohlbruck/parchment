@@ -1,10 +1,10 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { computed, defineComponent, h, ref } from 'vue'
 import PreferenceRow from './PreferenceRow.vue'
 import PreferenceToggle from './PreferenceToggle.vue'
 import { providePreferences } from '@/composables/directions/useRoutingPreferenceControls'
-import type { RoutingPreferences } from '@/types/multimodal.types'
+import type { RoutingPreferences } from '@/types/trip.types'
 
 /**
  * Mounts a control inside a host that provides the panel context, mirroring

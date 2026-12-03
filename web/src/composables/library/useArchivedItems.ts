@@ -3,7 +3,7 @@ import { useCollectionsStore } from '@/stores/library/collections.store'
 import { useRoutesStore } from '@/stores/library/routes.store'
 import { useCanvasesStore } from '@/stores/library/canvases.store'
 import { useSavedTripsStore } from '@/stores/library/saved-trips.store'
-import { useLayersStore } from '@/stores/layers.store'
+import { useLayersStore } from '@/stores/layers/layers.store'
 
 export type ArchiveKind = 'collections' | 'routes' | 'layers' | 'canvases' | 'trips'
 

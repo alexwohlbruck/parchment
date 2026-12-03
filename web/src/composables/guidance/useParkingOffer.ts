@@ -1,5 +1,5 @@
 import { computed, ref, watch } from 'vue'
-import { useGuidanceStore } from '@/stores/guidance.store'
+import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import { segmentAt } from '@/lib/guidance/nav-route'
 import { offersParking, parkingDestination } from '@/lib/guidance/parking'
 

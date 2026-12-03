@@ -33,10 +33,10 @@ import { createHash } from 'node:crypto'
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import POWER from '../src/lib/map-objects/power-structures.json' with { type: 'json' }
+import POWER from '../src/lib/map-objects/kinds/power-structures.json' with { type: 'json' }
 import { packModels } from '../src/lib/map-objects/model-pack.mjs'
 import { FLIGHT_MIDDLE, FLIGHT_MODEL_HEIGHT } from '../src/lib/indoor/indoor-sizes.mjs'
-import { CROSSBUCK_POST, CROSSING_POLE, FIXTURE_HEIGHTS, GATE_PIVOT, LANE_WIDTH, SIGNAL_ARM, SIGNAL_POLE, gateArm } from '../src/lib/map-objects/fixture-sizes.mjs'
+import { CROSSBUCK_POST, CROSSING_POLE, FIXTURE_HEIGHTS, GATE_PIVOT, LANE_WIDTH, SIGNAL_ARM, SIGNAL_POLE, gateArm } from '../src/lib/map-objects/kinds/fixture-sizes.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const OUT = resolve(HERE, '../public/models')

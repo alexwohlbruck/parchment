@@ -10,7 +10,7 @@
  */
 import { useI18n } from 'vue-i18n'
 import { markerPaint, MARKER_SHAPES, type MarkerShape } from '@/lib/map-marker'
-import { themeColorToHex } from '@/lib/utils'
+import { themeColorToHex } from '@/lib/color/theme-color'
 import { useThemeStore } from '@/stores/theme.store'
 
 const props = defineProps<{

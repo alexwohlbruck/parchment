@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'vitest'
-import { deckMeshOut, metresPerUnit, unmercator, type Point } from '../decks'
-import { testSurface } from '../test-surface'
+import { deckMeshOut } from '@/lib/map-decks/deck-mesh'
+import { metresPerUnit, unmercator } from '@/lib/map-decks/deck-geometry'
+import { type Point } from '@/lib/map-decks/deck.types'
+import { testSurface } from '@/test/fixtures/map-decks/deck-surface'
 import { routeOverlay } from './route-overlay'
 
 test('clips a long navigation route to the loaded bridge before densifying it', () => {

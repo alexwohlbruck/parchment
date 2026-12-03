@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, watch, onMounted, nextTick } from 'vue'
 import { provideSheetPage } from '@/composables/sheet/useSheetPage'
-import { findScrollAncestor } from '@/lib/scroll'
+import { findScrollAncestor } from '@/lib/scroll-ancestor'
 
 // Stack lifecycle and route reconciliation (path-change clears, view-query
 // sync) are owned by the composable now — see `provideSheetPage`.
@@ -13,7 +13,6 @@ const emit = defineEmits<{
 
 watch(hasPages, v => emit('update:hasPages', v), { immediate: true })
 
-// ─── Scroll preservation per stack frame ──────────────────────────────────
 //
 // The host is rendered inside the BottomSheet's scrollContainer — a single
 // scroll surface shared by every layer. Without intervention, opening a

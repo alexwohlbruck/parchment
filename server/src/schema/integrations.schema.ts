@@ -24,7 +24,7 @@ export const integrations = pgTable(
     // Integration config (API keys, bearer tokens, etc.) is encrypted at rest
     // under the server's master encryption key (PARCHMENT_INTEGRATION_ENCRYPTION_KEY
     // env var). Cleartext only exists in process memory at call time.
-    // See server/src/lib/integration-encryption.ts for the wrapper.
+    // See server/src/services/integrations/core/integration-encryption.ts for the wrapper.
     // NULL for scheme='user-e2ee' rows — those configs live in encrypted_user_blobs.
     configCiphertext: text('config_ciphertext'), // base64 (ciphertext || gcm tag)
     configNonce: text('config_nonce'), // base64 (12B AES-GCM nonce)

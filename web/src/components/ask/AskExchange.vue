@@ -2,7 +2,7 @@
 import { useI18n } from 'vue-i18n'
 import { PlaceCard } from '@/components/place/card'
 import { ITEM_ROW_SURFACES } from '@/components/ui/item-row'
-import ErrorMessage from '@/components/ErrorMessage.vue'
+import StatusMessage from '@/components/ui/status-message/StatusMessage.vue'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ArrowRightIcon, CornerUpRightIcon, GlobeIcon, MapIcon, MapPinOffIcon } from 'lucide-vue-next'
 import { computed } from 'vue'
@@ -18,7 +18,7 @@ import AskTripCard from './AskTripCard.vue'
 import AskRouteCard from './AskRouteCard.vue'
 import AskReviewQuotes from './AskReviewQuotes.vue'
 import DirectionsLoading from '@/components/directions/DirectionsLoading.vue'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import type { AskExchange, AskSkill } from '@/types/ask.types'
 import type { Place } from '@/types/place.types'
 
@@ -83,7 +83,7 @@ const browseRoute = computed(() => {
       :finished-at="exchange.finishedAt"
     />
 
-    <ErrorMessage
+    <StatusMessage
       v-if="exchange.status === 'error'"
       type="error"
       :title="t('ask.error')"

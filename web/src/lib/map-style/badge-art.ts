@@ -12,10 +12,11 @@ import {
   MARKER_SQUARE_CORNER,
 } from '@/lib/map-marker/marker-metrics.mjs'
 import { glyphBitmap } from '@/lib/map-marker/marker-image'
-import type { MapIconPack } from '@/lib/map/map-icon-images'
+import type { MapIconPack } from '@/lib/map/images/map-icon-images'
 import { SDF_BUFFER, alphaToSdf } from './sdf.mjs'
 import { composeBadge, poiBadgeName, type SdfSource } from './poi-badge'
-import { SPRITE_PATH, type PoiBadgeColors } from './build'
+import { SPRITE_PATH } from './build'
+import { type PoiBadgeColors } from './tokens'
 
 /** A disc for a place, a rounded square for a transit stop, as the sprite draws them. */
 export type BadgePlate = 'disc' | 'tile'
@@ -80,10 +81,6 @@ async function bakeArt({ pack, name, plate = 'disc' }: BadgeIcon, ratio: number)
   return { width: side, height: side, data, pixelRatio: ratio }
 }
 
-// ---------------------------------------------------------------------------
-// Map layers
-// ---------------------------------------------------------------------------
-
 /** The slice of MapLibre's `Map` this needs. */
 export interface BadgeArtHost {
   hasImage(id: string): boolean
@@ -142,10 +139,6 @@ export async function ensurePoiBadge(
   const art = await ensureBadgeArt(map, icon)
   return art ? poiBadgeName({ art, ...colors }) : ''
 }
-
-// ---------------------------------------------------------------------------
-// DOM markers
-// ---------------------------------------------------------------------------
 
 type SpriteSheet = { index: Record<string, { x: number; y: number; width: number; height: number }>; pixels: ImageData }
 

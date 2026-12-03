@@ -1,3 +1,5 @@
+import type { Translate } from '@/lib/i18n/translate.types'
+
 export const SHARE_DURATIONS = ['1h', '4h', 'tomorrow', 'indefinite'] as const
 export type ShareDuration = (typeof SHARE_DURATIONS)[number]
 
@@ -42,12 +44,10 @@ export function shareTimeLeft(expiresAt: Date, now = new Date()): ShareTimeLeft 
   return { unit: 'hour', value: Math.round(minutes / 60) }
 }
 
-type TFn = (key: string, named?: Record<string, unknown>) => string
-
 /** "2 hr left" for a timed share; null for one that runs until turned off or has ended. */
 export function formatShareTimeLeft(
   expiresAt: Date | null,
-  t: TFn,
+  t: Translate,
   now = new Date(),
 ): string | null {
   const left = expiresAt && shareTimeLeft(expiresAt, now)
@@ -66,7 +66,7 @@ function isNextDay(date: Date, today: Date): boolean {
 /** "Until 4:20 PM · 1 hr left", "Until tomorrow, 9:00 AM · 18 hr left", or "Until you turn it off". */
 export function formatShareStatus(
   expiresAt: Date | null,
-  t: TFn,
+  t: Translate,
   formatTime: (date: Date) => string,
   now = new Date(),
 ): string {

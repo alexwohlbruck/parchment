@@ -3,7 +3,7 @@
 
 import { deckProfile, liftAt, type DeckProfile } from '@/lib/guidance/deck-lift'
 import type { NavRoute } from '@/lib/guidance/nav-route'
-import type { MapStrategy } from '@/services/map/providers/map.strategy'
+import type { MapStrategy } from '@/services/map/strategies/map-strategy'
 
 const REBUILD_DELAY_MS = 400
 

@@ -10,9 +10,8 @@
  */
 import { computed, markRaw } from 'vue'
 import { useI18n } from 'vue-i18n'
-import ResponsiveDropdown, {
-  type MenuItemDefinition,
-} from '@/components/responsive/ResponsiveDropdown.vue'
+import ResponsiveDropdown from '@/components/responsive/ResponsiveDropdown.vue'
+import type { MenuItemDefinition } from '@/components/responsive/menu.types'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { useAppService } from '@/services/app.service'
@@ -22,7 +21,7 @@ import { canvasCollection } from '@/lib/canvas/canvas-geo'
 import { exportGeoFile } from '@/lib/geo-file/geo-write'
 import type { GeoFormat } from '@/lib/geo-file/geo-format'
 import { geoExportItems } from '@/components/geo-file/geo-export-items'
-import { themeColorToHex } from '@/lib/utils'
+import { themeColorToHex } from '@/lib/color/theme-color'
 import {
   ArchiveIcon,
   ArchiveRestoreIcon,
@@ -40,12 +39,8 @@ import {
   TrainFrontIcon,
   Trash2Icon,
 } from 'lucide-vue-next'
-import {
-  emptyCanvasBody,
-  type Canvas,
-  type CanvasBody,
-  type CanvasMapSettings,
-} from '@/types/canvas.types'
+import { emptyCanvasBody } from '@/lib/canvas/canvas-body'
+import { type Canvas, type CanvasBody, type CanvasMapSettings } from '@/types/canvas.types'
 
 const props = defineProps<{
   canvas: Canvas

@@ -31,37 +31,77 @@
  * Objects are read from the same vector source their flat form is drawn from,
  * so the two cannot disagree about what exists.
  */
-import { styleLight } from '@/lib/map/style-light'
+import { styleLight } from '@/lib/map/lighting/style-light'
 import { Births, GRACE_SECONDS, GROW_SECONDS } from './births'
-import { sourceFeatureSteps } from '@/lib/map/source-features'
-import { ghostBlend } from '@/lib/map/ghost-blend'
+import { sourceFeatureSteps } from '@/lib/map/rendering/source-features'
+import { ghostBlend } from '@/lib/map/lighting/ghost-blend'
 import { MercatorCoordinate, type OcclusionFrame } from 'maplibre-gl'
 import type { GlbModel } from './glb.mjs'
-import { PHASE_SPREAD, RAMP, STOPS, phaseOf, plantYear, rampAt, type Deciduous, type SeasonRamp } from './seasons'
+import {
+  RAMP,
+  STOPS,
+  phaseOf,
+  plantYear,
+  rampAt,
+  type Deciduous,
+  type SeasonRamp,
+} from './seasons'
 import { GOLF_FLAG_MIN_PITCH as FLUTTER_MIN_PITCH } from '@/lib/map-style/detail-layers'
-import { bindSun, lightAbout, SUN_SHADOW_GLSL, SUN_SHADOW_UNIFORMS, type SunFrame } from '@/lib/map/sun-shadow'
-import { liveBuildingShade } from '@/lib/map/building-shade'
-import { billboardScale, bindLights, groundShare, LAMP_LIGHT_GLSL, LAMP_LIGHT_UNIFORMS, LightPools, type GroundLights } from '@/lib/map/lamp-light'
+import {
+  bindSun,
+  lightAbout,
+  SUN_SHADOW_UNIFORMS,
+  type SunFrame,
+} from '@/lib/map/lighting/sun-shadow'
+import { liveBuildingShade } from '@/lib/map/lighting/building-shade'
+import {
+  billboardScale,
+  bindLights,
+  groundShare,
+  LAMP_LIGHT_UNIFORMS,
+  LightPools,
+  type GroundLights,
+} from '@/lib/map/lighting/lamp-light'
 import { LazyProgram, type Uniforms } from '@/lib/map/rendering/gl-program'
-import { onViewSettled } from '@/lib/map/view-settled'
-
-/** The suffix `build-3d-objects.mjs` puts on every cheap variant. */
-export const FAR_SUFFIX = '-far'
-
-/** The model a far variant stands in for; any other name is its own. */
-export const nearOf = (model: string) =>
-  model.endsWith(FAR_SUFFIX) ? model.slice(0, -FAR_SUFFIX.length) : model
-
-/**
- * How far from the centre of the view an object may be, in ground pixels,
- * before it is drawn with its far model.
- *
- * Ground pixels rather than metres so the rule holds at every zoom: this is
- * roughly "past the first screenful", which at any tilt is where a tree stops
- * resolving into a trunk and a canopy.
- */
-/** The texture unit the season ramps are bound to; the sun and lamplight hold 5 to 7. */
-const RAMPS_UNIT = 8
+import { followPaced, isFollowing, onViewSettled } from '@/lib/map/camera/view-settled'
+import { IDENTITY_MATRIX } from '@/lib/map/rendering/matrix'
+import {
+  type ObjectPalette,
+  type ObjectSourceSpec,
+  type StandOn,
+  type SurfaceAt,
+  type Placed,
+} from '@/lib/map-objects/object.types'
+import {
+  RAMPS_UNIT,
+  GROW_RIPPLE_SECONDS,
+  KEY_CELLS,
+  VS,
+  FS,
+  FLUTTER,
+  LAMPS,
+  LAMP_GLOW,
+  LOC,
+  DEPTH_FS,
+  SUN_VS,
+} from '@/lib/map-objects/object-shaders'
+import {
+  mercatorPerPixel,
+  project,
+  groundPlane,
+  unproject,
+} from '@/lib/map-objects/object-projection'
+import {
+  FAR_SUFFIX,
+  nearOf,
+  OCCLUDING_HEIGHT,
+  shadowModel,
+  modelWidth,
+  SHEER,
+  modelLength,
+  crownOcclusion,
+} from '@/lib/map-objects/object-models'
+import { translate } from '@/lib/map/rendering/matrix'
 
 const NEAR_PIXELS = 850
 
@@ -80,6 +120,9 @@ const SETTLE = 80
 /** Fewest milliseconds between gathers while the camera is still moving. */
 const MOVING_GATHER = 350
 const AT_MOST = 300
+/** A followed view regathers once it is within this share of its span of the gathered edge, or has zoomed this far. */
+const FOLLOW_MARGIN = 0.1
+const FOLLOW_ZOOM_SLACK = 0.25
 
 /** Longest a gather holds the main thread before yielding to a frame, in milliseconds: a fraction of a frame while moving, half of one at rest, where plants may still be growing in. */
 const SLICE = 3
@@ -88,219 +131,12 @@ const RESTING_SLICE = 8
 const STEP = 256
 const FEATURE_STEP = 8
 
-/** Mercator units per CSS pixel at a given zoom — MapLibre's 512px tile grid. */
-const mercatorPerPixel = (zoom: number) => 1 / (512 * 2 ** zoom)
-
 /** The sphere MapLibre projects onto, in metres. */
-const EARTH_CIRCUMFERENCE = 2 * Math.PI * 6371008.8
 
-/**
- * Project one object, without allocating.
- *
- * The same numbers `MercatorCoordinate.fromLngLat` and
- * `meterInMercatorCoordinateUnits` produce, and `map-objects.test.ts` holds
- * them to that — this exists only to avoid the two objects and the round trip
- * back through `latFromMercatorY` that the pair costs per call. That is
- * nothing once, and a measurable share of a rebuild across a few thousand
- * trees, which is work done while somebody is panning.
- */
-export function project(
-  lng: number,
-  lat: number,
-  elevation: number,
-  out: Pick<Placed, 'x' | 'y' | 'z' | 'perMetre'>,
-) {
-  const perMetre = 1 / (EARTH_CIRCUMFERENCE * Math.cos((lat * Math.PI) / 180))
-  out.x = (180 + lng) / 360
-  out.y = (180 - (180 / Math.PI) * Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360))) / 360
-  out.z = elevation * perMetre
-  out.perMetre = perMetre
-}
-
-/** Most a plant's entrance waits, rippling out from the middle of the view. */
-const GROW_RIPPLE_SECONDS = 0.25
 /** A birth for anything already whole, and a death for anything staying: finite, since GPUs disagree on infinities. */
 const LONG_AGO = -1e6
 const NEVER = 1e6
-/** Cells per mercator unit a plant's place is keyed to, about half a metre: two to the 26th, so x and y pack exactly into one number. */
-const KEY_CELLS = 2 ** 26
 
-/** How much of an instance stands, 0-1: grown in from its birth, eased out, and shrunk away from its death, eased in. See \`grownAfter\` and \`leftAfter\`. */
-const GROWTH_GLSL = `
-  float growth(vec2 life) {
-    float t = clamp((u_now - life.x) / ${GROW_SECONDS.toFixed(2)}, 0.0, 1.0);
-    float gone = clamp((u_now - life.y) / ${GROW_SECONDS.toFixed(2)}, 0.0, 1.0);
-    return (1.0 - (1.0 - t) * (1.0 - t) * (1.0 - t)) * (1.0 - gone * gone);
-  }`
-
-const VS = `#version 300 es
-  uniform mat4 u_matrix;
-  uniform vec3 u_light;
-  uniform float u_ambient;
-  uniform vec3 u_color;
-  /** The colour a fully tinted instance moves toward; equal to u_color for no tint. */
-  uniform vec3 u_color_alt;
-  /** Model-space y of the part's bottom and top, and how much darker its bottom is. */
-  uniform vec3 u_occlusion;
-  /** Flutter amplitude, and the x where the cloth is held and how far it runs; see \`FLUTTER\`. */
-  uniform vec3 u_flutter;
-  uniform float u_time;
-  uniform float u_now;
-  /** Every role's year, ${STOPS} rows of ${RAMP} steps each (see \`SeasonRamp\`), this role's first row or -1, and where the year stands. */
-  uniform highp sampler2D u_ramps;
-  uniform int u_rampRow;
-  uniform float u_year;
-
-  in vec3 a_position;
-  in vec3 a_normal;
-  /** Instance: mercator position, relative to the layer's current origin. */
-  in vec3 a_offset;
-  /** Instance: height and lateral scale in mercator units, a heading, and a stretch along the model's x. */
-  in vec4 a_shape;
-  /** Instance: a per-object brightness, so a stand of trees is not one colour. */
-  in float a_shade;
-  /** Instance: how far toward the role's alternate colour, or along its season's stops, 0-1. */
-  in float a_tint;
-  /** Instance: the ground's rise per unit run, east and south, so a long object follows a slope. */
-  in vec2 a_slope;
-  /** Instance: when it was placed and when it started to leave, on the layer's clock; see \`growth\`. */
-  in vec2 a_life;
-  ${GROWTH_GLSL}
-
-  /** Light-clip from the layer's frame, for the sun's shadow map; identity with no sun. */
-  uniform mat4 u_sunLight;
-  /** The lamplight's texture coordinates from the layer's frame, mercator units per metre, and 1 for a part that is a lamp, lit. */
-  uniform mat4 u_lightUv;
-  uniform float u_perMetre;
-  uniform float u_lamp;
-  ${LAMP_LIGHT_GLSL}
-
-  out vec3 v_color;
-  /** How much of its leaf the part carries, and where on it a fragment is, for thinning a crown. */
-  out float v_leaf;
-  out vec3 v_grain;
-  out vec4 v_sun;
-  /** How squarely the face meets the sun, -1 to 1. */
-  out float v_facing;
-
-  vec4 rampStep(int step) {
-    float x = a_tint * ${STOPS - 1}.0;
-    int k = min(int(floor(x)), ${STOPS - 2});
-    vec4 from = texelFetch(u_ramps, ivec2(step, u_rampRow + k), 0);
-    return mix(from, texelFetch(u_ramps, ivec2(step, u_rampRow + k + 1), 0), x - float(k));
-  }
-
-  void main() {
-    float c = cos(a_shape.z);
-    float s = sin(a_shape.z);
-
-    // glTF is Y-up and the map is Z-up. The asset keeps the standard
-    // orientation so it opens correctly in any viewer; the swap happens here.
-    // It is a rotation, so it leaves the models' winding alone — which is not
-    // the same as leaving them facing the right way. See \`FRONT_FACE\`.
-    vec3 m = a_position;
-    vec4 day = vec4(0.0, 0.0, 0.0, 1.0);
-    bool seasonal = u_rampRow >= 0;
-    if (seasonal) {
-      // Each plant a few days early or late; see \`phaseOf\`.
-      float phase = fract(a_tint * 7.13 + a_shade * 13.7);
-      float at = fract(u_year + (phase - 0.5) * ${(2 * PHASE_SPREAD).toFixed(6)}) * ${RAMP}.0;
-      int i = int(floor(at)) % ${RAMP};
-      day = mix(rampStep(i), rampStep((i + 1) % ${RAMP}), fract(at));
-      // A crown filling out or thinning draws in toward its middle as well as opening up.
-      if (u_occlusion.z > 0.0) m = mix(vec3(0.0, (u_occlusion.x + u_occlusion.y) * 0.5, 0.0), m, mix(0.6, 1.0, day.a));
-    }
-    if (u_flutter.x > 0.0) {
-      // A wave running out along the cloth, still at the pole; the heading staggers instances.
-      float along = clamp((m.x - u_flutter.y) / u_flutter.z, 0.0, 1.0);
-      m.z += u_flutter.x * along * sin(u_time * 6.0 - along * 5.0 + a_shape.z * 7.0);
-    }
-    vec3 p = vec3(m.x * a_shape.w, -m.z, m.y);
-    vec3 n = vec3(a_normal.x, -a_normal.z, a_normal.y);
-
-    p = vec3(p.x * c - p.y * s, p.x * s + p.y * c, p.z);
-    n = vec3(n.x * c - n.y * s, n.x * s + n.y * c, n.z);
-
-    float grown = growth(a_life);
-    vec2 across = p.xy * a_shape.y * mix(0.4, 1.0, grown);
-    vec3 world = a_offset + vec3(across, p.z * a_shape.x * grown + dot(a_slope, across));
-
-    vec3 unit = normalize(n);
-    // Half-lambert: a plain dot product leaves every face turned away from the
-    // sun flat black, which at this size reads as a hole rather than as shade.
-    float sun = dot(unit, u_light) * 0.5 + 0.5;
-    // Sky light. The top of a crown sees the whole sky and its underside sees
-    // the ground, so up is bright and down is dark whatever the sun is doing.
-    //
-    // Weighted over the sun, not added to it, and that is the point: with the
-    // sun alone the shading followed its azimuth, so a low sun put the dark
-    // side of every crown at the top of the screen and a map full of trees read
-    // as inside-out from above. Sky light does not have an azimuth, so it
-    // cannot. The sun still sets which flank is brighter — it just no longer
-    // decides whether the top or the bottom of a tree is lit.
-    float sky = unit.z * 0.5 + 0.5;
-    // Foliage is softer still: a crown reads as one mass lit from above, the
-    // look of a baked canopy, rather than as a faceted solid.
-    float lit = mix(sun, sky, u_occlusion.z > 0.0 ? 0.85 : 0.65);
-    // A crown is darker underneath, where its own leaves shade it.
-    float rise = clamp((a_position.y - u_occlusion.x) / max(u_occlusion.y - u_occlusion.x, 1e-4), 0.0, 1.0);
-    float occlusion = mix(1.0 - u_occlusion.z, 1.0, smoothstep(0.0, 1.0, rise));
-    vec3 base = mix(u_color, u_color_alt, a_tint);
-    // A plant growing in fills out clump by clump, the way a thinning crown empties.
-    v_leaf = day.a * smoothstep(0.0, 0.5, grown);
-    if (seasonal) base = day.rgb;
-    v_grain = a_position * 8.0 + a_shape.z * 17.0;
-    v_color = base * a_shade * occlusion * mix(u_ambient, 1.0, lit);
-    v_color += (base * a_shade + 0.06) * lampLight((u_lightUv * vec4(world.xy, 0.0, 1.0)).xy, (world.z - a_offset.z) / u_perMetre);
-    v_color = mix(v_color, base, u_lamp);
-    v_facing = dot(unit, u_light);
-    v_sun = u_sunLight * vec4(world, 1.0);
-
-    gl_Position = u_matrix * vec4(world, 1.0);
-  }`
-
-const FS = `#version 300 es
-  precision highp float;
-  /** How dark a shadow is and its colour: the ground's, so an object in shade matches the ground it stands on. */
-  uniform float u_shadowAlpha;
-  uniform vec3 u_shadowColor;
-  in vec3 v_color;
-  in float v_leaf;
-  in vec3 v_grain;
-  in vec4 v_sun;
-  in float v_facing;
-  /** 1 for a part drawn as a veil, thinned per pixel rather than in clumps. */
-  uniform float u_sheer;
-  out vec4 fragColor;
-  ${SUN_SHADOW_GLSL}
-  float hash3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
-  /** Smooth value noise over the model, so a thinning crown loses whole clumps rather than pixels. */
-  float clumps(vec3 p) {
-    vec3 i = floor(p);
-    vec3 f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    float a = mix(mix(hash3(i), hash3(i + vec3(1, 0, 0)), f.x), mix(hash3(i + vec3(0, 1, 0)), hash3(i + vec3(1, 1, 0)), f.x), f.y);
-    float b = mix(mix(hash3(i + vec3(0, 0, 1)), hash3(i + vec3(1, 0, 1)), f.x), mix(hash3(i + vec3(0, 1, 1)), hash3(i + vec3(1, 1, 1)), f.x), f.y);
-    return mix(a, b, f.z);
-  }
-  void main() {
-    float cover = u_sheer > 0.0 ? hash3(vec3(floor(gl_FragCoord.xy), 0.0)) : clumps(v_grain);
-    if (v_leaf < 0.999 && cover > v_leaf) discard;
-    // A face turned from the sun is in its own shadow; one turned to it is in whatever stands between. Near
-    // edge-on the map cannot tell which, so the two ease into each other.
-    float facing = clamp(v_facing, 0.0, 1.0);
-    float shadowed = sunShade(v_sun, sqrt(1.0 - facing * facing) / max(facing, 0.2));
-    float shade = u_sunOn > 0.0 ? mix(u_sunOn, shadowed, smoothstep(-0.3, 0.3, v_facing)) : 0.0;
-    fragColor = vec4(mix(v_color, u_shadowColor, u_shadowAlpha * shade), 1.0);
-  }`
-
-/**
- * Roles that flutter in the wind, by amplitude as a share of the model's height.
- * The wave is in the vertex shader; it runs for `FLUTTER_MS` once the map
- * settles, then holds still so the map goes idle again. Every flutter frame
- * repaints the whole map, so it is kept short.
- */
-const FLUTTER: Record<string, number> = { pennant: 0.035 }
 const FLUTTER_MS = 3000
 const FLUTTER_FADE_IN_MS = 600
 const FLUTTER_FADE_OUT_MS = 1000
@@ -319,48 +155,8 @@ function flutterOf(role: string, position: Float32Array, far: boolean): [number,
   return [amplitude, min, Math.max(max - min, 1e-4)]
 }
 
-const IDENTITY = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1])
-
-/**
- * Models that are lamps at night: metres their pool of light reaches on the ground, its linear colour, and the
- * glow round the lamp itself, by the share of the model's height it hangs at and its radius in metres.
- */
-const LAMPS: Record<string, { reach: number; color: [number, number, number]; head: number; glow: number }> = {
-  'street-lamp': { reach: 12, color: [0.5, 0.36, 0.19], head: 0.93, glow: 0.9 },
-}
-/** How bright the glow round a lamp is, against its pool. */
-const LAMP_GLOW = 0.6
-
-const LOC = { a_position: 0, a_normal: 1, a_offset: 2, a_shape: 3, a_shade: 4, a_tint: 5, a_slope: 6, a_life: 7 }
-
-const DEPTH_FS = `
-  precision mediump float;
-  void main() { gl_FragColor = vec4(1.0); }`
-
-/** The object where it stands, for the sun's shadow map: `VS` without the light, the flutter or the growth, so a cached map is never caught mid-entrance. */
-const SUN_VS = `
-  uniform mat4 u_matrix;
-  attribute vec3 a_position;
-  attribute vec3 a_offset;
-  attribute vec4 a_shape;
-  attribute vec2 a_slope;
-  void main() {
-    float c = cos(a_shape.z);
-    float s = sin(a_shape.z);
-    vec3 p = vec3(a_position.x * a_shape.w, -a_position.z, a_position.y);
-    p = vec3(p.x * c - p.y * s, p.x * s + p.y * c, p.z);
-    vec2 across = p.xy * a_shape.y;
-    gl_Position = u_matrix * vec4(a_offset + vec3(across, p.z * a_shape.x + dot(a_slope, across)), 1.0);
-  }`
-
-/** Metres an object must stand to close in the ground round it: a tree does, a bollard does not. */
-const OCCLUDING_HEIGHT = 2.5
-
 /** Texels of the sun's map an object must stand taller than to cast into it. */
 const SUN_MIN_TEXELS = 2
-
-/** How much darker the bottom of a crown is than its top. */
-const CROWN_OCCLUSION = 0.18
 
 /**
  * Which way round an outward-facing triangle lands on screen.
@@ -384,81 +180,6 @@ const CROWN_OCCLUSION = 0.18
  * itself and reads as inside-out — dark where the light is.
  */
 export const FRONT_FACE: 'cw' | 'ccw' = 'cw'
-
-/** What a primitive is made of, which is how it gets its colour. */
-export type ObjectRole = 'bark' | 'palm-bark' | 'foliage' | 'needles' | 'frond' | 'shrub' | 'twigs' | 'blossom' | 'thatch' | 'metal' | 'wood' | 'paint' | 'interior' | 'bench' | 'bin' | 'recycling'
-
-/**
- * Colours by role. A `<role>-alt` entry is the colour an instance with a full
- * `tint` moves toward, so a stand of trees varies in hue as well as value.
- */
-export type ObjectPalette = Record<string, [number, number, number]>
-
-/** One object read out of the source, in the units the shader wants. */
-export type ObjectInstance = {
-  lng: number
-  lat: number
-  /** Metres. */
-  height: number
-  /** Metres per model unit across: the height, to keep the model's proportions. */
-  spread: number
-  /** Metres across, where it was measured; overrides `spread` using the model's own width. */
-  width?: number
-  /** Metres along the model's x, stretching it to span a segment; see `modelLength`. */
-  length?: number
-  /** Radians. */
-  heading: number
-  /** Multiplier on the model's own colours. */
-  shade: number
-  /** How far toward each role's alternate colour, 0-1. Defaults to none. */
-  tint?: number
-  /** Which model to draw it with. */
-  model: string
-  /**
-   * Follow the ground along `length`, and `across` metres the other way, rather
-   * than standing level at one height. For spans long enough to cross a slope.
-   */
-  conform?: true | { across: number }
-  /** Metres the +x end of `length` stands above the other, on top of any slope in the ground. */
-  rise?: number
-}
-
-export type ObjectSourceSpec = {
-  source: string
-  sourceLayer: string
-  /** Below this the objects are too small to be worth the draw. */
-  minzoom: number
-  /**
-   * Where a feature puts its objects. Points give one; lines are walked, which
-   * is how a `tree_row` becomes a row of trees.
-   */
-  positions?: (feature: any) => Array<[number, number]>
-  /** Turns one position into an instance, or null to skip it. */
-  toInstance: (feature: any, lng: number, lat: number, index: number) => ObjectInstance | null
-  /** Runs once per gather, before any feature, with the map. */
-  prepare?: (map: any, spec: ObjectSourceSpec) => void
-  /** Heavy setup run after `prepare` a step at a time, so a gather can yield between steps. */
-  prepareSteps?: () => Iterable<void>
-  /** False when one feature arrives as several tile pieces that must all be kept. Defaults to true. */
-  distinct?: boolean
-  /** Whether the objects depend on the view, so a pan has to gather again. */
-  followsView?: boolean
-  /** Whether a newly placed object grows in, as a plant does, rather than appearing whole. */
-  grows?: boolean
-  /** Most objects this spec may place, keeping those nearest the view centre. */
-  budget?: number
-  /**
-   * How an instance meets a bridge deck: stands on one it runs `along`, as a wire does, or at a `point` on one; or keeps
-   * `clear` of one, left out where a deck passes too close over it, as a wall under a low deck or beside one in the ground's data.
-   */
-  deck?: (instance: ObjectInstance) => 'along' | 'point' | 'clear' | null
-}
-
-/** The height a deck gives an object at a point, in the terrain's metres; `along` is a linear object's direction, east and south. Null for the ground. */
-export type StandOn = (lng: number, lat: number, along?: [number, number]) => number | null
-
-/** A deck's surface over a point, in the terrain's metres, or null. */
-export type SurfaceAt = (lng: number, lat: number) => number | null
 
 /** Least room under a deck, in metres, for an object that keeps `clear` of decks. */
 const DECK_CLEARANCE = 3
@@ -519,71 +240,6 @@ type Batch = {
   arrays?: Map<object, WebGLVertexArrayObject>
 }
 
-/**
- * One object, with everything that does not depend on where the camera is
- * already worked out.
- *
- * Mercator position and the metres-to-mercator scale are held here because
- * they are the expensive part — `MercatorCoordinate.fromLngLat` twice per
- * object, plus the tag parsing and hashing behind `toInstance` — and none of it
- * changes when you pan. Only the near/far choice does.
- */
-export type Placed = {
-  instance: ObjectInstance
-  x: number
-  y: number
-  /** Ground height in mercator units, which is how an object stands on terrain. */
-  z: number
-  perMetre: number
-  /** Ground slope, east and south; see `groundPlane`. */
-  gx: number
-  gy: number
-  /** Metres the deck it stands on is over the ground. */
-  raised?: number
-  /** Where a plant that grows in stands, and its source's record of births, so it keeps its entrance from one gather to the next. */
-  key?: number
-  births?: Births
-  /** When it was placed, on the layer's clock; long ago for anything that does not grow in. */
-  born?: number
-  /** When it started to leave, on the layer's clock; unset while it stands. */
-  died?: number
-  /** When a gather first missed it while it was still in view; it lingers a moment in case it comes straight back. */
-  missingSince?: number
-}
-
-/**
- * The ground under a long object as a plane through its ends: the height at its
- * anchor and the rise per unit run east and south, from `sample`, which reads
- * the terrain at an offset in metres east and south of the anchor.
- *
- * The anchor takes the ends' mean rather than its own height, so consecutive
- * spans meet at shared ends and a wire reaches both of its poles.
- */
-export function groundPlane(
-  heading: number,
-  along: number,
-  across: number,
-  sample: (east: number, south: number) => number,
-): { elevation: number; gx: number; gy: number } {
-  const c = Math.cos(heading)
-  const s = Math.sin(heading)
-  const a = along / 2
-  const start = sample(-c * a, -s * a)
-  const end = sample(c * a, s * a)
-  const rise = along > 0 ? (end - start) / along : 0
-  if (!(across > 0)) return { elevation: (start + end) / 2, gx: rise * c, gy: rise * s }
-  const b = across / 2
-  const left = sample(s * b, -c * b)
-  const right = sample(-s * b, c * b)
-  const tilt = (right - left) / across
-  return { elevation: (start + end + left + right) / 4, gx: rise * c - tilt * s, gy: rise * s + tilt * c }
-}
-
-/** Longitude and latitude of a mercator position. */
-export function unproject(x: number, y: number): [number, number] {
-  return [x * 360 - 180, (360 / Math.PI) * Math.atan(Math.exp((1 - 2 * y) * Math.PI)) - 90]
-}
-
 /** Default positions: a point feature stands where it is. */
 function pointPositions(feature: any): Array<[number, number]> {
   const coords = feature.geometry?.coordinates
@@ -611,7 +267,7 @@ export class ObjectLayer {
   private flutterArmed = true
   private onIdle?: () => void
   private onMoveStart?: () => void
-  private flutterTimer = 0
+  private flutterTimer: ReturnType<typeof setTimeout> | 0 = 0
   private onStillness = () => this.stopFlutter()
   private program = new LazyProgram(VS, FS, [
     'u_matrix', 'u_light', 'u_ambient', 'u_color', 'u_color_alt', 'u_occlusion', 'u_flutter', 'u_time', 'u_now', 'u_lightUv', 'u_perMetre', 'u_lamp', 'u_ramps', 'u_rampRow', 'u_year', 'u_sheer',
@@ -633,19 +289,21 @@ export class ObjectLayer {
   private placed: Placed[] = []
   /** Each growing source's record of when its plants first appeared; see \`birth\`. */
   private births = new Map<ObjectSourceSpec, Births>()
-  private leaveTimer = 0
+  private leaveTimer: ReturnType<typeof setTimeout> | 0 = 0
   private epoch = performance.now()
   /** When the last plant growing in is done, on the layer's clock; until then every frame is drawn. */
   private growingUntil = 0
   private origin: [number, number, number] = [0, 0, 0]
   /** Zoom the current `placed` was gathered at; a change re-runs the gate. */
   private gatheredZoom = NaN
+  /** The padded view the last gather covered: west, south, east, north. */
+  private gatheredArea: [number, number, number, number] | null = null
   private gatheredAt = 0
   private needsGather = true
   private needsArrange = true
-  private scheduled = 0
+  private scheduled: ReturnType<typeof setTimeout> | 0 = 0
   private gathering: Iterator<void> | null = null
-  private slice = 0
+  private slice: ReturnType<typeof setTimeout> | 0 = 0
   private sliceFrame = 0
   private pendingSince = 0
   private onSourceData?: (event: { sourceId?: string }) => void
@@ -829,13 +487,14 @@ export class ObjectLayer {
     // unfiltered handler rebuilt the whole scene several times a second for
     // events that could not possibly have changed a tree.
     const ours = new Set(this.specs.map(s => s.source))
+    const tilesChanged = followPaced(map, () => this.map && this.invalidate(true))
     this.onSourceData = event => {
-      if (!event?.sourceId || ours.has(event.sourceId)) this.invalidate(true)
+      if (!event?.sourceId || ours.has(event.sourceId)) tilesChanged()
     }
     // Panning does not change which objects exist, only which of them are far
     // enough away to draw cheaply — so it asks for the cheap half of the work.
     const followsView = this.specs.some(s => s.followsView)
-    this.onMoveEnd = () => this.invalidate(followsView || this.map.getZoom() !== this.gatheredZoom)
+    this.onMoveEnd = () => this.invalidate(isFollowing(map) ? this.outgrown() : followsView || this.map.getZoom() !== this.gatheredZoom)
     map.on('sourcedata', this.onSourceData)
     this.stopSettled = onViewSettled(map, this.onMoveEnd)
     this.onMoveStart = () => {
@@ -849,6 +508,22 @@ export class ObjectLayer {
     // the setting on mid-session is the common case — and neither event would
     // fire again on their own.
     this.invalidate(true)
+  }
+
+  /**
+   * Whether a followed view has left what the last gather covered. A following camera drifts and breathes
+   * every frame, and gathering for each second of that re-stands the same objects.
+   */
+  private outgrown(): boolean {
+    const area = this.gatheredArea
+    const bounds = this.map.getBounds?.()
+    if (!area || !bounds) return true
+    if (Math.abs(this.map.getZoom() - this.gatheredZoom) >= FOLLOW_ZOOM_SLACK) return true
+    const margin = Math.max(bounds.getEast() - bounds.getWest(), bounds.getNorth() - bounds.getSouth()) * FOLLOW_MARGIN
+    return (
+      bounds.getWest() - margin < area[0] || bounds.getSouth() - margin < area[1] ||
+      bounds.getEast() + margin > area[2] || bounds.getNorth() + margin > area[3]
+    )
   }
 
   /**
@@ -888,7 +563,7 @@ export class ObjectLayer {
         this.arrange()
         this.map.triggerRepaint?.()
       }
-    }, wait) as unknown as number
+    }, wait)
   }
 
   /**
@@ -925,7 +600,7 @@ export class ObjectLayer {
     }
     // Mid-gesture one slice a frame: chained timeouts ran slice after slice between frames and starved the map.
     if (this.map.isMoving?.()) this.sliceFrame = requestAnimationFrame(() => this.runSlice())
-    else this.slice = setTimeout(() => this.runSlice(), 0) as unknown as number
+    else this.slice = setTimeout(() => this.runSlice(), 0)
   }
 
   private upload(gl: WebGL2RenderingContext, target: number, data: ArrayBufferView) {
@@ -1016,6 +691,7 @@ export class ObjectLayer {
     const inView = (lng: number, lat: number) =>
       !bounds ||
       (lng >= bounds.getWest() - pad && lng <= bounds.getEast() + pad && lat >= bounds.getSouth() - pad && lat <= bounds.getNorth() + pad)
+    this.gatheredArea = bounds ? [bounds.getWest() - pad, bounds.getSouth() - pad, bounds.getEast() + pad, bounds.getNorth() + pad] : null
     const outOfRange = new Set<Births>()
     for (const spec of this.specs) {
       const births = spec.grows ? this.birthsOf(spec) : undefined
@@ -1187,7 +863,7 @@ export class ObjectLayer {
     }
     clearTimeout(this.leaveTimer)
     // Look again once the lingering ones have waited long enough, or once the leaving ones are gone.
-    if (out.length) this.leaveTimer = setTimeout(() => this.map && this.invalidate(lingering), (lingering ? GRACE_SECONDS : GROW_SECONDS) * 1000 + 50) as unknown as number
+    if (out.length) this.leaveTimer = setTimeout(() => this.map && this.invalidate(lingering), (lingering ? GRACE_SECONDS : GROW_SECONDS) * 1000 + 50)
     return out
   }
 
@@ -1370,9 +1046,9 @@ export class ObjectLayer {
     const shade = liveBuildingShade()
     gl.uniform1f(u.u_shadowAlpha, shade ? shade.shadowAlpha * shade.groundOpacity() : 0)
     gl.uniform3fv(u.u_shadowColor, shade?.shadowColor ?? [0, 0, 0])
-    gl.uniformMatrix4fv(u.u_sunLight, false, sun ? lightAbout(sun.light, this.origin) : IDENTITY)
+    gl.uniformMatrix4fv(u.u_sunLight, false, sun ? lightAbout(sun.light, this.origin) : IDENTITY_MATRIX)
     bindLights(gl, u, lights)
-    gl.uniformMatrix4fv(u.u_lightUv, false, lights ? lightAbout(lights.uv, this.origin) : IDENTITY)
+    gl.uniformMatrix4fv(u.u_lightUv, false, lights ? lightAbout(lights.uv, this.origin) : IDENTITY_MATRIX)
     gl.uniform1f(u.u_perMetre, this.placed[0]?.perMetre ?? 1)
     gl.uniform1f(u.u_year, this.year)
     this.bindRamps(gl, u)
@@ -1430,7 +1106,7 @@ export class ObjectLayer {
     this.flutterUntil = performance.now() + FLUTTER_MS
     this.map.repaint = true
     // Ends it even if no frame gets there, say when every batch has gone.
-    this.flutterTimer = setTimeout(() => this.stopFlutter(), FLUTTER_MS + 100) as unknown as number
+    this.flutterTimer = setTimeout(() => this.stopFlutter(), FLUTTER_MS + 100)
   }
 
   private stopFlutter() {
@@ -1491,11 +1167,7 @@ export class ObjectLayer {
 
   /**
    * Point the instance attributes at this batch, uploading it the first time.
-   *
-   * The upload used to happen here on every frame for every batch, since one
-   * set of buffers was shared by all of them and had to be refilled before each
-   * draw. The data only changes when `arrange` runs, so it is uploaded once and
-   * every later frame is three `bindBuffer` calls.
+   * The data only changes when `arrange` runs.
    */
   private bindInstances(gl: WebGL2RenderingContext, batch: Batch) {
     const fresh = !batch.buffers
@@ -1632,60 +1304,6 @@ export class ObjectLayer {
     const length = Math.hypot(x, y, z) || 1
     return [-x / length, -y / length, z / length]
   }
-}
-
-/**
- * The model a batch casts its shadow with: the far variant, since the mask is too
- * coarse to show more. Not for stretched batches, whose scale is set by their own model's length.
- */
-export function shadowModel(batch: { model: string; stretched: boolean }, models: { has(name: string): boolean }): string {
-  const far = `${batch.model}${FAR_SUFFIX}`
-  return !batch.stretched && models.has(far) ? far : batch.model
-}
-
-/** The widest horizontal extent of a model, in its own units. */
-function modelWidth(model: GlbModel): number {
-  let width = 0
-  for (const p of model.primitives)
-    for (let i = 0; i < p.position.length; i += 3)
-      width = Math.max(width, 2 * Math.abs(p.position[i]), 2 * Math.abs(p.position[i + 2]))
-  return width
-}
-
-const CANOPY = new Set(['foliage', 'needles', 'frond', 'shrub', 'twigs', 'blossom'])
-
-/** Roles light passes through, left out of the shadows: a leafless crown is mostly sky. */
-const SHEER = new Set(['twigs'])
-
-/** A model's extent along x, in its own units. */
-function modelLength(model: GlbModel): number {
-  let length = 0
-  for (const p of model.primitives)
-    for (let i = 0; i < p.position.length; i += 3) length = Math.max(length, 2 * Math.abs(p.position[i]))
-  return length
-}
-
-/** A crown's y bounds, so its underside can be shaded; nothing else is. */
-function crownOcclusion(role: string, position: Float32Array): [number, number, number] {
-  if (!CANOPY.has(role)) return [0, 1, 0]
-  let low = Infinity
-  let high = -Infinity
-  for (let i = 1; i < position.length; i += 3) {
-    low = Math.min(low, position[i])
-    high = Math.max(high, position[i])
-  }
-  return [low, high, CROWN_OCCLUSION]
-}
-
-/** `matrix * translate(origin)`, without pulling in a matrix library. */
-export function translate(matrix: ArrayLike<number>, origin: [number, number, number]): Float32Array {
-  const out = new Float32Array(16)
-  for (let i = 0; i < 16; i++) out[i] = matrix[i]
-  const [x, y, z] = origin
-  for (let i = 0; i < 4; i++) {
-    out[12 + i] = matrix[i] * x + matrix[4 + i] * y + matrix[8 + i] * z + matrix[12 + i]
-  }
-  return out
 }
 
 function bindVec3(gl: WebGL2RenderingContext, loc: number, buffer: WebGLBuffer) {

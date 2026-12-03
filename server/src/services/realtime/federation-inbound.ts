@@ -20,6 +20,7 @@
  *     amplify indefinitely.
  */
 
+import type { FederationResult } from '../../types/federation.types'
 import { and, eq, inArray } from 'drizzle-orm'
 import { db } from '../../db'
 import { users } from '../../schema/users.schema'
@@ -54,7 +55,7 @@ export async function handleIncomingRealtimeEvent(
   eventType: string,
   eventPayload: unknown,
   recipientAliases: string[],
-): Promise<{ success: boolean; error?: string }> {
+): Promise<FederationResult> {
   if (!PEER_EVENT_TYPES.has(eventType)) {
     return { success: false, error: `Unsupported realtime event: ${eventType}` }
   }

@@ -13,7 +13,10 @@ vi.mock('@/services/speech/speech.service', () => mocks)
 vi.mock('@/components/ui/kbd/Kbd.vue', () => ({ default: { template: '<kbd />' } }))
 const catalog = shallowRef<SpeechCatalog | null>(null)
 vi.mock('@/composables/speech/useSpeechCatalog', () => ({ useSpeechCatalog: () => ({ catalog }) }))
-vi.mock('@/lib/i18n', () => ({ storedLocale: { value: 'en-US' }, i18n: { global: { t: (key: string) => key === 'guidance.settings.speechSample' ? 'In 200 feet, turn right, then keep left.' : key } } }))
+vi.mock('@/lib/i18n', () => {
+  const t = (key: string) => key === 'guidance.settings.speechSample' ? 'In 200 feet, turn right, then keep left.' : key
+  return { storedLocale: { value: 'en-US' }, i18n: { global: { t } }, translate: t }
+})
 const translate = (key: string) => key.split('.').reduce((value: any, part) => value?.[part], english) ?? key
 let wrapper: ReturnType<typeof mount> | undefined
 beforeEach(() => { localStorage.clear(); setActivePinia(createPinia()); catalog.value = null; vi.clearAllMocks() })

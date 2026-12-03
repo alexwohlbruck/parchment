@@ -2,7 +2,7 @@
 import { onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
 import { useMapService } from '@/services/map/map.service'
-import { PaperMapRenderer, type PaperRect } from './paper-map-renderer'
+import { PaperMapRenderer, type PaperRect } from '@/lib/onboarding/paper-map-renderer'
 
 const props = defineProps<{ origin?: PaperRect | null; face?: HTMLCanvasElement | null }>()
 const emit = defineEmits<{ reveal: []; start: []; chrome: []; complete: [] }>()

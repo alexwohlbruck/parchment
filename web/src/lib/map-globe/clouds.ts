@@ -2,7 +2,6 @@ export const CLOUDS_URL = 'https://clouds.matteason.co.uk/images/4096x2048/cloud
 export const CLOUD_REFRESH_MS = 3 * 60 * 60 * 1000
 export const CLOUDS_ATTRIBUTION = '<a href="https://github.com/matteason/live-cloud-maps" target="_blank">Contains modified EUMETSAT data</a> · NASA cloud fallback'
 
-
 export const CLOUDS_GLSL = `
 const float CLOUD_RADIUS = 1.0011;
 vec2 earthUv(vec3 point) {

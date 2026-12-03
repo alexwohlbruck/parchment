@@ -4,9 +4,11 @@ import type { RouteEdgeSegment, RouteInstruction } from '@/types/directions.type
 import type { RouteMetrics } from '@/lib/guidance/alternatives'
 import type { TripOption } from '@/types/directions.types'
 import { mapCandidate } from '@/lib/directions/trip-response'
-import { withCuratedTripColors } from '@/services/layers/features/portolan/portolan-bullets'
+import type { MultimodalTripResponse } from '@server/types/trip.types'
+import { withCuratedTripColors } from '@/services/transit/portolan/portolan-bullets.service'
 import { getNetworkErrorKind, isRetriableNetworkError } from '@/lib/network-errors'
 import { planOffline } from '@/services/offline/offline-engine.service'
+import { isServerRouteMode, serverRouteMode } from '@/lib/directions/travel-mode'
 
 export interface RerouteSegment {
   mode: string
@@ -17,15 +19,8 @@ export interface RerouteSegment {
   edgeSegments?: RouteEdgeSegment[]
 }
 
-const SERVER_MODES: Record<string, 'walking' | 'cycling' | 'driving'> = {
-  walking: 'walking',
-  cycling: 'cycling',
-  biking: 'cycling',
-  driving: 'driving',
-}
-
 export function canReroute(mode: string): boolean {
-  return mode in SERVER_MODES
+  return isServerRouteMode(mode)
 }
 
 export async function requestReroute(params: {
@@ -41,7 +36,7 @@ export async function requestReroute(params: {
       heading: params.heading ?? undefined,
       speed: params.speed ?? undefined,
       destination: params.destination,
-      mode: SERVER_MODES[params.mode],
+      mode: serverRouteMode(params.mode),
     })
     return data?.segment ?? null
   } catch (error) {
@@ -51,7 +46,7 @@ export async function requestReroute(params: {
 }
 
 async function rerouteFromSavedAreas(params: { position: LngLat; destination: LngLat; mode: string }): Promise<RerouteSegment | null> {
-  const mode = SERVER_MODES[params.mode]
+  const mode = serverRouteMode(params.mode)
   if (mode === 'driving') return null
   const response = await planOffline({
     origin: { lng: params.position.lng, lat: params.position.lat },
@@ -81,7 +76,7 @@ export async function requestAlternatives(params: {
     heading: params.heading ?? undefined,
     speed: params.speed ?? undefined,
     destination: params.destination,
-    mode: SERVER_MODES[params.mode],
+    mode: serverRouteMode(params.mode),
   })
   return data?.alternatives ?? []
 }
@@ -101,7 +96,7 @@ export function setDevItineraryOverride(override: typeof devItineraries) {
 /** Transit plans from here to `destination`, leaving at `departAt`, with no personal vehicles. */
 export async function requestTransitItineraries(params: TransitItineraryRequest): Promise<TripOption[]> {
   if (devItineraries) return devItineraries(params)
-  const { data } = await api.post('/directions/', {
+  const { data } = await api.post<MultimodalTripResponse | undefined>('/directions/', {
     waypoints: [
       { location: params.position, type: 'origin' },
       { location: params.destination, type: 'destination' },
@@ -110,5 +105,6 @@ export async function requestTransitItineraries(params: TransitItineraryRequest)
     availableVehicles: [],
     preferredDepartureTime: params.departAt.toISOString(),
   })
-  return withCuratedTripColors<TripOption>((data?.trips ?? []).map((candidate: unknown, i: number) => mapCandidate(candidate, i)))
+  const trips = await withCuratedTripColors((data?.trips ?? []).map((candidate, i) => mapCandidate(candidate, i)))
+  return trips as unknown as TripOption[]
 }

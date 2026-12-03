@@ -1,4 +1,4 @@
-import { describe, test, expect, beforeEach, vi } from 'vitest'
+import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import { useSheetStackStore } from '@/stores/sheet-stack.store'
 
@@ -69,5 +69,43 @@ describe('useSheetStackStore', () => {
 
     expect(front).toHaveBeenCalledOnce()
     expect(below).not.toHaveBeenCalled()
+  })
+})
+
+describe('drawer dismissal coordination', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.useFakeTimers()
+  })
+  afterEach(() => vi.useRealTimers())
+
+  test('reports dismissing while a drawer closes and for 50 ms after', () => {
+    const a = useSheetStackStore()
+    const b = useSheetStackStore()
+    vi.advanceTimersByTime(1000)
+    expect(b.isDismissing()).toBe(false)
+
+    a.registerDismissing('one')
+    vi.advanceTimersByTime(1000)
+    expect(b.isDismissing()).toBe(true)
+
+    a.unregisterDismissing('one')
+    vi.advanceTimersByTime(49)
+    expect(b.isDismissing()).toBe(true)
+    vi.advanceTimersByTime(2)
+    expect(b.isDismissing()).toBe(false)
+  })
+
+  test('stays dismissing until the last of several drawers has closed', () => {
+    const { registerDismissing, unregisterDismissing, isDismissing } = useSheetStackStore()
+    vi.advanceTimersByTime(1000)
+    registerDismissing('one')
+    registerDismissing('two')
+    unregisterDismissing('one')
+    vi.advanceTimersByTime(1000)
+    expect(isDismissing()).toBe(true)
+    unregisterDismissing('two')
+    vi.advanceTimersByTime(51)
+    expect(isDismissing()).toBe(false)
   })
 })

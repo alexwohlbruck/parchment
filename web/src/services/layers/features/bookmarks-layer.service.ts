@@ -15,25 +15,25 @@
 
 import { watch } from 'vue'
 import { useRouter } from 'vue-router'
-import type { MapStrategy } from '@/services/map/providers/map.strategy'
+import type { MapStrategy } from '@/services/map/strategies/map-strategy'
 import { useBookmarksStore } from '@/stores/library/bookmarks.store'
-import { useEncryptedPointsStore } from '@/stores/library/encrypted-points.store'
+import { useEncryptedPointsStore } from '@/stores/library/private-points.store'
 import { useCollectionsStore } from '@/stores/library/collections.store'
 import { useCollectionsService } from '@/services/library/collections.service'
-import { useLayersStore } from '@/stores/layers.store'
-import { useMapToolsStore } from '@/stores/map-tools.store'
+import { useLayersStore } from '@/stores/layers/layers.store'
+import { useMapToolsStore } from '@/stores/map/map-tools.store'
 import type { Layer } from '@/types/map.types'
-import { ensureIconImages } from '@/lib/map/map-icon-images'
-import { themeColorToHex } from '@/lib/utils'
+import { ensureIconImages } from '@/lib/map/images/map-icon-images'
+import { themeColorToHex } from '@/lib/color/theme-color'
 import { getPlaceRouteFromExternalIds } from '@/lib/place/place-route'
-import { mapPoiClickPolicy } from '@/lib/map/map-poi-interaction'
+import { mapPoiClickPolicy } from '@/lib/map/interaction/map-poi-interaction'
 import {
   selectSavedPlaces,
   buildSavedPlacesGeoJSON,
   savedPlaceIconSpecs,
   type SavedPlace,
   type CollectionStyle,
-} from '@/lib/map/saved-places-features'
+} from '@/lib/layers/saved-places-features'
 import {
   BOOKMARKS_SOURCE_ID,
   BOOKMARKS_CIRCLES_LAYER_ID,
@@ -41,8 +41,8 @@ import {
   BOOKMARKS_CIRCLES_LAYER_CONFIG,
   BOOKMARKS_ICONS_LAYER_CONFIG,
   EMPTY_BOOKMARKS_GEOJSON,
-} from '@/constants/layers'
-import { POINT_SOURCE_MAXZOOM } from '@/lib/map/point-source'
+} from '@/lib/layers/core-layers'
+import { POINT_SOURCE_MAXZOOM } from '@/lib/map/style/point-source'
 
 const LAYER_CONFIGS = [
   BOOKMARKS_CIRCLES_LAYER_CONFIG,
@@ -88,10 +88,6 @@ export function useBookmarksLayerService() {
   let activeStrategy: MapStrategy | null = null
   /** Feature id → its source record, so clicks can route without a store scan. */
   let placesById = new Map<string, SavedPlace>()
-
-  // ==========================================================================
-  // RENDER
-  // ==========================================================================
 
   /**
    * Each collection's look, keyed by id — a place on the map wears its parent
@@ -141,10 +137,6 @@ export function useBookmarksLayerService() {
     })
   }
 
-  // ==========================================================================
-  // INTERACTION
-  // ==========================================================================
-
   function registerInteraction(mapStrategy: MapStrategy) {
     const map = mapStrategy.mapInstance
     const canvas = map.getCanvas()
@@ -185,10 +177,6 @@ export function useBookmarksLayerService() {
       }
     })
   }
-
-  // ==========================================================================
-  // LIFECYCLE
-  // ==========================================================================
 
   /**
    * Idempotent, and safe to call on every `style.load` — which is required,

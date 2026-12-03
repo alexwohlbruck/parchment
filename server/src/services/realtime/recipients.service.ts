@@ -24,12 +24,12 @@
  */
 
 import { and, eq } from 'drizzle-orm'
-import { grantsLocalAccess } from '../sharing.service'
+import { grantsLocalAccess } from '../library/collection-access.service'
 import { db } from '../../db'
 import { collections, bookmarksCollections } from '../../schema/library.schema'
 import { shares, incomingShares } from '../../schema/shares.schema'
 import { friendships } from '../../schema/friendships.schema'
-import { isLocalHandle } from '../federation.service'
+import { isLocalHandle } from '../federation/federation.service'
 import type { Recipients } from './event-bus.service'
 
 /**
@@ -230,7 +230,6 @@ export async function resolveUserProfileRecipients(
   // this user's federated handle. That's a second query, split into local
   // (resolve to userId) and remote (leave as handle).
   const { users } = await import('../../schema/users.schema')
-  const { inArray } = await import('drizzle-orm')
 
   const [me] = await db
     .select({ alias: users.alias })
@@ -328,5 +327,3 @@ export async function resolveAdminRecipients(): Promise<Recipients> {
   }
 }
 
-// Helper for unit tests that want to seed before calling resolvers.
-export { splitHandles as _splitHandlesForTests }

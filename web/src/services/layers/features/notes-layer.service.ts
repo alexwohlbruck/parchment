@@ -1,14 +1,15 @@
 import { computed, watch, toRaw } from 'vue'
 import { useRouter } from 'vue-router'
-import { AppRoute } from '@/router'
-import { useNotesStore, parseBbox } from '@/stores/notes.store'
-import { useLayersStore } from '@/stores/layers.store'
+import { AppRoute } from '@/router/app-route'
+import { useNotesStore } from '@/stores/notes.store'
+import { parseBbox } from '@/lib/notes/note-tiles'
+import { useLayersStore } from '@/stores/layers/layers.store'
 import { useNotesService } from '@/services/notes.service'
 import { LayerType } from '@/types/map.types'
-import type { MapStrategy } from '@/services/map/providers/map.strategy'
-import NoteMarker from '@/components/map/markers/NoteMarker.vue'
+import type { MapStrategy } from '@/services/map/strategies/map-strategy'
+import { markerComponent } from '@/services/map/marker-components'
 import type { OsmNote } from '@/types/notes.types'
-import { onViewSettled } from '@/lib/map/view-settled'
+import { onViewSettled } from '@/lib/map/camera/view-settled'
 
 const NOTE_MARKER_PREFIX = 'note-'
 const OSM_MAX_BBOX_AREA = 25 // square degrees
@@ -139,7 +140,7 @@ export function useNotesLayerService() {
       mapStrategy.addVueMarker(
         markerId,
         { lng: note.lng, lat: note.lat },
-        NoteMarker,
+        markerComponent('note'),
         {
           note: toRaw(note),
           onClick: (_note: OsmNote) => {

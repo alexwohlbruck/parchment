@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { afterEach, expect, test, vi } from 'vitest'
-import { BakedBridgeLayer, extentOf } from './baked-bridge-layer'
+import { BakedBridgeLayer } from './baked-bridge-layer'
+import { extentOf } from './part-index'
 import { uploadMesh, deleteMesh, bindMesh } from '../mesh-program'
 import { MATERIALS } from './mesh-file'
 import type { DeckPalette } from '../deck.types'

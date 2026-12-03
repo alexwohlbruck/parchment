@@ -12,7 +12,7 @@ import { LeafIcon } from 'lucide-vue-next'
 import { SettingsSection, SettingsItem } from '@/components/settings'
 import { Button } from '@/components/ui/button'
 import { Slider } from '@/components/ui/slider'
-import { useMapStore } from '@/stores/map.store'
+import { useMapStore } from '@/stores/map/map.store'
 import { dayOfYear } from '@/lib/map-objects/seasons'
 
 const { settings } = storeToRefs(useMapStore())

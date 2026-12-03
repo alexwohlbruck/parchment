@@ -1,6 +1,6 @@
 import { computed, shallowRef, watch } from 'vue'
 import { storeToRefs } from 'pinia'
-import { useDirectionsStore } from '@/stores/directions.store'
+import { useDirectionsStore } from '@/stores/directions/directions.store'
 import { useLatestRequest, SUPERSEDED } from '@/composables/useLatestRequest'
 import { fetchArrivalPoints } from '@/services/place/arrival-points.service'
 import { arrivalTarget } from '@/lib/directions/arrival-points'

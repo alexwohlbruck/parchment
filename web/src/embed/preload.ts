@@ -23,12 +23,12 @@
  */
 import { FINE_TERRAIN_TILES, rawTerrainTiles } from '@/lib/map-style/terrain'
 import { LANDMARK_TILES, TUNNEL_CUT_TILES } from '@/lib/map-style/detail-layers'
-import { buildTileUrl } from '@/lib/map-style/build'
+import { buildTileUrl } from '@/lib/map-style/tile-urls'
 import { layerProperties } from '@/lib/map-tunnels/cut-tile'
 import { withElevationFormat } from '@/lib/map-elevation/elevated-lines'
-import { ensureRegions, proxyBase } from '@/services/layers/features/portolan/portolan-client'
-import { planMounts } from '@/services/layers/features/portolan/portolan-mounts'
-import { TRANSIT_GROUP_ID } from '@/services/layers/features/portolan/portolan-ui'
+import { ensureRegions, proxyBase } from '@/services/transit/portolan/portolan-client.service'
+import { planMounts } from '@/lib/transit/portolan/mounts'
+import { TRANSIT_GROUP_ID } from '@/lib/transit/portolan/class-groups'
 import { prefetchFeedStyles } from '@/services/layers/features/portolan/portolan-transit.service'
 import type { EmbedCamera } from './protocol'
 

@@ -1,5 +1,5 @@
-import type { SavedPlacesLayerMeta } from '@/lib/map/saved-places-layers'
-import type { LayerAppearance } from '@/lib/map/layer-appearances'
+import type { SavedPlacesLayerMeta } from '@/lib/layers/saved-places-layers'
+import type { LayerAppearance } from '@/lib/layers/layer-appearances'
 
 /**
  * A row in the map's layer selector.

@@ -1,4 +1,4 @@
-import { Page, expect } from '@playwright/test'
+import type { Page } from '@playwright/test'
 
 /**
  * Test user credentials.
@@ -63,11 +63,4 @@ export async function signIn(page: Page) {
   await page.waitForURL(url => !url.pathname.includes('/signin'), {
     timeout: 20000,
   })
-}
-
-/**
- * Check if user is authenticated (not on signin page)
- */
-export async function isAuthenticated(page: Page): Promise<boolean> {
-  return !page.url().includes('/signin')
 }

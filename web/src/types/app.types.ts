@@ -2,14 +2,15 @@ import { Globe2Icon } from 'lucide-vue-next'
 import type { Component, VNode } from 'vue'
 import type { LocationShareState } from '@/lib/friends/share-duration'
 import { ZodObject } from 'zod'
-import type { ThemeColor } from '@/lib/utils'
+import type { ThemeColor } from '@/lib/color/theme-color'
+import type { IconPack } from '@/types/icon.types'
 
 export type Icon = typeof Globe2Icon
 
 /** A small icon pinned to the corner of a larger one. */
 export interface IconBadge {
   icon?: string
-  iconPack?: 'lucide' | 'maki'
+  iconPack?: IconPack
   color?: ThemeColor
 }
 

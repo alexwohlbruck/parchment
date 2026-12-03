@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { drawnOverlayLayer, withGroundProfiles } from '@/lib/map-elevation/over-buildings'
-import { useMapStore } from '@/stores/map.store'
+import { useMapStore } from '@/stores/map/map.store'
 import { watch, onMounted, onUnmounted, ref, computed } from 'vue'
 import * as turf from '@turf/turf'
 import { useMapService } from '@/services/map/map.service'
-import { useMapToolsStore } from '@/stores/map-tools.store'
+import { useMapToolsStore } from '@/stores/map/map-tools.store'
 import { mapEventBus } from '@/lib/event-bus'
 import { useHotkeys } from '@/composables/useHotkeys'
-import { useMeasureUnits } from '@/composables/useMeasureUnits'
+import { useMeasureUnits } from '@/composables/map/useMeasureUnits'
 import MeasureToolPanel from './MeasureToolPanel.vue'
 import MeasureReadout from './MeasureReadout.vue'
 import UnitSystemToggle from './UnitSystemToggle.vue'
@@ -19,14 +19,11 @@ import {
   circleAreaSquareMeters,
 } from '@/lib/measure/measure'
 import { radiusAnnotation } from '@/lib/canvas/measurement-annotations'
-import type { UnitSystem as MeasureUnitSystem } from '@/lib/measure/measure'
 import { storeToRefs } from 'pinia'
-import { useAppStore } from '@/stores/app.store'
 import { useThemeStore } from '@/stores/theme.store'
-import { UnitSystem } from '@/types/map.types'
 import type { LngLat } from '@/types/map.types'
 import { useI18n } from 'vue-i18n'
-import { themeHslToHex, getThemeColorHex, adjustLightness } from '@/lib/utils'
+import { themePrimaryHex } from '@/lib/color/theme-color'
 import {
   RADIUS_SOURCE_ID,
   RADIUS_FILL_LAYER_ID,
@@ -34,15 +31,13 @@ import {
   EMPTY_RADIUS_GEOJSON,
   RADIUS_FILL_LAYER_SPEC,
   RADIUS_LINE_LAYER_SPEC,
-} from '@/constants/layers'
+} from '@/lib/layers/tool-layers'
 
 const mapService = useMapService()
 const mapStore = useMapStore()
 const mapToolsStore = useMapToolsStore()
-const appStore = useAppStore()
 const themeStore = useThemeStore()
-const { t, locale } = useI18n()
-const { unitSystem } = storeToRefs(appStore)
+const { t } = useI18n()
 const { radiusCenter, radiusEdgePoint, radiusMeters, radiusConfirmed } =
   storeToRefs(mapToolsStore)
 const {
@@ -85,12 +80,7 @@ const circumferenceHint = computed(() => formatDistance(circumferenceMeters.valu
 const areaHint = computed(() => formatArea(areaSquareMeters.value))
 
 function getRadiusLineColor(): string {
-  const hex = themeHslToHex(themeStore.themePrimary)
-  return hex ?? getThemeColorHex('text-primary')
-}
-
-function getRadiusLineCasingColor(): string {
-  return adjustLightness(getRadiusLineColor(), -22)
+  return themePrimaryHex(themeStore.themePrimary)
 }
 
 function setRadiusCircleSource(
@@ -125,7 +115,6 @@ function setRadiusLayerColors() {
   const map = mapService.mapStrategy?.mapInstance
   if (!map || !map.getStyle()) return
   const color = getRadiusLineColor()
-  const casingColor = getRadiusLineCasingColor()
   if (map.getLayer(RADIUS_LINE_LAYER_ID)) {
     map.setPaintProperty(RADIUS_LINE_LAYER_ID, 'line-color', color)
   }
@@ -340,7 +329,7 @@ watch(
       radiusMeters.value,
       radiusConfirmed.value,
     ] as const,
-  ([active, center, confirmed]) => {
+  ([active, center, edgePoint, _meters, _confirmed]) => {
     if (!active) {
       teardownClickOverride()
       teardownMouseMove()
@@ -354,7 +343,7 @@ watch(
       if (!isDraggingCenter.value && !isDraggingEdge.value) {
         syncRadiusMarkers()
       }
-      if (!confirmed) {
+      if (!edgePoint) {
         setupMouseMove()
       } else {
         teardownMouseMove()

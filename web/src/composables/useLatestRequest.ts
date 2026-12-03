@@ -1,18 +1,6 @@
 /**
- * One request at a time, where asking again replaces the ask before it.
- *
- * The canvas asks the routing engine for a path while its waypoints are
- * still being placed, and the isochrone engine for a shape while the reach
- * is still being dragged — so the answer that matters is always the last one
- * asked for, and everything before it is so much wasted network. Each of
- * those places used to keep its own AbortController, its own "is one in
- * flight" flag and its own idea of which errors were worth a console line;
- * there were four copies of it across the drawing tools.
- *
- * A superseded call resolves to `SUPERSEDED` rather than to nothing, because
- * the two mean opposite things to a caller: a request that failed leaves the
- * mark with no answer, while one that was replaced has a better answer
- * already on its way and must leave everything exactly as it is.
+ * One request at a time, where asking again replaces the ask before it. A
+ * replaced call resolves to `SUPERSEDED`: unlike a failure, a better answer is coming.
  */
 
 import { onScopeDispose, ref } from 'vue'

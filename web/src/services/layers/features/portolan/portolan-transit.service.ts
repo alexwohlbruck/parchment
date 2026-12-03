@@ -42,17 +42,17 @@
  *    symbols — symbols must never see the layer filters or they gate twice.
  */
 
-import { routeBandLift } from '@/lib/map/layer-slots'
+import { routeBandLift } from '@/lib/map/style/layer-slots'
 import { withElevationFormat } from '@/lib/map-elevation/elevated-lines'
 import { getVersion } from 'maplibre-gl'
-import { networkDim } from './portolan-isolation-tuning'
+import { networkDim } from '@/lib/transit/portolan/isolation-tuning'
 import {
   ensureMerged,
   ensureRegions,
   isMergedSaved,
   proxyBase,
   type PortolanMerged,
-} from './portolan-client'
+} from '@/services/transit/portolan/portolan-client.service'
 import { watch } from 'vue'
 import { isOffline } from '@/lib/connectivity'
 import {
@@ -62,16 +62,14 @@ import {
   mergedTileTemplate,
   perFeedRegions,
 } from '@/lib/transit/portolan-merged'
-import { addImageDrawer } from '@/lib/map/missing-images'
-import router, { AppRoute } from '@/router'
-import { api } from '@/lib/api'
+import { addImageDrawer } from '@/lib/map/images/missing-images'
+import router from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { densifyLine } from '@/lib/geo/geo-densify'
 import { distanceToLine } from '@/lib/geo/geo-line'
-import { useLayersStore } from '@/stores/layers.store'
-import { useThemeStore } from '@/stores/theme.store'
-import { MapStrategy } from '@/services/map/providers/map.strategy'
+import { useLayersStore } from '@/stores/layers/layers.store'
+import { MapStrategy } from '@/services/map/strategies/map-strategy'
 import { MapEngine, MapTheme } from '@/types/map.types'
-import { useMapStore } from '@/stores/map.store'
 import { layerGroups } from '@/lib/map-style'
 import type { PortolanIndexEntry, PortolanStyleSet } from '@/types/portolan.types'
 import {
@@ -102,73 +100,49 @@ import {
   stationServesRoute,
   stationVisible,
   widthExpr,
-} from './portolan-expressions'
-import { cssFontFor, drawPortolanImage, estRows, estRowsFromAdvances } from './portolan-images'
-import { glyphAdvances } from './portolan-glyphs'
-import { TRANSIT_GROUP_ID, stopTargetFor } from './portolan-ui'
-import { firstLabelLayerId } from './portolan-anchors'
-import { planMounts } from './portolan-mounts'
+} from '@/lib/transit/portolan/expressions'
+import { cssFontFor, drawPortolanImage, estRows, estRowsFromAdvances } from '@/lib/transit/portolan/images'
+import { glyphAdvances } from '@/lib/transit/portolan/glyphs'
+import { TRANSIT_GROUP_ID, stopTargetFor } from '@/lib/transit/portolan/class-groups'
+import { firstLabelLayerId } from '@/lib/transit/portolan/anchors'
+import { planMounts } from '@/lib/transit/portolan/mounts'
 import { resolveRouteRef, routeRefFor,
   bareRouteId,
-} from './portolan-routes'
-import { mapPoiClickPolicy } from '@/lib/map/map-poi-interaction'
-import { useMapToolsStore } from '@/stores/map-tools.store'
+} from '@/services/transit/portolan/portolan-routes.service'
+import { mapPoiClickPolicy } from '@/lib/map/interaction/map-poi-interaction'
+import { useMapToolsStore } from '@/stores/map/map-tools.store'
+import { METERS_PER_DEGREE } from '@/lib/geo/earth'
+import { routeHex } from '@/lib/transit/transit-bullets'
+import {
+  SRC_STATIONS,
+  SRC_ISOLATED_LINE,
+  ISOLATED_LINE,
+  ISOLATED_LINE_GHOST,
+  SRC_DRAWN_LINES,
+  DRAWN_LINES,
+  DRAWN_LINES_GHOST,
+  TILE_SOURCE_PREFIX,
+  srcTiles,
+  feedOfSource,
+  steadyId,
+  rampId,
+  ferryId,
+  BASEMAP_FERRY_LAYERS,
+  STOP_CLICK_LAYERS,
+  ROUTE_CLICK_LAYERS,
+  ghostId,
+} from '@/lib/transit/portolan/layer-ids'
+import {
+  type PortolanTripLeg,
+  type PortolanDrawnRoute,
+} from '@/lib/transit/portolan/portolan-transit.types'
 
 const FLAG_KEY = 'parchment.portolan-transit'
 
-// ── ids ────────────────────────────────────────────────────────────────
-const SRC_STATIONS = 'portolan-stations'
-const SRC_ISOLATED_LINE = 'portolan-isolated-line'
-const ISOLATED_LINE = 'portolan-isolated-line'
-const ISOLATED_LINE_GHOST = 'portolan-isolated-line-ghost'
-const SRC_DRAWN_LINES = 'portolan-drawn-lines'
-const DRAWN_LINES = 'portolan-drawn-lines'
-const DRAWN_LINES_GHOST = 'portolan-drawn-lines-ghost'
-const TILE_SOURCE_PREFIX = 'portolan-tiles-'
-const srcTiles = (feed: string) => `${TILE_SOURCE_PREFIX}${feed}`
-const feedOfSource = (sid: string) => sid.slice(TILE_SOURCE_PREFIX.length)
-const steadyId = (feed: string) => `portolan-ribbon-steady-${feed}`
-const rampId = (kind: string, feed: string) => `portolan-ribbon-${kind}-${feed}`
-const ferryId = (feed: string) => `portolan-ribbon-ferry-${feed}`
-/** The basemap's ferry lane layer, MapLibre spec then Mapbox Standard. */
-const BASEMAP_FERRY_LAYERS = ['Ferry line', 'ferry']
-const SYMBOL_LAYERS = [
-  'portolan-station-markers',
-  'portolan-cats',
-  'portolan-cat-text',
-  'portolan-station-labels',
-  'portolan-station-labels-hi',
-]
-
-// Layers whose features can open a stop detail (they carry gtfs_ids on
-// current tiles; older tiles lack it and simply offer no affordance).
-const STOP_CLICK_LAYERS = [
-  'portolan-station-markers',
-  'portolan-station-labels',
-  'portolan-station-labels-hi',
-]
-
-// Layers whose features ARE a route: the caterpillar bullets riding the
-// ribbons and the word labels set along them. Each names exactly one
-// route, which is what makes it a link where a station's bullet strip —
-// one composed image for the whole row — cannot be.
-const ROUTE_CLICK_LAYERS = ['portolan-cats', 'portolan-cat-text']
-
 const EMPTY_FC = { type: 'FeatureCollection', features: [] } as any
 
-// The atlas labels with Montserrat from CARTO's glyph CDN; parchment's
-// basemap styles serve the Geist stacks, so labels ride the fonts the
-// style can actually shape.
-//
-// Stop names run a weight heavier than the basemap's own labels. A stop is a
-// thing you are looking *for* when the transit layer is on, and the extra
-// weight is what separates it from the street names around it without making
-// it bigger.
-//
-// The italic stack is Geist Regular because Geist has no italic face — and
-// because the name that used to sit here, "Roboto Condensed Italic", was never
-// a stack we generated, so those labels were asking the glyph endpoint for a
-// directory that has never existed.
+// Labels use the Geist stacks the basemap styles serve. Stop names run a weight
+// heavier than basemap labels; Geist has no italic face, so italic is Regular.
 const LABEL_FONT = ['Geist SemiBold']
 const LABEL_FONT_ITALIC = ['Geist Regular']
 
@@ -182,7 +156,6 @@ const LABEL_FONT_ITALIC = ['Geist Regular']
  */
 const STATION_LINE_HEIGHT = 1.05
 
-// ── module state (one map at a time, like the other layer services) ────
 let map: any = null
 let activeStrategy: MapStrategy | null = null
 
@@ -319,7 +292,6 @@ const ribbonPaint = new Map<
   { color: Expr; opacity: Expr; width: Expr; offset: Expr; ghost: boolean }
 >()
 
-// ── symbol hydration state ─────────────────────────────────────────────
 let stationsRaw: any | null = null
 let hydratedKeys = new Set<string>()
 let hydratedTiles: string | null = null
@@ -339,8 +311,6 @@ function clearHydration() {
   hydratedTiles = null
   stationsRaw = null
 }
-
-// ── the public service ─────────────────────────────────────────────────
 
 export function usePortolanTransitService() {
   return {
@@ -447,17 +417,6 @@ function setIsolatedRouteStops(points: [number, number][] | null) {
   if (isolatedRoute) applyStations()
 }
 
-/** One leg of an open itinerary, in the terms the tiles are keyed by. */
-export interface PortolanTripLeg {
-  /** Portolan's own tokens for the line the leg rides — resolved, never a
-   *  bare GTFS id, for the reason portolanRouteToken exists. Several when
-   *  the leg is one ride to the rider and two lines to the feed (the 4 and
-   *  the 5). */
-  routes: string[]
-  /** Every stop the leg calls at, in order, [lng, lat]. */
-  stops: [number, number][]
-}
-
 /**
  * The legs of the itinerary on the map, or null for none.
  *
@@ -558,7 +517,7 @@ function setIsolatedRouteGeometry(
   if (sig === isolatedGeometrySig && (!next || map?.getLayer(ISOLATED_LINE))) return
   isolatedGeometrySig = sig
   isolatedGeometry = next
-  isolatedGeometryColor = fallbackColor ? `#${fallbackColor.replace(/^#/, '')}` : null
+  isolatedGeometryColor = fallbackColor ? routeHex(fallbackColor) : null
   if (hydrationReady()) {
     syncIsolatedLine()
     applyRibbonDim()
@@ -710,38 +669,6 @@ function addRouteLine(
     },
     firstLabelLayer(buildings),
   )
-}
-
-// ── drawn routes ───────────────────────────────────────────────────────
-
-/** A stop on a drawn route: its name, and the bullets its label carries. */
-export interface PortolanDrawnStop {
-  name: string
-  lng: number
-  lat: number
-  /** In display order — the same bullets the panel beside the map shows. */
-  bullets: { label: string; color?: string | null; shape?: string }[]
-}
-
-/**
- * A line no pyramid draws, handed over by the caller to draw in
- * portolan's own style.
- *
- * A bus in a city with no pyramid still has a shape and stops, and used to
- * get a separate overlay of its own: a thin line, hollow circles, names off
- * to the right and no bullets — a different map from the one every
- * pyramid-covered line opens on. Drawn here, it goes through the same
- * station layers, dot and bullet-strip images and isolated-line paint as
- * the tiles' own stations, so a line looks the same whether or not a
- * pyramid knows it.
- */
-export interface PortolanDrawnRoute {
-  /** `#rrggbb` or bare hex; null for a feed that publishes none. */
-  color: string | null
-  /** The line itself, or null when the caller draws its own (a trip's
-   *  polyline). */
-  coordinates: [number, number][] | null
-  stops: PortolanDrawnStop[]
 }
 
 const DRAWN_DEFAULT_HEX = '007CBF'
@@ -945,7 +872,7 @@ function serviceDimmedBullets(f: any, at: Date | null): any {
 const PATH_MATCH_M = 160
 
 function nearAnyStop([lng, lat]: [number, number], pts: [number, number][]): boolean {
-  const kx = 111_320 * Math.cos((lat * Math.PI) / 180)
+  const kx = METERS_PER_DEGREE * Math.cos((lat * Math.PI) / 180)
   const ky = 110_540
   for (const [plng, plat] of pts) {
     const dx = (lng - plng) * kx
@@ -1115,7 +1042,6 @@ function portolanRouteToken(
   )
 }
 
-
 /** ON when the Transit layer group's master switch is (its visibility is
  *  the product toggle — portolan.store watches it for init/teardown), OR
  *  when the dev flag is set:
@@ -1254,8 +1180,6 @@ function setClassVisibility(visibility: Record<string, boolean>) {
   applyStations()
 }
 
-// ── wiring ─────────────────────────────────────────────────────────────
-
 function warnOnce(msg: string) {
   if (warnedOnce) return
   warnedOnce = true
@@ -1314,7 +1238,7 @@ function bindListeners() {
   // event, so like setupPoiHandlers they survive setStyle: bound once per
   // map, they go dormant while the layers are absent and wake when they
   // re-appear. Which place a feature identifies is decided in
-  // portolan-ui (pure, tested); this only turns it into a route.
+  // lib/transit/portolan/class-groups (pure, tested); this only turns it into a route.
   const targetAt = (
     e: any,
   ): { name: string; params: Record<string, string>; query?: Record<string, string> } | null => {
@@ -1428,17 +1352,9 @@ function unbindListeners() {
   }
 }
 
-
 /** The feed list, probed once per session. A missing index (portolan not
  *  yet deployed on this barrelman, or barrelman not configured) resolves
  *  to [] and the feature is silently absent. */
-
-/** Per-feed resolved style manifests, served next to the tiles. Missing
- *  is fine — colors ride inline in the tiles; the manifest only carries
- *  per-class width/opacity (MapView.vue:1354-1382). */
-async function ensureFeedStyles(regions: PortolanIndexEntry[]) {
-  await Promise.all(regions.map(r => ensureFeedStyle(r.feed)))
-}
 
 /** One feed's manifest, fetched the first time that feed is mounted.
  *  Fetching all of them up front cost ~90 requests before a single
@@ -1511,7 +1427,6 @@ function buildingLayer(): string | undefined {
 
 /** How much of a ribbon survives where a building stands in front of it. */
 const OCCLUDED_OPACITY = 0.28
-const ghostId = (id: string) => `${id}-ghost`
 
 /**
  * MapLibre validates every added layer and source against a serialization of
@@ -1619,8 +1534,6 @@ async function sync() {
   }
   requestHydrate()
 }
-
-
 
 /**
  * Add one ribbon layer, placed under the basemap's buildings so a route
@@ -1741,11 +1654,8 @@ async function reconcileFeeds(regions: PortolanIndexEntry[]): Promise<boolean> {
 
 function addSourcesAndLayers(regions: PortolanIndexEntry[]): boolean {
   if (map.getSource(SRC_STATIONS)) return false // this style is already built
-  // setStyle({diff:false}) — a theme swap, a basemap swap — takes every
-  // layer we added with it while the map object stays the same. The
-  // mounted set would otherwise still name feeds that are no longer on
-  // the map, and reconcile would skip re-adding them: the network simply
-  // never came back after switching to dark.
+  // setStyle({diff:false}) (a theme or basemap swap) removes every layer we
+  // added while the map object stays, so the mounted set must be cleared too.
   clearMounts()
   structuralFilter.clear()
   ribbonPaint.clear()
@@ -1764,16 +1674,8 @@ function addSourcesAndLayers(regions: PortolanIndexEntry[]): boolean {
 }
 
 /**
- * Put ONE feed's pyramid on the map: its vector source and the ribbon
- * layers that read it.
- *
- * Every pyramid used to be mounted at once — 89 sources and a few hundred
- * layers added in a single synchronous burst, behind ~90 manifest fetches,
- * and then 89 simultaneous z0 tile requests. That is a frozen tab for
- * several seconds on first paint, and it scales with the size of the
- * world rather than the size of the viewport. The tiles were always
- * chunked; the sources were not. Now the viewport decides, the same way
- * it decides which tiles to pull.
+ * Put ONE feed's pyramid on the map: its vector source and the ribbon layers
+ * that read it. The viewport decides which feeds mount, as it does for tiles.
  */
 function mountFeed(r: PortolanIndexEntry) {
   mountPyramid({
@@ -1958,8 +1860,6 @@ function unmountFeed(feed: string) {
   if (map.getSource(srcTiles(feed))) map.removeSource(srcTiles(feed))
 }
 
-
-
 /**
  * Re-letter the existing labels for whatever the basemap is painting now.
  *
@@ -1986,7 +1886,7 @@ function refreshLabelPaint() {
 }
 
 /** How to letter a station name over whatever the basemap is painting.
- *  The logic is pure and lives in portolan-expressions, where it is
+ *  The logic is pure and lives in lib/transit/portolan/expressions, where it is
  *  tested against the real styles in both themes — this got shipped
  *  wrong twice while it was guesswork spread across two files. */
 let labelPaintMemo: { style: any; dark: boolean; mapboxDark: boolean | undefined; paint: any } | null = null
@@ -2016,7 +1916,7 @@ function basemapLabelPaint() {
  * import in place, leaving nothing for a reader to notice.
  *
  * `lightPreset` is what the theme switch actually sets — see
- * mapbox.strategy's setMapTheme — and it is the same dial Standard's own
+ * mapbox-strategy's setMapTheme — and it is the same dial Standard's own
  * street labels change colour on. Reading it is not inference.
  */
 function mapboxIsDark(): boolean | undefined {
@@ -2242,7 +2142,6 @@ function addSymbolLayers() {
   })
   }
 
-  // ── station labels (MapView.vue:1139-1254) ───────────────────────────
   // The bullet strip hangs below the LAST line of the name: its offset is
   // the height of the shaped text block, measured in ems so it moves with
   // text-size — i.e. with both zoom and rank tier.
@@ -2366,7 +2265,6 @@ function removeAll() {
   }
 }
 
-// ── time + class filters (MapView.vue:1514-1586) ───────────────────────
 // Ribbons gate on the GPU: the acts bit test and the scalar mode ride as
 // layer filters combined with each layer's structural filter. What the
 // GPU cannot do is re-center a thinned bundle, so surviving ribbons keep
@@ -2561,22 +2459,9 @@ function tileSourceIds(): string[] {
   return ids.filter(s => s.startsWith(TILE_SOURCE_PREFIX))
 }
 
-/** One sweep per frame, never one per event: every region source fires
- *  its own load event, and each used to run the full cross-source sweep. */
 /**
- * Hydration used to wait on `isStyleLoaded()`, which is a claim about the
- * WHOLE style: MapLibre reports false while any one source cache is still
- * fetching. The atlas carries a handful of sources and so it settles; a
- * parchment map carries the basemap, the overlays and one vector source
- * per pyramid — 113 of them here — and is therefore almost never "loaded"
- * while a user is moving around. Every sweep bailed at the front door, so
- * the junction transitions and bridges never materialized and ribbons
- * stopped dead at each junction.
- *
- * What a sweep actually needs is narrower: our own sources installed, so
- * querySourceFeatures has something to read and setData has somewhere to
- * write. Whether an unrelated wildfire overlay is mid-fetch is not our
- * business.
+ * A sweep needs only our own sources installed, not `isStyleLoaded()`, which is
+ * false while any source in the whole style is still fetching.
  */
 function hydrationReady(): boolean {
   return !!map?.style && !!map.getSource(SRC_STATIONS)
@@ -2605,8 +2490,6 @@ function requestHydrate() {
     hydrateSymbols()
   })
 }
-
-// ── symbol hydration (MapView.vue:1729-1781, prepareStations 585-634) ──
 
 /** ONE hydration for every tiled symbol kind. Symbols cannot render
  *  straight off the vector source: cats carry vec/veclo anchor offsets
@@ -2730,7 +2613,6 @@ function prepareStations(fc: any | null) {
   applyStations()
 }
 
-// ── symbol gating (MapView.vue:910-974) ────────────────────────────────
 // Route-level activity masks are an atlas endpoint parchment does not
 // have, so `masks` is {} everywhere: feature-level acts decide, and a
 // symbol without acts renders always-active — the honest default.

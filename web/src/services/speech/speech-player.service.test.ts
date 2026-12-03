@@ -82,7 +82,6 @@ describe('speech playback', () => {
   })
 })
 
-
 it('abandons expired playback and advances the queue even if the decoder is stuck', async () => {
   vi.useFakeTimers()
   const output = outputs()
@@ -109,7 +108,6 @@ it('interrupts stalled browser playback for an urgent instruction', async () => 
   expect(output.playBrowser.mock.calls[0][2].aborted).toBe(true)
   expect(output.playBrowser.mock.calls.map(call => call[0])).toEqual(['Continue straight', 'Turn now'])
 })
-
 
 it('allows brief network delays for each non-urgent prompt', async () => {
   vi.useFakeTimers()
@@ -138,7 +136,6 @@ it('does not extend the first prompt beyond its maneuver deadline', async () => 
   expect(output.playAudio).not.toHaveBeenCalled()
   expect(output.playBrowser).not.toHaveBeenCalled()
 })
-
 
 it('reports the fallback reason without reporting cancelled or expired prompts', async () => {
   const output = { ...outputs(), onFallback: vi.fn() }

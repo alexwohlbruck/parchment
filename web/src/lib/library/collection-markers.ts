@@ -1,7 +1,7 @@
 /** Each place wears the look its list row shows, tinted as a search result is. */
 
 import type { Bookmark } from '@/types/library.types'
-import { frequentChipMeta } from '@/lib/frequents'
+import { frequentChipMeta } from '@/lib/library/frequents'
 import { markerPaint, type MarkerImageSpec, type PlaceMark } from '@/lib/map-marker'
 
 export type ColorResolver = (color: string) => string

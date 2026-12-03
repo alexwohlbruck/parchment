@@ -5,7 +5,7 @@ import {
   EncryptedPoint,
 } from '../../schema/library.schema'
 import { and, eq } from 'drizzle-orm'
-import { generateId } from '../../util'
+import { generateId } from '../../lib/id'
 import { emit } from '../realtime/emit'
 
 export interface NewEncryptedPointParams {
@@ -17,9 +17,6 @@ export interface NewEncryptedPointParams {
   nonce: string
 }
 
-/**
- * Get all encrypted points in a collection
- */
 export async function getEncryptedPointsInCollection(
   collectionId: string,
   userId: string,
@@ -48,27 +45,6 @@ export async function getEncryptedPointsInCollection(
     )
 }
 
-/**
- * Get a single encrypted point by ID
- */
-export async function getEncryptedPointById(
-  id: string,
-  userId: string,
-): Promise<EncryptedPoint | null> {
-  const [point] = await db
-    .select()
-    .from(encryptedPoints)
-    .where(
-      and(eq(encryptedPoints.id, id), eq(encryptedPoints.userId, userId)),
-    )
-    .limit(1)
-
-  return point || null
-}
-
-/**
- * Create a new encrypted point
- */
 export async function createEncryptedPoint(
   params: NewEncryptedPointParams,
 ): Promise<EncryptedPoint> {
@@ -110,9 +86,6 @@ export async function createEncryptedPoint(
   return point
 }
 
-/**
- * Update an encrypted point
- */
 export async function updateEncryptedPoint(
   id: string,
   collectionId: string,
@@ -147,9 +120,6 @@ export async function updateEncryptedPoint(
   return updated || null
 }
 
-/**
- * Delete an encrypted point
- */
 export async function deleteEncryptedPoint(
   id: string,
   collectionId: string,
@@ -176,24 +146,4 @@ export async function deleteEncryptedPoint(
   }
 
   return result.length > 0
-}
-
-/**
- * Delete all encrypted points in a collection
- */
-export async function deleteAllEncryptedPointsInCollection(
-  collectionId: string,
-  userId: string,
-): Promise<number> {
-  const result = await db
-    .delete(encryptedPoints)
-    .where(
-      and(
-        eq(encryptedPoints.collectionId, collectionId),
-        eq(encryptedPoints.userId, userId),
-      ),
-    )
-    .returning()
-
-  return result.length
 }

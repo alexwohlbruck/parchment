@@ -89,7 +89,6 @@ export const AREA_UNITS: Record<UnitSystem, readonly string[]> = {
 
 /** Index into DISTANCE_UNITS that matches the current smart unit for the given distance. */
 export function getSmartDistanceUnitIndex(meters: number, unitSystem: UnitSystem): number {
-  const units = DISTANCE_UNITS[unitSystem]
   if (unitSystem === 'imperial') return meters >= ONE_MILE_METERS ? 2 : 0 // mi : ft
   return meters >= ONE_KM_METERS ? 1 : 0 // km : m
 }
@@ -162,15 +161,6 @@ export function pathLengthMeters(points: LngLat[]): number {
   return sum
 }
 
-/** Segment distances in meters (between consecutive points) */
-export function segmentDistancesMeters(points: LngLat[]): number[] {
-  const out: number[] = []
-  for (let i = 0; i < points.length - 1; i++) {
-    out.push(haversineMeters(points[i].lat, points[i].lng, points[i + 1].lat, points[i + 1].lng))
-  }
-  return out
-}
-
 /** Circumference of a circle in meters (2 * π * r) */
 export function circleCircumferenceMeters(radiusMeters: number): number {
   return 2 * Math.PI * radiusMeters
@@ -197,28 +187,6 @@ export function polygonAreaSquareMeters(points: LngLat[]): number {
     },
   }
   return turf.area(turfPoly)
-}
-
-/** Find nearest point on segment [a, b] to point p, and distance in meters */
-export function nearestOnSegment(
-  a: LngLat,
-  b: LngLat,
-  p: LngLat,
-): { point: LngLat; distanceMeters: number } {
-  const line = turf.lineString([
-    [a.lng, a.lat],
-    [b.lng, b.lat],
-  ])
-  const nearest = turf.nearestPointOnLine(line, [p.lng, p.lat])
-  const dist = turf.distance(
-    [p.lng, p.lat],
-    nearest.geometry.coordinates,
-    { units: 'meters' },
-  )
-  return {
-    point: { lng: nearest.geometry.coordinates[0], lat: nearest.geometry.coordinates[1] },
-    distanceMeters: dist,
-  }
 }
 
 export type Point2D = { x: number; y: number }

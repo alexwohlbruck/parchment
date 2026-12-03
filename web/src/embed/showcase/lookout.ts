@@ -9,12 +9,12 @@ import { defineAsyncComponent, h, ref } from 'vue'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { shareExpiry, type LocationShareState, type ShareDuration } from '@/lib/friends/share-duration'
 import { useVehiclesStore } from '@/stores/vehicles.store'
-import type { UserVehicle } from '@/types/multimodal.types'
-import type { ShowcaseEntry } from '../components'
+import type { UserVehicle } from '@/types/trip.types'
+import type { ShowcaseEntry } from '@/embed/showcase-loader'
 import { friends, mayaLocation } from './fixtures/friends'
 
 const FriendCard = defineAsyncComponent(() => import('@/components/friends/FriendCard.vue'))
-const TrackersList = defineAsyncComponent(() => import('@/components/trackers/TrackersList.vue'))
+const VehicleList = defineAsyncComponent(() => import('@/components/vehicles/VehicleList.vue'))
 
 const STAMP = '2026-09-02T18:00:00.000Z'
 
@@ -43,7 +43,7 @@ function vehicles(): UserVehicle[] {
       locationUpdatedAt: ago(60 * 5),
       createdAt: STAMP,
       updatedAt: STAMP,
-    },
+    } as UserVehicle,
   ]
 }
 
@@ -89,7 +89,7 @@ export default {
                 ),
               ),
             ),
-            h(TabsContent, { value: 'trackers', class: 'pt-2' }, () => h(TrackersList)),
+            h(TabsContent, { value: 'trackers', class: 'pt-2' }, () => h(VehicleList)),
           ],
         ),
       ])

@@ -12,16 +12,15 @@ import {
 } from 'lucide-vue-next'
 import { useBookmarksStore } from '@/stores/library/bookmarks.store'
 import { useBookmarksService } from '@/services/library/bookmarks.service'
-import { useDirectionsService } from '@/services/directions.service'
+import { useDirectionsService } from '@/services/directions/directions.service'
 import { PlaceCard } from '@/components/place/card'
 import { ItemIcon } from '@/components/ui/item-icon'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import type { Bookmark } from '@/types/library.types'
 import type { Place } from '@/types/place.types'
-import SetPlaceDialog from '@/components/dashboard/SetPlaceDialog.vue'
-import ResponsiveDropdown, {
-  type MenuItemDefinition,
-} from '@/components/responsive/ResponsiveDropdown.vue'
+import SetFrequentDialog from '@/components/library/bookmarks/SetFrequentDialog.vue'
+import ResponsiveDropdown from '@/components/responsive/ResponsiveDropdown.vue'
+import type { MenuItemDefinition } from '@/components/responsive/menu.types'
 import {
   FREQUENT_TYPES,
   FREQUENT_META,
@@ -29,7 +28,7 @@ import {
   CUSTOM_FREQUENT_ICON,
   CUSTOM_FREQUENT_LABEL_KEY,
   type FrequentType,
-} from '@/lib/frequents'
+} from '@/lib/library/frequents'
 import { getPlaceRoute } from '@/lib/place/place-route'
 
 // Colored icon chips for the "Set as frequent" menu. ResponsiveDropdown renders
@@ -251,6 +250,6 @@ function placeMenuItems(bookmark: Bookmark): MenuItemDefinition[] {
       </ResponsiveDropdown>
     </div>
 
-    <SetPlaceDialog v-model:open="pickerOpen" :frequent-type="pickerType" />
+    <SetFrequentDialog v-model:open="pickerOpen" :frequent-type="pickerType" />
   </div>
 </template>

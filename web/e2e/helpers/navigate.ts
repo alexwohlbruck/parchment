@@ -21,25 +21,6 @@ export async function gotoApp(page: Page, path: string) {
 }
 
 /**
- * Navigate and wait for the router to settle on a URL containing `expected`.
- *
- * Use when a test asserts on `page.url()`: the app redirects client-side
- * (auth guard, tab redirects like /library → /library/collections), so the URL
- * right after `goto` is not necessarily the final one.
- */
-export async function gotoAndExpectUrl(
-  page: Page,
-  path: string,
-  expected: string,
-) {
-  await page.goto(path)
-  await page.waitForURL((url) => url.href.includes(expected), {
-    timeout: 15000,
-  })
-  await expect(page.locator('#app')).toBeVisible()
-}
-
-/**
  * Settle after an in-app interaction (tab switch, dialog open) without a
  * fixed sleep. Waits for the app to be idle enough to assert against.
  */

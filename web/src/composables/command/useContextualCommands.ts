@@ -6,8 +6,8 @@ import {
   watchEffect,
   type MaybeRefOrGetter,
 } from 'vue'
-import { useCommandStore } from '@/stores/command.store'
-import { useCommandService } from '@/services/command.service'
+import { useCommandStore } from '@/stores/command/command.store'
+import { useCommandService } from '@/services/command/command.service'
 import { bindHotkey } from '@/composables/useHotkeys'
 import type { Command } from '@/types/command.types'
 

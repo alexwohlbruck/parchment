@@ -1,3 +1,5 @@
+import { clamp } from '@/lib/math'
+
 export interface Size {
   width: number
   height: number
@@ -15,10 +17,6 @@ export const MAX_ZOOM = 4
 /** The scale at which the image's shorter side exactly fills the viewport. */
 export function coverScale(image: Size, viewport: number) {
   return viewport / Math.min(image.width, image.height)
-}
-
-function clamp(value: number, min: number, max: number) {
-  return Math.min(max, Math.max(min, value))
 }
 
 /** Keeps the image covering the whole viewport, with zoom within [1, MAX_ZOOM]. */

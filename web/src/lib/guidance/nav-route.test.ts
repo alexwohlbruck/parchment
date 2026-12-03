@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'vitest'
-import { distanceMeters, projectLatLng } from '@/lib/map/movement-interpolation'
 import { maneuverKind } from '@/lib/directions/maneuver'
 import {
   bearingAt,
@@ -12,7 +11,8 @@ import {
   stepIndexAt,
   type NavSegmentInput,
 } from './nav-route'
-import { cityDrive, polyline } from './test-routes'
+import { cityDrive, polyline } from '@/test/fixtures/guidance/nav-routes'
+import { distanceMeters, projectLatLng } from '@/lib/geo/geodesy'
 
 describe('buildNavRoute', () => {
   const route = buildNavRoute([cityDrive()])

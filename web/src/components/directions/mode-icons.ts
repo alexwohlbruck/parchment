@@ -6,7 +6,7 @@ import {
   ShuffleIcon,
   TrainIcon,
 } from 'lucide-vue-next'
-import type { SelectedMode } from '@/types/multimodal.types'
+import type { SelectedMode } from '@/types/trip.types'
 
 export const MODE_ICONS: Record<SelectedMode, typeof CarFrontIcon> = {
   multi: ShuffleIcon,

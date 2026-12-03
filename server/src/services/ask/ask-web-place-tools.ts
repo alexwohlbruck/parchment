@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { summarizePlace } from '../../lib/ask/place-summary'
-import { listWebPlace } from '../web-place-listings.service'
+import { listWebPlace } from '../web-place/web-place-listings.service'
 import { logError } from '../../lib/logger'
-import { findPlaceOnWeb, WebPlaceError, type WebPlaceStage } from '../web-place.service'
+import { findPlaceOnWeb, WebPlaceError, type WebPlaceStage } from '../web-place/web-place.service'
 import type { PlaceDraft } from '../../types/place.types'
 import { mentionsAddress } from '../../lib/web-place/address-match'
 import {

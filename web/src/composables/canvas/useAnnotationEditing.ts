@@ -15,30 +15,37 @@
 import { computed, onScopeDispose, ref, watch, type Ref } from 'vue'
 import type { Position } from 'geojson'
 import { useDrawingSurface } from '@/composables/canvas/useDrawingSurface'
-import { snapWaypointsToPath } from '@/lib/directions/route-snapping'
+import {
+  snapWaypointsToPath,
+} from '@/services/directions/route-snapping.service'
 import { SUPERSEDED, useLatestRequest } from '@/composables/useLatestRequest'
-import { fetchIsochroneBands } from '@/lib/directions/isochrone-request'
+import { fetchIsochroneBands } from '@/services/directions/isochrone.service'
 import { contourDurations } from '@/lib/directions/isochrone'
 import type { IsochroneMode } from '@server/types/isochrone.types'
 import type { CanvasAnnotation } from '@/types/canvas.types'
-import type { OverlayHandle, OverlayScene } from '@/composables/canvas/useDrawOverlay'
+import type {
+  OverlayHandle,
+  OverlayScene,
+} from '@/composables/canvas/useDrawOverlay'
 import {
   distancePx,
   INSERT_THRESHOLD_PX,
   VERTEX_NEAR_PX,
 } from '@/lib/measure/measure'
+import { annotationFeature } from '@/lib/canvas/annotation-features'
 import {
-  annotationFeature,
   annotationMidpoints,
   annotationNodes,
-  annotationStyle,
-  DEFAULT_ANNOTATION_COLOR,
   insertNode,
   moveNode,
   removeNode,
   type AnnotationNode,
-} from '@/lib/canvas/canvas-annotations'
-import { themeColorToHex } from '@/lib/utils'
+} from '@/lib/canvas/annotation-nodes'
+import {
+  annotationStyle,
+  DEFAULT_ANNOTATION_COLOR,
+} from '@/lib/canvas/annotation-style'
+import { themeColorToHex } from '@/lib/color/theme-color'
 
 /**
  * How close the pointer has to be to catch a handle. Shared with the measure
@@ -120,9 +127,8 @@ export function useAnnotationEditing(options: {
    */
   const scene = computed<OverlayScene | null>(() => {
     if (!options.enabled.value || !edited.value) return null
-    // Resolved, not the palette's name for it: the overlay paints on a 2D
-    // canvas, and `strokeStyle = 'ruby'` is silently ignored — which is how
-    // a mark being dragged used to lose its colour.
+    // Resolved to hex: the overlay paints on a 2D canvas, which silently
+    // ignores a palette name such as 'ruby' as a strokeStyle.
     const color = themeColorToHex(edited.value.color ?? DEFAULT_ANNOTATION_COLOR)
     // What the map draws it as, so it doesn't change thickness on the way.
     const style = annotationStyle(edited.value, themeColorToHex)

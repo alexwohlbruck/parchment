@@ -1,6 +1,6 @@
 // Lights, stop and yield signs and rail crossings drawn as small signs on the route, in logical pixels.
 
-import { palette } from '@/lib/palette'
+import { palette } from '@/lib/color/palette'
 import type { HazardSignKind } from './hazard-callouts'
 
 export interface SignStroke {

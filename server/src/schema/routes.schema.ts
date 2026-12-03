@@ -74,10 +74,9 @@ export const routes = pgTable(
     metadataEncrypted: text('metadata_encrypted'),
     metadataKeyVersion: integer('metadata_key_version').notNull().default(1),
 
-    // ── server-key body (cleartext) ─────────────────────────────────────
     // { waypoints: [{lat,lng,name?}], geometry: [[lng,lat], …],
     //   segments?: [...], pathMode } — null for user-e2ee routes.
-    body: jsonb('body'),
+    body: jsonb('body').$type<RouteBody>(),
     // Cleartext stats for previews / sorting (server-key only; NULL for
     // e2ee — the client renders those from the decrypted body instead).
     distance: doublePrecision('distance'),
@@ -85,7 +84,6 @@ export const routes = pgTable(
     elevationGain: doublePrecision('elevation_gain'),
     elevationLoss: doublePrecision('elevation_loss'),
 
-    // ── user-e2ee body (encrypted) ──────────────────────────────────────
     bodyEncrypted: text('body_encrypted'),
     bodyNonce: text('body_nonce'),
 

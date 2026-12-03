@@ -31,22 +31,10 @@ export function useDragState() {
     activeDragOperations.value.delete(id)
   }
 
-  // Clear all drag operations (useful for cleanup)
-  function clearAllDrags() {
-    activeDragOperations.value.clear()
-  }
-
-  // Get all active drag operations (for debugging)
-  function getActiveDrags(): string[] {
-    return Array.from(activeDragOperations.value)
-  }
-
   return {
     isDragActive,
     registerDrag,
     unregisterDrag,
-    clearAllDrags,
-    getActiveDrags,
   }
 }
 
@@ -88,16 +76,9 @@ export function useDragRegistration(componentName: string) {
     }
   }
 
-  // Cleanup on unmount
-  function cleanup() {
-    endDrag()
-  }
-
   return {
     isDragging,
     startDrag,
     endDrag,
-    cleanup,
-    dragId,
   }
 }

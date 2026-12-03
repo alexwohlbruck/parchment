@@ -6,7 +6,7 @@
  */
 
 import type { LngLat } from '@/types/map.types'
-import { MapStrategy } from '@/services/map/providers/map.strategy'
+import { MapStrategy } from '@/services/map/strategies/map-strategy'
 import { WaypointsLayer } from '@/services/layers/markers/waypoints-layer'
 import type { MarkerDragOptions } from '@/services/layers/markers/base-marker-layer'
 import { FriendLocationsLayer } from '@/services/layers/markers/friend-locations-layer'
@@ -20,13 +20,13 @@ import {
   RouteBuilderLineLayer,
   RouteBuilderTurnaroundLayer,
 } from '@/services/layers/markers/route-builder-layer'
-import { useDirectionsStore } from '@/stores/directions.store'
-import { useTransitVehiclesStore } from '@/stores/transit-vehicles.store'
+import { useDirectionsStore } from '@/stores/directions/directions.store'
+import { useTransitVehiclesStore } from '@/stores/transit/transit-vehicles.store'
 import { useRouteIsolationService } from '@/services/layers/features/route-isolation.service'
 import { useTripIsolationService } from '@/services/layers/features/trip-isolation.service'
 import type { FitBoundsFn } from '@/types/map.types'
 import { watch, Component, type WatchStopHandle } from 'vue'
-import { onViewSettled } from '@/lib/map/view-settled'
+import { onViewSettled } from '@/lib/map/camera/view-settled'
 
 export function useMarkerLayersService() {
   const directionsStore = useDirectionsStore()
@@ -46,10 +46,6 @@ export function useMarkerLayersService() {
   let moveEndCleanup: (() => void) | null = null
   let routeIsolation: ReturnType<typeof useRouteIsolationService> | null = null
   let tripIsolation: ReturnType<typeof useTripIsolationService> | null = null
-
-  // ============================================================================
-  // INITIALIZATION
-  // ============================================================================
 
   /**
    * Initialize marker layers with map strategy
@@ -182,10 +178,6 @@ export function useMarkerLayersService() {
     ))
   }
 
-  // ============================================================================
-  // CLEANUP
-  // ============================================================================
-
   /**
    * Destroy marker layers and clean up
    */
@@ -222,10 +214,6 @@ export function useMarkerLayersService() {
     routeBuilderTurnaroundLayer = null
   }
 
-  // ============================================================================
-  // INSTRUCTION HIGHLIGHTING (for UI interactions)
-  // ============================================================================
-
   /**
    * Highlight a specific instruction point (for UI interactions)
    */
@@ -236,9 +224,6 @@ export function useMarkerLayersService() {
     tripInstructionsLayer?.highlightInstruction(segmentIndex, instructionIndex)
   }
 
-  /**
-   * Clear highlighted instruction point
-   */
   function clearHighlightedInstructionPoint() {
     tripInstructionsLayer?.clearHighlight()
   }

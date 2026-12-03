@@ -1,3 +1,4 @@
+import { SHEET_PEEK_REGISTER } from '@/lib/sheet/sheet-context'
 import { ref, inject, watch, onUnmounted, type Ref } from 'vue'
 
 /**
@@ -30,9 +31,7 @@ import { ref, inject, watch, onUnmounted, type Ref } from 'vue'
  * the title and action buttons but nothing pins.
  */
 export function useSheetPeek(): { peekRef: Ref<HTMLElement | null> } {
-  const register = inject<
-    ((owner: symbol, el: HTMLElement | null) => void) | null
-  >('sheetPeekRegister', null)
+  const register = inject(SHEET_PEEK_REGISTER, null)
   const peekRef = ref<HTMLElement | null>(null)
 
   if (register) {

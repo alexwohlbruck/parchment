@@ -100,8 +100,6 @@ const item = computed<PlaceDisplay>(() => {
   return props.title ? { ...base, title: props.title } : base
 })
 
-// ── Scale ─────────────────────────────────────────────────────────────────
-
 const scale = computed(() => ITEM_ROW_SIZES[props.size])
 
 /** A bullet sits in the icon's column at roughly the icon's height. */
@@ -111,8 +109,6 @@ const BULLET_SLOT = {
   md: { size: 'lg', width: 'min-w-10' },
   lg: { size: 'lg', width: 'min-w-12' },
 } as const
-
-// ── Which lines render ────────────────────────────────────────────────────
 
 const isChip = computed(() => props.variant === 'chip')
 
@@ -160,10 +156,6 @@ const isTitleOnly = computed(() =>
   props.subtitle !== undefined
     ? !props.subtitle
     : !detailLines.value.some(Boolean),
-)
-
-const iconSize = computed(() =>
-  isTitleOnly.value ? scale.value.icon : scale.value.iconWithDetails,
 )
 
 /**
@@ -284,9 +276,9 @@ function onClick() {
               "
             >
               <ClockIcon :class="scale.detailIcon" class="shrink-0" />
-              <span v-if="item.openState === 'open'">{{ t('place.listItem.openNow') }}</span>
-              <span v-else-if="item.openState === 'closed'">{{ t('place.hours.closed') }}</span>
               <span v-if="item.hoursText">{{ item.hoursText }}</span>
+              <span v-else-if="item.openState === 'open'">{{ t('place.listItem.openNow') }}</span>
+              <span v-else-if="item.openState === 'closed'">{{ t('place.hours.closed') }}</span>
             </span>
           </div>
 

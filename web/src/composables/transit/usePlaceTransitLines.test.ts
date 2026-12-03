@@ -5,6 +5,7 @@
  */
 import { describe, test, expect, beforeEach } from 'vitest'
 import { computed, ref } from 'vue'
+import { createPinia, setActivePinia } from 'pinia'
 import {
   setPlaceTransitLines,
   usePlaceTransitLines,
@@ -21,6 +22,7 @@ let seq = 0
 let place: ReturnType<typeof ref<string>>
 
 beforeEach(() => {
+  setActivePinia(createPinia())
   place = ref(`place-${++seq}`)
 })
 

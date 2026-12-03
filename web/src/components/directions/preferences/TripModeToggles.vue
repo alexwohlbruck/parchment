@@ -3,10 +3,10 @@ import { useId } from 'vue'
 import { Switch } from '@/components/ui/switch'
 import { Label } from '@/components/ui/label'
 import { SettingsItem } from '@/components/settings'
-import { TRIP_MODE_TOKENS } from '@/types/multimodal.types'
-import { RIDESHARE_ENABLED } from '@/stores/directions.store'
+import { TRIP_MODE_TOKENS } from '@/types/trip.types'
+import { RIDESHARE_ENABLED } from '@/stores/directions/directions.store'
 import { useNavigationPreferencesStore } from '@/stores/preferences/navigation-preferences.store'
-import { getModeIcon } from '@/lib/directions/travel-mode-icons'
+import { getModeIcon } from '@/components/directions/travel-mode-icons'
 import type { PreferenceLayout } from '@/composables/directions/useRoutingPreferenceControls'
 
 defineProps<{ layout?: PreferenceLayout }>()

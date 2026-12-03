@@ -1,6 +1,7 @@
 import { offersArrivalPointsIn } from '@server/lib/place/arrival-points'
 import type { AutocompleteResult } from '@/types/search.types'
 import type { Waypoint } from '@/types/map.types'
+import { CURRENT_LOCATION_ID } from '@/lib/directions/current-location'
 
 /**
  * Rows a place's arrival points take before the rest fold behind "N more":
@@ -20,7 +21,7 @@ export interface ArrivalTarget {
  * point, which the server falls back on for a dropped pin or a geocoded address.
  */
 export function arrivalTarget(waypoint: Waypoint | null | undefined): ArrivalTarget | null {
-  if (!waypoint?.lngLat || waypoint.place?.id === 'current-location') return null
+  if (!waypoint?.lngLat || waypoint.place?.id === CURRENT_LOCATION_ID) return null
   const id = waypoint.place?.id
   return {
     ...(id?.startsWith('osm/') && { id }),

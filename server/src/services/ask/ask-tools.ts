@@ -1,17 +1,17 @@
 import { bbox, booleanPointInPolygon, circle, point } from '@turf/turf'
-import {
-  lookupPlacesByNameAndLocation,
-  lookupEnrichedPlaceById,
-} from '../place.service'
-import { searchByCategory } from '../search.service'
-import { categoryService } from '../category.service'
-import { routingService } from '../routing.service'
-import { searchAlongNavRoute } from '../route-search.service'
-import { MODE_COSTING, type RerouteMode } from '../reroute.service'
+import { lookupEnrichedPlaceById } from '../place/place-enrichment.service'
+import { lookupPlacesByNameAndLocation } from '../place/place-lookup.service'
+import { searchByCategory } from '../search/search.service'
+import { categoryService } from '../search/category.service'
+import { routingService } from '../directions/routing.service'
+import { searchAlongNavRoute } from '../directions/route-search.service'
+import { MODE_COSTING } from '../directions/reroute.service'
+import { type RerouteMode } from '../../types/reroute.types'
 import { samplePoints } from '../../lib/ask/route-sample'
 import { distanceText } from '../../lib/ask/distance-text'
 import type { Location } from '../../types/valhalla.types'
-import { getPermissions, hasPermission } from '../auth.service'
+import { hasPermission } from '../auth/auth.service'
+import { getPermissions } from '../auth/permissions.service'
 import { PermissionId } from '../../types/auth.types'
 import {
   describePlace,
@@ -42,7 +42,7 @@ import {
   type AskTool,
 } from './ask-tool-base'
 import { reachPolygon } from './ask-reach'
-import { reverseGeocode } from '../geocoding.service'
+import { reverseGeocode } from '../search/geocoding.service'
 import { transitTools } from './ask-transit-tools'
 import { environmentTools } from './ask-environment-tools'
 import { tripTools } from './ask-trip-tools'

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { SHEET_CHROME_BAR } from '@/lib/sheet/sheet-context'
 import { useShareLink } from '@/composables/useShareLink'
 import OfflineDataNotice from '@/components/offline/OfflineDataNotice.vue'
 import {
@@ -9,15 +10,13 @@ import {
   onUnmounted,
   nextTick,
   toRef,
-  type Ref,
 } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { LngLat } from 'maplibre-gl'
-import { useDirectionsService } from '@/services/directions.service'
-import { getPrimaryPhoto, getLogoPhoto } from '@/types/place.types'
+import { useDirectionsService } from '@/services/directions/directions.service'
 import type { Place } from '@/types/place.types'
-import { findScrollAncestor } from '@/lib/scroll'
+import { findScrollAncestor } from '@/lib/scroll-ancestor'
 import { Skeleton, SkeletonText } from '@/components/ui/skeleton'
 
 import PlaceHeader from './header/PlaceHeader.vue'
@@ -80,31 +79,6 @@ const { peekRef } = useSheetPeek()
 const router = useRouter()
 const directionsService = useDirectionsService()
 
-const imageLoading = ref(false)
-const logoLoading = ref(false)
-const imageError = ref(false)
-const logoError = ref(false)
-const placeImageLoaded = ref(false)
-const brandLogoLoaded = ref(false)
-const currentPhotoIndex = ref(0)
-
-// Reset loading and error states when place changes
-watch(
-  () => props.place,
-  newPlace => {
-    if (newPlace) {
-      const primaryPhoto = getPrimaryPhoto(newPlace)
-      const logoPhoto = getLogoPhoto(newPlace)
-      imageLoading.value = !!primaryPhoto && !placeImageLoaded.value
-      logoLoading.value = !!logoPhoto && !brandLogoLoaded.value
-      imageError.value = false
-      logoError.value = false
-      placeImageLoaded.value = false
-      currentPhotoIndex.value = 0
-    }
-  },
-)
-
 const { t, te } = useI18n()
 const route = useRoute()
 
@@ -113,11 +87,8 @@ const coordinates = computed(() => {
   return props.place.geometry.value.center
 })
 
-// ── Tabs ────────────────────────────────────────────────────────────────────
-// Overview + Reviews are built-in; widgets that used to open a full sub-page
-// (Related / Visits / Departures) register their own tab at runtime. The
-// active tab lives in the URL as `?tab=` so it's shareable; we use `replace`
-// so switching tabs doesn't pile up browser-history entries.
+// Overview and Reviews are built in; widgets register further tabs at runtime.
+// The active tab lives in the URL as `?tab=`, set with `replace` to add no history.
 const { canReview } = useCanReviewPlace(toRef(props, 'place'))
 const hasReviewsTab = computed(
   () => (props.place?.reviews?.length ?? 0) > 0 || canReview.value,
@@ -153,7 +124,7 @@ const showTabs = computed(
 // nav buttons / safe-area) and fades in an opaque backing under the chrome as
 // you scroll. Mirrors the pinned-header pattern in Directions.vue. No-op on
 // desktop (LeftSheet doesn't expose the injection).
-const sheetChromeBar = inject<Ref<boolean> | null>('sheetChromeBar', null)
+const sheetChromeBar = inject(SHEET_CHROME_BAR, null)
 watch(
   showTabs,
   (on) => {
@@ -321,26 +292,6 @@ const placeCommands = computed(() => {
 })
 
 useContextualCommands(() => props.place?.name?.value, placeCommands)
-
-function handlePlaceImageLoad() {
-  placeImageLoaded.value = true
-  imageLoading.value = false
-}
-
-function handleBrandLogoLoad() {
-  brandLogoLoaded.value = true
-  logoLoading.value = false
-}
-
-function handlePlaceImageError() {
-  imageError.value = true
-  imageLoading.value = false
-}
-
-function handleBrandLogoError() {
-  logoError.value = true
-  logoLoading.value = false
-}
 </script>
 
 <template>
@@ -354,9 +305,6 @@ function handleBrandLogoError() {
             <slot name="header">
               <PlaceHeader
                 :place="place"
-                @close="router.push({ name: AppRoute.MAP })"
-                @logoLoaded="handleBrandLogoLoad"
-                @logoError="handleBrandLogoError"
               />
             </slot>
 
@@ -390,8 +338,6 @@ function handleBrandLogoError() {
             <PlaceGallery
               class="ml-[-0.75rem] mr-[-0.75rem] w-[calc(100%+1.5rem)]"
               :place="place"
-              @imageLoaded="handlePlaceImageLoad"
-              @imageError="handlePlaceImageError"
             />
 
             <!-- The Overview content is always mounted (force-mount) so the

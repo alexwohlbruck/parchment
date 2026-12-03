@@ -9,7 +9,8 @@
 
 import { sameRun } from '@server/lib/transit/same-run'
 import { splitFeedId } from '@/lib/transit/transit-alerts'
-import type { TransitVehiclePosition } from '@/types/multimodal.types'
+import type { TransitVehiclePosition } from '@/types/trip.types'
+import { routeHex } from '@/lib/transit/transit-bullets'
 
 /** A stop the map may have to place, in the one shape both a route's stop
  *  list and a leg's stop list reduce to. */
@@ -91,7 +92,7 @@ export function focusedLegs(trip: { segments?: unknown[] } | null | undefined): 
       // A flattened segment's own id follows the run guidance has moved it to.
       tripId: local('tripId' in seg ? seg.tripId : td?.trip?.id),
       stops,
-      color: color ? (color.startsWith('#') ? color : `#${color}`) : null,
+      color: color ? routeHex(color) : null,
       shortName: td?.route?.shortName ?? td?.shortName ?? null,
       longName: td?.route?.longName ?? null,
     })

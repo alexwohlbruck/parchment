@@ -3,7 +3,7 @@
   "info": {
     "title": "Parchment API Docs",
     "description": "Development documentation",
-    "version": "0.1"
+    "version": "0.28.3"
   },
   "tags": [
     {
@@ -97,6 +97,58 @@
     {
       "name": "Weather",
       "description": "Weather data"
+    },
+    {
+      "name": "Environment",
+      "description": "Air quality and wildfire map overlays"
+    },
+    {
+      "name": "OSM",
+      "description": "OpenStreetMap account, presets and edits"
+    },
+    {
+      "name": "Notes",
+      "description": "OpenStreetMap notes"
+    },
+    {
+      "name": "Vehicles",
+      "description": "The user's own cars and bikes"
+    },
+    {
+      "name": "Subscriptions",
+      "description": "Plans, checkout and billing"
+    },
+    {
+      "name": "Speech",
+      "description": "Spoken guidance voices and synthesis"
+    },
+    {
+      "name": "Realtime",
+      "description": "Live event connection and tickets"
+    },
+    {
+      "name": "Public",
+      "description": "Collections, routes and canvases shared by public link"
+    },
+    {
+      "name": "Crypto",
+      "description": "Per-device secrets that wrap the identity seed"
+    },
+    {
+      "name": "WrappedKeys",
+      "description": "Passkey-wrapped copies of the master key"
+    },
+    {
+      "name": "PersonalBlob",
+      "description": "End-to-end encrypted personal data blobs"
+    },
+    {
+      "name": "DeviceTransfer",
+      "description": "Moving an identity to another device"
+    },
+    {
+      "name": "KmRotation",
+      "description": "Master key rotation"
     },
     {
       "name": "Feedback",
@@ -8606,6 +8658,10 @@
           }
         ],
         "operationId": "getEnvironmentTilesAqiByZByXByY",
+        "tags": [
+          "Environment"
+        ],
+        "summary": "Air quality heatmap tile",
         "responses": {
           "200": {}
         }
@@ -8624,6 +8680,10 @@
           }
         ],
         "operationId": "getEnvironmentAir-quality",
+        "tags": [
+          "Environment"
+        ],
+        "summary": "Air quality stations in a bounding box",
         "responses": {
           "200": {}
         }
@@ -8650,6 +8710,10 @@
           }
         ],
         "operationId": "getEnvironmentWildfireHotspots",
+        "tags": [
+          "Environment"
+        ],
+        "summary": "Active fire hotspots in a bounding box",
         "responses": {
           "200": {}
         }
@@ -8668,6 +8732,10 @@
           }
         ],
         "operationId": "getEnvironmentWildfirePerimeters",
+        "tags": [
+          "Environment"
+        ],
+        "summary": "Wildfire perimeters in a bounding box",
         "responses": {
           "200": {}
         }
@@ -8686,6 +8754,10 @@
           }
         ],
         "operationId": "getEnvironmentWildfireSmoke",
+        "tags": [
+          "Environment"
+        ],
+        "summary": "Smoke plumes in a bounding box",
         "responses": {
           "200": {}
         }
@@ -13683,6 +13755,825 @@
         }
       }
     },
+    "/library/import/resolve": {
+      "post": {
+        "parameters": [],
+        "responses": {
+          "200": {
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "status": {
+                  "anyOf": [
+                    {
+                      "const": "matched",
+                      "type": "string"
+                    },
+                    {
+                      "const": "located",
+                      "type": "string"
+                    },
+                    {
+                      "const": "guessed",
+                      "type": "string"
+                    },
+                    {
+                      "const": "missing",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "place": {
+                  "nullable": true,
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "externalIds": {
+                          "type": "object",
+                          "patternProperties": {
+                            "^(.*)$": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "address": {
+                          "nullable": true,
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "lat": {
+                          "type": "number"
+                        },
+                        "lng": {
+                          "type": "number"
+                        },
+                        "icon": {
+                          "type": "string"
+                        },
+                        "iconPack": {
+                          "anyOf": [
+                            {
+                              "const": "lucide",
+                              "type": "string"
+                            },
+                            {
+                              "const": "maki",
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "category": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "externalIds",
+                        "name",
+                        "address",
+                        "lat",
+                        "lng"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "key",
+                "status",
+                "place"
+              ]
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "key": {
+                        "type": "string"
+                      },
+                      "status": {
+                        "anyOf": [
+                          {
+                            "const": "matched",
+                            "type": "string"
+                          },
+                          {
+                            "const": "located",
+                            "type": "string"
+                          },
+                          {
+                            "const": "guessed",
+                            "type": "string"
+                          },
+                          {
+                            "const": "missing",
+                            "type": "string"
+                          }
+                        ]
+                      },
+                      "place": {
+                        "nullable": true,
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "externalIds": {
+                                "type": "object",
+                                "patternProperties": {
+                                  "^(.*)$": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "address": {
+                                "nullable": true,
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "lat": {
+                                "type": "number"
+                              },
+                              "lng": {
+                                "type": "number"
+                              },
+                              "icon": {
+                                "type": "string"
+                              },
+                              "iconPack": {
+                                "anyOf": [
+                                  {
+                                    "const": "lucide",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "maki",
+                                    "type": "string"
+                                  }
+                                ]
+                              },
+                              "category": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "externalIds",
+                              "name",
+                              "address",
+                              "lat",
+                              "lng"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "key",
+                      "status",
+                      "place"
+                    ]
+                  }
+                }
+              },
+              "multipart/form-data": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "key": {
+                        "type": "string"
+                      },
+                      "status": {
+                        "anyOf": [
+                          {
+                            "const": "matched",
+                            "type": "string"
+                          },
+                          {
+                            "const": "located",
+                            "type": "string"
+                          },
+                          {
+                            "const": "guessed",
+                            "type": "string"
+                          },
+                          {
+                            "const": "missing",
+                            "type": "string"
+                          }
+                        ]
+                      },
+                      "place": {
+                        "nullable": true,
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "externalIds": {
+                                "type": "object",
+                                "patternProperties": {
+                                  "^(.*)$": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "address": {
+                                "nullable": true,
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "lat": {
+                                "type": "number"
+                              },
+                              "lng": {
+                                "type": "number"
+                              },
+                              "icon": {
+                                "type": "string"
+                              },
+                              "iconPack": {
+                                "anyOf": [
+                                  {
+                                    "const": "lucide",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "maki",
+                                    "type": "string"
+                                  }
+                                ]
+                              },
+                              "category": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "externalIds",
+                              "name",
+                              "address",
+                              "lat",
+                              "lng"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "key",
+                      "status",
+                      "place"
+                    ]
+                  }
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "key": {
+                        "type": "string"
+                      },
+                      "status": {
+                        "anyOf": [
+                          {
+                            "const": "matched",
+                            "type": "string"
+                          },
+                          {
+                            "const": "located",
+                            "type": "string"
+                          },
+                          {
+                            "const": "guessed",
+                            "type": "string"
+                          },
+                          {
+                            "const": "missing",
+                            "type": "string"
+                          }
+                        ]
+                      },
+                      "place": {
+                        "nullable": true,
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "externalIds": {
+                                "type": "object",
+                                "patternProperties": {
+                                  "^(.*)$": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "address": {
+                                "nullable": true,
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "lat": {
+                                "type": "number"
+                              },
+                              "lng": {
+                                "type": "number"
+                              },
+                              "icon": {
+                                "type": "string"
+                              },
+                              "iconPack": {
+                                "anyOf": [
+                                  {
+                                    "const": "lucide",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "maki",
+                                    "type": "string"
+                                  }
+                                ]
+                              },
+                              "category": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "externalIds",
+                              "name",
+                              "address",
+                              "lat",
+                              "lng"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "key",
+                      "status",
+                      "place"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "operationId": "postLibraryImportResolve",
+        "tags": [
+          "Library"
+        ],
+        "summary": "Find saved places from another app on the map",
+        "description": "Locates up to 25 places read from a Google Maps export, by coordinates or by Google's place id, and matches each to an OpenStreetMap place nearby with the same name. `near` steers name searches when no place in the batch has coordinates. Nothing is saved.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "places": {
+                    "maxItems": 25,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "key": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "maxLength": 500,
+                          "type": "string"
+                        },
+                        "lat": {
+                          "minimum": -90,
+                          "maximum": 90,
+                          "type": "number"
+                        },
+                        "lng": {
+                          "minimum": -180,
+                          "maximum": 180,
+                          "type": "number"
+                        },
+                        "address": {
+                          "maxLength": 500,
+                          "type": "string"
+                        },
+                        "googleCid": {
+                          "pattern": "^[0-9]{1,20}$",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "key",
+                        "name"
+                      ]
+                    }
+                  },
+                  "near": {
+                    "type": "object",
+                    "properties": {
+                      "lat": {
+                        "minimum": -90,
+                        "maximum": 90,
+                        "type": "number"
+                      },
+                      "lng": {
+                        "minimum": -180,
+                        "maximum": 180,
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "lat",
+                      "lng"
+                    ]
+                  }
+                },
+                "required": [
+                  "places"
+                ]
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "places": {
+                    "maxItems": 25,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "key": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "maxLength": 500,
+                          "type": "string"
+                        },
+                        "lat": {
+                          "minimum": -90,
+                          "maximum": 90,
+                          "type": "number"
+                        },
+                        "lng": {
+                          "minimum": -180,
+                          "maximum": 180,
+                          "type": "number"
+                        },
+                        "address": {
+                          "maxLength": 500,
+                          "type": "string"
+                        },
+                        "googleCid": {
+                          "pattern": "^[0-9]{1,20}$",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "key",
+                        "name"
+                      ]
+                    }
+                  },
+                  "near": {
+                    "type": "object",
+                    "properties": {
+                      "lat": {
+                        "minimum": -90,
+                        "maximum": 90,
+                        "type": "number"
+                      },
+                      "lng": {
+                        "minimum": -180,
+                        "maximum": 180,
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "lat",
+                      "lng"
+                    ]
+                  }
+                },
+                "required": [
+                  "places"
+                ]
+              }
+            },
+            "text/plain": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "places": {
+                    "maxItems": 25,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "key": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "maxLength": 500,
+                          "type": "string"
+                        },
+                        "lat": {
+                          "minimum": -90,
+                          "maximum": 90,
+                          "type": "number"
+                        },
+                        "lng": {
+                          "minimum": -180,
+                          "maximum": 180,
+                          "type": "number"
+                        },
+                        "address": {
+                          "maxLength": 500,
+                          "type": "string"
+                        },
+                        "googleCid": {
+                          "pattern": "^[0-9]{1,20}$",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "key",
+                        "name"
+                      ]
+                    }
+                  },
+                  "near": {
+                    "type": "object",
+                    "properties": {
+                      "lat": {
+                        "minimum": -90,
+                        "maximum": 90,
+                        "type": "number"
+                      },
+                      "lng": {
+                        "minimum": -180,
+                        "maximum": 180,
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "lat",
+                      "lng"
+                    ]
+                  }
+                },
+                "required": [
+                  "places"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/library/import/apple-guide": {
+      "post": {
+        "parameters": [],
+        "operationId": "postLibraryImportApple-guide",
+        "tags": [
+          "Library"
+        ],
+        "summary": "Read a shared Apple Maps guide",
+        "description": "Reads a shared Apple Maps guide from its public web page and matches its first 300 places to OpenStreetMap places. Nothing is saved.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "maxLength": 8192,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "url"
+                ]
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "maxLength": 8192,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "url"
+                ]
+              }
+            },
+            "text/plain": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "maxLength": 8192,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "url"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/library/import/notes": {
+      "post": {
+        "parameters": [],
+        "operationId": "postLibraryImportNotes",
+        "tags": [
+          "Library"
+        ],
+        "summary": "Ask mappers to add imported places",
+        "description": "Leaves an OpenStreetMap note, as the user's linked OSM account, for each of up to 20 places. A place already on the map, or with an open note naming it, is skipped. Outcomes are in request order: noted, mapped, already-noted, no-account or failed.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "places": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "minLength": 1,
+                          "maxLength": 200,
+                          "type": "string"
+                        },
+                        "lat": {
+                          "type": "number"
+                        },
+                        "lng": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "lat",
+                        "lng"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "places"
+                ]
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "places": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "minLength": 1,
+                          "maxLength": 200,
+                          "type": "string"
+                        },
+                        "lat": {
+                          "type": "number"
+                        },
+                        "lng": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "lat",
+                        "lng"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "places"
+                ]
+              }
+            },
+            "text/plain": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "places": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "minLength": 1,
+                          "maxLength": 200,
+                          "type": "string"
+                        },
+                        "lat": {
+                          "type": "number"
+                        },
+                        "lng": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "lat",
+                        "lng"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "places"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {}
+        }
+      }
+    },
     "/library/layers": {
       "get": {
         "operationId": "getLibraryLayers",
@@ -16714,6 +17605,10 @@
           }
         ],
         "operationId": "getLocation-history",
+        "tags": [
+          "Location"
+        ],
+        "summary": "Location history for a time range",
         "responses": {
           "200": {}
         }
@@ -16788,6 +17683,10 @@
           }
         ],
         "operationId": "getLocation-historyPlace",
+        "tags": [
+          "Location"
+        ],
+        "summary": "Visit history for a place",
         "responses": {
           "200": {}
         }
@@ -20088,7 +20987,7 @@
           "Search"
         ],
         "summary": "Search for places",
-        "description": "Place matches are ranked by text relevance decayed with distance from lat/lng, so nearby matches lead and a distant match surfaces only when nothing closer matches. Exact-name cities and towns are listed first.\n\nA full search (`autocomplete=false`) carries `match` when the query clearly means one result: a typed coordinate, the category it names (a category scoring 0.8 or more), a brand named exactly what was typed, the nearest address with the typed house number and street, or a top-ranked place or transit line whose name holds every typed word and that no other place nearby shares. Clients open it directly instead of listing results.\n\nEvery response also carries `intent`: `lookup` for a name or address, `browse` for a category with filters category search can apply exactly (`category`, `attributes`, `tags` and `openNow`, e.g. \"cafes with outdoor seating open now\"), or `ask` for a query that needs judgement, such as \"quiet cafe for a date\" or a question.",
+        "description": "Place matches are ranked by text relevance decayed with distance from lat/lng, so nearby matches lead and a distant match surfaces only when nothing closer matches. Exact-name cities and towns are listed first.\n\nA full search (`autocomplete=false`) carries `match` when the query clearly means one result: a typed coordinate, the category it names (a category scoring 0.8 or more), a brand named exactly what was typed, the nearest address with the typed house number and street, or a top-ranked place or transit line whose name holds every typed word and that no other place nearby shares. Clients open it directly instead of listing results.\n\nEvery response also carries `intent`: `lookup` for a name or address, `browse` for a category with filters category search can apply exactly (`category`, `attributes`, `tags`, `openNow`, `openUntil` and `openAt`, e.g. \"cafes with outdoor seating open now\", \"cafes open until 10pm\" or \"bakeries open at 6am\"), or `ask` for a query that needs judgement, such as \"quiet cafe for a date\" or a question.",
         "responses": {
           "200": {}
         }
@@ -26604,6 +27503,10 @@
           }
         ],
         "operationId": "getWeather",
+        "tags": [
+          "Weather"
+        ],
+        "summary": "Current weather and air quality at a point",
         "responses": {
           "200": {}
         }

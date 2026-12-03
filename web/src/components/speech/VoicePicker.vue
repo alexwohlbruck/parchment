@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useNavigationPreferencesStore } from '@/stores/preferences/navigation-preferences.store'
 import { useSpeechCatalog } from '@/composables/speech/useSpeechCatalog'
-import { i18n, storedLocale, type Locale } from '@/lib/i18n'
+import { LOCALES, i18n, storedLocale, type Locale } from '@/lib/i18n'
 import { capitalize } from '@/lib/string'
 import { speak, unlockSpeech } from '@/services/speech/speech.service'
 import {
@@ -23,7 +23,6 @@ import type { SpeechVoice } from '@server/types/speech.types'
 
 const open = defineModel<boolean>('open', { default: false })
 
-const APP_LOCALES: Locale[] = ['en-US', 'es-ES']
 const AUTOMATIC = ''
 const ALL = 'all'
 const HOVER_PREVIEW_MS = 350
@@ -35,7 +34,7 @@ const { catalog } = useSpeechCatalog()
 const voices = computed(() => catalog.value?.voices ?? [])
 
 const locales = computed(() =>
-  APP_LOCALES.filter(locale => voices.value.some(v => baseLanguage(v.language) === baseLanguage(locale))),
+  LOCALES.filter(locale => voices.value.some(v => baseLanguage(v.language) === baseLanguage(locale))),
 )
 const targetLocale = ref<Locale>(storedLocale.value)
 const language = computed(() => baseLanguage(targetLocale.value))

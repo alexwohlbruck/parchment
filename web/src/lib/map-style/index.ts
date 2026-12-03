@@ -10,20 +10,19 @@
 export {
   buildMapStyle,
   buildSatelliteStyle,
-  buildRoadsOnlyStyle,
   buildLayers,
   maplibreProjection,
-  layerGroups,
   SOURCE,
   MAX_PITCH,
+} from './build'
+export { buildRoadsOnlyStyle } from './roads-only'
+export {
   BUILDING_HEIGHT_PROPERTY,
   BUILDING_HEIGHT_EXPRESSION,
   BUILDING_ROOF_EDGE_LAYER,
   BUILDING_BASE_EXPRESSION,
   BUILDING_MIN_HEIGHT_PROPERTY,
-} from './build'
-export type {
-  BasemapStyleOptions,
-  FlavorId,
-  PlaceCategoryId,
-} from './build'
+} from './building-paint'
+export { layerGroups } from './layer-groups'
+export type { BasemapStyleOptions } from './build'
+export type { FlavorId, PlaceCategoryId } from './tokens'

@@ -99,20 +99,6 @@ export abstract class BaseMarkerLayer {
   protected abstract getData(): MarkerData[]
 
   /**
-   * Get the ID prefix for this layer
-   */
-  getIdPrefix(): string {
-    return this.idPrefix
-  }
-
-  /**
-   * Get the z-index for this layer's markers
-   */
-  getZIndex(): number | undefined {
-    return this.zIndex
-  }
-
-  /**
    * Initialize the layer with map API
    */
   initialize(mapAPI: MapMarkerAPI) {

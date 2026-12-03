@@ -1,5 +1,5 @@
 import { api, apiFetchAuth } from '@/lib/api'
-import { i18n, storedLocale } from '@/lib/i18n'
+import { storedLocale, translate } from '@/lib/i18n'
 import { createSseParser } from '@/lib/ask/sse-events'
 import { useAskStore } from '@/stores/ask.store'
 import { useAskHistoryService } from '@/services/ask/ask-history.service'
@@ -9,9 +9,7 @@ import type { AskAccess, AskEvent, AskPoint, AskSkill, AskWhere } from '@/types/
 
 let controller: AbortController | null = null
 
-const t = (key: string) =>
-  (i18n.global as unknown as { t: (key: string) => string }).t(key)
-
+const t = translate
 
 export function useAskService() {
   const askStore = useAskStore()

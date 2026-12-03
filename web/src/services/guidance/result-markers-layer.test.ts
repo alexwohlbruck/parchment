@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from 'vitest'
 import { ResultMarkersLayer } from './result-markers-layer'
-import type { MapStrategy } from '@/services/map/providers/map.strategy'
+import type { MapStrategy } from '@/services/map/strategies/map-strategy'
 
 vi.mock('@/lib/map-style/badge-art', () => ({
   spriteLoaded: () => true,

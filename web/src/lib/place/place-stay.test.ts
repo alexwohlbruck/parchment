@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { addNights, dayLabelKey, defaultPlan, groupOffers, guestMarket, nightlyPrice, tableTime, upcomingDays } from '@/lib/place/place-stay'
-import type { StayOffer } from '@server/types/integration.types'
+import type { StayOffer } from '@/types/integrations.types'
 
 const afternoon = new Date(2026, 10, 25, 15, 0)
 

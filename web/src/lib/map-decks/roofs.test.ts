@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import { mercator, type Chain, type DeckSurface } from './decks'
+import { mercator } from './deck-geometry'
+import { type Chain, type DeckSurface } from './deck.types'
 import { roofCuts } from './roofs'
 
 describe('roofCuts', () => {

@@ -7,12 +7,12 @@
 
 import type { Layer } from '@/types/map.types'
 import type { Place } from '@/types/place.types'
-import { MapStrategy } from '@/services/map/providers/map.strategy'
+import { MapStrategy } from '@/services/map/strategies/map-strategy'
 import { watch } from 'vue'
 import { useSearchStore } from '@/stores/search.store'
 import { useThemeStore } from '@/stores/theme.store'
-import { useCategoryPaletteStore } from '@/stores/category-palette.store'
-import SearchResultMarker from '@/components/map/markers/SearchResultMarker.vue'
+import { useCategoryPaletteStore } from '@/stores/place/category-palette.store'
+import { markerComponent } from '@/services/map/marker-components'
 import {
   SEARCH_RESULTS_LAYER_ID,
   SEARCH_RESULTS_SOURCE_ID,
@@ -21,19 +21,15 @@ import {
   EMPTY_SEARCH_RESULTS_GEOJSON,
   searchResultLabelPaint,
   poiLabelLayout,
-} from '@/constants/layers'
-import { basemapPoiLook, type BasemapPoiLook } from '@/lib/map/basemap-poi-look'
-import { POINT_SOURCE_MAXZOOM } from '@/lib/map/point-source'
+} from '@/lib/layers/core-layers'
+import { basemapPoiLook, type BasemapPoiLook } from '@/lib/map/style/basemap-poi-look'
+import { POINT_SOURCE_MAXZOOM } from '@/lib/map/style/point-source'
 
 export function useSearchResultsLayerService() {
   // State tracking
   let searchResultsVueMarkers = new Map<string, any>()
   let searchResultsReactivityInitialized = false
   let searchResultsSourceInitialized = false
-
-  // ============================================================================
-  // LAYER CREATION
-  // ============================================================================
 
   function createSearchResultsLayer(look: BasemapPoiLook | null = null): Layer {
     const theme = useThemeStore()
@@ -61,10 +57,6 @@ export function useSearchResultsLayerService() {
       updatedAt: new Date().toISOString(),
     }
   }
-
-  // ============================================================================
-  // INITIALIZATION
-  // ============================================================================
 
   function initializeSearchResultsLayer(mapStrategy: MapStrategy) {
     // Skip if already initialized — but ask the map, not just the flag.
@@ -165,10 +157,6 @@ export function useSearchResultsLayerService() {
     searchResultsReactivityInitialized = true
   }
 
-  // ============================================================================
-  // DATA UPDATES
-  // ============================================================================
-
   function updateSearchResultsData(
     mapStrategy: MapStrategy,
     places: Place[],
@@ -192,7 +180,6 @@ export function useSearchResultsLayerService() {
       )
     }
 
-    // Update Vue markers
     updateSearchResultsVueMarkers(mapStrategy, places, hoveredPlaceId)
   }
 
@@ -204,10 +191,6 @@ export function useSearchResultsLayerService() {
     if (!mapStrategy) return
     updateSearchResultsVueMarkers(mapStrategy, places, hoveredPlaceId)
   }
-
-  // ============================================================================
-  // VUE MARKERS
-  // ============================================================================
 
   function updateSearchResultsVueMarkers(
     mapStrategy: MapStrategy,
@@ -231,7 +214,7 @@ export function useSearchResultsLayerService() {
       const marker = mapStrategy.addVueMarker(
         markerId,
         { lat, lng },
-        SearchResultMarker,
+        markerComponent('searchResult'),
         {
           place,
           isHovered: hoveredPlaceId === place.id,
@@ -260,10 +243,6 @@ export function useSearchResultsLayerService() {
     })
   }
 
-  // ============================================================================
-  // CLEANUP
-  // ============================================================================
-
   function removeSearchResultsLayer(mapStrategy: MapStrategy) {
     if (!mapStrategy) return
 
@@ -282,17 +261,6 @@ export function useSearchResultsLayerService() {
     searchResultsReactivityInitialized = false
     searchResultsSourceInitialized = false
   }
-
-  function resetLayerState() {
-    // Reset all layer initialization flags when map changes
-    searchResultsReactivityInitialized = false
-    searchResultsSourceInitialized = false
-    searchResultsVueMarkers.clear()
-  }
-
-  // ============================================================================
-  // HELPER FUNCTIONS
-  // ============================================================================
 
   function createResultsGeoJSON(places: Place[]) {
     const features = places
@@ -338,6 +306,5 @@ export function useSearchResultsLayerService() {
     updateSearchResultsData,
     updateSearchResultsHoverState,
     removeSearchResultsLayer,
-    resetLayerState,
   }
 }

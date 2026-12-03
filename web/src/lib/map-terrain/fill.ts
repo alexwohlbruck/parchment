@@ -12,9 +12,9 @@
  * `landmark-coverage.ts`), then read into each elevation tile by position,
  * so neighbouring tiles agree at their seams whatever zoom they are.
  */
-import type { Bounds, Point } from '@/lib/map-decks/decks'
-import type { Coverage } from '@/lib/map-objects/landmark-coverage'
-import type { Elevation } from './carve'
+import type { Bounds, Point } from '@/lib/map-decks/deck.types'
+import type { Coverage } from '@/lib/map-objects/landmarks/landmark-coverage'
+import type { Elevation } from './footprint-carve'
 
 /** Metres past what the model covers that are filled too: lidar blurs a podium's edge over a pixel or two. */
 export const FILL_MARGIN_M = 2

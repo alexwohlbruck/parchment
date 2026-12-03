@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { galacticRotation } from './celestial'
-import { siderealAngle } from '@/lib/map/sun-position'
+import { siderealAngle } from '@/lib/map/lighting/sun-position'
 
 const date = new Date('2026-10-20T18:00:00Z')
 function project(ra: number, dec: number) {

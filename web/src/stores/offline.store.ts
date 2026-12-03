@@ -3,8 +3,8 @@ import { computed, ref, watch } from 'vue'
 import { useEventListener, useStorage } from '@vueuse/core'
 import { isOffline, onReconnected } from '@/lib/connectivity'
 import { planRegion } from '@/lib/offline/region-plan'
-import { TIMETABLE_REFRESH_MS } from '@/lib/offline/packages'
-import { isExpired } from '@/lib/offline/expiry'
+import { TIMETABLE_REFRESH_MS } from '@/lib/offline/offline-packages'
+import { isExpired } from '@/lib/offline/keep-until'
 import {
   downloadRegion,
   isOfflineStorageSupported,

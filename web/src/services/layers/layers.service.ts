@@ -1,20 +1,6 @@
-/**
- * Layers Service (Main Coordinator)
- * 
- * Central coordinator for all layer-related operations. Delegates to specialized services
- * for specific functionality while providing a unified interface.
- * 
- * This service acts as a facade, composing functionality from:
- * - Core services (CRUD, visibility)
- * - Feature services (transit - for click handlers)
- * 
- * Note: Other feature-specific services (search results, place polygons, street view, markers)
- * are now called directly where they're used, rather than re-exported through this service.
- */
-
-import type { Layer, LayerGroup } from '@/types/map.types'
+import type { Layer } from '@/types/map.types'
 import { NON_OVERLAY_LAYER_TYPES } from '@/types/map.types'
-import { MapStrategy } from '@/services/map/providers/map.strategy'
+import { MapStrategy } from '@/services/map/strategies/map-strategy'
 import { toRaw } from 'vue'
 import { isTransitStopLayer } from '@/lib/transit/transitland-layers'
 
@@ -43,33 +29,6 @@ export function useLayersService() {
   const searchResultsService = useSearchResultsLayerService()
   const transitService = useTransitLayersService()
   const dayNightService = useDayNightLayerService()
-
-  // ============================================================================
-  // CORE CRUD OPERATIONS
-  // Delegated to layer-crud.service.ts
-  // ============================================================================
-
-  const {
-    getLayers,
-    createLayer,
-    updateLayer,
-    deleteLayer,
-    getLayerGroups,
-    createLayerGroup,
-    updateLayerGroup,
-    deleteLayerGroup,
-    reorderLayers,
-    moveLayer,
-    moveLayerGroup,
-    getDefaultTemplates,
-    getDefaultUserState,
-    upsertDefaultUserState,
-    clearDefaultUserState,
-  } = crudService
-
-  // ============================================================================
-  // MAP INTEGRATION
-  // ============================================================================
 
   /**
    * Initialize all layers on the map
@@ -109,9 +68,6 @@ export function useLayersService() {
     })
   }
 
-  /**
-   * Add a single layer to the map
-   */
   function addLayerToMap(layer: Layer, mapStrategy?: MapStrategy) {
     if (!mapStrategy) return
     const plainLayer = toRaw(layer)
@@ -131,9 +87,6 @@ export function useLayersService() {
     mapStrategy.addLayer(plainLayer)
   }
 
-  /**
-   * Remove a layer from the map
-   */
   function removeLayerFromMap(
     layerId: Layer['configuration']['id'],
     mapStrategy?: MapStrategy,
@@ -141,11 +94,6 @@ export function useLayersService() {
     if (!mapStrategy) return
     mapStrategy.removeLayer(layerId)
   }
-
-  // ============================================================================
-  // VISIBILITY MANAGEMENT
-  // Delegated to layer-visibility.service.ts
-  // ============================================================================
 
   const {
     toggleLayerVisibility,
@@ -155,30 +103,7 @@ export function useLayersService() {
     setGroupShownInSelector,
   } = visibilityService
 
-  // ============================================================================
-  // PUBLIC API
-  // ============================================================================
-
   return {
-    // Core CRUD operations
-    getLayers,
-    createLayer,
-    updateLayer,
-    deleteLayer,
-    getLayerGroups,
-    createLayerGroup,
-    updateLayerGroup,
-    deleteLayerGroup,
-    reorderLayers,
-    moveLayer,
-    moveLayerGroup,
-
-    // Default layer operations
-    getDefaultTemplates,
-    getDefaultUserState,
-    upsertDefaultUserState,
-    clearDefaultUserState,
-
     // Map integration
     initializeLayers,
     addLayerToMap,

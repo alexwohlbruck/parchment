@@ -21,7 +21,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import TripLegChips from '@/components/directions/TripLegChips.vue'
 import { formatTimeRange } from '@/lib/directions/trip-display'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { useAppService } from '@/services/app.service'
 import { useSavedTripsService } from '@/services/library/saved-trips.service'
 import { useTripShare } from '@/composables/directions/useTripShare'

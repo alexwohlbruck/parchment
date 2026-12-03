@@ -9,12 +9,12 @@ import { modeProfile } from '@/lib/guidance/mode-profiles'
 import { SPEED_DISPLAYS } from '@/lib/guidance/speed-display'
 import { canSearchAhead } from '@/services/guidance/route-search.service'
 import { canReroute } from '@/services/guidance/reroute.service'
-import { useGuidanceStore } from '@/stores/guidance.store'
+import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import { SOUND_MODES } from '@/lib/guidance/guidance-preferences'
 import { puckMode } from '@/lib/guidance/vehicle-indicator'
 import VehiclePicker from '../VehiclePicker.vue'
 import LiveTripTimeline from '../LiveTripTimeline.vue'
-import { useGuidanceContext } from '../context'
+import { useGuidanceContext } from '@/components/guidance/guidance-context'
 
 const { t } = useI18n()
 const guidance = useGuidanceStore()

@@ -18,8 +18,8 @@ import { users } from '../../schema/users.schema'
 import { collections } from '../../schema/library.schema'
 import { shares, incomingShares } from '../../schema/shares.schema'
 import { friendships } from '../../schema/friendships.schema'
-import { generateId } from '../../util'
-import { buildHandle } from '../federation.service'
+import { generateId } from '../../lib/id'
+import { buildHandle } from '../federation/federation.service'
 import {
   resolveCollectionRecipients,
   resolveFriendshipRecipients,

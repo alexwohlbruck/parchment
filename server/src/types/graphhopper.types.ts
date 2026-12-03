@@ -96,7 +96,6 @@ export interface GraphHopperInstruction {
   last_heading?: number
 }
 
-// Error response
 export interface GraphHopperErrorResponse {
   message: string
   hints?: Array<{

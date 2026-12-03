@@ -31,8 +31,8 @@ import {
 } from 'lucide-vue-next'
 import type { IsochroneMode } from '@server/types/isochrone.types'
 import { useMapService } from '@/services/map/map.service'
-import { useMapToolsStore } from '@/stores/map-tools.store'
-import { useIsochroneStore } from '@/stores/isochrone.store'
+import { useMapToolsStore } from '@/stores/map/map-tools.store'
+import { useIsochroneStore } from '@/stores/directions/isochrone.store'
 import { useAppStore } from '@/stores/app.store'
 import { mapEventBus } from '@/lib/event-bus'
 import { useHotkeys } from '@/composables/useHotkeys'
@@ -54,7 +54,7 @@ import {
   ISOCHRONE_FILL_LAYER_ID,
   ISOCHRONE_LINE_LAYER_ID,
   ISOCHRONE_SOURCE_ID,
-} from '@/constants/layers'
+} from '@/lib/layers/tool-layers'
 import MeasureDot from './MeasureDot.vue'
 import MeasureExportActions from './MeasureExportActions.vue'
 import MeasureToolPanel from './MeasureToolPanel.vue'
@@ -134,8 +134,6 @@ const errorMessage = computed(() => {
     : (error.value ?? t('isochrone.errorGeneric'))
 })
 
-// ── Map layers ──────────────────────────────────────────────────────
-
 const { color: bandColor } = useAreaLayer(
   {
     source: ISOCHRONE_SOURCE_ID,
@@ -145,8 +143,6 @@ const { color: bandColor } = useAreaLayer(
   () => isActive.value,
   () => (bands.value.length ? bandsToGeoJson(bands.value) : EMPTY_ISOCHRONE_GEOJSON),
 )
-
-// ── Origin marker ───────────────────────────────────────────────────
 
 function removeOriginMarker() {
   mapService.removeMarker?.(ORIGIN_MARKER_ID)
@@ -176,8 +172,6 @@ function syncOriginMarker() {
   )
 }
 
-// ── Map click ───────────────────────────────────────────────────────
-
 let clickHandler: ((data: { lngLat: LngLat }) => void) | null = null
 
 function setupClickOverride() {
@@ -192,8 +186,6 @@ function teardownClickOverride() {
   mapEventBus.removeOverride('click', clickHandler)
   clickHandler = null
 }
-
-// ── Lifecycle ───────────────────────────────────────────────────────
 
 function activate() {
   setupClickOverride()

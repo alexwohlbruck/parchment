@@ -5,6 +5,7 @@ import type { LngLat } from '@/types/map.types'
 import type { LaneArrow, LanePlan } from '@server/types/unified-routing.types'
 import type { ManeuverKind } from '@/lib/directions/maneuver'
 import { angleDelta } from './spring'
+import { METERS_PER_DEGREE } from '@/lib/geo/earth'
 
 export type { Lane, LaneArrow, LanePlan } from '@server/types/unified-routing.types'
 
@@ -37,7 +38,6 @@ const SAME_LANE_METERS = 1.6
 /** One row of arrows: painted this close along the road, facing the same way. */
 const ROW_DEPTH_METERS = 6
 const ROW_HEADING_DEG = 10
-const METERS_PER_DEGREE = 111_320
 
 /**
  * The arrows a maneuver can use, best first: a lane leads on when it has an

@@ -1,19 +1,19 @@
 import { distance } from '@turf/turf'
-import { estimateModes } from '../mode-estimates.service'
-import { hasPremiumNavigation, planTripFor } from '../planned-trip.service'
-import { transitRoutingService } from '../transit-routing.service'
-import { requestBarrelman } from '../barrelman.service'
+import { estimateModes } from '../directions/mode-estimates.service'
+import { hasPremiumNavigation, planTripFor } from '../directions/planned-trip.service'
+import { transitRoutingService } from '../directions/transit-routing.service'
+import { requestBarrelman } from '../integrations/barrelman/barrelman.service'
 import { integrationManager } from '../integrations'
-import { getWeatherOutlook } from '../weather-outlook.service'
+import { getWeatherOutlook } from '../environment/weather-outlook.service'
 import { getTimezone } from '../../lib/timezone'
-import { getLanguageCode } from '../../lib/i18n'
+import { getLanguageCode } from '../../lib/i18n/languages'
 import { distanceText } from '../../lib/ask/distance-text'
 import {
   summarizeBoards,
   type BoardAlert,
   type DepartureBoard,
-} from '../../lib/ask/departure-board'
-import { getNearestStationAirQuality } from '../air-quality.service'
+} from '../../lib/ask/board-summary'
+import { getNearestStationAirQuality } from '../environment/air-quality.service'
 import {
   localClock,
   parseTripTime,
@@ -21,7 +21,7 @@ import {
   summarizeTrip,
   tripPath,
 } from '../../lib/ask/trip-summary'
-import { TransitPriority } from '../../lib/transit/transit-gate'
+import { TransitPriority } from '../../lib/transit/request-gate'
 import {
   ESTIMATE_MODES,
   type EstimateMode,
@@ -29,7 +29,7 @@ import {
 import { IntegrationCapabilityId } from '../../types/integration.types'
 import type { SelectedMode } from '../../types/trip.types'
 import type { TripModeToken } from '../../types/departure-profile.types'
-import type { NearbyStation } from '../../lib/dock-alternatives'
+import type { NearbyStation } from '../../lib/transit/dock-alternatives'
 import {
   ASK_TRIP_KINDS,
   type AskTripKind,

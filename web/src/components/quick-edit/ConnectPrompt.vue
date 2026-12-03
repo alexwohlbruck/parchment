@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { LinkIcon } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { IntegrationId } from '@/types/integrations.types'
 
 const router = useRouter()

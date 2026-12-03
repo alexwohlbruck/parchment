@@ -11,7 +11,7 @@
  */
 
 import { Elysia, t } from 'elysia'
-import * as collectionsService from '../../services/library/collections.service'
+import * as collectionPublicLinkService from '../../services/library/collection-public-link.service'
 import * as routesService from '../../services/library/routes.service'
 import * as canvasesService from '../../services/library/canvases.service'
 import { makeIpRateLimit } from '../../middleware/rate-limit.middleware'
@@ -40,7 +40,7 @@ const publicController = new Elysia({ prefix: '/public' })
   .get(
     '/collections/:token',
     async ({ params: { token }, set, t }) => {
-      const result = await collectionsService.getPublicCollectionByToken(token)
+      const result = await collectionPublicLinkService.getPublicCollectionByToken(token)
       if (!result) {
         set.status = 404
         return { error: t('errors.notFound.resource') }

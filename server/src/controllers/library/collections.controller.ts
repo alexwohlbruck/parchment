@@ -2,6 +2,10 @@ import { Elysia, t } from 'elysia'
 import { permissions } from '../../middleware/auth.middleware.js'
 import { PermissionId } from '../../types/auth.types'
 import * as collectionsService from '../../services/library/collections.service'
+import * as collectionErrors from '../../services/library/collection.errors'
+import * as collectionRotationService from '../../services/library/collection-rotation.service'
+import * as collectionSchemeService from '../../services/library/collection-scheme.service'
+import * as collectionPublicLinkService from '../../services/library/collection-public-link.service'
 import * as encryptedPointsService from '../../services/library/encrypted-points.service'
 import * as sharingService from '../../services/sharing/sharing.service'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
@@ -50,7 +54,7 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
           userId: user.id,
         })
       } catch (err) {
-        if (err instanceof collectionsService.PlaintextMetadataOnE2eeError) {
+        if (err instanceof collectionErrors.PlaintextMetadataOnE2eeError) {
           set.status = 400
           return { error: err.message }
         }
@@ -173,7 +177,7 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
           set.status = 403
           return { error: t('errors.library.collectionViewerReadOnly') }
         }
-        if (err instanceof collectionsService.PlaintextMetadataOnE2eeError) {
+        if (err instanceof collectionErrors.PlaintextMetadataOnE2eeError) {
           set.status = 400
           return { error: err.message }
         }
@@ -244,7 +248,7 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
     '/:id/change-scheme',
     async ({ params: { id }, body, user, set, t }) => {
       try {
-        const updated = await collectionsService.changeCollectionScheme({
+        const updated = await collectionSchemeService.changeCollectionScheme({
           collectionId: id,
           userId: user.id,
           targetScheme: body.targetScheme,
@@ -263,13 +267,13 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
         return updated
       } catch (err) {
         if (
-          err instanceof collectionsService.SchemeAlreadySetError ||
-          err instanceof collectionsService.SchemeChangeMetadataError
+          err instanceof collectionErrors.SchemeAlreadySetError ||
+          err instanceof collectionErrors.SchemeChangeMetadataError
         ) {
           set.status = 400
           return { error: err.message }
         }
-        if (err instanceof collectionsService.CollectionVersionConflictError) {
+        if (err instanceof collectionErrors.CollectionVersionConflictError) {
           set.status = 409
           return { error: err.message }
         }
@@ -345,7 +349,7 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
     '/:id/rotate-key',
     async ({ params: { id }, body, user, set, t }) => {
       try {
-        const updated = await collectionsService.rotateCollectionKey({
+        const updated = await collectionRotationService.rotateCollectionKey({
           collectionId: id,
           userId: user.id,
           newMetadataEncrypted: body.newMetadataEncrypted,
@@ -360,11 +364,11 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
         }
         return updated
       } catch (err) {
-        if (err instanceof collectionsService.RotationVersionError) {
+        if (err instanceof collectionErrors.RotationVersionError) {
           set.status = 400
           return { error: err.message }
         }
-        if (err instanceof collectionsService.RotationStaleError) {
+        if (err instanceof collectionErrors.RotationStaleError) {
           set.status = 409
           return { error: err.message }
         }
@@ -411,14 +415,14 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
     '/:id/public-link',
     async ({ params: { id }, user, set, t }) => {
       try {
-        const result = await collectionsService.createPublicLink(id, user.id)
+        const result = await collectionPublicLinkService.createPublicLink(id, user.id)
         if (!result) {
           set.status = 404
           return { error: t('errors.library.collectionNotFound') }
         }
         return result
       } catch (err) {
-        if (err instanceof collectionsService.PublicLinkNotAllowedOnE2eeError) {
+        if (err instanceof collectionErrors.PublicLinkNotAllowedOnE2eeError) {
           set.status = 400
           return { error: err.message }
         }
@@ -439,7 +443,7 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
   .delete(
     '/:id/public-link',
     async ({ params: { id }, user, set, t }) => {
-      const revoked = await collectionsService.revokePublicLink(id, user.id)
+      const revoked = await collectionPublicLinkService.revokePublicLink(id, user.id)
       if (!revoked) {
         set.status = 404
         return { error: t('errors.library.collectionNotFound') }

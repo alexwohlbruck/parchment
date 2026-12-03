@@ -80,10 +80,18 @@ mock.module('../../services/library/collections.service', () => ({
   getBookmarksInCollection,
   updateCollection,
   deleteCollection,
+}))
+mock.module('../../services/library/collection-scheme.service', () => ({
   changeCollectionScheme,
+}))
+mock.module('../../services/library/collection-rotation.service', () => ({
   rotateCollectionKey,
+}))
+mock.module('../../services/library/collection-public-link.service', () => ({
   createPublicLink,
   revokePublicLink,
+}))
+mock.module('../../services/library/collection.errors', () => ({
   SchemeAlreadySetError,
   CollectionVersionConflictError,
   RotationVersionError,

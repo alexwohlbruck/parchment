@@ -27,28 +27,11 @@ import { friendships } from '../../schema/friendships.schema'
 import { generateId } from '../../lib/id'
 import { buildHandle } from '../federation/federation.service'
 import * as sharingService from '../sharing/sharing.service'
-import {
-  PublicLinkNotAllowedOnE2eeError,
-  RotationVersionError,
-  SchemeAlreadySetError,
-  CollectionVersionConflictError,
-  PlaintextMetadataOnE2eeError,
-  SchemeChangeMetadataError,
-  resolveMetadataWrite,
-  createCollection,
-  updateCollection,
-  findPrivateCollectionIds,
-  getAccessibleCollection,
-  getSharedCollections,
-  deleteCollection,
-  createPublicLink,
-  revokePublicLink,
-  getPublicCollectionByToken,
-  rotateCollectionKey,
-  changeCollectionScheme,
-  getCollections,
-  setCollectionArchived,
-} from './collections.service'
+import { resolveMetadataWrite, createCollection, updateCollection, findPrivateCollectionIds, getAccessibleCollection, getSharedCollections, deleteCollection, getCollections, setCollectionArchived } from './collections.service'
+import { createPublicLink, revokePublicLink, getPublicCollectionByToken } from './collection-public-link.service'
+import { changeCollectionScheme } from './collection-scheme.service'
+import { rotateCollectionKey } from './collection-rotation.service'
+import { PublicLinkNotAllowedOnE2eeError, RotationVersionError, SchemeAlreadySetError, CollectionVersionConflictError, PlaintextMetadataOnE2eeError, SchemeChangeMetadataError } from './collection.errors'
 
 describe('PublicLinkNotAllowedOnE2eeError', () => {
   test('has a useful name and message', () => {

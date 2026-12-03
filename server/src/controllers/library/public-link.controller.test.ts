@@ -54,7 +54,7 @@ const getPublicCollectionByToken = mock(async (_token: string) => ({
 
 const getPublicRouteByToken = mock(async (_token: string) => routeRow as unknown)
 
-mock.module('../../services/library/collections.service', () => ({
+mock.module('../../services/library/collection-public-link.service', () => ({
   getPublicCollectionByToken,
 }))
 mock.module('../../services/library/routes.service', () => ({

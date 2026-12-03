@@ -2,7 +2,6 @@ import {
   TripRequest,
   TripResponse,
   TripSegment,
-  TripStats,
   TripCandidate,
   MultimodalTripResponse,
   DataSource,
@@ -10,16 +9,9 @@ import {
   Vehicle,
   Mode,
   SelectedMode,
-  SortPreference,
   SegmentState,
   TransitDetails,
-  TransitStop,
-  TransitRoute,
-  TransitRouteType,
-  SharedMobilityDetails,
   TripWarning,
-  TripScore,
-  CurrencyAmount,
 } from '../../types/trip.types'
 import { Coordinate } from '../../types/unified-routing.types'
 import type { Place } from '../../types/place.types'
@@ -31,7 +23,6 @@ import { searchByCategory } from '../search/search.service'
 import { forwardGeocode } from '../search/geocoding.service'
 import { logError, logWarn } from '../../lib/logger'
 import { TransitPriority } from '../../lib/transit/request-gate'
-import { routeTypeForMotisMode } from '../../lib/transit/motis-mode'
 import {
   ROUTE_SERVICE_BOARD_EVENTS,
   ROUTE_SERVICE_SLACK_MINUTES,
@@ -62,21 +53,50 @@ import {
 import { expectedMissPenaltySec } from '../../lib/directions/connection-risk'
 import { waypointLocation } from '../../lib/directions/street-hint'
 import { isPublicParking } from '../../lib/directions/parking-access'
+import {
+  CO2_PER_METER,
+  FUEL_COST_PER_METER,
+  calculateStats,
+  drivingCo2PerMeter,
+  drivingCostPerMeter,
+  sumLegFares,
+} from '../../lib/directions/trip/stats'
+import {
+  STREET_TRANSFER_PENALTY_SEC,
+  missPenaltySec,
+} from '../../lib/directions/trip/scoring'
+import {
+  scoreAndOrder,
+} from '../../lib/directions/trip/ranking'
+import {
+  continuationNeeds,
+  matchStrategy,
+  seedStrategies,
+  tripStrategy,
+  vehicleLeftInHand,
+  type Continuation,
+} from '../../lib/directions/trip/strategy'
+import {
+  filterQualityTrips,
+  selectSharedRides,
+} from '../../lib/directions/trip/shortlist'
+import {
+  mergeInterchangeableTrips,
+} from '../../lib/directions/trip/interchangeable-trips'
+import { applyWaypointTimeConstraints, arrivalOvershootWarnings, getArrivalTarget } from '../../lib/directions/trip/waypoint-timing'
+import { buildLegRequest, modesToGenerate, validateRequest } from '../../lib/directions/trip/request'
+import {
+  adaptIntermodalLeg,
+  collapseWalkableTransitLegs,
+  isStationTransit,
+  itineraryRideSignature,
+  legRoutes,
+  platformBearing,
+  walkSecondsBudget,
+} from '../../lib/transit/motis-itinerary'
+import { routedLegFields } from '../../lib/directions/trip/routed-segment'
 
 type WalkEndpoint = Pick<Waypoint, 'location' | 'address'>
-
-/** A leg that carries an already-chosen journey on to the next stop. */
-interface Continuation {
-  strategy: string
-  /** Whether the rider still holds the car or bike the strategy names. */
-  carriesVehicle: boolean
-}
-
-/** A personal vehicle the rider still has with them between legs. */
-interface CarriedVehicle {
-  mode: SelectedMode
-  vehicle?: Vehicle
-}
 
 export class TripService {
   /**
@@ -84,7 +104,7 @@ export class TripService {
    */
   async planTrip(request: TripRequest): Promise<MultimodalTripResponse> {
     const startTime = Date.now()
-    this.validateRequest(request)
+    validateRequest(request)
 
     return request.waypoints.length > 2
       ? this.planMultiStopTrip(request, startTime)
@@ -196,13 +216,13 @@ export class TripService {
     // Collapse trips that differ only by an interchangeable route (the 4 vs the
     // 5 on shared express tracks) into a single "4 or 5" trip, so the rider
     // sees one option boarding whichever train comes first.
-    const arrivalTarget = this.getArrivalTarget(request)
-    const mergedCandidates = dropDominatedTransitTrips(this.mergeInterchangeableTrips(
+    const arrivalTarget = getArrivalTarget(request)
+    const mergedCandidates = dropDominatedTransitTrips(mergeInterchangeableTrips(
       candidates, request.sortPreference, arrivalTarget != null,
     ))
 
-    const shortlist = this.filterQualityTrips(
-      this.scoreAndOrder(request, mergedCandidates, arrivalTarget),
+    const shortlist = filterQualityTrips(
+      scoreAndOrder(request, mergedCandidates, arrivalTarget),
       request.sortPreference,
       request.selectedMode === 'multi',
     )
@@ -214,8 +234,8 @@ export class TripService {
       this.nameLegsByRoute(trips),
     ])
     const rankedTrips: TripCandidate[] = (
-      trips.some((t) => (TripService.missPenaltySec.get(t) ?? 0) > 0)
-        ? this.scoreAndOrder(request, trips, arrivalTarget)
+      trips.some((t) => (missPenaltySec.get(t) ?? 0) > 0)
+        ? scoreAndOrder(request, trips, arrivalTarget)
         : shortlist
     ).map((candidate, index) => ({ ...candidate, rank: index + 1 }))
 
@@ -251,20 +271,20 @@ export class TripService {
     const waypoints = request.waypoints
     const dataSources: DataSource[] = []
 
-    const opening = this.applyWaypointTimeConstraints(waypoints[0], 0, {
+    const opening = applyWaypointTimeConstraints(waypoints[0], 0, {
       currentTime: request.preferredDepartureTime || new Date().toISOString(),
       currentLocation: waypoints[0].location,
       currentMode: 'transit',
     })
 
     const first = await this.planLegTrip(
-      this.buildLegRequest(request, waypoints[0], waypoints[1],
+      buildLegRequest(request, waypoints[0], waypoints[1],
         opening.state.currentTime, null),
       Date.now(),
     )
     this.collectDataSources(dataSources, first.metadata.dataSourcesUsed)
 
-    const seeds = this.seedStrategies(first.trips)
+    const seeds = seedStrategies(first.trips)
     const chains = (await Promise.all(
       seeds.map((seed) => this.extendChain(request, seed, dataSources)),
     )).filter((chain): chain is TripResponse => chain !== null)
@@ -273,14 +293,14 @@ export class TripService {
       const warnings = [
         ...opening.warnings,
         ...(chain.warnings ?? []),
-        ...this.arrivalOvershootWarnings(request, chain.latestEndTime),
+        ...arrivalOvershootWarnings(request, chain.latestEndTime),
       ]
       if (warnings.length) chain.warnings = warnings
     }
 
     return {
       request,
-      trips: this.scoreAndOrder(request, chains)
+      trips: scoreAndOrder(request, chains)
         .map((candidate, index) => ({ ...candidate, rank: index + 1 })),
       metadata: {
         totalCandidatesGenerated: first.metadata.totalCandidatesGenerated,
@@ -288,20 +308,6 @@ export class TripService {
         dataSourcesUsed: dataSources,
       },
     }
-  }
-
-  /** Distinct ways of making the first leg, each worth a whole journey. */
-  private seedStrategies(candidates: TripCandidate[]): TripCandidate[] {
-    const seen = new Set<string>()
-    const seeds: TripCandidate[] = []
-    for (const candidate of candidates) {
-      const strategy = this.getTripMode(candidate.trip)
-      if (seen.has(strategy)) continue
-      seen.add(strategy)
-      seeds.push(candidate)
-      if (seeds.length >= TripService.MAX_MULTI_STOP_STRATEGIES) break
-    }
-    return seeds
   }
 
   /**
@@ -316,11 +322,11 @@ export class TripService {
     dataSources: DataSource[],
   ): Promise<TripResponse | null> {
     const waypoints = request.waypoints
-    const strategy = this.getTripMode(seed.trip)
+    const strategy = tripStrategy(seed.trip)
     const legs = [seed.trip]
     const warnings: TripWarning[] = []
 
-    let carried = this.vehicleLeftInHand(seed.trip)
+    let carried = vehicleLeftInHand(seed.trip)
     let state: SegmentState = {
       currentTime: seed.trip.latestEndTime,
       currentLocation: waypoints[1].location,
@@ -328,23 +334,23 @@ export class TripService {
     }
 
     for (let i = 1; i < waypoints.length - 1; i++) {
-      const constrained = this.applyWaypointTimeConstraints(waypoints[i], i, state)
+      const constrained = applyWaypointTimeConstraints(waypoints[i], i, state)
       warnings.push(...constrained.warnings)
       state = constrained.state
 
       const leg = await this.planLegTrip(
-        this.buildLegRequest(request, waypoints[i], waypoints[i + 1],
+        buildLegRequest(request, waypoints[i], waypoints[i + 1],
           state.currentTime, carried, strategy),
         Date.now(),
         { strategy, carriesVehicle: carried !== null },
       )
       this.collectDataSources(dataSources, leg.metadata.dataSourcesUsed)
 
-      const next = this.matchStrategy(leg.trips, strategy, carried)
+      const next = matchStrategy(leg.trips, strategy, carried)
       if (!next) return null
 
       legs.push(next)
-      carried = this.vehicleLeftInHand(next)
+      carried = vehicleLeftInHand(next)
       state = {
         ...state,
         currentTime: next.latestEndTime,
@@ -355,178 +361,11 @@ export class TripService {
     return this.chainLegTrips(request, legs, warnings, dataSources)
   }
 
-  /**
-   * The leg option that continues a journey planned this way.
-   *
-   * An exact strategy match is the journey carrying on unchanged. Failing
-   * that, a leg holding a vehicle must keep using it — a two-block hop where
-   * transit makes no sense is still ridden, not walked away from. Only a leg
-   * that leaves the rider empty-handed may fall back to its own best.
-   */
-  private matchStrategy(
-    candidates: TripCandidate[],
-    strategy: string,
-    carried: CarriedVehicle | null,
-  ): TripResponse | null {
-    const exact = candidates.find((c) => this.getTripMode(c.trip) === strategy)
-    if (exact) return exact.trip
-
-    if (carried) {
-      const keeps = candidates.find((c) =>
-        c.trip.segments.some((s) => s.mode === carried.mode && s.ownership !== 'shared'),
-      )
-      return keeps?.trip ?? null
-    }
-
-    return candidates[0]?.trip ?? null
-  }
-
-  /**
-   * Turn one waypoint pair into a standalone two-stop request.
-   *
-   * Time constraints on `from` are already spent — the caller folded them
-   * into `departAt` — and the trip-level arrival target is dropped: planning
-   * a later leg backwards from it would happily depart before the previous
-   * leg lands. Overshoot is reported as a warning on the assembled chain.
-   *
-   * `strategy` narrows what the leg even plans. Extending a walking journey
-   * has no use for park-and-ride candidates, and planning them costs a MOTIS
-   * query per stop per strategy.
-   */
-  private buildLegRequest(
-    request: TripRequest,
-    from: Waypoint,
-    to: Waypoint,
-    departAt: string,
-    carried: CarriedVehicle | null,
-    strategy?: string,
-  ): TripRequest {
-    const origin: Waypoint = {
-      ...from, departAfter: undefined, dwellTime: undefined, arriveBy: undefined,
-    }
-    const destination: Waypoint = { ...to, arriveBy: undefined }
-
-    return {
-      ...request,
-      waypoints: [origin, destination],
-      preferredDepartureTime: departAt,
-      preferredArrivalTime: undefined,
-      selectedMode:
-        (carried && !strategy?.includes('transit') ? carried.mode : null)
-        ?? (strategy ? TripService.strategyMode(strategy) : null)
-        ?? carried?.mode
-        ?? request.selectedMode,
-      // Mid-journey the rider is wherever the last leg left them, so the
-      // only vehicle in reach is the one they brought. Carrying the saved
-      // ones forward would route this leg from the driveway at home.
-      availableVehicles: strategy
-        ? (carried?.vehicle ? [carried.vehicle] : [])
-        : request.availableVehicles,
-      ...(carried?.vehicle?.location && {
-        routingPreferences: { ...request.routingPreferences, useKnownVehicleLocations: true },
-      }),
-    }
-  }
-
-  /**
-   * Which access queries a leg still needs, given the journey it continues.
-   *
-   * The first leg surveys everything, because that survey is what offers the
-   * rider their choices. Every leg after it is carrying one of those choices
-   * forward, and each query it doesn't need is a MOTIS round trip saved —
-   * multiplied by the strategies in flight and the stops still to come.
-   */
-  private static continuationNeeds(continuation?: Continuation) {
-    if (!continuation) {
-      return { car: true, bikeCarry: true, bikeAccess: true, walkDirect: true, rideshare: true }
-    }
-    const { strategy, carriesVehicle } = continuation
-    return {
-      // Driving to a station and parking needs a car to drive; a journey
-      // that already left one at the first station hasn't got it any more.
-      car: carriesVehicle && strategy.startsWith('driving+transit'),
-      bikeCarry: strategy === 'biking+transit:carry',
-      bikeAccess: carriesVehicle
-        && strategy.startsWith('biking+transit:')
-        && strategy !== 'biking+transit:carry',
-      walkDirect: false,
-      rideshare: strategy.startsWith('rideshare'),
-    }
-  }
-
-  /** The mode selection that can still produce a given strategy. */
-  private static strategyMode(strategy: string): SelectedMode | null {
-    if (strategy.includes('transit')) return 'transit'
-    if (strategy.startsWith('bikeshare') || strategy.startsWith('scootershare')) {
-      return 'biking'
-    }
-    const modes: Record<string, SelectedMode> = {
-      walking: 'walking', biking: 'biking', driving: 'driving',
-      rideshare: 'rideshare',
-    }
-    return modes[strategy] ?? null
-  }
-
-  /**
-   * The personal vehicle a trip leaves the rider holding, if any.
-   *
-   * A vehicle ridden to the end is still in hand. One parked near the stop
-   * and walked away from is still the rider's, waiting where it was left, so
-   * the next leg starts by walking back to it. One left at a station is
-   * behind them, as is a shared bike, which ends docked.
-   */
-  private vehicleLeftInHand(
-    trip: TripResponse,
-  ): CarriedVehicle | null {
-    if (trip.segments.some((s) => s.mode === 'transit')) return null
-    const last = trip.segments.findLast((s) => s.mode !== 'walking')
-    if (!last || last.ownership === 'shared') return null
-    if (last.mode !== 'driving' && last.mode !== 'biking') return null
-
-    const parked = last !== trip.segments[trip.segments.length - 1]
-    if (!parked) {
-      return {
-        mode: last.mode,
-        ...(last.vehicle && { vehicle: { ...last.vehicle, location: undefined } }),
-      }
-    }
-    return {
-      mode: last.mode,
-      vehicle: {
-        id: 'parked',
-        type: last.mode === 'driving' ? 'car' : 'bike',
-        ...last.vehicle,
-        location: last.end.location,
-      },
-    }
-  }
-
   /** Merge a leg's sources into the trip's, without repeating any. */
   private collectDataSources(into: DataSource[], from: DataSource[]) {
     for (const source of from) {
       if (!into.some((d) => d.name === source.name)) into.push(source)
     }
-  }
-
-  /** Warn when the assembled chain lands after the requested arrival. */
-  private arrivalOvershootWarnings(
-    request: TripRequest,
-    arrivedAt: string,
-  ): TripWarning[] {
-    const target = this.getArrivalTarget(request)
-    if (!target) return []
-
-    const overshoot = Math.round(
-      (new Date(arrivedAt).getTime() - new Date(target).getTime()) / 1000,
-    )
-    if (overshoot <= 0) return []
-
-    return [{
-      type: 'time_constraint_violated',
-      waypointIndex: request.waypoints.length - 1,
-      message: `Arrived ${Math.ceil(overshoot / 60)} min after requested arrival time`,
-      overshootSeconds: overshoot,
-    }]
   }
 
   /**
@@ -548,11 +387,11 @@ export class TripService {
       segment.segmentIndex = index
     })
 
-    const tripStats = this.calculateStats(segments)
+    const tripStats = calculateStats(segments)
     // Each leg's own total is authoritative for that leg — a transit fare is
     // folded onto the trip rather than onto any one segment, so re-deriving
     // the cost from segments alone would lose it.
-    const fare = this.sumLegFares(legs)
+    const fare = sumLegFares(legs)
     if (fare) tripStats.totalCost = fare
 
     return {
@@ -570,79 +409,12 @@ export class TripService {
     }
   }
 
-  /** Total fare across legs, or null when currencies disagree. */
-  private sumLegFares(trips: TripResponse[]): CurrencyAmount | null {
-    let total: CurrencyAmount | null = null
-    for (const trip of trips) {
-      const cost = trip.tripStats.totalCost
-      if (!cost) continue
-      if (!total) total = { ...cost }
-      else if (total.currency === cost.currency) total.value += cost.value
-      else return null
-    }
-    return total
-  }
-
   /**
    * Determine which modes to generate based on user selection
    * Walking is always included as it can be combined with any mode
    */
   private getModesToGenerate(selectedMode?: SelectedMode): Mode[] {
-    const hasRideshare = rideshareService.isRideshareAvailable()
-    switch (selectedMode) {
-      case 'multi': {
-        // Multi-modal: generate all available modes
-        const modes: Mode[] = ['walking', 'driving', 'biking', 'transit']
-        if (hasRideshare) modes.push('rideshare')
-        return modes
-      }
-      case 'walking':
-        return ['walking']
-      case 'driving':
-        return ['walking', 'driving']
-      case 'biking':
-        return ['walking', 'biking']
-      case 'transit':
-        return ['transit']
-      case 'rideshare':
-        return hasRideshare ? ['rideshare'] : []
-      default:
-        return ['walking', 'driving', 'biking']
-    }
-  }
-
-  /**
-   * Collapse trips that are identical except for an interchangeable transit
-   * route — same board→…→alight stop sequence and direction, different route
-   * id (the 4 and the 5 sharing express tracks). The survivor is the one
-   * scoreAndOrder would rank first, and gains `routeOptions` on each merged
-   * transit leg; the trip-detail board later unions their schedules.
-   *
-   * Trips merge only when EVERY corresponding segment matches: non-transit
-   * legs by mode + endpoints + distance (so genuinely different drives/walks
-   * never collapse), transit legs by exact stop sequence (so an express never
-   * merges with a local, and routes sharing track merge only on the segment
-   * before they branch — past the divergence the sequences differ). The
-   * express→local-transfer case falls out for free: each leg is keyed
-   * independently, so the express legs merge and the local leg stays put.
-   */
-  private mergeInterchangeableTrips(
-    trips: TripResponse[],
-    sortPreference?: SortPreference,
-    arriveBy = false,
-  ): TripResponse[] {
-    const groups = new Map<string, TripResponse[]>()
-    for (const trip of trips) {
-      const sig = TripService.tripMergeSignature(trip)
-      const existing = groups.get(sig)
-      if (existing) existing.push(trip)
-      else groups.set(sig, [trip])
-    }
-    const out: TripResponse[] = []
-    for (const group of groups.values()) {
-      out.push(group.length === 1 ? group[0] : this.mergeTripGroup(group, sortPreference, arriveBy))
-    }
-    return out
+    return modesToGenerate(selectedMode, rideshareService.isRideshareAvailable())
   }
 
   /**
@@ -713,16 +485,13 @@ export class TripService {
     }
   }
 
-  /** Expected seconds lost to missed connections, set once a trip's departure profile is built. */
-  private static missPenaltySec = new WeakMap<TripResponse, number>()
-
   /** Profiles not built by then are left off rather than delaying the plan. */
   private static readonly PROFILE_DEADLINE_MS = 1500
 
   /** Legs are read before `nameLegsByRoute` renames the lines the boards are matched by. */
   private async attachDepartureProfiles(request: TripRequest, trips: TripResponse[]): Promise<void> {
     const notBeforeMs = Date.parse(request.preferredDepartureTime ?? '') || Date.now()
-    const arriveByMs = Date.parse(this.getArrivalTarget(request) ?? '') || undefined
+    const arriveByMs = Date.parse(getArrivalTarget(request) ?? '') || undefined
     const timed = trips.flatMap((trip) => {
       const legs = readTripLegs(trip.segments)
       return legs ? [{ trip, legs }] : []
@@ -737,7 +506,7 @@ export class TripService {
         const timing = buildTripTiming(legs, boards, { notBeforeMs, arriveByMs })
         if (!timing || !open) return
         trip.departureProfile = timing.profile
-        TripService.missPenaltySec.set(trip, expectedMissPenaltySec(timing.plannedTransfers))
+        missPenaltySec.set(trip, expectedMissPenaltySec(timing.plannedTransfers))
       } catch (error) {
         logWarn('Departure profile failed', error)
       }
@@ -747,115 +516,6 @@ export class TripService {
     await Promise.race([work, deadline])
     clearTimeout(timer)
     open = false
-  }
-
-  /**
-   * Route-agnostic trip signature: two trips share it iff they are the same
-   * journey up to interchangeable transit routes. Transit legs contribute
-   * their full stop-id sequence (+ direction) but NOT the route; non-transit
-   * legs contribute mode + rounded endpoints + distance so different paths stay
-   * distinct while the identical access/egress walks of two interchangeable
-   * transit trips collapse together.
-   */
-  private static tripMergeSignature(trip: TripResponse): string {
-    return trip.segments
-      .map((seg) => {
-        if (seg.mode === 'transit') {
-          const td = seg.details?.transitDetails
-          const stops = td?.stops?.length
-            ? td.stops.map((s) => s.id).join('>')
-            : `${td?.departureStop?.id ?? ''}>${td?.arrivalStop?.id ?? ''}`
-          return `T:${stops}|d${td?.trip?.direction ?? ''}`
-        }
-        const a = seg.start?.location
-        const b = seg.end?.location
-        const r = (n?: number) => (n == null ? '' : n.toFixed(4))
-        return `${seg.mode}:${r(a?.lat)},${r(a?.lng)}>${r(b?.lat)},${r(b?.lng)}:${Math.round(seg.distance ?? 0)}`
-      })
-      .join('|')
-  }
-
-  /**
-   * Merge a group of interchangeable trips into its best departure,
-   * annotating each transit leg with the full set of routes that serve it.
-   * Also de-duplicates repeated departures of the same route, since those
-   * share the signature too.
-   */
-  private mergeTripGroup(
-    group: TripResponse[],
-    sortPreference?: SortPreference,
-    arriveBy = false,
-  ): TripResponse {
-    const survivor = group.reduce((a, b) =>
-      TripService.betterDeparture(a, b, sortPreference, arriveBy))
-    survivor.segments = survivor.segments.map((seg, idx) => {
-      if (seg.mode !== 'transit' || !seg.details?.transitDetails) return seg
-      if (!TripService.offersRouteOptions(seg.details.transitDetails.route.type)) return seg
-      const byKey = new Map<string, TransitRoute>()
-      // Dedupe by shortName, NOT id: the GTFS-derived set carries raw route ids
-      // ("2") while a MOTIS leg's route id is feed-prefixed ("5_2"), so keying
-      // by id would list the same line twice. shortName is also what the board
-      // renders and filters by.
-      const keyOf = (r: TransitRoute) => r.shortName || r.id || ''
-      // Seed with the GTFS-derived interchangeable set barrelman attached, so a
-      // line MOTIS never returned is still offered as a fallback.
-      for (const r of seg.details.transitDetails.routeOptions ?? []) {
-        byKey.set(keyOf(r), r)
-      }
-      for (const trip of group) {
-        const route = trip.segments[idx]?.details?.transitDetails?.route
-        if (route) byKey.set(keyOf(route), route)
-      }
-      if (byKey.size <= 1) return seg
-      const routeOptions = [...byKey.values()].sort((x, y) =>
-        (x.shortName ?? '').localeCompare(y.shortName ?? '', undefined, {
-          numeric: true,
-        }),
-      )
-      return {
-        ...seg,
-        details: {
-          ...seg.details,
-          transitDetails: { ...seg.details.transitDetails, routeOptions },
-        },
-      }
-    })
-    return survivor
-  }
-
-  /**
-   * The better of two departures of one journey, by the keys scoreAndOrder
-   * ranks on: the named sort's metric, then for an unsorted arrive-by the
-   * latest departure, otherwise the earliest arrival, then the shorter ride.
-   */
-  private static betterDeparture(
-    a: TripResponse,
-    b: TripResponse,
-    sortPreference: SortPreference | undefined,
-    arriveBy: boolean,
-  ): TripResponse {
-    const ms = (iso: string) => new Date(iso).getTime()
-    const keys: Array<(t: TripResponse) => number> = [
-      (t) => (sortPreference ? TripService.SORT_METRICS[sortPreference]({ trip: t }) : 0),
-      arriveBy && !sortPreference
-        ? (t) => -ms(t.earliestStartTime)
-        : (t) => ms(t.latestEndTime),
-      (t) => t.tripStats.totalDuration,
-    ]
-    for (const key of keys) {
-      const d = key(a) - key(b)
-      if (d < 0) return a
-      if (d > 0) return b
-    }
-    return a
-  }
-
-  /**
-   * Commuter rail branches share a trunk but not a destination, and their
-   * short names are train numbers, so a rail leg names the one train boarded.
-   */
-  private static offersRouteOptions(type: TransitRouteType | undefined): boolean {
-    return type !== 'rail'
   }
 
   /**
@@ -885,7 +545,7 @@ export class TripService {
       const to = request.waypoints[i + 1]
 
       // ── Apply time constraints from the origin waypoint ──────────
-      const constraintWarnings = this.applyWaypointTimeConstraints(
+      const constraintWarnings = applyWaypointTimeConstraints(
         from,
         i,
         currentState,
@@ -925,7 +585,7 @@ export class TripService {
     // just in time rather than leaving now and arriving early. Skipped when
     // intermediate waypoints carry their own time constraints — shifting
     // would break them.
-    const arrivalTarget = this.getArrivalTarget(request)
+    const arrivalTarget = getArrivalTarget(request)
     if (arrivalTarget && segments.length > 0) {
       const hasIntermediateConstraints = request.waypoints.some(
         (w, i) =>
@@ -966,7 +626,7 @@ export class TripService {
       }
     }
 
-    const tripStats = this.calculateStats(segments)
+    const tripStats = calculateStats(segments)
 
     return {
       segments,
@@ -978,67 +638,6 @@ export class TripService {
       dataSources,
       requestId: request.requestId,
       generatedAt: new Date().toISOString(),
-    }
-  }
-
-  /**
-   * Arrival deadline for the trip: request-level preferredArrivalTime, or
-   * the destination waypoint's arriveBy constraint.
-   */
-  private getArrivalTarget(request: TripRequest): string | null {
-    return (
-      request.preferredArrivalTime ||
-      request.waypoints[request.waypoints.length - 1]?.arriveBy ||
-      null
-    )
-  }
-
-  /**
-   * Apply per-waypoint time constraints (departAfter, arriveBy, dwellTime)
-   * and return updated state + any warnings.
-   */
-  private applyWaypointTimeConstraints(
-    waypoint: Waypoint,
-    waypointIndex: number,
-    state: SegmentState,
-  ): { state: SegmentState; warnings: TripWarning[] } {
-    const warnings: TripWarning[] = []
-    let currentTime = new Date(state.currentTime).getTime()
-
-    // Check arriveBy — warn if we arrived after the requested time
-    if (waypoint.arriveBy) {
-      const arriveByTime = new Date(waypoint.arriveBy).getTime()
-      if (currentTime > arriveByTime) {
-        const overshoot = Math.round((currentTime - arriveByTime) / 1000)
-        warnings.push({
-          type: 'time_constraint_violated',
-          waypointIndex,
-          message: `Arrived ${Math.ceil(overshoot / 60)} min after requested arrival time`,
-          overshootSeconds: overshoot,
-        })
-      }
-    }
-
-    // Apply dwellTime — time spent at this waypoint before continuing
-    if (waypoint.dwellTime && waypoint.dwellTime > 0) {
-      currentTime += waypoint.dwellTime * 60 * 1000 // minutes → ms
-    }
-
-    // Enforce departAfter — don't leave before the specified time
-    if (waypoint.departAfter) {
-      const departAfterTime = new Date(waypoint.departAfter).getTime()
-      if (currentTime < departAfterTime) {
-        // Wait until the departure time
-        currentTime = departAfterTime
-      }
-    }
-
-    return {
-      state: {
-        ...state,
-        currentTime: new Date(currentTime).toISOString(),
-      },
-      warnings,
     }
   }
 
@@ -1117,16 +716,8 @@ export class TripService {
         endTime: new Date(
           new Date(state.currentTime).getTime() + leg.duration * 1000,
         ).toISOString(),
-        duration: leg.duration,
-        distance: leg.distance,
-        geometry: leg.geometry,
-        instructions: leg.instructions,
+        ...routedLegFields(leg),
         co2: 0,
-        totalElevationGain: leg.totalElevationGain,
-        totalElevationLoss: leg.totalElevationLoss,
-        maxElevation: leg.maxElevation,
-        minElevation: leg.minElevation,
-        edgeSegments: leg.edgeSegments,
       }
 
       return {
@@ -1205,16 +796,8 @@ export class TripService {
         endTime: new Date(
           new Date(state.currentTime).getTime() + walkLeg.duration * 1000,
         ).toISOString(),
-        duration: walkLeg.duration,
-        distance: walkLeg.distance,
-        geometry: walkLeg.geometry,
-        instructions: walkLeg.instructions,
+        ...routedLegFields(walkLeg),
         co2: 0,
-        totalElevationGain: walkLeg.totalElevationGain,
-        totalElevationLoss: walkLeg.totalElevationLoss,
-        maxElevation: walkLeg.maxElevation,
-        minElevation: walkLeg.minElevation,
-        edgeSegments: walkLeg.edgeSegments,
       }
 
       const driveSegment: TripSegment = {
@@ -1227,17 +810,9 @@ export class TripService {
         endTime: new Date(
           new Date(walkSegment.endTime).getTime() + driveLeg.duration * 1000,
         ).toISOString(),
-        duration: driveLeg.duration,
-        distance: driveLeg.distance,
-        geometry: driveLeg.geometry,
-        instructions: driveLeg.instructions,
-        cost: { value: driveLeg.distance * this.drivingCostPerMeter(car), currency: 'USD' },
-        co2: driveLeg.distance * this.drivingCo2PerMeter(car),
-        totalElevationGain: driveLeg.totalElevationGain,
-        totalElevationLoss: driveLeg.totalElevationLoss,
-        maxElevation: driveLeg.maxElevation,
-        minElevation: driveLeg.minElevation,
-        edgeSegments: driveLeg.edgeSegments,
+        ...routedLegFields(driveLeg),
+        cost: { value: driveLeg.distance * drivingCostPerMeter(car), currency: 'USD' },
+        co2: driveLeg.distance * drivingCo2PerMeter(car),
       }
 
       return {
@@ -1290,17 +865,9 @@ export class TripService {
         endTime: new Date(
           new Date(state.currentTime).getTime() + leg.duration * 1000,
         ).toISOString(),
-        duration: leg.duration,
-        distance: leg.distance,
-        geometry: leg.geometry,
-        instructions: leg.instructions,
-        cost: { value: leg.distance * this.drivingCostPerMeter(vehicle), currency: 'USD' },
-        co2: leg.distance * this.drivingCo2PerMeter(vehicle),
-        totalElevationGain: leg.totalElevationGain,
-        totalElevationLoss: leg.totalElevationLoss,
-        maxElevation: leg.maxElevation,
-        minElevation: leg.minElevation,
-        edgeSegments: leg.edgeSegments,
+        ...routedLegFields(leg),
+        cost: { value: leg.distance * drivingCostPerMeter(vehicle), currency: 'USD' },
+        co2: leg.distance * drivingCo2PerMeter(vehicle),
       }
 
       return {
@@ -1446,16 +1013,8 @@ export class TripService {
               endTime: new Date(
                 currentTime + walkLeg.duration * 1000,
               ).toISOString(),
-              duration: walkLeg.duration,
-              distance: walkLeg.distance,
-              geometry: walkLeg.geometry,
-              instructions: walkLeg.instructions,
+              ...routedLegFields(walkLeg),
               co2: 0,
-              totalElevationGain: walkLeg.totalElevationGain,
-              totalElevationLoss: walkLeg.totalElevationLoss,
-              maxElevation: walkLeg.maxElevation,
-              minElevation: walkLeg.minElevation,
-              edgeSegments: walkLeg.edgeSegments,
             })
 
             currentTime += walkLeg.duration * 1000
@@ -1498,17 +1057,9 @@ export class TripService {
           endTime: new Date(
             currentTime + driveLeg.duration * 1000,
           ).toISOString(),
-          duration: driveLeg.duration,
-          distance: driveLeg.distance,
-          geometry: driveLeg.geometry,
-          instructions: driveLeg.instructions,
-          cost: { value: driveLeg.distance * TripService.FUEL_COST_PER_METER, currency: 'USD' },
-          co2: driveLeg.distance * TripService.CO2_PER_METER.driving,
-          totalElevationGain: driveLeg.totalElevationGain,
-          totalElevationLoss: driveLeg.totalElevationLoss,
-          maxElevation: driveLeg.maxElevation,
-          minElevation: driveLeg.minElevation,
-          edgeSegments: driveLeg.edgeSegments,
+          ...routedLegFields(driveLeg),
+          cost: { value: driveLeg.distance * FUEL_COST_PER_METER, currency: 'USD' },
+          co2: driveLeg.distance * CO2_PER_METER.driving,
           details: parkingCost
             ? { vehicleDetails: { parkingCost } }
             : undefined,
@@ -1545,23 +1096,15 @@ export class TripService {
           endTime: new Date(
             currentTime + walkLeg.duration * 1000,
           ).toISOString(),
-          duration: walkLeg.duration,
-          distance: walkLeg.distance,
-          geometry: walkLeg.geometry,
-          instructions: walkLeg.instructions,
+          ...routedLegFields(walkLeg),
           co2: 0,
-          totalElevationGain: walkLeg.totalElevationGain,
-          totalElevationLoss: walkLeg.totalElevationLoss,
-          maxElevation: walkLeg.maxElevation,
-          minElevation: walkLeg.minElevation,
-          edgeSegments: walkLeg.edgeSegments,
         })
 
         currentTime += walkLeg.duration * 1000
 
         const totalDuration = (currentTime - new Date(startTime).getTime()) / 1000
 
-        const tripStats = this.calculateStats(segments)
+        const tripStats = calculateStats(segments)
 
         // Add parking cost to total trip cost
         if (parkingCost) {
@@ -1722,16 +1265,8 @@ export class TripService {
               endTime: new Date(
                 currentTime + walkLeg.duration * 1000,
               ).toISOString(),
-              duration: walkLeg.duration,
-              distance: walkLeg.distance,
-              geometry: walkLeg.geometry,
-              instructions: walkLeg.instructions,
+              ...routedLegFields(walkLeg),
               co2: 0,
-              totalElevationGain: walkLeg.totalElevationGain,
-              totalElevationLoss: walkLeg.totalElevationLoss,
-              maxElevation: walkLeg.maxElevation,
-              minElevation: walkLeg.minElevation,
-              edgeSegments: walkLeg.edgeSegments,
             })
 
             currentTime += walkLeg.duration * 1000
@@ -1765,16 +1300,8 @@ export class TripService {
           endTime: new Date(
             currentTime + bikeLeg.duration * 1000,
           ).toISOString(),
-          duration: bikeLeg.duration,
-          distance: bikeLeg.distance,
-          geometry: bikeLeg.geometry,
-          instructions: bikeLeg.instructions,
+          ...routedLegFields(bikeLeg),
           co2: 0,
-          totalElevationGain: bikeLeg.totalElevationGain,
-          totalElevationLoss: bikeLeg.totalElevationLoss,
-          maxElevation: bikeLeg.maxElevation,
-          minElevation: bikeLeg.minElevation,
-          edgeSegments: bikeLeg.edgeSegments,
         }
 
         segments.push(bikeSegment)
@@ -1806,23 +1333,15 @@ export class TripService {
           endTime: new Date(
             currentTime + walkLeg.duration * 1000,
           ).toISOString(),
-          duration: walkLeg.duration,
-          distance: walkLeg.distance,
-          geometry: walkLeg.geometry,
-          instructions: walkLeg.instructions,
+          ...routedLegFields(walkLeg),
           co2: 0,
-          totalElevationGain: walkLeg.totalElevationGain,
-          totalElevationLoss: walkLeg.totalElevationLoss,
-          maxElevation: walkLeg.maxElevation,
-          minElevation: walkLeg.minElevation,
-          edgeSegments: walkLeg.edgeSegments,
         })
 
         currentTime += walkLeg.duration * 1000
 
         const totalDuration = (currentTime - new Date(startTime).getTime()) / 1000
 
-        const tripStats = this.calculateStats(segments)
+        const tripStats = calculateStats(segments)
 
         const trip: TripResponse = {
           segments,
@@ -1980,16 +1499,8 @@ export class TripService {
         endTime: new Date(
           new Date(state.currentTime).getTime() + walkLeg.duration * 1000,
         ).toISOString(),
-        duration: walkLeg.duration,
-        distance: walkLeg.distance,
-        geometry: walkLeg.geometry,
-        instructions: walkLeg.instructions,
+        ...routedLegFields(walkLeg),
         co2: 0,
-        totalElevationGain: walkLeg.totalElevationGain,
-        totalElevationLoss: walkLeg.totalElevationLoss,
-        maxElevation: walkLeg.maxElevation,
-        minElevation: walkLeg.minElevation,
-        edgeSegments: walkLeg.edgeSegments,
       }
 
       const bikeSegment: TripSegment = {
@@ -2002,16 +1513,8 @@ export class TripService {
         endTime: new Date(
           new Date(walkSegment.endTime).getTime() + bikeLeg.duration * 1000,
         ).toISOString(),
-        duration: bikeLeg.duration,
-        distance: bikeLeg.distance,
-        geometry: bikeLeg.geometry,
-        instructions: bikeLeg.instructions,
+        ...routedLegFields(bikeLeg),
         co2: 0,
-        totalElevationGain: bikeLeg.totalElevationGain,
-        totalElevationLoss: bikeLeg.totalElevationLoss,
-        maxElevation: bikeLeg.maxElevation,
-        minElevation: bikeLeg.minElevation,
-        edgeSegments: bikeLeg.edgeSegments,
       }
 
       return {
@@ -2069,16 +1572,8 @@ export class TripService {
         endTime: new Date(
           new Date(state.currentTime).getTime() + leg.duration * 1000,
         ).toISOString(),
-        duration: leg.duration,
-        distance: leg.distance,
-        geometry: leg.geometry,
-        instructions: leg.instructions,
+        ...routedLegFields(leg),
         co2: 0,
-        totalElevationGain: leg.totalElevationGain,
-        totalElevationLoss: leg.totalElevationLoss,
-        maxElevation: leg.maxElevation,
-        minElevation: leg.minElevation,
-        edgeSegments: leg.edgeSegments,
       }
 
       return {
@@ -2162,7 +1657,7 @@ export class TripService {
         geometry,
         instructions: [],
         cost: product.estimatedPrice.high,
-        co2: product.estimatedDistance * TripService.CO2_PER_METER.driving,
+        co2: product.estimatedDistance * CO2_PER_METER.driving,
         details: {
           rideshareDetails: {
             provider: estimate.provider,
@@ -2189,7 +1684,7 @@ export class TripService {
           totalDuration,
           totalDistance: product.estimatedDistance,
           totalCost: product.estimatedPrice.high,
-          totalCo2: product.estimatedDistance * TripService.CO2_PER_METER.driving,
+          totalCo2: product.estimatedDistance * CO2_PER_METER.driving,
         },
         earliestStartTime: startTime,
         latestEndTime: dropoffTime,
@@ -2211,10 +1706,6 @@ export class TripService {
   }
 
   // ── Intermodal transit planning (MOTIS unified graph) ─────────────
-
-  /** What leaving the paid area costs a transfer, as time: a second fare
-   *  at the value of time plus finding the other station's entrance. */
-  private static readonly STREET_TRANSFER_PENALTY_SEC = 600
 
   /** Routes at a stop; static GTFS, cached for the process. */
   private stopRouteCache = new MemoCache<StopRouteResult[] | null>({ max: 2000, keep: (r) => r != null })
@@ -2263,24 +1754,6 @@ export class TripService {
   private static readonly WALK_QUERY_ITINERARIES = 10
 
   /**
-   * What makes two itineraries the same ride: the vehicles boarded, not just
-   * the lines. Two departures of one routing are different options, and the
-   * queries list them in no useful order, so a line-only key kept whichever
-   * came first and could discard the train leaving half an hour sooner.
-   */
-  static itineraryRideSignature(
-    itin: import('../../types/integration.types').TransitItinerary,
-  ): string {
-    return itin.legs
-      .filter(l => l.mode !== 'WALK')
-      .map(l => {
-        const run = l.transitLeg ? `@${l.tripId ?? l.startTime}` : ''
-        return `${l.routeId ?? l.mode}${run}:${l.from?.stopId ?? ''}→${l.to?.stopId ?? ''}`
-      })
-      .join('|')
-  }
-
-  /**
    * Plan transit trips using MOTIS intermodal routing, which handles walk,
    * bike, car and bikeshare access and egress natively within one graph
    * (OSM + GTFS + GBFS). Each access strategy is its own query: walk, a
@@ -2295,7 +1768,7 @@ export class TripService {
     dataSources: DataSource[],
     continuation?: Continuation,
   ): Promise<TripResponse[]> {
-    const needs = TripService.continuationNeeds(continuation)
+    const needs = continuationNeeds(continuation)
     const excluded = activeExclusions(request.excludedModes, request.selectedMode)
     if (excluded.has('driving')) needs.car = false
     if (excluded.has('biking')) needs.bikeCarry = needs.bikeAccess = false
@@ -2312,7 +1785,7 @@ export class TripService {
 
     // Scale search scope to trip distance — shorter trips need less
     // walking radius, longer trips can afford more RAPTOR iterations
-    const maxWalkSec = TripService.walkSecondsBudget(
+    const maxWalkSec = walkSecondsBudget(
       preferences?.maxWalkingDistance,
       dist < 5000 ? 600 : 900,
       TripService.TRANSIT_ACCESS_WALK_FLOOR_SEC,
@@ -2320,7 +1793,7 @@ export class TripService {
 
     // Arrive-by: anchor the MOTIS search on the arrival target so
     // itineraries land before it, instead of departing as soon as possible.
-    const arrivalTarget = this.getArrivalTarget(request)
+    const arrivalTarget = getArrivalTarget(request)
     const isMulti = request.selectedMode === 'multi'
     // A continuation is one leg of a journey already chosen, not a shortlist
     // of departures — it needs the next workable ride, not the best eight.
@@ -2463,7 +1936,7 @@ export class TripService {
     const seen = new Set<string>()
     const uniqueItineraries: import('../../types/integration.types').TransitItinerary[] = []
     for (const itin of [...walkItins, ...fewTransfersItins, ...rentalItins]) {
-      const sig = TripService.itineraryRideSignature(itin)
+      const sig = itineraryRideSignature(itin)
       if (!seen.has(sig)) {
         seen.add(sig)
         uniqueItineraries.push(itin)
@@ -2478,7 +1951,7 @@ export class TripService {
     await this.flagStreetTransfers(adaptedTrips)
     const transitTrips = dropAvoidableStreetTransfers(
       adaptedTrips,
-      TripService.STREET_TRANSFER_PENALTY_SEC * 1000,
+      STREET_TRANSFER_PENALTY_SEC * 1000,
     )
 
     let rideshareTrips: TripResponse[] = []
@@ -2521,8 +1994,8 @@ export class TripService {
     const dist = metersBetween(from.location, to.location)
     if (dist < 500) return []
 
-    const arrivalTarget = this.getArrivalTarget(request)
-    const maxWalkSec = TripService.walkSecondsBudget(
+    const arrivalTarget = getArrivalTarget(request)
+    const maxWalkSec = walkSecondsBudget(
       preferences?.maxWalkingDistance,
       dist < 5000 ? 600 : 900,
     )
@@ -2557,7 +2030,7 @@ export class TripService {
       { deferSharedRideEnrichment: true },
     )
 
-    const selected = this.selectSharedRides(trips)
+    const selected = selectSharedRides(trips)
 
     // Enrich the kept rides now (the work skipped above), then refresh their
     // stats so the returned distance/elevation reflect the routed geometry —
@@ -2567,73 +2040,10 @@ export class TripService {
     await Promise.all(
       selected.map(async (trip) => {
         await this.enrichSharedRideSegments(trip.segments, preferences)
-        trip.tripStats = this.calculateStats(trip.segments)
+        trip.tripStats = calculateStats(trip.segments)
       }),
     )
 
-    return selected
-  }
-
-  /** A farther dock must save at least this much total time to displace
-   *  the closest one — walking past a perfectly good bike needs a payoff. */
-  private static readonly SHARED_WALK_TRADE_SEC = 180
-
-  /**
-   * Reduce direct shared-vehicle candidates to one ride per operator product.
-   *
-   * Drops the transit itineraries the direct query returns as a side effect,
-   * then groups pure shared rides by operator + vehicle kind: several dock
-   * pairings of the same system are near-duplicates to a rider. Within a
-   * group, the closest dock (least walking) wins by default; a farther dock
-   * displaces it only when it actually saves meaningful total time — e.g.
-   * the extra walk is toward the destination and the ride nets out faster.
-   * Distinct operators each keep their best ride — different pricing is
-   * worth comparing.
-   *
-   * MOTIS only generates candidates from docks with GBFS-reported available
-   * vehicles, so "closest" here already means closest *usable* dock.
-   */
-  private selectSharedRides(trips: TripResponse[]): TripResponse[] {
-    const pure = trips.filter(
-      (t) =>
-        t.segments.some((s) => s.ownership === 'shared') &&
-        !t.segments.some((s) => s.mode === 'transit'),
-    )
-
-    const walkSec = (t: TripResponse) =>
-      t.segments.reduce(
-        (sum, s) => (s.mode === 'walking' ? sum + s.duration : sum),
-        0,
-      )
-
-    const groups = new Map<string, TripResponse[]>()
-    for (const trip of pure) {
-      const det = trip.segments.find((s) => s.details?.sharedMobilityDetails)
-        ?.details?.sharedMobilityDetails
-      const key = `${det?.provider ?? 'unknown'}:${det?.vehicleType ?? 'vehicle'}`
-      groups.set(key, [...(groups.get(key) ?? []), trip])
-    }
-
-    const selected: TripResponse[] = []
-    for (const candidates of groups.values()) {
-      const leastWalk = candidates.reduce((a, b) =>
-        walkSec(b) < walkSec(a) ||
-        (walkSec(b) === walkSec(a) &&
-          b.tripStats.totalDuration < a.tripStats.totalDuration)
-          ? b
-          : a,
-      )
-      // A farther-walk candidate wins only by beating the closest dock's
-      // total time by the trade threshold; among those, fastest wins.
-      const fasterTrade = candidates
-        .filter(
-          (c) =>
-            c.tripStats.totalDuration <=
-            leastWalk.tripStats.totalDuration - TripService.SHARED_WALK_TRADE_SEC,
-        )
-        .sort((a, b) => a.tripStats.totalDuration - b.tripStats.totalDuration)[0]
-      selected.push(fasterTrade ?? leastWalk)
-    }
     return selected
   }
 
@@ -2711,11 +2121,11 @@ export class TripService {
             // energy type — the adapter used the generic driving rate
             // and MOTIS legs carry no cost.
             const oldCo2 = rideSeg.co2 ?? 0
-            rideSeg.co2 = rideSeg.distance * this.drivingCo2PerMeter(vehicle)
+            rideSeg.co2 = rideSeg.distance * drivingCo2PerMeter(vehicle)
             trip.tripStats.totalCo2 =
               (trip.tripStats.totalCo2 ?? 0) + rideSeg.co2 - oldCo2
 
-            const driveCost = rideSeg.distance * this.drivingCostPerMeter(vehicle)
+            const driveCost = rideSeg.distance * drivingCostPerMeter(vehicle)
             rideSeg.cost = { value: driveCost, currency: 'USD' }
             const totalCost = trip.tripStats.totalCost
             if (!totalCost) {
@@ -2891,13 +2301,13 @@ export class TripService {
 
     const parkedRide: TripSegment = {
       ...ride,
-      ...TripService.routedLegFields(toRack),
+      ...routedLegFields(toRack),
       end: rackWaypoint,
       startTime: new Date(rideStart).toISOString(),
       endTime: new Date(rideEnd).toISOString(),
     }
     const walkOn: TripSegment = {
-      ...TripService.routedLegFields(walk),
+      ...routedLegFields(walk),
       segmentIndex: 0,
       mode: 'walking',
       start: rackWaypoint,
@@ -2915,28 +2325,13 @@ export class TripService {
     // Not a full recompute — calculateStats would drop the itinerary-level
     // fare already folded into totalCost. Locking up before boarding moves
     // the rider's departure, so that minute counts toward the trip.
-    const stats = this.calculateStats(trip.segments)
+    const stats = calculateStats(trip.segments)
     trip.tripStats.totalDuration = stats.totalDuration + (boarding ? TripService.BIKE_LOCK_DELAY_SEC : 0)
     trip.tripStats.totalDistance = stats.totalDistance
     trip.tripStats.totalWalkingDistance = stats.totalWalkingDistance
     if (boarding) trip.earliestStartTime = parkedRide.startTime
 
     return true
-  }
-
-  /** The parts of a segment that come from its routed leg. */
-  private static routedLegFields(leg: NonNullable<Awaited<ReturnType<TripService['routeLeg']>>>) {
-    return {
-      duration: leg.duration,
-      distance: leg.distance,
-      geometry: leg.geometry,
-      instructions: leg.instructions,
-      totalElevationGain: leg.totalElevationGain,
-      totalElevationLoss: leg.totalElevationLoss,
-      maxElevation: leg.maxElevation,
-      minElevation: leg.minElevation,
-      edgeSegments: leg.edgeSegments,
-    }
   }
 
   /**
@@ -3036,16 +2431,8 @@ export class TripService {
         endTime: new Date(
           new Date(startTime).getTime() + leg.duration * 1000,
         ).toISOString(),
-        duration: leg.duration,
-        distance: leg.distance,
-        geometry: leg.geometry,
-        instructions: leg.instructions,
+        ...routedLegFields(leg),
         co2: 0,
-        totalElevationGain: leg.totalElevationGain,
-        totalElevationLoss: leg.totalElevationLoss,
-        maxElevation: leg.maxElevation,
-        minElevation: leg.minElevation,
-        edgeSegments: leg.edgeSegments,
       }
     } catch {
       return null
@@ -3115,7 +2502,7 @@ export class TripService {
     let segments: TripSegment[] = []
 
     for (const leg of itinerary.legs) {
-      const segment = this.adaptIntermodalLeg(leg)
+      const segment = adaptIntermodalLeg(leg)
       if (segment) segments.push(segment)
     }
 
@@ -3124,7 +2511,7 @@ export class TripService {
     // Drop transit legs that walking beats, then enrich the (possibly
     // merged) walks. Order matters: collapsing first lets enrich re-time
     // the merged boundary/transfer walks correctly.
-    segments = this.collapseWalkableTransitLegs(segments)
+    segments = collapseWalkableTransitLegs(segments)
     const enrichments: Promise<void>[] = [
       this.enrichIntermodalWalks(segments, from, to, startTime, preferences),
     ]
@@ -3145,7 +2532,7 @@ export class TripService {
       seg.legIndex = 0
     })
 
-    const tripStats = this.calculateStats(segments)
+    const tripStats = calculateStats(segments)
 
     // Transit fare (GTFS fares via MOTIS) adds to any per-segment costs
     // calculateStats already summed — e.g. a bikeshare egress leg.
@@ -3171,79 +2558,6 @@ export class TripService {
     }
   }
 
-  /** Only transit legs at most this long (in-vehicle seconds) are walk-checked. */
-  private static readonly COLLAPSE_MAX_RIDE_SEC = 360
-  /** Beyond this straight-line distance a leg is never walkable. */
-  private static readonly COLLAPSE_MAX_WALK_METERS = 1500
-  /**
-   * Time transit costs beyond the ride itself (waiting, boarding). A transit
-   * leg is only worth keeping if it beats walking by more than this — which
-   * is why a one-block bus you'd wait 5 min for loses to a 3-min walk.
-   */
-  private static readonly COLLAPSE_OVERHEAD_SEC = 240
-
-  /** Estimated street walking speed (m/s) incl. detour factor, for the
-   *  collapse decision only — real geometry comes from enrichment later. */
-  private static readonly WALK_ESTIMATE_MPS = 1.4 / 1.35
-
-  /**
-   * Replace transit legs that walking beats with a walk, then merge adjacent
-   * walks. General rule: a leg survives only if `rideTime + overhead < walkTime`,
-   * so a one-block bus you'd wait for loses to a short walk while a fast
-   * subway one-stop (far apart) is protected.
-   *
-   * The walk time is estimated from straight-line distance — cheap (no routing
-   * call) and good enough because the overhead margin absorbs the error. The
-   * resulting walks carry the MOTIS geometry as a placeholder;
-   * enrichIntermodalWalks re-routes and re-times them (a collapsed boundary
-   * leg becomes an access/egress walk, a collapsed mid leg a transfer walk —
-   * both already handled there).
-   */
-  private collapseWalkableTransitLegs(segments: TripSegment[]): TripSegment[] {
-    const collapsed = segments.map((seg) => {
-      if (seg.mode !== 'transit') return seg
-      if (seg.duration > TripService.COLLAPSE_MAX_RIDE_SEC) return seg
-      const crow = metersBetween(
-        seg.start.location,
-        seg.end.location,
-      )
-      if (crow > TripService.COLLAPSE_MAX_WALK_METERS) return seg
-
-      const walkEst = crow / TripService.WALK_ESTIMATE_MPS
-      // Keep the transit leg only if it beats walking by the overhead.
-      if (walkEst > seg.duration + TripService.COLLAPSE_OVERHEAD_SEC) return seg
-
-      // Walk wins — replace with a walk (geometry refined by enrichment).
-      return {
-        ...seg,
-        mode: 'walking' as const,
-        vehicle: undefined,
-        cost: undefined,
-        details: undefined,
-        co2: 0,
-        distance: crow,
-        duration: walkEst,
-      } as TripSegment
-    })
-
-    // Merge runs of consecutive walking segments into one (start of first →
-    // end of last). enrichIntermodalWalks recomputes geometry/timing after.
-    const merged: TripSegment[] = []
-    for (const seg of collapsed) {
-      const prev = merged[merged.length - 1]
-      if (seg.mode === 'walking' && prev?.mode === 'walking') {
-        prev.end = seg.end
-        prev.endTime = seg.endTime
-        prev.distance += seg.distance
-        prev.duration =
-          (new Date(seg.endTime).getTime() - new Date(prev.startTime).getTime()) / 1000
-      } else {
-        merged.push(seg)
-      }
-    }
-    return merged
-  }
-
   /**
    * Floor (seconds) for the MOTIS transit access/egress walk budget. Decouples
    * transit *discovery* from the user's walking preference: a tight
@@ -3257,39 +2571,6 @@ export class TripService {
    * about the longest walk-to-transit that's still useful vs. just cycling.
    */
   private static readonly TRANSIT_ACCESS_WALK_FLOOR_SEC = 1500
-
-  /**
-   * Walk-time budget (seconds) for a MOTIS access/egress leg, derived from the
-   * user's maxWalkingDistance (or `defaultSec` when unset), but never below
-   * `minSec`. See TRANSIT_ACCESS_WALK_FLOOR_SEC for why transit callers pass a
-   * floor; non-transit callers (shared-vehicle dock walks) pass none, since
-   * walking 25 min to a rental dock is never sensible.
-   *
-   * MOTIS spends the budget as walk time along streets, which detour, so a
-   * plain meters/speed conversion undershoots the stated distance; 20%
-   * headroom and a minute of slack keep it meaning "about this far".
-   */
-  private static walkSecondsBudget(
-    maxWalkingDistanceM: number | undefined,
-    defaultSec: number,
-    minSec = 0,
-  ): number {
-    const raw = maxWalkingDistanceM
-      ? Math.round((maxWalkingDistanceM / 1.4) * 1.2) + 60
-      : defaultSec
-    return Math.max(raw, minSec)
-  }
-
-  /**
-   * Transit modes that board inside a station (vs curbside/pier).
-   * Trams/streetcars are deliberately excluded — they board from curbside
-   * or median platforms, and snapping to a nearby building's "entrance"
-   * teleports the walk to the wrong facility (e.g. the bus terminal a
-   * block from a streetcar stop).
-   */
-  private static readonly STATION_ROUTE_TYPES = new Set([
-    'subway', 'rail', 'monorail', 'funicular',
-  ])
 
   /**
    * Max distance (m) an entrance may be from the platform to be trusted as
@@ -3320,13 +2601,6 @@ export class TripService {
    *  plain walk (~35 min on foot). Short trips often walk faster than they
    *  ride once waiting is counted; beyond this, transit-only. */
   private static readonly WALK_OFFER_MAX_M = 2500
-
-  /** True when the segment is a transit leg boarding inside a station. */
-  private isStationTransit(seg: TripSegment): boolean {
-    if (seg.mode !== 'transit') return false
-    const type = seg.details?.transitDetails?.route?.type
-    return type != null && TripService.STATION_ROUTE_TYPES.has(type)
-  }
 
   private static readonly ENTRANCE_CACHE_MAX = 500
 
@@ -3390,21 +2664,6 @@ export class TripService {
     )
   }
 
-  /** Which way the train runs at the platform the rider uses. */
-  private static platformBearing(leg: TripSegment, end: 'board' | 'alight'): number | null {
-    const stops = leg.details?.transitDetails?.stops ?? []
-    if (stops.length < 2) return null
-    const [a, b] = end === 'board' ? [stops[0], stops[1]] : [stops[stops.length - 2], stops[stops.length - 1]]
-    return bearingDeg(a.location, b.location)
-  }
-
-  private static legRoutes(leg: TripSegment): string[] {
-    const td = leg.details?.transitDetails
-    return [td?.route, ...(td?.routeOptions ?? [])]
-      .map((r) => r?.shortName)
-      .filter((name): name is string => !!name)
-  }
-
   /** Of the entrances open for the purpose that reach this platform, the one with the shortest whole walk. */
   private async entranceFor(
     platform: Coordinate,
@@ -3415,8 +2674,8 @@ export class TripService {
     preferences?: any,
   ): Promise<StationEntrance | null> {
     const purpose: EntrancePurpose = end === 'board' ? 'enter' : 'exit'
-    const travelBearing = TripService.platformBearing(leg, end)
-    const routes = TripService.legRoutes(leg)
+    const travelBearing = platformBearing(leg, end)
+    const routes = legRoutes(leg)
     const facesAway = async (e: StationEntrance) => {
       if (travelBearing == null) return false
       const sign = entranceSign(routes, e.name, e.description)
@@ -3585,8 +2844,8 @@ export class TripService {
         // only accessible access points are considered (elevators rather
         // than stairs; entrances tagged wheelchair=no excluded).
         const wheelchair = preferences?.wheelchairAccessible === true
-        const nextIsTransit = i < last && this.isStationTransit(segments[i + 1])
-        const prevIsTransit = i > 0 && this.isStationTransit(segments[i - 1])
+        const nextIsTransit = i < last && isStationTransit(segments[i + 1])
+        const prevIsTransit = i > 0 && isStationTransit(segments[i - 1])
 
         // In-station transfer (e.g. R → 1 inside Times Sq): the rider never
         // reaches the street, so snapping to street entrances and re-routing
@@ -3776,110 +3035,6 @@ export class TripService {
     )
   }
 
-  private adaptIntermodalLeg(
-    leg: import('../../types/integration.types').TransitLeg,
-  ): TripSegment | null {
-    if (leg.transitLeg) return this.buildTransitSegment(leg)
-
-    let geometry: any = null
-    if (leg.geometry?.coordinates) {
-      geometry = leg.geometry.coordinates.map(
-        ([lng, lat]: [number, number]) => ({ lat, lng }),
-      )
-    }
-
-    const distance = leg.distance > 0
-      ? leg.distance
-      : TripService.computeDistanceFromGeometry(geometry)
-
-    // Street-mode legs (WALK, BIKE, CAR, CAR_PARKING, RENTAL)
-    const mode = this.mapIntermodalStreetMode(leg.mode)
-    const ownership = leg.mode === 'RENTAL' ? 'shared' as const : undefined
-
-    const segment: TripSegment = {
-      segmentIndex: 0,
-      mode,
-      ownership,
-      start: {
-        location: { lat: leg.from.lat, lng: leg.from.lng },
-        type: 'via',
-        label: leg.from.name || undefined,
-      },
-      end: {
-        location: { lat: leg.to.lat, lng: leg.to.lng },
-        type: 'via',
-        label: leg.to.name || undefined,
-      },
-      startTime: leg.startTime,
-      endTime: leg.endTime,
-      duration: leg.duration,
-      distance,
-      geometry,
-      instructions: [],
-      co2: distance * (TripService.CO2_PER_METER[mode] ?? 0),
-    }
-
-    // Add shared mobility details for RENTAL legs
-    if (leg.mode === 'RENTAL') {
-      const pricing = leg.rentalPricing
-      segment.details = {
-        sharedMobilityDetails: {
-          provider: leg.rentalProvider || 'Unknown',
-          stationName: leg.rentalStationName,
-          toStationName: (leg as any).rentalToStationName,
-          vehicleType: this.mapRentalFormFactor(leg.rentalFormFactor),
-          propulsionType: this.mapPropulsionType((leg as any).rentalPropulsionType),
-          stationId: leg.rentalStationId,
-          unlockUri: (leg as any).rentalUri,
-          ...(pricing && {
-            pricing: {
-              currency: pricing.currency,
-              unlockPrice: pricing.unlockPrice,
-              perMinuteRate: pricing.perMinuteRate,
-              estimatedCost: pricing.estimatedCost,
-              planName: pricing.planName,
-            },
-          }),
-        },
-      }
-      // Fold the GBFS fare estimate into trip cost (calculateStats sums these).
-      if (pricing && pricing.estimatedCost > 0) {
-        segment.cost = { value: pricing.estimatedCost, currency: pricing.currency }
-      }
-    }
-
-    return segment
-  }
-
-  private mapPropulsionType(prop?: string): 'human' | 'electric_assist' | 'electric' | undefined {
-    switch (prop) {
-      case 'HUMAN': return 'human'
-      case 'ELECTRIC_ASSIST': return 'electric_assist'
-      case 'ELECTRIC': return 'electric'
-      default: return undefined
-    }
-  }
-
-  private mapIntermodalStreetMode(motisMode: string): Mode {
-    switch (motisMode) {
-      case 'WALK': return 'walking'
-      case 'BIKE': case 'BICYCLE': return 'biking'
-      case 'CAR': case 'CAR_PARKING': case 'CAR_DROPOFF': return 'driving'
-      case 'RENTAL': return 'biking'
-      default: return 'walking'
-    }
-  }
-
-  private mapRentalFormFactor(formFactor?: string): SharedMobilityDetails['vehicleType'] {
-    switch (formFactor) {
-      case 'BICYCLE': case 'CARGO_BICYCLE': return 'bike'
-      case 'SCOOTER_STANDING': case 'SCOOTER_SEATED': return 'scooter'
-      case 'CAR': return 'car'
-      case 'MOPED': return 'moped'
-      default: return 'bike'
-    }
-  }
-
   /** Minimum boundary distance (m) for a rideshare leg to be worth offering. */
   private static readonly RIDESHARE_MIN_LEG_METERS = 800
 
@@ -4060,7 +3215,7 @@ export class TripService {
       geometry,
       instructions: [],
       cost: cheapest.estimatedPrice.high,
-      co2: cheapest.estimatedDistance * TripService.CO2_PER_METER.driving,
+      co2: cheapest.estimatedDistance * CO2_PER_METER.driving,
       details: {
         rideshareDetails: {
           provider: cheapest.provider,
@@ -4094,7 +3249,7 @@ export class TripService {
       segmentIndex: i,
       legIndex: 0,
     }))
-    const tripStats = this.calculateStats(cloned)
+    const tripStats = calculateStats(cloned)
 
     // Transit fare is itinerary-level (not per-segment), so calculateStats
     // misses it — fold the base trip's transit fare back in. Skip when the
@@ -4130,936 +3285,9 @@ export class TripService {
     return !!vehicleLocation && metersBetween(from, vehicleLocation) > TripService.VEHICLE_WALK_MAX_M
   }
 
-  /**
-   * Build a TripSegment from a MOTIS transit leg.
-   * Maps MOTIS OTPAPI fields to our TransitDetails type.
-   */
-  private buildTransitSegment(leg: any): TripSegment {
-    const departureStop: TransitStop = {
-      id: leg.from.stopId || '',
-      name: leg.from.name || '',
-      location: { lat: leg.from.lat, lng: leg.from.lng },
-      platformCode: leg.from.platformCode,
-      departureTime: leg.startTime,
-    }
-
-    const arrivalStop: TransitStop = {
-      id: leg.to.stopId || '',
-      name: leg.to.name || '',
-      location: { lat: leg.to.lat, lng: leg.to.lng },
-      platformCode: leg.to.platformCode,
-      arrivalTime: leg.endTime,
-    }
-
-    const intermediateStops: TransitStop[] = (leg.intermediateStops || []).map(
-      (s: any, i: number) => ({
-        id: s.stopId || '',
-        name: s.name || '',
-        location: { lat: s.lat, lng: s.lng },
-        platformCode: s.platformCode,
-        arrivalTime: s.arrival,
-        departureTime: s.departure,
-        stopSequence: i + 1,
-      }),
-    )
-
-    const routeType = routeTypeForMotisMode(leg.mode)
-
-    const transitDetails: TransitDetails = {
-      route: {
-        id: leg.routeId || '',
-        shortName: leg.routeShortName,
-        longName: leg.routeLongName,
-        type: routeType,
-        color: leg.routeColor,
-        textColor: leg.routeTextColor,
-        agency: {
-          id: leg.agencyId || '',
-          name: leg.agencyName || '',
-        },
-      },
-      trip: {
-        id: leg.tripId || '',
-        headsign: leg.headsign,
-      },
-      stops: [departureStop, ...intermediateStops, arrivalStop],
-      departureStop,
-      arrivalStop,
-      headsign: leg.headsign,
-      ...(leg.directionLabel && { directionLabel: leg.directionLabel }),
-      ...(leg.entrance && { entrance: leg.entrance }),
-      ...(leg.exit && { exit: leg.exit }),
-      ...(leg.transfer && { transfer: leg.transfer }),
-      ...(leg.boardingPosition && { boardingPosition: leg.boardingPosition }),
-      shortName: leg.routeShortName,
-      color: leg.routeColor,
-      textColor: leg.routeTextColor,
-      directionId: leg.directionId,
-    }
-
-    // Every line that runs this segment directly (interchangeable routes like
-    // the 4/5 or N/Q), from barrelman's GTFS trip patterns — complete even when
-    // MOTIS's time-optimal search only surfaced one of them. Applied to every
-    // transit leg so an un-merged single trip still advertises its alternates.
-    const interchange: any[] = Array.isArray(leg.interchangeableRoutes)
-      ? leg.interchangeableRoutes.filter((r: any) => r.shortName)
-      : []
-    if (interchange.length > 1 && TripService.offersRouteOptions(routeType)) {
-      transitDetails.routeOptions = interchange
-        .map((r) => ({
-          id: r.routeId || '',
-          shortName: r.shortName,
-          longName: r.longName,
-          type: routeType,
-          color: r.color,
-          textColor: r.textColor,
-          agency: { id: leg.agencyId || '', name: leg.agencyName || '' },
-        }))
-        .sort((a, b) =>
-          (a.shortName ?? '').localeCompare(b.shortName ?? '', undefined, {
-            numeric: true,
-          }),
-        )
-    }
-
-    // Surface realtime metadata from MOTIS legs. Barrelman passes through
-    // the GTFS-RT fields: realTime (boolean), departureDelay/arrivalDelay
-    // (seconds, positive = late).
-    if (leg.realTime) {
-      transitDetails.realTimeData = true
-      if (leg.departureDelay != null) {
-        transitDetails.delay = leg.departureDelay
-      }
-    }
-
-    // Convert GeoJSON geometry to Array<{lat, lng}> format
-    // Barrelman returns {type: 'LineString', coordinates: [[lng,lat],...]}
-    // but the frontend map layer expects [{lat, lng}, ...]
-    let geometry: any = null
-    if (leg.geometry?.coordinates) {
-      geometry = leg.geometry.coordinates.map(
-        ([lng, lat]: [number, number]) => ({ lat, lng }),
-      )
-    }
-
-    // MOTIS often returns distance=0 for transit legs — compute from geometry
-    const distance = leg.distance > 0
-      ? leg.distance
-      : TripService.computeDistanceFromGeometry(geometry)
-
-    return {
-      segmentIndex: 0,
-      mode: 'transit',
-      start: {
-        location: { lat: leg.from.lat, lng: leg.from.lng },
-        type: 'via',
-        label: leg.from.name,
-      },
-      end: {
-        location: { lat: leg.to.lat, lng: leg.to.lng },
-        type: 'via',
-        label: leg.to.name,
-      },
-      startTime: leg.startTime,
-      endTime: leg.endTime,
-      duration: leg.duration,
-      distance,
-      geometry,
-      instructions: [],
-      co2: distance * TripService.CO2_PER_METER.transit,
-      details: { transitDetails },
-    }
-  }
-
-  /**
-   * Compute total distance in meters from a polyline of {lat, lng} points.
-   * Used when MOTIS returns distance=0 for transit legs.
-   */
-  private static computeDistanceFromGeometry(
-    geometry: Array<{ lat: number; lng: number }> | null,
-  ): number {
-    if (!geometry || geometry.length < 2) return 0
-    let total = 0
-    for (let i = 1; i < geometry.length; i++) {
-      total += metersBetween(geometry[i - 1], geometry[i])
-    }
-    return total
-  }
-
-  /**
-   * Calculate trip statistics from segments
-   */
-  private calculateStats(segments: TripSegment[]): TripStats {
-    let totalDuration = 0
-    let totalDistance = 0
-    let totalCost = 0
-    let totalCo2 = 0
-    let totalWalkingDistance = 0
-    let totalTransfers = 0
-
-    for (const segment of segments) {
-      totalDuration += segment.duration
-      totalDistance += segment.distance
-      totalCost += segment.cost?.value || 0
-      totalCo2 += segment.co2 || 0
-
-      if (segment.mode === 'walking') {
-        totalWalkingDistance += segment.distance
-      }
-      if (segment.mode === 'transit') {
-        totalTransfers++
-      }
-    }
-
-    // Transfers = number of boardings - 1 (first boarding isn't a transfer)
-    if (totalTransfers > 0) totalTransfers--
-
-    return {
-      totalDuration,
-      totalDistance,
-      totalCost:
-        totalCost > 0 ? { value: totalCost, currency: 'USD' } : undefined,
-      totalCo2: totalCo2 > 0 ? totalCo2 : undefined,
-      totalWalkingDistance:
-        totalWalkingDistance > 0 ? totalWalkingDistance : undefined,
-      totalTransfers: totalTransfers > 0 ? totalTransfers : undefined,
-    }
-  }
-
-  // ── Quality filtering ────────────────────────────────────────────────────────
-
-  private static readonly MAX_TRIPS = 18
-
-  /**
-   * Filter to quality trips only. Keeps up to MAX_TRIPS, dropping trips that
-   * are clearly worse than the best option in every meaningful way.
-   *
-   * Rules:
-   * 1. Quality floor — drop trips >4× the fastest AND >60 min
-   * 2. Transit — one trip per access strategy, then the best-ranked trip
-   *    per distinct line signature (e.g. "3", "2>F", "bike:A"). A dense
-   *    network has many real alternatives; show them rather than two.
-   * 3. Non-transit — max MAX_PER_MODE per mode + near-duplicate removal.
-   */
-  private static readonly QUALITY_FLOOR_SECONDS = 60 * 60 // 60 minutes
-  private static readonly MAX_PER_MODE = 2
-  /** Distinct transit routings (by line signature) to surface. */
-  private static readonly MAX_TRANSIT_OPTIONS = 8
-  /** Walk+transit routings kept however many other strategies took a slot.
-   *  Most riders walk to transit, so most of the shortlist stays theirs. */
-  private static readonly MIN_WALK_TRANSIT_OPTIONS = 5
   /** Below this a trip is short enough to walk, so transit and park-and-ride
    *  are only planned when their own mode was asked for. */
   private static readonly WALKABLE_TRIP_M = 1500
-  /** Whole journeys a multi-stop trip offers. Each one costs a full plan per
-   *  remaining stop, so this bounds the fan-out as stops are added. */
-  private static readonly MAX_MULTI_STOP_STRATEGIES = 5
-
-  private filterQualityTrips(
-    sorted: Array<{ trip: TripResponse; score: TripScore; rank: number }>,
-    sortPreference?: SortPreference,
-    oneOfEachStrategy = false,
-  ): Array<{ trip: TripResponse; score: TripScore; rank: number }> {
-    if (sorted.length <= 2) return sorted
-
-    const shortestDuration = Math.min(
-      ...sorted.map((c) => c.trip.tripStats.totalDuration),
-    )
-
-    // Transit: keep the best-ranked trip per distinct line signature, so a
-    // dense network surfaces its many real alternatives (3 vs 4 vs A→D vs
-    // F…) instead of two near-identical departures. `sorted` is already in
-    // the active ranking order (balanced score, or the named sort), so the
-    // first trip seen for a signature is its best representative.
-    const transitPreferred = new Set<typeof sorted[number]>()
-    const seenSignatures = new Set<string>()
-
-    // Strategies first: one slot for each way of reaching transit, before any
-    // are spent on alternatives within a strategy. Walk+transit dominates the
-    // ranking in a dense network and would otherwise take every slot, hiding
-    // park-and-ride and bike-to-station entirely.
-    const seenStrategies = new Set<string>()
-    for (const c of sorted) {
-      const strategy = this.getTripMode(c.trip)
-      if (!strategy.includes('transit')) continue
-      if (seenStrategies.has(strategy)) continue
-      seenStrategies.add(strategy)
-      seenSignatures.add(this.transitSignature(c.trip))
-      transitPreferred.add(c)
-    }
-
-    // Multi is a survey of what's possible, so it stops at one per strategy.
-    // A transit-only search is a shortlist of departures, and there the
-    // remaining slots go to genuinely different lines — walk+transit's first,
-    // so the strategy representatives can't crowd its lines out.
-    if (!oneOfEachStrategy) {
-      const walkTransitCount = () =>
-        [...transitPreferred].filter((c) => this.getTripMode(c.trip) === 'transit').length
-      const addDistinct = (accepts: (strategy: string) => boolean, full: () => boolean) => {
-        for (const c of sorted) {
-          if (full()) return
-          const strategy = this.getTripMode(c.trip)
-          if (!strategy.includes('transit') || !accepts(strategy)) continue
-          const sig = this.transitSignature(c.trip)
-          if (seenSignatures.has(sig)) continue
-          seenSignatures.add(sig)
-          transitPreferred.add(c)
-        }
-      }
-      addDistinct(
-        (strategy) => strategy === 'transit',
-        () => walkTransitCount() >= TripService.MIN_WALK_TRANSIT_OPTIONS,
-      )
-      addDistinct(
-        () => true,
-        () => transitPreferred.size >= TripService.MAX_TRANSIT_OPTIONS,
-      )
-    }
-
-    // Pre-select the best trip per mode so we always show at least one
-    // representative for each mode, even if it's much slower than driving.
-    const bestPerMode = new Set<typeof sorted[number]>()
-    const seenModes = new Set<string>()
-    for (const c of sorted) {
-      const mode = this.getTripMode(c.trip)
-      if (!seenModes.has(mode)) {
-        seenModes.add(mode)
-        bestPerMode.add(c)
-      }
-    }
-
-    const kept: typeof sorted = []
-    const modeCounts: Record<string, number> = {}
-
-    for (const c of sorted) {
-      const dur = c.trip.tripStats.totalDuration
-      const mode = this.getTripMode(c.trip)
-
-      // Trips under 1 hour are always reasonable — never filter them.
-      // Long trips are filtered if they're > 4× the fastest option,
-      // UNLESS they're the best trip for their mode — always keep one
-      // representative per mode so users see all their options.
-      if (
-        dur > TripService.QUALITY_FLOOR_SECONDS &&
-        dur > shortestDuration * 4 &&
-        !bestPerMode.has(c)
-      ) {
-        continue
-      }
-
-      if (mode.includes('transit')) {
-        // Transit variety is governed by line-signature dedup above.
-        if (!transitPreferred.has(c)) continue
-      } else {
-        // Non-transit: cap per mode and drop near-duplicates (same mode,
-        // duration within 5%).
-        if ((modeCounts[mode] || 0) >= TripService.MAX_PER_MODE) continue
-        const dominated = kept.some((k) => {
-          if (this.getTripMode(k.trip) !== mode) return false
-          const durRatio = dur / Math.max(k.trip.tripStats.totalDuration, 1)
-          return durRatio > 0.95 && durRatio < 1.05
-        })
-        if (dominated) continue
-      }
-
-      kept.push(c)
-      modeCounts[mode] = (modeCounts[mode] || 0) + 1
-      if (kept.length >= TripService.MAX_TRIPS) break
-    }
-
-    return kept
-  }
-
-  /**
-   * Determine the dominant mode of a trip for quality filtering.
-   *
-   * Transit trips are sub-typed by access mode so that walk+transit,
-   * bike+transit, and car+transit are counted separately in the per-mode
-   * cap — they represent genuinely different travel strategies.
-   *
-   * Non-transit trips return their longest-duration mode.
-   */
-  private getTripMode(trip: TripResponse): string {
-    const hasTransit = trip.segments.some((s) => s.mode === 'transit')
-    if (hasTransit) {
-      const vehicleIndex = trip.segments.findIndex(
-        (s) => s.mode !== 'walking' && s.mode !== 'transit',
-      )
-      if (vehicleIndex === -1) return 'transit'
-
-      // Riding to the station, riding away from it, riding between legs and
-      // carrying the bike through are four different trips, and a dock bike is
-      // not your own bike.
-      const vehicle = trip.segments[vehicleIndex]
-      const lastVehicleIndex = trip.segments.findLastIndex(
-        (s) => s.mode !== 'walking' && s.mode !== 'transit',
-      )
-      const firstTransit = trip.segments.findIndex((s) => s.mode === 'transit')
-      const lastTransit = trip.segments.findLastIndex((s) => s.mode === 'transit')
-      const ridesBefore = vehicleIndex < firstTransit
-      const ridesAfter = lastVehicleIndex > lastTransit
-      const leg =
-        ridesBefore && ridesAfter
-          ? 'carry'
-          : ridesBefore
-            ? 'access'
-            : ridesAfter
-              ? 'egress'
-              : 'transfer'
-      const owner = vehicle.ownership === 'shared' ? '-shared' : ''
-      return `${vehicle.mode}${owner}+transit:${leg}`
-    }
-
-    // Shared bike/scooter is its own strategy — a vehicle you fetch from a
-    // dock, distinct from a personal bike. Scope the slot by operator so a
-    // shared ride is never dropped as a near-duplicate of cycling, and two
-    // operators' offers (different pricing) are shown side by side.
-    const shared = trip.segments.find((s) => s.ownership === 'shared')
-    if (shared) {
-      const det = shared.details?.sharedMobilityDetails
-      const kind = det?.vehicleType === 'scooter' ? 'scootershare' : 'bikeshare'
-      return det?.provider ? `${kind}:${det.provider}` : kind
-    }
-
-    const durations: Partial<Record<Mode, number>> = {}
-    for (const seg of trip.segments) {
-      durations[seg.mode] = (durations[seg.mode] || 0) + seg.duration
-    }
-
-    let best: Mode = trip.segments[0]?.mode || 'walking'
-    let max = 0
-    for (const [mode, dur] of Object.entries(durations)) {
-      if (dur! > max) {
-        max = dur!
-        best = mode as Mode
-      }
-    }
-    return best
-  }
-
-  /**
-   * A trip's distinct-routing key: the access mode (when not walking) plus
-   * the ordered transit line names — e.g. "3", "2>F", "bike:A". Two trips
-   * with the same signature are the same "way" (different departures); the
-   * filter keeps only the best-ranked one.
-   */
-  private transitSignature(trip: TripResponse): string {
-    const lines = trip.segments
-      .filter((s) => s.mode === 'transit')
-      .map((s) => {
-        const td = s.details?.transitDetails
-        return td?.shortName || td?.route?.shortName || td?.route?.id || '?'
-      })
-    const access = trip.segments.find(
-      (s) => s.mode !== 'walking' && s.mode !== 'transit',
-    )?.mode
-    return (access ? `${access}:` : '') + lines.join('>')
-  }
-
-  // ── Trip scoring ─────────────────────────────────────────────────────────────
-
-  /** CO2 emission factors in kilograms per meter. */
-  private static readonly CO2_PER_METER: Record<string, number> = {
-    walking: 0,
-    biking: 0,
-    transit: 0.00005, // ~50g/km = 0.05 kg/km
-    driving: 0.00024, // ~240g/km = 0.24 kg/km
-  }
-
-  /** Fuel cost per meter for driving (based on ~$3.50/gal, ~25 MPG → ~$0.087/km) */
-  private static readonly FUEL_COST_PER_METER = 0.000087
-
-  /** Driving CO2 (kg/m) by vehicle energy type. Electric uses US grid intensity. */
-  private static readonly DRIVING_CO2_BY_ENERGY: Record<string, number> = {
-    gas: 0.00024,
-    diesel: 0.00022,
-    hybrid: 0.00015,
-    electric: 0.00006,
-  }
-
-  /** Driving energy cost ($/m) by vehicle energy type. */
-  private static readonly DRIVING_COST_BY_ENERGY: Record<string, number> = {
-    gas: 0.000087,
-    diesel: 0.000095,
-    hybrid: 0.000055,
-    electric: 0.00003,
-  }
-
-  /** CO2 per meter for a driving leg, honoring the vehicle's energy type. */
-  private drivingCo2PerMeter(vehicle?: Vehicle): number {
-    return (
-      TripService.DRIVING_CO2_BY_ENERGY[vehicle?.energyType ?? ''] ??
-      TripService.CO2_PER_METER.driving
-    )
-  }
-
-  /** Energy cost per meter for a driving leg, honoring the energy type. */
-  private drivingCostPerMeter(vehicle?: Vehicle): number {
-    return (
-      TripService.DRIVING_COST_BY_ENERGY[vehicle?.energyType ?? ''] ??
-      TripService.FUEL_COST_PER_METER
-    )
-  }
-
-  // Transit fare is provided by MOTIS from GTFS fare data (fare_attributes.txt).
-  // No hardcoded default — agencies without fare data simply show no price.
-
-  /**
-   * Score a trip across multiple dimensions.
-   * Each dimension is normalized to 0-1 where 1 is best.
-   *
-   * @param referenceTime - when the user wants to depart (ISO string).
-   *   Used to compute arrival offset so transit trips that don't depart
-   *   for hours are scored worse than immediate-departure modes.
-   */
-  private scoreTrip(trip: TripResponse, referenceTime: string): TripScore {
-    return {
-      overall: 0, // computed later by computeOverallScore
-      time: this.scoreTime(trip, referenceTime),
-      cost: this.scoreCost(trip),
-      comfort: this.scoreComfort(trip),
-      environmental: this.scoreEnvironmental(trip),
-      safety: this.scoreSafety(trip),
-    }
-  }
-
-  /** Value of time for generalized cost: 200 s/$ ≈ $18/hour. A paid trip
-   *  must save about 3.3 minutes per dollar to beat a free alternative. */
-  private static readonly VALUE_OF_TIME_SEC_PER_DOLLAR = 200
-
-  /**
-   * Trip duration with monetary cost folded in as equivalent seconds
-   * (generalized cost). This is what balanced ranking should compare:
-   * paying $7.86 for a shared bike to arrive 5 minutes earlier is a bad
-   * trade at any reasonable value of time, even though both raw dimensions
-   * ("faster" and "only ~$8") look acceptable in isolation.
-   */
-  private generalizedDurationSec(trip: TripResponse): number {
-    return trip.tripStats.totalDuration + TripService.costPenaltySec(trip)
-  }
-
-  /** Money, the extra fare a street transfer implies, and likely missed connections, as equivalent seconds. */
-  private static costPenaltySec(trip: TripResponse): number {
-    const streetTransfers = trip.segments.filter((s) => s.streetTransfer).length
-    return (
-      (trip.tripStats.totalCost?.value ?? 0) * TripService.VALUE_OF_TIME_SEC_PER_DOLLAR +
-      streetTransfers * TripService.STREET_TRANSFER_PENALTY_SEC +
-      (TripService.missPenaltySec.get(trip) ?? 0)
-    )
-  }
-
-  /**
-   * Time score: based on arrival offset from the requested departure time,
-   * rather than raw duration, so trips with long waits (transit not leaving
-   * for six hours) are penalized. For street modes the two are about equal.
-   */
-  private scoreTime(trip: TripResponse, referenceTime: string): number {
-    const refMs = new Date(referenceTime).getTime()
-    const arrMs = new Date(trip.latestEndTime).getTime()
-    const arrivalOffset = (arrMs - refMs) / 1000
-
-    // Use the greater of arrival offset and duration. Arrival offset is
-    // normally ≥ duration, but if clocks or planning times are slightly
-    // off we never want the score to be *better* than raw duration implies.
-    // Monetary cost is added as equivalent time (generalized cost).
-    const effective =
-      Math.max(arrivalOffset, trip.tripStats.totalDuration) +
-      TripService.costPenaltySec(trip)
-    if (effective <= 0) return 1
-
-    // Ratio-preserving: trips ≤10 min all score 1.0. Longer trips scale
-    // linearly — a 20 min trip scores 0.5, a 54 min trip scores 0.185.
-    // This preserves real-world duration ratios (5.4× slower → 5.4× lower
-    // score) so fast modes always outrank slow ones in balanced mode.
-    return 600 / Math.max(600, effective)
-  }
-
-  /** Cost score: inverse of monetary cost. Free trips → 1.0 */
-  private scoreCost(trip: TripResponse): number {
-    const cost = trip.tripStats.totalCost?.value ?? 0
-    if (cost <= 0) return 1
-    // $2 → 0.83, $5 → 0.67, $10 → 0.50, $20 → 0.33
-    return 10 / (10 + cost)
-  }
-
-  /**
-   * Comfort score: penalizes long walks, many transfers, and climbs.
-   * - Walking > 500m starts penalizing (transit access/egress context)
-   * - Each transfer beyond 1 penalizes
-   * - Elevation gain on the walking portions penalizes (hauling up hills
-   *   to a stop is the discomfort, so only walk segments count)
-   * - Pure walking/cycling trips get full comfort score — the penalties
-   *   only apply when walking is an inconvenient part of a multimodal
-   *   trip, not when it IS the mode.
-   */
-  private scoreComfort(trip: TripResponse): number {
-    const isPureWalkOrBike =
-      trip.segments.length > 0 &&
-      trip.segments.every((s) => s.mode === 'walking' || s.mode === 'biking')
-    if (isPureWalkOrBike) return 1
-
-    const walkDist = trip.tripStats.totalWalkingDistance ?? 0
-    const transfers = trip.tripStats.totalTransfers ?? 0
-    const walkClimb = trip.segments.reduce(
-      (sum, s) => sum + (s.mode === 'walking' ? s.totalElevationGain ?? 0 : 0),
-      0,
-    )
-
-    // Walk penalty: 0m → 1.0, 500m → 0.5, 1500m → 0.25
-    const walkScore = 500 / (500 + walkDist)
-
-    // Transfer penalty: 0 → 1.0, 1 → 0.67, 2 → 0.5, 3 → 0.4
-    const transferScore = 1 / (1 + transfers * 0.5)
-
-    // Climb penalty: 0m gain → 1.0, 30m → 0.625, 100m → 0.33
-    const climbScore = 50 / (50 + walkClimb)
-
-    return walkScore * 0.5 + transferScore * 0.3 + climbScore * 0.2
-  }
-
-  /**
-   * Environmental score: based on CO2 emissions.
-   * Walking/biking → 1.0, transit → ~0.7, driving → ~0.3
-   */
-  private scoreEnvironmental(trip: TripResponse): number {
-    const totalCo2 = trip.tripStats.totalCo2 ?? 0
-    if (totalCo2 <= 0) return 1
-    // 0kg → 1.0, 0.25kg → 0.5 (≈1km driving), 1kg → 0.2
-    return 0.25 / (0.25 + totalCo2)
-  }
-
-  /**
-   * Safety score derived from GraphHopper edge segment data.
-   *
-   * Computes a distance-weighted average across all edge segments in
-   * the trip. Each edge is scored 0-1 based on:
-   *   - Road class (dedicated paths > residential > arterials > highways)
-   *   - Surface quality (paved > gravel > dirt)
-   *   - Bike infrastructure (bike network membership, bike priority)
-   *   - Road environment (bridges/tunnels penalized slightly)
-   *
-   * Transit segments are scored as 1.0 (inherently safe). Segments
-   * without edge data fall back to mode-based defaults:
-   *   walking → 0.7, biking → 0.5, driving → 0.6, transit → 1.0
-   */
-  private scoreSafety(trip: TripResponse): number {
-    let totalWeightedScore = 0
-    let totalDistance = 0
-
-    for (const segment of trip.segments) {
-      // Transit is inherently safe — no road interaction
-      if (segment.mode === 'transit') {
-        totalWeightedScore += segment.distance * 1.0
-        totalDistance += segment.distance
-        continue
-      }
-
-      const edges = segment.edgeSegments
-      if (!edges || edges.length === 0) {
-        // No edge data — use mode-based default
-        const defaultScore = TripService.MODE_SAFETY_DEFAULTS[segment.mode] ?? 0.5
-        totalWeightedScore += segment.distance * defaultScore
-        totalDistance += segment.distance
-        continue
-      }
-
-      // Score each edge and weight by distance
-      for (const edge of edges) {
-        const edgeLength = (edge.endDistance ?? 0) - (edge.startDistance ?? 0)
-        if (edgeLength <= 0) continue
-
-        let edgeScore = 0.5 // baseline
-
-        // Road class scoring
-        edgeScore += TripService.ROAD_CLASS_SAFETY[edge.roadClass ?? ''] ?? 0
-
-        // Surface scoring — paved is safe, unpaved less so
-        edgeScore += TripService.SURFACE_SAFETY[edge.surface ?? ''] ?? 0
-
-        // Bike infrastructure bonus (for biking/walking modes)
-        if (segment.mode === 'biking' || segment.mode === 'walking') {
-          if (edge.bikeNetwork) edgeScore += 0.1
-          if (edge.bikePriority != null && edge.bikePriority > 0.5) edgeScore += 0.1
-        }
-
-        // Road environment penalty
-        if (edge.roadEnvironment === 'tunnel') edgeScore -= 0.1
-        if (edge.roadEnvironment === 'ferry') edgeScore -= 0.05
-
-        // Smoothness penalty for walking/cycling
-        if (segment.mode !== 'driving') {
-          edgeScore += TripService.SMOOTHNESS_SAFETY[edge.smoothness ?? ''] ?? 0
-        }
-
-        // Clamp to [0, 1]
-        edgeScore = Math.max(0, Math.min(1, edgeScore))
-
-        totalWeightedScore += edgeLength * edgeScore
-        totalDistance += edgeLength
-      }
-    }
-
-    if (totalDistance <= 0) return 0.5
-    return totalWeightedScore / totalDistance
-  }
-
-  /** Default safety scores by mode when no edge data is available. */
-  private static readonly MODE_SAFETY_DEFAULTS: Record<string, number> = {
-    walking: 0.7,
-    biking: 0.5,
-    driving: 0.6,
-    transit: 1.0,
-  }
-
-  /** Safety deltas by road class (added to 0.5 baseline). */
-  private static readonly ROAD_CLASS_SAFETY: Record<string, number> = {
-    // Dedicated paths — safest
-    cycleway: 0.4,
-    footway: 0.4,
-    path: 0.3,
-    pedestrian: 0.4,
-    living_street: 0.3,
-    // Residential — mostly safe
-    residential: 0.2,
-    service: 0.15,
-    // Minor roads
-    unclassified: 0.1,
-    tertiary: 0.05,
-    tertiary_link: 0.05,
-    // Arterials — less safe for pedestrians/cyclists
-    secondary: -0.05,
-    secondary_link: -0.05,
-    primary: -0.1,
-    primary_link: -0.1,
-    // High-speed roads — dangerous for non-motorized
-    trunk: -0.2,
-    trunk_link: -0.15,
-    motorway: -0.3,
-    motorway_link: -0.25,
-    // Stairs — risky for wheels
-    steps: -0.1,
-    track: 0.0,
-  }
-
-  /** Safety deltas by surface type. */
-  private static readonly SURFACE_SAFETY: Record<string, number> = {
-    asphalt: 0.1,
-    concrete: 0.1,
-    paved: 0.1,
-    paving_stones: 0.05,
-    cobblestone: -0.05,
-    compacted: 0.0,
-    gravel: -0.05,
-    fine_gravel: 0.0,
-    dirt: -0.1,
-    sand: -0.15,
-    grass: -0.1,
-    mud: -0.2,
-  }
-
-  /** Safety deltas by smoothness. */
-  private static readonly SMOOTHNESS_SAFETY: Record<string, number> = {
-    excellent: 0.1,
-    good: 0.05,
-    intermediate: 0.0,
-    bad: -0.1,
-    very_bad: -0.15,
-    horrible: -0.2,
-  }
-
-  /**
-   * Primary metric per named sort preference. Lower is better for every
-   * metric (rankByMetric normalizes accordingly).
-   */
-  private static readonly SORT_METRICS: Record<
-    SortPreference,
-    (c: { trip: TripResponse }) => number
-  > = {
-    earliest_arrival: (c) =>
-      c.trip.segments.length
-        ? new Date(c.trip.segments[c.trip.segments.length - 1].endTime).getTime()
-        : Infinity,
-    shortest: (c) => c.trip.tripStats.totalDuration + (TripService.missPenaltySec.get(c.trip) ?? 0),
-    cheapest: (c) => c.trip.tripStats.totalCost?.value ?? 0,
-    greenest: (c) => c.trip.tripStats.totalCo2 ?? 0,
-    fewest_transfers: (c) => c.trip.tripStats.totalTransfers ?? 0,
-    least_walking: (c) => c.trip.tripStats.totalWalkingDistance ?? 0,
-  }
-
-  /**
-   * Score every candidate and put the best first.
-   *
-   * The reference time is when the rider wants to set off, so a transit trip
-   * that doesn't leave for six hours scores worse than an immediate drive.
-   */
-  private scoreAndOrder(
-    request: TripRequest,
-    trips: TripResponse[],
-    /**
-     * Set when these candidates were planned backwards onto a deadline, so
-     * they all land near it and the best is whichever leaves latest. A chain
-     * is planned forwards from the departure instead — its journeys all leave
-     * at once, so ranking them that way would say nothing.
-     */
-    arrivalTarget: string | null = null,
-  ): Array<{ trip: TripResponse; score: TripScore; rank: number }> {
-    const referenceTime =
-      request.preferredDepartureTime || new Date().toISOString()
-
-    const scored = trips.map((trip) => {
-      const score = this.scoreTrip(trip, referenceTime)
-      return {
-        trip,
-        score: { ...score, overall: this.computeOverallScore(score) },
-        rank: 0,
-      }
-    })
-
-    // All named sort preferences use direct ranking — the primary metric
-    // determines order, with balanced score as a tiebreaker. Only the
-    // default "balanced" mode uses the weighted scoring system.
-    if (request.sortPreference) {
-      this.rankByMetric(scored, TripService.SORT_METRICS[request.sortPreference])
-    } else if (arrivalTarget) {
-      // Arrive-by with no explicit sort: all candidates land near the
-      // target, so prefer the one that lets the user leave latest.
-      this.rankByMetric(scored, (c) =>
-        c.trip.segments.length
-          ? -new Date(c.trip.segments[0].startTime).getTime()
-          : Infinity,
-      )
-    } else {
-      // Balanced mode: a trip several times slower than the best option is
-      // dominated no matter how cheap or green it is — a 100-min walk must
-      // not outrank a 20-min drive on perfect cost/CO2 sub-scores.
-      this.applyDurationDominance(scored)
-    }
-
-    return scored.sort((a, b) => b.score.overall - a.score.overall)
-  }
-
-  /**
-   * Direct ranking: overwrite each candidate's overall score with its
-   * min-max-normalized primary metric (lower metric = higher score), plus
-   * the balanced weighted score scaled down to a pure tiebreaker.
-   * Non-finite metric values rank last.
-   */
-  private rankByMetric(
-    candidates: Array<{ trip: TripResponse; score: TripScore }>,
-    metric: (c: { trip: TripResponse; score: TripScore }) => number,
-  ): void {
-    if (candidates.length === 0) return
-
-    const values = candidates.map(metric)
-    const finite = values.filter((v) => Number.isFinite(v))
-    if (finite.length === 0) return
-
-    const min = Math.min(...finite)
-    const max = Math.max(...finite)
-    const range = max - min
-
-    candidates.forEach((c, i) => {
-      const v = values[i]
-      const primary = !Number.isFinite(v)
-        ? 0
-        : range === 0
-          ? 1
-          : 1 - (v - min) / range
-      c.score.overall = primary + this.computeOverallScore(c.score) * 0.001
-    })
-  }
-
-  /** Duration ratio (vs the fastest candidate) tolerated before a trip's
-   *  balanced score starts shrinking. ~50% slower is a fair trade for a
-   *  cheaper or greener trip; beyond that, slowness dominates. */
-  private static readonly DURATION_DOMINANCE_GRACE = 1.5
-
-  /**
-   * Scale balanced scores by relative duration. Non-time dimensions (cost,
-   * CO2, comfort) are absolute, so a very slow trip can hoard near-perfect
-   * sub-scores — a 100-minute walk scores 1.0 on cost/CO2/comfort and ends
-   * up ranked above a 20-minute drive. Dividing by how far a trip exceeds
-   * 1.5× the fastest option restores time dominance while leaving close
-   * calls (within ~50%) to the weighted trade-off.
-   */
-  private applyDurationDominance(
-    scored: Array<{ trip: TripResponse; score: TripScore }>,
-  ): void {
-    if (scored.length < 2) return
-    // Compare generalized durations (time + cost as equivalent time) so a
-    // free-but-slower trip and a paid-but-faster one are judged on the
-    // same axis.
-    const fastest = Math.min(
-      ...scored.map((c) => this.generalizedDurationSec(c.trip)),
-    )
-    if (!Number.isFinite(fastest) || fastest <= 0) return
-    for (const c of scored) {
-      const ratio = this.generalizedDurationSec(c.trip) / fastest
-      if (ratio > TripService.DURATION_DOMINANCE_GRACE) {
-        c.score.overall *= TripService.DURATION_DOMINANCE_GRACE / ratio
-      }
-    }
-  }
-
-  /**
-   * Compute the overall score as a weighted combination of dimensions.
-   * Used for balanced mode and as tiebreaker in direct-ranking sorts.
-   */
-  private computeOverallScore(score: TripScore): number {
-    const weights = this.getScoreWeights()
-    return (
-      score.time * weights.time +
-      score.cost * weights.cost +
-      score.comfort * weights.comfort +
-      score.environmental * weights.environmental +
-      score.safety * weights.safety
-    )
-  }
-
-  /**
-   * Balanced weight distribution for overall scoring.
-   *
-   * All named sort preferences (shortest, cheapest, greenest, etc.) use
-   * direct ranking methods — they don't go through the weight system.
-   * These weights are used only for balanced/default mode and as the
-   * tiebreaker in direct-ranking sorts.
-   *
-   * Time is weighted highest so faster trips win in balanced mode.
-   * The ratio-preserving time formula ensures a 10-min drive always
-   * outranks a 54-min bike ride, while still allowing a slightly slower
-   * but greener/cheaper trip to win when durations are close (~30%).
-   */
-  private getScoreWeights(): Record<
-    keyof Omit<TripScore, 'overall'>,
-    number
-  > {
-    return {
-      time: 0.45,
-      cost: 0.10,
-      comfort: 0.15,
-      environmental: 0.15,
-      safety: 0.15,
-    }
-  }
-
-  /**
-   * Validate trip request
-   */
-  private validateRequest(request: TripRequest): void {
-    if (!request.waypoints || request.waypoints.length < 2) {
-      throw new Error('Trip request must have at least 2 waypoints')
-    }
-
-    for (const waypoint of request.waypoints) {
-      if (
-        !waypoint.location ||
-        typeof waypoint.location.lat !== 'number' ||
-        typeof waypoint.location.lng !== 'number'
-      ) {
-        throw new Error('All waypoints must have valid coordinates')
-      }
-    }
-  }
 }
 
 export const tripService = new TripService()

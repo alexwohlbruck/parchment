@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { SHEET_CHROME_BAR } from '@/lib/sheet/sheet-context'
 import dayjs from 'dayjs'
-import { computed, onUnmounted, onMounted, inject, type Ref } from 'vue'
+import { computed, onUnmounted, onMounted, inject } from 'vue'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useDirectionsService } from '@/services/directions/directions.service'
 import { useMapListener } from '@/composables/map/useMapListener'
@@ -107,7 +108,7 @@ const { height: controlsHeight } = useElementSize(peekRef, undefined, {
 // On mobile, opt the host sheet into its opaque chrome bar — the pinned
 // inputs need to clear the drag handle / close button, and the suggestions
 // must scroll cleanly beneath them. No-op on desktop (no sheet provider).
-const sheetChromeBar = inject<Ref<boolean> | null>('sheetChromeBar', null)
+const sheetChromeBar = inject(SHEET_CHROME_BAR, null)
 onMounted(() => {
   if (sheetChromeBar) sheetChromeBar.value = true
   directionsService.refreshCurrentLocation()

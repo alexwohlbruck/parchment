@@ -88,6 +88,14 @@
  * respected too: the scroll surface reserves that much extra room at the end
  * and the footer rides above the keyboard rather than under it.
  */
+import { rectToBounds } from '@/lib/sheet/rect-to-bounds'
+import { translateYOf } from '@/lib/sheet/close-transform'
+import {
+  SHEET_CHROME_BAR,
+  SHEET_CHROME_BAR_CLAIM,
+  SHEET_FOOTER,
+  SHEET_PEEK_REGISTER,
+} from '@/lib/sheet/sheet-context'
 import type { HTMLAttributes } from 'vue'
 import {
   resolveSnapPoints,
@@ -240,7 +248,7 @@ const headerRef = ref<HTMLElement | null>(null)
 const footerHost = ref<HTMLElement | null>(null)
 const footerCount = ref(0)
 const hasFooter = computed(() => footerCount.value > 0)
-provide('sheetFooter', {
+provide(SHEET_FOOTER, {
   target: footerHost,
   register: () => (footerCount.value += 1),
   unregister: () => (footerCount.value -= 1),
@@ -264,8 +272,8 @@ const chromeBarClaims = ref(0)
 const showChromeBar = computed(
   () => chromeBarEnabled.value || chromeBarClaims.value > 0,
 )
-provide('sheetChromeBar', chromeBarEnabled)
-provide('sheetChromeBarClaim', {
+provide(SHEET_CHROME_BAR, chromeBarEnabled)
+provide(SHEET_CHROME_BAR_CLAIM, {
   acquire: () => (chromeBarClaims.value += 1),
   release: () => (chromeBarClaims.value -= 1),
 })
@@ -323,7 +331,7 @@ function getElementBounds(): ManualBounds | null {
   if (!raw || typeof raw.getBoundingClientRect !== 'function') return null
   const r = raw.getBoundingClientRect()
   if (r.width <= 0 || r.height <= 0) return null
-  return { x: r.left, y: r.top, width: r.width, height: r.height }
+  return rectToBounds(r)
 }
 
 function snapPointBounds(point: SnapPoint | null): ManualBounds | null {
@@ -568,7 +576,7 @@ const lift = computed(() =>
 
 const peekEl = ref<HTMLElement | null>(null)
 let peekOwner: symbol | null = null
-provide('sheetPeekRegister', (owner: symbol, el: HTMLElement | null) => {
+provide(SHEET_PEEK_REGISTER, (owner: symbol, el: HTMLElement | null) => {
   if (el) {
     peekOwner = owner
     peekEl.value = el
@@ -919,19 +927,10 @@ watch(
         const computedStyle = window.getComputedStyle(drawer)
         const transform = computedStyle.transform
 
-        // Extract the Y translation from the matrix
-        const match = transform.match(/matrix.*\((.+)\)/)
-        if (match) {
-          const values = match[1].split(', ')
-          // For matrix3d, Y is at index 13; for matrix, Y is at index 5
-          const yValue = transform.startsWith('matrix3d')
-            ? parseFloat(values[13])
-            : parseFloat(values[5])
-
-          if (!isNaN(yValue)) {
-            // Set CSS custom property for the close animation starting position
-            drawer.style.setProperty('--close-from-position', `${yValue}px`)
-          }
+        const yValue = translateYOf(transform)
+        if (yValue !== null) {
+          // Set CSS custom property for the close animation starting position
+          drawer.style.setProperty('--close-from-position', `${yValue}px`)
         }
       }
     }

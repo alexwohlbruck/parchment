@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { SHEET_CHROME_BAR } from '@/lib/sheet/sheet-context'
 import { useShareLink } from '@/composables/useShareLink'
 import OfflineDataNotice from '@/components/offline/OfflineDataNotice.vue'
 import {
@@ -9,7 +10,6 @@ import {
   onUnmounted,
   nextTick,
   toRef,
-  type Ref,
 } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { AppRoute } from '@/router/app-route'
@@ -127,7 +127,7 @@ const showTabs = computed(
 // nav buttons / safe-area) and fades in an opaque backing under the chrome as
 // you scroll. Mirrors the pinned-header pattern in Directions.vue. No-op on
 // desktop (LeftSheet doesn't expose the injection).
-const sheetChromeBar = inject<Ref<boolean> | null>('sheetChromeBar', null)
+const sheetChromeBar = inject(SHEET_CHROME_BAR, null)
 watch(
   showTabs,
   (on) => {

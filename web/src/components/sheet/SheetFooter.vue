@@ -1,10 +1,10 @@
 <script setup lang="ts">
+import { SHEET_FOOTER } from '@/lib/sheet/sheet-context'
 import {
   computed,
   inject,
   onUnmounted,
   type HTMLAttributes,
-  type Ref,
 } from 'vue'
 import { cn } from '@/lib/utils'
 
@@ -27,13 +27,7 @@ const props = defineProps<{
   class?: HTMLAttributes['class']
 }>()
 
-interface SheetFooterHost {
-  target: Ref<HTMLElement | null>
-  register: () => void
-  unregister: () => void
-}
-
-const host = inject<SheetFooterHost | null>('sheetFooter', null)
+const host = inject(SHEET_FOOTER, null)
 const target = computed(() => host?.target.value ?? null)
 
 host?.register()

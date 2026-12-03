@@ -1,3 +1,4 @@
+import { rectToBounds } from '@/lib/sheet/rect-to-bounds'
 import {
   onMounted,
   onUnmounted,
@@ -108,12 +109,7 @@ export function useObstructingComponent(
       return
     }
 
-    let bounds: ManualBounds = {
-      x: rect.left,
-      y: rect.top,
-      width: rect.width,
-      height: rect.height,
-    }
+    let bounds: ManualBounds = rectToBounds(rect)
     if (boundsTransform) bounds = boundsTransform(bounds)
     appStore.updateManualBounds(trackingId, bounds)
   }

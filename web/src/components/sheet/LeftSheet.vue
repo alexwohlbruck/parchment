@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { rectToBounds } from '@/lib/sheet/rect-to-bounds'
 import {
   ref,
   computed,
@@ -88,12 +89,7 @@ watch(
     if (!el) return
     const r = el.getBoundingClientRect()
     if (r.width <= 0 || r.height <= 0) return
-    appStore.updateManualBounds(OBSTRUCTING_KEY, {
-      x: r.left,
-      y: r.top,
-      width: r.width,
-      height: r.height,
-    })
+    appStore.updateManualBounds(OBSTRUCTING_KEY, rectToBounds(r))
   },
   { flush: 'post' },
 )
@@ -108,12 +104,7 @@ onMounted(() => {
   if (el) {
     const r = el.getBoundingClientRect()
     if (r.width > 0 && r.height > 0) {
-      appStore.updateManualBounds(OBSTRUCTING_KEY, {
-        x: r.left,
-        y: r.top,
-        width: r.width,
-        height: r.height,
-      })
+      appStore.updateManualBounds(OBSTRUCTING_KEY, rectToBounds(r))
     }
   }
 })

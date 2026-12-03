@@ -122,12 +122,14 @@ const getSubscriptionStatus = mock(async (_userId: string) => ({
 }))
 mock.module('../../services/billing/subscription.service', () => ({ getSubscriptionStatus }))
 
+const verifiedAssertion = { verified: true, authenticationInfo: { newCounter: 8 } }
+const verifyAuthenticationResponse = mock(async (_opts: unknown) => verifiedAssertion)
+const verifyRegistrationResponse = mock(
+  async (_opts: unknown) => ({ verified: true }) as { verified: boolean; registrationInfo?: unknown },
+)
 mock.module('@simplewebauthn/server', () => ({
-  verifyAuthenticationResponse: mock(async () => ({
-    verified: true,
-    authenticationInfo: { newCounter: 8 },
-  })),
-  verifyRegistrationResponse: mock(async () => ({ verified: true })),
+  verifyAuthenticationResponse,
+  verifyRegistrationResponse,
 }))
 
 mock.module('../../lib/id', () => ({ generateId: () => 'generated-id' }))
@@ -166,6 +168,10 @@ beforeEach(() => {
   getRoles.mockClear()
   getSubscriptionStatus.mockClear()
   generatePrfAssertionOptions.mockClear()
+  verifyAuthenticationResponse.mockClear()
+  verifyAuthenticationResponse.mockImplementation(async () => verifiedAssertion)
+  verifyRegistrationResponse.mockClear()
+  verifyRegistrationResponse.mockImplementation(async () => ({ verified: true }))
   generatePrfEnrollOptionsForCredential.mockClear()
   generatePrfEnrollOptionsForCredential.mockImplementation(async () => ({
     challenge: 'chal',
@@ -582,6 +588,182 @@ describe('passkey sign-in', () => {
     expect(res.status).toBe(201)
     expect(dbMock.updated).toContainEqual({ counter: 8 })
     expect(res.headers.get('set-cookie') ?? '').toMatch(/challenge=;|Max-Age=0|Expires=Thu, 01 Jan 1970/)
+  })
+
+  test('401s without a challenge cookie, before looking the passkey up', async () => {
+    const res = await req(app).post('/auth/passkeys/authenticate/verify', { body: assertion })
+
+    expect(res.status).toBe(401)
+    expect(dbMock.selectCount).toBe(0)
+  })
+
+  test('401s for a passkey the server does not know and keeps the challenge', async () => {
+    dbMock.queueSelect([])
+
+    const res = await req(app).post('/auth/passkeys/authenticate/verify', {
+      body: assertion,
+      headers: { cookie: 'challenge=chal' },
+    })
+
+    expect(res.status).toBe(401)
+    expect(verifyAuthenticationResponse).not.toHaveBeenCalled()
+    expect(res.headers.get('set-cookie')).toBeNull()
+  })
+
+  test('checks the assertion against the stored credential and the cookie challenge', async () => {
+    dbMock.queueSelect([
+      { id: 'cred-1', publicKey: 'cHVi', counter: 7, transports: 'internal,hybrid', userId: 'user-1' },
+    ])
+
+    const res = await req(app).post('/auth/passkeys/authenticate/verify', {
+      body: assertion,
+      headers: { cookie: 'challenge=chal' },
+    })
+
+    expect(res.body).toEqual({
+      token: 'session-for-user-1',
+      user: { id: 'user-1', email: 'user@parchment.test' },
+    })
+    expect(verifyAuthenticationResponse.mock.calls[0][0]).toMatchObject({
+      expectedChallenge: 'chal',
+      expectedOrigin: 'https://app.parchment.test',
+      expectedRPID: 'parchment.test',
+      authenticator: {
+        credentialID: 'cred-1',
+        counter: 7,
+        transports: ['internal', 'hybrid'],
+      },
+    })
+  })
+
+  test('a failed assertion clears the challenge, mints no session and leaves the counter', async () => {
+    dbMock.queueSelect([
+      { id: 'cred-1', publicKey: '', counter: 7, transports: 'internal', userId: 'user-1' },
+    ])
+    verifyAuthenticationResponse.mockImplementation(
+      async () => ({ verified: false }) as unknown as typeof verifiedAssertion,
+    )
+
+    const res = await req(app).post('/auth/passkeys/authenticate/verify', {
+      body: assertion,
+      headers: { cookie: 'challenge=chal' },
+    })
+
+    expect(res.status).toBe(401)
+    expect(dbMock.updateCount).toBe(0)
+    expect(createSession).not.toHaveBeenCalled()
+    expect(res.headers.get('set-cookie') ?? '').toMatch(/challenge=;|Max-Age=0|Expires=Thu, 01 Jan 1970/)
+  })
+})
+
+describe('passkey registration', () => {
+  const attestation = {
+    id: 'cred-9',
+    rawId: 'cred-9',
+    response: {
+      clientDataJSON: 'c',
+      attestationObject: 'a',
+      transports: ['internal'],
+    },
+    authenticatorAttachment: 'platform',
+    type: 'public-key',
+  }
+  const registrationInfo = {
+    credentialID: 'cred-9',
+    credentialPublicKey: new Uint8Array([1, 2, 3]),
+    counter: 0,
+    credentialDeviceType: 'multiDevice',
+    credentialBackedUp: true,
+    aaguid: 'aaguid',
+  }
+
+  test('issues the challenge as a cookie', async () => {
+    const res = await req(app).post('/auth/passkeys/register/options')
+
+    expect(res.status).toBe(200)
+    expect(res.body).toEqual({ challenge: 'chal' })
+    expect(res.headers.get('set-cookie') ?? '').toContain('challenge=chal')
+  })
+
+  test('400s without a challenge cookie', async () => {
+    const res = await req(app).post('/auth/passkeys/register/verify', { body: attestation })
+
+    expect(res.status).toBe(400)
+    expect(verifyRegistrationResponse).not.toHaveBeenCalled()
+  })
+
+  test('401s when the attestation does not verify', async () => {
+    verifyRegistrationResponse.mockImplementation(async () => ({ verified: false }))
+
+    const res = await req(app).post('/auth/passkeys/register/verify', {
+      body: attestation,
+      headers: { cookie: 'challenge=chal' },
+    })
+
+    expect(res.status).toBe(401)
+    expect(dbMock.insertCount).toBe(0)
+  })
+
+  test('401s when verification carries no registration info', async () => {
+    const res = await req(app).post('/auth/passkeys/register/verify', {
+      body: attestation,
+      headers: { cookie: 'challenge=chal' },
+    })
+
+    expect(res.status).toBe(401)
+    expect(dbMock.insertCount).toBe(0)
+  })
+
+  test('stores the credential under the caller, named after its authenticator', async () => {
+    verifyRegistrationResponse.mockImplementation(async () => ({ verified: true, registrationInfo }))
+    dbMock.queueReturning([{ id: 'cred-9', name: 'iCloud Keychain', publicKey: 'AQID' }])
+
+    const res = await req(app).post('/auth/passkeys/register/verify', {
+      body: attestation,
+      headers: { cookie: 'challenge=chal' },
+    })
+
+    expect(res.status).toBe(200)
+    expect(res.body).toEqual({ id: 'cred-9', name: 'iCloud Keychain' })
+    expect(dbMock.inserted).toEqual([
+      {
+        id: 'cred-9',
+        name: 'iCloud Keychain',
+        publicKey: 'AQID',
+        userId: TEST_USER.id,
+        counter: 0,
+        deviceType: 'multiDevice',
+        backedUp: true,
+        transports: ['internal'],
+      },
+    ])
+    expect(verifyRegistrationResponse.mock.calls[0][0]).toMatchObject({
+      expectedChallenge: 'chal',
+      expectedOrigin: 'https://app.parchment.test',
+      expectedRPID: 'parchment.test',
+      requireUserVerification: true,
+    })
+    expect(res.headers.get('set-cookie') ?? '').toMatch(/challenge=;|Max-Age=0|Expires=Thu, 01 Jan 1970/)
+  })
+
+  test('a name sent by the client wins', async () => {
+    verifyRegistrationResponse.mockImplementation(async () => ({ verified: true, registrationInfo }))
+    dbMock.queueReturning([{ id: 'cred-9' }])
+
+    await req(app).post('/auth/passkeys/register/verify', {
+      body: { ...attestation, name: '  Work laptop  ' },
+      headers: { cookie: 'challenge=chal' },
+    })
+
+    expect((dbMock.inserted[0] as { name: string }).name).toBe('Work laptop')
+  })
+
+  test('rejects an unauthenticated caller', async () => {
+    setAuthUser(null)
+
+    const res = await req(app).post('/auth/passkeys/register/verify', { body: attestation })
+
+    expect(res.status).toBe(401)
   })
 })
 

@@ -1,3 +1,5 @@
+import type { UserVehicle } from '../../schema/user-vehicles.schema'
+import type { UserVehicleDto } from '../../types/vehicle.types'
 import Elysia, { t } from 'elysia'
 import { requireAuth } from '../../middleware/auth.middleware'
 import {
@@ -153,7 +155,7 @@ app.use(requireAuth).put(
 /**
  * Serialize vehicle for API response (camelCase keys, structured location)
  */
-function serializeVehicle(v: any) {
+function serializeVehicle(v: UserVehicle): UserVehicleDto {
   return {
     id: v.id,
     type: v.type,

@@ -1,30 +1,19 @@
 import { searchAlongRoute } from '../search/search.service'
 import { routingService } from './routing.service'
-import { MODE_COSTING, type RerouteMode } from './reroute.service'
+import { MODE_COSTING } from './reroute.service'
+import { type RerouteMode } from '../../types/reroute.types'
 import { cumulativeDistances, pointAlong, projectAlong, type LatLng } from '../../lib/geo/polyline-projection'
 import type { Location } from '../../types/valhalla.types'
 import type { Place } from '../../types/place.types'
+import {
+  AlongRouteRequest,
+  AlongRouteResult,
+} from '../../types/route-search.types'
 
 const BUFFER_METERS: Record<RerouteMode, number> = { walking: 250, cycling: 500, driving: 2000 }
+
 /** How far past the place's entry point the detour rejoins the route. */
 const REJOIN_AHEAD_METERS: Record<RerouteMode, number> = { walking: 100, cycling: 200, driving: 400 }
-
-export interface AlongRouteRequest {
-  /** The route still ahead, starting where the traveller is. */
-  route: LatLng[]
-  mode: RerouteMode
-  query?: string
-  categories?: string[]
-  limit?: number
-}
-
-export interface AlongRouteResult {
-  place: Place
-  /** Metres ahead along the route to where the place is closest. */
-  alongDistance: number
-  /** Extra seconds the stop adds over staying on the route, when it could be routed. */
-  detourSeconds: number | null
-}
 
 export interface AlongRouteDeps {
   search: typeof searchAlongRoute

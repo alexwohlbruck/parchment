@@ -12,14 +12,23 @@ import type {
   TokenGrant,
   TokenScope,
 } from '../../types/access-token.types'
+import {
+  IssuedOAuthTokens,
+  TokenRateProfile,
+} from '../../types/access-token.types'
 
 export const PERSONAL_TOKEN_PREFIX = 'pat_'
+
 export const OAUTH_ACCESS_PREFIX = 'oat_'
+
 export const OAUTH_REFRESH_PREFIX = 'ort_'
 
 export const OAUTH_ACCESS_TTL_S = 60 * 60
+
 const OAUTH_REFRESH_TTL_MS = 90 * 24 * 60 * 60 * 1000
+
 const LAST_USED_RESOLUTION_MS = 5 * 60 * 1000
+
 const HINT_LENGTH = 10
 
 export function isScopedTokenSecret(secret: string): boolean {
@@ -112,12 +121,8 @@ export async function authenticateAccessToken(secret: string): Promise<TokenGran
   return { tokenId: row.id, userId: row.userId, scopes: knownScopes(row.scopes), expiresAt: row.expiresAt }
 }
 
-export interface TokenRateProfile {
-  tokenId: string
-  unlimited: boolean
-}
-
 const RATE_PROFILE_TTL_MS = 60_000
+
 const rateProfiles = new Map<string, { profile: TokenRateProfile | null; until: number }>()
 
 /** How a bearer secret is rate-limited, cached briefly so limits don't cost a query per request. */
@@ -137,13 +142,6 @@ export async function tokenRateProfile(secret: string): Promise<TokenRateProfile
   if (rateProfiles.size > 10_000) rateProfiles.clear()
   rateProfiles.set(hash, { profile, until: now + RATE_PROFILE_TTL_MS })
   return profile
-}
-
-export interface IssuedOAuthTokens {
-  accessToken: string
-  refreshToken: string
-  expiresIn: number
-  scopes: TokenScope[]
 }
 
 function freshOAuthSecrets() {

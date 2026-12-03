@@ -1,3 +1,4 @@
+import type { PublicLink } from '../../types/library.types'
 import { db } from '../../db'
 import {
   canvases,
@@ -196,7 +197,7 @@ export class PublicLinkNotAllowedOnE2eeError extends Error {
 export async function createPublicLink(
   id: string,
   userId: string,
-): Promise<{ publicToken: string; publicRole: 'viewer' } | null> {
+): Promise<PublicLink | null> {
   const canvas = await getCanvasById(id, userId)
   if (!canvas) return null
   if (canvas.scheme !== 'server-key') {

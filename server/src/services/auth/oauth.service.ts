@@ -11,7 +11,8 @@ import { generateSecret, hashSecret } from '../../lib/auth/secret-hash'
 import { isValidCodeChallenge, verifyPkce } from '../../lib/auth/pkce'
 import { isAllowedRedirectUri, redirectUriMatches, withQuery } from '../../lib/auth/redirect-uri'
 import { isTokenScope, parseScopes } from '../../lib/auth/token-scopes'
-import { issueOAuthTokens, type IssuedOAuthTokens } from './access-token.service'
+import { issueOAuthTokens } from './access-token.service'
+import { type IssuedOAuthTokens } from '../../types/access-token.types'
 import { TOKEN_SCOPES, type TokenScope } from '../../types/access-token.types'
 
 const CODE_TTL_MS = 5 * 60 * 1000

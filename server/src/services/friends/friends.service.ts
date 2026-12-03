@@ -4,6 +4,8 @@
  * Handles friend relationships, invitations, and key sync.
  */
 
+import type { FederationResult } from '../../types/federation.types'
+import type { RemoteUserInfo } from '../../types/federation.types'
 import { and, eq, gt, isNull, or } from 'drizzle-orm'
 import { db } from '../../db'
 import { users } from '../../schema/users.schema'
@@ -14,13 +16,8 @@ import {
   type InvitationDirection,
   type InvitationStatus,
 } from '../../schema/friend-invitations.schema'
-import {
-  resolveHandle,
-  isLocalHandle,
-  sendFederationMessage,
-  getServerDomain,
-  type FederationMessage,
-} from '../federation/federation.service'
+import { resolveHandle, isLocalHandle, sendFederationMessage, getServerDomain } from '../federation/federation.service'
+import { type FederationMessage } from '../../types/federation.types'
 import { getUserHandle, getUserIdentity } from '../user/user.service'
 import { parseHandle } from '../../lib/federation/handle'
 import { generateId } from '../../lib/id'
@@ -55,15 +52,6 @@ function buildFriendMessage(
 }
 
 // Type for remote user info (used by federation handlers)
-export interface RemoteUserInfo {
-  handle: string
-  signingKey: string
-  encryptionKey: string
-  inbox: string
-  name?: string
-  picture?: string
-}
-
 const INVITATION_TTL_MS = 30 * 24 * 60 * 60 * 1000
 
 function invitationExpiry(): Date {
@@ -259,7 +247,7 @@ export async function acceptFriendInvitation(
   invitationId: string,
   signature: string,
   envelope?: ClientEnvelope,
-): Promise<{ success: boolean; error?: string }> {
+): Promise<FederationResult> {
   // Find the invitation
   const invitation = await db
     .select()
@@ -381,7 +369,7 @@ export async function rejectFriendInvitation(
   invitationId: string,
   signature?: string,
   envelope?: ClientEnvelope,
-): Promise<{ success: boolean; error?: string }> {
+): Promise<FederationResult> {
   // Find the invitation
   const invitation = await db
     .select()
@@ -445,7 +433,7 @@ export async function rejectFriendInvitation(
 export async function cancelFriendInvitation(
   userId: string,
   invitationId: string,
-): Promise<{ success: boolean; error?: string }> {
+): Promise<FederationResult> {
   const invitation = await db
     .select()
     .from(friendInvitations)
@@ -587,7 +575,7 @@ export async function removeFriend(
   userId: string,
   friendHandle: string,
   revoke?: ClientEnvelope & { signature: string },
-): Promise<{ success: boolean; error?: string }> {
+): Promise<FederationResult> {
   const friendship = await db
     .select()
     .from(friendships)
@@ -679,7 +667,7 @@ export async function removeFriend(
 export async function handleIncomingRelationshipRevoke(
   fromHandle: string,
   toHandle: string,
-): Promise<{ success: boolean; error?: string }> {
+): Promise<FederationResult> {
   const parsed = parseHandle(toHandle)
   if (!parsed) {
     return { success: false, error: 'Invalid recipient handle' }
@@ -871,7 +859,7 @@ export async function handleIncomingFriendInvite(
   toHandle: string,
   senderInfo: RemoteUserInfo,
   signature: string,
-): Promise<{ success: boolean; error?: string }> {
+): Promise<FederationResult> {
   const parsed = parseHandle(toHandle)
   if (!parsed) return { success: false, error: 'Invalid recipient handle' }
 
@@ -925,7 +913,7 @@ export async function handleIncomingFriendAccept(
   fromHandle: string,
   toHandle: string,
   senderInfo: RemoteUserInfo,
-): Promise<{ success: boolean; error?: string }> {
+): Promise<FederationResult> {
   const parsed = parseHandle(toHandle)
   if (!parsed) return { success: false, error: 'Invalid recipient handle' }
 
@@ -984,7 +972,7 @@ export async function handleIncomingFriendAccept(
 export async function handleIncomingFriendReject(
   fromHandle: string,
   toHandle: string,
-): Promise<{ success: boolean; error?: string }> {
+): Promise<FederationResult> {
   const deleted = await db
     .delete(friendInvitations)
     .where(

@@ -5,25 +5,17 @@ import { billing } from '../../config'
 import { users } from '../../schema/users.schema'
 import { usersToRoles } from '../../schema/users-roles.schema'
 import { logger } from '../../lib/logger'
+import { ProductInfo, Tier } from '../../types/subscription.types'
 
 const BASIC_ROLE_ID = 'basic'
+
 const PREMIUM_ROLE_ID = 'premium'
 
 let polar: Polar | null = null
+
 let cachedProducts: Record<string, { info: ProductInfo; fetchedAt: number }> = {}
+
 const PRODUCT_CACHE_TTL = 60 * 60 * 1000 // 1 hour
-
-export type Tier = 'free' | 'basic' | 'premium'
-
-export type ProductInfo = {
-  name: string
-  description: string | null
-  priceAmount: number
-  priceCurrency: string
-  interval: string
-  trialDays: number | null
-  tier: Tier
-}
 
 export function clearProductCache() {
   cachedProducts = {}

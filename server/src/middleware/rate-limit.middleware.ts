@@ -14,7 +14,8 @@
 import { Elysia } from 'elysia'
 import { logger } from '../lib/logger'
 import { translatorFor } from '../lib/i18n/translate'
-import { isScopedTokenSecret, tokenRateProfile, type TokenRateProfile } from '../services/auth/access-token.service'
+import { isScopedTokenSecret, tokenRateProfile } from '../services/auth/access-token.service'
+import { type TokenRateProfile } from '../types/access-token.types'
 import { DEFAULT_RATE_LIMITS } from '../types/rate-limit.types'
 
 interface Bucket {

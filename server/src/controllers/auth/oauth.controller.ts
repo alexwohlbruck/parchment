@@ -18,11 +18,8 @@ import {
   registerClient,
   resolveAuthorizationRequest,
 } from '../../services/auth/oauth.service'
-import {
-  refreshOAuthTokens,
-  revokeOAuthSecret,
-  type IssuedOAuthTokens,
-} from '../../services/auth/access-token.service'
+import { refreshOAuthTokens, revokeOAuthSecret } from '../../services/auth/access-token.service'
+import { type IssuedOAuthTokens } from '../../types/access-token.types'
 import type { AuthorizationRequestDetails } from '../../types/access-token.types'
 
 const NO_STORE = { 'cache-control': 'no-store', pragma: 'no-cache' }

@@ -1,9 +1,6 @@
 import Elysia, { t } from 'elysia'
-import {
-  resolveLocalUser,
-  processFederationMessage,
-  type FederationMessage,
-} from '../../services/federation/federation.service'
+import { resolveLocalUser, processFederationMessage } from '../../services/federation/federation.service'
+import { type FederationMessage } from '../../types/federation.types'
 import {
   buildServerManifest,
   getSupportedProtocolVersions,

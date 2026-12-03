@@ -17,6 +17,9 @@ import {
   NewCollection,
   Collection,
   CollectionForUser,
+  CollectionWithAccess,
+  SharedCollection,
+  PublicLink,
 } from '../../types/library.types'
 import type { CollectionScheme } from '../../schema/library.schema'
 import { generateId } from '../../lib/id'
@@ -104,25 +107,6 @@ export async function getCollectionById(id: string, userId: string) {
 }
 
 /**
- * Fields the recipient needs to decrypt a shared collection's metadata.
- * For shared rows, the owner encrypted the display metadata (name, icon,
- * etc.) into the ECIES friend-share envelope alongside the collection
- * identifier. The client uses `senderHandle` to look up the sender's
- * long-term X25519 pubkey (from its friends store) and then decrypts
- * `{encryptedData, nonce}`.
- *
- * Absent on owner rows — owners already have their own K_m to decrypt
- * the authoritative `metadataEncrypted` envelope.
- */
-export interface ShareEnvelopeAttachment {
-  shareEnvelope: {
-    encryptedData: string
-    nonce: string
-  }
-  senderHandle: string
-}
-
-/**
  * Fetch a collection the caller can see — either owns it OR has an active
  * incoming_shares row on it. When returned as a share, the caller's role
  * and the share envelope (needed to decrypt metadata) are attached.
@@ -131,10 +115,7 @@ export interface ShareEnvelopeAttachment {
 export async function getAccessibleCollection(
   id: string,
   userId: string,
-): Promise<
-  | (CollectionForUser & { role: 'owner' | ShareRole } & Partial<ShareEnvelopeAttachment>)
-  | null
-> {
+): Promise<CollectionWithAccess | null> {
   const [row] = await db
     .select({ collection: collections, archivedAt: collectionArchives.archivedAt })
     .from(collections)
@@ -185,7 +166,7 @@ export async function getAccessibleCollection(
  */
 export async function getSharedCollections(
   userId: string,
-): Promise<Array<CollectionForUser & { role: ShareRole } & ShareEnvelopeAttachment>> {
+): Promise<SharedCollection[]> {
   const rows = await db
     .select({
       collection: collections,
@@ -982,7 +963,7 @@ export class PublicLinkNotAllowedOnE2eeError extends Error {
 export async function createPublicLink(
   collectionId: string,
   userId: string,
-): Promise<{ publicToken: string; publicRole: 'viewer' } | null> {
+): Promise<PublicLink | null> {
   const collection = await getCollectionById(collectionId, userId)
   if (!collection) return null
   if (collection.scheme !== 'server-key') {

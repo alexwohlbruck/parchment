@@ -32,11 +32,8 @@ import {
 import { emit } from '../../services/realtime/emit'
 import { publish } from '../../services/realtime/event-bus.service'
 import { resetUserIdentity } from '../../services/identity/identity-reset.service'
-import {
-  beginStepUp,
-  verifyStepUp,
-  type StepUpProof,
-} from '../../services/auth/step-up.service'
+import { beginStepUp, verifyStepUp } from '../../services/auth/step-up.service'
+import { type StepUpProof } from '../../types/step-up.types'
 import { byUser, rateLimitHandler } from '../../middleware/rate-limit.middleware'
 import { purgeHandle } from '../../services/identity/handle-references.service'
 import { closeUserConnections } from '../../services/realtime/registry.service'

@@ -1,3 +1,4 @@
+import type { PublicLink } from '../../types/library.types'
 import { db } from '../../db'
 import { routes, Route, NewRoute, RouteBody } from '../../schema/routes.schema'
 import { and, eq, desc, sql } from 'drizzle-orm'
@@ -129,7 +130,7 @@ export class PublicLinkNotAllowedOnE2eeError extends Error {
 export async function createPublicLink(
   id: string,
   userId: string,
-): Promise<{ publicToken: string; publicRole: 'viewer' } | null> {
+): Promise<PublicLink | null> {
   const route = await getRouteById(id, userId)
   if (!route) return null
   if (route.scheme !== 'server-key') {

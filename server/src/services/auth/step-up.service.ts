@@ -15,15 +15,7 @@ import { users } from '../../schema/users.schema'
 import type { Language } from '../../lib/i18n/i18n.types'
 import { rpID, sendEmailVerificationCode } from './auth.service'
 import { createServerToken, validateServerToken } from './token.service'
-
-export type StepUpChallenge =
-  | { method: 'passkey'; options: PublicKeyCredentialRequestOptionsJSON }
-  | { method: 'email' }
-
-export interface StepUpProof {
-  passkey?: AuthenticationResponseJSON
-  code?: string
-}
+import { StepUpChallenge, StepUpProof } from '../../types/step-up.types'
 
 function transportsOf(raw: string): AuthenticatorTransportFuture[] {
   return raw.split(',').filter(Boolean) as AuthenticatorTransportFuture[]

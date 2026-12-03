@@ -4,12 +4,10 @@
  * without brackets, hemisphere letters, degrees-minutes-seconds, `geo:` URIs,
  * map URLs and plus codes.
  */
+import type { LatLng } from '../../types/geo.types'
 import { decode as decodePlusCode, expand as expandPlusCode } from 'pluscodes'
 
-export interface LatLng {
-  lat: number
-  lng: number
-}
+export type { LatLng } from '../../types/geo.types'
 
 // One axis: degrees, optional minutes and seconds, and an optional hemisphere
 // letter either before or after. The two placements are separate patterns,

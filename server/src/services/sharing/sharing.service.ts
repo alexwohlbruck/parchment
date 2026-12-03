@@ -4,6 +4,7 @@
  * Handles E2EE resource sharing between users (same-server and cross-server)
  */
 
+import type { FederationResult } from '../../types/federation.types'
 import { and, eq, exists, inArray } from 'drizzle-orm'
 import { db } from '../../db'
 import {
@@ -29,8 +30,7 @@ import { parseHandle } from '../../lib/federation/handle'
 import { publish } from '../realtime/event-bus.service'
 import { isFriend } from '../friends/friends.service'
 import { logError } from '../../lib/logger'
-
-export type ResourceType = 'collection' | 'route' | 'map' | 'layer'
+import { CreateShareParams, ResourceType } from '../../types/sharing.types'
 
 export type { ShareRole }
 
@@ -42,28 +42,6 @@ export type { ShareRole }
 export function isLocalRecipient(handle: string): boolean {
   return isLocalHandle(handle)
 }
-
-export interface CreateShareParams {
-  userId: string
-  recipientHandle: string
-  resourceType: ResourceType
-  resourceId: string
-  encryptedData?: string
-  nonce?: string
-  role?: ShareRole
-  /**
-   * Envelope the client signed over to authorize a cross-server delivery.
-   * All three fields must be present together — they match the v2 canonical
-   * envelope the remote peer will verify. Unused on same-server shares.
-   */
-  federationSignature?: string
-  federationNonce?: string
-  federationTimestamp?: string
-}
-
-// ============================================================================
-// Outgoing Shares (from local user)
-// ============================================================================
 
 /** Thrown when the caller already shares this resource with the recipient. */
 export class DuplicateShareError extends Error {
@@ -619,7 +597,7 @@ export async function handleIncomingResourceShare(
   nonce: string,
   signature: string,
   role?: ShareRole,
-): Promise<{ success: boolean; error?: string }> {
+): Promise<FederationResult> {
   const { getLocalUserIdByAlias } = await import('../user/user.service')
 
   const localUserId = await getLocalUserIdByAlias(recipientAlias)

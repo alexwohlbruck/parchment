@@ -5,6 +5,7 @@
  * All location data is end-to-end encrypted - the server only stores ciphertext.
  */
 
+import type { FederationResult } from '../../types/federation.types'
 import { and, eq, gt, isNull, lte, lt, or } from 'drizzle-orm'
 import { db } from '../../db'
 import {
@@ -491,7 +492,7 @@ export async function getEncryptedLocationsFromFriends(
 export async function handleIncomingLocationRequest(
   senderHandle: string,
   recipientAlias: string,
-): Promise<{ success: boolean; error?: string }> {
+): Promise<FederationResult> {
   const { getLocalUserIdByAlias } = await import('../user/user.service')
 
   const localUserId = await getLocalUserIdByAlias(recipientAlias)

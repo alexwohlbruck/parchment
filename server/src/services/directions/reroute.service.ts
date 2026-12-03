@@ -11,40 +11,17 @@ import type { Language } from '../../lib/i18n/languages'
 import type { Location } from '../../types/valhalla.types'
 import { startHeading } from '../../lib/directions/start-heading'
 import { routeMetrics, type RouteMetrics } from '../../lib/directions/route-metrics'
-
-export type RerouteMode = 'walking' | 'cycling' | 'driving'
+import {
+  RerouteMode,
+  RerouteRequest,
+  RerouteSegment,
+  RouteAlternative,
+} from '../../types/reroute.types'
 
 export const MODE_COSTING: Record<RerouteMode, string> = {
   walking: 'pedestrian',
   cycling: 'bicycle',
   driving: 'auto',
-}
-
-export interface RerouteRequest {
-  position: { lat: number; lng: number }
-  heading?: number
-  speed?: number
-  destination: { lat: number; lng: number }
-  mode: RerouteMode
-  routingPreferences?: Record<string, unknown>
-  language?: Language
-}
-
-export interface RerouteSegment {
-  mode: RerouteMode
-  hazards?: import('../../types/unified-routing.types').RouteHazard[]
-  duration: number
-  distance: number
-  geometry: Coordinate[]
-  instructions: RouteInstruction[]
-  edgeSegments?: RouteEdgeSegment[]
-  drivingSide?: DrivingSide
-  laneGeometry?: LaneGeometry
-  lanePlan?: InstructionLanePlan[]
-}
-
-export interface RouteAlternative extends RerouteSegment {
-  metrics: RouteMetrics
 }
 
 async function segmentRoutes(request: RerouteRequest, alternatives?: number): Promise<RerouteSegment[]> {

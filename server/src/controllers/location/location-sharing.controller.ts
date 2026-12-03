@@ -8,6 +8,10 @@ import { parseHandle } from '../../lib/federation/handle'
 import * as locationE2eeService from '../../services/location/location-e2ee.service'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { isShareActive } from '../../lib/location/location-share'
+import {
+  BroadcastItem,
+  BroadcastResult,
+} from '../../types/location-sharing.types'
 
 const app = new Elysia({ prefix: '/location' }).use(i18nPlugin)
 
@@ -22,21 +26,8 @@ const updateRateLimit = rateLimitHandler(
 )
 
 const MAX_BROADCAST_ITEMS = 200
+
 const BROADCAST_CONCURRENCY = 8
-
-type BroadcastItem = {
-  forFriendHandle: string
-  encryptedLocation: string
-  nonce: string
-}
-
-type BroadcastResult =
-  | { friendHandle: string; stored: true }
-  | {
-      friendHandle: string
-      stored: false
-      reason: 'not-a-friend' | 'not-enabled' | 'expired' | 'replayed' | 'error'
-    }
 
 async function storeBroadcastItem(
   userId: string,

@@ -1,3 +1,5 @@
+import { Place, TransitLineRef, TransitStopRef } from './place.types'
+
 export interface CategoryResult {
   id: string
   type: 'category'
@@ -18,8 +20,6 @@ export interface CategoryResult {
   searchable: boolean
   aliases?: string[]
 }
-
-import { Place, TransitLineRef, TransitStopRef } from './place.types'
 
 /** A brand suggestion in search results ("See all McDonald's locations"). */
 export interface BrandSearchMeta {

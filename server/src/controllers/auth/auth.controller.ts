@@ -1,3 +1,4 @@
+import type { SessionSummary } from '../../types/auth.types'
 import Elysia, { t } from 'elysia'
 import { and, eq, desc } from 'drizzle-orm'
 import { db } from '../../db'
@@ -627,7 +628,7 @@ app.group('/sessions', (app) => {
           .from(sessions)
           .where(eq(sessions.userId, user.id))
           .orderBy(desc(sessions.createdAt))
-        return rows.map(({ id, createdAt, expiresAt, ipv4, userAgent }) => ({
+        return rows.map(({ id, createdAt, expiresAt, ipv4, userAgent }): SessionSummary => ({
           id: publicSessionId(id),
           current: id === currentId,
           createdAt,

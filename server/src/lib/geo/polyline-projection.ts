@@ -1,9 +1,8 @@
 // Where a point sits along a polyline, in metres from its start.
 
-export interface LatLng {
-  lat: number
-  lng: number
-}
+import type { LatLng } from '../../types/geo.types'
+
+export type { LatLng }
 
 const METERS_PER_DEGREE = 111_320
 

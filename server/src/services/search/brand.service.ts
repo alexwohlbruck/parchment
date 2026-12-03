@@ -7,6 +7,11 @@ import {
   type MapBounds,
 } from '../../types/integration.types'
 import { fetchWikidataBrandMeta } from '../integrations/wikidata/wikidata.service'
+import {
+  BrandBrowseOptions,
+  BrandBrowseResult,
+  BrandHeader,
+} from '../../types/brand.types'
 
 /** Resolve the configured brand-catalog capability (Barrelman), or null. */
 function getBrandCatalog(): BrandCatalogCapability | null {
@@ -43,21 +48,6 @@ export async function getBrandMeta(brandKey: string): Promise<BrandSummary | nul
   }
 }
 
-export interface BrandHeader {
-  brandKey: string
-  name: string
-  wikidata: string | null
-  locationCount: number | null
-  category: string | null
-  logoUrl?: string
-  description?: string
-}
-
-export interface BrandBrowseResult {
-  brand: BrandHeader
-  results: Place[]
-}
-
 /**
  * A brandKey is a brand:wikidata QID ("Q38076") or a "name:<lower>" fallback.
  * The browse filter must use the ORIGINAL-cased brand name (OSM tag values are
@@ -72,16 +62,6 @@ function buildBrandFilter(
   if (/^Q\d+$/.test(brandKey)) return { wikidata: brandKey }
   const name = brandName || catalogName || (brandKey.startsWith('name:') ? brandKey.slice(5) : brandKey)
   return name ? { name } : null
-}
-
-export interface BrandBrowseOptions {
-  brandName?: string // original-cased label from the client
-  bounds?: MapBounds
-  lat?: number
-  lng?: number
-  minResults?: number
-  maxResults?: number
-  language?: string
 }
 
 /**

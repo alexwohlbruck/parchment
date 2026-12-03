@@ -39,7 +39,10 @@ mock.module('../../lib/logger', () => ({
   logWarn: () => {},
 }))
 
-const { resolveWidgetDescriptors, fetchWidgetData } = await import('./widget.service')
+const { resolveWidgetDescriptors } = await import(
+  '../../lib/place/widget-descriptors'
+)
+const { fetchWidgetData } = await import('./widget.service')
 const { WidgetType, WidgetDataType } = await import('../../types/place.types')
 
 /** Minimal Place with a centre point. */

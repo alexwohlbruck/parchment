@@ -86,7 +86,7 @@ export async function lookupEnrichedPlaceByCoordinates(
       const { getTimezone } = await import('../../lib/timezone')
       place.timezone = getTimezone(lat, lng) ?? undefined
 
-      const { resolveWidgetDescriptors } = await import('./widget.service')
+      const { resolveWidgetDescriptors } = await import('../../lib/place/widget-descriptors')
       place.widgets = resolveWidgetDescriptors(place, language)
 
       if (userId) {

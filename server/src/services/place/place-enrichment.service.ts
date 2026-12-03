@@ -386,7 +386,7 @@ export async function lookupEnrichedPlaceById(
 
     // Step 6: Resolve nearby categories first, then widget descriptors
     // (widget descriptors depend on nearbyCategories being populated)
-    const { resolveWidgetDescriptors } = await import('./widget.service')
+    const { resolveWidgetDescriptors } = await import('../../lib/place/widget-descriptors')
     const { resolveNearbyCategories } = await import('../../lib/category/nearby-categories')
     const { categoryService } = await import('../search/category.service')
     place.nearbyCategories = resolveNearbyCategories(place, (presetId) => categoryService.getCategoryById(presetId))

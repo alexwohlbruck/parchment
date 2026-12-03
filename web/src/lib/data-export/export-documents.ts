@@ -16,6 +16,7 @@ import type {
   ExportedIntegration,
   ExportedRoute,
 } from '@/lib/data-export/export-format'
+import type { IconPack } from '@/types/icon.types'
 
 /**
  * Something this device couldn't decrypt: `locked` was left out, `nameLocked`
@@ -31,7 +32,7 @@ const display = (record: {
   name?: string | null
   description?: string | null
   icon?: string | null
-  iconPack?: 'lucide' | 'maki' | null
+  iconPack?: IconPack | null
   iconColor?: string | null
 }) => ({
   name: record.name ?? null,

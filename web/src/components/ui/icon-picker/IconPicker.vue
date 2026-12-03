@@ -23,10 +23,11 @@ import {
 import { ItemIcon } from '@/components/ui/item-icon'
 import MakiIcon from '@/components/ui/item-icon/MakiIcon.vue'
 import { useI18n } from 'vue-i18n'
+import type { IconPack } from '@/types/icon.types'
 
 interface ModelValue {
   icon: string
-  iconPack?: 'lucide' | 'maki'
+  iconPack?: IconPack
   /** One of the app's colours, or a CSS colour where custom ones are allowed. */
   color: ThemeColor | string
 }
@@ -80,7 +81,7 @@ const { t } = useI18n()
 const emit = defineEmits(['update:modelValue'])
 
 const showPopover = ref(false)
-const activeTab = ref<'lucide' | 'maki' | 'color'>(
+const activeTab = ref<IconPack | 'color'>(
   props.colorOnly
     ? 'color'
     : props.modelValue.iconPack === 'maki'

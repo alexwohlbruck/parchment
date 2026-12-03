@@ -39,27 +39,10 @@ import { useAuthStore } from '@/stores/auth.store'
 import { useArchiveService } from '@/services/library/archive.service'
 import { useHistoryStore } from '@/stores/history.store'
 import { previousValues } from '@/lib/history/previous-values'
+import type { IconPack } from '@/types/icon.types'
+import { stampMetadata } from '@/lib/library/display-metadata'
 
 // TODO: i18n error messages
-
-function stampMetadata(
-  collection: Collection,
-  metadata: {
-    name?: string
-    description?: string
-    icon?: string
-    iconPack?: 'lucide' | 'maki'
-    iconColor?: string
-  },
-): void {
-  if (metadata.name !== undefined) collection.name = metadata.name
-  if (metadata.description !== undefined)
-    collection.description = metadata.description
-  if (metadata.icon !== undefined) collection.icon = metadata.icon
-  if (metadata.iconPack !== undefined) collection.iconPack = metadata.iconPack
-  if (metadata.iconColor !== undefined)
-    collection.iconColor = metadata.iconColor
-}
 
 /**
  * A user-e2ee collection this device can't open is locked. A server-key row

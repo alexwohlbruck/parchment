@@ -1,3 +1,5 @@
+import type { IconPack } from '@/types/icon.types'
+
 export interface Bookmark {
   id: string
   externalIds: Record<string, string>
@@ -12,7 +14,7 @@ export interface Bookmark {
    * collection's look instead, and frequents use their type's fixed look.
    */
   icon: string
-  iconPack?: 'lucide' | 'maki'
+  iconPack?: IconPack
   iconColor: string
   frequentType?: 'home' | 'work' | 'school' | 'custom'
   userId: string
@@ -44,7 +46,7 @@ export interface DecryptedPoint {
   lat: number
   lng: number
   icon: string
-  iconPack?: 'lucide' | 'maki'
+  iconPack?: IconPack
   iconColor: string
   frequentType?: string | null
   createdAt?: string
@@ -88,7 +90,7 @@ export interface Collection {
   name?: string | null
   description?: string | null
   icon?: string | null
-  iconPack?: 'lucide' | 'maki' | null
+  iconPack?: IconPack | null
   iconColor?: string | null
 
   // Client-only: the metadata is encrypted and this device can't open it.
@@ -122,7 +124,7 @@ export interface CreateBookmarkParams {
   lat: number
   lng: number
   icon?: string
-  iconPack?: 'lucide' | 'maki'
+  iconPack?: IconPack
   iconColor?: string
   frequentType?: 'home' | 'work' | 'school' | 'custom'
 }
@@ -132,7 +134,7 @@ export interface CreateCollectionParams {
   name: string
   description?: string
   icon?: string
-  iconPack?: 'lucide' | 'maki'
+  iconPack?: IconPack
   iconColor?: string
   isPublic?: boolean
 }

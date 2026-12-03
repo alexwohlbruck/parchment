@@ -20,6 +20,7 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form'
+import type { IconPack } from '@/types/icon.types'
 
 const { t } = useI18n()
 const emit = defineEmits(['update:valid'])
@@ -44,7 +45,7 @@ interface CollectionFormValues {
   name: string
   description: string
   icon: string
-  iconPack: 'lucide' | 'maki'
+  iconPack: IconPack
   iconColor: string
   isPublic: boolean
   scheme: CollectionScheme

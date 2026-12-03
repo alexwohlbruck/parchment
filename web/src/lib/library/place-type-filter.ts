@@ -1,6 +1,7 @@
 import type { Bookmark } from '@/types/library.types'
 import type { ThemeColor } from '@/lib/color/theme-color'
 import { frequentChipMeta } from '@/lib/library/frequents'
+import type { IconPack } from '@/types/icon.types'
 
 /** Place type names keyed by icon name, as `/search/categories/place-types` serves them. */
 export type PlaceTypeLabels = Record<string, string>
@@ -9,7 +10,7 @@ export interface PlaceTypeFacet {
   key: string
   label: string
   icon: string
-  iconPack: 'lucide' | 'maki'
+  iconPack: IconPack
   color: ThemeColor
   count: number
 }

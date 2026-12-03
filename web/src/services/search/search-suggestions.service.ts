@@ -31,6 +31,7 @@ import { formatClockTime } from '@/lib/time-format'
 import { useAskService } from '@/services/ask/ask.service'
 import { isAskOffered } from '@/lib/ask/ask-access'
 import { useAskPreferencesStore } from '@/stores/preferences/ask-preferences.store'
+import type { IconPack } from '@/types/icon.types'
 
 export const ASK_OPTION = 'ask'
 export const FULL_SEARCH_OPTION = 'full-search'
@@ -73,7 +74,7 @@ export async function buildSearchSuggestions(
           value: `category:${e.categoryId}`,
           name: e.query,
           iconName: e.iconName || 'MapPin',
-          iconPack: (e.iconPack || 'lucide') as 'lucide' | 'maki',
+          iconPack: (e.iconPack || 'lucide') as IconPack,
           iconColor: getCategoryColor(
             (e.iconCategory || 'default') as PlaceCategory,
             isDark.value,
@@ -92,7 +93,7 @@ export async function buildSearchSuggestions(
           )}`,
           name: e.query,
           iconName: e.iconName || 'Store',
-          iconPack: (e.iconPack || 'lucide') as 'lucide' | 'maki',
+          iconPack: (e.iconPack || 'lucide') as IconPack,
           iconColor: getCategoryColor('default', isDark.value),
           imageUrl: e.brandLogoUrl,
           group: 'recents',
@@ -162,7 +163,7 @@ export async function buildSearchSuggestions(
       name: e.title,
       description: e.subtitle,
       iconName: e.icon || 'MapPin',
-      iconPack: (e.iconPack || 'lucide') as 'lucide' | 'maki',
+      iconPack: (e.iconPack || 'lucide') as IconPack,
       iconColor: getCategoryColor(
         (e.category || 'default') as PlaceCategory,
         isDark.value,
@@ -327,7 +328,7 @@ export async function buildSearchSuggestions(
                 ? t('palette.commands.search.brand.locationsCount', { count: result.brand.locationCount })
                 : t('palette.commands.search.brand.seeAll'),
               iconName: result.icon || 'Store',
-              iconPack: (result.iconPack || 'lucide') as 'lucide' | 'maki',
+              iconPack: (result.iconPack || 'lucide') as IconPack,
               iconColor: getCategoryColor('default', isDark.value),
               imageUrl: result.brand.logoUrl,
               group: 'brands',
@@ -376,7 +377,7 @@ export async function buildSearchSuggestions(
               name: result.title,
               description: result.description,
               iconName: result.icon || 'MapPin',
-              iconPack: (result.iconPack || 'lucide') as 'lucide' | 'maki',
+              iconPack: (result.iconPack || 'lucide') as IconPack,
               iconColor: getCategoryColor('default', isDark.value),
               group: 'places',
             },

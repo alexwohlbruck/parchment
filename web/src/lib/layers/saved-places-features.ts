@@ -26,11 +26,12 @@ import {
   CUSTOM_FREQUENT_ICON,
   CUSTOM_FREQUENT_COLOR,
 } from '@/lib/library/frequents'
+import type { IconPack } from '@/types/icon.types'
 
 /** How a collection wants its places drawn. */
 export interface CollectionStyle {
   icon?: string | null
-  iconPack?: 'lucide' | 'maki'
+  iconPack?: IconPack
   iconColor?: string | null
 }
 
@@ -40,7 +41,7 @@ export interface SavedPlace {
   lat: number
   lng: number
   icon: string
-  iconPack: 'lucide' | 'maki'
+  iconPack: IconPack
   iconColor: string
   externalIds: Record<string, string>
 }
@@ -57,7 +58,7 @@ const DEFAULT_ICON_COLOR = 'cobalt'
 function inheritedStyle(
   place: { frequentType?: string | null },
   collection: CollectionStyle | undefined,
-): { icon: string; iconPack: 'lucide' | 'maki'; iconColor: string } {
+): { icon: string; iconPack: IconPack; iconColor: string } {
   const frequentType = place.frequentType
   if (isCanonicalFrequent(frequentType as any)) {
     const meta = FREQUENT_META[frequentType as 'home' | 'work' | 'school']

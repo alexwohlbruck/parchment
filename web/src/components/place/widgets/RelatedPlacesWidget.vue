@@ -12,6 +12,7 @@ import type {
 import PlaceListItem from '@/components/place/card/PlaceListItem.vue'
 import { usePlaceTabs } from '@/composables/place/usePlaceTabs'
 import RelatedPlacesTab from '@/components/place/widgets/RelatedPlacesTab.vue'
+import { parentToPlace } from '@/lib/place/related-places'
 
 const { t } = useI18n()
 
@@ -55,19 +56,6 @@ const itemCount = computed(() => {
 })
 
 const hasMore = computed(() => relatedData.value.hasMore ?? false)
-
-function parentToPlace(parent: RelatedParent): Place {
-  return {
-    id: parent.id,
-    name: parent.name
-      ? { value: parent.name, sourceId: '', timestamp: '' }
-      : null,
-    placeType: parent.placeType
-      ? { value: parent.placeType, sourceId: '', timestamp: '' }
-      : null,
-    icon: parent.icon ?? null,
-  } as unknown as Place
-}
 
 // Compact preview: up to 3 children, or every parent/admin ancestor
 const previewItems = computed<Place[]>(() =>

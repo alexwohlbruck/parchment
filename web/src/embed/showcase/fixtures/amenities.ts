@@ -8,6 +8,7 @@
  * unnamed, so the card titles them by type, as it does in the app.
  */
 import type { NearbyCategory, Place, PlaceCategory } from '@/types/place.types'
+import type { IconPack } from '@/types/icon.types'
 
 export interface AmenityPlace {
   place: Place
@@ -16,7 +17,7 @@ export interface AmenityPlace {
 }
 
 export interface AmenitySearch {
-  category: NearbyCategory & { icon: string; iconPack: 'lucide' | 'maki'; iconCategory: PlaceCategory }
+  category: NearbyCategory & { icon: string; iconPack: IconPack; iconCategory: PlaceCategory }
   /** What someone might type for it — a subset of the preset's own aliases. */
   aliases: string[]
   results: AmenityPlace[]

@@ -22,6 +22,7 @@ import {
 } from './library-crypto'
 import { getSeed } from './key-storage'
 import type { Collection, CollectionScheme } from '@/types/library.types'
+import type { IconPack } from '@/types/icon.types'
 
 /** Existing cleartext bookmark as returned by the library API. */
 export interface ClearBookmarkRow {
@@ -32,7 +33,7 @@ export interface ClearBookmarkRow {
   lat: number
   lng: number
   icon: string
-  iconPack?: 'lucide' | 'maki'
+  iconPack?: IconPack
   iconColor: string
   frequentType?: string | null
 }

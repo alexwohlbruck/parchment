@@ -1,4 +1,5 @@
 import type { ThemeColor } from '@/lib/color/theme-color'
+import type { IconPack } from '@/types/icon.types'
 
 /**
  * "Frequents" — bookmarks the app treats as fixed, always-available places,
@@ -74,11 +75,11 @@ export function frequentChipMeta(bookmark: {
   frequentType?: FrequentType | null
   name: string
   icon: string
-  iconPack?: 'lucide' | 'maki'
+  iconPack?: IconPack
   iconColor: string
 }): {
   icon: string
-  iconPack: 'lucide' | 'maki'
+  iconPack: IconPack
   color: ThemeColor
   labelKey?: string
   title?: string

@@ -17,6 +17,7 @@ import { packageIdFromPlaceId, packagePlaceAsPlace } from '@/lib/offline/search/
 import { offlinePlace, searchOffline } from '@/services/offline/offline-engine.service'
 import { haversineMeters } from '@/lib/geo/geo-line'
 import { CURRENT_LOCATION_ID } from '@/lib/directions/current-location'
+import type { IconPack } from '@/types/icon.types'
 
 const SAME_STOP_METRES = 150
 
@@ -318,7 +319,7 @@ function placeService() {
         lat: recent.lat,
         lng: recent.lng,
         icon: recent.icon,
-        iconPack: recent.iconPack as 'lucide' | 'maki' | undefined,
+        iconPack: recent.iconPack as IconPack | undefined,
         externalIds,
       }))
     }

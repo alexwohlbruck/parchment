@@ -8,6 +8,7 @@
  */
 
 import type { EncryptionScheme } from '@/types/library.types'
+import type { IconPack } from '@/types/icon.types'
 
 export type RouteMode = 'walking' | 'cycling' | 'driving'
 export type RouteScheme = EncryptionScheme
@@ -83,7 +84,7 @@ export interface Route {
   name?: string
   description?: string
   icon?: string
-  iconPack?: 'lucide' | 'maki'
+  iconPack?: IconPack
   iconColor?: string
 }
 

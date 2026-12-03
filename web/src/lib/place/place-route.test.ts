@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
+  getStationRoute,
   getPlaceRoute,
   getPlaceRouteFromExternalIds,
   getTransitStopRoute,
@@ -121,5 +122,28 @@ describe('getTransitStopRoute', () => {
   it('never emits an empty name path segment', () => {
     const route = getTransitStopRoute('', 1, 2) as { params: { name: string } }
     expect(route.params.name).toBe('Station')
+  })
+})
+
+describe('getStationRoute', () => {
+  it('opens the OSM object when the station has one', () => {
+    expect(getStationRoute({ osm: 'node/42', name: 'Chambers St', lat: 40.7, lng: -74 })).toEqual({
+      name: AppRoute.PLACE,
+      params: { type: 'node', id: '42' },
+      query: { complex: '1' },
+    })
+  })
+
+  it('falls back to the name and the point', () => {
+    expect(getStationRoute({ name: 'Chambers St', lat: 40.7, lng: -74 })).toEqual({
+      name: AppRoute.PLACE_LOCATION,
+      params: { name: 'Chambers St', lat: '40.7', lng: '-74' },
+      query: { complex: '1' },
+    })
+  })
+
+  it('has nowhere to go without an id or a point', () => {
+    expect(getStationRoute({ name: 'Chambers St' })).toBeNull()
+    expect(getStationRoute({ osm: 'node', name: 'Chambers St' })).toBeNull()
   })
 })

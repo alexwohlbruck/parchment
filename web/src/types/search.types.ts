@@ -2,6 +2,7 @@ import { Component } from 'vue'
 import { TransitLineRef, TransitStopRef } from '@/types/place.types'
 
 import type { QueryIntent } from '@server/types/search.types'
+import type { IconPack } from '@/types/icon.types'
 
 export type { CategoryResult, QueryIntent } from '@server/types/search.types'
 
@@ -77,7 +78,7 @@ export interface AutocompleteResult {
   title: string
   description?: string
   icon?: string
-  iconPack?: 'lucide' | 'maki'
+  iconPack?: IconPack
   iconCategory?: string
   color?: string
   // Minimal metadata - just coordinates for navigation (optional for categories)

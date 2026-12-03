@@ -34,6 +34,7 @@ import SheetPageHeader from '@/components/sheet/SheetPageHeader.vue'
 import { useRouter } from 'vue-router'
 import { AppRoute } from '@/router/app-route'
 import { useOpenDeparture } from '@/composables/transit/useOpenDeparture'
+import { getStationRoute } from '@/lib/place/place-route'
 
 /** Past this, a countdown stops being easier to read than a clock time. */
 
@@ -157,20 +158,8 @@ function openTransferStation(station: {
   // and it is the only way to tell three stations called "Chambers St" apart —
   // a name search ranks by importance and picked the A/C/E one 428m from the
   // J/Z platform the rider was standing on.
-  const [type, id] = (station.osm ?? '').split('/')
-  if (type && id) {
-    router.push({ name: AppRoute.PLACE, params: { type, id }, query: { complex: '1' } })
-    return
-  }
-
-  // Otherwise the name and the point, which resolves to the same node wherever
-  // the name is unambiguous.
-  if (station.lat == null || station.lng == null) return
-  router.push({
-    name: AppRoute.PLACE_LOCATION,
-    params: { name: station.name, lat: String(station.lat), lng: String(station.lng) },
-    query: { complex: '1' },
-  })
+  const to = getStationRoute(station)
+  if (to) router.push(to)
 }
 
 const routeGroups = computed(() =>

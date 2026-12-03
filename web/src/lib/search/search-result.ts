@@ -4,6 +4,7 @@ import { AutocompleteResult } from '@/types/search.types'
 import { formatAddress } from '@/lib/place/place-details'
 import { AppRoute } from '@/router/app-route'
 import { CURRENT_LOCATION_ID } from '@/lib/directions/current-location'
+import type { IconPack } from '@/types/icon.types'
 
 /**
  * Get the icon name as a string for use with ItemIcon component
@@ -32,7 +33,7 @@ export function getSearchResultIconName(place: Place): string {
 /**
  * Get the icon pack for a place (lucide or maki)
  */
-export function getSearchResultIconPack(place: Place): 'lucide' | 'maki' {
+export function getSearchResultIconPack(place: Place): IconPack {
   if (place.id === CURRENT_LOCATION_ID) return 'lucide'
   if (place.placeType.value === 'bookmark' && place.bookmark?.icon) return 'lucide'
   return place.icon?.iconPack || 'lucide'

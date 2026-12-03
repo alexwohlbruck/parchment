@@ -22,6 +22,7 @@ import {
 } from '@/lib/search/search-result'
 import type { Translate } from '@/lib/i18n/translate.types'
 import { CURRENT_LOCATION_ID } from '@/lib/directions/current-location'
+import type { IconPack } from '@/types/icon.types'
 
 /**
  * The normalized shape every place-like surface renders from.
@@ -40,7 +41,7 @@ export interface PlaceDisplay {
   id: string | null
   title: string
   icon: string
-  iconPack: 'lucide' | 'maki'
+  iconPack: IconPack
   /** Themed chip colour — bookmarks and frequents, whose look is fixed by type. */
   color?: ThemeColor
   /** Resolved category colour for POIs. Takes precedence over `color` in ItemIcon. */

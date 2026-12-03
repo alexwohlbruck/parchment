@@ -9,6 +9,7 @@ import type {
   CollectionScheme,
 } from '@/types/library.types'
 import CollectionForm from './CollectionForm.vue'
+import type { IconPack } from '@/types/icon.types'
 
 /**
  * Opens the collection form and maps its result to service params. Callers that
@@ -45,7 +46,7 @@ export async function openCollectionDialog(
     name: formData.name,
     ...(formData.description ? { description: formData.description } : {}),
     icon: formData.icon,
-    iconPack: formData.iconPack as 'lucide' | 'maki',
+    iconPack: formData.iconPack as IconPack,
     iconColor: formData.iconColor as ThemeColor,
     isPublic: formData.isPublic,
   }

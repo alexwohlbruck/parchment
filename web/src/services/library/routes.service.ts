@@ -33,17 +33,7 @@ import type {
   RouteBody,
   CreateRouteParams,
 } from '@/types/routes.types'
-
-/**
- * Merge decrypted display metadata onto a route in place.
- */
-function stampMetadata(route: Route, metadata: RouteMetadata): void {
-  if (metadata.name !== undefined) route.name = metadata.name
-  if (metadata.description !== undefined) route.description = metadata.description
-  if (metadata.icon !== undefined) route.icon = metadata.icon
-  if (metadata.iconPack !== undefined) route.iconPack = metadata.iconPack
-  if (metadata.iconColor !== undefined) route.iconColor = metadata.iconColor
-}
+import { stampMetadata } from '@/lib/library/display-metadata'
 
 /**
  * Decrypt a route's metadata envelope (always) and, for user-e2ee routes,

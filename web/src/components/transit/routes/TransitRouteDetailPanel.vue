@@ -44,6 +44,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { useGeolocationService } from '@/services/device/geolocation.service'
 import { useUnits } from '@/composables/useUnits'
 import { vehicleProximity } from '@/lib/transit/vehicle-proximity'
+import { getStationRoute } from '@/lib/place/place-route'
 
 const props = defineProps<{
   feedId: string
@@ -151,16 +152,8 @@ function openStop(stop: RouteDetailStop) {
     stop.lat,
     stop.lng,
   )
-  const [type, id] = (osm ?? '').split('/')
-  if (type && id) {
-    router.push({ name: AppRoute.PLACE, params: { type, id }, query: { complex: '1' } })
-    return
-  }
-  router.push({
-    name: AppRoute.PLACE_LOCATION,
-    params: { name: stop.stopName, lat: String(stop.lat), lng: String(stop.lng) },
-    query: { complex: '1' },
-  })
+  const to = getStationRoute({ osm, name: stop.stopName, lat: stop.lat, lng: stop.lng })
+  if (to) router.push(to)
 }
 
 /**

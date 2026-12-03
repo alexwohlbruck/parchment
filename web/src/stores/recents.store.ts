@@ -22,6 +22,7 @@ import {
   type RecentSearchEntry,
   type RecentPlaceEntry,
 } from '@/lib/recents'
+import type { IconPack } from '@/types/icon.types'
 
 /** Build a compact recent-place entry from a resolved (possibly partial) place. */
 function toRecentPlaceEntry(place: Partial<Place>): RecentPlaceEntry | null {
@@ -123,7 +124,7 @@ export const useRecentsStore = defineStore('recents', () => {
   function recordCategorySearch(
     categoryId: string,
     name: string,
-    icon?: { iconName?: string; iconPack?: 'lucide' | 'maki'; iconCategory?: string },
+    icon?: { iconName?: string; iconPack?: IconPack; iconCategory?: string },
   ) {
     const userId = currentUserId()
     if (!userId) return

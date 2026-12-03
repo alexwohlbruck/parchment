@@ -24,6 +24,7 @@ import {
 import type { Bookmark, Collection } from '@/types/library.types'
 import { collectionIcon } from '@/lib/library/collection-display'
 import { BOOKMARKS_SOURCE_ID, BOOKMARKS_CIRCLES_LAYER_ID } from '@/lib/layers/core-layers'
+import type { IconPack } from '@/types/icon.types'
 
 export const SAVED_PLACES_GROUP_ID = 'virtual:saved-places'
 export const COLLECTION_LAYER_PREFIX = 'virtual:collection:'
@@ -108,7 +109,7 @@ interface BuildParams {
  * Kept beside the layers rather than bolted onto the shared `Layer` type.
  */
 export interface SavedPlacesLayerMeta {
-  iconPack: 'lucide' | 'maki'
+  iconPack: IconPack
   iconColor?: string
   count: number
 }

@@ -6,6 +6,7 @@ import * as LucideIcons from 'lucide-vue-next'
 import { FolderIcon } from 'lucide-vue-next'
 import MakiIcon from './MakiIcon.vue'
 import { useThemeStore } from '@/stores/theme.store'
+import type { IconPack } from '@/types/icon.types'
 
 const themeStore = useThemeStore()
 
@@ -16,7 +17,7 @@ const props = withDefaults(
     size?: '2xs' | 'xs' | 'sm' | 'md' | 'lg'
     variant?: 'solid' | 'ghost'
     plain?: boolean
-    iconPack?: 'lucide' | 'maki'
+    iconPack?: IconPack
     customColor?: string // Direct CSS color value (overrides ThemeColor)
     shape?: 'square' | 'circle' // Shape of the container
     imageUrl?: string // When set, renders this image instead of an icon glyph (e.g. a brand logo)

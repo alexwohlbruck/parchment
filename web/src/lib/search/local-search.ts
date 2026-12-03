@@ -12,6 +12,7 @@ import { everyTokenPrefixes, tokenize } from './tokenize'
 import type { AutocompleteResult } from '@/types/search.types'
 import type { Place } from '@/types/place.types'
 import type { RecentPlaceEntry } from '@/lib/recents'
+import type { IconPack } from '@/types/icon.types'
 
 /** The fields search reads from a bookmark or a decrypted e2ee point. */
 export interface LocalSavedPlace {
@@ -21,7 +22,7 @@ export interface LocalSavedPlace {
   lat: number
   lng: number
   icon?: string
-  iconPack?: 'lucide' | 'maki'
+  iconPack?: IconPack
   iconColor?: string
 }
 
@@ -132,7 +133,7 @@ export function localAutocomplete(
         title: r.title,
         description: r.subtitle,
         icon: r.icon || 'MapPin',
-        iconPack: (r.iconPack || 'lucide') as 'lucide' | 'maki',
+        iconPack: (r.iconPack || 'lucide') as IconPack,
         iconCategory: r.category,
         lat: r.lat,
         lng: r.lng,
@@ -176,7 +177,7 @@ export function localPlace(input: {
   address?: string | null
   placeType?: string
   icon?: string
-  iconPack?: 'lucide' | 'maki'
+  iconPack?: IconPack
   externalIds?: Record<string, string>
 }): Place {
   const timestamp = new Date().toISOString()

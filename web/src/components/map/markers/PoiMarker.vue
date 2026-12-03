@@ -9,6 +9,7 @@ import { useThemeStore } from '@/stores/theme.store'
 import { useCategoryPaletteStore } from '@/stores/place/category-palette.store'
 import { poiBadgeColors } from '@/lib/map-style/build'
 import { poiBadgeImage, type PoiBadgeImage } from '@/lib/map-style/badge-art'
+import type { IconPack } from '@/types/icon.types'
 
 const {
   iconName,
@@ -19,7 +20,7 @@ const {
   muted,
 } = defineProps<{
   iconName: string
-  iconPack?: 'lucide' | 'maki'
+  iconPack?: IconPack
   /** PlaceCategory driving the plate colour. */
   category: string
   /** Transit results read better as a square plate. */

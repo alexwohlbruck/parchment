@@ -22,6 +22,7 @@ import {
 } from './crypto-envelope'
 import { deriveCollectionKey } from './federation-crypto'
 import type { DecryptedPoint } from '@/types/library.types'
+import type { IconPack } from '@/types/icon.types'
 
 const COLLECTION_CONTEXT = 'parchment-collection-metadata-v1'
 const CANVAS_CONTEXT = 'parchment-canvas-metadata-v1'
@@ -40,7 +41,7 @@ export interface CollectionMetadata {
    * so existing collections (which never carried this field) keep
    * rendering correctly.
    */
-  iconPack?: 'lucide' | 'maki'
+  iconPack?: IconPack
   iconColor?: string
   isPublic?: boolean
 }
@@ -49,7 +50,7 @@ export interface CanvasMetadata {
   name?: string
   description?: string
   icon?: string
-  iconPack?: 'lucide' | 'maki'
+  iconPack?: IconPack
   iconColor?: string
   // Canvas rendering hints / style tokens live here; shape is intentionally
   // loose so future canvas features can extend without a schema migration.
@@ -152,7 +153,7 @@ export function collectionMetadataOf(collection: {
   name?: string | null
   description?: string | null
   icon?: string | null
-  iconPack?: 'lucide' | 'maki' | null
+  iconPack?: IconPack | null
   iconColor?: string | null
 }): CollectionMetadata {
   return {
@@ -369,7 +370,7 @@ export interface RouteMetadata {
   name?: string
   description?: string
   icon?: string
-  iconPack?: 'lucide' | 'maki'
+  iconPack?: IconPack
   iconColor?: string
 }
 

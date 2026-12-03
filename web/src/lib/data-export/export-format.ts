@@ -10,6 +10,7 @@ import type { UserVehicle } from '@/types/trip.types'
 import type { RecentPlaceEntry, RecentSearchEntry } from '@/lib/recents'
 import type { OsmEdit } from '@server/schema/osm-edits.schema'
 import type { UserPreferences } from '@/types/preferences.types'
+import type { IconPack } from '@/types/icon.types'
 
 export const EXPORT_FORMAT = 'parchment-export'
 export const EXPORT_VERSION = 1
@@ -33,7 +34,7 @@ interface Displayed {
   name: string | null
   description: string | null
   icon: string | null
-  iconPack: 'lucide' | 'maki' | null
+  iconPack: IconPack | null
   iconColor: string | null
 }
 

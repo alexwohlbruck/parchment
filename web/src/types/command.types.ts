@@ -3,6 +3,7 @@ import { Icon, IconBadge } from '@/types/app.types'
 import { MapEngine } from '@/types/map.types'
 import type { RouteBulletStyle } from '@/types/transit.types'
 import type { ThemeColor } from '@/lib/color/theme-color'
+import type { IconPack } from '@/types/icon.types'
 
 export type Hotkey = string[]
 
@@ -20,7 +21,7 @@ export type PaletteItem = {
   keywords?: string
   icon?: Icon
   iconName?: string
-  iconPack?: 'lucide' | 'maki'
+  iconPack?: IconPack
   iconColor?: string
   /** When set, the item renders this image in the icon circle instead of a glyph (e.g. a brand logo). */
   imageUrl?: string

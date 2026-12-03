@@ -10,6 +10,7 @@ import type { PlaceCategory } from '@/types/place.types'
 import type { RouteBulletStyle, RouteDetail } from '@/types/transit.types'
 import { getRouteTypeKey } from '@/lib/transit/route-type'
 import { createRecentsStore } from '@/services/recents/recents-blob.service'
+import type { IconPack } from '@/types/icon.types'
 
 export { createRecentsStore } from '@/services/recents/recents-blob.service'
 export type { RecentsStore, RecentsStoreConfig } from '@/services/recents/recents-blob.service'
@@ -33,7 +34,7 @@ export interface RecentSearchEntry {
   brandLogoUrl?: string
   /** Category icon glyph, stored so the empty-state palette can render it without loading the category store. */
   iconName?: string
-  iconPack?: 'lucide' | 'maki'
+  iconPack?: IconPack
   /** Category class, drives the display colour via getCategoryColor. */
   iconCategory?: string
 }
@@ -48,7 +49,7 @@ export interface RecentPlaceEntry {
   title: string
   subtitle?: string
   icon?: string
-  iconPack?: 'lucide' | 'maki'
+  iconPack?: IconPack
   /** Drives the display colour via `getCategoryColor` at render time. */
   category?: PlaceCategory
   lat?: number

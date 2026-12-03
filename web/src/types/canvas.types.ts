@@ -18,6 +18,7 @@ import type { MapEngine } from '@/types/map.types'
 import type { MarkerShape } from '@/lib/map-marker/marker-shape'
 import type { EncryptionScheme } from '@/types/library.types'
 import type { CanvasRouteLayer } from '@server/schema/canvases.schema'
+import type { IconPack } from '@/types/icon.types'
 
 export type CanvasScheme = EncryptionScheme
 
@@ -372,7 +373,7 @@ export interface Canvas {
   name?: string
   description?: string
   icon?: string | null
-  iconPack?: 'lucide' | 'maki'
+  iconPack?: IconPack
   iconColor?: string | null
   body?: CanvasBody | null
   /**

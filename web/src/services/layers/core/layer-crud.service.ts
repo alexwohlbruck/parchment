@@ -155,15 +155,6 @@ export function useLayerCrudService() {
     return data
   }
 
-  async function clearDefaultUserState(
-    templateId: string,
-    type: DefaultStateType,
-  ) {
-    await api.delete('/library/layers/default-state', {
-      data: { templateId, type },
-    } as any)
-  }
-
   return {
     // Layer CRUD
     getLayers,
@@ -186,6 +177,5 @@ export function useLayerCrudService() {
     getDefaultTemplates,
     getDefaultUserState,
     upsertDefaultUserState,
-    clearDefaultUserState,
   }
 }

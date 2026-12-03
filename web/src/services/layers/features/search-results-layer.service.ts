@@ -283,13 +283,6 @@ export function useSearchResultsLayerService() {
     searchResultsSourceInitialized = false
   }
 
-  function resetLayerState() {
-    // Reset all layer initialization flags when map changes
-    searchResultsReactivityInitialized = false
-    searchResultsSourceInitialized = false
-    searchResultsVueMarkers.clear()
-  }
-
   // ============================================================================
   // HELPER FUNCTIONS
   // ============================================================================
@@ -338,6 +331,5 @@ export function useSearchResultsLayerService() {
     updateSearchResultsData,
     updateSearchResultsHoverState,
     removeSearchResultsLayer,
-    resetLayerState,
   }
 }

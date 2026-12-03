@@ -378,16 +378,6 @@ export function sectionProperties(
   )
 }
 
-const PROPERTY_INDEX: Record<string, StyleProperty> = Object.fromEntries(
-  Object.values(LAYER_PROPERTIES)
-    .flat()
-    .map(p => [p.key, p]),
-)
-
-export function findProperty(key: string): StyleProperty | undefined {
-  return PROPERTY_INDEX[key]
-}
-
 // ── Values ───────────────────────────────────────────────────────────────────
 
 /**
@@ -403,9 +393,4 @@ export function isExpression(value: unknown): boolean {
   if (Array.isArray(value)) return typeof value[0] === 'string'
   if (value && typeof value === 'object') return 'stops' in (value as object)
   return false
-}
-
-/** Whether a control can edit this value directly. */
-export function isEditableValue(value: unknown): boolean {
-  return value === undefined || !isExpression(value)
 }

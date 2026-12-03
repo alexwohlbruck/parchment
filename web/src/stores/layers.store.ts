@@ -1118,38 +1118,6 @@ export const useLayersStore = defineStore('layers', () => {
     await syncReorderUpdates(userUpdates, stateUpdates)
   }
 
-  async function handleUngroupedReorder(newLayers: Layer[]) {
-    await handleMainReorder(newLayers)
-  }
-
-  async function handleGroupReorder(groupId: string, newLayers: Layer[]) {
-    const userUpdates: ReorderUpdate[] = []
-    const stateUpdates: Array<{
-      templateId: string
-      type: DefaultStateType
-      patch: DefaultStatePatch
-    }> = []
-
-    newLayers.forEach((layer, index) => {
-      if (isTemplateId(layer.id)) {
-        stateUpdates.push({
-          templateId: layer.id,
-          type: 'layer',
-          patch: { order: index, groupId },
-        })
-      } else {
-        const local = userOwnedLayers.value.find(l => l.id === layer.id)
-        if (local) {
-          local.order = index
-          local.groupId = groupId
-        }
-        userUpdates.push({ id: layer.id, order: index, groupId })
-      }
-    })
-
-    await syncReorderUpdates(userUpdates, stateUpdates)
-  }
-
   async function handleMixedGroupReorder(
     parentGroupId: string | null,
     newItems: (Layer | LayerGroup)[],
@@ -1329,15 +1297,11 @@ export const useLayersStore = defineStore('layers', () => {
     // Primary reactive state
     layers,
     userLayers,
-    coreLayers,
     layerGroups,
     allLayerGroups,
     isSyncing,
-    isLoadingLayers,
 
     // Lower-level state (for debugging / specific consumers)
-    userOwnedLayers,
-    userOwnedGroups,
     defaultLayerTemplates,
     defaultGroupTemplates,
     defaultState,
@@ -1381,8 +1345,6 @@ export const useLayersStore = defineStore('layers', () => {
 
     // Drag and drop
     handleMainReorder,
-    handleUngroupedReorder,
-    handleGroupReorder,
     handleMixedGroupReorder,
     handleLayerMove,
     handleGroupMove,

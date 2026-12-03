@@ -155,15 +155,6 @@ export function usePlacePolygonLayerService() {
   // CLEANUP
   // ============================================================================
 
-  function removePlacePolygonLayers(mapStrategy: MapStrategy) {
-    if (!mapStrategy) return
-
-    // Remove layers and source
-    mapStrategy.removeLayer(PLACE_POLYGON_STROKE_LAYER_ID)
-    mapStrategy.removeLayer(PLACE_POLYGON_FILL_LAYER_ID)
-    mapStrategy.removeSource(PLACE_POLYGON_SOURCE_ID)
-  }
-
   // ============================================================================
   // HELPER FUNCTIONS
   // ============================================================================
@@ -282,6 +273,5 @@ export function usePlacePolygonLayerService() {
     initializePlacePolygonLayers,
     updatePlacePolygon,
     updatePlacePolygonColors,
-    removePlacePolygonLayers,
   }
 }

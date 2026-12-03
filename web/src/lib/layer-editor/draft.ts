@@ -12,7 +12,7 @@
  * because the rules live here and are unit-tested directly.
  */
 
-import { LayerType, MapEngine, SourceType, type Layer } from '@/types/map.types'
+import { LayerType, MapEngine, type Layer } from '@/types/map.types'
 import {
   LAYER_KINDS_BY_SOURCE,
   requiresSourceLayer,
@@ -454,9 +454,4 @@ export function validateDraft(draft: LayerDraft): DraftIssue[] {
   }
 
   return issues
-}
-
-/** The `SourceType` enum value matching a draft's source kind. */
-export function sourceTypeOf(kind: StyleSourceKind): SourceType {
-  return kind as unknown as SourceType
 }

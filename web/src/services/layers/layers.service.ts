@@ -45,29 +45,6 @@ export function useLayersService() {
   const dayNightService = useDayNightLayerService()
 
   // ============================================================================
-  // CORE CRUD OPERATIONS
-  // Delegated to layer-crud.service.ts
-  // ============================================================================
-
-  const {
-    getLayers,
-    createLayer,
-    updateLayer,
-    deleteLayer,
-    getLayerGroups,
-    createLayerGroup,
-    updateLayerGroup,
-    deleteLayerGroup,
-    reorderLayers,
-    moveLayer,
-    moveLayerGroup,
-    getDefaultTemplates,
-    getDefaultUserState,
-    upsertDefaultUserState,
-    clearDefaultUserState,
-  } = crudService
-
-  // ============================================================================
   // MAP INTEGRATION
   // ============================================================================
 
@@ -160,25 +137,6 @@ export function useLayersService() {
   // ============================================================================
 
   return {
-    // Core CRUD operations
-    getLayers,
-    createLayer,
-    updateLayer,
-    deleteLayer,
-    getLayerGroups,
-    createLayerGroup,
-    updateLayerGroup,
-    deleteLayerGroup,
-    reorderLayers,
-    moveLayer,
-    moveLayerGroup,
-
-    // Default layer operations
-    getDefaultTemplates,
-    getDefaultUserState,
-    upsertDefaultUserState,
-    clearDefaultUserState,
-
     // Map integration
     initializeLayers,
     addLayerToMap,

@@ -11,14 +11,13 @@ import { useDirectionsStore } from '@/stores/directions/directions.store'
 import { useNavigationPreferencesStore } from '@/stores/preferences/navigation-preferences.store'
 import { TRIP_SORTS, type TripSort } from '@/lib/preferences/navigation-preferences'
 import { Waypoint } from '@/types/map.types'
-import { TripsResponse, WaypointType } from '@/types/directions.types'
+import { TripsResponse } from '@/types/directions.types'
 import { LngLat } from 'maplibre-gl'
 import type { Place } from '@/types/place.types'
 import { useGeocodingService } from '@/services/search/geocoding.service'
 import { getSearchResultName } from '@/lib/search/search-result'
 import { useVehiclesStore } from '@/stores/vehicles.store'
 import { usePlaceService } from '@/services/place/place.service'
-import { constraintRequestFields } from '@/lib/directions/waypoint-time'
 import { mapCandidate } from '@/lib/directions/trip-response'
 import { withCuratedTripColors } from '@/services/transit/portolan/portolan-bullets.service'
 import { isOffline } from '@/lib/connectivity'
@@ -31,7 +30,25 @@ import {
   directionsQueryEquals,
   shareableWaypointId,
 } from '@/lib/directions/directions-url'
-import { CURRENT_LOCATION_ID, hasUsableFix } from '@/lib/directions/current-location'
+import {
+  CURRENT_LOCATION_ID,
+  currentLocationWaypoint,
+  hasUsableFix,
+} from '@/lib/directions/current-location'
+import {
+  locatedVehicles,
+  tripRequest,
+  tripRequestKey,
+} from '@/lib/directions/trip-request'
+import { tripsResponse } from '@/lib/directions/trips-response'
+import { sharedLinkWaypoints } from '@/lib/directions/shared-link-waypoints'
+import {
+  LEAVE_NOW_CACHE_TTL_MS,
+  PLAN_CACHE_TTL_MS,
+  planCacheKey,
+  readPlanCache,
+  writePlanCache,
+} from '@/services/directions/plan-cache'
 
 const MIN_WAYPOINTS = 2
 
@@ -60,68 +77,33 @@ function directionsService() {
     })
   }
 
-  /**
-   * Generate unique key for request deduplication
-   */
-  function getRequestKey(wps: Waypoint[], mode: string, prefs: any): string {
-    const coords = wps
-      .filter(wp => wp.lngLat)
-      .map(wp => `${wp.lngLat!.lat},${wp.lngLat!.lng}`)
-      .join(';')
-    return `${coords}|${mode}|${effectiveSort.value}|${excludedModes.value.join(',')}|${departureTime.value || ''}|${JSON.stringify(prefs)}`
-  }
-
   /** Active vehicles whose location the user is happy to route from. */
   function collectAvailableVehicles() {
     if (routingPreferences.value.useKnownVehicleLocations === false) return []
-    return useVehiclesStore().activeVehicles
-      .filter((v) => v.lastKnownLocation)
-      .map((v) => ({
-        id: v.id,
-        type: v.type,
-        energyType: v.energyType ?? undefined,
-        name: v.name ?? undefined,
-        location: v.lastKnownLocation!,
-      }))
+    return locatedVehicles(useVehiclesStore().activeVehicles)
   }
 
-  /** The address line the router snaps onto, so a building is reached from its own street. */
-  function waypointAddress(place?: Place) {
-    const address = place?.address?.value
-    return address?.street1 || address?.formatted || undefined
+  function getRequestKey(wps: Waypoint[], mode: string, prefs: unknown): string {
+    return tripRequestKey(wps, {
+      mode,
+      sort: effectiveSort.value,
+      excludedModes: excludedModes.value,
+      departureTime: departureTime.value,
+      preferences: prefs,
+    })
   }
 
-  /**
-   * Build the API request for a run of waypoints.
-   *
-   * Uses getSearchResultName so reverse-geocoded map-clicks (which often have
-   * no place.name but do have an address) still produce a useful label —
-   * the same helper the waypoint input uses.
-   */
   function buildTripRequest(wps: Waypoint[]) {
-    return {
-      waypoints: wps.map((wp, i) => ({
-        location: { lat: wp.lngLat!.lat, lng: wp.lngLat!.lng },
-        type:
-          i === 0
-            ? 'origin'
-            : i === wps.length - 1
-              ? 'destination'
-              : 'via',
-        label: wp.place ? getSearchResultName(wp.place as Place) : '',
-        address: waypointAddress(wp.place as Place | undefined),
-        // Per-waypoint time constraints
-        ...constraintRequestFields(wp.timeConstraint),
-        ...(i === 0 && wp.place?.id === CURRENT_LOCATION_ID && currentMotion()),
-      })),
+    return tripRequest(wps, {
       selectedMode: selectedMode.value,
-      ...(effectiveSort.value !== 'balanced' && { sortPreference: effectiveSort.value }),
+      sort: effectiveSort.value,
       excludedModes: excludedModes.value,
       availableVehicles: collectAvailableVehicles(),
       routingPreferences: routingPreferences.value,
-      ...(departureTime.value && { preferredDepartureTime: departureTime.value }),
+      departureTime: departureTime.value,
+      originMotion: currentMotion(),
       requestId: `frontend-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-    }
+    })
   }
 
   /**
@@ -246,36 +228,12 @@ function directionsService() {
     validWaypoints: Waypoint[],
     request: ReturnType<typeof buildTripRequest>,
   ): Promise<TripsResponse> {
-    const serverWaypoints: Array<{ label?: string }> = data.request?.waypoints ?? []
-    return {
-      request: {
-        waypoints: validWaypoints.map((wp, i) => {
-          const place = wp.place
-          return {
-            id: `wp-${i}`,
-            coordinate: { lat: wp.lngLat!.lat, lng: wp.lngLat!.lng },
-            type:
-              i === 0 || i === validWaypoints.length - 1
-                ? WaypointType.STOP
-                : WaypointType.VIA,
-            name: (place ? getSearchResultName(place as Place) : '') || serverWaypoints[i]?.label || '',
-            // Pass through the full Place for POI rendering in the trip timeline
-            ...(place ? { place } : {}),
-          }
-        }),
-        availableVehicles: request.availableVehicles.map(v => v.type),
-        maxOptions: 5,
-        includeWalking: true,
-        preferences: { optimize: 'time', alternatives: true },
-      },
-      trips: await withCuratedTripColors(data.trips.map((c: any, i: number) => mapCandidate(c, i, validWaypoints.map(wp => wp.place)))),
-      earliestStart:
-        data.trips[0]?.trip.earliestStartTime || new Date().toISOString(),
-      latestEnd:
-        data.trips[0]?.trip.latestEndTime ||
-        new Date(Date.now() + 3600000).toISOString(),
-      metadata: data.metadata,
-    }
+    return tripsResponse(
+      data,
+      validWaypoints,
+      request.availableVehicles,
+      await withCuratedTripColors(data.trips.map((c: any, i: number) => mapCandidate(c, i, validWaypoints.map(wp => wp.place)))),
+    )
   }
 
   /** Shows a plan made elsewhere (Ask) for the current waypoints, exactly as if Directions had planned it. */
@@ -322,47 +280,6 @@ function directionsService() {
       if (wp.lngLat.lat === fresh.lat && wp.lngLat.lng === fresh.lng) return
       store.setWaypoint(index, getCurrentLocationWaypoint()!)
     })
-  }
-
-  // ── Plan cache (sessionStorage) ─────────────────────────────────────
-  // One entry: the latest plan, keyed by its full request (minus volatile
-  // fields). Survives refresh within the tab; cross-device sharing goes
-  // through the URL → re-plan → trip-signature match path instead.
-  const PLAN_CACHE_KEY = 'parchment:last-plan'
-  const PLAN_CACHE_TTL_MS = 30 * 60_000
-  /** A leave-now plan goes stale as its trains leave; past this, plan afresh. */
-  const LEAVE_NOW_CACHE_TTL_MS = 2 * 60_000
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  function planCacheKey(request: any): string {
-    const { requestId: _id, availableVehicles: _v, ...stable } = request
-    const waypoints = stable.waypoints.map(({ heading: _h, speed: _s, ...wp }: { heading?: number; speed?: number }) => wp)
-    return JSON.stringify({ ...stable, waypoints })
-  }
-
-  function readPlanCache(key: string, ttlMs: number): TripsResponse | null {
-    try {
-      const raw = sessionStorage.getItem(PLAN_CACHE_KEY)
-      if (!raw) return null
-      const entry = JSON.parse(raw)
-      if (entry.key !== key) return null
-      if (Date.now() - entry.savedAt > ttlMs) return null
-      return entry.response as TripsResponse
-    } catch {
-      return null
-    }
-  }
-
-  function writePlanCache(key: string, response: TripsResponse) {
-    try {
-      sessionStorage.setItem(
-        PLAN_CACHE_KEY,
-        JSON.stringify({ key, savedAt: Date.now(), response }),
-      )
-    } catch {
-      // Quota exceeded or storage unavailable — the URL re-plan path
-      // still recovers the trip, just without identical ids.
-    }
   }
 
   /**
@@ -504,19 +421,6 @@ function directionsService() {
     return currentLocationWaypoint(coords.value.latitude, coords.value.longitude)
   }
 
-  /** The "Current location" waypoint at a position the caller already knows. */
-  function currentLocationWaypoint(lat: number, lng: number): Waypoint {
-    const place = {
-      id: CURRENT_LOCATION_ID,
-      name: { value: 'Current location' },
-      geometry: { value: { type: 'point', center: { lat, lng } } },
-      externalIds: {},
-      address: null,
-      placeType: { value: 'current_location' },
-    } as Place
-    return { lngLat: new LngLat(lng, lat), place }
-  }
-
   /**
    * Populate the origin (first waypoint) with current location
    * This is useful when clicking "Directions" buttons to automatically set the starting point
@@ -595,24 +499,7 @@ function directionsService() {
     const state = parseDirectionsQuery(route.query)
     if (!state) return false
 
-    // A shared link carries a label and, where the waypoint had one, a place
-    // id. The stub renders immediately; the id (when present) then fetches the
-    // real record so a reloaded trip looks like the one that was planned.
-    const wps = state.waypoints.map((w, i) => ({
-      lngLat: new LngLat(w.lng, w.lat),
-      place: w.label || w.id
-        ? ({
-            id: w.id || `shared-wp-${i}`,
-            name: { value: w.label ?? '' },
-            geometry: {
-              value: { type: 'point', center: { lat: w.lat, lng: w.lng } },
-            },
-            externalIds: {},
-            address: null,
-            placeType: { value: 'shared_location' },
-          } as unknown as Place)
-        : null,
-    })) as Waypoint[]
+    const wps = sharedLinkWaypoints(state.waypoints)
     while (wps.length < MIN_WAYPOINTS) wps.push({ lngLat: null } as Waypoint)
 
     if (state.mode) store.selectedMode = state.mode as typeof selectedMode.value

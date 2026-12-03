@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, type Component } from 'vue'
 import { useRouter, onBeforeRouteLeave } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import {
@@ -73,7 +73,7 @@ const {
   isClosedLoop,
 } = storeToRefs(store)
 
-const modes: { id: RouteMode; label: string; icon: any }[] = [
+const modes: { id: RouteMode; label: string; icon: Component }[] = [
   { id: 'walking', label: 'Walking', icon: FootprintsIcon },
   { id: 'cycling', label: 'Cycling', icon: BikeIcon },
   { id: 'driving', label: 'Driving', icon: CarFrontIcon },

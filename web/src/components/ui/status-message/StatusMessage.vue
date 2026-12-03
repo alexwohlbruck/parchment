@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, type Component } from 'vue'
 import { Button } from '@/components/ui/button'
 import {
   AlertTriangleIcon,
@@ -17,7 +17,7 @@ const props = withDefaults(
     message?: string
     buttonText?: string
     showButton?: boolean
-    icon?: any
+    icon?: Component
   }>(),
   {
     type: 'error',

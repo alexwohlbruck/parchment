@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { SHEET_CHROME_BAR } from '@/lib/sheet/sheet-context'
 import dayjs from 'dayjs'
-import { computed, onUnmounted, onMounted, inject } from 'vue'
+import { computed, onUnmounted, onMounted, inject, type Component } from 'vue'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useDirectionsService } from '@/services/directions/directions.service'
 import { useMapListener } from '@/composables/map/useMapListener'
@@ -176,7 +176,7 @@ onUnmounted(() => {
   directionsService.clearTrip()
 })
 
-const allModes: Array<{ type: SelectedMode; icon: any; label: string }> = [
+const allModes: Array<{ type: SelectedMode; icon: Component; label: string }> = [
   {
     type: 'multi',
     icon: MODE_ICONS.multi,

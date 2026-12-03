@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, type Component } from 'vue'
 import { ExternalLinkIcon } from 'lucide-vue-next'
 import CopyButton from '@/components/ui/copy-button/CopyButton.vue'
 import { safeHref } from '@/lib/safe-href'
 
 const props = defineProps<{
-  icon: any
+  icon: Component
   label?: string
   value?: string
   description?: string

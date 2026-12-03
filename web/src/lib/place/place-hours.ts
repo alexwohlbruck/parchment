@@ -162,6 +162,12 @@ export function isPlaceOpenNow(
   return status ? status.isOpen : null
 }
 
+/** The day a place's clock next reads `time`: today, or tomorrow once it has passed. */
+function nextDayAt(time: string, timezone?: string): number {
+  const now = getLocalDayAndTime(timezone)
+  return toMinutes(time) >= toMinutes(now.time) ? now.day : (now.day + 1) % 7
+}
+
 /** null for either answer means there is no schedule to check. */
 function fixedStatus(hours: OpeningHours | null | undefined): boolean | null | undefined {
   if (!hours) return null
@@ -173,7 +179,7 @@ function fixedStatus(hours: OpeningHours | null | undefined): boolean | null | u
 
 /**
  * Whether a place is open when its own clock reads `time` ("HH:mm") on `day`
- * (0 = Sunday), or on its current day when `day` is null.
+ * (0 = Sunday), or the next time it reads that when `day` is null.
  */
 export function isPlaceOpenAt(
   hours: OpeningHours | null | undefined,
@@ -184,7 +190,7 @@ export function isPlaceOpenAt(
   const fixed = fixedStatus(hours)
   if (fixed !== undefined) return fixed
 
-  const at = (day ?? getLocalDayAndTime(timezone).day) * MINUTES_PER_DAY + toMinutes(time)
+  const at = ((day ?? nextDayAt(time, timezone)) * MINUTES_PER_DAY + toMinutes(time)) % MINUTES_PER_WEEK
   return hours!.regularHours
     .map(toWeekSpan)
     .some(span => forwardDistance(span.start, at) < span.duration)

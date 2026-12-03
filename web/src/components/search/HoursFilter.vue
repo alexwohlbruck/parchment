@@ -36,16 +36,6 @@ const MODES: { value: HoursFilterMode; label: string }[] = [
   { value: 'until', label: 'Open until' },
 ]
 
-const days = computed(() => {
-  const today = new Date().getDay()
-  return Array.from({ length: 7 }, (_, offset) => {
-    const weekday = (today + offset) % 7
-    return offset === 0
-      ? { value: null, label: 'Today' }
-      : { value: weekday, label: WEEKDAY_LABELS[weekday] }
-  })
-})
-
 /** The dial only has a row every few minutes; a time between them has nowhere to rest. */
 function onDial(clock: string): string {
   const [hours, minutes] = clock.split(':').map(Number)
@@ -71,11 +61,32 @@ const draft = computed(() => serializeHoursFilter(
   mode.value === 'now' ? { mode: 'now' } : { mode: mode.value, time: time.value, day: day.value },
 ))
 
+/** "Today" at a time already gone means the next time the clock reads it. */
+const isTomorrow = computed(() => {
+  if (mode.value !== 'at' || day.value !== null) return false
+  const now = new Date()
+  const [hours, minutes] = time.value.split(':').map(Number)
+  return hours * 60 + minutes < now.getHours() * 60 + now.getMinutes()
+})
+
+/** The next time the clock reads the dialled time, then the six days after it. */
+const days = computed(() => {
+  const first = new Date().getDay() + (isTomorrow.value ? 1 : 0)
+  return Array.from({ length: 7 }, (_, offset) => {
+    const weekday = (first + offset) % 7
+    return offset === 0
+      ? { value: null, label: isTomorrow.value ? 'Tomorrow' : 'Today' }
+      : { value: weekday, label: WEEKDAY_LABELS[weekday] }
+  })
+})
+
 const outcome = computed(() => {
   if (!open.value) return ''
   const { matches, unlisted } = props.preview(draft.value)
-  const found = `${matches} ${matches === 1 ? 'place' : 'places'}`
-  return unlisted ? `${found} · ${unlisted} with no hours listed` : found
+  return [
+    matches ? `${matches} open` : 'None open',
+    ...(unlisted ? [`${unlisted} don't list hours`] : []),
+  ].join(' · ')
 })
 
 function apply() {
@@ -139,7 +150,7 @@ function clear() {
               :aria-checked="day === option.value"
               class="h-8 rounded-full text-xs font-medium transition-colors cursor-pointer"
               :class="[
-                option.value === null ? 'px-3' : 'flex-1',
+                option.value === null ? 'px-3.5' : 'flex-1',
                 day === option.value
                   ? 'bg-primary text-primary-foreground'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground',

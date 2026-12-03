@@ -231,10 +231,17 @@ describe('open at a chosen time', () => {
     expect(isPlaceOpenAt(bar, '01:00', SAT)).toBe(false)
   })
 
-  it('uses the place\'s own day when none is named', () => {
-    freeze('2026-08-18T02:00:00Z') // Tuesday in UTC, still Monday in New York
-    expect(isPlaceOpenAt(cafe, '09:00', null, 'America/New_York')).toBe(true)
+  it('reads a time already past as tomorrow\'s when no day is named', () => {
+    freeze('2026-08-16T23:00:00Z') // Sunday 23:00 UTC
+    expect(isPlaceOpenAt(cafe, '09:00', null, 'UTC')).toBe(true)
+    freeze('2026-08-17T23:00:00Z') // Monday 23:00 UTC
     expect(isPlaceOpenAt(cafe, '09:00', null, 'UTC')).toBe(false)
+  })
+
+  it('uses the place\'s own day when none is named', () => {
+    freeze('2026-08-18T00:30:00Z') // Tuesday in UTC, still Monday in New York
+    expect(isPlaceOpenAt(cafe, '21:30', null, 'America/New_York')).toBe(true)
+    expect(isPlaceOpenAt(cafe, '21:30', null, 'UTC')).toBe(false)
   })
 })
 

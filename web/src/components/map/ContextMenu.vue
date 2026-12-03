@@ -235,15 +235,19 @@ function openCoordinateDetail() {
   })
 }
 
+function clearGeocodedPlace() {
+  geocodedPlaceName.value = null
+  geocodedAddress.value = null
+  geocodedRoute.value = null
+  geocodedPlace.value = null
+}
+
 // Reverse geocode when context menu opens
 watch([showContextMenu, clickedLngLat], async ([isOpen, lngLat]) => {
   if (isOpen && lngLat) {
     void loadWhat3words(lngLat)
     askService.loadAccess().catch(() => null)
-    geocodedPlaceName.value = null
-    geocodedAddress.value = null
-    geocodedRoute.value = null
-    geocodedPlace.value = null
+    clearGeocodedPlace()
     isGeocoding.value = true
 
     try {
@@ -277,10 +281,7 @@ watch([showContextMenu, clickedLngLat], async ([isOpen, lngLat]) => {
     }
   } else {
     what3words.value = null
-    geocodedPlaceName.value = null
-    geocodedAddress.value = null
-    geocodedRoute.value = null
-    geocodedPlace.value = null
+    clearGeocodedPlace()
     isGeocoding.value = false
   }
 })

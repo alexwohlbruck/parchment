@@ -90,12 +90,7 @@ export const useTransitVehiclesStore = defineStore(
 
     // Re-subscribe when WS (re)connects
     watch(connectionState, (state) => {
-      if (state === 'open' && isSubscribed.value && getBoundsFn) {
-        const bounds = getBoundsFn()
-        if (bounds) {
-          wsSend({ type: 'transit:subscribe', bounds })
-        }
-      }
+      if (state === 'open') onReconnected()
     })
 
     registerRealtimeHandlers('transit-vehicles', {

@@ -1,4 +1,3 @@
-import { relations } from 'drizzle-orm'
 import { pgTable, text, timestamp, unique } from 'drizzle-orm/pg-core'
 import { users } from './users.schema'
 
@@ -19,13 +18,6 @@ export const friendships = pgTable('friendships', {
 }, (table) => [
   unique('unique_friendship').on(table.userId, table.friendHandle),
 ])
-
-export const friendshipsRelations = relations(friendships, ({ one }) => ({
-  user: one(users, {
-    fields: [friendships.userId],
-    references: [users.id],
-  }),
-}))
 
 export type Friendship = typeof friendships.$inferSelect
 export type NewFriendship = typeof friendships.$inferInsert

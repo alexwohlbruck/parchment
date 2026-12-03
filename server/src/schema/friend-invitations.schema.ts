@@ -1,4 +1,3 @@
-import { relations } from 'drizzle-orm'
 import { pgTable, text, timestamp } from 'drizzle-orm/pg-core'
 import { users } from './users.schema'
 
@@ -14,13 +13,6 @@ export const friendInvitations = pgTable('friend_invitations', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
   expiresAt: timestamp('expires_at'),
 })
-
-export const friendInvitationsRelations = relations(friendInvitations, ({ one }) => ({
-  localUser: one(users, {
-    fields: [friendInvitations.localUserId],
-    references: [users.id],
-  }),
-}))
 
 export type FriendInvitation = typeof friendInvitations.$inferSelect
 export type NewFriendInvitation = typeof friendInvitations.$inferInsert

@@ -1,4 +1,3 @@
-import { relations } from 'drizzle-orm'
 import { jsonb, pgTable, text, timestamp } from 'drizzle-orm/pg-core'
 import type { NavigationPreferencesPatch } from '../types/navigation-preferences.types'
 import type { AskPreferences } from '../types/ask-preferences.types'
@@ -17,10 +16,6 @@ export const userPreferences = pgTable('user_preferences', {
   createdAt: timestamp('created_at').defaultNow(),
   updatedAt: timestamp('updated_at').defaultNow(),
 })
-
-export const userPreferencesRelations = relations(userPreferences, ({ one }) => ({
-  user: one(users),
-}))
 
 export type UserPreferences = typeof userPreferences.$inferSelect
 export type NewUserPreferences = typeof userPreferences.$inferInsert

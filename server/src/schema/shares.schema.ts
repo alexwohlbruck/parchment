@@ -1,5 +1,4 @@
 import { pgTable, text, timestamp, index, unique, uniqueIndex } from 'drizzle-orm/pg-core'
-import { relations } from 'drizzle-orm'
 import { users } from './users.schema'
 
 /**
@@ -130,24 +129,5 @@ export const incomingShares = pgTable(
 
 export type IncomingShare = typeof incomingShares.$inferSelect
 export type NewIncomingShare = typeof incomingShares.$inferInsert
-
-// Relations
-export const sharesRelations = relations(shares, ({ one }) => ({
-  user: one(users, {
-    fields: [shares.userId],
-    references: [users.id],
-  }),
-  recipient: one(users, {
-    fields: [shares.recipientUserId],
-    references: [users.id],
-  }),
-}))
-
-export const incomingSharesRelations = relations(incomingShares, ({ one }) => ({
-  user: one(users, {
-    fields: [incomingShares.userId],
-    references: [users.id],
-  }),
-}))
 
 

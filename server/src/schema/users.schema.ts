@@ -1,10 +1,4 @@
-import { relations } from 'drizzle-orm'
 import { pgTable, text, timestamp, integer } from 'drizzle-orm/pg-core'
-import { usersToRoles } from './users-roles.schema'
-import { friendships } from './friendships.schema'
-import { friendInvitations } from './friend-invitations.schema'
-import { userPreferences } from './user-preferences.schema'
-import { userVehicles } from './user-vehicles.schema'
 
 export const users = pgTable('users', {
   id: text('id').primaryKey(),
@@ -28,14 +22,6 @@ export const users = pgTable('users', {
   createdAt: timestamp('created_at').defaultNow(),
   updatedAt: timestamp('updated_at').defaultNow(),
 })
-
-export const usersRelations = relations(users, ({ one, many }) => ({
-  usersToRoles: many(usersToRoles),
-  friendships: many(friendships),
-  friendInvitations: many(friendInvitations),
-  preferences: one(userPreferences),
-  vehicles: many(userVehicles),
-}))
 
 export type User = typeof users.$inferSelect
 export type NewUser = typeof users.$inferInsert

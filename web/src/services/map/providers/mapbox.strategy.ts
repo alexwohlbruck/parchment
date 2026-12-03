@@ -456,15 +456,6 @@ export class MapboxStrategy extends MapStrategy {
     this.mapInstance.setConfigProperty('basemap', 'showPlaceLabels', value)
   }
 
-  setLandmarkIcons(value: boolean) {
-    this.mapInstance.setConfigProperty('basemap', 'showLandmarkIcons', value)
-    this.mapInstance.setConfigProperty(
-      'basemap',
-      'showLandmarkIconLabels',
-      value,
-    )
-  }
-
   /**
    * Mapbox has a real orthographic camera, and decides for itself when to use
    * it: `camera-projection: orthographic` means "orthographic below 15° of

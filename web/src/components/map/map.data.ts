@@ -12,22 +12,18 @@ export const basemaps: {
   [key in Basemap]: {
     name: string
     icon: Icon
-    url: string
   }
 } = {
   standard: {
     name: 'Standard',
     icon: Globe2Icon,
-    url: 'mapbox://styles/mapbox/standard-beta',
   },
   hybrid: {
     name: 'Hybrid',
     icon: BlendIcon,
-    url: 'mapbox://styles/mapbox/satellite-streets-v11',
   },
   satellite: {
     name: 'Aerial',
     icon: SatelliteIcon,
-    url: 'mapbox://styles/mapbox/satellite-v9',
   },
 }

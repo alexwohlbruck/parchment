@@ -1095,15 +1095,6 @@ function mapService() {
     bindMapEvents()
   }
 
-  /**
-   * Reinitialize the map with current engine settings.
-   * Useful when integration configuration changes.
-   */
-  function reinitializeMap() {
-    const currentEngine = mapStore.settings.engine
-    setMapEngine(currentEngine)
-  }
-
   function setMapProjection(projection: MapProjection) {
     mapStore.settings.projection = projection
   }
@@ -1547,44 +1538,6 @@ function mapService() {
   }
 
   /**
-   * Show all trips on the map
-   */
-  function showAllTrips() {
-    const trips = directionsStore.trips
-    if (!trips) return
-
-    const allTripIds = new Set<string>(trips.trips.map(trip => trip.id))
-
-    // Clear selected trip when showing all trips (no instruction markers)
-    directionsStore.setSelectedTripId(null)
-
-    if (isMapReady.value && mapStrategy) {
-      showTrips(trips, allTripIds)
-    } else {
-      queuedTrips.value = { trips, visibleTripIds: allTripIds }
-    }
-  }
-
-  /**
-   * Show only waypoint markers without any trip routes
-   */
-  function showOnlyWaypoints() {
-    const trips = directionsStore.trips
-    if (!trips) return
-
-    // Pass empty set to hide all trip routes but keep waypoints
-    const noTripIds = new Set<string>()
-
-    if (isMapReady.value && mapStrategy) {
-      showTrips(trips, noTripIds)
-      // Reset selected trip to null when showing only waypoints
-      directionsStore.setSelectedTripId(null)
-    } else {
-      queuedTrips.value = { trips, visibleTripIds: noTripIds }
-    }
-  }
-
-  /**
    * Show specific trip on hover (route line + instruction markers)
    */
   function showTripOnHover(tripId: string) {
@@ -1592,20 +1545,6 @@ function mapService() {
     if (!trips) return
 
     setVisibleTrips([tripId])
-  }
-
-  /**
-   * Show the default trip (first/recommended)
-   */
-  function showDefaultTrip() {
-    const trips = directionsStore.trips
-    if (!trips || trips.trips.length === 0) return
-
-    const firstTrip =
-      trips.trips.find(trip => trip.isRecommended) || trips.trips[0]
-    if (firstTrip) {
-      directionsStore.setSelectedTripId(firstTrip.id)
-    }
   }
 
   /**
@@ -1623,10 +1562,6 @@ function mapService() {
     handler: (data: MapEvents[K]) => void,
   ) {
     mapStore.off(event, handler)
-  }
-
-  function emit<K extends keyof MapEvents>(event: K, data: MapEvents[K]) {
-    mapStore.emit(event, data)
   }
 
   function zoomIn() {
@@ -1697,12 +1632,10 @@ function mapService() {
     },
     initializeMap,
     resize,
-    updateMapPadding,
     flyTo,
     jumpTo,
     fitBounds,
     setMapEngine,
-    reinitializeMap,
     setMapProjection,
     toggle3dTerrain,
     toggle3dBuildings,
@@ -1719,7 +1652,6 @@ function mapService() {
     destroy,
     on,
     off,
-    emit,
     setPegman: mapStore.setPegman,
     clearPegman: mapStore.clearPegman,
     addMarker: (id: MarkerId, lngLat: LngLat) =>
@@ -1740,7 +1672,6 @@ function mapService() {
       mapStrategy?.setMarkerLngLat(id, lngLat),
     removeMarkersByPrefix: (prefix: string) =>
       mapStrategy?.removeMarkersByPrefix(prefix),
-    removeAllMarkers: () => mapStrategy?.removeAllMarkers(),
     updatePlacePolygon: (place: Place | null) =>
       placePolygonLayerService.updatePlacePolygon(mapStrategy, place),
     zoomIn,
@@ -1750,10 +1681,7 @@ function mapService() {
     locate: () => locateUser(),
     setMapContainer,
     setVisibleTrips,
-    showAllTrips,
-    showOnlyWaypoints,
     showTripOnHover,
-    showDefaultTrip,
     setRouteProfile: (profile: import('@/lib/directions/route-profile-colors').RouteProfileType | null) =>
       mapStrategy?.setRouteProfile(profile),
     setSegmentRouteProfile: (

@@ -59,13 +59,6 @@ export function isVirtualLayerId(id: string): boolean {
   return typeof id === 'string' && id.startsWith('virtual:')
 }
 
-/** The collection behind a virtual layer id, or null for uncategorized. */
-export function collectionIdFromLayerId(id: string): string | null {
-  if (!id.startsWith(COLLECTION_LAYER_PREFIX)) return null
-  const collectionId = id.slice(COLLECTION_LAYER_PREFIX.length)
-  return collectionId === 'uncategorized' ? null : collectionId
-}
-
 /** What the saved-places map layer needs in order to filter its source. */
 export interface SavedPlacesVisibility {
   /** The group toggle. When off, nothing draws regardless of the children. */

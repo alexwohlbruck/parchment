@@ -7,7 +7,6 @@ import {
 } from '@/types/directions.types'
 import { Layer, LayerType, MapEngine } from '@/types/map.types'
 import { palette } from '@/lib/palette'
-import { FeatureCollection } from 'geojson'
 import { toRaw } from 'vue'
 import { getSegmentColor, getSegmentCaseColor } from '@/lib/directions/segment-colors'
 import {
@@ -74,50 +73,6 @@ export class MapLayerGroup {
   }
 
   /**
-   * Toggle visibility of all layers in this group
-   */
-  toggleVisibility(visible: boolean): void {
-    for (const layerId of this.layers.keys()) {
-      try {
-        this.map.toggleLayerVisibility(layerId, visible)
-      } catch (error) {
-        console.error(
-          `Failed to toggle visibility for layer ${layerId}:`,
-          error,
-        )
-      }
-    }
-  }
-
-  /**
-   * Get all layer IDs in this group
-   */
-  getLayerIds(): string[] {
-    return Array.from(this.layers.keys())
-  }
-
-  /**
-   * Get all layers in this group
-   */
-  getLayers(): Layer[] {
-    return Array.from(this.layers.values())
-  }
-
-  /**
-   * Check if this group contains a layer
-   */
-  hasLayer(layerId: string): boolean {
-    return this.layers.has(layerId)
-  }
-
-  /**
-   * Get the number of layers in this group
-   */
-  size(): number {
-    return this.layers.size
-  }
-
-  /**
    * Clean up all layers and sources in this group
    */
   destroy(): void {
@@ -173,13 +128,6 @@ export class TripGroup extends MapLayerGroup {
     }
     this.cleanupExistingResources() // Ensure no remnants exist before building
     this.build()
-  }
-
-  /**
-   * Get the route profile for a specific segment
-   */
-  getSegmentRouteProfile(segmentIndex: number): RouteProfileType | null {
-    return this._routeProfiles.get(segmentIndex) ?? null
   }
 
   /**

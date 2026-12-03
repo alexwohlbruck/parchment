@@ -7,8 +7,7 @@
  * every extrusion layer marked `fill-extrusion-cast-shadows`; this module
  * holds how it is tuned and where the sun is.
  *
- * MapLibre only. Mapbox has this natively and the strategy adapter keeps the
- * two apart; see `MapStrategy.setBuildingShade`.
+ * MapLibre only. Mapbox has this natively.
  */
 import type { Map as MaplibreMap, OcclusionFrame, Shading, ShadingCaster } from 'maplibre-gl'
 import type { FlavorId } from '@/lib/map-style/build'
@@ -115,9 +114,6 @@ const MAX_LIGHT_POLAR = 58
 let lightIntensity = LIGHT_INTENSITY.light
 export function setShadeLightIntensity(value: number) {
   lightIntensity = value
-}
-export function shadeLightIntensity(flavor: FlavorId) {
-  return LIGHT_INTENSITY[flavor]
 }
 
 /**
@@ -244,10 +240,6 @@ let sunOverride: { azimuth: number; altitude: number } | null = null
 
 export function setSunOverride(sun: { azimuth: number; altitude: number } | null) {
   sunOverride = sun
-}
-
-export function isSunOverridden(): boolean {
-  return sunOverride !== null
 }
 
 /**

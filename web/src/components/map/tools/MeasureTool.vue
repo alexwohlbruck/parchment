@@ -25,7 +25,6 @@ import {
 } from '@/lib/measure/measure'
 import { measureAnnotation } from '@/lib/canvas/measurement-annotations'
 import { storeToRefs } from 'pinia'
-import { useAppStore } from '@/stores/app.store'
 import { useThemeStore } from '@/stores/theme.store'
 import type { LngLat } from '@/types/map.types'
 import { useI18n } from 'vue-i18n'

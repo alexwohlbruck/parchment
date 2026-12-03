@@ -20,11 +20,10 @@ import {
 } from '@/lib/measure/measure'
 import { radiusAnnotation } from '@/lib/canvas/measurement-annotations'
 import { storeToRefs } from 'pinia'
-import { useAppStore } from '@/stores/app.store'
 import { useThemeStore } from '@/stores/theme.store'
 import type { LngLat } from '@/types/map.types'
 import { useI18n } from 'vue-i18n'
-import { themeHslToHex, getThemeColorHex, adjustLightness } from '@/lib/utils'
+import { themeHslToHex, getThemeColorHex } from '@/lib/utils'
 import {
   RADIUS_SOURCE_ID,
   RADIUS_FILL_LAYER_ID,

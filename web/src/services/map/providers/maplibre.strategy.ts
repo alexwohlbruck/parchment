@@ -1337,11 +1337,6 @@ export class MaplibreStrategy extends MapStrategy {
     this.applyDecks()
   }
 
-  override setBuildingShade(value: boolean) {
-    this.buildingShade = value
-    this.applyBuildingShade()
-  }
-
   override setPlantDay(day: number | null) {
     this.plantDay = day
     this.applyYear()

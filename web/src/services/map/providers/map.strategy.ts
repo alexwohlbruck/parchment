@@ -115,7 +115,6 @@ export class MapStrategy {
     this.clickDebounceTimer = null
   }
 
-  addDataSource() {}
   setPegman(pegman: Pegman) {}
   setPoiLabels(value: boolean) {}
   setRoadLabels(value: boolean) {}
@@ -135,7 +134,6 @@ export class MapStrategy {
    * ours to address.
    */
   setBasemapGroup(name: string, value: boolean) {}
-  setLandmarkIcons(value: boolean) {}
   setMapProjection(projection: MapProjection) {}
 
   /**
@@ -189,19 +187,6 @@ export class MapStrategy {
    * Mapbox Standard draws its own and has no hook for ours.
    */
   setMap3dObjects(value: boolean) {}
-  /**
-   * Light the 3D buildings — cast shadows on the ground, ambient occlusion in
-   * the crease where a wall meets it, and a darkening band up the base of each
-   * wall, so a block reads as separate buildings rather than one mass.
-   *
-   * Only MapLibre implements this. Mapbox Standard lights its buildings itself
-   * and exposes `fill-extrusion-ambient-occlusion-*` for the rest; MapLibre has
-   * no lighting model past a flat directional tint, so it draws the buildings
-   * through a custom WebGL layer instead. Because the two arrive at the same
-   * result by unrelated means, this stays a strategy method rather than
-   * anything the style or the caller has to know about.
-   */
-  setBuildingShade(value: boolean) {}
   /** Which views the building lighting casts shadows in. MapLibre only. */
   setShadowMode(mode: ShadowMode) {}
   /** The day of the year the 3D plants show, 0-364, or null for today. MapLibre only. */
@@ -236,8 +221,6 @@ export class MapStrategy {
   /** Repaint a layer `addLayer` drew, from a newer version of it. MapLibre only. */
   restyleLayer(layer: Layer) {}
   removeLayer(layerId: Layer['configuration']['id']) {}
-  updateLayer(layerId: Layer['configuration']['id'], updates: Partial<Layer>) {}
-  toggleLayer(layerId: string, state?: boolean) {}
   toggleLayerVisibility(
     layerId: Layer['configuration']['id'],
     state?: boolean,
@@ -385,24 +368,8 @@ export class MapStrategy {
     element?.style.setProperty('--heading-opacity', '1')
   }
 
-  removeAllMarkers() {
-    this.markers.forEach(marker => {
-      if (marker.getElement) {
-        const element = marker.getElement()
-        destroyVueMarkerElement(element)
-      }
-      marker.remove()
-    })
-    this.markers.clear()
-  }
-
   hasMarker(id: string): boolean {
     return this.markers.has(id)
-  }
-
-  getMarkerCount(prefix?: string): number {
-    if (!prefix) return this.markers.size
-    return Array.from(this.markers.keys()).filter(id => id.startsWith(prefix)).length
   }
 
   removeMarkersByPrefix(prefix: string) {

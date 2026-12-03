@@ -13,7 +13,6 @@ import { describe, it, expect } from 'vitest'
 import {
   buildSavedPlacesProjection,
   collectionLayerId,
-  collectionIdFromLayerId,
   isVirtualLayerId,
   SAVED_PLACES_GROUP_ID,
   UNCATEGORIZED_LAYER_ID,
@@ -71,14 +70,6 @@ const build = (overrides: Partial<Parameters<typeof buildSavedPlacesProjection>[
   })
 
 describe('id helpers', () => {
-  it('round-trips a collection id through its layer id', () => {
-    expect(collectionIdFromLayerId(collectionLayerId('col-9'))).toBe('col-9')
-  })
-
-  it('reports no collection for the uncategorized bucket', () => {
-    expect(collectionIdFromLayerId(UNCATEGORIZED_LAYER_ID)).toBeNull()
-  })
-
   it('recognises virtual ids so mutations can skip them', () => {
     expect(isVirtualLayerId(SAVED_PLACES_GROUP_ID)).toBe(true)
     expect(isVirtualLayerId(collectionLayerId('col-1'))).toBe(true)

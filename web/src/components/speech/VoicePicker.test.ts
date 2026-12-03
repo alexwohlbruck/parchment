@@ -15,6 +15,7 @@ vi.mock('@/composables/speech/useSpeechCatalog', () => ({ useSpeechCatalog: () =
 vi.mock('@/lib/i18n', () => ({
   storedLocale: { value: 'en-US' },
   i18n: { global: { t: () => 'Sample' } },
+  translate: () => 'Sample',
 }))
 
 const ResponsiveDialog = defineComponent({

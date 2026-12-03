@@ -50,6 +50,7 @@ import { batchPrimitives, MAX_BATCH_MATERIALS } from './landmark-batches'
 import { standingSurface, surfaceHeight, type StandingSurface } from './landmark-surfaces'
 import { HALO_FLOATS, NEON_HALO, neonHalos, packHalos } from './neon-halos'
 import { frameTask } from '@/lib/map/rendering/frame-task'
+import { followPaced } from '@/lib/map/view-settled'
 import { planCoverage, type Coverage } from './landmark-coverage'
 import { project } from './object-layer'
 import { tileBounds, type Bounds } from './tile-lines'
@@ -870,15 +871,16 @@ export class LandmarkLayer {
     // Building tiles count too: they can arrive after the landmark's, and
     // the footprint search has to see them.
     const watched = new Set([this.options.source, ...(this.options.buildings ?? []).map(b => b.source)])
+    const tilesChanged = followPaced(map, () => this.map && this.invalidate())
     listen('sourcedata', (e: { sourceId?: string; tile?: unknown }) => {
       if (!e?.sourceId) return
       // Elevation tiles too: a landmark placed before the ground under it
       // loaded was placed at 0.
-      if (watched.has(e.sourceId)) this.invalidate()
+      if (watched.has(e.sourceId)) tilesChanged()
       else if (e.sourceId === map.getTerrain?.()?.source) {
         // A tile arriving fills its neighbours' borders from its own unfilled ground.
         if (e.tile) this.options.carver?.recarveAround(e.tile)
-        this.invalidate()
+        tilesChanged()
       }
     })
     // A landmark's minzoom is crossed by zooming, which no tile event reports.

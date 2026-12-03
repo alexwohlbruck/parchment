@@ -43,7 +43,7 @@ import { bindSun, lightAbout, SUN_SHADOW_GLSL, SUN_SHADOW_UNIFORMS, type SunFram
 import { liveBuildingShade } from '@/lib/map/building-shade'
 import { billboardScale, bindLights, groundShare, LAMP_LIGHT_GLSL, LAMP_LIGHT_UNIFORMS, LightPools, type GroundLights } from '@/lib/map/lamp-light'
 import { LazyProgram, type Uniforms } from '@/lib/map/rendering/gl-program'
-import { onViewSettled } from '@/lib/map/view-settled'
+import { followPaced, onViewSettled } from '@/lib/map/view-settled'
 
 /** The suffix `build-3d-objects.mjs` puts on every cheap variant. */
 export const FAR_SUFFIX = '-far'
@@ -829,8 +829,9 @@ export class ObjectLayer {
     // unfiltered handler rebuilt the whole scene several times a second for
     // events that could not possibly have changed a tree.
     const ours = new Set(this.specs.map(s => s.source))
+    const tilesChanged = followPaced(map, () => this.map && this.invalidate(true))
     this.onSourceData = event => {
-      if (!event?.sourceId || ours.has(event.sourceId)) this.invalidate(true)
+      if (!event?.sourceId || ours.has(event.sourceId)) tilesChanged()
     }
     // Panning does not change which objects exist, only which of them are far
     // enough away to draw cheaply — so it asks for the cheap half of the work.

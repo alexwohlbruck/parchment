@@ -19,7 +19,7 @@ import {
 import { footprintIndex, poiElevation, raisedDiff, type BuildingFootprint } from '@/lib/map/poi-elevation'
 import { RAISED_POI_SOURCE } from '@/lib/map/basemap-poi-look'
 import { POINT_SOURCE_MAXZOOM } from '@/lib/map/point-source'
-import { onViewSettled } from '@/lib/map/view-settled'
+import { isFollowing, onViewSettled } from '@/lib/map/view-settled'
 
 const SOURCE = RAISED_POI_SOURCE
 const KEEPER = 'poi-tiles-keeper'
@@ -304,6 +304,7 @@ export function attachPoiElevation(map: any, raised: () => boolean) {
     if (e.sourceId === buildingSource) buildingDirty = true
     if (e.sourceId === tiles) poiDirty = true
     if (e.sourceId !== tiles && e.sourceId !== buildingSource) return
+    if (isFollowing(map)) return
     const wait = lastTileRefresh + TILE_REFRESH_MS - performance.now()
     if (wait <= 0) {
       lastTileRefresh = performance.now()

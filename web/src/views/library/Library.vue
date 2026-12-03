@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -74,6 +74,14 @@ watch(
   { immediate: true },
 )
 
+const tabStrip = useTemplateRef<HTMLElement>('tabStrip')
+watch([tabValue, tabStrip], async ([, strip]) => {
+  await nextTick()
+  strip
+    ?.querySelector('[data-state=active]')
+    ?.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' })
+})
+
 const archived = useArchivedItems()
 const archivedCount = computed(() => archived.counts.value[tabValue.value as ArchiveKind] ?? 0)
 
@@ -98,8 +106,12 @@ function handleTabChange(tabId: string | number) {
         @update:model-value="handleTabChange"
         class="w-full flex-1 flex flex-col"
       >
-        <div class="-mx-3 px-3 flex items-end border-b" style="width: calc(100% + 1.5rem)">
-          <TabsList variant="linear" class="border-b-0">
+        <div
+          ref="tabStrip"
+          class="-mx-3 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          style="width: calc(100% + 1.5rem)"
+        >
+          <TabsList variant="linear" class="w-max min-w-full px-3">
             <TabsTrigger
               v-for="tab in tabs"
               :key="tab.id"

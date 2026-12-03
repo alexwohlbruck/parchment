@@ -5,7 +5,10 @@ const dbMock = createDbMock()
 mock.module('../../db', () => ({ db: dbMock.db }))
 
 const sendEmailVerificationCode = mock(async () => true)
-mock.module('./auth.service', () => ({ rpID: 'localhost', sendEmailVerificationCode }))
+mock.module('./auth.service', () => ({ sendEmailVerificationCode }))
+mock.module('./webauthn-options.service', () => ({
+  rpID: 'localhost',
+}))
 
 const createServerToken = mock(async () => '12345678')
 const validateServerToken = mock(async (code: string) =>

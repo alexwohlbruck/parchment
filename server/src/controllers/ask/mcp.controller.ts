@@ -1,7 +1,8 @@
 import { Elysia, t } from 'elysia'
 import { optionalAuth } from '../../middleware/auth.middleware'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
-import { getPermissions, hasPermission } from '../../services/auth/auth.service'
+import { hasPermission } from '../../services/auth/auth.service'
+import { getPermissions } from '../../services/auth/permissions.service'
 import {
   deniedToolCall,
   handleMcpRequest,

@@ -31,7 +31,7 @@ describe('getPermissions (self-hosted override)', () => {
     }))
 
     // Force re-import to pick up mocked config
-    const auth = await import('./auth.service')
+    const auth = await import('./permissions.service')
     const result = await auth.getPermissions('any-user-id')
     expect(result).toEqual(allPermIds)
   })

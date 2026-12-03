@@ -41,7 +41,10 @@ const getPermissions = mock(async (_userId: string) => permissions)
 const hasPermission = mock((perms: string[], required: string) =>
   perms.includes(required),
 )
-mock.module('../../services/auth/auth.service', () => ({ getPermissions, hasPermission }))
+mock.module('../../services/auth/auth.service', () => ({ hasPermission }))
+mock.module('../../services/auth/permissions.service', () => ({
+  getPermissions,
+}))
 
 const fetchWidgetData = mock(async (_type: string, _query: any) => ({ departures: [] }))
 mock.module('../../services/place/widget.service', () => ({ fetchWidgetData }))

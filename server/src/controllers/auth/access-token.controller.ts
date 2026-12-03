@@ -12,7 +12,8 @@ import {
   PERSONAL_TOKEN_DAYS,
   TOKEN_SCOPES,
 } from '../../types/access-token.types'
-import { getPermissions, hasPermission } from '../../services/auth/auth.service'
+import { hasPermission } from '../../services/auth/auth.service'
+import { getPermissions } from '../../services/auth/permissions.service'
 import { PermissionId } from '../../types/auth.types'
 
 const scopeSchema = t.UnionEnum(TOKEN_SCOPES)

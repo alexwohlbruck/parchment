@@ -2,8 +2,10 @@ import { beforeEach, describe, expect, mock, test } from 'bun:test'
 import type { AskContext } from './ask-tool-base'
 
 mock.module('../auth/auth.service', () => ({
-  getPermissions: async () => ['library:write'],
   hasPermission: (held: string[], rule: string) => held.includes(rule),
+}))
+mock.module('../auth/permissions.service', () => ({
+  getPermissions: async () => ['library:write'],
 }))
 
 let existing: { bookmark: { id: string }; collectionIds: string[] } | null = null

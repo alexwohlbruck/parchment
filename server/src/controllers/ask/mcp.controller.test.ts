@@ -6,8 +6,10 @@ mock.module('../../middleware/auth.middleware', () => authMockModule())
 
 let permitted = true
 mock.module('../../services/auth/auth.service', () => ({
-  getPermissions: async () => (permitted ? ['premium:ask'] : []),
   hasPermission: (perms: string[], rule: string) => perms.includes(rule),
+}))
+mock.module('../../services/auth/permissions.service', () => ({
+  getPermissions: async () => (permitted ? ['premium:ask'] : []),
 }))
 
 let askEnabled = true

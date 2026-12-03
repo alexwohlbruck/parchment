@@ -71,8 +71,10 @@ mock.module('../search/geocoding.service', () => ({
 mock.module('../integrations/barrelman/barrelman.service', () => ({ requestBarrelman: mockBarrelman }))
 let permissions: string[] = []
 mock.module('../auth/auth.service', () => ({
-  getPermissions: async () => permissions,
   hasPermission: (held: string[], rule: string) => held.includes(rule),
+}))
+mock.module('../auth/permissions.service', () => ({
+  getPermissions: async () => permissions,
 }))
 const mockCreateCanvas = mock(async (_params: unknown) => ({ id: 'canvas-1' }))
 const mockUpdateCanvas = mock(async (_id: string, _userId: string, _updates: any) => ({}))

@@ -64,15 +64,21 @@ const generatePrfEnrollOptionsForCredential = mock(
 )
 
 mock.module('../../services/auth/auth.service', () => ({
+  sendEmailVerificationCode,
+}))
+mock.module('../../services/auth/session.service', () => ({
   createSession,
   destroySession,
   destroyAllSessions,
   destroyOtherSessions,
+}))
+mock.module('../../services/auth/webauthn-options.service', () => ({
   generateWebauthnOptions: mock(async () => ({ challenge: 'chal' })),
   generatePrfAssertionOptions,
   generatePrfEnrollOptionsForCredential,
   rpID: 'parchment.test',
-  sendEmailVerificationCode,
+}))
+mock.module('../../services/auth/permissions.service', () => ({
   getPermissions,
   getRoles,
 }))

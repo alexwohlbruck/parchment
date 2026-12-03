@@ -10,7 +10,8 @@ import { type RerouteMode } from '../../types/reroute.types'
 import { samplePoints } from '../../lib/ask/route-sample'
 import { distanceText } from '../../lib/ask/distance-text'
 import type { Location } from '../../types/valhalla.types'
-import { getPermissions, hasPermission } from '../auth/auth.service'
+import { hasPermission } from '../auth/auth.service'
+import { getPermissions } from '../auth/permissions.service'
 import { PermissionId } from '../../types/auth.types'
 import {
   describePlace,

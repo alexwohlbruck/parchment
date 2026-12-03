@@ -43,8 +43,10 @@ mock.module('../directions/trip.service', () => ({
 }))
 mock.module('../integrations/barrelman/barrelman.service', () => ({ requestBarrelman: mockBarrelman }))
 mock.module('../auth/auth.service', () => ({
-  getPermissions: mockPermissions,
   hasPermission: (granted: string[], id: string) => granted.includes(id),
+}))
+mock.module('../auth/permissions.service', () => ({
+  getPermissions: mockPermissions,
 }))
 mock.module('../environment/weather-outlook.service', () => ({
   getWeatherOutlook: async () => null,

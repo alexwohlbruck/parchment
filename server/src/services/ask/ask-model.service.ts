@@ -1,6 +1,6 @@
 import { integrationManager } from '../integrations'
 import { OpenRouterIntegration } from '../integrations/openrouter/openrouter-integration'
-import { getPermissions } from '../auth/auth.service'
+import { getPermissions } from '../auth/permissions.service'
 import { IntegrationCapabilityId } from '../../types/integration.enums'
 import type { LanguageModelCapability } from '../../types/language-model.types'
 import type { AskAccess } from '../../types/ask.types'

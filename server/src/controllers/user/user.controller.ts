@@ -9,7 +9,8 @@ import { permissions as permissionsSchema } from '../../schema/permissions.schem
 import { roleToPermissions } from '../../schema/roles-permissions.schema'
 import { lucia } from '../../lucia'
 import { generateId } from '../../lib/id'
-import { getRoles, getPermissions, hasPermission } from '../../services/auth/auth.service'
+import { hasPermission } from '../../services/auth/auth.service'
+import { getRoles, getPermissions } from '../../services/auth/permissions.service'
 import { sendMail } from '../../services/email/mailer.service'
 import { clientOrigin } from '../../config/origins.config'
 

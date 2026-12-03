@@ -35,15 +35,21 @@ const getPermissions = mock(async (_userId: string) => ['library:read'])
 const getRoles = mock(async (_userId: string) => [{ id: 'user' }])
 
 mock.module('../../services/auth/auth.service', () => ({
+  sendEmailVerificationCode,
+}))
+mock.module('../../services/auth/session.service', () => ({
   createSession: mock(async (userId: string) => ({ id: `session-${userId}` })),
   destroySession: mock(() => undefined),
   destroyAllSessions: mock(async () => undefined),
   destroyOtherSessions: mock(async () => undefined),
+}))
+mock.module('../../services/auth/webauthn-options.service', () => ({
   generateWebauthnOptions: mock(async () => ({ challenge: 'chal' })),
   generatePrfAssertionOptions: mock(async () => ({ challenge: 'chal' })),
   generatePrfEnrollOptionsForCredential: mock(async () => ({ challenge: 'chal' })),
   rpID: 'parchment.test',
-  sendEmailVerificationCode,
+}))
+mock.module('../../services/auth/permissions.service', () => ({
   getPermissions,
   getRoles,
 }))

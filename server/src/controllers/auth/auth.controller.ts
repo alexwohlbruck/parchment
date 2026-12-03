@@ -12,19 +12,10 @@ import { origins } from '../../config'
 import { Passkey, passkeys } from '../../schema/passkeys.schema'
 import { sessions } from '../../schema/sessions.schema'
 import { closeSessions } from '../../services/realtime/registry.service'
-import {
-  createSession,
-  destroySession,
-  destroyAllSessions,
-  destroyOtherSessions,
-  generateWebauthnOptions,
-  generatePrfAssertionOptions,
-  generatePrfEnrollOptionsForCredential,
-  rpID,
-  sendEmailVerificationCode,
-  getPermissions,
-  getRoles,
-} from '../../services/auth/auth.service'
+import { sendEmailVerificationCode } from '../../services/auth/auth.service'
+import { getPermissions, getRoles } from '../../services/auth/permissions.service'
+import { generateWebauthnOptions, generatePrfAssertionOptions, generatePrfEnrollOptionsForCredential, rpID } from '../../services/auth/webauthn-options.service'
+import { createSession, destroySession, destroyAllSessions, destroyOtherSessions } from '../../services/auth/session.service'
 import {
   fetchUser,
   fetchUserByEmail,

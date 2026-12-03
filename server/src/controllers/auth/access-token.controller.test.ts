@@ -25,8 +25,10 @@ mock.module('../../services/auth/access-token.service', () => ({
   tokenRateProfile: async () => null,
 }))
 mock.module('../../services/auth/auth.service', () => ({
-  getPermissions: async () => (isAdmin ? ['*'] : []),
   hasPermission: () => isAdmin,
+}))
+mock.module('../../services/auth/permissions.service', () => ({
+  getPermissions: async () => (isAdmin ? ['*'] : []),
 }))
 
 const tokens = (await import('./access-token.controller')).default

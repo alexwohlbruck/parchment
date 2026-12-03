@@ -37,9 +37,11 @@ const hasPermission = mock((perms: string[], required: string) =>
   perms.includes(required),
 )
 mock.module('../../services/auth/auth.service', () => ({
+  hasPermission,
+}))
+mock.module('../../services/auth/permissions.service', () => ({
   getPermissions,
   getRoles,
-  hasPermission,
 }))
 
 const createSession = mock(async (userId: string, _attrs: unknown) => ({

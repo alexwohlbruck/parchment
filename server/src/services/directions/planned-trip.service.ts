@@ -1,7 +1,8 @@
 import { tripService } from './trip.service'
 import { attachHazards } from './route-hazards.service'
 import { attachLanes } from './route-lanes.service'
-import { getPermissions, hasPermission } from '../auth/auth.service'
+import { hasPermission } from '../auth/auth.service'
+import { getPermissions } from '../auth/permissions.service'
 import { PermissionId } from '../../types/auth.types'
 import type { MultimodalTripResponse, TripRequest } from '../../types/trip.types'
 

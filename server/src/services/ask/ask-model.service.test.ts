@@ -19,7 +19,7 @@ mock.module('../integrations', () => ({
     }),
   },
 }))
-mock.module('../auth/auth.service', () => ({
+mock.module('../auth/permissions.service', () => ({
   getPermissions: async () => permissions,
 }))
 mock.module('./ask-usage.service', () => ({ questionsAsked: mockQuestionsAsked }))

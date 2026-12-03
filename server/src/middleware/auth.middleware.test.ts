@@ -18,7 +18,10 @@ mock.module('../lucia', () => ({
   },
 }))
 mock.module('../services/user/user.service', () => ({ fetchUser: async (id: string) => ({ id }) }))
-mock.module('../services/auth/auth.service', () => ({ getPermissions: async () => [], hasPermission: () => true }))
+mock.module('../services/auth/auth.service', () => ({ hasPermission: () => true }))
+mock.module('../services/auth/permissions.service', () => ({
+  getPermissions: async () => [],
+}))
 
 const { requireAuth, optionalAuth } = await import('./auth.middleware')
 const { createTestApp, req } = await import('../test/app')

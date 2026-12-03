@@ -4,8 +4,10 @@ import type { AskContext } from './ask-tool-base'
 
 let permissions = ['library:write']
 mock.module('../auth/auth.service', () => ({
-  getPermissions: async () => permissions,
   hasPermission: (held: string[], rule: string) => held.includes(rule),
+}))
+mock.module('../auth/permissions.service', () => ({
+  getPermissions: async () => permissions,
 }))
 
 const leg = (mode: string, from: [number, number], to: [number, number]) => ({

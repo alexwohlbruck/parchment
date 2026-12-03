@@ -16,6 +16,15 @@ function withoutLanes<T extends NavSegmentInput>(segment: T): T {
   return rest as T
 }
 
+/** Where a replan from a moving puck starts, and how it is moving. */
+export function puckOrigin(puck: { position: LngLat; bearing: number; speed: number }) {
+  return {
+    position: rerouteOrigin(puck.position, puck.bearing, puck.speed),
+    heading: puck.bearing,
+    speed: puck.speed,
+  }
+}
+
 /** The leg after a reroute: the fresh segment, then whatever followed the one replaced. */
 export function spliceReroute<T extends NavSegmentInput>(segments: T[], replaced: number, fresh: Partial<T>): T[] {
   const current = segments[replaced]

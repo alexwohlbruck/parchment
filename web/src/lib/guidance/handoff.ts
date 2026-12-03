@@ -87,3 +87,18 @@ export function dueHandoff(
 export function slowDuration(previous: number, speed: number, dtSec: number): number {
   return speed < STOPPED_SPEED ? previous + dtSec : 0
 }
+
+/**
+ * What becomes of the handoff card this tick. A card that is no longer due was answered by
+ * moving on (`settle` its segment); a due one not yet settled is shown and read out.
+ */
+export function handoffTransition(
+  shown: Handoff | null,
+  due: Handoff | null,
+  settled: ReadonlySet<number>,
+): { settle: number | null; show: Handoff | null } {
+  const settle = shown && (!due || due.from !== shown.from) ? shown.from : null
+  const stillShown = settle == null ? shown : null
+  const show = due && !stillShown && !settled.has(due.from) ? due : null
+  return { settle, show }
+}

@@ -3,6 +3,7 @@ import { buildNavRoute } from './nav-route'
 import { frameCamera } from './camera-framing'
 import type { PuckState } from './guidance-engine'
 import {
+  odometerAdvance,
   freeModeFor,
   HazardWatch,
   horizonSegment,
@@ -104,5 +105,19 @@ describe('HazardWatch', () => {
   test('stays quiet off the path', () => {
     const route = buildNavRoute([{ ...cityDrive(), hazards: [crossing(250)] }])
     expect(new HazardWatch().update(route, puckAt(200, false))).toBeNull()
+  })
+})
+
+describe('odometerAdvance', () => {
+  const from = { lat: 40.7, lng: -73.99 }
+  const to = { lat: 40.7005, lng: -73.99 }
+
+  test('counts the distance moved while under way', () => {
+    expect(odometerAdvance(from, { position: to, speed: 5 })).toBeCloseTo(distanceMeters(from, to))
+  })
+
+  test('counts nothing while idling or before the first position', () => {
+    expect(odometerAdvance(from, { position: to, speed: 0.5 })).toBe(0)
+    expect(odometerAdvance(null, { position: to, speed: 5 })).toBe(0)
   })
 })

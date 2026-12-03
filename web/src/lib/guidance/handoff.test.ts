@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { buildNavRoute, pointAt, stepIndexAt } from './nav-route'
-import { describeHandoff, dueHandoff } from './handoff'
+import { describeHandoff, dueHandoff, handoffTransition, type Handoff } from './handoff'
 import { polyline } from '@/test/fixtures/guidance/nav-routes'
 import type { PuckState } from './guidance-engine'
 
@@ -52,5 +52,29 @@ describe('dueHandoff', () => {
   test('leaves stops to live transit guidance', () => {
     const toTransit = [{ mode: 'driving' }, { mode: 'transit' }]
     expect(dueHandoff(route, puck(470), toTransit, 0)).toBeNull()
+  })
+})
+
+describe('handoffTransition', () => {
+  const card = (from: number) => ({ from }) as Handoff
+
+  test('shows and reads a newly due handoff', () => {
+    expect(handoffTransition(null, card(1), new Set())).toEqual({ settle: null, show: card(1) })
+  })
+
+  test('keeps the card that is still due without reading it again', () => {
+    expect(handoffTransition(card(1), card(1), new Set())).toEqual({ settle: null, show: null })
+  })
+
+  test('settles a card the traveller has moved past', () => {
+    expect(handoffTransition(card(1), null, new Set())).toEqual({ settle: 1, show: null })
+  })
+
+  test('settles the old card and shows the next when another is already due', () => {
+    expect(handoffTransition(card(1), card(2), new Set())).toEqual({ settle: 1, show: card(2) })
+  })
+
+  test('does not bring back a handoff already answered', () => {
+    expect(handoffTransition(null, card(1), new Set([1]))).toEqual({ settle: null, show: null })
   })
 })

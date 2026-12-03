@@ -1,14 +1,4 @@
-/**
- * Tracker Locations Marker Layer
- *
- * Shows tracked items (vehicles, devices, etc.) as markers on the map.
- * Hover reveals a tooltip with details; click navigates to the tracker
- * detail page. Currently fed by the vehicles store; designed to accept
- * additional tracker sources in the future.
- *
- * Visibility is controlled by the Trackers layer in the layer selector,
- * following the same pattern as the friend locations layer.
- */
+/** Tracked items (vehicles today) as markers, shown while the Trackers layer is on. */
 
 import { computed } from 'vue'
 import {

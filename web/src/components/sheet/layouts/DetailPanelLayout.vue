@@ -9,7 +9,7 @@ import SheetHeader from '@/components/sheet/SheetHeader.vue'
  *
  * Like every panel layout this is a plain column that grows with its content —
  * the host sheet owns the scroll surface. See the layout contract in
- * `components/BottomSheet.vue`.
+ * `components/sheet/BottomSheet.vue`.
  */
 defineProps<{
   title?: string

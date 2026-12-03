@@ -127,9 +127,8 @@ export function useAnnotationEditing(options: {
    */
   const scene = computed<OverlayScene | null>(() => {
     if (!options.enabled.value || !edited.value) return null
-    // Resolved, not the palette's name for it: the overlay paints on a 2D
-    // canvas, and `strokeStyle = 'ruby'` is silently ignored — which is how
-    // a mark being dragged used to lose its colour.
+    // Resolved to hex: the overlay paints on a 2D canvas, which silently
+    // ignores a palette name such as 'ruby' as a strokeStyle.
     const color = themeColorToHex(edited.value.color ?? DEFAULT_ANNOTATION_COLOR)
     // What the map draws it as, so it doesn't change thickness on the way.
     const style = annotationStyle(edited.value, themeColorToHex)

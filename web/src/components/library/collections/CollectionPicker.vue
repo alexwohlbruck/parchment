@@ -152,14 +152,8 @@ onMounted(async () => {
 })
 
 /**
- * Which collections this bookmark is in.
- *
- * Local state answers this on its own — the app already holds every
- * collection and the bookmark's membership — so show that immediately and
- * treat the server only as a refresh. It used to fetch first and blank the
- * list on any failure, so offline the picker claimed a saved place belonged
- * to nothing, and one tap would have removed it from collections it was
- * still in.
+ * Which collections this bookmark is in. Local state answers at once and the
+ * server only refreshes it, so the picker stays correct offline.
  */
 function applyCollectionIds(ids: string[]) {
   bookmarkCollectionIds.value = ids

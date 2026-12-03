@@ -1,12 +1,8 @@
 <script setup lang="ts">
 /**
- * Shown when a view's chunk couldn't be loaded — offline before it was
- * ever opened, or a stale chunk hash after a deploy. Part of the main
- * bundle (never lazy), or it couldn't render in the very case it exists
- * for.
- *
- * Recovers on its own: retries the intended route as soon as there's a
- * connection again.
+ * Shown when a view's chunk couldn't be loaded: offline before it was ever
+ * opened, or a stale chunk hash after a deploy. Its own chunk is lazy and is
+ * warmed by `prefetchRouteChunks`; it retries the intended route on reconnect.
  */
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'

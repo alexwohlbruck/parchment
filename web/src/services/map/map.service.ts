@@ -599,11 +599,7 @@ function mapService() {
         ...layers.value,
       ]
       // Each overlay initializes independently, so one that throws must not
-      // take the rest of the map with it. They used to run as a bare
-      // sequence: a marker component that threw on mount (a tracker whose
-      // own Vue app had no i18n) aborted the whole chain, and every feature
-      // queued behind it — notes, bookmarks, timeline, the portolan ribbons
-      // — was simply absent, with nothing in the UI to say why.
+      // take the rest of the map with it.
       const initStep = (name: string, run: () => void) => {
         try {
           run()

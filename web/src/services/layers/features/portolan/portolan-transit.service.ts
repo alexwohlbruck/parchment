@@ -141,19 +141,8 @@ const FLAG_KEY = 'parchment.portolan-transit'
 
 const EMPTY_FC = { type: 'FeatureCollection', features: [] } as any
 
-// The atlas labels with Montserrat from CARTO's glyph CDN; parchment's
-// basemap styles serve the Geist stacks, so labels ride the fonts the
-// style can actually shape.
-//
-// Stop names run a weight heavier than the basemap's own labels. A stop is a
-// thing you are looking *for* when the transit layer is on, and the extra
-// weight is what separates it from the street names around it without making
-// it bigger.
-//
-// The italic stack is Geist Regular because Geist has no italic face — and
-// because the name that used to sit here, "Roboto Condensed Italic", was never
-// a stack we generated, so those labels were asking the glyph endpoint for a
-// directory that has never existed.
+// Labels use the Geist stacks the basemap styles serve. Stop names run a weight
+// heavier than basemap labels; Geist has no italic face, so italic is Regular.
 const LABEL_FONT = ['Geist SemiBold']
 const LABEL_FONT_ITALIC = ['Geist Regular']
 
@@ -1665,11 +1654,8 @@ async function reconcileFeeds(regions: PortolanIndexEntry[]): Promise<boolean> {
 
 function addSourcesAndLayers(regions: PortolanIndexEntry[]): boolean {
   if (map.getSource(SRC_STATIONS)) return false // this style is already built
-  // setStyle({diff:false}) — a theme swap, a basemap swap — takes every
-  // layer we added with it while the map object stays the same. The
-  // mounted set would otherwise still name feeds that are no longer on
-  // the map, and reconcile would skip re-adding them: the network simply
-  // never came back after switching to dark.
+  // setStyle({diff:false}) (a theme or basemap swap) removes every layer we
+  // added while the map object stays, so the mounted set must be cleared too.
   clearMounts()
   structuralFilter.clear()
   ribbonPaint.clear()
@@ -1688,16 +1674,8 @@ function addSourcesAndLayers(regions: PortolanIndexEntry[]): boolean {
 }
 
 /**
- * Put ONE feed's pyramid on the map: its vector source and the ribbon
- * layers that read it.
- *
- * Every pyramid used to be mounted at once — 89 sources and a few hundred
- * layers added in a single synchronous burst, behind ~90 manifest fetches,
- * and then 89 simultaneous z0 tile requests. That is a frozen tab for
- * several seconds on first paint, and it scales with the size of the
- * world rather than the size of the viewport. The tiles were always
- * chunked; the sources were not. Now the viewport decides, the same way
- * it decides which tiles to pull.
+ * Put ONE feed's pyramid on the map: its vector source and the ribbon layers
+ * that read it. The viewport decides which feeds mount, as it does for tiles.
  */
 function mountFeed(r: PortolanIndexEntry) {
   mountPyramid({
@@ -2481,22 +2459,9 @@ function tileSourceIds(): string[] {
   return ids.filter(s => s.startsWith(TILE_SOURCE_PREFIX))
 }
 
-/** One sweep per frame, never one per event: every region source fires
- *  its own load event, and each used to run the full cross-source sweep. */
 /**
- * Hydration used to wait on `isStyleLoaded()`, which is a claim about the
- * WHOLE style: MapLibre reports false while any one source cache is still
- * fetching. The atlas carries a handful of sources and so it settles; a
- * parchment map carries the basemap, the overlays and one vector source
- * per pyramid — 113 of them here — and is therefore almost never "loaded"
- * while a user is moving around. Every sweep bailed at the front door, so
- * the junction transitions and bridges never materialized and ribbons
- * stopped dead at each junction.
- *
- * What a sweep actually needs is narrower: our own sources installed, so
- * querySourceFeatures has something to read and setData has somewhere to
- * write. Whether an unrelated wildfire overlay is mid-fetch is not our
- * business.
+ * A sweep needs only our own sources installed, not `isStyleLoaded()`, which is
+ * false while any source in the whole style is still fetching.
  */
 function hydrationReady(): boolean {
   return !!map?.style && !!map.getSource(SRC_STATIONS)

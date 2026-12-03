@@ -354,19 +354,10 @@ export function estRowsFromAdvances(
 export function estRows(name: string, cssFont = MEASURE_FONT): number {
   const ctx = (measureCtx ||= document.createElement('canvas').getContext('2d')!)
   if (ctx.font !== cssFont) ctx.font = cssFont
-  // text-max-width is 10 em, measured here at 1 em = 100 px.
-  //
-  // The slack matters. This canvas can only measure a face the BROWSER
-  // has, while the map shapes with glyphs from our own glyph endpoint.
-  // Those are now the same typeface — parchment loads Geist Sans at the
-  // weights the stacks are built from, so the substitution this used to
-  // suffer is gone — but they are still not the same rasteriser, and a
-  // browser face and an SDF differ by a fraction of a per cent.
-  // Measuring wide means predicting a wrap that never happens, and the
-  // bullet strip — which hangs below the last row — then floats a whole
-  // line clear of a name that fitted. Erring the other way costs a few
-  // pixels of overlap on a genuinely borderline name, which is much the
-  // smaller sin, so only wrap when the name clears the limit decisively.
+  // text-max-width is 10 em, measured here at 1 em = 100 px. The browser's
+  // rasteriser and the map's SDF glyphs differ slightly, so only wrap when the
+  // name clears the limit decisively: a predicted wrap that never happens
+  // floats the bullet strip a line clear of the name.
   const maxW = MAX_EM * 100 * 1.12
   const text = name.trim()
   if (!text) return 1

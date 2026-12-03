@@ -476,14 +476,8 @@ watch(activeArgument, async newArg => {
   }
 })
 
-// Create a debounced function for loading search options.
-// nextSignal() cancels the previous in-flight autocomplete request before issuing a new one.
-//
-// 150ms: barrelman's autocomplete now answers in ~20-40ms server-side (it was
-// 0.5-1.5s, with short prefixes reaching 10-20s), so the debounce no longer has
-// to hide backend latency — it only has to avoid firing on every keystroke of a
-// fast typist. Superseded requests are aborted above, so the extra in-flight
-// requests a shorter window allows are cancelled rather than raced.
+// nextSignal() aborts the in-flight autocomplete request before a new one.
+// 150 ms only keeps a fast typist from firing a request per keystroke.
 const debouncedLoadOptions = useDebounceFn(async () => {
   // Load options if we're in search mode
   if (activeCommand.value?.id === CommandName.SEARCH && activeArgument.value) {

@@ -87,10 +87,8 @@ const coordinates = computed(() => {
   return props.place.geometry.value.center
 })
 
-// Overview + Reviews are built-in; widgets that used to open a full sub-page
-// (Related / Visits / Departures) register their own tab at runtime. The
-// active tab lives in the URL as `?tab=` so it's shareable; we use `replace`
-// so switching tabs doesn't pile up browser-history entries.
+// Overview and Reviews are built in; widgets register further tabs at runtime.
+// The active tab lives in the URL as `?tab=`, set with `replace` to add no history.
 const { canReview } = useCanReviewPlace(toRef(props, 'place'))
 const hasReviewsTab = computed(
   () => (props.place?.reviews?.length ?? 0) > 0 || canReview.value,

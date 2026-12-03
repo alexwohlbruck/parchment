@@ -406,10 +406,8 @@ export function useCanvasRendering(
     }
 
     for (const canvas of canvases.value) {
-      // Bottom of the stack draws first, matching how the panel reads.
-      // Marks are gathered into runs: consecutive ones share a source and a
-      // set of style layers, so a canvas whose marks sit together — which is
-      // most of them — still costs the one bundle it used to.
+      // Bottom of the stack draws first, matching how the panel reads. Consecutive
+      // marks are gathered into runs that share one source and set of style layers.
       let run: { annotation: CanvasAnnotation; visible: boolean }[] = []
       const flushRun = () => {
         if (!run.length) return
@@ -461,10 +459,8 @@ export function useCanvasRendering(
     const onRebuiltSource = (layerId: string) =>
       (drawnFrom.get(layerId) ?? []).some(id => rebuilding.has(id))
 
-    // Nothing may reference a source we are about to drop — the engine
-    // refuses outright, and the failed drop used to leave the next addSource
-    // colliding with the source it thought it had removed. So layers come off
-    // first: the ones going away, and the ones sitting on a rebuilt source.
+    // The engine refuses to drop a source a layer still references, so layers
+    // come off first: the ones going away and the ones on a rebuilt source.
     for (const id of [...mountedLayers.keys()]) {
       if (!nextLayers.has(id) || onRebuiltSource(id)) {
         strategy.removeLayer(id)
@@ -483,15 +479,8 @@ export function useCanvasRendering(
     for (const [id, data] of updating) strategy.setSourceData(id, data)
 
     /**
-     * Where the style stops matching what the stack now says, and everything
-     * from there up has to be laid down again.
-     *
-     * The engine has no "move this layer": adding one puts it on top. So a
-     * pass keeps the longest run of layers that are already unchanged *and*
-     * already in the right order, and re-adds the rest in order above it.
-     * Skipping unchanged layers wherever they sat is what used to make a
-     * reorder a no-op — nothing about a layer says where it draws, so two
-     * swapped layers both looked untouched and the map never heard about it.
+     * The engine has no "move this layer"; adding one puts it on top. So keep the
+     * longest run already unchanged and in order, and re-add the rest above it.
      */
     const mounted = [...mountedLayers.keys()]
     let held = 0

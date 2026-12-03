@@ -1,14 +1,6 @@
 /**
- * The colours a place marker is drawn in, for any shape and any surface.
- *
- * One function, because a search result, the basemap POI underneath it and the
- * same place saved to a collection are one thing wearing one look. They used to
- * come out of three: a hand-written `measure-light` ramp per category in the
- * layer constants, a `getCategoryMarkerTint` for the DOM markers, and `tintOf`
- * in the style builder. All three are now this, over `getCustomColorTint`.
- *
- * Deliberately free of Vue, of the DOM and of stores — the style generator runs
- * this under node, and the tests run it without a map.
+ * The colours a place marker is drawn in, for any shape and any surface, over
+ * `getCustomColorTint`. Free of Vue, the DOM and stores: the style generator runs it under node.
  */
 
 import { getCustomColorTint } from '@/lib/color/color-tint'

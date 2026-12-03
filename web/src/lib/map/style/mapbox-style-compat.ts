@@ -22,20 +22,9 @@ const MAPBOX_LAYOUT_PROPERTIES = [
 ] as const
 
 /**
- * Mapbox Standard's font names → the stacks we actually serve.
- *
- * Every name on the right has to be a directory under `public/fonts`, because
- * MapLibre asks our own glyph endpoint for it and a miss is silent: the request
- * falls through to the SPA's index.html and the labels just do not draw.
- * `Noto Sans Regular` used to sit here and was never one of them — Noto is
- * composited *inside* each stack as the non-Latin fallback, not served alone.
- *
- * Matched by weight on the page rather than by weight in the name: DIN Pro is
- * squarer and more open, and holds its colour at label sizes where Geist at
- * the same nominal weight goes thin. Each name therefore lands a notch heavier
- * — which is also what puts an overlay's labels on the same rung as the
- * basemap's own, since those are SemiBold (see `TYPOGRAPHY` in
- * `convert-basemap-style.mjs`).
+ * Mapbox Standard's font names → the stacks we serve. Each right-hand name must
+ * be a directory under `public/fonts`: a miss is silent and the labels do not draw.
+ * Each lands a notch heavier, matching the basemap's SemiBold labels.
  */
 const MAPBOX_TO_MAPLIBRE_FONTS: Record<string, string> = {
   'DIN Pro Medium':         'Geist SemiBold',
@@ -55,20 +44,9 @@ function maplibreFont(font: string): string {
 }
 
 /**
- * Recursively strip Mapbox-only expressions that MapLibre doesn't understand.
- * - `measure-light`: resolved against the app theme; see below.
- * - `config`: replaced with a sensible default string.
- * Returns the cleaned value, or the original if no Mapbox expressions found.
- *
- * `measure-light` reads the basemap's light preset, which Mapbox alone has.
- * The app sets that preset from the theme and nothing else — `day` or `night`,
- * never `dawn` or `dusk` (see `setMapTheme` in `mapbox-strategy.ts`) — so on
- * MapLibre the theme answers the same question exactly, and a ramp over it
- * collapses to whichever end the theme picks.
- *
- * It used to collapse to the bright end unconditionally, which is why every
- * light/dark pair written this way — search-result label colours, the ring
- * around a saved place — came out in daylight colours on the night map.
+ * Recursively strip Mapbox-only expressions MapLibre doesn't understand:
+ * `config` becomes a default string, and `measure-light` collapses to the end
+ * the app theme picks (the app only ever sets the `day` or `night` preset).
  */
 function stripMapboxExpressions(value: unknown, isDark: boolean): unknown {
   if (!Array.isArray(value)) return value

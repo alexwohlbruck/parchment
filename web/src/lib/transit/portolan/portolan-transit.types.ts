@@ -19,16 +19,8 @@ export interface PortolanDrawnStop {
 }
 
 /**
- * A line no pyramid draws, handed over by the caller to draw in
- * portolan's own style.
- *
- * A bus in a city with no pyramid still has a shape and stops, and used to
- * get a separate overlay of its own: a thin line, hollow circles, names off
- * to the right and no bullets — a different map from the one every
- * pyramid-covered line opens on. Drawn here, it goes through the same
- * station layers, dot and bullet-strip images and isolated-line paint as
- * the tiles' own stations, so a line looks the same whether or not a
- * pyramid knows it.
+ * A line no pyramid draws, handed over by the caller to draw in portolan's own
+ * style, through the same station layers, images and isolated-line paint.
  */
 export interface PortolanDrawnRoute {
   /** `#rrggbb` or bare hex; null for a feed that publishes none. */

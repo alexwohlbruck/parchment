@@ -115,20 +115,8 @@ function poiLabelHalo(isDark: boolean): Record<string, unknown> {
 }
 
 /**
- * What a search-result label is painted with.
- *
- * Built per call rather than baked into the config above, because it depends
- * on two things the config cannot see: the app theme, and the live category
- * palette the server serves. It used to be a hand-written `measure-light` ramp
- * per category — a second copy of the palette, at lightnesses that were never
- * the basemap's — and on MapLibre it never reached its night half at all:
- * `stripMapboxExpressions` collapses a `measure-light` interpolation to its
- * brightest stop, so the night map drew daylight-orange labels with a white
- * halo over dark ground.
- *
- * The ink is the same tint the basemap's POI labels wear (`@poi_ink_*`, which
- * is `getCustomColorTint(...).foreground`), out of the same function, so the
- * two cannot drift again.
+ * What a search-result label is painted with. Built per call because it depends on
+ * the app theme and the live category palette; the ink is the basemap's POI tint.
  */
 export function searchResultLabelPaint(options: {
   isDark: boolean

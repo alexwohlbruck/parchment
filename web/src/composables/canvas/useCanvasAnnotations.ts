@@ -332,9 +332,8 @@ export function useCanvasAnnotations(options: {
         signal,
       }),
     )
-    // Changing the mode or the reach asks again, and the ask it replaced
-    // must leave the origin alone — dropping it there used to lose the mark
-    // outright, since the answer still on its way had nothing to commit to.
+    // A superseded ask must leave the origin alone: the answer still on its
+    // way needs it to commit to.
     if (answer === SUPERSEDED) return
     if (!answer) {
       positions.value = []
@@ -393,14 +392,8 @@ export function useCanvasAnnotations(options: {
   })
 
   /**
-   * The cursor says what the next click will do.
-   *
-   * `crosshair` throughout, because every click while a tool is armed places
-   * a point precisely. Mid-shape used to show `copy`, which the browser
-   * draws as an arrow with a green plus badge — a file-manager cursor that
-   * says "drop a copy here", not "add a vertex". The one distinction worth
-   * drawing is the click that *finishes*: over the vertex that would close
-   * the shape, the cursor turns into a pointer.
+   * `crosshair` while a tool is armed, since every click places a point;
+   * `pointer` over the vertex that would close the shape.
    */
   function applyCursor() {
     if (!tool.value) {

@@ -14,7 +14,7 @@ import { useStuck } from '@/composables/sheet/useStuck'
 
 /**
  * Sticky header region of a sheet — see the layout contract in
- * `components/BottomSheet.vue`.
+ * `components/sheet/BottomSheet.vue`.
  *
  * Pins to the top of the host sheet's scroll surface while the content below
  * scrolls under it, docking beneath the sheet's chrome (drag handle + nav

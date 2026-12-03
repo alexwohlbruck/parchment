@@ -66,18 +66,8 @@ const STROKE_DASHES: Record<string, number[] | undefined> = {
 }
 
 /**
- * What a run of marks actually asks the style for.
- *
- * A run used to be given every layer any mark could ever need — a fill, four
- * pin layers, a halo and a label layer — whether or not anything in it drew
- * an area or was a pin. Most of them could never match a feature, and a
- * canvas with marks between its layers pays for the whole set again in every
- * run. So the run is read once, and asked for only what it uses.
- *
- * The dash-and-cap pairs come out the same way, and for a harder reason:
- * neither can be read from a feature, so each pair in use needs a line layer
- * of its own. A canvas of solid round-ended marks costs the single one it
- * always did.
+ * What a run of marks asks the style for: only the layers its marks use. Dash and
+ * cap cannot be read from a feature, so each pair in use gets its own line layer.
  */
 interface RunLayers {
   strokes: { style: AnnotationStrokeStyle; cap: AnnotationStrokeCap }[]

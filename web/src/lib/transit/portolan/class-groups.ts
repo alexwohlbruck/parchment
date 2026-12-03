@@ -121,19 +121,8 @@ export type StopTarget = (
  * be a link.
  */
 export function stopTargetFor(props: any): StopTarget | null {
-  // Always the whole interchange.
-  //
-  // This used to be Apple's hybrid: the merged label opened the group, one
-  // corridor's marker opened the station it sat on. That second half cannot
-  // work with what the tiles carry. Portolan matches an OSM object to the
-  // STATION, and a marker is handed its station's `osm` id rather than one of
-  // its own — so tapping the J at Canal St opened whichever of the six
-  // same-named stations portolan had matched, which is the N/Q. There is no
-  // id on a marker that says which sub-station it belongs to, so the choice is
-  // between opening the right group and opening an arbitrary member of it.
-  //
-  // Opening the group is the honest one, and it loses nothing: every line the
-  // specific station runs is in the group's list too.
+  // Always the whole interchange: a marker carries its station's `osm` id, not
+  // one of its own, so it cannot say which sub-station it belongs to.
   const complex = { complex: true as const }
 
   const osm = String(props?.osm ?? '')

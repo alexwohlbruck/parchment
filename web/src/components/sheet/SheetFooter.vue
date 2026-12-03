@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils'
 
 /**
  * Pinned footer region of a sheet — see the layout contract in
- * `components/BottomSheet.vue`.
+ * `components/sheet/BottomSheet.vue`.
  *
  * Stays on the sheet's bottom edge while the content above it scrolls, so a
  * primary action stays reachable no matter how long the list is.

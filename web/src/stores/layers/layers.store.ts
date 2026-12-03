@@ -306,10 +306,8 @@ export const useLayersStore = defineStore('layers', () => {
     return [...projected, ...customs]
   })
 
-  // Precompute the set of configured integration IDs (lowercased) once per
-  // dependency change rather than re-scanning the `configuredIntegrations`
-  // array for every layer on every merge. This turns a previously O(n*m)
-  // filter into O(n + m).
+  // Lowercased ids of configured integrations, computed once per change rather
+  // than scanned for every layer on every merge.
   const configuredIntegrationSet = computed(() => {
     const set = new Set<string>()
     for (const i of integrationsStore.configuredIntegrations) {

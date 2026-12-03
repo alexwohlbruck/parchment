@@ -116,9 +116,8 @@ export interface MapSettings {
   /** Extrude the basemap's buildings. */
   buildings3d: boolean
   /**
-   * Draw the scene's repeated objects — trees today, street furniture later —
-   * as models rather than as the flat marks that stand in for them. Split from
-   * `buildings3d`, which used to carry both.
+   * Draw the scene's repeated objects (trees today, street furniture later) as
+   * models rather than as the flat marks that stand in for them.
    */
   objects3d: boolean
   /** Cast shadows and ground occlusion under 3D buildings and objects. MapLibre only. */

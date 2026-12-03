@@ -115,13 +115,8 @@ function isRouteRunningAt(stop: RouteDetailStop, r: StopTransferRoute): boolean 
   return runningAt.value.get(stop.stopId)?.has(r.routeId) ?? true
 }
 
-// One request for the line, as soon as its stops are known — see the store.
-//
-// Asked of the FULL list, and of every stop on it. The answer decides which
-// stops the timeline draws, so asking only about the drawn ones would let the
-// path narrow itself a step at a time. And it used to skip stops with no
-// connections to judge, which left a stop with no other line at it permanently
-// unanswered — and so permanently drawn, however little was running there.
+// One request for the line, asked of every stop on the full list: the answer
+// decides which stops are drawn, so asking only about drawn ones would narrow it.
 watch(
   () => store.routeStops,
   stops => {
@@ -719,13 +714,8 @@ onUnmounted(() => {
                 {{ stop.stopName }}
               </button>
 
-              <!-- Every line a rider can reach here. Dimming means one
-                   thing only: this line calls here and has no run on the
-                   stop's board right now. It used to mean `via: 'transfer'`
-                   — a SPATIAL fact about which platform — which read as
-                   "switched off" for lines that were running fine one
-                   passage away. The station header made and dropped the
-                   same mistake; the two now agree. -->
+              <!-- Every line a rider can reach here. Dimmed means the line
+                   calls here and has no run on the stop's board right now. -->
               <div v-if="stop.routes?.length" class="flex items-center gap-1 flex-wrap">
                 <button
                   v-for="b in stopRoutes(stop)"

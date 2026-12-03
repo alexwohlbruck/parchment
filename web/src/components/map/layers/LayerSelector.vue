@@ -321,7 +321,7 @@ function findGroupNode(id: string, tree: any[]): any {
 <template>
   <!-- A plain column: the host owns the scrolling — the bottom sheet's surface
        on mobile, the hover card's on desktop. See the layout contract in
-       `components/BottomSheet.vue`. -->
+       `components/sheet/BottomSheet.vue`. -->
   <!-- pt: start content on the pinned tab row's dock line — see PanelLayout. -->
   <div class="flex min-w-0 flex-col pt-[var(--sheet-sticky-top,0px)]">
     <Tabs default-value="map">

@@ -256,17 +256,7 @@ export const useCollectionsStore = defineStore('collections', () => {
     )
   }
 
-  /**
-   * Set a bookmark's collection membership, syncing both sides of the
-   * relation.
-   *
-   * This used to find the first collection containing the bookmark and
-   * assign `bookmarkIds = newCollectionIds` — writing collection ids into a
-   * list of bookmark ids, so one membership change corrupted a collection's
-   * contents. It went unnoticed while the picker asked the server for
-   * membership; offline it has to be right, because local state is the only
-   * source there is.
-   */
+  /** Set a bookmark's collection membership, syncing both sides of the relation. */
   function updateBookmarkCollections(
     bookmarkId: string,
     newCollectionIds: string[],

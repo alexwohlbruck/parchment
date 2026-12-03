@@ -1167,11 +1167,7 @@ export class ObjectLayer {
 
   /**
    * Point the instance attributes at this batch, uploading it the first time.
-   *
-   * The upload used to happen here on every frame for every batch, since one
-   * set of buffers was shared by all of them and had to be refilled before each
-   * draw. The data only changes when `arrange` runs, so it is uploaded once and
-   * every later frame is three `bindBuffer` calls.
+   * The data only changes when `arrange` runs.
    */
   private bindInstances(gl: WebGL2RenderingContext, batch: Batch) {
     const fresh = !batch.buffers

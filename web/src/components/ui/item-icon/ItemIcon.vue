@@ -67,11 +67,8 @@ const colorClasses = computed(() => {
 })
 
 /**
- * A custom colour is tinted the same way a themed one is: a light background
- * with a dark glyph of the same hue, inverted in dark mode. Previously the
- * solid variant painted the raw colour behind a flat white or black glyph,
- * which read as a different design language from the themed (bookmark) tiles
- * sitting beside it in the same lists.
+ * A custom colour is tinted like a themed one: a light background with a dark
+ * glyph of the same hue, inverted in dark mode.
  */
 const customColorStyle = computed(() => {
   if (hasImage.value) return {}

@@ -1,27 +1,6 @@
 /**
- * Undo and redo for the canvas being edited.
- *
- * One stack over everything the editor holds, not one per place it keeps
- * something. There used to be two — the in-progress vertices lived in the
- * drawing tool while committed marks lived in the body, and the shortcut
- * picked whichever looked applicable. The seam showed exactly where you would
- * expect: undo took back a point while a shape was open, then stopped working
- * the moment the shape was finished, because the thing to step back to was on
- * the other stack.
- *
- * So a step is a snapshot of the whole editor: the body, and whatever is
- * half-drawn. Undo walks back through placing a vertex, finishing a shape,
- * recolouring it and deleting it without caring which of those it is.
- *
- * Snapshots rather than a log of operations: every edit already replaces the
- * thing it edits, so a stack of snapshots is both simpler and impossible to
- * get out of step with the document.
- *
- * A snapshot is a flat set of values, each of which is replaced rather than
- * changed in place — that is what lets a step be the values themselves
- * rather than a copy of them. Steps share everything an edit did not touch,
- * so a hundred of them cost about as much as one, and a canvas carrying
- * megabytes of imported GeoJSON is never serialised to take a step at all.
+ * One undo stack of whole-editor snapshots (the body and whatever is half-drawn).
+ * Values are replaced, never mutated, so steps share what an edit left alone.
  */
 
 import { computed, onScopeDispose, shallowRef, watch, type Ref } from 'vue'

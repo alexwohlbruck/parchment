@@ -1,9 +1,4 @@
-/**
- * Place Polygon Layer Service
- *
- * Manages layers for displaying place geometries (polygons, multipolygons, linestrings).
- * Used to highlight selected places on the map with fill and stroke layers.
- */
+/** Fill and stroke layers that highlight the selected place's geometry. */
 
 import type { Layer } from '@/types/map.types'
 import type { Place } from '@/types/place.types'

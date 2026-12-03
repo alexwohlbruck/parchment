@@ -1,17 +1,6 @@
 /**
- * The map, as the things you draw on it need it.
- *
- * Drawing reaches past the strategies and talks to the engine's own map
- * instance: it has to unproject a pointer, ask what was drawn under it, and
- * take away the gestures that use the same inputs a tool does. Neither
- * engine's type is ours to widen, so every place that needed one of those
- * used to cast the instance to a one-off shape naming just the parts it
- * touched — nine of them across the drawing tools, each a slightly different
- * guess at the same object.
- *
- * This is that shape, written once. Every member is optional and every
- * helper is a no-op before the map exists, because a canvas can be open
- * before the engine has finished loading.
+ * The parts of the engine's map instance the drawing tools use, typed once.
+ * Every member is optional: a canvas can be open before the engine has loaded.
  */
 
 import type { Position } from 'geojson'

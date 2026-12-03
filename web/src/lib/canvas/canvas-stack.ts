@@ -1,20 +1,7 @@
 /**
- * The one stack a canvas is arranged in.
- *
- * Layers and marks used to be two lists, with marks pinned above every layer.
- * That was a rule you had to be told rather than one you could see, and it
- * made the panel two things to learn. They are peers now: one list, bottom
- * first, where what covers what is exactly what the list says.
- *
- * The body keeps its `layers` and `annotations` buckets — they are what the
- * API stores and what everything else reads — and `order` interleaves them by
- * id. A canvas saved before the merge has no `order` at all, and reads as
- * every layer then every mark, which is the order it used to draw in.
- *
- * Groups nest: a group's `children` may name another group, so a stack is a
- * tree and only its leaves draw. Nothing below reads `groups` as a flat list
- * — walk from `order` down, and use `placed` to make sure a malformed
- * document (a group that holds itself, however it got that way) terminates.
+ * The one stack a canvas is arranged in: `order` interleaves layers and marks by
+ * id, bottom first; without it a canvas reads as every layer then every mark.
+ * Groups nest, so walk from `order` down and use `placed` to stop on a cycle.
  */
 
 import type {
@@ -121,7 +108,7 @@ export function canvasStack(body: CanvasBody): StackEntry[] {
     if (entry) stack.push(entry)
   }
 
-  // Then the loose layers and marks, in the order they used to draw in.
+  // Then the loose layers and marks, layers first.
   for (const layer of body.layers ?? []) {
     const entry = item(layer.id)
     if (entry) stack.push(entry)

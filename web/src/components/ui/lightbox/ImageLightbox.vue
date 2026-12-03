@@ -131,10 +131,8 @@ function resolveNeighbourSizes(index: number) {
 }
 
 /**
- * Escape is ours alone while the lightbox is open. PhotoSwipe binds keydown on
- * document and so does Mousetrap, which the bottom sheet uses to close the
- * place — so one press used to dismiss both. Claiming it in the capture phase
- * on window stops it before either sees it.
+ * PhotoSwipe and Mousetrap (which closes the place sheet) both bind keydown on
+ * document, so Escape is claimed in the capture phase on window first.
  */
 function onKeydown(event: KeyboardEvent) {
   if (event.key !== 'Escape' || !pswp) return

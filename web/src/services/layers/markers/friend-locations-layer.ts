@@ -1,25 +1,6 @@
 /**
- * Friend Locations Marker Layer
- *
- * Renders friend markers and ANIMATES them between server pushes via
- * receiver-side dead reckoning. The base class still handles marker
- * create/destroy on friend list changes; this subclass adds:
- *
- *   - a `Track` per friend, holding the latest sample plus the
- *     position we're currently rendering (see `lib/movement-interpolation`)
- *   - a per-frame `tick` registered with the shared
- *     `lib/animation-scheduler` — recomputes each rendered position
- *     and pushes it via `mapAPI.setMarkerLngLat` (a direct
- *     CSS-transform on the maplibre marker, ~free per frame). The
- *     scheduler sleeps when no marker is moving, so an idle page
- *     costs nothing.
- *   - a sample-arrival watcher that builds a fresh `Track` (with a
- *     short tween from the currently-rendered position to the new
- *     sample) whenever a friend's `updatedAt` changes
- *
- * The layer doesn't need to know anything about decryption or realtime —
- * it just watches `useFriendLocations.locations`, which already reflects
- * the latest decrypted state from both fetch and push paths.
+ * Friend markers, animated between server pushes by dead reckoning: a `Track`
+ * per friend, advanced each frame by a tick on the shared animation scheduler.
  */
 
 import { computed, watch, type WatchStopHandle } from 'vue'

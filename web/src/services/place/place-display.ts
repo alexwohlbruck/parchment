@@ -26,16 +26,8 @@ import { CURRENT_LOCATION_ID } from '@/lib/directions/current-location'
 import type { IconPack } from '@/types/icon.types'
 
 /**
- * The normalized shape every place-like surface renders from.
- *
- * Places reach the UI as several different records — a full `Place`, a saved
- * `Bookmark`, an autocomplete hit — and each used to grow its own icon/title/
- * subtitle logic at the call site. Adapting to `PlaceDisplay` first means
- * `PlaceCard` stays dumb and the derivation rules live in one testable place.
- *
- * Fields are already display-resolved: a `null` means "don't render this line",
- * not "unknown". Suppression rules (an address that just repeats the title, a
- * type that is already the title) are applied by the adapters below.
+ * The normalized shape every place-like surface renders from. Fields are
+ * display-resolved: `null` means "don't render this line", not "unknown".
  */
 export interface PlaceDisplay {
   /** Present when the surface can navigate to a place detail view. */
@@ -307,16 +299,8 @@ const POINT_PLACE_TYPES = new Set([
 ])
 
 /**
- * A directions waypoint.
- *
- * Every surface that draws a stop — the waypoint inputs, the trip timeline,
- * the map markers — has to make the same three-way call: does this stop have
- * an icon of its own, is it your current position, or is it just a point? They
- * used to each decide separately, and drifted: a stop drawn as a restaurant on
- * the map was a numbered disc in the input.
- *
- * `ownIcon` says whether `display.icon` is the stop's own, so a caller can
- * fall back to its own start/stop marks rather than draw a generic pin.
+ * A directions waypoint. `ownIcon` says whether `display.icon` is the stop's own,
+ * so a caller can fall back to its start/stop marks instead of a generic pin.
  */
 export function waypointToDisplay(
   place: Partial<Place> | null | undefined,

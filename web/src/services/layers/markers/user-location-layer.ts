@@ -1,13 +1,6 @@
 /**
- * User Location Marker Layer
- *
- * The blue dot showing the user's own position. Uses the same
- * receiver-side dead-reckoning pipeline as the friend-locations layer
- * (same `Track`/`predict` helpers in `@/lib/movement-interpolation`)
- * so the dot glides smoothly between geolocation samples instead of
- * teleporting on every `watchPosition` callback.
- *
- * Single-marker variant — one `Track`, not a Map.
+ * The blue dot for the user's own position, gliding between geolocation samples
+ * on the same dead-reckoning `Track` the friend markers use.
  */
 
 import { watch, type WatchStopHandle } from 'vue'

@@ -507,7 +507,7 @@ async function loadMoreResults() {
 
 /**
  * Infinite scroll. The scroll surface belongs to the host sheet (see the layout
- * contract in `components/BottomSheet.vue`), so this listens to it rather than
+ * contract in `components/sheet/BottomSheet.vue`), so this listens to it rather than
  * to a scroller of its own.
  */
 const RESULTS_LOAD_MARGIN = 400

@@ -1,8 +1,4 @@
-/**
- * Waypoints Marker Layer
- * 
- * Automatically syncs waypoint markers with the directions store state.
- */
+/** Waypoint markers kept in step with the directions store. */
 
 import { BaseMarkerLayer, type MarkerData } from './base-marker-layer'
 import { useDirectionsStore } from '@/stores/directions/directions.store'

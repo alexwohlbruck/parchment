@@ -52,11 +52,8 @@ export function transferLinesOf(routes: StationRoute[] | undefined): StationLine
 
 /** The station's own lines in bullet order, each marked in or out of service. */
 export function ownStationLines(entry: StationLinesEntry): StationLine[] {
-  // Station lines only, named positively. `via !== 'transfer'` used to say
-  // the same thing and stopped being true the moment a third kind existed:
-  // it swept the bus stop across the street into the badge row under the
-  // station's name. An older server sends no `via` at all, and everything it
-  // sends is a station line.
+  // Station lines only, named positively. An older server sends no `via` at
+  // all, and everything it sends is a station line.
   const own = entry.routes.filter(r => !r.via || r.via === 'station')
   return orderBullets(own, bulletOf).map(r => ({
     ...r,

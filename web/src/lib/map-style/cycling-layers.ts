@@ -166,15 +166,8 @@ const STROKE_KINDS: { kind: string; values: string[]; dash?: number[] }[] = [
 ]
 
 /**
- * How wide a marking is drawn.
- *
- * Roughly a quarter of the street it sits on, which is about what a 1.5m lane
- * is of a 10m carriageway — wide enough to be the thing you see when the layer
- * is on, which it has to be, since that is the whole reason the layer is on.
- *
- * The ramp has to cover the layer's entire range. It used to start at z16 and
- * MapLibre clamps below a ramp's first stop, so z12 through z15 all drew at the
- * minimum and the network faded out exactly as the streets around it grew.
+ * How wide a marking is drawn: roughly a quarter of the street it sits on. The ramp
+ * must cover the layer's whole zoom range, since MapLibre clamps below the first stop.
  */
 const STROKE_WIDTH: any = [
   'interpolate', ['linear'], ['zoom'],

@@ -31,16 +31,8 @@ import { addImageDrawer, type MissingImageHost } from '@/lib/map/images/missing-
 export const POI_BADGE_PREFIX = 'poi|'
 
 /**
- * The outline, in CSS pixels.
- *
- * It used to be an `icon-halo-width` of 1.5 in the flavor's surface colour — a
- * white ring in daylight. Drawn here it can take a colour of its own, and a
- * shade wider now that it is carrying the badge's edge rather than just
- * separating it from the ground. What that colour is, is the style's call; see
- * `COLOR_TINTS` in `color-tint.ts`.
- *
- * Named apart from the app's own marker ring rather than shared with it — see
- * `marker-metrics.mjs` for why the two differ.
+ * The outline, in CSS pixels; its colour is the style's call (`COLOR_TINTS` in
+ * `color-tint.ts`). Kept apart from the app's marker ring: see `marker-metrics.mjs`.
  */
 const RING_WIDTH = MARKER_BADGE_RING_WIDTH
 
@@ -361,9 +353,8 @@ export function composeBadge(src: SdfSource, parts: BadgeParts): ComposedImage {
       const o = (y + pad) * w + (x + pad)
       plate[o] = outside[i] ? cov[i] : 1
       glyph[o] = outside[i] ? 0 : 1 - cov[i]
-      // A band of `ringPx` outside the plate. Masked to the outside, or the
-      // same band would be drawn around the inside of the knockout as well —
-      // which is the muddy rim a wide `icon-halo-width` used to produce.
+      // A band of `ringPx` outside the plate, masked to the outside so it is
+      // not also drawn around the inside of the knockout.
       ring[o] = outside[i]
         ? Math.min(1, Math.max(0, 0.5 - (dist[i] - ringPx))) - cov[i]
         : 0

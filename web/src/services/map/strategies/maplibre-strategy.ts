@@ -209,30 +209,10 @@ const TOP_DOWN_EPSILON = 0.001
 const ORTHO_FOV = 0.5
 
 /**
- * The clip planes the plan view uses, as multiples of the camera's distance to
- * the map.
- *
- * MapLibre pins the near plane at `height / 50` whatever the field of view. In
- * a perspective view that is the right call — the camera sits about 1.5 screen
- * heights out and terrain can rise most of the way to it — but the ortho trick
- * throws the camera ~115 screen heights out, so the near plane ends up nearly
- * six thousand times closer than the far one and the depth buffer spends all
- * of its precision on empty air in front of the camera. What reaches the map
- * is a quantisation step tens of pixels deep: a tree's front and back land on
- * the same value and the crown shatters, and a roof and the wall below it
- * settle their argument by index order rather than by depth.
- *
- * Nothing is anywhere near the camera in a plan view — the whole scene sits in
- * a thin slab around the map plane — so the planes can close in around it. Half
- * the throw of headroom above and a full throw below is tens of kilometres of
- * clearance at any zoom a building or a mountain could use, and it takes the
- * far-to-near ratio from ~5800 to 4, which is finer than the perspective camera
- * ever gets.
- *
- * This is why the fix is not simply a wider ortho FOV: precision scales with
- * the square of the camera's distance, so buying it back that way costs the
- * flatness the plan view exists for — 5° would fix the depth and put visible
- * walls on every building at the edge of the screen.
+ * The plan view's clip planes, as multiples of the camera's distance to the map.
+ * MapLibre pins near at `height / 50`, which at the ortho trick's ~115 screen
+ * heights of throw wastes depth precision; the scene is a thin slab around the
+ * map plane, so the planes close in around it (far-to-near ~4 instead of ~5800).
  */
 const ORTHO_NEAR = 0.5
 const ORTHO_FAR = 2
@@ -268,16 +248,8 @@ const DECK_BEDS = 'deck-beds'
 const FIRST_TILES_WAIT_MS = 3000
 
 /**
- * The first label layer the 3D objects have to stay behind.
- *
- * Found rather than named, so a reordered style does not silently put trees
- * back over the labels. The flat forms of these same objects mark the point in
- * the stack where they belong — everything drawn after them is a label of some
- * kind — so the answer is the first symbol layer past the last of those.
- *
- * Returns undefined if the style has none, which puts the layer on top. That is
- * where it used to sit, and it is the right fallback: a satellite basemap has
- * no detail layers, and drawing the objects is better than not.
+ * The first label layer the 3D objects must stay behind: the first symbol layer
+ * past the last flat form of those objects. Undefined (on top) if the style has none.
  */
 function firstLabelLayer(map: MaplibreMap): string | undefined {
   const layers = map.getStyle()?.layers ?? []

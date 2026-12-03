@@ -369,9 +369,8 @@ const { fitToLayer } = useCanvasRendering(
 const stack = computed(() => canvasStack(body.value))
 
 /**
- * A drop, from either list. Only the half that says "this arrived" is acted
- * on — acting on the half that says "this left" is what used to lose items
- * mid-drag, since between the two the item belonged nowhere.
+ * A drop, from either list. Only the "this arrived" half is acted on; between
+ * the two halves the item belongs nowhere.
  */
 function onStackChange(event: StackChange, groupId: string | null = null) {
   const change = event.added ?? event.moved

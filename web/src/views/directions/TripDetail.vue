@@ -296,7 +296,7 @@ watch([nowMs, segmentDepartures], async () => {
   const start = directionsStore.trips?.request.waypoints[0]?.coordinate
   const missed =
     state === 'departed'
-      ? !seemsAboard(geo.lngLat.value, segs[idx].departureStop.location, start)
+      ? !seemsAboard(geo.lngLat.value, segs[idx].departureStop!.location, start)
       : state === 'unreachable' && current.ms !== pickedRunMs.value
   if (!missed) return
   const next = bestDeparture(idx)

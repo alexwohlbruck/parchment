@@ -4,6 +4,7 @@ import type { RouteEdgeSegment, RouteInstruction } from '@/types/directions.type
 import type { RouteMetrics } from '@/lib/guidance/alternatives'
 import type { TripOption } from '@/types/directions.types'
 import { mapCandidate } from '@/lib/directions/trip-response'
+import type { MultimodalTripResponse } from '@server/types/trip.types'
 import { withCuratedTripColors } from '@/services/transit/portolan/portolan-bullets.service'
 import { getNetworkErrorKind, isRetriableNetworkError } from '@/lib/network-errors'
 import { planOffline } from '@/services/offline/offline-engine.service'
@@ -95,7 +96,7 @@ export function setDevItineraryOverride(override: typeof devItineraries) {
 /** Transit plans from here to `destination`, leaving at `departAt`, with no personal vehicles. */
 export async function requestTransitItineraries(params: TransitItineraryRequest): Promise<TripOption[]> {
   if (devItineraries) return devItineraries(params)
-  const { data } = await api.post('/directions/', {
+  const { data } = await api.post<MultimodalTripResponse | undefined>('/directions/', {
     waypoints: [
       { location: params.position, type: 'origin' },
       { location: params.destination, type: 'destination' },
@@ -104,5 +105,6 @@ export async function requestTransitItineraries(params: TransitItineraryRequest)
     availableVehicles: [],
     preferredDepartureTime: params.departAt.toISOString(),
   })
-  return withCuratedTripColors<TripOption>((data?.trips ?? []).map((candidate: unknown, i: number) => mapCandidate(candidate, i)))
+  const trips = await withCuratedTripColors((data?.trips ?? []).map((candidate, i) => mapCandidate(candidate, i)))
+  return trips as unknown as TripOption[]
 }

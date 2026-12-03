@@ -19,6 +19,7 @@ import { getSearchResultName } from '@/lib/search/search-result'
 import { useVehiclesStore } from '@/stores/vehicles.store'
 import { usePlaceService } from '@/services/place/place.service'
 import { mapCandidate } from '@/lib/directions/trip-response'
+import type { TripCandidate } from '@server/types/trip.types'
 import { withCuratedTripColors } from '@/services/transit/portolan/portolan-bullets.service'
 import { isOffline } from '@/lib/connectivity'
 import { getNetworkErrorKind, isRetriableNetworkError } from '@/lib/network-errors'
@@ -232,7 +233,7 @@ function directionsService() {
       data,
       validWaypoints,
       request.availableVehicles,
-      await withCuratedTripColors(data.trips.map((c: any, i: number) => mapCandidate(c, i, validWaypoints.map(wp => wp.place)))),
+      await withCuratedTripColors(data.trips.map((c: TripCandidate, i: number) => mapCandidate(c, i, validWaypoints.map(wp => wp.place)))),
     )
   }
 

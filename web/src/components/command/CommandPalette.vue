@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import RemoveRecentButton from '@/components/recents/RemoveRecentButton.vue'
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { onClickOutside, useMagicKeys, useDebounceFn } from '@vueuse/core'
 import { useAbortController } from '@/composables/useAbortController'
@@ -9,6 +9,8 @@ import OfflineDataNotice from '@/components/offline/OfflineDataNotice.vue'
 import { useRouter } from 'vue-router'
 import { useCommandService } from '@/services/command/command.service'
 import { CommandName, useCommandStore } from '@/stores/command/command.store'
+import ColorCommandArgumentOption from './custom-items/ColorCommandArgumentOption.vue'
+import type { CommandArgumentItemKind } from '@/types/command.types'
 import { useAppStore } from '@/stores/app.store'
 import { useRecentsStore } from '@/stores/recents.store'
 import { HotkeyId } from '@/stores/command/hotkey.store'
@@ -56,6 +58,10 @@ import { groupByCategory } from '@/lib/command/group-by-category'
 import { groupByContext } from '@/lib/command/group-by-context'
 import { SUGGESTED_COMMAND_LIMIT } from '@/lib/command/command-usage'
 import { useCommandUsageStore } from '@/stores/command/command-usage.store'
+
+const CUSTOM_ITEMS: Record<CommandArgumentItemKind, Component> = {
+  color: ColorCommandArgumentOption,
+}
 
 const emit = defineEmits<{
   (e: 'inputFocused'): void
@@ -824,8 +830,8 @@ const filterFunction = computed(() => {
               @select="onArgumentSelected(argumentOption.value)"
             >
               <component
-                v-if="activeArgument.customItemComponent"
-                :is="activeArgument.customItemComponent"
+                v-if="activeArgument.itemKind"
+                :is="CUSTOM_ITEMS[activeArgument.itemKind]"
                 v-bind:argumentOption="argumentOption"
               />
 

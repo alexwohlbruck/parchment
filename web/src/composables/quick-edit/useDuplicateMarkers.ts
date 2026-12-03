@@ -1,7 +1,6 @@
-import { onUnmounted, watch, type Ref } from 'vue'
+import { onUnmounted, watch, type Component, type Ref } from 'vue'
 import { useMapService } from '@/services/map/map.service'
 import { whenMapReady } from '@/composables/map/whenMapReady'
-import PoiMarker from '@/components/map/markers/PoiMarker.vue'
 import type { DuplicateCandidate, PresetSummary } from '@/types/quick-edit.types'
 
 const MARKER_PREFIX = 'quick-edit-duplicate-'
@@ -16,6 +15,7 @@ export function useDuplicateMarkers(
   preset: Ref<Pick<PresetSummary, 'iconName' | 'iconPack' | 'iconCategory'> | null>,
   origin: Ref<{ lat: number; lng: number }>,
   onSelect: (candidate: DuplicateCandidate) => void,
+  markerComponent: Component,
 ) {
   const { addVueMarker, removeMarkersByPrefix, fitBounds } = useMapService()
 
@@ -29,7 +29,7 @@ export function useDuplicateMarkers(
       addVueMarker(
         `${MARKER_PREFIX}${candidate.osm}`,
         { lat: candidate.lat, lng: candidate.lng },
-        PoiMarker,
+        markerComponent,
         {
           iconName: icon.iconName,
           iconPack: icon.iconPack,

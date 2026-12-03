@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import type { Place } from '@/types/place.types'
 import type { MapBounds } from '@/types/map.types'
-import type { ChipOption } from '@/components/ui/chip'
+import type { FilterOption } from '@/types/search.types'
 import { useMapStore } from '@/stores/map/map.store'
 import { useGeolocationService } from '@/services/device/geolocation.service'
 import {
@@ -79,8 +79,8 @@ export const useSearchStore = defineStore('search', () => {
     return SORT_DEFINITIONS.filter(def => def.isAvailable(searchResults.value, ctx))
   })
 
-  const dynamicFilterOptions = computed<Record<string, ChipOption[]>>(() => {
-    const options: Record<string, ChipOption[]> = {}
+  const dynamicFilterOptions = computed<Record<string, FilterOption[]>>(() => {
+    const options: Record<string, FilterOption[]> = {}
     for (const def of activeFilterDefs.value) {
       if (def.getOptions) {
         options[def.id] = def.getOptions(searchResults.value)

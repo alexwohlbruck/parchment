@@ -1,4 +1,3 @@
-import { Component } from 'vue'
 import { Icon, IconBadge } from '@/types/app.types'
 import { MapEngine } from '@/types/map.types'
 import type { RouteBulletStyle } from '@/types/transit.types'
@@ -57,8 +56,11 @@ export type CommandArgument = {
   ) => CommandArgumentOption[] | Promise<CommandArgumentOption[]>
   /** The value currently in effect, marked in the option list. */
   selected?: () => ArgumentType | undefined
-  customItemComponent?: Component
+  /** Options that draw themselves rather than as an icon and a label. */
+  itemKind?: CommandArgumentItemKind
 }
+
+export type CommandArgumentItemKind = 'color'
 
 export type CommandArgumentOption = PaletteItem & {
   value: string | number

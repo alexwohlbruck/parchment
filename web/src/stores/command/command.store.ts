@@ -81,7 +81,6 @@ import { createBrandResultsRoute, createSearchResultsRoute } from '@/lib/search/
 import { appEventBus } from '@/lib/event-bus'
 
 import { AppRoute } from '@/router/app-route'
-import ColorCommandArgumentOption from '@/components/command/custom-items/ColorCommandArgumentOption.vue'
 import { useAskStore } from '@/stores/ask.store'
 import { isAskOffered } from '@/lib/ask/ask-access'
 
@@ -432,7 +431,7 @@ export const useCommandStore = defineStore('command', () => {
             name: t('palette.commands.updateThemeColor.arguments.color.name'),
             type: 'string',
             selected: () => themeStore.accentColor,
-            customItemComponent: ColorCommandArgumentOption,
+            itemKind: 'color',
             getItems() {
               // TODO: This get called for each item, should be called once
               return allColors.map(color => ({

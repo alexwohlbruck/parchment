@@ -21,6 +21,7 @@ import DuplicateList from '@/components/quick-edit/DuplicateList.vue'
 import QuickEditForm from '@/components/quick-edit/QuickEditForm.vue'
 import BrandLogo from '@/components/quick-edit/BrandLogo.vue'
 import { useDuplicateMarkers } from '@/composables/quick-edit/useDuplicateMarkers'
+import PoiMarker from '@/components/map/markers/PoiMarker.vue'
 import { whenMapReady } from '@/composables/map/whenMapReady'
 import { retagForPreset } from '@/lib/quick-edit/preset-tags'
 import type {
@@ -64,6 +65,7 @@ useDuplicateMarkers(
   preset,
   computed(() => ({ lat: lat.value, lng: lng.value })),
   editDuplicate,
+  PoiMarker,
 )
 
 const osmConnected = computed(() =>

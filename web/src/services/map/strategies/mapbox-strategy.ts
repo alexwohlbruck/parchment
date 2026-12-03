@@ -113,7 +113,7 @@ export class MapboxStrategy extends MapStrategy {
     const isTestEnvironment = 
       import.meta.env.MODE === 'test' || 
       (typeof navigator !== 'undefined' && navigator.webdriver) ||
-      (typeof window !== 'undefined' && (window as any).__playwright)
+      (typeof window !== 'undefined' && window.__playwright)
     
     this.mapInstance = new MapboxMap({
       accessToken: accessToken || import.meta.env.VITE_MAPBOX_ACCESS_TOKEN,
@@ -139,7 +139,7 @@ export class MapboxStrategy extends MapStrategy {
 
     // Dev only: the map is otherwise unreachable from the console, which
     // makes every rendering question a guess instead of a check.
-    if (import.meta.env.DEV) (window as any).__parchmentMap = this.mapInstance
+    if (import.meta.env.DEV) window.__parchmentMap = this.mapInstance
 
     this.setupPoiClickHandling()
     this.addControls()

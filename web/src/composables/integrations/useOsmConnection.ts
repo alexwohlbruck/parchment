@@ -68,7 +68,7 @@ export function useOsmConnection() {
           return
         }
 
-        delete (window as any).__osmDevCallback
+        delete window.__osmDevCallback
         toast.success(t('settings.integrations.osm.connected'))
         await integrationService.fetchConfiguredIntegrations()
         await integrationService.fetchAvailableIntegrations()
@@ -81,7 +81,7 @@ export function useOsmConnection() {
       }
     }
 
-    ;(window as any).__osmDevCallback = finish
+    window.__osmDevCallback = finish
 
     console.log(
       '%cConnecting an OpenStreetMap account',

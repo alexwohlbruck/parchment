@@ -407,7 +407,7 @@ export class MaplibreStrategy extends MapStrategy {
 
     // A console handle for poking the live map — camera, transform, layers —
     // without wiring anything through the app. Dev builds only.
-    if (import.meta.env.DEV) (window as any).__map = this.mapInstance
+    if (import.meta.env.DEV) window.__map = this.mapInstance
 
     // Added for `trigger()` alone — the app draws its own locate button, and
     // the one this control renders is hidden in `Map.vue`. It still goes
@@ -475,7 +475,7 @@ export class MaplibreStrategy extends MapStrategy {
 
   addControls() {
     // The map is otherwise unreachable from the console; `parchment-bench` lets load benchmarks reach it in production.
-    if (import.meta.env.DEV || localStorage.getItem('parchment-bench')) (window as any).__parchmentMap = this.mapInstance
+    if (import.meta.env.DEV || localStorage.getItem('parchment-bench')) window.__parchmentMap = this.mapInstance
 
     this.mapInstance.addControl(
       new AttributionControl({

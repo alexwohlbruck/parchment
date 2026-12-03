@@ -300,7 +300,7 @@ export class LandmarkLayer {
   private credited = ''
   /** When the report started waiting for models; see `report`. */
   private holding: number | null = null
-  private scheduled = 0
+  private scheduled: ReturnType<typeof setTimeout> | 0 = 0
   private gathering = frameTask(() => this.gatherSteps())
   private listeners: Array<[string, (...args: any[]) => void]> = []
   /** `prefers-reduced-motion`; when it matches, moving parts hold still at t = 0. */
@@ -477,7 +477,7 @@ export class LandmarkLayer {
       this.scheduled = 0
       if (!this.map) return
       this.gather()
-    }, SETTLE) as unknown as number
+    }, SETTLE)
   }
 
   /**

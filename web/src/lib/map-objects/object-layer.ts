@@ -275,7 +275,7 @@ export class ObjectLayer {
   private flutterArmed = true
   private onIdle?: () => void
   private onMoveStart?: () => void
-  private flutterTimer = 0
+  private flutterTimer: ReturnType<typeof setTimeout> | 0 = 0
   private onStillness = () => this.stopFlutter()
   private program = new LazyProgram(VS, FS, [
     'u_matrix', 'u_light', 'u_ambient', 'u_color', 'u_color_alt', 'u_occlusion', 'u_flutter', 'u_time', 'u_now', 'u_lightUv', 'u_perMetre', 'u_lamp', 'u_ramps', 'u_rampRow', 'u_year', 'u_sheer',
@@ -297,7 +297,7 @@ export class ObjectLayer {
   private placed: Placed[] = []
   /** Each growing source's record of when its plants first appeared; see \`birth\`. */
   private births = new Map<ObjectSourceSpec, Births>()
-  private leaveTimer = 0
+  private leaveTimer: ReturnType<typeof setTimeout> | 0 = 0
   private epoch = performance.now()
   /** When the last plant growing in is done, on the layer's clock; until then every frame is drawn. */
   private growingUntil = 0
@@ -309,9 +309,9 @@ export class ObjectLayer {
   private gatheredAt = 0
   private needsGather = true
   private needsArrange = true
-  private scheduled = 0
+  private scheduled: ReturnType<typeof setTimeout> | 0 = 0
   private gathering: Iterator<void> | null = null
-  private slice = 0
+  private slice: ReturnType<typeof setTimeout> | 0 = 0
   private sliceFrame = 0
   private pendingSince = 0
   private onSourceData?: (event: { sourceId?: string }) => void
@@ -571,7 +571,7 @@ export class ObjectLayer {
         this.arrange()
         this.map.triggerRepaint?.()
       }
-    }, wait) as unknown as number
+    }, wait)
   }
 
   /**
@@ -608,7 +608,7 @@ export class ObjectLayer {
     }
     // Mid-gesture one slice a frame: chained timeouts ran slice after slice between frames and starved the map.
     if (this.map.isMoving?.()) this.sliceFrame = requestAnimationFrame(() => this.runSlice())
-    else this.slice = setTimeout(() => this.runSlice(), 0) as unknown as number
+    else this.slice = setTimeout(() => this.runSlice(), 0)
   }
 
   private upload(gl: WebGL2RenderingContext, target: number, data: ArrayBufferView) {
@@ -871,7 +871,7 @@ export class ObjectLayer {
     }
     clearTimeout(this.leaveTimer)
     // Look again once the lingering ones have waited long enough, or once the leaving ones are gone.
-    if (out.length) this.leaveTimer = setTimeout(() => this.map && this.invalidate(lingering), (lingering ? GRACE_SECONDS : GROW_SECONDS) * 1000 + 50) as unknown as number
+    if (out.length) this.leaveTimer = setTimeout(() => this.map && this.invalidate(lingering), (lingering ? GRACE_SECONDS : GROW_SECONDS) * 1000 + 50)
     return out
   }
 
@@ -1114,7 +1114,7 @@ export class ObjectLayer {
     this.flutterUntil = performance.now() + FLUTTER_MS
     this.map.repaint = true
     // Ends it even if no frame gets there, say when every batch has gone.
-    this.flutterTimer = setTimeout(() => this.stopFlutter(), FLUTTER_MS + 100) as unknown as number
+    this.flutterTimer = setTimeout(() => this.stopFlutter(), FLUTTER_MS + 100)
   }
 
   private stopFlutter() {

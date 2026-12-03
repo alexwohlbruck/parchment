@@ -326,7 +326,7 @@ export function useIntegrationService() {
 
     if (hasCachedData) {
       // Return cached data immediately, refresh in background
-      api.get<IntegrationRecord[]>('/integrations/configured', { silent: true } as any)
+      api.get<IntegrationRecord[]>('/integrations/configured', { silent: true })
         .then(async (response) => {
           store.integrationConfigurations = await hydrateE2eeConfigs(
             response.data,

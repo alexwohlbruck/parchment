@@ -1,15 +1,17 @@
 import { api } from '@/lib/api'
+import type { AxiosRequestConfig } from 'axios'
+import type { User } from '@/types/auth.types'
 import { createSharedComposable } from '@vueuse/core'
 
 export type PaginatedUsers = {
-  data: any[]
+  data: User[]
   total: number
   page: number
   limit: number
 }
 
 function userService() {
-  async function getUsers(page = 1, limit = 25, config?: Record<string, any>): Promise<PaginatedUsers> {
+  async function getUsers(page = 1, limit = 25, config?: AxiosRequestConfig): Promise<PaginatedUsers> {
     const { data } = await api.get('/users', { params: { page, limit }, ...config })
     return data
   }
@@ -124,7 +126,7 @@ function userService() {
 
   async function impersonateUser(id: string) {
     const { data } = await api.post(`/users/${id}/impersonate`)
-    return data as { sessionId: string; user: any }
+    return data as { sessionId: string; user: User }
   }
 
   async function checkAliasAvailability(alias: string): Promise<boolean> {

@@ -118,7 +118,7 @@ export class TunnelLayer {
   private exposedFor = ''
   private pending: (Built & { complete: boolean }) | null = null
   private origin: Point = [0, 0]
-  private scheduled = 0
+  private scheduled: ReturnType<typeof setTimeout> | 0 = 0
   /** Whether the cuts carved are those of every cut tile in view. */
   private settled = false
   /** Cut tiles read, by `z/x/y`, most recent last; and those being read. */
@@ -248,7 +248,7 @@ export class TunnelLayer {
   invalidate(force = true) {
     if (force) this.stale = true
     if (this.scheduled) return
-    this.scheduled = setTimeout(() => this.rebuild(), SETTLE_MS) as unknown as number
+    this.scheduled = setTimeout(() => this.rebuild(), SETTLE_MS)
   }
 
   private rebuildNow() {

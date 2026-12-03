@@ -451,9 +451,21 @@ export enum UnitSystem {
  * fit lands inside the visible map area (not under the sheets) and re-fires
  * once a drawer animation settles.
  */
+export interface FitBoundsOptions {
+  padding?: number | { top?: number; right?: number; bottom?: number; left?: number }
+  duration?: number
+  maxZoom?: number
+  bearing?: number
+  pitch?: number
+  easing?: (t: number) => number
+  animate?: boolean
+  linear?: boolean
+  essential?: boolean
+}
+
 export type FitBoundsFn = (
   bounds: { minLat: number; minLng: number; maxLat: number; maxLng: number },
-  options?: any,
+  options?: FitBoundsOptions,
 ) => void
 
 export type DefaultStateType = 'layer' | 'group'

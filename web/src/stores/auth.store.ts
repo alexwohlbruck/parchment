@@ -51,7 +51,7 @@ export const useAuthStore = defineStore('auth', () => {
     null,
     sessionStorage,
   )
-  const authenticatedUserPromise = ref<Promise<any>>()
+  const authenticatedUserPromise = ref<Promise<unknown>>()
 
   /**
    * Save path the user has visited on page load.
@@ -134,7 +134,7 @@ export const useAuthStore = defineStore('auth', () => {
    * Save promise object when fetching current user
    * Used in router auth guards to wait until user response loads
    */
-  function setAuthenticatedUserPromise(promise) {
+  function setAuthenticatedUserPromise(promise: Promise<unknown>) {
     authenticatedUserPromise.value = promise
   }
 

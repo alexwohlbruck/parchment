@@ -1,3 +1,4 @@
+import type { FitBoundsOptions } from '@/types/map.types'
 import {
   ENGINE_PROJECTIONS,
   MapCamera,
@@ -803,11 +804,11 @@ function mapService() {
   // animating open when the caller fits).
   let pendingFit: {
     bounds: { minLat: number; minLng: number; maxLat: number; maxLng: number }
-    options: any
+    options: FitBoundsOptions | undefined
     lastRefitKey: string
     stopWatch: (() => void) | null
-    stopTimer: any
-    settleTimer: any
+    stopTimer: ReturnType<typeof setTimeout> | null
+    settleTimer: ReturnType<typeof setTimeout> | null
   } | null = null
 
   /**
@@ -886,7 +887,7 @@ function mapService() {
 
   function _fitBoundsNow(
     bounds: { minLat: number; minLng: number; maxLat: number; maxLng: number },
-    options: any,
+    options: FitBoundsOptions | undefined,
   ) {
     if (!mapStrategy || !mapContainer) return
 
@@ -950,7 +951,7 @@ function mapService() {
 
   function fitBounds(
     bounds: { minLat: number; minLng: number; maxLat: number; maxLng: number },
-    options?: any,
+    options?: FitBoundsOptions,
   ) {
     if (!mapStrategy || !mapContainer) return
 

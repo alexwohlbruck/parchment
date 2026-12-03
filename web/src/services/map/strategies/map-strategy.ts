@@ -1,3 +1,4 @@
+import type { FitBoundsOptions } from '@/types/map.types'
 import type { FloorRequest } from '@/lib/indoor/indoor-venue'
 import type { MapRenderBudget } from '@/lib/power/power-saver'
 import type { ImagerySource } from '@/lib/imagery/imagery-stack'
@@ -379,7 +380,7 @@ export class MapStrategy {
   // Trip visualization methods
   fitBounds(
     bounds: { minLat: number; minLng: number; maxLat: number; maxLng: number },
-    options: any = {},
+    options: FitBoundsOptions = {},
   ) {
     // A plain array, since either engine rejects the other's LngLatBounds.
     const lngLatBounds: [[number, number], [number, number]] = [

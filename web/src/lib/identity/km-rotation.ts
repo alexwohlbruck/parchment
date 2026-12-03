@@ -7,7 +7,7 @@
  *      (In-memory — not uploaded yet.)
  *   3. Re-encrypt every collection's metadata envelope, and every private
  *      collection's points, under the NEW per-collection key. (In-memory.)
- *   4. Re-encrypt every route and canvas (metadata and private bodies).
+ *   4. Re-encrypt every route, canvas and saved trip (metadata and private bodies).
  *   5. Re-seal share envelopes, both the user's own private collections
  *      shared with others and collections shared with the user, since
  *      both are bound to the old encryption key.
@@ -49,6 +49,10 @@ import {
   decryptRouteMetadata,
   encryptRouteBody,
   decryptRouteBody,
+  encryptTripMetadata,
+  decryptTripMetadata,
+  encryptTripBody,
+  decryptTripBody,
   encryptCanvasMetadata,
   decryptCanvasMetadata,
   encryptCanvasBody,
@@ -277,7 +281,7 @@ export async function rotateMasterKey(
     preparedCollections.push(rebuilt)
   }
 
-  // 3. Routes and canvases.
+  // 3. Routes, canvases and saved trips.
   const { userId, oldSeed } = params
   const routesResp = await api.get<ServerSealedRecord[]>('/library/routes')
   const preparedRoutes = (routesResp.data ?? []).flatMap(r =>
@@ -314,6 +318,26 @@ export async function rotateMasterKey(
           userId,
           canvasId: c.id,
           body: decryptCanvasBody({ envelope, seed: oldSeed, userId, canvasId: c.id }),
+        }),
+    }),
+  )
+
+  const tripsResp = await api.get<ServerSealedRecord[]>('/library/trips')
+  const preparedTrips = (tripsResp.data ?? []).flatMap(trip =>
+    rebuildSealedRecord(trip, 'trip', {
+      metadata: envelope =>
+        encryptTripMetadata({
+          seed: newSeed,
+          userId,
+          tripId: trip.id,
+          metadata: decryptTripMetadata({ envelope, seed: oldSeed, userId, tripId: trip.id }),
+        }),
+      body: envelope =>
+        encryptTripBody({
+          seed: newSeed,
+          userId,
+          tripId: trip.id,
+          body: decryptTripBody({ envelope, seed: oldSeed, userId, tripId: trip.id }),
         }),
     }),
   )
@@ -384,6 +408,7 @@ export async function rotateMasterKey(
         collections: preparedCollections,
         routes: preparedRoutes,
         canvases: preparedCanvases,
+        trips: preparedTrips,
         shares: preparedShares,
         incomingShares: preparedIncomingShares,
         slots: preparedSlots,
@@ -498,7 +523,7 @@ async function rebuildCollectionPoints(params: {
   })
 }
 
-/** Re-encrypt a route's or canvas's sealed fields; empty when it has none. */
+/** Re-encrypt a route's, canvas's or trip's sealed fields; empty when it has none. */
 function rebuildSealedRecord(
   record: ServerSealedRecord,
   label: string,

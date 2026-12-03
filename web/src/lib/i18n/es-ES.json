@@ -322,7 +322,8 @@
           "canvases": "Lienzos",
           "lookout": "Lookout",
           "timeline": "Cronología",
-          "settings": "Configuración"
+          "settings": "Configuración",
+          "trips": "Viajes"
         }
       },
       "toggleTheme": {
@@ -1185,7 +1186,8 @@
       "gone": "Este viaje ya no está disponible",
       "goneBody": "Las salidas han cambiado desde que se planificó.",
       "planAgain": "Planificar de nuevo",
-      "retry": "Reintentar"
+      "retry": "Reintentar",
+      "shareFailed": "No se pudo crear un enlace a este viaje"
     },
     "leg": {
       "to": {
@@ -1240,7 +1242,8 @@
     "title": "Biblioteca",
     "search": {
       "bookmarks": "Buscar marcadores...",
-      "collections": "Buscar colecciones..."
+      "collections": "Buscar colecciones...",
+      "trips": "Buscar viajes…"
     },
     "collections": {
       "filter": {
@@ -1320,6 +1323,13 @@
           "singular": "lienzo",
           "plural": "lienzos"
         }
+      },
+      "trips": {
+        "title": {
+          "singular": "viaje",
+          "plural": "viajes"
+        },
+        "untitled": "Viaje sin título"
       }
     },
     "dialog": {
@@ -1410,9 +1420,23 @@
         "collections": "Colecciones archivadas",
         "routes": "Rutas archivadas",
         "layers": "Capas archivadas",
-        "canvases": "Lienzos archivados"
+        "canvases": "Lienzos archivados",
+        "trips": "Viajes archivados"
       },
       "empty": "Nada archivado"
+    },
+    "trips": {
+      "fromTo": "{from} a {to}",
+      "to": "A {place}",
+      "rename": "Renombrar",
+      "unreadable": "No se puede abrir este viaje en este dispositivo",
+      "loadFailed": "No se pudieron cargar tus viajes",
+      "saveFailed": "No se pudo guardar este viaje",
+      "deleteFailed": "No se pudo quitar este viaje",
+      "empty": {
+        "title": "Aún no hay viajes guardados",
+        "description": "Guarda un viaje desde sus detalles para encontrarlo aquí"
+      }
     }
   },
   "services": {

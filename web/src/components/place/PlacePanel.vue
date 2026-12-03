@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useShareLink } from '@/composables/useShareLink'
 import OfflineDataNotice from '@/components/offline/OfflineDataNotice.vue'
 import {
   ref,
@@ -16,7 +17,6 @@ import { LngLat } from 'maplibre-gl'
 import { useDirectionsService } from '@/services/directions.service'
 import { getPrimaryPhoto, getLogoPhoto } from '@/types/place.types'
 import type { Place } from '@/types/place.types'
-import { useAppService } from '@/services/app.service'
 import { findScrollAncestor } from '@/lib/scroll'
 import { Skeleton, SkeletonText } from '@/components/ui/skeleton'
 
@@ -78,7 +78,6 @@ const { isOffline } = useConnectivity()
 const { peekRef } = useSheetPeek()
 
 const router = useRouter()
-const { toast } = useAppService()
 const directionsService = useDirectionsService()
 
 const imageLoading = ref(false)
@@ -244,19 +243,9 @@ function editPlace() {
   router.push({ name: AppRoute.QUICK_EDIT_ELEMENT, params: { type, id } })
 }
 
-async function sharePlace() {
-  const url = window.location.href
-  const name = props.place?.name?.value ?? ''
-  if (navigator.share) {
-    try {
-      await navigator.share({ url, title: name, text: name })
-      return
-    } catch (err) {
-      if (err instanceof DOMException && err.name === 'AbortError') return
-    }
-  }
-  await navigator.clipboard.writeText(url)
-  toast.info(t('sharing.publicLink.copied'))
+const { share } = useShareLink()
+function sharePlace() {
+  return share(window.location.href, props.place?.name?.value ?? '')
 }
 
 function handleDirectionsClick() {

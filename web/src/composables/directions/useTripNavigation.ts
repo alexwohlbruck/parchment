@@ -1,10 +1,10 @@
 import { useRouter } from 'vue-router'
-import { api } from '@/lib/api'
 import {
   serializeDirectionsQuery,
   shareableWaypointId,
 } from '@/lib/directions/directions-url'
 import { tripSignature } from '@/lib/directions/trip-signature'
+import { snapshotTrip } from '@/services/directions/trip-snapshot.service'
 import { useDirectionsStore } from '@/stores/directions.store'
 import type { TripOption, TripsResponse } from '@/types/directions.types'
 
@@ -41,17 +41,8 @@ export function useTripNavigation(request: () => TripsResponse['request']) {
     // into the URL — the snapshot makes refresh and cross-device shares
     // exact, independent of schedule drift. Best-effort: the sig/re-plan
     // path still recovers the trip if this fails.
-    api
-      .post('/directions/trips', { request: query, trip })
-      .then(({ data }) => {
-        router
-          .replace({
-            name: 'trip',
-            params: { id: trip.id },
-            query: { ...query, pt: data.id },
-          })
-          .catch(() => {})
-      })
+    snapshotTrip(query, trip)
+      .then(pt => router.replace({ name: 'trip', params: { id: trip.id }, query: { ...query, pt } }))
       .catch(() => {})
   }
 

@@ -1,30 +1,32 @@
 /**
- * The merged portolan pyramid: every feed sharing one style manifest, cut
- * into a single tile set so the map carries one source instead of one per
- * feed. Feeds left out of it keep their own pyramid.
+ * The merged portolan pyramids: city systems in one, rail that crosses
+ * countries in another, so the map carries a source per tier instead of one
+ * per feed. Feeds left out of both keep their own pyramid.
  */
 import type { PortolanIndexEntry, PortolanMergedTileJSON } from '@/types/portolan.types'
 
-/** The pseudo feed key the merged pyramid is served and mounted under. */
-export const MERGED_FEED = '_merged'
+/** The pseudo feed keys the merged pyramids are served and mounted under. */
+export const MERGED_TIERS = ['_local', '_intercity'] as const
 
-/** The tile template for the merged pyramid, before any elevation query. */
-export function mergedTileTemplate(base: string, version?: string): string {
-  const url = `${base}/${MERGED_FEED}/{z}/{x}/{y}.mvt`
+export const isMergedTier = (feed: string) => (MERGED_TIERS as readonly string[]).includes(feed)
+
+/** A merged pyramid's tile template, before any elevation query. */
+export function mergedTileTemplate(base: string, tier: string, version?: string): string {
+  const url = `${base}/${tier}/{z}/{x}/{y}.mvt`
   return version ? `${url}?v=${encodeURIComponent(version)}` : url
 }
 
 /** The feeds that still need a pyramid of their own. */
 export function perFeedRegions(
   regions: PortolanIndexEntry[],
-  merged: Pick<PortolanMergedTileJSON, 'feeds'> | null | undefined,
+  merged: Array<Pick<PortolanMergedTileJSON, 'feeds'>>,
 ): PortolanIndexEntry[] {
-  if (!merged?.feeds.length) return regions
-  const inMerged = new Set(merged.feeds)
+  const inMerged = new Set(merged.flatMap(m => m.feeds))
+  if (!inMerged.size) return regions
   return regions.filter(r => !inMerged.has(r.feed))
 }
 
-/** The feed a tile feature belongs to: its own `_feed` tag in the merged
+/** The feed a tile feature belongs to: its own `_feed` tag in a merged
  *  pyramid, else the feed whose pyramid it came from. */
 export function featureFeed(props: Record<string, unknown> | null | undefined, sourceFeed: string): string {
   const own = props?._feed

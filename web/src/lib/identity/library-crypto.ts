@@ -1,5 +1,5 @@
 /**
- * Collection + canvas metadata encryption (Part C.5c).
+ * Library record encryption: collections, canvases, routes and saved trips.
  *
  * Each collection / canvas has its own AES key, derived deterministically
  * from the user's seed + entity id via HKDF. Metadata (name, description,
@@ -28,6 +28,8 @@ const CANVAS_CONTEXT = 'parchment-canvas-metadata-v1'
 const CANVAS_BODY_CONTEXT = 'parchment-canvas-body-v1'
 const ROUTE_METADATA_CONTEXT = 'parchment-route-metadata-v1'
 const ROUTE_BODY_CONTEXT = 'parchment-route-body-v1'
+const TRIP_METADATA_CONTEXT = 'parchment-trip-metadata-v1'
+const TRIP_BODY_CONTEXT = 'parchment-trip-body-v1'
 
 export interface CollectionMetadata {
   name?: string
@@ -63,24 +65,6 @@ function collectionAAD(params: {
     recordType: 'collection-metadata',
     recordId: params.collectionId,
     keyContext: COLLECTION_CONTEXT,
-  }
-}
-
-function canvasBodyAAD(params: { userId: string; canvasId: string }): AAD {
-  return {
-    userId: params.userId,
-    recordType: 'canvas-body',
-    recordId: params.canvasId,
-    keyContext: CANVAS_BODY_CONTEXT,
-  }
-}
-
-function canvasAAD(params: { userId: string; canvasId: string }): AAD {
-  return {
-    userId: params.userId,
-    recordType: 'canvas-metadata',
-    recordId: params.canvasId,
-    keyContext: CANVAS_CONTEXT,
   }
 }
 
@@ -282,23 +266,70 @@ export function decryptCollectionPoint(params: {
   }
 }
 
+/**
+ * One kind of per-record envelope. Each kind gets its own key derivation
+ * (HKDF(seed, `${keyPrefix}:${id}`)) and AAD, so one kind's key can never
+ * open another's — belt + suspenders on top of the AAD binding.
+ */
+interface SealedKind {
+  keyPrefix: string
+  recordType: string
+  keyContext: string
+}
+
+interface SealParams {
+  seed: Uint8Array
+  userId: string
+  id: string
+}
+
+function sealRecord(kind: SealedKind, value: unknown, params: SealParams): string {
+  return encryptEnvelopeString({
+    plaintext: JSON.stringify(value),
+    key: deriveCollectionKey(params.seed, `${kind.keyPrefix}:${params.id}`),
+    aad: {
+      userId: params.userId,
+      recordType: kind.recordType,
+      recordId: params.id,
+      keyContext: kind.keyContext,
+    },
+  })
+}
+
+function openRecord<T>(kind: SealedKind, envelope: string, params: SealParams): T {
+  const plaintext = decryptEnvelopeString({
+    envelope,
+    key: deriveCollectionKey(params.seed, `${kind.keyPrefix}:${params.id}`),
+    aad: {
+      userId: params.userId,
+      recordType: kind.recordType,
+      recordId: params.id,
+      keyContext: kind.keyContext,
+    },
+  })
+  return JSON.parse(plaintext) as T
+}
+
+const CANVAS_METADATA: SealedKind = {
+  keyPrefix: 'canvas',
+  recordType: 'canvas-metadata',
+  keyContext: CANVAS_CONTEXT,
+}
+// A canvas body is its layer stack: style layers, references to library
+// layers, and collection ids.
+const CANVAS_BODY: SealedKind = {
+  keyPrefix: 'canvas-body',
+  recordType: 'canvas-body',
+  keyContext: CANVAS_BODY_CONTEXT,
+}
+
 export function encryptCanvasMetadata(params: {
   metadata: CanvasMetadata
   seed: Uint8Array
   userId: string
   canvasId: string
 }): string {
-  // Canvases get their own key derivation so a collection key can't decrypt
-  // a canvas and vice versa — belt + suspenders on top of AAD binding.
-  const key = deriveCollectionKey(params.seed, `canvas:${params.canvasId}`)
-  return encryptEnvelopeString({
-    plaintext: JSON.stringify(params.metadata),
-    key,
-    aad: canvasAAD({
-      userId: params.userId,
-      canvasId: params.canvasId,
-    }),
-  })
+  return sealRecord(CANVAS_METADATA, params.metadata, { ...params, id: params.canvasId })
 }
 
 export function decryptCanvasMetadata(params: {
@@ -307,35 +338,17 @@ export function decryptCanvasMetadata(params: {
   userId: string
   canvasId: string
 }): CanvasMetadata {
-  const key = deriveCollectionKey(params.seed, `canvas:${params.canvasId}`)
-  const plaintext = decryptEnvelopeString({
-    envelope: params.envelope,
-    key,
-    aad: canvasAAD({
-      userId: params.userId,
-      canvasId: params.canvasId,
-    }),
-  })
-  return JSON.parse(plaintext) as CanvasMetadata
+  return openRecord(CANVAS_METADATA, params.envelope, { ...params, id: params.canvasId })
 }
 
-/**
- * Encrypt a canvas body (user-e2ee canvases only). The body is the layer
- * stack: style layers, references to library layers, and collection ids. It
- * gets its own key derivation so a canvas's metadata key can't read it.
- */
+/** Encrypt a canvas body (user-e2ee canvases only). */
 export function encryptCanvasBody(params: {
   body: unknown
   seed: Uint8Array
   userId: string
   canvasId: string
 }): string {
-  const key = deriveCollectionKey(params.seed, `canvas-body:${params.canvasId}`)
-  return encryptEnvelopeString({
-    plaintext: JSON.stringify(params.body),
-    key,
-    aad: canvasBodyAAD({ userId: params.userId, canvasId: params.canvasId }),
-  })
+  return sealRecord(CANVAS_BODY, params.body, { ...params, id: params.canvasId })
 }
 
 export function decryptCanvasBody<T = unknown>(params: {
@@ -344,22 +357,13 @@ export function decryptCanvasBody<T = unknown>(params: {
   userId: string
   canvasId: string
 }): T {
-  const key = deriveCollectionKey(params.seed, `canvas-body:${params.canvasId}`)
-  const plaintext = decryptEnvelopeString({
-    envelope: params.envelope,
-    key,
-    aad: canvasBodyAAD({ userId: params.userId, canvasId: params.canvasId }),
-  })
-  return JSON.parse(plaintext) as T
+  return openRecord<T>(CANVAS_BODY, params.envelope, { ...params, id: params.canvasId })
 }
 
 // ── Custom routes ─────────────────────────────────────────────────────────
 //
-// Routes mirror collections: display metadata is ALWAYS encrypted; the body
-// (waypoints + geometry + stats) is cleartext for server-key routes and
-// encrypted for user-e2ee routes. Two separate key derivations + AADs keep a
-// route key from decrypting a collection (and a route's metadata key from
-// decrypting its body) — belt + suspenders on top of the AAD binding.
+// Display metadata is ALWAYS encrypted; the body (waypoints + geometry +
+// stats) is cleartext for server-key routes and encrypted for user-e2ee ones.
 
 export interface RouteMetadata {
   name?: string
@@ -369,22 +373,15 @@ export interface RouteMetadata {
   iconColor?: string
 }
 
-function routeMetadataAAD(params: { userId: string; routeId: string }): AAD {
-  return {
-    userId: params.userId,
-    recordType: 'route-metadata',
-    recordId: params.routeId,
-    keyContext: ROUTE_METADATA_CONTEXT,
-  }
+const ROUTE_METADATA: SealedKind = {
+  keyPrefix: 'route',
+  recordType: 'route-metadata',
+  keyContext: ROUTE_METADATA_CONTEXT,
 }
-
-function routeBodyAAD(params: { userId: string; routeId: string }): AAD {
-  return {
-    userId: params.userId,
-    recordType: 'route-body',
-    recordId: params.routeId,
-    keyContext: ROUTE_BODY_CONTEXT,
-  }
+const ROUTE_BODY: SealedKind = {
+  keyPrefix: 'route-body',
+  recordType: 'route-body',
+  keyContext: ROUTE_BODY_CONTEXT,
 }
 
 export function encryptRouteMetadata(params: {
@@ -393,12 +390,7 @@ export function encryptRouteMetadata(params: {
   userId: string
   routeId: string
 }): string {
-  const key = deriveCollectionKey(params.seed, `route:${params.routeId}`)
-  return encryptEnvelopeString({
-    plaintext: JSON.stringify(params.metadata),
-    key,
-    aad: routeMetadataAAD({ userId: params.userId, routeId: params.routeId }),
-  })
+  return sealRecord(ROUTE_METADATA, params.metadata, { ...params, id: params.routeId })
 }
 
 export function decryptRouteMetadata(params: {
@@ -407,13 +399,7 @@ export function decryptRouteMetadata(params: {
   userId: string
   routeId: string
 }): RouteMetadata {
-  const key = deriveCollectionKey(params.seed, `route:${params.routeId}`)
-  const plaintext = decryptEnvelopeString({
-    envelope: params.envelope,
-    key,
-    aad: routeMetadataAAD({ userId: params.userId, routeId: params.routeId }),
-  })
-  return JSON.parse(plaintext) as RouteMetadata
+  return openRecord(ROUTE_METADATA, params.envelope, { ...params, id: params.routeId })
 }
 
 /** Encrypt a route body (user-e2ee routes only). Returns the envelope string. */
@@ -423,12 +409,7 @@ export function encryptRouteBody(params: {
   userId: string
   routeId: string
 }): string {
-  const key = deriveCollectionKey(params.seed, `route-body:${params.routeId}`)
-  return encryptEnvelopeString({
-    plaintext: JSON.stringify(params.body),
-    key,
-    aad: routeBodyAAD({ userId: params.userId, routeId: params.routeId }),
-  })
+  return sealRecord(ROUTE_BODY, params.body, { ...params, id: params.routeId })
 }
 
 export function decryptRouteBody<T = unknown>(params: {
@@ -437,11 +418,60 @@ export function decryptRouteBody<T = unknown>(params: {
   userId: string
   routeId: string
 }): T {
-  const key = deriveCollectionKey(params.seed, `route-body:${params.routeId}`)
-  const plaintext = decryptEnvelopeString({
-    envelope: params.envelope,
-    key,
-    aad: routeBodyAAD({ userId: params.userId, routeId: params.routeId }),
-  })
-  return JSON.parse(plaintext) as T
+  return openRecord<T>(ROUTE_BODY, params.envelope, { ...params, id: params.routeId })
+}
+
+// ── Saved trips ───────────────────────────────────────────────────────────
+//
+// Always end-to-end encrypted: both the name and the trip itself.
+
+export interface TripMetadata {
+  name?: string
+}
+
+const TRIP_METADATA: SealedKind = {
+  keyPrefix: 'trip',
+  recordType: 'trip-metadata',
+  keyContext: TRIP_METADATA_CONTEXT,
+}
+const TRIP_BODY: SealedKind = {
+  keyPrefix: 'trip-body',
+  recordType: 'trip-body',
+  keyContext: TRIP_BODY_CONTEXT,
+}
+
+export function encryptTripMetadata(params: {
+  metadata: TripMetadata
+  seed: Uint8Array
+  userId: string
+  tripId: string
+}): string {
+  return sealRecord(TRIP_METADATA, params.metadata, { ...params, id: params.tripId })
+}
+
+export function decryptTripMetadata(params: {
+  envelope: string
+  seed: Uint8Array
+  userId: string
+  tripId: string
+}): TripMetadata {
+  return openRecord(TRIP_METADATA, params.envelope, { ...params, id: params.tripId })
+}
+
+export function encryptTripBody(params: {
+  body: unknown
+  seed: Uint8Array
+  userId: string
+  tripId: string
+}): string {
+  return sealRecord(TRIP_BODY, params.body, { ...params, id: params.tripId })
+}
+
+export function decryptTripBody<T = unknown>(params: {
+  envelope: string
+  seed: Uint8Array
+  userId: string
+  tripId: string
+}): T {
+  return openRecord<T>(TRIP_BODY, params.envelope, { ...params, id: params.tripId })
 }

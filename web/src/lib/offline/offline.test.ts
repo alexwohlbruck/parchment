@@ -169,13 +169,16 @@ describe('buildLayerOptions', () => {
     expect(options[0].sources).toHaveLength(1)
   })
 
-  it('saves the merged pyramid once, and its own pyramid only for a feed outside it', () => {
+  it('saves each merged tier once, and its own pyramid only for a feed outside them', () => {
     const options = buildLayerOptions({
       ...base,
       portolan: {
         ...base.portolan,
-        feeds: [...base.portolan.feeds, { feed: 'amtrak', maxzoom: 15 }],
-        merged: { feeds: ['nyc'], maxzoom: 18, bounds: [-80, 35, -70, 45], version: 'v2' },
+        feeds: [...base.portolan.feeds, { feed: 'amtrak', maxzoom: 15 }, { feed: 'odd', maxzoom: 16 }],
+        merged: [
+          { tier: '_local', feeds: ['nyc'], maxzoom: 18, bounds: [-80, 35, -70, 45], version: 'v2' },
+          { tier: '_intercity', feeds: ['amtrak'], maxzoom: 15, version: 'v3' },
+        ],
         tileQuery: (url: string) => `${url}${url.includes('?') ? '&' : '?'}elevation=e`,
       },
       groups: [group({ id: 'transit', name: 'Transit' })],
@@ -184,11 +187,16 @@ describe('buildLayerOptions', () => {
     const transit = options.find(o => o.id === 'transit')!
     expect(transit.sources.map(s => [s.tiles[0], s.maxzoom, s.files])).toEqual([
       [
-        'https://api/proxy/portolan/_merged/{z}/{x}/{y}.mvt?v=v2&elevation=e',
+        'https://api/proxy/portolan/_local/{z}/{x}/{y}.mvt?v=v2&elevation=e',
         16,
-        ['https://api/proxy/portolan/_merged/tiles.json', 'https://api/proxy/portolan/_merged/style.json'],
+        ['https://api/proxy/portolan/_local/tiles.json', 'https://api/proxy/portolan/_local/style.json'],
       ],
-      ['https://api/proxy/portolan/amtrak/{z}/{x}/{y}.mvt?elevation=e', 15, ['https://api/proxy/portolan/amtrak/style.json']],
+      [
+        'https://api/proxy/portolan/_intercity/{z}/{x}/{y}.mvt?v=v3&elevation=e',
+        15,
+        ['https://api/proxy/portolan/_intercity/tiles.json', 'https://api/proxy/portolan/_intercity/style.json'],
+      ],
+      ['https://api/proxy/portolan/odd/{z}/{x}/{y}.mvt?elevation=e', 16, ['https://api/proxy/portolan/odd/style.json']],
     ])
     expect(transit.sources[0].bounds).toEqual([-80, 35, -70, 45])
     expect(transit.files).toEqual(['https://api/proxy/portolan/index.json'])

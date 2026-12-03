@@ -22,6 +22,7 @@ import {
   CornerUpRightIcon,
   DraftingCompassIcon,
   FrameIcon,
+  BookmarkIcon,
   GlobeIcon,
   HelpCircleIcon,
   HistoryIcon,
@@ -152,6 +153,12 @@ const gotoPages = (): {
     key: 'routes',
     library: true,
     icon: RouteIcon,
+  },
+  {
+    route: AppRoute.LIBRARY_TRIPS,
+    key: 'trips',
+    library: true,
+    icon: BookmarkIcon,
   },
   {
     route: AppRoute.LIBRARY_LAYERS,

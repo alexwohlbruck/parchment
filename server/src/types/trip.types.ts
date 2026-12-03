@@ -525,9 +525,3 @@ export interface TripPlanningError {
   mode?: Mode
   details?: any
 }
-
-export interface GTFSTimeUpdate {
-  delay?: number // seconds
-  time?: string // ISO timestamp
-  uncertainty?: number // seconds
-}

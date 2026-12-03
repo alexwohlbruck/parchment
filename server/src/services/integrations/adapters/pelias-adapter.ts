@@ -113,24 +113,6 @@ export class PeliasAdapter {
     address.neighborhood = props.neighbourhood || undefined
 
     // TODO: We may want server-side formatted address, but for now we will return raw address object for pelias
-    // // Only use the label as formatted address if we don't have street-level data
-    // // The label often includes the place name which contaminates the address
-    // if (address.street1) {
-    //   // Build our own formatted address from components to avoid place name contamination
-    //   const parts = []
-    //   if (address.street1) parts.push(address.street1)
-    //   if (address.locality) parts.push(address.locality)
-    //   if (address.region && address.postalCode) {
-    //     parts.push(`${address.region} ${address.postalCode}`)
-    //   } else if (address.region) {
-    //     parts.push(address.region)
-    //   } else if (address.postalCode) {
-    //     parts.push(address.postalCode)
-    //   }
-    //   if (address.country) parts.push(address.country)
-
-    //   address.formatted = parts.join(', ')
-    // }
 
     // Return null if no address components found
     return Object.keys(address).length > 0 ? address : null

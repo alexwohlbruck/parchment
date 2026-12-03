@@ -270,12 +270,6 @@ export interface TransitDataCapability {
     endTime?: string
     limit?: number
   }): Promise<TransitDeparture[]>
-
-  // TODO: Implement these endpoints
-  // getStops(options?: any): Promise<any[]>
-  // getRoutes(options?: any): Promise<any[]>
-  // getAgencies(options?: any): Promise<any[]>
-  // getTrips(options?: any): Promise<any[]>
 }
 
 /**

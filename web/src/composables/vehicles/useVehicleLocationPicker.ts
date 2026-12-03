@@ -19,20 +19,12 @@ import { mapEventBus } from '@/lib/event-bus'
 import { useVehiclesStore } from '@/stores/vehicles.store'
 import { useAppStore } from '@/stores/app.store'
 import { AppRoute } from '@/router/app-route'
-import type { MapEvents } from '@/types/map.types'
-
-type ClickHandler = (data: MapEvents['click']) => void
-
-let activeHandler: ClickHandler | null = null
-/** Whether we collapsed the panel instead of navigating away. */
-let panelWasHidden = false
-/** Where to navigate after pick/cancel for dialog routes. */
-let savedReturnTo: string | null = null
 
 export function useVehicleLocationPicker() {
   const vehiclesStore = useVehiclesStore()
   const router = useRouter()
   const appStore = useAppStore()
+  const session = vehiclesStore.pickSession
 
   /**
    * Start the pick-on-map flow for a vehicle.
@@ -52,7 +44,7 @@ export function useVehicleLocationPicker() {
     cancel()
 
     vehiclesStore.pickingLocationForVehicleId = vehicleId
-    savedReturnTo = returnTo
+    session.returnTo = returnTo
 
     // Determine if we're in a panel view (LeftSheet / BottomSheet) that
     // can be collapsed, or a dialog route that needs full navigation.
@@ -66,14 +58,14 @@ export function useVehicleLocationPicker() {
       // Collapse the panel to reveal the map. The route stays the same
       // so the panel content is preserved for when we expand it back.
       appStore.leftSheetHidden = true
-      panelWasHidden = true
+      session.panelWasHidden = true
     } else {
       // Dialog routes (e.g. settings): navigate away to reveal the map
       router.push('/')
     }
 
     // Set up the click override
-    activeHandler = async (data) => {
+    session.handler = async (data) => {
       const { lngLat } = data
       await vehiclesStore.updateVehicleLocation(
         vehicleId,
@@ -83,7 +75,7 @@ export function useVehicleLocationPicker() {
       returnToOrigin()
     }
 
-    mapEventBus.setOverride('click', activeHandler)
+    mapEventBus.setOverride('click', session.handler)
   }
 
   /**
@@ -100,8 +92,8 @@ export function useVehicleLocationPicker() {
    * For dialog routes: navigates to the saved returnTo path.
    */
   function returnToOrigin() {
-    const wasPanel = panelWasHidden
-    const returnPath = savedReturnTo
+    const wasPanel = session.panelWasHidden
+    const returnPath = session.returnTo
     cleanup()
     // Only navigate for dialog routes — panel views restore in place
     if (!wasPanel && returnPath) {
@@ -110,15 +102,15 @@ export function useVehicleLocationPicker() {
   }
 
   function cleanup() {
-    if (activeHandler) {
-      mapEventBus.removeOverride('click', activeHandler)
-      activeHandler = null
+    if (session.handler) {
+      mapEventBus.removeOverride('click', session.handler)
+      session.handler = null
     }
-    if (panelWasHidden) {
+    if (session.panelWasHidden) {
       appStore.leftSheetHidden = false
-      panelWasHidden = false
+      session.panelWasHidden = false
     }
-    savedReturnTo = null
+    session.returnTo = null
     vehiclesStore.pickingLocationForVehicleId = null
   }
 

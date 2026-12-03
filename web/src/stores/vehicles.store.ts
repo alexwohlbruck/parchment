@@ -1,4 +1,4 @@
-import { ref, computed } from 'vue'
+import { ref, computed, markRaw } from 'vue'
 import { defineStore } from 'pinia'
 import { useStorage } from '@vueuse/core'
 import * as vehiclesService from '@/services/vehicles/vehicles.service'
@@ -12,7 +12,16 @@ import {
   isQuietNetworkError,
 } from '@/lib/network-errors'
 import type { UserVehicle, LocationStaleness } from '@/types/trip.types'
+import type { MapEvents } from '@/types/map.types'
 import { getRoutingMode } from '@/lib/transit/vehicle-mode-mapping'
+
+export interface VehiclePickSession {
+  handler: ((data: MapEvents['click']) => void) | null
+  /** Whether the panel was collapsed instead of navigating away. */
+  panelWasHidden: boolean
+  /** Where to navigate after pick or cancel for dialog routes. */
+  returnTo: string | null
+}
 
 export const useVehiclesStore = defineStore('vehicles', () => {
   // Persisted: trip planning reads these, and a cold or offline start
@@ -23,6 +32,13 @@ export const useVehiclesStore = defineStore('vehicles', () => {
 
   /** When set, the map is in "pick location" mode for this vehicle */
   const pickingLocationForVehicleId = ref<string | null>(null)
+
+  /** The pick-on-map session in progress, kept out of reactive state. */
+  const pickSession: VehiclePickSession = markRaw({
+    handler: null,
+    panelWasHidden: false,
+    returnTo: null,
+  })
 
   const pickingVehicle = computed(() =>
     pickingLocationForVehicleId.value
@@ -126,6 +142,7 @@ export const useVehiclesStore = defineStore('vehicles', () => {
     error,
     pickingLocationForVehicleId,
     pickingVehicle,
+    pickSession,
     // Getters
     activeVehicles,
     getLocationStaleness,

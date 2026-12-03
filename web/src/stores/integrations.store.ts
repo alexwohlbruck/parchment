@@ -18,44 +18,6 @@ import {
   isIntegrationDegraded,
   markIntegrationDegraded,
 } from '@/lib/integrations/integration-health'
-import {
-  siFoursquare,
-  siGooglemaps,
-  siMapillary,
-  siOpenstreetmap,
-  siMapbox,
-  siTripadvisor,
-  siYelp,
-  siWikidata,
-  siWikipedia,
-  siWikimediacommons,
-} from 'simple-icons'
-
-const iconMap: Record<string, any> = {
-  [IntegrationId.GOOGLE_MAPS]: siGooglemaps,
-  [IntegrationId.PELIAS]: siOpenstreetmap,
-  [IntegrationId.GRAPHHOPPER]: siOpenstreetmap,
-  [IntegrationId.OVERPASS]: siOpenstreetmap,
-  [IntegrationId.YELP]: siYelp,
-  [IntegrationId.FOURSQUARE]: siFoursquare,
-  [IntegrationId.MAPILLARY]: siMapillary,
-  [IntegrationId.NOMINATIM]: siOpenstreetmap,
-  [IntegrationId.TRIPADVISOR]: siTripadvisor,
-  [IntegrationId.OPENTABLE]: null,
-  [IntegrationId.GEOAPIFY]: null,
-  [IntegrationId.MAPBOX]: siMapbox,
-  [IntegrationId.VALHALLA]: siOpenstreetmap,
-  [IntegrationId.WIKIDATA]: siWikidata,
-  [IntegrationId.WIKIPEDIA]: siWikipedia,
-  [IntegrationId.WIKIMEDIA]: siWikimediacommons,
-  [IntegrationId.OPENWEATHERMAP]: null, // Uses custom weather icon
-  [IntegrationId.OPENSTREETMAP]: siOpenstreetmap,
-  [IntegrationId.OPENSTREETMAP_ACCOUNT]: siOpenstreetmap,
-}
-
-const getIcon = (integrationId: string) => {
-  return iconMap[integrationId]
-}
 
 export const useIntegrationsStore = defineStore('integrations', () => {
   // Use null as default to distinguish "never fetched" from "fetched but empty"
@@ -298,7 +260,6 @@ export const useIntegrationsStore = defineStore('integrations', () => {
   }
 
   return {
-    getIcon,
     integrationConfigurations,
     configurations,
     availableIntegrations,

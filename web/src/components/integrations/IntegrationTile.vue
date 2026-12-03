@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getIntegrationIcon } from './integration-icons'
 import { Card } from '@/components/ui/card'
 import { useI18n } from 'vue-i18n'
 import { cn } from '@/lib/utils'
@@ -366,7 +367,7 @@ const statusColors = computed(() => {
 })
 
 const icon = computed(() => {
-  return integrationsStore.getIcon(props.integration.id)
+  return getIntegrationIcon(props.integration.id)
 })
 </script>
 

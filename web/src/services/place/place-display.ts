@@ -19,6 +19,7 @@ import {
   getSearchResultCategory,
   getSearchResultName,
   createSearchResultsRoute,
+  createBrandResultsRoute,
 } from '@/lib/search/search-result'
 import type { Translate } from '@/lib/i18n/translate.types'
 import { CURRENT_LOCATION_ID } from '@/lib/directions/current-location'
@@ -223,13 +224,7 @@ export function recentSearchRoute(entry: RecentSearchEntry): RouteLocationRaw {
     })
   }
   if (entry.kind === 'brand' && entry.brandKey) {
-    return {
-      name: AppRoute.SEARCH_RESULTS,
-      query: {
-        brandKey: entry.brandKey,
-        ...(entry.brandName ? { brandName: entry.brandName } : {}),
-      },
-    }
+    return createBrandResultsRoute(entry.brandKey, entry.brandName)
   }
   if (entry.kind === 'ask') {
     return { name: AppRoute.ASK, query: { q: entry.query, ...(entry.threadId ? { thread: entry.threadId } : {}) } }

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia'
 import { useVehiclesStore } from '@/stores/vehicles.store'
-import { useVehicleLocationPicker } from '@/composables/transit/useVehicleLocationPicker'
+import { useVehicleLocationPicker } from '@/composables/vehicles/useVehicleLocationPicker'
 import { VEHICLE_TYPE_LABELS } from '@/lib/transit/vehicle-mode-mapping'
 import type { VehicleType } from '@/types/trip.types'
 import { Button } from '@/components/ui/button'

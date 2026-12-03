@@ -15,7 +15,7 @@ import {
   createFeedbackPortalLogin,
   submitFeedback,
 } from '@/services/feedback.service'
-import { useFeedback } from '@/composables/integrations/useFeedback'
+import { useFeedback } from '@/composables/feedback/useFeedback'
 import FeedbackScreenshots from './FeedbackScreenshots.vue'
 
 const props = defineProps<{

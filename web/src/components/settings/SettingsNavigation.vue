@@ -14,7 +14,7 @@ import {
 } from '@/composables/settings/useSettingsIndex'
 import { useSettingsScrollTarget } from '@/composables/settings/useSettingsScrollTarget'
 import { getThemeColorGhostClasses } from '@/lib/color/theme-color'
-import IntegrationHealthDot from '@/components/integration/IntegrationHealthDot.vue'
+import IntegrationHealthDot from '@/components/integrations/IntegrationHealthDot.vue'
 
 const route = useRoute()
 const router = useRouter()

@@ -14,7 +14,7 @@ import type { ShowcaseEntry } from '@/embed/showcase-loader'
 import { friends, mayaLocation } from './fixtures/friends'
 
 const FriendCard = defineAsyncComponent(() => import('@/components/friends/FriendCard.vue'))
-const TrackersList = defineAsyncComponent(() => import('@/components/trackers/TrackersList.vue'))
+const VehicleList = defineAsyncComponent(() => import('@/components/vehicles/VehicleList.vue'))
 
 const STAMP = '2026-09-02T18:00:00.000Z'
 
@@ -89,7 +89,7 @@ export default {
                 ),
               ),
             ),
-            h(TabsContent, { value: 'trackers', class: 'pt-2' }, () => h(TrackersList)),
+            h(TabsContent, { value: 'trackers', class: 'pt-2' }, () => h(VehicleList)),
           ],
         ),
       ])

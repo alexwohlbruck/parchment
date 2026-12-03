@@ -81,7 +81,7 @@ import { createBrandResultsRoute, createSearchResultsRoute } from '@/lib/search/
 import { appEventBus } from '@/lib/event-bus'
 
 import { AppRoute } from '@/router/app-route'
-import ColorCommandArgumentOption from '@/components/palette/custom-items/ColorCommandArgumentOption.vue'
+import ColorCommandArgumentOption from '@/components/command/custom-items/ColorCommandArgumentOption.vue'
 import { useAskStore } from '@/stores/ask.store'
 import { isAskOffered } from '@/lib/ask/ask-access'
 

@@ -30,7 +30,7 @@ vi.mock('@/lib/toast', () => ({
   }),
 }))
 
-vi.mock('@/composables/integrations/useFeedback', () => ({
+vi.mock('@/composables/feedback/useFeedback', () => ({
   useFeedback: () => ({
     boards,
     portalLoginEnabled,

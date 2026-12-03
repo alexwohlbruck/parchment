@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import IntegrationCatalog from '@/components/integration/IntegrationCatalog.vue'
+import IntegrationCatalog from '@/components/integrations/IntegrationCatalog.vue'
 import { IntegrationScope } from '@/types/integrations.types'
 
 const { t } = useI18n()

@@ -14,7 +14,7 @@ import type { ShowcaseEntry } from '@/embed/showcase-loader'
 import { friends as fixtureFriends } from './fixtures/friends'
 
 const FriendCard = defineAsyncComponent(() => import('@/components/friends/FriendCard.vue'))
-const TrackersList = defineAsyncComponent(() => import('@/components/trackers/TrackersList.vue'))
+const VehicleList = defineAsyncComponent(() => import('@/components/vehicles/VehicleList.vue'))
 
 const STAMP = '2026-09-02T18:00:00.000Z'
 
@@ -57,7 +57,7 @@ export default {
     return () =>
       h('div', { class: 'flex flex-col gap-1 pointer-events-none select-none', inert: true }, [
         h(FriendCard, { friend, friendLocation: location, locationConfig: share }),
-        h(TrackersList),
+        h(VehicleList),
       ])
   },
 } satisfies ShowcaseEntry

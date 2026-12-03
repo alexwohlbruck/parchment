@@ -24,12 +24,12 @@ import { useResponsive } from '@/composables/useResponsive'
 import { Card } from '@/components/ui/card'
 
 import { ItemIcon } from '@/components/ui/item-icon'
-import IntegrationHealthDot from '@/components/integration/IntegrationHealthDot.vue'
+import IntegrationHealthDot from '@/components/integrations/IntegrationHealthDot.vue'
 import { AppRoute } from '@/router/app-route'
 import type { ThemeColor } from '@/lib/color/theme-color'
 import { recentPlaceIdentity, recentSearchIdentity } from '@/lib/recents'
 import { capitalize } from '@/lib/string'
-import Palette from '@/components/palette/Palette.vue'
+import CommandPalette from '@/components/command/CommandPalette.vue'
 import FrequentPlacesRow from '@/components/library/bookmarks/FrequentPlacesRow.vue'
 import { appEventBus } from '@/lib/event-bus'
 import { findScrollAncestor } from '@/lib/scroll-ancestor'
@@ -61,7 +61,7 @@ const emit = defineEmits<{ 'update:palette-focused': [value: boolean] }>()
 
 // The home sheet's middle detent rests just below the library.
 const { peekRef: libraryRef } = useSheetPeek()
-const paletteRef = ref<InstanceType<typeof Palette> | null>(null)
+const paletteRef = ref<InstanceType<typeof CommandPalette> | null>(null)
 const paletteFocused = ref(false)
 
 defineExpose({ exitSearch: () => paletteRef.value?.resetPalette() })
@@ -228,7 +228,7 @@ function navigateToRoute(routeName: AppRoute) {
     <div class="space-y-4 flex-1">
       <!-- Inline command palette -->
       <div class="relative rounded-xl bg-card">
-        <Palette
+        <CommandPalette
           ref="paletteRef"
           search-on-open
           fill

@@ -26,8 +26,8 @@ import {
   SIDEBAR_WIDTH,
 } from '@/components/ui/sidebar'
 import ParchmentLogo from '@/assets/parchment.svg?component'
-import AccountDropdown from '@/components/navigation/AccountDropdown.vue'
-import SidebarRecents from '@/components/navigation/SidebarRecents.vue'
+import AccountDropdown from '@/components/shell/nav/AccountDropdown.vue'
+import SidebarRecents from '@/components/shell/nav/SidebarRecents.vue'
 import {
   CornerUpRightIcon,
   SettingsIcon,
@@ -42,7 +42,7 @@ import {
   MessageCircleQuestionIcon,
   CloudDownloadIcon,
 } from 'lucide-vue-next'
-import UpdateBanner from '@/components/navigation/UpdateBanner.vue'
+import UpdateBanner from '@/components/shell/nav/UpdateBanner.vue'
 import SyncStatus from '@/components/sync/SyncStatus.vue'
 import RecoveryWordsHint from '@/components/identity/RecoveryWordsHint.vue'
 import { useHotkeys } from '@/composables/useHotkeys'
@@ -51,13 +51,13 @@ import { CommandName } from '@/stores/command/command.store'
 import { HotkeyId } from '@/stores/command/hotkey.store'
 import { Icon } from '@/types/app.types'
 import { Hotkey } from '@/types/command.types'
-import Palette from '@/components/palette/Palette.vue'
+import CommandPalette from '@/components/command/CommandPalette.vue'
 import { CommandDialog } from '@/components/ui/command'
 import { useCommandService } from '@/services/command/command.service'
 import ResponsiveHoverCard from '@/components/responsive/ResponsiveHoverCard.vue'
 import FeedbackDialog from '@/components/feedback/FeedbackDialog.vue'
-import IntegrationHealthDot from '@/components/integration/IntegrationHealthDot.vue'
-import { useFeedback } from '@/composables/integrations/useFeedback'
+import IntegrationHealthDot from '@/components/integrations/IntegrationHealthDot.vue'
+import { useFeedback } from '@/composables/feedback/useFeedback'
 import { useAskStore } from '@/stores/ask.store'
 import { useAuthStore } from '@/stores/auth.store'
 import { useAskService } from '@/services/ask/ask.service'
@@ -79,7 +79,7 @@ const { width: windowWidth, height: windowHeight } = useWindowSize()
 const paletteDialogOpen = ref(false)
 const feedbackDialogOpen = ref(false)
 const { available: feedbackAvailable } = useFeedback()
-const paletteDialogRef = ref<InstanceType<typeof Palette> | null>(null)
+const paletteDialogRef = ref<InstanceType<typeof CommandPalette> | null>(null)
 
 const isDashboard = computed(() => route.name === AppRoute.DASHBOARD)
 
@@ -320,7 +320,7 @@ defineExpose({
       modal
       class="top-[20%] bottom-auto"
     >
-      <Palette
+      <CommandPalette
         ref="paletteDialogRef"
         v-model:open="paletteDialogOpen"
         :show-hints="true"

@@ -37,7 +37,7 @@ export function useVehicleLocationPicker() {
   /**
    * Start the pick-on-map flow for a vehicle.
    *
-   * For panel views (Lookout, TrackerDetail, etc.) the panel is collapsed
+   * For panel views (Lookout, VehicleDetail, etc.) the panel is collapsed
    * in place — the route stays the same so the view is preserved. After
    * picking, the panel expands back to where it was.
    *

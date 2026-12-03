@@ -2,7 +2,7 @@
 import { useI18n } from 'vue-i18n'
 import { computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import IntegrationTile from '@/components/integration/IntegrationTile.vue'
+import IntegrationTile from '@/components/integrations/IntegrationTile.vue'
 import {
   SearchIcon,
   TriangleAlertIcon,

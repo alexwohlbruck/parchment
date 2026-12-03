@@ -7,7 +7,7 @@ import FriendsList from '@/components/friends/FriendsList.vue'
 import FriendInvitations from '@/components/friends/FriendInvitations.vue'
 import AddFriendDialog from '@/components/friends/AddFriendDialog.vue'
 import RecoveryWordsDialog from '@/components/identity/RecoveryWordsDialog.vue'
-import TrackersList from '@/components/trackers/TrackersList.vue'
+import VehicleList from '@/components/vehicles/VehicleList.vue'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Button } from '@/components/ui/button'
 import { UserPlusIcon } from 'lucide-vue-next'
@@ -102,7 +102,7 @@ function handleSetupIdentity() {
       </TabsContent>
 
       <TabsContent value="trackers" class="flex-1 pt-1.5">
-        <TrackersList />
+        <VehicleList />
       </TabsContent>
 
       <TabsContent value="invitations" class="flex-1 pt-3">

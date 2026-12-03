@@ -33,7 +33,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { useVehicleLocationPicker } from '@/composables/transit/useVehicleLocationPicker'
+import { useVehicleLocationPicker } from '@/composables/vehicles/useVehicleLocationPicker'
 import {
   CheckIcon,
   CrosshairIcon,

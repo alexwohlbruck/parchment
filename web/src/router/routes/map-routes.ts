@@ -27,12 +27,12 @@ export const mapRoute: RouteRecordRaw = {
     {
       path: '/offline',
       name: AppRoute.OFFLINE,
-      component: () => import('@/views/OfflineView.vue'),
+      component: () => import('@/views/ViewUnavailable.vue'),
     },
     {
       path: '/dashboard',
       name: AppRoute.DASHBOARD,
-      component: () => import('@/views/Dashboard.vue'),
+      component: () => import('@/views/dashboard/Dashboard.vue'),
       meta: {
         auth: true,
       },
@@ -114,7 +114,7 @@ export const mapRoute: RouteRecordRaw = {
     {
       path: '/location',
       name: AppRoute.MY_LOCATION,
-      component: () => import('@/views/location/MyLocation.vue'),
+      component: () => import('@/views/my-location/MyLocation.vue'),
     },
     {
       path: '/transit/route/:feedId/:routeId',
@@ -171,7 +171,7 @@ export const mapRoute: RouteRecordRaw = {
         {
           path: 'canvases',
           name: AppRoute.LIBRARY_CANVASES,
-          component: () => import('@/views/library/canvases/Canvases.vue'),
+          component: () => import('@/views/library/canvas/Canvases.vue'),
         },
         {
           path: 'trips',
@@ -209,7 +209,7 @@ export const mapRoute: RouteRecordRaw = {
     {
       path: '/canvases/:id',
       name: AppRoute.CANVAS_EDITOR,
-      component: () => import('@/views/library/canvases/CanvasEditor.vue'),
+      component: () => import('@/views/library/canvas/CanvasEditor.vue'),
       props: true,
       meta: {
         auth: true,
@@ -224,7 +224,7 @@ export const mapRoute: RouteRecordRaw = {
     {
       path: '/c/:token',
       name: AppRoute.CANVAS_PUBLIC,
-      component: () => import('@/views/library/canvases/PublicCanvas.vue'),
+      component: () => import('@/views/library/canvas/PublicCanvas.vue'),
       props: true,
       meta: {
         // A public link has to open for someone who isn't signed in —
@@ -242,18 +242,18 @@ export const mapRoute: RouteRecordRaw = {
     {
       path: '/routes/new',
       name: AppRoute.ROUTE_BUILDER,
-      component: () => import('@/views/routes/RouteBuilder.vue'),
+      component: () => import('@/views/library/routes/RouteBuilder.vue'),
     },
     {
       path: '/routes/:id/edit',
       name: AppRoute.ROUTE_BUILDER_EDIT,
-      component: () => import('@/views/routes/RouteBuilder.vue'),
+      component: () => import('@/views/library/routes/RouteBuilder.vue'),
       props: true,
     },
     {
       path: '/routes/:id',
       name: AppRoute.ROUTE_DETAIL,
-      component: () => import('@/views/routes/RouteDetail.vue'),
+      component: () => import('@/views/library/routes/RouteDetail.vue'),
       props: true,
     },
     {
@@ -276,7 +276,7 @@ export const mapRoute: RouteRecordRaw = {
     {
       path: '/lookout/tracker/:id',
       name: AppRoute.TRACKER_DETAIL,
-      component: () => import('@/views/trackers/TrackerDetail.vue'),
+      component: () => import('@/views/vehicles/VehicleDetail.vue'),
       props: true,
       meta: {
         auth: true,

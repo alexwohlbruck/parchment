@@ -47,10 +47,10 @@ import {
   CalendarIcon,
 } from 'lucide-vue-next'
 import Kbd from '@/components/ui/kbd/Kbd.vue'
-import IntegrationHealthDot from '@/components/integration/IntegrationHealthDot.vue'
+import IntegrationHealthDot from '@/components/integrations/IntegrationHealthDot.vue'
 import AboutDialog from '@/components/about/AboutDialog.vue'
 import FeedbackDialog from '@/components/feedback/FeedbackDialog.vue'
-import { useFeedback } from '@/composables/integrations/useFeedback'
+import { useFeedback } from '@/composables/feedback/useFeedback'
 
 const props = defineProps<{
   mini?: boolean

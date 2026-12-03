@@ -1,5 +1,7 @@
 import { expect, it, vi } from 'vitest'
-import { eyeOf, LandmarkLayer, rememberedFills } from './landmark-layer'
+import { eyeOf } from '@/lib/map/rendering/matrix'
+import { LandmarkLayer } from './landmark-layer'
+import { rememberedFills } from './landmark-tiles'
 import { LANDMARK_FLAVOR } from './landmarks'
 import { planCoverage } from './landmark-coverage'
 

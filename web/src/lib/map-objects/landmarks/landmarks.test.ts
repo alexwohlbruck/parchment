@@ -7,7 +7,7 @@ import { coasterTrackLayers, PROMOTED_REFS } from '@/lib/map-style/detail-layers
 import { buildMapStyle } from '@/lib/map-style/build'
 import { validateStyleMin } from '@maplibre/maplibre-gl-style-spec'
 import { registerForkSpec } from '@/lib/map-style/test-fork-spec'
-import { anchorMatrix, localMatrix } from './landmark-layer'
+import { anchorMatrix, localMatrix } from '@/lib/map/rendering/matrix'
 import { parseGlb, poseGlb, sampleChannel } from '@/lib/map-objects/glb.mjs'
 import { planCoverage } from './landmark-coverage'
 

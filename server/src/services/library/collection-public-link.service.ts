@@ -5,7 +5,7 @@ import { emit } from '../realtime/emit'
 import { PublicLink } from '../../types/library.types'
 import { bookmarks as bookmarksSchema } from '../../schema/library.schema'
 import { inArray } from 'drizzle-orm'
-import { randomBytes } from 'node:crypto'
+import { newPublicLinkToken } from './public-link-token'
 import { PublicLinkNotAllowedOnE2eeError } from './collection.errors'
 import { bookmarkSelectFields, getCollectionById } from './collections.service'
 
@@ -32,7 +32,7 @@ export async function createPublicLink(
   }
 
   // 32 random bytes → base64url (no padding). Plenty of entropy; unguessable.
-  const token = randomBytes(32).toString('base64url')
+  const token = newPublicLinkToken()
 
   const [updated] = await db
     .update(collections)

@@ -1,4 +1,5 @@
 import type { PublicLink } from '../../types/library.types'
+import { archivedAtValue } from './archive-sql'
 import { db } from '../../db'
 import {
   canvases,
@@ -7,9 +8,9 @@ import {
   type NewCanvas,
 } from '../../schema/canvases.schema'
 import type { CollectionScheme } from '../../schema/library.schema'
-import { and, eq, desc, getTableColumns, sql } from 'drizzle-orm'
+import { and, eq, desc, getTableColumns } from 'drizzle-orm'
 import { generateId } from '../../lib/id'
-import { randomBytes } from 'node:crypto'
+import { newPublicLinkToken } from './public-link-token'
 
 /**
  * Canvases service — persistence for user-built maps.
@@ -207,7 +208,7 @@ export async function createPublicLink(
     return { publicToken: canvas.publicToken, publicRole: 'viewer' }
   }
 
-  const token = randomBytes(32).toString('base64url')
+  const token = newPublicLinkToken()
   const [updated] = await db
     .update(canvases)
     .set({
@@ -265,7 +266,7 @@ export async function setCanvasArchived(
 ): Promise<CanvasSummary | undefined> {
   const [updated] = await db
     .update(canvases)
-    .set({ archivedAt: archived ? sql`coalesce(${canvases.archivedAt}, now())` : null })
+    .set({ archivedAt: archivedAtValue(canvases.archivedAt, archived) })
     .where(and(eq(canvases.id, id), eq(canvases.userId, userId)))
     .returning(canvasSummary)
   return updated

@@ -1,9 +1,10 @@
 import type { PublicLink } from '../../types/library.types'
+import { archivedAtValue } from './archive-sql'
 import { db } from '../../db'
 import { routes, Route, NewRoute, RouteBody } from '../../schema/routes.schema'
-import { and, eq, desc, sql } from 'drizzle-orm'
+import { and, eq, desc } from 'drizzle-orm'
 import { generateId } from '../../lib/id'
-import { randomBytes } from 'node:crypto'
+import { newPublicLinkToken } from './public-link-token'
 
 /**
  * Routes service — persistence for user-built custom routes.
@@ -108,7 +109,7 @@ export async function setRouteArchived(
 ): Promise<Route | undefined> {
   const [updated] = await db
     .update(routes)
-    .set({ archivedAt: archived ? sql`coalesce(${routes.archivedAt}, now())` : null })
+    .set({ archivedAt: archivedAtValue(routes.archivedAt, archived) })
     .where(and(eq(routes.id, id), eq(routes.userId, userId)))
     .returning()
   return updated
@@ -140,7 +141,7 @@ export async function createPublicLink(
     return { publicToken: route.publicToken, publicRole: 'viewer' }
   }
 
-  const token = randomBytes(32).toString('base64url')
+  const token = newPublicLinkToken()
   const [updated] = await db
     .update(routes)
     .set({

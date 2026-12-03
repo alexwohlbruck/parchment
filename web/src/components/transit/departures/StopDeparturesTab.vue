@@ -2,7 +2,7 @@
 import { safeHref } from '@/lib/safe-href'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { TransitDeparture, TransitStopInfo, WidgetResponse } from '@/types/place.types'
+import type { TransitDeparture, TransitStopInfo } from '@/types/place.types'
 import { WidgetType } from '@/types/place.types'
 import { ClockIcon, ExternalLinkIcon } from 'lucide-vue-next'
 import RealtimeIndicator from '@/components/transit/departures/RealtimeIndicator.vue'
@@ -17,7 +17,7 @@ import ServiceAlertBadge from '@/components/transit/alerts/ServiceAlertBadge.vue
 import { useTransitAlerts } from '@/composables/transit/useTransitAlerts'
 import { filterSkippedDepartures } from '@/lib/transit/alert-service-overrides'
 import { alertsFor, worstAlert } from '@/lib/transit/transit-alerts'
-import { api } from '@/lib/api'
+import { fetchWidget } from '@/services/place/place-widgets.service'
 import { useExternalLink } from '@/composables/useExternalLink'
 import { useTransitClock } from '@/composables/transit/useTransitClock'
 import {
@@ -220,11 +220,11 @@ async function loadLaterDepartures() {
   if (isLoadingMore.value || !props.widgetParams) return
   isLoadingMore.value = true
   try {
-    const response = await api.get<WidgetResponse<TransitStopInfo>>(
-      `/places/widgets/${WidgetType.TRANSIT}`,
-      { params: { ...props.widgetParams, window: String(EXPANDED_WINDOW_MINUTES) } },
-    )
-    laterDepartures.value = response.data.data.value?.departures || []
+    const widget = await fetchWidget<TransitStopInfo>(WidgetType.TRANSIT, {
+      ...props.widgetParams,
+      window: String(EXPANDED_WINDOW_MINUTES),
+    })
+    laterDepartures.value = widget.data.value?.departures || []
   } catch {
     // Leave the opening board in place — it's still valid, just shorter.
   } finally {

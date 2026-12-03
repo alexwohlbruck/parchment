@@ -2,7 +2,7 @@ import { OFFLINE_SOURCE_ID } from '@/lib/offline/offline-packages'
 import { shallowRef, triggerRef, watch, onUnmounted, type Ref } from 'vue'
 import axios from 'axios'
 import { useRoute } from 'vue-router'
-import { api } from '@/lib/api'
+import { fetchWidget as fetchPlaceWidget } from '@/services/place/place-widgets.service'
 import type { Place, WidgetDescriptor, WidgetResponse } from '@/types/place.types'
 import { WidgetDataType, WidgetType } from '@/types/place.types'
 import { isOffline } from '@/lib/connectivity'
@@ -107,14 +107,15 @@ export function useWidgets(place: Ref<Partial<Place> | null>) {
       return
     }
     try {
-      const response = await api.get<WidgetResponse>(
-        `/places/widgets/${descriptor.type}`,
-        { params: { ...descriptor.params, ...urlParams() }, signal },
+      const data = await fetchPlaceWidget(
+        descriptor.type,
+        { ...descriptor.params, ...urlParams() },
+        signal,
       )
 
       widgetStates.value.set(key, {
         loading: false,
-        data: response.data,
+        data,
         error: null,
       })
     } catch (e) {

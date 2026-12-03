@@ -7,7 +7,7 @@ import type {
   RelatedPlacesData,
 } from '@/types/place.types'
 import PlaceListItem from '@/components/place/card/PlaceListItem.vue'
-import { api } from '@/lib/api'
+import { fetchWidget } from '@/services/place/place-widgets.service'
 import { WidgetType } from '@/types/place.types'
 import PanelLayout from '@/components/sheet/layouts/PanelLayout.vue'
 import SheetPageHeader from '@/components/sheet/SheetPageHeader.vue'
@@ -51,11 +51,11 @@ async function loadMore() {
       ...(props.descriptor.params as Record<string, string>),
       offset: String(currentOffset.value),
     }
-    const response = await api.get<WidgetResponse<RelatedPlacesData>>(
-      `/places/widgets/${WidgetType.RELATED_PLACES}`,
-      { params },
+    const widget = await fetchWidget<RelatedPlacesData>(
+      WidgetType.RELATED_PLACES,
+      params,
     )
-    const newData = response.data.data.value as RelatedPlacesData
+    const newData = widget.data.value as RelatedPlacesData
     localChildren.value = [...localChildren.value, ...(newData.children || [])]
     hasMore.value = newData.hasMore ?? false
     currentOffset.value = localChildren.value.length

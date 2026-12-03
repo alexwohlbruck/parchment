@@ -18,8 +18,8 @@
  * before, which is a worse link rather than none.
  */
 import { reactive } from 'vue'
-import { proxyBase } from './portolan-client'
-import { feedsAt } from './portolan-bullets'
+import { proxyBase } from './portolan-client.service'
+import { feedsAt } from './portolan-bullets.service'
 
 /** `<feed-onestop>:<stop_id>` → `"node/123"`. */
 type StopIndex = Record<string, string>

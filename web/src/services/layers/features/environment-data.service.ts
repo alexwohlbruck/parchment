@@ -1,4 +1,4 @@
-import type { MapStrategy } from '@/services/map/providers/map.strategy'
+import type { MapStrategy } from '@/services/map/strategies/map-strategy'
 import { api } from '@/lib/api'
 import { onViewSettled } from '@/lib/map/camera/view-settled'
 

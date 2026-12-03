@@ -24,7 +24,7 @@ import { initVaulChromeWorkaround } from '@/components/sheet/vaul-chrome-workaro
 import { setupPWA } from '@/lib/platform/pwa'
 import { setMarkerAppContext } from '@/services/map/vue-marker'
 import { prefetchRouteChunks } from '@/router/chunk-prefetch'
-import '@/services/library/sync-bootstrap'
+import '@/services/library/mutation-handlers'
 
 import '@morev/vue-transitions/styles'
 import '@/styles/themes.css'

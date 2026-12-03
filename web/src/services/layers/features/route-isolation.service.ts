@@ -27,7 +27,7 @@ import {
   usePortolanTransitService,
   type PortolanDrawnRoute,
 } from '@/services/layers/features/portolan/portolan-transit.service'
-import { stopBulletsFor } from '@/services/layers/features/portolan/portolan-bullets'
+import { stopBulletsFor } from '@/services/transit/portolan/portolan-bullets.service'
 import {
   fadeTransitNetwork,
   networkDimOpacity,

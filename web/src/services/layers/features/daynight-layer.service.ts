@@ -1,5 +1,5 @@
 import type { Layer } from '@/types/map.types'
-import type { MapStrategy } from '@/services/map/providers/map.strategy'
+import type { MapStrategy } from '@/services/map/strategies/map-strategy'
 import { renderDayNightCanvas } from '@/lib/map-daynight/daynight-canvas'
 import { DAYNIGHT_LAYER_ID, DAYNIGHT_SOURCE_ID, MERCATOR_LATITUDE_LIMIT, NIGHT_LIGHTS_ATTRIBUTION, dayNightOpacity } from '@/lib/map-daynight/daynight'
 import { MapEngine, MapProjection } from '@/types/map.types'

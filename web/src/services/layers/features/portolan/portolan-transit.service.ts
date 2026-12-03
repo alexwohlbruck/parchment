@@ -52,7 +52,7 @@ import {
   isMergedSaved,
   proxyBase,
   type PortolanMerged,
-} from './portolan-client'
+} from '@/services/transit/portolan/portolan-client.service'
 import { watch } from 'vue'
 import { isOffline } from '@/lib/connectivity'
 import {
@@ -67,7 +67,7 @@ import router, { AppRoute } from '@/router'
 import { densifyLine } from '@/lib/geo/geo-densify'
 import { distanceToLine } from '@/lib/geo/geo-line'
 import { useLayersStore } from '@/stores/layers.store'
-import { MapStrategy } from '@/services/map/providers/map.strategy'
+import { MapStrategy } from '@/services/map/strategies/map-strategy'
 import { MapEngine, MapTheme } from '@/types/map.types'
 import { layerGroups } from '@/lib/map-style'
 import type { PortolanIndexEntry, PortolanStyleSet } from '@/types/portolan.types'
@@ -107,7 +107,7 @@ import { firstLabelLayerId } from '@/lib/transit/portolan/anchors'
 import { planMounts } from '@/lib/transit/portolan/mounts'
 import { resolveRouteRef, routeRefFor,
   bareRouteId,
-} from './portolan-routes'
+} from '@/services/transit/portolan/portolan-routes.service'
 import { mapPoiClickPolicy } from '@/lib/map/interaction/map-poi-interaction'
 import { useMapToolsStore } from '@/stores/map-tools.store'
 
@@ -1999,7 +1999,7 @@ function basemapLabelPaint() {
  * import in place, leaving nothing for a reader to notice.
  *
  * `lightPreset` is what the theme switch actually sets — see
- * mapbox.strategy's setMapTheme — and it is the same dial Standard's own
+ * mapbox-strategy's setMapTheme — and it is the same dial Standard's own
  * street labels change colour on. Reading it is not inference.
  */
 function mapboxIsDark(): boolean | undefined {

@@ -11,7 +11,7 @@ import {
   resetPortolanBullets,
   setPortolanRouteIndex,
   withCuratedLineColors,
-} from './portolan-bullets'
+} from './portolan-bullets.service'
 
 const NYC = { feed: 'northeast-corridor', maxzoom: 18, bounds: [-75.8, 39.3, -71.9, 42.2] }
 const SUBWAY = { feed: 'mta-subway', maxzoom: 18, bounds: [-74.26, 40.49, -73.7, 40.92] }

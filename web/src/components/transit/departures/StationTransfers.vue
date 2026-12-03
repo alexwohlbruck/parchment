@@ -16,7 +16,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import RouteBullet from '@/components/transit/bullets/RouteBullet.vue'
-import { bulletFor } from '@/services/layers/features/portolan/portolan-bullets'
+import { bulletFor } from '@/services/transit/portolan/portolan-bullets.service'
 import { getRouteBulletLabel } from '@/lib/transit/route-type'
 import type { StationLine } from '@/composables/transit/usePlaceTransitLines'
 import type { Dayjs } from 'dayjs'

@@ -32,7 +32,7 @@ import type {
   CreateBookmarkMutation,
   RemoveBookmarkMutation,
   UpdateBookmarkMutation,
-} from '@/services/library/bookmarks.sync'
+} from '@/services/library/bookmark-mutations'
 import { isSamePlace } from '@/lib/library/external-ids'
 
 /** Plain-JSON snapshot of a (possibly reactive) row, for queue payloads. */

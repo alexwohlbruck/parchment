@@ -7,11 +7,11 @@ import { WidgetType } from '@/types/place.types'
 import { ClockIcon, ExternalLinkIcon } from 'lucide-vue-next'
 import RealtimeIndicator from '@/components/transit/departures/RealtimeIndicator.vue'
 import RouteBullet from '@/components/transit/bullets/RouteBullet.vue'
-import { bulletFor, ensureBulletsAt } from '@/services/layers/features/portolan/portolan-bullets'
+import { bulletFor, ensureBulletsAt } from '@/services/transit/portolan/portolan-bullets.service'
 import {
   ensureStopIndexAt,
   osmForStop,
-} from '@/services/layers/features/portolan/portolan-stops'
+} from '@/services/transit/portolan/portolan-stops.service'
 import ServiceAlerts from '@/components/transit/alerts/ServiceAlerts.vue'
 import ServiceAlertBadge from '@/components/transit/alerts/ServiceAlertBadge.vue'
 import { useTransitAlerts } from '@/composables/transit/useTransitAlerts'

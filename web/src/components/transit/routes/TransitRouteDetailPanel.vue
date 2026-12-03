@@ -7,12 +7,12 @@ import {
   bulletFor,
   ensureBulletsAt,
   stopBulletsFor,
-} from '@/services/layers/features/portolan/portolan-bullets'
+} from '@/services/transit/portolan/portolan-bullets.service'
 import PanelLayout from '@/components/sheet/layouts/PanelLayout.vue'
 import {
   ensureStopIndexAt,
   osmForStop,
-} from '@/services/layers/features/portolan/portolan-stops'
+} from '@/services/transit/portolan/portolan-stops.service'
 import RealtimeIndicator from '@/components/transit/departures/RealtimeIndicator.vue'
 import ServiceAlerts from '@/components/transit/alerts/ServiceAlerts.vue'
 import { useTransitAlerts } from '@/composables/transit/useTransitAlerts'

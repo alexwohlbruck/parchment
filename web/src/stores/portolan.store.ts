@@ -3,7 +3,7 @@ import { computed, watch } from 'vue'
 import { useLayersStore } from '@/stores/layers.store'
 import { useLayerAppearanceStore } from '@/stores/layer-appearance.store'
 import { useMapTimeStore } from '@/stores/map-time.store'
-import type { MapStrategy } from '@/services/map/providers/map.strategy'
+import type { MapStrategy } from '@/services/map/strategies/map-strategy'
 import { usePortolanTransitService } from '@/services/layers/features/portolan/portolan-transit.service'
 import {
   CLASS_GROUP_ROW_ID_PREFIX,

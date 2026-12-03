@@ -6,7 +6,7 @@ const post = vi.fn()
 const planOffline = vi.fn()
 vi.mock('@/lib/api', () => ({ api: { post: (...args: unknown[]) => post(...args) } }))
 vi.mock('@/services/offline/offline-engine.service', () => ({ planOffline: (...args: unknown[]) => planOffline(...args) }))
-vi.mock('@/services/layers/features/portolan/portolan-bullets', () => ({ withCuratedTripColors: (trips: unknown) => trips }))
+vi.mock('@/services/transit/portolan/portolan-bullets.service', () => ({ withCuratedTripColors: (trips: unknown) => trips }))
 
 const { requestReroute } = await import('./reroute.service')
 

@@ -14,7 +14,7 @@
 
 import type { Layer } from '@/types/map.types'
 import { NON_OVERLAY_LAYER_TYPES } from '@/types/map.types'
-import { MapStrategy } from '@/services/map/providers/map.strategy'
+import { MapStrategy } from '@/services/map/strategies/map-strategy'
 import { toRaw } from 'vue'
 import { isTransitStopLayer } from '@/lib/transit/transitland-layers'
 

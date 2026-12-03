@@ -4,7 +4,7 @@ import type { GeoJSONSource, Map as MaplibreMap, MapLayerMouseEvent } from 'mapl
 import type { PoiBadgeColors } from '@/lib/map-style/build'
 import { ensurePoiBadge, spriteLoaded } from '@/lib/map-style/badge-art'
 import { basemapPoiLook } from '@/lib/map/style/basemap-poi-look'
-import type { MapStrategy } from '@/services/map/providers/map.strategy'
+import type { MapStrategy } from '@/services/map/strategies/map-strategy'
 import type { LngLat } from '@/types/map.types'
 
 const SOURCE = 'guidance-results'

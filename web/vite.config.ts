@@ -15,7 +15,7 @@ const host = process.env.TAURI_DEV_HOST
 /**
  * Ship the chunk MapLibre's worker imports, under a content-hashed name.
  *
- * `maplibre.strategy.ts` pulls the worker in with `?url`, which copies the file
+ * `maplibre-strategy.ts` pulls the worker in with `?url`, which copies the file
  * verbatim and hands back its URL. Verbatim means its own
  * `import ... from './maplibre-gl-shared.mjs'` is left exactly as written, and
  * Rollup never sees it, so that sibling is never emitted. The dev server gets

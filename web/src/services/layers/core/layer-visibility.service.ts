@@ -12,7 +12,7 @@ import {
   MapColorTheme,
   NON_OVERLAY_LAYER_TYPES,
 } from '@/types/map.types'
-import { MapStrategy } from '@/services/map/providers/map.strategy'
+import { MapStrategy } from '@/services/map/strategies/map-strategy'
 import { useThemeStore } from '@/stores/theme.store'
 
 export function useLayerVisibilityService() {

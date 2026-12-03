@@ -6,6 +6,6 @@
  * that created it. Registering these lazily (from the feature's own
  * service) meant the entry could outlive its handler and be dropped.
  */
-import './bookmarks.sync'
-import './canvases.sync'
-import './routes.sync'
+import './bookmark-mutations'
+import './canvas-mutations'
+import './route-mutations'

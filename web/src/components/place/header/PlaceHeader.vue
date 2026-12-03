@@ -25,7 +25,7 @@ import {
 } from '@/composables/transit/usePlaceTransitLines'
 import RouteBullet from '@/components/transit/bullets/RouteBullet.vue'
 import { getRouteBulletLabel } from '@/lib/transit/route-type'
-import { bulletFor, ensureBulletsAt } from '@/services/layers/features/portolan/portolan-bullets'
+import { bulletFor, ensureBulletsAt } from '@/services/transit/portolan/portolan-bullets.service'
 import {
   Tooltip,
   TooltipContent,

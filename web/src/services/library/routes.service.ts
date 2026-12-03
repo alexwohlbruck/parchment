@@ -15,7 +15,7 @@ import type {
   DeleteRouteMutation,
   RouteUpdates,
   UpdateRouteMutation,
-} from '@/services/library/routes.sync'
+} from '@/services/library/route-mutations'
 import { getSeed } from '@/lib/identity/key-storage'
 import { useAuthStore } from '@/stores/auth.store'
 import { useRoutesStore } from '@/stores/library/routes.store'

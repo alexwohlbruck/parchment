@@ -10,7 +10,7 @@ const get = vi.fn()
 vi.mock('@/lib/api', () => ({ api: { get: (...args: any[]) => get(...args) } }))
 
 const { bareRouteId, resetResolvedRoutes, resolveRouteRef, routeRefFor } = await import(
-  './portolan-routes'
+  './portolan-routes.service'
 )
 
 const CAT = { route: '2', mode: 'metro', _feed: 'mta-subway' }

@@ -12,7 +12,7 @@ import { attachCampusLabels } from '@/services/map/campus-labels.service'
 import { attachChartPaper } from '@/services/map/chart-paper.service'
 import { attachIndoorTerrain } from '@/services/map/indoor-terrain.service'
 import { attachIndoorFlights } from '@/services/map/indoor-flights.service'
-import { MapStrategy } from '@/services/map/providers/map.strategy'
+import { MapStrategy } from '@/services/map/strategies/map-strategy'
 import {
   Map as MaplibreMap,
   GeolocateControl,
@@ -73,7 +73,7 @@ import { parsePlanetilerOsmId } from '@/lib/map/interaction/osm-feature-id'
 import { useMapStore } from '@/stores/map.store'
 import { useMapToolsStore } from '@/stores/map-tools.store'
 import { createPegmanLayers, updatePegmanData } from '@/lib/street-view/pegman'
-import { TripGroup } from '@/services/map/providers/layer-group'
+import { TripGroup } from '@/services/map/strategies/layer-group'
 import { GUIDANCE_ROUTE_SOURCE } from '@/services/guidance/guidance-route-layer'
 import { Component, watch } from 'vue'
 import { createVueMarkerElement } from '@/services/map/vue-marker'

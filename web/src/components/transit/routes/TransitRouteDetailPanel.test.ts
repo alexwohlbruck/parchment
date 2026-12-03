@@ -15,7 +15,7 @@ vi.mock('@/lib/api', () => ({
   api: { get: vi.fn(() => new Promise(() => {})) },
 }))
 
-vi.mock('@/services/layers/features/portolan/portolan-bullets', () => ({
+vi.mock('@/services/transit/portolan/portolan-bullets.service', () => ({
   bulletFor: () => null,
   // no curated styles: every bullet is the feed's own name and colours
   stopBulletsFor: (routes: any[]) =>

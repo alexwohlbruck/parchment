@@ -5,7 +5,7 @@
  * and transit stop click handlers for navigation.
  */
 
-import { MapStrategy } from '@/services/map/providers/map.strategy'
+import { MapStrategy } from '@/services/map/strategies/map-strategy'
 import { useRouter } from 'vue-router'
 import { AppRoute } from '@/router'
 import { mapPoiClickPolicy } from '@/lib/map/interaction/map-poi-interaction'

@@ -32,7 +32,7 @@ import { useLayersStore } from '@/stores/layers.store'
 import { useBookmarksStore } from '@/stores/library/bookmarks.store'
 import { useEncryptedPointsStore } from '@/stores/library/encrypted-points.store'
 import { useCollectionsStore } from '@/stores/library/collections.store'
-import type { MapStrategy } from '@/services/map/providers/map.strategy'
+import type { MapStrategy } from '@/services/map/strategies/map-strategy'
 import { NON_OVERLAY_LAYER_TYPES, type Layer } from '@/types/map.types'
 import type {
   CanvasAnnotation,

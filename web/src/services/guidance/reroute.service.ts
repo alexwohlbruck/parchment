@@ -4,7 +4,7 @@ import type { RouteEdgeSegment, RouteInstruction } from '@/types/directions.type
 import type { RouteMetrics } from '@/lib/guidance/alternatives'
 import type { TripOption } from '@/types/directions.types'
 import { mapCandidate } from '@/lib/directions/trip-response'
-import { withCuratedTripColors } from '@/services/layers/features/portolan/portolan-bullets'
+import { withCuratedTripColors } from '@/services/transit/portolan/portolan-bullets.service'
 import { getNetworkErrorKind, isRetriableNetworkError } from '@/lib/network-errors'
 import { planOffline } from '@/services/offline/offline-engine.service'
 

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { MapStrategy } from '@/services/map/providers/map.strategy'
+import type { MapStrategy } from '@/services/map/strategies/map-strategy'
 import { MapEngine, MapProjection, type Layer } from '@/types/map.types'
 import { setMapTime } from '@/services/map/map-time.service'
 import { useDayNightLayerService } from './daynight-layer.service'

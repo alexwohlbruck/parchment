@@ -11,7 +11,7 @@ import { getPlaceRoute, getTransitStopRoute } from '@/lib/place/place-route'
 import {
   ensureStopIndexAt,
   osmForStop,
-} from '@/services/layers/features/portolan/portolan-stops'
+} from '@/services/transit/portolan/portolan-stops.service'
 import {
   Building2Icon,
   ChevronsRightIcon,

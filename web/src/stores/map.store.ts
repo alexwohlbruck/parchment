@@ -20,7 +20,7 @@ import {
   ShadowMode,
   MAP_STYLE_IDS,
 } from '@/types/map.types'
-import { MapStrategy } from '@/services/map/providers/map.strategy'
+import { MapStrategy } from '@/services/map/strategies/map-strategy'
 import { useStorage } from '@vueuse/core'
 import type { IndoorFocus } from '@/lib/indoor/indoor-venue'
 import { resolveHdRoads } from '@/lib/map-style/hd-roads'

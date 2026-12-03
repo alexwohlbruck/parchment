@@ -60,10 +60,10 @@ import { useIntegrationsStore } from '@/stores/integrations.store'
 import { IntegrationId } from '@/types/integrations.types'
 import { createSharedComposable, tryOnScopeDispose } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
-import type { MapboxStrategy } from '@/services/map/providers/mapbox.strategy'
-import { MaplibreStrategy } from '@/services/map/providers/maplibre.strategy'
+import type { MapboxStrategy } from '@/services/map/strategies/mapbox-strategy'
+import { MaplibreStrategy } from '@/services/map/strategies/maplibre-strategy'
 import { mapEventBus } from '@/lib/event-bus'
-import { MapStrategy } from '@/services/map/providers/map.strategy'
+import { MapStrategy } from '@/services/map/strategies/map-strategy'
 import { AppRoute } from '@/router'
 import { useRouter } from 'vue-router'
 import { ref, watch, computed, Component } from 'vue'
@@ -87,7 +87,7 @@ let mapboxStrategyClass: typeof MapboxStrategy | undefined
 /** Loads the engine's code if it isn't loaded yet; undefined when it is. */
 function loadMapEngine(mapEngine: MapEngine): Promise<void> | undefined {
   if (mapEngine !== MapEngine.MAPBOX || mapboxStrategyClass) return undefined
-  return import('@/services/map/providers/mapbox.strategy').then(m => {
+  return import('@/services/map/strategies/mapbox-strategy').then(m => {
     mapboxStrategyClass = m.MapboxStrategy
   })
 }

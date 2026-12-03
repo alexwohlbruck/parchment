@@ -18,11 +18,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { ChevronRightIcon } from 'lucide-vue-next'
 import RealtimeIndicator from '@/components/transit/departures/RealtimeIndicator.vue'
 import RouteBullet from '@/components/transit/bullets/RouteBullet.vue'
-import { bulletFor, ensureBulletsAt } from '@/services/layers/features/portolan/portolan-bullets'
+import { bulletFor, ensureBulletsAt } from '@/services/transit/portolan/portolan-bullets.service'
 import {
   ensureStopIndexAt,
   osmForStop,
-} from '@/services/layers/features/portolan/portolan-stops'
+} from '@/services/transit/portolan/portolan-stops.service'
 import { usePlaceTabs } from '@/composables/place/usePlaceTabs'
 import { useTransitClock } from '@/composables/transit/useTransitClock'
 import {

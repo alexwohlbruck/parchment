@@ -1,4 +1,4 @@
-import { MapStrategy } from '@/services/map/providers/map.strategy'
+import { MapStrategy } from '@/services/map/strategies/map-strategy'
 import { onRotationGestureSettled } from '@/lib/map/camera/rotation-gesture'
 // `IndoorControl` is only reachable through the default export — mapbox-gl's
 // typings don't re-export the experimental indoor API as a named binding.

@@ -4,7 +4,7 @@ import { computed, onMounted, onUnmounted, onActivated, useTemplateRef, watch, n
 import { useMapStore } from '@/stores/map.store'
 import { useIntegrationsStore } from '@/stores/integrations.store'
 import { useMapService } from '@/services/map/map.service'
-import { MapStrategy } from '@/services/map/providers/map.strategy'
+import { MapStrategy } from '@/services/map/strategies/map-strategy'
 import { MapEngine } from '@/types/map.types'
 import { IntegrationId } from '@/types/integrations.types'
 

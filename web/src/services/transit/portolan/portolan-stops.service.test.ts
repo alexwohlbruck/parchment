@@ -7,8 +7,8 @@
  * passageway. Only portolan's own join is exact.
  */
 import { describe, test, expect, beforeEach } from 'vitest'
-import { osmForStop, resetPortolanStops, setPortolanStopIndex } from './portolan-stops'
-import { resetPortolanBullets } from './portolan-bullets'
+import { osmForStop, resetPortolanStops, setPortolanStopIndex } from './portolan-stops.service'
+import { resetPortolanBullets } from './portolan-bullets.service'
 
 const NYC = { feed: 'nyc-subway', bounds: [-74.3, 40.5, -73.6, 40.95], maxzoom: 16 }
 

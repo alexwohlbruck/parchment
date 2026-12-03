@@ -15,7 +15,7 @@ import type {
   DeleteCanvasMutation,
   SaveCanvasBodyMutation,
   UpdateCanvasMutation,
-} from '@/services/library/canvases.sync'
+} from '@/services/library/canvas-mutations'
 import { getSeed } from '@/lib/identity/key-storage'
 import { useAuthStore } from '@/stores/auth.store'
 import { useCanvasesStore } from '@/stores/library/canvases.store'

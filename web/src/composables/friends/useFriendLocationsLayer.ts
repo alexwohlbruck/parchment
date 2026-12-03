@@ -4,7 +4,7 @@
  * Manages the friend-locations feature globally: hydrates state when the
  * map layer becomes visible and keeps the broadcaster following the
  * sharing settings. Realtime push of friends' locations is handled by
- * `useFriendLocations.realtime.ts` regardless of layer visibility.
+ * `friend-locations-realtime.ts` regardless of layer visibility.
  */
 
 import { watch, computed } from 'vue'

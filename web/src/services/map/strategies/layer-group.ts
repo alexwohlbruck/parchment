@@ -1,5 +1,5 @@
 import { ROUTE_BAND } from '@/lib/map/style/route-band'
-import { MapStrategy } from '@/services/map/providers/map.strategy'
+import { MapStrategy } from '@/services/map/strategies/map-strategy'
 import { haversineMeters } from '@/lib/geo/geo-line'
 import {
   TripOption as Trip,

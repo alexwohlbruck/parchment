@@ -2,7 +2,7 @@
 
 import { computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import type { MapStrategy } from '@/services/map/providers/map.strategy'
+import type { MapStrategy } from '@/services/map/strategies/map-strategy'
 import type { Layer } from '@/types/map.types'
 import type { Bookmark } from '@/types/library.types'
 import { useCollectionsStore } from '@/stores/library/collections.store'

@@ -61,7 +61,7 @@ function maplibreFont(font: string): string {
  *
  * `measure-light` reads the basemap's light preset, which Mapbox alone has.
  * The app sets that preset from the theme and nothing else — `day` or `night`,
- * never `dawn` or `dusk` (see `setMapTheme` in `mapbox.strategy.ts`) — so on
+ * never `dawn` or `dusk` (see `setMapTheme` in `mapbox-strategy.ts`) — so on
  * MapLibre the theme answers the same question exactly, and a ramp over it
  * collapses to whichever end the theme picks.
  *

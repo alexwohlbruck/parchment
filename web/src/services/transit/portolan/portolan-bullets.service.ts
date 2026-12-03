@@ -26,7 +26,7 @@ import {
   proxyBase,
   ensureRegions,
   _resetRegionsForTest,
-} from './portolan-client'
+} from './portolan-client.service'
 import { orderBullets } from '@/lib/transit/transit-bullets'
 import { splitFeedId } from '@/lib/transit/transit-alerts'
 import { portolanClassOf } from '@/lib/transit/portolan/portolan-class'

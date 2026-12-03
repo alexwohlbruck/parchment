@@ -27,7 +27,7 @@
  * does not come out as a repeating pattern.
  */
 import { DETAIL_SOURCE, TREE_TILES, TREE_ROW_TILES } from '@/lib/map-style/detail-layers'
-import type { ObjectInstance, ObjectSourceSpec } from '@/lib/map-objects/object-layer'
+import type { ObjectInstance, ObjectSourceSpec } from '@/lib/map-objects/object.types'
 import { hash, lerp, pick, tagged } from '@/lib/map-objects/vary'
 import { METERS_PER_DEGREE } from '@/lib/geo/earth'
 

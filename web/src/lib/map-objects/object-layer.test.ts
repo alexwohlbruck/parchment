@@ -1,6 +1,7 @@
 import { describe, test, expect } from 'vitest'
 import { OBJECT_MODELS } from './object-catalogue'
-import { FAR_SUFFIX, groundPlane, project, shadowModel } from './object-layer'
+import { FAR_SUFFIX, shadowModel } from './object-models'
+import { groundPlane, project } from './object-projection'
 import { MercatorCoordinate } from 'maplibre-gl'
 
 describe('projection', () => {

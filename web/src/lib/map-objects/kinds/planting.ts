@@ -11,7 +11,7 @@
 import { sourceFeatures, sourceFeatureSteps } from '@/lib/map/rendering/source-features'
 import { SOURCE as BASEMAP_SOURCE } from '@/lib/map-style/build'
 import { DETAIL_SOURCE, OBJECT_AREA_TILES, PARKING_TILES, PITCH_TILES } from '@/lib/map-style/detail-layers'
-import type { ObjectInstance, ObjectSourceSpec } from '@/lib/map-objects/object-layer'
+import type { ObjectInstance, ObjectSourceSpec } from '@/lib/map-objects/object.types'
 import { EQUATOR_CIRCUMFERENCE_M } from '@/lib/geo/earth'
 
 /** One mercator metre: a metre of ground at the equator, about 0.8 m at US latitudes. */

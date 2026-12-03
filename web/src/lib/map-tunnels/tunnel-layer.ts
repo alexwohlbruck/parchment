@@ -13,7 +13,7 @@
  */
 import { styleLight } from '@/lib/map/lighting/style-light'
 import { MercatorCoordinate } from 'maplibre-gl'
-import { translate } from '@/lib/map-objects/object-layer'
+import { translate } from '@/lib/map/rendering/matrix'
 import { along, holds, type Bounds, type Mesh, type Point } from '@/lib/map-decks/decks'
 import { BANK, footprint, type Footprint } from '@/lib/map-terrain/footprint-carve'
 import { cutCarving, type TerrainCarver } from '@/lib/map-terrain/terrain-carver'

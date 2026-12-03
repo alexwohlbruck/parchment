@@ -4,7 +4,7 @@
  * enough to follow the terrain, so a field costs a few hundred 12-triangle instances.
  */
 import { DETAIL_SOURCE, OBJECT_AREA_TILES } from '@/lib/map-style/detail-layers'
-import type { ObjectInstance, ObjectSourceSpec } from '@/lib/map-objects/object-layer'
+import type { ObjectInstance, ObjectSourceSpec } from '@/lib/map-objects/object.types'
 import { bearingOf } from './furniture'
 import {
   MERCATOR_METRE,

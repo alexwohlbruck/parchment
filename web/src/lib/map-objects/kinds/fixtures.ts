@@ -4,7 +4,7 @@
  */
 import { DETAIL_SOURCE } from '@/lib/map-style/detail-layers'
 import { ROAD_GLYPH_TILES } from '@/lib/map-style/road-markings'
-import type { ObjectInstance, ObjectSourceSpec } from '@/lib/map-objects/object-layer'
+import type { ObjectInstance, ObjectSourceSpec } from '@/lib/map-objects/object.types'
 import { FIXTURE_HEIGHTS } from './fixture-sizes.mjs'
 
 export const FIXTURE_MODELS = Object.fromEntries(Object.keys(FIXTURE_HEIGHTS).map(name => [name, `/models/${name}.glb`]))

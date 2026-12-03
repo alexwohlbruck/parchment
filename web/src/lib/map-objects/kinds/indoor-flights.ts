@@ -2,7 +2,7 @@
 import { FLIGHT_MODEL_HEIGHT, FLIGHT_RISE } from '@/lib/indoor/indoor-sizes.mjs'
 import { EXTERIOR_LEVEL, INDOOR_MAP_TILES, INDOOR_SOURCE, INDOOR_STATE } from '@/lib/map-style/indoor-layers'
 import type { FlavorId } from '@/lib/map-style/build'
-import type { ObjectInstance, ObjectPalette, ObjectSourceSpec } from '@/lib/map-objects/object-layer'
+import type { ObjectInstance, ObjectPalette, ObjectSourceSpec } from '@/lib/map-objects/object.types'
 import models from '@/lib/map-objects/models.json'
 
 export const INDOOR_FLIGHT_MODELS: Record<string, string> = Object.fromEntries(

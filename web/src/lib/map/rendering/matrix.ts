@@ -55,3 +55,14 @@ export function localMatrix(bearingDeg: number, scale: number): Float32Array {
     -s, c, 0, // Z
   ])
 }
+
+/** `matrix * translate(origin)`, without pulling in a matrix library. */
+export function translate(matrix: ArrayLike<number>, origin: [number, number, number]): Float32Array {
+  const out = new Float32Array(16)
+  for (let i = 0; i < 16; i++) out[i] = matrix[i]
+  const [x, y, z] = origin
+  for (let i = 0; i < 4; i++) {
+    out[12 + i] = matrix[i] * x + matrix[4 + i] * y + matrix[8 + i] * z + matrix[12 + i]
+  }
+  return out
+}

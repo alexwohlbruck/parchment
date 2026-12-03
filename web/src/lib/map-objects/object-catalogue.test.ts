@@ -20,7 +20,8 @@ import { SOLAR_MODELS } from '@/lib/map-objects/kinds/solar'
 import { GOLF_MODELS } from '@/lib/map-objects/kinds/golf'
 import { CATALOGUE_MODELS, OBJECT_MODELS, OBJECT_SOLID } from './object-catalogue'
 import { objectPalette } from './object-palette'
-import { FAR_SUFFIX, FRONT_FACE, nearOf } from './object-layer'
+import { FAR_SUFFIX, nearOf } from './object-models'
+import { FRONT_FACE } from './object-layer'
 import { MODELS, load } from './test-models'
 
 const ALL = Object.keys({ ...TREE_MODELS, ...FURNITURE_MODELS, ...SPORT_MODELS, ...GOLF_MODELS, ...LINE_MODELS, ...POWER_MODELS, ...AREA_MODELS, ...SOLAR_MODELS })

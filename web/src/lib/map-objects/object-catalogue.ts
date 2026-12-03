@@ -6,7 +6,7 @@
  * named by role, and a spec saying how a feature becomes an instance — and then
  * it is listed here.
  */
-import { type ObjectSourceSpec } from './object-layer'
+import { type ObjectSourceSpec } from './object.types'
 import models from './models.json'
 import pack from './model-pack.json'
 import { TREE_MODELS, TREE_OBJECTS, TREE_ROW_OBJECTS } from '@/lib/map-objects/kinds/trees'

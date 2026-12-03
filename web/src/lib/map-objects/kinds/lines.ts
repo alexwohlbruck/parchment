@@ -7,7 +7,7 @@
  * inside its own tile.
  */
 import { DETAIL_SOURCE, OBJECT_LINE_TILES } from '@/lib/map-style/detail-layers'
-import type { ObjectInstance, ObjectSourceSpec } from '@/lib/map-objects/object-layer'
+import type { ObjectInstance, ObjectSourceSpec } from '@/lib/map-objects/object.types'
 import { bearingOf } from './furniture'
 import { cellHash } from './planting'
 import { tagged } from '@/lib/map-objects/vary'

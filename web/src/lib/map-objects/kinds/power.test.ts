@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { powerInstance, powerNetwork, type PowerPlacement } from './power'
-import { project, unproject, type ObjectInstance } from '@/lib/map-objects/object-layer'
+import { project, unproject } from '@/lib/map-objects/object-projection'
+import { type ObjectInstance } from '@/lib/map-objects/object.types'
 import { METRES_PER_DEGREE, measure } from '@/lib/map-objects/tile-lines'
 import STRUCTURES from './power-structures.json'
 

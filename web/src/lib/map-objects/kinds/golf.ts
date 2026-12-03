@@ -2,7 +2,7 @@
 import { sourceFeatures } from '@/lib/map/rendering/source-features'
 import { booleanPointInPolygon } from '@turf/turf'
 import { DETAIL_SOURCE, GOLF_FLAG_MINZOOM, GOLF_TILES } from '@/lib/map-style/detail-layers'
-import type { ObjectInstance, ObjectSourceSpec } from '@/lib/map-objects/object-layer'
+import type { ObjectInstance, ObjectSourceSpec } from '@/lib/map-objects/object.types'
 import { hash } from '@/lib/map-objects/vary'
 
 export const GOLF_MODELS = {

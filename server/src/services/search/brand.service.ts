@@ -1,10 +1,8 @@
-import type { Place } from '../../types/place.types'
 import { integrationManager } from '../integrations'
 import {
   IntegrationCapabilityId,
   type BrandCatalogCapability,
   type BrandSummary,
-  type MapBounds,
 } from '../../types/integration.types'
 import { fetchWikidataBrandMeta } from '../integrations/wikidata/wikidata.service'
 import {

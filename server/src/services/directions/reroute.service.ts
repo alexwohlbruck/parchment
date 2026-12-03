@@ -1,16 +1,10 @@
 import { routingService } from './routing.service'
 import type {
-  RouteInstruction,
-  RouteEdgeSegment,
   Coordinate,
-  DrivingSide,
-  InstructionLanePlan,
-  LaneGeometry,
 } from '../../types/unified-routing.types'
-import type { Language } from '../../lib/i18n/languages'
 import type { Location } from '../../types/valhalla.types'
 import { startHeading } from '../../lib/directions/start-heading'
-import { routeMetrics, type RouteMetrics } from '../../lib/directions/route-metrics'
+import { routeMetrics } from '../../lib/directions/route-metrics'
 import {
   RerouteMode,
   RerouteRequest,

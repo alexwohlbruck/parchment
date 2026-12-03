@@ -5,7 +5,7 @@ import { billing } from '../../config'
 import { users } from '../../schema/users.schema'
 import { usersToRoles } from '../../schema/users-roles.schema'
 import { logger } from '../../lib/logger'
-import { ProductInfo, Tier } from '../../types/subscription.types'
+import { Tier } from '../../types/subscription.types'
 import {
   getCustomerPortalUrl,
   getPolar,

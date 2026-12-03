@@ -3,10 +3,9 @@ import {
   collections,
   collectionArchives,
   bookmarksCollections,
-  encryptedPoints,
 } from '../../schema/library.schema'
-import { shares, incomingShares, ShareRole } from '../../schema/shares.schema'
-import { and, eq, sql, notExists } from 'drizzle-orm'
+import { shares, incomingShares } from '../../schema/shares.schema'
+import { and, eq } from 'drizzle-orm'
 import { grantsLocalAccess } from './collection-access.service'
 import { emit } from '../realtime/emit'
 import { resolveCollectionRecipients } from '../realtime/recipients.service'
@@ -16,17 +15,14 @@ import {
   CollectionUpdate,
   NewCollection,
   Collection,
-  CollectionForUser,
   CollectionWithAccess,
   SharedCollection,
-  PublicLink,
 } from '../../types/library.types'
 import type { CollectionScheme } from '../../schema/library.schema'
 import { generateId } from '../../lib/id'
 import { bookmarks as bookmarksSchema } from '../../schema/library.schema'
 import { inArray } from 'drizzle-orm'
 import { createSelectFieldsWithGeometry } from './geometry-sql'
-import { randomBytes } from 'node:crypto'
 import { PlaintextMetadataOnE2eeError } from './collection.errors'
 
 // Automatically generate bookmark select fields - no manual field listing needed!

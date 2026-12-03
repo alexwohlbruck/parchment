@@ -6,7 +6,7 @@
  */
 
 import type { FederationResult } from '../../types/federation.types'
-import { and, eq, gt, isNull, lte, lt, or } from 'drizzle-orm'
+import { and, eq, gt, isNull, or } from 'drizzle-orm'
 import { db } from '../../db'
 import {
   locationSharingConfig,

@@ -5,7 +5,7 @@
  */
 
 import type { FederationResult } from '../../types/federation.types'
-import { and, eq, exists, inArray } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { db } from '../../db'
 import {
   shares,

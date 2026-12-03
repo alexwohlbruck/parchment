@@ -4,9 +4,7 @@ import {
   verifyAuthenticationResponse,
 } from '@simplewebauthn/server'
 import type {
-  AuthenticationResponseJSON,
   AuthenticatorTransportFuture,
-  PublicKeyCredentialRequestOptionsJSON,
 } from '@simplewebauthn/types'
 import { db } from '../../db'
 import { origins } from '../../config'

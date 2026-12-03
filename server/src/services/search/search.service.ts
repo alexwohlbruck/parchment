@@ -2,10 +2,8 @@ import {
   SearchResult,
   SearchOptions,
   SearchResponse,
-  AutocompleteResult,
   AutocompleteResponse,
 } from '../../types/search.types'
-import { Bookmark } from '../../types/library.types'
 import { Place } from '../../types/place.types'
 import type { Language } from '../../lib/i18n/i18n.types'
 // Import existing services
@@ -20,11 +18,9 @@ import {
 } from '../../types/integration.types'
 import { integrationManager } from '../integrations'
 import { getBrandSuggestions } from './brand.service'
-import { resolvePresetIcon } from '../../lib/category/place-categories'
 import { getPlaceGroup } from '../../lib/category/place-groups'
 import { isDestination, isPlacePermanentlyClosed } from '../../lib/place/place-tags'
 import { resolveCoordinateQuery } from './coordinate-search.service'
-import { hasArrivalPoints } from '../../lib/place/arrival-points'
 import { confidentMatch, normalizeName } from '../../lib/search/confident-match'
 import {
   PresetFilter,

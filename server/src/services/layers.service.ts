@@ -24,15 +24,6 @@ export async function getLayers(userId: string) {
     .orderBy(layers.order)
 }
 
-export async function getLayerById(id: string, userId: string) {
-  const [layer] = await db
-    .select()
-    .from(layers)
-    .where(and(eq(layers.id, id), eq(layers.userId, userId)))
-    .limit(1)
-  return layer
-}
-
 export async function createLayer(params: CreateLayerParams) {
   const [layer] = await db
     .insert(layers)
@@ -71,15 +62,6 @@ export async function getLayerGroups(userId: string) {
     .from(layerGroups)
     .where(eq(layerGroups.userId, userId))
     .orderBy(layerGroups.order)
-}
-
-export async function getLayerGroupById(id: string, userId: string) {
-  const [group] = await db
-    .select()
-    .from(layerGroups)
-    .where(and(eq(layerGroups.id, id), eq(layerGroups.userId, userId)))
-    .limit(1)
-  return group
 }
 
 export async function createLayerGroup(params: CreateLayerGroupParams) {

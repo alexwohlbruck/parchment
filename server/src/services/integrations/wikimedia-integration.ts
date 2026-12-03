@@ -246,47 +246,6 @@ export class WikimediaIntegration implements Integration<WikimediaConfig> {
   }
 
   /**
-   * Get imagery for a place by category or coordinates
-   * @param lat Latitude
-   * @param lng Longitude  
-   * @param options Additional options including category name
-   * @returns Array of image URLs and metadata
-   */
-  async getImagery(
-    lat: number,
-    lng: number,
-    options?: {
-      category?: string
-      gallery?: string
-      limit?: number
-    }
-  ): Promise<any[]> {
-    this.ensureInitialized()
-
-    try {
-      const limit = options?.limit || 10
-
-      // If we have a specific category, search by category
-      if (options?.category) {
-        return await this.getImagesByCategory(options.category, limit)
-      }
-
-      // If we have a gallery, search by gallery
-      if (options?.gallery) {
-        return await this.getImagesByGallery(options.gallery, limit)
-      }
-
-      // TODO: Implement geographic search by coordinates
-      // This would require using a geographic search API or service
-      logWarn('Geographic image search not yet implemented for Wikimedia Commons')
-      return []
-    } catch (error) {
-      logError('Error fetching imagery from Wikimedia Commons', error)
-      return []
-    }
-  }
-
-  /**
    * Get images from a Wikimedia Commons category
    * @param categoryName Category name (without "Category:" prefix)
    * @param limit Maximum number of images to return
@@ -443,54 +402,6 @@ export class WikimediaIntegration implements Integration<WikimediaConfig> {
       return fileNames
     } catch (error) {
       logWarn('Error parsing gallery content', error)
-      return []
-    }
-  }
-
-  /**
-   * Search for images by text query
-   * @param query Search query
-   * @param limit Maximum number of results
-   * @returns Array of image data
-   */
-  async searchImages(query: string, limit: number = 10): Promise<any[]> {
-    this.ensureInitialized()
-
-    try {
-      logger.debug(`Searching Wikimedia Commons for images: ${query}`)
-
-      const response = await axios.get(
-        'https://commons.wikimedia.org/w/api.php',
-        {
-          params: {
-            action: 'query',
-            format: 'json',
-            generator: 'search',
-            gsrsearch: `filetype:bitmap ${query}`,
-            gsrnamespace: 6, // File namespace
-            gsrlimit: limit,
-            prop: 'imageinfo',
-            iiprop: 'url|size|mime|extmetadata',
-            iiurlwidth: 800,
-          },
-          headers: getWikimediaHeaders(),
-          timeout: 15000,
-        }
-      )
-
-      if (!response.data?.query?.pages) return []
-
-      const pages = response.data.query.pages
-      const images = Object.values(pages).map((page: any) => {
-        const imageInfo = page.imageinfo?.[0]
-        if (!imageInfo) return null
-
-        return this.adapter.adaptImageData(page, imageInfo)
-      }).filter(Boolean)
-
-      return images
-    } catch (error) {
-      logError('Error searching Wikimedia Commons images', error)
       return []
     }
   }

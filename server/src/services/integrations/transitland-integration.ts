@@ -113,34 +113,6 @@ export class TransitlandIntegration implements Integration<TransitlandConfig> {
   }
 
   /**
-   * Search for stops near coordinates
-   */
-  async searchStopsNear(lat: number, lng: number, radius?: number, name?: string): Promise<any[]> {
-    this.ensureInitialized()
-
-    const baseUrl = `${TRANSITLAND_API_BASE_URL}/stops`
-    const params = new URLSearchParams({
-      apikey: this.config.apiKey,
-      lat: lat.toString(),
-      lon: lng.toString(),
-      radius: (radius || 100).toString(),
-    })
-    
-    if (name) params.append('search', name)
-
-    try {
-      const response = await budgetedFetch(IntegrationId.TRANSITLAND, `${baseUrl}?${params.toString()}`)
-      if (!response.ok) return []
-
-      const data = await response.json()
-      return data.stops || []
-    } catch (error) {
-      logError('Error searching stops in Transitland', error)
-      return []
-    }
-  }
-
-  /**
    * Get departures for a Transitland stop
    */
   async getDepartures(onestopId: string, options?: {

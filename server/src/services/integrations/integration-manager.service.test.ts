@@ -384,30 +384,6 @@ describe('cache eviction', () => {
       'sys',
     ])
   })
-
-  test('clearUserIntegrations empties one user only', async () => {
-    await manager.initializeIntegration(
-      'user-1',
-      record({ id: 'a', userId: 'user-1' }) as any,
-    )
-    await manager.initializeIntegration(
-      'user-2',
-      record({ id: 'b', userId: 'user-2' }) as any,
-    )
-
-    manager.clearUserIntegrations('user-1')
-
-    expect(manager.getConfiguredIntegrations('user-1')).toHaveLength(0)
-    expect(manager.getConfiguredIntegrations('user-2')).toHaveLength(1)
-  })
-
-  test('clearUserIntegrations with no user clears system rows', async () => {
-    await manager.initializeIntegration(undefined, record() as any)
-
-    manager.clearUserIntegrations()
-
-    expect(manager.getConfiguredIntegrations()).toHaveLength(0)
-  })
 })
 
 describe('capability and instance lookup', () => {

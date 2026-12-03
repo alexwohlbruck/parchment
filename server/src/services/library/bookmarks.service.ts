@@ -319,39 +319,6 @@ export async function updateBookmark(
 }
 
 /**
- * Deletes a bookmark entirely and removes it from all collections.
- */
-export async function unbookmark(id: string, userId: string) {
-  // Snapshot the collection ids before we drop the pivot rows — we need
-  // them to resolve recipients for the delete event.
-  const formerCollectionIds = (
-    await db
-      .select({ collectionId: bookmarksCollections.collectionId })
-      .from(bookmarksCollections)
-      .where(eq(bookmarksCollections.bookmarkId, id))
-  ).map((row) => row.collectionId)
-
-  await db
-    .delete(bookmarksCollections)
-    .where(eq(bookmarksCollections.bookmarkId, id))
-
-  const [deleted] = await db
-    .delete(bookmarks)
-    .where(and(eq(bookmarks.id, id), eq(bookmarks.userId, userId)))
-    .returning()
-
-  if (deleted && formerCollectionIds.length > 0) {
-    await emit.bookmarkAcrossCollections(
-      'bookmark:deleted',
-      { id, collectionIds: formerCollectionIds },
-      formerCollectionIds,
-    )
-  }
-
-  return deleted
-}
-
-/**
  * Removes a bookmark from specific collections.
  * If the bookmark becomes orphaned (no collections left), it is deleted.
  */

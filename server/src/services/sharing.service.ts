@@ -18,7 +18,6 @@ import { collections } from '../schema/library.schema'
 import { layers } from '../schema/layers.schema'
 import { routes } from '../schema/routes.schema'
 import { canvases } from '../schema/canvases.schema'
-import { friendships } from '../schema/friendships.schema'
 import { users } from '../schema/users.schema'
 import { generateId } from '../util'
 import {
@@ -602,28 +601,6 @@ async function getLocalUserHandle(userId: string): Promise<string> {
   }
 
   return buildHandle(user.alias)
-}
-
-/**
- * Verify share is from a friend
- */
-export async function verifyShareFromFriend(
-  userId: string,
-  senderHandle: string,
-): Promise<boolean> {
-  const [friendship] = await db
-    .select()
-    .from(friendships)
-    .where(
-      and(
-        eq(friendships.userId, userId),
-        eq(friendships.friendHandle, senderHandle),
-        eq(friendships.status, 'accepted'),
-      ),
-    )
-    .limit(1)
-
-  return !!friendship
 }
 
 // ============================================================================

@@ -49,24 +49,6 @@ export async function getEncryptedPointsInCollection(
 }
 
 /**
- * Get a single encrypted point by ID
- */
-export async function getEncryptedPointById(
-  id: string,
-  userId: string,
-): Promise<EncryptedPoint | null> {
-  const [point] = await db
-    .select()
-    .from(encryptedPoints)
-    .where(
-      and(eq(encryptedPoints.id, id), eq(encryptedPoints.userId, userId)),
-    )
-    .limit(1)
-
-  return point || null
-}
-
-/**
  * Create a new encrypted point
  */
 export async function createEncryptedPoint(
@@ -176,24 +158,4 @@ export async function deleteEncryptedPoint(
   }
 
   return result.length > 0
-}
-
-/**
- * Delete all encrypted points in a collection
- */
-export async function deleteAllEncryptedPointsInCollection(
-  collectionId: string,
-  userId: string,
-): Promise<number> {
-  const result = await db
-    .delete(encryptedPoints)
-    .where(
-      and(
-        eq(encryptedPoints.collectionId, collectionId),
-        eq(encryptedPoints.userId, userId),
-      ),
-    )
-    .returning()
-
-  return result.length
 }

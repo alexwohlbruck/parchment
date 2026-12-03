@@ -13,11 +13,6 @@ import { describe, test, expect } from 'bun:test'
 import {
   GEOAPIFY_TO_OSM_MAPPING,
   getGeoapifyCategory,
-  getPresetFromGeoapifyCategory,
-  getSupportedGeoapifyPresets,
-  getSupportedGeoapifyCategories,
-  isGeoapifyPresetSupported,
-  isGeoapifyCategorySupported,
 } from './geoapify-preset-mapping'
 
 describe('table invariants', () => {
@@ -65,63 +60,5 @@ describe('getGeoapifyCategory', () => {
     expect(getGeoapifyCategory('constructor')).toBeNull()
     expect(getGeoapifyCategory('toString')).toBeNull()
     expect(getGeoapifyCategory('__proto__')).toBeNull()
-    expect(isGeoapifyPresetSupported('constructor')).toBe(false)
-  })
-
-  test('does not resolve inherited properties in the category direction either', () => {
-    expect(getPresetFromGeoapifyCategory('constructor')).toBeNull()
-    expect(isGeoapifyCategorySupported('valueOf')).toBe(false)
-  })
-})
-
-describe('getPresetFromGeoapifyCategory', () => {
-  test('resolves a known category', () => {
-    expect(getPresetFromGeoapifyCategory('accommodation.hotel')).toBe(
-      'tourism/hotel',
-    )
-  })
-
-  test('returns null for an unmapped category', () => {
-    expect(getPresetFromGeoapifyCategory('nonsense.category')).toBeNull()
-  })
-
-  test('round-trips every entry in both directions', () => {
-    for (const [category, preset] of Object.entries(GEOAPIFY_TO_OSM_MAPPING)) {
-      expect(getGeoapifyCategory(preset)).toBe(category)
-      expect(getPresetFromGeoapifyCategory(category)).toBe(preset)
-    }
-  })
-})
-
-describe('support checks', () => {
-  test('report membership for both directions', () => {
-    expect(isGeoapifyPresetSupported('tourism/hotel')).toBe(true)
-    expect(isGeoapifyPresetSupported('amenity/does_not_exist')).toBe(false)
-    expect(isGeoapifyCategorySupported('accommodation.hotel')).toBe(true)
-    expect(isGeoapifyCategorySupported('nonsense.category')).toBe(false)
-  })
-
-  test('agree with the lookup functions', () => {
-    for (const preset of getSupportedGeoapifyPresets()) {
-      expect(isGeoapifyPresetSupported(preset)).toBe(true)
-      expect(getGeoapifyCategory(preset)).not.toBeNull()
-    }
-  })
-})
-
-describe('supported lists', () => {
-  test('expose the same entries as the table', () => {
-    expect(getSupportedGeoapifyCategories()).toEqual(
-      Object.keys(GEOAPIFY_TO_OSM_MAPPING),
-    )
-    expect(getSupportedGeoapifyPresets()).toEqual(
-      Object.values(GEOAPIFY_TO_OSM_MAPPING),
-    )
-  })
-
-  test('are the same length as each other', () => {
-    expect(getSupportedGeoapifyPresets()).toHaveLength(
-      getSupportedGeoapifyCategories().length,
-    )
   })
 })

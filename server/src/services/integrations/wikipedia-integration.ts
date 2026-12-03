@@ -280,35 +280,4 @@ export class WikipediaIntegration implements Integration<WikipediaConfig> {
       return null
     }
   }
-
-  /**
-   * Get page summary by title
-   * @param title Wikipedia page title
-   * @param language Language code
-   * @returns Page summary or null if not found
-   */
-  async getPageSummary(title: string, language: string = 'en'): Promise<string | null> {
-    const pageData = await this.getPageData(title, language)
-    return pageData?.extract || null
-  }
-
-  /**
-   * Get page coordinates
-   * @param title Wikipedia page title
-   * @param language Language code
-   * @returns Coordinates {lat, lng} or null if not found
-   */
-  async getPageCoordinates(title: string, language: string = 'en'): Promise<{lat: number, lng: number} | null> {
-    const pageData = await this.getPageData(title, language)
-    
-    if (pageData?.coordinates && pageData.coordinates.length > 0) {
-      const coord = pageData.coordinates[0]
-      return {
-        lat: coord.lat,
-        lng: coord.lon,
-      }
-    }
-    
-    return null
-  }
 }

@@ -24,9 +24,7 @@ mock.module('../lib/logger', () => ({
 }))
 
 const {
-  fetchWikidataImage,
   fetchWikidataBrandMeta,
-  fetchWikidataBrandLogo,
 } = await import('./wikidata.service')
 
 const ok = (data: unknown) => ({ status: 200, data })
@@ -37,77 +35,6 @@ const commonsResponse = (url: string) =>
 
 beforeEach(() => {
   http.reset()
-})
-
-describe('fetchWikidataImage', () => {
-  test('resolves the P18 claim to a Commons URL', async () => {
-    http.get
-      .mockResolvedValueOnce(
-        ok({ claims: { P18: [{ mainsnak: { datavalue: { value: 'Pic.jpg' } } }] } }),
-      )
-      .mockResolvedValueOnce(commonsResponse('https://commons.test/Pic.jpg'))
-
-    expect(await fetchWikidataImage('Q42')).toBe('https://commons.test/Pic.jpg')
-  })
-
-  test('returns null without an id, making no request', async () => {
-    expect(await fetchWikidataImage(undefined)).toBeNull()
-    expect(http.get).not.toHaveBeenCalled()
-  })
-
-  test('returns null when the entity has no image claim', async () => {
-    http.get.mockResolvedValueOnce(ok({ claims: {} }))
-
-    expect(await fetchWikidataImage('Q42')).toBeNull()
-    // The Commons round-trip is skipped.
-    expect(http.get).toHaveBeenCalledTimes(1)
-  })
-
-  test('url-encodes the file name for Commons', async () => {
-    http.get
-      .mockResolvedValueOnce(
-        ok({
-          claims: { P18: [{ mainsnak: { datavalue: { value: 'My Pic.jpg' } } }] },
-        }),
-      )
-      .mockResolvedValueOnce(commonsResponse('https://commons.test/My%20Pic.jpg'))
-
-    await fetchWikidataImage('Q42')
-
-    expect(http.get.mock.calls[1][0]).toContain('My%20Pic.jpg')
-  })
-
-  test('returns null on a non-200 from Wikidata', async () => {
-    http.get.mockResolvedValueOnce({ status: 404, data: {} })
-
-    expect(await fetchWikidataImage('Q42')).toBeNull()
-  })
-
-  test('returns null on a non-200 from Commons', async () => {
-    http.get
-      .mockResolvedValueOnce(
-        ok({ claims: { P18: [{ mainsnak: { datavalue: { value: 'Pic.jpg' } } }] } }),
-      )
-      .mockResolvedValueOnce({ status: 500, data: {} })
-
-    expect(await fetchWikidataImage('Q42')).toBeNull()
-  })
-
-  test('returns null when Commons has no imageinfo', async () => {
-    http.get
-      .mockResolvedValueOnce(
-        ok({ claims: { P18: [{ mainsnak: { datavalue: { value: 'Pic.jpg' } } }] } }),
-      )
-      .mockResolvedValueOnce(ok({ query: { pages: {} } }))
-
-    expect(await fetchWikidataImage('Q42')).toBeNull()
-  })
-
-  test('swallows a network error', async () => {
-    http.get.mockRejectedValueOnce(new Error('ENOTFOUND'))
-
-    expect(await fetchWikidataImage('Q42')).toBeNull()
-  })
 })
 
 describe('fetchWikidataBrandMeta', () => {
@@ -243,43 +170,5 @@ describe('fetchWikidataBrandMeta', () => {
       logoUrl: null,
       description: null,
     })
-  })
-})
-
-describe('fetchWikidataBrandLogo', () => {
-  test('resolves the P154 claim to a Commons URL', async () => {
-    http.get
-      .mockResolvedValueOnce(
-        ok({
-          entities: {
-            Q38076: {
-              claims: { P154: [{ mainsnak: { datavalue: { value: 'Logo.svg' } } }] },
-            },
-          },
-        }),
-      )
-      .mockResolvedValueOnce(commonsResponse('https://commons.test/Logo.svg'))
-
-    expect(await fetchWikidataBrandLogo('Q38076')).toBe(
-      'https://commons.test/Logo.svg',
-    )
-  })
-
-  test('returns null without an id', async () => {
-    expect(await fetchWikidataBrandLogo(undefined)).toBeNull()
-    expect(http.get).not.toHaveBeenCalled()
-  })
-
-  test('returns null when the entity has no logo claim', async () => {
-    http.get.mockResolvedValueOnce(ok({ entities: { Q38076: { claims: {} } } }))
-
-    expect(await fetchWikidataBrandLogo('Q38076')).toBeNull()
-    expect(http.get).toHaveBeenCalledTimes(1)
-  })
-
-  test('swallows a network error', async () => {
-    http.get.mockRejectedValueOnce(new Error('ECONNRESET'))
-
-    expect(await fetchWikidataBrandLogo('Q38076')).toBeNull()
   })
 })

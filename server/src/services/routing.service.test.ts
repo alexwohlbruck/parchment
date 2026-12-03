@@ -64,30 +64,6 @@ beforeEach(() => {
   service = new RoutingService()
 })
 
-describe('availability', () => {
-  test('isRoutingAvailable is false with nothing configured', () => {
-    configuredIntegrations = []
-
-    expect(service.isRoutingAvailable()).toBe(false)
-  })
-
-  test('isRoutingAvailable is true once an engine is configured', () => {
-    expect(service.isRoutingAvailable()).toBe(true)
-  })
-
-  test('lists the configured routing engine ids', () => {
-    configuredIntegrations = [
-      { integrationId: 'valhalla' },
-      { integrationId: 'graphhopper' },
-    ]
-
-    expect(service.getAvailableRoutingIntegrations()).toEqual([
-      'valhalla',
-      'graphhopper',
-    ])
-  })
-})
-
 describe('getRoute — engine selection', () => {
   test('throws when no routing engine is configured', async () => {
     configuredIntegrations = []

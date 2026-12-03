@@ -327,5 +327,3 @@ export async function resolveAdminRecipients(): Promise<Recipients> {
   }
 }
 
-// Helper for unit tests that want to seed before calling resolvers.
-export { splitHandles as _splitHandlesForTests }

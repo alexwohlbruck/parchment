@@ -24,11 +24,9 @@ mock.module('../realtime/emit', () => ({
 
 const {
   getEncryptedPointsInCollection,
-  getEncryptedPointById,
   createEncryptedPoint,
   updateEncryptedPoint,
   deleteEncryptedPoint,
-  deleteAllEncryptedPointsInCollection,
 } = await import('./encrypted-points.service')
 
 const e2eeCollection = { id: 'col-1', userId: 'user-1', scheme: 'user-e2ee' }
@@ -66,20 +64,6 @@ describe('getEncryptedPointsInCollection', () => {
     expect(await getEncryptedPointsInCollection('col-1', 'user-1')).toEqual([])
     // The point query is never issued.
     expect(dbMock.selectCount).toBe(1)
-  })
-})
-
-describe('getEncryptedPointById', () => {
-  test('returns the point', async () => {
-    dbMock.queueSelect([point])
-
-    expect((await getEncryptedPointById('pt-1', 'user-1'))!.id).toBe('pt-1')
-  })
-
-  test('returns null when it is not the caller’s', async () => {
-    dbMock.queueSelect([])
-
-    expect(await getEncryptedPointById('pt-1', 'other')).toBeNull()
   })
 })
 
@@ -215,23 +199,5 @@ describe('deleteEncryptedPoint', () => {
 
     expect(await deleteEncryptedPoint('pt-1', 'col-1', 'other')).toBe(false)
     expect(emitCollection).not.toHaveBeenCalled()
-  })
-})
-
-describe('deleteAllEncryptedPointsInCollection', () => {
-  test('returns the number of rows removed', async () => {
-    dbMock.setReturningRows([point, { ...point, id: 'pt-2' }])
-
-    expect(
-      await deleteAllEncryptedPointsInCollection('col-1', 'user-1'),
-    ).toBe(2)
-  })
-
-  test('returns zero when nothing matched', async () => {
-    dbMock.setReturningRows([])
-
-    expect(
-      await deleteAllEncryptedPointsInCollection('col-1', 'other'),
-    ).toBe(0)
   })
 })

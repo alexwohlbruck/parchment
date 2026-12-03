@@ -141,21 +141,6 @@ function getStreetString(address: any): string | null {
   return null
 }
 
-
-export function getAddressString(place: Place): string | null {
-  if (place.address?.value.formatted) {
-    return place.address.value.formatted
-  }
-  if (place.address?.value.street1) {
-    let addressStr = place.address.value.street1
-    if (place.address.value.locality) {
-      addressStr += ' ' + place.address.value.locality
-    }
-    return addressStr
-  }
-  return null
-}
-
 export function createTurfPoint(place: Place): Feature<Point> {
   const { lat, lng } = place.geometry.value.center
   return turf.point([lng, lat])

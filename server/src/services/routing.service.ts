@@ -197,32 +197,6 @@ export class RoutingService {
         return TravelMode.DRIVING
     }
   }
-
-  /**
-   * Get available routing integrations
-   * @returns Array of configured routing integration IDs
-   */
-  getAvailableRoutingIntegrations(): string[] {
-    const routingIntegrations =
-      integrationManager.getConfiguredIntegrationsByCapability(
-        IntegrationCapabilityId.ROUTING,
-      )
-
-    return routingIntegrations.map((integration) => integration.integrationId)
-  }
-
-  /**
-   * Check if routing is available
-   * @returns True if at least one routing integration is configured
-   */
-  isRoutingAvailable(): boolean {
-    const routingIntegrations =
-      integrationManager.getConfiguredIntegrationsByCapability(
-        IntegrationCapabilityId.ROUTING,
-      )
-
-    return routingIntegrations.length > 0
-  }
 }
 
 export const routingService = new RoutingService()

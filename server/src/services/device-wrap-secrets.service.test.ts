@@ -200,7 +200,6 @@ mock.module('drizzle-orm', () => {
 import {
   getOrCreateDeviceWrapSecret,
   rotateAllForUser,
-  deleteForDevice,
 } from './device-wrap-secrets.service'
 
 beforeEach(() => {
@@ -260,19 +259,5 @@ describe('rotateAllForUser', () => {
   test('is a no-op when the user has no rows', async () => {
     await expect(rotateAllForUser('nobody')).resolves.toBeUndefined()
     expect(store.length).toBe(0)
-  })
-})
-
-describe('deleteForDevice', () => {
-  test('removes only the targeted row', async () => {
-    await getOrCreateDeviceWrapSecret('u1', 'd1')
-    await getOrCreateDeviceWrapSecret('u1', 'd2')
-    await getOrCreateDeviceWrapSecret('u2', 'd1')
-
-    await deleteForDevice('u1', 'd1')
-
-    expect(store.find((r) => r.userId === 'u1' && r.deviceId === 'd1')).toBeUndefined()
-    expect(store.find((r) => r.userId === 'u1' && r.deviceId === 'd2')).toBeDefined()
-    expect(store.find((r) => r.userId === 'u2' && r.deviceId === 'd1')).toBeDefined()
   })
 })

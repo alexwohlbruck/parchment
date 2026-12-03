@@ -27,7 +27,6 @@ import {
   calculateTextSimilarity,
   extractNumbers,
   calculateAddressSimilarity,
-  getAddressString,
   createTurfPoint,
   mergePlacesCollection,
   mergePlaces,
@@ -244,33 +243,6 @@ describe('calculateAddressSimilarity', () => {
     const b = place({ address: address('123 Main St') })
 
     expect(calculateAddressSimilarity(a, b)).toBeNull()
-  })
-})
-
-describe('getAddressString', () => {
-  test('prefers the formatted address', () => {
-    expect(
-      getAddressString(
-        place({
-          address: {
-            value: { formatted: '123 Main St, Charlotte', street1: '123 Main St' },
-            source: SOURCE.OSM,
-          },
-        }),
-      ),
-    ).toBe('123 Main St, Charlotte')
-  })
-
-  test('joins street and locality when unformatted', () => {
-    expect(
-      getAddressString(
-        place({ address: address('123 Main St', { locality: 'Charlotte' }) }),
-      ),
-    ).toBe('123 Main St Charlotte')
-  })
-
-  test('returns null with no address at all', () => {
-    expect(getAddressString(place())).toBeNull()
   })
 })
 

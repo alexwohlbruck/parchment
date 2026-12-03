@@ -183,51 +183,6 @@ describe('testConnection', () => {
   })
 })
 
-describe('searchStopsNear', () => {
-  test('queries by point with a default 100 m radius', async () => {
-    fetchImpl = async () => ok({ stops: [{ onestop_id: 's-1' }] })
-
-    const stops = await configured().searchStopsNear(35.2271, -80.8431)
-
-    expect(stops).toHaveLength(1)
-    expect(queryOf().get('lat')).toBe('35.2271')
-    expect(queryOf().get('lon')).toBe('-80.8431')
-    expect(queryOf().get('radius')).toBe('100')
-  })
-
-  test('honours an explicit radius', async () => {
-    fetchImpl = async () => ok({ stops: [] })
-
-    await configured().searchStopsNear(35.2271, -80.8431, 500)
-
-    expect(queryOf().get('radius')).toBe('500')
-  })
-
-  test('adds a name filter only when one is given', async () => {
-    fetchImpl = async () => ok({ stops: [] })
-    await configured().searchStopsNear(35, -80)
-    expect(queryOf().get('search')).toBeNull()
-
-    calls = []
-    await configured().searchStopsNear(35, -80, 100, 'Tryon')
-    expect(queryOf().get('search')).toBe('Tryon')
-  })
-
-  test('returns an empty list on a non-2xx response', async () => {
-    fetchImpl = async () => ({ ok: false, status: 500 })
-
-    expect(await configured().searchStopsNear(35, -80)).toEqual([])
-  })
-
-  test('returns an empty list on a network failure', async () => {
-    fetchImpl = async () => {
-      throw new Error('ECONNRESET')
-    }
-
-    expect(await configured().searchStopsNear(35, -80)).toEqual([])
-  })
-})
-
 describe('getDepartures', () => {
   test('fetches the stop’s departures endpoint', async () => {
     fetchImpl = async () => ok(departuresResponse([departure()]))

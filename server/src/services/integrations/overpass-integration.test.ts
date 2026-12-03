@@ -92,7 +92,6 @@ describe('configuration', () => {
   test('every method no-ops when no host is configured', async () => {
     const integration = new OverpassIntegration()
 
-    expect(await integration.searchPlaces('bakery')).toEqual([])
     expect(await integration.searchByCategory(['amenity/cafe'], bounds)).toEqual([])
     expect(await integration.searchByCategoryInArea('way/1', ['amenity/cafe'])).toEqual([])
     expect(await integration.findContainingAreas(35, -80)).toEqual([])
@@ -206,84 +205,6 @@ describe('getPlaceInfo', () => {
     http.post.mockRejectedValueOnce(new Error('ECONNREFUSED'))
 
     expect(await info(configured())('node/123456')).toBeNull()
-  })
-})
-
-describe('searchPlaces', () => {
-  test('searches name, brand and operator tags', async () => {
-    http.post.mockResolvedValueOnce(elements([node()]))
-
-    const results = await configured().searchPlaces('Amelie')
-
-    expect(results).toHaveLength(1)
-    const query = queryOf()
-    expect(query).toContain('["name"~"Amelie", i]')
-    expect(query).toContain('["brand:name"~"Amelie", i]')
-    expect(query).toContain('["operator"~"Amelie", i]')
-  })
-
-  test('strips quotes that would break out of the query string', async () => {
-    http.post.mockResolvedValueOnce(elements([]))
-
-    await configured().searchPlaces('Amelie\'s "Bakery"')
-
-    expect(queryOf()).toContain('["name"~"Amelies Bakery", i]')
-  })
-
-  test('searches globally without coordinates', async () => {
-    http.post.mockResolvedValueOnce(elements([]))
-
-    await configured().searchPlaces('bakery')
-
-    expect(queryOf()).toContain('(global)')
-  })
-
-  test('searches around a point with a default 1 km radius', async () => {
-    http.post.mockResolvedValueOnce(elements([]))
-
-    await configured().searchPlaces('bakery', 35.2271, -80.8431)
-
-    expect(queryOf()).toContain('(around:1000,35.2271,-80.8431)')
-  })
-
-  test('honours an explicit radius', async () => {
-    http.post.mockResolvedValueOnce(elements([]))
-
-    await configured().searchPlaces('bakery', 35.2271, -80.8431, 250)
-
-    expect(queryOf()).toContain('around:250,')
-  })
-
-  test('returns raw elements with a computed center', async () => {
-    // This method deliberately returns OSM elements, not adapted Places.
-    http.post.mockResolvedValueOnce(elements([node()]))
-
-    const [element] = await configured().searchPlaces('bakery')
-
-    expect(element.type).toBe('node')
-    expect(element.center).toEqual({ lat: 35.2271, lon: -80.8431 })
-  })
-
-  test('leaves an element’s existing center alone', async () => {
-    http.post.mockResolvedValueOnce(
-      elements([node({ center: { lat: 1, lon: 2 } })]),
-    )
-
-    const [element] = await configured().searchPlaces('bakery')
-
-    expect(element.center).toEqual({ lat: 1, lon: 2 })
-  })
-
-  test('returns an empty list when there are no elements', async () => {
-    http.post.mockResolvedValueOnce({ data: {} })
-
-    expect(await configured().searchPlaces('bakery')).toEqual([])
-  })
-
-  test('returns an empty list on a request failure', async () => {
-    http.post.mockRejectedValueOnce(new Error('ECONNREFUSED'))
-
-    expect(await configured().searchPlaces('bakery')).toEqual([])
   })
 })
 

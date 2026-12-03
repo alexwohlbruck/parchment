@@ -236,10 +236,6 @@ function readCache<T>(k: string): T | undefined {
   return undefined
 }
 
-export function isOpenAqConfigured(): boolean {
-  return apiKey() !== undefined
-}
-
 /** Stations (with AQI) inside a bbox, for the map overlay. */
 export async function getStationsInBbox(
   bbox: { west: number; south: number; east: number; north: number },

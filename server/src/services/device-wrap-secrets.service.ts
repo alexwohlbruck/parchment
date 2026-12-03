@@ -100,22 +100,3 @@ export async function rotateAllForUser(
     }
   })
 }
-
-/**
- * Drop a single device's wrap secret (e.g. an explicit per-device revoke).
- * Not currently wired to a UI — kept for symmetry with the rest of the
- * service.
- */
-export async function deleteForDevice(
-  userId: string,
-  deviceId: string,
-): Promise<void> {
-  await db
-    .delete(deviceWrapSecrets)
-    .where(
-      and(
-        eq(deviceWrapSecrets.userId, userId),
-        eq(deviceWrapSecrets.deviceId, deviceId),
-      ),
-    )
-}

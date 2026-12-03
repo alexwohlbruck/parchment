@@ -26,7 +26,6 @@ mock.module('../util', () => ({ generateId: () => 'generated-id' }))
 
 const {
   getLayers,
-  getLayerById,
   createLayer,
   updateLayer,
   deleteLayer,
@@ -49,12 +48,6 @@ describe('user-owned layers', () => {
     dbMock.queueSelect([{ id: 'layer-1' }])
 
     expect(await getLayers('user-1')).toHaveLength(1)
-  })
-
-  test('getLayerById returns undefined when not the caller’s', async () => {
-    dbMock.queueSelect([])
-
-    expect(await getLayerById('layer-1', 'other')).toBeUndefined()
   })
 
   test('createLayer stamps an id and the owner', async () => {

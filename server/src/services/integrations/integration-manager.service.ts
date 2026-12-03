@@ -226,25 +226,6 @@ export class IntegrationManagerService {
   }
 
   /**
-   * Clears all cached integrations for a user
-   * @param userId The user ID, or undefined to clear system-wide integrations
-   */
-  clearUserIntegrations(userId?: string): void {
-    if (userId) {
-      const userIntegrations = this.userIntegrationsCache.get(userId) || []
-      for (const cacheKey of userIntegrations) {
-        this.integrationsCache.delete(cacheKey)
-      }
-      this.userIntegrationsCache.delete(userId)
-    } else {
-      for (const cacheKey of this.systemIntegrationsCache) {
-        this.integrationsCache.delete(cacheKey)
-      }
-      this.systemIntegrationsCache = []
-    }
-  }
-
-  /**
    * Returns the integration registry
    * @returns The integration registry
    */

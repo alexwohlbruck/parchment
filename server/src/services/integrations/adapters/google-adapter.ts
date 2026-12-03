@@ -81,14 +81,6 @@ export interface GooglePlaceDetails {
   utcOffsetMinutes?: number
 }
 
-export interface AutocompletePrediction {
-  placeId: string
-  description: string
-  mainText: string
-  secondaryText: string
-  types: string[]
-}
-
 /**
  * Adapter for transforming Google Maps API data to unified formats
  */
@@ -100,73 +92,6 @@ export class GoogleAdapter {
    */
   setApiKey(apiKey: string): void {
     this.apiKey = apiKey
-  }
-
-  // Capability-specific adapters
-  autocomplete = {
-    adaptPrediction: (
-      prediction: AutocompletePrediction,
-      id?: string,
-    ): Place => {
-      // Use the new ID format: source/providerId
-      const primaryId = id || `${SOURCE.GOOGLE}/${prediction.placeId}`
-
-      // For autocomplete predictions, we don't have actual coordinates
-      const lat = 0
-      const lng = 0
-
-      return {
-        id: primaryId,
-        externalIds: {
-          [SOURCE.GOOGLE]: prediction.placeId,
-        },
-        name: {
-          value: prediction.mainText,
-          sourceId: SOURCE.GOOGLE,
-        },
-        description: null,
-        placeType: {
-          value: prediction.types?.[0] || 'establishment',
-          sourceId: SOURCE.GOOGLE,
-        },
-        geometry: {
-          value: {
-            type: 'point' as const,
-            center: { lat, lng },
-          },
-          sourceId: SOURCE.GOOGLE,
-        },
-        photos: [],
-        address: prediction.secondaryText
-          ? {
-              value: { formatted: prediction.secondaryText },
-              sourceId: SOURCE.GOOGLE,
-            }
-          : null,
-        contactInfo: {
-          phone: null,
-          email: null,
-          website: null,
-          socials: {},
-        },
-        openingHours: null,
-        amenities: prediction.types
-          ? prediction.types.reduce((acc: any, type: string) => {
-              acc[`type:${type}`] = type
-              return acc
-            }, {})
-          : {},
-        sources: [
-          {
-            id: SOURCE.GOOGLE,
-            name: 'Google',
-            url: '',
-          },
-        ],
-        lastUpdated: new Date().toISOString(),
-        createdAt: new Date().toISOString(),
-      }
-    },
   }
 
   placeInfo = {
@@ -320,41 +245,6 @@ export class GoogleAdapter {
       value: address,
       sourceId: SOURCE.GOOGLE,
     }
-  }
-
-  /**
-   * Extract address from autocomplete prediction data
-   */
-  private extractAddressFromPrediction(
-    prediction: any,
-    fallbackFormatted: string,
-  ): AttributedValue<Address> | null {
-    // Check if we have addressComponents directly in the prediction
-    if (prediction.addressComponents) {
-      return this.extractAddress({
-        formattedAddress: fallbackFormatted,
-        addressComponents: prediction.addressComponents,
-      } as GooglePlaceDetails)
-    }
-
-    // Check if we have enriched place details with address components
-    if (prediction.details?.addressComponents) {
-      return this.extractAddress({
-        formattedAddress:
-          prediction.details.formattedAddress || fallbackFormatted,
-        addressComponents: prediction.details.addressComponents,
-      } as GooglePlaceDetails)
-    }
-
-    // Fallback to formatted address only
-    if (fallbackFormatted) {
-      return {
-        value: { formatted: fallbackFormatted },
-        sourceId: SOURCE.GOOGLE,
-      }
-    }
-
-    return null
   }
 
   /**

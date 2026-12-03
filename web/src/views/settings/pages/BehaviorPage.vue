@@ -6,7 +6,7 @@ import { useAppStore } from '@/stores/app.store'
 import { useAuthStore } from '@/stores/auth.store'
 import { useDeviceOnlyStore } from '@/stores/preferences/device-only.store'
 import { useCommandStore } from '@/stores/command/command.store'
-import { CommandName } from '@/stores/command/command.store'
+import { CommandName } from '@/lib/command/command-name'
 import {
   UnitSystem,
   LocateFlySpeed,

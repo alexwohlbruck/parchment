@@ -83,36 +83,8 @@ import { appEventBus } from '@/lib/event-bus'
 import { AppRoute } from '@/router/app-route'
 import { useAskStore } from '@/stores/ask.store'
 import { isAskOffered } from '@/lib/ask/ask-access'
+import { CommandName } from '@/lib/command/command-name'
 
-export enum CommandName {
-  SEARCH = 'search',
-  ASK = 'ask',
-  GOTO = 'goto',
-  TOGGLE_THEME = 'toggleTheme',
-  UPDATE_THEME_COLOR = 'updateThemeColor',
-  UPDATE_THEME_RADIUS = 'updateThemeRadius',
-  UPDATE_UI_THEME = 'updateUiTheme',
-  CHOOSE_MAP_ENGINE = 'chooseMapEngine',
-  MAP_PROJECTION = 'mapProjection',
-  MAP_STYLE = 'mapStyle',
-  TOGGLE_CAMERA_POSITION = 'toggleCameraPosition',
-  OPEN_HOTKEYS_MENU = 'openHotkeysMenu',
-  UPDATE_LANGUAGE = 'updateLanguage',
-  TOGGLE_3D_BUILDINGS = 'toggle3dBuildings',
-  TOGGLE_3D_TERRAIN = 'toggle3dTerrain',
-  TOGGLE_3D_OBJECTS = 'toggle3dObjects',
-  MAP_SHADOWS = 'mapShadows',
-  TOGGLE_HD_ROADS = 'toggleHdRoads',
-  TOGGLE_INDOOR_MAPS = 'toggleIndoorMaps',
-  TOGGLE_MAP_LABELS = 'toggleMapLabels',
-  TOGGLE_MAP_CONTROL = 'toggleMapControl',
-  PLACE_ICON_STYLE = 'placeIconStyle',
-  TOGGLE_NORTH_UP_SNAP = 'toggleNorthUpSnap',
-  GRID_SNAP = 'gridSnap',
-  UPDATE_UNIT_SYSTEM = 'updateUnitSystem',
-  BATTERY_SAVER = 'batterySaver',
-  SIGN_OUT = 'signOut',
-}
 
 // Destinations that open without params. Individual settings pages are
 // already searchable from the top-level palette. Built lazily because the

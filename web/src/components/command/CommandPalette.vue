@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { chipRows } from '@/lib/command/chip-rows'
 import RemoveRecentButton from '@/components/recents/RemoveRecentButton.vue'
 import { computed, ref, watch, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -8,7 +9,8 @@ import { useConnectivity } from '@/composables/useConnectivity'
 import OfflineDataNotice from '@/components/offline/OfflineDataNotice.vue'
 import { useRouter } from 'vue-router'
 import { useCommandService } from '@/services/command/command.service'
-import { CommandName, useCommandStore } from '@/stores/command/command.store'
+import { CommandName } from '@/lib/command/command-name'
+import { useCommandStore } from '@/stores/command/command.store'
 import ColorCommandArgumentOption from './custom-items/ColorCommandArgumentOption.vue'
 import type { CommandArgumentItemKind } from '@/types/command.types'
 import { useAppStore } from '@/stores/app.store'
@@ -234,19 +236,6 @@ function optionDisplay(option: CommandArgumentOption) {
     imageUrl: option.imageUrl ?? null,
     address: option.description ?? null,
   })
-}
-
-/**
- * Deal chip items into two rows, alternating, so the row order matches the
- * column-major fill this layout used to get from the grid — the leading items
- * stay leading across both rows rather than the second row starting halfway
- * down the list.
- */
-function chipRows(items: CommandArgumentOption[]): CommandArgumentOption[][] {
-  if (items.length <= 2) return [items]
-  const rows: CommandArgumentOption[][] = [[], []]
-  items.forEach((item, i) => rows[i % 2].push(item))
-  return rows
 }
 
 // Layout per group. Most groups render as a vertical list; Frequents renders as

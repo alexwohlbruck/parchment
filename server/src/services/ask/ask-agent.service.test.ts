@@ -9,8 +9,10 @@ import type {
 
 const mockLookupPlaces = mock(async () => [] as Place[])
 
-mock.module('../place/place.service', () => ({
+mock.module('../place/place-lookup.service', () => ({
   lookupPlacesByNameAndLocation: mockLookupPlaces,
+}))
+mock.module('../place/place-enrichment.service', () => ({
   lookupEnrichedPlaceById: mock(async () => null),
 }))
 mock.module('../search/search.service', () => ({

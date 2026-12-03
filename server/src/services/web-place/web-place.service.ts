@@ -37,7 +37,7 @@ import {
 import { OverpassAdapter } from '../integrations/overpass/overpass-adapter'
 import { isVacantAddress, replacementTags, sameAddress } from '../../lib/web-place/address-match'
 import { forwardGeocode, reverseGeocode } from '../search/geocoding.service'
-import { lookupPlacesByNameAndLocation } from '../place/place.service'
+import { lookupPlacesByNameAndLocation } from '../place/place-lookup.service'
 import { DEFAULT_LANGUAGE, type Language } from '../../lib/i18n/i18n.types'
 import { translate } from '../../lib/i18n/translate'
 import { unmappedNoteText } from '../../lib/web-place/unmapped-note'

@@ -22,7 +22,10 @@ const lookupPlaceById = mock(async (source: string, id: string) =>
   source === 'osm' ? place('osm', id, 'Not Just Coffee', 35.2271, -80.8431) : place(source, id, 'NJC listing', 35.2271, -80.8431),
 )
 const lookupPlacesByNameAndLocation = mock(async (..._args: unknown[]) => [] as any[])
-mock.module('./place.service', () => ({ lookupPlaceById, lookupPlacesByNameAndLocation }))
+mock.module('./place-lookup.service', () => ({
+  lookupPlaceById,
+  lookupPlacesByNameAndLocation,
+}))
 
 let stored: Record<string, { providerPlaceId: string | null; confirmed: boolean; label?: string | null }> = {}
 const setProviderMatch = mock(async (..._args: unknown[]) => true)

@@ -52,7 +52,9 @@ mock.module('../search/geocoding.service', () => ({
   forwardGeocode: mockForwardGeocode,
   reverseGeocode: async () => ({ results: [] }),
 }))
-mock.module('../place/place.service', () => ({ lookupEnrichedPlaceById: async () => null }))
+mock.module('../place/place-enrichment.service', () => ({
+  lookupEnrichedPlaceById: async () => null,
+}))
 
 const { routeTools } = await import('./ask-route-tools')
 const tool = (name: string) => routeTools.find((t) => t.name === name)!

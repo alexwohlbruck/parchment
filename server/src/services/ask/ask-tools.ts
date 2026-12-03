@@ -1,8 +1,6 @@
 import { bbox, booleanPointInPolygon, circle, point } from '@turf/turf'
-import {
-  lookupPlacesByNameAndLocation,
-  lookupEnrichedPlaceById,
-} from '../place/place.service'
+import { lookupEnrichedPlaceById } from '../place/place-enrichment.service'
+import { lookupPlacesByNameAndLocation } from '../place/place-lookup.service'
 import { searchByCategory } from '../search/search.service'
 import { categoryService } from '../search/category.service'
 import { routingService } from '../directions/routing.service'

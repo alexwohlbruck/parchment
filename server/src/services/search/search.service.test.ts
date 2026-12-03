@@ -1,6 +1,6 @@
 import { describe, test, expect, beforeEach, mock } from 'bun:test'
 import type { searchBookmarks } from '../library/bookmarks.service'
-import type { lookupPlacesByNameAndLocation } from '../place/place.service'
+import type { lookupPlacesByNameAndLocation } from '../place/place-lookup.service'
 import type { Bookmark } from '../../types/library.types'
 
 // ── Mock dependencies before imports ─────────────────────────────────────────
@@ -16,7 +16,7 @@ mock.module('../library/bookmarks.service', () => ({
   searchBookmarks: mockSearchBookmarks,
 }))
 
-mock.module('../place/place.service', () => ({
+mock.module('../place/place-lookup.service', () => ({
   lookupPlacesByNameAndLocation: mockLookupPlaces,
 }))
 

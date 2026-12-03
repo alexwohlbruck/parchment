@@ -26,8 +26,10 @@ const mockBarrelman = mock(async () =>
   }),
 )
 
-mock.module('../place/place.service', () => ({
+mock.module('../place/place-lookup.service', () => ({
   lookupPlacesByNameAndLocation: mockLookupPlaces,
+}))
+mock.module('../place/place-enrichment.service', () => ({
   lookupEnrichedPlaceById: mockLookupPlace,
 }))
 mock.module('../search/search.service', () => ({

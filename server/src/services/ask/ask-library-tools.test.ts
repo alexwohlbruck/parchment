@@ -33,7 +33,9 @@ mock.module('../search/geocoding.service', () => ({
   forwardGeocode: async () => ({ results: [] }),
   reverseGeocode: async () => ({ results: [] }),
 }))
-mock.module('../place/place.service', () => ({ lookupEnrichedPlaceById: async () => null }))
+mock.module('../place/place-enrichment.service', () => ({
+  lookupEnrichedPlaceById: async () => null,
+}))
 
 const { libraryTools } = await import('./ask-library-tools')
 const tool = (name: string) => libraryTools.find((t) => t.name === name)!

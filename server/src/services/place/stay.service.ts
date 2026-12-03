@@ -7,7 +7,7 @@ import type { Source } from '../../constants/sources'
 import { pickHotelMatch, HOTEL_SEARCH_RADIUS_M, type HotelCandidate } from '../../lib/place/booking/hotel-match'
 import { cheapestRoomOffer, mergeOffers } from '../../lib/place/booking/stay-offers'
 import { logWarn } from '../../lib/logger'
-import { lookupPlaceById } from './place.service'
+import { lookupPlaceById } from './place-lookup.service'
 import { getProviderMatches, setProviderMatch } from './provider-matches.service'
 import type {
   HotelPricesCapability,

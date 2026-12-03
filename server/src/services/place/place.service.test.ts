@@ -81,11 +81,10 @@ mock.module('../../lib/logger', () => ({
   logWarn: () => {},
 }))
 
-const {
-  lookupPlaceById,
-  lookupPlaceByNameAndLocation,
-  lookupEnrichedPlaceById,
-} = await import('./place.service')
+const { lookupPlaceById, lookupPlaceByNameAndLocation } = await import(
+  './place-lookup.service'
+)
+const { lookupEnrichedPlaceById } = await import('./place-enrichment.service')
 
 /**
  * Base fixture. `placeType` is always present because the enrichment path

@@ -12,7 +12,7 @@ import type {
 import { integrationManager } from '../integrations'
 import { mappedNamesake } from '../web-place/web-place.service'
 import { closestNamesake } from '../../lib/web-place/namesake'
-import { lookupPlacesByNameAndLocation } from '../place/place.service'
+import { lookupPlacesByNameAndLocation } from '../place/place-lookup.service'
 import { noteUnmappedPlace, type UnmappedNoteOutcome } from '../web-place/unmapped-notes.service'
 import { AppleGuideError, isAppleGuideHost, readGuidePage } from '../../lib/library/apple-guide'
 

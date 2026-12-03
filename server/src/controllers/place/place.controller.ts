@@ -1,11 +1,9 @@
 import { Elysia, t } from 'elysia'
 import { makeClientRateLimit } from '../../middleware/rate-limit.middleware'
 import { getSession, permissions } from '../../middleware/auth.middleware.js'
-import {
-  lookupPlaceByNameAndLocation,
-  lookupEnrichedPlaceById,
-  lookupEnrichedPlaceByCoordinates,
-} from '../../services/place/place.service'
+import { lookupEnrichedPlaceByCoordinates } from '../../services/place/place-at-coordinates.service'
+import { lookupEnrichedPlaceById } from '../../services/place/place-enrichment.service'
+import { lookupPlaceByNameAndLocation } from '../../services/place/place-lookup.service'
 import { getPermissions, hasPermission } from '../../services/auth/auth.service'
 import { PermissionId } from '../../types/auth.types'
 import { SOURCE } from '../../constants/sources.js'

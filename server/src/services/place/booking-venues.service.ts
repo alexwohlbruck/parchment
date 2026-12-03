@@ -18,7 +18,7 @@ export type { BookingVenues }
 import type { ProviderMatches } from '../../lib/place/booking/provider-matches'
 import { logWarn } from '../../lib/logger'
 import type { Place } from '../../types/place.types'
-import { lookupPlaceById } from './place.service'
+import { lookupPlaceById } from './place-lookup.service'
 import { getProviderMatches, setProviderMatch } from './provider-matches.service'
 
 /** The booking sites that apply to a place, for its kind. */

@@ -35,8 +35,10 @@ const place = {
   amenities: {},
 }
 const lookupPlacesByNameAndLocation = mock(async (..._args: unknown[]) => [place])
-mock.module('../../services/place/place.service', () => ({
+mock.module('../../services/place/place-lookup.service', () => ({
   lookupPlacesByNameAndLocation,
+}))
+mock.module('../../services/place/place-enrichment.service', () => ({
   lookupEnrichedPlaceById: async () => null,
 }))
 mock.module('../../services/search/search.service', () => ({ searchByCategory: async () => [], searchAlongRoute: async () => [] }))

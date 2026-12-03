@@ -10,7 +10,7 @@ import { Place } from '../../types/place.types'
 import type { Language } from '../../lib/i18n/i18n.types'
 // Import existing services
 import { searchBookmarks as searchBookmarksService } from '../library/bookmarks.service'
-import { lookupPlacesByNameAndLocation } from '../place/place.service'
+import { lookupPlacesByNameAndLocation } from '../place/place-lookup.service'
 import { categoryService } from './category.service'
 import { classifyQuery } from './query-intent.service'
 import {

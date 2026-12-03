@@ -47,7 +47,9 @@ mock.module('../search/geocoding.service', () => ({
   forwardGeocode: async () => ({ results: [] }),
   reverseGeocode: async () => ({ results: [] }),
 }))
-mock.module('../place/place.service', () => ({ lookupEnrichedPlaceById: async () => null }))
+mock.module('../place/place-enrichment.service', () => ({
+  lookupEnrichedPlaceById: async () => null,
+}))
 
 const { environmentTools } = await import('./ask-environment-tools')
 const wildfires = environmentTools.find((tool) => tool.name === 'wildfires')!

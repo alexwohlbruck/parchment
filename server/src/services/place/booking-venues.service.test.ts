@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, mock, test } from 'bun:test'
 
 let tags: Record<string, string> = {}
-mock.module('./place.service', () => ({ lookupPlaceById: async () => ({ name: { value: 'Aita' }, tags }) }))
+mock.module('./place-lookup.service', () => ({
+  lookupPlaceById: async () => ({ name: { value: 'Aita' }, tags }),
+}))
 
 let stored: Record<string, { providerPlaceId: string | null; confirmed: boolean }> = {}
 const setProviderMatch = mock(async (..._args: unknown[]) => true)

@@ -40,7 +40,9 @@ mock.module('../search/geocoding.service', () => ({
   forwardGeocode: async () => ({ results: [] }),
   reverseGeocode: async () => ({ results: [] }),
 }))
-mock.module('../place/place.service', () => ({ lookupEnrichedPlaceById: async () => null }))
+mock.module('../place/place-enrichment.service', () => ({
+  lookupEnrichedPlaceById: async () => null,
+}))
 
 const { transitTools } = await import('./ask-transit-tools')
 const transitLine = transitTools.find((tool) => tool.name === 'transit_line')!

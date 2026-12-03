@@ -48,7 +48,7 @@ mock.module('../integrations', () => ({
 }))
 
 let placeName = 'Ivey’s Hotel'
-mock.module('./place.service', () => ({
+mock.module('./place-lookup.service', () => ({
   lookupPlaceById: async () => ({
     name: { value: placeName },
     address: { value: { locality: 'Charlotte' } },

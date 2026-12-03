@@ -24,12 +24,16 @@ const lookupEnrichedPlaceByCoordinates = mock(
   async (_lat: number, _lng: number, _opts: any) => place as unknown,
 )
 
-mock.module('../../services/place/place.service', () => ({
+mock.module('../../services/place/place-enrichment.service', () => ({
   lookupEnrichedPlaceById,
+}))
+mock.module('../../services/place/place-lookup.service', () => ({
   lookupPlaceByNameAndLocation,
-  lookupEnrichedPlaceByCoordinates,
   lookupPlaceById: async () => null,
   lookupPlacesByNameAndLocation: async () => [],
+}))
+mock.module('../../services/place/place-at-coordinates.service', () => ({
+  lookupEnrichedPlaceByCoordinates,
 }))
 
 let permissions: string[] = []

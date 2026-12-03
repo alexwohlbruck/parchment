@@ -6,6 +6,8 @@
 
 ### Fixed
 
+* Changing your encryption keys can no longer overwrite saved places in a collection you don't own.
+
 ## [0.28.4] - 2026-12-03
 
 ### Added

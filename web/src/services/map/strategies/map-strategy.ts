@@ -8,7 +8,8 @@ import {
   TERRAIN_EXAGGERATION,
   terrainSource,
 } from '@/lib/map-style/terrain'
-import { MapLayerGroup, TripGroup } from '@/services/map/strategies/layer-group'
+import { MapLayerGroup } from '@/services/map/strategies/layer-group'
+import { TripGroup } from '@/services/map/strategies/trip-group'
 import {
   Basemap,
   Layer,

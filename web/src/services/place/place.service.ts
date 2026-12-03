@@ -1,4 +1,4 @@
-import { ref } from 'vue'
+import { storeToRefs } from 'pinia'
 import { createSharedComposable } from '@vueuse/core'
 import axios from 'axios'
 import { useAppService } from '@/services/app.service'
@@ -8,6 +8,7 @@ import type { Bookmark } from '@/types/library.types'
 import type { SourceId } from '@/types/place.types'
 import { SOURCE } from '@/lib/place/sources'
 import { useSearchStore } from '@/stores/search.store'
+import { usePlaceStore } from '@/stores/place/place.store'
 import { useBookmarksStore } from '@/stores/library/bookmarks.store'
 import { placeCache, buildPlaceCacheKey } from '@/services/place/place-cache'
 import { useRecentsStore } from '@/stores/recents.store'
@@ -22,8 +23,7 @@ import type { IconPack } from '@/types/icon.types'
 const SAME_STOP_METRES = 150
 
 function placeService() {
-  const currentPlace = ref<Partial<Place> | null>(null)
-  const loading = ref(false)
+  const { currentPlace, loading } = storeToRefs(usePlaceStore())
   const { toast } = useAppService()
   const inFlightPlaceRequests = new Map<string, Promise<Place | null>>()
 

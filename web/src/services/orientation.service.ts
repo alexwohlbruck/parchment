@@ -17,7 +17,9 @@
  */
 
 import { createSharedComposable } from '@vueuse/core'
-import { readonly, ref } from 'vue'
+import { readonly, ref, watch } from 'vue'
+import { useDocumentVisibility } from '@vueuse/core'
+import { guidanceEngine } from '@/services/guidance/guidance-engine.service'
 
 export type OrientationPermissionState =
   | 'granted'
@@ -67,7 +69,7 @@ function orientationService() {
 
   function handleEvent(event: DeviceOrientationEvent) {
     const e = event as DeviceOrientationEventiOS
-    if (e.beta != null && e.gamma != null) tilt.value = viewerTilt(e.beta, e.gamma)
+    if (e.beta != null && e.gamma != null) tilt.value = Math.round(viewerTilt(e.beta, e.gamma))
 
     // iOS: compass heading is provided directly (deg clockwise from north).
     if (
@@ -92,8 +94,13 @@ function orientationService() {
     }
   }
 
+  let wanted = false
+  const visibility = useDocumentVisibility()
+  const asleep = () => visibility.value === 'hidden' && !guidanceEngine.active.value
+
   function start() {
-    if (listening || !isSupported) return
+    wanted = true
+    if (listening || !isSupported || asleep()) return
     listening = true
     // `deviceorientationabsolute` carries an earth-referenced frame on
     // Chrome / Android; iOS fires plain `deviceorientation` with
@@ -111,6 +118,11 @@ function orientationService() {
   }
 
   function stop() {
+    wanted = false
+    unlisten()
+  }
+
+  function unlisten() {
     if (!listening) return
     listening = false
     window.removeEventListener(
@@ -156,6 +168,12 @@ function orientationService() {
 
     return permissionState.value
   }
+
+  // A hidden page shows no heading, so the compass sleeps until it is back.
+  watch(asleep, sleeping => {
+    if (sleeping) unlisten()
+    else if (wanted) start()
+  })
 
   // Platforms without an iOS-style permission gate can listen immediately.
   if (isSupported) {

@@ -16,6 +16,7 @@ import { useDockWatch } from '@/composables/guidance/useDockWatch'
 import { useParkingOffer } from '@/composables/guidance/useParkingOffer'
 import { useGuidanceCamera } from '@/composables/guidance/useGuidanceCamera'
 import { guidanceRouteSource, useGuidanceRouteLine } from '@/composables/guidance/useGuidanceRouteLine'
+import { useRoutePrefetch } from '@/composables/guidance/useRoutePrefetch'
 import { useGuidanceVehicle } from '@/composables/guidance/useGuidanceVehicle'
 import { useStationStepFocus } from '@/composables/transit/useStationStepFocus'
 import { showsTrip } from '@/composables/guidance/useBackgroundGuidance'
@@ -41,6 +42,7 @@ if (!guidance.isActive) router.replace({ name: AppRoute.DIRECTIONS })
 
 const camera = useGuidanceCamera()
 const routeLine = useGuidanceRouteLine(guidanceRouteSource(camera.state))
+useRoutePrefetch()
 useGuidanceVehicle()
 useLaneGuidance()
 const docks = useDockWatch()

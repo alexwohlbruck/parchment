@@ -46,7 +46,7 @@ import {
   type CollectionStyle,
 } from '@/lib/layers/saved-places-features'
 import { ensureIconImages } from '@/lib/map/images/map-icon-images'
-import { resolveSpecBounds } from '@/lib/layers/editor/bounds'
+import { resolveSpecBounds } from '@/services/layers/layer-bounds.service'
 import {
   annotationIconSpecs,
   annotationMarkerSpecs,

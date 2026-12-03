@@ -7,13 +7,21 @@
  */
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest'
 import {
-  probeBarrelmanBuildings,
   barrelmanBuildingsReady,
   barrelmanBuildingsTiles,
   setBarrelmanBuildingsReady,
+} from '@/lib/map-style/barrelman-buildings'
+import {
+  forgetBarrelmanBuildingsProbes,
+  probeBarrelmanBuildings,
   recallBarrelmanBuildings,
   rememberBarrelmanBuildings,
-} from './barrelman-buildings'
+} from './barrelman-buildings.service'
+
+function startSession() {
+  setBarrelmanBuildingsReady(null)
+  forgetBarrelmanBuildingsProbes()
+}
 
 const CENTRE = { lng: -80.8431, lat: 35.2271 } // Charlotte
 const url = (z: number, x: number, y: number) => `https://tiles.test/buildings_3d/${z}/${x}/${y}`
@@ -24,9 +32,9 @@ const answer = (init: { ok: boolean; bytes?: number }) =>
     arrayBuffer: async () => new ArrayBuffer(init.bytes ?? 0),
   })) as any
 
-beforeEach(() => setBarrelmanBuildingsReady(null))
+beforeEach(startSession)
 afterEach(() => {
-  setBarrelmanBuildingsReady(null)
+  startSession()
   vi.unstubAllGlobals()
 })
 
@@ -102,7 +110,7 @@ describe('remembering the answer between sessions', () => {
     await probeBarrelmanBuildings(url, CENTRE, 'detail')
     rememberBarrelmanBuildings(SERVER)
 
-    setBarrelmanBuildingsReady(null) // a new page load
+    startSession() // a new page load
     recallBarrelmanBuildings(SERVER)
     expect(barrelmanBuildingsReady()).toBe(true)
     expect(barrelmanBuildingsTiles()).toBe('detail')
@@ -113,7 +121,7 @@ describe('remembering the answer between sessions', () => {
     await probeBarrelmanBuildings(url, CENTRE, 'detail')
     rememberBarrelmanBuildings(SERVER)
 
-    setBarrelmanBuildingsReady(null)
+    startSession()
     recallBarrelmanBuildings('https://other.test/proxy/barrelman')
     expect(barrelmanBuildingsReady()).toBe(false)
     expect(barrelmanBuildingsTiles()).toBe(null)
@@ -133,7 +141,7 @@ describe('remembering the answer between sessions', () => {
     await probeBarrelmanBuildings(url, CENTRE, 'detail')
     rememberBarrelmanBuildings(SERVER)
 
-    setBarrelmanBuildingsReady(null)
+    startSession()
     recallBarrelmanBuildings(SERVER, 'detail')
     expect(barrelmanBuildingsTiles()).toBe('detail')
   })
@@ -143,7 +151,7 @@ describe('remembering the answer between sessions', () => {
     await probeBarrelmanBuildings(url, CENTRE, 'detail')
     rememberBarrelmanBuildings(SERVER)
 
-    setBarrelmanBuildingsReady(null)
+    startSession()
     recallBarrelmanBuildings(SERVER, 'detail')
     expect(barrelmanBuildingsReady()).toBe(false)
   })
@@ -153,7 +161,7 @@ describe('remembering the answer between sessions', () => {
     await probeBarrelmanBuildings(url, CENTRE, 'detail')
     rememberBarrelmanBuildings(SERVER)
 
-    setBarrelmanBuildingsReady(null)
+    startSession()
     recallBarrelmanBuildings(SERVER)
     vi.stubGlobal('fetch', answer({ ok: false }))
     const changed = await probeBarrelmanBuildings(url, CENTRE, 'detail')

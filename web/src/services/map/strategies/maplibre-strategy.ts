@@ -102,12 +102,14 @@ import { combineFilters } from '@/lib/map-style/combine-filters'
 import { registerPoiBadges, type BadgeHost } from '@/lib/map-style/poi-badge'
 import { ISOLATED_COLLISION_LAYERS } from '@/lib/map-style/poi-dots'
 import {
-  probeBarrelmanBuildings,
   barrelmanBuildingsReady,
   barrelmanBuildingsTiles,
+} from '@/lib/map-style/barrelman-buildings'
+import {
+  probeBarrelmanBuildings,
   recallBarrelmanBuildings,
   rememberBarrelmanBuildings,
-} from '@/lib/map-style/barrelman-buildings'
+} from '@/services/map/barrelman-buildings.service'
 import {
   OBJECT_FLAT_LAYERS,
   GOLF_PIN_LAYER,

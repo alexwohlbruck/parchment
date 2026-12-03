@@ -31,7 +31,8 @@ import {
   validateDraft,
   type LayerDraft,
 } from '@/lib/layers/editor/draft'
-import { resolveSourceBounds, sourceDataKey } from '@/lib/layers/editor/bounds'
+import { sourceDataKey } from '@/lib/layers/editor/bounds'
+import { resolveSourceBounds } from '@/services/layers/layer-bounds.service'
 
 const PREVIEW_PREFIX = 'layer-preview'
 

@@ -23,7 +23,7 @@ import { useIntegrationsStore } from '@/stores/integrations.store'
 import { useStorage } from '@vueuse/core'
 import { jsonSerializer } from '@/lib/storage/json-serializer'
 import { CORE_LAYERS, CORE_LAYER_IDS } from '@/lib/layers/core-layers'
-import { serverUrl } from '@/lib/layers/layer-colors'
+import { useServerUrl } from '@/lib/api'
 import { useBookmarksStore } from '@/stores/library/bookmarks.store'
 import { useCollectionsStore } from '@/stores/library/collections.store'
 import {
@@ -1219,7 +1219,7 @@ export const useLayersStore = defineStore('layers', () => {
   // SERVER URL CHANGE WATCHER
   // ==========================================================================
 
-  watch(serverUrl, async (newUrl, oldUrl) => {
+  watch(useServerUrl(), async (newUrl, oldUrl) => {
     if (newUrl === oldUrl) return
 
     // Re-fetch default templates so proxy URLs get resolved with the new server

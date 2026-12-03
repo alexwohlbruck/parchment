@@ -2,7 +2,7 @@ import { Elysia, t } from 'elysia'
 import { permissions } from '../../middleware/auth.middleware'
 import { PermissionId } from '../../types/auth.types'
 import * as bookmarksService from '../../services/library/bookmarks.service'
-import * as sharingService from '../../services/sharing/sharing.service'
+import * as collectionAccessService from '../../services/library/collection-access.service'
 import { findPrivateCollectionIds } from '../../services/library/collections.service'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import type { TranslateFn } from '../../lib/i18n/i18n.types'
@@ -15,7 +15,7 @@ import type { TranslateFn } from '../../lib/i18n/i18n.types'
  */
 async function assertCanWriteCollections(userId: string, collectionIds: string[]) {
   for (const cid of collectionIds) {
-    await sharingService.requireWriteAccessToCollection(userId, cid)
+    await collectionAccessService.requireWriteAccessToCollection(userId, cid)
   }
 }
 
@@ -36,11 +36,11 @@ function mapSharingError(
   set: { status?: unknown },
   t: TranslateFn,
 ): { error: string } | null {
-  if (err instanceof sharingService.CollectionAccessDeniedError) {
+  if (err instanceof collectionAccessService.CollectionAccessDeniedError) {
     set.status = 404
     return { error: t('errors.library.collectionNotFound') }
   }
-  if (err instanceof sharingService.InsufficientRoleError) {
+  if (err instanceof collectionAccessService.InsufficientRoleError) {
     set.status = 403
     return { error: t('errors.library.collectionViewerReadOnly') }
   }

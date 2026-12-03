@@ -41,7 +41,7 @@ const requireWriteAccessToCollection = mock(
   async (_userId: string, _id: string) => writeRole,
 )
 
-mock.module('../../services/sharing/sharing.service', () => ({
+mock.module('../../services/library/collection-access.service', () => ({
   requireWriteAccessToCollection,
   CollectionAccessDeniedError,
   InsufficientRoleError,

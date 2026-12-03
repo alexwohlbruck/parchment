@@ -26,6 +26,7 @@ import { shares, incomingShares } from '../../schema/shares.schema'
 import { friendships } from '../../schema/friendships.schema'
 import { generateId } from '../../lib/id'
 import * as sharingService from './sharing.service'
+import * as collectionAccessService from '../library/collection-access.service'
 import { buildHandle } from '../federation/federation.service'
 
 const RUN_SUFFIX = Math.random().toString(36).slice(2, 8)
@@ -299,7 +300,7 @@ describe('updateShareRole', () => {
     try {
       await sharingService.updateShareRole(aliceId, share.id, 'viewer')
       expect(
-        await sharingService.getEffectiveRoleOnCollection(bobId, collectionId),
+        await collectionAccessService.getEffectiveRoleOnCollection(bobId, collectionId),
       ).toBe('viewer')
     } finally {
       await db.update(users).set({ alias: ALICE_ALIAS }).where(eq(users.id, aliceId))
@@ -340,7 +341,7 @@ describe('updateShareRole', () => {
 describe('getEffectiveRoleOnCollection', () => {
   test('returns "owner" for the collection owner', async () => {
     const collectionId = await makeCollection(aliceId)
-    const role = await sharingService.getEffectiveRoleOnCollection(
+    const role = await collectionAccessService.getEffectiveRoleOnCollection(
       aliceId,
       collectionId,
     )
@@ -359,7 +360,7 @@ describe('getEffectiveRoleOnCollection', () => {
       role: 'editor',
     })
 
-    const role = await sharingService.getEffectiveRoleOnCollection(
+    const role = await collectionAccessService.getEffectiveRoleOnCollection(
       bobId,
       collectionId,
     )
@@ -368,7 +369,7 @@ describe('getEffectiveRoleOnCollection', () => {
 
   test('returns null for a user with no access', async () => {
     const collectionId = await makeCollection(aliceId)
-    const role = await sharingService.getEffectiveRoleOnCollection(
+    const role = await collectionAccessService.getEffectiveRoleOnCollection(
       bobId,
       collectionId,
     )
@@ -376,7 +377,7 @@ describe('getEffectiveRoleOnCollection', () => {
   })
 
   test('returns null for a non-existent collection', async () => {
-    const role = await sharingService.getEffectiveRoleOnCollection(
+    const role = await collectionAccessService.getEffectiveRoleOnCollection(
       aliceId,
       'nonexistent',
     )
@@ -387,7 +388,7 @@ describe('getEffectiveRoleOnCollection', () => {
 describe('canShareCollection', () => {
   test('owner is always allowed', async () => {
     const collectionId = await makeCollection(aliceId)
-    const { allowed, asRole } = await sharingService.canShareCollection(
+    const { allowed, asRole } = await collectionAccessService.canShareCollection(
       aliceId,
       collectionId,
     )
@@ -406,7 +407,7 @@ describe('canShareCollection', () => {
       nonce: 'n',
       role: 'viewer',
     })
-    const { allowed } = await sharingService.canShareCollection(
+    const { allowed } = await collectionAccessService.canShareCollection(
       bobId,
       collectionId,
     )
@@ -433,10 +434,10 @@ describe('canShareCollection', () => {
       })
     }
 
-    const denied = await sharingService.canShareCollection(bobId, ownerOnly)
+    const denied = await collectionAccessService.canShareCollection(bobId, ownerOnly)
     expect(denied.allowed).toBe(false)
 
-    const allowed = await sharingService.canShareCollection(bobId, open)
+    const allowed = await collectionAccessService.canShareCollection(bobId, open)
     expect(allowed.allowed).toBe(true)
     expect(allowed.asRole).toBe('editor')
   })
@@ -445,7 +446,7 @@ describe('canShareCollection', () => {
 describe('requireWriteAccessToCollection', () => {
   test('owner passes', async () => {
     const collectionId = await makeCollection(aliceId)
-    const role = await sharingService.requireWriteAccessToCollection(
+    const role = await collectionAccessService.requireWriteAccessToCollection(
       aliceId,
       collectionId,
     )
@@ -463,7 +464,7 @@ describe('requireWriteAccessToCollection', () => {
       nonce: 'n',
       role: 'editor',
     })
-    const role = await sharingService.requireWriteAccessToCollection(
+    const role = await collectionAccessService.requireWriteAccessToCollection(
       bobId,
       collectionId,
     )
@@ -482,15 +483,15 @@ describe('requireWriteAccessToCollection', () => {
       role: 'viewer',
     })
     expect(
-      sharingService.requireWriteAccessToCollection(bobId, collectionId),
-    ).rejects.toThrow(sharingService.InsufficientRoleError)
+      collectionAccessService.requireWriteAccessToCollection(bobId, collectionId),
+    ).rejects.toThrow(collectionAccessService.InsufficientRoleError)
   })
 
   test('non-member throws CollectionAccessDeniedError', async () => {
     const collectionId = await makeCollection(aliceId)
     expect(
-      sharingService.requireWriteAccessToCollection(bobId, collectionId),
-    ).rejects.toThrow(sharingService.CollectionAccessDeniedError)
+      collectionAccessService.requireWriteAccessToCollection(bobId, collectionId),
+    ).rejects.toThrow(collectionAccessService.CollectionAccessDeniedError)
   })
 })
 
@@ -550,7 +551,7 @@ describe('cross-server shares naming local resources', () => {
       status: 'accepted',
     })
     expect(
-      await sharingService.getEffectiveRoleOnCollection(bobId, collectionId),
+      await collectionAccessService.getEffectiveRoleOnCollection(bobId, collectionId),
     ).toBeNull()
   })
 
@@ -580,7 +581,7 @@ describe('cross-server shares naming local resources', () => {
       status: 'accepted',
     })
     expect(
-      await sharingService.getEffectiveRoleOnCollection(bobId, collectionId),
+      await collectionAccessService.getEffectiveRoleOnCollection(bobId, collectionId),
     ).toBeNull()
   })
 
@@ -598,7 +599,7 @@ describe('cross-server shares naming local resources', () => {
       status: 'accepted',
     })
     expect(
-      await sharingService.getEffectiveRoleOnCollection(bobId, collectionId),
+      await collectionAccessService.getEffectiveRoleOnCollection(bobId, collectionId),
     ).toBeNull()
   })
 })
@@ -622,7 +623,7 @@ describe('writableCollectionIds', () => {
     }
 
     expect(
-      await sharingService.writableCollectionIds(bobId, [owned, edited, viewed, unrelated]),
+      await collectionAccessService.writableCollectionIds(bobId, [owned, edited, viewed, unrelated]),
     ).toEqual([owned, edited])
   })
 })

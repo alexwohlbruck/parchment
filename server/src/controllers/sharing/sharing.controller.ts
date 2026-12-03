@@ -2,6 +2,7 @@ import Elysia, { t } from 'elysia'
 import { permissions } from '../../middleware/auth.middleware'
 import { PermissionId } from '../../types/auth.types'
 import * as sharingService from '../../services/sharing/sharing.service'
+import * as collectionAccessService from '../../services/library/collection-access.service'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { ENVELOPE, HANDLE, NONCE, RESOURCE_ID, SIGNATURE } from '../../types/payload-limits.types'
 
@@ -62,7 +63,7 @@ app.use(permissions(PermissionId.SHARING_WRITE)).post(
     const role = body.role ?? 'viewer'
 
     if (body.resourceType === 'collection') {
-      const { allowed } = await sharingService.canShareCollection(
+      const { allowed } = await collectionAccessService.canShareCollection(
         user.id,
         body.resourceId,
       )

@@ -17,7 +17,7 @@ import { createSelectFieldsWithGeometry, createPointFromCoordinates } from './ge
 import { createBookmarkSearchCondition } from './text-search'
 import { emit } from '../realtime/emit'
 import { logWarn } from '../../lib/logger'
-import { grantsLocalAccess, writableCollectionIds } from '../sharing/sharing.service'
+import { grantsLocalAccess, writableCollectionIds } from './collection-access.service'
 
 // Automatically generate select fields with geometry conversion - no manual field listing needed!
 const bookmarkSelectFields = createSelectFieldsWithGeometry(bookmarks)

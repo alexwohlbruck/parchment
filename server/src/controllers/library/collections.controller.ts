@@ -7,7 +7,7 @@ import * as collectionRotationService from '../../services/library/collection-ro
 import * as collectionSchemeService from '../../services/library/collection-scheme.service'
 import * as collectionPublicLinkService from '../../services/library/collection-public-link.service'
 import * as encryptedPointsService from '../../services/library/encrypted-points.service'
-import * as sharingService from '../../services/sharing/sharing.service'
+import * as collectionAccessService from '../../services/library/collection-access.service'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { logError } from '../../lib/logger'
 import { archiveEndpoints } from './archive-endpoints'
@@ -145,7 +145,7 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
     '/:id',
     async ({ params: { id }, body, user, set, t }) => {
       try {
-        const role = await sharingService.requireWriteAccessToCollection(
+        const role = await collectionAccessService.requireWriteAccessToCollection(
           user.id,
           id,
         )
@@ -169,11 +169,11 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
         }
         return updated
       } catch (err) {
-        if (err instanceof sharingService.CollectionAccessDeniedError) {
+        if (err instanceof collectionAccessService.CollectionAccessDeniedError) {
           set.status = 404
           return { error: t('errors.library.collectionNotFound') }
         }
-        if (err instanceof sharingService.InsufficientRoleError) {
+        if (err instanceof collectionAccessService.InsufficientRoleError) {
           set.status = 403
           return { error: t('errors.library.collectionViewerReadOnly') }
         }
@@ -494,7 +494,7 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
     '/:id/encrypted-points',
     async ({ params: { id }, body, user, set, t }) => {
       try {
-        await sharingService.requireWriteAccessToCollection(user.id, id)
+        await collectionAccessService.requireWriteAccessToCollection(user.id, id)
         const point = await encryptedPointsService.createEncryptedPoint({
           collectionId: id,
           // Point rows are written under the collection owner's id so the
@@ -510,11 +510,11 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
         })
         return point
       } catch (err) {
-        if (err instanceof sharingService.CollectionAccessDeniedError) {
+        if (err instanceof collectionAccessService.CollectionAccessDeniedError) {
           set.status = 404
           return { error: t('errors.library.collectionNotFound') }
         }
-        if (err instanceof sharingService.InsufficientRoleError) {
+        if (err instanceof collectionAccessService.InsufficientRoleError) {
           set.status = 403
           return { error: t('errors.library.collectionPointsViewerReadOnly') }
         }
@@ -546,7 +546,7 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
     '/:id/encrypted-points/:pointId',
     async ({ params, body, user, set, t }) => {
       try {
-        await sharingService.requireWriteAccessToCollection(user.id, params.id)
+        await collectionAccessService.requireWriteAccessToCollection(user.id, params.id)
         const ownerId = (await collectionsService.getAccessibleCollection(
           params.id,
           user.id,
@@ -564,11 +564,11 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
         }
         return point
       } catch (err) {
-        if (err instanceof sharingService.CollectionAccessDeniedError) {
+        if (err instanceof collectionAccessService.CollectionAccessDeniedError) {
           set.status = 404
           return { error: t('errors.library.collectionNotFound') }
         }
-        if (err instanceof sharingService.InsufficientRoleError) {
+        if (err instanceof collectionAccessService.InsufficientRoleError) {
           set.status = 403
           return { error: t('errors.library.collectionPointsViewerReadOnly') }
         }
@@ -596,7 +596,7 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
     '/:id/encrypted-points/:pointId',
     async ({ params, user, set, t }) => {
       try {
-        await sharingService.requireWriteAccessToCollection(user.id, params.id)
+        await collectionAccessService.requireWriteAccessToCollection(user.id, params.id)
         const ownerId = (await collectionsService.getAccessibleCollection(
           params.id,
           user.id,
@@ -612,11 +612,11 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
         }
         set.status = 204
       } catch (err) {
-        if (err instanceof sharingService.CollectionAccessDeniedError) {
+        if (err instanceof collectionAccessService.CollectionAccessDeniedError) {
           set.status = 404
           return { error: t('errors.library.collectionNotFound') }
         }
-        if (err instanceof sharingService.InsufficientRoleError) {
+        if (err instanceof collectionAccessService.InsufficientRoleError) {
           set.status = 403
           return { error: t('errors.library.collectionPointsViewerReadOnly') }
         }

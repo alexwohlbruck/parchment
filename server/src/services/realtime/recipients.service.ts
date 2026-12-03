@@ -24,7 +24,7 @@
  */
 
 import { and, eq } from 'drizzle-orm'
-import { grantsLocalAccess } from '../sharing/sharing.service'
+import { grantsLocalAccess } from '../library/collection-access.service'
 import { db } from '../../db'
 import { collections, bookmarksCollections } from '../../schema/library.schema'
 import { shares, incomingShares } from '../../schema/shares.schema'

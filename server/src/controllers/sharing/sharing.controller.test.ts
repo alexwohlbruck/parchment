@@ -77,12 +77,14 @@ mock.module('../../services/sharing/sharing.service', () => ({
   acceptIncomingShare,
   rejectIncomingShare,
   deleteIncomingShare,
-  canShareCollection,
   ownsResource,
   isLocalRecipient,
   DuplicateShareError,
   RemoteShareDeliveryError,
   NotFriendsError,
+}))
+mock.module('../../services/library/collection-access.service', () => ({
+  canShareCollection,
 }))
 
 mock.module('../../middleware/auth.middleware', () => authMockModule())

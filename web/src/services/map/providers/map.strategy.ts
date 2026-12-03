@@ -12,7 +12,6 @@ import { MapLayerGroup, TripGroup } from '@/services/map/providers/layer-group'
 import {
   Basemap,
   Layer,
-  MapCamera,
   MapSettings,
   MapStyleId,
   MapProjection,
@@ -20,10 +19,9 @@ import {
   MapColorTheme,
   Pegman,
   LngLat,
-  Waypoint,
   ShadowMode,
 } from '@/types/map.types'
-import { Directions, TripsResponse } from '@/types/directions.types'
+import { TripsResponse } from '@/types/directions.types'
 import { Component } from 'vue'
 import { destroyVueMarkerElement } from '@/lib/map/vue-marker'
 import { mapEventBus } from '@/lib/event-bus'
@@ -118,7 +116,6 @@ export class MapStrategy {
   }
 
   addDataSource() {}
-  setDirections(directions: Directions) {}
   setPegman(pegman: Pegman) {}
   setPoiLabels(value: boolean) {}
   setRoadLabels(value: boolean) {}
@@ -549,34 +546,6 @@ export class MapStrategy {
     })
 
     return true
-  }
-
-  unsetDirections() {
-    const style = this.mapInstance.getStyle()
-    if (!style) return
-    const mapLayers = style.layers
-    const ids = mapLayers.map(layer => layer.id)
-
-    // Remove route layers
-    ids.forEach(id => {
-      if (id.startsWith('route-')) {
-        this.mapInstance.removeLayer(id)
-      }
-    })
-
-    // Remove route sources
-    const sources = Object.keys(this.mapInstance.getStyle()?.sources || {})
-    sources.forEach(source => {
-      if (source.startsWith('route-')) {
-        this.mapInstance.removeSource(source)
-      }
-    })
-
-    // Remove route stop markers
-    const markersToRemove = Array.from(this.markers.keys()).filter(id =>
-      id.startsWith('route-stop-'),
-    )
-    markersToRemove.forEach(id => this.removeMarker(id))
   }
 
   unsetTrips() {

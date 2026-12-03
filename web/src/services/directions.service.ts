@@ -416,8 +416,6 @@ function directionsService() {
     // If waypoint has coordinates but no place info (e.g., from map click),
     // try to reverse geocode to get address information in the background
     if (waypoint.lngLat && !waypoint.place) {
-      console.log('[Directions] Reverse geocoding waypoint at', waypoint.lngLat)
-      
       // Reverse geocode in the background
       const geocodingService = useGeocodingService()
       geocodingService.reverseGeocode({
@@ -428,26 +426,18 @@ function directionsService() {
         // If we got a result, update the waypoint with place info
         if (result.results && result.results.length > 0) {
           const place = result.results[0]
-          console.log('[Directions] Reverse geocoding successful:', {
-            name: place.name?.value,
-            address: place.address?.value,
-          })
-          
+
           // Update the waypoint with the geocoded place info
           const updatedWaypoint = {
             ...waypoints.value[index],
             place: place,
           }
           store.setWaypoint(index, updatedWaypoint)
-        } else {
-          console.log('[Directions] No reverse geocoding results found')
         }
       }).catch(error => {
         console.error('[Directions] Failed to reverse geocode waypoint:', error)
         // Continue without place info if geocoding fails
       })
-    } else if (waypoint.place) {
-      console.log('[Directions] Waypoint already has place info:', waypoint.place.name?.value)
     }
   }
 

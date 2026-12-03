@@ -2,10 +2,8 @@ import { computed } from 'vue'
 import { useWindowSize } from '@vueuse/core'
 import { type ClassValue, clsx } from 'clsx'
 import { twMerge } from 'tailwind-merge'
-import * as LucideIcons from 'lucide-vue-next'
-import type { LucideIcon } from 'lucide-vue-next'
 import fuzzysort from 'fuzzysort'
-import { parseColorToHsl, hslToHex, getCustomColorTint } from './color-tint'
+import { parseColorToHsl, hslToHex } from './color-tint'
 
 // The tint maths live in `color-tint.ts` so the map style can share them
 // without pulling Vue in — a POI badge and a place header's icon tile are

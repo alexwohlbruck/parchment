@@ -64,14 +64,6 @@ import PlaceCategoryIcon from '@/components/place/card/PlaceCategoryIcon.vue'
 import { getPlaceRouteFromExternalIds } from '@/lib/place/place-route'
 import { formatAddress } from '@/lib/place/place-details'
 import type { Place } from '@/types/place.types'
-import {
-  findSegmentToInsert,
-  distancePx,
-  shouldCloseLoop,
-  INSERT_THRESHOLD_PX,
-  CLOSE_LOOP_THRESHOLD_PX,
-  VERTEX_NEAR_PX,
-} from '@/lib/measure/measure'
 import { AppRoute } from '@/router'
 
 const router = useRouter()

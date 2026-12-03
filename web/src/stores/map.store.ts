@@ -1,5 +1,5 @@
 import mitt from 'mitt'
-import { computed, ref, shallowRef, toRaw } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import { defineStore } from 'pinia'
 import {
   Basemap,

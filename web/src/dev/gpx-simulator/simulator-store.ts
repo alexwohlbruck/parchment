@@ -65,11 +65,6 @@ function emit() {
   }
 }
 
-function setState(patch: Partial<SimulatorState>) {
-  state = { ...state, ...patch }
-  emit()
-}
-
 function recomputeCurrentPoint() {
   if (state.points.length === 0) {
     state.currentPoint = null

@@ -3,7 +3,6 @@ import axios from 'axios'
 import { storeToRefs } from 'pinia'
 import { LngLat } from 'maplibre-gl'
 import { createSharedComposable } from '@vueuse/core'
-import { api } from '@/lib/api'
 import { useRouteBuilderStore } from '@/stores/route-builder.store'
 import { useRoutesService } from '@/services/library/routes.service'
 import { useDirectionsStore } from '@/stores/directions.store'
@@ -17,9 +16,7 @@ import {
 } from '@/lib/directions/route-snapping'
 import type {
   RouteBody,
-  RouteMode,
   RouteScheme,
-  RouteWaypoint,
 } from '@/types/routes.types'
 
 function routeBuilderService() {

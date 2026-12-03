@@ -11,7 +11,6 @@ import {
   ToiletIcon,
   MailIcon,
   LinkIcon,
-  MapIcon,
   PlusIcon,
   Grid3x3Icon,
   ClockIcon,

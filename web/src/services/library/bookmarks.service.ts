@@ -34,7 +34,6 @@ import type {
   UpdateBookmarkMutation,
 } from '@/services/library/bookmarks.sync'
 import { isSamePlace } from '@/lib/library/external-ids'
-import { canWriteCollection } from '@/lib/library/collection-access'
 
 /** Plain-JSON snapshot of a (possibly reactive) row, for queue payloads. */
 function snapshot<T>(value: T | undefined): T | undefined {
@@ -675,23 +674,6 @@ export const useBookmarksService = createSharedComposable(() => {
       // this runs during boot and the user didn't ask for it.
       console.warn('Failed to fetch bookmarks:', e)
     }
-  }
-
-  /**
-   * Pick a collection to file a newly-created preset into. Prefers the most
-   * recently used collection, else the first writable owned collection.
-   * Returns null when the user has no writable collection at all.
-   */
-  function resolveDefaultCollectionId(): string | null {
-    const writable = collectionsStore.collections.filter(
-      c => canWriteCollection(c) && !c.archivedAt,
-    )
-    if (writable.length === 0) return null
-
-    const lastSaved = collectionsStore.lastSavedCollectionId
-    if (lastSaved && writable.some(c => c.id === lastSaved)) return lastSaved
-
-    return writable[0].id
   }
 
   /** Find the id of an already-saved bookmark matching a place's externalIds. */

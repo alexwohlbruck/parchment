@@ -5,7 +5,6 @@ import { TransitionExpand } from '@morev/vue-transitions'
 
 import Otp from '@/components/auth/forms/Otp.vue'
 import SigninForm from '@/components/auth/forms/SigninForm.vue'
-import parchmentMapBg from '@/assets/img/parchment-map.png'
 import { APP_NAME } from '@/lib/constants'
 
 const { t } = useI18n()

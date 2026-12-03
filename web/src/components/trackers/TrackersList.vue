@@ -9,7 +9,6 @@ import { VEHICLE_TYPE_LABELS } from '@/lib/transit/vehicle-mode-mapping'
 import type { UserVehicle, VehicleType } from '@/types/multimodal.types'
 import { AppRoute } from '@/router'
 import { Card } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -50,21 +49,6 @@ function getLocationLabel(vehicle: UserVehicle): string {
   if (!vehicle.lastKnownLocation) return 'No location'
   if (!vehicle.locationUpdatedAt) return 'Location set'
   return `Updated ${formatRelativeTime(vehicle.locationUpdatedAt)}`
-}
-
-function getStalenessClass(vehicle: UserVehicle): string {
-  const staleness = vehiclesStore.getLocationStaleness(vehicle)
-  switch (staleness) {
-    case 'fresh':
-    case 'aging':
-      return 'text-muted-foreground'
-    case 'stale':
-      return 'text-yellow-600 dark:text-yellow-500'
-    case 'very-stale':
-      return 'text-destructive'
-    default:
-      return 'text-muted-foreground'
-  }
 }
 
 const isLocationFresh = (vehicle: UserVehicle) => {

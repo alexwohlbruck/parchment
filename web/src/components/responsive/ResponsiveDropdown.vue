@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch, nextTick, markRaw, computed, reactive, type Component } from 'vue'
+import { ref, watch, nextTick, markRaw, reactive, type Component } from 'vue'
 import { useRouter } from 'vue-router'
 import { useExternalLink } from '@/composables/useExternalLink'
 import {
@@ -180,14 +180,6 @@ function closeSubmenu(index: number) {
   }
 }
 
-function handleSubmenuOpenChange(index: number, isOpen: boolean) {
-  console.log('LOG: handleSubmenuOpenChange', isOpen)
-  if (!isOpen) {
-    console.log('LOG: closing submenu')
-    // closeSubmenu(index) // TODO: This is called when submenu opens with suprious open events from reka dialog
-  }
-}
-
 function handleItemClick(item: MenuItem, event?: Event) {
   if (item.disabled) return
 
@@ -254,7 +246,6 @@ watch(internalOpen, open => {
       :show-close-button="showCloseButton"
       :dismissable="true"
       :restore-focus="restoreFocus"
-      :track-obstructing="false"
       obstructing-key="responsive-dropdown"
       @update:open="handleOpenChange"
     >
@@ -382,9 +373,7 @@ watch(internalOpen, open => {
         :show-close-button="false"
         :dismissable="true"
         :restore-focus="restoreFocus"
-        :track-obstructing="false"
         :obstructing-key="`responsive-dropdown-submenu-${index}`"
-        @update:open="(val: boolean) => handleSubmenuOpenChange(index, val)"
       >
         <div v-if="entry.submenu.customComponent" class="pt-5 pb-2">
           <component

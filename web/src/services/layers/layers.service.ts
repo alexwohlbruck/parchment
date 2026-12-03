@@ -12,7 +12,7 @@
  * are now called directly where they're used, rather than re-exported through this service.
  */
 
-import type { Layer, LayerGroup } from '@/types/map.types'
+import type { Layer } from '@/types/map.types'
 import { NON_OVERLAY_LAYER_TYPES } from '@/types/map.types'
 import { MapStrategy } from '@/services/map/providers/map.strategy'
 import { toRaw } from 'vue'

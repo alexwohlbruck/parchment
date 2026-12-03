@@ -1,4 +1,4 @@
-import { computed, ref, watch } from 'vue'
+import { computed, watch } from 'vue'
 import { toRefs, useStorage, useToggle } from '@vueuse/core'
 import { type Theme, themes } from '@/lib/registry/themes'
 import { defineStore } from 'pinia'

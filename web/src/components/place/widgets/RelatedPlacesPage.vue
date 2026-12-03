@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
-import { useI18n } from 'vue-i18n'
 import type {
   WidgetResponse,
   WidgetDescriptor,
@@ -15,7 +14,6 @@ import PanelLayout from '@/components/sheet/layouts/PanelLayout.vue'
 import SheetPageHeader from '@/components/sheet/SheetPageHeader.vue'
 import { SkeletonList } from '@/components/ui/skeleton'
 
-const { t } = useI18n()
 
 const props = defineProps<{
   data: WidgetResponse<RelatedPlacesData>

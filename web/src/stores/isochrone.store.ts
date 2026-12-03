@@ -24,14 +24,6 @@ import { fetchIsochroneBands } from '@/lib/directions/isochrone-request'
 /** Debounce on control changes, so dragging a slider fires one request. */
 const REQUEST_DEBOUNCE_MS = 350
 
-/**
- * Isochrones outrun the client's 15s default: a transit contour fans out to
- * hundreds of per-stop graph searches upstream. Sits just above the server's
- * own 60s Barrelman budget so a slow engine surfaces as its 502 rather than as
- * a client-side timeout that says nothing about what went wrong.
- */
-const REQUEST_TIMEOUT_MS = 65_000
-
 export type IsochroneStatus = 'empty' | 'loading' | 'ready' | 'error'
 
 export const useIsochroneStore = defineStore('isochrone', () => {

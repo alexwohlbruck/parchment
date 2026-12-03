@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
@@ -30,9 +30,7 @@ import { AppRoute } from '@/router'
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
-import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
-import { Alert } from '@/components/ui/alert'
 import {
   MapPinIcon,
   ShieldIcon,
@@ -40,7 +38,6 @@ import {
   MoreHorizontalIcon,
   RefreshCwIcon,
   TrashIcon,
-  NavigationIcon,
   BatteryIcon,
   BatteryChargingIcon,
   ArrowRightIcon,
@@ -61,7 +58,6 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
-import UserHandle from '@/components/identity/UserHandle.vue'
 import { useMapService } from '@/services/map/map.service'
 import { useDirectionsService } from '@/services/directions.service'
 import { useUnits } from '@/composables/useUnits'

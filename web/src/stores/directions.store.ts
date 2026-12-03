@@ -2,7 +2,7 @@ import { ref, computed, watch, shallowRef } from 'vue'
 import { defineStore } from 'pinia'
 import { tripSignature } from '@/lib/directions/trip-signature'
 import { withTravelTimes, type TravelTimes } from '@/lib/directions/mode-estimates'
-import { Directions, TripsResponse } from '@/types/directions.types'
+import { TripsResponse } from '@/types/directions.types'
 import { OFFLINE_SOURCE_ID } from '@/lib/offline/packages'
 import { Waypoint } from '@/types/map.types'
 import { RoutingPreferences, SelectedMode, TripView } from '@/types/multimodal.types'
@@ -27,7 +27,6 @@ export const SELECTABLE_MODES: readonly SelectedMode[] = [
 ]
 
 export const useDirectionsStore = defineStore('directions', () => {
-  const directions = ref<null | Directions>(null)
   const trips = ref<null | TripsResponse>(null)
   /** The search `trips` answers, and when it was planned; outlives the planner service between pages. */
   const plannedKey = ref('')
@@ -113,10 +112,6 @@ export const useDirectionsStore = defineStore('directions', () => {
     localStorage.setItem('groupTrips', String(newVal))
   })
 
-  function setDirections(directions_: Directions) {
-    directions.value = directions_
-  }
-
   /** `keepSelection` carries the selected itinerary over to its re-planned copy. */
   function setTrips(trips_: TripsResponse, { keepSelection = false } = {}) {
     const previous = keepSelection ? trips.value?.trips.find(trip => trip.id === selectedTripId.value) : undefined
@@ -135,10 +130,6 @@ export const useDirectionsStore = defineStore('directions', () => {
     if (selectedTripId.value && ids.has(selectedTripId.value)) {
       setSelectedTripId((kept.find(trip => trip.isRecommended) ?? kept[0])?.id ?? null)
     }
-  }
-
-  function unsetDirections() {
-    directions.value = null
   }
 
   function setPlanned(key: string) {
@@ -180,7 +171,6 @@ export const useDirectionsStore = defineStore('directions', () => {
   const plannedOffline = computed(() => !!trips.value?.metadata?.providers?.includes(OFFLINE_SOURCE_ID))
 
   return {
-    directions,
     trips,
     plannedOffline,
     plannedKey,
@@ -200,9 +190,7 @@ export const useDirectionsStore = defineStore('directions', () => {
     estimatedTimes,
     recordPlannedTimes,
     recordEstimatedTimes,
-    setDirections,
     setTrips,
-    unsetDirections,
     unsetTrips,
     setPlanned,
     removeTrips,

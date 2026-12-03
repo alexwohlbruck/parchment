@@ -20,7 +20,6 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-  DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu'
 import { SettingsSection } from '@/components/settings'
 import { PlusIcon, EllipsisVerticalIcon, Trash2Icon } from 'lucide-vue-next'

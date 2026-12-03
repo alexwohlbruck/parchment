@@ -14,7 +14,6 @@ import { useI18n } from 'vue-i18n'
 import { EmptyState } from '@/components/ui/empty-state'
 import PanelLayout from '@/components/sheet/layouts/PanelLayout.vue'
 import { useConnectivity } from '@/composables/useConnectivity'
-import { AppRoute } from '@/router'
 
 const route = useRoute()
 const router = useRouter()

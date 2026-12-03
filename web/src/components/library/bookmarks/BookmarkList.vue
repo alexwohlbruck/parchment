@@ -16,7 +16,6 @@ import { fuzzyFilter } from '@/lib/utils'
 import { useCollectionsService } from '@/services/library/collections.service'
 import { useBookmarksService } from '@/services/library/bookmarks.service'
 import type { Bookmark } from '@/types/library.types'
-import { useBookmarksStore } from '@/stores/library/bookmarks.store'
 
 const props = defineProps<{
   bookmarks: Bookmark[]

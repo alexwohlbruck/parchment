@@ -1,11 +1,8 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia'
 import { usePremiumNavigation } from '@/composables/usePremiumNavigation'
-import { computed } from 'vue'
 import { BikeIcon, CameraIcon, FastForwardIcon, GaugeIcon, ScanEyeIcon } from 'lucide-vue-next'
 import { Switch } from '@/components/ui/switch'
-import { useAuthService } from '@/services/auth.service'
-import { PermissionId } from '@/types/auth.types'
 import { SettingsSection, SettingsItem } from '@/components/settings'
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useGuidanceStore } from '@/stores/guidance.store'

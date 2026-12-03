@@ -58,7 +58,6 @@ watch(
 
 // Drag and drop composable
 const {
-  isDragging,
   mainDragOptions,
   onDragStart,
   onDragEnd,

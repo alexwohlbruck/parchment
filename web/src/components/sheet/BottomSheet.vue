@@ -92,7 +92,6 @@ import type { HTMLAttributes } from 'vue'
 import {
   resolveSnapPoints,
   snapPointToPixels as toPixels,
-  type SnapPoint as ResolvedSnapPoint,
 } from '@/components/sheet/snap-points'
 import {
   ref,

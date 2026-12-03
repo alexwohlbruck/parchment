@@ -67,7 +67,6 @@ export function getPlaceRoute(placeId: string): RouteLocationRaw {
   if (placeId.startsWith('osm/')) {
     const parts = placeId.substring(4).split('/')
     if (parts.length >= 2) {
-      console.log(`Parsed as OSM route: type=${parts[0]}, id=${parts[1]}`)
       return {
         name: AppRoute.PLACE,
         params: {
@@ -81,9 +80,6 @@ export function getPlaceRoute(placeId: string): RouteLocationRaw {
   else if (placeId.startsWith('coords/')) {
     const parts = placeId.substring(7).split('/')
     if (parts.length >= 2) {
-      console.log(
-        `Parsed as coords route: lat=${parts[0]}, lng=${parts[1]}`,
-      )
       return {
         name: AppRoute.PLACE_COORDS,
         params: {
@@ -97,9 +93,6 @@ export function getPlaceRoute(placeId: string): RouteLocationRaw {
   else if (placeId.startsWith('location/')) {
     const parts = placeId.substring(9).split('/')
     if (parts.length >= 3) {
-      console.log(
-        `Parsed as location route: name=${parts[0]}, lat=${parts[1]}, lng=${parts[2]}`,
-      )
       return {
         name: AppRoute.PLACE_LOCATION,
         params: {
@@ -127,7 +120,6 @@ export function getPlaceRoute(placeId: string): RouteLocationRaw {
   }
 
   // Fallback for unknown formats - assume it's a Google Place ID
-  console.log(`No prefix detected, assuming Google Place ID: "${placeId}"`)
   return {
     name: AppRoute.PLACE_PROVIDER,
     params: {

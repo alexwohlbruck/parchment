@@ -74,7 +74,6 @@ import {
   deriveAllKeys,
   derivePersonalKey,
   exportPublicKey,
-  type DerivedKeys,
 } from '@/lib/identity/federation-crypto'
 import {
   encryptEnvelopeString,

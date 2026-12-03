@@ -14,7 +14,7 @@
  * to show/hide the banner overlay.
  */
 
-import { watch, onUnmounted } from 'vue'
+import { onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { mapEventBus } from '@/lib/event-bus'
 import { useVehiclesStore } from '@/stores/vehicles.store'

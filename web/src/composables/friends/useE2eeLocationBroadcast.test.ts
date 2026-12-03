@@ -14,7 +14,6 @@ import {
   generateSeed,
   deriveAllKeys,
   exportPublicKey,
-  importPublicKey,
 } from '@/lib/identity/federation-crypto'
 
 // Mock the stores and services

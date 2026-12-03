@@ -22,7 +22,6 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import QRCode from 'qrcode'
 import jsQR from 'jsqr'
-import { storeToRefs } from 'pinia'
 import { api } from '@/lib/api'
 import { useIdentityStore } from '@/stores/identity.store'
 import { useAuthStore } from '@/stores/auth.store'
@@ -80,8 +79,6 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const identityStore = useIdentityStore()
-const authStore = useAuthStore()
-const { me } = storeToRefs(authStore)
 
 type Mode = 'choose' | 'receive' | 'send'
 type ReceiveStage =

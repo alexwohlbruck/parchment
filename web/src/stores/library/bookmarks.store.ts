@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ref, computed } from 'vue'
+import { computed } from 'vue'
 import { useStorage } from '@vueuse/core'
 import type { Bookmark } from '@/types/library.types'
 import { isOfflineId } from '@/lib/sync/offline-id'

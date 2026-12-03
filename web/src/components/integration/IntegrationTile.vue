@@ -8,9 +8,7 @@ import {
   TriangleAlertIcon,
 } from 'lucide-vue-next'
 import {
-  Integration,
   IntegrationDefinition,
-  IntegrationId,
   IntegrationRecord,
   IntegrationScheme,
   IntegrationScope,
@@ -290,7 +288,7 @@ async function handleDisconnect(
       })
   }
 
-  const confirmed = await appService.confirm({
+  await appService.confirm({
     title: t('settings.integrations.disconnect.title'),
     description,
     continueText: t('settings.integrations.osm.disconnect'),

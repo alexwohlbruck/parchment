@@ -15,16 +15,11 @@ import { attachIndoorFlights } from '@/services/map/indoor-flights.service'
 import { MapStrategy } from '@/services/map/providers/map.strategy'
 import {
   Map as MaplibreMap,
-  NavigationControl,
   GeolocateControl,
   AttributionControl,
-  ScaleControl,
-  LngLatBounds,
   LngLatLike,
   Marker,
   GeoJSONSource,
-  LngLat as MaplibreLngLat,
-  CameraOptions,
   setWorkerUrl,
   setWorkerCount,
   prewarm,
@@ -63,19 +58,14 @@ import {
   PoiStyleId,
   MapSettings,
   Layer,
-  MapCamera,
   Pegman,
   MapillaryImage,
   MapProjection,
   LngLat,
-  Waypoint,
   LayerType,
   ShadowMode,
 } from '@/types/map.types'
 
-import { Directions } from '@/types/directions.types'
-import { decodeShape } from '@/lib/utils'
-import { palette } from '@/lib/palette'
 import { mapEventBus } from '@/lib/event-bus'
 import { mapPoiClickPolicy } from '@/lib/map/map-poi-interaction'
 import { mapboxLayerToMaplibreLayer } from '@/lib/map/mapbox-style-compat'
@@ -83,12 +73,10 @@ import { parsePlanetilerOsmId } from '@/lib/map/osm-feature-id'
 import { useMapStore } from '@/stores/map.store'
 import { useMapToolsStore } from '@/stores/map-tools.store'
 import { createPegmanLayers, updatePegmanData } from '@/lib/street-view/pegman'
-import { MapLayerGroup, TripGroup } from '@/services/map/providers/layer-group'
+import { TripGroup } from '@/services/map/providers/layer-group'
 import { GUIDANCE_ROUTE_SOURCE } from '@/services/guidance/guidance-route-layer'
 import { Component, watch } from 'vue'
 import { createVueMarkerElement } from '@/lib/map/vue-marker'
-import WaypointMarker from '@/components/map/markers/WaypointMarker.vue'
-import InstructionPointMarker from '@/components/map/markers/InstructionPointMarker.vue'
 import { useThemeStore } from '@/stores/theme.store'
 import { useCategoryPaletteStore } from '@/stores/category-palette.store'
 import { usePowerStore } from '@/stores/power.store'
@@ -182,8 +170,6 @@ import { INSIDE_STATE, landmarkFlavor, REPLACEABLE_SOURCE_LAYERS, REPLACED_STATE
 import { FURNITURE_OBJECTS } from '@/lib/map-objects/furniture'
 import {
   terrainSource,
-  TERRAIN_SOURCE_ID,
-  TERRAIN_EXAGGERATION,
   TERRAIN_SHADING,
   FINE_TERRAIN_PROTOCOL,
 } from '@/lib/map-style/terrain'
@@ -735,102 +721,6 @@ export class MaplibreStrategy extends MapStrategy {
 
 
 
-  setDirections(directions: Directions) {
-    this.unsetDirections()
-
-    directions.legs.forEach((leg, index) => {
-      const shape = decodeShape(leg.shape)
-
-      this.mapInstance.addSource(`route-${index}`, {
-        type: 'geojson',
-        data: {
-          type: 'Feature',
-          properties: {},
-          geometry: {
-            type: 'LineString',
-            coordinates: shape.map(([lat, lon]) => [lon, lat]),
-          },
-        },
-      })
-
-      this.mapInstance.addLayer({
-        id: `route-case-${index}`,
-        type: 'line',
-        source: `route-${index}`,
-        slot: 'middle',
-        layout: {
-          'line-join': 'round',
-          'line-cap': 'round',
-        },
-        paint: {
-          'line-color': palette.forest[600],
-          'line-width': 8,
-          'line-emissive-strength': 1,
-          'line-occlusion-opacity': 0.5,
-        },
-      } as any)
-
-      this.mapInstance.addLayer({
-        id: `route-${index}`,
-        type: 'line',
-        source: `route-${index}`,
-        slot: 'middle',
-        layout: {
-          'line-join': 'round',
-          'line-cap': 'round',
-        },
-        paint: {
-          'line-color': palette.forest[400],
-          'line-width': 5,
-          'line-emissive-strength': 1,
-          'line-occlusion-opacity': 0.5,
-        },
-      } as any)
-    })
-
-    // Add Vue component markers for each stop instead of circle layers
-    directions.locations.forEach((location, index) => {
-      this.addVueMarker(
-        `route-stop-${index}`,
-        { lat: location.lat, lng: location.lon },
-        WaypointMarker,
-        {
-          type:
-            index === 0
-              ? 'origin'
-              : index === directions.locations.length - 1
-                ? 'destination'
-                : 'waypoint',
-        },
-      )
-    })
-
-    // Get all route coordinates
-    const allCoordinates: mapboxgl.LngLatLike[] = directions.legs.flatMap(
-      leg => {
-        const shape = decodeShape(leg.shape)
-        return shape.map(([lat, lon]) => [lon, lat] as mapboxgl.LngLatLike)
-      },
-    )
-
-    // Create a bounds object that encompasses all coordinates
-    const bounds = allCoordinates.reduce(
-      (bounds, coord) => {
-        return bounds.extend(coord)
-      },
-      new LngLatBounds(allCoordinates[0], allCoordinates[0]),
-    )
-
-    // Fit the map to show the entire route with padding
-    this.mapInstance.fitBounds(bounds, {
-      padding: Math.min(window.innerWidth * 0.2, 400),
-      duration: 400,
-      easing: t => t * (2 - t),
-      bearing: this.mapInstance.getBearing(), // Preserve current bearing
-    })
-  }
-
-
   setPegman(pegman: Pegman) {
     if (!this.mapInstance.getSource('pegman')) {
       createPegmanLayers(this.mapInstance, false)
@@ -1324,7 +1214,6 @@ export class MaplibreStrategy extends MapStrategy {
     // Probed rather than read off `getStyle()`, which the deck layer would otherwise serialise on every styledata.
     const routes = () => {
       const ids: string[] = []
-      for (let i = 0; map.getSource(`route-${i}`); i++) ids.push(`route-${i}`)
       for (const group of this.layerGroups.values()) if (group instanceof TripGroup) ids.push(...group.routeSources())
       if (map.getSource(GUIDANCE_ROUTE_SOURCE)) ids.push(GUIDANCE_ROUTE_SOURCE)
       return ids
@@ -2041,7 +1930,6 @@ export class MaplibreStrategy extends MapStrategy {
         this.mapInstance.removeSource(sourceId)
       }
       this.mapInstance.addSource(sourceId, source)
-      console.log(`Added source: ${sourceId}`)
     } catch (error) {
       console.error(`Failed to add source ${sourceId}:`, error)
       throw error

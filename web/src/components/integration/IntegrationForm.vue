@@ -96,7 +96,7 @@ const combinedSchema = toTypedSchema(
   }),
 )
 
-const { values, meta, setFieldValue, resetForm } = useForm<FormValues>({
+const { values, setFieldValue } = useForm<FormValues>({
   validationSchema: combinedSchema,
   initialValues: {
     config: props.isConfigured ? { ...props.config?.config } : {},

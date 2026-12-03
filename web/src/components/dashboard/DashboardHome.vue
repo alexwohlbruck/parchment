@@ -51,7 +51,7 @@ const layersStore = useLayersStore()
 const canvasesStore = useCanvasesStore()
 const recentsStore = useRecentsStore()
 const { places: recentPlaces, searches: recentSearches } = storeToRefs(recentsStore)
-const { isMobileScreen, isDesktopScreen } = useResponsive()
+const { isMobileScreen } = useResponsive()
 const askStore = useAskStore()
 useAskService().loadAccess().catch(() => null)
 

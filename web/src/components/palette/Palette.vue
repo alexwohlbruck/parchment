@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import RemoveRecentButton from '@/components/recents/RemoveRecentButton.vue'
-import { computed, ref, watch, onMounted } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { onClickOutside, useMagicKeys, useDebounceFn } from '@vueuse/core'
 import { useAbortController } from '@/composables/useAbortController'
 import { useConnectivity } from '@/composables/useConnectivity'
 import OfflineDataNotice from '@/components/offline/OfflineDataNotice.vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 import { useCommandService } from '@/services/command.service'
 import { CommandName, useCommandStore } from '@/stores/command.store'
 import { useAppStore } from '@/stores/app.store'
@@ -16,7 +16,6 @@ import { AppRoute } from '@/router'
 import {
   ArgumentType,
   CommandArgumentOption,
-  PaletteItem,
   type Command as TCommand,
 } from '@/types/command.types'
 import {
@@ -29,7 +28,6 @@ import {
 } from '@/components/ui/command'
 import {
   SearchIcon,
-  MapPinIcon,
   TerminalIcon,
   XIcon,
   SettingsIcon,
@@ -98,7 +96,6 @@ const listStyle = computed(() =>
 
 const { t } = useI18n()
 const { isOffline } = useConnectivity()
-const route = useRoute()
 const commandStore = useCommandStore()
 const appStore = useAppStore()
 const askStore = useAskStore()

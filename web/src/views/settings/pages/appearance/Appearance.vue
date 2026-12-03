@@ -10,10 +10,8 @@ import {
 } from '@/components/ui/select'
 import { Span } from '@/components/ui/typography'
 import { Slider } from '@/components/ui/slider'
-import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import {
-  CheckIcon,
   MountainSnowIcon,
   Building2Icon,
   TreePineIcon,
@@ -50,7 +48,6 @@ import {
 import { palette } from '@/lib/palette'
 import type { PaletteColor } from '@/lib/palette'
 import { storeToRefs } from 'pinia'
-import { useI18n } from 'vue-i18n'
 import { SettingsSection, SettingsItem } from '@/components/settings'
 import { CommandName } from '@/stores/command.store'
 import Layers from '@/components/library/layers/LayerList.vue'

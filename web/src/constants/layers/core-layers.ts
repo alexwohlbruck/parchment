@@ -3,7 +3,6 @@ import {
   LayerType,
   MapEngine,
   MapboxLayerType,
-  SourceType,
 } from '@/types/map.types'
 import type { Layer } from '@/types/map.types'
 import {

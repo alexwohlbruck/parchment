@@ -9,7 +9,7 @@
  */
 
 import { describe, test, expect, beforeEach, vi, afterEach } from 'vitest'
-import { ref, nextTick } from 'vue'
+import { ref } from 'vue'
 import {
   generateSeed,
   deriveAllKeys,

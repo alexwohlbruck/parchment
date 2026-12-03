@@ -89,7 +89,6 @@ export const AREA_UNITS: Record<UnitSystem, readonly string[]> = {
 
 /** Index into DISTANCE_UNITS that matches the current smart unit for the given distance. */
 export function getSmartDistanceUnitIndex(meters: number, unitSystem: UnitSystem): number {
-  const units = DISTANCE_UNITS[unitSystem]
   if (unitSystem === 'imperial') return meters >= ONE_MILE_METERS ? 2 : 0 // mi : ft
   return meters >= ONE_KM_METERS ? 1 : 0 // km : m
 }

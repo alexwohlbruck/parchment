@@ -10,7 +10,6 @@ import { ref, computed, watch } from 'vue'
 import type {
   Layer,
   LayerGroup,
-  LayerGroupWithLayers,
   DefaultUserStateRow,
   DefaultStateType,
 } from '@/types/map.types'
@@ -530,10 +529,6 @@ export const useLayersStore = defineStore('layers', () => {
 
   const ungroupedLayersList = computed(() =>
     ungroupedLayers(filteredMergedLayers.value),
-  )
-
-  const sortedGroups = computed(() =>
-    allLayerGroups.value.slice().sort((a, b) => a.order - b.order),
   )
 
   const groupsWithLayersList = computed(() =>

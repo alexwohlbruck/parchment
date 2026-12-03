@@ -4,7 +4,6 @@ import { haversineMeters } from '@/lib/geo/geo-line'
 import {
   TripOption as Trip,
   TimelineSegment as TripSegment,
-  TravelMode,
 } from '@/types/directions.types'
 import { Layer, LayerType, MapEngine } from '@/types/map.types'
 import { palette } from '@/lib/palette'
@@ -122,9 +121,6 @@ export class MapLayerGroup {
    * Clean up all layers and sources in this group
    */
   destroy(): void {
-    console.log(
-      `Destroying MapLayerGroup ${this.id} with ${this.layers.size} layers`,
-    )
 
     // Remove all layers
     for (const layerId of this.layers.keys()) {
@@ -274,13 +270,8 @@ export class TripGroup extends MapLayerGroup {
         if (!nextSegment.geometry) return
         this._addConnectorLayer(segment, nextSegment, segmentIndex)
       }
-      
-      // Instruction points are now rendered as HTML markers, not as a layer
-      // this._addInstructionPointsLayer(segment, segmentIndex)
     })
 
-    // Don't add origin/destination layers here since waypoint markers are managed separately
-    // this._addOriginDestinationLayers()
     this._addStationWalkLayers()
   }
 
@@ -322,71 +313,6 @@ export class TripGroup extends MapLayerGroup {
       })
     line(`${this.id}-station-walk-case`, 0, { 'line-color': getTravelModeCaseColor('walking'), 'line-width': 6, 'line-opacity': ['*', opacity, 0.35] })
     line(`${this.id}-station-walk`, 1, { 'line-color': getTravelModeColor('walking'), 'line-width': 4, 'line-dasharray': [1.4, 1] })
-  }
-
-  /**
-   * Add instruction points layer for a segment
-   */
-  private _addInstructionPointsLayer(segment: TripSegment, segmentIndex: number): void {
-    // Only add points if there are instructions with coordinates
-    const instructionsWithCoords = segment.instructions?.filter(
-      (instr: any) => typeof instr === 'object' && instr.coordinate
-    )
-    
-    if (!instructionsWithCoords || instructionsWithCoords.length === 0) return
-
-    const sourceId = `${this.id}-instructions-${segmentIndex}`
-    const circleLayerId = `${this.id}-instruction-circles-${segmentIndex}`
-
-    // Create GeoJSON for instruction points
-    const features = instructionsWithCoords.map((instr: any, index: number) => ({
-      type: 'Feature',
-      properties: {
-        instructionIndex: index,
-        segmentIndex,
-        text: instr.text,
-      },
-      geometry: {
-        type: 'Point',
-        coordinates: [instr.coordinate.lng, instr.coordinate.lat],
-      },
-    }))
-
-    const geoJSON: FeatureCollection = {
-      type: 'FeatureCollection',
-      features: features as any,
-    }
-
-    // Add source
-    this.map.addSource(sourceId, {
-      type: 'geojson',
-      data: geoJSON,
-    })
-    this.sources.add(sourceId)
-
-    // Add circle layer (smaller white circles without numbers)
-    this.addLayer({
-      id: circleLayerId,
-      groupId: this.id,
-      name: `Trip ${this.trip.id} Instruction Points ${segmentIndex}`,
-      type: LayerType.CUSTOM,
-      showInLayerSelector: false,
-      visible: true,
-      engine: [MapEngine.MAPBOX, MapEngine.MAPLIBRE],
-      order: 10, // Render on top
-      configuration: {
-        id: circleLayerId,
-        type: 'circle',
-        source: sourceId,
-        paint: {
-          'circle-radius': 3,
-          'circle-color': '#ffffff',
-          'circle-stroke-width': 1.5,
-          'circle-stroke-color': getSegmentColor(segment),
-          'circle-opacity': 1,
-        },
-      } as any,
-    })
   }
 
   private _addSegmentLayer(segment: TripSegment, segmentIndex: number): void {
@@ -814,15 +740,11 @@ export class TripGroup extends MapLayerGroup {
    * Enhanced destroy method for trip groups
    */
   destroy(): void {
-    console.log(
-      `Destroying TripGroup ${this.id} with ${this.layers.size} layers and ${this.sources.size} sources`,
-    )
 
     // Remove all layers first
     for (const layerId of this.layers.keys()) {
       try {
         this.map.removeLayer(layerId)
-        console.log(`Removed layer: ${layerId}`)
       } catch (e) {
         console.warn(`Failed to remove layer ${layerId}:`, e)
       }
@@ -833,7 +755,6 @@ export class TripGroup extends MapLayerGroup {
     for (const sourceId of this.sources) {
       try {
         this.map.removeSource(sourceId)
-        console.log(`Removed source: ${sourceId}`)
       } catch (e) {
         console.warn(`Failed to remove source ${sourceId}:`, e)
       }

@@ -1,5 +1,5 @@
 import { Component } from 'vue'
-import { Place, TransitLineRef, TransitStopRef } from '@/types/place.types'
+import { TransitLineRef, TransitStopRef } from '@/types/place.types'
 
 import type { QueryIntent } from '@server/types/search.types'
 

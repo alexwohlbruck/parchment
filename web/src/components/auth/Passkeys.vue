@@ -14,7 +14,6 @@ import { useResponsive } from '@/lib/utils'
 import { toast } from '@/lib/toast'
 import { passkeyDeleteRisk, type PasskeyDeleteRisk } from '@/lib/identity/passkey-delete-risk'
 
-import { H4 } from '@/components/ui/typography'
 import DataTable from '@/components/table/DataTable.vue'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'

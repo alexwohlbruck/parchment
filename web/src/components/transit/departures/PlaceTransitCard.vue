@@ -29,10 +29,9 @@ import {
   groupDepartures,
   formatCountdown,
   type BoardDeparture,
-  type DirectionGroup,
   type RouteGroup,
 } from '@/lib/transit/transit-departures'
-import { formatDepartureTime, getRouteBulletLabel } from '@/lib/transit/transit'
+import { getRouteBulletLabel } from '@/lib/transit/transit'
 import StationTransfers from '@/components/transit/departures/StationTransfers.vue'
 import StopDeparturesPage from '@/components/transit/departures/StopDeparturesPage.vue'
 import { useRouter } from 'vue-router'
@@ -271,13 +270,6 @@ const routeGroups = computed(() =>
  */
 function formatCountdownShort(dep: BoardDeparture): string {
   return formatCountdown(dep, currentTime.value)
-}
-
-function directionCountdowns(dir: DirectionGroup): string {
-  return dir.departures
-    .map(d => formatCountdownShort(d))
-    .filter(Boolean)
-    .join(', ')
 }
 
 const agencyName = computed(() => {

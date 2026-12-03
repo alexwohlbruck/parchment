@@ -5,10 +5,7 @@ import { Blocks } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import { useIntegrationsStore } from '@/stores/integrations.store'
 import { useIntegrationService } from '@/services/integration.service'
-import {
-  IntegrationId,
-  type IntegrationDefinition,
-} from '@server/types/integration.types'
+import { IntegrationId } from '@server/types/integration.types'
 import IntegrationTile from '@/components/integration/IntegrationTile.vue'
 import { validateKey } from './types'
 

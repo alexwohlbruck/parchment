@@ -278,12 +278,6 @@ function vehicleLabel(vr: VehicleOnRoute): string {
   return stop ? `Near ${stop.stopName}` : displayName.value
 }
 
-function timeAgo(timestamp: string): string {
-  const sec = Math.floor((Date.now() - new Date(timestamp).getTime()) / 1000)
-  if (sec < 60) return `${sec}s ago`
-  return `${Math.floor(sec / 60)}m ago`
-}
-
 function onSelectVehicle(value: string) {
   store.selectVehicle(value === selectedId.value ? null : value)
 }
@@ -434,9 +428,6 @@ onUnmounted(() => rowObserver?.disconnect())
 
 /** Where the spine starts and ends: the first and last dot centres. */
 const spineTop = computed(() => dotCenters.value[0] ?? STOP_DOT_CENTER_Y)
-const spineBottom = computed(
-  () => dotCenters.value[dotCenters.value.length - 1] ?? STOP_DOT_CENTER_Y,
-)
 
 /**
  * The spine, cut into one segment per gap between stops.

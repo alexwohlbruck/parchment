@@ -6,14 +6,12 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useDirectionsService } from '@/services/directions.service'
 import { useMapListener } from '@/composables/map/useMapListener'
 import {
-  BusFrontIcon,
   ChartNoAxesGanttIcon,
   ClockIcon,
   ListIcon,
   ListFilterIcon,
   SlidersHorizontalIcon,
   RefreshCwIcon,
-  TrainFrontIcon,
   XIcon,
 } from 'lucide-vue-next'
 import { useDirectionsStore, RIDESHARE_ENABLED } from '@/stores/directions.store'

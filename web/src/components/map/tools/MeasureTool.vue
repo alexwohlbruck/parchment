@@ -24,15 +24,12 @@ import {
   VERTEX_NEAR_PX,
 } from '@/lib/measure/measure'
 import { measureAnnotation } from '@/lib/canvas/measurement-annotations'
-import type { UnitSystem as MeasureUnitSystem } from '@/lib/measure/measure'
 import { storeToRefs } from 'pinia'
 import { useAppStore } from '@/stores/app.store'
 import { useThemeStore } from '@/stores/theme.store'
-import { UnitSystem } from '@/types/map.types'
 import type { LngLat } from '@/types/map.types'
 import { useI18n } from 'vue-i18n'
 import { themeHslToHex, getThemeColorHex, adjustLightness } from '@/lib/utils'
-import { Separator } from '@/components/ui/separator'
 import {
   MEASURE_FILL_SOURCE_ID,
   MEASURE_FILL_LAYER_ID,
@@ -47,10 +44,8 @@ import {
 const mapService = useMapService()
 const mapStore = useMapStore()
 const mapToolsStore = useMapToolsStore()
-const appStore = useAppStore()
 const themeStore = useThemeStore()
-const { t, locale } = useI18n()
-const { unitSystem } = storeToRefs(appStore)
+const { t } = useI18n()
 const { measurePoints, isMeasureClosed } = storeToRefs(mapToolsStore)
 
 /** Current drag position (updates live so distance/area recompute during drag). */

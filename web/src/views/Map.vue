@@ -302,11 +302,6 @@ function onOpenChange(value: boolean) {
   }
 }
 
-// Detect if left sidebar is visible
-const isDrawerOpen = computed(() => {
-  return appStore.obstructingComponentsMap.has('left-sheet')
-})
-
 // When the left drawer is collapsed, its floating buttons peek out over the
 // top-left of the map. Reserve matching horizontal space so widgets like the
 // weather + scale controls don't get covered. The widgets' outer container

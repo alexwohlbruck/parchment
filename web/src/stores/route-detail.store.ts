@@ -17,13 +17,11 @@ import type { TransitVehiclePosition } from '@/types/multimodal.types'
 import { projectVehicleOnRoute } from '@/lib/transit/route-projection'
 import { localTripId } from '@/lib/transit/transit-focus'
 import type {
-  StopTransferRoute,
   RouteDetailStop,
   RouteDetail,
   DepartureContext,
   VehicleOnRoute,
 } from '@/types/transit.types'
-import type { TransitDeparture } from '@/types/place.types'
 import type { AlertServiceOverrides } from '@/lib/transit/alert-service-overrides'
 
 

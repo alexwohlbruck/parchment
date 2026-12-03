@@ -4,55 +4,32 @@ import { onRotationGestureSettled } from '@/lib/map/rotation-gesture'
 // typings don't re-export the experimental indoor API as a named binding.
 import mapboxgl, {
   Map as MapboxMap,
-  NavigationControl,
   AttributionControl,
-  ScaleControl,
-  Projection,
   Marker,
-  LngLatBounds,
   LngLatLike,
   GeoJSONSource,
-  LngLat as MapboxLngLat,
-  CameraOptions,
 } from 'mapbox-gl'
 import 'mapbox-gl/dist/mapbox-gl.css'
 import {
   Basemap,
   Layer,
-  MapCamera,
   MapSettings,
   MapTheme,
   MapColorTheme,
   MapillaryImage,
   Pegman,
-  PEGMAN_LAYERS,
   MapProjection,
   LngLat,
-  Waypoint,
   LayerType,
 } from '@/types/map.types'
-import standardStyle from '@/components/map/styles/standard.json'
 
-import { Directions } from '@/types/directions.types'
-import { decodeShape } from '@/lib/utils'
-import { palette } from '@/lib/palette'
 import { mapEventBus } from '@/lib/event-bus'
 import { createPegmanLayers, updatePegmanData } from '@/lib/street-view/pegman'
 import { parseMapboxToOsmId } from '@/lib/map/osm-feature-id'
 import { mapboxSlot } from '@/lib/map/layer-slots'
-import { useRouter } from 'vue-router'
-import { AppRoute } from '@/router'
-import { MapLayerGroup, TripGroup } from '@/services/map/providers/layer-group'
-import {
-  terrainSource,
-  TERRAIN_SOURCE_ID,
-  TERRAIN_EXAGGERATION,
-} from '@/lib/map-style/terrain'
 import { MAX_PITCH } from '@/lib/map-style'
 import { Component, watch } from 'vue'
 import { createVueMarkerElement } from '@/lib/map/vue-marker'
-import WaypointMarker from '@/components/map/markers/WaypointMarker.vue'
-import InstructionPointMarker from '@/components/map/markers/InstructionPointMarker.vue'
 import { useThemeStore } from '@/stores/theme.store'
 import { useMapToolsStore } from '@/stores/map-tools.store'
 import { getPrimaryThemeHex, adjustLightness, cssHslToHex } from '@/lib/utils'
@@ -73,7 +50,6 @@ const GLOBE_FLATTENS_AT = 6
 const basemapUrls: {
   [key in Basemap]: string
 } = {
-  // standard: standardStyle as any,
   standard: 'mapbox://styles/mapbox/standard',
   hybrid: 'mapbox://styles/mapbox/satellite-streets-v11',
   satellite: 'mapbox://styles/mapbox/satellite-v9',
@@ -448,100 +424,6 @@ export class MapboxStrategy extends MapStrategy {
 
 
 
-  setDirections(directions: Directions) {
-    this.unsetDirections()
-
-    directions.legs.forEach((leg, index) => {
-      const shape = decodeShape(leg.shape)
-
-      this.mapInstance.addSource(`route-${index}`, {
-        type: 'geojson',
-        data: {
-          type: 'Feature',
-          properties: {},
-          geometry: {
-            type: 'LineString',
-            coordinates: shape.map(([lat, lon]) => [lon, lat]),
-          },
-        },
-      })
-
-      this.mapInstance.addLayer({
-        id: `route-case-${index}`,
-        type: 'line',
-        source: `route-${index}`,
-        layout: {
-          'line-join': 'round',
-          'line-cap': 'round',
-        },
-        paint: {
-          'line-color': palette.forest[600],
-          'line-width': 8,
-          'line-emissive-strength': 1,
-          'line-occlusion-opacity': 0.5,
-        },
-        slot: 'middle',
-      })
-
-      this.mapInstance.addLayer({
-        id: `route-${index}`,
-        type: 'line',
-        source: `route-${index}`,
-        layout: {
-          'line-join': 'round',
-          'line-cap': 'round',
-        },
-        paint: {
-          'line-color': palette.forest[400],
-          'line-width': 5,
-          'line-emissive-strength': 1,
-          'line-occlusion-opacity': 0.5,
-        },
-        slot: 'middle',
-      })
-    })
-
-    // Add Vue component markers for each stop instead of circle layers
-    directions.locations.forEach((location, index) => {
-      this.addVueMarker(
-        `route-stop-${index}`,
-        { lat: location.lat, lng: location.lon },
-        WaypointMarker,
-        {
-          type:
-            index === 0
-              ? 'origin'
-              : index === directions.locations.length - 1
-                ? 'destination'
-                : 'waypoint',
-        },
-      )
-    })
-
-    // Get all route coordinates
-    const allCoordinates: LngLatLike[] = directions.legs.flatMap(leg => {
-      const shape = decodeShape(leg.shape)
-      return shape.map(([lat, lon]) => [lon, lat] as LngLatLike)
-    })
-
-    // Create a bounds object that encompasses all coordinates
-    const bounds = allCoordinates.reduce(
-      (bounds, coord) => {
-        return bounds.extend(coord)
-      },
-      new LngLatBounds(allCoordinates[0], allCoordinates[0]),
-    )
-
-    // Fit the map to show the entire route with padding
-    this.mapInstance.fitBounds(bounds, {
-      padding: Math.min(window.innerWidth * 0.2, 400),
-      duration: 400,
-      easing: t => t * (2 - t),
-      bearing: this.mapInstance.getBearing(), // Preserve current bearing
-    })
-  }
-
-
   setPegman(pegman: Pegman) {
     if (!this.mapInstance.getSource('pegman')) {
       createPegmanLayers(this.mapInstance, true)
@@ -898,7 +780,6 @@ export class MapboxStrategy extends MapStrategy {
   // Note: Waypoint and instruction point markers are now handled by base MapStrategy class
 
   private updateStreetViewColors() {
-    const primary = getPrimaryThemeHex()
     for (const id of this.streetViewLayerIds) {
       const layer = this.mapInstance.getLayer(id) as any
       if (!layer) continue

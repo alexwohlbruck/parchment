@@ -5,15 +5,11 @@ import {
   MapProjection,
   MapTheme,
   MapColorTheme,
-  StreetViewType,
-  type Layer,
   type MapEvents,
   type MapBounds,
-  MarkerIds,
   type MarkerId,
   type LngLat,
   LayerType,
-  MapSettings,
   LocateFlySpeed,
   StartupLocation,
   GridSnapMode,
@@ -70,7 +66,7 @@ import { mapEventBus } from '@/lib/event-bus'
 import { MapStrategy } from '@/services/map/providers/map.strategy'
 import { AppRoute } from '@/router'
 import { useRouter } from 'vue-router'
-import { ref, toRaw, watch, computed, Component } from 'vue'
+import { ref, watch, computed, Component } from 'vue'
 import { storedLocale } from '@/lib/i18n'
 import { useGeolocationService } from '@/services/geolocation.service'
 import { useOrientationService } from '@/services/orientation.service'
@@ -121,7 +117,6 @@ function mapService() {
       availableImagery(layersStore.layers, authService.hasPermission(PermissionId.PREMIUM_PHOTOREALISTIC_3D)),
     ),
   )
-  const { settings } = storeToRefs(mapStore)
   const { layers } = storeToRefs(layersStore)
   const { accentColor, isDark } = storeToRefs(themeStore)
   const router = useRouter()
@@ -758,7 +753,6 @@ function mapService() {
     mapStrategy?.setIndoorMaps(mapStore.settings.indoorMaps)
   }
 
-  let isInitializingGroups = false
 
   function calculateMapPadding() {
     if (!mapContainer) return null
@@ -1401,17 +1395,6 @@ function mapService() {
     styleId => {
       if (styleId) {
         mapStrategy?.setMapStyle(styleId)
-      }
-    },
-  )
-
-  watch(
-    () => directionsStore.directions,
-    directions => {
-      if (directions) {
-        mapStrategy?.setDirections(directions)
-      } else {
-        mapStrategy?.unsetDirections()
       }
     },
   )

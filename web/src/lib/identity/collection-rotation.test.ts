@@ -61,8 +61,6 @@ import {
   deriveEncryptionKeyPair,
   deriveCollectionKey,
   exportPublicKey,
-  encryptForFriend,
-  importPublicKey,
 } from '@/lib/identity/federation-crypto'
 import { encryptEnvelopeString, decryptEnvelopeString } from '@/lib/identity/crypto-envelope'
 import { decryptCollectionMetadata } from './library-crypto'

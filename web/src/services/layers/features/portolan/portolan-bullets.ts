@@ -27,7 +27,6 @@ import {
   ensureRegions,
   _resetRegionsForTest,
 } from './portolan-client'
-import { api } from '@/lib/api'
 import { orderBullets } from '@/lib/transit/transit-bullets'
 import { splitFeedId } from '@/lib/transit/transit-alerts'
 import { portolanClassOf, type PortolanIndexEntry } from '@/types/portolan.types'

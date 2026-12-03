@@ -1,4 +1,4 @@
-import { ref, computed } from 'vue'
+import { computed } from 'vue'
 import { useDragRegistration } from './useDragState'
 import type { Layer } from '@/types/map.types'
 

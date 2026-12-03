@@ -46,7 +46,6 @@ import {
   SunMoonIcon,
   TagIcon,
   TelescopeIcon,
-  TerminalIcon,
   TreePineIcon,
   MessageCircleQuestionIcon,
   LeafIcon,
@@ -76,19 +75,7 @@ import {
 } from '@/types/map.types'
 import { useSearchService } from '@/services/search.service'
 import { useCommandService } from '@/services/command.service'
-import { getCategoryColor } from '@/services/place/place-colors'
-import type { PlaceCategory } from '@/types/place.types'
 import { useCategoryStore } from '@/stores/category.store'
-import { useRecentsStore } from '@/stores/recents.store'
-import {
-  recentPlaceIdentity,
-  recentSearchIdentity,
-  type RecentSearchEntry,
-  type RecentPlaceEntry,
-} from '@/lib/recents'
-import { useBookmarksStore } from '@/stores/library/bookmarks.store'
-import { getBookmarkPlaceId } from '@/lib/place/place-route'
-import { frequentChipMeta } from '@/lib/frequents'
 import { COMMON_CATEGORIES } from '@/lib/place/common-categories'
 import { createBrandResultsRoute, createSearchResultsRoute } from '@/lib/search/search-result'
 import { appEventBus } from '@/lib/event-bus'

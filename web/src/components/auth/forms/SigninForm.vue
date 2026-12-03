@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref, computed } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import * as z from 'zod'
@@ -88,7 +88,7 @@ const formSchema = toTypedSchema(
 )
 
 // Initialize form with validation
-const { handleSubmit, setFieldValue, values } = useForm({
+const { setFieldValue } = useForm({
   validationSchema: formSchema,
   initialValues: {
     email: invitedEmail,

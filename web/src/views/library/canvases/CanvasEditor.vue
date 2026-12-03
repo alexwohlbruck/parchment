@@ -105,7 +105,6 @@ import {
   PenLineIcon,
   PlusIcon,
   RouteIcon,
-  ShapesIcon,
   UsersIcon,
 } from 'lucide-vue-next'
 

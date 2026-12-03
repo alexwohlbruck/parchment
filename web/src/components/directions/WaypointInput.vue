@@ -131,7 +131,6 @@ const inputTexts = ref<string[]>([])
 const userModifiedInputs = ref<Set<number>>(new Set())
 const blurPhase = ref<Record<number, 'out' | 'wipe'>>({})
 
-const BLUR_OUT_MS = 200
 const SWAP_AT_MS = 100 // swap text while blur-out is still fading
 const WIPE_IN_MS = 1300
 

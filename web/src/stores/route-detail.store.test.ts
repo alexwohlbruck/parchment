@@ -6,7 +6,7 @@
  */
 
 import { describe, test, expect, beforeEach, vi } from 'vitest'
-import type { RouteDetailStop, VehicleOnRoute } from '@/types/transit.types'
+import type { RouteDetailStop } from '@/types/transit.types'
 import { setActivePinia, createPinia } from 'pinia'
 import { useRouteDetailStore } from '@/stores/route-detail.store'
 import type { TransitVehiclePosition } from '@/types/multimodal.types'

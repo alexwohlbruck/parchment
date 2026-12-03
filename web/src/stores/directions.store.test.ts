@@ -8,7 +8,7 @@
  * - Loading state
  */
 
-import { describe, test, expect, beforeEach, vi } from 'vitest'
+import { describe, test, expect, beforeEach } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import { nextTick } from 'vue'
 import { useDirectionsStore } from '@/stores/directions.store'
@@ -46,11 +46,10 @@ describe('useDirectionsStore', () => {
       expect(store.waypoints[1].lngLat).toBeNull()
     })
 
-    test('starts with no trips or directions', () => {
+    test('starts with no trips', () => {
       const store = useDirectionsStore()
       
       expect(store.trips).toBeNull()
-      expect(store.directions).toBeNull()
       expect(store.selectedTripId).toBeNull()
     })
 

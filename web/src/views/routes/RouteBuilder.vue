@@ -60,7 +60,6 @@ const { formatDistance, formatElevation } = useUnits()
 
 const {
   mode,
-  waypoints,
   stats,
   geometry,
   elevation,

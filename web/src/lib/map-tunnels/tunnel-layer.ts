@@ -33,7 +33,6 @@ import { onViewSettled } from '@/lib/map/view-settled'
 const REBASE = 1e-3
 /** Milliseconds a rebuild waits after a tile event, so a burst of them is read at once. */
 const SETTLE_MS = 16
-const CACHE = 400
 
 /** Barrelman's `tunnel_cuts` tile url, `{z}/{x}/{y}` filled in; read at `CUT_ZOOM`, a few kilobytes for 2 km of street. */
 export type TunnelSources = { tiles: string }

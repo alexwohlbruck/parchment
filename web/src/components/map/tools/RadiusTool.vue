@@ -19,11 +19,9 @@ import {
   circleAreaSquareMeters,
 } from '@/lib/measure/measure'
 import { radiusAnnotation } from '@/lib/canvas/measurement-annotations'
-import type { UnitSystem as MeasureUnitSystem } from '@/lib/measure/measure'
 import { storeToRefs } from 'pinia'
 import { useAppStore } from '@/stores/app.store'
 import { useThemeStore } from '@/stores/theme.store'
-import { UnitSystem } from '@/types/map.types'
 import type { LngLat } from '@/types/map.types'
 import { useI18n } from 'vue-i18n'
 import { themeHslToHex, getThemeColorHex, adjustLightness } from '@/lib/utils'
@@ -39,10 +37,8 @@ import {
 const mapService = useMapService()
 const mapStore = useMapStore()
 const mapToolsStore = useMapToolsStore()
-const appStore = useAppStore()
 const themeStore = useThemeStore()
-const { t, locale } = useI18n()
-const { unitSystem } = storeToRefs(appStore)
+const { t } = useI18n()
 const { radiusCenter, radiusEdgePoint, radiusMeters, radiusConfirmed } =
   storeToRefs(mapToolsStore)
 const {
@@ -89,10 +85,6 @@ function getRadiusLineColor(): string {
   return hex ?? getThemeColorHex('text-primary')
 }
 
-function getRadiusLineCasingColor(): string {
-  return adjustLightness(getRadiusLineColor(), -22)
-}
-
 function setRadiusCircleSource(
   feature: GeoJSON.Feature<GeoJSON.Polygon> | null,
 ) {
@@ -125,7 +117,6 @@ function setRadiusLayerColors() {
   const map = mapService.mapStrategy?.mapInstance
   if (!map || !map.getStyle()) return
   const color = getRadiusLineColor()
-  const casingColor = getRadiusLineCasingColor()
   if (map.getLayer(RADIUS_LINE_LAYER_ID)) {
     map.setPaintProperty(RADIUS_LINE_LAYER_ID, 'line-color', color)
   }

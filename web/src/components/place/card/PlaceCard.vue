@@ -162,10 +162,6 @@ const isTitleOnly = computed(() =>
     : !detailLines.value.some(Boolean),
 )
 
-const iconSize = computed(() =>
-  isTitleOnly.value ? scale.value.icon : scale.value.iconWithDetails,
-)
-
 /**
  * Several lines push the block well past the icon, so the icon top-aligns
  * rather than centring against a tall stack. A `subtitle` override collapses

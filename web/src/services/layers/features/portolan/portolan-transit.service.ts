@@ -64,14 +64,11 @@ import {
 } from '@/lib/transit/portolan-merged'
 import { addImageDrawer } from '@/lib/map/missing-images'
 import router, { AppRoute } from '@/router'
-import { api } from '@/lib/api'
 import { densifyLine } from '@/lib/geo/geo-densify'
 import { distanceToLine } from '@/lib/geo/geo-line'
 import { useLayersStore } from '@/stores/layers.store'
-import { useThemeStore } from '@/stores/theme.store'
 import { MapStrategy } from '@/services/map/providers/map.strategy'
 import { MapEngine, MapTheme } from '@/types/map.types'
-import { useMapStore } from '@/stores/map.store'
 import { layerGroups } from '@/lib/map-style'
 import type { PortolanIndexEntry, PortolanStyleSet } from '@/types/portolan.types'
 import {
@@ -132,13 +129,6 @@ const rampId = (kind: string, feed: string) => `portolan-ribbon-${kind}-${feed}`
 const ferryId = (feed: string) => `portolan-ribbon-ferry-${feed}`
 /** The basemap's ferry lane layer, MapLibre spec then Mapbox Standard. */
 const BASEMAP_FERRY_LAYERS = ['Ferry line', 'ferry']
-const SYMBOL_LAYERS = [
-  'portolan-station-markers',
-  'portolan-cats',
-  'portolan-cat-text',
-  'portolan-station-labels',
-  'portolan-station-labels-hi',
-]
 
 // Layers whose features can open a stop detail (they carry gtfs_ids on
 // current tiles; older tiles lack it and simply offer no affordance).
@@ -1432,13 +1422,6 @@ function unbindListeners() {
 /** The feed list, probed once per session. A missing index (portolan not
  *  yet deployed on this barrelman, or barrelman not configured) resolves
  *  to [] and the feature is silently absent. */
-
-/** Per-feed resolved style manifests, served next to the tiles. Missing
- *  is fine — colors ride inline in the tiles; the manifest only carries
- *  per-class width/opacity (MapView.vue:1354-1382). */
-async function ensureFeedStyles(regions: PortolanIndexEntry[]) {
-  await Promise.all(regions.map(r => ensureFeedStyle(r.feed)))
-}
 
 /** One feed's manifest, fetched the first time that feed is mounted.
  *  Fetching all of them up front cost ~90 requests before a single

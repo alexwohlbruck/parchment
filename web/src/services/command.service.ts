@@ -1,7 +1,7 @@
 import { computed, ref, watch } from 'vue'
 import mousetrap from 'mousetrap'
 import { CommandName, useCommandStore } from '@/stores/command.store'
-import { ArgumentType, Command } from '@/types/command.types'
+import { ArgumentType } from '@/types/command.types'
 import { type Command as TCommand } from '@/types/command.types'
 import { createSharedComposable } from '@vueuse/core'
 import { appEventBus } from '@/lib/event-bus'

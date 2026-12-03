@@ -75,14 +75,9 @@ vi.mock('@/lib/api', () => ({
 import {
   generateSeed,
   deriveAllKeys,
-  bytesToBase64,
   exportPublicKey,
-  base64ToBytes,
 } from '@/lib/identity/federation-crypto'
-import {
-  buildWrappedKmSlot,
-  deriveWrapKey,
-} from '@/lib/identity/passkey-prf'
+import { buildWrappedKmSlot } from '@/lib/identity/passkey-prf'
 import {
   enrollPasskeySlot,
   enrollExistingPasskeyAsSlot,

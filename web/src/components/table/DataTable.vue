@@ -1,6 +1,6 @@
 <script setup lang="ts" generic="TData, TValue">
 import { computed, watch } from 'vue'
-import type { ColumnDef, PaginationState } from '@tanstack/vue-table'
+import type { ColumnDef } from '@tanstack/vue-table'
 import {
   FlexRender,
   getCoreRowModel,

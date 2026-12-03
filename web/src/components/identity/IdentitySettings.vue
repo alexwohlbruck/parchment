@@ -6,7 +6,6 @@ import { useIdentityStore } from '@/stores/identity.store'
 import { SettingsSection, SettingsItem } from '@/components/settings'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { Code } from '@/components/ui/code'
 import { Spinner } from '@/components/ui/spinner'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -17,7 +16,6 @@ import {
   User,
   Globe,
   Check,
-  AlertCircle,
   Download,
   RefreshCw,
   Smartphone,
@@ -34,7 +32,6 @@ const {
   handle,
   alias,
   domain,
-  isSetupComplete,
   needsSetup,
   needsImport,
   isLoading,

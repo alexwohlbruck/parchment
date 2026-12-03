@@ -1,10 +1,11 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
+import { setUnauthorizedHandler } from '@/lib/api'
 import Signin from '@/views/auth/Signin.vue'
 import Map from '@/views/Map.vue'
 
 import { AppRoute } from './app-route'
-import { installGuards } from './guards'
+import { installGuards, redirectUnauthorized } from './guards'
 import { mapRoute } from './routes/map-routes'
 import { settingsRoute } from './routes/settings-routes'
 
@@ -53,5 +54,6 @@ const router = createRouter({
 })
 
 installGuards(router)
+setUnauthorizedHandler(() => redirectUnauthorized(router))
 
 export default router

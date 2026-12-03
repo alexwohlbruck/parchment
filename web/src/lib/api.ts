@@ -3,8 +3,6 @@ import { toast } from '@/lib/toast'
 import { useStorage } from '@vueuse/core'
 import { watchEffect } from 'vue'
 import { DEFAULT_SERVER_URL, APP_NAME_SHORT } from '@/lib/app-info'
-import router from '@/router'
-import { AppRoute } from '@/router/app-route'
 import { storedLocale, translate } from '@/lib/i18n'
 import {
   configureConnectivityProbe,
@@ -196,6 +194,13 @@ export function useServerUrl() {
   return serverUrl
 }
 
+let onUnauthorized: (() => void) | undefined
+
+/** Called on every 401 response. The app registers its sign-in redirect here. */
+export function setUnauthorizedHandler(handler: () => void): void {
+  onUnauthorized = handler
+}
+
 function getErrorMessage(
   error: AxiosError,
   kind: NetworkErrorKind,
@@ -312,11 +317,7 @@ api.interceptors.response.use(
 
     const { title, description } = getErrorMessage(error, kind)
 
-    // Read the route off the URL: on a cold load the router hasn't settled yet.
-    const onPublicPage = router.resolve(window.location.pathname).meta.auth === false
-    if (status === 401 && !onPublicPage) {
-      router.push({ name: AppRoute.SIGNIN })
-    }
+    if (status === 401) onUnauthorized?.()
 
     // Callers can suppress error toasts entirely via `silent: true`
     // on the request config, or opt individual statuses out via

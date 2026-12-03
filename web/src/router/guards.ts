@@ -39,3 +39,10 @@ export function installGuards(router: Router) {
     router.replace({ name: AppRoute.OFFLINE, query: { from: to.fullPath } })
   })
 }
+
+/** Sends a 401 on a protected page to sign in. */
+export function redirectUnauthorized(router: Router) {
+  // Read the route off the URL: on a cold load the router hasn't settled yet.
+  const onPublicPage = router.resolve(window.location.pathname).meta.auth === false
+  if (!onPublicPage) router.push({ name: AppRoute.SIGNIN })
+}

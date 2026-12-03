@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { interpolateAlongStops, timetablePosition } from '@/lib/transit/stop-spine'
 import { computed, onMounted, onUnmounted, onUpdated, ref, watch } from 'vue'
 import type { DepartureContext, VehicleOnRoute, RouteDetailStop, StopTransferRoute } from '@/types/transit.types'
 import { useRouteDetailStore } from '@/stores/transit/transit-route.store'
@@ -305,17 +306,7 @@ const tripMarkerTop = computed((): number | null => {
   const centers = dotCenters.value
   const stops = displayStops.value
   if (centers.length !== stops.length) return null
-  const now = markerClock.value.valueOf()
-  const timed = stops
-    .map((stop, i) => ({ i, ms: stopTimeMs(stop) }))
-    .filter((x): x is { i: number; ms: number } => x.ms !== null)
-  if (!timed.length || now >= timed[timed.length - 1].ms) return null
-  const next = timed.findIndex(x => x.ms > now)
-  if (next <= 0) return centers[timed[0].i]
-  const a = timed[next - 1]
-  const b = timed[next]
-  const t = (now - a.ms) / (b.ms - a.ms)
-  return centers[a.i] + (centers[b.i] - centers[a.i]) * t
+  return timetablePosition(centers, stops.map(stopTimeMs), markerClock.value.valueOf())
 })
 
 /** The followed run's last call, which is what a rider calls it. */
@@ -457,16 +448,7 @@ function vehicleTopPx(vr: VehicleOnRoute): number {
   const stops = displayStops.value
   if (centers.length < 2 || centers.length !== stops.length) return spineTop.value
 
-  const along = stops.map(s => s.distanceAlongRoute)
-  const d = Math.min(Math.max(vr.distanceAlongRoute, Math.min(...along)), Math.max(...along))
-  for (let i = 0; i < along.length - 1; i++) {
-    const lo = Math.min(along[i], along[i + 1])
-    const hi = Math.max(along[i], along[i + 1])
-    if (d < lo || d > hi) continue
-    const t = hi === lo ? 0 : (d - lo) / (hi - lo)
-    return centers[i] + (centers[i + 1] - centers[i]) * (along[i] <= along[i + 1] ? t : 1 - t)
-  }
-  return centers[centers.length - 1]
+  return interpolateAlongStops(centers, stops.map(s => s.distanceAlongRoute), vr.distanceAlongRoute)
 }
 
 // ── Lifecycle ────────────────────────────────────────────────

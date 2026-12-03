@@ -113,39 +113,11 @@ import { mapPoiClickPolicy } from '@/lib/map/interaction/map-poi-interaction'
 import { useMapToolsStore } from '@/stores/map/map-tools.store'
 import { METERS_PER_DEGREE } from '@/lib/geo/earth'
 import { routeHex } from '@/lib/transit/transit-bullets'
+import { SRC_STATIONS, SRC_ISOLATED_LINE, ISOLATED_LINE, ISOLATED_LINE_GHOST, SRC_DRAWN_LINES, DRAWN_LINES, DRAWN_LINES_GHOST, TILE_SOURCE_PREFIX, srcTiles, feedOfSource, steadyId, rampId, ferryId, BASEMAP_FERRY_LAYERS, STOP_CLICK_LAYERS, ROUTE_CLICK_LAYERS, ghostId } from '@/lib/transit/portolan/layer-ids'
+import { type PortolanTripLeg, type PortolanDrawnRoute } from '@/lib/transit/portolan/portolan-transit.types'
 
 const FLAG_KEY = 'parchment.portolan-transit'
 
-// ── ids ────────────────────────────────────────────────────────────────
-const SRC_STATIONS = 'portolan-stations'
-const SRC_ISOLATED_LINE = 'portolan-isolated-line'
-const ISOLATED_LINE = 'portolan-isolated-line'
-const ISOLATED_LINE_GHOST = 'portolan-isolated-line-ghost'
-const SRC_DRAWN_LINES = 'portolan-drawn-lines'
-const DRAWN_LINES = 'portolan-drawn-lines'
-const DRAWN_LINES_GHOST = 'portolan-drawn-lines-ghost'
-const TILE_SOURCE_PREFIX = 'portolan-tiles-'
-const srcTiles = (feed: string) => `${TILE_SOURCE_PREFIX}${feed}`
-const feedOfSource = (sid: string) => sid.slice(TILE_SOURCE_PREFIX.length)
-const steadyId = (feed: string) => `portolan-ribbon-steady-${feed}`
-const rampId = (kind: string, feed: string) => `portolan-ribbon-${kind}-${feed}`
-const ferryId = (feed: string) => `portolan-ribbon-ferry-${feed}`
-/** The basemap's ferry lane layer, MapLibre spec then Mapbox Standard. */
-const BASEMAP_FERRY_LAYERS = ['Ferry line', 'ferry']
-
-// Layers whose features can open a stop detail (they carry gtfs_ids on
-// current tiles; older tiles lack it and simply offer no affordance).
-const STOP_CLICK_LAYERS = [
-  'portolan-station-markers',
-  'portolan-station-labels',
-  'portolan-station-labels-hi',
-]
-
-// Layers whose features ARE a route: the caterpillar bullets riding the
-// ribbons and the word labels set along them. Each names exactly one
-// route, which is what makes it a link where a station's bullet strip —
-// one composed image for the whole row — cannot be.
-const ROUTE_CLICK_LAYERS = ['portolan-cats', 'portolan-cat-text']
 
 const EMPTY_FC = { type: 'FeatureCollection', features: [] } as any
 
@@ -440,16 +412,6 @@ function setIsolatedRouteStops(points: [number, number][] | null) {
   if (isolatedRoute) applyStations()
 }
 
-/** One leg of an open itinerary, in the terms the tiles are keyed by. */
-export interface PortolanTripLeg {
-  /** Portolan's own tokens for the line the leg rides — resolved, never a
-   *  bare GTFS id, for the reason portolanRouteToken exists. Several when
-   *  the leg is one ride to the rider and two lines to the feed (the 4 and
-   *  the 5). */
-  routes: string[]
-  /** Every stop the leg calls at, in order, [lng, lat]. */
-  stops: [number, number][]
-}
 
 /**
  * The legs of the itinerary on the map, or null for none.
@@ -707,35 +669,6 @@ function addRouteLine(
 
 // ── drawn routes ───────────────────────────────────────────────────────
 
-/** A stop on a drawn route: its name, and the bullets its label carries. */
-export interface PortolanDrawnStop {
-  name: string
-  lng: number
-  lat: number
-  /** In display order — the same bullets the panel beside the map shows. */
-  bullets: { label: string; color?: string | null; shape?: string }[]
-}
-
-/**
- * A line no pyramid draws, handed over by the caller to draw in
- * portolan's own style.
- *
- * A bus in a city with no pyramid still has a shape and stops, and used to
- * get a separate overlay of its own: a thin line, hollow circles, names off
- * to the right and no bullets — a different map from the one every
- * pyramid-covered line opens on. Drawn here, it goes through the same
- * station layers, dot and bullet-strip images and isolated-line paint as
- * the tiles' own stations, so a line looks the same whether or not a
- * pyramid knows it.
- */
-export interface PortolanDrawnRoute {
-  /** `#rrggbb` or bare hex; null for a feed that publishes none. */
-  color: string | null
-  /** The line itself, or null when the caller draws its own (a trip's
-   *  polyline). */
-  coordinates: [number, number][] | null
-  stops: PortolanDrawnStop[]
-}
 
 const DRAWN_DEFAULT_HEX = '007CBF'
 
@@ -1497,7 +1430,6 @@ function buildingLayer(): string | undefined {
 
 /** How much of a ribbon survives where a building stands in front of it. */
 const OCCLUDED_OPACITY = 0.28
-const ghostId = (id: string) => `${id}-ghost`
 
 /**
  * MapLibre validates every added layer and source against a serialization of
@@ -1605,7 +1537,6 @@ async function sync() {
   }
   requestHydrate()
 }
-
 
 
 /**
@@ -1943,7 +1874,6 @@ function unmountFeed(feed: string) {
   }
   if (map.getSource(srcTiles(feed))) map.removeSource(srcTiles(feed))
 }
-
 
 
 /**

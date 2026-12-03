@@ -23,10 +23,8 @@ import { useRouteDetailStore } from '@/stores/transit/transit-route.store'
 import { densifyLine } from '@/lib/geo/geo-densify'
 import { projectAlong, sliceAlong } from '@/lib/geo/geo-line'
 import { widthExpr } from '@/lib/transit/portolan/expressions'
-import {
-  usePortolanTransitService,
-  type PortolanDrawnRoute,
-} from '@/services/layers/features/portolan/portolan-transit.service'
+import { usePortolanTransitService } from '@/services/layers/features/portolan/portolan-transit.service'
+import { type PortolanDrawnRoute } from '@/lib/transit/portolan/portolan-transit.types'
 import { stopBulletsFor } from '@/services/transit/portolan/portolan-bullets.service'
 import {
   fadeTransitNetwork,

@@ -43,7 +43,7 @@ import {
 } from '@/stores/transit/transit-focus.store'
 import { useTripFocusStore } from '@/stores/transit/trip-focus.store'
 import { usePortolanTransitService } from '@/services/layers/features/portolan/portolan-transit.service'
-import type { PortolanTripLeg } from '@/services/layers/features/portolan/portolan-transit.service'
+import type { PortolanTripLeg } from '@/lib/transit/portolan/portolan-transit.types'
 import { stopBulletFor } from '@/services/transit/portolan/portolan-bullets.service'
 import {
   fadeTransitNetwork,

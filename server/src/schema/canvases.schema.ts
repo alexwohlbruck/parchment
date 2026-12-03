@@ -73,7 +73,7 @@ export const canvases = pgTable(
     description: text('description'),
     icon: text('icon'),
     iconColor: text('icon_color'),
-    body: jsonb('body'),
+    body: jsonb('body').$type<CanvasBody>(),
 
     // ── user-e2ee: encrypted metadata + body ────────────────────────────
     metadataEncrypted: text('metadata_encrypted'),

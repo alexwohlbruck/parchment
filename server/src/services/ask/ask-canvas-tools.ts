@@ -10,7 +10,6 @@ import { getRouteById, setRouteArchived } from '../library/routes.service'
 import { clientOrigin } from '../../config/origins.config'
 import { askCanvasBody, type CanvasArea, type CanvasPlaceGroup, type CanvasRoute } from '../../lib/ask/canvas-body'
 import { ISOCHRONE_MODES, type IsochroneMode } from '../../types/isochrone.types'
-import type { CanvasBody } from '../../schema/canvases.schema'
 import { requireLibrary } from './ask-library-tools'
 import { reachPolygon } from './ask-reach'
 import {
@@ -176,7 +175,7 @@ const myCanvases: AskTool<Record<string, never>> = {
         id: canvas.id,
         name: canvas.name ?? 'Untitled canvas',
         ...(canvas.description && { description: canvas.description }),
-        layers: (canvas.body as CanvasBody | null)?.layers?.length ?? 0,
+        layers: canvas.body?.layers?.length ?? 0,
         shared: !!canvas.publicToken,
         updated: canvas.updatedAt.toISOString().slice(0, 10),
       }))

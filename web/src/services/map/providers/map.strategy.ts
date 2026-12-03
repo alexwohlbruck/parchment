@@ -309,6 +309,10 @@ export class MapStrategy {
     marker.setOffset([0, -px])
   }
 
+  metersPerPixel(lat: number): number {
+    return this.mapInstance ? metersPerPixel(this.mapInstance.getZoom(), lat) : 0
+  }
+
   /** A 3D bridge deck's height under a point, in terrain metres, or null where there is none. */
   deckHeight(_lng: number, _lat: number, _along?: [number, number]): number | null {
     return null

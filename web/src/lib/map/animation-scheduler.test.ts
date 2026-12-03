@@ -66,6 +66,13 @@ describe('animation-scheduler', () => {
     expect(tick.mock.calls.length).toBeGreaterThan(callsBefore)
   })
 
+  test('a done tick stops the loop without grace frames', () => {
+    const tick = vi.fn(() => 'done' as const)
+    register(tick)
+    flushFrames(5)
+    expect(tick).toHaveBeenCalledTimes(1)
+  })
+
   test('a tick returning active resets the idle counter', () => {
     let activeFrames = 0
     const tick = vi.fn(() => {

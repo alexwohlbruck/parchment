@@ -31,8 +31,11 @@
  * second of slack is enough to ride out those gaps.
  */
 
-/** A number is how long, in ms, the tick has nothing to draw: the loop sleeps until then rather than waking every frame. */
-export type Tick = (now: number) => 'active' | 'idle' | number
+/**
+ * A number is how long, in ms, the tick has nothing to draw: the loop sleeps until then rather than waking every frame.
+ * `'done'` is an idle tick that only `requestTick()` can give work to, so it needs no grace frames.
+ */
+export type Tick = (now: number) => 'active' | 'idle' | 'done' | number
 
 /** Sleeps shorter than this just wait for the next frame. */
 const MIN_SLEEP_MS = 24
@@ -50,11 +53,13 @@ function loop(now: number): void {
   rafId = null
 
   let anyActive = false
+  let anyIdle = false
   let sleepMs = Infinity
   for (const tick of ticks) {
     try {
       const state = tick(now)
       if (state === 'active') anyActive = true
+      else if (state === 'idle') anyIdle = true
       else if (typeof state === 'number') sleepMs = Math.min(sleepMs, state)
     } catch (err) {
       // Don't let one tick's failure blow up the whole loop. We log
@@ -72,7 +77,7 @@ function loop(now: number): void {
 
   if (!anyActive && sleepMs >= MIN_SLEEP_MS && sleepMs < Infinity) {
     sleepTimer = setTimeout(wake, sleepMs - MIN_SLEEP_MS / 2)
-  } else if (consecutiveIdleFrames < SLEEP_AFTER_IDLE_FRAMES) {
+  } else if (anyActive || sleepMs < Infinity || (anyIdle && consecutiveIdleFrames < SLEEP_AFTER_IDLE_FRAMES)) {
     rafId = requestAnimationFrame(loop)
   }
   // else: the loop pauses. A future register() or requestTick() will

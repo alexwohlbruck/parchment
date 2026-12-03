@@ -102,6 +102,7 @@ export function useMarkerLayersService() {
         pitchAlignment?: 'map' | 'viewport',
       ) => mapStrategy?.setMarkerHeading(id, heading, spread, pitchAlignment),
       setMarkerLift: (id: string, metres: number) => mapStrategy?.setMarkerLift(id, metres),
+      metersPerPixel: (lat: number) => mapStrategy?.metersPerPixel(lat) ?? 0,
     }
 
     waypointsLayer.initialize(markerAPI)

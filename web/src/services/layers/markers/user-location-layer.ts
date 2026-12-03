@@ -23,6 +23,7 @@ import {
   predict,
   type Track,
 } from '@/lib/map/movement-interpolation'
+import { markerStep } from '@/lib/map/marker-pace'
 import {
   register as registerTick,
   requestTick,
@@ -36,9 +37,6 @@ import { useGuidanceStore } from '@/stores/guidance.store'
 import { sampleFacing } from '@/services/guidance/facing.service'
 
 const MARKER_ID = 'self'
-
-// See friend-locations-layer.ts for the rationale on this threshold.
-const POSITION_EPSILON_DEG = 0.0000005
 
 // Beam cone horizontal scale by heading confidence. 1 is the SVG's native
 // ~53° cone; tighter when the compass is confident, wider when it's unsure.
@@ -253,23 +251,21 @@ export class UserLocationLayer extends BaseMarkerLayer {
    * `this` reference.
    */
   private tick: Tick = (now) => {
-    if (!this.mapAPI) return 'idle'
+    if (!this.mapAPI) return 'done'
     const fullId = `${this.idPrefix}${MARKER_ID}`
-    if (!this.mapAPI.hasMarker(fullId)) return 'idle'
+    if (!this.mapAPI.hasMarker(fullId)) return 'done'
     if (guidanceEngine.active.value) return this.tickNavigation(fullId, now)
-    if (!this.track) return 'idle'
+    if (!this.track) return 'done'
 
-    const pos = predict(this.track, now)
-    if (
-      this.lastRendered &&
-      Math.abs(pos.lat - this.lastRendered.lat) < POSITION_EPSILON_DEG &&
-      Math.abs(pos.lng - this.lastRendered.lng) < POSITION_EPSILON_DEG
-    ) {
-      return 'idle'
+    const track = this.track
+    const lat = this.lastRendered?.lat ?? track.to.lat
+    // Tracks are stamped with the wall clock; the scheduler's `now` is page time.
+    const step = markerStep(time => predict(track, time), Date.now(), this.lastRendered, this.mapAPI.metersPerPixel?.(lat) ?? 0)
+    if (step.move) {
+      this.mapAPI.setMarkerLngLat(fullId, step.position)
+      this.lastRendered = step.position
     }
-    this.mapAPI.setMarkerLngLat(fullId, pos)
-    this.lastRendered = { lat: pos.lat, lng: pos.lng }
-    return 'active'
+    return step.next
   }
 
   /** While navigating the puck follows the engine; it is always animating. */

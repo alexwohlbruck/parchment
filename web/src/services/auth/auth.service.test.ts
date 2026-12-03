@@ -17,6 +17,7 @@ const authStore = vi.hoisted(() => ({
 }))
 const userService = vi.hoisted(() => ({ impersonateUser: vi.fn() }))
 
+vi.mock('@/lib/platform/tauri', () => ({ isTauri: false, getIsTauri: async () => false }))
 vi.mock('@/lib/api', () => ({ api: { get: state.get, defaults: { headers: { common: {} } } }, isTauri: false }))
 vi.mock('@/router', () => ({ default: {} }))
 vi.mock('@/stores/auth.store', () => ({ useAuthStore: () => authStore }))

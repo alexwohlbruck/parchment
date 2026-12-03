@@ -1,4 +1,5 @@
-import { api, isTauri } from '@/lib/api'
+import { api } from '@/lib/api'
+import { isTauri } from '@/lib/platform/tauri'
 import router from '@/router'
 import { useAuthStore } from '@/stores/auth.store'
 import { useIdentityStore } from '@/stores/identity/identity.store'

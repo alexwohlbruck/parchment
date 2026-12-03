@@ -45,6 +45,7 @@ vi.mock('@/lib/identity/key-storage', () => ({
   },
 }))
 
+vi.mock('@/lib/platform/tauri', () => ({ isTauri: false, getIsTauri: async () => false }))
 vi.mock('@/lib/api', () => ({
   api: {
     get: vi.fn(),

@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import type { User } from '@/types/auth.types'
 import { useAuthStore } from './auth.store'
 
+vi.mock('@/lib/platform/tauri', () => ({ isTauri: false, getIsTauri: async () => false }))
 vi.mock('@/lib/api', () => ({ isTauri: false }))
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 vi.mock('@/lib/platform/device-store', () => ({ auth: {} }))

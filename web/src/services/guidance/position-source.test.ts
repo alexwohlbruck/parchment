@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
+vi.mock('@/lib/platform/tauri', () => ({ isTauri: false, getIsTauri: async () => false }))
 vi.mock('@/lib/api', () => ({ isTauri: false }))
 
 import { startPositionSource } from './position-source'

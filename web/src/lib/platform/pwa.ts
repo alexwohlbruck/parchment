@@ -1,4 +1,4 @@
-import { isTauri } from '@/lib/api'
+import { isTauri } from '@/lib/platform/tauri'
 
 /**
  * Register the service worker (production web builds only — Tauri ships the

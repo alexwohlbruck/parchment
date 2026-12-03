@@ -1,5 +1,5 @@
 import { ref, onMounted, onUnmounted } from 'vue'
-import { getIsTauri } from '@/lib/api'
+import { getIsTauri } from '@/lib/platform/tauri'
 
 /**
  * Composable for detecting fullscreen mode in Tauri applications.

@@ -11,7 +11,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Spinner } from '@/components/ui/spinner'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useExternalLink } from '@/composables/useExternalLink'
-import { isTauri } from '@/lib/api'
+import { isTauri } from '@/lib/platform/tauri'
 import {
   createFeedbackPortalLogin,
   submitFeedback,

@@ -41,6 +41,7 @@ let apiGetImpl: ApiGetImpl = async () => {
 }
 const apiGetSpy = vi.fn((url: string) => apiGetImpl(url))
 
+vi.mock('@/lib/platform/tauri', () => ({ isTauri: false, getIsTauri: async () => false }))
 vi.mock('@/lib/api', () => ({
   api: { get: apiGetSpy },
   isTauri: false,

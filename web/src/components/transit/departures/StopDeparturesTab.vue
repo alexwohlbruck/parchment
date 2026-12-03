@@ -25,7 +25,7 @@ import {
   formatCountdown,
   type BoardDeparture,
 } from '@/lib/transit/transit-departures'
-import { transferLinesOf, type StationLine } from '@/composables/transit/usePlaceTransitLines'
+import { transferLinesOf, type StationLine } from '@/lib/transit/station-lines'
 import StationTransfers from '@/components/transit/departures/StationTransfers.vue'
 import { formatDepartureTime, getMinutesUntil } from '@/lib/transit/departure-time'
 import { getRouteBulletLabel } from '@/lib/transit/route-type'

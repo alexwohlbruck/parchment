@@ -21,8 +21,8 @@ import { useUnits } from '@/composables/useUnits'
 import {
   usePlaceTransitLines,
   usePlaceTransitLinesContext,
-  type StationLine,
 } from '@/composables/transit/usePlaceTransitLines'
+import type { StationLine } from '@/lib/transit/station-lines'
 import RouteBullet from '@/components/transit/bullets/RouteBullet.vue'
 import { getRouteBulletLabel } from '@/lib/transit/route-type'
 import { bulletFor, ensureBulletsAt } from '@/services/transit/portolan/portolan-bullets.service'

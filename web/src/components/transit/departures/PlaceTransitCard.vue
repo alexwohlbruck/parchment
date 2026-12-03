@@ -8,7 +8,8 @@
  *     Headsign     12, 25 min  📶
  */
 import { computed, markRaw, onBeforeUnmount, onUnmounted, watch } from 'vue'
-import { setPlaceTransitLines, usePlaceTransferLines, type StationLine } from '@/composables/transit/usePlaceTransitLines'
+import { setPlaceTransitLines, usePlaceTransferLines } from '@/composables/transit/usePlaceTransitLines'
+import type { StationLine } from '@/lib/transit/station-lines'
 import { useTransitAlerts } from '@/composables/transit/useTransitAlerts'
 import { alertStopSkips, filterSkippedDepartures } from '@/lib/transit/alert-service-overrides'
 import { usePortolanTransitService } from '@/services/layers/features/portolan/portolan-transit.service'

@@ -1,6 +1,7 @@
 // Which vehicle a rider actually boarded: an earlier or later run than
 // planned, or an interchangeable line serving the same stops.
 
+import type { TransitRouteType } from '@/types/trip.types'
 import type { LngLat } from '@/types/map.types'
 import { stopKey, type RideStop, type TransitStopInput } from './transit-progress'
 import { distanceMeters } from '@/lib/geo/geodesy'
@@ -10,7 +11,7 @@ export interface VehicleCandidate {
   line: string
   color?: string
   textColor?: string
-  routeType?: number | string
+  routeType?: number | TransitRouteType
   headsign?: string
   departureMs: number
   /** The timetable's departure, where the feed predicts its own. */
@@ -240,7 +241,7 @@ export interface RideSegment {
   lineName?: string
   lineColor?: string | null
   lineTextColor?: string
-  routeType?: number | string
+  routeType?: number | TransitRouteType
   headsign?: string
   realTimeData?: boolean
   /** Seconds behind the timetable at departure. */

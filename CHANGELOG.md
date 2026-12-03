@@ -6,6 +6,9 @@
 
 ### Fixed
 
+* Navigation asks "Which train are you on?" or "Which bus are you on?" for planned trips, instead of "Which vehicle".
+* Trolleybus and monorail lines without a short name are labelled Bus and Train instead of Vehicle.
+
 ## [0.28.4] - 2026-12-03
 
 ### Added

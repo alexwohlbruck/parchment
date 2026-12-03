@@ -8,6 +8,7 @@
  * - Tracking per-sender nonces to reject replayed requests
  */
 
+import { enforceHttpsDomain, isLocalDevHost } from './peer-url'
 import axios from 'axios'
 import { and, eq, lt } from 'drizzle-orm'
 import { db } from '../../db'
@@ -33,12 +34,6 @@ import { assertPublicUrl, outboundRequestConfig } from '../../lib/outbound-fetch
 const MANIFEST_PATH = '/.well-known/parchment-server'
 const NONCE_SKEW_SECONDS = 300
 const NONCE_RETAIN_SECONDS = 600
-
-function isLocalDevHost(host: string): boolean {
-  if (process.env.NODE_ENV === 'production') return false
-  const h = host.replace(/:\d+$/, '').toLowerCase()
-  return h === 'localhost' || h === '127.0.0.1' || h === '::1'
-}
 
 function federationScheme(host: string): 'http' | 'https' {
   return isLocalDevHost(host) ? 'http' : 'https'
@@ -310,11 +305,4 @@ async function assertNonceUnseen(
         lt(federationNonces.createdAt, cutoff),
       ),
     )
-}
-
-function enforceHttpsDomain(domain: string): void {
-  if (isLocalDevHost(domain)) return
-  if (domain.startsWith('http://')) {
-    throw new Error('Federation requires HTTPS peers')
-  }
 }

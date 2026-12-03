@@ -1,11 +1,6 @@
 import { integrationManager } from '../services/integrations'
 import { IntegrationId } from '../types/integration.enums'
-import type { OpenStreetMapSystemConfig, OsmServerOption } from '../services/integrations/openstreetmap/osm-oauth-app-integration'
-
-const OSM_SERVERS: Record<string, string> = {
-  production: 'https://www.openstreetmap.org',
-  sandbox: 'https://master.apis.dev.openstreetmap.org',
-}
+import { OSM_SERVERS, type OpenStreetMapSystemConfig, type OsmServerOption } from '../services/integrations/openstreetmap/osm-oauth-app-integration'
 
 export interface OsmConfig {
   server: OsmServerOption

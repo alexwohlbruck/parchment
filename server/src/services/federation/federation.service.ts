@@ -10,6 +10,7 @@
  * - Resource sharing → sharing.service
  */
 
+import { enforceHttpsDomain, isLocalDevHost } from './peer-url'
 import axios from 'axios'
 import { eq } from 'drizzle-orm'
 import { db } from '../../db'
@@ -163,7 +164,7 @@ export async function resolveRemoteUser(
   }
 
   try {
-    const scheme = isLocalDevDomain(domain) ? 'http' : 'https'
+    const scheme = isLocalDevHost(domain) ? 'http' : 'https'
     const url = `${scheme}://${domain}/.well-known/user/${encodeURIComponent(alias)}`
     await assertPublicUrl(url)
     const response = await axios.get<RemoteUserInfo>(url, {
@@ -234,7 +235,7 @@ export async function sendFederationMessage(
       )
       return false
     }
-    if (inboxUrl.startsWith('http://') && !isLocalDevDomain(inboxHost)) {
+    if (inboxUrl.startsWith('http://') && !isLocalDevHost(inboxHost)) {
       logger.error({ inboxUrl }, 'Refusing to send federation message over HTTP')
       return false
     }
@@ -452,17 +453,3 @@ function verifyClientSignature(
     throw err
   }
 }
-
-function enforceHttpsDomain(domain: string): void {
-  if (isLocalDevDomain(domain)) return
-  if (domain.startsWith('http://')) {
-    throw new Error('Federation requires HTTPS peers')
-  }
-}
-
-function isLocalDevDomain(domain: string): boolean {
-  if (process.env.NODE_ENV === 'production') return false
-  const host = domain.replace(/:\d+$/, '').toLowerCase()
-  return host === 'localhost' || host === '127.0.0.1' || host === '::1'
-}
-

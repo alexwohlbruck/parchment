@@ -4,6 +4,7 @@ import {
   IntegrationScope,
 } from '../../../types/integration.types'
 import { integrationManager } from '..'
+import { OSM_SERVERS } from '../openstreetmap/osm-oauth-app-integration'
 
 // Available integration definitions
 export const availableIntegrations: IntegrationDefinition[] = [
@@ -387,10 +388,6 @@ export const availableIntegrations: IntegrationDefinition[] = [
     configSchema: 'openstreetmapSystemSchema',
     resolvePublicConfig: (config) => {
       const server = config.server || 'production'
-      const OSM_SERVERS: Record<string, string> = {
-        production: 'https://www.openstreetmap.org',
-        sandbox: 'https://master.apis.dev.openstreetmap.org',
-      }
       let serverUrl: string
       if (server === 'custom' && config.customServerUrl) {
         serverUrl = config.customServerUrl.replace(/\/+$/, '')

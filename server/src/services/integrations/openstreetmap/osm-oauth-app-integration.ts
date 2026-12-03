@@ -9,7 +9,7 @@ import { IntegrationId, IntegrationCapabilityId } from '../../../types/integrati
 
 export type OsmServerOption = 'production' | 'sandbox' | 'custom'
 
-const OSM_SERVERS: Record<string, string> = {
+export const OSM_SERVERS: Record<string, string> = {
   production: 'https://www.openstreetmap.org',
   sandbox: 'https://master.apis.dev.openstreetmap.org',
 }

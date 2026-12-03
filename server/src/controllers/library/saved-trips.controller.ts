@@ -4,6 +4,7 @@ import { PermissionId } from '../../types/auth.types'
 import * as savedTripsService from '../../services/library/saved-trips.service'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { archiveEndpoints } from './archive-endpoints'
+import { notFound } from './not-found'
 
 // A trip body is a planned-trip snapshot (capped at 512 KB) once sealed.
 const MAX_ENVELOPE_LENGTH = 1_000_000
@@ -45,8 +46,7 @@ const tripsRouter = new Elysia({ prefix: '/trips' })
     async ({ params: { id }, user, set, t }) => {
       const trip = await savedTripsService.getSavedTripById(id, user.id)
       if (!trip) {
-        set.status = 404
-        return { error: t('errors.library.tripNotFound') }
+        return notFound(set, t('errors.library.tripNotFound'))
       }
       return trip
     },
@@ -61,8 +61,7 @@ const tripsRouter = new Elysia({ prefix: '/trips' })
     async ({ params: { id }, body, user, set, t }) => {
       const updated = await savedTripsService.updateSavedTrip(id, user.id, body)
       if (!updated) {
-        set.status = 404
-        return { error: t('errors.library.tripNotFound') }
+        return notFound(set, t('errors.library.tripNotFound'))
       }
       return updated
     },
@@ -85,8 +84,7 @@ const tripsRouter = new Elysia({ prefix: '/trips' })
     '/:id',
     async ({ params: { id }, user, set, t }) => {
       if (!(await savedTripsService.deleteSavedTrip(id, user.id))) {
-        set.status = 404
-        return { error: t('errors.library.tripNotFound') }
+        return notFound(set, t('errors.library.tripNotFound'))
       }
       set.status = 204
     },

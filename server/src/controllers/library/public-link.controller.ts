@@ -16,6 +16,7 @@ import * as routesService from '../../services/library/routes.service'
 import * as canvasesService from '../../services/library/canvases.service'
 import { makeIpRateLimit } from '../../middleware/rate-limit.middleware'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
+import { notFound } from './not-found'
 
 const publicController = new Elysia({ prefix: '/public' })
   .use(i18nPlugin)
@@ -42,8 +43,7 @@ const publicController = new Elysia({ prefix: '/public' })
     async ({ params: { token }, set, t }) => {
       const result = await collectionPublicLinkService.getPublicCollectionByToken(token)
       if (!result) {
-        set.status = 404
-        return { error: t('errors.notFound.resource') }
+        return notFound(set, t('errors.notFound.resource'))
       }
       const { collection, bookmarks } = result
       return {
@@ -85,8 +85,7 @@ const publicController = new Elysia({ prefix: '/public' })
     async ({ params: { token }, set, t }) => {
       const route = await routesService.getPublicRouteByToken(token)
       if (!route) {
-        set.status = 404
-        return { error: t('errors.notFound.resource') }
+        return notFound(set, t('errors.notFound.resource'))
       }
       return {
         route: {
@@ -127,8 +126,7 @@ const publicController = new Elysia({ prefix: '/public' })
     async ({ params: { token }, set, t }) => {
       const canvas = await canvasesService.getPublicCanvasByToken(token)
       if (!canvas) {
-        set.status = 404
-        return { error: t('errors.notFound.resource') }
+        return notFound(set, t('errors.notFound.resource'))
       }
       return {
         canvas: {

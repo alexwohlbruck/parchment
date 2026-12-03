@@ -18,6 +18,7 @@ import {
   MAX_BATCH,
   NONCE,
 } from '../../types/payload-limits.types'
+import { notFound } from './not-found'
 
 const collectionMetadata = {
   name: t.Optional(t.String()),
@@ -108,8 +109,7 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
         user.id,
       )
       if (!collection) {
-        set.status = 404
-        return { error: t('errors.library.collectionNotFound') }
+        return notFound(set, t('errors.library.collectionNotFound'))
       }
 
       // Bookmarks live on the owning user's rows — use the owner's id when
@@ -164,14 +164,12 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
           updates,
         )
         if (!updated) {
-          set.status = 404
-          return { error: t('errors.library.collectionUpdateFailed') }
+          return notFound(set, t('errors.library.collectionUpdateFailed'))
         }
         return updated
       } catch (err) {
         if (err instanceof collectionAccessService.CollectionAccessDeniedError) {
-          set.status = 404
-          return { error: t('errors.library.collectionNotFound') }
+          return notFound(set, t('errors.library.collectionNotFound'))
         }
         if (err instanceof collectionAccessService.InsufficientRoleError) {
           set.status = 403
@@ -209,8 +207,7 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
       try {
         const deleted = await collectionsService.deleteCollection(id, user.id)
         if (!deleted) {
-          set.status = 404
-          return { error: t('errors.library.collectionDeleteFailed') }
+          return notFound(set, t('errors.library.collectionDeleteFailed'))
         }
         set.status = 204
       } catch (err) {
@@ -261,8 +258,7 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
           expectedUpdatedAt: body.expectedUpdatedAt,
         })
         if (!updated) {
-          set.status = 404
-          return { error: t('errors.library.collectionNotFound') }
+          return notFound(set, t('errors.library.collectionNotFound'))
         }
         return updated
       } catch (err) {
@@ -359,8 +355,7 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
           revokeRecipientHandles: body.revokeRecipientHandles,
         })
         if (!updated) {
-          set.status = 404
-          return { error: t('errors.library.collectionNotFound') }
+          return notFound(set, t('errors.library.collectionNotFound'))
         }
         return updated
       } catch (err) {
@@ -417,8 +412,7 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
       try {
         const result = await collectionPublicLinkService.createPublicLink(id, user.id)
         if (!result) {
-          set.status = 404
-          return { error: t('errors.library.collectionNotFound') }
+          return notFound(set, t('errors.library.collectionNotFound'))
         }
         return result
       } catch (err) {
@@ -445,8 +439,7 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
     async ({ params: { id }, user, set, t }) => {
       const revoked = await collectionPublicLinkService.revokePublicLink(id, user.id)
       if (!revoked) {
-        set.status = 404
-        return { error: t('errors.library.collectionNotFound') }
+        return notFound(set, t('errors.library.collectionNotFound'))
       }
       set.status = 204
     },
@@ -469,8 +462,7 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
         user.id,
       )
       if (!collection) {
-        set.status = 404
-        return { error: t('errors.library.collectionNotFound') }
+        return notFound(set, t('errors.library.collectionNotFound'))
       }
       const points = await encryptedPointsService.getEncryptedPointsInCollection(
         id,
@@ -511,8 +503,7 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
         return point
       } catch (err) {
         if (err instanceof collectionAccessService.CollectionAccessDeniedError) {
-          set.status = 404
-          return { error: t('errors.library.collectionNotFound') }
+          return notFound(set, t('errors.library.collectionNotFound'))
         }
         if (err instanceof collectionAccessService.InsufficientRoleError) {
           set.status = 403
@@ -559,14 +550,12 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
           body.nonce,
         )
         if (!point) {
-          set.status = 404
-          return { error: t('errors.library.pointNotFound') }
+          return notFound(set, t('errors.library.pointNotFound'))
         }
         return point
       } catch (err) {
         if (err instanceof collectionAccessService.CollectionAccessDeniedError) {
-          set.status = 404
-          return { error: t('errors.library.collectionNotFound') }
+          return notFound(set, t('errors.library.collectionNotFound'))
         }
         if (err instanceof collectionAccessService.InsufficientRoleError) {
           set.status = 403
@@ -607,14 +596,12 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
           ownerId,
         )
         if (!deleted) {
-          set.status = 404
-          return { error: t('errors.library.pointNotFound') }
+          return notFound(set, t('errors.library.pointNotFound'))
         }
         set.status = 204
       } catch (err) {
         if (err instanceof collectionAccessService.CollectionAccessDeniedError) {
-          set.status = 404
-          return { error: t('errors.library.collectionNotFound') }
+          return notFound(set, t('errors.library.collectionNotFound'))
         }
         if (err instanceof collectionAccessService.InsufficientRoleError) {
           set.status = 403

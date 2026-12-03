@@ -4,6 +4,7 @@ import { PermissionId } from '../../types/auth.types'
 import * as canvasesService from '../../services/library/canvases.service'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { archiveEndpoints } from './archive-endpoints'
+import { notFound } from './not-found'
 
 /**
  * Canvases — user-built maps made of stacked layers.
@@ -59,8 +60,7 @@ const canvasesRouter = new Elysia({ prefix: '/canvases' })
     async ({ params: { id }, user, set, t }) => {
       const canvas = await canvasesService.getCanvasById(id, user.id)
       if (!canvas) {
-        set.status = 404
-        return { error: t('errors.library.canvasNotFound') }
+        return notFound(set, t('errors.library.canvasNotFound'))
       }
       return canvas
     },
@@ -75,8 +75,7 @@ const canvasesRouter = new Elysia({ prefix: '/canvases' })
     async ({ params: { id }, body, user, set, t }) => {
       const updated = await canvasesService.updateCanvas(id, user.id, body)
       if (!updated) {
-        set.status = 404
-        return { error: t('errors.library.canvasNotFound') }
+        return notFound(set, t('errors.library.canvasNotFound'))
       }
       return updated
     },
@@ -121,8 +120,7 @@ const canvasesRouter = new Elysia({ prefix: '/canvases' })
           ...body,
         })
         if (!updated) {
-          set.status = 404
-          return { error: t('errors.library.canvasNotFound') }
+          return notFound(set, t('errors.library.canvasNotFound'))
         }
         return updated
       } catch (err) {
@@ -160,8 +158,7 @@ const canvasesRouter = new Elysia({ prefix: '/canvases' })
       try {
         const link = await canvasesService.createPublicLink(id, user.id)
         if (!link) {
-          set.status = 404
-          return { error: t('errors.library.canvasNotFound') }
+          return notFound(set, t('errors.library.canvasNotFound'))
         }
         return link
       } catch (err) {
@@ -186,8 +183,7 @@ const canvasesRouter = new Elysia({ prefix: '/canvases' })
     async ({ params: { id }, user, set, t }) => {
       const revoked = await canvasesService.revokePublicLink(id, user.id)
       if (!revoked) {
-        set.status = 404
-        return { error: t('errors.library.canvasNotFound') }
+        return notFound(set, t('errors.library.canvasNotFound'))
       }
       return { success: true }
     },
@@ -205,8 +201,7 @@ const canvasesRouter = new Elysia({ prefix: '/canvases' })
     async ({ params: { id }, user, set, t }) => {
       const deleted = await canvasesService.deleteCanvas(id, user.id)
       if (!deleted) {
-        set.status = 404
-        return { error: t('errors.library.canvasNotFound') }
+        return notFound(set, t('errors.library.canvasNotFound'))
       }
       return { success: true }
     },

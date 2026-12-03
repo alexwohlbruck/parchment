@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
-import * as turf from '@turf/turf'
 import { useUnits } from '@/composables/useUnits'
 import {
   DropdownMenu,
@@ -22,6 +21,13 @@ import {
   getEdgeCategory,
 } from '@/lib/directions/route-profile-colors'
 import { profileStats, profileSummary } from '@/lib/directions/route-profile-stats'
+import {
+  coloredProfilePaths,
+  elevationDomain,
+  elevationProfile,
+  type ChartDataPoint,
+  type ColoredPath,
+} from '@/lib/directions/elevation-profile'
 
 interface Props {
   /** Index of this segment within the trip — used to scope map updates */
@@ -83,35 +89,7 @@ const activeLabel = computed(
 
 // ── Chart data ──────────────────────────────────────────────────────
 
-interface ChartDataPoint {
-  distance: number
-  elevation: number
-}
-
-const chartData = computed<ChartDataPoint[]>(() => {
-  if (!props.geometry || props.geometry.length === 0) return []
-
-  let cumulativeDistance = 0
-  const data: ChartDataPoint[] = []
-
-  for (let i = 0; i < props.geometry.length; i++) {
-    const point = props.geometry[i]
-    if (i > 0) {
-      const prev = props.geometry[i - 1]
-      cumulativeDistance += calculateDistance(prev.lat, prev.lng, point.lat, point.lng)
-    }
-    if (point.elevation !== undefined) {
-      data.push({ distance: cumulativeDistance, elevation: point.elevation })
-    }
-  }
-  return data
-})
-
-function calculateDistance(lat1: number, lng1: number, lat2: number, lng2: number): number {
-  const from = turf.point([lng1, lat1])
-  const to = turf.point([lng2, lat2])
-  return turf.distance(from, to, { units: 'meters' })
-}
+const chartData = computed<ChartDataPoint[]>(() => elevationProfile(props.geometry))
 
 const hasElevationData = computed(() =>
   chartData.value.length > 0 && chartData.value.some(d => d.elevation !== undefined),
@@ -132,19 +110,7 @@ const totalDistance = computed(() => {
 
 const CHART_HEIGHT = 120
 
-const yDomain = computed(() => {
-  if (chartData.value.length === 0) return [0, 100]
-  const elevations = chartData.value.map(d => d.elevation).filter((e): e is number => e !== undefined)
-  if (elevations.length === 0) return [0, 100]
-  let min = Infinity
-  let max = -Infinity
-  for (const e of elevations) {
-    if (e < min) min = e
-    if (e > max) max = e
-  }
-  const range = max - min || 20
-  return [min - range * 0.12, max + range * 0.12]
-})
+const yDomain = computed(() => elevationDomain(chartData.value))
 
 const chartContainerRef = ref<HTMLElement | null>(null)
 const containerWidth = ref(300)
@@ -183,25 +149,6 @@ function yScale(e: number): number {
 
 // ── Colored paths ───────────────────────────────────────────────────
 
-interface ColoredPath {
-  d: string      // SVG line path
-  fillD: string  // SVG area fill path
-  color: string
-}
-
-function findEdgeIndex(distance: number): number {
-  const segs = props.edgeSegments
-  if (!segs || segs.length === 0) return -1
-  let lo = 0, hi = segs.length - 1
-  while (lo <= hi) {
-    const mid = (lo + hi) >> 1
-    if (distance < segs[mid].startDistance) hi = mid - 1
-    else if (distance >= segs[mid].endDistance) lo = mid + 1
-    else return mid
-  }
-  return -1
-}
-
 const PRIMARY_COLOR = 'hsl(var(--primary))'
 
 function getEdgeColorByIndex(idx: number): string {
@@ -212,56 +159,14 @@ function getEdgeColorByIndex(idx: number): string {
   return cat.color
 }
 
-const coloredPaths = computed<ColoredPath[]>(() => {
-  const data = chartData.value
-  if (data.length < 2) return []
-
-  // No edge data → single primary-color path
-  if (!props.edgeSegments || props.edgeSegments.length === 0) {
-    const lineParts = data.map((p, i) =>
-      `${i === 0 ? 'M' : 'L'}${xScale(p.distance).toFixed(1)},${yScale(p.elevation).toFixed(1)}`,
-    ).join(' ')
-    const firstX = xScale(data[0].distance).toFixed(1)
-    const lastX = xScale(data[data.length - 1].distance).toFixed(1)
-    return [{
-      d: lineParts,
-      fillD: `${lineParts} L${lastX},${CHART_HEIGHT} L${firstX},${CHART_HEIGHT} Z`,
-      color: 'hsl(var(--primary))',
-    }]
-  }
-
-  // Group consecutive points by their edge segment index
-  interface PointGroup { edgeIdx: number; points: ChartDataPoint[] }
-  const groups: PointGroup[] = []
-
-  for (const point of data) {
-    const edgeIdx = findEdgeIndex(point.distance)
-    const last = groups[groups.length - 1]
-
-    if (last && last.edgeIdx === edgeIdx) {
-      last.points.push(point)
-    } else {
-      // Overlap last point of previous group for line continuity
-      const overlap = last?.points.length ? [last.points[last.points.length - 1]] : []
-      groups.push({ edgeIdx, points: [...overlap, point] })
-    }
-  }
-
-  return groups.filter(g => g.points.length >= 2).map(g => {
-    const color = getEdgeColorByIndex(g.edgeIdx)
-    const pts = g.points
-    const lineParts = pts.map((p, i) =>
-      `${i === 0 ? 'M' : 'L'}${xScale(p.distance).toFixed(1)},${yScale(p.elevation).toFixed(1)}`,
-    ).join(' ')
-    const firstX = xScale(pts[0].distance).toFixed(1)
-    const lastX = xScale(pts[pts.length - 1].distance).toFixed(1)
-    return {
-      d: lineParts,
-      fillD: `${lineParts} L${lastX},${CHART_HEIGHT} L${firstX},${CHART_HEIGHT} Z`,
-      color,
-    }
-  })
-})
+const coloredPaths = computed<ColoredPath[]>(() =>
+  coloredProfilePaths(chartData.value, props.edgeSegments, {
+    x: xScale,
+    y: yScale,
+    height: CHART_HEIGHT,
+    colorOf: getEdgeColorByIndex,
+  }),
+)
 
 // ── Custom hover ────────────────────────────────────────────────────
 

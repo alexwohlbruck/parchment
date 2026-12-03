@@ -4,7 +4,7 @@ import { useMapService } from '@/services/map/map.service'
 import { formatTimeRange } from '@/lib/directions/trip-display'
 import { formatDurationParts } from '@/lib/time-format'
 import type { TripOption } from '@/types/directions.types'
-import type { AdviceStatus } from '@/lib/directions/trip-advice'
+import type { AdviceStatus } from '@/lib/directions/trip-advice-status'
 import TripLegChips from './TripLegChips.vue'
 import TripMeta from './TripMeta.vue'
 

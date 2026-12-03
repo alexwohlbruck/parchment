@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { isCoordinateLabel, waypointLabel } from '@/lib/directions/waypoint-label'
 import draggable from 'vuedraggable'
 import { computed, ref, watch, onMounted } from 'vue'
 import { XIcon, PlusIcon, Check, LocateFixedIcon, ArrowUpDownIcon, GripVerticalIcon, ClockIcon, EllipsisVerticalIcon } from 'lucide-vue-next'
@@ -36,10 +37,7 @@ import { cn } from '@/lib/utils'
 import { useResponsive } from '@/composables/useResponsive'
 import { useDebounceFn } from '@vueuse/core'
 import { Spinner } from '@/components/ui/spinner'
-import {
-  getSearchResultName,
-  autocompleteResultToPlace,
-} from '@/lib/search/search-result'
+import { autocompleteResultToPlace } from '@/lib/search/search-result'
 import { useGeolocationService } from '@/services/device/geolocation.service'
 import { useI18n } from 'vue-i18n'
 import { PlaceCard } from '@/components/place/card'
@@ -159,10 +157,10 @@ watch(
     newWaypoints.forEach((waypoint, index) => {
       // Only update input text if user hasn't manually modified it
       if (!userModifiedInputs.value.has(index)) {
-        const newText = getWaypointName(waypoint)
+        const newText = waypointLabel(waypoint)
         const oldText = inputTexts.value[index] || ''
         // Animate blur swap only when resolving a name from coordinates
-        const isCoordText = /^-?\d+\.\d+,\s*-?\d+\.\d+$/.test(oldText)
+        const isCoordText = isCoordinateLabel(oldText)
         if (newText && newText !== oldText && isCoordText) {
           triggerTextSwap(index, newText)
         } else {
@@ -253,26 +251,6 @@ function timeProps(index: number) {
   }
 }
 
-function getWaypointName(waypoint: Waypoint) {
-  // Current location renders as a chip beside the caret, so the field itself
-  // stays empty — see `isCurrentLocationChip`.
-  if (waypoint.place?.id === CURRENT_LOCATION_ID) return ''
-  if (waypoint.place) {
-    const placeName = getSearchResultName(waypoint.place as Place)
-    // If place exists but has no name, fall back to coordinates
-    if (placeName) {
-      return placeName
-    }
-  }
-  if (waypoint.lngLat) {
-    // Show coordinates as fallback if no place name available
-    return `${waypoint.lngLat.lat.toFixed(5)}, ${waypoint.lngLat.lng.toFixed(
-      5,
-    )}`
-  }
-  return ''
-}
-
 function selectPlace(index: number, place: Place) {
   const newWaypoints = [...waypoints.value]
 
@@ -290,7 +268,7 @@ function selectPlace(index: number, place: Place) {
   pickedHere.add(place.id)
 
   // Update input text to show the selected place name
-  inputTexts.value[index] = getWaypointName(newWaypoints[index])
+  inputTexts.value[index] = waypointLabel(newWaypoints[index])
 
   // Clear user-modified flag since we're setting a system value
   userModifiedInputs.value.delete(index)

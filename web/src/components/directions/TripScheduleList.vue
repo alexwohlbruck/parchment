@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tickIntervalsFor, timeAxisTicks } from '@/lib/directions/trip-time-axis'
 import { computed, ref, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import dayjs from 'dayjs'
 import type { TripsResponse } from '@/types/directions.types'
@@ -7,7 +8,7 @@ import TripRows from './TripRows.vue'
 import { useOpenTrip } from '@/composables/directions/useOpenTrip'
 import { useTripListAdvice } from '@/composables/directions/useTripAdvice'
 import CrossoverTip from './CrossoverTip.vue'
-import { byRank, formatClock } from '@/lib/directions/trip-display'
+import { byRank } from '@/lib/directions/trip-display'
 
 interface Props {
   trips: TripsResponse
@@ -113,67 +114,15 @@ const timelineWidth = computed(() => {
   return fullRange * pxPerMinute.value
 })
 
-const tickIntervals = computed((): { tickSec: number; labelSec: number } | { tick: number; label: number } => {
-  const viewMin = barAreaWidth.value / pxPerMinute.value
-  if (viewMin <= 2) return { tickSec: 10, labelSec: 30 }
-  if (viewMin <= 4) return { tickSec: 15, labelSec: 60 }
-  if (viewMin <= 8) return { tickSec: 30, labelSec: 60 }
-  if (viewMin <= 15) return { tick: 1, label: 2 }
-  if (viewMin <= 30) return { tick: 2, label: 5 }
-  if (viewMin <= 60) return { tick: 5, label: 10 }
-  if (viewMin <= 180) return { tick: 15, label: 30 }
-  return { tick: 15, label: 60 }
-})
-
 const timeTicks = computed(() => {
-  const result: Array<{ time: string; position: number; isLabel: boolean }> = []
-  const intervals = tickIntervals.value
   const contentMinutes = timelineWidth.value / pxPerMinute.value
   const visibleMinutes = Math.max(contentMinutes, barAreaWidth.value / pxPerMinute.value)
-  const endTime = timelineStart.value.add(visibleMinutes, 'minute')
-
-  if ('tickSec' in intervals) {
-    const { tickSec, labelSec } = intervals
-    const startSec = timelineStart.value.startOf('minute')
-    const firstOffset = Math.ceil(startSec.diff(timelineStart.value, 'second', true) / tickSec) * tickSec
-    let current = startSec.add(firstOffset < 0 ? 0 : firstOffset, 'second')
-    while (current.isBefore(timelineStart.value)) current = current.add(tickSec, 'second')
-
-    while (current.isBefore(endTime) || current.isSame(endTime)) {
-      const min = current.diff(timelineStart.value, 'second', true) / 60
-      const totalSec = current.hour() * 3600 + current.minute() * 60 + current.second()
-      const isLabel = totalSec % labelSec === 0
-      const showSeconds = current.second() !== 0
-      result.push({
-        time: current.toDate().toLocaleTimeString(undefined, {
-          hour: 'numeric',
-          minute: '2-digit',
-          ...(showSeconds ? { second: '2-digit' } : {}),
-        }),
-        position: min * pxPerMinute.value,
-        isLabel,
-      })
-      current = current.add(tickSec, 'second')
-    }
-  } else {
-    const { tick, label } = intervals
-    const startOfHour = dayjs(timelineStart.value).startOf('hour')
-    const firstTickOffset = Math.ceil(startOfHour.diff(timelineStart.value, 'minute', true) / tick) * tick
-    let current = startOfHour.add(firstTickOffset < 0 ? 0 : firstTickOffset, 'minute')
-    while (current.isBefore(timelineStart.value)) current = current.add(tick, 'minute')
-
-    while (current.isBefore(endTime) || current.isSame(endTime)) {
-      const min = current.diff(timelineStart.value, 'minute', true)
-      const totalMin = current.hour() * 60 + current.minute()
-      result.push({
-        time: formatClock(current.toDate()),
-        position: min * pxPerMinute.value,
-        isLabel: totalMin % label === 0,
-      })
-      current = current.add(tick, 'minute')
-    }
-  }
-  return result
+  return timeAxisTicks(
+    timelineStart.value,
+    visibleMinutes,
+    pxPerMinute.value,
+    tickIntervalsFor(barAreaWidth.value / pxPerMinute.value),
+  )
 })
 
 const { openTrip } = useOpenTrip(() => props.trips.request)

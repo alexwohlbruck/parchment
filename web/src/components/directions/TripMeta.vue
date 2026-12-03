@@ -6,7 +6,7 @@ import { getTravelModeColor } from '@/lib/directions/travel-mode-colors'
 import { getTripTypeIcon } from '@/components/directions/travel-mode-icons'
 import { tripType } from '@/lib/directions/trip-type'
 import type { TripOption } from '@/types/directions.types'
-import type { AdviceStatus } from '@/lib/directions/trip-advice'
+import type { AdviceStatus } from '@/lib/directions/trip-advice-status'
 import AdviceStatusLine from './AdviceStatusLine.vue'
 
 interface Props {

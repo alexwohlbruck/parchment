@@ -5,7 +5,7 @@ import { Check } from 'lucide-vue-next'
 import RouteBullet from '@/components/transit/bullets/RouteBullet.vue'
 import { formatClock } from '@/lib/directions/trip-display'
 import { formatDurationCompact } from '@/lib/time-format'
-import { reachWord } from '@/lib/directions/trip-advice'
+import { reachWord } from '@/lib/directions/trip-advice-status'
 import type { VehicleCandidate } from '@/lib/guidance/vehicle-switch'
 import type { RunChoice } from '@/lib/guidance/run-choices'
 

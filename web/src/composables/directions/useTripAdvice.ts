@@ -8,15 +8,17 @@ import { useNavigationPreferencesStore } from '@/stores/preferences/navigation-p
 import {
   adviceReach,
   adviceStatus,
+  crossoverText,
+  type AdviceStatus,
+} from '@/lib/directions/trip-advice-status'
+import {
   adviceValidUntil,
   boardsAtMs,
   crossover,
-  crossoverText,
   isFuturePlan,
   tripAdvice,
   walksToFirstStop,
   type AdviceKind,
-  type AdviceStatus,
   type Boarding,
   type Race,
 } from '@/lib/directions/trip-advice'

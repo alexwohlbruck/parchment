@@ -5,6 +5,10 @@ import en from '@/lib/i18n/en-US.json'
 import {
   adviceReach,
   adviceStatus,
+  crossoverText,
+  type AdviceSurface,
+} from './trip-advice-status'
+import {
   approachRace,
   arrivalZone,
   spareZones,
@@ -12,14 +16,12 @@ import {
   adviceValidUntil,
   boardsAtMs,
   crossover,
-  crossoverText,
   isFuturePlan,
   sameArrivalDepartAt,
   tightChanges,
   tripAdvice,
   walksToFirstStop,
   type AdviceState,
-  type AdviceSurface,
   type ChangeSegment,
   type AdviceTrip,
   type Race,

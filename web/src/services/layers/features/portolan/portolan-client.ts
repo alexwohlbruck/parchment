@@ -6,7 +6,7 @@
  * opening the map and opening a station header both paid for it.
  */
 import { api } from '@/lib/api'
-import { OFFLINE_CACHE, offlineCacheKey } from '@/lib/offline/offline-cache'
+import { OFFLINE_CACHE, offlineCacheKey } from '@/lib/offline/offline-cache-key'
 import { MERGED_TIERS, parseMergedTileJSON } from '@/lib/transit/portolan-merged'
 import type {
   PortolanIndexEntry,

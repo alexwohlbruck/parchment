@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'vitest'
 import type { Point } from '@/lib/map-decks/decks'
-import { carveTile, carvedAt, footprint, tileUnder, type Elevation } from './carve'
+import { carveTile, carvedAt, footprint, tileUnder, type Elevation } from './footprint-carve'
 
 // About a metre in mercator units at New York's latitude.
 const M = 1 / 30400000

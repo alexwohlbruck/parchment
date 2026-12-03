@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'vitest'
 import { along, densify, metresPerUnit, type Mesh, type Point } from '@/lib/map-decks/decks'
-import { parseCut, portalMesh, type Cut, type PortalMesh } from './tunnels'
+import { parseCut, portalMesh, type Cut, type PortalMesh } from './portal-mesh'
 
 // About a metre in mercator units at New York's latitude.
 const M = 1 / 30400000

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import type { Point } from '@/lib/map-decks/decks'
 import { planCoverage } from '@/lib/map-objects/landmark-coverage'
-import type { Elevation } from './carve'
+import type { Elevation } from './footprint-carve'
 import { fillAt, fillTile, groundFill } from './fill'
 
 // About a metre in mercator units at New York's latitude, from the middle of a z17 tile.

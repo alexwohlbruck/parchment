@@ -1,4 +1,4 @@
-import { OFFLINE_SOURCE_ID } from '@/lib/offline/packages'
+import { OFFLINE_SOURCE_ID } from '@/lib/offline/offline-packages'
 import { shallowRef, triggerRef, watch, onUnmounted, type Ref } from 'vue'
 import axios from 'axios'
 import { useRoute } from 'vue-router'

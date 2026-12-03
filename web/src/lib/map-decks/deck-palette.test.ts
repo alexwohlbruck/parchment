@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { hsl } from './palette'
+import { hsl } from './deck-palette'
 
 describe('hsl', () => {
   test('reads a basemap token as rgb', () => {

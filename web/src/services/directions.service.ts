@@ -24,7 +24,7 @@ import { withCuratedTripColors } from '@/services/layers/features/portolan/porto
 import { isOffline } from '@/lib/connectivity'
 import { getNetworkErrorKind, isRetriableNetworkError } from '@/lib/network-errors'
 import { hasOfflineRegions, planOffline } from '@/services/offline/offline-engine.service'
-import { OFFLINE_SOURCE_ID } from '@/lib/offline/packages'
+import { OFFLINE_SOURCE_ID } from '@/lib/offline/offline-packages'
 import {
   serializeDirectionsQuery,
   parseDirectionsQuery,

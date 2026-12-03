@@ -9,10 +9,10 @@ import {
   sourceTileUrls,
   boundsWidthKm,
   tileUrl,
-} from './tiles'
+} from './tile-math'
 import { BASEMAP_OPTION_ID, TERRAIN_OPTION_ID, buildLayerOptions, toOfflineSource } from './layer-options'
 import { planRegion, regionUrls, scaledTileBytes } from './region-plan'
-import { offlineCacheKey } from './offline-cache'
+import { offlineCacheKey } from './offline-cache-key'
 
 const MIDTOWN: Bounds = [-74.0, 40.74, -73.96, 40.77]
 

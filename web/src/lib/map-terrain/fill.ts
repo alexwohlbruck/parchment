@@ -14,7 +14,7 @@
  */
 import type { Bounds, Point } from '@/lib/map-decks/decks'
 import type { Coverage } from '@/lib/map-objects/landmark-coverage'
-import type { Elevation } from './carve'
+import type { Elevation } from './footprint-carve'
 
 /** Metres past what the model covers that are filled too: lidar blurs a podium's edge over a pixel or two. */
 export const FILL_MARGIN_M = 2

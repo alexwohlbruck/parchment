@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { strFromU8, unzipSync } from 'fflate'
 import { readExportDocument } from './export-format'
 import { MANIFEST_PATH, exportFiles, packageExport } from './export-archive'
-import { EXPORT, META } from './fixtures'
+import { EXPORT, META } from './export-fixtures'
 
 async function unzip(blob: Blob): Promise<Record<string, string>> {
   const entries = unzipSync(new Uint8Array(await blob.arrayBuffer()))

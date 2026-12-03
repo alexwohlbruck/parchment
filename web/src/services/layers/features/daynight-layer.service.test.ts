@@ -9,7 +9,7 @@ const { renderDayNightCanvas } = vi.hoisted(() => ({
     toDataURL: () => 'data:image/png;base64,test',
   })),
 }))
-vi.mock('@/lib/daynight/daynight-canvas', () => ({ renderDayNightCanvas }))
+vi.mock('@/lib/map-daynight/daynight-canvas', () => ({ renderDayNightCanvas }))
 
 function host(engine = MapEngine.MAPLIBRE) {
   const layers = new Map<string, any>()

@@ -13,7 +13,7 @@ import { getMutationHandler } from '@/lib/sync/mutation-registry'
 import type {
   MutationContext,
   QueuedMutation,
-} from '@/lib/sync/types'
+} from '@/lib/sync/sync.types'
 
 /**
  * The offline mutation queue.

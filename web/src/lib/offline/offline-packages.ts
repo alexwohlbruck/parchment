@@ -1,4 +1,4 @@
-import { boundsWidthKm } from './tiles'
+import { boundsWidthKm } from './tile-math'
 import type { OfflinePackageKind } from '@/types/offline-package.types'
 import type { Bounds } from '@/types/offline.types'
 

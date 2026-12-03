@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, isExpired, localDay } from './expiry'
+import { addDays, isExpired, localDay } from './keep-until'
 
 describe('isExpired', () => {
   const evening = new Date(2026, 10, 22, 23, 30)

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { mercator, metresPerUnit } from '@/lib/map-decks/decks'
-import { carvedAt } from './carve'
+import { carvedAt } from './footprint-carve'
 import { bedCarving } from './road-beds'
 
 describe('bedCarving', () => {

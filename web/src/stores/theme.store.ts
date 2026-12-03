@@ -1,6 +1,6 @@
 import { computed, watch } from 'vue'
 import { toRefs, useStorage, useToggle } from '@vueuse/core'
-import { type Theme, themes } from '@/lib/registry/themes'
+import { type Theme, themes } from '@/lib/theme/themes'
 import { defineStore } from 'pinia'
 import { useDark } from '@vueuse/core'
 import { usePowerStore } from '@/stores/power.store'

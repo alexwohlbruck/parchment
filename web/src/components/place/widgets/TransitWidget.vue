@@ -3,7 +3,7 @@ import type { WidgetResponse, WidgetDescriptor, TransitStopInfo, Place } from '@
 import { useI18n } from 'vue-i18n'
 import PlaceTransit from '@/components/transit/departures/PlaceTransitCard.vue'
 import OfflineDataNotice from '@/components/offline/OfflineDataNotice.vue'
-import { OFFLINE_SOURCE_ID } from '@/lib/offline/packages'
+import { OFFLINE_SOURCE_ID } from '@/lib/offline/offline-packages'
 
 const props = defineProps<{
   data: WidgetResponse<TransitStopInfo>

@@ -1,6 +1,6 @@
 /** Ground levelled under an outline: flat to it and a margin past it, banking back to the natural ground beyond. */
 import { boundsOf, metresPerUnit, type Bounds, type Point } from '@/lib/map-decks/decks'
-import type { Elevation } from './carve'
+import type { Elevation } from './footprint-carve'
 
 /** A convex `ring` (open, in mercator units) levelled to `height`, flat `edge` metres past it, banked back to the ground by `reach`. */
 export type Pad = { ring: Point[]; height: number; edge: number; reach: number; bounds: Bounds }

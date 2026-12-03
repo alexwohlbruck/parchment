@@ -1,5 +1,5 @@
 /// <reference lib="webworker" />
-import { OFFLINE_CACHE, offlineCacheKey } from '@/lib/offline/offline-cache'
+import { OFFLINE_CACHE, offlineCacheKey } from '@/lib/offline/offline-cache-key'
 import { buildPlaceIndex, searchPlaceIndex, type PlaceIndex } from '@/lib/offline/search/place-index'
 import { decodeStreetGraph } from '@/lib/offline/streets/street-graph'
 import { decodeTimetable } from '@/lib/offline/transit/timetable'

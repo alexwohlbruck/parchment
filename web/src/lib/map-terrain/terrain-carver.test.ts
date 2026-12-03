@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest'
-import { TerrainCarver, type Carving } from './carver'
+import { TerrainCarver, type Carving } from './terrain-carver'
 
 /** A loaded elevation tile: just what the carver touches of MapLibre's. */
 function demTile(z: number, x: number, y: number) {

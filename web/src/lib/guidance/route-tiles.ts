@@ -1,4 +1,4 @@
-import { tileRange } from '@/lib/offline/tiles'
+import { tileRange } from '@/lib/offline/tile-math'
 import { pointAt, type MeasuredLine } from './nav-route'
 
 export interface TileId {

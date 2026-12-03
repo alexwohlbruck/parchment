@@ -8,7 +8,7 @@ import {
   readExportDocument,
   serializeDocument,
 } from './export-format'
-import { EXPORT, META } from './fixtures'
+import { EXPORT, META } from './export-fixtures'
 
 describe('native JSON documents', () => {
   it.each(EXPORT_MODULES)('reads the %s module back exactly as it was written', module => {

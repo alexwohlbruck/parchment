@@ -36,7 +36,7 @@ import { useSearchStore } from '@/stores/search.store'
 import { api } from '@/lib/api'
 import { mapEventBus } from '@/lib/event-bus'
 import { onMapTimeChange, setMapTime } from '@/services/map/map-time.service'
-import { DAYNIGHT_LAYER_ID } from '@/lib/daynight/daynight'
+import { DAYNIGHT_LAYER_ID } from '@/lib/map-daynight/daynight'
 import { globeSkyOptions } from '@/lib/map-globe/globe-sky'
 import { MapEngine, MapProjection } from '@/types/map.types'
 import {

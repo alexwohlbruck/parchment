@@ -1,4 +1,4 @@
-import { OFFLINE_SOURCE_ID } from '@/lib/offline/packages'
+import { OFFLINE_SOURCE_ID } from '@/lib/offline/offline-packages'
 import { localPlace } from '@/lib/search/local-search'
 import { WidgetDataType, WidgetType, type Place } from '@/types/place.types'
 import type { PackagePlace } from '@/types/offline-package.types'

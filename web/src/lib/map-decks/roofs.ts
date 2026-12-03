@@ -5,7 +5,7 @@
  * deck's own ground under its width, the deck stands open, banking back up to
  * the roof beside it.
  */
-import { footprint, type Footprint } from '@/lib/map-terrain/carve'
+import { footprint, type Footprint } from '@/lib/map-terrain/footprint-carve'
 import type { Chain, DeckSurface } from './decks'
 
 /** Metres past the deck's edges the ground stays down before it banks back up, and how far it banks. */

@@ -7,7 +7,7 @@
  * up: beds side by side then meet at the higher, rather than fight.
  */
 import { mercator, parseLine, parseProfile, type Point } from '@/lib/map-decks/decks'
-import { footprint, type Footprint } from './carve'
+import { footprint, type Footprint } from './footprint-carve'
 
 /** A bed as served: its centreline, the height along it in metres, and its half width. */
 export type ServedBed = { key: string; points: Point[]; floor: number[]; half: number }

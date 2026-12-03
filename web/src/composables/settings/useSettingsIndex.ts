@@ -8,7 +8,7 @@ import {
   settingsIndex,
   type SettingsPageDef,
   type SettingsSectionDef,
-} from '@/views/settings/settingsIndex'
+} from '@/lib/settings/settings-index'
 
 // A flat search target: one entry per section AND per item, so a user can
 // type "3D terrain" and land on the right place. Items inherit their

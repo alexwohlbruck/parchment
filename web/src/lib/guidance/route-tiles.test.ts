@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lngToTileX, latToTileY } from '@/lib/offline/tiles'
+import { lngToTileX, latToTileY } from '@/lib/offline/tile-math'
 import { routeTiles, tileUrl } from './route-tiles'
 import type { MeasuredLine } from './nav-route'
 

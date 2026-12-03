@@ -4,7 +4,7 @@
  * round, a few a frame. One carver is shared by every layer that carves.
  */
 import type { Bounds } from '@/lib/map-decks/decks'
-import { carveTile, tileUnder, type Elevation, type Footprint } from './carve'
+import { carveTile, tileUnder, type Elevation, type Footprint } from './footprint-carve'
 import { fillTile, type GroundFill } from './fill'
 
 /** Milliseconds a frame may spend carving tiles. */

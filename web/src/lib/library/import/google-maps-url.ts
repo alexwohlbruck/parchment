@@ -13,6 +13,8 @@ function coordinates(text: string | null): Pick<GoogleMapsLink, 'lat' | 'lng'> {
   if (!match) return {}
   const lat = Number(match[1])
   const lng = Number(match[2])
+  // Takeout links a starred place it has no position for to 0,0.
+  if (lat === 0 && lng === 0) return {}
   return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : {}
 }
 
@@ -37,9 +39,4 @@ export function readGoogleMapsUrl(url: string): GoogleMapsLink {
 
   const search = path.match(/\/maps\/search\/([^/]+)/)
   return coordinates(search?.[1] ?? parsed.searchParams.get('q') ?? parsed.searchParams.get('query'))
-}
-
-/** Google names a dropped pin after its coordinates, which is no place a mapper could add. */
-export function isCoordinateName(name: string): boolean {
-  return COORDINATE_PAIR.test(name.trim())
 }

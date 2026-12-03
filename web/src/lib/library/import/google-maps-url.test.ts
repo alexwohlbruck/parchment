@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isCoordinateName, readGoogleMapsUrl } from './google-maps-url'
+import { readGoogleMapsUrl } from './google-maps-url'
 
 describe('readGoogleMapsUrl', () => {
   it('reads the cid from the hex feature id in a place link', () => {
@@ -22,9 +22,8 @@ describe('readGoogleMapsUrl', () => {
   })
 })
 
-describe('isCoordinateName', () => {
-  it('spots a dropped pin named after its coordinates', () => {
-    expect(isCoordinateName('40.7411,-73.9897')).toBe(true)
-    expect(isCoordinateName('Pier 40')).toBe(false)
+describe('readGoogleMapsUrl at 0,0', () => {
+  it('reads no position from a link to 0,0', () => {
+    expect(readGoogleMapsUrl('http://maps.google.com/?q=0,0')).toEqual({})
   })
 })

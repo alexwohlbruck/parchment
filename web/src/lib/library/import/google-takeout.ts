@@ -21,9 +21,10 @@ function withoutExtension(name: string): string {
   return name.replace(/\.[^.]+$/, '')
 }
 
-function placeFromLink(link: string | undefined): Pick<ImportEntry, 'googleCid' | 'lat' | 'lng'> {
+function placeFromLink(link: string | undefined): Pick<ImportEntry, 'googleCid' | 'lat' | 'lng' | 'pin'> {
   const { cid, lat, lng } = link ? readGoogleMapsUrl(link) : {}
-  return { ...(cid && { googleCid: cid }), ...(lat != null && lng != null && { lat, lng }) }
+  if (cid) return { googleCid: cid }
+  return lat != null && lng != null ? { lat, lng, pin: true } : {}
 }
 
 function text(value: unknown): string | undefined {

@@ -10,6 +10,8 @@ export type { ImportCandidate, ImportedPlace, ImportStatus, ResolvedCandidate }
 /** One saved place as another app exported it. */
 export interface ImportEntry extends ImportCandidate {
   note?: string
+  /** A dropped pin: a spot on the map rather than a place. */
+  pin?: true
 }
 
 /** A list from another app, which becomes one collection. */

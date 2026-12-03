@@ -24,6 +24,11 @@ const STARRED = JSON.stringify({
       geometry: { type: 'Point', coordinates: [0, 0] },
       properties: { google_maps_url: 'http://maps.google.com/?cid=43', location: { name: 'No position' } },
     },
+    {
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: [0, 0] },
+      properties: { google_maps_url: 'http://maps.google.com/?q=0,0', location: { name: 'Pin at 0,0' } },
+    },
   ],
 })
 
@@ -47,7 +52,7 @@ describe('readGoogleTakeout', () => {
     expect(lists[0].name).toBe('Want to go')
     expect(lists[0].entries).toEqual([
       expect.objectContaining({ name: "Katz's Delicatessen", note: 'Pastrami, obviously', googleCid: '16' }),
-      expect.objectContaining({ name: '40.7128,-74.006', lat: 40.7128, lng: -74.006 }),
+      expect.objectContaining({ name: '40.7128,-74.006', lat: 40.7128, lng: -74.006, pin: true }),
     ])
   })
 
@@ -57,6 +62,8 @@ describe('readGoogleTakeout', () => {
     expect(lists[0].entries[0]).toMatchObject({ name: 'Russ & Daughters', googleCid: '42', lat: 40.7223431, lng: -73.987353, address: '179 E Houston St' })
     expect(lists[0].entries[1]).toMatchObject({ name: 'No position', googleCid: '43' })
     expect(lists[0].entries[1].lat).toBeUndefined()
+    expect(lists[0].entries[2]).toEqual({ key: expect.any(String), name: 'Pin at 0,0' })
+    expect(lists[0].entries[0].pin).toBeUndefined()
   })
 
   it('reads labeled places as Home, Work or a custom label', () => {

@@ -1,3 +1,4 @@
+import type { ResponseError } from '@/lib/network-errors'
 import { onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useIntegrationService } from '@/services/integrations/integrations.service'
@@ -72,7 +73,8 @@ export function useOsmConnection() {
         toast.success(t('settings.integrations.osm.connected'))
         await integrationService.fetchConfiguredIntegrations()
         await integrationService.fetchAvailableIntegrations()
-      } catch (error: any) {
+      } catch (caught) {
+        const error = caught as ResponseError
         toast.error(
           error.response?.data?.message ||
             error.message ||

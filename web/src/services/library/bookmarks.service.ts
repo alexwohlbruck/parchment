@@ -1,3 +1,4 @@
+import type { ResponseError } from '@/lib/network-errors'
 import { createSharedComposable } from '@vueuse/core'
 import { toast } from '@/lib/toast'
 import { useI18n } from 'vue-i18n'
@@ -425,7 +426,8 @@ export const useBookmarksService = createSharedComposable(() => {
         }
         return null
       }
-    } catch (error: any) {
+    } catch (caught) {
+      const error = caught as ResponseError
       if (isRetriableNetworkError(getNetworkErrorKind(error))) {
         return updateOffline()
       }

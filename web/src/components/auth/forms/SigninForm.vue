@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ResponseError } from '@/lib/network-errors'
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
@@ -52,7 +53,8 @@ onMounted(async () => {
     // Start eager passkey authentication (conditional UI)
     // This allows browsers to show passkey autofill in the email field
     await authService.signInWithPasskey(true)
-  } catch (error: any) {
+  } catch (caught) {
+    const error = caught as ResponseError
     // Silently ignore abort errors - these happen when the user navigates away
     // or when the authentication ceremony is cancelled
     if (error?.name !== 'AbortError' && error?.name !== 'NotAllowedError') {
@@ -182,7 +184,8 @@ async function startPasskeySignin() {
   awaitingPasskey.value = true
   try {
     await authService.signInWithPasskey(false)
-  } catch (error: any) {
+  } catch (caught) {
+    const error = caught as ResponseError
     // Handle user cancellation gracefully
     if (error?.name === 'AbortError' || error?.name === 'NotAllowedError') {
       // User cancelled - no need to show error

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ResponseError } from '@/lib/network-errors'
 import { h, ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { ColumnDef } from '@tanstack/vue-table'
@@ -104,7 +105,8 @@ async function deleteRole() {
     await userService.deleteRole(roleId)
     appService.toast.success('Role deleted')
     router.push({ name: AppRoute.ROLES })
-  } catch (err: any) {
+  } catch (caught) {
+    const err = caught as ResponseError
     appService.toast.error(err?.response?.data?.message ?? 'Failed to delete role', { cause: err })
   }
 }
@@ -133,7 +135,8 @@ async function editRole() {
     await userService.updateRole(roleId, result)
     role.value = await userService.getRole(roleId)
     appService.toast.success('Role updated')
-  } catch (err: any) {
+  } catch (caught) {
+    const err = caught as ResponseError
     appService.toast.error(err?.response?.data?.message ?? 'Failed to update role', { cause: err })
   }
 }

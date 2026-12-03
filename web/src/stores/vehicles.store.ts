@@ -1,3 +1,4 @@
+import type { ResponseError } from '@/lib/network-errors'
 import { ref, computed, markRaw } from 'vue'
 import { defineStore } from 'pinia'
 import { useStorage } from '@vueuse/core'
@@ -65,7 +66,8 @@ export const useVehiclesStore = defineStore('vehicles', () => {
     error.value = null
     try {
       vehicles.value = await vehiclesService.fetchVehicles()
-    } catch (e: any) {
+    } catch (caught) {
+      const e = caught as ResponseError
       // Offline isn't an error to show — the cached list stands.
       if (isQuietNetworkError(getNetworkErrorKind(e))) return
       error.value = e.message || 'Failed to fetch vehicles'

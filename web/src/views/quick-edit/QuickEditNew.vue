@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ResponseError } from '@/lib/network-errors'
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -223,7 +224,8 @@ async function handleSubmit(comment: string) {
     })
     announceSubmitted(result.changesetId)
     router.replace({ name: AppRoute.MAP })
-  } catch (error: any) {
+  } catch (caught) {
+    const error = caught as ResponseError
     toast.error(error.response?.data?.message ?? t('quickEdit.submitError'), { cause: error })
   } finally {
     submitting.value = false

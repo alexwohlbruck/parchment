@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ResponseError } from '@/lib/network-errors'
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { toast } from '@/lib/toast'
@@ -92,7 +93,7 @@ async function openPortal(postUrl?: string) {
     } else {
       await openExternalLink(url)
     }
-  } catch (err: any) {
+  } catch (err) {
     tab?.close()
     toast.error(t('feedback.portalFailed'), { cause: err })
   } finally {
@@ -136,7 +137,8 @@ async function handleSubmit() {
           }
         : {}),
     })
-  } catch (err: any) {
+  } catch (caught) {
+    const err = caught as ResponseError
     error.value = err?.response?.data?.message ?? t('feedback.submitFailed')
   } finally {
     submitting.value = false

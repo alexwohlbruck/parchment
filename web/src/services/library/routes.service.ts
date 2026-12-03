@@ -1,3 +1,4 @@
+import type { ResponseError } from '@/lib/network-errors'
 import { createSharedComposable } from '@vueuse/core'
 import { useArchiveService } from '@/services/library/archive.service'
 import { toast } from '@/lib/toast'
@@ -413,7 +414,8 @@ export const useRoutesService = createSharedComposable(() => {
         isPublic: true,
       })
       return `${window.location.origin}/r/${token}`
-    } catch (err: any) {
+    } catch (caught) {
+      const err = caught as ResponseError
       if (err?.response?.status === 400) {
         toast.error('Private (end-to-end encrypted) routes can’t be shared by link', { cause: err })
       } else {

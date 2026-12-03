@@ -1,3 +1,4 @@
+import type { ResponseError } from '@/lib/network-errors'
 /**
  * Client-side personal-blob sync.
  *
@@ -133,7 +134,8 @@ export async function loadBlob<T>(
     // is the same signal. (404 kept below for back-compat with older servers.)
     if (res.status === 204 || !res.data) return null
     envelope = res.data as BlobEnvelope
-  } catch (err: any) {
+  } catch (caught) {
+    const err = caught as ResponseError
     if (err?.response?.status === 404) return null
     throw err
   }
@@ -154,7 +156,8 @@ export async function loadBlob<T>(
 export async function deleteBlob(blobType: string): Promise<void> {
   try {
     await api.delete(`/me/blobs/${encodeURIComponent(blobType)}`)
-  } catch (err: any) {
+  } catch (caught) {
+    const err = caught as ResponseError
     if (err?.response?.status === 404) return
     throw err
   }

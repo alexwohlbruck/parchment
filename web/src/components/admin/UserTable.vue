@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ResponseError } from '@/lib/network-errors'
 import { h, onMounted, onUnmounted, ref, computed } from 'vue'
 import dayjs from 'dayjs'
 import localizedFormat from 'dayjs/plugin/localizedFormat'
@@ -269,7 +270,8 @@ async function impersonateUser(user: User) {
   try {
     await authService.impersonateUser(user.id)
     router.push({ name: AppRoute.MAP })
-  } catch (err: any) {
+  } catch (caught) {
+    const err = caught as ResponseError
     appService.toast.error(err?.response?.data?.message ?? 'Failed to impersonate user', { cause: err })
   }
 }

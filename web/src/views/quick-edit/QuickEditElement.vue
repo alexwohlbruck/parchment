@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ResponseError } from '@/lib/network-errors'
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -134,7 +135,8 @@ onMounted(async () => {
         placeMarker()
       })
     }
-  } catch (error: any) {
+  } catch (caught) {
+    const error = caught as ResponseError
     const status = error.response?.status
     if ((status === 404 || status === 410) && typeof route.query.place === 'string') {
       await addInstead(route.query.place)
@@ -278,7 +280,8 @@ async function submit(nextTags: Record<string, string>, comment: string) {
     })
     announceSubmitted(result.changesetId)
     router.back()
-  } catch (error: any) {
+  } catch (caught) {
+    const error = caught as ResponseError
     if (error.response?.status === 409) {
       toast.error(t('quickEdit.conflictError'), { cause: error })
       const live = error.response.data?.live as OsmLiveElement | undefined

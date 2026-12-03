@@ -140,3 +140,10 @@ export function isQuietNetworkError(kind: NetworkErrorKind): boolean {
 export function apiErrorMessage(error: unknown, fallback: string): string {
   return (error as { response?: { data?: { message?: string } } } | null)?.response?.data?.message || fallback
 }
+
+/** The fields callers read off a failed request without knowing which client threw it. */
+export interface ResponseError {
+  name?: string
+  message?: string
+  response?: { status?: number; data?: { message?: string; [key: string]: unknown } }
+}

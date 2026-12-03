@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ResponseError } from '@/lib/network-errors'
 import { h, ref, onMounted, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import dayjs from 'dayjs'
@@ -123,7 +124,8 @@ async function editUser() {
     await userService.updateUser(userId, result)
     user.value = await userService.getUser(userId)
     appService.toast.success('User updated')
-  } catch (err: any) {
+  } catch (caught) {
+    const err = caught as ResponseError
     appService.toast.error(err?.response?.data?.message ?? 'Failed to update user', { cause: err })
   }
 }
@@ -149,7 +151,8 @@ async function deleteUser() {
     await userService.deleteUser(userId)
     appService.toast.success('User deleted')
     router.push({ name: AppRoute.USERS })
-  } catch (err: any) {
+  } catch (caught) {
+    const err = caught as ResponseError
     appService.toast.error(err?.response?.data?.message ?? 'Failed to delete user', { cause: err })
   }
 }
@@ -166,7 +169,8 @@ async function impersonate() {
   try {
     await authService.impersonateUser(userId)
     router.push({ name: AppRoute.MAP })
-  } catch (err: any) {
+  } catch (caught) {
+    const err = caught as ResponseError
     appService.toast.error(err?.response?.data?.message ?? 'Failed to impersonate user', { cause: err })
   }
 }

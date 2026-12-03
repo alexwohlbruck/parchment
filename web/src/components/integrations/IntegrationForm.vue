@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ResponseError } from '@/lib/network-errors'
 import { ref, computed, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useIntegrationService } from '@/services/integrations/integrations.service'
@@ -222,7 +223,8 @@ async function testConnection() {
     } else {
       toast.error(result.message || t('settings.integrations.test.failure'))
     }
-  } catch (error: any) {
+  } catch (caught) {
+    const error = caught as ResponseError
     testResult.value = null
     toast.error(error.toString(), { cause: error })
   } finally {

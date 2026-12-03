@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ResponseError } from '@/lib/network-errors'
 import { h, onMounted, ref, computed } from 'vue'
 import { ColumnDef } from '@tanstack/vue-table'
 import { Role, Permission, PermissionId } from '@/types/auth.types'
@@ -151,7 +152,8 @@ async function deleteRole(role: Role) {
     await userService.deleteRole(role.id)
     await getRoles()
     appService.toast.success('Role deleted')
-  } catch (err: any) {
+  } catch (caught) {
+    const err = caught as ResponseError
     appService.toast.error(
       err?.response?.data?.message ?? 'Failed to delete role', { cause: err },
     )

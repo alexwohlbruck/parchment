@@ -1,3 +1,4 @@
+import type { ResponseError } from '@/lib/network-errors'
 import { ref, watch, computed } from 'vue'
 import { haversineMeters } from '@/lib/geo/geo-line'
 import { createSharedComposable } from '@vueuse/core'
@@ -90,7 +91,8 @@ function weatherService() {
         lng,
         timestamp: Date.now(),
       }
-    } catch (err: any) {
+    } catch (caught) {
+      const err = caught as ResponseError
       console.error('Failed to fetch weather:', err)
       error.value = err.response?.data?.message || 'Failed to fetch weather data'
       weather.value = null

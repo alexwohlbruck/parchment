@@ -9,7 +9,7 @@
  * glow is as strong as the share of its card the sign fills, so a ring of
  * lights is a haze rather than a lit disc.
  */
-import type { GlbPrimitive } from './glb.mjs'
+import type { GlbPrimitive } from '@/lib/map-objects/glb.mjs'
 import { isNeon, NEON_GLOW } from './landmarks'
 
 type Vec3 = [number, number, number]

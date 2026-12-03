@@ -150,24 +150,22 @@ const BASEMENT_SURFACE_OPACITY = 0.22
 
 type PaintProperty = Parameters<MaplibreMap['setPaintProperty']>[1]
 import { isOverlay, slotBeforeId } from '@/lib/map/style/layer-slots'
+import { ObjectLayer } from '@/lib/map-objects/object-layer'
+import { OBJECT_MODEL_PACK, OBJECT_SOLID, OBJECT_SPECS } from '@/lib/map-objects/object-catalogue'
 import {
-  ObjectLayer,
-  OBJECT_MODEL_PACK,
-  OBJECT_SOLID,
-  OBJECT_SPECS,
   DECIDUOUS,
   MIDSUMMER,
   dayOfYear,
-  objectPalette,
   rampAt,
   seasonRamps,
   yearAt,
-} from '@/lib/map-objects'
-import { LandmarkLayer } from '@/lib/map-objects/landmark-layer'
+} from '@/lib/map-objects/seasons'
+import { objectPalette } from '@/lib/map-objects/object-palette'
+import { LandmarkLayer } from '@/lib/map-objects/landmarks/landmark-layer'
 import { GROUND_LAYERS, baseGroundColor, groundColor, type GroundLayer } from '@/lib/map-style/seasonal-ground'
 import { themeEngraved, themeShading } from '@/lib/map-style/themes'
-import { INSIDE_STATE, landmarkFlavor, REPLACEABLE_SOURCE_LAYERS, REPLACED_STATE, replaceablePaint, replacedIds } from '@/lib/map-objects/landmarks'
-import { FURNITURE_OBJECTS } from '@/lib/map-objects/furniture'
+import { INSIDE_STATE, landmarkFlavor, REPLACEABLE_SOURCE_LAYERS, REPLACED_STATE, replaceablePaint, replacedIds } from '@/lib/map-objects/landmarks/landmarks'
+import { FURNITURE_OBJECTS } from '@/lib/map-objects/kinds/furniture'
 import {
   terrainSource,
   TERRAIN_SHADING,

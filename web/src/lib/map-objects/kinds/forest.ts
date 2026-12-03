@@ -6,11 +6,11 @@
 import { sourceFeatures } from '@/lib/map/rendering/source-features'
 import { SOURCE as BASEMAP_SOURCE } from '@/lib/map-style/build'
 import { DETAIL_SOURCE, WOOD_TILES } from '@/lib/map-style/detail-layers'
-import models from './models.json'
-import type { ObjectInstance } from './object-layer'
+import models from '@/lib/map-objects/models.json'
+import type { ObjectInstance } from '@/lib/map-objects/object-layer'
 import { cellHash, plantedSpec, type PlantedPlace } from './planting'
 import { TREE_FAMILIES, treeFamily, type TreeFamily } from './trees'
-import { lerp, pick } from './vary'
+import { lerp, pick } from '@/lib/map-objects/vary'
 
 /** About 10 m between trees at US latitudes. */
 export const FOREST_GRID = { dx: 13, dy: 13, jitter: 0.8 }

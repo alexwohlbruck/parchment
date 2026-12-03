@@ -38,7 +38,7 @@
  */
 import { styleLight } from '@/lib/map/lighting/style-light'
 import { sourceFeatureSteps } from '@/lib/map/rendering/source-features'
-import { parseGlb, poseGlb, type GlbAnimation, type GlbModel } from './glb.mjs'
+import { parseGlb, poseGlb, type GlbAnimation, type GlbModel } from '@/lib/map-objects/glb.mjs'
 import {
   elevationGround, groundContacts, groundModel, groundSink, modelGround, type Contact, type ElevationGround, type ModelGround,
 } from './landmark-ground'
@@ -52,8 +52,8 @@ import { HALO_FLOATS, NEON_HALO, neonHalos, packHalos } from './neon-halos'
 import { frameTask } from '@/lib/map/rendering/frame-task'
 import { followPaced } from '@/lib/map/camera/view-settled'
 import { planCoverage, type Coverage } from './landmark-coverage'
-import { project } from './object-layer'
-import { tileBounds, type Bounds } from './tile-lines'
+import { project } from '@/lib/map-objects/object-layer'
+import { tileBounds, type Bounds } from '@/lib/map-objects/tile-lines'
 import { mercator } from '@/lib/map-decks/decks'
 import { terrainSampler, type HeightsLoader, type TerrainSampler } from '@/lib/map-decks/ground'
 import { fillCarving, type TerrainCarver } from '@/lib/map-terrain/terrain-carver'

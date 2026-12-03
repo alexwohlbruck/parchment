@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { GlbPrimitive } from './glb.mjs'
+import type { GlbPrimitive } from '@/lib/map-objects/glb.mjs'
 import { HALO_FLOATS, neonHalos, packHalos, principalAxes } from './neon-halos'
 
 type Quad = [number, number, number][]

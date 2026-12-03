@@ -2,8 +2,8 @@
 import { sourceFeatures } from '@/lib/map/rendering/source-features'
 import { booleanPointInPolygon } from '@turf/turf'
 import { DETAIL_SOURCE, GOLF_FLAG_MINZOOM, GOLF_TILES } from '@/lib/map-style/detail-layers'
-import type { ObjectInstance, ObjectSourceSpec } from './object-layer'
-import { hash } from './vary'
+import type { ObjectInstance, ObjectSourceSpec } from '@/lib/map-objects/object-layer'
+import { hash } from '@/lib/map-objects/vary'
 
 export const GOLF_MODELS = {
   'golf-flag': '/models/golf-flag.glb',

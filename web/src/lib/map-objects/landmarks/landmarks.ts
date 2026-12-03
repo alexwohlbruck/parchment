@@ -24,7 +24,7 @@ import { hsl } from '@/lib/map-decks/deck-palette'
 import { themeTokens } from '@/lib/map-style/themes'
 import type { FlavorId } from '@/lib/map-style/build'
 import type { MapStyleId } from '@/types/map.types'
-import type { ObjectPalette } from './object-layer'
+import type { ObjectPalette } from '@/lib/map-objects/object-layer'
 import lightTokens from '@/lib/map-style/tokens.light.json'
 import darkTokens from '@/lib/map-style/tokens.dark.json'
 

@@ -8,7 +8,7 @@ import { buildMapStyle } from '@/lib/map-style/build'
 import { validateStyleMin } from '@maplibre/maplibre-gl-style-spec'
 import { registerForkSpec } from '@/lib/map-style/test-fork-spec'
 import { anchorMatrix, localMatrix } from './landmark-layer'
-import { parseGlb, poseGlb, sampleChannel } from './glb.mjs'
+import { parseGlb, poseGlb, sampleChannel } from '@/lib/map-objects/glb.mjs'
 import { planCoverage } from './landmark-coverage'
 
 /** A flat slab model over a plan box, as coverage: two roof triangles. */

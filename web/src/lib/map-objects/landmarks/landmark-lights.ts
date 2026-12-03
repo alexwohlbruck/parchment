@@ -2,7 +2,7 @@
  * The light a landmark throws on the ground at night: a pool under each of
  * its lamps and each of its lit signs, for the map's lamplight.
  */
-import type { GlbPrimitive } from './glb.mjs'
+import type { GlbPrimitive } from '@/lib/map-objects/glb.mjs'
 import { isLamp } from './landmarks'
 import type { Halo } from './neon-halos'
 

@@ -5,9 +5,9 @@
  * shrubs. See `planting.ts`; solar arrays are laid as rows in `solar.ts`.
  */
 import { DETAIL_SOURCE, OBJECT_AREA_TILES } from '@/lib/map-style/detail-layers'
-import type { ObjectInstance } from './object-layer'
+import type { ObjectInstance } from '@/lib/map-objects/object-layer'
 import { cellHash, plantedSpec, type Grid } from './planting'
-import { lerp, pick } from './vary'
+import { lerp, pick } from '@/lib/map-objects/vary'
 
 export const AREA_MODELS = {
   'shrub-a': '/models/shrub-a.glb',

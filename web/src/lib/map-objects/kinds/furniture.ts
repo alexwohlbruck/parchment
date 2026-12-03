@@ -8,8 +8,8 @@
  * angle would read as a mistake, and drawn at a hashed angle when it would not.
  */
 import { FURNITURE_SOURCE, FURNITURE_TILES } from '@/lib/map-style/detail-layers'
-import type { ObjectInstance, ObjectSourceSpec } from './object-layer'
-import { hash, tagged } from './vary'
+import type { ObjectInstance, ObjectSourceSpec } from '@/lib/map-objects/object-layer'
+import { hash, tagged } from '@/lib/map-objects/vary'
 
 export const FURNITURE_MODELS = {
   'waste-basket': '/models/waste-basket.glb',

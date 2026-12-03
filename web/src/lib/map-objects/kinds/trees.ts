@@ -27,8 +27,8 @@
  * does not come out as a repeating pattern.
  */
 import { DETAIL_SOURCE, TREE_TILES, TREE_ROW_TILES } from '@/lib/map-style/detail-layers'
-import type { ObjectInstance, ObjectSourceSpec } from './object-layer'
-import { hash, lerp, pick, tagged } from './vary'
+import type { ObjectInstance, ObjectSourceSpec } from '@/lib/map-objects/object-layer'
+import { hash, lerp, pick, tagged } from '@/lib/map-objects/vary'
 
 /**
  * The models, keyed by family. Several each on purpose: which one a tree gets

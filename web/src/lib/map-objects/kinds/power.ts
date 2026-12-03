@@ -6,10 +6,10 @@
  * it hangs from, so a line stays joined through a bend and between structures
  * of different heights.
  */
-import type { ObjectInstance } from './object-layer'
+import type { ObjectInstance } from '@/lib/map-objects/object-layer'
 import { bearingOf } from './furniture'
 import { cellHash } from './planting'
-import { METRES_PER_DEGREE, between, measure, stitch, type LineNode } from './tile-lines'
+import { METRES_PER_DEGREE, between, measure, stitch, type LineNode } from '@/lib/map-objects/tile-lines'
 import STRUCTURES from './power-structures.json'
 
 export const POWER_MODELS = {

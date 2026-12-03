@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { FLIGHT_RISE } from '@/lib/indoor/indoor-sizes.mjs'
 import { EXTERIOR_LEVEL } from '@/lib/map-style/indoor-layers'
 import { flightInstance, INDOOR_FLIGHT_MODELS, INDOOR_FLIGHT_PALETTE } from './indoor-flights'
-import { OBJECT_MODELS } from './index'
+import { OBJECT_MODELS } from '@/lib/map-objects/object-catalogue'
 
 const flight = (props: Record<string, unknown> = {}) => ({
   kind: 'flight', class: 'escalator', venue: 7, level: 0, default_level: 0, width: 1.2, length: 9, bearing: 90, ...props,

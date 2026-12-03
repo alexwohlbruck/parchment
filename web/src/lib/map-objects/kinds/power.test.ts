@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { powerInstance, powerNetwork, type PowerPlacement } from './power'
-import { project, unproject, type ObjectInstance } from './object-layer'
-import { METRES_PER_DEGREE, measure } from './tile-lines'
+import { project, unproject, type ObjectInstance } from '@/lib/map-objects/object-layer'
+import { METRES_PER_DEGREE, measure } from '@/lib/map-objects/tile-lines'
 import STRUCTURES from './power-structures.json'
 
 const ORIGIN = [-80.84, 35.2]

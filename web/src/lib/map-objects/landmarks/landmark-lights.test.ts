@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { GlbPrimitive } from './glb.mjs'
+import type { GlbPrimitive } from '@/lib/map-objects/glb.mjs'
 import { LANDMARK_LIGHT, landmarkGlows, landmarkPools } from './landmark-lights'
 import type { Halo } from './neon-halos'
 

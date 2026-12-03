@@ -11,8 +11,8 @@
  * are drawn under it, and the crown thins to show them.
  */
 import type { FlavorId } from '@/lib/map-style/build'
-import { TREE_FAMILIES } from './trees'
-import { CROWN_SUFFIX } from './forest'
+import { TREE_FAMILIES } from '@/lib/map-objects/kinds/trees'
+import { CROWN_SUFFIX } from '@/lib/map-objects/kinds/forest'
 
 /** Steps a ramp is resampled to, the columns of the shader's `u_ramps`. */
 export const RAMP = 48

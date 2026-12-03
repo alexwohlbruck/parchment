@@ -2,7 +2,7 @@
 import { frameTask } from '@/lib/map/rendering/frame-task'
 import { sourceFeatureSteps } from '@/lib/map/rendering/source-features'
 import { DETAIL_SOURCE, GOLF_PIN_SOURCE, GOLF_TILES } from '@/lib/map-style/detail-layers'
-import { golfPinSites } from '@/lib/map-objects/golf'
+import { golfPinSites } from '@/lib/map-objects/kinds/golf'
 import { followPaced, isFollowing, onViewSettled } from '@/lib/map/camera/view-settled'
 
 export function attachGolfPins(map: any) {

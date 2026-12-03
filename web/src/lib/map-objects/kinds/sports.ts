@@ -4,9 +4,9 @@
  * carries the width it spans.
  */
 import { DETAIL_SOURCE, PITCH_TILES } from '@/lib/map-style/detail-layers'
-import type { ObjectInstance, ObjectSourceSpec } from './object-layer'
+import type { ObjectInstance, ObjectSourceSpec } from '@/lib/map-objects/object-layer'
 import { bearingOf } from './furniture'
-import { tagged } from './vary'
+import { tagged } from '@/lib/map-objects/vary'
 
 export const SPORT_MODELS = {
   'tennis-net': '/models/tennis-net.glb',

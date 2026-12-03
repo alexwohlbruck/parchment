@@ -1,4 +1,4 @@
-import type { GlbPrimitive } from './glb.mjs'
+import type { GlbPrimitive } from '@/lib/map-objects/glb.mjs'
 
 /** Materials one batch can carry; the draw shader indexes a uniform array this long. */
 export const MAX_BATCH_MATERIALS = 16

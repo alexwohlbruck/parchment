@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import models from './models.json'
 import { DECIDUOUS, MIDSUMMER, PHASE_SPREAD, dayOfYear, phaseOf, plantYear, rampAt, seasonRamps, yearAt } from './seasons'
-import { TREE_FAMILIES } from './trees'
+import { TREE_FAMILIES } from '@/lib/map-objects/kinds/trees'
 
 const ramps = seasonRamps('light')
 const on = (month: number, day = 15) => yearAt(dayOfYear(new Date(2026, month - 1, day)), 40)

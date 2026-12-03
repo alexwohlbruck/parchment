@@ -7,11 +7,11 @@
  * inside its own tile.
  */
 import { DETAIL_SOURCE, OBJECT_LINE_TILES } from '@/lib/map-style/detail-layers'
-import type { ObjectInstance, ObjectSourceSpec } from './object-layer'
+import type { ObjectInstance, ObjectSourceSpec } from '@/lib/map-objects/object-layer'
 import { bearingOf } from './furniture'
 import { cellHash } from './planting'
-import { tagged } from './vary'
-import { type Bounds, between, inside, linesOf, measure, pieceKey, tileBounds } from './tile-lines'
+import { tagged } from '@/lib/map-objects/vary'
+import { type Bounds, between, inside, linesOf, measure, pieceKey, tileBounds } from '@/lib/map-objects/tile-lines'
 import { POWER_KINDS, type PowerPlacement, powerInstance, powerNetwork } from './power'
 
 export const LINE_MODELS = {

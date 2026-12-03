@@ -3,9 +3,9 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fixtureInstance } from './fixtures'
 import { FIXTURE_HEIGHTS } from './fixture-sizes.mjs'
-import { parseGlb } from './glb.mjs'
+import { parseGlb } from '@/lib/map-objects/glb.mjs'
 import { headingToBearing } from './furniture'
-import models from './models.json'
+import models from '@/lib/map-objects/models.json'
 
 const at = (properties: Record<string, unknown>) => fixtureInstance({ properties }, -80.85, 35.21)
 

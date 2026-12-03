@@ -28,7 +28,7 @@ import {
   poiBadgeTint,
 } from './build'
 import { INDOOR_SOURCE } from './indoor-layers'
-import { hidingReplaced } from '@/lib/map-objects/landmarks'
+import { hidingReplaced } from '@/lib/map-objects/landmarks/landmarks'
 import {
   DETAIL_SOURCE, DETAIL_TILES, BUILDING_3D_TILES, COASTER_TRACK_TILES, READ_ONLY_DETAIL_TILES,
   GOLF_SURFACE_LAYER, GOLF_HOLE_LAYER, GOLF_HOLE_LABEL_LAYER, GOLF_PIN_LAYER, DISC_GOLF_BASKET_LAYER,

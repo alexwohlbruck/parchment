@@ -4,7 +4,7 @@ import { withElevationFormat } from '@/lib/map-elevation/elevated-lines'
 import type { MapStyleId } from '@/types/map.types'
 import { MapProjection } from '@/types/map.types'
 import { getCustomColorTint } from '@/lib/color/color-tint'
-import { hidingReplaced } from '@/lib/map-objects/landmarks'
+import { hidingReplaced } from '@/lib/map-objects/landmarks/landmarks'
 import { withEntrance } from './layer-entrance'
 import spec from './spec.json'
 import {

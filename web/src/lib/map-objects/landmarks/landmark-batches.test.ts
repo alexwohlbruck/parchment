@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { batchPrimitives, MAX_BATCH_MATERIALS, opacityOf } from './landmark-batches'
-import type { GlbPrimitive } from './glb.mjs'
+import type { GlbPrimitive } from '@/lib/map-objects/glb.mjs'
 
 const triangle = (over: Partial<GlbPrimitive> = {}): GlbPrimitive => ({
   position: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),

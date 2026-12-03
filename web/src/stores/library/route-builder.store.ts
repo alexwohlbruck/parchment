@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import type {
   RouteMode,
   RouteScheme,
@@ -45,9 +45,9 @@ export const useRouteBuilderStore = defineStore('route-builder', () => {
   const waypoints = ref<RouteWaypoint[]>([])
 
   // ── Derived path (set by the builder service) ────────────────────────────
-  const geometry = ref<Array<[number, number]>>([]) // [lng, lat]
-  const elevation = ref<number[]>([]) // meters, aligned to geometry
-  const segments = ref<RouteSegment[]>([])
+  const geometry = shallowRef<Array<[number, number]>>([]) // [lng, lat]
+  const elevation = shallowRef<number[]>([]) // meters, aligned to geometry
+  const segments = shallowRef<RouteSegment[]>([])
   const stats = ref<RouteStats | null>(null)
   const isRouting = ref(false)
   const routeError = ref<string | null>(null)

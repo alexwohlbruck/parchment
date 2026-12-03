@@ -10,11 +10,11 @@
  */
 
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { ref, shallowRef } from 'vue'
 import type { DecryptedPoint } from '@/types/library.types'
 
 export const useEncryptedPointsStore = defineStore('encrypted-points', () => {
-  const pointsByCollection = ref<Record<string, DecryptedPoint[]>>({})
+  const pointsByCollection = shallowRef<Record<string, DecryptedPoint[]>>({})
   /** Collections already fetched this session, successful or empty. */
   const loaded = ref<Set<string>>(new Set())
   /** In-flight fetches, so concurrent toggles don't decrypt twice. */

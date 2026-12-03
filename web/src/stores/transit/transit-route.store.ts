@@ -10,7 +10,7 @@ import {
   servedRouteStops,
   stopShapeDistances,
 } from '@/lib/transit/served-stops'
-import { ref, computed, watch } from 'vue'
+import { ref, shallowRef, computed, watch } from 'vue'
 import { defineStore } from 'pinia'
 import {
   fetchRouteDetail,
@@ -36,10 +36,10 @@ import type { AlertServiceOverrides } from '@/lib/transit/alert-service-override
 
 export const useRouteDetailStore = defineStore('route-detail', () => {
   // ── State ────────────────────────────────────────────────────────
-  const activeRoute = ref<RouteDetail | null>(null)
+  const activeRoute = shallowRef<RouteDetail | null>(null)
   const departureContext = ref<DepartureContext | null>(null)
   const isLoading = ref(false)
-  const vehicles = ref<Map<string, TransitVehiclePosition>>(new Map())
+  const vehicles = shallowRef<Map<string, TransitVehiclePosition>>(new Map())
   const selectedVehicleId = ref<string | null>(null)
   /** The run being followed, feed-local. Outlives its vehicle: most runs report times long before (or without) a position. */
   const selectedTripId = ref<string | null>(null)

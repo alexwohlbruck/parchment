@@ -12,7 +12,7 @@
  * line is the subject here; the network just steps back.
  */
 
-import { computed, ref, watch } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { defineStore } from 'pinia'
 import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import { useDirectionsStore } from '@/stores/directions/directions.store'
@@ -32,7 +32,7 @@ export const useTripFocusStore = defineStore('trip-focus', () => {
   const directionsStore = useDirectionsStore()
   const guidance = useGuidanceStore()
 
-  const vehicles = ref<Map<string, TransitVehiclePosition>>(new Map())
+  const vehicles = shallowRef<Map<string, TransitVehiclePosition>>(new Map())
 
   /**
    * Trip ids resolved from a leg's departure board, by segment index.

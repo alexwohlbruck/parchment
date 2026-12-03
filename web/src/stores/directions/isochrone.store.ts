@@ -7,7 +7,7 @@
  * request instead of racing it.
  */
 
-import { computed, ref } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import { defineStore } from 'pinia'
 import type { LngLat } from '@/types/map.types'
 import type {
@@ -36,7 +36,7 @@ export const useIsochroneStore = defineStore('isochrone', () => {
   /** Reverse isochrone — the area that can *reach* the origin. */
   const arriveBy = ref(false)
 
-  const bands = ref<IsochroneBand[]>([])
+  const bands = shallowRef<IsochroneBand[]>([])
   const meta = ref<IsochroneResponse['meta'] | null>(null)
   const status = ref<IsochroneStatus>('empty')
   const error = ref<string | null>(null)

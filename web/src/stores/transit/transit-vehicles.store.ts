@@ -10,7 +10,7 @@
  *   - Pruning stale vehicles that haven't been updated recently
  */
 
-import { ref, computed, watch } from 'vue'
+import { ref, shallowRef, computed, watch } from 'vue'
 import { defineStore } from 'pinia'
 import { send as wsSend, connectionState } from '@/services/realtime/realtime.service'
 import { registerRealtimeHandlers } from '@/services/realtime/realtime-events'
@@ -24,7 +24,7 @@ export const useTransitVehiclesStore = defineStore(
   'transit-vehicles',
   () => {
     // ── State ──────────────────────────────────────────────────────────
-    const vehicles = ref<Map<string, TransitVehiclePosition>>(new Map())
+    const vehicles = shallowRef<Map<string, TransitVehiclePosition>>(new Map())
     const isSubscribed = ref(false)
 
     let getBoundsFn: (() => MapBounds | null) | null = null

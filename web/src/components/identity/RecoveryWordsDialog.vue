@@ -471,14 +471,20 @@ function handleClose() {
           </Alert>
 
           <RecoveryWordsDisplay :recovery-words="existingRecoveryWords" />
+
+          <button
+            v-if="hasSavedRecoveryWords === false && !isStale && existingRecoveryWords"
+            type="button"
+            class="self-start text-sm text-muted-foreground hover:text-foreground"
+            @click="checkingWords = true"
+          >
+            {{ t('settings.identity.recoveryKey.check.start') }}
+          </button>
         </div>
 
         <DialogFooter>
           <Button v-if="checkingWords" :disabled="!wordsChecked" @click="confirmWordsSaved">
             {{ t('general.done') }}
-          </Button>
-          <Button v-else-if="hasSavedRecoveryWords === false && !isStale && existingRecoveryWords" @click="checkingWords = true">
-            {{ t('settings.identity.recoveryKey.check.start') }}
           </Button>
           <Button v-else @click="handleClose">{{ t('general.done') }}</Button>
         </DialogFooter>

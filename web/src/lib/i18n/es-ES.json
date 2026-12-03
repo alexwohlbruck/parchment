@@ -3169,9 +3169,9 @@
           "descriptionUnsaved": "Estas 24 palabras sustituyen a tu antigua clave de recuperación. Anótalas y guárdalas en un lugar seguro."
         },
         "check": {
-          "prompt": "Escribe estas 3 palabras de tu copia guardada",
+          "prompt": "Escribe esta palabra de tu copia guardada",
           "wordLabel": "Palabra {number}",
-          "start": "Ya las guardé",
+          "start": "Comprobar mi copia",
           "showAgain": "Mostrar mis palabras otra vez",
           "savedToast": "Palabras de recuperación guardadas"
         },

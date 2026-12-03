@@ -6,7 +6,7 @@ import { BottomSheet } from '@/components/sheet'
 import { useResponsive } from '@/composables/useResponsive'
 import { onUnmounted, ref, watch } from 'vue'
 import { useElementSize } from '@vueuse/core'
-import { useMapToolsStore } from '@/stores/map-tools.store'
+import { useMapToolsStore } from '@/stores/map/map-tools.store'
 
 /**
  * The panel every map measuring tool sits in: a card floating over the map on

@@ -5,7 +5,7 @@ import {
 } from '@/lib/directions/directions-url'
 import { tripSignature } from '@/lib/directions/trip-signature'
 import { snapshotTrip } from '@/services/directions/trip-snapshot.service'
-import { useDirectionsStore } from '@/stores/directions.store'
+import { useDirectionsStore } from '@/stores/directions/directions.store'
 import type { TripOption, TripsResponse } from '@/types/directions.types'
 
 /**

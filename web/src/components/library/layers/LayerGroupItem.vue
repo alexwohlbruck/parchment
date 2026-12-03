@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useLayersStore } from '@/stores/layers.store'
+import { useLayersStore } from '@/stores/layers/layers.store'
 import { useLayersService } from '@/services/layers/layers.service'
 import { useAppService } from '@/services/app.service'
 import { useLayerDelete } from '@/composables/library/useLayerDelete'

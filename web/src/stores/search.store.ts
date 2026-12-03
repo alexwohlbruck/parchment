@@ -3,7 +3,7 @@ import { ref, computed } from 'vue'
 import type { Place } from '@/types/place.types'
 import type { MapBounds } from '@/types/map.types'
 import type { ChipOption } from '@/components/ui/chip'
-import { useMapStore } from '@/stores/map.store'
+import { useMapStore } from '@/stores/map/map.store'
 import { useGeolocationService } from '@/services/device/geolocation.service'
 import {
   FILTER_DEFINITIONS,

@@ -1,6 +1,6 @@
 import { distance } from '@turf/turf'
 import { useAskStore } from '@/stores/ask.store'
-import { useDirectionsStore } from '@/stores/directions.store'
+import { useDirectionsStore } from '@/stores/directions/directions.store'
 import { useDirectionsService } from '@/services/directions/directions.service'
 import { useMapService } from '@/services/map/map.service'
 import { endpointPlace, proposedTrip } from '@/lib/ask/ask-trip'

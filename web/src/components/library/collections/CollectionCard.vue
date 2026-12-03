@@ -12,7 +12,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import CollectionContextMenu from '@/components/library/collections/CollectionContextMenu.vue'
 import { useCollectionsService } from '@/services/library/collections.service'
 import { useCollectionsStore } from '@/stores/library/collections.store'
-import { useFriendsStore } from '@/stores/friends.store'
+import { useFriendsStore } from '@/stores/friends/friends.store'
 import { storeToRefs } from 'pinia'
 
 const props = defineProps<{

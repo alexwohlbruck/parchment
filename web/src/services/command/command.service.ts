@@ -1,11 +1,11 @@
 import { computed, ref, watch } from 'vue'
 import mousetrap from 'mousetrap'
-import { CommandName, useCommandStore } from '@/stores/command.store'
+import { CommandName, useCommandStore } from '@/stores/command/command.store'
 import { ArgumentType } from '@/types/command.types'
 import { type Command as TCommand } from '@/types/command.types'
 import { createSharedComposable } from '@vueuse/core'
 import { appEventBus } from '@/lib/event-bus'
-import { useCommandUsageStore } from '@/stores/command-usage.store'
+import { useCommandUsageStore } from '@/stores/command/command-usage.store'
 
 const activeCommand = ref<TCommand | null>(null)
 const activeArgumentIndex = ref<number | null>(null)

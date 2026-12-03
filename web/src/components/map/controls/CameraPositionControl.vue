@@ -2,7 +2,7 @@
 import { computed, onMounted, onUnmounted } from 'vue'
 import { storeToRefs } from 'pinia'
 import { TransitionFade } from '@morev/vue-transitions'
-import { useMapStore } from '@/stores/map.store'
+import { useMapStore } from '@/stores/map/map.store'
 import { useMapService } from '@/services/map/map.service'
 import { useMapCamera } from '@/composables/map/useMapCamera'
 import { ControlVisibility } from '@/types/map.types'

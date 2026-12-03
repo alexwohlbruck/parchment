@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
-import { useLayersStore } from '@/stores/layers.store'
+import { useLayersStore } from '@/stores/layers/layers.store'
 import { useDragAndDrop } from '@/composables/map/useDragAndDrop'
 import { useDragState } from '@/composables/map/useDragState'
 import type { Layer, LayerGroup } from '@/types/map.types'

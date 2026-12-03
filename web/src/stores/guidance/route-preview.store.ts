@@ -3,7 +3,7 @@ import { defineStore } from 'pinia'
 import type { TripOption } from '@/types/directions.types'
 import { buildNavRoute, type NavRoute } from '@/lib/guidance/nav-route'
 import { withBoardingStep } from '@/lib/guidance/transit-progress'
-import { legSegments } from '@/stores/guidance.store'
+import { legSegments } from '@/stores/guidance/guidance.store'
 
 /** A step-through of a leg's maneuvers, for when the traveller isn't on the route to navigate it. */
 export const useRoutePreviewStore = defineStore('routePreview', () => {

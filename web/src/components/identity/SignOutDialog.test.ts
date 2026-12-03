@@ -6,7 +6,7 @@ const { fetchRecoveryWords, copy } = vi.hoisted(() => ({
   fetchRecoveryWords: vi.fn(),
   copy: vi.fn(),
 }))
-vi.mock('@/stores/identity.store', () => ({
+vi.mock('@/stores/identity/identity.store', () => ({
   useIdentityStore: () => ({ fetchRecoveryWords }),
 }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))

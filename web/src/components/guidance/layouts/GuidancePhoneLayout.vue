@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useElementBounding } from '@vueuse/core'
 import { useAppStore } from '@/stores/app.store'
-import { useGuidanceStore } from '@/stores/guidance.store'
+import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import { useObstructingComponent } from '@/composables/sheet/useObstructingComponent'
 import InstructionCard from '../InstructionCard.vue'
 import HazardChip from '../HazardChip.vue'

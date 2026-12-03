@@ -15,7 +15,7 @@ const authStore = vi.hoisted(() => ({
 vi.mock('@/lib/api', () => ({ api: { get: state.get, defaults: { headers: { common: {} } } }, isTauri: false }))
 vi.mock('@/router', () => ({ default: {} }))
 vi.mock('@/stores/auth.store', () => ({ useAuthStore: () => authStore }))
-vi.mock('@/stores/identity.store', () => ({ useIdentityStore: () => ({}) }))
+vi.mock('@/stores/identity/identity.store', () => ({ useIdentityStore: () => ({}) }))
 vi.mock('@/stores/vehicles.store', () => ({ useVehiclesStore: () => ({}) }))
 vi.mock('@/stores/preferences/account-preferences', () => ({ adoptAccountPreferences: vi.fn() }))
 vi.mock('@/services/app.service', () => ({ useAppService: () => ({}) }))

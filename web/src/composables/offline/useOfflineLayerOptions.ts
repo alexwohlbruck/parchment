@@ -1,7 +1,7 @@
 import { computed, shallowRef } from 'vue'
 import { useMapService } from '@/services/map/map.service'
 import { ensureMerged, ensureRegions, proxyBase, type PortolanMerged } from '@/services/transit/portolan/portolan-client.service'
-import { useLayersStore } from '@/stores/layers.store'
+import { useLayersStore } from '@/stores/layers/layers.store'
 import { withElevationFormat } from '@/lib/map-elevation/elevated-lines'
 import { buildLayerOptions, type StyleSourceSpec } from '@/lib/offline/layer-options'
 import type { PortolanIndexEntry } from '@/types/portolan.types'

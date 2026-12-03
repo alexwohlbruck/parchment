@@ -9,7 +9,7 @@ import { MapStrategy } from '@/services/map/strategies/map-strategy'
 import { useRouter } from 'vue-router'
 import { AppRoute } from '@/router'
 import { mapPoiClickPolicy } from '@/lib/map/interaction/map-poi-interaction'
-import { useMapToolsStore } from '@/stores/map-tools.store'
+import { useMapToolsStore } from '@/stores/map/map-tools.store'
 
 export function useTransitLayersService() {
   const router = useRouter()

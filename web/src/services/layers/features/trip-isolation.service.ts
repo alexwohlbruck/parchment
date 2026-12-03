@@ -40,8 +40,8 @@ import { watch, type WatchStopHandle } from 'vue'
 import {
   useTransitFocusStore,
   type TransitNetworkMode,
-} from '@/stores/transit-focus.store'
-import { useTripFocusStore } from '@/stores/trip-focus.store'
+} from '@/stores/transit/transit-focus.store'
+import { useTripFocusStore } from '@/stores/transit/trip-focus.store'
 import { usePortolanTransitService } from '@/services/layers/features/portolan/portolan-transit.service'
 import type { PortolanTripLeg } from '@/services/layers/features/portolan/portolan-transit.service'
 import { stopBulletFor } from '@/services/transit/portolan/portolan-bullets.service'

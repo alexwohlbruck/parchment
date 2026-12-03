@@ -8,8 +8,8 @@ import { isAboard } from '@/lib/guidance/guidance-layout'
 import { toContainerRect } from '@/lib/map/camera/map-padding'
 import { boxesCrowd } from '@/lib/guidance/declutter'
 import { useAppStore } from '@/stores/app.store'
-import { useMapStore } from '@/stores/map.store'
-import { useGuidanceStore } from '@/stores/guidance.store'
+import { useMapStore } from '@/stores/map/map.store'
+import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import { useGuidanceContext } from './context'
 
 const { t } = useI18n()

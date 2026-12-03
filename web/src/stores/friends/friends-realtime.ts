@@ -11,7 +11,7 @@
  * this hurting responsiveness on large accounts.
  */
 
-import { useFriendsStore } from '@/stores/friends.store'
+import { useFriendsStore } from '@/stores/friends/friends.store'
 import { useAuthStore } from '@/stores/auth.store'
 import { registerRealtimeHandlers } from '@/services/realtime/realtime-events'
 import { PermissionId } from '@/types/auth.types'

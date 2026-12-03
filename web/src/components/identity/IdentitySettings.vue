@@ -2,7 +2,7 @@
 import { defineAsyncComponent, ref, computed, onMounted, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
-import { useIdentityStore } from '@/stores/identity.store'
+import { useIdentityStore } from '@/stores/identity/identity.store'
 import { SettingsSection, SettingsItem } from '@/components/settings'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'

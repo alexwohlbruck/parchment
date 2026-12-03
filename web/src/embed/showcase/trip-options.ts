@@ -12,7 +12,7 @@
  */
 import { defineAsyncComponent, h, onBeforeUnmount, shallowRef, watch } from 'vue'
 import { useAppStore } from '@/stores/app.store'
-import { useDirectionsStore } from '@/stores/directions.store'
+import { useDirectionsStore } from '@/stores/directions/directions.store'
 import { UnitSystem } from '@/types/map.types'
 import type { TripsResponse } from '@/types/directions.types'
 import type { ShowcaseEntry } from '../components'

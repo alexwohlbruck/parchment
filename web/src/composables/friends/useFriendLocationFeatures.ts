@@ -14,7 +14,7 @@
 import { createSharedComposable } from '@vueuse/core'
 import type { FeatureCollection } from 'geojson'
 import { useFriendLocations } from '@/composables/friends/useFriendLocations'
-import { useFriendsStore } from '@/stores/friends.store'
+import { useFriendsStore } from '@/stores/friends/friends.store'
 import { themeColorToHex, type ThemeColor } from '@/lib/color/theme-color'
 
 /**

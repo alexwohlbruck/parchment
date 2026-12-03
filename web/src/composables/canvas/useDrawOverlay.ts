@@ -23,7 +23,7 @@
 
 import { onScopeDispose, watch, type ComputedRef } from 'vue'
 import type { Feature, Position } from 'geojson'
-import { useMapStore } from '@/stores/map.store'
+import { useMapStore } from '@/stores/map/map.store'
 import { mercatorLerp } from '@/lib/canvas/canvas-annotations'
 
 /** Matches the committed styling in `useCanvasRendering`, so nothing jumps on commit. */

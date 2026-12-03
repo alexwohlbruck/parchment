@@ -1,6 +1,6 @@
 import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import { usePremiumNavigation } from '@/composables/usePremiumNavigation'
-import { useGuidanceStore } from '@/stores/guidance.store'
+import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import { segmentAt } from '@/lib/guidance/nav-route'
 import { modeProfile } from '@/lib/guidance/mode-profiles'
 import { dockRisk, pollInterval, stationOptions, watchedDock, type DockRisk, type DockSample, type StationOption } from '@/lib/guidance/dock-watch'

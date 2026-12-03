@@ -20,8 +20,8 @@ import {
   RouteBuilderLineLayer,
   RouteBuilderTurnaroundLayer,
 } from '@/services/layers/markers/route-builder-layer'
-import { useDirectionsStore } from '@/stores/directions.store'
-import { useTransitVehiclesStore } from '@/stores/transit-vehicles.store'
+import { useDirectionsStore } from '@/stores/directions/directions.store'
+import { useTransitVehiclesStore } from '@/stores/transit/transit-vehicles.store'
 import { useRouteIsolationService } from '@/services/layers/features/route-isolation.service'
 import { useTripIsolationService } from '@/services/layers/features/trip-isolation.service'
 import type { FitBoundsFn } from '@/types/map.types'

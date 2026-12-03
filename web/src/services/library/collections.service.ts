@@ -3,10 +3,10 @@ import { toast } from '@/lib/toast'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useCollectionsStore } from '@/stores/library/collections.store'
-import { useFriendsStore } from '@/stores/friends.store'
+import { useFriendsStore } from '@/stores/friends/friends.store'
 import { useFriendKeyPinsStore } from '@/stores/friends/friend-key-pins.store'
-import { useIdentityStore } from '@/stores/identity.store'
-import { useEncryptedPointsStore } from '@/stores/library/encrypted-points.store'
+import { useIdentityStore } from '@/stores/identity/identity.store'
+import { useEncryptedPointsStore } from '@/stores/library/private-points.store'
 import type {
   Bookmark,
   CreateCollectionParams,

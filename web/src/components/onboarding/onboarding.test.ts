@@ -21,7 +21,7 @@ vi.mock('@/services/auth/user.service', () => ({
   }),
 }))
 
-vi.mock('@/stores/identity.store', () => ({
+vi.mock('@/stores/identity/identity.store', () => ({
   useIdentityStore: () => ({
     domain: ref('example.com'),
     updateAlias: vi.fn(async () => ({ success: true })),

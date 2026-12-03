@@ -125,7 +125,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { X } from 'lucide-vue-next'
 import { handleVaulRelease } from '@/components/sheet/vaul-chrome-workaround'
-import { useMapToolsStore } from '@/stores/map-tools.store'
+import { useMapToolsStore } from '@/stores/map/map-tools.store'
 import { useThemeStore } from '@/stores/theme.store'
 import { useSheetStackStore } from '@/stores/sheet-stack.store'
 

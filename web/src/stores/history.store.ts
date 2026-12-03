@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, shallowRef } from 'vue'
 import { i18n } from '@/lib/i18n'
 import { toast } from '@/lib/toast'
-import type { AllowInInput } from '@/stores/hotkey.store'
+import type { AllowInInput } from '@/stores/command/hotkey.store'
 
 /** A change that can be taken back. Both sides may hit the network. */
 export interface HistoryEntry {

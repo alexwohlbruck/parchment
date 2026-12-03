@@ -25,7 +25,7 @@ const mockEncryptionPrivateKey = ref<Uint8Array | null>(null)
 const mockIsSetupComplete = ref(false)
 const mockHandle = ref<string | null>('alice@home.server')
 
-vi.mock('@/stores/friends.store', () => ({
+vi.mock('@/stores/friends/friends.store', () => ({
   useFriendsStore: () => ({
     friends: mockFriends,
     syncKeys: vi.fn().mockResolvedValue(false),
@@ -43,7 +43,7 @@ vi.mock('@/stores/friends/friend-key-pins.store', () => ({
   }),
 }))
 
-vi.mock('@/stores/identity.store', () => ({
+vi.mock('@/stores/identity/identity.store', () => ({
   useIdentityStore: () => ({
     encryptionPrivateKey: mockEncryptionPrivateKey,
     isSetupComplete: mockIsSetupComplete,

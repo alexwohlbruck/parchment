@@ -10,7 +10,7 @@
 import { computed, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
-import { useLayersStore } from '@/stores/layers.store'
+import { useLayersStore } from '@/stores/layers/layers.store'
 import type { LayerStoreItem } from '@/lib/layers/layer-templates'
 import { useAppService } from '@/services/app.service'
 import ResponsiveDialog from '@/components/responsive/ResponsiveDialog.vue'

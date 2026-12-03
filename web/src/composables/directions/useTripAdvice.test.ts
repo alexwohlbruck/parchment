@@ -5,7 +5,7 @@ import { createPinia } from 'pinia'
 import { createI18n } from 'vue-i18n'
 import en from '@/lib/i18n/en-US.json'
 import type { TripOption } from '@/types/directions.types'
-import { useDirectionsStore } from '@/stores/directions.store'
+import { useDirectionsStore } from '@/stores/directions/directions.store'
 import { useTripListAdvice, type TripListAdvice } from './useTripAdvice'
 
 const replan = vi.fn()

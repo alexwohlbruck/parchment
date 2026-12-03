@@ -20,7 +20,7 @@ import type { FriendLocation } from '@/composables/friends/useFriendLocations'
 import { useLocationClock } from '@/composables/friends/useLocationClock'
 import { isLocationStale } from '@/lib/friends/friend-location'
 import { handleDomain, isRemoteHandle } from '@/lib/identity/handle'
-import { useIdentityStore } from '@/stores/identity.store'
+import { useIdentityStore } from '@/stores/identity/identity.store'
 import { isShareActive } from '@server/lib/location-share'
 import {
   formatShareTimeLeft,

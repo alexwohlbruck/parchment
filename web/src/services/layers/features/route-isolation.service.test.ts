@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
-import { useRouteDetailStore } from '@/stores/route-detail.store'
+import { useRouteDetailStore } from '@/stores/transit/transit-route.store'
 import { useRouteIsolationService } from './route-isolation.service'
 
 const portolan = vi.hoisted(() => ({

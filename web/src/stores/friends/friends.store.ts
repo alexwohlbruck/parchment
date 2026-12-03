@@ -15,7 +15,7 @@ import {
   type FriendInvitation,
   type RemoteUserInfo,
 } from '@/services/friends/friends.service'
-import { useIdentityStore } from '@/stores/identity.store'
+import { useIdentityStore } from '@/stores/identity/identity.store'
 
 export const useFriendsStore = defineStore('friends', () => {
   const identityStore = useIdentityStore()

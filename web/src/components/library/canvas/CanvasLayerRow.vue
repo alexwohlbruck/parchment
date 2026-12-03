@@ -24,7 +24,7 @@ import {
   PencilLineIcon,
   Trash2Icon,
 } from 'lucide-vue-next'
-import { useLayersStore } from '@/stores/layers.store'
+import { useLayersStore } from '@/stores/layers/layers.store'
 import { useCollectionsStore } from '@/stores/library/collections.store'
 import { useRoutesStore } from '@/stores/library/routes.store'
 import type { ThemeColor } from '@/lib/color/theme-color'

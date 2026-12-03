@@ -32,7 +32,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { AppRoute } from '@/router'
 import { useAppService } from '@/services/app.service'
-import { useLayersStore } from '@/stores/layers.store'
+import { useLayersStore } from '@/stores/layers/layers.store'
 import Layers from '@/components/library/layers/LayerList.vue'
 import LayerStoreDialog from '@/components/library/layers/LayerStoreDialog.vue'
 import LayerGroupConfiguration from '@/components/library/layers/LayerGroupConfiguration.vue'

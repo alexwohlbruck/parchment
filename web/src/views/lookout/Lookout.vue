@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { storeToRefs } from 'pinia'
-import { useFriendsStore } from '@/stores/friends.store'
-import { useIdentityStore } from '@/stores/identity.store'
+import { useFriendsStore } from '@/stores/friends/friends.store'
+import { useIdentityStore } from '@/stores/identity/identity.store'
 import FriendsList from '@/components/friends/FriendsList.vue'
 import FriendInvitations from '@/components/friends/FriendInvitations.vue'
 import AddFriendDialog from '@/components/friends/AddFriendDialog.vue'

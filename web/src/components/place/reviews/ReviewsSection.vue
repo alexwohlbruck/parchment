@@ -19,7 +19,7 @@ import {
   SessionRequiredError,
   useMangroveReview,
 } from '@/composables/place/useMangroveReview'
-import { useMangroveStore } from '@/stores/mangrove.store'
+import { useMangroveStore } from '@/stores/place/mangrove.store'
 import { toast } from '@/lib/toast'
 import { SOURCE } from '@/lib/place/sources'
 import {

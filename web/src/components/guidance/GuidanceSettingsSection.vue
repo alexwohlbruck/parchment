@@ -5,7 +5,7 @@ import { BikeIcon, CameraIcon, FastForwardIcon, GaugeIcon, ScanEyeIcon } from 'l
 import { Switch } from '@/components/ui/switch'
 import { SettingsSection, SettingsItem } from '@/components/settings'
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { useGuidanceStore } from '@/stores/guidance.store'
+import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import { CAMERA_MODES } from '@/lib/guidance/camera-framing'
 import { PUCK_MODES } from '@/lib/guidance/vehicle-indicator'
 import { SPEED_DISPLAYS } from '@/lib/guidance/speed-display'

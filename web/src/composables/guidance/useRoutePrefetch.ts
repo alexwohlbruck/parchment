@@ -2,8 +2,8 @@ import { onScopeDispose, watch } from 'vue'
 import type { Map as MaplibreMap } from 'maplibre-gl'
 import { travelModeAt } from '@/lib/guidance/guidance-display'
 import { createRoutePrefetch } from '@/services/guidance/route-prefetch.service'
-import { useGuidanceStore } from '@/stores/guidance.store'
-import { useMapStore } from '@/stores/map.store'
+import { useGuidanceStore } from '@/stores/guidance/guidance.store'
+import { useMapStore } from '@/stores/map/map.store'
 
 /** Keeps the map tiles along the road ahead fetched while a route is being followed. */
 export function useRoutePrefetch() {

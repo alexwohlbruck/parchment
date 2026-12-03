@@ -5,10 +5,10 @@ import { createPinia, setActivePinia } from 'pinia'
 const groups = reactive<{ id: string; visible: boolean }[]>([])
 const appearances = reactive<Record<string, string>>({})
 
-vi.mock('@/stores/layers.store', () => ({
+vi.mock('@/stores/layers/layers.store', () => ({
   useLayersStore: () => ({ get allLayerGroups() { return groups } }),
 }))
-vi.mock('@/stores/layer-appearance.store', () => ({
+vi.mock('@/stores/layers/layer-appearance.store', () => ({
   useLayerAppearanceStore: () => ({ appearanceOf: (id: string) => (appearances[id] ? { id: appearances[id] } : undefined) }),
 }))
 

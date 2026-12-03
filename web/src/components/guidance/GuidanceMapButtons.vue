@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { BellRingIcon, RouteIcon, Volume2Icon, VolumeXIcon } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
-import { useGuidanceStore } from '@/stores/guidance.store'
+import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import CameraModeButton from './CameraModeButton.vue'
 import { useGuidanceContext } from './context'
 

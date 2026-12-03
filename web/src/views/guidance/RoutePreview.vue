@@ -12,7 +12,7 @@ import { useRoutePreviewCamera } from '@/composables/guidance/useRoutePreviewCam
 import { useObstructingComponent } from '@/composables/sheet/useObstructingComponent'
 import { modeProfile } from '@/lib/guidance/mode-profiles'
 import { travelModeAt } from '@/lib/guidance/guidance-display'
-import { useRoutePreviewStore } from '@/stores/route-preview.store'
+import { useRoutePreviewStore } from '@/stores/guidance/route-preview.store'
 import { useAppStore } from '@/stores/app.store'
 import { UnitSystem } from '@/types/map.types'
 

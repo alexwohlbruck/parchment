@@ -17,7 +17,7 @@ import { formatAddress } from '@/lib/place/place-details'
 import { bannerDistance } from '@/lib/guidance/guidance-display'
 import { FREE_MODES } from '@/lib/guidance/free-roam'
 import { useAppStore } from '@/stores/app.store'
-import { useGuidanceStore } from '@/stores/guidance.store'
+import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import { UnitSystem } from '@/types/map.types'
 import type { Place } from '@/types/place.types'
 

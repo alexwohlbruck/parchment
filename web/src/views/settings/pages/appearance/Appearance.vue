@@ -34,7 +34,7 @@ import {
   type ColorScheme,
   type UiTheme,
 } from '@/stores/theme.store'
-import { useMapStore } from '@/stores/map.store'
+import { useMapStore } from '@/stores/map/map.store'
 import { usePowerStore } from '@/stores/power.store'
 import { useMapService } from '@/services/map/map.service'
 import {
@@ -49,7 +49,7 @@ import { palette } from '@/lib/color/palette'
 import type { PaletteColor } from '@/lib/color/palette'
 import { storeToRefs } from 'pinia'
 import { SettingsSection, SettingsItem } from '@/components/settings'
-import { CommandName } from '@/stores/command.store'
+import { CommandName } from '@/stores/command/command.store'
 import Layers from '@/components/library/layers/LayerList.vue'
 import ControlSettingsSection from '@/components/map/controls/ControlSettingsSection.vue'
 import ImageryStackSettings from '@/components/map/imagery/ImageryStackSettings.vue'

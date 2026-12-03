@@ -5,7 +5,7 @@
  */
 
 import { BaseMarkerLayer, type MarkerData } from './base-marker-layer'
-import { useDirectionsStore } from '@/stores/directions.store'
+import { useDirectionsStore } from '@/stores/directions/directions.store'
 import { useDirectionsService } from '@/services/directions/directions.service'
 import WaypointMarker from '@/components/map/markers/WaypointMarker.vue'
 import { guidanceEngine } from '@/services/guidance/guidance-engine.service'

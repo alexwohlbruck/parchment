@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { useSheetPeek } from '@/composables/sheet/useSheetPeek'
-import { useGuidanceStore } from '@/stores/guidance.store'
+import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import GuidanceEta from './GuidanceEta.vue'
 import ArrivalPanel from './ArrivalPanel.vue'
 import FreeRoamSummary from './FreeRoamSummary.vue'

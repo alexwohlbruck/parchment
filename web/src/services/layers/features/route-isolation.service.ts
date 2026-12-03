@@ -19,7 +19,7 @@
 
 import { computed, watch, type WatchStopHandle } from 'vue'
 import type { RouteDetail, RouteDetailStop } from '@/types/transit.types'
-import { useRouteDetailStore } from '@/stores/route-detail.store'
+import { useRouteDetailStore } from '@/stores/transit/transit-route.store'
 import { densifyLine } from '@/lib/geo/geo-densify'
 import { projectAlong, sliceAlong } from '@/lib/geo/geo-line'
 import { widthExpr } from '@/lib/transit/portolan/expressions'

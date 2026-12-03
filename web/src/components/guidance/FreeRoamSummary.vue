@@ -5,7 +5,7 @@ import { SearchIcon } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { formatDurationLong } from '@/lib/time-format'
 import { bannerDistance } from '@/lib/guidance/guidance-display'
-import { useGuidanceStore } from '@/stores/guidance.store'
+import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import { useGuidanceContext } from './context'
 
 defineProps<{ dash?: boolean }>()

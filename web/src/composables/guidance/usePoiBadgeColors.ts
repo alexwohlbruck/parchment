@@ -1,6 +1,6 @@
 import { computed } from 'vue'
 import { useThemeStore } from '@/stores/theme.store'
-import { useCategoryPaletteStore } from '@/stores/category-palette.store'
+import { useCategoryPaletteStore } from '@/stores/place/category-palette.store'
 import { poiBadgeColors, type PoiBadgeColors } from '@/lib/map-style/build'
 
 /** Colours a category's badge the way the basemap colours its POIs, in the current theme. */

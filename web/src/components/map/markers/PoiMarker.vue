@@ -6,7 +6,7 @@ import { MapPinIcon } from 'lucide-vue-next'
 import { categoryMarkerPaint } from '@/services/place/place-colors'
 import { MARKER_HALO, markerCss, type MarkerShape } from '@/lib/map-marker'
 import { useThemeStore } from '@/stores/theme.store'
-import { useCategoryPaletteStore } from '@/stores/category-palette.store'
+import { useCategoryPaletteStore } from '@/stores/place/category-palette.store'
 import { poiBadgeColors } from '@/lib/map-style/build'
 import { poiBadgeImage, type PoiBadgeImage } from '@/lib/map-style/badge-art'
 

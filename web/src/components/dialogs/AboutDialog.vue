@@ -12,7 +12,7 @@ import {
   siOpenstreetmap,
 } from 'simple-icons'
 import BrandIcon from '@/components/ui/brand-icon/BrandIcon.vue'
-import { useMapStore } from '@/stores/map.store'
+import { useMapStore } from '@/stores/map/map.store'
 import { MapEngine } from '@/types/map.types'
 import { APP_NAME, APP_VERSION } from '@/lib/app-info'
 import { CONTRIBUTORS } from '@/lib/about/contributors'

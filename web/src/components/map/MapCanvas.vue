@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import '@/styles/map-canvas.css'
 import { computed, onMounted, onUnmounted, onActivated, useTemplateRef, watch, nextTick } from 'vue'
-import { useMapStore } from '@/stores/map.store'
+import { useMapStore } from '@/stores/map/map.store'
 import { useIntegrationsStore } from '@/stores/integrations.store'
 import { useMapService } from '@/services/map/map.service'
 import { MapStrategy } from '@/services/map/strategies/map-strategy'

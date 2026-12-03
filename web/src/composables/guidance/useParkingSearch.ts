@@ -1,6 +1,6 @@
 import { ref, shallowRef } from 'vue'
 import { useAbortController } from '@/composables/useAbortController'
-import { useGuidanceStore } from '@/stores/guidance.store'
+import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import { PARKING, parkingOptions, type ParkingDestination, type ParkingOption } from '@/lib/guidance/parking'
 import { fetchParkingNear } from '@/services/guidance/parking.service'
 

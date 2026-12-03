@@ -1,7 +1,7 @@
 import { computed, onMounted, toValue, watch, type MaybeRefOrGetter } from 'vue'
 import { useCollectionsService } from '@/services/library/collections.service'
 import { useCollectionsStore } from '@/stores/library/collections.store'
-import { useEncryptedPointsStore } from '@/stores/library/encrypted-points.store'
+import { useEncryptedPointsStore } from '@/stores/library/private-points.store'
 import { isSamePlace, type ExternalIds } from '@/lib/library/external-ids'
 import type { DecryptedPoint } from '@/types/library.types'
 

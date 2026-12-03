@@ -2,7 +2,7 @@
 import { defineAsyncComponent, ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
-import { useIdentityStore } from '@/stores/identity.store'
+import { useIdentityStore } from '@/stores/identity/identity.store'
 import { useAppService } from '@/services/app.service'
 import type { RecoveryImportResult } from '@/services/identity/identity.service'
 import { toast } from '@/lib/toast'

@@ -35,7 +35,7 @@ const localData = vi.hoisted(() => ({
 vi.mock('@/stores/library/bookmarks.store', () => ({
   useBookmarksStore: () => ({ bookmarks: localData.bookmarks }),
 }))
-vi.mock('@/stores/library/encrypted-points.store', () => ({
+vi.mock('@/stores/library/private-points.store', () => ({
   useEncryptedPointsStore: () => ({ pointsByCollection: {} }),
 }))
 vi.mock('@/stores/recents.store', () => ({

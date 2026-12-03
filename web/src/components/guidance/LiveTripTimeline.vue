@@ -8,8 +8,8 @@ import { rideStops, type TransitStage } from '@/lib/guidance/transit-progress'
 import { timelineY, type TimelineAnchor } from '@/lib/guidance/timeline-position'
 import { register as registerTick, requestTick, type Tick } from '@/lib/map/motion/animation-scheduler'
 import { guidanceEngine } from '@/services/guidance/guidance-engine.service'
-import { useDirectionsStore } from '@/stores/directions.store'
-import { useGuidanceStore } from '@/stores/guidance.store'
+import { useDirectionsStore } from '@/stores/directions/directions.store'
+import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import VehicleThumbnail from './VehicleThumbnail.vue'
 
 const props = defineProps<{

@@ -8,10 +8,10 @@ import { useConnectivity } from '@/composables/useConnectivity'
 import OfflineDataNotice from '@/components/offline/OfflineDataNotice.vue'
 import { useRouter } from 'vue-router'
 import { useCommandService } from '@/services/command/command.service'
-import { CommandName, useCommandStore } from '@/stores/command.store'
+import { CommandName, useCommandStore } from '@/stores/command/command.store'
 import { useAppStore } from '@/stores/app.store'
 import { useRecentsStore } from '@/stores/recents.store'
-import { HotkeyId } from '@/stores/hotkey.store'
+import { HotkeyId } from '@/stores/command/hotkey.store'
 import { AppRoute } from '@/router'
 import {
   ArgumentType,
@@ -55,7 +55,7 @@ import { isAskOffered } from '@/lib/ask/ask-access'
 import { groupByCategory } from '@/lib/command/group-by-category'
 import { groupByContext } from '@/lib/command/group-by-context'
 import { SUGGESTED_COMMAND_LIMIT } from '@/lib/command/command-usage'
-import { useCommandUsageStore } from '@/stores/command-usage.store'
+import { useCommandUsageStore } from '@/stores/command/command-usage.store'
 
 const emit = defineEmits<{
   (e: 'inputFocused'): void

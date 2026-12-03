@@ -4,7 +4,7 @@ import { useStorage } from '@vueuse/core'
 import type { Collection, Bookmark } from '@/types/library.types'
 import { isOfflineId } from '@/lib/sync/offline-id'
 import { useBookmarksStore } from '@/stores/library/bookmarks.store'
-import { useEncryptedPointsStore } from '@/stores/library/encrypted-points.store'
+import { useEncryptedPointsStore } from '@/stores/library/private-points.store'
 import { pointAsBookmark } from '@/lib/library/collection-points'
 import { persistableCollection } from '@/lib/library/collection-persistence'
 

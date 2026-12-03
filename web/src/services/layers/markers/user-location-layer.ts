@@ -33,7 +33,7 @@ import UserLocationMarker from '@/components/map/markers/UserLocationMarker.vue'
 import { deckLiftAt } from '@/services/guidance/deck-lift.service'
 import { guidanceEngine } from '@/services/guidance/guidance-engine.service'
 import router, { AppRoute } from '@/router'
-import { useGuidanceStore } from '@/stores/guidance.store'
+import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import { sampleFacing } from '@/services/guidance/facing.service'
 
 const MARKER_ID = 'self'

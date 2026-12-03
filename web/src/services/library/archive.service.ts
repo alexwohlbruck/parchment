@@ -2,7 +2,7 @@ import { createSharedComposable } from '@vueuse/core'
 import { i18n } from '@/lib/i18n'
 import { toast } from '@/lib/toast'
 import { api } from '@/lib/api'
-import { useLayersStore } from '@/stores/layers.store'
+import { useLayersStore } from '@/stores/layers/layers.store'
 import { useHistoryStore } from '@/stores/history.store'
 import type { Layer, LayerGroup } from '@/types/map.types'
 

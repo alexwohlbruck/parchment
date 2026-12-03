@@ -11,7 +11,7 @@ import { formatDurationLong } from '@/lib/time-format'
 import { mapEventBus } from '@/lib/event-bus'
 import { useDistanceLabel } from '@/composables/guidance/useDistanceLabel'
 import { useStreetImagery } from '@/composables/place/useStreetImagery'
-import { useRoutePreviewStore } from '@/stores/route-preview.store'
+import { useRoutePreviewStore } from '@/stores/guidance/route-preview.store'
 import type { MapillaryImage } from '@/types/map.types'
 
 const props = defineProps<{ metric: boolean }>()

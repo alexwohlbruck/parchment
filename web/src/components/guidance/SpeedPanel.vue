@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { postedLimit } from '@/lib/guidance/guidance-display'
 import { modeProfile } from '@/lib/guidance/mode-profiles'
 import { displaySpeed, showsLimit, showsSpeedometer, speeding } from '@/lib/guidance/speed-display'
-import { useGuidanceStore } from '@/stores/guidance.store'
+import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import { useGuidanceContext } from './context'
 
 defineProps<{ dash?: boolean }>()

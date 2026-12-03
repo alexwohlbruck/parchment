@@ -3,7 +3,7 @@
  * you can read, one a friend shared with you, one with a public link.
  */
 import { defineAsyncComponent, h } from 'vue'
-import { useFriendsStore } from '@/stores/friends.store'
+import { useFriendsStore } from '@/stores/friends/friends.store'
 import type { Collection } from '@/types/library.types'
 import type { ShowcaseEntry } from '../components'
 import { friends } from './fixtures/friends'

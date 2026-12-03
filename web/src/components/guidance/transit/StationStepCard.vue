@@ -10,7 +10,7 @@ import { signedLevelNames } from '@/lib/indoor/indoor-venue'
 import { stationStepIcon } from '@/lib/transit/station/step-icons'
 import { stationStepText, stepLevelLabel } from '@/lib/transit/station/station-walks'
 import { formatDurationShort } from '@/lib/time-format'
-import { useMapStore } from '@/stores/map.store'
+import { useMapStore } from '@/stores/map/map.store'
 
 const props = defineProps<{ target: StationGuideTarget; state: StationProgress; nowMs: number; metric: boolean }>()
 defineEmits<{ next: [] }>()

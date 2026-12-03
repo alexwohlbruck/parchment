@@ -19,7 +19,7 @@ import { buildingColor } from '@/lib/map-style/building-color.mjs'
 import { layerGroups } from '@/lib/map-style'
 import { mapEventBus } from '@/lib/event-bus'
 import { useThemeStore } from '@/stores/theme.store'
-import { useMapStore } from '@/stores/map.store'
+import { useMapStore } from '@/stores/map/map.store'
 import { MapEngine } from '@/types/map.types'
 
 /** Session flag: the popover is open over the map. Dev only. */

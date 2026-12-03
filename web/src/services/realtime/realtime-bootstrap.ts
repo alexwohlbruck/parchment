@@ -8,16 +8,16 @@
  * (Pinia lazy-evaluates them on first `useXStore()` call). This file
  * forces-loads the ones that need the handler side effect.
  *
- * Kept separate from `realtime.ts` so the socket manager doesn't depend
+ * Kept separate from `realtime.service.ts` so the socket manager doesn't depend
  * on every store — the socket can be tested in isolation.
  */
 
-import '@/stores/library/collections.realtime'
-import '@/stores/library/bookmarks.realtime'
-import '@/stores/friends.realtime'
-import '@/stores/identity.realtime'
+import '@/stores/library/collections-realtime'
+import '@/stores/library/bookmarks-realtime'
+import '@/stores/friends/friends-realtime'
+import '@/stores/identity/identity-realtime'
 import '@/services/friends/friend-locations-realtime'
 import '@/services/friends/location-broadcast-realtime'
 import '@/services/subscription/subscription-realtime'
 import '@/services/integrations/integrations-realtime'
-import '@/stores/preferences/preferences.realtime'
+import '@/stores/preferences/preferences-realtime'

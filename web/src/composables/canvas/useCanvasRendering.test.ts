@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { computed, effectScope, nextTick, ref, type Ref } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
-import { useMapStore } from '@/stores/map.store'
+import { useMapStore } from '@/stores/map/map.store'
 import { mapEventBus } from '@/lib/event-bus'
 import { useThemeStore } from '@/stores/theme.store'
 import { useCanvasRendering } from './useCanvasRendering'

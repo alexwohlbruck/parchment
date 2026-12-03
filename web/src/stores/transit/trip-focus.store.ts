@@ -14,8 +14,8 @@
 
 import { computed, ref, watch } from 'vue'
 import { defineStore } from 'pinia'
-import { useGuidanceStore } from '@/stores/guidance.store'
-import { useDirectionsStore } from '@/stores/directions.store'
+import { useGuidanceStore } from '@/stores/guidance/guidance.store'
+import { useDirectionsStore } from '@/stores/directions/directions.store'
 import { fetchVehiclesOnRoutes, VEHICLE_POLL_MS } from '@/services/transit/transit-vehicles.service'
 import { usePowerStore } from '@/stores/power.store'
 import { createPoller } from '@/lib/power/poller'

@@ -25,9 +25,9 @@ import { useCollectionPrivacy } from '@/composables/library/useCollectionPrivacy
 import { useCollectionsService } from '@/services/library/collections.service'
 import { sealCollectionShare } from '@/lib/identity/collection-share'
 
-import { useFriendsStore } from '@/stores/friends.store'
+import { useFriendsStore } from '@/stores/friends/friends.store'
 import { useFriendKeyPinsStore } from '@/stores/friends/friend-key-pins.store'
-import { useIdentityStore } from '@/stores/identity.store'
+import { useIdentityStore } from '@/stores/identity/identity.store'
 import { useAuthStore } from '@/stores/auth.store'
 import { useServerUrl, api } from '@/lib/api'
 import {

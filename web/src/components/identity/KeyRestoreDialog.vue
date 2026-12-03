@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { storeToRefs } from 'pinia'
-import { useIdentityStore } from '@/stores/identity.store'
+import { useIdentityStore } from '@/stores/identity/identity.store'
 import RecoveryWordsDialog from '@/components/identity/RecoveryWordsDialog.vue'
 
 const SESSION_KEY = 'parchment:key-restore-dismissed'

@@ -33,7 +33,7 @@ import {
 import { getSeed } from '@/lib/identity/key-storage'
 import { resetBlobKeyVersion } from '@/lib/identity/personal-blob'
 import { flushAllPendingRevocations } from '@/services/identity/revocations.service'
-import { useFriendsStore } from '@/stores/friends.store'
+import { useFriendsStore } from '@/stores/friends/friends.store'
 
 const RECOVERY_WORDS_REMINDER_INTERVAL_MS = 120 * 24 * 60 * 60 * 1000
 

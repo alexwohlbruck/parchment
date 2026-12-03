@@ -13,7 +13,7 @@ import {
   RefreshCwIcon,
   XIcon,
 } from 'lucide-vue-next'
-import { useDirectionsStore, RIDESHARE_ENABLED } from '@/stores/directions.store'
+import { useDirectionsStore, RIDESHARE_ENABLED } from '@/stores/directions/directions.store'
 import { storeToRefs } from 'pinia'
 import WaypointInput from '@/components/directions/WaypointInput.vue'
 import TripsList from '@/components/directions/TripsList.vue'

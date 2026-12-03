@@ -28,7 +28,7 @@ import {
   type MapMarkerAPI,
   type MarkerData,
 } from './base-marker-layer'
-import { useLayersStore } from '@/stores/layers.store'
+import { useLayersStore } from '@/stores/layers/layers.store'
 import { useFriendLocations } from '@/composables/friends/useFriendLocations'
 import {
   buildTrack,

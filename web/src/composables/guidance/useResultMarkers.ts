@@ -1,5 +1,5 @@
 import { onScopeDispose, watch, type WatchSource } from 'vue'
-import { useMapStore } from '@/stores/map.store'
+import { useMapStore } from '@/stores/map/map.store'
 import { usePoiBadgeColors } from './usePoiBadgeColors'
 import { ResultMarkersLayer } from '@/services/guidance/result-markers-layer'
 import type { LngLat } from '@/types/map.types'

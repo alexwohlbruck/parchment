@@ -20,9 +20,9 @@ import {
   type MapMarkerAPI,
   type MarkerData,
 } from '@/services/layers/markers/base-marker-layer'
-import { useLayersStore } from '@/stores/layers.store'
-import { useTransitVehiclesStore } from '@/stores/transit-vehicles.store'
-import { useTransitFocusStore } from '@/stores/transit-focus.store'
+import { useLayersStore } from '@/stores/layers/layers.store'
+import { useTransitVehiclesStore } from '@/stores/transit/transit-vehicles.store'
+import { useTransitFocusStore } from '@/stores/transit/transit-focus.store'
 import {
   buildPolylineDistances,
   distanceMeters,

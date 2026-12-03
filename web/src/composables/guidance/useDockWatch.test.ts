@@ -19,7 +19,7 @@ const guidance = reactive({
   switchDock: vi.fn(async () => true),
 })
 
-vi.mock('@/stores/guidance.store', () => ({ useGuidanceStore: () => guidance }))
+vi.mock('@/stores/guidance/guidance.store', () => ({ useGuidanceStore: () => guidance }))
 vi.mock('@/composables/usePremiumNavigation', () => ({ usePremiumNavigation: () => computed(() => true) }))
 vi.mock('@/lib/guidance/nav-route', () => ({
   segmentAt: (route: typeof guidance.route, s: number) => [...route.segments].reverse().find(seg => seg.startDistance <= s) ?? null,

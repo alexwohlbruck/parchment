@@ -10,10 +10,10 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { useCommandStore } from '@/stores/command.store'
+import { useCommandStore } from '@/stores/command/command.store'
 import Span from '@/components/ui/typography/Span.vue'
 import Kbd from '@/components/ui/kbd/Kbd.vue'
-import { useHotkeyStore } from '@/stores/hotkey.store'
+import { useHotkeyStore } from '@/stores/command/hotkey.store'
 import type { Command, CommandCategory, Hotkey } from '@/types/command.types'
 import { groupByCategory } from '@/lib/command/group-by-category'
 import { groupByContext } from '@/lib/command/group-by-context'

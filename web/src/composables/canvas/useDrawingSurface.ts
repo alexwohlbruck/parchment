@@ -15,7 +15,7 @@
  */
 
 import type { Position } from 'geojson'
-import { useMapStore } from '@/stores/map.store'
+import { useMapStore } from '@/stores/map/map.store'
 
 /** A gesture the engine can be told to stand down. */
 interface Gesture {

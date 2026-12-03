@@ -38,7 +38,7 @@ unlock over typing the base64 recovery key whenever any slot exists.
   now returns `{ passkey, attestationResponse }`, new
   `assertPasskeyForPrf`), `web/src/services/identity/identity.service.ts`
   (`enrollPasskeySlot`, `unlockSeedWithPasskey`, `fetchWrappedKeySlots`,
-  `hasAnyWrappedKeySlot`), `web/src/stores/identity.store.ts`
+  `hasAnyWrappedKeySlot`), `web/src/stores/identity/identity.store.ts`
   (`enrollPasskey`, `unlockWithPasskey`, `refreshSlotAvailability`,
   `hasAnyPasskeySlot`),
   `web/src/components/auth/Passkeys.vue` (Add Passkey now enrolls slot
@@ -105,7 +105,7 @@ surfaces a toast offering rotation.
 
 **Code:**
 - Client: `web/src/lib/km-rotation.ts` (orchestrator),
-  `web/src/stores/identity.store.ts` (`rotateKeys`),
+  `web/src/stores/identity/identity.store.ts` (`rotateKeys`),
   `web/src/components/friends/RotateKeysDialog.vue` (progress UI),
   `web/src/components/friends/IdentitySettings.vue` (trigger),
   `web/src/components/auth/Passkeys.vue` (post-delete rotation toast).

@@ -1,5 +1,5 @@
 import { drawnOverlayLayer, withGroundProfiles } from '@/lib/map-elevation/over-buildings'
-import { useMapStore } from '@/stores/map.store'
+import { useMapStore } from '@/stores/map/map.store'
 import { computed, onUnmounted, watch } from 'vue'
 import { useMapService } from '@/services/map/map.service'
 import { useThemeStore } from '@/stores/theme.store'

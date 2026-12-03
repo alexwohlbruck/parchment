@@ -23,7 +23,7 @@
  */
 
 import { onScopeDispose, ref, watch, type Ref } from 'vue'
-import { useMapStore } from '@/stores/map.store'
+import { useMapStore } from '@/stores/map/map.store'
 import { MapEngine, type Layer } from '@/types/map.types'
 import {
   draftToConfiguration,

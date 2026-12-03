@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { TriangleAlertIcon } from 'lucide-vue-next'
 import { bannerDistance } from '@/lib/guidance/guidance-display'
 import { upcomingHazard } from '@/lib/guidance/hazards'
-import { useGuidanceStore } from '@/stores/guidance.store'
+import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import { useGuidanceContext } from './context'
 
 const { t } = useI18n()

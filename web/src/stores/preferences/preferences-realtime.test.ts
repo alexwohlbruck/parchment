@@ -7,7 +7,7 @@ vi.mock('./account-preferences', () => ({ adoptAccountPreferences: adopt }))
 vi.mock('@/stores/auth.store', () => ({ useAuthStore: () => auth }))
 vi.mock('@/services/preferences.service', () => ({ PREFERENCES_ORIGIN: 'this-tab', fetchPreferences: vi.fn() }))
 
-await import('./preferences.realtime')
+await import('./preferences-realtime')
 
 const preferences = { language: 'en-US', unitSystem: 'metric', navigation: {}, ask: {}, app: {} }
 

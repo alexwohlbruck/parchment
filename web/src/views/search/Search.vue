@@ -28,7 +28,7 @@ import { useAskPreferencesStore } from '@/stores/preferences/ask-preferences.sto
 import { localResultAsPlace } from '@/lib/search/local-search'
 import { usePlaceService } from '@/services/place/place.service'
 import { useRecentsStore } from '@/stores/recents.store'
-import { useCategoryStore } from '@/stores/category.store'
+import { useCategoryStore } from '@/stores/place/category.store'
 import { getCategoryColor } from '@/services/place/place-colors'
 import { useThemeStore } from '@/stores/theme.store'
 import { ItemIcon } from '@/components/ui/item-icon'

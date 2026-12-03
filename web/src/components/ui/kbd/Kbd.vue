@@ -3,7 +3,7 @@ import { cva } from 'class-variance-authority'
 import { computed } from 'vue'
 import { type Hotkey } from '@/types/command.types'
 import { useCommandService } from '@/services/command/command.service'
-import { useHotkeyStore } from '@/stores/hotkey.store'
+import { useHotkeyStore } from '@/stores/command/hotkey.store'
 import { isApplePlatform } from '@/lib/platform/platform'
 
 const commandService = useCommandService()

@@ -5,7 +5,7 @@ import { storeToRefs } from 'pinia'
 import type { LngLat } from '@/types/map.types'
 import { MapProjection, ControlVisibility, UnitSystem } from '@/types/map.types'
 import { useMapService } from '@/services/map/map.service'
-import { useMapStore } from '@/stores/map.store'
+import { useMapStore } from '@/stores/map/map.store'
 import { useAppStore } from '@/stores/app.store'
 import { useResponsive } from '@/composables/useResponsive'
 

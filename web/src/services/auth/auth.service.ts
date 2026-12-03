@@ -1,7 +1,7 @@
 import { api, isTauri } from '@/lib/api'
 import router from '@/router'
 import { useAuthStore } from '@/stores/auth.store'
-import { useIdentityStore } from '@/stores/identity.store'
+import { useIdentityStore } from '@/stores/identity/identity.store'
 import { useAppService } from '@/services/app.service'
 import { useIntegrationService } from '@/services/integrations/integrations.service'
 import { clearAllUserCaches } from '@/services/auth/user-cache.service'
@@ -319,7 +319,7 @@ function authService() {
   ) {
     // Imports are dynamic to avoid circular init between auth and
     // identity stores (identity store calls useAuthService()).
-    const { useIdentityStore } = await import('@/stores/identity.store')
+    const { useIdentityStore } = await import('@/stores/identity/identity.store')
     const { toast } = await import('@/lib/toast')
     const { i18n: i18nInstance } = await import('@/lib/i18n')
     // Cast to dodge vue-i18n's "excessively deep" inference for the

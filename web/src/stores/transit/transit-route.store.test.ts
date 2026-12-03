@@ -8,7 +8,7 @@
 import { describe, test, expect, beforeEach, vi } from 'vitest'
 import type { RouteDetailStop } from '@/types/transit.types'
 import { setActivePinia, createPinia } from 'pinia'
-import { useRouteDetailStore } from '@/stores/route-detail.store'
+import { useRouteDetailStore } from '@/stores/transit/transit-route.store'
 import type { TransitVehiclePosition } from '@/types/trip.types'
 
 // Mock the API and realtime modules

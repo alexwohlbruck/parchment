@@ -23,7 +23,7 @@ const mockSigningPrivateKey = ref<Uint8Array | null>(null)
 const mockHandle = ref<string | null>(null)
 const mockIsSetupComplete = ref(false)
 
-vi.mock('@/stores/identity.store', () => ({
+vi.mock('@/stores/identity/identity.store', () => ({
   useIdentityStore: () => ({
     encryptionPrivateKey: mockEncryptionPrivateKey,
     signingPrivateKey: mockSigningPrivateKey,
@@ -34,7 +34,7 @@ vi.mock('@/stores/identity.store', () => ({
 
 const mockLoadAllFriends = vi.fn()
 
-vi.mock('@/stores/friends.store', () => ({
+vi.mock('@/stores/friends/friends.store', () => ({
   useFriendsStore: () => ({
     friends: mockFriends,
     loadAll: mockLoadAllFriends,

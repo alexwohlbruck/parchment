@@ -14,7 +14,7 @@
 import { useCollectionsStore } from '@/stores/library/collections.store'
 import { registerRealtimeHandlers } from '@/services/realtime/realtime-events'
 import { useCollectionsService } from '@/services/library/collections.service'
-import { useEncryptedPointsStore } from '@/stores/library/encrypted-points.store'
+import { useEncryptedPointsStore } from '@/stores/library/private-points.store'
 import type { Collection } from '@/types/library.types'
 
 function isCollectionLike(p: unknown): p is Collection {

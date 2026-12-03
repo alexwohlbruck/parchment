@@ -10,7 +10,7 @@ import Caption from '@/components/ui/typography/Caption.vue'
 import RecoveryWordsDialog from '@/components/identity/RecoveryWordsDialog.vue'
 import { EXPORT_MODULES, type ExportModuleId } from '@/lib/data-export/export-format'
 import { useDataExport } from '@/composables/data-export/useDataExport'
-import { useIdentityStore } from '@/stores/identity.store'
+import { useIdentityStore } from '@/stores/identity/identity.store'
 
 const { exporting, exportData, privateCounts, loadPrivateCounts } = useDataExport()
 const identityStore = useIdentityStore()

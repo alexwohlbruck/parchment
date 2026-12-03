@@ -5,8 +5,8 @@ import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/stores/app.store'
 import { useAuthStore } from '@/stores/auth.store'
 import { useDeviceOnlyStore } from '@/stores/preferences/device-only.store'
-import { useCommandStore } from '@/stores/command.store'
-import { CommandName } from '@/stores/command.store'
+import { useCommandStore } from '@/stores/command/command.store'
+import { CommandName } from '@/stores/command/command.store'
 import {
   UnitSystem,
   LocateFlySpeed,
@@ -18,7 +18,7 @@ import {
 } from '@/types/map.types'
 import type { Locale } from '@/lib/i18n'
 import { updatePreferences } from '@/services/preferences.service'
-import { useMapStore } from '@/stores/map.store'
+import { useMapStore } from '@/stores/map/map.store'
 import { usePowerStore } from '@/stores/power.store'
 import { POWER_SAVERS, strongerSaver } from '@/lib/power/power-saver'
 import { useMapService } from '@/services/map/map.service'

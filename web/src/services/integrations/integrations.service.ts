@@ -12,7 +12,7 @@ import {
 } from '@/types/integrations.types'
 import { api } from '@/lib/api'
 import { useIntegrationsStore } from '@/stores/integrations.store'
-import { useLayersStore } from '@/stores/layers.store'
+import { useLayersStore } from '@/stores/layers/layers.store'
 import { useNotesStore } from '@/stores/notes.store'
 import { useAuthStore } from '@/stores/auth.store'
 import { saveBlob, decryptBlobEnvelope } from '@/lib/identity/personal-blob'

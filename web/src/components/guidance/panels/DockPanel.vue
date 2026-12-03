@@ -2,7 +2,7 @@
 import type { LngLat } from '@/types/map.types'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useGuidanceStore } from '@/stores/guidance.store'
+import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import { useResultMarkers } from '@/composables/guidance/useResultMarkers'
 import { AUTO_PICK_SECONDS, type StationOption } from '@/lib/guidance/dock-watch'
 import type { PlaceCategoryId } from '@/lib/map-style/build'

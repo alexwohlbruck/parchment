@@ -51,7 +51,7 @@ import {
   LeafIcon,
 } from 'lucide-vue-next'
 import { allColors, useThemeStore, allRadii, uiThemes, type UiTheme } from '@/stores/theme.store'
-import { useMapStore } from '@/stores/map.store'
+import { useMapStore } from '@/stores/map/map.store'
 import { usePowerStore } from '@/stores/power.store'
 import { POWER_SAVERS } from '@/lib/power/power-saver'
 import type { PowerSaver } from '@/types/power.types'
@@ -75,7 +75,7 @@ import {
 } from '@/types/map.types'
 import { useSearchService } from '@/services/search/search.service'
 import { useCommandService } from '@/services/command/command.service'
-import { useCategoryStore } from '@/stores/category.store'
+import { useCategoryStore } from '@/stores/place/category.store'
 import { COMMON_CATEGORIES } from '@/lib/place/common-categories'
 import { createBrandResultsRoute, createSearchResultsRoute } from '@/lib/search/search-result'
 import { appEventBus } from '@/lib/event-bus'

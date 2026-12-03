@@ -23,7 +23,7 @@ import { useI18n } from 'vue-i18n'
 import QRCode from 'qrcode'
 import jsQR from 'jsqr'
 import { api } from '@/lib/api'
-import { useIdentityStore } from '@/stores/identity.store'
+import { useIdentityStore } from '@/stores/identity/identity.store'
 import { getSeed, storeSeed } from '@/lib/identity/key-storage'
 import {
   generateEphemeralKeypair,

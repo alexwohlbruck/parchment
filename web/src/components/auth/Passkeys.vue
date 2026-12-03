@@ -9,7 +9,7 @@ import { Passkey } from '@/types/auth.types'
 
 import { useAuthService } from '@/services/auth/auth.service'
 import { useAppService } from '@/services/app.service'
-import { useIdentityStore } from '@/stores/identity.store'
+import { useIdentityStore } from '@/stores/identity/identity.store'
 import { useResponsive } from '@/composables/useResponsive'
 import { toast } from '@/lib/toast'
 import { passkeyDeleteRisk, type PasskeyDeleteRisk } from '@/lib/identity/passkey-delete-risk'

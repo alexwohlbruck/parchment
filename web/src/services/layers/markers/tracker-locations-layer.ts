@@ -16,7 +16,7 @@ import {
   type MarkerData,
 } from './base-marker-layer'
 import { useVehiclesStore } from '@/stores/vehicles.store'
-import { useLayersStore } from '@/stores/layers.store'
+import { useLayersStore } from '@/stores/layers/layers.store'
 import TrackerMarker from '@/components/map/markers/TrackerMarker.vue'
 import { VEHICLE_TYPE_LABELS } from '@/lib/transit/vehicle-mode-mapping'
 import type { VehicleType } from '@/types/trip.types'

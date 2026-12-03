@@ -1,7 +1,7 @@
 import { onScopeDispose, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { AppRoute } from '@/router'
-import { useGuidanceStore } from '@/stores/guidance.store'
+import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import { useDirectionsService } from '@/services/directions/directions.service'
 import { useGuidanceRouteLine } from './useGuidanceRouteLine'
 import { useGuidanceVehicle } from './useGuidanceVehicle'

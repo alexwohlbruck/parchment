@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import type { Place, DisplayChip } from '@/types/place.types'
 import { resolveIconByName } from '@/lib/place/osm-tag-icons'
 import { createSearchResultsRoute } from '@/lib/search/search-result'
-import { useCategoryStore } from '@/stores/category.store'
+import { useCategoryStore } from '@/stores/place/category.store'
 
 const props = defineProps<{
   place: Partial<Place>

@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { drawnOverlayLayer, withGroundProfiles } from '@/lib/map-elevation/over-buildings'
-import { useMapStore } from '@/stores/map.store'
+import { useMapStore } from '@/stores/map/map.store'
 import { watch, onMounted, onUnmounted, ref, computed } from 'vue'
 import * as turf from '@turf/turf'
 import { useMapService } from '@/services/map/map.service'
-import { useMapToolsStore } from '@/stores/map-tools.store'
+import { useMapToolsStore } from '@/stores/map/map-tools.store'
 import { mapEventBus } from '@/lib/event-bus'
 import { useHotkeys } from '@/composables/useHotkeys'
 import { useMeasureUnits } from '@/composables/useMeasureUnits'

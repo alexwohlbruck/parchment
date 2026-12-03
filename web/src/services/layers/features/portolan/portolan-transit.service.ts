@@ -66,7 +66,7 @@ import { addImageDrawer } from '@/lib/map/images/missing-images'
 import router, { AppRoute } from '@/router'
 import { densifyLine } from '@/lib/geo/geo-densify'
 import { distanceToLine } from '@/lib/geo/geo-line'
-import { useLayersStore } from '@/stores/layers.store'
+import { useLayersStore } from '@/stores/layers/layers.store'
 import { MapStrategy } from '@/services/map/strategies/map-strategy'
 import { MapEngine, MapTheme } from '@/types/map.types'
 import { layerGroups } from '@/lib/map-style'
@@ -109,7 +109,7 @@ import { resolveRouteRef, routeRefFor,
   bareRouteId,
 } from '@/services/transit/portolan/portolan-routes.service'
 import { mapPoiClickPolicy } from '@/lib/map/interaction/map-poi-interaction'
-import { useMapToolsStore } from '@/stores/map-tools.store'
+import { useMapToolsStore } from '@/stores/map/map-tools.store'
 
 const FLAG_KEY = 'parchment.portolan-transit'
 

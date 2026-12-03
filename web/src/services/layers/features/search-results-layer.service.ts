@@ -11,7 +11,7 @@ import { MapStrategy } from '@/services/map/strategies/map-strategy'
 import { watch } from 'vue'
 import { useSearchStore } from '@/stores/search.store'
 import { useThemeStore } from '@/stores/theme.store'
-import { useCategoryPaletteStore } from '@/stores/category-palette.store'
+import { useCategoryPaletteStore } from '@/stores/place/category-palette.store'
 import SearchResultMarker from '@/components/map/markers/SearchResultMarker.vue'
 import {
   SEARCH_RESULTS_LAYER_ID,

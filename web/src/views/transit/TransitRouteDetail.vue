@@ -7,7 +7,7 @@
  */
 import { computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useRouteDetailStore } from '@/stores/route-detail.store'
+import { useRouteDetailStore } from '@/stores/transit/transit-route.store'
 import { useAppStore } from '@/stores/app.store'
 import TransitRouteDetailPanel from '@/components/transit/routes/TransitRouteDetailPanel.vue'
 

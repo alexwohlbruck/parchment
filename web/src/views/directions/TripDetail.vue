@@ -10,7 +10,7 @@ import {
   movingDuration,
 } from '@/lib/directions/trip-display'
 import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router'
-import { api } from '@/lib/api'
+import { fetchDeparturesNear } from '@/services/transit/transit-departures.service'
 import { applyDepartureChange, rollupTrip } from '@/lib/directions/trip-rebooking'
 import { sameArrivalDepartAt, walksToFirstStop } from '@/lib/directions/trip-advice'
 import { nextRunAfter } from '@/services/transit/transit-departures.service'
@@ -58,7 +58,7 @@ import { PermissionId } from '@/types/auth.types'
 import { useSavedTripsService } from '@/services/library/saved-trips.service'
 import { useSavedTripsStore } from '@/stores/library/saved-trips.store'
 import { useTripShare } from '@/composables/directions/useTripShare'
-import { rememberSnapshot } from '@/services/directions/trip-snapshot.service'
+import { fetchTripSnapshot, rememberSnapshot } from '@/services/directions/trip-snapshot.service'
 import { savedTripKey, tripEndpoints, tripRequestQuery } from '@/lib/directions/saved-trip'
 import { useTransitAlertsStore } from '@/stores/transit/transit-alerts.store'
 import { splitFeedId, isInEffect, sortByRelevance, withRouteDetours } from '@/lib/transit/transit-alerts'
@@ -272,14 +272,11 @@ async function loadDepartures() {
         // the rider picks a later train.
         const fetchFromMs =
           Math.min(floorMs, startMs, nowMs.value) - DEPARTURE_PAST_WINDOW_MS
-        const { data } = await api.get('/transit/departures', {
-          params: {
-            lat: seg.departureStop.location.lat,
-            lng: seg.departureStop.location.lng,
-            radius: 50,
-            n: 60,
-            time: new Date(fetchFromMs).toISOString(),
-          },
+        const data = await fetchDeparturesNear({
+          lat: seg.departureStop.location.lat,
+          lng: seg.departureStop.location.lng,
+          n: 60,
+          fromMs: fetchFromMs,
         })
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const all: any[] = (Array.isArray(data) ? data : []).flatMap(
@@ -822,9 +819,9 @@ async function recoverPersistedTrip() {
       persistedTrip.value = savedTripsStore.getById(st)?.body?.trip ?? null
     }
     if (!persistedTrip.value && pt) {
-      const { data } = await api.get(`/directions/trips/${pt}`)
-      persistedTrip.value = data.trip
-      rememberSnapshot(tripRequest.value, data.trip, pt)
+      const trip = await fetchTripSnapshot(pt)
+      persistedTrip.value = trip
+      rememberSnapshot(tripRequest.value, trip, pt)
     }
   } catch {
     // Unknown/expired snapshot — the sig/re-plan path may still recover it

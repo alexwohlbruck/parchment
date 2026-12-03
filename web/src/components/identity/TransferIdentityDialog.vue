@@ -22,7 +22,13 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import QRCode from 'qrcode'
 import jsQR from 'jsqr'
-import { api } from '@/lib/api'
+import {
+  cancelTransferSession,
+  createTransferSession,
+  fetchTransferSession,
+  uploadTransferPayload,
+} from '@/services/identity/device-transfer.service'
+import { fetchIdentityFromServer } from '@/services/identity/identity.service'
 import { useIdentityStore } from '@/stores/identity/identity.store'
 import { getSeed, storeSeed } from '@/lib/identity/key-storage'
 import {
@@ -194,11 +200,8 @@ async function startReceive() {
     receiverKeypair.value = kp
 
     const pubB64 = bytesToBase64(kp.publicKey)
-    const response = await api.post<{ sessionId: string; expiresAt: string }>(
-      '/device-transfer',
-      { receiverEphemeralPub: pubB64 },
-    )
-    sessionId.value = response.data.sessionId
+    const session = await createTransferSession(pubB64)
+    sessionId.value = session.sessionId
 
     const qrPayload = JSON.stringify({
       v: 1,
@@ -244,20 +247,8 @@ function startPolling() {
 async function pollOnce() {
   if (!sessionId.value) return
   try {
-    const response = await api.get<{
-      sessionId: string
-      receiverEphemeralPub: string
-      senderEphemeralPub: string | null
-      sealedSeed: string | null
-      senderSignature: string | null
-    }>(`/device-transfer/${sessionId.value}`, {
-      // 425 is the expected "payload not uploaded yet" signal during
-      // polling; 404 can occur briefly between session create and the
-      // server's read-after-write. Neither is user-actionable.
-      silentStatuses: [404, 425],
-    } as Parameters<typeof api.get>[1])
-
-    const { senderEphemeralPub, sealedSeed, senderSignature } = response.data
+    const { senderEphemeralPub, sealedSeed, senderSignature } =
+      await fetchTransferSession(sessionId.value)
     if (senderEphemeralPub && sealedSeed && senderSignature) {
       if (pollingTimer.value !== null) {
         clearInterval(pollingTimer.value)
@@ -301,15 +292,13 @@ async function handleConfirmSasMatches() {
 
   try {
     // Verify against the server's advertised identity pubkey.
-    const serverIdentity = await api.get<{ signingKey: string | null }>(
-      '/users/me/identity',
-    )
-    if (!serverIdentity.data.signingKey) {
+    const serverIdentity = await fetchIdentityFromServer()
+    if (!serverIdentity.signingKey) {
       throw new Error(
         t('settings.identity.transferDevice.errors.noServerIdentity'),
       )
     }
-    const senderIdentityPub = importPublicKey(serverIdentity.data.signingKey)
+    const senderIdentityPub = importPublicKey(serverIdentity.signingKey)
 
     const seed = openTransferredSeed({
       payload: receivedPayload.value,
@@ -323,7 +312,7 @@ async function handleConfirmSasMatches() {
     // server's published one. If not, something's wrong — refuse to store.
     const derived = deriveAllKeys(seed)
     const derivedPub = bytesToBase64(derived.signing.publicKey)
-    if (derivedPub !== serverIdentity.data.signingKey) {
+    if (derivedPub !== serverIdentity.signingKey) {
       throw new Error(
         t('settings.identity.transferDevice.errors.seedMismatch'),
       )
@@ -347,7 +336,7 @@ async function handleConfirmSasMatches() {
 async function handleCancelTransfer() {
   if (sessionId.value) {
     try {
-      await api.delete(`/device-transfer/${sessionId.value}`)
+      await cancelTransferSession(sessionId.value)
     } catch {
       // Best-effort. TTL will clean up regardless.
     }
@@ -462,7 +451,7 @@ async function onScanResult(raw: string) {
       senderIdentityPrivateKey: localKeys.signing.privateKey,
     })
 
-    await api.post(`/device-transfer/${parsed.sessionId}/upload`, payload)
+    await uploadTransferPayload(parsed.sessionId, payload)
     sendStage.value = 'uploaded'
   } catch (err) {
     error.value =

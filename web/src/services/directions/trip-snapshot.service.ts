@@ -21,6 +21,12 @@ export function snapshotTrip(request: TripRequestQuery, trip: TripOption): Promi
   return pending
 }
 
+/** The trip a `pt` token holds. Rejects when the token is unknown or expired. */
+export async function fetchTripSnapshot(pt: string) {
+  const { data } = await api.get(`/directions/trips/${pt}`)
+  return data.trip
+}
+
 /** Records a token already known to hold this trip, such as the one a link opened with. */
 export function rememberSnapshot(request: TripRequestQuery, trip: TripOption, pt: string) {
   snapshots.set(savedTripKey(request, trip), Promise.resolve(pt))

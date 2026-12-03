@@ -1,6 +1,6 @@
 import { computed, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { api } from '@/lib/api'
+import { postBookmark, putBookmark } from '@/services/library/bookmark-requests.service'
 import { closestThemeColor } from '@/lib/color/theme-color'
 import { toLngLat } from '@/lib/geo/lng-lat'
 import { isSamePlace } from '@/lib/library/external-ids'
@@ -229,11 +229,11 @@ export function useLibraryImport() {
     )
     if (saved) {
       const collectionIds = [...saved.collectionIds!, collectionId]
-      const { data } = await api.put<Bookmark>(`/library/bookmarks/${saved.id}`, { collectionIds })
+      const data = await putBookmark(saved.id, { collectionIds })
       bookmarksStore.updateBookmark(saved.id, { ...data, collectionIds })
       return { ...data, collectionIds }
     }
-    const { data } = await api.post<Bookmark>('/library/bookmarks', { ...fields, collectionIds: [collectionId] })
+    const data = await postBookmark({ ...fields, collectionIds: [collectionId] })
     bookmarksStore.addBookmark(data)
     return data
   }
@@ -270,7 +270,7 @@ export function useLibraryImport() {
           : bookmark.frequentType === entry.label,
       )
       if (taken) continue
-      await api.post('/library/bookmarks', {
+      await postBookmark({
         externalIds: { coords: `${entry.lat.toFixed(6)}/${entry.lng.toFixed(6)}` },
         name: entry.name,
         address: entry.address,

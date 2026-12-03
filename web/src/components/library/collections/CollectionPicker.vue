@@ -25,7 +25,7 @@ import type {
 import type { Place } from '@/types/place.types'
 import { getThemeColorClasses } from '@/lib/color/theme-color'
 import { fuzzyFilter } from '@/lib/fuzzy-filter'
-import { api } from '@/lib/api'
+import { fetchBookmarkCollectionIds } from '@/services/library/bookmark-requests.service'
 import { isOffline } from '@/lib/connectivity'
 import { isOfflineId } from '@/lib/sync/offline-id'
 import { Separator } from '@/components/ui/separator'
@@ -180,10 +180,7 @@ async function fetchCollectionsForBookmark() {
   if (isOffline.value || isOfflineId(id)) return
 
   try {
-    const response = await api.get(
-      `/library/bookmarks/${id}/collections`,
-    )
-    const ids = response.data.map((collection: Collection) => collection.id)
+    const ids = await fetchBookmarkCollectionIds(id)
     applyCollectionIds(ids)
     // Keep the store in step with the server's answer so the next open
     // renders instantly and correctly.

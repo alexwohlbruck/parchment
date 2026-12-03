@@ -71,9 +71,6 @@ export const useFriendsStore = defineStore('friends', () => {
     }
   }
 
-  /**
-   * Load all invitations
-   */
   async function loadInvitations() {
     isLoading.value = true
     try {

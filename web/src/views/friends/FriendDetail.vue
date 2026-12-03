@@ -106,7 +106,6 @@ const friendLocation = computed(() => {
   return friendLocations.getLocationForFriend(friendHandle.value)
 })
 
-// Format time ago
 const formatTimeAgo = (input: Date | string | number) =>
   sharedTimeAgo(input, t, { absoluteAfterDays: Infinity })
 
@@ -225,7 +224,6 @@ function getDirections() {
   router.push({ name: AppRoute.DIRECTIONS })
 }
 
-// Load location config
 async function loadLocationConfig() {
   try {
     const configs = await locationService.getE2eeConfigs()
@@ -265,7 +263,6 @@ function centerMapOnFriend() {
   })
 }
 
-// Remove friend
 async function handleRemoveFriend() {
   if (!friend.value) return
 

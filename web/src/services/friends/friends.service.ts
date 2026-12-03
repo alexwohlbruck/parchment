@@ -151,9 +151,6 @@ export async function cancelInvitation(
   }
 }
 
-/**
- * Remove a friend
- */
 export async function removeFriend(
   handle: string,
   myHandle?: string,

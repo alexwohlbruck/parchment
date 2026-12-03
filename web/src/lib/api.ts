@@ -180,9 +180,6 @@ configureConnectivityProbe(async () => {
   }
 })
 
-/**
- * Set the server URL
- */
 export function setServerUrl(url: string): void {
   serverUrl.value = url
 }

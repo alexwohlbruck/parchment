@@ -227,10 +227,7 @@ export class MapStrategy {
     state?: boolean,
   ) {}
   destroy() {}
-  locate() {
-    // Geolocation is now handled by the centralized geolocation service.
-    // See map.service.ts locate() which uses useGeolocationService().
-  }
+  locate() {}
 
   getBounds(): {
     north: number

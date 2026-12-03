@@ -224,9 +224,6 @@ export function useMarkerLayersService() {
     tripInstructionsLayer?.highlightInstruction(segmentIndex, instructionIndex)
   }
 
-  /**
-   * Clear highlighted instruction point
-   */
   function clearHighlightedInstructionPoint() {
     tripInstructionsLayer?.clearHighlight()
   }

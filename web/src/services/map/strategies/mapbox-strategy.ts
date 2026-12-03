@@ -636,10 +636,7 @@ export class MapboxStrategy extends MapStrategy {
     )
   }
 
-  locate() {
-    // Geolocation is now handled by the centralized geolocation service.
-    // See map.service.ts locate() which uses useGeolocationService().
-  }
+  locate() {}
 
   destroy() {
     this.destroyPoiClickHandling()
@@ -723,8 +720,6 @@ export class MapboxStrategy extends MapStrategy {
 
     this.markers.set(id, marker)
   }
-
-  // Note: Waypoint and instruction point markers are now handled by base MapStrategy class
 
   private updateStreetViewColors() {
     for (const id of this.streetViewLayerIds) {

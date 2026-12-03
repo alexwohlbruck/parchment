@@ -14,7 +14,6 @@ import type { Layer, LayerGroup } from '@/types/map.types'
 import { LayerType, MapColorTheme } from '@/types/map.types'
 import type { MapStrategy } from '@/services/map/strategies/map-strategy'
 
-// Mock the theme store
 const mockThemeStore = { isDark: false }
 vi.mock('@/stores/theme.store', () => ({
   useThemeStore: () => mockThemeStore,

@@ -175,7 +175,6 @@ const windSpeedUnit = computed(() => {
   return unitSystem.value === UnitSystem.IMPERIAL ? 'mph' : 'km/h'
 })
 
-// Wind direction
 const windDirection = computed(() => {
   if (!props.weather?.windDirection) return null
   const deg = props.weather.windDirection
@@ -208,7 +207,6 @@ const aqiColor = computed(() =>
     : 'bg-muted-foreground',
 )
 
-// Format time
 const formatTime = (isoString: string | undefined) => {
   if (!isoString) return null
   const date = new Date(isoString)

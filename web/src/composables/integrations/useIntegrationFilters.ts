@@ -51,7 +51,6 @@ export function useIntegrationFilters(scope: IntegrationScope) {
   const integrationStore = useIntegrationsStore()
   const { allIntegrations } = storeToRefs(integrationStore)
 
-  // Search
   const searchQuery = ref('')
 
   // Filter state — seed `selectedCapabilities` from `?capability=` so other
@@ -64,7 +63,6 @@ export function useIntegrationFilters(scope: IntegrationScope) {
   const statusFilter = ref<string[]>([])
   const encryptionFilter = ref<string[]>([])
 
-  // Sort
   const sortField = ref<SortField>('alphabetical')
   const sortAscending = ref(true)
 

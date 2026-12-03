@@ -2217,6 +2217,4 @@ export class MaplibreStrategy extends MapStrategy {
       }
     }
   }
-
-  // Note: Instruction point markers are now handled by base MapStrategy class
 }

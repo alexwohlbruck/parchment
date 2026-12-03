@@ -193,9 +193,6 @@ export function autocompleteResultToPlace(result: AutocompleteResult): Place {
   } as unknown as Place
 }
 
-/**
- * Create a route for search results
- */
 export function createSearchResultsRoute(options: {
   query?: string
   categoryId?: string

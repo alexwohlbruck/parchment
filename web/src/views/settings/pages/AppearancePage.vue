@@ -54,12 +54,10 @@ import Layers from '@/components/library/layers/LayerList.vue'
 import ControlSettingsSection from '@/components/map/controls/ControlSettingsSection.vue'
 import ImageryStackSettings from '@/components/map/imagery/ImageryStackSettings.vue'
 
-// Theme store
 const themeStore = useThemeStore()
 const { colorScheme, accentColor, radius, uiScale, uiTheme } = storeToRefs(themeStore)
 const { setColorScheme, setAccentColor, setRadius, setUiScale, setUiTheme } = themeStore
 
-// Map store
 const mapStore = useMapStore()
 const power = usePowerStore()
 const mapService = useMapService()

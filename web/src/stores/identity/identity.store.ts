@@ -302,9 +302,6 @@ export const useIdentityStore = defineStore('identity', () => {
     return getRecoveryWords()
   }
 
-  /**
-   * Update alias
-   */
   async function updateAlias(
     newAlias: string,
   ): Promise<{ success: boolean; error?: string }> {

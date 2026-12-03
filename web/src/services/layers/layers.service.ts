@@ -1,17 +1,3 @@
-/**
- * Layers Service (Main Coordinator)
- * 
- * Central coordinator for all layer-related operations. Delegates to specialized services
- * for specific functionality while providing a unified interface.
- * 
- * This service acts as a facade, composing functionality from:
- * - Core services (CRUD, visibility)
- * - Feature services (transit - for click handlers)
- * 
- * Note: Other feature-specific services (search results, place polygons, street view, markers)
- * are now called directly where they're used, rather than re-exported through this service.
- */
-
 import type { Layer } from '@/types/map.types'
 import { NON_OVERLAY_LAYER_TYPES } from '@/types/map.types'
 import { MapStrategy } from '@/services/map/strategies/map-strategy'
@@ -82,9 +68,6 @@ export function useLayersService() {
     })
   }
 
-  /**
-   * Add a single layer to the map
-   */
   function addLayerToMap(layer: Layer, mapStrategy?: MapStrategy) {
     if (!mapStrategy) return
     const plainLayer = toRaw(layer)
@@ -104,9 +87,6 @@ export function useLayersService() {
     mapStrategy.addLayer(plainLayer)
   }
 
-  /**
-   * Remove a layer from the map
-   */
   function removeLayerFromMap(
     layerId: Layer['configuration']['id'],
     mapStrategy?: MapStrategy,

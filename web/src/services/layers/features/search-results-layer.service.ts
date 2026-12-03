@@ -180,7 +180,6 @@ export function useSearchResultsLayerService() {
       )
     }
 
-    // Update Vue markers
     updateSearchResultsVueMarkers(mapStrategy, places, hoveredPlaceId)
   }
 

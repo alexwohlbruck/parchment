@@ -69,9 +69,6 @@ export const useHotkeyStore = defineStore('hotkey', () => {
    */
   const activeBindings = new Map<string, HotkeyBinding[]>()
 
-  /**
-   * Register an ephemeral hotkey
-   */
   function registerEphemeralHotkey(
     id: string,
     hotkey: Hotkey,
@@ -98,9 +95,6 @@ export const useHotkeyStore = defineStore('hotkey', () => {
     })
   }
 
-  /**
-   * Unregister an ephemeral hotkey
-   */
   function unregisterEphemeralHotkey(id: string) {
     ephemeralHotkeys.delete(id)
   }

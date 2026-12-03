@@ -9,6 +9,22 @@ import { eq, sql, count, and, ne, inArray } from 'drizzle-orm'
 import { permissions as permissionsSchema } from '../../schema/permissions.schema'
 import { roleToPermissions } from '../../schema/roles-permissions.schema'
 import { lucia } from '../../lucia'
+import {
+  clearRolePermissions,
+  deleteRole,
+  findPermission,
+  findRole,
+  grantRolePermissions,
+  insertRole,
+  listPermissionRoles,
+  listPermissions,
+  listRolePermissions,
+  listRoleUsers,
+  listRoles,
+  permissionIdsExist,
+  roleIdTaken,
+  updateRole,
+} from '../../services/user/role.service'
 import { generateId } from '../../lib/id'
 import { hasPermission } from '../../services/auth/auth.service'
 import { getRoles, getPermissions } from '../../services/auth/permissions.service'
@@ -256,8 +272,7 @@ app.group('', (admin) =>
     .get(
       '/roles',
       async (_context) => {
-        const result = await db.select().from(roles)
-        return result
+        return listRoles()
       },
       {
         detail: {
@@ -273,38 +288,12 @@ app.group('', (admin) =>
     .get(
       '/roles/:id',
       async ({ params, status, t }) => {
-        const [role] = await db
-          .select()
-          .from(roles)
-          .where(eq(roles.id, params.id))
-          .limit(1)
+        const role = await findRole(params.id)
 
         if (!role) return status(404, { message: t('errors.user.roleNotFound') })
 
-        const rolePerms = await db
-          .select({
-            id: permissionsSchema.id,
-            name: permissionsSchema.name,
-            isDefault: roleToPermissions.isDefault,
-          })
-          .from(roleToPermissions)
-          .innerJoin(
-            permissionsSchema,
-            eq(roleToPermissions.permissionId, permissionsSchema.id),
-          )
-          .where(eq(roleToPermissions.roleId, params.id))
-
-        const assignedUsers = await db
-          .select({
-            id: users.id,
-            firstName: users.firstName,
-            lastName: users.lastName,
-            email: users.email,
-            picture: users.picture,
-          })
-          .from(usersToRoles)
-          .innerJoin(users, eq(usersToRoles.userId, users.id))
-          .where(eq(usersToRoles.roleId, params.id))
+        const rolePerms = await listRolePermissions(params.id)
+        const assignedUsers = await listRoleUsers(params.id)
 
         return {
           ...role,
@@ -327,45 +316,18 @@ app.group('', (admin) =>
       async ({ body, status, t }) => {
         const id = body.id || generateId()
 
-        // Check for duplicate ID
-        const [existing] = await db
-          .select({ id: roles.id })
-          .from(roles)
-          .where(eq(roles.id, id))
-          .limit(1)
-
-        if (existing) {
+        if (await roleIdTaken(id)) {
           return status(409, { message: `A role with ID "${id}" already exists` })
         }
 
-        if (body.permissions?.length) {
-          const existingPerms = await db
-            .select({ id: permissionsSchema.id })
-            .from(permissionsSchema)
-            .where(inArray(permissionsSchema.id, body.permissions))
-          if (existingPerms.length !== body.permissions.length) {
-            return status(400, { message: t('errors.user.invalidPermissionIds') })
-          }
+        if (body.permissions?.length && !(await permissionIdsExist(body.permissions))) {
+          return status(400, { message: t('errors.user.invalidPermissionIds') })
         }
 
-        const [newRole] = await db
-          .insert(roles)
-          .values({
-            id,
-            name: body.name,
-            description: body.description ?? '',
-            isDefault: false,
-          })
-          .returning()
+        const newRole = await insertRole({ id, name: body.name, description: body.description })
 
         if (body.permissions?.length) {
-          await db.insert(roleToPermissions).values(
-            body.permissions.map((permId) => ({
-              roleId: id,
-              permissionId: permId,
-              isDefault: false,
-            })),
-          )
+          await grantRolePermissions(id, body.permissions)
         }
 
         return newRole
@@ -388,29 +350,14 @@ app.group('', (admin) =>
     .patch(
       '/roles/:id',
       async ({ params, body, status, t }) => {
-        const [role] = await db
-          .select()
-          .from(roles)
-          .where(eq(roles.id, params.id))
-          .limit(1)
+        const role = await findRole(params.id)
 
         if (!role) return status(404, { message: t('errors.user.roleNotFound') })
         if (role.isDefault) {
           return status(403, { message: t('errors.user.defaultRoleImmutable') })
         }
 
-        const [updated] = await db
-          .update(roles)
-          .set({
-            ...(body.name !== undefined && { name: body.name }),
-            ...(body.description !== undefined && {
-              description: body.description,
-            }),
-          })
-          .where(eq(roles.id, params.id))
-          .returning()
-
-        return updated
+        return updateRole(params.id, body)
       },
       {
         params: t.Object({ id: t.String() }),
@@ -429,25 +376,14 @@ app.group('', (admin) =>
     .delete(
       '/roles/:id',
       async ({ params, status, t }) => {
-        const [role] = await db
-          .select()
-          .from(roles)
-          .where(eq(roles.id, params.id))
-          .limit(1)
+        const role = await findRole(params.id)
 
         if (!role) return status(404, { message: t('errors.user.roleNotFound') })
         if (role.isDefault) {
           return status(403, { message: t('errors.user.defaultRoleUndeletable') })
         }
 
-        // Unassign all users from this role, then delete
-        await db
-          .delete(usersToRoles)
-          .where(eq(usersToRoles.roleId, params.id))
-        await db
-          .delete(roleToPermissions)
-          .where(eq(roleToPermissions.roleId, params.id))
-        await db.delete(roles).where(eq(roles.id, params.id))
+        await deleteRole(params.id)
 
         return status(204)
       },
@@ -464,39 +400,21 @@ app.group('', (admin) =>
     .put(
       '/roles/:id/permissions',
       async ({ params, body, status, t }) => {
-        const [role] = await db
-          .select()
-          .from(roles)
-          .where(eq(roles.id, params.id))
-          .limit(1)
+        const role = await findRole(params.id)
 
         if (!role) return status(404, { message: t('errors.user.roleNotFound') })
         if (role.isDefault) {
           return status(403, { message: t('errors.user.defaultRolePermissionsImmutable') })
         }
 
-        if (body.permissions.length > 0) {
-          const existingPerms = await db
-            .select({ id: permissionsSchema.id })
-            .from(permissionsSchema)
-            .where(inArray(permissionsSchema.id, body.permissions))
-          if (existingPerms.length !== body.permissions.length) {
-            return status(400, { message: t('errors.user.invalidPermissionIds') })
-          }
+        if (body.permissions.length > 0 && !(await permissionIdsExist(body.permissions))) {
+          return status(400, { message: t('errors.user.invalidPermissionIds') })
         }
 
-        await db
-          .delete(roleToPermissions)
-          .where(eq(roleToPermissions.roleId, params.id))
+        await clearRolePermissions(params.id)
 
         if (body.permissions.length > 0) {
-          await db.insert(roleToPermissions).values(
-            body.permissions.map((permId) => ({
-              roleId: params.id,
-              permissionId: permId,
-              isDefault: false,
-            })),
-          )
+          await grantRolePermissions(params.id, body.permissions)
         }
 
         return { success: true }
@@ -517,8 +435,7 @@ app.group('', (admin) =>
     .get(
       '/permissions',
       async (_context) => {
-        const result = await db.select().from(permissionsSchema)
-        return result
+        return listPermissions()
       },
       {
         detail: {
@@ -535,24 +452,11 @@ app.group('', (admin) =>
     .get(
       '/permissions/:id',
       async ({ params, status, t }) => {
-        const [perm] = await db
-          .select()
-          .from(permissionsSchema)
-          .where(eq(permissionsSchema.id, params.id))
-          .limit(1)
+        const perm = await findPermission(params.id)
 
         if (!perm) return status(404, { message: t('errors.user.permissionNotFound') })
 
-        const associatedRoles = await db
-          .select({
-            id: roles.id,
-            name: roles.name,
-            description: roles.description,
-            isDefault: roles.isDefault,
-          })
-          .from(roleToPermissions)
-          .innerJoin(roles, eq(roleToPermissions.roleId, roles.id))
-          .where(eq(roleToPermissions.permissionId, params.id))
+        const associatedRoles = await listPermissionRoles(params.id)
 
         return {
           ...perm,

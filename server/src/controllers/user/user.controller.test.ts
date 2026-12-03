@@ -26,6 +26,7 @@ import { createTestApp, req } from '../../test/app'
 import { PermissionId } from '../../types/auth.types'
 
 const dbMock = createDbMock()
+const originalInsert = dbMock.db.insert
 mock.module('../../db', () => ({ db: dbMock.db }))
 
 let permissions: string[] = []
@@ -181,6 +182,7 @@ const app = createTestApp(userController)
 beforeEach(() => {
   resetAuth()
   dbMock.reset()
+  dbMock.db.insert = originalInsert
   permissions = [PermissionId.USERS_UPDATE]
   callerRoles = [{ id: 'user' }]
   getPermissions.mockClear()
@@ -834,6 +836,151 @@ describe('admin role and permission routes', () => {
     const res = await req(app).get('/users/permissions')
 
     expect(res.status).toBe(403)
+  })
+
+  test('role detail joins its permissions and assigned users', async () => {
+    dbMock.queueSelect([{ id: 'editor', name: 'Editor', isDefault: false }])
+    dbMock.queueSelect([{ id: 'users:read', name: 'Read users', isDefault: false }])
+    dbMock.queueSelect([{ id: 'u1', email: 'a@b.c' }])
+
+    const res = await req(app).get('/users/roles/editor')
+
+    expect(res.status).toBe(200)
+    expect(res.body).toEqual({
+      id: 'editor',
+      name: 'Editor',
+      isDefault: false,
+      permissions: [{ id: 'users:read', name: 'Read users', isDefault: false }],
+      users: [{ id: 'u1', email: 'a@b.c' }],
+    })
+    expect(dbMock.selectCount).toBe(3)
+  })
+
+  test('role detail is a 404 for an unknown role', async () => {
+    dbMock.queueSelect([])
+
+    const res = await req(app).get('/users/roles/nope')
+
+    expect(res.status).toBe(404)
+    expect(dbMock.selectCount).toBe(1)
+  })
+
+  test('creating a role refuses a taken id before writing', async () => {
+    dbMock.queueSelect([{ id: 'editor' }])
+
+    const res = await req(app).post('/users/roles', { body: { id: 'editor', name: 'Editor' } })
+
+    expect(res.status).toBe(409)
+    expect(dbMock.insertCount).toBe(0)
+  })
+
+  test('creating a role refuses unknown permission ids', async () => {
+    dbMock.queueSelect([])
+    dbMock.queueSelect([{ id: 'users:read' }])
+
+    const res = await req(app).post('/users/roles', {
+      body: { id: 'editor', name: 'Editor', permissions: ['users:read', 'made:up'] },
+    })
+
+    expect(res.status).toBe(400)
+    expect(dbMock.insertCount).toBe(0)
+  })
+
+  test('creating a role inserts it and then its permissions', async () => {
+    dbMock.queueSelect([])
+    dbMock.queueSelect([{ id: 'users:read' }])
+    dbMock.setReturningRows([{ id: 'editor', name: 'Editor' }])
+
+    const res = await req(app).post('/users/roles', {
+      body: { id: 'editor', name: 'Editor', permissions: ['users:read'] },
+    })
+
+    expect(res.status).toBe(200)
+    expect(res.body).toEqual({ id: 'editor', name: 'Editor' })
+    expect(dbMock.inserted).toEqual([
+      { id: 'editor', name: 'Editor', description: '', isDefault: false },
+      [{ roleId: 'editor', permissionId: 'users:read', isDefault: false }],
+    ])
+  })
+
+  test('renaming a role writes only the fields sent', async () => {
+    dbMock.queueSelect([{ id: 'editor', isDefault: false }])
+    dbMock.setReturningRows([{ id: 'editor', name: 'Writer' }])
+
+    const res = await req(app).patch('/users/roles/editor', { body: { name: 'Writer' } })
+
+    expect(res.status).toBe(200)
+    expect(res.body).toEqual({ id: 'editor', name: 'Writer' })
+    expect(dbMock.updated).toEqual([{ name: 'Writer' }])
+  })
+
+  test('default roles cannot be renamed, deleted or re-permissioned', async () => {
+    dbMock.setSelectRows([{ id: 'user', isDefault: true }])
+
+    expect((await req(app).patch('/users/roles/user', { body: { name: 'x' } })).status).toBe(403)
+    expect((await req(app).delete('/users/roles/user')).status).toBe(403)
+    expect(
+      (await req(app).put('/users/roles/user/permissions', { body: { permissions: [] } })).status,
+    ).toBe(403)
+    expect(dbMock.updateCount).toBe(0)
+    expect(dbMock.deleteCount).toBe(0)
+  })
+
+  test('deleting a role clears its assignments and permissions first', async () => {
+    dbMock.queueSelect([{ id: 'editor', isDefault: false }])
+
+    const res = await req(app).delete('/users/roles/editor')
+
+    expect(res.status).toBe(204)
+    expect(dbMock.deleteCount).toBe(3)
+  })
+
+  test('replacing role permissions validates, clears, then grants', async () => {
+    dbMock.queueSelect([{ id: 'editor', isDefault: false }])
+    dbMock.queueSelect([{ id: 'users:read' }])
+
+    const res = await req(app).put('/users/roles/editor/permissions', {
+      body: { permissions: ['users:read'] },
+    })
+
+    expect(res.status).toBe(200)
+    expect(res.body).toEqual({ success: true })
+    expect(dbMock.deleteCount).toBe(1)
+    expect(dbMock.inserted).toEqual([
+      [{ roleId: 'editor', permissionId: 'users:read', isDefault: false }],
+    ])
+  })
+
+  test('replacing role permissions refuses unknown ids without clearing', async () => {
+    dbMock.queueSelect([{ id: 'editor', isDefault: false }])
+    dbMock.queueSelect([])
+
+    const res = await req(app).put('/users/roles/editor/permissions', {
+      body: { permissions: ['made:up'] },
+    })
+
+    expect(res.status).toBe(400)
+    expect(dbMock.deleteCount).toBe(0)
+  })
+
+  test('permission detail lists the roles that hold it', async () => {
+    dbMock.queueSelect([{ id: 'users:read', name: 'Read users' }])
+    dbMock.queueSelect([{ id: 'admin', name: 'Admin', description: '', isDefault: true }])
+
+    const res = await req(app).get('/users/permissions/users:read')
+
+    expect(res.status).toBe(200)
+    expect(res.body).toEqual({
+      id: 'users:read',
+      name: 'Read users',
+      roles: [{ id: 'admin', name: 'Admin', description: '', isDefault: true }],
+    })
+  })
+
+  test('permission detail is a 404 for an unknown permission', async () => {
+    dbMock.queueSelect([])
+
+    expect((await req(app).get('/users/permissions/nope')).status).toBe(404)
   })
 
   test('admin routes reject an unauthenticated caller', async () => {

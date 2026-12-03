@@ -8,6 +8,8 @@
 
 ### Changed
 
+* Navigation loads the map for the road ahead in one go, so it keeps drawing through patchy signal and uses the mobile connection less often.
+* Map tiles you've seen in the last few hours are no longer downloaded again each time they're shown.
 * Place cards say when a place closes or next opens, not just "Open now" or "Closed".
 
 ### Fixed

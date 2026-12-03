@@ -1868,6 +1868,10 @@ export class MaplibreStrategy extends MapStrategy {
     this.applyFrameCap()
   }
 
+  override paceLabels(ms: number | null) {
+    if (this.mapInstance.getPlacementInterval() !== ms) this.mapInstance.setPlacementInterval(ms)
+  }
+
   override setRenderBudget(budget: MapRenderBudget) {
     this.budgetFrameMs = budget.minFrameMs
     this.applyFrameCap()

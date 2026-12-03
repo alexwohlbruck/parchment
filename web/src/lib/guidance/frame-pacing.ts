@@ -11,6 +11,8 @@ const CRUISE_STEP_GAIN = 2
 export const MIN_CRUISE_FRAME_MS = 100
 /** Edge swing above this, px/s, is a camera still settling, which wants every frame it can get. */
 const CRUISE_SWING_PX_PER_SEC = 4
+/** Following, labels ride the map between placements, so they are placed no more often than this. */
+export const FOLLOW_PLACEMENT_MS = 600
 /** Moving, however slowly, the map still steps at least this often. */
 export const MAX_MOVING_FRAME_MS = 500
 /** At a standstill: enough to keep the puck and labels current. */

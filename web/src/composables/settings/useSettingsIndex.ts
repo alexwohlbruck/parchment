@@ -24,10 +24,10 @@ export type SettingsSearchEntry = {
   // entries, item title for item entries.
   title: string
   description?: string
+  subtitle: string
   // Concatenated, lowercased haystack for fuzzy matching. Includes title,
   // description, page title, and any extra keywords from the index.
   haystack: string
-  level: 'section' | 'item'
   query?: Record<string, string>
 }
 
@@ -112,13 +112,13 @@ export function useSettingsIndex() {
           hash: `#${section.id}`,
           title: sectionTitle,
           description: sectionDescription,
+          subtitle: pageTitle,
           haystack: buildHaystack(
             sectionTitle,
             sectionDescription,
             pageTitle,
             section.keywords,
           ),
-          level: 'section',
         })
 
         for (const item of section.items ?? []) {
@@ -133,13 +133,13 @@ export function useSettingsIndex() {
             hash: `#${section.id}`,
             title: itemTitle,
             description: itemDescription,
+            subtitle: joinDistinct(pageTitle, sectionTitle),
             haystack: buildHaystack(
               itemTitle,
               itemDescription,
               `${pageTitle} ${sectionTitle}`,
               item.keywords,
             ),
-            level: 'item',
           })
         }
       }
@@ -171,6 +171,7 @@ export function useSettingsIndex() {
       hash: `#${section.id}`,
       title: integration.name,
       description: integration.description || undefined,
+      subtitle: joinDistinct(pageTitle, sectionTitle),
       haystack: buildHaystack(
         integration.name,
         integration.description,
@@ -179,7 +180,6 @@ export function useSettingsIndex() {
           t(`settings.integrations.capabilities.${id}`),
         ),
       ),
-      level: 'item',
       query: { integration: integration.id },
     }))
   }
@@ -213,4 +213,10 @@ function buildHaystack(
     .filter(Boolean)
     .join(' ')
     .toLowerCase()
+}
+
+function joinDistinct(pageTitle: string, sectionTitle: string): string {
+  return pageTitle === sectionTitle
+    ? pageTitle
+    : `${pageTitle} · ${sectionTitle}`
 }

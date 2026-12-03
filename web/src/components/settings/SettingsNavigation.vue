@@ -200,15 +200,7 @@ onBeforeUnmount(() => {
           {{ result.title }}
         </span>
         <span class="text-xs text-muted-foreground leading-tight">
-          {{ result.pageTitle }}
-          <template
-            v-if="
-              result.level === 'item' &&
-              result.sectionTitle !== result.pageTitle
-            "
-          >
-            · {{ result.sectionTitle }}
-          </template>
+          {{ result.subtitle }}
         </span>
         <CornerDownLeftIcon
           v-if="i === highlightedIndex"

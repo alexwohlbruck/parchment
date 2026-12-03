@@ -660,9 +660,7 @@ const filterFunction = computed(() => {
               <div class="flex-1 flex flex-col">
                 <span class="font-semibold">{{ entry.title }}</span>
                 <span class="text-sm text-muted-foreground">
-                  {{ entry.pageTitle
-                  }}<template v-if="entry.level === 'item'">
-                    · {{ entry.sectionTitle }}</template>
+                  {{ entry.subtitle }}
                 </span>
               </div>
             </CommandItem>

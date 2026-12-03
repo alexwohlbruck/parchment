@@ -5,10 +5,17 @@ import { closestThemeColor } from '@/lib/utils'
 import { toLngLat } from '@/lib/geo/lng-lat'
 import { isSamePlace } from '@/lib/library/external-ids'
 import { readGoogleTakeout } from '@/lib/library/import/google-takeout'
-import { isCoordinateName } from '@/lib/library/import/google-maps-url'
 import { readTakeoutFiles } from '@/lib/library/import/takeout-files'
-import { countList, listOrder, placedCenter, resolveOrder, type ResolvedByKey } from '@/lib/library/import/import-review'
-import type { ImportList, ImportedPlace, LabeledEntry } from '@/lib/library/import/import.types'
+import {
+  countList,
+  listOrder,
+  placedCenter,
+  resolveOrder,
+  searchAnchors,
+  type LatLng,
+  type ResolvedByKey,
+} from '@/lib/library/import/import-review'
+import type { ImportEntry, ImportList, ImportedPlace, LabeledEntry, ResolvedCandidate } from '@/lib/library/import/import.types'
 import {
   NOTE_BATCH,
   RESOLVE_BATCH,
@@ -47,6 +54,7 @@ export interface ImportResult {
 
 /** Most notes one import may leave, so a big import can't flood an area. */
 export const MAX_IMPORT_NOTES = NOTE_BATCH
+const ANCHOR_SAMPLE = 5
 
 /** Reads saved places from Google Takeout or an Apple Maps guide link, then saves them as collections. */
 export function useLibraryImport() {
@@ -91,9 +99,23 @@ export function useLibraryImport() {
     noteOutcomes.value = null
   }
 
-  function mapCenter() {
+  function mapCenter(): LatLng {
     const { lat, lng } = toLngLat(mapStore.mapCamera.center)
     return { lat, lng }
+  }
+
+  /** Tries a few of the list's names around each anchor and keeps the one that finds the most. */
+  async function pickAnchor(batch: ImportEntry[], everything: ImportEntry[]): Promise<{ near: LatLng; answers: ResolvedCandidate[] }> {
+    const sample = batch.slice(0, ANCHOR_SAMPLE)
+    let best: { near: LatLng; answers: ResolvedCandidate[]; found: number } | null = null
+    for (const near of searchAnchors(everything, resolved.value, mapCenter())) {
+      const answers = await resolveImportBatch(sample, near)
+      const found = answers.filter(answer => answer.status !== 'missing').length
+      if (!best || found > best.found) best = { near, answers, found }
+      if (found === sample.length) break
+    }
+    const rest = batch.slice(ANCHOR_SAMPLE)
+    return { near: best!.near, answers: [...best!.answers, ...(rest.length ? await resolveImportBatch(rest, best!.near) : [])] }
   }
 
   async function resolveLists() {
@@ -101,10 +123,18 @@ export function useLibraryImport() {
     const everything = lists.value.flatMap(list => list.entries)
     for (const list of listOrder(lists.value)) {
       const entries = resolveOrder(list)
+      let anchor: LatLng | undefined
       for (let i = 0; i < entries.length; i += RESOLVE_BATCH) {
         const batch = entries.slice(i, i + RESOLVE_BATCH)
-        const near = placedCenter(list.entries, resolved.value) ?? placedCenter(everything, resolved.value) ?? mapCenter()
-        const answers = await resolveImportBatch(batch, near)
+        const near = placedCenter(list.entries, resolved.value) ?? anchor
+        let answers: ResolvedCandidate[]
+        if (near || batch.some(entry => entry.lat != null)) {
+          answers = await resolveImportBatch(batch, near ?? mapCenter())
+        } else {
+          const picked = await pickAnchor(batch, everything)
+          anchor = picked.near
+          answers = picked.answers
+        }
         resolved.value = { ...resolved.value, ...Object.fromEntries(answers.map(answer => [answer.key, answer])) }
         progress.value = { ...progress.value, done: progress.value.done + batch.length }
       }
@@ -279,7 +309,7 @@ export function useLibraryImport() {
     unmapped.value = chosen.flatMap(list =>
       list.entries.flatMap(entry => {
         const answer = resolved.value[entry.key]
-        return answer?.status === 'located' && answer.place && !isCoordinateName(answer.place.name)
+        return answer?.status === 'located' && answer.place && !entry.pin
           ? [{ key: entry.key, name: answer.place.name, lat: answer.place.lat, lng: answer.place.lng }]
           : []
       }),

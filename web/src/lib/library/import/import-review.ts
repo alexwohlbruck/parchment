@@ -1,3 +1,4 @@
+import { haversineMeters } from '@/lib/geo/geo-line'
 import type { ImportList, ImportStatus, ResolvedCandidate } from './import.types'
 
 export type ResolvedByKey = Record<string, ResolvedCandidate>
@@ -20,12 +21,25 @@ export function countList(list: ImportList, resolved: ResolvedByKey): ListCounts
   return counts
 }
 
-/** The middle of the places already placed among these entries, to steer name searches for the rest. */
-export function placedCenter(entries: ImportList['entries'], resolved: ResolvedByKey): { lat: number; lng: number } | undefined {
-  const points = entries.flatMap(entry => {
+export interface LatLng {
+  lat: number
+  lng: number
+}
+
+const ANCHOR_RADIUS_M = 100_000
+const MAX_ANCHORS = 4
+
+/** Guesses are left out: one in the wrong city would pull every later search after it. */
+function placedPoints(entries: ImportList['entries'], resolved: ResolvedByKey): LatLng[] {
+  return entries.flatMap(entry => {
     const place = resolved[entry.key]?.place
     return place && resolved[entry.key].status !== 'guessed' ? [place] : []
   })
+}
+
+/** The middle of the places already placed among these entries, to steer name searches for the rest. */
+export function placedCenter(entries: ImportList['entries'], resolved: ResolvedByKey): LatLng | undefined {
+  const points = placedPoints(entries, resolved)
   if (points.length === 0) return undefined
   return {
     lat: points.reduce((sum, p) => sum + p.lat, 0) / points.length,
@@ -43,4 +57,26 @@ export function listOrder(lists: ImportList[]): ImportList[] {
 export function resolveOrder(list: ImportList): ImportList['entries'] {
   const located = list.entries.filter(entry => entry.lat != null)
   return [...located, ...list.entries.filter(entry => entry.lat == null)]
+}
+
+/**
+ * Where the places found so far gather, biggest group first, and then
+ * `fallback` unless it's in one of them. A list with no positions of its own is
+ * searched around each in turn, since one middle of two cities is in neither.
+ */
+export function searchAnchors(entries: ImportList['entries'], resolved: ResolvedByKey, fallback: LatLng): LatLng[] {
+  const groups: (LatLng & { count: number })[] = []
+  for (const point of placedPoints(entries, resolved)) {
+    const group = groups.find(g => haversineMeters(g.lat, g.lng, point.lat, point.lng) <= ANCHOR_RADIUS_M)
+    if (!group) {
+      groups.push({ lat: point.lat, lng: point.lng, count: 1 })
+      continue
+    }
+    group.lat = (group.lat * group.count + point.lat) / (group.count + 1)
+    group.lng = (group.lng * group.count + point.lng) / (group.count + 1)
+    group.count++
+  }
+  const anchors: LatLng[] = groups.sort((a, b) => b.count - a.count).map(({ lat, lng }) => ({ lat, lng }))
+  if (!anchors.some(a => haversineMeters(a.lat, a.lng, fallback.lat, fallback.lng) <= ANCHOR_RADIUS_M)) anchors.push(fallback)
+  return anchors.slice(0, MAX_ANCHORS)
 }

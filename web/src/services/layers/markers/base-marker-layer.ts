@@ -69,6 +69,8 @@ export interface MapMarkerAPI {
   ): void
   /** Raise a mounted marker this many metres, as onto a bridge deck. */
   setMarkerLift?(id: string, metres: number): void
+  /** Ground distance one screen pixel covers at this latitude and the current zoom. */
+  metersPerPixel?(lat: number): number
 }
 
 /**

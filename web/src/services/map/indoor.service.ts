@@ -16,6 +16,7 @@ import type { FlavorId } from '@/lib/map-style/build'
 import { addImageDrawer } from '@/lib/map/missing-images'
 import { clearedBuildings, focusedVenue, replacedFixtures, replacedPlaces, shownInside, unitedIds, venueLevel, type FloorRequest, type IndoorFocus } from '@/lib/indoor/indoor-venue'
 import { INDOOR_FIXTURES_STATE } from '@/lib/map-style/fixture-layers'
+import { onViewSettled } from '@/lib/map/view-settled'
 
 export function attachIndoor(
   map: any,
@@ -139,7 +140,7 @@ export function attachIndoor(
 
   map.on('sourcedata', onSourceData)
   map.on('style.load', onStyleLoad)
-  map.on('moveend', schedule)
+  const stopSettled = onViewSettled(map, schedule)
   const removeImageDrawer = addImageDrawer(map, drawImage)
   map.on('click', onClick)
 
@@ -169,7 +170,7 @@ export function attachIndoor(
     detach() {
       map.off('sourcedata', onSourceData)
       map.off('style.load', onStyleLoad)
-      map.off('moveend', schedule)
+      stopSettled()
       removeImageDrawer()
       map.off('click', onClick)
       if (queued) clearTimeout(queued)

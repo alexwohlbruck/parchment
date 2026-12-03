@@ -31,7 +31,7 @@ export function useGuidanceVehicle() {
   const last = { lng: NaN, lat: NaN, bearing: NaN }
 
   const tick: Tick = now => {
-    if (!guidanceEngine.frameDue(now)) return 'active'
+    if (!guidanceEngine.frameDue(now)) return guidanceEngine.untilFrame(now)
     const puck = guidanceEngine.sample()
     if (!puck) return 'active'
     const bearing = sampleFacing()?.bearing ?? puck.bearing

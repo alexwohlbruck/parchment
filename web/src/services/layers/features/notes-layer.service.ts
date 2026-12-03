@@ -8,6 +8,7 @@ import { LayerType } from '@/types/map.types'
 import type { MapStrategy } from '@/services/map/providers/map.strategy'
 import NoteMarker from '@/components/map/markers/NoteMarker.vue'
 import type { OsmNote } from '@/types/notes.types'
+import { onViewSettled } from '@/lib/map/view-settled'
 
 const NOTE_MARKER_PREFIX = 'note-'
 const OSM_MAX_BBOX_AREA = 25 // square degrees
@@ -95,7 +96,7 @@ export function useNotesLayerService() {
     )
 
     // Listen for map move to load & show notes
-    mapStrategy.mapInstance.on('moveend', () => {
+    onViewSettled(mapStrategy.mapInstance, () => {
       if (!isLayerVisible.value) return
       loadAndShowNotes()
     })

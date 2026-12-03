@@ -31,10 +31,18 @@
  * second of slack is enough to ride out those gaps.
  */
 
-export type Tick = (now: number) => 'active' | 'idle'
+/**
+ * A number is how long, in ms, the tick has nothing to draw: the loop sleeps until then rather than waking every frame.
+ * `'done'` is an idle tick that only `requestTick()` can give work to, so it needs no grace frames.
+ */
+export type Tick = (now: number) => 'active' | 'idle' | 'done' | number
+
+/** Sleeps shorter than this just wait for the next frame. */
+const MIN_SLEEP_MS = 24
 
 const ticks = new Set<Tick>()
 let rafId: number | null = null
+let sleepTimer: ReturnType<typeof setTimeout> | null = null
 let consecutiveIdleFrames = 0
 const SLEEP_AFTER_IDLE_FRAMES = 30 // ~500ms at 60fps
 
@@ -45,9 +53,14 @@ function loop(now: number): void {
   rafId = null
 
   let anyActive = false
+  let anyIdle = false
+  let sleepMs = Infinity
   for (const tick of ticks) {
     try {
-      if (tick(now) === 'active') anyActive = true
+      const state = tick(now)
+      if (state === 'active') anyActive = true
+      else if (state === 'idle') anyIdle = true
+      else if (typeof state === 'number') sleepMs = Math.min(sleepMs, state)
     } catch (err) {
       // Don't let one tick's failure blow up the whole loop. We log
       // and keep going so other layers stay animated.
@@ -56,13 +69,15 @@ function loop(now: number): void {
     }
   }
 
-  if (anyActive) {
+  if (anyActive || sleepMs < Infinity) {
     consecutiveIdleFrames = 0
   } else {
     consecutiveIdleFrames++
   }
 
-  if (consecutiveIdleFrames < SLEEP_AFTER_IDLE_FRAMES) {
+  if (!anyActive && sleepMs >= MIN_SLEEP_MS && sleepMs < Infinity) {
+    sleepTimer = setTimeout(wake, sleepMs - MIN_SLEEP_MS / 2)
+  } else if (anyActive || sleepMs < Infinity || (anyIdle && consecutiveIdleFrames < SLEEP_AFTER_IDLE_FRAMES)) {
     rafId = requestAnimationFrame(loop)
   }
   // else: the loop pauses. A future register() or requestTick() will
@@ -90,15 +105,24 @@ export function register(tick: Tick): () => void {
  */
 export function requestTick(): void {
   consecutiveIdleFrames = 0
+  if (sleepTimer != null) clearTimeout(sleepTimer)
+  sleepTimer = null
   if (rafId == null) {
     rafId = requestAnimationFrame(loop)
   }
 }
 
+function wake(): void {
+  sleepTimer = null
+  if (rafId == null) rafId = requestAnimationFrame(loop)
+}
+
 /** Testing hook. */
 export function _resetForTests(): void {
   if (rafId != null) cancelAnimationFrame(rafId)
+  if (sleepTimer != null) clearTimeout(sleepTimer)
   rafId = null
+  sleepTimer = null
   ticks.clear()
   consecutiveIdleFrames = 0
 }

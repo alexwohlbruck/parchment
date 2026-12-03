@@ -176,7 +176,7 @@ export function convertBookmarkToSearchResult(bookmark: Bookmark): SearchResult 
         address: bookmark.address || undefined,
         lat: bookmark.lat,
         lng: bookmark.lng,
-        externalIds: bookmark.externalIds as Record<string, string>,
+        externalIds: bookmark.externalIds,
       },
     },
   }

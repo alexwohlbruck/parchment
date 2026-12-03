@@ -459,7 +459,7 @@ export async function findBookmarkByExternalIds(
     .where(eq(bookmarks.userId, userId))
 
   const foundBookmark = userBookmarks.find((bm) => {
-    const bmExternalIds = bm.externalIds as Record<string, string>
+    const bmExternalIds = bm.externalIds
     return Object.entries(externalIds).some(([provider, id]) => {
       return bmExternalIds && bmExternalIds[provider] === id
     })

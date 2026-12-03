@@ -39,7 +39,7 @@ export const bookmarks = pgTable(
   'bookmarks',
   {
     id: text('id').primaryKey().notNull(),
-    externalIds: jsonb('external_ids').notNull(), // Store OSM ID and possibly other provider IDs
+    externalIds: jsonb('external_ids').$type<Record<string, string>>().notNull(), // Store OSM ID and possibly other provider IDs
     name: text('name').notNull(),
     address: text('address'),
     geometry: pointGeometry('geometry').notNull(),

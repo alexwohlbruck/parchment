@@ -32,10 +32,13 @@ const props = defineProps<{ trip: SavedTrip }>()
 const { t } = useI18n()
 const appService = useAppService()
 const savedTripsService = useSavedTripsService()
-const { shareTrip } = useTripShare()
 
 const name = computed(() => savedTripsService.displayName(props.trip))
 const body = computed(() => props.trip.body)
+
+const tripShare = useTripShare(() =>
+  body.value ? { request: body.value.request, trip: body.value.trip, title: name.value } : undefined,
+)
 
 const when = computed(() => {
   const trip = body.value?.trip
@@ -64,9 +67,6 @@ async function rename() {
   if (next?.trim()) await savedTripsService.renameTrip(props.trip.id, next.trim())
 }
 
-function share() {
-  if (body.value) void shareTrip(body.value.request, body.value.trip, name.value)
-}
 </script>
 
 <template>
@@ -81,7 +81,7 @@ function share() {
     </template>
 
     <template #trailing>
-      <DropdownMenu>
+      <DropdownMenu @update:open="open => open && tripShare.prepare()">
         <DropdownMenuTrigger as-child @click.stop.prevent>
           <Button variant="ghost" size="icon" class="shrink-0" :aria-label="t('general.more')">
             <MoreHorizontalIcon class="size-4" />
@@ -91,7 +91,7 @@ function share() {
           <DropdownMenuItem @click="rename">
             <PencilIcon class="size-4" /> {{ t('library.trips.rename') }}
           </DropdownMenuItem>
-          <DropdownMenuItem v-if="body" @click="share">
+          <DropdownMenuItem v-if="body" @click="tripShare.shareTrip">
             <Share2Icon class="size-4" /> {{ t('general.share') }}
           </DropdownMenuItem>
           <DropdownMenuItem @click="savedTripsService.setArchived(trip.id, !trip.archivedAt)">

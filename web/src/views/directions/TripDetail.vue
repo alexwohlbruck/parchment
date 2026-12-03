@@ -57,6 +57,7 @@ import { PermissionId } from '@/types/auth.types'
 import { useSavedTripsService } from '@/services/library/saved-trips.service'
 import { useSavedTripsStore } from '@/stores/library/saved-trips.store'
 import { useTripShare } from '@/composables/directions/useTripShare'
+import { rememberSnapshot } from '@/services/directions/trip-snapshot.service'
 import { savedTripKey, tripEndpoints, tripRequestQuery } from '@/lib/directions/saved-trip'
 import { useTransitAlertsStore } from '@/stores/transit-alerts.store'
 import { splitFeedId, isInEffect, sortByRelevance, withRouteDetours } from '@/lib/transit/transit-alerts'
@@ -763,7 +764,6 @@ const tripId = computed(() => route.params.id as string)
 const authService = useAuthService()
 const savedTripsService = useSavedTripsService()
 const savedTripsStore = useSavedTripsStore()
-const tripShare = useTripShare()
 const canSave = computed(() => authService.hasPermission(PermissionId.LIBRARY_WRITE))
 
 /** This trip's planning inputs, signed with the itinerary as it stands after any rebooking. */
@@ -794,9 +794,11 @@ async function toggleSaved() {
   }
 }
 
-function shareTrip() {
-  if (trip.value) void tripShare.shareTrip(tripRequest.value, trip.value, savedTrip.value?.name ?? tripName())
-}
+const tripShare = useTripShare(() =>
+  trip.value
+    ? { request: tripRequest.value, trip: trip.value, title: savedTrip.value?.name ?? tripName() }
+    : undefined,
+)
 
 watch(canSave, can => { if (can) void savedTripsService.ensureLoaded() }, { immediate: true })
 
@@ -820,7 +822,7 @@ async function recoverPersistedTrip() {
     if (!persistedTrip.value && pt) {
       const { data } = await api.get(`/directions/trips/${pt}`)
       persistedTrip.value = data.trip
-      tripShare.remember(tripRequest.value, data.trip, pt)
+      rememberSnapshot(tripRequest.value, data.trip, pt)
     }
   } catch {
     // Unknown/expired snapshot — the sig/re-plan path may still recover it
@@ -845,6 +847,8 @@ const trip = computed(() => {
 })
 
 const startEligibility = useStartEligibility(trip, legToStart)
+
+watch(() => trip.value && savedTripKey(tripRequest.value, trip.value), () => tripShare.prepare(), { immediate: true })
 
 const { adviceFor } = useTripAdvice()
 /** The first ride as the board sees it, so the header and the board read the same numbers. */
@@ -1111,7 +1115,7 @@ const routeWaypoints = useRouteWaypoints(() => ({
             <NavigationIcon class="size-4" />
             {{ startLabel }}
           </Button>
-          <Button variant="ghost" size="icon-md" :aria-label="translate('general.share')" @click="shareTrip">
+          <Button variant="ghost" size="icon-md" :aria-label="translate('general.share')" @click="tripShare.shareTrip">
             <ShareIcon class="size-4" />
           </Button>
           <Button

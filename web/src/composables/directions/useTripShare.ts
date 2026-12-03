@@ -1,47 +1,67 @@
+import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { toast } from '@/lib/toast'
-import { savedTripKey } from '@/lib/directions/saved-trip'
 import { AppRoute } from '@/router'
+import { savedTripKey } from '@/lib/directions/saved-trip'
 import { snapshotTrip } from '@/services/directions/trip-snapshot.service'
 import { useShareLink } from '@/composables/useShareLink'
 import type { TripOption } from '@/types/directions.types'
 import type { TripRequestQuery } from '@/types/saved-trip.types'
 
+interface SharedTrip {
+  request: TripRequestQuery
+  trip: TripOption
+  title: string
+}
+
 /**
- * Shares a trip as a link that opens it exactly as shown. The trip is
- * snapshotted when shared, so a departure picked on the board travels with it.
+ * Shares a trip as a link that opens it exactly as shown, departure included.
+ * The link is prepared while the trip is on screen, because Safari only opens
+ * the share sheet when it is called straight from the tap.
  */
-export function useTripShare() {
+export function useTripShare(source: () => SharedTrip | undefined) {
   const route = useRoute()
   const router = useRouter()
   const { t } = useI18n()
   const { share } = useShareLink()
-  const snapshots = new Map<string, string>()
+  const link = ref<{ key: string; url: string }>()
+  const keyOf = (shared: SharedTrip) => savedTripKey(shared.request, shared.trip)
 
-  /** The token the page's own URL already carries is good for the trip it was opened with. */
-  function remember(request: TripRequestQuery, trip: TripOption, pt: string) {
-    snapshots.set(savedTripKey(request, trip), pt)
-  }
-
-  async function shareTrip(request: TripRequestQuery, trip: TripOption, title?: string) {
-    const key = savedTripKey(request, trip)
-    let pt = snapshots.get(key)
-    if (!pt) {
-      try {
-        pt = await snapshotTrip(request, trip)
-      } catch (error) {
-        toast.error(t('directions.tripPage.shareFailed'), { cause: error })
-        return
-      }
-      snapshots.set(key, pt)
-    }
+  function tripLink(request: TripRequestQuery, trip: TripOption, pt: string) {
     const location = { name: AppRoute.TRIP, params: { id: trip.id }, query: { ...request, pt } }
-    if (route.name === AppRoute.TRIP && route.params.id === trip.id) {
+    if (route.name === AppRoute.TRIP && route.params.id === trip.id && route.query.pt !== pt) {
       router.replace(location).catch(() => {})
     }
-    await share(new URL(router.resolve(location).href, window.location.origin).toString(), title)
+    return new URL(router.resolve(location).href, window.location.origin).toString()
   }
 
-  return { shareTrip, remember }
+  async function linkFor(shared: SharedTrip) {
+    const pt = await snapshotTrip(shared.request, shared.trip)
+    const url = tripLink(shared.request, shared.trip, pt)
+    const key = keyOf(shared)
+    const current = source()
+    if (current && keyOf(current) === key) link.value = { key, url }
+    return url
+  }
+
+  /** Gets the link ready ahead of the tap. */
+  function prepare() {
+    const shared = source()
+    if (shared && link.value?.key !== keyOf(shared)) linkFor(shared).catch(() => {})
+  }
+
+  async function shareTrip() {
+    const shared = source()
+    if (!shared) return
+    const ready = link.value
+    if (ready && ready.key === keyOf(shared)) return share(ready.url, shared.title)
+    try {
+      await share(await linkFor(shared), shared.title)
+    } catch (error) {
+      toast.error(t('directions.tripPage.shareFailed'), { cause: error })
+    }
+  }
+
+  return { shareTrip, prepare }
 }

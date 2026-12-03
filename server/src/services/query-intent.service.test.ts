@@ -45,6 +45,23 @@ describe('classifyQuery', () => {
     expect({ tags: intent.tags, openNow: intent.openNow }).toEqual({ tags, openNow })
   })
 
+  test.each([
+    ['cafes open until 10pm', '22:00'],
+    ['cafes open till 10', '22:00'],
+    ['coffee shops with wifi open until 9:30 pm', '21:30'],
+    ['bars open past 2', '02:00'],
+    ['bars open til midnight', '00:00'],
+    ['restaurants open until 23:00', '23:00'],
+    ['cafes that are open until at least 8 p.m.', '20:00'],
+  ])('browses %p for places open until %s', (query, openUntil) => {
+    expect(classify(query)).toMatchObject({ intent: 'browse', openUntil, residual: '' })
+  })
+
+  test('asks when the closing time is not a time', () => {
+    expect(classify('cafes open until late').intent).toBe('ask')
+    expect(classify('cafes open until 25').intent).toBe('ask')
+  })
+
   test('names the attributes it filters on', () => {
     expect(classify('bars with outdoor seating').attributes).toEqual([
       { id: 'outdoor_seating/yes', name: 'Outdoor Seating' },

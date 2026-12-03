@@ -34,6 +34,31 @@ const ASK = [
 
 const OPEN_NOW = ['open now', 'open right now', 'currently open', 'open at the moment', 'still open', 'that are open', 'that is open', '^open', 'open$']
 
+const OPEN_UNTIL =
+  /(?:^|\s)(?:that (?:are|is) )?open (?:until|till|til|past)(?: at least)? (?:(midnight)|(\d{1,2})(?::(\d{2}))? ?([ap])\.?m?\.?|(\d{1,2}):(\d{2})|(\d{1,2}))(?=\s|$)/
+
+/** The 24-hour "HH:mm" a closing time names; a bare hour is read as an evening or late-night one. */
+function closingTime(match: RegExpMatchArray): string | null {
+  const [, midnight, hour12, minute12, meridiem, hour24, minute24, bareHour] = match
+  let hour: number
+  let minute = 0
+  if (midnight) hour = 0
+  else if (hour12) {
+    if (+hour12 < 1 || +hour12 > 12) return null
+    hour = (+hour12 % 12) + (meridiem === 'p' ? 12 : 0)
+    minute = +(minute12 ?? 0)
+  } else if (hour24) {
+    hour = +hour24
+    minute = +minute24
+  } else {
+    if (+bareHour < 1 || +bareHour > 12) return null
+    hour = +bareHour >= 5 ? (+bareHour % 12) + 12 : +bareHour
+    if (+bareHour === 12) hour = 0
+  }
+  if (hour > 23 || minute > 59) return null
+  return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`
+}
+
 const FILLER = ['with', 'that have', 'that has', 'which have', 'having', 'has', 'have', 'offering', 'serving', 'and', 'plus', '&', 'w/', 'a', 'an', 'the', 'some', 'places?', 'spots?']
 
 const phraseRule = (effect: PhraseEffect, phrases: string[]) => ({
@@ -47,7 +72,12 @@ const LATER_RULES = [phraseRule('ask', ASK), phraseRule('openNow', OPEN_NOW), ph
 const LONG_QUERY_WORDS = 5
 
 const normalize = (text: string) =>
-  text.toLowerCase().replace(/[?!.,;:()"]/g, ' ').replace(/\s+/g, ' ').trim()
+  text
+    .toLowerCase()
+    .replace(/\b([ap])\.m\.?/g, '$1m')
+    .replace(/[?!.,;()"]|:(?!\d)/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
 
 const phrasePatterns = new Map<string, RegExp>()
 function phrasePattern(phrase: string): RegExp {
@@ -87,6 +117,12 @@ export function parseQueryIntent(
     if (!attributes.some((a) => a.id === attribute.id)) attributes.push(attribute)
   }
 
+  let openUntil: string | null = null
+  const untilMatch = text.match(OPEN_UNTIL)
+  if (untilMatch && (openUntil = closingTime(untilMatch))) {
+    text = text.replace(untilMatch[0], ' ')
+  }
+
   let ask = false
   let openNow = false
   for (const rule of LATER_RULES) {
@@ -103,12 +139,12 @@ export function parseQueryIntent(
     ? vocabulary.findCategory(residual)
     : attributes[0] && { id: attributes[0].id, name: attributes[0].name }
   if (!category) {
-    const ambiguous = attributes.length > 0 || openNow || words >= LONG_QUERY_WORDS
+    const ambiguous = attributes.length > 0 || openNow || !!openUntil || words >= LONG_QUERY_WORDS
     return { intent: ambiguous ? 'ask' : 'lookup', residual }
   }
 
   const filters = attributes.filter((a) => a.id !== category.id)
-  if (!filters.length && !openNow) return { intent: 'lookup', category, residual: '' }
+  if (!filters.length && !openNow && !openUntil) return { intent: 'lookup', category, residual: '' }
 
   const tags = Object.assign({}, ...filters.map((a) => a.tags)) as Record<string, string>
   const filterable = Object.entries(tags).every(([key, value]) =>
@@ -123,6 +159,7 @@ export function parseQueryIntent(
       ? { attributes: filters.map(({ id, name }) => ({ id, name })), tags }
       : {}),
     ...(openNow ? { openNow } : {}),
+    ...(openUntil ? { openUntil } : {}),
     residual: '',
   }
 }

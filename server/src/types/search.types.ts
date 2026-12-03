@@ -125,6 +125,8 @@ export interface QueryIntent {
   attributes?: Array<{ id: string; name: string }>
   tags?: Record<string, string>
   openNow?: boolean
+  /** "HH:mm" in the place's own time that results must stay open until. */
+  openUntil?: string
   /** Words no rule or category accounted for. */
   residual: string
 }

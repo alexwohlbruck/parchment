@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { TripSegmentView } from '@/lib/directions/trip-response'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { usePremiumNavigation } from '@/composables/guidance/usePremiumNavigation'
 import {
@@ -128,7 +129,7 @@ async function loadAlerts() {
   const t = trip.value
   if (!t) return
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const segs = t.segments as any[]
+  const segs = t.segments as unknown as TripSegmentView[]
   const next: Record<number, ServiceAlert[]> = {}
 
   await Promise.all(
@@ -183,7 +184,7 @@ async function loadDepartures() {
   const t = trip.value
   if (!t) return
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const segs = t.segments as any[]
+  const segs = t.segments as unknown as TripSegmentView[]
   const nextChips: Record<number, DepartureOption[]> = {}
   const nextSched: Record<number, DepartureOption[]> = {}
   await Promise.all(
@@ -254,7 +255,7 @@ function selectFirstAvailableDeparture() {
   const t = trip.value
   if (!t) return
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const segs = t.segments as any[]
+  const segs = t.segments as unknown as TripSegmentView[]
   const idx = boardingIndex(segs)
   if (idx < 0) return
   const best = bestDeparture(idx)
@@ -288,7 +289,7 @@ watch([nowMs, segmentDepartures], async () => {
   const t = trip.value
   if (!t || !didAutoSelectDeparture.value || rebooking.value) return
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const segs = t.segments as any[]
+  const segs = t.segments as unknown as TripSegmentView[]
   const idx = boardingIndex(segs)
   if (idx < 0) return
   const current = departuresFor(idx).find((d) => isCurrentDeparture(segs[idx], d.ms))
@@ -350,7 +351,7 @@ async function chooseDeparture(segmentIndex: number, departureMs: number): Promi
   const t = trip.value
   if (!t || rebooking.value) return false
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const segs = t.segments as any[]
+  const segs = t.segments as unknown as TripSegmentView[]
 
   rebooking.value = true
   try {
@@ -387,7 +388,7 @@ function remainingWalkSec(segmentIndex: number): number {
   const t = trip.value
   if (!t) return 0
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const segs = t.segments as any[]
+  const segs = t.segments as unknown as TripSegmentView[]
   const isFirst = !segs.slice(0, segmentIndex).some((s) => s.mode === 'transit')
   if (!isFirst) return 0
   const prev = segs[segmentIndex - 1]
@@ -436,7 +437,7 @@ function depState(segmentIndex: number, dep: DepartureOption): DepartureReachabi
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function depCard(segment: any, segmentIndex: number, dep: DepartureOption): DepCard {
+function depCard(segment: TripSegmentView, segmentIndex: number, dep: DepartureOption): DepCard {
   const planned = isCurrentDeparture(segment, dep.ms)
   // The advice can stay quiet about the planned run (frequent service); the chip still says what it would to any other.
   const adviceReach = planned && boarding.value?.index === segmentIndex ? advice.value?.reach : undefined
@@ -457,7 +458,7 @@ const boardCards = computed(() => {
   const out: Record<number, Array<DepartureOption & { card: DepCard }>> = {}
   if (!t) return out
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const segs = t.segments as any[]
+  const segs = t.segments as unknown as TripSegmentView[]
   for (const [key, deps] of Object.entries(segmentDepartures.value)) {
     const idx = Number(key)
     const seg = segs[idx]
@@ -591,7 +592,7 @@ const { adviceFor } = useTripAdvice()
 /** The first ride as the board sees it, so the header and the board read the same numbers. */
 const boarding = computed(() => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const segs = (trip.value?.segments ?? []) as any[]
+  const segs = (trip.value?.segments ?? []) as unknown as TripSegmentView[]
   const i = segs.findIndex((s) => s.mode === 'transit')
   if (i < 1 || segs[i - 1].mode === 'transit') return undefined
   const current = departuresFor(i).find((d) => isCurrentDeparture(segs[i], d.ms))
@@ -604,7 +605,7 @@ const advice = computed(() => (trip.value ? adviceFor(trip.value, nowMs.value, b
 const scheduledOnly = computed(() => {
   if (!advice.value) return false
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const segs = (trip.value?.segments ?? []) as any[]
+  const segs = (trip.value?.segments ?? []) as unknown as TripSegmentView[]
   const i = boardingIndex(segs)
   const current = i >= 0 ? departuresFor(i).find(d => isCurrentDeparture(segs[i], d.ms)) : undefined
   return !(current?.realTime ?? advice.value.live)
@@ -644,7 +645,7 @@ watch(
   ([t]) => {
     const ids: Record<number, string> = {}
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    ;((t?.segments ?? []) as any[]).forEach((seg, idx) => {
+    ;((t?.segments ?? []) as unknown as TripSegmentView[]).forEach((seg, idx) => {
       if (seg.mode !== 'transit') return
       const run = departuresFor(idx).find((d) => isCurrentDeparture(seg, d.ms))
       if (run?.tripId) ids[idx] = splitFeedId(run.tripId).localId

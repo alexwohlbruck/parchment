@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import dayjs from 'dayjs'
-import duration from 'dayjs/plugin/duration'
 import { computed, onUnmounted, onMounted, inject, type Ref } from 'vue'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useDirectionsService } from '@/services/directions.service'
@@ -55,8 +54,6 @@ import { AppRoute } from '@/router'
 import { freeModeFor } from '@/lib/guidance/free-roam'
 import { useStartFreeRoam } from '@/composables/guidance/useStartFreeRoam'
 import { FREE_MODE_ICONS } from '@/components/guidance/free-mode-icons'
-
-dayjs.extend(duration)
 
 const route = useRoute()
 const { t } = useI18n()

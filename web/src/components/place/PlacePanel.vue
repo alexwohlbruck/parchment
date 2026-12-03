@@ -15,7 +15,6 @@ import { useRoute, useRouter } from 'vue-router'
 import { AppRoute } from '@/router'
 import { LngLat } from 'maplibre-gl'
 import { useDirectionsService } from '@/services/directions.service'
-import { getPrimaryPhoto, getLogoPhoto } from '@/types/place.types'
 import type { Place } from '@/types/place.types'
 import { findScrollAncestor } from '@/lib/scroll'
 import { Skeleton, SkeletonText } from '@/components/ui/skeleton'
@@ -79,31 +78,6 @@ const { peekRef } = useSheetPeek()
 
 const router = useRouter()
 const directionsService = useDirectionsService()
-
-const imageLoading = ref(false)
-const logoLoading = ref(false)
-const imageError = ref(false)
-const logoError = ref(false)
-const placeImageLoaded = ref(false)
-const brandLogoLoaded = ref(false)
-const currentPhotoIndex = ref(0)
-
-// Reset loading and error states when place changes
-watch(
-  () => props.place,
-  newPlace => {
-    if (newPlace) {
-      const primaryPhoto = getPrimaryPhoto(newPlace)
-      const logoPhoto = getLogoPhoto(newPlace)
-      imageLoading.value = !!primaryPhoto && !placeImageLoaded.value
-      logoLoading.value = !!logoPhoto && !brandLogoLoaded.value
-      imageError.value = false
-      logoError.value = false
-      placeImageLoaded.value = false
-      currentPhotoIndex.value = 0
-    }
-  },
-)
 
 const { t, te } = useI18n()
 const route = useRoute()
@@ -321,26 +295,6 @@ const placeCommands = computed(() => {
 })
 
 useContextualCommands(() => props.place?.name?.value, placeCommands)
-
-function handlePlaceImageLoad() {
-  placeImageLoaded.value = true
-  imageLoading.value = false
-}
-
-function handleBrandLogoLoad() {
-  brandLogoLoaded.value = true
-  logoLoading.value = false
-}
-
-function handlePlaceImageError() {
-  imageError.value = true
-  imageLoading.value = false
-}
-
-function handleBrandLogoError() {
-  logoError.value = true
-  logoLoading.value = false
-}
 </script>
 
 <template>
@@ -354,9 +308,6 @@ function handleBrandLogoError() {
             <slot name="header">
               <PlaceHeader
                 :place="place"
-                @close="router.push({ name: AppRoute.MAP })"
-                @logoLoaded="handleBrandLogoLoad"
-                @logoError="handleBrandLogoError"
               />
             </slot>
 
@@ -390,8 +341,6 @@ function handleBrandLogoError() {
             <PlaceGallery
               class="ml-[-0.75rem] mr-[-0.75rem] w-[calc(100%+1.5rem)]"
               :place="place"
-              @imageLoaded="handlePlaceImageLoad"
-              @imageError="handlePlaceImageError"
             />
 
             <!-- The Overview content is always mounted (force-mount) so the

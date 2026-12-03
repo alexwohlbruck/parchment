@@ -31,14 +31,6 @@ export const useVehiclesStore = defineStore('vehicles', () => {
     vehicles.value.filter((v) => v.isActive),
   )
 
-  const activeDrivingVehicle = computed(() =>
-    activeVehicles.value.find((v) => getRoutingMode(v.type) === 'driving'),
-  )
-
-  const activeBikingVehicle = computed(() =>
-    activeVehicles.value.find((v) => getRoutingMode(v.type) === 'biking'),
-  )
-
   function getLocationStaleness(vehicle: UserVehicle): LocationStaleness {
     if (!vehicle.locationUpdatedAt) return 'unknown'
     const ageMs = Date.now() - new Date(vehicle.locationUpdatedAt).getTime()
@@ -146,8 +138,6 @@ export const useVehiclesStore = defineStore('vehicles', () => {
     pickingVehicle,
     // Getters
     activeVehicles,
-    activeDrivingVehicle,
-    activeBikingVehicle,
     getLocationStaleness,
     // Actions
     fetchVehicles,

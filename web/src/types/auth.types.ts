@@ -9,7 +9,6 @@ export type Role = {
   updatedAt: string
 }
 
-export type AnyPermission = PermissionId[]
 export type PermissionRule =
   | PermissionId
   | {

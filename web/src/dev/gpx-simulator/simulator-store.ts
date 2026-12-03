@@ -206,5 +206,3 @@ export const simulatorStore = {
     return state.outages.some(o => state.trackTimeMs >= o.fromMs && state.trackTimeMs < o.toMs)
   },
 }
-
-export type SimulatorStore = typeof simulatorStore

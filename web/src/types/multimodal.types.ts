@@ -4,7 +4,7 @@
 import type { RouteEdgeSegment } from '@/types/directions.types'
 import type { DrivingSide, InstructionLanePlan, LaneGeometry } from '@server/types/unified-routing.types'
 import type { TransitDetails, TransitRouteType } from '@server/types/trip.types'
-import type { DepartureProfile, TripModeToken } from '@server/types/departure-profile.types'
+import type { DepartureProfile } from '@server/types/departure-profile.types'
 
 export type { DepartureProfile, DepartureRun, TripModeToken } from '@server/types/departure-profile.types'
 export { TRIP_MODE_TOKENS } from '@server/types/departure-profile.types'
@@ -58,19 +58,6 @@ export interface Coordinate {
   lng: number
 }
 
-export interface TripRequest {
-  waypoints: Waypoint[]
-  selectedMode?: SelectedMode // Filter trips by mode
-  excludedModes?: TripModeToken[]
-  routingPreferences?: RoutingPreferences
-  availableVehicles?: Vehicle[]
-  knownAccessPoints?: AccessPoint[]
-  preferredDepartureTime?: string
-  preferredArrivalTime?: string
-  requestId?: string
-  timestamp?: string
-}
-
 export interface Waypoint {
   location: Coordinate
   address?: string
@@ -82,13 +69,6 @@ export interface Vehicle {
   id: string
   type: VehicleType
   energyType?: EnergyType
-  name?: string
-  location?: Coordinate
-}
-
-export interface AccessPoint {
-  osmId: string
-  code?: string
   name?: string
   location?: Coordinate
 }
@@ -376,26 +356,6 @@ export interface TripCandidate {
   rank: number
 }
 
-export interface MultimodalTripResponse {
-  request: TripRequest
-  trips: TripCandidate[]
-  metadata: {
-    totalCandidatesGenerated: number
-    processingTime: number
-    dataSourcesUsed: DataSource[]
-    warnings?: string[]
-    errors?: TripPlanningError[]
-  }
-}
-
-export interface TripPlanningError {
-  code: string
-  message: string
-  segment?: number
-  mode?: Mode
-  details?: any
-}
-
 // =============================================================================
 // User Vehicle Management
 // =============================================================================
@@ -415,41 +375,4 @@ export interface UserVehicle {
   locationUpdatedAt: string | null
   createdAt: string
   updatedAt: string
-}
-
-// Utility types for UI
-export interface VehicleTypeInfo {
-  type: VehicleType
-  name: string
-  description: string
-  supportedEnergyTypes: EnergyType[]
-}
-
-export interface ServiceStatus {
-  status: 'operational' | 'degraded' | 'down'
-  version: string
-  capabilities: {
-    supportedModes: Mode[]
-    supportedVehicleTypes: VehicleType[]
-    features: {
-      multimodalPlanning: boolean
-      realtimeTransit: boolean
-      vehicleStateTracking: boolean
-      accessibilitySupport: boolean
-      costEstimation: boolean
-      co2Estimation: boolean
-      hazardDetection: boolean
-    }
-    limits: {
-      maxWaypoints: number
-      maxVehicles: number
-      maxTripDuration: number
-      requestTimeout: number
-    }
-  }
-  integrations: {
-    transitData: string[]
-    rideshareProviders: string[]
-  }
-  lastUpdated: string
 }

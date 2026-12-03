@@ -48,28 +48,3 @@ export async function fetchLatestRelease(): Promise<GitHubReleaseSummary | null>
     return null
   }
 }
-
-/**
- * Fetch recent releases (for changelog list).
- * Excludes prereleases by default.
- */
-export async function fetchReleases(options?: {
-  perPage?: number
-  includePrerelease?: boolean
-}): Promise<GitHubReleaseSummary[]> {
-  try {
-    const params = new URLSearchParams({
-      per_page: String(options?.perPage ?? 10),
-    })
-    const res = await fetch(`${GITHUB_RELEASES_API}?${params}`, {
-      headers: { Accept: 'application/vnd.github.v3+json' },
-    })
-    if (!res.ok) return []
-    const data = (await res.json()) as GitHubRelease[]
-    const list = (options?.includePrerelease ? data : data.filter(r => !r.prerelease))
-      .slice(0, options?.perPage ?? 10)
-    return list.map(toSummary)
-  } catch {
-    return []
-  }
-}

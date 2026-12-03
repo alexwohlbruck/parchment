@@ -115,17 +115,6 @@ export interface Collection {
   senderHandle?: string
 }
 
-export interface BookmarkCollection {
-  bookmarkId: string
-  collectionId: string
-  addedAt: string
-}
-
-export interface BookmarkWithDetails {
-  bookmark: Bookmark
-  details: any
-}
-
 export interface CreateBookmarkParams {
   externalIds: Record<string, string>
   name: string

@@ -294,23 +294,6 @@ export enum MaplibreLayerType {
   BACKGROUND = 'background',
 }
 
-export type MapboxLayerConfiguration = {
-  id: string
-  type: MapboxLayerType
-  source: string | TileSource
-  slot?: string
-  // Allow any additional properties for layer-specific configuration
-  [key: string]: any
-}
-
-export type MaplibreLayerConfiguration = {
-  id: string
-  type: MaplibreLayerType
-  source: string | TileSource
-  // Allow any additional properties for layer-specific configuration
-  [key: string]: any
-}
-
 export enum LayerType {
   CUSTOM = 'custom',
   STREET_VIEW = 'street-view',
@@ -411,26 +394,6 @@ export interface LayerGroup {
 export interface LayerGroupWithLayers extends LayerGroup {
   layers: Layer[]
 }
-
-export enum StreetViewType {
-  MAPILLARY = 'mapillary',
-  STREET_VIEW = 'street-view',
-}
-
-export type StreetViewImage = {
-  type: StreetViewType
-  id: string
-}
-
-export type PegmanLayerType = {
-  POSITION: 'pegman-position'
-  FOV: 'pegman-fov'
-}
-
-export const PEGMAN_LAYERS: PegmanLayerType = {
-  POSITION: 'pegman-position',
-  FOV: 'pegman-fov',
-} as const
 
 export type Pegman = {
   pov: {

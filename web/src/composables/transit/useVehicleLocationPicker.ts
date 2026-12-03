@@ -14,7 +14,6 @@
  * to show/hide the banner overlay.
  */
 
-import { onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { mapEventBus } from '@/lib/event-bus'
 import { useVehiclesStore } from '@/stores/vehicles.store'
@@ -122,13 +121,6 @@ export function useVehicleLocationPicker() {
     savedReturnTo = null
     vehiclesStore.pickingLocationForVehicleId = null
   }
-
-  // Auto-cleanup when the composable's component unmounts
-  onUnmounted(() => {
-    // Only cancel if this component instance started the pick
-    // Don't cancel if we're unmounting because the settings dialog closed
-    // (the pick flow should survive that)
-  })
 
   return {
     startPicking,

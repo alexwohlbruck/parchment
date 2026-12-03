@@ -34,23 +34,6 @@ export interface ResponsiveOverlayTitleProps {
   description?: string
 }
 
-/**
- * Default values for base props
- */
-export const responsiveOverlayBaseDefaults = {
-  showDragHandle: true,
-  showCloseButton: true,
-} as const
-
-/**
- * Default values for position props
- */
-export const responsiveOverlayPositionDefaults = {
-  align: 'center' as const,
-  side: 'bottom' as const,
-  sideOffset: 0,
-}
-
 export interface UseResponsiveOverlayOptions {
   /** Getter function for the open prop (use () => props.open to make it reactive) */
   getOpen: () => boolean | undefined
@@ -123,14 +106,4 @@ export function useResponsiveOverlay(
     open,
     close,
   }
-}
-
-/**
- * Compute snap points from props
- */
-export function computeSnapPoints(
-  customSnapPoints?: (number | string)[],
-  peekHeight?: number | string,
-): (number | string)[] {
-  return customSnapPoints || [peekHeight ?? '250px', 0.5, 1]
 }

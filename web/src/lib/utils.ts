@@ -70,11 +70,6 @@ export const THEME_COLORS: readonly Exclude<ThemeColor, 'primary'>[] = [
   'parchment',
 ] as const
 
-/** Whether a value names one of our colours rather than being a CSS colour. */
-export function isThemeColor(value: string | null | undefined): boolean {
-  return !!value && (THEME_COLORS as readonly string[]).includes(value)
-}
-
 export function getBreakpoints() {
   // Default Tailwind CSS breakpoints - hardcoded since v4 doesn't provide runtime config access
   return {
@@ -309,78 +304,6 @@ export function fuzzyFilter<T>(
  */
 export function noFilter<T>(items: T[], term: string): T[] {
   return items
-}
-
-/**
- * Simple string inclusion filter that checks if string properties contain the search term
- * @param items Array of objects to filter
- * @param term Search term to filter by
- * @param keys Object keys to search within
- * @returns Filtered array of objects
- */
-export function simpleFilter<T>(
-  items: T[],
-  term: string,
-  keys: (keyof T)[] = [],
-): T[] {
-  if (!term) return items
-
-  const lowerTerm = term.toLowerCase()
-
-  return items.filter(item => {
-    return keys.some(key => {
-      const value = item[key]
-      if (typeof value === 'string') {
-        return value.toLowerCase().includes(lowerTerm)
-      }
-      return false
-    })
-  })
-}
-
-// https://valhalla.github.io/valhalla/decoding
-export function decodeShape(str, precision = 6) {
-  var index = 0,
-    lat = 0,
-    lng = 0,
-    coordinates: number[][] = [],
-    shift = 0,
-    result = 0,
-    byte: number | null = null,
-    latitude_change,
-    longitude_change,
-    factor = Math.pow(10, precision)
-
-  while (index < str.length) {
-    byte = null
-    shift = 0
-    result = 0
-
-    do {
-      byte = str.charCodeAt(index++) - 63
-      result |= (byte & 0x1f) << shift
-      shift += 5
-    } while (byte >= 0x20)
-
-    latitude_change = result & 1 ? ~(result >> 1) : result >> 1
-
-    shift = result = 0
-
-    do {
-      byte = str.charCodeAt(index++) - 63
-      result |= (byte & 0x1f) << shift
-      shift += 5
-    } while (byte >= 0x20)
-
-    longitude_change = result & 1 ? ~(result >> 1) : result >> 1
-
-    lat += latitude_change
-    lng += longitude_change
-
-    coordinates.push([lat / factor, lng / factor])
-  }
-
-  return coordinates
 }
 
 // Color conversion utilities

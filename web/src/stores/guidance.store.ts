@@ -1,5 +1,4 @@
 import { nextNavigableLeg } from '@/lib/guidance/leg-navigation'
-export { isLegNavigable, nextNavigableLeg } from '@/lib/guidance/leg-navigation'
 import { computed, markRaw, reactive, ref, shallowRef, toRef, watch } from 'vue'
 import { defineStore } from 'pinia'
 import { useStorage } from '@vueuse/core'

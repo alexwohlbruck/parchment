@@ -145,9 +145,6 @@ export const useCategoryStore = defineStore('category', () => {
   const error = ref<string | null>(null)
   const categoriesByLanguage = ref<Record<string, CategoryResult[]>>({})
 
-  // Categories are always available since they come from OSM tagging schema
-  const isOverpassAvailable = computed(() => true)
-
   const currentLanguageCategories = computed(
     () => categoriesByLanguage.value[locale.value] || [],
   )
@@ -224,24 +221,6 @@ export const useCategoryStore = defineStore('category', () => {
     return currentLanguageCategories.value.find(cat => cat.id === categoryId)
   }
 
-  function getCategoriesByTag(tagKey: string): CategoryResult[] {
-    return currentLanguageCategories.value.filter(cat =>
-      Object.keys(cat.tags).includes(tagKey),
-    )
-  }
-
-  function getFeaturedCategories(limit = 20): CategoryResult[] {
-    const commonTags = ['amenity', 'shop', 'leisure', 'tourism', 'natural', 'highway']
-    const featured: CategoryResult[] = []
-    for (const tag of commonTags) {
-      const categoriesWithTag = getCategoriesByTag(tag)
-        .filter(cat => Object.values(cat.tags).some(value => value !== '*'))
-        .slice(0, Math.floor(limit / commonTags.length))
-      featured.push(...categoriesWithTag)
-    }
-    return featured.slice(0, limit)
-  }
-
   function clearCache(language?: string): void {
     if (language) {
       getCache(language).clear()
@@ -261,13 +240,10 @@ export const useCategoryStore = defineStore('category', () => {
     loading,
     error,
     currentLanguageCategories,
-    isOverpassAvailable,
 
     loadCategories,
     searchCategories,
     getCategoryById,
-    getCategoriesByTag,
-    getFeaturedCategories,
     clearCache,
     init,
   }

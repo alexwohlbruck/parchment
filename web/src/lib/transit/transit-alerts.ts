@@ -114,11 +114,6 @@ export function isUpcoming(alert: ServiceAlert, now = Date.now()): boolean {
   return periods(alert).some(p => p.start !== null && p.start > now)
 }
 
-/** Nothing left to happen — every window has closed. */
-export function hasFinished(alert: ServiceAlert, now = Date.now()): boolean {
-  return !isInEffect(alert, now) && !isUpcoming(alert, now)
-}
-
 /** When the next window opens, for "starts tonight" and for ordering. */
 export function nextStart(alert: ServiceAlert, now = Date.now()): Date | null {
   const starts = periods(alert)

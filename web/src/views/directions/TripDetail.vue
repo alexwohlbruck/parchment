@@ -1194,6 +1194,3 @@ const routeWaypoints = useRouteWaypoints(() => ({
   </PanelLayout>
 </template>
 
-<style scoped>
-/* Departure board — clean horizontal scroll, no visible scrollbar */
-</style>

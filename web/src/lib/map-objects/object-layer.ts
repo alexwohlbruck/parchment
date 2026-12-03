@@ -388,9 +388,6 @@ const CROWN_OCCLUSION = 0.18
  */
 export const FRONT_FACE: 'cw' | 'ccw' = 'cw'
 
-/** What a primitive is made of, which is how it gets its colour. */
-export type ObjectRole = 'bark' | 'palm-bark' | 'foliage' | 'needles' | 'frond' | 'shrub' | 'twigs' | 'blossom' | 'thatch' | 'metal' | 'wood' | 'paint' | 'interior' | 'bench' | 'bin' | 'recycling'
-
 /**
  * Colours by role. A `<role>-alt` entry is the colour an instance with a full
  * `tint` moves toward, so a stand of trees varies in hue as well as value.

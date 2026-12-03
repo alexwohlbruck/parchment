@@ -131,14 +131,6 @@ export enum SearchResultType {
   CURRENT_LOCATION = 'current_location',
 }
 
-export interface SearchCategory {
-  id: string
-  name: string
-  icon: Component
-  keywords: string[]
-  osmTags: Record<string, string[]>
-}
-
 /** A selectable value a search filter offers. Structurally a `ChipOption`,
  *  which is how the filter bar renders it. */
 export interface FilterOption {

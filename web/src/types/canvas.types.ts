@@ -138,8 +138,6 @@ export type CanvasLayer =
   | CanvasRouteLayer
   | CanvasPeopleLayer
 
-export type CanvasLayerKind = CanvasLayer['kind']
-
 export interface CanvasCamera {
   center: [number, number]
   zoom: number

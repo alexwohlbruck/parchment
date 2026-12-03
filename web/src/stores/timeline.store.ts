@@ -45,10 +45,6 @@ export function dayRange(d: Date): TimelineRange {
   return { start: startOfLocalDay(d), end: endOfLocalDay(d), mode: 'day' }
 }
 
-export function customRange(start: Date, end: Date): TimelineRange {
-  return { start, end, mode: 'range' }
-}
-
 /**
  * Window the daily-distance chart covers. Always at least
  * `CHART_DAYS_BEFORE + CHART_DAYS_AFTER + 1` days centered on the entries

@@ -236,4 +236,3 @@ export const palette = {
 } as const
 
 export type PaletteColor = keyof typeof palette
-export type PaletteShade = keyof (typeof palette)[PaletteColor]

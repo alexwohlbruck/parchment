@@ -49,7 +49,6 @@ function mountTrip(segments: Record<string, unknown>[]) {
         summary: { totalDuration: 1800, totalDistance: 9000 },
         segments,
       } as never,
-      tripRequest: {} as never,
       timelineStart: new Date('2026-06-12T13:55:00Z'),
       pxPerMinute: 8,
       sidebarWidth: 80,

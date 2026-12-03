@@ -28,20 +28,6 @@ export interface OutgoingShare {
   expiresAt: string | null
 }
 
-export interface IncomingShare {
-  id: string
-  userId: string
-  senderHandle: string
-  resourceType: string
-  resourceId: string
-  encryptedData: string
-  nonce: string
-  role: ShareRole
-  status: 'pending' | 'accepted' | 'rejected'
-  createdAt: string
-  acceptedAt: string | null
-}
-
 export interface PublicLink {
   publicToken: string
   publicRole: 'viewer'
@@ -111,22 +97,6 @@ export async function updateShareRole(
   const { data } = await api.patch<OutgoingShare>(`/sharing/${shareId}`, {
     role,
   })
-  return data
-}
-
-/**
- * Replace the envelope of an existing share. Used when collection
- * metadata changes — the owner iterates their shares and reissues each
- * one with the updated plaintext baked into a fresh ECIES blob.
- */
-export async function updateShareEnvelope(input: {
-  recipientHandle: string
-  resourceType: 'collection' | 'route' | 'map' | 'layer'
-  resourceId: string
-  encryptedData: string
-  nonce: string
-}): Promise<OutgoingShare> {
-  const { data } = await api.put<OutgoingShare>('/sharing/envelope', input)
   return data
 }
 

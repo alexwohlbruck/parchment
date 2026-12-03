@@ -169,7 +169,6 @@ const descriptionRef = ref<HTMLElement>()
 const showToggleButton = ref(false)
 
 const emit = defineEmits<{
-  (e: 'close'): void
   (e: 'logoLoaded'): void
   (e: 'logoError'): void
 }>()

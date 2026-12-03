@@ -12,8 +12,6 @@ import {
 } from '@/types/search.types'
 import { LOOKUP_INTENT } from '@/lib/search/query-intent'
 import type { Place } from '@/types/place.types'
-import { useIntegrationsStore } from '@/stores/integrations.store'
-import { IntegrationId } from '@server/types/integration.types'
 import { MapBounds } from '@/types/map.types'
 import { isOffline } from '@/lib/connectivity'
 import { getNetworkErrorKind, isRetriableNetworkError } from '@/lib/network-errors'
@@ -23,13 +21,6 @@ import { useEncryptedPointsStore } from '@/stores/library/encrypted-points.store
 import { useRecentsStore } from '@/stores/recents.store'
 import { hasOfflineRegions, searchOffline } from '@/services/offline/offline-engine.service'
 import { packagePlaceAsResult } from '@/lib/offline/search/package-place'
-
-interface AdvancedSearchResponse {
-  query: string
-  results: Place[]
-  totalCount: number
-  executedAt: string
-}
 
 interface CategorySearchOptions {
   bounds?: MapBounds
@@ -87,9 +78,7 @@ interface BrandSearchResponse {
 
 function searchService() {
   const loading = ref(false)
-  const suggestions = ref<SearchResult[] | AutocompleteResult[]>([])
   const error = ref<string | null>(null)
-  const lastAdvancedResults = ref<Place[]>([])
 
   /** One `/search` round trip; throws on failure, unlike `search`. */
   async function requestSearch(
@@ -130,7 +119,6 @@ function searchService() {
       ? await api.get<AutocompleteResponse>('/search', { params, signal })
       : await api.get<SearchResponse>('/search', { params, signal })
 
-    suggestions.value = response.data.results
     return response.data
   }
 
@@ -306,64 +294,9 @@ function searchService() {
     }
   }
 
-  function isAdvancedSearchAvailable(): boolean {
-    const integrationsStore = useIntegrationsStore()
-    const overpassConfigs = integrationsStore.getConfigurationsForIntegration(
-      IntegrationId.OVERPASS,
-    )
-    return overpassConfigs.length > 0
-  }
-
-  async function executeOverpassQuery(
-    query: string,
-    maxResults = 100,
-  ): Promise<Place[]> {
-    if (!isAdvancedSearchAvailable()) {
-      throw new Error(
-        'Advanced search is not available. Overpass integration is not configured.',
-      )
-    }
-
-    loading.value = true
-    error.value = null
-
-    try {
-      console.log('Executing Overpass query:', query.substring(0, 100) + '...')
-
-      const response = await api.post<AdvancedSearchResponse>(
-        '/search/advanced',
-        {
-          query,
-          maxResults,
-        },
-      )
-
-      lastAdvancedResults.value = response.data.results
-      console.log(
-        `Overpass query returned ${response.data.results.length} places`,
-      )
-
-      return response.data.results
-    } catch (err) {
-      console.error('Error executing Overpass query:', err)
-      error.value =
-        err instanceof Error ? err.message : 'Failed to execute Overpass query'
-      throw err
-    } finally {
-      loading.value = false
-    }
-  }
-
-  function clearAdvancedResults(): void {
-    lastAdvancedResults.value = []
-    error.value = null
-  }
-
   return {
     loading,
-    suggestions,
     error,
-    lastAdvancedResults,
     getAutocomplete,
     getAutocompleteSuggestions,
     search,
@@ -371,9 +304,6 @@ function searchService() {
     searchLocally,
     searchByCategory,
     searchByBrand,
-    isAdvancedSearchAvailable,
-    executeOverpassQuery,
-    clearAdvancedResults,
   }
 }
 

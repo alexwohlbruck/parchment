@@ -41,7 +41,6 @@ function directionsService() {
   const { excludedModes } = storeToRefs(useNavigationPreferencesStore())
 
   const lastRequestKey = ref('')
-  const isRequesting = ref(false)
   // Tracks the in-flight directions request so a newer one can abort it.
   const abortController = ref<AbortController | null>(null)
 
@@ -147,7 +146,6 @@ function directionsService() {
       abortController.value = null
       store.unsetTrips()
       lastRequestKey.value = ''
-      isRequesting.value = false
       store.setLoading(false)
       return
     }
@@ -176,7 +174,6 @@ function directionsService() {
     abortController.value = controller
 
     lastRequestKey.value = requestKey
-    isRequesting.value = true
     if (!quiet) store.setLoading(true)
 
     try {
@@ -222,7 +219,6 @@ function directionsService() {
       // flag — an aborted predecessor must not switch off the spinner for
       // the request that replaced it.
       if (abortController.value === controller) {
-        isRequesting.value = false
         store.setLoading(false)
         abortController.value = null
       }
@@ -369,9 +365,6 @@ function directionsService() {
     }
   }
 
-  /**
-   * Normalize mode names from backend to frontend
-   */
   /**
    * Fill in everything a waypoint's place record is missing.
    *

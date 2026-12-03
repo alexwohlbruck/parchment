@@ -4,16 +4,12 @@ import { useUnits } from '@/composables/useUnits'
 import TripMeta from './TripMeta.vue'
 import TripBar from './TripBar.vue'
 import type { AdviceStatus } from '@/lib/directions/trip-advice'
-import type {
-  TripOption,
-  TripsResponse,
-} from '@/types/directions.types'
+import type { TripOption } from '@/types/directions.types'
 import { formatDurationParts } from '@/lib/time-format'
 
 interface Props {
   trip: TripOption
   status?: AdviceStatus | null
-  tripRequest: TripsResponse['request']
   timelineStart: Date
   pxPerMinute: number
   sidebarWidth: number

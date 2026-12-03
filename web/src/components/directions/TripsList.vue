@@ -239,7 +239,6 @@ const advice = useTripListAdvice(() => props.trips.trips)
           <TripItem
             :trip="trip"
             :status="status"
-            :trip-request="trips.request"
             :timeline-start="timelineStart.toDate()"
             :px-per-minute="pxPerMinute"
             :sidebar-width="sidebarWidth"

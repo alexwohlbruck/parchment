@@ -34,7 +34,7 @@ import {
   normalizeName,
   typedName,
 } from '../../lib/web-place/site-page'
-import { OverpassAdapter } from '../integrations/adapters/overpass-adapter'
+import { OverpassAdapter } from '../integrations/overpass/overpass-adapter'
 import { getPlaceOsmTags, isSignpost } from '../../lib/place-tags'
 import { isVacantAddress, replacementTags, sameAddress } from '../../lib/web-place/address-match'
 import { forwardGeocode, reverseGeocode } from '../search/geocoding.service'

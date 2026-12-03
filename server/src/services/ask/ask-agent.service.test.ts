@@ -29,7 +29,7 @@ const mockClassify = mock((_query: string, _options: unknown): any => ({
   residual: '',
 }))
 mock.module('../search/query-intent.service', () => ({ classifyQuery: mockClassify }))
-mock.module('../integrations/barrelman.service', () => ({
+mock.module('../integrations/barrelman/barrelman.service', () => ({
   requestBarrelman: mock(async () => new Response('{}')),
 }))
 

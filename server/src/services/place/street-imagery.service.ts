@@ -1,7 +1,7 @@
 import type { StreetImageryPreview } from '../../types/place.types'
 import { IntegrationId } from '../../types/integration.enums'
 import { integrationManager } from '../integrations'
-import { MapillaryIntegration } from '../integrations/mapillary-integration'
+import { MapillaryIntegration } from '../integrations/mapillary/mapillary-integration'
 import { logError } from '../../lib/logger'
 
 function getMapillaryInstance(): MapillaryIntegration | null {

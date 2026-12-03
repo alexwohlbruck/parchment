@@ -22,7 +22,7 @@ mock.module('../integrations', () => ({
   },
 }))
 
-mock.module('../integrations/mapillary-integration', () => ({
+mock.module('../integrations/mapillary/mapillary-integration', () => ({
   MapillaryIntegration: class {},
 }))
 

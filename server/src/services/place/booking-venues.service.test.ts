@@ -9,7 +9,7 @@ mock.module('./provider-matches.service', () => ({ getProviderMatches: async () 
 
 let claims: Record<string, any[]> | null = {}
 const fetchWikidataClaims = mock(async (..._args: unknown[]) => claims)
-mock.module('../integrations/wikidata.service', () => ({ fetchWikidataClaims }))
+mock.module('../integrations/wikidata/wikidata.service', () => ({ fetchWikidataClaims }))
 
 const { getBookingVenues, taggedVenue, resetBookingVenuesForTests } = await import('./booking-venues.service')
 

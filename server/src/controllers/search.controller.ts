@@ -9,7 +9,7 @@ import {
   IntegrationCapabilityId,
   IntegrationId,
 } from '../types/integration.types'
-import { OverpassIntegration } from '../services/integrations/overpass-integration'
+import { OverpassIntegration } from '../services/integrations/overpass/overpass-integration'
 import { categoryService } from '../services/search/category.service'
 import { categoryPalette } from '../lib/place-categories'
 import { getPresetById, getPresetFields } from '../lib/osm-presets'

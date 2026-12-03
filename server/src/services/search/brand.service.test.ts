@@ -32,7 +32,7 @@ const fetchWikidataBrandMeta = mock(async (_qid: string, _lang: string) => ({
   logoUrl: 'https://wikidata.test/logo.png',
   description: 'A coffee chain',
 }))
-mock.module('../integrations/wikidata.service', () => ({ fetchWikidataBrandMeta }))
+mock.module('../integrations/wikidata/wikidata.service', () => ({ fetchWikidataBrandMeta }))
 
 const { getBrandSuggestions, getBrandMeta, searchByBrand } = await import(
   './brand.service'

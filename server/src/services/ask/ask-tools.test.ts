@@ -66,7 +66,7 @@ mock.module('../search/geocoding.service', () => ({
   forwardGeocode: mock(async () => ({ results: [] })),
   reverseGeocode: mockReverse,
 }))
-mock.module('../integrations/barrelman.service', () => ({ requestBarrelman: mockBarrelman }))
+mock.module('../integrations/barrelman/barrelman.service', () => ({ requestBarrelman: mockBarrelman }))
 let permissions: string[] = []
 mock.module('../auth/auth.service', () => ({
   getPermissions: async () => permissions,

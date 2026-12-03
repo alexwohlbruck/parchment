@@ -6,7 +6,7 @@ import {
   type BrandSummary,
   type MapBounds,
 } from '../../types/integration.types'
-import { fetchWikidataBrandMeta } from '../integrations/wikidata.service'
+import { fetchWikidataBrandMeta } from '../integrations/wikidata/wikidata.service'
 
 /** Resolve the configured brand-catalog capability (Barrelman), or null. */
 function getBrandCatalog(): BrandCatalogCapability | null {

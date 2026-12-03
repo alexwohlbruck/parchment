@@ -8,7 +8,7 @@ import { IntegrationId } from '../types/integration.enums'
 import {
   reportIntegrationFailure,
   reportIntegrationSuccess,
-} from '../services/integrations/integration-health.service'
+} from '../services/integrations/core/integration-health.service'
 
 const locationHistoryRouter = new Elysia({ prefix: '/location-history' }).use(i18nPlugin).use(
   permissions(PermissionId.LOCATION_SHARING),

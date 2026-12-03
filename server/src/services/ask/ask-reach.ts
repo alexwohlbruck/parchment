@@ -1,5 +1,5 @@
 import type { Feature, MultiPolygon, Polygon } from 'geojson'
-import { requestBarrelman } from '../integrations/barrelman.service'
+import { requestBarrelman } from '../integrations/barrelman/barrelman.service'
 import { maxDurationForMode, type IsochroneMode, type IsochroneResponse } from '../../types/isochrone.types'
 import type { LatLng } from '../../types/ask.types'
 import { AskToolError, cached, type AskContext } from './ask-tool-base'

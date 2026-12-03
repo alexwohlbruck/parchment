@@ -45,7 +45,7 @@ mock.module('../services/search/geocoding.service', () => ({
   forwardGeocode: async () => ({ results: [] }),
   reverseGeocode: async () => ({ results: [] }),
 }))
-mock.module('../services/integrations/barrelman.service', () => ({ requestBarrelman: async () => new Response('{}') }))
+mock.module('../services/integrations/barrelman/barrelman.service', () => ({ requestBarrelman: async () => new Response('{}') }))
 
 const { askTools } = await import('../services/ask/ask-tools')
 const { listMcpTools } = await import('../services/ask/ask-mcp.service')

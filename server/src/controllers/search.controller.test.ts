@@ -45,7 +45,7 @@ mock.module('../services/integrations', () => ({
   },
 }))
 
-mock.module('../services/integrations/overpass-integration', () => ({
+mock.module('../services/integrations/overpass/overpass-integration', () => ({
   OverpassIntegration: class {},
 }))
 

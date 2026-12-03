@@ -23,7 +23,7 @@ import {
 import type { OsmElementType } from '../types/osm-edit.types'
 import { integrationManager } from '../services/integrations'
 import { IntegrationId } from '../types/integration.enums'
-import type { OverpassIntegration } from '../services/integrations/overpass-integration'
+import type { OverpassIntegration } from '../services/integrations/overpass/overpass-integration'
 import { getOsmConfig } from '../config/osm.config'
 import { logError } from '../lib/logger'
 import { metersBetween } from '../util/geometry-conversion'

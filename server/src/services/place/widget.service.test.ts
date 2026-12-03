@@ -26,10 +26,10 @@ mock.module('../integrations', () => ({
   },
 }))
 
-mock.module('../integrations/overpass-integration', () => ({
+mock.module('../integrations/overpass/overpass-integration', () => ({
   OverpassIntegration: class {},
 }))
-mock.module('../integrations/barrelman-integration', () => ({
+mock.module('../integrations/barrelman/barrelman-integration', () => ({
   BarrelmanIntegration: class {},
 }))
 

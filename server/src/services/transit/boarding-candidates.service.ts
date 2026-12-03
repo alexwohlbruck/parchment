@@ -1,4 +1,4 @@
-import { requestBarrelman } from '../integrations/barrelman.service'
+import { requestBarrelman } from '../integrations/barrelman/barrelman.service'
 import {
   boardingCandidates,
   earliestDeparture,

@@ -50,7 +50,7 @@ for (const mod of [
   }))
 }
 
-mock.module('../integrations/wiki-utils', () => ({
+mock.module('./wiki-photos', () => ({
   dedupeWikiPhotos: (photos: unknown[]) => photos,
 }))
 

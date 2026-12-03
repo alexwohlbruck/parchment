@@ -35,7 +35,7 @@ const responses: Record<string, unknown> = {
 const mockBarrelman = mock(async (path: string, _query: Record<string, unknown>) =>
   path in responses ? Response.json(responses[path]) : Response.json({ error: 'Route not found' }, { status: 404 }),
 )
-mock.module('../integrations/barrelman.service', () => ({ requestBarrelman: mockBarrelman }))
+mock.module('../integrations/barrelman/barrelman.service', () => ({ requestBarrelman: mockBarrelman }))
 mock.module('../search/geocoding.service', () => ({
   forwardGeocode: async () => ({ results: [] }),
   reverseGeocode: async () => ({ results: [] }),

@@ -18,7 +18,7 @@
 
 import { logger } from '../../lib/logger'
 import { type Connection } from '../realtime/registry.service'
-import { resolveBarrelmanConfig } from '../integrations/barrelman.service'
+import { resolveBarrelmanConfig } from '../integrations/barrelman/barrelman.service'
 
 /** How often we poll Barrelman (ms). */
 const MAX_SUBSCRIBERS = 100

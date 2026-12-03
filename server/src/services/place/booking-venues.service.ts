@@ -11,7 +11,7 @@ import {
   type VenueIds,
   type VenueProvider,
 } from '../../lib/place/booking-venues'
-import { fetchWikidataClaims } from '../integrations/wikidata.service'
+import { fetchWikidataClaims } from '../integrations/wikidata/wikidata.service'
 import type { BookingVenues } from '../../types/place-listing.types'
 
 export type { BookingVenues }

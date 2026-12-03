@@ -39,7 +39,7 @@ mock.module('../search/geocoding.service', () => ({ forwardGeocode: mockGeocode 
 mock.module('../directions/trip.service', () => ({
   tripService: { planTrip: mockPlanTrip },
 }))
-mock.module('../integrations/barrelman.service', () => ({ requestBarrelman: mockBarrelman }))
+mock.module('../integrations/barrelman/barrelman.service', () => ({ requestBarrelman: mockBarrelman }))
 mock.module('../auth/auth.service', () => ({
   getPermissions: mockPermissions,
   hasPermission: (granted: string[], id: string) => granted.includes(id),

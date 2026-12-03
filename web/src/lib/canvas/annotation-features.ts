@@ -229,3 +229,13 @@ export function annotationsCollection(
       .filter((feature): feature is Feature => feature !== null),
   }
 }
+
+/** The box a mark covers, as `[minLng, minLat, maxLng, maxLat]`. */
+export function annotationBounds(
+  annotation: CanvasAnnotation,
+): [number, number, number, number] | null {
+  const feature = annotationFeature(annotation)
+  if (!feature) return null
+  const [minLng, minLat, maxLng, maxLat] = turf.bbox(feature as never)
+  return [minLng, minLat, maxLng, maxLat]
+}

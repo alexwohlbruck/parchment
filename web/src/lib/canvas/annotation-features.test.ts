@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import * as turf from '@turf/turf'
 import type { Feature, Polygon, Position } from 'geojson'
 import {
+  annotationBounds,
   annotationFeature,
   annotationsCollection,
   guideFeature,
@@ -441,5 +442,26 @@ describe('doodles', () => {
       }),
     )
     expect(feature?.properties?.strokeWidth).toBe(14)
+  })
+})
+
+describe('annotationBounds', () => {
+  it('is a point for a pin and a box for a line', () => {
+    expect(annotationBounds(annotation({ positions: [[3, 4]] }))).toEqual([3, 4, 3, 4])
+    expect(
+      annotationBounds(
+        annotation({
+          tool: 'line',
+          positions: [
+            [0, 1],
+            [2, -1],
+          ],
+        }),
+      ),
+    ).toEqual([0, -1, 2, 1])
+  })
+
+  it('is null for a mark with nothing to draw yet', () => {
+    expect(annotationBounds(annotation({ tool: 'line', positions: [[0, 0]] }))).toBeNull()
   })
 })

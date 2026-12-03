@@ -29,7 +29,6 @@ import { useCanvasesService } from '@/services/library/canvases.service'
 import { useCollectionsService } from '@/services/library/collections.service'
 import { useMapStore } from '@/stores/map/map.store'
 import { useCanvasRendering } from '@/composables/canvas/useCanvasRendering'
-import * as turf from '@turf/turf'
 import { useCanvasAnnotations } from '@/composables/canvas/useCanvasAnnotations'
 import { useCanvasDrawStyle } from '@/composables/canvas/useCanvasDrawStyle'
 import { useAnnotationEditing } from '@/composables/canvas/useAnnotationEditing'
@@ -39,7 +38,7 @@ import { useMapPoiClickSuppression } from '@/composables/map/useMapPoiClickSuppr
 import type { CanvasMapSettings } from '@/types/canvas.types'
 import CanvasContextMenu from '@/components/library/canvas/CanvasContextMenu.vue'
 import { useDrawOverlay } from '@/composables/canvas/useDrawOverlay'
-import { annotationFeature } from '@/lib/canvas/annotation-features'
+import { annotationBounds } from '@/lib/canvas/annotation-features'
 import { splitAnnotations } from '@/lib/canvas/canvas-geo'
 import { useRoutesService } from '@/services/library/routes.service'
 import DetailPanelLayout from '@/components/sheet/layouts/DetailPanelLayout.vue'
@@ -56,11 +55,6 @@ import {
 import CanvasToolbar from '@/components/library/canvas/CanvasToolbar.vue'
 import CanvasToolOptions from '@/components/library/canvas/CanvasToolOptions.vue'
 import ResponsiveDropdown from '@/components/responsive/ResponsiveDropdown.vue'
-import {
-  countGeometries,
-  defaultStyleFor,
-  inferRender,
-} from '@/lib/canvas/data-presets'
 import type { DataSourceDefinition } from '@/lib/canvas/data-source-catalogue'
 import { ItemIcon } from '@/components/ui/item-icon'
 import { SectionHeader } from '@/components/ui/section-header'
@@ -70,23 +64,25 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { CloudCheckIcon } from '@/components/ui/icons'
 import type { ThemeColor } from '@/lib/color/theme-color'
 import { useMapService } from '@/services/map/map.service'
+import * as canvasBody from '@/lib/canvas/canvas-body'
 import { cloneCanvasBody, emptyCanvasBody, newCanvasId } from '@/lib/canvas/canvas-body'
+import {
+  importedDataLayer,
+  librarySourceLayer,
+} from '@/lib/canvas/canvas-layer-factory'
 import {
   type CanvasAnnotation,
   type CanvasBody,
   type CanvasDataLayer,
-  type CanvasDataOrigin,
   type CanvasGroup,
   type CanvasLayer,
 } from '@/types/canvas.types'
 import {
-  addToStack,
   canvasStack,
   dissolveGroup,
   groupOptions,
   moveInStack,
   parentGroupId,
-  removeFromStack,
   type StackAnnotation,
   type StackChange,
   type StackLayer,
@@ -320,19 +316,14 @@ useHotkeys([
 ])
 
 function patchAnnotation(id: string, patch: Partial<CanvasAnnotation>) {
-  body.value = {
-    ...body.value,
-    annotations: (body.value.annotations ?? []).map(annotation =>
-      annotation.id === id ? { ...annotation, ...patch } : annotation,
-    ),
-  }
+  body.value = canvasBody.patchAnnotation(body.value, id, patch)
 }
 
 /** Fly to a mark. A canvas outgrows one screen quickly. */
 function zoomToAnnotation(annotation: CanvasAnnotation) {
-  const feature = annotationFeature(annotation)
-  if (!feature) return
-  const [minLng, minLat, maxLng, maxLat] = turf.bbox(feature as never)
+  const bounds = annotationBounds(annotation)
+  if (!bounds) return
+  const [minLng, minLat, maxLng, maxLat] = bounds
   const strategy = mapStore.getMapStrategy()
   if (minLng === maxLng && minLat === maxLat) {
     strategy?.flyTo({ center: [minLng, minLat], zoom: 16 })
@@ -343,13 +334,7 @@ function zoomToAnnotation(annotation: CanvasAnnotation) {
 
 function removeAnnotation(id: string) {
   if (selectedId.value === id) selectedId.value = null
-  body.value = removeFromStack(
-    {
-      ...body.value,
-      annotations: (body.value.annotations ?? []).filter(a => a.id !== id),
-    },
-    id,
-  )
+  body.value = canvasBody.removeAnnotation(body.value, id)
 }
 
 // Draw the working copy, so reordering and toggling read on the map at once.
@@ -427,19 +412,11 @@ function annotationProps(entry: StackAnnotation): AnnotationRowProps {
 }
 
 function patchLayer(id: string, patch: Partial<CanvasLayer>) {
-  body.value = {
-    ...body.value,
-    layers: body.value.layers.map(l =>
-      l.id === id ? ({ ...l, ...patch } as CanvasLayer) : l,
-    ),
-  }
+  body.value = canvasBody.patchLayer(body.value, id, patch)
 }
 
 function addLayer(layer: CanvasLayer) {
-  body.value = fileInDestination(
-    { ...body.value, layers: [...body.value.layers, layer] },
-    layer.id,
-  )
+  body.value = canvasBody.addLayer(body.value, layer, activeGroupId.value)
   // Show what was just added. The render pass has to put it on the map first,
   // so this waits a tick rather than racing it.
   nextTick(() => fitToLayer(props.id, layer))
@@ -447,10 +424,7 @@ function addLayer(layer: CanvasLayer) {
 
 function removeLayer(id: string) {
   if (selectedId.value === id) selectedId.value = null
-  body.value = removeFromStack(
-    { ...body.value, layers: body.value.layers.filter(l => l.id !== id) },
-    id,
-  )
+  body.value = canvasBody.removeLayer(body.value, id)
 }
 
 // ── Groups ───────────────────────────────────────────────────────────────────
@@ -481,29 +455,12 @@ const drawingTool = computed(() =>
 /** Every group, flattened with its depth, for the toolbar's picker. */
 const groupChoices = computed(() => groupOptions(stack.value))
 
-/**
- * Put something new where the user is working. A folded destination is opened
- * on the way — a mark that files itself out of sight reads as a mark lost.
- */
 function fileInDestination(next: CanvasBody, id: string): CanvasBody {
-  const destination = activeGroupId.value
-  const filed = addToStack(next, id, destination)
-  if (!destination) return filed
-  return {
-    ...filed,
-    groups: (filed.groups ?? []).map(group =>
-      group.id === destination ? { ...group, collapsed: false } : group,
-    ),
-  }
+  return canvasBody.fileInDestination(next, id, activeGroupId.value)
 }
 
 function patchGroup(id: string, patch: Partial<CanvasGroup>) {
-  body.value = {
-    ...body.value,
-    groups: (body.value.groups ?? []).map(group =>
-      group.id === id ? { ...group, ...patch } : group,
-    ),
-  }
+  body.value = canvasBody.patchGroup(body.value, id, patch)
 }
 
 /**
@@ -518,10 +475,7 @@ function addGroup() {
     visible: true,
     children: [],
   }
-  body.value = fileInDestination(
-    { ...body.value, groups: [...(body.value.groups ?? []), group] },
-    group.id,
-  )
+  body.value = canvasBody.addGroup(body.value, group, activeGroupId.value)
 }
 
 /** Ungrouping keeps what was filed in the group — see `dissolveGroup`. */
@@ -593,34 +547,8 @@ function createStyleLayer() {
   router.push({ name: AppRoute.LAYER_EDITOR_NEW, query: { canvas: props.id } })
 }
 
-/**
- * A source from the global library becomes a layer on this canvas: tiled
- * sources as a style layer, GeoJSON as a data layer pointed at the URL rather
- * than inlining it — some of these datasets are tens of megabytes.
- */
 function addLibrarySource(source: DataSourceDefinition) {
-  if (source.layer.type === 'style') {
-    addLayer({
-      id: newCanvasId('cl'),
-      kind: 'style',
-      name: source.name,
-      visible: true,
-      configuration: { ...source.layer.configuration },
-    })
-    return
-  }
-
-  addLayer({
-    id: newCanvasId('cl'),
-    kind: 'data',
-    name: source.name,
-    visible: true,
-    render: source.layer.render,
-    url: source.layer.url,
-    data: { type: 'FeatureCollection', features: [] },
-    origin: { format: 'geojson', filename: source.provider },
-    style: defaultStyleFor(source.layer.render),
-  })
+  addLayer(librarySourceLayer(source))
 }
 
 /** A file or URL the sources browser already read and parsed. */
@@ -634,25 +562,12 @@ function addImportedData(result: {
   )
   body.value = annotations.reduce(
     (next, annotation) =>
-      fileInDestination(
-        { ...next, annotations: [...(next.annotations ?? []), annotation] },
-        annotation.id,
-      ),
+      canvasBody.addAnnotation(next, annotation, activeGroupId.value),
     body.value,
   )
   if (!collection.features.length) return
 
-  const render = inferRender(countGeometries(collection))
-  addLayer({
-    id: newCanvasId('cl'),
-    kind: 'data',
-    name: result.name,
-    visible: true,
-    render,
-    data: collection,
-    origin: { format: result.format as CanvasDataOrigin['format'] },
-    style: defaultStyleFor(render),
-  })
+  addLayer(importedDataLayer(result.name, collection, result.format))
 }
 
 function openPicker(step: 'library' | 'collection' | 'route') {
@@ -724,7 +639,7 @@ const addMenuItems = computed(() => [
 useCanvasMapSettings(computed(() => body.value.mapSettings))
 
 function setMapSettings(next: CanvasMapSettings | undefined) {
-  body.value = { ...body.value, mapSettings: next }
+  body.value = canvasBody.setMapSettings(body.value, next)
 }
 
 // ── Save ─────────────────────────────────────────────────────────────────────

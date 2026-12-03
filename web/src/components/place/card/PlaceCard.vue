@@ -284,9 +284,9 @@ function onClick() {
               "
             >
               <ClockIcon :class="scale.detailIcon" class="shrink-0" />
-              <span v-if="item.openState === 'open'">{{ t('place.listItem.openNow') }}</span>
-              <span v-else-if="item.openState === 'closed'">{{ t('place.hours.closed') }}</span>
               <span v-if="item.hoursText">{{ item.hoursText }}</span>
+              <span v-else-if="item.openState === 'open'">{{ t('place.listItem.openNow') }}</span>
+              <span v-else-if="item.openState === 'closed'">{{ t('place.hours.closed') }}</span>
             </span>
           </div>
 

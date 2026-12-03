@@ -9,7 +9,8 @@ import {
 import ResponsiveDropdown, { type MenuItemDefinition } from '@/components/responsive/ResponsiveDropdown.vue'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import type { FilterDef, SortDef } from '@/lib/search/search-filters'
+import HoursFilter from '@/components/search/HoursFilter.vue'
+import { HOURS_FILTER_ID, type FilterDef, type SortDef } from '@/lib/search/search-filters'
 import type { ChipOption } from '@/components/ui/chip'
 import { computed, ref } from 'vue'
 
@@ -21,6 +22,7 @@ const props = defineProps<{
   sortBy: string
   searchContext: 'map' | 'nearby'
   hasGeolocation: boolean
+  previewHours: (value: string) => { matches: number; unlisted: number }
 }>()
 
 const emit = defineEmits<{
@@ -51,8 +53,11 @@ const sortLabel = computed(() => {
 
 // ── Filter menu items ───────────────────────────────────────────────────
 
+const menuFilterDefs = computed(() => props.filterDefs.filter(def => def.type !== 'custom'))
+const hasHoursFilter = computed(() => props.filterDefs.some(def => def.id === HOURS_FILTER_ID))
+
 const activeFilterCount = computed(() =>
-  props.filterDefs.filter(def => {
+  menuFilterDefs.value.filter(def => {
     const value = props.filterValues[def.id] ?? def.defaultValue
     if (value === null || value === undefined) return false
     if (value === def.defaultValue) return false
@@ -62,7 +67,7 @@ const activeFilterCount = computed(() =>
 )
 
 const filterMenuItems = computed<MenuItemDefinition[]>(() =>
-  props.filterDefs.map(def => {
+  menuFilterDefs.value.map(def => {
     if (def.type === 'toggle') {
       return {
         type: 'item' as const,
@@ -97,7 +102,7 @@ const filterMenuItems = computed<MenuItemDefinition[]>(() =>
 
 const activeFilterChips = computed(() => {
   const chips: { id: string; label: string; value: any; def: FilterDef }[] = []
-  for (const def of props.filterDefs) {
+  for (const def of menuFilterDefs.value) {
     const value = props.filterValues[def.id] ?? def.defaultValue
     if (value === null || value === undefined) continue
     if (value === def.defaultValue) continue
@@ -193,7 +198,7 @@ function isOptionSelected(def: FilterDef, optionValue: any): boolean {
 <template>
   <div class="flex flex-col gap-1.5">
     <!-- Row 1: Sort + Filters -->
-    <div class="flex flex-row gap-1.5 items-center overflow-visible">
+    <div class="flex flex-row flex-wrap gap-1.5 items-center overflow-visible">
       <!-- Sort -->
       <ResponsiveDropdown
         :items="sortMenuItems"
@@ -228,9 +233,16 @@ function isOptionSelected(def: FilterDef, optionValue: any): boolean {
         <span>{{ searchContext === 'nearby' ? 'Near me' : 'This area' }}</span>
       </Button>
 
+      <HoursFilter
+        v-if="hasHoursFilter"
+        :model-value="filterValues[HOURS_FILTER_ID] ?? null"
+        :preview="previewHours"
+        @update:model-value="emit('update:filter', HOURS_FILTER_ID, $event)"
+      />
+
       <!-- Filters -->
       <ResponsiveDropdown
-        v-if="filterDefs.length > 0"
+        v-if="menuFilterDefs.length > 0"
         :items="filterMenuItems"
         :open="filterOpen"
         title="Filters"

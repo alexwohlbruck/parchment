@@ -17,6 +17,7 @@ import type { QueryIntent, SearchResult } from '@/types/search.types'
 import PlaceList from '@/components/place/card/PlaceList.vue'
 import FindOnWebRow from '@/components/place/FindOnWebRow.vue'
 import FilterChips from '@/components/map/FilterChips.vue'
+import { HOURS_FILTER_ID } from '@/lib/search/search-filters'
 import ErrorMessage from '@/components/ErrorMessage.vue'
 import { useRouter } from 'vue-router'
 import { getPlaceRoute } from '@/lib/place/place-route'
@@ -79,6 +80,12 @@ let filtersRestored = false
 
 // ── URL ↔ filter/sort sync ──────────────────────────────────────────────
 
+const unlistedHoursBreak = computed(() =>
+  searchStore.unlistedHoursStart === null
+    ? null
+    : { index: searchStore.unlistedHoursStart, title: 'Hours not listed' },
+)
+
 function filtersToQuery(): Record<string, string | undefined> {
   const q: Record<string, string | undefined> = {}
 
@@ -109,6 +116,11 @@ function restoreFiltersFromQuery() {
   }
   for (const [key, raw] of Object.entries(query)) {
     if (!key.startsWith('f.') || typeof raw !== 'string') continue
+    // Links saved before hours became one filter carry `f.openNow=1`.
+    if (key === 'f.openNow') {
+      searchStore.setFilter(HOURS_FILTER_ID, 'now')
+      continue
+    }
     const filterId = key.slice(2)
     const def = searchStore.activeFilterDefs.find(d => d.id === filterId)
     if (!def) continue
@@ -693,6 +705,7 @@ watch(
         :sort-by="searchStore.sortBy"
         :search-context="searchStore.searchContext"
         :has-geolocation="hasGeolocation"
+        :preview-hours="searchStore.previewHoursFilter"
         @update:filter="searchStore.setFilter"
         @update:sort-by="searchStore.setSortBy"
         @update:search-context="searchStore.setSearchContext"
@@ -731,6 +744,7 @@ watch(
         <OfflineDataNotice v-if="isOffline && searchStore.hasResults" :text="t('offlineMaps.notice.search')" class="mb-2" />
         <PlaceList
           :places="searchStore.filteredSearchResults"
+          :section-break="unlistedHoursBreak"
           :loading="searchStore.isSearching && !searchStore.hasResults"
           :offline="isOffline && !searchStore.hasResults"
           @retry="performSearch()"

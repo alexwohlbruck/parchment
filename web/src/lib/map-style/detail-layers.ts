@@ -17,7 +17,7 @@
  */
 import type { FlavorId } from './build'
 import { SDF_BUFFER } from './sdf.mjs'
-import { POINT_SOURCE_MAXZOOM } from '../map/point-source'
+import { POINT_SOURCE_MAXZOOM } from '@/lib/map/style/point-source'
 
 /**
  * One source for every detail overlay a client reads at z≤16.

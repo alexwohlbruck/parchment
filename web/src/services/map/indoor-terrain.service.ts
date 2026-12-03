@@ -1,6 +1,6 @@
 /** Levels the terrain under each indoor venue in view, so its floors, rooms and walls all stand at one height. */
 import { frameTask } from '@/lib/map/rendering/frame-task'
-import { sourceFeatureSteps } from '@/lib/map/source-features'
+import { sourceFeatureSteps } from '@/lib/map/rendering/source-features'
 import { grownOutline, standsOnGround, venueOutlines } from '@/lib/indoor/venue-outline'
 import { terrainSampler, type TerrainSampler } from '@/lib/map-decks/ground'
 import type { Point } from '@/lib/map-decks/decks'
@@ -9,7 +9,7 @@ import { carvePads, pad, padHeight, padSamples, type Pad } from '@/lib/map-terra
 import type { FineTerrain } from '@/lib/map-style/fine-terrain'
 import { INDOOR_FLOOR_LAYER, INDOOR_MINZOOM, INDOOR_SOURCE, INDOOR_VENUE_TILES } from '@/lib/map-style/indoor-layers'
 import { TERRAIN_TILES } from '@/lib/map-style/terrain'
-import { followPaced, onViewSettled } from '@/lib/map/view-settled'
+import { followPaced, onViewSettled } from '@/lib/map/camera/view-settled'
 
 const LAYER_ID = 'indoor-terrain'
 /** Venues remembered, so panning back to one does not sample it again. */

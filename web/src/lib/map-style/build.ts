@@ -75,7 +75,7 @@ import { BASEMAP_CONTINENT_LABELS, GLOBE_CONTINENT_LABELS, GLOBE_NAMES, GLOBE_SO
 import { NEIGHBOURHOOD_SOURCE, NEIGHBOURHOOD_TILES, neighbourhoodSource, withNeighbourhoodLabels } from './neighbourhood-labels'
 import { ABORIGINAL_LANDS_SOURCE, ABORIGINAL_LANDS_TILES, aboriginalLandsSource, withAboriginalLands } from './aboriginal-lands'
 import { buildingFacadeSeed, buildingFacadeStyle } from './building-facade'
-import { FACADE_UNKNOWN } from '@/lib/map/facade-shader'
+import { FACADE_UNKNOWN } from '@/lib/map/lighting/facade-shader'
 import { themeBuildingPastels, themeBuildingTint, themeEngraved, themeGlobe, themeSky, themeTokens, themeTypography } from './themes'
 import { withChartEngraving } from './chart-engraving'
 

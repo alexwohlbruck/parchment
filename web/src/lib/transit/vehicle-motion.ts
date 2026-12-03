@@ -1,5 +1,5 @@
 /** How far, and how fast, a live vehicle may coast between GPS fixes. */
-import { bearingDeg, distanceMeters } from '@/lib/map/movement-interpolation'
+import { bearingDeg, distanceMeters } from '@/lib/map/motion/movement-interpolation'
 import type { LngLat } from '@/types/map.types'
 
 export interface VehicleFix {

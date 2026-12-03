@@ -44,7 +44,7 @@ import { setBarrelmanBuildingsReady } from './barrelman-buildings'
 import spec from './spec.json'
 import { TRANSIT_POI_CLASSES } from './transit-poi.mjs'
 import { CYCLING_SUFFIX } from './cycling.mjs'
-import { slotBeforeId } from '@/lib/map/layer-slots'
+import { slotBeforeId } from '@/lib/map/style/layer-slots'
 import {
   CYCLING_WAYS_LAYER_IDS,
   CYCLING_WAYS_SUFFIX,

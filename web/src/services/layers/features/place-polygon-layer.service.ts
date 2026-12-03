@@ -15,9 +15,8 @@ import {
   PLACE_POLYGON_FILL_LAYER_CONFIG,
   PLACE_POLYGON_STROKE_LAYER_CONFIG,
   EMPTY_PLACE_POLYGON_GEOJSON,
-  getPlacePolygonFillColor,
-  getPlacePolygonStrokeColor,
-} from '@/constants/layers'
+} from '@/lib/layers/core-layers'
+import { getPlacePolygonFillColor, getPlacePolygonStrokeColor } from '@/lib/layers/layer-colors'
 
 export function usePlacePolygonLayerService() {
   // Store the last place so we can re-apply after layer (re-)initialization

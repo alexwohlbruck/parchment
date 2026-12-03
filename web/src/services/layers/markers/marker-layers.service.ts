@@ -26,7 +26,7 @@ import { useRouteIsolationService } from '@/services/layers/features/route-isola
 import { useTripIsolationService } from '@/services/layers/features/trip-isolation.service'
 import type { FitBoundsFn } from '@/types/map.types'
 import { watch, Component, type WatchStopHandle } from 'vue'
-import { onViewSettled } from '@/lib/map/view-settled'
+import { onViewSettled } from '@/lib/map/camera/view-settled'
 
 export function useMarkerLayersService() {
   const directionsStore = useDirectionsStore()

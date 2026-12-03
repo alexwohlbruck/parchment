@@ -5,7 +5,7 @@
 import type { LngLat } from '@/types/map.types'
 import type { RouteInstruction } from '@/types/directions.types'
 import { maneuverKind, type ManeuverKind } from '@/lib/directions/maneuver'
-import { bearingDeg } from '@/lib/map/movement-interpolation'
+import { bearingDeg } from '@/lib/map/motion/movement-interpolation'
 import { angleDelta } from './spring'
 import type { CrossingWay, NavEdge, NavSegment, NavStep, StepCrossing } from './nav-route'
 import type { Passage } from './instructions/instruction.types'

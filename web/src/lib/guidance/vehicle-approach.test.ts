@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { projectLatLng } from '@/lib/map/movement-interpolation'
+import { projectLatLng } from '@/lib/map/motion/movement-interpolation'
 import { buildNavRoute, pointAt } from './nav-route'
 import { polyline } from './test-routes'
 import { approachOf, closingSpeed, hasLeft, liveDepartureMs, ridePace, retimedRun, type Approach, type BoardingPath } from './vehicle-approach'

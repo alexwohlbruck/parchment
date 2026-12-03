@@ -1,4 +1,4 @@
-import { subSolarPoint } from '@/lib/map/sun-position'
+import { subSolarPoint } from '@/lib/map/lighting/sun-position'
 
 const DEG2RAD = Math.PI / 180
 const RAD2DEG = 180 / Math.PI

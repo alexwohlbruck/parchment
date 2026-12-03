@@ -23,7 +23,7 @@ import {
 } from '@/types/map.types'
 import { TripsResponse } from '@/types/directions.types'
 import { Component } from 'vue'
-import { destroyVueMarkerElement } from '@/lib/map/vue-marker'
+import { destroyVueMarkerElement } from '@/services/map/vue-marker'
 import { mapEventBus } from '@/lib/event-bus'
 import { hapticImpact } from '@/lib/platform/haptics'
 import { liftPixels } from '@/lib/guidance/deck-lift'
@@ -33,7 +33,7 @@ import {
   mapPoiClickPolicy,
   PoiTapController,
   type PoiPointerEvent,
-} from '@/lib/map/map-poi-interaction'
+} from '@/lib/map/interaction/map-poi-interaction'
 
 export class MapStrategy {
   mapInstance: any

@@ -39,7 +39,7 @@ import {
   MEASURE_FILL_LAYER_SPEC,
   MEASURE_LINE_CASE_LAYER_SPEC,
   MEASURE_LINE_LAYER_SPEC,
-} from '@/constants/layers'
+} from '@/lib/layers/tool-layers'
 
 const mapService = useMapService()
 const mapStore = useMapStore()

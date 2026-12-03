@@ -13,10 +13,10 @@ import {
 } from '@/lib/map-style/indoor-layers'
 import { BUILDING_3D_TILES } from '@/lib/map-style/detail-layers'
 import type { FlavorId } from '@/lib/map-style/build'
-import { addImageDrawer } from '@/lib/map/missing-images'
+import { addImageDrawer } from '@/lib/map/images/missing-images'
 import { clearedBuildings, focusedVenue, replacedFixtures, replacedPlaces, shownInside, unitedIds, venueLevel, type FloorRequest, type IndoorFocus } from '@/lib/indoor/indoor-venue'
 import { INDOOR_FIXTURES_STATE } from '@/lib/map-style/fixture-layers'
-import { followPaced, onViewSettled } from '@/lib/map/view-settled'
+import { followPaced, onViewSettled } from '@/lib/map/camera/view-settled'
 
 export function attachIndoor(
   map: any,

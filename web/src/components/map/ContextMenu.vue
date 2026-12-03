@@ -37,7 +37,7 @@ import {
   mapEditorUrl,
   type ExternalMapService,
   type MapEditor,
-} from '@/lib/map/external-map-links'
+} from '@/lib/map/interaction/external-map-links'
 import { nextMeasurePoints } from '@/lib/measure/measure-click'
 import { siOpenstreetmap, siGooglemaps, siApple } from 'simple-icons/icons'
 import {

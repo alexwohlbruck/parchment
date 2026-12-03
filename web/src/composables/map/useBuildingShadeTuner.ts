@@ -13,8 +13,8 @@ import {
   setSunOverride,
   shadeLight,
   castShadow,
-} from '@/lib/map/building-shade'
-import { sunPosition } from '@/lib/map/sun-position'
+} from '@/lib/map/lighting/building-shade'
+import { sunPosition } from '@/lib/map/lighting/sun-position'
 import { buildingColor } from '@/lib/map-style/building-color.mjs'
 import { layerGroups } from '@/lib/map-style'
 import { mapEventBus } from '@/lib/event-bus'
@@ -232,7 +232,7 @@ export function useBuildingShadeTuner() {
     const f = flavor.value
     const n = (v: number) => Number(v.toFixed(3))
     const snippet = [
-      `// ${f} flavor — paste into TUNING in src/lib/map/building-shade.ts`,
+      `// ${f} flavor — paste into TUNING in src/lib/map/lighting/building-shade.ts`,
       `${f}: { shadowAlpha: ${n(state.shadowAlpha)}, aoIntensity: ${n(state.aoIntensity)}, `
         + `strength: ${n(state.strength)}, edge: ${n(state.edge)} },`,
       '',

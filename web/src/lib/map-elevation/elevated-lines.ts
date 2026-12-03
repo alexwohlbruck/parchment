@@ -5,7 +5,7 @@
  * profile off the ground rather than draped over it.
  */
 
-import { isRouteBand } from '@/lib/map/route-band'
+import { isRouteBand } from '@/lib/map/style/route-band'
 
 /** The MapLibre fork's properties, which the style spec's types do not list. */
 export const PROFILE_PROPERTY = 'line-elevation-profile'

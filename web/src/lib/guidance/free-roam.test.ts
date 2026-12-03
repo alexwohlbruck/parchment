@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { distanceMeters } from '@/lib/map/movement-interpolation'
+import { distanceMeters } from '@/lib/map/motion/movement-interpolation'
 import { buildNavRoute } from './nav-route'
 import { frameCamera } from './camera-framing'
 import type { PuckState } from './guidance-engine'

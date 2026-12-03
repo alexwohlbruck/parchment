@@ -4,7 +4,7 @@ import { Announcer, destinationSide, leadDistances, type Announcement } from './
 import { announcementText } from './phrases'
 import type { PuckState } from './guidance-engine'
 import { cityDrive, gridWalk, polyline, translator } from './test-routes'
-import { projectLatLng } from '@/lib/map/movement-interpolation'
+import { projectLatLng } from '@/lib/map/motion/movement-interpolation'
 import { speechDuration } from './speech-rate'
 import en from '@/lib/i18n/en-US.json'
 

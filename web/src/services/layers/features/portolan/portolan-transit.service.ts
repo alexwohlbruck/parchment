@@ -42,7 +42,7 @@
  *    symbols — symbols must never see the layer filters or they gate twice.
  */
 
-import { routeBandLift } from '@/lib/map/layer-slots'
+import { routeBandLift } from '@/lib/map/style/layer-slots'
 import { withElevationFormat } from '@/lib/map-elevation/elevated-lines'
 import { getVersion } from 'maplibre-gl'
 import { networkDim } from './portolan-isolation-tuning'
@@ -62,7 +62,7 @@ import {
   mergedTileTemplate,
   perFeedRegions,
 } from '@/lib/transit/portolan-merged'
-import { addImageDrawer } from '@/lib/map/missing-images'
+import { addImageDrawer } from '@/lib/map/images/missing-images'
 import router, { AppRoute } from '@/router'
 import { densifyLine } from '@/lib/geo/geo-densify'
 import { distanceToLine } from '@/lib/geo/geo-line'
@@ -108,7 +108,7 @@ import { planMounts } from './portolan-mounts'
 import { resolveRouteRef, routeRefFor,
   bareRouteId,
 } from './portolan-routes'
-import { mapPoiClickPolicy } from '@/lib/map/map-poi-interaction'
+import { mapPoiClickPolicy } from '@/lib/map/interaction/map-poi-interaction'
 import { useMapToolsStore } from '@/stores/map-tools.store'
 
 const FLAG_KEY = 'parchment.portolan-transit'

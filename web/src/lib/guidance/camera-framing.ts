@@ -3,7 +3,7 @@
 
 import { pointAt, edgeAt, type NavRoute } from './nav-route'
 import type { PuckState } from './guidance-engine'
-import { bearingDeg } from '@/lib/map/movement-interpolation'
+import { bearingDeg } from '@/lib/map/motion/movement-interpolation'
 import { angleDelta, normalizeDeg } from './spring'
 import { modeProfile } from './mode-profiles'
 import { blendAngle } from './facing'

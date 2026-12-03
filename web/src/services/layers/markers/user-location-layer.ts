@@ -22,13 +22,13 @@ import {
   buildTrack,
   predict,
   type Track,
-} from '@/lib/map/movement-interpolation'
-import { markerStep } from '@/lib/map/marker-pace'
+} from '@/lib/map/motion/movement-interpolation'
+import { markerStep } from '@/lib/map/motion/marker-pace'
 import {
   register as registerTick,
   requestTick,
   type Tick,
-} from '@/lib/map/animation-scheduler'
+} from '@/lib/map/motion/animation-scheduler'
 import UserLocationMarker from '@/components/map/markers/UserLocationMarker.vue'
 import { deckLiftAt } from '@/services/guidance/deck-lift.service'
 import { guidanceEngine } from '@/services/guidance/guidance-engine.service'

@@ -1,7 +1,7 @@
 // Ground truth → what a phone reports: correlated position error, wandering
 // accuracy, dropouts, bad fixes, noisy speed and course.
 
-import { projectLatLng } from '@/lib/map/movement-interpolation'
+import { projectLatLng } from '@/lib/map/motion/movement-interpolation'
 import type { GpxPoint } from './gpx-parser'
 
 export interface FixModel {

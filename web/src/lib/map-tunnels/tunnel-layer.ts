@@ -11,7 +11,7 @@
  *
  * Only drawn with the terrain on, from street zoom; the flat tunnels below it.
  */
-import { styleLight } from '@/lib/map/style-light'
+import { styleLight } from '@/lib/map/lighting/style-light'
 import { MercatorCoordinate } from 'maplibre-gl'
 import { translate } from '@/lib/map-objects/object-layer'
 import { along, holds, type Bounds, type Mesh, type Point } from '@/lib/map-decks/decks'
@@ -19,8 +19,8 @@ import { BANK, footprint, type Footprint } from '@/lib/map-terrain/carve'
 import { cutCarving, type TerrainCarver } from '@/lib/map-terrain/carver'
 import { bindMesh, deleteMesh, linkMeshProgram, uploadMesh, useMeshProgram, type MeshBuffers } from '@/lib/map-decks/mesh-program'
 import { MeshShadow } from '@/lib/map-decks/mesh-shadow'
-import { liveBuildingShade } from '@/lib/map/building-shade'
-import type { SunFrame } from '@/lib/map/sun-shadow'
+import { liveBuildingShade } from '@/lib/map/lighting/building-shade'
+import type { SunFrame } from '@/lib/map/lighting/sun-shadow'
 import type { DeckPalette } from '@/lib/map-decks/deck.types'
 import { TUNNEL_MIN_ZOOM } from './flat-tunnels'
 import { FINE_TERRAIN_MAXZOOM } from '@/lib/map-style/terrain'
@@ -28,7 +28,7 @@ import type { FineTerrain } from '@/lib/map-style/fine-terrain'
 import { readCutTile } from './cut-tile'
 import { bedCarving, type ServedBed } from '@/lib/map-terrain/road-beds'
 import { HEADWALL as HEADWALL_DEPTH, KERB, MARGIN, headwallFrame, joinHeadwalls, portalMesh, truncate, type BoreKind, type Headwall, type ServedCut } from './tunnels'
-import { onViewSettled } from '@/lib/map/view-settled'
+import { onViewSettled } from '@/lib/map/camera/view-settled'
 
 const REBASE = 1e-3
 /** Milliseconds a rebuild waits after a tile event, so a burst of them is read at once. */

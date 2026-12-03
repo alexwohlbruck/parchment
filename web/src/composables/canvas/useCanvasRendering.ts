@@ -23,7 +23,7 @@
  * it, so a render pass that rebuilds everything is one the user can feel.
  */
 
-import { withEmissive } from '@/lib/map/mapbox-style-compat'
+import { withEmissive } from '@/lib/map/style/mapbox-style-compat'
 import { onScopeDispose, watch, type ComputedRef } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useMapStore } from '@/stores/map.store'
@@ -44,9 +44,9 @@ import {
   buildSavedPlacesGeoJSON,
   savedPlaceIconSpecs,
   type CollectionStyle,
-} from '@/lib/map/saved-places-features'
-import { ensureIconImages } from '@/lib/map/map-icon-images'
-import { resolveSpecBounds } from '@/lib/layer-editor/bounds'
+} from '@/lib/layers/saved-places-features'
+import { ensureIconImages } from '@/lib/map/images/map-icon-images'
+import { resolveSpecBounds } from '@/lib/layers/editor/bounds'
 import {
   annotationIconSpecs,
   annotationMarkerSpecs,
@@ -74,7 +74,7 @@ import {
   MARKER_CIRCLE_RADIUS,
   MARKER_CONTRAST_COLOR,
   MARKER_ICON_SIZE,
-} from '@/constants/layers'
+} from '@/lib/layers/core-layers'
 
 /**
  * The bare glyph a `disc` pin wears, under the same image-id scheme saved

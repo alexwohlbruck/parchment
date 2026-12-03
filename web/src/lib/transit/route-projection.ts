@@ -4,7 +4,7 @@ import {
   buildPolylineDistances,
   distanceMeters,
   snapToPolyline,
-} from '@/lib/map/movement-interpolation'
+} from '@/lib/map/motion/movement-interpolation'
 import type { TransitVehiclePosition } from '@/types/multimodal.types'
 import type { RouteDetailStop, VehicleOnRoute } from '@/types/transit.types'
 

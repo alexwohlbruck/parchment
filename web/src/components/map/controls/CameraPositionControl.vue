@@ -9,7 +9,7 @@ import { ControlVisibility } from '@/types/map.types'
 import {
   formatCameraReadout,
   formatCameraReadoutText,
-} from '@/lib/map/map-camera'
+} from '@/lib/map/camera/map-camera'
 import CopyButton from '@/components/CopyButton.vue'
 import { useResponsive } from '@/composables/useResponsive'
 

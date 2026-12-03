@@ -8,7 +8,7 @@
  * on every load and has no seams; each tile piece plants only inside its own
  * tile, so an area split across tiles is never planted twice.
  */
-import { sourceFeatures, sourceFeatureSteps } from '@/lib/map/source-features'
+import { sourceFeatures, sourceFeatureSteps } from '@/lib/map/rendering/source-features'
 import { SOURCE as BASEMAP_SOURCE } from '@/lib/map-style/build'
 import { DETAIL_SOURCE, OBJECT_AREA_TILES, PARKING_TILES, PITCH_TILES } from '@/lib/map-style/detail-layers'
 import type { ObjectInstance, ObjectSourceSpec } from './object-layer'

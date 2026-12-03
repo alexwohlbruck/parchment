@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { dayNightOpacity, globeSunDirection } from './daynight'
-import { subSolarPoint, sunPosition } from '@/lib/map/sun-position'
+import { subSolarPoint, sunPosition } from '@/lib/map/lighting/sun-position'
 
 describe('solar globe coordinates', () => {
   it('places the overhead sun at the seasonal latitude', () => {

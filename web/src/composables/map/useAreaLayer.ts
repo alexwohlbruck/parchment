@@ -6,7 +6,7 @@ import { useThemeStore } from '@/stores/theme.store'
 import { mapEventBus } from '@/lib/event-bus'
 import { themeHslToHex } from '@/lib/color/color-convert'
 import { getThemeColorHex } from '@/lib/color/theme-color'
-import { AREA_FILL_LAYER_SPEC, AREA_LINE_LAYER_SPEC } from '@/constants/layers'
+import { AREA_FILL_LAYER_SPEC, AREA_LINE_LAYER_SPEC } from '@/lib/layers/tool-layers'
 
 export interface AreaLayerIds {
   source: string

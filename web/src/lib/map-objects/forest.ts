@@ -3,7 +3,7 @@
  * than the street trees of `trees.ts`, kept off the roads, paths, buildings and
  * water that run through them. See `planting.ts` for how an area is planted.
  */
-import { sourceFeatures } from '@/lib/map/source-features'
+import { sourceFeatures } from '@/lib/map/rendering/source-features'
 import { SOURCE as BASEMAP_SOURCE } from '@/lib/map-style/build'
 import { DETAIL_SOURCE, WOOD_TILES } from '@/lib/map-style/detail-layers'
 import models from './models.json'

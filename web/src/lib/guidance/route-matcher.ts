@@ -2,7 +2,7 @@
 // other pass can't win by being geometrically closer.
 
 import type { LngLat } from '@/types/map.types'
-import { distanceMeters, bearingDeg } from '@/lib/map/movement-interpolation'
+import { distanceMeters, bearingDeg } from '@/lib/map/motion/movement-interpolation'
 import { projectOntoSegment, segmentIndexAt, type NavRoute } from './nav-route'
 import { angleDelta } from './spring'
 

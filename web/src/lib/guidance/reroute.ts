@@ -1,5 +1,5 @@
 import type { LngLat } from '@/types/map.types'
-import { projectLatLng } from '@/lib/map/movement-interpolation'
+import { projectLatLng } from '@/lib/map/motion/movement-interpolation'
 import type { NavSegmentInput } from './nav-route'
 
 /** Start the new route where the traveller will be, so it doesn't open behind them. */

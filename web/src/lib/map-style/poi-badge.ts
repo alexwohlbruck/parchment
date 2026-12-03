@@ -25,7 +25,7 @@
  */
 import { sdfDistance, SDF_BUFFER } from './sdf.mjs'
 import { MARKER_BADGE_RING_WIDTH } from '@/lib/map-marker/marker-metrics.mjs'
-import { addImageDrawer, type MissingImageHost } from '@/lib/map/missing-images'
+import { addImageDrawer, type MissingImageHost } from '@/lib/map/images/missing-images'
 
 /** Marks an image the sprite cannot supply and this module has to build. */
 export const POI_BADGE_PREFIX = 'poi|'

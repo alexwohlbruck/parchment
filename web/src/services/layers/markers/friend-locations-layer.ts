@@ -35,13 +35,13 @@ import {
   predict,
   STALENESS_CAP_SEC,
   type Track,
-} from '@/lib/map/movement-interpolation'
-import { markerStep } from '@/lib/map/marker-pace'
+} from '@/lib/map/motion/movement-interpolation'
+import { markerStep } from '@/lib/map/motion/marker-pace'
 import {
   register as registerTick,
   requestTick,
   type Tick,
-} from '@/lib/map/animation-scheduler'
+} from '@/lib/map/motion/animation-scheduler'
 import FriendLocationMarker from '@/components/map/markers/FriendLocationMarker.vue'
 
 export class FriendLocationsLayer extends BaseMarkerLayer {

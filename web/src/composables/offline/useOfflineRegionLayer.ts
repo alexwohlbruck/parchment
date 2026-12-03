@@ -4,11 +4,7 @@ import { useMapPoiClickSuppression } from '@/composables/map/useMapPoiClickSuppr
 import { whenMapReady } from '@/composables/map/whenMapReady'
 import { useMapService } from '@/services/map/map.service'
 import { useOfflineStore } from '@/stores/offline.store'
-import {
-  OFFLINE_REGIONS_FILL_LAYER_ID,
-  OFFLINE_REGIONS_LINE_LAYER_ID,
-  OFFLINE_REGIONS_SOURCE_ID,
-} from '@/constants/layers'
+import { OFFLINE_REGIONS_FILL_LAYER_ID, OFFLINE_REGIONS_LINE_LAYER_ID, OFFLINE_REGIONS_SOURCE_ID } from '@/lib/layers/tool-layers'
 import type { Bounds } from '@/types/offline.types'
 
 const OPACITY = 0.1

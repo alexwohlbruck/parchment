@@ -54,7 +54,7 @@ import {
   ISOCHRONE_FILL_LAYER_ID,
   ISOCHRONE_LINE_LAYER_ID,
   ISOCHRONE_SOURCE_ID,
-} from '@/constants/layers'
+} from '@/lib/layers/tool-layers'
 import MeasureDot from './MeasureDot.vue'
 import MeasureExportActions from './MeasureExportActions.vue'
 import MeasureToolPanel from './MeasureToolPanel.vue'

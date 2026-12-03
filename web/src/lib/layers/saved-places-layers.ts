@@ -23,7 +23,7 @@ import {
 } from '@/types/map.types'
 import type { Bookmark, Collection } from '@/types/library.types'
 import { collectionIcon } from '@/lib/library/collection-display'
-import { BOOKMARKS_SOURCE_ID, BOOKMARKS_CIRCLES_LAYER_ID } from '@/constants/layers'
+import { BOOKMARKS_SOURCE_ID, BOOKMARKS_CIRCLES_LAYER_ID } from '@/lib/layers/core-layers'
 
 export const SAVED_PLACES_GROUP_ID = 'virtual:saved-places'
 export const COLLECTION_LAYER_PREFIX = 'virtual:collection:'

@@ -25,7 +25,7 @@ import { missCandidates, type MissScenario } from './miss-scenarios'
 import { MISSED_GRACE_MS, rideStops } from '@/lib/guidance/transit-progress'
 import { isAboard } from '@/lib/guidance/guidance-layout'
 import { pointAt, type NavRoute } from '@/lib/guidance/nav-route'
-import { distanceMeters } from '@/lib/map/movement-interpolation'
+import { distanceMeters } from '@/lib/map/motion/movement-interpolation'
 import type { LngLat } from '@/types/map.types'
 
 const props = defineProps<{

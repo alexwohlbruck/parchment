@@ -19,7 +19,7 @@
 
 import type { Bookmark, DecryptedPoint } from '@/types/library.types'
 import type { SavedPlacesVisibility } from './saved-places-layers'
-import type { MapIconSpec } from './map-icon-images'
+import type { MapIconSpec } from '@/lib/map/images/map-icon-images'
 import {
   FREQUENT_META,
   isCanonicalFrequent,

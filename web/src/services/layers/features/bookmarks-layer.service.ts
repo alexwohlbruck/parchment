@@ -23,17 +23,17 @@ import { useCollectionsService } from '@/services/library/collections.service'
 import { useLayersStore } from '@/stores/layers.store'
 import { useMapToolsStore } from '@/stores/map-tools.store'
 import type { Layer } from '@/types/map.types'
-import { ensureIconImages } from '@/lib/map/map-icon-images'
+import { ensureIconImages } from '@/lib/map/images/map-icon-images'
 import { themeColorToHex } from '@/lib/color/theme-color'
 import { getPlaceRouteFromExternalIds } from '@/lib/place/place-route'
-import { mapPoiClickPolicy } from '@/lib/map/map-poi-interaction'
+import { mapPoiClickPolicy } from '@/lib/map/interaction/map-poi-interaction'
 import {
   selectSavedPlaces,
   buildSavedPlacesGeoJSON,
   savedPlaceIconSpecs,
   type SavedPlace,
   type CollectionStyle,
-} from '@/lib/map/saved-places-features'
+} from '@/lib/layers/saved-places-features'
 import {
   BOOKMARKS_SOURCE_ID,
   BOOKMARKS_CIRCLES_LAYER_ID,
@@ -41,8 +41,8 @@ import {
   BOOKMARKS_CIRCLES_LAYER_CONFIG,
   BOOKMARKS_ICONS_LAYER_CONFIG,
   EMPTY_BOOKMARKS_GEOJSON,
-} from '@/constants/layers'
-import { POINT_SOURCE_MAXZOOM } from '@/lib/map/point-source'
+} from '@/lib/layers/core-layers'
+import { POINT_SOURCE_MAXZOOM } from '@/lib/map/style/point-source'
 
 const LAYER_CONFIGS = [
   BOOKMARKS_CIRCLES_LAYER_CONFIG,

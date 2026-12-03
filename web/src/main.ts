@@ -22,7 +22,7 @@ import { MotionPlugin } from '@vueuse/motion'
 import VueVirtualScroller from 'vue-virtual-scroller'
 import { initVaulChromeWorkaround } from '@/components/sheet/vaul-chrome-workaround'
 import { setupPWA } from '@/lib/platform/pwa'
-import { setMarkerAppContext } from '@/lib/map/vue-marker'
+import { setMarkerAppContext } from '@/services/map/vue-marker'
 import { prefetchRouteChunks } from '@/router/chunk-prefetch'
 import '@/services/library/sync-bootstrap'
 

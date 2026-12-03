@@ -1,7 +1,7 @@
 // Whether another way to finish the segment is worth offering mid-trip.
 
 import type { LngLat } from '@/types/map.types'
-import { distanceMeters } from '@/lib/map/movement-interpolation'
+import { distanceMeters } from '@/lib/map/motion/movement-interpolation'
 import { distanceAlong, pointAt, type NavRoute } from './nav-route'
 
 export interface RouteMetrics {

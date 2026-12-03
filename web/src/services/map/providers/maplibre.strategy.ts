@@ -1,5 +1,5 @@
 import { MOON_ATTRIBUTION } from '@/lib/map-globe/moon'
-import { onRotationGestureSettled } from '@/lib/map/rotation-gesture'
+import { onRotationGestureSettled } from '@/lib/map/camera/rotation-gesture'
 import { CLOUDS_ATTRIBUTION } from '@/lib/map-globe/clouds'
 import { attachPoiElevation } from '@/services/map/poi-elevation.service'
 import { attachBridgeLabels } from '@/services/map/bridge-labels.service'
@@ -67,21 +67,21 @@ import {
 } from '@/types/map.types'
 
 import { mapEventBus } from '@/lib/event-bus'
-import { mapPoiClickPolicy } from '@/lib/map/map-poi-interaction'
-import { mapboxLayerToMaplibreLayer } from '@/lib/map/mapbox-style-compat'
-import { parsePlanetilerOsmId } from '@/lib/map/osm-feature-id'
+import { mapPoiClickPolicy } from '@/lib/map/interaction/map-poi-interaction'
+import { mapboxLayerToMaplibreLayer } from '@/lib/map/style/mapbox-style-compat'
+import { parsePlanetilerOsmId } from '@/lib/map/interaction/osm-feature-id'
 import { useMapStore } from '@/stores/map.store'
 import { useMapToolsStore } from '@/stores/map-tools.store'
 import { createPegmanLayers, updatePegmanData } from '@/lib/street-view/pegman'
 import { TripGroup } from '@/services/map/providers/layer-group'
 import { GUIDANCE_ROUTE_SOURCE } from '@/services/guidance/guidance-route-layer'
 import { Component, watch } from 'vue'
-import { createVueMarkerElement } from '@/lib/map/vue-marker'
+import { createVueMarkerElement } from '@/services/map/vue-marker'
 import { useThemeStore } from '@/stores/theme.store'
 import { useCategoryPaletteStore } from '@/stores/category-palette.store'
 import { usePowerStore } from '@/stores/power.store'
 import { mapRenderBudget, type MapRenderBudget } from '@/lib/power/power-saver'
-import { createFrameCap } from '@/lib/map/frame-cap'
+import { createFrameCap } from '@/lib/map/camera/frame-cap'
 import {
   buildMapStyle,
   buildRoadsOnlyStyle,
@@ -149,7 +149,7 @@ const BASEMENT_BUILDING_OPACITY = 0
 const BASEMENT_SURFACE_OPACITY = 0.22
 
 type PaintProperty = Parameters<MaplibreMap['setPaintProperty']>[1]
-import { isOverlay, slotBeforeId } from '@/lib/map/layer-slots'
+import { isOverlay, slotBeforeId } from '@/lib/map/style/layer-slots'
 import {
   ObjectLayer,
   OBJECT_MODEL_PACK,
@@ -188,10 +188,10 @@ import {
   castShadow,
   removeBuildingShade,
   shadowCasters,
-} from '@/lib/map/building-shade'
-import { shadowStrength } from '@/lib/map/shadow-mode'
+} from '@/lib/map/lighting/building-shade'
+import { shadowStrength } from '@/lib/map/lighting/shadow-mode'
 import { setFrameTaskBudget } from '@/lib/map/rendering/frame-task'
-import { onViewSettled } from '@/lib/map/view-settled'
+import { onViewSettled } from '@/lib/map/camera/view-settled'
 /** Milliseconds of each frame the map's background tasks share, at rest and while the camera moves. */
 const RESTING_TASK_BUDGET = 4
 const MOVING_TASK_BUDGET = 2

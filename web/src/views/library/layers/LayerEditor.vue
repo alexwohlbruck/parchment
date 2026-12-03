@@ -26,9 +26,9 @@ import {
   validateDraft,
   withGeneratedIds,
   type LayerDraft,
-} from '@/lib/layer-editor/draft'
-import type { ImportCandidate } from '@/lib/layer-editor/import'
-import { candidateToDraft } from '@/lib/layer-editor/import'
+} from '@/lib/layers/editor/draft'
+import type { ImportCandidate } from '@/lib/layers/editor/import'
+import { candidateToDraft } from '@/lib/layers/editor/import'
 import DetailPanelLayout from '@/components/sheet/layouts/DetailPanelLayout.vue'
 import SourceForm from '@/components/library/layers/editor/SourceForm.vue'
 import StyleForm from '@/components/library/layers/editor/StyleForm.vue'

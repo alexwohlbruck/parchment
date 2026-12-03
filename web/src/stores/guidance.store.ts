@@ -63,7 +63,7 @@ import { usePowerStore } from '@/stores/power.store'
 import { requestMotionPermission } from '@/services/guidance/position-source'
 import { holdScreenAwake, releaseScreenAwake } from '@/services/guidance/wake-lock'
 import { useGeolocationService } from '@/services/geolocation.service'
-import { distanceMeters } from '@/lib/map/movement-interpolation'
+import { distanceMeters } from '@/lib/map/motion/movement-interpolation'
 import {
   HazardWatch,
   horizonSegment,

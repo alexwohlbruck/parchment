@@ -4,7 +4,7 @@
  * `building-shade.ts`.
  */
 import { linkProgram, programReady } from '@/lib/map/rendering/gl-program'
-import { lightAbout, type SunFrame } from '@/lib/map/sun-shadow'
+import { lightAbout, type SunFrame } from '@/lib/map/lighting/sun-shadow'
 import type { Point } from './decks'
 
 const DEPTH_VS = `#version 300 es

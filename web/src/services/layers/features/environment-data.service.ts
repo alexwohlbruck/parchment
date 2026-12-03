@@ -1,6 +1,6 @@
 import type { MapStrategy } from '@/services/map/providers/map.strategy'
 import { api } from '@/lib/api'
-import { onViewSettled } from '@/lib/map/view-settled'
+import { onViewSettled } from '@/lib/map/camera/view-settled'
 
 /**
  * Feeds the Environment vector layers (declared as default-layer templates that

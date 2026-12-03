@@ -2,7 +2,7 @@
 import { CAMPUS_TILES, DETAIL_SOURCE } from '@/lib/map-style/detail-layers'
 import { CAMPUS_STATE, campusTakeovers, firstVisibleZoom } from '@/lib/map-style/campus-labels'
 import { BASEMAP_POI_LAYER, SOURCE as BASEMAP_SOURCE } from '@/lib/map-style/build'
-import { followPaced, isFollowing, onViewSettled } from '@/lib/map/view-settled'
+import { followPaced, isFollowing, onViewSettled } from '@/lib/map/camera/view-settled'
 
 type Feature = { id?: string | number; properties?: Record<string, unknown> }
 

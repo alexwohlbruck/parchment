@@ -10,7 +10,7 @@
 import type { Feature, FeatureCollection, Geometry, Position } from 'geojson'
 import { MapEngine } from '@/types/map.types'
 import { OCCLUSION_PROPERTY, PROFILE_PROPERTY } from '@/lib/map-elevation/elevated-lines'
-import { withEmissive } from '@/lib/map/mapbox-style-compat'
+import { withEmissive } from '@/lib/map/style/mapbox-style-compat'
 
 const PROFILE_KEY = 'groundProfile'
 

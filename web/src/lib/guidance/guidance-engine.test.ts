@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { distanceMeters, projectLatLng } from '@/lib/map/movement-interpolation'
+import { distanceMeters, projectLatLng } from '@/lib/map/motion/movement-interpolation'
 import { synthesizeDrive } from '@/dev/gpx-simulator/route-drive'
 import { FixNoise, REALISTIC_FIX_MODEL } from '@/dev/gpx-simulator/fix-model'
 import { pointAtTime } from '@/dev/gpx-simulator/gpx-parser'

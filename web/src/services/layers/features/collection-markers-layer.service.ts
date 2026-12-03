@@ -12,9 +12,9 @@ import { themeColorToHex } from '@/lib/color/theme-color'
 import { ensureMarkerImage, markerImageId, type PlaceMark } from '@/lib/map-marker'
 import { ensurePoiBadge, spriteLoaded } from '@/lib/map-style/badge-art'
 import { poiBadgeTint } from '@/lib/map-style/build'
-import { basemapPoiLook, type BasemapPoiLook } from '@/lib/map/basemap-poi-look'
+import { basemapPoiLook, type BasemapPoiLook } from '@/lib/map/style/basemap-poi-look'
 import { getPlaceRouteFromExternalIds } from '@/lib/place/place-route'
-import { mapPoiClickPolicy } from '@/lib/map/map-poi-interaction'
+import { mapPoiClickPolicy } from '@/lib/map/interaction/map-poi-interaction'
 import {
   buildCollectionMarkersGeoJSON,
   collectionMarkerColor,
@@ -30,8 +30,8 @@ import {
   COLLECTION_LABELS_LAYER_CONFIG,
   collectionLabelPaint,
   poiLabelLayout,
-} from '@/constants/layers'
-import { POINT_SOURCE_MAXZOOM } from '@/lib/map/point-source'
+} from '@/lib/layers/core-layers'
+import { POINT_SOURCE_MAXZOOM } from '@/lib/map/style/point-source'
 
 const LAYER_IDS = [COLLECTION_MARKERS_LAYER_ID, COLLECTION_LABELS_LAYER_ID]
 

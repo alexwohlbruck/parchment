@@ -19,7 +19,7 @@
  */
 import { BUILDING_3D_TILES, COASTER_TRACK_TILES } from '@/lib/map-style/detail-layers'
 import { coveredNear, type Coverage } from './landmark-coverage'
-import { FACADE_FLAVOR, type FacadeFlavor } from '@/lib/map/facade-shader'
+import { FACADE_FLAVOR, type FacadeFlavor } from '@/lib/map/lighting/facade-shader'
 import { hsl } from '@/lib/map-decks/palette'
 import { themeTokens } from '@/lib/map-style/themes'
 import type { FlavorId } from '@/lib/map-style/build'

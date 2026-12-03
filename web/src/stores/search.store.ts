@@ -15,7 +15,7 @@ import {
   type SortContext,
   type FieldDefinition,
 } from '@/lib/search/search-filters'
-import { resolveMapCenter } from '@/lib/map/map-camera'
+import { resolveMapCenter } from '@/lib/map/camera/map-camera'
 import { matchesHoursFilter, parseHoursFilter, type HoursFilter } from '@/lib/search/hours-filter'
 
 export const useSearchStore = defineStore('search', () => {

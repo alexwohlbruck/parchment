@@ -5,7 +5,7 @@ import {
   groupsWithLayers,
   mainReorderableItems,
   ungroupedLayers,
-} from '@/lib/map/layer-tree'
+} from '@/lib/layers/layer-tree'
 import type { Layer, LayerGroup } from '@/types/map.types'
 
 const layer = (id: string, order: number, groupId?: string, isSubLayer = false) =>

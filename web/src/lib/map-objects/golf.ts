@@ -1,5 +1,5 @@
 /** Flagsticks on golf greens, from barrelman's `golf_features`. */
-import { sourceFeatures } from '@/lib/map/source-features'
+import { sourceFeatures } from '@/lib/map/rendering/source-features'
 import { booleanPointInPolygon } from '@turf/turf'
 import { DETAIL_SOURCE, GOLF_FLAG_MINZOOM, GOLF_TILES } from '@/lib/map-style/detail-layers'
 import type { ObjectInstance, ObjectSourceSpec } from './object-layer'

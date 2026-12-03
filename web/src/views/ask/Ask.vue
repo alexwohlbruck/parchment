@@ -20,11 +20,7 @@ import { boundsOfPoints } from '@/lib/geo/map-bounds'
 import { useAreaLayer } from '@/composables/map/useAreaLayer'
 import { useAskContext } from '@/composables/ask/useAskContext'
 import { useAskTripPreview } from '@/composables/ask/useAskTripPreview'
-import {
-  ASK_REACH_FILL_LAYER_ID,
-  ASK_REACH_LINE_LAYER_ID,
-  ASK_REACH_SOURCE_ID,
-} from '@/constants/layers'
+import { ASK_REACH_FILL_LAYER_ID, ASK_REACH_LINE_LAYER_ID, ASK_REACH_SOURCE_ID } from '@/lib/layers/tool-layers'
 import { formatResetDay } from '@/lib/ask/ask-quota'
 import AskExchange from '@/components/ask/AskExchange.vue'
 import AskComposer from '@/components/ask/AskComposer.vue'

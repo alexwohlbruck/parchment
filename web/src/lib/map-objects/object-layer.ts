@@ -31,19 +31,19 @@
  * Objects are read from the same vector source their flat form is drawn from,
  * so the two cannot disagree about what exists.
  */
-import { styleLight } from '@/lib/map/style-light'
+import { styleLight } from '@/lib/map/lighting/style-light'
 import { Births, GRACE_SECONDS, GROW_SECONDS } from './births'
-import { sourceFeatureSteps } from '@/lib/map/source-features'
-import { ghostBlend } from '@/lib/map/ghost-blend'
+import { sourceFeatureSteps } from '@/lib/map/rendering/source-features'
+import { ghostBlend } from '@/lib/map/lighting/ghost-blend'
 import { MercatorCoordinate, type OcclusionFrame } from 'maplibre-gl'
 import type { GlbModel } from './glb.mjs'
 import { PHASE_SPREAD, RAMP, STOPS, phaseOf, plantYear, rampAt, type Deciduous, type SeasonRamp } from './seasons'
 import { GOLF_FLAG_MIN_PITCH as FLUTTER_MIN_PITCH } from '@/lib/map-style/detail-layers'
-import { bindSun, lightAbout, SUN_SHADOW_GLSL, SUN_SHADOW_UNIFORMS, type SunFrame } from '@/lib/map/sun-shadow'
-import { liveBuildingShade } from '@/lib/map/building-shade'
-import { billboardScale, bindLights, groundShare, LAMP_LIGHT_GLSL, LAMP_LIGHT_UNIFORMS, LightPools, type GroundLights } from '@/lib/map/lamp-light'
+import { bindSun, lightAbout, SUN_SHADOW_GLSL, SUN_SHADOW_UNIFORMS, type SunFrame } from '@/lib/map/lighting/sun-shadow'
+import { liveBuildingShade } from '@/lib/map/lighting/building-shade'
+import { billboardScale, bindLights, groundShare, LAMP_LIGHT_GLSL, LAMP_LIGHT_UNIFORMS, LightPools, type GroundLights } from '@/lib/map/lighting/lamp-light'
 import { LazyProgram, type Uniforms } from '@/lib/map/rendering/gl-program'
-import { followPaced, isFollowing, onViewSettled } from '@/lib/map/view-settled'
+import { followPaced, isFollowing, onViewSettled } from '@/lib/map/camera/view-settled'
 
 /** The suffix `build-3d-objects.mjs` puts on every cheap variant. */
 export const FAR_SUFFIX = '-far'

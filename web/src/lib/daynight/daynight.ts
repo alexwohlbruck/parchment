@@ -1,5 +1,5 @@
 import type { ExpressionSpecification } from 'maplibre-gl'
-import { subSolarPoint } from '@/lib/map/sun-position'
+import { subSolarPoint } from '@/lib/map/lighting/sun-position'
 
 export const DAYNIGHT_LAYER_ID = 'daynight-overlay'
 export const DAYNIGHT_SOURCE_ID = 'daynight'

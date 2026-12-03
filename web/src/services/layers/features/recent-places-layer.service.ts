@@ -19,8 +19,8 @@ import { ensureMarkerImage, markerImageId, type PlaceMark } from '@/lib/map-mark
 import { poiBadgeColors } from '@/lib/map-style/build'
 import { ensurePoiBadge, spriteLoaded } from '@/lib/map-style/badge-art'
 import { getPlaceRoute } from '@/lib/place/place-route'
-import { mapPoiClickPolicy } from '@/lib/map/map-poi-interaction'
-import { basemapPoiLook, type BasemapPoiLook } from '@/lib/map/basemap-poi-look'
+import { mapPoiClickPolicy } from '@/lib/map/interaction/map-poi-interaction'
+import { basemapPoiLook, type BasemapPoiLook } from '@/lib/map/style/basemap-poi-look'
 import {
   RECENT_PLACES_TOGGLE_ID,
   buildRecentPlacesGeoJSON,
@@ -35,8 +35,8 @@ import {
   RECENT_PLACES_LAYER_CONFIG,
   RECENT_PLACES_OWN_LAYOUT,
   recentPlacesPaint,
-} from '@/constants/layers'
-import { POINT_SOURCE_MAXZOOM } from '@/lib/map/point-source'
+} from '@/lib/layers/core-layers'
+import { POINT_SOURCE_MAXZOOM } from '@/lib/map/style/point-source'
 
 function isPlaceRoute(name: unknown): boolean {
   return [

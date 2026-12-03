@@ -1,11 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import type { LngLat } from '@/types/map.types'
-import {
-  MEASURE_SOURCE_ID,
-  MEASURE_LAYER_ID,
-  MEASURE_POINTS_LAYER_ID,
-} from '@/constants/layers'
+import { MEASURE_SOURCE_ID, MEASURE_LAYER_ID, MEASURE_POINTS_LAYER_ID } from '@/lib/layers/tool-layers'
 import { useIsochroneStore } from '@/stores/isochrone.store'
 
 export type MapToolId = 'none' | 'measure' | 'radius' | 'isochrone'

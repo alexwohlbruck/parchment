@@ -7,7 +7,7 @@
  */
 import type { FlavorId } from './build'
 import { SOURCE } from './build'
-import { FACADE_STYLE } from '@/lib/map/facade-shader'
+import { FACADE_STYLE } from '@/lib/map/lighting/facade-shader'
 import { DETAIL_COLORS } from './detail-layers'
 
 export const SEA_PATTERN = 'chart-sea'

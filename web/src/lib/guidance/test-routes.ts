@@ -1,4 +1,4 @@
-import { projectLatLng } from '@/lib/map/movement-interpolation'
+import { projectLatLng } from '@/lib/map/motion/movement-interpolation'
 import type { LngLat } from '@/types/map.types'
 import { buildNavRoute, type NavRoute, type NavSegmentInput } from './nav-route'
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { distanceMeters, projectLatLng } from '@/lib/map/movement-interpolation'
+import { distanceMeters, projectLatLng } from '@/lib/map/motion/movement-interpolation'
 import { maneuverKind } from '@/lib/directions/maneuver'
 import {
   bearingAt,

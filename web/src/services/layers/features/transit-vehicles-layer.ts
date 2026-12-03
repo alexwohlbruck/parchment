@@ -34,7 +34,7 @@ import {
   clamp,
   MIN_DR_SPEED,
   type PolylineDistances,
-} from '@/lib/map/movement-interpolation'
+} from '@/lib/map/motion/movement-interpolation'
 import {
   alongTrack,
   arrivalSpeed,
@@ -52,7 +52,7 @@ import {
   register as registerTick,
   requestTick,
   type Tick,
-} from '@/lib/map/animation-scheduler'
+} from '@/lib/map/motion/animation-scheduler'
 import TransitVehicleMarker from '@/components/map/markers/TransitVehicleMarker.vue'
 import type { TransitVehiclePosition } from '@/types/multimodal.types'
 

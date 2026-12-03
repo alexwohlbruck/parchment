@@ -1,4 +1,4 @@
-import type { BasemapPoiLook } from '@/lib/map/basemap-poi-look'
+import type { BasemapPoiLook } from '@/lib/map/style/basemap-poi-look'
 import {
   LayerType,
   MapEngine,
@@ -8,7 +8,7 @@ import type { Layer } from '@/types/map.types'
 import {
   getPlacePolygonFillColor,
   getPlacePolygonStrokeColor,
-} from './helpers'
+} from './layer-colors'
 import { getCustomColorTint } from '@/lib/color/color-tint'
 import {
   markerGlyphSizeForRadius,

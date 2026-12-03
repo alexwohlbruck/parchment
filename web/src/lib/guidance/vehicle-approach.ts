@@ -1,7 +1,7 @@
 // When the vehicle a rider is waiting for really reaches their stop, judged
 // from where it is rather than from the time the feed predicts.
 
-import { distanceMeters } from '@/lib/map/movement-interpolation'
+import { distanceMeters } from '@/lib/map/motion/movement-interpolation'
 import type { LngLat } from '@/types/map.types'
 import { distanceAlong, pointAt, type MeasuredLine } from './nav-route'
 import type { VehicleCandidate } from './vehicle-switch'

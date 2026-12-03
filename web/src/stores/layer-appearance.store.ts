@@ -8,7 +8,7 @@ import {
   appearanceGroupVisibility,
   LAYER_APPEARANCES,
   resolveAppearance,
-} from '@/lib/map/layer-appearances'
+} from '@/lib/layers/layer-appearances'
 
 /** Which appearance each built-in layer shows, kept across sessions, and the child groups that follow from it. */
 export const useLayerAppearanceStore = defineStore('layer-appearance', () => {

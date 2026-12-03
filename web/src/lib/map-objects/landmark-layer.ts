@@ -36,8 +36,8 @@
  * none in view stays idle, and it holds them at rest for anyone who prefers
  * reduced motion.
  */
-import { styleLight } from '@/lib/map/style-light'
-import { sourceFeatureSteps } from '@/lib/map/source-features'
+import { styleLight } from '@/lib/map/lighting/style-light'
+import { sourceFeatureSteps } from '@/lib/map/rendering/source-features'
 import { parseGlb, poseGlb, type GlbAnimation, type GlbModel } from './glb.mjs'
 import {
   elevationGround, groundContacts, groundModel, groundSink, modelGround, type Contact, type ElevationGround, type ModelGround,
@@ -50,7 +50,7 @@ import { batchPrimitives, MAX_BATCH_MATERIALS } from './landmark-batches'
 import { standingSurface, surfaceHeight, type StandingSurface } from './landmark-surfaces'
 import { HALO_FLOATS, NEON_HALO, neonHalos, packHalos } from './neon-halos'
 import { frameTask } from '@/lib/map/rendering/frame-task'
-import { followPaced } from '@/lib/map/view-settled'
+import { followPaced } from '@/lib/map/camera/view-settled'
 import { planCoverage, type Coverage } from './landmark-coverage'
 import { project } from './object-layer'
 import { tileBounds, type Bounds } from './tile-lines'
@@ -59,11 +59,11 @@ import { terrainSampler, type HeightsLoader, type TerrainSampler } from '@/lib/m
 import { fillCarving, type TerrainCarver } from '@/lib/map-terrain/carver'
 import { fillAt, groundFillSteps, type GroundFill } from '@/lib/map-terrain/fill'
 import { TERRAIN_TILES } from '@/lib/map-style/terrain'
-import { FACADE_GLSL, FACADE_SHADE_GLSL, FACADE_STYLE, FACADE_UNIFORMS, setFacadeUniforms } from '@/lib/map/facade-shader'
-import { bindSun, SUN_SHADOW_GLSL, SUN_SHADOW_UNIFORMS, type SunFrame } from '@/lib/map/sun-shadow'
-import { billboardScale, bindLights, LAMP_LIGHT_GLSL, LAMP_LIGHT_UNIFORMS, LightPools, type GroundLights } from '@/lib/map/lamp-light'
+import { FACADE_GLSL, FACADE_SHADE_GLSL, FACADE_STYLE, FACADE_UNIFORMS, setFacadeUniforms } from '@/lib/map/lighting/facade-shader'
+import { bindSun, SUN_SHADOW_GLSL, SUN_SHADOW_UNIFORMS, type SunFrame } from '@/lib/map/lighting/sun-shadow'
+import { billboardScale, bindLights, LAMP_LIGHT_GLSL, LAMP_LIGHT_UNIFORMS, LightPools, type GroundLights } from '@/lib/map/lighting/lamp-light'
 import { landmarkGlows, landmarkPools } from './landmark-lights'
-import { liveBuildingShade, type OcclusionFrame } from '@/lib/map/building-shade'
+import { liveBuildingShade, type OcclusionFrame } from '@/lib/map/lighting/building-shade'
 import { LazyProgram, type Uniforms } from '@/lib/map/rendering/gl-program'
 
 /** Where a landmark stands, in mercator units; see `project`. */

@@ -5,7 +5,7 @@ import { useGuidanceStore } from '@/stores/guidance.store'
 import { guidanceEngine } from '@/services/guidance/guidance-engine.service'
 import { deckLiftAt } from '@/services/guidance/deck-lift.service'
 import { sampleFacing } from '@/services/guidance/facing.service'
-import { register as registerTick, type Tick } from '@/lib/map/animation-scheduler'
+import { register as registerTick, type Tick } from '@/lib/map/motion/animation-scheduler'
 import { VEHICLE_LAYER_ID, VehicleLayer, type VehiclePose } from '@/lib/guidance/vehicle-layer'
 import type { VehicleModel } from '@/lib/guidance/vehicle-indicator'
 

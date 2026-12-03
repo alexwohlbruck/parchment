@@ -5,7 +5,7 @@ import {
   groupsWithLayers,
   mainReorderableItems,
   ungroupedLayers,
-} from '@/lib/map/layer-tree'
+} from '@/lib/layers/layer-tree'
 import { ref, computed, watch } from 'vue'
 import type {
   Layer,
@@ -22,11 +22,8 @@ import { useLayersService } from '@/services/layers/layers.service'
 import { useIntegrationsStore } from '@/stores/integrations.store'
 import { useStorage } from '@vueuse/core'
 import { jsonSerializer } from '@/lib/storage/json-serializer'
-import {
-  CORE_LAYERS,
-  CORE_LAYER_IDS,
-  serverUrl,
-} from '@/constants/layers'
+import { CORE_LAYERS, CORE_LAYER_IDS } from '@/lib/layers/core-layers'
+import { serverUrl } from '@/lib/layers/layer-colors'
 import { useBookmarksStore } from '@/stores/library/bookmarks.store'
 import { useCollectionsStore } from '@/stores/library/collections.store'
 import {
@@ -34,7 +31,7 @@ import {
   isVirtualLayerId,
   EMPTY_SAVED_PLACES_VISIBILITY,
   SAVED_PLACES_GROUP_ID,
-} from '@/lib/map/saved-places-layers'
+} from '@/lib/layers/saved-places-layers'
 import { useCanvasesStore } from '@/stores/library/canvases.store'
 import { buildCanvasesProjection } from '@/lib/canvas/canvas-layers'
 import {
@@ -44,11 +41,11 @@ import {
   isLayerTemplateAdded,
   resolveAddedGroupIds,
   type LayerStoreItem,
-} from '@/lib/map/layer-templates'
+} from '@/lib/layers/layer-templates'
 import { i18n } from '@/lib/i18n'
 import { useHistoryStore } from '@/stores/history.store'
 import { previousValues } from '@/lib/history/previous-values'
-import { partitionArchived } from '@/lib/map/layer-archive'
+import { partitionArchived } from '@/lib/layers/layer-archive'
 
 /**
  * What a user is allowed to change about a default template. The definition

@@ -2,7 +2,7 @@
 // straight on from the traveller, replanned when they leave it or near its end.
 
 import type { LngLat } from '@/types/map.types'
-import { projectLatLng } from '@/lib/map/movement-interpolation'
+import { projectLatLng } from '@/lib/map/motion/movement-interpolation'
 import { edgeAt, type NavHazard, type NavRoute, type NavSegmentInput } from './nav-route'
 import type { PuckState } from './guidance-engine'
 import type { ProgressSummary } from './guidance-display'

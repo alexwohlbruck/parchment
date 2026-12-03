@@ -32,7 +32,7 @@ import {
   EMPTY_RADIUS_GEOJSON,
   RADIUS_FILL_LAYER_SPEC,
   RADIUS_LINE_LAYER_SPEC,
-} from '@/constants/layers'
+} from '@/lib/layers/tool-layers'
 
 const mapService = useMapService()
 const mapStore = useMapStore()

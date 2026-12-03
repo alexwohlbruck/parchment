@@ -14,7 +14,7 @@ import { hazardIcon, HAZARD_ICON_STROKE } from '@/lib/guidance/hazard-icon'
 import { CalloutMarker } from './callout-marker'
 import { declutter } from '@/lib/guidance/declutter'
 import { ensureHazardSignImages, HAZARD_SIGN_IMAGE } from './hazard-sign-images'
-import { slotBeforeId } from '@/lib/map/layer-slots'
+import { slotBeforeId } from '@/lib/map/style/layer-slots'
 import type { RouteSpan } from '@/lib/map-decks/deck.types'
 import { getSegmentCaseColor, getSegmentColor } from '@/lib/directions/segment-colors'
 

@@ -12,7 +12,7 @@ import {
   MARKER_SQUARE_CORNER,
 } from '@/lib/map-marker/marker-metrics.mjs'
 import { glyphBitmap } from '@/lib/map-marker/marker-image'
-import type { MapIconPack } from '@/lib/map/map-icon-images'
+import type { MapIconPack } from '@/lib/map/images/map-icon-images'
 import { SDF_BUFFER, alphaToSdf } from './sdf.mjs'
 import { composeBadge, poiBadgeName, type SdfSource } from './poi-badge'
 import { SPRITE_PATH, type PoiBadgeColors } from './build'

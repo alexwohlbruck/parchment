@@ -17,7 +17,7 @@ import {
 } from '@/types/map.types'
 import type { Place } from '@/types/place.types'
 import type { FloorRequest } from '@/lib/indoor/indoor-venue'
-import { captureMapSnapshot } from './map-snapshot'
+import { captureMapSnapshot } from '@/lib/map/map-snapshot'
 import { useMapStore } from '@/stores/map.store'
 import { useLayersStore } from '@/stores/layers.store'
 import { useLayersService } from '@/services/layers/layers.service'
@@ -34,8 +34,8 @@ import { usePortolanTransitService } from '@/services/layers/features/portolan/p
 import { usePortolanTransitStore } from '@/stores/portolan.store'
 import { useLayerAppearanceStore } from '@/stores/layer-appearance.store'
 import { useAppStore } from '@/stores/app.store'
-import { createAnimationHold } from '@/lib/map/animation-hold'
-import { trackHeldPointers } from '@/lib/map/held-pointers'
+import { createAnimationHold } from '@/lib/map/camera/animation-hold'
+import { trackHeldPointers } from '@/lib/map/camera/held-pointers'
 import {
   calculateCameraPadding,
   calculateFitPadding,
@@ -43,7 +43,7 @@ import {
   roundPadding,
   toContainerRect,
   type Padding,
-} from '@/lib/map/map-padding'
+} from '@/lib/map/camera/map-padding'
 import {
   findGriddedCity,
   gridOrientations,

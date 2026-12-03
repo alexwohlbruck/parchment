@@ -21,9 +21,9 @@ import {
   EMPTY_SEARCH_RESULTS_GEOJSON,
   searchResultLabelPaint,
   poiLabelLayout,
-} from '@/constants/layers'
-import { basemapPoiLook, type BasemapPoiLook } from '@/lib/map/basemap-poi-look'
-import { POINT_SOURCE_MAXZOOM } from '@/lib/map/point-source'
+} from '@/lib/layers/core-layers'
+import { basemapPoiLook, type BasemapPoiLook } from '@/lib/map/style/basemap-poi-look'
+import { POINT_SOURCE_MAXZOOM } from '@/lib/map/style/point-source'
 
 export function useSearchResultsLayerService() {
   // State tracking

@@ -30,8 +30,8 @@ import {
   draftToSourceSpec,
   validateDraft,
   type LayerDraft,
-} from '@/lib/layer-editor/draft'
-import { resolveSourceBounds, sourceDataKey } from '@/lib/layer-editor/bounds'
+} from '@/lib/layers/editor/draft'
+import { resolveSourceBounds, sourceDataKey } from '@/lib/layers/editor/bounds'
 
 const PREVIEW_PREFIX = 'layer-preview'
 

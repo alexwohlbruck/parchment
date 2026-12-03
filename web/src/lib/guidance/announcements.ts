@@ -3,7 +3,7 @@
 // turn a few steps before it.
 
 import type { LngLat } from '@/types/map.types'
-import { bearingDeg } from '@/lib/map/movement-interpolation'
+import { bearingDeg } from '@/lib/map/motion/movement-interpolation'
 import { maneuverKind } from '@/lib/directions/maneuver'
 import { pointAt, bearingAt, type NavRoute, type NavStep } from './nav-route'
 import type { PuckState } from './guidance-engine'

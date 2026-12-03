@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { projectLatLng } from '@/lib/map/movement-interpolation'
+import { projectLatLng } from '@/lib/map/motion/movement-interpolation'
 import { corridorMeters, joinPlan, STALE_FIX_MS, startEligibility, type RouteSegment } from './start-eligibility'
 import { polyline } from './test-routes'
 

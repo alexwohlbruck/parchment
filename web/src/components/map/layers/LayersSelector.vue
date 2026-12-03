@@ -28,14 +28,14 @@ import type { Layer, LayerGroup } from '@/types/map.types'
 import {
   isVirtualLayerId,
   SAVED_PLACES_GROUP_ID,
-} from '@/lib/map/saved-places-layers'
+} from '@/lib/layers/saved-places-layers'
 import { canvasIdFromLayerId, CANVASES_GROUP_ID } from '@/lib/canvas/canvas-layers'
 import { RECENT_PLACES_TOGGLE_ID } from '@/lib/recents/recent-place-markers'
 import { useCanvasesStore } from '@/stores/library/canvases.store'
 import { usePortolanTransitStore } from '@/stores/portolan.store'
 import { useMapTimeStore } from '@/stores/map-time.store'
 import { useLayerAppearanceStore } from '@/stores/layer-appearance.store'
-import { LAYER_APPEARANCES } from '@/lib/map/layer-appearances'
+import { LAYER_APPEARANCES } from '@/lib/layers/layer-appearances'
 import {
   CLASS_GROUP_ROW_ID_PREFIX,
   TRANSIT_CLASS_GROUPS,

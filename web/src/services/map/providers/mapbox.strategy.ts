@@ -1,5 +1,5 @@
 import { MapStrategy } from '@/services/map/providers/map.strategy'
-import { onRotationGestureSettled } from '@/lib/map/rotation-gesture'
+import { onRotationGestureSettled } from '@/lib/map/camera/rotation-gesture'
 // `IndoorControl` is only reachable through the default export — mapbox-gl's
 // typings don't re-export the experimental indoor API as a named binding.
 import mapboxgl, {
@@ -25,16 +25,16 @@ import {
 
 import { mapEventBus } from '@/lib/event-bus'
 import { createPegmanLayers, updatePegmanData } from '@/lib/street-view/pegman'
-import { parseMapboxToOsmId } from '@/lib/map/osm-feature-id'
-import { mapboxSlot } from '@/lib/map/layer-slots'
+import { parseMapboxToOsmId } from '@/lib/map/interaction/osm-feature-id'
+import { mapboxSlot } from '@/lib/map/style/layer-slots'
 import { MAX_PITCH } from '@/lib/map-style'
 import { Component, watch } from 'vue'
-import { createVueMarkerElement } from '@/lib/map/vue-marker'
+import { createVueMarkerElement } from '@/services/map/vue-marker'
 import { useThemeStore } from '@/stores/theme.store'
 import { useMapToolsStore } from '@/stores/map-tools.store'
 import { getPrimaryThemeHex, cssHslToHex } from '@/lib/color/theme-color'
 import { adjustLightness } from '@/lib/color/color-convert'
-import { mapPoiClickPolicy } from '@/lib/map/map-poi-interaction'
+import { mapPoiClickPolicy } from '@/lib/map/interaction/map-poi-interaction'
 
 /**
  * The zoom at which the globe has finished becoming a flat map.

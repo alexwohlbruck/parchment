@@ -2,7 +2,7 @@
 // epoch seconds; framework-free so native clients can port it unchanged.
 
 import type { LngLat } from '@/types/map.types'
-import { projectLatLng, distanceMeters } from '@/lib/map/movement-interpolation'
+import { projectLatLng, distanceMeters } from '@/lib/map/motion/movement-interpolation'
 import {
   segmentAt,
   smoothedBearingAt,

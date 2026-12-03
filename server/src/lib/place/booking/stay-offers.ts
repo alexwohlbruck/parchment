@@ -1,7 +1,6 @@
 import { DAY_MS } from '../../time'
 import type { Stay, StayOffer, StayRates } from '../../../types/integration.types'
 
-
 export function stayNights(stay: Pick<Stay, 'checkin' | 'checkout'>): number {
   return Math.max(1, Math.round((Date.parse(stay.checkout) - Date.parse(stay.checkin)) / DAY_MS))
 }

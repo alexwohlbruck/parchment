@@ -1,7 +1,7 @@
 import { DAY_MS } from '../../time'
+
 export const MAX_STAY_NIGHTS = 30
 export const MAX_STAY_ADULTS = 8
-
 
 function parseDay(value: string): number | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null

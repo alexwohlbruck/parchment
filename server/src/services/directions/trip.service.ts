@@ -1,3 +1,4 @@
+import type { RoutingPreferences } from '../../types/trip.types'
 import {
   TripRequest,
   TripResponse,
@@ -15,7 +16,13 @@ import {
 } from '../../types/trip.types'
 import { Coordinate } from '../../types/unified-routing.types'
 import type { Place } from '../../types/place.types'
-import type { StopRouteResult } from '../../types/integration.types'
+import type {
+  IntermodalRouteRequest,
+  StationEntrance,
+  StopRouteResult,
+  TransitItinerary,
+  TransitRouteResponse,
+} from '../../types/integration.types'
 import { routingService } from './routing.service'
 import { transitRoutingService } from './transit-routing.service'
 import { rideshareService } from './rideshare.service'
@@ -38,7 +45,6 @@ import {
   cheapestWalk, rankByCrowFlies, usableFor, ROUTED_CANDIDATES, type EntrancePurpose,
 } from '../../lib/transit/entrance-choice'
 import { chosenEntrance, entranceRef, entranceWaypointLabel } from '../../lib/transit/entrance-ref'
-import type { StationEntrance } from '../../types/integration.types'
 import { metersBetween } from '../../lib/geo/distance'
 import { MemoCache } from '../../lib/memo-cache'
 import { dropDominatedTransitTrips } from '../../lib/directions/dominated-trips'
@@ -650,7 +656,7 @@ export class TripService {
     to: Waypoint,
     state: SegmentState,
     availableVehicles: Vehicle[],
-    preferences: any,
+    preferences: RoutingPreferences,
   ): Promise<{
     segment: TripSegment
     state: SegmentState
@@ -688,7 +694,7 @@ export class TripService {
     from: Waypoint,
     to: Waypoint,
     state: SegmentState,
-    preferences?: any,
+    preferences?: RoutingPreferences,
   ): Promise<{ segment: TripSegment; state: SegmentState } | null> {
     try {
       const route = await routingService.getRoute(
@@ -742,7 +748,7 @@ export class TripService {
     to: Waypoint,
     state: SegmentState,
     availableVehicles: Vehicle[],
-    preferences: any,
+    preferences: RoutingPreferences,
   ): Promise<{
     segment: TripSegment
     state: SegmentState
@@ -837,7 +843,7 @@ export class TripService {
     from: Waypoint,
     to: Waypoint,
     state: SegmentState,
-    preferences?: any,
+    preferences?: RoutingPreferences,
     vehicle?: Vehicle,
   ): Promise<{ segment: TripSegment; state: SegmentState } | null> {
     try {
@@ -1446,7 +1452,7 @@ export class TripService {
     to: Waypoint,
     state: SegmentState,
     availableVehicles: Vehicle[],
-    preferences: any,
+    preferences: RoutingPreferences,
   ): Promise<{
     segment: TripSegment
     state: SegmentState
@@ -1539,7 +1545,7 @@ export class TripService {
     from: Waypoint,
     to: Waypoint,
     state: SegmentState,
-    preferences?: any,
+    preferences?: RoutingPreferences,
   ): Promise<{ segment: TripSegment; state: SegmentState } | null> {
     try {
       const route = await routingService.getRoute(
@@ -1813,7 +1819,7 @@ export class TripService {
 
     const fetchMotis = (
       label: string,
-      req: import('../../types/integration.types').IntermodalRouteRequest,
+      req: IntermodalRouteRequest,
       priority?: TransitPriority,
     ) => this.queryIntermodal(label, req, priority).then(r => r?.itineraries ?? [])
 
@@ -1835,7 +1841,7 @@ export class TripService {
     // surfaces simpler itineraries. Only works because barrelman forwards
     // `additionalTransferTime` to MOTIS. Skipped in multi and continuations.
     const fewTransfersFetch = isMulti || isContinuation
-      ? Promise.resolve([] as import('../../types/integration.types').TransitItinerary[])
+      ? Promise.resolve([] as TransitItinerary[])
       : fetchMotis('fewTransfers', {
           ...baseRequest,
           numItineraries: 2,
@@ -1850,7 +1856,7 @@ export class TripService {
     // too — narrower, since multi wants one of each type rather than four
     // variants of this one.
     const rentalFetch = excluded.has('bikeshare')
-      ? Promise.resolve([] as import('../../types/integration.types').TransitItinerary[])
+      ? Promise.resolve([] as TransitItinerary[])
       : fetchMotis('rental', {
           ...baseRequest,
           numItineraries: isMulti ? 2 : 4,
@@ -1934,7 +1940,7 @@ export class TripService {
     ])
 
     const seen = new Set<string>()
-    const uniqueItineraries: import('../../types/integration.types').TransitItinerary[] = []
+    const uniqueItineraries: TransitItinerary[] = []
     for (const itin of [...walkItins, ...fewTransfersItins, ...rentalItins]) {
       const sig = itineraryRideSignature(itin)
       if (!seen.has(sig)) {
@@ -2062,14 +2068,14 @@ export class TripService {
    * first leg, never earlier than the requested departure).
    */
   private async planVehicleAccessTransitQuery(
-    query: import('../../types/integration.types').IntermodalRouteRequest,
+    query: IntermodalRouteRequest,
     rideMode: Extract<Mode, 'driving' | 'biking'>,
     vehicle: Vehicle | null,
     from: Waypoint,
     to: Waypoint,
     startTime: string,
     dataSources: DataSource[],
-    preferences: any,
+    preferences: RoutingPreferences | undefined,
     useKnownLocation: boolean,
   ): Promise<TripResponse[]> {
     try {
@@ -2219,7 +2225,7 @@ export class TripService {
     start: Coordinate,
     end: Coordinate,
     profile: 'bicycle' | 'pedestrian',
-    preferences: any,
+    preferences: RoutingPreferences | undefined,
   ) {
     return routingService
       .getRoute(
@@ -2247,7 +2253,7 @@ export class TripService {
   private async parkBike(
     trip: TripResponse,
     end: { at: 'boarding'; earliestRide: number } | { at: 'destination'; destination: Waypoint },
-    preferences: any,
+    preferences: RoutingPreferences | undefined,
   ): Promise<boolean> {
     const boarding = end.at === 'boarding'
     const rideIdx = boarding
@@ -2342,13 +2348,13 @@ export class TripService {
    * somewhere it can actually be left.
    */
   private async planBikeCarryOnTransitQuery(
-    query: import('../../types/integration.types').IntermodalRouteRequest,
+    query: IntermodalRouteRequest,
     vehicle: Vehicle | null,
     from: Waypoint,
     to: Waypoint,
     startTime: string,
     dataSources: DataSource[],
-    preferences: any,
+    preferences: RoutingPreferences | undefined,
   ): Promise<TripResponse[]> {
     try {
       const response = await this.queryIntermodal('bike-carry', query)
@@ -2407,7 +2413,7 @@ export class TripService {
     from: Waypoint,
     to: Waypoint,
     startTime: string,
-    preferences: any,
+    preferences: RoutingPreferences | undefined,
   ): Promise<TripSegment | null> {
     try {
       const route = await routingService.getRoute(
@@ -2442,9 +2448,9 @@ export class TripService {
   /** The one door to MOTIS. A failed query is logged and comes back null. */
   private queryIntermodal(
     label: string,
-    query: import('../../types/integration.types').IntermodalRouteRequest,
+    query: IntermodalRouteRequest,
     priority = TransitPriority.Variant,
-  ): Promise<import('../../types/integration.types').TransitRouteResponse | null> {
+  ): Promise<TransitRouteResponse | null> {
     return transitRoutingService.getIntermodalRoute(query, priority).catch((error) => {
       logError(`Intermodal query (${label}) failed`, error)
       return null
@@ -2453,12 +2459,12 @@ export class TripService {
 
   private async executeIntermodalQuery(
     label: string,
-    query: import('../../types/integration.types').IntermodalRouteRequest,
+    query: IntermodalRouteRequest,
     from: Waypoint,
     to: Waypoint,
     startTime: string,
     dataSources: DataSource[],
-    preferences?: any,
+    preferences?: RoutingPreferences,
     opts?: { deferSharedRideEnrichment?: boolean },
   ): Promise<TripResponse[]> {
     const response = await this.queryIntermodal(label, query)
@@ -2468,12 +2474,12 @@ export class TripService {
   }
 
   private async adaptIntermodalItineraries(
-    itineraries: import('../../types/integration.types').TransitItinerary[],
+    itineraries: TransitItinerary[],
     from: Waypoint,
     to: Waypoint,
     startTime: string,
     dataSources: DataSource[],
-    preferences?: any,
+    preferences?: RoutingPreferences,
     opts?: { deferSharedRideEnrichment?: boolean },
   ): Promise<TripResponse[]> {
     const adapted = await Promise.all(itineraries.map((itinerary) =>
@@ -2491,12 +2497,12 @@ export class TripService {
    * GraphHopper for instructions, edge-level safety data, and elevation.
    */
   private async adaptIntermodalItinerary(
-    itinerary: import('../../types/integration.types').TransitItinerary,
+    itinerary: TransitItinerary,
     from: Waypoint,
     to: Waypoint,
     startTime: string,
     dataSources: DataSource[],
-    preferences?: any,
+    preferences?: RoutingPreferences,
     opts?: { deferSharedRideEnrichment?: boolean },
   ): Promise<TripResponse | null> {
     let segments: TripSegment[] = []
@@ -2634,7 +2640,7 @@ export class TripService {
   private cachedWalkRoute(
     start: WalkEndpoint,
     end: WalkEndpoint,
-    preferences?: any,
+    preferences?: RoutingPreferences,
   ): Promise<Awaited<ReturnType<typeof routingService.getRoute>>> {
     const from = waypointLocation(start)
     const to = waypointLocation(end)
@@ -2671,7 +2677,7 @@ export class TripService {
     leg: TripSegment,
     end: 'board' | 'alight',
     wheelchair: boolean,
-    preferences?: any,
+    preferences?: RoutingPreferences,
   ): Promise<StationEntrance | null> {
     const purpose: EntrancePurpose = end === 'board' ? 'enter' : 'exit'
     const travelBearing = platformBearing(leg, end)
@@ -2816,7 +2822,7 @@ export class TripService {
     origin: Waypoint,
     destination: Waypoint,
     startTime: string,
-    preferences?: any,
+    preferences?: RoutingPreferences,
   ): Promise<void> {
     const tripStartMs = new Date(startTime).getTime()
     const last = segments.length - 1
@@ -3004,7 +3010,7 @@ export class TripService {
    */
   private async enrichSharedRideSegments(
     segments: TripSegment[],
-    preferences?: any,
+    preferences?: RoutingPreferences,
   ): Promise<void> {
     await Promise.all(
       segments.map(async (seg) => {
@@ -3053,7 +3059,7 @@ export class TripService {
     origin: Waypoint,
     destination: Waypoint,
     startTime: string,
-    preferences: any,
+    preferences: RoutingPreferences | undefined,
   ): Promise<TripResponse[]> {
     // Base: earliest-arriving walk-access trip. Vehicle-access trips
     // (drive/bike to the stop) are not valid bases — slicing their boundary
@@ -3153,7 +3159,7 @@ export class TripService {
     side: 'access' | 'egress',
     anchorMs: number,
     tripStartMs: number,
-    preferences: any,
+    preferences: RoutingPreferences | undefined,
   ): Promise<TripSegment | null> {
     // Driving geometry only depends on from/to — fetch it concurrently with
     // the (slower, external) rideshare estimate.

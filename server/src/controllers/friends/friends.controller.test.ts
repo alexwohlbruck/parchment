@@ -45,13 +45,15 @@ const removeFriend = mock(
 )
 const syncFriendKeys = mock(async (_userId: string) => [{ handle: 'alice@peer.test', updated: true }])
 
-mock.module('../../services/friends/friends.service', () => ({
+mock.module('../../services/friends/friend-invitations.service', () => ({
   sendFriendInvitation,
   acceptFriendInvitation,
   rejectFriendInvitation,
   cancelFriendInvitation,
-  getFriends,
   getInvitations,
+}))
+mock.module('../../services/friends/friendships.service', () => ({
+  getFriends,
   removeFriend,
   syncFriendKeys,
 }))

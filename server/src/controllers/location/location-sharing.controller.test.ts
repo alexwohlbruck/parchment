@@ -56,7 +56,9 @@ const getEncryptedLocationsFromFriends = mock(async (_userId: string) => [
   },
 ])
 
-mock.module('../../services/friends/friends.service', () => ({ isFriend }))
+mock.module('../../services/friends/friendships.service', () => ({
+  isFriend,
+}))
 mock.module('../../services/federation/federation.service', () => ({
   isLocalHandle: (handle: string) => !handle.toLowerCase().endsWith('@remote.test'),
 }))

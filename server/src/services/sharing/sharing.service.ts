@@ -28,7 +28,7 @@ import {
 } from '../federation/federation.service'
 import { parseHandle } from '../../lib/federation/handle'
 import { publish } from '../realtime/event-bus.service'
-import { isFriend } from '../friends/friends.service'
+import { isFriend } from '../friends/friendships.service'
 import { logError } from '../../lib/logger'
 import { CreateShareParams, ResourceType } from '../../types/sharing.types'
 

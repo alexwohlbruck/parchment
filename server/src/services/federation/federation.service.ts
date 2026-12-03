@@ -5,7 +5,7 @@
  * Handles user resolution, message sending, and signature verification.
  *
  * Business logic for specific message types is delegated to domain services:
- * - Friend invitations → friends.service
+ * - Friend invitations → friends-inbound.service
  * - Location updates → location-e2ee.service
  * - Resource sharing → sharing.service
  */
@@ -309,7 +309,7 @@ export async function processFederationMessage(
 
   switch (messageType) {
     case 'FRIEND_INVITE': {
-      const { handleIncomingFriendInvite } = await import('../friends/friends.service')
+      const { handleIncomingFriendInvite } = await import('../friends/friends-inbound.service')
       return handleIncomingFriendInvite(
         message.from,
         message.to,
@@ -318,16 +318,16 @@ export async function processFederationMessage(
       )
     }
     case 'FRIEND_ACCEPT': {
-      const { handleIncomingFriendAccept } = await import('../friends/friends.service')
+      const { handleIncomingFriendAccept } = await import('../friends/friends-inbound.service')
       return handleIncomingFriendAccept(message.from, message.to, sender)
     }
     case 'FRIEND_REJECT': {
-      const { handleIncomingFriendReject } = await import('../friends/friends.service')
+      const { handleIncomingFriendReject } = await import('../friends/friends-inbound.service')
       return handleIncomingFriendReject(message.from, message.to)
     }
     case 'RELATIONSHIP_REVOKE': {
       const { handleIncomingRelationshipRevoke } = await import(
-        '../friends/friends.service'
+        '../friends/friends-inbound.service'
       )
       return handleIncomingRelationshipRevoke(message.from, message.to)
     }

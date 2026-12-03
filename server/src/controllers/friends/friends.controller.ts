@@ -1,16 +1,8 @@
 import Elysia, { t } from 'elysia'
 import { permissions } from '../../middleware/auth.middleware'
 import { PermissionId } from '../../types/auth.types'
-import {
-  sendFriendInvitation,
-  acceptFriendInvitation,
-  rejectFriendInvitation,
-  cancelFriendInvitation,
-  getFriends,
-  getInvitations,
-  removeFriend,
-  syncFriendKeys,
-} from '../../services/friends/friends.service'
+import { getFriends, removeFriend, syncFriendKeys } from '../../services/friends/friendships.service'
+import { sendFriendInvitation, acceptFriendInvitation, rejectFriendInvitation, cancelFriendInvitation, getInvitations } from '../../services/friends/friend-invitations.service'
 import { resolveHandle } from '../../services/federation/federation.service'
 import { parseHandle } from '../../lib/federation/handle'
 import { i18nPlugin } from '../../middleware/i18n.middleware'

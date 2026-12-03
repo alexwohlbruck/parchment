@@ -82,7 +82,7 @@ const friendHandlers = {
   handleIncomingFriendInvite: mock(async () => ({ success: true })),
   handleIncomingFriendAccept: mock(async () => ({ success: true })),
 }
-mock.module('../friends/friends.service', () => friendHandlers)
+mock.module('../friends/friends-inbound.service', () => friendHandlers)
 
 const handleIncomingRealtimeEvent = mock(async () => ({ success: true }))
 mock.module('../realtime/federation-inbound', () => ({

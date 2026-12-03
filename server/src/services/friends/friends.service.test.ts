@@ -73,17 +73,13 @@ mock.module('../realtime/emit', () => ({
   },
 }))
 
-const {
-  sendFriendInvitation,
-  handleIncomingFriendAccept,
-  handleIncomingFriendReject,
-  removeFriend,
-  getFriends,
-  getInvitations,
-  updateFriendKeys,
-  isFriend,
-  acceptFriendInvitation,
-} = await import('./friends.service')
+const { sendFriendInvitation, getInvitations, acceptFriendInvitation } =
+  await import('./friend-invitations.service')
+const { removeFriend, getFriends, updateFriendKeys, isFriend } = await import(
+  './friendships.service'
+)
+const { handleIncomingFriendAccept, handleIncomingFriendReject } =
+  await import('./friends-inbound.service')
 
 beforeEach(() => {
   dbMock.reset()

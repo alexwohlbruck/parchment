@@ -75,9 +75,7 @@ export class IntegrationManagerService {
 
     await initializeWithTest(integrationInstance, integrationData.config)
 
-    const cacheKey = userId
-      ? `${userId}:${integrationData.id}`
-      : `system:${integrationData.id}`
+    const cacheKey = this.cacheKeyFor(userId, integrationData.id)
 
     this.integrationsCache.set(cacheKey, {
       ...integrationData,
@@ -110,9 +108,7 @@ export class IntegrationManagerService {
     userId: string | undefined,
     integrationId: string,
   ): IntegrationRecord | undefined {
-    const cacheKey = userId
-      ? `${userId}:${integrationId}`
-      : `system:${integrationId}`
+    const cacheKey = this.cacheKeyFor(userId, integrationId)
     const userSpecificIntegration = this.integrationsCache.get(cacheKey)
 
     if (userSpecificIntegration) {
@@ -125,7 +121,7 @@ export class IntegrationManagerService {
 
     // If we didn't find a user-specific integration and userId is provided,
     // also check for a system-wide integration
-    const systemCacheKey = `system:${integrationId}`
+    const systemCacheKey = this.cacheKeyFor(undefined, integrationId)
     const systemIntegration = this.integrationsCache.get(systemCacheKey)
 
     return systemIntegration
@@ -169,35 +165,22 @@ export class IntegrationManagerService {
    * @returns Array of cached integrations (system-wide only if userId is undefined, both user-specific and system-wide if userId provided)
    */
   getConfiguredIntegrations(userId?: string): IntegrationRecord[] {
-    if (!userId) {
-      // Return only system-wide integrations
-      return this.systemIntegrationsCache
-        .map((cacheKey) => this.integrationsCache.get(cacheKey))
-        .filter((integration) => integration !== undefined)
-        .map((cachedIntegration) =>
-          this.extractIntegrationRecord(cachedIntegration!),
-        )
-    }
+    const systemIntegrations = this.recordsFor(this.systemIntegrationsCache)
+    if (!userId) return systemIntegrations
 
-    // Get user-specific integrations
-    const userIntegrations = this.userIntegrationsCache.get(userId) || []
-    const userSpecificIntegrations = userIntegrations
+    const userIntegrations = this.recordsFor(
+      this.userIntegrationsCache.get(userId) || [],
+    )
+    return [...userIntegrations, ...systemIntegrations]
+  }
+
+  private recordsFor(cacheKeys: string[]): IntegrationRecord[] {
+    return cacheKeys
       .map((cacheKey) => this.integrationsCache.get(cacheKey))
       .filter((integration) => integration !== undefined)
       .map((cachedIntegration) =>
         this.extractIntegrationRecord(cachedIntegration!),
       )
-
-    // Get system-wide integrations
-    const systemIntegrations = this.systemIntegrationsCache
-      .map((cacheKey) => this.integrationsCache.get(cacheKey))
-      .filter((integration) => integration !== undefined)
-      .map((cachedIntegration) =>
-        this.extractIntegrationRecord(cachedIntegration!),
-      )
-
-    // Return both user-specific and system-wide integrations
-    return [...userSpecificIntegrations, ...systemIntegrations]
   }
 
   /**
@@ -206,9 +189,7 @@ export class IntegrationManagerService {
    * @param integrationId The integration ID
    */
   removeIntegration(userId: string | undefined, integrationId: string): void {
-    const cacheKey = userId
-      ? `${userId}:${integrationId}`
-      : `system:${integrationId}`
+    const cacheKey = this.cacheKeyFor(userId, integrationId)
     this.integrationsCache.delete(cacheKey)
 
     if (userId) {
@@ -293,9 +274,11 @@ export class IntegrationManagerService {
   }
 
   private getCacheKey(integration: IntegrationRecord): string {
-    return integration.userId
-      ? `${integration.userId}:${integration.id}`
-      : `system:${integration.id}`
+    return this.cacheKeyFor(integration.userId ?? undefined, integration.id)
+  }
+
+  private cacheKeyFor(userId: string | undefined, id: string): string {
+    return userId ? `${userId}:${id}` : `system:${id}`
   }
 
   private extractIntegrationRecord(

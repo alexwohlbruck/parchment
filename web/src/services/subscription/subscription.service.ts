@@ -105,14 +105,14 @@ function subscriptionService() {
 
   async function refreshStatus() {
     // Re-fetch permissions + subscription from the server
-    const { useAuthService } = await import('@/services/auth.service')
+    const { useAuthService } = await import('@/services/auth/auth.service')
     await useAuthService().getPermissions()
   }
 
   async function verifySubscription() {
     // Verify with Polar and sync roles, then re-fetch permissions
     const { data } = await api.post('/subscriptions/verify')
-    const { useAuthService } = await import('@/services/auth.service')
+    const { useAuthService } = await import('@/services/auth/auth.service')
     await useAuthService().getPermissions()
     return data
   }

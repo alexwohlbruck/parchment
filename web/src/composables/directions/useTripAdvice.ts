@@ -2,7 +2,7 @@ import { computed, watch } from 'vue'
 import { useDocumentVisibility } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
 import { useTransitClock } from '@/composables/transit/useTransitClock'
-import { useDirectionsService } from '@/services/directions.service'
+import { useDirectionsService } from '@/services/directions/directions.service'
 import { useDirectionsStore } from '@/stores/directions.store'
 import { useNavigationPreferencesStore } from '@/stores/preferences/navigation-preferences.store'
 import {

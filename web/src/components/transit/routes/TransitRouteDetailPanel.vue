@@ -41,7 +41,7 @@ import {
 } from 'lucide-vue-next'
 import type { TransitDeparture } from '@/types/place.types'
 import { Spinner } from '@/components/ui/spinner'
-import { useGeolocationService } from '@/services/geolocation.service'
+import { useGeolocationService } from '@/services/device/geolocation.service'
 import { useUnits } from '@/composables/useUnits'
 import { vehicleProximity } from '@/lib/transit/vehicle-proximity'
 

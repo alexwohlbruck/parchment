@@ -1,6 +1,6 @@
 import { POI_STYLES } from '@/lib/map-style/build'
 import { defineStore, storeToRefs } from 'pinia'
-import { ASK_OPTION, FULL_SEARCH_OPTION, BROWSE_OPTION_PREFIX, RECENT_ASK_PREFIX, buildSearchSuggestions } from '@/services/search-suggestions.service'
+import { ASK_OPTION, FULL_SEARCH_OPTION, BROWSE_OPTION_PREFIX, RECENT_ASK_PREFIX, buildSearchSuggestions } from '@/services/search/search-suggestions.service'
 import { recentSearchRoute } from '@/services/place/place-display'
 import { computed, shallowRef } from 'vue'
 import { useRouter } from 'vue-router'
@@ -59,7 +59,7 @@ import { useAppStore } from '@/stores/app.store'
 import { useMapService } from '@/services/map/map.service'
 
 import { useI18n } from 'vue-i18n'
-import { useAuthService } from '@/services/auth.service'
+import { useAuthService } from '@/services/auth/auth.service'
 import { PermissionId } from '@/types/auth.types'
 import {
   ControlVisibility,
@@ -73,8 +73,8 @@ import {
   UnitSystem,
   type MapControlSettings,
 } from '@/types/map.types'
-import { useSearchService } from '@/services/search.service'
-import { useCommandService } from '@/services/command.service'
+import { useSearchService } from '@/services/search/search.service'
+import { useCommandService } from '@/services/command/command.service'
 import { useCategoryStore } from '@/stores/category.store'
 import { COMMON_CATEGORIES } from '@/lib/place/common-categories'
 import { createBrandResultsRoute, createSearchResultsRoute } from '@/lib/search/search-result'

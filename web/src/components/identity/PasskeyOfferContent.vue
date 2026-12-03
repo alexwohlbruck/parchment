@@ -2,7 +2,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useIdentityStore } from '@/stores/identity.store'
-import { useAuthService } from '@/services/auth.service'
+import { useAuthService } from '@/services/auth/auth.service'
 import type { Passkey } from '@/types/auth.types'
 import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription } from '@/components/ui/alert'

@@ -2,7 +2,7 @@
 import dayjs from 'dayjs'
 import { computed, onUnmounted, onMounted, inject, type Ref } from 'vue'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { useDirectionsService } from '@/services/directions.service'
+import { useDirectionsService } from '@/services/directions/directions.service'
 import { useMapListener } from '@/composables/map/useMapListener'
 import {
   ChartNoAxesGanttIcon,

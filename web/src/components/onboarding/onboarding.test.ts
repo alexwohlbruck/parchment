@@ -13,7 +13,7 @@ vi.mock('@/stores/auth.store', () => ({
   }),
 }))
 
-vi.mock('@/services/user.service', () => ({
+vi.mock('@/services/auth/user.service', () => ({
   useUserService: () => ({
     checkAliasAvailability: vi.fn(async (alias: string) => alias !== 'taken'),
     updateMyProfile: vi.fn(async () => ({})),
@@ -30,7 +30,7 @@ vi.mock('@/stores/identity.store', () => ({
   }),
 }))
 
-vi.mock('@/services/subscription.service', () => ({
+vi.mock('@/services/subscription/subscription.service', () => ({
   useSubscriptionService: () => ({
     billingEnabled: ref(false),
     hasSubscription: ref(false),
@@ -61,7 +61,7 @@ vi.mock('vue-router', () => ({
 }))
 
 import { useAuthStore } from '@/stores/auth.store'
-import { useUserService } from '@/services/user.service'
+import { useUserService } from '@/services/auth/user.service'
 
 describe('needsOnboarding', () => {
   beforeEach(() => {

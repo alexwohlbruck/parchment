@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import Roles from '@/components/admin/Roles.vue'
-import { useAuthService } from '@/services/auth.service'
+import { useAuthService } from '@/services/auth/auth.service'
 import { PermissionId } from '@/types/auth.types'
 
 const authService = useAuthService()

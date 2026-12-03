@@ -6,7 +6,7 @@ import { SettingsSection } from '@/components/settings'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { ExternalLink, AlertCircle } from 'lucide-vue-next'
-import { useSubscriptionService } from '@/services/subscription.service'
+import { useSubscriptionService } from '@/services/subscription/subscription.service'
 import { toast } from '@/lib/toast'
 import PlanSelector from '@/components/subscription/PlanSelector.vue'
 

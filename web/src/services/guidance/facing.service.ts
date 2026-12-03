@@ -2,7 +2,7 @@
 // vehicle and the camera so they never disagree.
 
 import { guidanceEngine } from './guidance-engine.service'
-import { useOrientationService } from '@/services/orientation.service'
+import { useOrientationService } from '@/services/device/orientation.service'
 import { FacingFilter, type Facing } from '@/lib/guidance/facing'
 import { segmentAt } from '@/lib/guidance/nav-route'
 import { headingKnown } from '@/lib/guidance/vehicle-indicator'

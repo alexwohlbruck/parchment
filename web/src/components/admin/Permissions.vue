@@ -8,7 +8,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { AppRoute } from '@/router'
 
-import { useUserService } from '@/services/user.service'
+import { useUserService } from '@/services/auth/user.service'
 
 import DataTable from '@/components/table/DataTable.vue'
 import { Code } from '@/components/ui/code'

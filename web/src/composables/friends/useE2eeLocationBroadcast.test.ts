@@ -53,7 +53,7 @@ vi.mock('@/stores/friends/friend-key-pins.store', () => ({
 const mockGetE2eeConfigs = vi.fn()
 const mockUpdateLocation = vi.fn()
 
-vi.mock('@/services/location.service', () => ({
+vi.mock('@/services/friends/location-share.service', () => ({
   useLocationService: () => ({
     getE2eeConfigs: mockGetE2eeConfigs,
     updateLocation: mockUpdateLocation,
@@ -75,7 +75,7 @@ const mockIsSupported = ref(true)
 const mockResume = vi.fn()
 const mockPause = vi.fn()
 
-vi.mock('@/services/geolocation.service', () => ({
+vi.mock('@/services/device/geolocation.service', () => ({
   useGeolocationService: () => ({
     coords: mockCoords,
     locatedAt: ref<number | null>(null),

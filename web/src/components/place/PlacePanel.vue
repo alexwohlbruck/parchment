@@ -14,7 +14,7 @@ import {
 import { useRoute, useRouter } from 'vue-router'
 import { AppRoute } from '@/router'
 import { LngLat } from 'maplibre-gl'
-import { useDirectionsService } from '@/services/directions.service'
+import { useDirectionsService } from '@/services/directions/directions.service'
 import type { Place } from '@/types/place.types'
 import { findScrollAncestor } from '@/lib/scroll-ancestor'
 import { Skeleton, SkeletonText } from '@/components/ui/skeleton'

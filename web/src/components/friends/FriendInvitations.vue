@@ -11,7 +11,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Check, X, Send, Inbox } from 'lucide-vue-next'
-import type { FriendInvitation } from '@/services/friends.service'
+import type { FriendInvitation } from '@/services/friends/friends.service'
 
 const { t } = useI18n()
 

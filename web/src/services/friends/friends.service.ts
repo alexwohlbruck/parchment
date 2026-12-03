@@ -5,7 +5,7 @@
  */
 
 import { api } from '@/lib/api'
-import { signFederationEnvelope } from '@/services/identity.service'
+import { signFederationEnvelope } from '@/services/identity/identity.service'
 
 export interface Friendship {
   id: string

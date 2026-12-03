@@ -8,7 +8,7 @@ import { toTypedSchema } from '@vee-validate/zod'
 import { z } from 'zod'
 import { useDebounceFn } from '@vueuse/core'
 import { useAuthStore } from '@/stores/auth.store'
-import { useUserService } from '@/services/user.service'
+import { useUserService } from '@/services/auth/user.service'
 import { useIdentityStore } from '@/stores/identity.store'
 import { validateKey } from './types'
 import {

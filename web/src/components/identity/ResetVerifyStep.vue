@@ -7,7 +7,7 @@ import {
   beginResetStepUp,
   type ResetProof,
   type ResetStepUp,
-} from '@/services/identity.service'
+} from '@/services/identity/identity.service'
 import { useIdentityStore } from '@/stores/identity.store'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'

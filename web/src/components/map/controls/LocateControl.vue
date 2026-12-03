@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Locate, LocateOff, Loader2 } from 'lucide-vue-next'
 import { useMapService } from '@/services/map/map.service'
 import { useMapStore } from '@/stores/map.store'
-import { useGeolocationService } from '@/services/geolocation.service'
+import { useGeolocationService } from '@/services/device/geolocation.service'
 import { ControlVisibility } from '@/types/map.types'
 
 const mapService = useMapService()

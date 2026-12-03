@@ -1,7 +1,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useAuthService } from '@/services/auth.service'
-import { useSubscriptionService } from '@/services/subscription.service'
+import { useAuthService } from '@/services/auth/auth.service'
+import { useSubscriptionService } from '@/services/subscription/subscription.service'
 import { useIntegrationsStore } from '@/stores/integrations.store'
 import { fuzzyFilter } from '@/lib/fuzzy-filter'
 import {

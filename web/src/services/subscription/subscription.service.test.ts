@@ -14,7 +14,7 @@ vi.mock('@/lib/api', () => ({
   },
 }))
 
-vi.mock('@/services/auth.service', () => ({
+vi.mock('@/services/auth/auth.service', () => ({
   useAuthService: () => ({
     getPermissions: hoisted.getPermissionsSpy,
   }),

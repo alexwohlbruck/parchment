@@ -5,7 +5,7 @@ import { useTimeoutFn } from '@vueuse/core'
 import * as z from 'zod'
 import { useForm, useIsFormValid } from 'vee-validate'
 import { toTypedSchema } from '@vee-validate/zod'
-import { useAuthService } from '@/services/auth.service'
+import { useAuthService } from '@/services/auth/auth.service'
 import { api } from '@/lib/api'
 
 import { Button } from '@/components/ui/button'

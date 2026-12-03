@@ -19,8 +19,8 @@ import {
   type Identity,
   type RecoveryImportResult,
   type ResetProof,
-} from '@/services/identity.service'
-import { useAuthService } from '@/services/auth.service'
+} from '@/services/identity/identity.service'
+import { useAuthService } from '@/services/auth/auth.service'
 import { useAuthStore } from '@/stores/auth.store'
 import { api } from '@/lib/api'
 import { exportPublicKey, type DerivedKeys } from '@/lib/identity/federation-crypto'
@@ -32,7 +32,7 @@ import {
 } from '@/lib/identity/km-rotation'
 import { getSeed } from '@/lib/identity/key-storage'
 import { resetBlobKeyVersion } from '@/lib/identity/personal-blob'
-import { flushAllPendingRevocations } from '@/services/revocations.service'
+import { flushAllPendingRevocations } from '@/services/identity/revocations.service'
 import { useFriendsStore } from '@/stores/friends.store'
 
 const RECOVERY_WORDS_REMINDER_INTERVAL_MS = 120 * 24 * 60 * 60 * 1000

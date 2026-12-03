@@ -5,7 +5,7 @@ import { ESTIMATE_MODES } from '@server/lib/directions/mode-estimates'
 import { useDirectionsStore, SELECTABLE_MODES } from '@/stores/directions.store'
 import { useEstimatePreferences } from '@/composables/directions/useEstimatePreferences'
 import { usePremiumNavigation } from '@/composables/usePremiumNavigation'
-import { fetchModeEstimates } from '@/services/mode-estimates.service'
+import { fetchModeEstimates } from '@/services/directions/mode-estimates.service'
 import { useLatestRequest, SUPERSEDED } from '@/composables/useLatestRequest'
 import {
   modesToEstimate,

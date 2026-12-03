@@ -19,7 +19,7 @@
 import { ref, computed } from 'vue'
 import { storeToRefs } from 'pinia'
 import { createSharedComposable } from '@vueuse/core'
-import { useLocationService } from '@/services/location.service'
+import { useLocationService } from '@/services/friends/location-share.service'
 import { useFriendsStore } from '@/stores/friends.store'
 import { useIdentityStore } from '@/stores/identity.store'
 import { useFriendKeyPinsStore } from '@/stores/friends/friend-key-pins.store'

@@ -9,7 +9,7 @@ import { useDirectionsStore } from '@/stores/directions.store'
 import { useTripListAdvice, type TripListAdvice } from './useTripAdvice'
 
 const replan = vi.fn()
-vi.mock('@/services/directions.service', () => ({
+vi.mock('@/services/directions/directions.service', () => ({
   useDirectionsService: () => ({ replan }),
 }))
 

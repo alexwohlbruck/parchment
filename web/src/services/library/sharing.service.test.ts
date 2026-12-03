@@ -6,7 +6,7 @@
  */
 
 import { describe, test, expect, beforeEach, vi, afterEach } from 'vitest'
-import { buildPublicLinkUrl } from '@/services/sharing.service'
+import { buildPublicLinkUrl } from '@/services/library/sharing.service'
 
 describe('buildPublicLinkUrl', () => {
   test('points at the web app page for the token', () => {
@@ -46,7 +46,7 @@ import {
   updateShareRole,
   createPublicLink,
   revokePublicLink,
-} from '@/services/sharing.service'
+} from '@/services/library/sharing.service'
 
 describe('sharing.service HTTP contract', () => {
   beforeEach(() => {

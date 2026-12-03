@@ -12,7 +12,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Waypoint, type WaypointTimeConstraint } from '@/types/map.types'
-import { useDirectionsService } from '@/services/directions.service'
+import { useDirectionsService } from '@/services/directions/directions.service'
 import { useDirectionsStore } from '@/stores/directions.store'
 import { legHandoffTimes } from '@/lib/directions/leg-times'
 import { cascadeConstraints, stopWindows } from '@/lib/directions/leg-schedule'
@@ -29,7 +29,7 @@ import {
 } from '@/components/ui/combobox'
 import { Place } from '@/types/place.types'
 import { AutocompleteResult } from '@/types/search.types'
-import { useSearchService } from '@/services/search.service'
+import { useSearchService } from '@/services/search/search.service'
 import { useMapCamera } from '@/composables/map/useMapCamera'
 import { useAbortController } from '@/composables/useAbortController'
 import { cn } from '@/lib/utils'
@@ -40,7 +40,7 @@ import {
   getSearchResultName,
   autocompleteResultToPlace,
 } from '@/lib/search/search-result'
-import { useGeolocationService } from '@/services/geolocation.service'
+import { useGeolocationService } from '@/services/device/geolocation.service'
 import { useI18n } from 'vue-i18n'
 import { PlaceCard } from '@/components/place/card'
 import {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useSubscriptionService, type Tier } from '@/services/subscription.service'
+import { useSubscriptionService, type Tier } from '@/services/subscription/subscription.service'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { ExternalLink, ArrowRight, Check } from 'lucide-vue-next'

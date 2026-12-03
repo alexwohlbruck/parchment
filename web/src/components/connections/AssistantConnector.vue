@@ -8,7 +8,7 @@ import { SettingsSection, SettingsItem } from '@/components/settings'
 import { AppRoute } from '@/router'
 import { useServerUrl } from '@/lib/api'
 import { useClipboard } from '@/composables/useClipboard'
-import { useAuthService } from '@/services/auth.service'
+import { useAuthService } from '@/services/auth/auth.service'
 import { useAskPreferencesStore } from '@/stores/preferences/ask-preferences.store'
 import { PermissionId } from '@/types/auth.types'
 

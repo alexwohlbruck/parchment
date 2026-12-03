@@ -6,7 +6,7 @@ const { signIn, verifyEmail } = vi.hoisted(() => ({
   signIn: vi.fn().mockResolvedValue(undefined),
   verifyEmail: vi.fn().mockResolvedValue(undefined),
 }))
-vi.mock('@/services/auth.service', () => ({ useAuthService: () => ({ signIn, verifyEmail }) }))
+vi.mock('@/services/auth/auth.service', () => ({ useAuthService: () => ({ signIn, verifyEmail }) }))
 vi.mock('@/lib/api', () => ({ api: { defaults: {} } }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 

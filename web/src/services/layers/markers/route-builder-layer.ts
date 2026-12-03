@@ -14,7 +14,7 @@
 import { watch, type WatchStopHandle } from 'vue'
 import { BaseMarkerLayer, type MarkerData } from './base-marker-layer'
 import { useRouteBuilderStore } from '@/stores/route-builder.store'
-import { useRouteBuilderService } from '@/services/route-builder.service'
+import { useRouteBuilderService } from '@/services/library/route-builder.service'
 import { getTravelModeColor, getTravelModeCaseColor } from '@/lib/directions/travel-mode-colors'
 import type { MapStrategy } from '@/services/map/providers/map.strategy'
 import RouteBuilderWaypointMarker from '@/components/map/markers/RouteBuilderWaypointMarker.vue'

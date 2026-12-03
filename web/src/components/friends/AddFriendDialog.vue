@@ -20,7 +20,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Card } from '@/components/ui/card'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { UserPlus, Search, AlertCircle, Check, ExternalLink } from 'lucide-vue-next'
-import type { RemoteUserInfo } from '@/services/friends.service'
+import type { RemoteUserInfo } from '@/services/friends/friends.service'
 
 const { t } = useI18n()
 

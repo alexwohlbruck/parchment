@@ -151,7 +151,7 @@ Server:
 Client:
 - `web/src/lib/collection-rotation.ts` — e2ee revoke rotation
 - `web/src/lib/collection-scheme-switch.ts` — scheme upgrade/downgrade
-- `web/src/services/sharing.service.ts` — HTTP wrappers
+- `web/src/services/library/sharing.service.ts` — HTTP wrappers
 - `web/src/components/sharing/ShareDialog.vue` — the dialog
 - `web/src/components/sharing/PeopleWithAccessList.vue` — per-row access list
 - `web/src/components/sharing/GeneralAccessSection.vue` — public-link section

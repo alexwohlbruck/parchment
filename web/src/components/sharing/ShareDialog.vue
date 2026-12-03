@@ -39,7 +39,7 @@ import {
   revokePublicLink as dropPublicLink,
   buildPublicLinkUrl,
   type OutgoingShare,
-} from '@/services/sharing.service'
+} from '@/services/library/sharing.service'
 import {
   importPublicKey,
   buildSignableMessageV2,

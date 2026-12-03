@@ -27,7 +27,7 @@ import {
 import ElevationChart from '@/components/directions/ElevationChart.vue'
 import { useRoutesService } from '@/services/library/routes.service'
 import { useRouteBuilderStore } from '@/stores/route-builder.store'
-import { useRouteBuilderService } from '@/services/route-builder.service'
+import { useRouteBuilderService } from '@/services/library/route-builder.service'
 import { useMapService } from '@/services/map/map.service'
 import { useUnits } from '@/composables/useUnits'
 import { AppRoute } from '@/router'

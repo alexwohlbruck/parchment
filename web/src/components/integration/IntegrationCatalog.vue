@@ -19,9 +19,9 @@ import {
   ShieldCheckIcon,
 } from 'lucide-vue-next'
 import { useIntegrationsStore } from '@/stores/integrations.store'
-import { useIntegrationService } from '@/services/integration.service'
+import { useIntegrationService } from '@/services/integrations/integrations.service'
 import { useAppService } from '@/services/app.service'
-import { useAuthService } from '@/services/auth.service'
+import { useAuthService } from '@/services/auth/auth.service'
 import { canConfigureScope } from '@/lib/integrations/integration-permissions'
 import type { IntegrationScope } from '@/types/integrations.types'
 import {

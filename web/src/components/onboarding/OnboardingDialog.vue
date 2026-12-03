@@ -4,8 +4,8 @@ import { useMediaQuery, useResizeObserver } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
 import { useIntegrationsStore } from '@/stores/integrations.store'
 import { useAuthStore } from '@/stores/auth.store'
-import { fetchIdentityFromServer } from '@/services/identity.service'
-import { useSubscriptionService } from '@/services/subscription.service'
+import { fetchIdentityFromServer } from '@/services/identity/identity.service'
+import { useSubscriptionService } from '@/services/subscription/subscription.service'
 import {
   Dialog,
   DialogContent,

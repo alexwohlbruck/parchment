@@ -56,7 +56,7 @@ vi.mock('@server/lib/whatfreewords', async importOriginal => ({
 }))
 
 // Import after mocks
-import { useSearchService } from '@/services/search.service'
+import { useSearchService } from '@/services/search/search.service'
 import { OfflineRequestError } from '@/lib/network-errors'
 import { _resetConnectivityForTests, reportServerUnreachable } from '@/lib/connectivity'
 

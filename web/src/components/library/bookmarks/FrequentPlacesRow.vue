@@ -12,7 +12,7 @@ import {
 } from 'lucide-vue-next'
 import { useBookmarksStore } from '@/stores/library/bookmarks.store'
 import { useBookmarksService } from '@/services/library/bookmarks.service'
-import { useDirectionsService } from '@/services/directions.service'
+import { useDirectionsService } from '@/services/directions/directions.service'
 import { PlaceCard } from '@/components/place/card'
 import { ItemIcon } from '@/components/ui/item-icon'
 import { AppRoute } from '@/router'

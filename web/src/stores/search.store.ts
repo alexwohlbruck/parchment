@@ -4,7 +4,7 @@ import type { Place } from '@/types/place.types'
 import type { MapBounds } from '@/types/map.types'
 import type { ChipOption } from '@/components/ui/chip'
 import { useMapStore } from '@/stores/map.store'
-import { useGeolocationService } from '@/services/geolocation.service'
+import { useGeolocationService } from '@/services/device/geolocation.service'
 import {
   FILTER_DEFINITIONS,
   HOURS_FILTER_ID,

@@ -6,8 +6,8 @@ const service = vi.hoisted(() => ({
   fetchIdentityFromServer: vi.fn(),
 }))
 
-vi.mock('@/services/identity.service', async importOriginal => ({
-  ...(await importOriginal<typeof import('@/services/identity.service')>()),
+vi.mock('@/services/identity/identity.service', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/services/identity/identity.service')>()),
   ...service,
 }))
 

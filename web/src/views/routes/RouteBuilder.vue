@@ -40,7 +40,7 @@ import {
 } from '@/components/ui/tooltip'
 import ElevationChart from '@/components/directions/ElevationChart.vue'
 import { useRouteBuilderStore } from '@/stores/route-builder.store'
-import { useRouteBuilderService } from '@/services/route-builder.service'
+import { useRouteBuilderService } from '@/services/library/route-builder.service'
 import { useRoutesService } from '@/services/library/routes.service'
 import { useMapListener } from '@/composables/map/useMapListener'
 import { useUnits } from '@/composables/useUnits'

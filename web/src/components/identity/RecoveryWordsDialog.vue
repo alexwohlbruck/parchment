@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
 import { useIdentityStore } from '@/stores/identity.store'
 import { useAppService } from '@/services/app.service'
-import type { RecoveryImportResult } from '@/services/identity.service'
+import type { RecoveryImportResult } from '@/services/identity/identity.service'
 import { toast } from '@/lib/toast'
 import {
   Dialog,

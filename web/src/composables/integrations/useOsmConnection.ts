@@ -1,6 +1,6 @@
 import { onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useIntegrationService } from '@/services/integration.service'
+import { useIntegrationService } from '@/services/integrations/integrations.service'
 import { toast } from '@/lib/toast'
 import { api } from '@/lib/api'
 

@@ -15,7 +15,7 @@ const identity = reactive({
   enrollExistingPasskey: mocks.enrollExisting,
 })
 vi.mock('@/stores/identity.store', () => ({ useIdentityStore: () => identity }))
-vi.mock('@/services/auth.service', () => ({ useAuthService: () => ({ getPasskeys: mocks.passkeys }) }))
+vi.mock('@/services/auth/auth.service', () => ({ useAuthService: () => ({ getPasskeys: mocks.passkeys }) }))
 vi.mock('@/composables/useClipboard', () => ({ useClipboard: () => ({ copied: ref(false), copy: mocks.copy }) }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 

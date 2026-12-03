@@ -16,7 +16,7 @@ import { useE2eeLocationBroadcast } from '@/composables/friends/useE2eeLocationB
 import { useRemoveFriend } from '@/composables/friends/useRemoveFriend'
 import { useSyncFriendKeys } from '@/composables/friends/useSyncFriendKeys'
 import { useAppService } from '@/services/app.service'
-import { useLocationService } from '@/services/location.service'
+import { useLocationService } from '@/services/friends/location-share.service'
 import { useLocationShare } from '@/composables/friends/useLocationShare'
 import { isShareActive } from '@server/lib/location-share'
 import {
@@ -59,7 +59,7 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover'
 import { useMapService } from '@/services/map/map.service'
-import { useDirectionsService } from '@/services/directions.service'
+import { useDirectionsService } from '@/services/directions/directions.service'
 import { useUnits } from '@/composables/useUnits'
 import { formatTimeAgo as sharedTimeAgo } from '@/lib/time-format'
 

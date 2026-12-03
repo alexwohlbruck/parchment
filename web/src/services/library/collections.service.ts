@@ -30,7 +30,7 @@ import {
 } from '@/lib/identity/federation-crypto'
 import { openCollectionShare } from '@/lib/identity/collection-share'
 import { useCollectionKeysStore } from '@/stores/library/collection-keys.store'
-import { listSharesForResource } from '@/services/sharing.service'
+import { listSharesForResource } from '@/services/library/sharing.service'
 import {
   downgradeCollectionToServerKey,
   upgradeCollectionToE2ee,

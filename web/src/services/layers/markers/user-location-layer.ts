@@ -16,8 +16,8 @@ import {
   type MapMarkerAPI,
   type MarkerData,
 } from './base-marker-layer'
-import { useGeolocationService } from '@/services/geolocation.service'
-import { useOrientationService } from '@/services/orientation.service'
+import { useGeolocationService } from '@/services/device/geolocation.service'
+import { useOrientationService } from '@/services/device/orientation.service'
 import {
   buildTrack,
   predict,

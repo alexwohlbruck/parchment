@@ -1,5 +1,5 @@
 import { registerRealtimeHandlers } from '@/services/realtime/realtime-events'
-import { useIntegrationService } from '@/services/integration.service'
+import { useIntegrationService } from '@/services/integrations/integrations.service'
 import {
   clearIntegrationDegraded,
   markIntegrationDegraded,

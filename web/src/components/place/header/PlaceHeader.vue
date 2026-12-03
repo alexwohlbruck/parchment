@@ -16,7 +16,7 @@ import { useThemeStore } from '@/stores/theme.store'
 import { useRouter } from 'vue-router'
 import { AppRoute } from '@/router'
 import { resolveOpeningStatus, getTimezoneDifference } from '@/lib/place/place-hours'
-import { useGeolocationService } from '@/services/geolocation.service'
+import { useGeolocationService } from '@/services/device/geolocation.service'
 import { useUnits } from '@/composables/useUnits'
 import {
   usePlaceTransitLines,

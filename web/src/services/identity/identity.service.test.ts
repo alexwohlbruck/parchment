@@ -84,7 +84,7 @@ import {
   unlockSeedWithPasskey,
   fetchWrappedKeySlots,
   hasAnyWrappedKeySlot,
-} from '@/services/identity.service'
+} from '@/services/identity/identity.service'
 
 // ---------------------------------------------------------------------------
 // Helpers

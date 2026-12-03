@@ -34,9 +34,9 @@ unlock over typing the base64 recovery key whenever any slot exists.
   for recovery), `server/src/controllers/auth.controller.ts`
   (`POST /auth/passkeys/prf-assert/options`).
 - Web: `web/src/lib/passkey-prf-support.ts` (detection + PRF output
-  extraction), `web/src/services/auth.service.ts` (`registerPasskey`
+  extraction), `web/src/services/auth/auth.service.ts` (`registerPasskey`
   now returns `{ passkey, attestationResponse }`, new
-  `assertPasskeyForPrf`), `web/src/services/identity.service.ts`
+  `assertPasskeyForPrf`), `web/src/services/identity/identity.service.ts`
   (`enrollPasskeySlot`, `unlockSeedWithPasskey`, `fetchWrappedKeySlots`,
   `hasAnyWrappedKeySlot`), `web/src/stores/identity.store.ts`
   (`enrollPasskey`, `unlockWithPasskey`, `refreshSlotAvailability`,

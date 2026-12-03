@@ -3,8 +3,8 @@ import router from '@/router'
 import { useAuthStore } from '@/stores/auth.store'
 import { useIdentityStore } from '@/stores/identity.store'
 import { useAppService } from '@/services/app.service'
-import { useIntegrationService } from '@/services/integration.service'
-import { clearAllUserCaches } from '@/services/cache.service'
+import { useIntegrationService } from '@/services/integrations/integrations.service'
+import { clearAllUserCaches } from '@/services/auth/user-cache.service'
 import { fetchPreferences } from '@/services/preferences.service'
 import { adoptAccountPreferences } from '@/stores/preferences/account-preferences'
 import { useVehiclesStore } from '@/stores/vehicles.store'
@@ -431,7 +431,7 @@ function authService() {
   }
 
   async function impersonateUser(userId: string) {
-    const { useUserService } = await import('@/services/user.service')
+    const { useUserService } = await import('@/services/auth/user.service')
     const userService = useUserService()
     const result = await userService.impersonateUser(userId)
     authStore.startImpersonation(result.sessionId, result.user)

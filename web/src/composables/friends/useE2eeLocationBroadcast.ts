@@ -4,8 +4,8 @@ import { createSharedComposable } from '@vueuse/core'
 import { useIdentityStore } from '@/stores/identity.store'
 import { useFriendsStore } from '@/stores/friends.store'
 import { useFriendKeyPinsStore } from '@/stores/friends/friend-key-pins.store'
-import { useLocationService } from '@/services/location.service'
-import { useGeolocationService } from '@/services/geolocation.service'
+import { useLocationService } from '@/services/friends/location-share.service'
+import { useGeolocationService } from '@/services/device/geolocation.service'
 import { haversineMeters } from '@/lib/geo/geo-line'
 import {
   BROADCAST_HEARTBEAT_MS,

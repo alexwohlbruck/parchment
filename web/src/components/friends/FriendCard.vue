@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { MoreVertical, UserMinus, MapPin, RefreshCwIcon } from 'lucide-vue-next'
 import { AppRoute } from '@/router'
-import type { Friendship } from '@/services/friends.service'
+import type { Friendship } from '@/services/friends/friends.service'
 import type { FriendLocation } from '@/composables/friends/useFriendLocations'
 import { useLocationClock } from '@/composables/friends/useLocationClock'
 import { isLocationStale } from '@/lib/friends/friend-location'

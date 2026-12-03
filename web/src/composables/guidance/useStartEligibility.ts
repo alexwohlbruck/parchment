@@ -1,7 +1,7 @@
 import { computed, type Ref } from 'vue'
 import { useTimestamp } from '@vueuse/core'
 import type { TripOption } from '@/types/directions.types'
-import { useGeolocationService } from '@/services/geolocation.service'
+import { useGeolocationService } from '@/services/device/geolocation.service'
 import { legSegments } from '@/stores/guidance.store'
 import { startEligibility, type PositionFix } from '@/lib/guidance/start-eligibility'
 

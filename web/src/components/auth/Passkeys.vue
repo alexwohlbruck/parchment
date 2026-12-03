@@ -7,7 +7,7 @@ import { storeToRefs } from 'pinia'
 import { ColumnDef } from '@tanstack/vue-table'
 import { Passkey } from '@/types/auth.types'
 
-import { useAuthService } from '@/services/auth.service'
+import { useAuthService } from '@/services/auth/auth.service'
 import { useAppService } from '@/services/app.service'
 import { useIdentityStore } from '@/stores/identity.store'
 import { useResponsive } from '@/composables/useResponsive'

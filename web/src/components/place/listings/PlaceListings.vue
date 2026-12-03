@@ -2,7 +2,7 @@
 import { computed, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
-import { useAuthService } from '@/services/auth.service'
+import { useAuthService } from '@/services/auth/auth.service'
 import { usePlaceService } from '@/services/place/place.service'
 import { PermissionId } from '@/types/auth.types'
 import type { Place } from '@/types/place.types'

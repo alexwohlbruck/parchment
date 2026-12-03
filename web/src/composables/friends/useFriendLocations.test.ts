@@ -99,7 +99,7 @@ async function v2LocationFixture(params: {
 
 const mockGetFriendLocations = vi.fn()
 
-vi.mock('@/services/location.service', () => ({
+vi.mock('@/services/friends/location-share.service', () => ({
   useLocationService: () => ({
     getFriendLocations: mockGetFriendLocations,
   }),

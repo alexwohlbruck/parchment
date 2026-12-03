@@ -1109,11 +1109,6 @@ app.use(requireAuth).get(
  * all inside one DB transaction gated by a CAS check: if another device
  * rotated first, we reject with 409 and NOTHING is written, leaving
  * the winning device's state intact.
- *
- * This is the correctness fix for the previous race where client-side
- * rotation did sequential PUTs (PUT keys → PUT each blob → POST each
- * slot → CAS advance). If the CAS failed after those PUTs, the server
- * already had the loser's public keys and mixed data.
  */
 const rotationRecord = t.Object({
   id: t.String(),

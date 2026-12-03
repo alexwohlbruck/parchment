@@ -37,9 +37,7 @@ export async function enrichPlaceWithWikiData(
   logger.debug(`[PERF] Starting Wiki data enrichment`)
 
   // Wikidata sitelinks and Wikipedia hostnames are keyed by bare language code
-  // (`eswiki`, `es.wikipedia.org`) — never the full tag. Passing `es-ES` through
-  // yields `es-ESwiki`, which matches nothing, so enrichment silently returned
-  // no summary for every language including `en-US`.
+  // (`eswiki`, `es.wikipedia.org`), never the full tag.
   const languageCode = getLanguageCode(language)
   
   try {

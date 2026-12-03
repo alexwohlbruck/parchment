@@ -2571,9 +2571,7 @@ export class TripService {
    *
    *  MOTIS applies this to the *whole* pre-transit chain, which for
    *  `CAR_PARKING` is the drive **plus** the walk from the lot to the stop.
-   *  Its 900s default leaves no room for that pair — a 12-minute drive and a
-   *  7-minute walk is an ordinary park-and-ride and blows straight past it,
-   *  which is why the query silently returned nothing. */
+   *  Its 900s default leaves no room for an ordinary park-and-ride. */
   private static readonly VEHICLE_ACCESS_MAX_SEC = 1800
 
   /** Straight-line distance at/under which a transit search also offers a

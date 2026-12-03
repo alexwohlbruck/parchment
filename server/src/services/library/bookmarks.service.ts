@@ -264,15 +264,8 @@ export async function updateBookmark(
 
     if (collectionsToRemove.length > 0 && membership.owns) {
       if ((await remainingLinkCount(bookmarkId)) === 0) {
-        // Bookmark is orphaned — delete the row directly and emit
-        // `bookmark:deleted` with the pre-delete collection set.
-        //
-        // We can't route through `unbookmark(...)` here because its
-        // internal "snapshot former collections" query would come back
-        // empty — the pivot rows were already deleted above. Doing the
-        // delete inline with the captured `currentCollectionIds` is the
-        // straightforward fix (previously this path silently fired no
-        // events, so shared recipients never saw the removal).
+        // Orphaned: the pivot rows are already gone, so the delete event carries
+        // the collection set captured before they were removed.
         await db.delete(bookmarks).where(eq(bookmarks.id, bookmarkId))
         await emit.bookmarkAcrossCollections(
           'bookmark:deleted',

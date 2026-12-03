@@ -1,15 +1,4 @@
-/**
- * Valhalla maneuver-type translation.
- *
- * Valhalla reports maneuvers as a numeric enum. Two code paths consume it —
- * the direct Valhalla integration and the Barrelman-proxied adapter — and they
- * previously carried separate copies of the table that had drifted apart: one
- * listed `case 4` twice, so its `'destination'` branch was unreachable and
- * arrival was reported as an ordinary turn (the client keys its flag icon off
- * `'destination'`, so the arrival marker never rendered).
- *
- * One table, one meaning per code.
- */
+// Valhalla reports maneuvers as a numeric enum; this is the one table that names them.
 
 import type { RouteInstruction } from '../../../types/unified-routing.types'
 import type { ValhallaManeuver, ValhallaSignElement } from '../../../types/valhalla.types'

@@ -213,12 +213,8 @@ app.group('/passkeys', (app) => {
           aaguid,
         } = registrationInfo
 
-        // Auto-name the passkey from its AAGUID (identifies the
-        // authenticator make — "iCloud Keychain", "1Password", etc.) so
-        // the user never has to think up a name. Falls back to
-        // "{OS} · {Browser}" if the AAGUID is unknown. The client can
-        // still override by passing `name`, but the UI stopped prompting
-        // as of the "auto-name passkeys" change.
+        // Named after the authenticator make from its AAGUID, else "{OS} · {Browser}".
+        // A `name` sent by the client still wins.
         const derivedName = passkeyNameFromAAGUID(
           aaguid,
           request.headers.get('user-agent') ?? undefined,

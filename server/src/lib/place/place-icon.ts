@@ -171,16 +171,8 @@ export type ResolvedIcon = { icon: string; iconPack: 'lucide' | 'maki' }
 
 const ICON_PACK_PREFIX = /^(maki|iD|temaki|fas|roentgen)-/
 
-/**
- * Every glyph the client can actually draw from the Maki sheet.
- *
- * The list ships with the package, so this is the icon set itself rather than a
- * copy of it that can fall behind. It exists because the client's fallback for
- * a name Maki does not have is a map pin, silently — and two thirds of the iD
- * schema used to land there: an icon like `fas-pepper-hot` had its prefix
- * stripped and was handed on as the Maki name `pepper-hot`, which does not
- * exist, so every Mexican restaurant in the app drew a pin.
- */
+// Every glyph the client can draw from the Maki sheet, read from the package itself.
+// A name Maki lacks silently draws a map pin, so candidates are checked against it.
 const MAKI_ICONS = new Set<string>(makiIconNames as string[])
 
 /**

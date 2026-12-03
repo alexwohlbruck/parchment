@@ -1085,10 +1085,8 @@ export class BarrelmanIntegration
       // A transitland STOP KEY, `<feed-onestop-id>:<stop_id>`. This is the only
       // identity a station carries on the map: portolan writes it into a
       // station's `gtfs_ids`, and it is what the click falls back to when a
-      // station has no OSM match. It used to be resolved against transit.land's
-      // own API, which needs a key nobody holds once the transit data comes from
-      // Barrelman — so every station click 404'd. Barrelman has the stop, and
-      // its station route takes the feed's onestop id directly.
+      // station has no OSM match. Barrelman's station route takes the feed's
+      // onestop id directly.
       //
       // Feed onestop ids always start with `f-`, which keeps this clear of
       // Pelias gids (`openaddresses:address:…`, `whosonfirst:…`) that also

@@ -1,17 +1,8 @@
 import { DefaultLayerTemplate } from '../../types/layers.types'
 import { LayerType } from '../../schema/layers.schema'
 
-/**
- * The Transit group's template-backed layers.
- *
- * The transitland route/stop line + label templates that used to live here
- * are retired: the portolan ribbons (rendered client-side by
- * web/src/services/layers/features/portolan/, streamed from Barrelman
- * through the server proxy) supersede them as the group's route map. Only
- * the OSM-derived station infrastructure remains template-driven — the
- * portolan class toggles (Rail/Bus/Ferry/Other) are synthetic selector
- * rows, not tile-URL layers, so they cannot ride this file.
- */
+// The Transit group's template-backed layers: only OSM-derived station infrastructure.
+// Route ribbons and their class toggles are drawn client-side and are not tile-URL layers.
 export const TRANSIT_LAYER_TEMPLATES: DefaultLayerTemplate[] = [
   // Station Buildings — polygonal outlines of transit stations
   {

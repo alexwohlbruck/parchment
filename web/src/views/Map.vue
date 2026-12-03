@@ -278,7 +278,7 @@ function navTransitioning(value: boolean) {
 watch(isBottomSheetView, async (isOpen, wasOpen) => {
   if (isOpen) {
     // Small delay to allow other drawers to start their close animation
-    // This works in conjunction with useDrawerCoordination to prevent race conditions
+    // This works in conjunction with the sheet stack's dismissal tracking to prevent race conditions
     await sleep(10)
     bottomSheetOpen.value = isOpen
   } else {

@@ -113,7 +113,6 @@ import {
 import { useObstructingComponent } from '@/composables/sheet/useObstructingComponent'
 import { type ManualBounds } from '@/stores/app.store'
 import { useHotkeys } from '@/composables/useHotkeys'
-import { useDrawerCoordination } from '@/composables/sheet/useDrawerCoordination'
 import {
   DrawerRoot,
   DrawerContent,
@@ -274,8 +273,8 @@ const activeSnapPoint = ref<number | string | null>(
   props.activeSnapPoint ?? null,
 )
 const { width: windowWidth, height: windowHeight } = useWindowSize()
-const { registerDismissing, unregisterDismissing, isDismissing } =
-  useDrawerCoordination()
+const sheetStack = useSheetStackStore()
+const { registerDismissing, unregisterDismissing, isDismissing } = sheetStack
 const drawerId =
   props.parentId || `drawer-${Math.random().toString(36).substr(2, 9)}`
 
@@ -740,7 +739,6 @@ const footerSpace = computed(() => {
 const NESTED_INSET = 16
 const NESTED_PEEK = 10
 
-const sheetStack = useSheetStackStore()
 watch(
   () => props.open,
   open => {

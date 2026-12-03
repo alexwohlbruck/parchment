@@ -26,15 +26,11 @@ const emit = defineEmits<{ 'update:modelValue': [value: string | null] }>()
 const open = ref(false)
 const current = computed(() => parseHoursFilter(props.modelValue))
 
-/** `any` is no filter at all. */
-type Mode = HoursFilterMode | 'any'
-
-const mode = ref<Mode>('any')
+const mode = ref<HoursFilterMode>('now')
 const day = ref<number | null>(null)
 const time = ref('')
 
-const MODES: { value: Mode; label: string }[] = [
-  { value: 'any', label: 'Any time' },
+const MODES: { value: HoursFilterMode; label: string }[] = [
   { value: 'now', label: 'Open now' },
   { value: 'at', label: 'Open at' },
   { value: 'until', label: 'Open until' },
@@ -49,7 +45,7 @@ function onDial(clock: string): string {
 
 function loadDraft() {
   const filter = current.value
-  mode.value = filter?.mode ?? 'any'
+  mode.value = filter?.mode ?? 'now'
   if (filter && filter.mode !== 'now') {
     day.value = filter.day === new Date().getDay() ? null : filter.day
     time.value = onDial(filter.time)
@@ -61,31 +57,18 @@ function loadDraft() {
 
 watch(open, isOpen => { if (isOpen) loadDraft() })
 
-const draft = computed(() => {
-  if (mode.value === 'any') return null
-  return serializeHoursFilter(
-    mode.value === 'now' ? { mode: 'now' } : { mode: mode.value, time: time.value, day: day.value },
-  )
-})
+const draft = computed(() => serializeHoursFilter(
+  mode.value === 'now' ? { mode: 'now' } : { mode: mode.value, time: time.value, day: day.value },
+))
 
-/** Every choice takes effect as it is made; closing the picker is all that's left to do. */
-function commit() {
+function apply() {
   emit('update:modelValue', draft.value)
+  open.value = false
 }
 
-function setMode(next: Mode) {
-  mode.value = next
-  commit()
-}
-
-function setDay(next: number | null) {
-  day.value = next
-  commit()
-}
-
-function setTime(next: string) {
-  time.value = next
-  commit()
+function clear() {
+  emit('update:modelValue', null)
+  open.value = false
 }
 
 /** "Today" at a time already gone means the next time the clock reads it. */
@@ -108,11 +91,11 @@ const days = computed(() => {
 })
 
 const outcome = computed(() => {
-  if (!open.value || !draft.value) return ''
+  if (!open.value) return ''
   const { matches, unlisted } = props.preview(draft.value)
   return [
     matches ? `${matches} open` : 'None open',
-    ...(unlisted ? [`${unlisted} don't list hours`] : []),
+    ...(unlisted ? [`${unlisted} no hours`] : []),
   ].join(' · ')
 })
 </script>
@@ -124,7 +107,7 @@ const outcome = computed(() => {
     align="start"
     :side-offset="8"
     fit-content
-    desktop-content-class="w-[22rem] p-0"
+    desktop-content-class="w-[21rem] p-0"
   >
     <template #trigger>
       <Button
@@ -140,24 +123,24 @@ const outcome = computed(() => {
 
     <template #content>
       <div class="p-4 space-y-3">
-        <div role="radiogroup" aria-label="Hours" class="grid grid-cols-4 gap-1 rounded-lg bg-muted p-1">
+        <div role="radiogroup" aria-label="Hours" class="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1">
           <button
             v-for="option in MODES"
             :key="option.value"
             type="button"
             role="radio"
             :aria-checked="mode === option.value"
-            class="h-9 rounded-md text-xs font-medium whitespace-nowrap transition-colors cursor-pointer"
+            class="h-9 rounded-md text-sm font-medium whitespace-nowrap transition-colors cursor-pointer"
             :class="mode === option.value
               ? 'bg-background text-foreground shadow-sm'
               : 'text-muted-foreground hover:text-foreground'"
-            @click="setMode(option.value)"
+            @click="mode = option.value"
           >
             {{ option.label }}
           </button>
         </div>
 
-        <template v-if="mode === 'at' || mode === 'until'">
+        <template v-if="mode !== 'now'">
           <div role="radiogroup" aria-label="Day" class="flex gap-1">
             <button
               v-for="option in days"
@@ -172,18 +155,28 @@ const outcome = computed(() => {
                   ? 'bg-primary text-primary-foreground'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground',
               ]"
-              @click="setDay(option.value)"
+              @click="day = option.value"
             >
               {{ option.label }}
             </button>
           </div>
 
-          <TimePicker :model-value="time" :step="STEP_MINUTES" @update:model-value="setTime" />
+          <TimePicker v-model="time" :step="STEP_MINUTES" />
         </template>
 
-        <p v-if="outcome" class="text-center text-xs text-muted-foreground tabular-nums">
-          {{ outcome }}
-        </p>
+        <div class="flex items-center gap-1 pt-1">
+          <p class="flex-1 min-w-0 truncate text-xs text-muted-foreground tabular-nums">{{ outcome }}</p>
+          <Button
+            v-if="current"
+            variant="ghost"
+            size="sm"
+            class="h-9 rounded-full px-3 text-muted-foreground"
+            @click="clear"
+          >
+            Clear
+          </Button>
+          <Button size="sm" class="h-9 rounded-full px-5" @click="apply">Apply</Button>
+        </div>
       </div>
     </template>
   </ResponsivePopover>

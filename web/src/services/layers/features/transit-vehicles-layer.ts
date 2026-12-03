@@ -27,10 +27,9 @@ import {
   buildPolylineDistances,
   interpolateAlongPolyline,
   snapToPolyline,
-  easeOut,
-  MIN_DR_SPEED,
   type PolylineDistances,
-} from '@/lib/map/motion/movement-interpolation'
+} from '@/lib/map/motion/constrained-track'
+import { easeOut, MIN_DR_SPEED } from '@/lib/map/motion/movement-interpolation'
 import {
   alongTrack,
   arrivalSpeed,

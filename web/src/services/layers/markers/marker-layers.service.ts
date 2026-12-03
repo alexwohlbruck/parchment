@@ -26,6 +26,7 @@ import { useRouteIsolationService } from '@/services/layers/features/route-isola
 import { useTripIsolationService } from '@/services/layers/features/trip-isolation.service'
 import type { FitBoundsFn } from '@/types/map.types'
 import { watch, Component, type WatchStopHandle } from 'vue'
+import { onViewSettled } from '@/lib/map/view-settled'
 
 export function useMarkerLayersService() {
   const directionsStore = useDirectionsStore()
@@ -101,6 +102,7 @@ export function useMarkerLayersService() {
         pitchAlignment?: 'map' | 'viewport',
       ) => mapStrategy?.setMarkerHeading(id, heading, spread, pitchAlignment),
       setMarkerLift: (id: string, metres: number) => mapStrategy?.setMarkerLift(id, metres),
+      metersPerPixel: (lat: number) => mapStrategy?.metersPerPixel(lat) ?? 0,
     }
 
     waypointsLayer.initialize(markerAPI)
@@ -121,10 +123,10 @@ export function useMarkerLayersService() {
       if (moveEndTimer) clearTimeout(moveEndTimer)
       moveEndTimer = setTimeout(() => transitVehiclesStore.updateViewport(), 500)
     }
-    mapStrategy.mapInstance.on('moveend', onMoveEnd)
+    const stopSettled = onViewSettled(mapStrategy.mapInstance, onMoveEnd)
     moveEndCleanup = () => {
       if (moveEndTimer) clearTimeout(moveEndTimer)
-      mapStrategy.mapInstance.off('moveend', onMoveEnd)
+      stopSettled()
     }
 
     // Route isolation: highlights active transit route on the map

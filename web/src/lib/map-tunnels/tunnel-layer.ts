@@ -28,6 +28,7 @@ import type { FineTerrain } from '@/lib/map-style/fine-terrain'
 import { readCutTile } from './cut-tile'
 import { bedCarving, type ServedBed } from '@/lib/map-terrain/road-beds'
 import { HEADWALL as HEADWALL_DEPTH, KERB, MARGIN, headwallFrame, joinHeadwalls, portalMesh, truncate, type BoreKind, type Headwall, type ServedCut } from './tunnels'
+import { onViewSettled } from '@/lib/map/view-settled'
 
 const REBASE = 1e-3
 /** Milliseconds a rebuild waits after a tile event, so a burst of them is read at once. */
@@ -124,6 +125,7 @@ export class TunnelLayer {
   private cutTiles = new Map<string, { cuts: ServedCut[]; beds: ServedBed[] }>()
   private reading = new Map<string, AbortController>()
   private onChange?: (event?: any) => void
+  private stopSettled?: () => void
   private onTerrain?: () => void
   /** The ground the walls rise out of, for their shadows. */
   private built = ''
@@ -175,7 +177,7 @@ export class TunnelLayer {
     }
     this.onTerrain = () => this.invalidate()
     map.on('sourcedata', this.onChange)
-    map.on('moveend', this.onChange)
+    this.stopSettled = onViewSettled(map, this.onChange)
     map.on('terrain', this.onTerrain)
     this.options.terrain?.hold(() => (this.settled ? [] : null))
     this.readCuts()
@@ -227,7 +229,7 @@ export class TunnelLayer {
   onRemove(map: any, gl: WebGL2RenderingContext) {
     if (this.onChange) {
       map.off('sourcedata', this.onChange)
-      map.off('moveend', this.onChange)
+      this.stopSettled?.()
     }
     if (this.onTerrain) map.off('terrain', this.onTerrain)
     this.options.terrain?.hold(null)

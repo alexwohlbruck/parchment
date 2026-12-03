@@ -66,6 +66,13 @@ describe('animation-scheduler', () => {
     expect(tick.mock.calls.length).toBeGreaterThan(callsBefore)
   })
 
+  test('a done tick stops the loop without grace frames', () => {
+    const tick = vi.fn(() => 'done' as const)
+    register(tick)
+    flushFrames(5)
+    expect(tick).toHaveBeenCalledTimes(1)
+  })
+
   test('a tick returning active resets the idle counter', () => {
     let activeFrames = 0
     const tick = vi.fn(() => {
@@ -112,5 +119,25 @@ describe('animation-scheduler', () => {
     off()
     flushFrames(5)
     expect(tick.mock.calls.length).toBe(before)
+  })
+
+  test('a tick with nothing to draw for a while sleeps instead of waking every frame', () => {
+    const tick = vi.fn(() => 500)
+    register(tick)
+    flushFrames(1)
+    expect(tick).toHaveBeenCalledTimes(1)
+    flushFrames(20)
+    expect(tick).toHaveBeenCalledTimes(1)
+    flushFrames(20)
+    expect(tick).toHaveBeenCalledTimes(2)
+  })
+
+  test('requestTick wakes a sleeping loop at once', () => {
+    const tick = vi.fn(() => 500)
+    register(tick)
+    flushFrames(1)
+    requestTick()
+    flushFrames(1)
+    expect(tick).toHaveBeenCalledTimes(2)
   })
 })

@@ -2,25 +2,38 @@
 
 ### Added
 
-* Saved places show which collections they're in as small badges on their icon, in recents, search results, lists and trips.
-* Save trips to your library, under a new Trips tab.
-* Share a trip as a link that opens it exactly as planned, departure included, on any device.
-* Mark a closed business as closed when editing it on OpenStreetMap. It comes off the map, and its building and address stay.
-* Find an integration by name from the settings search or the command palette.
 * Import your saved lists, starred places and Home and Work from Google Maps, or a shared Apple Maps guide, in Account settings.
 * After an import, ask OpenStreetMap mappers to add saved places that aren't on the map yet.
 
 ### Changed
 
+### Fixed
+
+* Search no longer hides a place behind a nearby one with a similar name, such as a restaurant on the Coney Island boardwalk behind Coney Island itself.
+
+## [0.28.3] - 2026-12-03
+
+### Added
+
+* Saved places show which collections they're in as small badges on their icon, in recents, search results, lists and trips.
+* Save trips to your library, under a new Trips tab.
+* Share a trip as a link that opens it exactly as planned, departure included, on any device.
+* Mark a closed business as closed when editing it on OpenStreetMap. It comes off the map, and its building and address stay.
+* Find an integration by name from the settings search or the command palette.
+
+### Changed
+
+* Navigation uses less battery: the map redraws only as fast as you're moving, and barely at all while you're stopped.
+* Keeping the map open uses less battery: your location dot stops animating when you're still, and its pulse plays 3 times instead of forever.
 * OSM Notes is back in the map layers menu without adding it from the store first.
 
 ### Fixed
 
+* Your location dot glides between GPS updates instead of jumping.
 * Ask answers what you asked instead of looking up your question on the web as if it were a business name.
 * Ask plans cafe crawls and other outings as a walking route on a canvas, and builds a ride "there and back" as a round trip.
 * Navigation no longer says your bus has left while it's still on its way: it follows the bus's live position, and shows how far away it is while you wait.
 * An app update no longer reloads the page mid-trip and ends your navigation; it waits until you finish.
-* Search no longer hides a place behind a nearby one with a similar name, such as a restaurant on the Coney Island boardwalk behind Coney Island itself.
 
 ## [0.28.2] - 2026-12-02
 

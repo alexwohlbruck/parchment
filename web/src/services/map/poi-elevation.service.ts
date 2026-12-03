@@ -19,6 +19,7 @@ import {
 import { footprintIndex, poiElevation, raisedDiff, type BuildingFootprint } from '@/lib/map/poi-elevation'
 import { RAISED_POI_SOURCE } from '@/lib/map/basemap-poi-look'
 import { POINT_SOURCE_MAXZOOM } from '@/lib/map/point-source'
+import { onViewSettled } from '@/lib/map/view-settled'
 
 const SOURCE = RAISED_POI_SOURCE
 const KEEPER = 'poi-tiles-keeper'
@@ -348,7 +349,7 @@ export function attachPoiElevation(map: any, raised: () => boolean) {
     request()
   }
   map.on('idle', request)
-  map.on('moveend', onMoveEnd)
+  const stopSettled = onViewSettled(map, onMoveEnd)
   map.on('sourcedata', onSourceData)
   map.on('style.load', onStyle)
   mountNow()
@@ -358,7 +359,7 @@ export function attachPoiElevation(map: any, raised: () => boolean) {
     refresh: onStyle,
     detach() {
       map.off('idle', request)
-      map.off('moveend', onMoveEnd)
+      stopSettled()
       map.off('sourcedata', onSourceData)
       map.off('style.load', onStyle)
       hydration.cancel()

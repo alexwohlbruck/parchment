@@ -10,6 +10,8 @@
 
 ### Changed
 
+* Navigation uses less battery on long straight stretches, and the map does less background work as you drive.
+* Location and compass switch off while the app is in the background, unless you're navigating or sharing your location.
 * Navigation uses less battery: the map redraws only as fast as you're moving, and barely at all while you're stopped.
 * Keeping the map open uses less battery: your location dot stops animating when you're still, and its pulse plays 3 times instead of forever.
 * OSM Notes is back in the map layers menu without adding it from the store first.

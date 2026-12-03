@@ -53,7 +53,7 @@ import {
 } from './controllers'
 import { initializeIntegrations } from './services/integrations/integrations.service'
 import { migrateLegacyAvatars } from './services/user/avatar.service'
-import { startLocationRetentionSweep } from './services/location/location-e2ee.service'
+import { startLocationRetentionSweep } from './services/location/location-sweep.service'
 import { clearProductCache } from './services/billing/subscription.service'
 import { bootstrapRealtime } from './services/realtime/bootstrap'
 import { startSessionWatchdog } from './services/realtime/session-watchdog.service'

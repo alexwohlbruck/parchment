@@ -11,12 +11,8 @@ import { friendships } from '../../schema/friendships.schema'
 import { encryptedLocations, locationSharingConfig } from '../../schema/location.schema'
 import { generateId } from '../../lib/id'
 import { buildHandle } from '../federation/federation.service'
-import {
-  getEncryptedLocationsFromFriends,
-  getLocationSharingConfigs,
-  setLocationSharingConfig,
-  sweepExpiredShares,
-} from './location-e2ee.service'
+import { getEncryptedLocationsFromFriends, getLocationSharingConfigs, setLocationSharingConfig } from './location-e2ee.service'
+import { sweepExpiredShares } from './location-sweep.service'
 
 const RUN_SUFFIX = Math.random().toString(36).slice(2, 8)
 const sharerId = generateId()

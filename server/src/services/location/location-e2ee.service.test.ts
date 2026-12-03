@@ -46,17 +46,8 @@ mock.module('../federation/federation.service', () => ({
 }))
 
 // Now import the service
-import {
-  getLocationSharingConfigs,
-  getLocationSharingConfigForFriend,
-  setLocationSharingConfig,
-  disableLocationSharing,
-  storeEncryptedLocation,
-  getEncryptedLocationForFriend,
-  getEncryptedLocationsFromFriends,
-  sweepStaleLocations,
-  LOCATION_RETENTION_MS,
-} from './location-e2ee.service'
+import { getLocationSharingConfigs, getLocationSharingConfigForFriend, setLocationSharingConfig, disableLocationSharing, storeEncryptedLocation, getEncryptedLocationForFriend, getEncryptedLocationsFromFriends } from './location-e2ee.service'
+import { sweepStaleLocations, LOCATION_RETENTION_MS } from './location-sweep.service'
 
 describe('Location Sharing Configuration', () => {
   beforeEach(() => {

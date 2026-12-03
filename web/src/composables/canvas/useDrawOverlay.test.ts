@@ -4,7 +4,10 @@ import { createPinia, setActivePinia } from 'pinia'
 import type { Position } from 'geojson'
 import { useMapStore } from '@/stores/map/map.store'
 import { useDrawOverlay, type OverlayScene } from './useDrawOverlay'
-import { annotationFeature, guideFeature } from '@/lib/canvas/annotation-features'
+import {
+  annotationFeature,
+  guideFeature,
+} from '@/lib/canvas/annotation-features'
 import type { CanvasAnnotation } from '@/types/canvas.types'
 
 /**

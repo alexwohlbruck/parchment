@@ -47,19 +47,27 @@ import {
 } from '@/lib/layers/saved-places-features'
 import { ensureIconImages } from '@/lib/map/images/map-icon-images'
 import { resolveSpecBounds } from '@/services/layers/layer-bounds.service'
-import { annotationIconSpecs, annotationMarkerSpecs } from '@/lib/canvas/annotation-style'
+import {
+  annotationIconSpecs,
+  annotationMarkerSpecs,
+} from '@/lib/canvas/annotation-style'
 import { ensureMarkerImages } from '@/lib/map-marker'
 import { canvasStack, stackDrawOrder } from '@/lib/canvas/canvas-stack'
 import { presetLayers } from '@/lib/canvas/data-presets'
 import { useRoutesStore } from '@/stores/library/routes.store'
-import { useFriendLocationFeatures } from '@/composables/friends/useFriendLocationFeatures'
+import {
+  useFriendLocationFeatures,
+} from '@/composables/friends/useFriendLocationFeatures'
 import { themeColorToHex } from '@/lib/color/theme-color'
 import { useThemeStore } from '@/stores/theme.store'
 import {
   BOOKMARKS_CIRCLES_LAYER_CONFIG,
   BOOKMARKS_ICONS_LAYER_CONFIG,
 } from '@/lib/layers/core-layers'
-import { type SourceSignature, sourceSignature } from '@/lib/canvas/render/source-signature'
+import {
+  type SourceSignature,
+  sourceSignature,
+} from '@/lib/canvas/render/source-signature'
 import {
   EMPTY_PLAN,
   scopedId,

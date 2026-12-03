@@ -21,7 +21,11 @@ import { useAuthStore } from '@/stores/auth.store'
 import { useRoutesStore } from '@/stores/library/routes.store'
 import { useHistoryStore } from '@/stores/history.store'
 import { previousValues } from '@/lib/history/previous-values'
-import { encryptRouteMetadata, encryptRouteBody, type RouteMetadata } from '@/lib/identity/library-crypto'
+import {
+  encryptRouteMetadata,
+  encryptRouteBody,
+  type RouteMetadata,
+} from '@/lib/identity/library-crypto'
 import type {
   Route,
   RouteBody,

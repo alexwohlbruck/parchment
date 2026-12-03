@@ -26,7 +26,9 @@ import type {
 import type { Place } from '@/types/place.types'
 import { getThemeColorClasses } from '@/lib/color/theme-color'
 import { fuzzyFilter } from '@/lib/fuzzy-filter'
-import { fetchBookmarkCollectionIds } from '@/services/library/bookmark-requests.service'
+import {
+  fetchBookmarkCollectionIds,
+} from '@/services/library/bookmark-requests.service'
 import { isOffline } from '@/lib/connectivity'
 import { isOfflineId } from '@/lib/sync/offline-id'
 import { Separator } from '@/components/ui/separator'

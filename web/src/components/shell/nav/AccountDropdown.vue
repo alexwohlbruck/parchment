@@ -18,11 +18,15 @@ import { useCommandStore } from '@/stores/command/command.store'
 import { CommandName } from '@/lib/command/command-name'
 import { useThemeStore } from '@/stores/theme.store'
 import { useAuthService } from '@/services/auth/auth.service'
-import { useIntegrationService } from '@/services/integrations/integrations.service'
+import {
+  useIntegrationService,
+} from '@/services/integrations/integrations.service'
 import { APP_VERSION } from '@/lib/app-info'
 import { appEventBus } from '@/lib/event-bus'
 import { fetchLatestRelease } from '@/services/about/github-releases.service'
-import type { GitHubReleaseSummary } from '@/services/about/github-releases.service'
+import type {
+  GitHubReleaseSummary,
+} from '@/services/about/github-releases.service'
 
 import { Switch } from '@/components/ui/switch'
 import { Button } from '@/components/ui/button'

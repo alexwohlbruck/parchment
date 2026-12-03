@@ -21,7 +21,9 @@ import PeopleWithAccessList, {
 } from './PeopleWithAccessList.vue'
 import GeneralAccessSection from './GeneralAccessSection.vue'
 import PrivacySection from '@/components/library/privacy/PrivacySection.vue'
-import { useCollectionPrivacy } from '@/composables/library/useCollectionPrivacy'
+import {
+  useCollectionPrivacy,
+} from '@/composables/library/useCollectionPrivacy'
 import { useCollectionsService } from '@/services/library/collections.service'
 import { sealCollectionShare } from '@/lib/identity/collection-share'
 
@@ -41,8 +43,14 @@ import {
   type OutgoingShare,
 } from '@/services/library/sharing.service'
 import { importPublicKey } from '@/lib/identity/key-derivation'
-import { buildSignableMessageV2, generateNonce as generateFederationNonce, sign as signEd25519 } from '@/lib/identity/signing'
-import { rotateCollectionKey } from '@/services/identity/collection-rotation.service'
+import {
+  buildSignableMessageV2,
+  generateNonce as generateFederationNonce,
+  sign as signEd25519,
+} from '@/lib/identity/signing'
+import {
+  rotateCollectionKey,
+} from '@/services/identity/collection-rotation.service'
 import { isRemoteHandle } from '@/lib/identity/handle'
 import type { Collection, ShareRole } from '@/types/library.types'
 

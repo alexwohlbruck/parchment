@@ -23,7 +23,10 @@ import {
 import { getSeed } from '@/lib/identity/key-storage'
 import type { Collection, CollectionScheme } from '@/types/library.types'
 import type { IconPack } from '@/types/icon.types'
-import type { EncryptedPointRow, OutgoingShareRow } from './collection-rotation.service'
+import type {
+  EncryptedPointRow,
+  OutgoingShareRow,
+} from './collection-rotation.service'
 
 /** Existing cleartext bookmark as returned by the library API. */
 export interface ClearBookmarkRow {

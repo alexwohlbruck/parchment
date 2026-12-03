@@ -34,7 +34,10 @@ import {
   type DerivedKeys,
 } from '@/lib/identity/key-derivation'
 import { seedToRecoveryWords } from '@/lib/identity/recovery-words'
-import { encryptEnvelopeString, decryptEnvelopeString } from '@/lib/identity/crypto-envelope'
+import {
+  encryptEnvelopeString,
+  decryptEnvelopeString,
+} from '@/lib/identity/crypto-envelope'
 import {
   encryptCollectionPoint,
   decryptCollectionPoint,
@@ -59,11 +62,28 @@ import {
   buildWrappedKmSlot,
   type WrappedKmSlot,
 } from '@/lib/identity/passkey-prf'
-import { extractPrfOutputFromAssertion, type PrfExtensionResponse } from '@/lib/identity/passkey-prf-support'
+import {
+  extractPrfOutputFromAssertion,
+  type PrfExtensionResponse,
+} from '@/lib/identity/passkey-prf-support'
 import { storeSeed } from '@/lib/identity/key-storage'
 import { keepPinsAcrossSeedChange } from '@/lib/identity/key-pinning'
-import { type KeyRotationPhase, RotationConflictError, RotationAbortedError, RotationCancelledError } from '@/lib/identity/rotation/rotation-errors'
-import { type ServerCollection, type ServerSealedRecord, type PreparedEnvelope, type PreparedCollection, personalBlobAad, unreadable, rebuildCollectionMetadata, rebuildSealedRecord } from '@/lib/identity/rotation/rebuild-records'
+import {
+  type KeyRotationPhase,
+  RotationConflictError,
+  RotationAbortedError,
+  RotationCancelledError,
+} from '@/lib/identity/rotation/rotation-errors'
+import {
+  type ServerCollection,
+  type ServerSealedRecord,
+  type PreparedEnvelope,
+  type PreparedCollection,
+  personalBlobAad,
+  unreadable,
+  rebuildCollectionMetadata,
+  rebuildSealedRecord,
+} from '@/lib/identity/rotation/rebuild-records'
 
 interface BlobListEntry {
   blobType: string

@@ -62,7 +62,10 @@ import {
   deriveCollectionKey,
   exportPublicKey,
 } from '@/lib/identity/key-derivation'
-import { encryptEnvelopeString, decryptEnvelopeString } from '@/lib/identity/crypto-envelope'
+import {
+  encryptEnvelopeString,
+  decryptEnvelopeString,
+} from '@/lib/identity/crypto-envelope'
 import { decryptCollectionMetadata } from '@/lib/identity/library-crypto'
 import { rotateCollectionKey } from './collection-rotation.service'
 import { openCollectionShare } from '@/lib/identity/collection-share'

@@ -15,13 +15,18 @@
 import { computed, onScopeDispose, ref, watch, type Ref } from 'vue'
 import type { Position } from 'geojson'
 import { useDrawingSurface } from '@/composables/canvas/useDrawingSurface'
-import { snapWaypointsToPath } from '@/services/directions/route-snapping.service'
+import {
+  snapWaypointsToPath,
+} from '@/services/directions/route-snapping.service'
 import { SUPERSEDED, useLatestRequest } from '@/composables/useLatestRequest'
 import { fetchIsochroneBands } from '@/services/directions/isochrone.service'
 import { contourDurations } from '@/lib/directions/isochrone'
 import type { IsochroneMode } from '@server/types/isochrone.types'
 import type { CanvasAnnotation } from '@/types/canvas.types'
-import type { OverlayHandle, OverlayScene } from '@/composables/canvas/useDrawOverlay'
+import type {
+  OverlayHandle,
+  OverlayScene,
+} from '@/composables/canvas/useDrawOverlay'
 import {
   distancePx,
   INSERT_THRESHOLD_PX,
@@ -36,7 +41,10 @@ import {
   removeNode,
   type AnnotationNode,
 } from '@/lib/canvas/annotation-nodes'
-import { annotationStyle, DEFAULT_ANNOTATION_COLOR } from '@/lib/canvas/annotation-style'
+import {
+  annotationStyle,
+  DEFAULT_ANNOTATION_COLOR,
+} from '@/lib/canvas/annotation-style'
 import { themeColorToHex } from '@/lib/color/theme-color'
 
 /**

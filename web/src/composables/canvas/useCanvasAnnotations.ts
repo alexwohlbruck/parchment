@@ -20,7 +20,9 @@ import { useMapToolsStore } from '@/stores/map/map-tools.store'
 import { useIntegrationsStore } from '@/stores/integrations.store'
 import { themeColorToHex } from '@/lib/color/theme-color'
 import type { OverlayScene } from '@/composables/canvas/useDrawOverlay'
-import { snapWaypointsToPath } from '@/services/directions/route-snapping.service'
+import {
+  snapWaypointsToPath,
+} from '@/services/directions/route-snapping.service'
 import { SUPERSEDED, useLatestRequest } from '@/composables/useLatestRequest'
 import type { RouteMode } from '@/types/routes.types'
 import type { IsochroneMode } from '@server/types/isochrone.types'
@@ -32,15 +34,24 @@ import type {
   CanvasAnnotation,
   CanvasTool,
 } from '@/types/canvas.types'
-import { annotationFeature, guideFeature } from '@/lib/canvas/annotation-features'
+import {
+  annotationFeature,
+  guideFeature,
+} from '@/lib/canvas/annotation-features'
 import {
   createAnnotation,
   isComplete,
   TOOL_AUTOCOMPLETES,
   TOOL_MINIMUM,
 } from '@/lib/canvas/annotation-tools'
-import { constrainPosition, smoothStroke } from '@/lib/canvas/annotation-geometry'
-import { annotationStyle, DEFAULT_ANNOTATION_COLOR } from '@/lib/canvas/annotation-style'
+import {
+  constrainPosition,
+  smoothStroke,
+} from '@/lib/canvas/annotation-geometry'
+import {
+  annotationStyle,
+  DEFAULT_ANNOTATION_COLOR,
+} from '@/lib/canvas/annotation-style'
 import { drawStylePatch, type DrawStyle } from '@/lib/canvas/canvas-draw-style'
 
 /** How close to the first vertex closing a shape starts to pull, in pixels. */

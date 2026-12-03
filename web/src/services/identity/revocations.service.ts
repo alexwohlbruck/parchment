@@ -15,7 +15,11 @@
  */
 
 import { api } from '@/lib/api'
-import { buildSignableMessageV2, generateNonce, sign as signEd25519 } from '@/lib/identity/signing'
+import {
+  buildSignableMessageV2,
+  generateNonce,
+  sign as signEd25519,
+} from '@/lib/identity/signing'
 
 interface PendingRevocationResponse {
   revocations: Array<{

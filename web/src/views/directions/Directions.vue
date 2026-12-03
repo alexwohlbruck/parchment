@@ -14,7 +14,10 @@ import {
   RefreshCwIcon,
   XIcon,
 } from 'lucide-vue-next'
-import { useDirectionsStore, RIDESHARE_ENABLED } from '@/stores/directions/directions.store'
+import {
+  useDirectionsStore,
+  RIDESHARE_ENABLED,
+} from '@/stores/directions/directions.store'
 import { storeToRefs } from 'pinia'
 import WaypointInput from '@/components/directions/WaypointInput.vue'
 import TripScheduleList from '@/components/directions/TripScheduleList.vue'
@@ -23,12 +26,16 @@ import TripList from '@/components/directions/TripList.vue'
 import RoutingPreferences from '@/components/directions/preferences/RoutingPreferences.vue'
 import TripModeToggles from '@/components/directions/preferences/TripModeToggles.vue'
 import TripSortSelect from '@/components/directions/preferences/TripSortSelect.vue'
-import { useNavigationPreferencesStore } from '@/stores/preferences/navigation-preferences.store'
+import {
+  useNavigationPreferencesStore,
+} from '@/stores/preferences/navigation-preferences.store'
 import type { TripSort } from '@/lib/preferences/navigation-preferences'
 import DirectionsLoading from '@/components/directions/DirectionsLoading.vue'
 import TravelTimeLabel from '@/components/directions/TravelTimeLabel.vue'
 import { MODE_ICONS } from '@/components/directions/mode-icons'
-import { usePremiumNavigation } from '@/composables/guidance/usePremiumNavigation'
+import {
+  usePremiumNavigation,
+} from '@/composables/guidance/usePremiumNavigation'
 import { useModeTravelTimes } from '@/composables/directions/useModeTravelTimes'
 import { useElementSize } from '@vueuse/core'
 import { useSheetPeek } from '@/composables/sheet/useSheetPeek'

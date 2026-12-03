@@ -21,17 +21,32 @@ import {
   enrollExistingPasskeyAsSlot,
   unlockSeedWithPasskey,
 } from '@/services/identity/passkey-slot.service'
-import { resetServerIdentity, type ResetProof } from '@/services/identity/identity-reset.service'
+import {
+  resetServerIdentity,
+  type ResetProof,
+} from '@/services/identity/identity-reset.service'
 import { useAuthService } from '@/services/auth/auth.service'
 import { useAuthStore } from '@/stores/auth.store'
-import { exportPublicKey, type DerivedKeys } from '@/lib/identity/key-derivation'
+import {
+  exportPublicKey,
+  type DerivedKeys,
+} from '@/lib/identity/key-derivation'
 import { rotateMasterKey } from '@/services/identity/key-rotation.service'
-import { RotationConflictError, RotationCancelledError, type KeyRotationPhase } from '@/lib/identity/rotation/rotation-errors'
+import {
+  RotationConflictError,
+  RotationCancelledError,
+  type KeyRotationPhase,
+} from '@/lib/identity/rotation/rotation-errors'
 import { getSeed } from '@/lib/identity/key-storage'
 import { resetBlobKeyVersion } from '@/services/identity/personal-blob.service'
-import { flushAllPendingRevocations } from '@/services/identity/revocations.service'
+import {
+  flushAllPendingRevocations,
+} from '@/services/identity/revocations.service'
 import { useFriendsStore } from '@/stores/friends/friends.store'
-import { isUserCancellation, friendlyWebAuthnError } from '@/lib/identity/webauthn-errors'
+import {
+  isUserCancellation,
+  friendlyWebAuthnError,
+} from '@/lib/identity/webauthn-errors'
 
 const RECOVERY_WORDS_REMINDER_INTERVAL_MS = 120 * 24 * 60 * 60 * 1000
 

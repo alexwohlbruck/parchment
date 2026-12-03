@@ -22,7 +22,10 @@ import {
 } from '@/components/ui/select'
 import { IconPicker } from '@/components/ui/icon-picker'
 import MarkerShapePicker from './MarkerShapePicker.vue'
-import { annotationStyle, DEFAULT_ANNOTATION_COLOR } from '@/lib/canvas/annotation-style'
+import {
+  annotationStyle,
+  DEFAULT_ANNOTATION_COLOR,
+} from '@/lib/canvas/annotation-style'
 import {
   hasStyleOption,
   percentLabel,

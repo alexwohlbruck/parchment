@@ -12,7 +12,9 @@ import { isLocationStale } from '@/lib/friends/friend-location'
 import { useIdentityStore } from '@/stores/identity/identity.store'
 import { handleDomain, isRemoteHandle } from '@/lib/identity/handle'
 import { useFriendLocations } from '@/composables/friends/useFriendLocations'
-import { useE2eeLocationBroadcast } from '@/composables/friends/useE2eeLocationBroadcast'
+import {
+  useE2eeLocationBroadcast,
+} from '@/composables/friends/useE2eeLocationBroadcast'
 import { useRemoveFriend } from '@/composables/friends/useRemoveFriend'
 import { useSyncFriendKeys } from '@/composables/friends/useSyncFriendKeys'
 import { useAppService } from '@/services/app.service'

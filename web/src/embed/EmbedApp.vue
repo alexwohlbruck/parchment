@@ -23,7 +23,11 @@
  * `memory-storage.ts`.
  */
 import { urlParamReaders } from './url-params'
-import { bearingBetween, freeFrameArea, tripFramePoints } from './camera-framing'
+import {
+  bearingBetween,
+  freeFrameArea,
+  tripFramePoints,
+} from './camera-framing'
 import { nextTick, onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
 import { useMapService } from '@/services/map/map.service'
 import { useMapStore } from '@/stores/map/map.store'

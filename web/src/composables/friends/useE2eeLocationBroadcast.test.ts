@@ -10,7 +10,11 @@
 
 import { describe, test, expect, beforeEach, vi, afterEach } from 'vitest'
 import { ref, computed, nextTick } from 'vue'
-import { generateSeed, deriveAllKeys, exportPublicKey } from '@/lib/identity/key-derivation'
+import {
+  generateSeed,
+  deriveAllKeys,
+  exportPublicKey,
+} from '@/lib/identity/key-derivation'
 
 // Mock the stores and services
 const mockFriends = ref<any[]>([])

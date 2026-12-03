@@ -34,7 +34,9 @@ import { useCanvasDrawStyle } from '@/composables/canvas/useCanvasDrawStyle'
 import { useAnnotationEditing } from '@/composables/canvas/useAnnotationEditing'
 import { useCanvasHistory } from '@/composables/canvas/useCanvasHistory'
 import { useCanvasMapSettings } from '@/composables/canvas/useCanvasMapSettings'
-import { useMapPoiClickSuppression } from '@/composables/map/useMapPoiClickSuppression'
+import {
+  useMapPoiClickSuppression,
+} from '@/composables/map/useMapPoiClickSuppression'
 import type { CanvasMapSettings } from '@/types/canvas.types'
 import CanvasContextMenu from '@/components/library/canvas/CanvasContextMenu.vue'
 import { useDrawOverlay } from '@/composables/canvas/useDrawOverlay'
@@ -65,7 +67,11 @@ import { CloudCheckIcon } from '@/components/ui/icons'
 import type { ThemeColor } from '@/lib/color/theme-color'
 import { useMapService } from '@/services/map/map.service'
 import * as canvasBody from '@/lib/canvas/canvas-body'
-import { cloneCanvasBody, emptyCanvasBody, newCanvasId } from '@/lib/canvas/canvas-body'
+import {
+  cloneCanvasBody,
+  emptyCanvasBody,
+  newCanvasId,
+} from '@/lib/canvas/canvas-body'
 import {
   importedDataLayer,
   librarySourceLayer,

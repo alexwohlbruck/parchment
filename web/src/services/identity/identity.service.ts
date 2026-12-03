@@ -9,8 +9,17 @@
  */
 
 import { api } from '@/lib/api'
-import { generateSeed, deriveAllKeys, exportPublicKey, type DerivedKeys } from '@/lib/identity/key-derivation'
-import { sign, buildSignableMessageV2, generateNonce } from '@/lib/identity/signing'
+import {
+  generateSeed,
+  deriveAllKeys,
+  exportPublicKey,
+  type DerivedKeys,
+} from '@/lib/identity/key-derivation'
+import {
+  sign,
+  buildSignableMessageV2,
+  generateNonce,
+} from '@/lib/identity/signing'
 import {
   parseRecoveryWords,
   RecoveryWordsError,

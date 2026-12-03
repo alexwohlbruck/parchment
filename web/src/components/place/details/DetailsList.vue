@@ -19,7 +19,11 @@ import DetailItem from './DetailItem.vue'
 import type { Place, DisplayChip, OpeningHours } from '@/types/place.types'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { getWifiStatus, parseCuisines, placeWebsites } from '@/lib/place/place-details'
+import {
+  getWifiStatus,
+  parseCuisines,
+  placeWebsites,
+} from '@/lib/place/place-details'
 import {
   getLocalDayAndTime,
   resolveOpeningStatus,
@@ -31,13 +35,21 @@ import { SOURCE } from '@/lib/place/sources'
 import { encode } from 'pluscodes'
 import { loadWhatFreeWords } from '@server/lib/whatfreewords'
 import PlaceSection from './PlaceSection.vue'
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@/components/ui/collapsible'
 import { ChevronDownIcon, ExternalLinkIcon } from 'lucide-vue-next'
 import CopyButton from '@/components/ui/copy-button/CopyButton.vue'
 import { Button } from '@/components/ui/button'
 import { formatClockTime } from '@/lib/time-format'
 import { getOsmTagLabel } from '@/lib/place/osm-tag-labels'
-import { getAddressDisplay, getAddressSecondary, getFullAddress } from '@/lib/place/address-lines'
+import {
+  getAddressDisplay,
+  getAddressSecondary,
+  getFullAddress,
+} from '@/lib/place/address-lines'
 
 const props = defineProps<{
   place: Partial<Place>

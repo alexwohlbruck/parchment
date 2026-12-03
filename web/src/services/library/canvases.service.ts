@@ -21,7 +21,11 @@ import { useAuthStore } from '@/stores/auth.store'
 import { useCanvasesStore } from '@/stores/library/canvases.store'
 import { useHistoryStore } from '@/stores/history.store'
 import { previousValues } from '@/lib/history/previous-values'
-import { encryptCanvasMetadata, encryptCanvasBody, type CanvasMetadata } from '@/lib/identity/library-crypto'
+import {
+  encryptCanvasMetadata,
+  encryptCanvasBody,
+  type CanvasMetadata,
+} from '@/lib/identity/library-crypto'
 import { emptyCanvasBody } from '@/lib/canvas/canvas-body'
 import {
   type Canvas,

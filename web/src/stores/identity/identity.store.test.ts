@@ -12,7 +12,11 @@ vi.mock('@/services/identity/identity.service', async importOriginal => ({
 }))
 
 import { useIdentityStore } from './identity.store'
-import { deriveAllKeys, exportPublicKey, generateSeed } from '@/lib/identity/key-derivation'
+import {
+  deriveAllKeys,
+  exportPublicKey,
+  generateSeed,
+} from '@/lib/identity/key-derivation'
 
 const OWN_KEYS = deriveAllKeys(generateSeed())
 const OWN_SIGNING_KEY = exportPublicKey(OWN_KEYS.signing.publicKey)

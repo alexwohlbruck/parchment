@@ -30,7 +30,12 @@ import { useArchiveService } from '@/services/library/archive.service'
 import { useHistoryStore } from '@/stores/history.store'
 import { previousValues } from '@/lib/history/previous-values'
 import { stampMetadata } from '@/lib/library/display-metadata'
-import { collectionKeySource, collectionKey, hydrateDecryptedMetadata, isUnnamedStarter } from '@/services/library/collection-envelope'
+import {
+  collectionKeySource,
+  collectionKey,
+  hydrateDecryptedMetadata,
+  isUnnamedStarter,
+} from '@/services/library/collection-envelope'
 
 // TODO: i18n error messages
 

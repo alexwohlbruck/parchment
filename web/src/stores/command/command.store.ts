@@ -1,6 +1,12 @@
 import { POI_STYLES } from '@/lib/map-style/build'
 import { defineStore, storeToRefs } from 'pinia'
-import { ASK_OPTION, FULL_SEARCH_OPTION, BROWSE_OPTION_PREFIX, RECENT_ASK_PREFIX, buildSearchSuggestions } from '@/services/search/search-suggestions.service'
+import {
+  ASK_OPTION,
+  FULL_SEARCH_OPTION,
+  BROWSE_OPTION_PREFIX,
+  RECENT_ASK_PREFIX,
+  buildSearchSuggestions,
+} from '@/services/search/search-suggestions.service'
 import { recentSearchRoute } from '@/services/place/place-display'
 import { computed, shallowRef } from 'vue'
 import { useRouter } from 'vue-router'
@@ -50,7 +56,13 @@ import {
   MessageCircleQuestionIcon,
   LeafIcon,
 } from 'lucide-vue-next'
-import { allColors, useThemeStore, allRadii, uiThemes, type UiTheme } from '@/stores/theme.store'
+import {
+  allColors,
+  useThemeStore,
+  allRadii,
+  uiThemes,
+  type UiTheme,
+} from '@/stores/theme.store'
 import { useMapStore } from '@/stores/map/map.store'
 import { usePowerStore } from '@/stores/power.store'
 import { POWER_SAVERS } from '@/lib/power/power-saver'
@@ -77,7 +89,10 @@ import { useSearchService } from '@/services/search/search.service'
 import { useCommandService } from '@/services/command/command.service'
 import { useCategoryStore } from '@/stores/place/category.store'
 import { COMMON_CATEGORIES } from '@/lib/place/common-categories'
-import { createBrandResultsRoute, createSearchResultsRoute } from '@/lib/search/search-result'
+import {
+  createBrandResultsRoute,
+  createSearchResultsRoute,
+} from '@/lib/search/search-result'
 import { appEventBus } from '@/lib/event-bus'
 
 import { AppRoute } from '@/router/app-route'

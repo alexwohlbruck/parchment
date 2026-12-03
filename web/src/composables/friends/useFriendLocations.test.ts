@@ -10,8 +10,15 @@
 
 import { describe, test, expect, beforeEach, vi, afterEach } from 'vitest'
 import { ref } from 'vue'
-import { generateSeed, deriveAllKeys, exportPublicKey } from '@/lib/identity/key-derivation'
-import { encryptLocationForFriendV2, type FriendShareBinding } from '@/lib/identity/friend-encryption'
+import {
+  generateSeed,
+  deriveAllKeys,
+  exportPublicKey,
+} from '@/lib/identity/key-derivation'
+import {
+  encryptLocationForFriendV2,
+  type FriendShareBinding,
+} from '@/lib/identity/friend-encryption'
 import { type LocationData } from '@/lib/friends/location-data'
 
 // Mock the stores and services

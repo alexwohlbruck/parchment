@@ -12,7 +12,10 @@ import { useMapCamera } from '@/composables/map/useMapCamera'
 import { useMapListener } from '@/composables/map/useMapListener'
 import { useDebounceFn } from '@vueuse/core'
 import type { MapCamera, MapBounds } from '@/types/map.types'
-import { useSearchService, type BrandHeader } from '@/services/search/search.service'
+import {
+  useSearchService,
+  type BrandHeader,
+} from '@/services/search/search.service'
 import type { Place } from '@/types/place.types'
 import type { QueryIntent, SearchResult } from '@/types/search.types'
 import PlaceList from '@/components/place/card/PlaceList.vue'
@@ -24,7 +27,9 @@ import { getPlaceRoute } from '@/lib/place/place-route'
 import { searchMatchRoute } from '@/lib/search/search-match'
 import { isAskOffered } from '@/lib/ask/ask-access'
 import { useAskService } from '@/services/ask/ask.service'
-import { useAskPreferencesStore } from '@/stores/preferences/ask-preferences.store'
+import {
+  useAskPreferencesStore,
+} from '@/stores/preferences/ask-preferences.store'
 import { localResultAsPlace } from '@/lib/search/local-search'
 import { usePlaceService } from '@/services/place/place.service'
 import { useRecentsStore } from '@/stores/recents.store'

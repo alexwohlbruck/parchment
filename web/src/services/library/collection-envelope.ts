@@ -10,7 +10,10 @@ import {
   decryptCollectionMetadata,
   type CollectionKeySource,
 } from '@/lib/identity/library-crypto'
-import { deriveCollectionKey, importPublicKey } from '@/lib/identity/key-derivation'
+import {
+  deriveCollectionKey,
+  importPublicKey,
+} from '@/lib/identity/key-derivation'
 import { openCollectionShare } from '@/lib/identity/collection-share'
 import { useCollectionKeysStore } from '@/stores/library/collection-keys.store'
 import { useAuthStore } from '@/stores/auth.store'

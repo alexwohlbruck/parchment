@@ -51,9 +51,14 @@ import {
   useSettingsIndex,
   type SettingsSearchEntry,
 } from '@/composables/settings/useSettingsIndex'
-import { useSettingsScrollTarget } from '@/composables/settings/useSettingsScrollTarget'
+import {
+  useSettingsScrollTarget,
+} from '@/composables/settings/useSettingsScrollTarget'
 import { Spinner } from '@/components/ui/spinner'
-import { ASK_OPTION, FULL_SEARCH_OPTION } from '@/services/search/search-suggestions.service'
+import {
+  ASK_OPTION,
+  FULL_SEARCH_OPTION,
+} from '@/services/search/search-suggestions.service'
 import { useAskStore } from '@/stores/ask.store'
 import { isAskOffered } from '@/lib/ask/ask-access'
 import { groupByCategory } from '@/lib/command/group-by-category'

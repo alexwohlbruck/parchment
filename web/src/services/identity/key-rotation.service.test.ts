@@ -85,7 +85,11 @@ import {
   encryptCollectionPoint,
 } from '@/lib/identity/library-crypto'
 import { rotateMasterKey } from './key-rotation.service'
-import { RotationAbortedError, RotationCancelledError, RotationConflictError } from '@/lib/identity/rotation/rotation-errors'
+import {
+  RotationAbortedError,
+  RotationCancelledError,
+  RotationConflictError,
+} from '@/lib/identity/rotation/rotation-errors'
 import {
   openCollectionShare,
   sealCollectionShare,
@@ -98,7 +102,10 @@ import {
   encryptCanvasBody,
   encryptRouteMetadata,
 } from '@/lib/identity/library-crypto'
-import { deriveCollectionKey, importPublicKey } from '@/lib/identity/key-derivation'
+import {
+  deriveCollectionKey,
+  importPublicKey,
+} from '@/lib/identity/key-derivation'
 import { seedToRecoveryWords } from '@/lib/identity/recovery-words'
 
 // ---------------------------------------------------------------------------

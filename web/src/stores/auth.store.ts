@@ -6,7 +6,6 @@ import { PermissionId, User } from '@/types/auth.types'
 import { Session } from '@/types/session.types'
 import { isTauri } from '@/lib/api'
 import { auth as deviceStore } from '@/lib/platform/device-store'
-import { api } from '@/lib/api'
 import { useStorage } from '@vueuse/core'
 import { jsonSerializer } from '@/lib/storage/json-serializer'
 
@@ -155,7 +154,6 @@ export const useAuthStore = defineStore('auth', () => {
     }
     sessionId.value = newToken
     me.value = newUser
-    api.defaults.headers.common['Authorization'] = `Bearer ${newToken}`
   }
 
   function stopImpersonation() {
@@ -164,13 +162,6 @@ export const useAuthStore = defineStore('auth', () => {
     const orig = originalSession.value
     sessionId.value = orig.token
     me.value = orig.user
-
-    if (orig.token) {
-      api.defaults.headers.common['Authorization'] = `Bearer ${orig.token}`
-    } else {
-      delete api.defaults.headers.common['Authorization']
-    }
-
     originalSession.value = null
   }
 

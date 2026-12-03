@@ -423,11 +423,14 @@ function authService() {
     const userService = useUserService()
     const result = await userService.impersonateUser(userId)
     authStore.startImpersonation(result.sessionId, result.user)
+    setAuthHeader(result.sessionId)
     await getPermissions()
   }
 
   async function endImpersonation() {
+    if (!authStore.isImpersonating) return getPermissions()
     authStore.stopImpersonation()
+    setAuthHeader(authStore.sessionId)
     await getPermissions()
   }
 

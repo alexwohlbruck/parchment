@@ -10,7 +10,12 @@ const authStore = vi.hoisted(() => ({
   unsetAuthenticatedUser: vi.fn(),
   setAuthenticatedUserPromise: vi.fn(),
   setAuthenticatedUser: vi.fn(),
+  sessionId: null as string | null,
+  startImpersonation: vi.fn(),
+  stopImpersonation: vi.fn(),
+  setPermissions: vi.fn(),
 }))
+const userService = vi.hoisted(() => ({ impersonateUser: vi.fn() }))
 
 vi.mock('@/lib/api', () => ({ api: { get: state.get, defaults: { headers: { common: {} } } }, isTauri: false }))
 vi.mock('@/router', () => ({ default: {} }))
@@ -23,7 +28,9 @@ vi.mock('@/services/integrations/integrations.service', () => ({ useIntegrationS
 vi.mock('@/services/auth/user-cache.service', () => ({ clearAllUserCaches: vi.fn() }))
 vi.mock('@/services/preferences.service', () => ({ fetchPreferences: vi.fn() }))
 vi.mock('@/lib/platform/device-store', () => ({ auth: {} }))
+vi.mock('@/services/auth/user.service', () => ({ useUserService: () => userService }))
 
+import { api } from '@/lib/api'
 import { useAuthService } from './auth.service'
 
 const user = { id: '1', email: 'someone@example.com' }
@@ -53,5 +60,46 @@ describe('getAuthenticatedUser', () => {
 
     expect(result.user).toBeNull()
     expect(authStore.updateUser).toHaveBeenCalledWith(null)
+  })
+})
+
+describe('impersonation', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    state.get.mockResolvedValue({ data: { permissions: [] } })
+    delete api.defaults.headers.common['Authorization']
+  })
+
+  it('sends requests as the impersonated user', async () => {
+    const other = { id: '2' }
+    userService.impersonateUser.mockResolvedValue({ sessionId: 'other-token', user: other })
+
+    await useAuthService().impersonateUser('2')
+
+    expect(authStore.startImpersonation).toHaveBeenCalledWith('other-token', other)
+    expect(api.defaults.headers.common['Authorization']).toBe('Bearer other-token')
+    expect(state.get).toHaveBeenCalledWith('auth/sessions/current/permissions')
+  })
+
+  it('goes back to the admin session when it ends', async () => {
+    api.defaults.headers.common['Authorization'] = 'Bearer other-token'
+    authStore.isImpersonating = true
+    authStore.stopImpersonation.mockImplementation(() => {
+      authStore.sessionId = 'admin-token'
+    })
+
+    await useAuthService().endImpersonation()
+
+    expect(api.defaults.headers.common['Authorization']).toBe('Bearer admin-token')
+    authStore.isImpersonating = false
+  })
+
+  it('leaves the header alone when nobody is being impersonated', async () => {
+    api.defaults.headers.common['Authorization'] = 'Bearer admin-token'
+
+    await useAuthService().endImpersonation()
+
+    expect(authStore.stopImpersonation).not.toHaveBeenCalled()
+    expect(api.defaults.headers.common['Authorization']).toBe('Bearer admin-token')
   })
 })

@@ -23,8 +23,7 @@ import { storeToRefs } from 'pinia'
 import { useThemeStore } from '@/stores/theme.store'
 import type { LngLat } from '@/types/map.types'
 import { useI18n } from 'vue-i18n'
-import { themeHslToHex } from '@/lib/color/color-convert'
-import { getThemeColorHex } from '@/lib/color/theme-color'
+import { themePrimaryHex } from '@/lib/color/theme-color'
 import {
   RADIUS_SOURCE_ID,
   RADIUS_FILL_LAYER_ID,
@@ -81,8 +80,7 @@ const circumferenceHint = computed(() => formatDistance(circumferenceMeters.valu
 const areaHint = computed(() => formatArea(areaSquareMeters.value))
 
 function getRadiusLineColor(): string {
-  const hex = themeHslToHex(themeStore.themePrimary)
-  return hex ?? getThemeColorHex('text-primary')
+  return themePrimaryHex(themeStore.themePrimary)
 }
 
 function setRadiusCircleSource(

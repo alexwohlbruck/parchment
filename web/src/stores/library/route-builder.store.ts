@@ -140,12 +140,7 @@ export const useRouteBuilderStore = defineStore('route-builder', () => {
     const last = waypoints.value.length - 1
     // On a closed loop the first and last waypoints are the same anchor.
     // Dragging either endpoint must move both so the loop stays closed.
-    const f = waypoints.value[0]
-    const l = waypoints.value[last]
-    const wasLoop =
-      waypoints.value.length >= 3 &&
-      f.lat === l.lat &&
-      f.lng === l.lng
+    const wasLoop = isClosedLoop.value
     record()
     waypoints.value[index] = wp
     if (wasLoop && (index === 0 || index === last)) {

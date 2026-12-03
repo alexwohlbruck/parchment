@@ -28,8 +28,8 @@ import { storeToRefs } from 'pinia'
 import { useThemeStore } from '@/stores/theme.store'
 import type { LngLat } from '@/types/map.types'
 import { useI18n } from 'vue-i18n'
-import { themeHslToHex, adjustLightness } from '@/lib/color/color-convert'
-import { getThemeColorHex } from '@/lib/color/theme-color'
+import { adjustLightness } from '@/lib/color/color-convert'
+import { themePrimaryHex } from '@/lib/color/theme-color'
 import {
   MEASURE_FILL_SOURCE_ID,
   MEASURE_FILL_LAYER_ID,
@@ -172,8 +172,7 @@ function updateMeasureLineSourceWithOverride(
 
 /** Theme primary as hex for MapLibre (from theme store – same source as Tailwind --primary). */
 function getMeasureLineColor(): string {
-  const hex = themeHslToHex(themeStore.themePrimary)
-  return hex ?? getThemeColorHex('text-primary')
+  return themePrimaryHex(themeStore.themePrimary)
 }
 
 /** Darker primary for line casing (derived from theme primary so it’s never green). */

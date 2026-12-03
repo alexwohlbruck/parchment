@@ -1,5 +1,5 @@
 import { parseColorToHsl, hslToHex } from '@/lib/color/color-tint'
-import { rgbToHex, cssColorToHex } from '@/lib/color/color-convert'
+import { rgbToHex, cssColorToHex, themeHslToHex } from '@/lib/color/color-convert'
 
 // Theme colors usable for collection / bookmark icons. Distinct from the
 // shadcn accent color set in `theme.store.ts` (those drive global UI
@@ -304,4 +304,9 @@ export function cssHslToHex(cssHsl: string): string {
 
   // Return default if parsing fails
   return '#04CB63'
+}
+
+/** The theme store's primary (an hsl string) as hex for the map, falling back to the rendered text colour. */
+export function themePrimaryHex(themePrimary: string): string {
+  return themeHslToHex(themePrimary) ?? getThemeColorHex('text-primary')
 }

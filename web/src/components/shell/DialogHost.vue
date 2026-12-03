@@ -34,13 +34,7 @@ function isTargetInsideToast(target: EventTarget | null): boolean {
   return !!target.closest('[data-sonner-toaster]')
 }
 
-function onPointerDownOutside(event: Event) {
-  const original = (event as CustomEvent<{ originalEvent: Event }>).detail
-    ?.originalEvent
-  if (isTargetInsideToast(original?.target ?? null)) event.preventDefault()
-}
-
-function onFocusOutside(event: Event) {
+function keepOpenForToast(event: Event) {
   const original = (event as CustomEvent<{ originalEvent: Event }>).detail
     ?.originalEvent
   if (isTargetInsideToast(original?.target ?? null)) event.preventDefault()
@@ -53,8 +47,8 @@ function onFocusOutside(event: Event) {
       no-padding
       show-close-button
       class="h-full sm:h-[90vh] max-w-full sm:max-w-[80vw] pt-[env(safe-area-inset-top)] border-none md:border"
-      @pointer-down-outside="onPointerDownOutside"
-      @focus-outside="onFocusOutside"
+      @pointer-down-outside="keepOpenForToast"
+      @focus-outside="keepOpenForToast"
     >
       <div class="overflow-y-auto overflow-x-hidden h-full rounded-[inherit]">
         <router-view name="dialogContent"></router-view>

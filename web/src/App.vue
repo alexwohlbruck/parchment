@@ -326,13 +326,7 @@ watch(
 )
 
 
-function afterNavTransition(value: boolean) {
-  if (viewRef.value?.navTransitioning) {
-    viewRef.value.navTransitioning(value)
-  }
-}
-
-function beforeNavTransition(value: boolean) {
+function setNavTransitioning(value: boolean) {
   if (viewRef.value?.navTransitioning) {
     viewRef.value.navTransitioning(value)
   }
@@ -386,8 +380,8 @@ function beforeNavTransition(value: boolean) {
         appear
         no-opacity
         :offset="['-130%', 0]"
-        @after-enter="() => afterNavTransition(true)"
-        @before-leave="() => beforeNavTransition(false)"
+        @after-enter="() => setNavTransitioning(true)"
+        @before-leave="() => setNavTransitioning(false)"
       >
         <DesktopNavigation
           v-if="!routeHidesUI"

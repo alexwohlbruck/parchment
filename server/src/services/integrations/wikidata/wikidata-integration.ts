@@ -13,21 +13,9 @@ import type { Place } from '../../../types/place.types'
 import { WikidataAdapter } from './wikidata-adapter'
 import { SOURCE } from '../../../constants/sources'
 import { logError, logger } from '../../../lib/logger'
+import { openDataHeaders } from '../core/open-data-headers'
 
-// Get version from package.json
-const packageJson = require('../../../../package.json')
 
-/**
- * Get proper headers for Wikidata requests to comply with usage policy
- */
-function getWikidataHeaders(): Record<string, string> {
-  const serverOrigin = process.env.SERVER_ORIGIN!
-  
-  return {
-    'User-Agent': `Parchment/${packageJson.version} (https://github.com/alexwohlbruck/parchment)`,
-    'Referer': serverOrigin,
-  }
-}
 
 export interface WikidataConfig extends IntegrationConfig {
   // Wikidata doesn't require API keys or special configuration
@@ -61,7 +49,7 @@ export class WikidataIntegration implements Integration<WikidataConfig> {
         `https://www.wikidata.org/wiki/Special:EntityData/${testEntityId}.json`,
         {
           headers: {
-            ...getWikidataHeaders(),
+            ...openDataHeaders(),
             'Accept-Language': 'en',
           },
           timeout: 10000,
@@ -141,7 +129,7 @@ export class WikidataIntegration implements Integration<WikidataConfig> {
         `https://www.wikidata.org/wiki/Special:EntityData/${wikidataId}.json`,
         {
           headers: {
-            ...getWikidataHeaders(),
+            ...openDataHeaders(),
             'Accept-Language': 'en',
           },
           timeout: 15000,
@@ -178,7 +166,7 @@ export class WikidataIntegration implements Integration<WikidataConfig> {
         `https://www.wikidata.org/wiki/Special:EntityData/${wikidataId}.json`,
         {
           headers: {
-            ...getWikidataHeaders(),
+            ...openDataHeaders(),
             'Accept-Language': language,
           },
           timeout: 15000,

@@ -13,25 +13,13 @@ import { NominatimAdapter } from './nominatim-adapter'
 import type { Place } from '../../../types/place.types'
 import { logError } from '../../../lib/logger'
 import { getLanguageCode, DEFAULT_LANGUAGE, type Language } from '../../../lib/i18n/languages'
+import { openDataHeaders } from '../core/open-data-headers'
 
-// Get version from package.json
-const packageJson = require('../../../../package.json')
 
 
 // TODO: Rate limit all nominatim requests to 1 request per second
 
 
-/**
- * Get proper headers for Nominatim requests to comply with usage policy
- */
-function getNominatimHeaders(): Record<string, string> {
-  const serverOrigin = process.env.SERVER_ORIGIN!
-  
-  return {
-    'User-Agent': `Parchment/${packageJson.version} (https://github.com/alexwohlbruck/parchment)`,
-    'Referer': serverOrigin,
-  }
-}
 
 // TODO: Is email an optional field?
 export interface NominatimConfig extends IntegrationConfig {
@@ -128,7 +116,7 @@ export class NominatimIntegration implements Integration<NominatimConfig> {
 
       await axios.get(apiUrl, { 
         params,
-        headers: getNominatimHeaders()
+        headers: openDataHeaders()
       })
 
       return { success: true }
@@ -202,7 +190,7 @@ export class NominatimIntegration implements Integration<NominatimConfig> {
 
     const response = await axios.get(apiUrl, { 
       params,
-      headers: getNominatimHeaders()
+      headers: openDataHeaders()
     })
     const results = (response.data || []) as any[]
 
@@ -269,7 +257,7 @@ export class NominatimIntegration implements Integration<NominatimConfig> {
     try {
       const response = await axios.get(apiUrl, { 
         params,
-        headers: getNominatimHeaders()
+        headers: openDataHeaders()
       })
       
       if (!response.data) return []
@@ -345,7 +333,7 @@ export class NominatimIntegration implements Integration<NominatimConfig> {
 
       const response = await axios.get(apiUrl, {
         params,
-        headers: getNominatimHeaders(),
+        headers: openDataHeaders(),
       })
 
       // Nominatim lookup returns an array

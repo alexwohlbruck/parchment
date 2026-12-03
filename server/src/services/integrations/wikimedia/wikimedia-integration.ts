@@ -14,21 +14,9 @@ import { WikimediaAdapter } from './wikimedia-adapter'
 import { SOURCE } from '../../../constants/sources'
 import { logError, logWarn, logger } from '../../../lib/logger'
 import type { Language } from '../../../lib/i18n/languages'
+import { openDataHeaders } from '../core/open-data-headers'
 
-// Get version from package.json
-const packageJson = require('../../../../package.json')
 
-/**
- * Get proper headers for Wikimedia requests to comply with usage policy
- */
-function getWikimediaHeaders(): Record<string, string> {
-  const serverOrigin = process.env.SERVER_ORIGIN!
-  
-  return {
-    'User-Agent': `Parchment/${packageJson.version} (https://github.com/alexwohlbruck/parchment)`,
-    'Referer': serverOrigin,
-  }
-}
 
 export interface WikimediaConfig extends IntegrationConfig {
   // Wikimedia Commons doesn't require API keys, but we keep this for consistency
@@ -70,7 +58,7 @@ export class WikimediaIntegration implements Integration<WikimediaConfig> {
             prop: 'imageinfo',
             iiprop: 'url',
           },
-          headers: getWikimediaHeaders(),
+          headers: openDataHeaders(),
           timeout: 10000,
         }
       )
@@ -276,7 +264,7 @@ export class WikimediaIntegration implements Integration<WikimediaConfig> {
             iiprop: 'url|size|mime|extmetadata',
             iiurlwidth: 800, // Get thumbnail of reasonable size
           },
-          headers: getWikimediaHeaders(),
+          headers: openDataHeaders(),
           timeout: 15000,
         }
       )
@@ -325,7 +313,7 @@ export class WikimediaIntegration implements Integration<WikimediaConfig> {
             rvprop: 'content',
             rvslots: 'main',
           },
-          headers: getWikimediaHeaders(),
+          headers: openDataHeaders(),
           timeout: 15000,
         }
       )
@@ -358,7 +346,7 @@ export class WikimediaIntegration implements Integration<WikimediaConfig> {
             iiprop: 'url|size|mime|extmetadata',
             iiurlwidth: 800,
           },
-          headers: getWikimediaHeaders(),
+          headers: openDataHeaders(),
           timeout: 15000,
         }
       )

@@ -13,21 +13,9 @@ import type { Place } from '../../../types/place.types'
 import { WikipediaAdapter } from './wikipedia-adapter'
 import { SOURCE } from '../../../constants/sources'
 import { logError, logWarn, logger } from '../../../lib/logger'
+import { openDataHeaders } from '../core/open-data-headers'
 
-// Get version from package.json
-const packageJson = require('../../../../package.json')
 
-/**
- * Get proper headers for Wikipedia requests to comply with usage policy
- */
-function getWikipediaHeaders(): Record<string, string> {
-  const serverOrigin = process.env.SERVER_ORIGIN!
-  
-  return {
-    'User-Agent': `Parchment/${packageJson.version} (https://github.com/alexwohlbruck/parchment)`,
-    'Referer': serverOrigin,
-  }
-}
 
 export interface WikipediaConfig extends IntegrationConfig {
   // Wikipedia doesn't require API keys, but we keep this for consistency
@@ -68,7 +56,7 @@ export class WikipediaIntegration implements Integration<WikipediaConfig> {
             explaintext: true,
             exsectionformat: 'plain',
           },
-          headers: getWikipediaHeaders(),
+          headers: openDataHeaders(),
           timeout: 10000,
         }
       )
@@ -181,7 +169,7 @@ export class WikipediaIntegration implements Integration<WikipediaConfig> {
           piprop: 'original',
           coprop: 'lat|lon',
         },
-        headers: getWikipediaHeaders(),
+        headers: openDataHeaders(),
         timeout: 15000,
       })
 
@@ -208,7 +196,7 @@ export class WikipediaIntegration implements Integration<WikipediaConfig> {
             rvprop: 'content',
             rvslots: 'main',
           },
-          headers: getWikipediaHeaders(),
+          headers: openDataHeaders(),
           timeout: 15000,
         })
 

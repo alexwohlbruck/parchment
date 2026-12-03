@@ -4,6 +4,7 @@
  * Handles E2EE resource sharing between users (same-server and cross-server)
  */
 
+import { isUniqueViolation } from '../../lib/db/unique-violation'
 import type { FederationResult } from '../../types/federation.types'
 import { and, eq } from 'drizzle-orm'
 import { db } from '../../db'
@@ -66,10 +67,6 @@ export class RemoteShareDeliveryError extends Error {
   }
 }
 
-function isUniqueViolation(err: unknown): boolean {
-  const e = err as { code?: string; cause?: { code?: string } }
-  return e?.code === '23505' || e?.cause?.code === '23505'
-}
 
 /**
  * Create a share for a resource

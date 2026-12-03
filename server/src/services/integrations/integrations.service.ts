@@ -1,4 +1,5 @@
 import { availableIntegrations } from './core/integration-definitions'
+import { isUniqueViolation } from '../../lib/db/unique-violation'
 import { db } from '../../db'
 import { eq, and, isNull } from 'drizzle-orm'
 import { generateId } from '../../lib/id'
@@ -518,11 +519,8 @@ export async function createIntegration(
   let result
   try {
     result = await db.insert(integrations).values(values).returning()
-  } catch (err: any) {
-    // Postgres unique_violation = 23505. Postgres.js surfaces it on .code;
-    // drizzle may wrap via .cause depending on the driver. Check both.
-    const code = err?.code ?? err?.cause?.code
-    if (code === '23505') {
+  } catch (err) {
+    if (isUniqueViolation(err)) {
       throw new IntegrationSchemeConflictError(integrationId, scheme)
     }
     throw err

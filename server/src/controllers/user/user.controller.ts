@@ -1,4 +1,5 @@
 import Elysia, { t } from 'elysia'
+import { isUniqueViolation } from '../../lib/db/unique-violation'
 import { db } from '../../db'
 import { users } from '../../schema/users.schema'
 import { usersToRoles } from '../../schema/users-roles.schema'
@@ -198,12 +199,8 @@ app.group('', (admin) =>
               picture: body.picture,
             })
             .returning()
-        } catch (err: any) {
-          // Postgres unique_violation = 23505 — a user with this email
-          // already exists. Postgres.js surfaces it on .code; drizzle may
-          // wrap it via .cause depending on the driver, so check both.
-          const code = err?.code ?? err?.cause?.code
-          if (code === '23505') {
+        } catch (err) {
+          if (isUniqueViolation(err)) {
             return status(409, {
               message: t('errors.user.emailAlreadyExists'),
             })

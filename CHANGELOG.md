@@ -9,6 +9,8 @@
 
 ### Changed
 
+* OSM Notes is back in the map layers menu without adding it from the store first.
+
 ### Fixed
 
 * Ask answers what you asked instead of looking up your question on the web as if it were a business name.

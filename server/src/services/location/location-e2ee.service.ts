@@ -41,9 +41,6 @@ export async function getLocationSharingConfigs(
     .where(and(eq(locationSharingConfig.userId, userId), unexpired(now)))
 }
 
-/**
- * Get location sharing config for a specific friend
- */
 export async function getLocationSharingConfigForFriend(
   userId: string,
   friendHandle: string,

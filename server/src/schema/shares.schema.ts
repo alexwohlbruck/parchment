@@ -47,7 +47,6 @@ export const shares = pgTable(
     // resharing_policy for re-sharing).
     role: text('role').$type<ShareRole>().notNull().default('viewer'),
 
-    // Status
     status: text('status').default('pending').notNull(), // 'pending' | 'accepted' | 'rejected' | 'revoked'
     
     // Metadata
@@ -85,7 +84,6 @@ export const incomingShares = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
     
-    // Sender
     senderHandle: text('sender_handle').notNull(), // alex@parchment.app
 
     // The outgoing share this row mirrors, when the sender is on this server.
@@ -105,7 +103,6 @@ export const incomingShares = pgTable(
     // Role granted by the sender. Mirrors `shares.role` on the sender side.
     role: text('role').$type<ShareRole>().notNull().default('viewer'),
 
-    // Status
     status: text('status').default('pending').notNull(), // 'pending' | 'accepted' | 'rejected'
     
     // Signature from sender for verification

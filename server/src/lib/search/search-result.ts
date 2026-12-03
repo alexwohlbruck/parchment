@@ -119,9 +119,6 @@ export function convertToAutocompleteResult(result: SearchResult): AutocompleteR
   }
 }
 
-/**
- * Convert a bookmark to a search result
- */
 export function convertBookmarkToSearchResult(bookmark: Bookmark): SearchResult {
   const presetIcons: Record<string, string> = {
     home: 'Home',

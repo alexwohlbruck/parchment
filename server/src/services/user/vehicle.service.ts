@@ -4,9 +4,6 @@ import { userVehicles, type UserVehicle } from '../../schema/user-vehicles.schem
 import { generateId } from '../../lib/id'
 import { getRoutingMode } from '../../lib/directions/vehicle-routing-mode'
 
-/**
- * Get all vehicles for a user.
- */
 export async function getUserVehicles(userId: string): Promise<UserVehicle[]> {
   return db
     .select()

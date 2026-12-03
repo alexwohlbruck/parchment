@@ -523,9 +523,6 @@ export class TripService {
     open = false
   }
 
-  /**
-   * Plan a trip for a specific mode
-   */
   private async planModeTrip(
     request: TripRequest,
     mode: Mode,
@@ -683,9 +680,6 @@ export class TripService {
     }
   }
 
-  /**
-   * Plan walking segment
-   */
   private async planWalkingSegment(
     from: Waypoint,
     to: Waypoint,

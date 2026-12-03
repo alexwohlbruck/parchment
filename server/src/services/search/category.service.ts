@@ -354,9 +354,6 @@ export class CategoryService {
     return 0
   }
 
-  /**
-   * Get category by ID
-   */
   getCategoryById(
     categoryId: string,
     language: Language = 'en',

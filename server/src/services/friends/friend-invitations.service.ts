@@ -61,9 +61,6 @@ function notExpired() {
   )
 }
 
-/**
- * Send a friend invitation
- */
 export async function sendFriendInvitation(
   fromUserId: string,
   toHandle: string,
@@ -228,16 +225,12 @@ export async function sendFriendInvitation(
   }
 }
 
-/**
- * Accept a friend invitation
- */
 export async function acceptFriendInvitation(
   userId: string,
   invitationId: string,
   signature: string,
   envelope?: ClientEnvelope,
 ): Promise<FederationResult> {
-  // Find the invitation
   const invitation = await db
     .select()
     .from(friendInvitations)
@@ -350,16 +343,12 @@ export async function acceptFriendInvitation(
   return { success: true }
 }
 
-/**
- * Reject a friend invitation
- */
 export async function rejectFriendInvitation(
   userId: string,
   invitationId: string,
   signature?: string,
   envelope?: ClientEnvelope,
 ): Promise<FederationResult> {
-  // Find the invitation
   const invitation = await db
     .select()
     .from(friendInvitations)

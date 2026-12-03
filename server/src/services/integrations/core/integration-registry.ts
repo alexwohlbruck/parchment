@@ -65,9 +65,6 @@ const DEFAULT_INTEGRATIONS = [
   SerpApiIntegration,
 ]
 
-/**
- * Registry for all integrations
- */
 export class IntegrationRegistry {
   private integrations: Map<IntegrationId, Integration<any>> = new Map()
 

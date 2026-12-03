@@ -27,7 +27,6 @@ import {
 export async function getFriends(userId: string): Promise<Friendship[]> {
   const serverDomain = getServerDomain()
 
-  // Get all friendships
   const allFriendships = await db
     .select()
     .from(friendships)

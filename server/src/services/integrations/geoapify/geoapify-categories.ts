@@ -22,7 +22,6 @@ export const GEOAPIFY_TO_OSM_MAPPING: Record<string, string> = {
   'activity.community_center': 'leisure/community_centre',
   'activity.sport_club': 'leisure/sports_club',
 
-  // Airport
   airport: 'aeroway/aerodrome',
   'airport.private': 'aeroway/aerodrome/private',
   'airport.international': 'aeroway/aerodrome/international',
@@ -162,7 +161,6 @@ export const GEOAPIFY_TO_OSM_MAPPING: Record<string, string> = {
   'service.locksmith': 'amenity/locksmith',
   'service.recycling.centre': 'amenity/recycling',
 
-  // Parking
   parking: 'amenity/parking',
   'parking.bicycles': 'amenity/bicycle_parking',
 
@@ -433,16 +431,12 @@ export const GEOAPIFY_TO_OSM_MAPPING: Record<string, string> = {
   'highway.motorway.junction': 'highway/motorway_junction',
   'highway.motorway.link': 'highway/motorway_link',
 
-  // Administrative
   administrative: 'boundary/administrative',
 
-  // Postal Code
   postal_code: 'postal_code',
 
-  // Political
   political: 'political',
 
-  // Low Emission Zone
   low_emission_zone: 'low_emission_zone',
 
   // Populated Place
@@ -459,7 +453,6 @@ export const GEOAPIFY_TO_OSM_MAPPING: Record<string, string> = {
   'populated_place.state': 'place/state',
   'populated_place.province': 'place/province',
 
-  // Heritage
   heritage: 'heritage',
   'heritage.unesco': 'heritage/unesco',
 

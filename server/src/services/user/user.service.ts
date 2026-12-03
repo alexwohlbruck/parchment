@@ -207,9 +207,6 @@ export async function getUserIdentity(userId: string): Promise<{
   }
 }
 
-/**
- * Get local user ID from alias
- */
 export async function getLocalUserIdByAlias(
   alias: string,
 ): Promise<string | null> {

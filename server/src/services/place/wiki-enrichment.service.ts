@@ -67,7 +67,6 @@ export async function enrichPlaceWithWikiData(
       return place
     }
 
-    // Get Wikidata integration
     const wikidataIntegrationRecord = integrationManager.getConfiguredIntegrationForSource(
       SOURCE.WIKIDATA,
       IntegrationCapabilityId.PLACE_INFO,
@@ -150,7 +149,6 @@ export async function enrichPlaceWithWikiData(
     // Extract Wikipedia title from Wikidata entity
     const wikipediaTitle = wikidataIntegration.extractWikipediaTitle(wikidataEntity, languageCode)
     if (wikipediaTitle) {
-      // Get Wikipedia integration
       const wikipediaIntegrationRecord = integrationManager.getConfiguredIntegrationForSource(
         SOURCE.WIKIPEDIA,
         IntegrationCapabilityId.PLACE_INFO,
@@ -180,7 +178,6 @@ export async function enrichPlaceWithWikiData(
     const commonsGallery = wikidataIntegration.extractCommonsGallery(wikidataEntity)
 
     if (commonsCategory || commonsGallery) {
-      // Get Wikimedia integration
       const wikimediaIntegrationRecord = integrationManager.getConfiguredIntegrationForSource(
         SOURCE.WIKIMEDIA,
         IntegrationCapabilityId.PLACE_INFO,

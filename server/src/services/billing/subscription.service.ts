@@ -69,9 +69,6 @@ export async function assignTierRole(userId: string, tier: Tier) {
   }
 }
 
-/**
- * Remove the role for a given tier.
- */
 export async function removeTierRole(userId: string, tier: Tier) {
   if (tier === 'basic') {
     await removeBasicRole(userId)

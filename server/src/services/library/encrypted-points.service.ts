@@ -17,9 +17,6 @@ export interface NewEncryptedPointParams {
   nonce: string
 }
 
-/**
- * Get all encrypted points in a collection
- */
 export async function getEncryptedPointsInCollection(
   collectionId: string,
   userId: string,
@@ -48,9 +45,6 @@ export async function getEncryptedPointsInCollection(
     )
 }
 
-/**
- * Create a new encrypted point
- */
 export async function createEncryptedPoint(
   params: NewEncryptedPointParams,
 ): Promise<EncryptedPoint> {
@@ -92,9 +86,6 @@ export async function createEncryptedPoint(
   return point
 }
 
-/**
- * Update an encrypted point
- */
 export async function updateEncryptedPoint(
   id: string,
   collectionId: string,
@@ -129,9 +120,6 @@ export async function updateEncryptedPoint(
   return updated || null
 }
 
-/**
- * Delete an encrypted point
- */
 export async function deleteEncryptedPoint(
   id: string,
   collectionId: string,

@@ -163,16 +163,10 @@ export async function createShare(params: CreateShareParams): Promise<Share> {
   return share
 }
 
-/**
- * Get all outgoing shares for a user
- */
 export async function getOutgoingShares(userId: string): Promise<Share[]> {
   return await db.select().from(shares).where(eq(shares.userId, userId))
 }
 
-/**
- * Get shares for a specific resource
- */
 export async function getSharesForResource(
   userId: string,
   resourceType: ResourceType,
@@ -390,9 +384,6 @@ export async function createIncomingShare(
   return incoming
 }
 
-/**
- * Get all incoming shares for a user
- */
 export async function getIncomingShares(
   userId: string,
 ): Promise<IncomingShare[]> {
@@ -402,9 +393,6 @@ export async function getIncomingShares(
     .where(eq(incomingShares.userId, userId))
 }
 
-/**
- * Get pending incoming shares
- */
 export async function getPendingIncomingShares(
   userId: string,
 ): Promise<IncomingShare[]> {
@@ -419,9 +407,6 @@ export async function getPendingIncomingShares(
     )
 }
 
-/**
- * Accept an incoming share
- */
 export async function acceptIncomingShare(
   userId: string,
   shareId: string,
@@ -447,9 +432,6 @@ export async function acceptIncomingShare(
   return updated || null
 }
 
-/**
- * Reject an incoming share
- */
 export async function rejectIncomingShare(
   userId: string,
   shareId: string,
@@ -472,9 +454,6 @@ export async function rejectIncomingShare(
   return !!updated
 }
 
-/**
- * Delete an incoming share
- */
 export async function deleteIncomingShare(
   userId: string,
   shareId: string,

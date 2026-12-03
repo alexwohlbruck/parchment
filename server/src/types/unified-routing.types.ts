@@ -583,7 +583,6 @@ export interface TripsResponse {
   earliestStart: Date
   latestEnd: Date
 
-  // Metadata
   metadata: {
     providers: string[]
     processingTime: number

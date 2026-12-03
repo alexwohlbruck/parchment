@@ -359,7 +359,6 @@ export async function getConfiguredIntegrations(
       .from(integrations)
       .where(isNull(integrations.userId))
   } else {
-    // Get user-specific integrations
     userIntegrations = await db
       .select()
       .from(integrations)

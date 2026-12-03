@@ -36,7 +36,7 @@ describe('searchMatchRoute', () => {
       results: [result({ id: 'node/1', type: 'place' })],
     })).toEqual({
       name: 'search-results',
-      query: { categoryId: 'amenity/cafe', categoryName: 'Cafe', 'f.openNow': '1' },
+      query: { categoryId: 'amenity/cafe', categoryName: 'Cafe', 'f.hours': 'now' },
     })
   })
 

@@ -7,6 +7,7 @@ import { useMapStore } from '@/stores/map.store'
 import { useGeolocationService } from '@/services/geolocation.service'
 import {
   FILTER_DEFINITIONS,
+  HOURS_FILTER_ID,
   SORT_DEFINITIONS,
   generateFiltersFromFields,
   type FilterDef,
@@ -15,6 +16,7 @@ import {
   type FieldDefinition,
 } from '@/lib/search/search-filters'
 import { resolveMapCenter } from '@/lib/map/map-camera'
+import { matchesHoursFilter, parseHoursFilter, type HoursFilter } from '@/lib/search/hours-filter'
 
 export const useSearchStore = defineStore('search', () => {
   // Core search state
@@ -88,6 +90,10 @@ export const useSearchStore = defineStore('search', () => {
   })
 
   // ── Filtered & sorted results ──────────────────────────────────────────
+  const hoursFilter = computed(() => parseHoursFilter(filters.value[HOURS_FILTER_ID]))
+  const hoursMatch = (place: Place, hours: HoursFilter) =>
+    matchesHoursFilter(place.openingHours?.value, hours, place.timezone)
+
   const filteredSearchResults = computed<Place[]>(() => {
     const defs = allFilterDefs.value
     let results = searchResults.value.filter(place =>
@@ -107,8 +113,39 @@ export const useSearchStore = defineStore('search', () => {
       results = [...results].sort((a, b) => sortDef.compare(a, b, ctx))
     }
 
+    const hours = hoursFilter.value
+    if (hours) {
+      const listed = results.filter(place => hoursMatch(place, hours) === true)
+      const unlisted = results.filter(place => hoursMatch(place, hours) !== true)
+      results = [...listed, ...unlisted]
+    }
+
     return results
   })
+
+  /** Where results that list no hours begin, while filtering by hours. */
+  const unlistedHoursStart = computed<number | null>(() => {
+    const hours = hoursFilter.value
+    if (!hours) return null
+    const index = filteredSearchResults.value.findIndex(place => hoursMatch(place, hours) === null)
+    return index === -1 ? null : index
+  })
+
+  /** What an hours filter would leave of the current results, before it is applied. */
+  function previewHoursFilter(value: string): { matches: number; unlisted: number } {
+    const hours = parseHoursFilter(value)
+    const others = allFilterDefs.value.filter(def => def.id !== HOURS_FILTER_ID)
+    let matches = 0
+    let unlisted = 0
+    if (!hours) return { matches, unlisted }
+    for (const place of searchResults.value) {
+      if (!others.every(def => def.match(place, filters.value[def.id] ?? def.defaultValue))) continue
+      const match = hoursMatch(place, hours)
+      if (match === true) matches++
+      else if (match === null) unlisted++
+    }
+    return { matches, unlisted }
+  }
 
   const hasActiveFilters = computed(() =>
     allFilterDefs.value.some(def => {
@@ -271,6 +308,7 @@ export const useSearchStore = defineStore('search', () => {
     activeSortDefs,
     dynamicFilterOptions,
     filteredSearchResults,
+    unlistedHoursStart,
     hasActiveFilters,
     serverFilterParams,
 
@@ -290,6 +328,7 @@ export const useSearchStore = defineStore('search', () => {
     addSearchResult,
     removeSearchResult,
     setFilter,
+    previewHoursFilter,
     setSortBy,
     setSearchContext,
     resetFilters,

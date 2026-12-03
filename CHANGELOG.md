@@ -2,7 +2,11 @@
 
 ### Added
 
+* Filter search results by hours: open now, open at a time, or open until a time, on any day of the week. Typing it works too: "cafes open until 10pm".
+
 ### Changed
+
+* Place cards say when a place closes or next opens, not just "Open now" or "Closed".
 
 ### Fixed
 

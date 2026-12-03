@@ -82,7 +82,17 @@ describe('placeToDisplay', () => {
       opts,
     )
     expect(open.openState).toBe('open')
-    expect(open.hoursText).toBeNull()
+    expect(open.hoursText).toBe('place.hours.open24hours')
+  })
+
+  it('says when an open place closes', () => {
+    const weekdays = [0, 1, 2, 3, 4, 5, 6].map(day => ({ day, open: '00:00', close: '23:59' }))
+    const open = placeToDisplay(
+      place({ openingHours: { value: { regularHours: weekdays } } }),
+      opts,
+    )
+    expect(open.openState).toBe('open')
+    expect(open.hoursText).toBe('place.hours.openUntil')
   })
 
   it('reports open/closed only where the hours data states it', () => {

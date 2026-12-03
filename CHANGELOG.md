@@ -6,6 +6,8 @@
 
 ### Fixed
 
+* Ask answers what you asked instead of looking up your question on the web as if it were a business name.
+* Ask plans cafe crawls and other outings as a walking route on a canvas, and builds a ride "there and back" as a round trip.
 * Navigation no longer says your bus has left while it's still on its way: it follows the bus's live position, and shows how far away it is while you wait.
 
 ## [0.28.2] - 2026-12-02

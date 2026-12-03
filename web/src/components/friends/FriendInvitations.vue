@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Check, X, Send, Inbox } from 'lucide-vue-next'
 import type { FriendInvitation } from '@/services/friends/friends.service'
+import { handleAlias, handleInitials } from '@/lib/identity/handle'
 
 const { t } = useI18n()
 
@@ -31,16 +32,8 @@ onMounted(() => {
   }
 })
 
-function getAlias(handle: string) {
-  return handle.split('@')[0]
-}
-
 function getDomain(handle: string) {
   return handle.split('@')[1]
-}
-
-function getInitials(handle: string) {
-  return getAlias(handle).slice(0, 2).toUpperCase()
 }
 
 async function handleAccept(invitation: FriendInvitation) {
@@ -117,10 +110,10 @@ async function handleCancel(invitation: FriendInvitation) {
           >
             <div class="flex items-center gap-3 min-w-0">
               <Avatar class="h-10 w-10">
-                <AvatarFallback>{{ getInitials(inv.fromHandle) }}</AvatarFallback>
+                <AvatarFallback>{{ handleInitials(inv.fromHandle) }}</AvatarFallback>
               </Avatar>
               <div class="min-w-0">
-                <p class="font-medium truncate">{{ getAlias(inv.fromHandle) }}</p>
+                <p class="font-medium truncate">{{ handleAlias(inv.fromHandle) }}</p>
                 <p class="text-sm text-muted-foreground truncate">
                   @{{ getDomain(inv.fromHandle) }}
                 </p>
@@ -158,10 +151,10 @@ async function handleCancel(invitation: FriendInvitation) {
           >
             <div class="flex items-center gap-3 min-w-0">
               <Avatar class="h-10 w-10">
-                <AvatarFallback>{{ getInitials(inv.toHandle) }}</AvatarFallback>
+                <AvatarFallback>{{ handleInitials(inv.toHandle) }}</AvatarFallback>
               </Avatar>
               <div class="min-w-0">
-                <p class="font-medium truncate">{{ getAlias(inv.toHandle) }}</p>
+                <p class="font-medium truncate">{{ handleAlias(inv.toHandle) }}</p>
                 <p class="text-sm text-muted-foreground truncate">
                   @{{ getDomain(inv.toHandle) }}
                 </p>

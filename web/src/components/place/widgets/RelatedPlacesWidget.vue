@@ -7,7 +7,6 @@ import type {
   WidgetDescriptor,
   Place,
   RelatedPlacesData,
-  RelatedParent,
 } from '@/types/place.types'
 import PlaceListItem from '@/components/place/card/PlaceListItem.vue'
 import { usePlaceTabs } from '@/composables/place/usePlaceTabs'

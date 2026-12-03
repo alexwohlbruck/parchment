@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onBeforeUnmount, onUnmounted, provide, ref, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
-import { storeToRefs } from 'pinia'
 import { AppRoute } from '@/router/app-route'
 import { useResponsive } from '@/composables/useResponsive'
 import GuidancePhoneLayout from '@/components/guidance/layouts/GuidancePhoneLayout.vue'
@@ -25,8 +24,7 @@ import { freeModeFor } from '@/lib/guidance/free-roam'
 import { getWaypointPlaceRoute } from '@/lib/place/place-route'
 import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import { useDirectionsService } from '@/services/directions/directions.service'
-import { useAppStore } from '@/stores/app.store'
-import { UnitSystem } from '@/types/map.types'
+import { useUnits } from '@/composables/useUnits'
 
 const GuidanceDevTools = import.meta.env.DEV
   ? defineAsyncComponent(() => import('@/dev/guidance/GuidanceDevTools.vue'))
@@ -35,8 +33,7 @@ const GuidanceDevTools = import.meta.env.DEV
 const router = useRouter()
 const guidance = useGuidanceStore()
 const { isMobileScreen } = useResponsive()
-const { unitSystem } = storeToRefs(useAppStore())
-const metric = computed(() => unitSystem.value === UnitSystem.METRIC)
+const { isMetric: metric } = useUnits()
 
 if (!guidance.isActive) router.replace({ name: AppRoute.DIRECTIONS })
 

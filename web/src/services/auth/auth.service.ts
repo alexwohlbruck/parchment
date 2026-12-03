@@ -18,7 +18,7 @@ import {
 import { Session } from '@/types/session.types'
 import { PermissionId, PermissionRule, User } from '@/types/auth.types'
 import { auth as deviceStore } from '@/lib/platform/device-store'
-import { i18n, translate } from '@/lib/i18n'
+import { translate } from '@/lib/i18n'
 import {
   getNetworkErrorKind,
   isRetriableNetworkError,
@@ -313,11 +313,7 @@ function authService() {
     // identity stores (identity store calls useAuthService()).
     const { useIdentityStore } = await import('@/stores/identity/identity.store')
     const { toast } = await import('@/lib/toast')
-    const { i18n: i18nInstance } = await import('@/lib/i18n')
-    // Cast to dodge vue-i18n's "excessively deep" inference for the
-    // typed schema.
-    const t = (i18nInstance.global as unknown as { t: (key: string) => string })
-      .t
+    const t = translate
 
     const identityStore = useIdentityStore()
 

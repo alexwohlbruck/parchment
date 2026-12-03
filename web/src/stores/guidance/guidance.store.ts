@@ -80,6 +80,11 @@ import { DEFAULT_STRIDE } from '@/lib/guidance/pedometer'
 import { stationStepText, type GuidedSegment } from '@/lib/transit/station/station-walks'
 import { distanceMeters } from '@/lib/geo/geodesy'
 
+const puckOrigin = (puck: PuckState) => ({
+  position: rerouteOrigin(puck.position, puck.bearing, puck.speed),
+  heading: puck.bearing,
+  speed: puck.speed,
+})
 
 const PROGRESS_INTERVAL_MS = 250
 const REROUTE_MIN_INTERVAL_MS = 10_000
@@ -732,7 +737,7 @@ export const useGuidanceStore = defineStore('guidance', () => {
     const end = after?.geometry?.at(-1)
     if (!navRoute || !puck || !before || !after || !end) return false
     const [into, outOf] = await Promise.all([
-      requestReroute({ position: rerouteOrigin(puck.position, puck.bearing, puck.speed), heading: puck.bearing, speed: puck.speed, destination: station.location, mode: before.mode }),
+      requestReroute({ ...puckOrigin(puck), destination: station.location, mode: before.mode }),
       requestReroute({ position: station.location, heading: null, destination: end, mode: after.mode }),
     ])
     if (!into || !outOf || route.value !== navRoute) return false
@@ -757,7 +762,7 @@ export const useGuidanceStore = defineStore('guidance', () => {
   /** Where the path ahead starts: the puck once there is one, else the latest fix. */
   function roamOrigin(): { position: LngLat; heading: number | null; speed: number | null } | null {
     const puck = guidanceEngine.sample()
-    if (puck) return { position: rerouteOrigin(puck.position, puck.bearing, puck.speed), heading: puck.bearing, speed: puck.speed }
+    if (puck) return puckOrigin(puck)
     const position = geolocation.lngLat.value
     if (!position) return null
     const speed = geolocation.coords.value.speed
@@ -927,7 +932,7 @@ export const useGuidanceStore = defineStore('guidance', () => {
     const end = segment?.geometry?.at(-1)
     if (!segment || !end || !canReroute(segment.mode)) return false
     const [toStop, fromStop] = await Promise.all([
-      requestReroute({ position: rerouteOrigin(puck.position, puck.bearing, puck.speed), heading: puck.bearing, speed: puck.speed, destination: stop.location, mode: segment.mode }),
+      requestReroute({ ...puckOrigin(puck), destination: stop.location, mode: segment.mode }),
       requestReroute({ position: stop.location, heading: null, destination: end, mode: segment.mode }),
     ])
     if (!toStop || !fromStop || route.value !== navRoute) return false
@@ -949,7 +954,7 @@ export const useGuidanceStore = defineStore('guidance', () => {
     const target = parkingDestination(segments.value, index)
     if (!target) return false
     const [toLot, walk] = await Promise.all([
-      requestReroute({ position: rerouteOrigin(puck.position, puck.bearing, puck.speed), heading: puck.bearing, speed: puck.speed, destination: lot.location, mode: PARKING[target.vehicle].rideMode }),
+      requestReroute({ ...puckOrigin(puck), destination: lot.location, mode: PARKING[target.vehicle].rideMode }),
       requestReroute({ position: lot.location, heading: null, destination: target.location, mode: 'walking' }),
     ])
     if (!toLot || !walk || route.value !== navRoute) return false

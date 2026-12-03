@@ -39,7 +39,6 @@ import { useAuthStore } from '@/stores/auth.store'
 import { useArchiveService } from '@/services/library/archive.service'
 import { useHistoryStore } from '@/stores/history.store'
 import { previousValues } from '@/lib/history/previous-values'
-import type { IconPack } from '@/types/icon.types'
 import { stampMetadata } from '@/lib/library/display-metadata'
 
 // TODO: i18n error messages

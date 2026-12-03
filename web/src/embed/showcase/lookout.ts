@@ -43,7 +43,7 @@ function vehicles(): UserVehicle[] {
       locationUpdatedAt: ago(60 * 5),
       createdAt: STAMP,
       updatedAt: STAMP,
-    },
+    } as UserVehicle,
   ]
 }
 

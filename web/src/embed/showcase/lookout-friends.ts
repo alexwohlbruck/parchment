@@ -46,7 +46,7 @@ function bike(): UserVehicle {
     locationUpdatedAt: new Date(Date.now() - 15 * 60_000).toISOString(),
     createdAt: STAMP,
     updatedAt: STAMP,
-  }
+  } as UserVehicle
 }
 
 export default {

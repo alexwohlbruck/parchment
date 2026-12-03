@@ -1,3 +1,4 @@
+import type { UserVehicleDto } from '@server/types/vehicle.types'
 import type { RouteEdgeSegment } from '@/types/directions.types'
 import type { DrivingSide, InstructionLanePlan, LaneGeometry } from '@server/types/unified-routing.types'
 import type {
@@ -237,15 +238,9 @@ export type LocationSource = 'manual' | 'inferred' | 'tracker'
 
 export type LocationStaleness = 'fresh' | 'aging' | 'stale' | 'very-stale' | 'unknown'
 
-export interface UserVehicle {
-  id: string
+/** A vehicle as the server sends it, with its free-text columns narrowed to the values the app writes. */
+export type UserVehicle = Omit<UserVehicleDto, 'type' | 'energyType' | 'locationSource'> & {
   type: VehicleType
-  energyType?: EnergyType | null
-  name?: string | null
-  isActive: boolean
-  lastKnownLocation: Coordinate | null
+  energyType: EnergyType | null
   locationSource: LocationSource
-  locationUpdatedAt: string | null
-  createdAt: string
-  updatedAt: string
 }

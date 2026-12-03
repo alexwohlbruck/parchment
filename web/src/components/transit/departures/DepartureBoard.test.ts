@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
 import en from '@/lib/i18n/en-US.json'
-import DepartureBoard, { type BoardCard } from './DepartureBoard.vue'
+import DepartureBoard from './DepartureBoard.vue'
+import type { BoardCard } from '@/lib/transit/departure-board.types'
 
 const i18n = createI18n({ legacy: false, locale: 'en-US', messages: { 'en-US': en } })
 

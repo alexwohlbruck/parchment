@@ -201,7 +201,12 @@ onBeforeUnmount(() => {
         </span>
         <span class="text-xs text-muted-foreground leading-tight">
           {{ result.pageTitle }}
-          <template v-if="result.level === 'item'">
+          <template
+            v-if="
+              result.level === 'item' &&
+              result.sectionTitle !== result.pageTitle
+            "
+          >
             · {{ result.sectionTitle }}
           </template>
         </span>

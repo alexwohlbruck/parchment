@@ -1,45 +1,19 @@
 import { Elysia, t } from 'elysia'
-import axios from 'axios'
 import { permissions } from '../../middleware/auth.middleware'
 import { PermissionId } from '../../types/auth.types'
 import { osmAccountToken, postOsmNote } from '../../services/osm/osm-account.service'
 import { resolveWebPlace } from '../../services/web-place/web-place-listings.service'
 import {
-  OsmNote,
-  OsmNoteComment,
-} from '../../types/integration.types'
-import { getOsmConfig } from '../../config/osm.config'
+  commentOnOsmNote,
+  fetchOsmNote,
+  fetchOsmNotes,
+  setOsmNoteStatus,
+} from '../../services/osm/osm-notes.service'
+import { adaptNoteFeature } from '../../lib/osm/osm-note'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { logError } from '../../lib/logger'
 import { makeIpRateLimit } from '../../middleware/rate-limit.middleware'
 
-
-/**
- * Adapt a raw OSM GeoJSON Feature into our OsmNote shape.
- * The OSM API returns notes as GeoJSON Features with lat/lng in
- * geometry.coordinates and metadata in properties.
- */
-function adaptNoteFeature(feature: any): OsmNote {
-  const props = feature.properties ?? feature
-  const coords = feature.geometry?.coordinates
-  return {
-    id: props.id,
-    lat: props.lat ?? coords?.[1],
-    lng: props.lon ?? coords?.[0],
-    status: props.status,
-    comments: (props.comments || []).map(
-      (c: any): OsmNoteComment => ({
-        date: c.date,
-        uid: c.uid,
-        user: c.user,
-        action: c.action,
-        text: c.text,
-      }),
-    ),
-    createdAt: props.date_created,
-    closedAt: props.closed_at,
-  }
-}
 
 function notesErrorStatus(error: any): number {
   if (!error.response && error.message?.includes('not configured')) return 503
@@ -62,11 +36,7 @@ app.get(
   async ({ query, status }) => {
     try {
       const { bbox, limit = 100, closed = 7 } = query
-      const response = await axios.get(`${getOsmConfig().apiBase}/notes.json`, {
-        params: { bbox, limit, closed },
-        headers: { Accept: 'application/json' },
-      })
-      const features = response.data?.features || []
+      const features = await fetchOsmNotes(bbox, limit, closed)
       return features.map((feature: any) => adaptNoteFeature(feature))
     } catch (error: any) {
       return status(...notesFailure(error, 'Failed to fetch notes'))
@@ -92,11 +62,7 @@ app.get(
   '/:id',
   async ({ params, status }) => {
     try {
-      const response = await axios.get(
-        `${getOsmConfig().apiBase}/notes/${params.id}.json`,
-        { headers: { Accept: 'application/json' } },
-      )
-      return adaptNoteFeature(response.data)
+      return adaptNoteFeature(await fetchOsmNote(params.id))
     } catch (error: any) {
       return status(...notesFailure(error, 'Failed to fetch note'))
     }
@@ -158,18 +124,7 @@ app.use(i18nPlugin).use(permissions(PermissionId.NOTES_WRITE)).post(
     }
 
     try {
-      const response = await axios.post(
-        `${getOsmConfig().apiBase}/notes/${params.id}/comment.json`,
-        null,
-        {
-          params: { text: body.text },
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-            Accept: 'application/json',
-          },
-        },
-      )
-      return adaptNoteFeature(response.data)
+      return adaptNoteFeature(await commentOnOsmNote(accessToken, params.id, body.text))
     } catch (error: any) {
       return status(...notesFailure(error, 'Failed to comment on note'))
     }
@@ -200,18 +155,7 @@ app.use(i18nPlugin).use(permissions(PermissionId.NOTES_WRITE)).post(
     }
 
     try {
-      const response = await axios.post(
-        `${getOsmConfig().apiBase}/notes/${params.id}/close.json`,
-        null,
-        {
-          params: body.text ? { text: body.text } : undefined,
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-            Accept: 'application/json',
-          },
-        },
-      )
-      return adaptNoteFeature(response.data)
+      return adaptNoteFeature(await setOsmNoteStatus(accessToken, params.id, 'close', body.text))
     } catch (error: any) {
       return status(...notesFailure(error, 'Failed to close note'))
     }
@@ -242,18 +186,7 @@ app.use(i18nPlugin).use(permissions(PermissionId.NOTES_WRITE)).post(
     }
 
     try {
-      const response = await axios.post(
-        `${getOsmConfig().apiBase}/notes/${params.id}/reopen.json`,
-        null,
-        {
-          params: body.text ? { text: body.text } : undefined,
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-            Accept: 'application/json',
-          },
-        },
-      )
-      return adaptNoteFeature(response.data)
+      return adaptNoteFeature(await setOsmNoteStatus(accessToken, params.id, 'reopen', body.text))
     } catch (error: any) {
       return status(...notesFailure(error, 'Failed to reopen note'))
     }

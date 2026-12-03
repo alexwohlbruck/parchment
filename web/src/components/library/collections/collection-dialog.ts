@@ -1,5 +1,5 @@
 import { markRaw } from 'vue'
-import { i18n } from '@/lib/i18n'
+import { translate } from '@/lib/i18n'
 import { useAppService } from '@/services/app.service'
 import { useCollectionsService } from '@/services/library/collections.service'
 import type { ThemeColor } from '@/lib/color/theme-color'
@@ -18,7 +18,7 @@ import CollectionForm from './CollectionForm.vue'
 export async function openCollectionDialog(
   collection?: Collection,
 ): Promise<CreateCollectionParams | null> {
-  const t = (i18n.global as unknown as { t: (key: string) => string }).t
+  const t = translate
   const editing = Boolean(collection)
 
   const formData = await useAppService().componentDialog({

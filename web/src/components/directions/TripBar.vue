@@ -10,6 +10,7 @@ import { tripBarScale } from '@/lib/directions/trip-bar-scale'
 import RouteBullet from '@/components/transit/bullets/RouteBullet.vue'
 import WaypointNode from '@/components/directions/trip/WaypointNode.vue'
 import type { TripWaypointDisplay } from '@/composables/directions/useTripWaypoints'
+import { canonicalMode } from '@/lib/directions/travel-mode'
 
 interface BarSegment {
   id?: string
@@ -103,7 +104,7 @@ function tickStyle(span: { width: number; type: 'walk' | 'wait'; minutes: number
 function tooltip(segment: BarSegment): string {
   const duration = formatDurationParts(segment.duration).parts.map(p => `${p.value}${p.unit}`).join(' ')
   const distance = segment.distance ? formatDistance(segment.distance) : ''
-  const mode = t(`directions.modes.${segment.mode === 'biking' ? 'cycling' : segment.mode}`)
+  const mode = t(`directions.modes.${canonicalMode(segment.mode)}`)
   return `${mode}: ${duration}${distance ? `, ${distance}` : ''}`
 }
 

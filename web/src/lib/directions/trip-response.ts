@@ -1,15 +1,6 @@
 // The planner's scored candidates as the trips the UI shows.
 import { shareableWaypointId } from './directions-url'
-
-function normalizeMode(mode: string): string {
-  const map: Record<string, string> = {
-    biking: 'cycling',
-    walking: 'walking',
-    driving: 'driving',
-    transit: 'transit',
-  }
-  return map[mode] || mode
-}
+import { canonicalMode } from './travel-mode'
 
 /**
  * Extract transit-specific fields from a segment's transitDetails.
@@ -61,7 +52,7 @@ function mapSegment(seg: any, id: string, legIndex: number) {
     id,
     type: 'route',
     legIndex,
-    mode: normalizeMode(seg.mode),
+    mode: canonicalMode(seg.mode),
     vehicleType: seg.vehicle?.type || seg.mode,
     vehicle: seg.vehicle ?? null,
     startTime: new Date(seg.startTime),
@@ -96,7 +87,7 @@ export function mapCandidate(candidate: any, idx: number, places: WaypointPlace[
   const stats = candidate.trip.tripStats
   return {
     id: `${candidate.trip.requestId || `trip-${Date.now()}`}-${idx}`,
-    mode: normalizeMode(candidate.trip.segments[0]?.mode || 'walking'),
+    mode: canonicalMode(candidate.trip.segments[0]?.mode || 'walking'),
     vehicleType: candidate.trip.segments[0]?.vehicle?.type || 'walking',
     summary: {
       totalDuration: stats.totalDuration,

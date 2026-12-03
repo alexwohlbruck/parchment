@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, shallowRef } from 'vue'
-import { i18n } from '@/lib/i18n'
+import { translate } from '@/lib/i18n'
 import { toast } from '@/lib/toast'
 import type { AllowInInput } from '@/stores/command/hotkey.store'
 
@@ -30,8 +30,7 @@ const TOAST_ID = 'history'
  * ⌘Z goes to the newest one until it is released.
  */
 export const useHistoryStore = defineStore('history', () => {
-  const t = (key: string, params?: Record<string, unknown>) =>
-    (i18n.global as any).t(key, params)
+  const t = translate
 
   const past = shallowRef<HistoryEntry[]>([])
   const future = shallowRef<HistoryEntry[]>([])

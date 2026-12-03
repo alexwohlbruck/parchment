@@ -7,7 +7,7 @@
  */
 import { storeToRefs } from 'pinia'
 import { useThemeStore } from '@/stores/theme.store'
-import { i18n } from '@/lib/i18n'
+import { translate } from '@/lib/i18n'
 import type { PlaceCategory } from '@/types/place.types'
 import { COMMON_CATEGORIES } from '@/lib/place/common-categories'
 import { CommandArgumentOption } from '@/types/command.types'
@@ -41,7 +41,7 @@ export async function buildSearchSuggestions(
   _query?: string,
   signal?: AbortSignal,
 ): Promise<CommandArgumentOption[]> {
-  const t = (i18n.global as unknown as { t: (k: string, n?: any) => string }).t
+  const t = translate
   const { isDark } = storeToRefs(useThemeStore())
   const placeSearchService = useSearchService()
 

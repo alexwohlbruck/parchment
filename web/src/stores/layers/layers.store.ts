@@ -42,7 +42,7 @@ import {
   resolveAddedGroupIds,
   type LayerStoreItem,
 } from '@/lib/layers/layer-templates'
-import { i18n } from '@/lib/i18n'
+import { translate } from '@/lib/i18n'
 import { useHistoryStore } from '@/stores/history.store'
 import { previousValues } from '@/lib/history/previous-values'
 import { partitionArchived } from '@/lib/layers/layer-archive'
@@ -96,17 +96,6 @@ function buildDefaultStatePatch(
   }
   return patch as DefaultStatePatch
 }
-
-/**
- * Store-scope translator. The typed `i18n.global.t` overloads blow past TS's
- * instantiation depth when called from inside a computed here, so it is
- * narrowed to the one signature this file uses. `legacy: false` keeps it
- * reactive, so labels still follow a locale change.
- */
-const translate = (i18n.global as any).t as (
-  key: string,
-  named?: Record<string, unknown>,
-) => string
 
 export const useLayersStore = defineStore('layers', () => {
   const layersService = useLayersService()

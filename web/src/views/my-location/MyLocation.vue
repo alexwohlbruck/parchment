@@ -7,7 +7,6 @@ import { AppRoute } from '@/router/app-route'
 import PlacePanel from '@/components/place/PlacePanel.vue'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { FREE_MODE_ICONS } from '@/components/guidance/free-mode-icons'
 import { useStartFreeRoam } from '@/composables/guidance/useStartFreeRoam'
 import { useAbortController } from '@/composables/useAbortController'
 import { useGeolocationService } from '@/services/device/geolocation.service'
@@ -20,6 +19,7 @@ import { useAppStore } from '@/stores/app.store'
 import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import { UnitSystem } from '@/types/map.types'
 import type { Place } from '@/types/place.types'
+import { getModeIcon } from '@/lib/directions/travel-mode-icons'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -115,7 +115,7 @@ function directions() {
       <div class="flex gap-2">
         <div class="flex flex-1">
           <Button class="flex-1 rounded-r-none" :disabled="!located" @click="startFreeRoam(guidance.freeMode)">
-            <component :is="FREE_MODE_ICONS[guidance.freeMode]" class="mr-2 size-4" />
+            <component :is="getModeIcon(guidance.freeMode)" class="mr-2 size-4" />
             {{ t(`guidance.free.start.${guidance.freeMode}`) }}
           </Button>
           <DropdownMenu>
@@ -130,7 +130,7 @@ function directions() {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem v-for="mode in otherModes" :key="mode" @select="startFreeRoam(mode)">
-                <component :is="FREE_MODE_ICONS[mode]" class="mr-2 size-4" />
+                <component :is="getModeIcon(mode)" class="mr-2 size-4" />
                 {{ t(`guidance.free.start.${mode}`) }}
               </DropdownMenuItem>
             </DropdownMenuContent>

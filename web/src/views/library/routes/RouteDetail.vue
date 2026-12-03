@@ -2,9 +2,6 @@
 import { computed, markRaw, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import {
-  FootprintsIcon,
-  BikeIcon,
-  CarFrontIcon,
   ArrowLeftIcon,
   PencilIcon,
   Share2Icon,
@@ -35,6 +32,7 @@ import type { Route } from '@/types/routes.types'
 import { formatDurationLong } from '@/lib/time-format'
 import { boundsOfPoints } from '@/lib/geo/map-bounds'
 import { StatRow, type StatRowItem } from '@/components/ui/stat'
+import { getModeIcon } from '@/lib/directions/travel-mode-icons'
 
 const props = defineProps<{ id: string }>()
 
@@ -60,14 +58,7 @@ const statItems = computed<StatRowItem[]>(() => {
 const route = ref<Route | null>(null)
 const loading = ref(true)
 
-const modeIcon = computed(
-  () =>
-    ({
-      walking: FootprintsIcon,
-      cycling: BikeIcon,
-      driving: CarFrontIcon,
-    })[route.value?.mode ?? 'walking'] ?? FootprintsIcon,
-)
+const modeIcon = computed(() => getModeIcon(route.value?.mode ?? 'walking'))
 
 const stats = computed(
   () => route.value?.body?.stats ?? {

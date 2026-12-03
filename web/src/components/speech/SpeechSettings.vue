@@ -4,7 +4,7 @@ import { storeToRefs } from 'pinia'
 import { AudioLinesIcon, ChevronRightIcon, Volume2Icon } from 'lucide-vue-next'
 import { useNavigationPreferencesStore } from '@/stores/preferences/navigation-preferences.store'
 import { useSpeechCatalog } from '@/composables/speech/useSpeechCatalog'
-import { storedLocale, i18n } from '@/lib/i18n'
+import { storedLocale, translate } from '@/lib/i18n'
 import { speak, releaseSpeech, unlockSpeech } from '@/services/speech/speech.service'
 import { SettingsItem } from '@/components/settings'
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -17,7 +17,7 @@ const { catalog } = useSpeechCatalog()
 const voices = computed(() => catalog.value?.voices.filter(voice => baseLanguage(voice.language) === baseLanguage(storedLocale.value)) ?? [])
 const voiceName = computed(() => {
   const id = preferences.value.voices[storedLocale.value]
-  return voices.value.find(voice => voice.id === id)?.name ?? (i18n.global as any).t('guidance.settings.speechAutomatic')
+  return voices.value.find(voice => voice.id === id)?.name ?? translate('guidance.settings.speechAutomatic')
 })
 const pickerOpen = ref(false)
 const rate = computed({ get: () => String(preferences.value.rate), set: (value: string) => { preferences.value.rate = Number(value) } })
@@ -32,7 +32,7 @@ function openPicker() {
 }
 function preview() {
   unlock()
-  speak((i18n.global as any).t('guidance.settings.speechSample'), { lang: storedLocale.value, voice: preferences.value.voices[storedLocale.value], rate: preferences.value.rate, urgent: true })
+  speak(translate('guidance.settings.speechSample'), { lang: storedLocale.value, voice: preferences.value.voices[storedLocale.value], rate: preferences.value.rate, urgent: true })
 }
 onBeforeUnmount(() => { if (unlocked) releaseSpeech() })
 </script>

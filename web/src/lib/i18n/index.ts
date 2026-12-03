@@ -2,6 +2,9 @@ import { createI18n } from 'vue-i18n'
 import { useStorage } from '@vueuse/core'
 import { watch, type Ref } from 'vue'
 import enUS from './en-US.json'
+import type { Translate } from './translate.types'
+
+export type { Translate }
 
 type TranslationsSchema = typeof enUS
 export type Locale = 'en-US' | 'es-ES'
@@ -34,6 +37,9 @@ async function loadLocaleMessages(locale: Locale) {
   const { default: messages } = await localeLoaders[locale]()
   i18n.global.setLocaleMessage(locale, messages as TranslationsSchema)
 }
+
+// The typed `i18n.global.t` overloads exceed TS's instantiation depth at most call sites.
+export const translate = (i18n.global as unknown as { t: Translate }).t
 
 export const localeReady = loadLocaleMessages(storedLocale.value)
 

@@ -10,11 +10,12 @@
  */
 
 /** Minimal translation function — matches the `t` from `useI18n`. */
-type TFn = (key: string, named?: Record<string, unknown>) => string
 
 // ── Durations ──────────────────────────────────────────────────────────────
 
 /** `2h 5m` / `2h` / `5m`. Dense form, for timelines and trip summaries. */
+import type { Translate } from '@/lib/i18n/translate.types'
+
 export function formatDurationCompact(seconds: number): string {
   if (seconds > 0 && seconds < 60) return '<1m'
   const hours = Math.floor(seconds / 3600)
@@ -144,7 +145,7 @@ export function timeAgoParts(input: Date | string | number): {
  */
 export function formatTimeAgo(
   input: Date | string | number,
-  t: TFn,
+  t: Translate,
   { absoluteAfterDays = 7 }: { absoluteAfterDays?: number } = {},
 ): string {
   const { unit, value, date } = timeAgoParts(input)

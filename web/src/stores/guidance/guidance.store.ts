@@ -53,7 +53,7 @@ import { navigationSpeechRate, speechDuration } from '@/lib/guidance/speech-rate
 import { useNavigationPreferencesStore } from '@/stores/preferences/navigation-preferences.store'
 import { SOUND_MODES, type SoundMode } from '@/lib/guidance/guidance-preferences'
 import { hapticImpact } from '@/lib/platform/haptics'
-import { i18n, storedLocale } from '@/lib/i18n'
+import { storedLocale, translate } from '@/lib/i18n'
 import { useAppStore } from '@/stores/app.store'
 import { UnitSystem, type LngLat } from '@/types/map.types'
 import { guidanceEngine } from '@/services/guidance/guidance-engine.service'
@@ -80,8 +80,6 @@ import { advanceProgress, startProgress, updateProgress, type StationProgress, t
 import { DEFAULT_STRIDE } from '@/lib/guidance/pedometer'
 import { stationStepText, type GuidedSegment } from '@/lib/transit/station/station-walks'
 
-// The typed `i18n.global.t` overloads exceed TS's instantiation depth here.
-const translate = (i18n.global as any).t as (key: string, named?: Record<string, unknown>) => string
 
 const PROGRESS_INTERVAL_MS = 250
 const REROUTE_MIN_INTERVAL_MS = 10_000

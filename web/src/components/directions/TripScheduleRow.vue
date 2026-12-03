@@ -6,6 +6,7 @@ import TripBar from './TripBar.vue'
 import type { AdviceStatus } from '@/lib/directions/trip-advice'
 import type { TripOption } from '@/types/directions.types'
 import { formatDurationParts } from '@/lib/time-format'
+import { formatClock } from '@/lib/directions/trip-display'
 
 interface Props {
   trip: TripOption
@@ -33,7 +34,7 @@ const { formatDistance } = useUnits()
 function getArrivalTime() {
   const lastSegment = props.trip.segments[props.trip.segments.length - 1]
   if (!lastSegment) return ''
-  return new Date(lastSegment.endTime).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+  return formatClock(new Date(lastSegment.endTime))
 }
 
 function handleClick() {

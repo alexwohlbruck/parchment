@@ -5,7 +5,7 @@ import { watchEffect } from 'vue'
 import { DEFAULT_SERVER_URL, APP_NAME_SHORT } from '@/lib/app-info'
 import router from '@/router'
 import { AppRoute } from '@/router/app-route'
-import { i18n, storedLocale } from '@/lib/i18n'
+import { storedLocale, translate } from '@/lib/i18n'
 import {
   configureConnectivityProbe,
   isOffline,
@@ -208,15 +208,15 @@ function getErrorMessage(
 
   if (kind === NetworkErrorKind.Timeout) {
     return {
-      title: (i18n.global as any).t('messages.error.timeout.title'),
-      description: (i18n.global as any).t('messages.error.timeout.description'),
+      title: translate('messages.error.timeout.title'),
+      description: translate('messages.error.timeout.description'),
     }
   }
 
   if (kind === NetworkErrorKind.Unreachable) {
     return {
-      title: (i18n.global as any).t('messages.error.network.title'),
-      description: (i18n.global as any).t(
+      title: translate('messages.error.network.title'),
+      description: translate(
         'messages.error.network.description',
         {
           appName: APP_NAME_SHORT,
@@ -227,7 +227,7 @@ function getErrorMessage(
 
   if (data?.errors) {
     return {
-      title: (i18n.global as any).t('messages.unknownError'),
+      title: translate('messages.unknownError'),
       description: `${data.message} on ${data.on}: ${data.property}`,
     }
   }
@@ -251,7 +251,7 @@ function getErrorMessage(
   }
 
   return {
-    title: (i18n.global as any).t('messages.unknownError'),
+    title: translate('messages.unknownError'),
   }
 }
 

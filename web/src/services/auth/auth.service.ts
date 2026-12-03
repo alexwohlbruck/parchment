@@ -18,7 +18,7 @@ import {
 import { Session } from '@/types/session.types'
 import { PermissionId, PermissionRule, User } from '@/types/auth.types'
 import { auth as deviceStore } from '@/lib/platform/device-store'
-import { i18n } from '@/lib/i18n'
+import { i18n, translate } from '@/lib/i18n'
 import {
   getNetworkErrorKind,
   isRetriableNetworkError,
@@ -192,9 +192,7 @@ function authService() {
    */
   async function confirmAndSignOut() {
     const appService = useAppService()
-    // Cast avoids vue-i18n's "excessively deep" inference on the
-    // global typed schema — this call site is fine at runtime.
-    const t = (i18n.global as unknown as { t: (key: string) => string }).t
+    const t = translate
     const confirmed = await appService.confirmSignOut({
       title: t('palette.commands.signOut.confirmTitle'),
       description: t('palette.commands.signOut.confirmDescription'),

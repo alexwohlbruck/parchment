@@ -7,6 +7,7 @@ import { mapCandidate } from '@/lib/directions/trip-response'
 import { withCuratedTripColors } from '@/services/transit/portolan/portolan-bullets.service'
 import { getNetworkErrorKind, isRetriableNetworkError } from '@/lib/network-errors'
 import { planOffline } from '@/services/offline/offline-engine.service'
+import { isServerRouteMode, serverRouteMode } from '@/lib/directions/travel-mode'
 
 export interface RerouteSegment {
   mode: string
@@ -17,15 +18,8 @@ export interface RerouteSegment {
   edgeSegments?: RouteEdgeSegment[]
 }
 
-const SERVER_MODES: Record<string, 'walking' | 'cycling' | 'driving'> = {
-  walking: 'walking',
-  cycling: 'cycling',
-  biking: 'cycling',
-  driving: 'driving',
-}
-
 export function canReroute(mode: string): boolean {
-  return mode in SERVER_MODES
+  return isServerRouteMode(mode)
 }
 
 export async function requestReroute(params: {
@@ -41,7 +35,7 @@ export async function requestReroute(params: {
       heading: params.heading ?? undefined,
       speed: params.speed ?? undefined,
       destination: params.destination,
-      mode: SERVER_MODES[params.mode],
+      mode: serverRouteMode(params.mode),
     })
     return data?.segment ?? null
   } catch (error) {
@@ -51,7 +45,7 @@ export async function requestReroute(params: {
 }
 
 async function rerouteFromSavedAreas(params: { position: LngLat; destination: LngLat; mode: string }): Promise<RerouteSegment | null> {
-  const mode = SERVER_MODES[params.mode]
+  const mode = serverRouteMode(params.mode)
   if (mode === 'driving') return null
   const response = await planOffline({
     origin: { lng: params.position.lng, lat: params.position.lat },
@@ -81,7 +75,7 @@ export async function requestAlternatives(params: {
     heading: params.heading ?? undefined,
     speed: params.speed ?? undefined,
     destination: params.destination,
-    mode: SERVER_MODES[params.mode],
+    mode: serverRouteMode(params.mode),
   })
   return data?.alternatives ?? []
 }

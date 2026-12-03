@@ -7,6 +7,7 @@ import { APPROACH_MARGIN_SEC, departureReachability, type DepartureReachability 
 import { formatClockCompact } from './trip-display'
 import { tripType, type TripTypeSegment } from './trip-type'
 import { DEFAULT_TRANSIT_BUFFER_MINUTES } from '@/lib/preferences/navigation-preferences'
+import type { Translate } from '@/lib/i18n/translate.types'
 
 /** Under this much time to leave, a costly miss is worth a nudge. */
 const LEAVE_LEAD_MIN = 5
@@ -383,11 +384,10 @@ export function boardsAtMs(segments: readonly { mode: string; startTime: Date | 
   return seg && new Date(seg.startTime).getTime()
 }
 
-type TFn = (key: string, named?: Record<string, unknown>) => string
 
 const clock = (msValue: number) => formatClockCompact(new Date(msValue))
 
-export function crossoverText(c: Crossover, t: TFn): string {
+export function crossoverText(c: Crossover, t: Translate): string {
   return t('directions.advice.crossover', {
     mode: t(`directions.advice.modes.${c.mode}`),
     time: clock(c.atMs),
@@ -410,7 +410,7 @@ export interface AdviceStatus {
   details: string[]
 }
 
-const spareText = (r: Race, t: TFn, surface: AdviceSurface) => {
+const spareText = (r: Race, t: Translate, surface: AdviceSurface) => {
   const s = (k: string, named?: Record<string, unknown>) => t(`directions.advice.status.${k}`, named)
   if (r.spareMs < 0) {
     const short = Math.max(1, Math.ceil(minutes(-r.spareMs)))
@@ -420,7 +420,7 @@ const spareText = (r: Race, t: TFn, surface: AdviceSurface) => {
   return spare < 1 ? s('spareNone') : s('spare', { minutes: spare })
 }
 
-function stateWord(state: AdviceState, nowMs: number, t: TFn): string | null {
+function stateWord(state: AdviceState, nowMs: number, t: Translate): string | null {
   const s = (k: string, named?: Record<string, unknown>) => t(`directions.advice.status.${k}`, named)
   switch (state.kind) {
     case 'by': {
@@ -439,7 +439,7 @@ function stateWord(state: AdviceState, nowMs: number, t: TFn): string | null {
   }
 }
 
-function stateDetails(state: AdviceState, t: TFn, surface: AdviceSurface): string[] {
+function stateDetails(state: AdviceState, t: Translate, surface: AdviceSurface): string[] {
   const s = (k: string, named?: Record<string, unknown>) => t(`directions.advice.status.${k}`, named)
   const next = (laterMin?: number) => (laterMin ? [s('next', { minutes: laterMin })] : [])
   const header = surface === 'header'
@@ -463,7 +463,7 @@ function stateDetails(state: AdviceState, t: TFn, surface: AdviceSurface): strin
  * states that ask the rider to act take a colour. A result card also carries
  * a tight change, which the trip page shows on the change itself.
  */
-export function adviceStatus(advice: TripAdvice, nowMs: number, t: TFn, surface: AdviceSurface): AdviceStatus | null {
+export function adviceStatus(advice: TripAdvice, nowMs: number, t: Translate, surface: AdviceSurface): AdviceStatus | null {
   const { state, tight } = advice
   const details = state ? stateDetails(state, t, surface) : []
   const word = state && stateWord(state, nowMs, t)
@@ -505,7 +505,7 @@ const REACH_WORDS: Partial<Record<DepartureReachability, { key: string; tone: st
 }
 
 /** The short word every surface uses for how reachable a run is; none when it's comfortable. */
-export function reachWord(state: DepartureReachability, t: TFn): HintWord | null {
+export function reachWord(state: DepartureReachability, t: Translate): HintWord | null {
   const entry = REACH_WORDS[state]
   return entry ? { word: t(`directions.advice.short.${entry.key}`), tone: entry.tone } : null
 }

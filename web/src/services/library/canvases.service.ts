@@ -9,7 +9,7 @@ import {
 } from '@/lib/network-errors'
 import { newOfflineId } from '@/lib/sync/offline-id'
 import { useSyncStore } from '@/stores/sync.store'
-import { i18n } from '@/lib/i18n'
+import { translate } from '@/lib/i18n'
 import type {
   CreateCanvasMutation,
   DeleteCanvasMutation,
@@ -118,8 +118,7 @@ async function hydrateCanvas(
 
 export const useCanvasesService = createSharedComposable(() => {
   const syncStore = useSyncStore()
-  const t = (key: string, named?: Record<string, unknown>) =>
-    (i18n.global as any).t(key, named ?? {})
+  const t = translate
   const canvasesStore = useCanvasesStore()
   const historyStore = useHistoryStore()
   const authStore = useAuthStore()

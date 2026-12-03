@@ -20,6 +20,7 @@ import {
   getSearchResultName,
   createSearchResultsRoute,
 } from '@/lib/search/search-result'
+import type { Translate } from '@/lib/i18n/translate.types'
 
 /**
  * The normalized shape every place-like surface renders from.
@@ -60,7 +61,6 @@ export interface PlaceDisplay {
 }
 
 /** Minimal translation function — matches the `t` from `useI18n`. */
-type TFn = (key: string, params?: Record<string, unknown>) => string
 
 /**
  * Build a display record from whatever fields a caller has, defaulting the
@@ -91,7 +91,7 @@ export function makePlaceDisplay(
 
 export interface PlaceDisplayOptions {
   isDark: boolean
-  t: TFn
+  t: Translate
 }
 
 /**
@@ -115,7 +115,7 @@ const clock = (time: string) => formatClockTime(time, { omitZeroMinutes: true })
 /** Open/closed against the place's own clock, wherever its hours can be evaluated. */
 function resolveHours(
   place: Place,
-  t: TFn,
+  t: Translate,
 ): { openState: 'open' | 'closed' | null; hoursText: string | null } {
   const status = resolveOpeningStatus(place.openingHours?.value, place.timezone)
   switch (status?.state) {

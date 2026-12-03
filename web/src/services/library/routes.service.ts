@@ -9,7 +9,7 @@ import {
 } from '@/lib/network-errors'
 import { newOfflineId } from '@/lib/sync/offline-id'
 import { useSyncStore } from '@/stores/sync.store'
-import { i18n } from '@/lib/i18n'
+import { translate } from '@/lib/i18n'
 import type {
   CreateRouteMutation,
   DeleteRouteMutation,
@@ -97,8 +97,7 @@ async function decryptRoute(route: Route, userId: string): Promise<void> {
 
 export const useRoutesService = createSharedComposable(() => {
   const syncStore = useSyncStore()
-  const t = (key: string, named?: Record<string, unknown>) =>
-    (i18n.global as any).t(key, named ?? {})
+  const t = translate
   const routesStore = useRoutesStore()
   const historyStore = useHistoryStore()
   const authStore = useAuthStore()

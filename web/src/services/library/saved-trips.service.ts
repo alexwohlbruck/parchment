@@ -1,6 +1,6 @@
 import { createSharedComposable } from '@vueuse/core'
 import { api } from '@/lib/api'
-import { i18n } from '@/lib/i18n'
+import { translate } from '@/lib/i18n'
 import { toast } from '@/lib/toast'
 import { getSeed } from '@/lib/identity/key-storage'
 import {
@@ -49,8 +49,7 @@ export const useSavedTripsService = createSharedComposable(() => {
   const authStore = useAuthStore()
   const historyStore = useHistoryStore()
   const archiveService = useArchiveService()
-  const t = (key: string, named?: Record<string, unknown>) =>
-    (i18n.global as any).t(key, named ?? {})
+  const t = translate
 
   function displayName(trip: SavedTrip | null | undefined): string {
     return trip?.name || t('library.entities.trips.untitled')

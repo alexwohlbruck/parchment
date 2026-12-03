@@ -1,6 +1,6 @@
 import type { ParkingDestination } from '@/lib/guidance/parking'
+import type { Translate } from '@/lib/i18n/translate.types'
 
-type Translate = (key: string, values?: Record<string, unknown>) => string
 
 export function parkingTitle(t: Translate, { label, vehicle }: Pick<ParkingDestination, 'label' | 'vehicle'>): string {
   return label ? t(`guidance.parking.${vehicle}.near`, { place: label }) : t(`guidance.parking.${vehicle}.nearby`)

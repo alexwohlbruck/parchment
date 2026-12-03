@@ -7,7 +7,7 @@ import TripRows from './TripRows.vue'
 import { useOpenTrip } from '@/composables/directions/useOpenTrip'
 import { useTripListAdvice } from '@/composables/directions/useTripAdvice'
 import CrossoverTip from './CrossoverTip.vue'
-import { byRank } from '@/lib/directions/trip-display'
+import { byRank, formatClock } from '@/lib/directions/trip-display'
 
 interface Props {
   trips: TripsResponse
@@ -166,7 +166,7 @@ const timeTicks = computed(() => {
       const min = current.diff(timelineStart.value, 'minute', true)
       const totalMin = current.hour() * 60 + current.minute()
       result.push({
-        time: current.toDate().toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }),
+        time: formatClock(current.toDate()),
         position: min * pxPerMinute.value,
         isLabel: totalMin % label === 0,
       })

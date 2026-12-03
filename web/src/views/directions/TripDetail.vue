@@ -3,6 +3,7 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import { usePremiumNavigation } from '@/composables/guidance/usePremiumNavigation'
 import {
   depCountdown,
+  formatClock,
   formatClockCompact,
   formatCurrency,
   joinStatus,
@@ -1002,12 +1003,7 @@ const formatDistanceDisplay = (meters: number | undefined): string => {
   return formatDistance(meters)
 }
 
-const formatTime = (date: Date | string): string => {
-  return new Date(date).toLocaleTimeString([], {
-    hour: 'numeric',
-    minute: '2-digit',
-  })
-}
+const formatTime = (date: Date | string): string => formatClock(new Date(date))
 
 
 /** The trip-wide colouring picked above the strip; a leg it covers draws by it on the map whether open or not. */

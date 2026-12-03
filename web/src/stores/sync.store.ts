@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { useStorage } from '@vueuse/core'
 import { toast } from '@/lib/toast'
 import { v4 as uuidv4 } from 'uuid'
-import { i18n } from '@/lib/i18n'
+import { translate } from '@/lib/i18n'
 import { isOffline, onReconnected } from '@/lib/connectivity'
 import {
   getNetworkErrorKind,
@@ -159,14 +159,14 @@ export const useSyncStore = defineStore('sync', () => {
           const failures = failedMutations.value.length
           toast.error(
             failures > 1
-              ? (i18n.global as any).t('offline.sync.failedManyToast', { count: failures })
-              : (i18n.global as any).t('offline.sync.failedToast', { label: item.label }),
+              ? translate('offline.sync.failedManyToast', { count: failures })
+              : translate('offline.sync.failedToast', { label: item.label }),
             {
               id: 'sync-failed',
               cause: error,
               description: '',
               action: {
-                label: (i18n.global as any).t('offline.sync.reviewAction'),
+                label: translate('offline.sync.reviewAction'),
                 onClick: () => { reviewOpen.value = true },
               },
             },

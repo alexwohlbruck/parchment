@@ -53,7 +53,7 @@ import { useI18n } from 'vue-i18n'
 import { AppRoute } from '@/router/app-route'
 import { freeModeFor } from '@/lib/guidance/free-roam'
 import { useStartFreeRoam } from '@/composables/guidance/useStartFreeRoam'
-import { FREE_MODE_ICONS } from '@/components/guidance/free-mode-icons'
+import { getModeIcon } from '@/lib/directions/travel-mode-icons'
 
 const route = useRoute()
 const { t } = useI18n()
@@ -467,7 +467,7 @@ useMapListener(
 
     <div v-else-if="freeRoamMode" class="flex min-h-[30dvh] items-center justify-center">
       <Button variant="secondary" class="rounded-full" @click="startFreeRoam(freeRoamMode)">
-        <component :is="FREE_MODE_ICONS[freeRoamMode]" class="mr-2 size-4" />
+        <component :is="getModeIcon(freeRoamMode)" class="mr-2 size-4" />
         {{ t(`guidance.free.withoutDestination.${freeRoamMode}`) }}
       </Button>
     </div>

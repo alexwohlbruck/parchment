@@ -8,7 +8,7 @@ import { PLACE_AREA_ZOOM, PLACE_POINT_ZOOM } from '@/lib/place/place-camera'
 import { usePlaceService } from '@/services/place/place.service'
 import { useAbortController } from '@/composables/useAbortController'
 import { useConnectivity } from '@/composables/useConnectivity'
-import Place from '@/components/place/PlacePanel.vue'
+import PlacePanel from '@/components/place/PlacePanel.vue'
 import OffscreenMarkerHint from '@/components/map/markers/OffscreenMarkerHint.vue'
 import { AppRoute } from '@/router/app-route'
 import { useRecentsStore } from '@/stores/recents.store'
@@ -234,6 +234,6 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <Place :place="currentPlace" :loading="loading" :offline="shownOffline" @retry="showPlace" />
+  <PlacePanel :place="currentPlace" :loading="loading" :offline="shownOffline" @retry="showPlace" />
   <OffscreenMarkerHint :lng-lat="markerLngLat" @select="returnToPlace" />
 </template>

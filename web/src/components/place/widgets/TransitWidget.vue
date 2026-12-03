@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { WidgetResponse, WidgetDescriptor, TransitStopInfo, Place } from '@/types/place.types'
 import { useI18n } from 'vue-i18n'
-import PlaceTransit from '@/components/transit/departures/PlaceTransitCard.vue'
+import PlaceTransitCard from '@/components/transit/departures/PlaceTransitCard.vue'
 import OfflineDataNotice from '@/components/offline/OfflineDataNotice.vue'
 import { OFFLINE_SOURCE_ID } from '@/lib/offline/offline-packages'
 
@@ -16,7 +16,7 @@ const { t } = useI18n()
 
 <template>
   <OfflineDataNotice v-if="data.data.sourceId === OFFLINE_SOURCE_ID" :text="t('offlineMaps.notice.departures')" class="mb-2" />
-  <PlaceTransit
+  <PlaceTransitCard
     :place="place"
     :transitInfo="(data.data.value as TransitStopInfo)"
     :widgetParams="(descriptor.params as Record<string, string>)"

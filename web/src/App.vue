@@ -41,15 +41,15 @@ import {
 import '@/services/realtime/realtime-bootstrap'
 
 import { SIDEBAR_WIDTH } from '@/components/ui/sidebar'
-import DesktopNav from '@/components/shell/nav/DesktopNavigation.vue'
-import MobileNav from '@/components/shell/nav/MobileNavigation.vue'
+import DesktopNavigation from '@/components/shell/nav/DesktopNavigation.vue'
+import MobileNavigation from '@/components/shell/nav/MobileNavigation.vue'
 import FeedbackDialog from '@/components/feedback/FeedbackDialog.vue'
 import { useFeedback } from '@/composables/feedback/useFeedback'
 import { useShakeGesture } from '@/composables/useShakeGesture'
 import { useHotkeys } from '@/composables/useHotkeys'
 import { useHistoryStore } from '@/stores/history.store'
 import { useOfflineStore } from '@/stores/offline.store'
-import DialogView from '@/components/shell/DialogHost.vue'
+import DialogHost from '@/components/shell/DialogHost.vue'
 import HotkeysMenu from '@/components/command/HotkeysMenu.vue'
 import ImpersonationBanner from '@/components/admin/ImpersonationBanner.vue'
 import OnboardingDialog from '@/components/onboarding/OnboardingDialog.vue'
@@ -354,7 +354,7 @@ function beforeNavTransition(value: boolean) {
   />
   <SyncQueueDialog v-if="authStore.me" />
   <HotkeysMenu />
-  <DialogView></DialogView>
+  <DialogHost></DialogHost>
   <ImpersonationBanner v-if="isDev" />
   <component :is="BuildingShadePopover" v-if="shadePopoverOpen" />
   <OnboardingDialog
@@ -389,7 +389,7 @@ function beforeNavTransition(value: boolean) {
         @after-enter="() => afterNavTransition(true)"
         @before-leave="() => beforeNavTransition(false)"
       >
-        <DesktopNav
+        <DesktopNavigation
           v-if="!routeHidesUI"
           :style="navOnboardingStyle"
           v-model:collapsed="navCollapsed"
@@ -401,7 +401,7 @@ function beforeNavTransition(value: boolean) {
 
     <!-- Mobile navigation -->
     <template v-else-if="!hideUI">
-      <MobileNav class="z-20" />
+      <MobileNavigation class="z-20" />
     </template>
 
     <FeedbackDialog v-if="isMobileScreen" v-model:open="feedbackDialogOpen" />

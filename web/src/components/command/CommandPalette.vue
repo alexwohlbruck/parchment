@@ -16,10 +16,10 @@ import { AppRoute } from '@/router/app-route'
 import {
   ArgumentType,
   CommandArgumentOption,
-  type Command as TCommand,
+  type Command,
 } from '@/types/command.types'
 import {
-  Command,
+  Command as CommandRoot,
   CommandEmpty,
   CommandGroup,
   CommandInput,
@@ -128,14 +128,14 @@ let loadingTimer: ReturnType<typeof setTimeout> | null = null
 const { nextSignal } = useAbortController()
 
 const container = ref<HTMLElement>()
-const commandPalette = ref<InstanceType<typeof Command>>()
+const commandPalette = ref<InstanceType<typeof CommandRoot>>()
 const input = ref<InstanceType<typeof CommandInput>>()
 useTapToFocus(() => input.value?.inputElement)
 const { escape } = useMagicKeys()
 
 const commandUsageStore = useCommandUsageStore()
 
-function filterCommands(commands: TCommand[]) {
+function filterCommands(commands: Command[]) {
   const available = commands.filter(command =>
     commandStore.commandIsAvailable(command),
   )
@@ -148,7 +148,7 @@ const filteredCommands = computed(() => filterCommands(commandStore.commands))
 
 // While typing, only the closest matches are promoted, so a command used often
 // can't jump ahead of the one being spelled out.
-const suggestedCommands = computed<TCommand[]>(() =>
+const suggestedCommands = computed<Command[]>(() =>
   commandUsageStore.suggest(
     query.value
       ? filteredCommands.value.slice(0, SUGGESTED_COMMAND_LIMIT)
@@ -399,7 +399,7 @@ function onBackspace() {
   }
 }
 
-async function onCommandSelected(command: TCommand) {
+async function onCommandSelected(command: Command) {
   await executeCommand(command)
   if (command.arguments) {
     clearInput()
@@ -555,7 +555,7 @@ const filterFunction = computed(() => {
 
 <template>
   <div ref="container" @keydown.capture="onKeydownCapture">
-    <Command
+    <CommandRoot
       class="border bg-background/85 backdrop-blur-xl backdrop-saturate-150"
       ref="commandPalette"
       v-model:open="commandOpen"
@@ -898,6 +898,6 @@ const filterFunction = computed(() => {
           <span>{{ t('palette.footer.close') }}</span>
         </div>
       </div>
-    </Command>
+    </CommandRoot>
   </div>
 </template>

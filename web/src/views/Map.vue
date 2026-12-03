@@ -6,7 +6,7 @@ import { useResponsive } from '@/composables/useResponsive'
 
 import { TransitionSlide } from '@morev/vue-transitions'
 import { useAppStore } from '@/stores/app.store'
-import Map from '@/components/map/MapCanvas.vue'
+import MapCanvas from '@/components/map/MapCanvas.vue'
 import LayerControl from '@/components/map/controls/LayerControl.vue'
 import StreetViewControl from '@/components/map/street-view/StreetViewControl.vue'
 import ZoomControl from '@/components/map/controls/ZoomControl.vue'
@@ -678,7 +678,7 @@ defineExpose({
         <Teleport
           :to="pipSwapped && streetView ? '#pipContent' : '#mainContent'"
         >
-          <Map :pip-swapped="pipSwapped" />
+          <MapCanvas :pip-swapped="pipSwapped" />
         </Teleport>
       </template>
     </div>

@@ -2,7 +2,7 @@ import type { VehicleType } from '@/types/trip.types'
 
 /**
  * Maps vehicle types to their routing mode.
- * Mirrors server/src/lib/vehicle-mode-mapping.ts.
+ * Mirrors server/src/lib/directions/vehicle-routing-mode.ts.
  */
 export const VEHICLE_ROUTING_MODE: Record<VehicleType, 'driving' | 'biking'> = {
   car: 'driving',

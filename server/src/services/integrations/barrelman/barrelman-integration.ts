@@ -1517,7 +1517,7 @@ export class BarrelmanIntegration
 
   /**
    * Build a GraphHopper custom_model from unified routing preferences.
-   * Delegates to the shared utility in lib/graphhopper-custom-model.ts
+   * Delegates to the shared utility in lib/directions/engines/graphhopper-custom-model.ts
    */
   private buildCustomModel(request: RouteRequest): Record<string, any> | undefined {
     return buildGraphHopperCustomModel(request.mode, request.preferences)

@@ -15,7 +15,7 @@ const { t } = useI18n()
 const router = useRouter()
 
 // Prefer the server-resolved brand; fall back to reading the OSM tags directly
-// (mirrors server/src/lib/brand.ts so the chip works even before enrichment).
+// (mirrors server/src/lib/place/brand.ts so the chip works even before enrichment).
 const brand = computed(() => {
   if (props.place.brand) return props.place.brand
   const tags = props.place.tags

@@ -4,7 +4,7 @@ import { themeTokens } from '@/lib/map-style/themes'
 
 export type FlavorId = 'light' | 'dark'
 
-/** Place categories, matching `server/src/lib/place-categories.ts`. */
+/** Place categories, matching `server/src/lib/category/place-categories.ts`. */
 export type PlaceCategoryId =
   | 'food_and_drink' | 'education' | 'medical' | 'sport_and_leisure'
   | 'store' | 'arts_and_entertainment' | 'commercial_services' | 'park'

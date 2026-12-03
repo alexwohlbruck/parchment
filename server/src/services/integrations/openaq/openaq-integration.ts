@@ -12,7 +12,7 @@ export interface OpenAqConfig extends IntegrationConfig {
 
 /**
  * OpenAQ — open air-quality ground-station data. A configurable key holder;
- * the fetching/normalization lives in `services/air-quality.service.ts`, which
+ * the fetching/normalization lives in `services/environment/air-quality.service.ts`, which
  * reads this integration's `apiKey` from the integration manager. Powers the
  * Environment "Air Quality" overlay and the sensor-preferred widget readout.
  */

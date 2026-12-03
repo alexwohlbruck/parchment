@@ -139,13 +139,13 @@ Server:
 - `server/src/services/library/collections.service.ts` —
   `createPublicLink`, `revokePublicLink`, `getPublicCollectionByToken`,
   `rotateCollectionKey`, `changeCollectionScheme`
-- `server/src/services/sharing.service.ts` —
+- `server/src/services/sharing/sharing.service.ts` —
   `canShareCollection`, `getEffectiveRoleOnCollection`, `createShare`,
   `revokeShare`
 - `server/src/controllers/library/collections.controller.ts` —
   `POST /public-link`, `DELETE /public-link`, `POST /rotate-key`,
   `POST /change-scheme`
-- `server/src/controllers/public.controller.ts` —
+- `server/src/controllers/library/public-link.controller.ts` —
   `GET /public/collections/:token`
 
 Client:

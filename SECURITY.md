@@ -73,8 +73,8 @@ lives depends on where you are:
 | Browser / regular web | `localStorage`, wrapped under a server-held device secret | ✓ Ciphertext at rest; passive filesystem read yields no usable seed. Server-side revocation via sign-out-all. XSS still a concern (see below). |
 | Tauri on iOS / Android | Webview `localStorage`, same wrap as browser | ✓ Same ciphertext-at-rest protection. Future native Keystore/Keychain plugin (tracked in Reserved below) would add biometric gating on top. |
 
-**How the wrap works** (shipped — see `web/src/lib/key-storage.ts`,
-`server/src/services/device-wrap-secrets.service.ts`):
+**How the wrap works** (shipped — see `web/src/lib/identity/key-storage.ts`,
+`server/src/services/identity/device-wrap-secrets.service.ts`):
 
 - On first use, the client generates a random `deviceId` (UUID, stored
   alongside the seed in `localStorage` — not sensitive) and GETs
@@ -301,7 +301,7 @@ long-term Ed25519 identity key, and discards the ephemeral private.
   and the `sentAt` RFC 3339 timestamp.
 - Server sees ciphertext only. One row per `(userId, forFriendHandle)`,
   overwritten per broadcast. No history.
-- See `web/src/lib/federation-crypto.ts` `encryptForFriendV2` /
+- See `web/src/lib/identity/friend-encryption.ts` `encryptForFriendV2` /
   `decryptForFriendV2`.
 
 Forward secrecy trade-off: compromise of the RECEIVER's long-term
@@ -366,7 +366,7 @@ debounced flush encrypts the whole list and PUTs it to
 - Dedupe against the last entry.
 - No server-side query path; typeahead runs locally against the decrypted
   in-memory list.
-- See `web/src/lib/search-history.ts`.
+- See `web/src/services/recents/recents-blob.service.ts`.
 
 ### Frequently visited places / automatic favorites (feature 3)
 Deferred. When built, will use an on-device encrypted index over
@@ -508,7 +508,7 @@ The user's master key (seed) can be rotated for any of:
 
 Rotation is client-orchestrated, atomically committed server-side. The
 full flow lives in `web/src/services/identity/key-rotation.service.ts` and
-`server/src/services/km-rotation.service.ts`:
+`server/src/services/identity/km-rotation.service.ts`:
 
 1. Client reads `kmVersion` (server's view).
 2. Client generates a new seed + new Ed25519/X25519 public keys.

@@ -8,7 +8,7 @@ import { useAppDataCache } from '@/lib/storage/app-data-cache'
 import type { PlaceCategory } from '@/types/place.types'
 
 // Fallback palette — used until the server data is loaded or if the fetch fails.
-// Should mirror server/src/lib/place-categories.ts categoryPalette.
+// Should mirror server/src/lib/category/place-categories.ts categoryPalette.
 const FALLBACK_PALETTE: PlaceCategoryDefinition[] = [
   { id: 'food_and_drink',         label: 'Food & Drink',         colors: { light: '#FF9933',            dark: '#FBCB6A' } },
   { id: 'education',              label: 'Education',            colors: { light: 'hsl(30, 50%, 38%)',  dark: 'hsl(30, 50%, 70%)' } },

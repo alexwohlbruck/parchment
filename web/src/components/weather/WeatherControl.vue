@@ -2,7 +2,7 @@
 /**
  * Air quality is computed server-side using the regional standard for the
  * location's country (US EPA, EEA, UK DAQI, China, India, Canada AQHI) and
- * delivered on `weather.airQuality`. See server/src/lib/aqi.ts.
+ * delivered on `weather.airQuality`. See server/src/lib/environment/aqi.ts.
  */
 import { displayTemperature } from '@/lib/weather/weather-units'
 import { computed, ref } from 'vue'

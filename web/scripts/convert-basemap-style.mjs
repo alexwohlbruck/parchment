@@ -82,7 +82,7 @@ const AVAILABLE = new Set([
 /**
  * OpenMapTiles `poi.class` → Parchment place category.
  *
- * Mirrors the preset rules in `server/src/lib/place-categories.ts`, including
+ * Mirrors the preset rules in `server/src/lib/category/place-categories.ts`, including
  * its ordering quirks: bicycle infrastructure counts as sport before the
  * general shop rule, and lodging / transport both land in commercial_services
  * rather than getting categories of their own.

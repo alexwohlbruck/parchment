@@ -99,7 +99,7 @@ const toilets: AmenitySearch['category'] = {
   iconPack: 'maki',
   iconCategory: 'commercial_services',
 }
-// The app's own group (server/src/lib/place-groups.ts): benches, picnic
+// The app's own group (server/src/lib/category/place-groups.ts): benches, picnic
 // tables, outdoor seating and the rest, under one name and icon.
 const seating: AmenitySearch['category'] = {
   presetId: 'group/seating',

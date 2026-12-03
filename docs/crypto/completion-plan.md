@@ -28,12 +28,12 @@ authenticator supports it. New-device import flow prefers passkey
 unlock over typing the base64 recovery key whenever any slot exists.
 
 **Code:**
-- Server: `server/src/lib/passkey-prf.ts` (salt derivation),
-  `server/src/services/auth.service.ts` (`generateWebauthnOptions`
+- Server: `server/src/lib/auth/passkey-prf.ts` (salt derivation),
+  `server/src/services/auth/auth.service.ts` (`generateWebauthnOptions`
   includes PRF extension in registration; new `generatePrfAssertionOptions`
-  for recovery), `server/src/controllers/auth.controller.ts`
+  for recovery), `server/src/controllers/auth/auth.controller.ts`
   (`POST /auth/passkeys/prf-assert/options`).
-- Web: `web/src/lib/passkey-prf-support.ts` (detection + PRF output
+- Web: `web/src/lib/identity/passkey-prf-support.ts` (detection + PRF output
   extraction), `web/src/services/auth/auth.service.ts` (`registerPasskey`
   now returns `{ passkey, attestationResponse }`, new
   `assertPasskeyForPrf`), `web/src/services/identity/identity.service.ts`
@@ -43,7 +43,7 @@ unlock over typing the base64 recovery key whenever any slot exists.
   `hasAnyPasskeySlot`),
   `web/src/components/auth/PasskeyList.vue` (Add Passkey now enrolls slot
   when local identity present),
-  `web/src/components/friends/RecoveryKeyDialog.vue` (setup adds a
+  `web/src/components/identity/RecoveryWordsDialog.vue` (setup adds a
   "passkey offer" step; import prefers passkey unlock with typed-key
   fallback).
 
@@ -64,11 +64,11 @@ both sides (chooser → receive or send). Entry points:
   chooser).
 
 **Code:**
-- `web/src/components/friends/TransferIdentityDialog.vue` (QR render via
+- `web/src/components/identity/TransferIdentityDialog.vue` (QR render via
   `qrcode`, camera scan via `jsqr` + `getUserMedia`, polling loop, SAS
   derivation + visual verify on both sides, seed sealing / opening).
-- Wired in `web/src/components/friends/IdentitySettings.vue` (sender
-  trigger), `web/src/components/friends/RecoveryKeyDialog.vue` (receiver
+- Wired in `web/src/components/identity/IdentitySettings.vue` (sender
+  trigger), `web/src/components/identity/RecoveryWordsDialog.vue` (receiver
   option in import mode).
 
 **Deps added:** `qrcode`, `jsqr`, `@types/qrcode` (via bun).
@@ -106,11 +106,11 @@ surfaces a toast offering rotation.
 **Code:**
 - Client: `web/src/services/identity/key-rotation.service.ts` (orchestrator),
   `web/src/stores/identity/identity.store.ts` (`rotateKeys`),
-  `web/src/components/friends/RotateKeysDialog.vue` (progress UI),
-  `web/src/components/friends/IdentitySettings.vue` (trigger),
+  `web/src/components/identity/RotateKeysDialog.vue` (progress UI),
+  `web/src/components/identity/IdentitySettings.vue` (trigger),
   `web/src/components/auth/PasskeyList.vue` (post-delete rotation toast).
-- Server: `server/src/services/personal-blob.service.ts`
-  (`listPersonalBlobTypes`), `server/src/controllers/personal-blob.controller.ts`
+- Server: `server/src/services/user/personal-blob.service.ts`
+  (`listPersonalBlobTypes`), `server/src/controllers/identity/personal-blob.controller.ts`
   (`GET /me/blobs`).
 
 **Flow:**
@@ -153,13 +153,13 @@ device atomically.
 
 **Code:**
 - Server: `server/src/schema/device-wrap-secrets.schema.ts`,
-  `server/src/services/device-wrap-secrets.service.ts`,
-  `server/src/controllers/device-wrap-secrets.controller.ts`,
-  `server/src/services/auth.service.ts` (`destroyAllSessions`),
-  `server/src/controllers/auth.controller.ts`
+  `server/src/services/identity/device-wrap-secrets.service.ts`,
+  `server/src/controllers/identity/device-wrap-secrets.controller.ts`,
+  `server/src/services/auth/auth.service.ts` (`destroyAllSessions`),
+  `server/src/controllers/auth/auth.controller.ts`
   (`DELETE /auth/sessions/all`).
-- Web: `web/src/lib/key-storage.ts` (wrap + unwrap paths),
-  `web/src/lib/device-id.ts`.
+- Web: `web/src/lib/identity/key-storage.ts` (wrap + unwrap paths),
+  `web/src/lib/identity/device-id.ts`.
 
 **Endpoints:**
 - `GET /users/me/devices/:deviceId/wrap-secret` — idempotent; creates
@@ -212,7 +212,7 @@ cleartext `name`, `description`, `icon`, `icon_color` columns from
   before POST/PUT via `encryptCollectionMetadata`, decrypts on fetch via
   `hydrateDecryptedMetadata` helper), `web/src/types/library.types.ts`
   (`Collection` now treats `name/description/icon/iconColor` as
-  client-populated post-decrypt), `web/src/components/library/CollectionForm.vue`
+  client-populated post-decrypt), `web/src/components/library/collections/CollectionForm.vue`
   (tolerates undefined fields before decrypt).
 - Rotation: `web/src/services/identity/key-rotation.service.ts` now also re-encrypts every
   collection's metadata envelope under the new per-collection key during

@@ -5,7 +5,7 @@
  * non-profit). We use it as the sensor-accurate source for both the map
  * overlay (stations in a bbox) and the weather widget (nearest station),
  * feeding raw pollutant concentrations into the regional AQI engine
- * (`lib/aqi.ts`). The API key comes from the user-configured OpenAQ
+ * (`lib/environment/aqi.ts`). The API key comes from the user-configured OpenAQ
  * integration; falls back gracefully (returns empty/null) when it's
  * unconfigured or a request fails, so callers never break.
  *

@@ -9,7 +9,7 @@
  * That is the *only* thing that belongs here. Ordinary data endpoints that
  * happen to be served by another service are not proxies — they live in their
  * own module (see transit, gbfs and isochrone controllers, which all call
- * Barrelman through `services/barrelman.service.ts`).
+ * Barrelman through `services/integrations/barrelman/barrelman.service.ts`).
  */
 
 import { Elysia } from 'elysia'

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import PlaceIcon from '@/components/place/card/PlaceIcon.vue'
-import type { RouteWaypointDisplay } from '@/composables/directions/useRouteWaypoints'
+import type { TripWaypointDisplay } from '@/composables/directions/useTripWaypoints'
 
 const props = defineProps<{
-  waypoint: RouteWaypointDisplay
+  waypoint: TripWaypointDisplay
   /** The rail of the vertical timeline, or the cap of the trip bar. */
   size: 'rail' | 'bar'
 }>()

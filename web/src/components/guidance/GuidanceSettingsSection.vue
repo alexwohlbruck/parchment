@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia'
-import { usePremiumNavigation } from '@/composables/usePremiumNavigation'
+import { usePremiumNavigation } from '@/composables/guidance/usePremiumNavigation'
 import { BikeIcon, CameraIcon, FastForwardIcon, GaugeIcon, ScanEyeIcon } from 'lucide-vue-next'
 import { Switch } from '@/components/ui/switch'
 import { SettingsSection, SettingsItem } from '@/components/settings'

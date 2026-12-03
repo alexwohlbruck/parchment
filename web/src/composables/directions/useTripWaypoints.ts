@@ -7,7 +7,7 @@ import type { Place } from '@/types/place.types'
 
 type RequestWaypoint = NonNullable<TripsResponse['request']>['waypoints'][number]
 
-export interface RouteWaypointDisplay {
+export interface TripWaypointDisplay {
   id: string
   role: 'origin' | 'via' | 'destination'
   displayName: string
@@ -23,13 +23,13 @@ export interface RouteWaypointDisplay {
 }
 
 /** The requested stops of a trip, ready for its timeline. */
-export function useRouteWaypoints(
+export function useTripWaypoints(
   source: MaybeRefOrGetter<{ waypoints?: RequestWaypoint[]; startTime?: Date | string; endTime?: Date | string }>,
 ) {
   const themeStore = useThemeStore()
   const { t } = useI18n()
 
-  return computed<RouteWaypointDisplay[]>(() => {
+  return computed<TripWaypointDisplay[]>(() => {
     const { waypoints, startTime, endTime } = toValue(source)
     if (!waypoints?.length) return []
     let viaCounter = 0

@@ -31,7 +31,7 @@ import { boardingSign, stationSignText } from '@/lib/transit/station/station-sig
 import { getCategoryColor } from '@/services/place/place-colors'
 import { placeToDisplay, waypointToDisplay } from '@/services/place/place-display'
 import { useThemeStore } from '@/stores/theme.store'
-import type { RouteWaypointDisplay } from '@/composables/directions/useRouteWaypoints'
+import type { TripWaypointDisplay } from '@/composables/directions/useTripWaypoints'
 import PlaceIcon from '@/components/place/card/PlaceIcon.vue'
 import WaypointNode from './WaypointNode.vue'
 import { PlaceCard } from '@/components/place/card'
@@ -48,7 +48,7 @@ const RIDESHARE_APP_PROTOCOLS = ['lyft:']
 const props = defineProps<{
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   segments: any[]
-  waypoints: RouteWaypointDisplay[]
+  waypoints: TripWaypointDisplay[]
   startTime?: Date | string
   endTime?: Date | string
   alerts?: (segmentIndex: number) => ServiceAlert[]
@@ -92,7 +92,7 @@ function walkArrival(index: number) {
 
 interface WaypointEntry {
   kind: 'waypoint'
-  wp: RouteWaypointDisplay
+  wp: TripWaypointDisplay
   waypointIndex: number
   /** The segment this stop follows; -1 for the start. */
   after: number
@@ -134,7 +134,7 @@ const entries = computed<TimelineEntry[]>(() => {
   const segs = props.segments
   const wps = props.waypoints
   const placeStops = new Map(tripPlaceStops(segs).map(s => [s.segmentIndex, s]))
-  const display = (place: RouteWaypointDisplay['place'], fallbackTitle: string) =>
+  const display = (place: TripWaypointDisplay['place'], fallbackTitle: string) =>
     waypointToDisplay(place, { isDark: themeStore.isDark, t: translate, fallbackTitle })
 
   const origin = wps.find(w => w.role === 'origin')

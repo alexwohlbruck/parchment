@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useElementVisibility, useResizeObserver } from '@vueuse/core'
 import TripTimeline from '@/components/directions/trip/TripTimeline.vue'
 import TripStrip from '@/components/directions/trip/TripStrip.vue'
-import { useRouteWaypoints } from '@/composables/directions/useRouteWaypoints'
+import { useTripWaypoints } from '@/composables/directions/useTripWaypoints'
 import { rideStops, type TransitStage } from '@/lib/guidance/transit-progress'
 import { timelineY, type TimelineAnchor } from '@/lib/guidance/timeline-position'
 import { register as registerTick, requestTick, type Tick } from '@/lib/map/motion/animation-scheduler'
@@ -24,7 +24,7 @@ const props = defineProps<{
 const guidance = useGuidanceStore()
 const directionsStore = useDirectionsStore()
 
-const waypoints = useRouteWaypoints(() => {
+const waypoints = useTripWaypoints(() => {
   const planned = directionsStore.trips
   const ours = planned?.trips.some(trip => trip.id === guidance.tripId)
   const leg = guidance.legIndex

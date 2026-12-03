@@ -7,7 +7,7 @@ import { useGeolocationService } from '@/services/device/geolocation.service'
 import { fetchModeEstimates } from '@/services/directions/mode-estimates.service'
 import { useLatestRequest, SUPERSEDED } from '@/composables/useLatestRequest'
 import { useEstimatePreferences } from '@/composables/directions/useEstimatePreferences'
-import { usePremiumNavigation } from '@/composables/usePremiumNavigation'
+import { usePremiumNavigation } from '@/composables/guidance/usePremiumNavigation'
 import { fastestTravelTime, travelTimeFor, travelTimesKey, type TravelTime } from '@/lib/directions/mode-estimates'
 
 const ESTIMATE_DEBOUNCE_MS = 400

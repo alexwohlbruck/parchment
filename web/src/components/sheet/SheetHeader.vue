@@ -9,7 +9,7 @@ import {
 } from 'vue'
 import { cn } from '@/lib/utils'
 import { useSheetPeek } from '@/composables/sheet/useSheetPeek'
-import { useStuck } from '@/composables/useStuck'
+import { useStuck } from '@/composables/sheet/useStuck'
 
 /**
  * Sticky header region of a sheet — see the layout contract in

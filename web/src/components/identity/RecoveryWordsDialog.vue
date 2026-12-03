@@ -33,7 +33,7 @@ import {
 
 import RecoveryWordsSetupContent from './RecoveryWordsSetupContent.vue'
 import PasskeyOfferContent from './PasskeyOfferContent.vue'
-import { useDialogCompletion } from '@/composables/useDialogCompletion'
+import { useDialogCompletion } from '@/composables/identity/useDialogCompletion'
 import RecoveryWordsDisplay from './RecoveryWordsDisplay.vue'
 import RecoveryWordCheck from './RecoveryWordCheck.vue'
 import ResetVerifyStep from './ResetVerifyStep.vue'

@@ -4,7 +4,7 @@ import dayjs from 'dayjs'
 import type { TripsResponse } from '@/types/directions.types'
 import TripScheduleRow from './TripScheduleRow.vue'
 import TripRows from './TripRows.vue'
-import { useTripNavigation } from '@/composables/directions/useTripNavigation'
+import { useOpenTrip } from '@/composables/directions/useOpenTrip'
 import { useTripListAdvice } from '@/composables/directions/useTripAdvice'
 import CrossoverTip from './CrossoverTip.vue'
 import { byRank } from '@/lib/directions/trip-display'
@@ -176,7 +176,7 @@ const timeTicks = computed(() => {
   return result
 })
 
-const { openTrip } = useTripNavigation(() => props.trips.request)
+const { openTrip } = useOpenTrip(() => props.trips.request)
 const advice = useTripListAdvice(() => props.trips.trips)
 </script>
 

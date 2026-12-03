@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { MapPinIcon } from 'lucide-vue-next'
 import TripScheduleList from '@/components/directions/TripScheduleList.vue'
-import { useTripNavigation } from '@/composables/directions/useTripNavigation'
+import { useOpenTrip } from '@/composables/directions/useOpenTrip'
 import { AppRoute } from '@/router/app-route'
 import type { AskTripPlan } from '@/types/ask.types'
 import type { AskStop } from '@/types/ask.types'
@@ -13,7 +13,7 @@ const props = defineProps<{ plan: AskTripPlan; stops?: AskStop[] }>()
 
 const { t } = useI18n()
 const router = useRouter()
-const { openTrip } = useTripNavigation(() => props.plan.trips.request)
+const { openTrip } = useOpenTrip(() => props.plan.trips.request)
 
 const trip = computed(() => props.plan.trips.trips.find(candidate => candidate.id === props.plan.tripId))
 const proposed = computed(() => ({ ...props.plan.trips, trips: trip.value ? [trip.value] : [] }))

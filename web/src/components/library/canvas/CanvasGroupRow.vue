@@ -13,7 +13,7 @@
  * filed here rather than at the top of the stack.
  */
 import { useI18n } from 'vue-i18n'
-import { useInlineRename } from '@/composables/useInlineRename'
+import { useInlineRename } from '@/composables/library/useInlineRename'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {

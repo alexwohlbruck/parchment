@@ -7,7 +7,7 @@ import type { Passkey } from '@/types/auth.types'
 import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Spinner } from '@/components/ui/spinner'
-import { useBusyOperation } from '@/composables/useDialogCompletion'
+import { useBusyOperation } from '@/composables/identity/useBusyOperation'
 import { Fingerprint } from 'lucide-vue-next'
 
 const props = defineProps<{

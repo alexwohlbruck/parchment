@@ -11,7 +11,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { useInlineRename } from '@/composables/useInlineRename'
+import { useInlineRename } from '@/composables/library/useInlineRename'
 import { useResponsive } from '@/composables/useResponsive'
 import { Switch } from '@/components/ui/switch'
 import { IconPicker } from '@/components/ui/icon-picker'
@@ -57,7 +57,7 @@ import {
   type AnnotationTool,
   type CanvasAnnotation,
 } from '@/types/canvas.types'
-import { useMeasureUnits } from '@/composables/useMeasureUnits'
+import { useMeasureUnits } from '@/composables/map/useMeasureUnits'
 
 const props = defineProps<{
   annotation: CanvasAnnotation

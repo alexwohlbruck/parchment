@@ -29,7 +29,7 @@ import { useCollectionsStore } from '@/stores/library/collections.store'
 import { useRoutesStore } from '@/stores/library/routes.store'
 import type { ThemeColor } from '@/lib/color/theme-color'
 import type { CanvasLayer } from '@/types/canvas.types'
-import { useInlineRename } from '@/composables/useInlineRename'
+import { useInlineRename } from '@/composables/library/useInlineRename'
 import { Input } from '@/components/ui/input'
 
 const RENDER_ICONS: Record<string, string> = {

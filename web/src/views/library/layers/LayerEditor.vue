@@ -17,7 +17,7 @@ import { useMapStore } from '@/stores/map/map.store'
 import { useCanvasesStore } from '@/stores/library/canvases.store'
 import { useCanvasesService } from '@/services/library/canvases.service'
 import { useAppService } from '@/services/app.service'
-import { useUnsavedChanges } from '@/composables/useUnsavedChanges'
+import { useUnsavedChanges } from '@/composables/library/useUnsavedChanges'
 import { useLayerPreview } from '@/composables/map/useLayerPreview'
 import {
   createLayerDraft,

@@ -13,7 +13,7 @@ import type { TripOption, TripsResponse } from '@/types/directions.types'
  *
  * `request` is a getter so the caller can pass a prop without it going stale.
  */
-export function useTripNavigation(request: () => TripsResponse['request']) {
+export function useOpenTrip(request: () => TripsResponse['request']) {
   const router = useRouter()
   const directionsStore = useDirectionsStore()
 

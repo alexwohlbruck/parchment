@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useTripNavigation } from '@/composables/directions/useTripNavigation'
+import { useOpenTrip } from '@/composables/directions/useOpenTrip'
 import { useTripListAdvice } from '@/composables/directions/useTripAdvice'
 import type { TripsResponse } from '@/types/directions.types'
 import TripListRow from './TripListRow.vue'
@@ -8,7 +8,7 @@ import CrossoverTip from './CrossoverTip.vue'
 
 const props = defineProps<{ trips: TripsResponse; grouped?: boolean }>()
 
-const { openTrip } = useTripNavigation(() => props.trips.request)
+const { openTrip } = useOpenTrip(() => props.trips.request)
 const advice = useTripListAdvice(() => props.trips.trips)
 </script>
 

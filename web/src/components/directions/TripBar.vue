@@ -9,7 +9,7 @@ import { formatDurationParts } from '@/lib/time-format'
 import { tripBarScale } from '@/lib/directions/trip-bar-scale'
 import RouteBullet from '@/components/transit/bullets/RouteBullet.vue'
 import WaypointNode from '@/components/directions/trip/WaypointNode.vue'
-import type { RouteWaypointDisplay } from '@/composables/directions/useRouteWaypoints'
+import type { TripWaypointDisplay } from '@/composables/directions/useTripWaypoints'
 
 interface BarSegment {
   id?: string
@@ -32,7 +32,7 @@ const props = defineProps<{
   timelineStart: Date | string
   pxPerMinute: number
   /** Caps drawn as the timeline's waypoint icons, which take `inset` px clear of the rides at each end. */
-  waypoints?: RouteWaypointDisplay[]
+  waypoints?: TripWaypointDisplay[]
   inset?: number
 }>()
 

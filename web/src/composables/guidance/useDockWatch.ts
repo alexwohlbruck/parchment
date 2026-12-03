@@ -1,5 +1,5 @@
 import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue'
-import { usePremiumNavigation } from '@/composables/usePremiumNavigation'
+import { usePremiumNavigation } from '@/composables/guidance/usePremiumNavigation'
 import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import { segmentAt } from '@/lib/guidance/nav-route'
 import { modeProfile } from '@/lib/guidance/mode-profiles'

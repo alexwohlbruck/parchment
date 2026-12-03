@@ -4,7 +4,7 @@ import { useDebounceFn } from '@vueuse/core'
 import { ESTIMATE_MODES } from '@server/lib/directions/mode-estimates'
 import { useDirectionsStore, SELECTABLE_MODES } from '@/stores/directions/directions.store'
 import { useEstimatePreferences } from '@/composables/directions/useEstimatePreferences'
-import { usePremiumNavigation } from '@/composables/usePremiumNavigation'
+import { usePremiumNavigation } from '@/composables/guidance/usePremiumNavigation'
 import { fetchModeEstimates } from '@/services/directions/mode-estimates.service'
 import { useLatestRequest, SUPERSEDED } from '@/composables/useLatestRequest'
 import {

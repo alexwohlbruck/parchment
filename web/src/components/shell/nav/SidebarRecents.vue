@@ -12,7 +12,7 @@ import {
   recentPlaceToDisplay,
   recentSearchToDisplay,
 } from '@/services/place/place-display'
-import { useScrollFade } from '@/composables/useScrollFade'
+import { useScrollFade } from '@/components/shell/nav/useScrollFade'
 import { SidebarMenu, SidebarMenuItem, SidebarSeparator, useSidebar } from '@/components/ui/sidebar'
 import PlaceIcon from '@/components/place/card/PlaceIcon.vue'
 

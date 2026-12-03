@@ -83,6 +83,7 @@ import {
   enrollExistingPasskeyAsSlot,
   unlockSeedWithPasskey,
   fetchWrappedKeySlots,
+  fetchKmVersion,
   hasAnyWrappedKeySlot,
 } from '@/services/identity/identity.service'
 
@@ -636,5 +637,13 @@ describe('fetchWrappedKeySlots + hasAnyWrappedKeySlot', () => {
     expect(slots).toHaveLength(1)
     expect(slots[0].credentialId).toBe('c')
     expect(await hasAnyWrappedKeySlot()).toBe(true)
+  })
+})
+
+describe('fetchKmVersion', () => {
+  test('reads the current key version', async () => {
+    hoisted.apiGetSpy.mockResolvedValueOnce({ data: { kmVersion: 3 } })
+    expect(await fetchKmVersion()).toBe(3)
+    expect(hoisted.apiGetSpy).toHaveBeenCalledWith('/users/me/km-version')
   })
 })

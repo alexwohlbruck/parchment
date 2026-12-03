@@ -1,14 +1,11 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { api } from '@/lib/api'
+import {
+  fetchCategoryPalette,
+  type PlaceCategoryDefinition,
+} from '@/services/search/categories.service'
 import { useAppDataCache } from '@/lib/storage/app-data-cache'
 import type { PlaceCategory } from '@/types/place.types'
-
-export interface PlaceCategoryDefinition {
-  id: PlaceCategory
-  label: string
-  colors: { light: string; dark: string }
-}
 
 // Fallback palette — used until the server data is loaded or if the fetch fails.
 // Should mirror server/src/lib/place-categories.ts categoryPalette.
@@ -40,10 +37,7 @@ export const useCategoryPaletteStore = defineStore('categoryPalette', () => {
     if (!forceRefresh && !cache.isStale()) return
 
     try {
-      const response = await api.get<{ palette: PlaceCategoryDefinition[] }>(
-        '/search/categories/palette',
-      )
-      const data = response.data.palette
+      const data = await fetchCategoryPalette()
       cache.set(data)
       palette.value = data
       paletteMap.value = new Map(data.map(c => [c.id, c]))

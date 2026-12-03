@@ -13,38 +13,17 @@
 
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
-import { api } from '@/lib/api'
-import type { ServiceAlert, ServiceAlertsResponse } from '@/types/transit.types'
+import type { ServiceAlert } from '@/types/transit.types'
+import { type AlertQuery, alertQueryKey } from '@/lib/transit/alert-query'
+import { fetchServiceAlerts } from '@/services/transit/transit-alerts.service'
 
 
 /** How long a cached answer stands before we ask again. */
 const TTL_MS = 60_000
 
-export interface AlertQuery {
-  /** Feed the ids below belong to. Ids are feed-local and mean nothing without it. */
-  feedId?: string
-  routeIds?: string[]
-  stopIds?: string[]
-  tripIds?: string[]
-  /** Also return alerts whose active period hasn't opened yet. */
-  includeUpcoming?: boolean
-}
-
 interface CacheEntry {
   alerts: ServiceAlert[]
   fetchedAt: number
-}
-
-/** Stable key for a query, so the same question hits the same cache slot. */
-export function alertQueryKey(query: AlertQuery): string {
-  const list = (ids?: string[]) => [...(ids ?? [])].sort().join(',')
-  return [
-    query.feedId ?? '',
-    list(query.routeIds),
-    list(query.stopIds),
-    list(query.tripIds),
-    query.includeUpcoming ? 'u' : '',
-  ].join('|')
 }
 
 /** Nothing to ask about — every surface passes ids it may not have yet. */
@@ -75,17 +54,9 @@ export const useTransitAlertsStore = defineStore('transit-alerts', () => {
 
     const request = (async () => {
       try {
-        const params: Record<string, string> = {}
-        if (query.feedId) params.feedId = query.feedId
-        if (query.routeIds?.length) params.routeIds = query.routeIds.join(',')
-        if (query.stopIds?.length) params.stopIds = query.stopIds.join(',')
-        if (query.tripIds?.length) params.tripIds = query.tripIds.join(',')
-        if (query.includeUpcoming) params.includeUpcoming = 'true'
-
-        const response = await api.get<ServiceAlertsResponse>('/transit/alerts', { params })
+        const alerts = await fetchServiceAlerts(query)
         // Surfaces order by relevance against their own clock, so the store keeps
         // whatever the server sent rather than imposing a second ordering.
-        const alerts = response.data?.alerts ?? []
         cache.value.set(key, { alerts, fetchedAt: Date.now() })
         return alerts
       } catch {

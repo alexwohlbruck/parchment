@@ -1,7 +1,12 @@
 import { ref, computed } from 'vue'
 import { defineStore } from 'pinia'
 import { useStorage } from '@vueuse/core'
-import { api } from '@/lib/api'
+import * as vehiclesService from '@/services/vehicles/vehicles.service'
+import type {
+  VehicleChanges,
+  VehicleDraft,
+  VehicleLocationSource,
+} from '@/services/vehicles/vehicles.service'
 import {
   getNetworkErrorKind,
   isQuietNetworkError,
@@ -47,8 +52,7 @@ export const useVehiclesStore = defineStore('vehicles', () => {
     loading.value = true
     error.value = null
     try {
-      const { data } = await api.get<{ vehicles: UserVehicle[] }>('/vehicles/')
-      vehicles.value = data.vehicles ?? []
+      vehicles.value = await vehiclesService.fetchVehicles()
     } catch (e: any) {
       // Offline isn't an error to show — the cached list stands.
       if (isQuietNetworkError(getNetworkErrorKind(e))) return
@@ -58,23 +62,16 @@ export const useVehiclesStore = defineStore('vehicles', () => {
     }
   }
 
-  async function createVehicle(data: {
-    type: string
-    energyType?: string
-    name?: string
-  }) {
-    const { data: result } = await api.post<{ vehicle: UserVehicle }>(
-      '/vehicles/',
-      data,
-    )
-    vehicles.value.push(result.vehicle)
+  async function createVehicle(data: VehicleDraft) {
+    const vehicle = await vehiclesService.createVehicle(data)
+    vehicles.value.push(vehicle)
 
     // If the new vehicle was auto-activated, deactivate other same-mode vehicles locally
-    if (result.vehicle.isActive) {
-      const mode = getRoutingMode(result.vehicle.type)
+    if (vehicle.isActive) {
+      const mode = getRoutingMode(vehicle.type)
       vehicles.value.forEach((v) => {
         if (
-          v.id !== result.vehicle.id &&
+          v.id !== vehicle.id &&
           getRoutingMode(v.type) === mode &&
           v.isActive
         ) {
@@ -83,50 +80,43 @@ export const useVehiclesStore = defineStore('vehicles', () => {
       })
     }
 
-    return result.vehicle
+    return vehicle
   }
 
-  async function updateVehicle(
-    vehicleId: string,
-    data: { type?: string; energyType?: string | null; name?: string | null },
-  ) {
-    const { data: result } = await api.patch<{ vehicle: UserVehicle }>(
-      `/vehicles/${vehicleId}`,
-      data,
-    )
+  async function updateVehicle(vehicleId: string, data: VehicleChanges) {
+    const vehicle = await vehiclesService.updateVehicle(vehicleId, data)
     const idx = vehicles.value.findIndex((v) => v.id === vehicleId)
-    if (idx !== -1) vehicles.value[idx] = result.vehicle
-    return result.vehicle
+    if (idx !== -1) vehicles.value[idx] = vehicle
+    return vehicle
   }
 
   async function deleteVehicle(vehicleId: string) {
-    await api.delete(`/vehicles/${vehicleId}`)
+    await vehiclesService.deleteVehicle(vehicleId)
     vehicles.value = vehicles.value.filter((v) => v.id !== vehicleId)
     // Refresh to pick up any auto-promoted active vehicle
     await fetchVehicles()
   }
 
   async function setActiveVehicle(vehicleId: string) {
-    const { data: result } = await api.post<{ vehicle: UserVehicle }>(
-      `/vehicles/${vehicleId}/activate`,
-    )
+    const vehicle = await vehiclesService.activateVehicle(vehicleId)
     // Refresh all vehicles to get updated isActive states
     await fetchVehicles()
-    return result.vehicle
+    return vehicle
   }
 
   async function updateVehicleLocation(
     vehicleId: string,
     location: { lat: number; lng: number },
-    source: 'manual' | 'inferred' | 'tracker' = 'manual',
+    source: VehicleLocationSource = 'manual',
   ) {
-    const { data: result } = await api.put<{ vehicle: UserVehicle }>(
-      `/vehicles/${vehicleId}/location`,
-      { lat: location.lat, lng: location.lng, source },
+    const vehicle = await vehiclesService.putVehicleLocation(
+      vehicleId,
+      location,
+      source,
     )
     const idx = vehicles.value.findIndex((v) => v.id === vehicleId)
-    if (idx !== -1) vehicles.value[idx] = result.vehicle
-    return result.vehicle
+    if (idx !== -1) vehicles.value[idx] = vehicle
+    return vehicle
   }
 
   return {

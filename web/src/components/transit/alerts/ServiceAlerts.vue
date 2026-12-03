@@ -32,7 +32,7 @@ import ServiceAlertCard from './ServiceAlertCard.vue'
 import { useTransitAlerts } from '@/composables/transit/useTransitAlerts'
 import { isInEffect, nextStart, currentEnd, alertTone } from '@/lib/transit/transit-alerts'
 import { useTransitClock } from '@/composables/transit/useTransitClock'
-import type { AlertQuery } from '@/stores/transit/transit-alerts.store'
+import type { AlertQuery } from '@/lib/transit/alert-query'
 import type { ServiceAlert } from '@/types/transit.types'
 
 const props = withDefaults(

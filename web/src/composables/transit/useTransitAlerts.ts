@@ -1,5 +1,6 @@
 import { ref, watch, computed, type Ref, type ComputedRef } from 'vue'
-import { useTransitAlertsStore, alertQueryKey, type AlertQuery } from '@/stores/transit/transit-alerts.store'
+import { useTransitAlertsStore } from '@/stores/transit/transit-alerts.store'
+import { alertQueryKey, type AlertQuery } from '@/lib/transit/alert-query'
 import { worstAlert, isInEffect, isUpcoming, sortByRelevance } from '@/lib/transit/transit-alerts'
 import type { ServiceAlert } from '@/types/transit.types'
 

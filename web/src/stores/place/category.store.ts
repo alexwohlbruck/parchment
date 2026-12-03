@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { api } from '@/lib/api'
+import { fetchCategories } from '@/services/search/categories.service'
 import { CategoryResult } from '@/types/search.types'
 import { useAppDataCache } from '@/lib/storage/app-data-cache'
 import { withoutReplacedPresets } from '@server/lib/place-groups'
@@ -53,14 +53,7 @@ export const useCategoryStore = defineStore('category', () => {
     error.value = null
 
     try {
-      const response = await api.get<{
-        categories: CategoryResult[]
-        totalCount: number
-      }>('/search/categories', {
-        params: { maxResults: 1000 },
-      })
-
-      const categories = response.data.categories
+      const categories = await fetchCategories()
       cache.set(categories)
       categoriesByLanguage.value[lang] = categories
       return categories

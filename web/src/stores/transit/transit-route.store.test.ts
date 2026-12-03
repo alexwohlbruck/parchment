@@ -445,3 +445,33 @@ describe('following a run', () => {
     expect(store.selectedVehicleId).toBeNull()
   })
 })
+
+describe('route-detail requests', () => {
+  test('openRoute asks for the route by feed and id', async () => {
+    const { api } = await import('@/lib/api')
+    const route = { feedId: '5', routeId: 'R', stops: [], coordinates: null, relatedRouteIds: [] }
+    vi.mocked(api.get).mockResolvedValueOnce({ data: route })
+    const store = useRouteDetailStore()
+    await store.openRoute('5', 'R')
+    expect(api.get).toHaveBeenCalledWith('/transit/route-detail', {
+      params: { feedId: '5', routeId: 'R' },
+    })
+    expect(store.activeRoute).toEqual(route)
+    expect(store.isLoading).toBe(false)
+    store.closeRoute()
+  })
+
+  test('loadStopService records which routes call at each stop', async () => {
+    const { api } = await import('@/lib/api')
+    vi.mocked(api.get).mockResolvedValueOnce({
+      data: { running: { R16: ['R', 'N'] }, feedOnestopId: 'f-mta' },
+    })
+    const store = useRouteDetailStore()
+    await store.loadStopService('5', ['R16', 'R23'])
+    expect(api.get).toHaveBeenCalledWith('/transit/service-at-stops', {
+      params: { feedId: '5', stopIds: 'R16,R23' },
+    })
+    expect(store.stopRunningRoutes.get('R16')).toEqual(new Set(['R', 'N']))
+    expect(store.stopServiceKnown).toEqual(new Set(['R16']))
+  })
+})

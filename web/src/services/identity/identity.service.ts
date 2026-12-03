@@ -214,6 +214,11 @@ export async function signFederationEnvelope(
   return { signature: await sign(message, keys.signing.privateKey), nonce, timestamp }
 }
 
+export async function fetchKmVersion(): Promise<number> {
+  const response = await api.get<{ kmVersion: number }>('/users/me/km-version')
+  return response.data.kmVersion
+}
+
 /**
  * Update the user's alias
  */

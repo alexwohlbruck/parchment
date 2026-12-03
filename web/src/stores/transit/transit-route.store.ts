@@ -7,7 +7,12 @@
 
 import { ref, computed, watch } from 'vue'
 import { defineStore } from 'pinia'
-import { api } from '@/lib/api'
+import {
+  fetchRouteDetail,
+  fetchServiceAtStops,
+  fetchTripStops,
+  type TripStopTime,
+} from '@/services/transit/transit-routes.service'
 import { useRecentsStore } from '@/stores/recents.store'
 import { fetchVehiclesOnRoutes, VEHICLE_POLL_MS } from '@/services/transit/transit-vehicles.service'
 import { usePowerStore } from '@/stores/power.store'
@@ -89,13 +94,6 @@ export const useRouteDetailStore = defineStore('route-detail', () => {
   })
 
   /** Stop times for the selected vehicle's trip (from TripUpdate data). */
-  interface TripStopTime {
-    stopId: string
-    /** GTFS parent station, when the run predicts against a platform. */
-    parentStation?: string
-    arrivalTime?: string
-    departureTime?: string
-  }
   const tripStopTimes = ref<TripStopTime[]>([])
 
   /**
@@ -402,10 +400,7 @@ export const useRouteDetailStore = defineStore('route-detail', () => {
     selectedTripId.value = null
     vehiclePoller.stop()
     try {
-      const { data } = await api.get<RouteDetail>(
-        '/transit/route-detail',
-        { params: { feedId, routeId } },
-      )
+      const data = await fetchRouteDetail(feedId, routeId)
       // Guard: if another openRoute was called while we awaited, bail
       if (gen !== openGeneration) return
       activeRoute.value = data
@@ -508,12 +503,7 @@ export const useRouteDetailStore = defineStore('route-detail', () => {
     if (!feedId || !stopIds.length) return
     const fetchId = ++serviceFetchId
     try {
-      const { data } = await api.get<{
-        running?: Record<string, string[]>
-        feedOnestopId?: string
-      }>('/transit/service-at-stops', {
-        params: { feedId, stopIds: stopIds.join(',') },
-      })
+      const data = await fetchServiceAtStops(feedId, stopIds)
       // A route the rider has already navigated away from must not land.
       if (fetchId !== serviceFetchId) return
       const running = new Map<string, Set<string>>()
@@ -535,10 +525,7 @@ export const useRouteDetailStore = defineStore('route-detail', () => {
     if (!feedId) return
     const fetchId = tripStopFetchId
     try {
-      const { data } = await api.get<{ stops: TripStopTime[] }>(
-        '/transit/trip-stops',
-        { params: { feedId, tripId } },
-      )
+      const data = await fetchTripStops(feedId, tripId)
       if (fetchId !== tripStopFetchId || selectedTripId.value !== tripId) return
       if (!data?.stops?.length) return
       tripStopTimes.value = data.stops

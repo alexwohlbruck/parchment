@@ -16,13 +16,13 @@ import {
   enrollExistingPasskeyAsSlot,
   unlockSeedWithPasskey,
   resetServerIdentity,
+  fetchKmVersion,
   type Identity,
   type RecoveryImportResult,
   type ResetProof,
 } from '@/services/identity/identity.service'
 import { useAuthService } from '@/services/auth/auth.service'
 import { useAuthStore } from '@/stores/auth.store'
-import { api } from '@/lib/api'
 import { exportPublicKey, type DerivedKeys } from '@/lib/identity/federation-crypto'
 import {
   rotateMasterKey,
@@ -642,10 +642,7 @@ export const useIdentityStore = defineStore('identity', () => {
     // bail with an error rather than guessing a version.
     let currentKmVersion: number
     try {
-      const kmResp = await api.get<{ kmVersion: number }>(
-        '/users/me/km-version',
-      )
-      currentKmVersion = kmResp.data.kmVersion
+      currentKmVersion = await fetchKmVersion()
     } catch (err) {
       return {
         success: false,

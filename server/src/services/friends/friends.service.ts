@@ -22,7 +22,7 @@ import {
   type FederationMessage,
 } from '../federation/federation.service'
 import { getUserHandle, getUserIdentity } from '../user/user.service'
-import { parseHandle } from '../../lib/crypto'
+import { parseHandle } from '../../lib/federation/handle'
 import { generateId } from '../../util'
 import { emit } from '../realtime/emit'
 import { shares, incomingShares } from '../../schema/shares.schema'

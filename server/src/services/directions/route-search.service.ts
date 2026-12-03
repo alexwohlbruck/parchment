@@ -1,7 +1,7 @@
 import { searchAlongRoute } from '../search/search.service'
 import { routingService } from './routing.service'
 import { MODE_COSTING, type RerouteMode } from './reroute.service'
-import { cumulativeDistances, pointAlong, projectAlong, type LatLng } from '../../lib/route-projection'
+import { cumulativeDistances, pointAlong, projectAlong, type LatLng } from '../../lib/geo/polyline-projection'
 import type { Location } from '../../types/valhalla.types'
 import type { Place } from '../../types/place.types'
 

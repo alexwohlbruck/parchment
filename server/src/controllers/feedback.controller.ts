@@ -1,7 +1,7 @@
 import Elysia, { t } from 'elysia'
 import { requireAuth, getUser } from '../middleware/auth.middleware'
 import { makeUserRateLimit } from '../middleware/rate-limit.middleware'
-import { i18nPlugin } from '../lib/i18n/plugin'
+import { i18nPlugin } from '../middleware/i18n.middleware'
 import {
   isFeedbackConfigured,
   listBoards,
@@ -10,8 +10,8 @@ import {
   isFeedbackPortalLoginEnabled,
   createFeedbackPortalLogin,
 } from '../services/system/feedback.service'
-import { sniffImageType, type RasterImageType } from '../lib/image-type'
-import { UnreadableImageError } from '../lib/webp'
+import { sniffImageType, type RasterImageType } from '../lib/image/image-type'
+import { UnreadableImageError } from '../lib/image/webp'
 
 const app = new Elysia({ prefix: '/feedback' }).use(i18nPlugin)
 

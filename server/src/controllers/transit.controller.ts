@@ -15,7 +15,7 @@ import {
   routesRunningAt,
   SERVICE_BOARD_EVENTS,
   type ServiceBoard,
-} from '../lib/service-window'
+} from '../lib/transit/service-window'
 
 const app = new Elysia({ prefix: '/transit' })
   .use(optionalAuth)

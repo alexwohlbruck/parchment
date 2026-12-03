@@ -4,7 +4,7 @@ import {
   isLodgingPlace,
   venueBookingUrl,
   type BookingKind,
-} from '@server/lib/place/booking-kind'
+} from '@server/lib/place/booking/booking-kind'
 import {
   VENUE_PROVIDERS,
   parseVenueUrl,
@@ -12,7 +12,7 @@ import {
   venueProviderOf,
   type VenueIds,
   type VenueProvider,
-} from '@server/lib/place/booking-venues'
+} from '@server/lib/place/booking/booking-venues'
 import type { PlaceAction } from '@server/types/place.types'
 import { BOOKING_BRANDS, bookingBrandOf, type BookingBrandKey } from './booking-brands'
 import { siteName } from '@/lib/site-name'
@@ -24,7 +24,7 @@ export {
   reservationPolicy,
   type BookingKind,
   type ReservationPolicy,
-} from '@server/lib/place/booking-kind'
+} from '@server/lib/place/booking/booking-kind'
 
 export type BookingProvider = VenueProvider | 'venue' | 'other' | 'googleHotels' | 'search'
 

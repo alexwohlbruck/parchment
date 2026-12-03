@@ -1,11 +1,11 @@
-import type { Source } from '../../lib/constants'
+import type { Source } from '../../constants/sources'
 import {
   matchStoreRef,
   type MatchStoreRef,
   type MatchUpdate,
   type ProviderMatch,
   type ProviderMatches,
-} from '../../lib/place/provider-matches'
+} from '../../lib/place/booking/provider-matches'
 import { BarrelmanError, sendBarrelman } from '../integrations/barrelman/barrelman.service'
 
 const matchesPath = ({ osmType, osmId }: MatchStoreRef, provider?: string) =>

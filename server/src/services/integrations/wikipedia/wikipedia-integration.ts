@@ -11,7 +11,7 @@ import {
 } from '../../../types/integration.types'
 import type { Place } from '../../../types/place.types'
 import { WikipediaAdapter } from './wikipedia-adapter'
-import { SOURCE } from '../../../lib/constants'
+import { SOURCE } from '../../../constants/sources'
 import { logError, logWarn, logger } from '../../../lib/logger'
 
 // Get version from package.json

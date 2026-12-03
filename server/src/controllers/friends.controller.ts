@@ -12,8 +12,8 @@ import {
   syncFriendKeys,
 } from '../services/friends/friends.service'
 import { resolveHandle } from '../services/federation/federation.service'
-import { parseHandle } from '../lib/crypto'
-import { i18nPlugin } from '../lib/i18n/plugin'
+import { parseHandle } from '../lib/federation/handle'
+import { i18nPlugin } from '../middleware/i18n.middleware'
 import { byUser, rateLimitHandler } from '../middleware/rate-limit.middleware'
 
 const app = new Elysia({ prefix: '/friends' }).use(i18nPlugin)

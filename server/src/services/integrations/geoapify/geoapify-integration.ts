@@ -1,4 +1,4 @@
-import { spendUpstream } from '../../../lib/upstream-budget'
+import { spendUpstream } from '../core/upstream-budget'
 import axios from 'axios'
 import {
   IntegrationConfig,
@@ -25,8 +25,8 @@ import {
   GeoapifyFeature,
 } from './geoapify-adapter'
 import { getGeoapifyCategory } from './geoapify-categories'
-import { type Source } from '../../../lib/constants'
-import { getLanguageCode, type Language } from '../../../lib/i18n'
+import { type Source } from '../../../constants/sources'
+import { getLanguageCode, type Language } from '../../../lib/i18n/languages'
 
 export interface GeoapifyConfig extends IntegrationConfig {
   apiKey: string

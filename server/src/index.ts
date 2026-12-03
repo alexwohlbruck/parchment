@@ -61,11 +61,11 @@ import { startListingSweeper } from './services/web-place/web-place-listings.ser
 import { startDeviceTransferSweep } from './services/identity/device-transfer.service'
 import { apiRateLimit } from './middleware/rate-limit.middleware'
 import { syncPermissionsAndRoles } from './seed/sync-permissions'
-import { i18nPlugin } from './lib/i18n/plugin'
+import { i18nPlugin } from './middleware/i18n.middleware'
 import { translatorFor } from './lib/i18n/translate'
-import { initializeOsmPresets } from './lib/osm-presets'
-import { getServerIdentity } from './lib/server-identity'
-import { assertIntegrationKeyConfigured } from './lib/integration-encryption'
+import { initializeOsmPresets } from './lib/osm/osm-presets'
+import { getServerIdentity } from './lib/federation/server-identity'
+import { assertIntegrationKeyConfigured } from './services/integrations/core/integration-encryption'
 
 async function main() {
   // Fail loud at boot if crypto env vars are missing or invalid — an

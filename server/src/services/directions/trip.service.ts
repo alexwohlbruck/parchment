@@ -30,7 +30,7 @@ import { rideshareService } from './rideshare.service'
 import { searchByCategory } from '../search/search.service'
 import { forwardGeocode } from '../search/geocoding.service'
 import { logError, logWarn } from '../../lib/logger'
-import { TransitPriority } from '../../lib/transit/transit-gate'
+import { TransitPriority } from '../../lib/transit/request-gate'
 import { routeTypeForMotisMode } from '../../lib/transit/motis-mode'
 import {
   ROUTE_SERVICE_BOARD_EVENTS,
@@ -41,7 +41,7 @@ import {
 } from '../../lib/transit/route-options'
 import { changeMovingSeconds, changeStaysInside, dropAvoidableStreetTransfers, splitFeedScopedId, transferChecks } from '../../lib/transit/street-transfer'
 import { nameLegByRoute } from '../../lib/transit/line-name'
-import { startHeading } from '../../lib/start-heading'
+import { startHeading } from '../../lib/directions/start-heading'
 import { bearingDeg, entranceFacesAway, entranceSign } from '../../lib/transit/entrance-direction'
 import {
   cheapestWalk, rankByCrowFlies, usableFor, ROUTED_CANDIDATES, type EntrancePurpose,

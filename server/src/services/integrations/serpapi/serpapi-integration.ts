@@ -1,4 +1,4 @@
-import { budgetedFetch } from '../../../lib/upstream-budget'
+import { budgetedFetch } from '../core/upstream-budget'
 import type {
   GoogleHotelsSearch,
   HotelCandidate,

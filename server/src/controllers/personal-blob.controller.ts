@@ -8,10 +8,10 @@ import {
   deletePersonalBlob,
   listPersonalBlobTypes,
 } from '../services/user/personal-blob.service'
-import { i18nPlugin } from '../lib/i18n/plugin'
+import { i18nPlugin } from '../middleware/i18n.middleware'
 import { publish } from '../services/realtime/event-bus.service'
 import { INTEGRATION_CONFIG_BLOB_PREFIX } from '../services/integrations/integrations.service'
-import { BLOB, KEY_VERSION, NONCE } from '../lib/payload-limits'
+import { BLOB, KEY_VERSION, NONCE } from '../types/payload-limits.types'
 
 // A blob write under integration-config:* IS an integration edit (user-e2ee
 // configs live here, not in the integrations table) — notify the user's

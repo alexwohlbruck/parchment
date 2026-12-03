@@ -12,12 +12,13 @@ import type {
   RouteRequest,
   Coordinate,
 } from '../../../types/unified-routing.types'
-import { getPlaceType, getLocalizedName } from '../../../lib/place.utils'
-import { matchTags } from '../../../lib/osm-presets'
-import { buildPlaceIcon } from '../../../lib/place-categories'
-import { SOURCE } from '../../../lib/constants'
+import { getLocalizedName } from '../../../lib/place/localized-name'
+import { getPlaceType } from '../../../lib/place/place-type'
+import { matchTags } from '../../../lib/osm/osm-presets'
+import { buildPlaceIcon } from '../../../lib/category/place-categories'
+import { SOURCE } from '../../../constants/sources'
 import { logError } from '../../../lib/logger'
-import { DEFAULT_LANGUAGE, type Language } from '../../../lib/i18n'
+import { DEFAULT_LANGUAGE, type Language } from '../../../lib/i18n/languages'
 
 export interface GeoapifyFeature {
   type: string

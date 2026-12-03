@@ -2,7 +2,7 @@ import { Elysia, t } from 'elysia'
 import { permissions } from '../../middleware/auth.middleware.js'
 import { PermissionId } from '../../types/auth.types'
 import * as savedTripsService from '../../services/library/saved-trips.service'
-import { i18nPlugin } from '../../lib/i18n/plugin'
+import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { archiveEndpoints } from './archive'
 
 // A trip body is a planned-trip snapshot (capped at 512 KB) once sealed.

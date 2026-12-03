@@ -12,7 +12,7 @@
  */
 
 import { describe, test, expect, mock } from 'bun:test'
-import { SOURCE } from '../../../lib/constants'
+import { SOURCE } from '../../../constants/sources'
 import type { Place } from '../../../types/place.types'
 
 mock.module('../../../lib/logger', () => ({

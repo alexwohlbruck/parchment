@@ -5,10 +5,10 @@ import type {
   SubmitEditInput,
   SubmitEditResult,
 } from '@server/types/osm-edit.types'
-import type { FieldDefinition, GeometryType } from '@server/lib/osm-presets'
+import type { FieldDefinition, GeometryType } from '@server/lib/osm/osm-presets'
 import type { OsmEdit } from '@server/schema/osm-edits.schema'
-import type { NsiBrand } from '@server/lib/nsi'
-import type { TagSuggestion } from '@server/lib/osm-taginfo'
+import type { NsiBrand } from '@server/lib/osm/nsi'
+import type { TagSuggestion } from '@server/lib/osm/taginfo'
 import type { IconPack } from '@/types/icon.types'
 
 export type {

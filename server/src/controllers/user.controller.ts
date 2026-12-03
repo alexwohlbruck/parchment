@@ -51,7 +51,7 @@ import {
   getOrCreateUserPreferences,
   updateUserPreferences,
 } from '../services/user/user-preferences.service'
-import { toPreferencesResponse } from '../lib/user-preferences'
+import { toPreferencesResponse } from '../lib/user/user-preferences'
 import { TRIP_MODE_TOKENS } from '../types/departure-profile.types'
 import { ASK_HISTORY_DAYS, type AskHistoryDays } from '../types/ask-preferences.types'
 import type { TLiteral } from '@sinclair/typebox'
@@ -63,12 +63,12 @@ import {
   discardPendingRevocation,
 } from '../services/federation/revocations.service'
 import { buildHandle, getServerDomain } from '../services/federation/federation.service'
-import { isValidAlias } from '../lib/crypto'
+import { isValidAlias } from '../lib/federation/handle'
 
 import { billing } from '../config'
 import { logger } from '../lib/logger'
 import { getAdminUserSubscriptionInfo } from '../services/billing/subscription.service'
-import { i18nPlugin } from '../lib/i18n/plugin'
+import { i18nPlugin } from '../middleware/i18n.middleware'
 import { LANGUAGES } from '../lib/i18n/i18n.types'
 
 const app = new Elysia({ prefix: '/users' }).use(i18nPlugin)

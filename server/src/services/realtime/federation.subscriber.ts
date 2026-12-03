@@ -28,8 +28,8 @@ import {
   buildHandle,
   type FederationMessage,
 } from '../federation/federation.service'
-import { parseHandle } from '../../lib/crypto'
-import { generateNonce } from '../../lib/federation-canonical'
+import { parseHandle } from '../../lib/federation/handle'
+import { generateNonce } from '../../lib/federation/canonical-message'
 import { db } from '../../db'
 import { logger } from '../../lib/logger'
 import { eq } from 'drizzle-orm'

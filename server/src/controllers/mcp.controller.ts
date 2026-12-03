@@ -1,6 +1,6 @@
 import { Elysia, t } from 'elysia'
 import { optionalAuth } from '../middleware/auth.middleware'
-import { i18nPlugin } from '../lib/i18n/plugin'
+import { i18nPlugin } from '../middleware/i18n.middleware'
 import { getPermissions, hasPermission } from '../services/auth/auth.service'
 import {
   deniedToolCall,

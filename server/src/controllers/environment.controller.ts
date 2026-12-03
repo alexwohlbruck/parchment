@@ -2,7 +2,8 @@ import { Elysia, t } from 'elysia'
 import { optionalAuth } from '../middleware/auth.middleware'
 import { makeClientRateLimit } from '../middleware/rate-limit.middleware'
 import { getStationsGeoJson } from '../services/environment/air-quality.service'
-import { parseBbox, EMPTY_FC } from '../lib/wildfire'
+import { EMPTY_FC } from '../lib/environment/firms-csv'
+import { parseBbox } from '../lib/geo/bbox'
 import { getFireHotspots, getFirePerimeters, getSmokePlumes } from '../services/environment/wildfire.service'
 
 // ---------------------------------------------------------------------------

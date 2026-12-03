@@ -18,7 +18,7 @@ import {
 } from '../services/billing/subscription.service'
 import { logger } from '../lib/logger'
 import { publish } from '../services/realtime/event-bus.service'
-import { i18nPlugin } from '../lib/i18n/plugin'
+import { i18nPlugin } from '../middleware/i18n.middleware'
 
 const app = new Elysia({ prefix: '/subscriptions' }).use(i18nPlugin)
 

@@ -2,7 +2,7 @@ import { Elysia, t } from 'elysia'
 import { permissions } from '../../middleware/auth.middleware.js'
 import { PermissionId } from '../../types/auth.types'
 import * as canvasesService from '../../services/library/canvases.service'
-import { i18nPlugin } from '../../lib/i18n/plugin'
+import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { archiveEndpoints } from './archive'
 
 /**

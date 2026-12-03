@@ -15,18 +15,18 @@ import {
   federatedServerKeys,
   federationNonces,
 } from '../../schema/federation.schema'
-import { verifySignature, MalformedSignatureInputError } from '../../lib/crypto'
+import { verifySignature, MalformedSignatureInputError } from '../../lib/federation/signature'
 import {
   buildServerSignableWrapper,
   hashBody,
   isTimestampFresh,
-} from '../../lib/federation-canonical'
+} from '../../lib/federation/canonical-message'
 import {
   signWithServerKey,
   supportsProtocolVersion,
   getProtocolVersion,
   type ServerManifest,
-} from '../../lib/server-identity'
+} from '../../lib/federation/server-identity'
 import { logger } from '../../lib/logger'
 import { assertPublicUrl, outboundRequestConfig } from '../../lib/outbound-fetch'
 

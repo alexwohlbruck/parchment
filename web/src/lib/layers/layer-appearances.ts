@@ -1,4 +1,4 @@
-import { bikeSuitabilityColor } from '@server/lib/bike-suitability'
+import { bikeSuitabilityColor } from '@server/lib/directions/bike-suitability'
 
 /** One way a built-in layer can draw; a layer shows exactly one at a time. */
 export interface LayerAppearance {

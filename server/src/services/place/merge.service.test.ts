@@ -19,7 +19,7 @@
  * These are pure functions, so no mocking is involved.
  */
 
-import { normalizeText } from '../../lib/address-text'
+import { normalizeText } from '../../lib/place/address-text'
 import { describe, test, expect } from 'bun:test'
 import {
   getSourcePriority,
@@ -31,7 +31,7 @@ import {
   mergePlacesCollection,
   mergePlaces,
 } from './merge.service'
-import { SOURCE } from '../../lib/constants'
+import { SOURCE } from '../../constants/sources'
 
 /**
  * Place fixture. `mergePlaces` dereferences `externalIds`, `contactInfo` and

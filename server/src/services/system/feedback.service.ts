@@ -10,7 +10,7 @@ import type {
   FeedbackPortalLogin,
 } from '../../types/integration.types'
 import { logError } from '../../lib/logger'
-import { toWebp } from '../../lib/webp'
+import { toWebp } from '../../lib/image/webp'
 import { blobStore, publicUrl } from '../storage/storage.service'
 
 export type { FeedbackBoard, FeedbackSubmission, SubmittedFeedback }

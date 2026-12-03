@@ -31,7 +31,8 @@ const parseFirmsCsv = mock((_csv: string) => ({
   features: firmsFeatures,
 }))
 
-mock.module('../lib/wildfire', () => ({ parseBbox, parseFirmsCsv, EMPTY_FC }))
+mock.module('../lib/geo/bbox', () => ({ parseBbox }))
+mock.module('../lib/environment/firms-csv', () => ({ parseFirmsCsv, EMPTY_FC }))
 
 let configuredIntegrations: any[] = [
   { integrationId: 'firms', config: { apiKey: 'firms-key' } },

@@ -18,7 +18,7 @@
 
 import { describe, test, expect } from 'bun:test'
 import { NominatimAdapter } from './nominatim-adapter'
-import { SOURCE } from '../../../lib/constants'
+import { SOURCE } from '../../../constants/sources'
 
 const adapter = new NominatimAdapter()
 

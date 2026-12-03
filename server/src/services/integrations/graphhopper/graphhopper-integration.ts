@@ -16,11 +16,11 @@ import {
   RouteSummary,
   Coordinate,
 } from '../../../types/unified-routing.types'
-import { getLanguageCode } from '../../../lib/i18n'
+import { getLanguageCode } from '../../../lib/i18n/languages'
 import {
   buildGraphHopperCustomModel,
   getSnapPreventions,
-} from '../../../lib/graphhopper-custom-model'
+} from '../../../lib/directions/engines/graphhopper-custom-model'
 import type {
   GraphHopperConfig,
   GraphHopperRouteRequest,
@@ -28,7 +28,7 @@ import type {
   GraphHopperErrorResponse,
 } from '../../../types/graphhopper.types'
 import { logError, logWarn, logger } from '../../../lib/logger'
-import { graphHopperSigns } from '../../../lib/graphhopper-signs'
+import { graphHopperSigns } from '../../../lib/directions/engines/graphhopper-signs'
 import { metersBetween } from '../../../util/geometry-conversion'
 import { streetHints } from '../../../lib/directions/street-hint'
 

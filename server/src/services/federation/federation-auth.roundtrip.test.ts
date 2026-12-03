@@ -23,8 +23,8 @@ import {
   generateNonce,
   nowIso,
   buildClientSignableV2,
-} from '../../lib/federation-canonical'
-import { verifySignature } from '../../lib/crypto'
+} from '../../lib/federation/canonical-message'
+import { verifySignature } from '../../lib/federation/signature'
 
 function bytesToBase64(bytes: Uint8Array): string {
   let s = ''

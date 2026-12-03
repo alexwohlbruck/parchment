@@ -9,7 +9,7 @@ import { Elysia, t } from 'elysia'
 import { optionalAuth, permissions } from '../middleware/auth.middleware'
 import { makeClientRateLimit } from '../middleware/rate-limit.middleware'
 import { requestBarrelman } from '../services/integrations/barrelman/barrelman.service'
-import { rankAlternatives, type NearbyStation } from '../lib/dock-alternatives'
+import { rankAlternatives, type NearbyStation } from '../lib/transit/dock-alternatives'
 import { PermissionId } from '../types/auth.types'
 
 const ALTERNATIVES_RADIUS_METERS = 700

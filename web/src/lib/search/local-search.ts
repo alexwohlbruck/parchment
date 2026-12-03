@@ -4,7 +4,7 @@
  * places. It answers when the server can't,
  * so search still finds something offline.
  */
-import { parseCoordinateQuery, parsePlusCode, type LatLng } from '@server/lib/coordinate-query'
+import { parseCoordinateQuery, parsePlusCode, type LatLng } from '@server/lib/search/coordinate-query'
 import { loadWhatFreeWords, parseWhat3words } from '@server/lib/whatfreewords'
 import { haversineMeters } from '@/lib/geo/geo-line'
 import { getBookmarkPlaceId } from '@/lib/place/place-route'

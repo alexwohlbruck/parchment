@@ -6,14 +6,15 @@ import type {
   OpeningHours,
   TransitStopInfo,
 } from '../../../types/place.types'
-import { getPlaceType, getLocalizedName } from '../../../lib/place.utils'
-import { matchTags, type GeometryType } from '../../../lib/osm-presets'
-import { buildPlaceIcon } from '../../../lib/place-categories'
-import { SOURCE } from '../../../lib/constants'
-import { parseOpeningHours } from '../../../lib/opening-hours'
-import { isPermanentlyClosedByOsmTags } from '../../../lib/osm-lifecycle'
-import { createTransitInfo } from '../../../lib/transit-utils'
-import { DEFAULT_LANGUAGE, type Language } from '../../../lib/i18n'
+import { getLocalizedName } from '../../../lib/place/localized-name'
+import { getPlaceType } from '../../../lib/place/place-type'
+import { matchTags, type GeometryType } from '../../../lib/osm/osm-presets'
+import { buildPlaceIcon } from '../../../lib/category/place-categories'
+import { SOURCE } from '../../../constants/sources'
+import { parseOpeningHours } from '../../../lib/place/opening-hours'
+import { isPermanentlyClosedByOsmTags } from '../../../lib/osm/lifecycle'
+import { createTransitInfo } from '../../../lib/transit/stop-tags'
+import { DEFAULT_LANGUAGE, type Language } from '../../../lib/i18n/languages'
 
 /**
  * Interface for Nominatim lookup response object

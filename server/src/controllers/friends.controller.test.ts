@@ -73,7 +73,7 @@ const parseHandle = mock((handle: string) => {
   const match = /^([a-z0-9_.-]+)@([a-z0-9.-]+\.[a-z]{2,})$/i.exec(handle)
   return match ? { alias: match[1], domain: match[2] } : null
 })
-mock.module('../lib/crypto', () => ({ parseHandle }))
+mock.module('../lib/federation/handle', () => ({ parseHandle }))
 
 mock.module('../middleware/auth.middleware', () => authMockModule())
 

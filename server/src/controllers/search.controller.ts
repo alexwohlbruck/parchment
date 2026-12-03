@@ -11,10 +11,10 @@ import {
 } from '../types/integration.types'
 import { OverpassIntegration } from '../services/integrations/overpass/overpass-integration'
 import { categoryService } from '../services/search/category.service'
-import { categoryPalette } from '../lib/place-categories'
-import { getPresetById, getPresetFields } from '../lib/osm-presets'
+import { categoryPalette } from '../lib/category/place-categories'
+import { getPresetById, getPresetFields } from '../lib/osm/osm-presets'
 import { logError } from '../lib/logger'
-import { i18nPlugin } from '../lib/i18n/plugin'
+import { i18nPlugin } from '../middleware/i18n.middleware'
 
 const searchRouter = new Elysia({ prefix: '/search' })
   .use(i18nPlugin)

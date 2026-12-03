@@ -5,12 +5,9 @@ import type {
   Address,
   OpeningHours,
 } from '../../../types/place.types'
-import {
-  GOOGLE_MAPS_PHOTO_URL,
-  BUSINESS_STATUS,
-  SOURCE,
-} from '../../../lib/constants'
-import { parseGoogleHours } from '../../../lib/hours.utils'
+import { SOURCE } from '../../../constants/sources'
+import { GOOGLE_MAPS_PHOTO_URL, BUSINESS_STATUS } from './google-maps-constants'
+import { parseGoogleHours } from '../../../lib/place/google-hours'
 import { logError } from '../../../lib/logger'
 
 // TODO: Move this type def

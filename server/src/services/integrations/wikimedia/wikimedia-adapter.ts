@@ -1,5 +1,5 @@
 import type { PlacePhoto } from '../../../types/place.types'
-import { SOURCE } from '../../../lib/constants'
+import { SOURCE } from '../../../constants/sources'
 
 /**
  * Interface for Wikimedia Commons image data

@@ -1,5 +1,5 @@
 import { routingService } from './routing.service'
-import { applyLanes, drivingSideFor, lanesProfile, lanesRequest, segmentCountry, type LanedSegment } from '../../lib/route-lanes'
+import { applyLanes, drivingSideFor, lanesProfile, lanesRequest, segmentCountry, type LanedSegment } from '../../lib/directions/route-lanes'
 import { logWarn } from '../../lib/logger'
 
 /**

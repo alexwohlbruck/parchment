@@ -13,7 +13,7 @@
 
 import { describe, test, expect } from 'bun:test'
 import { WikipediaAdapter } from './wikipedia-adapter'
-import { SOURCE } from '../../../lib/constants'
+import { SOURCE } from '../../../constants/sources'
 
 const adapter = new WikipediaAdapter()
 

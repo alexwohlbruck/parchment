@@ -1,5 +1,5 @@
-import type { Source } from '../../lib/constants'
-import { bookingKind, venueBookingUrl } from '../../lib/place/booking-kind'
+import type { Source } from '../../constants/sources'
+import { bookingKind, venueBookingUrl } from '../../lib/place/booking/booking-kind'
 import {
   VENUE_PROVIDERS,
   WIKIDATA_VENUE_PROPERTY_IDS,
@@ -10,12 +10,12 @@ import {
   venueUpserts,
   type VenueIds,
   type VenueProvider,
-} from '../../lib/place/booking-venues'
+} from '../../lib/place/booking/booking-venues'
 import { fetchWikidataClaims } from '../integrations/wikidata/wikidata.service'
 import type { BookingVenues } from '../../types/place-listing.types'
 
 export type { BookingVenues }
-import type { ProviderMatches } from '../../lib/place/provider-matches'
+import type { ProviderMatches } from '../../lib/place/booking/provider-matches'
 import { logWarn } from '../../lib/logger'
 import type { Place } from '../../types/place.types'
 import { lookupPlaceById } from './place.service'

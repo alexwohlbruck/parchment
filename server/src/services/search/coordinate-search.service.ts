@@ -9,7 +9,7 @@ import {
   parsePlusCode,
   recoverShortPlusCode,
   type LatLng,
-} from '../../lib/coordinate-query'
+} from '../../lib/search/coordinate-query'
 import { forwardGeocode } from './geocoding.service'
 import { loadWhatFreeWords, parseWhat3words } from '../../lib/whatfreewords'
 import { logWarn } from '../../lib/logger'

@@ -5,15 +5,16 @@ import type {
   OpeningHours,
   TransitStopInfo,
 } from '../../../types/place.types'
-import { SOURCE } from '../../../lib/constants'
-import { getPlaceType, getLocalizedName } from '../../../lib/place.utils'
-import { matchTags } from '../../../lib/osm-presets'
-import { buildPlaceIcon } from '../../../lib/place-categories'
-import { parseOpeningHours } from '../../../lib/opening-hours'
-import { isPermanentlyClosedByOsmTags } from '../../../lib/osm-lifecycle'
+import { SOURCE } from '../../../constants/sources'
+import { getLocalizedName } from '../../../lib/place/localized-name'
+import { getPlaceType } from '../../../lib/place/place-type'
+import { matchTags } from '../../../lib/osm/osm-presets'
+import { buildPlaceIcon } from '../../../lib/category/place-categories'
+import { parseOpeningHours } from '../../../lib/place/opening-hours'
+import { isPermanentlyClosedByOsmTags } from '../../../lib/osm/lifecycle'
 import { calculateOSMCenter } from '../../../util/geometry-conversion'
-import { createTransitInfo } from '../../../lib/transit-utils'
-import { DEFAULT_LANGUAGE, type Language } from '../../../lib/i18n'
+import { createTransitInfo } from '../../../lib/transit/stop-tags'
+import { DEFAULT_LANGUAGE, type Language } from '../../../lib/i18n/languages'
 
 // TODO: Move this type def to a shared types file
 export interface OverpassElement {

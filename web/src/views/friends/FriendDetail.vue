@@ -20,7 +20,7 @@ import { useSyncFriendKeys } from '@/composables/friends/useSyncFriendKeys'
 import { useAppService } from '@/services/app.service'
 import { useLocationService } from '@/services/friends/location-share.service'
 import { useLocationShare } from '@/composables/friends/useLocationShare'
-import { isShareActive } from '@server/lib/location-share'
+import { isShareActive } from '@server/lib/location/location-share'
 import {
   formatShareStatus,
   type LocationShareState,

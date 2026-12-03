@@ -7,10 +7,10 @@ import type {
   InstructionLanePlan,
   LaneGeometry,
 } from '../../types/unified-routing.types'
-import type { Language } from '../../lib/i18n'
+import type { Language } from '../../lib/i18n/languages'
 import type { Location } from '../../types/valhalla.types'
-import { startHeading } from '../../lib/start-heading'
-import { routeMetrics, type RouteMetrics } from '../../lib/route-metrics'
+import { startHeading } from '../../lib/directions/start-heading'
+import { routeMetrics, type RouteMetrics } from '../../lib/directions/route-metrics'
 
 export type RerouteMode = 'walking' | 'cycling' | 'driving'
 

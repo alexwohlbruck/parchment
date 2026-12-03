@@ -1,4 +1,4 @@
-import { SOURCE } from '../lib/constants'
+import { SOURCE } from '../constants/sources'
 import { Bookmark } from './library.types'
 
 export type SourceId = (typeof SOURCE)[keyof typeof SOURCE] | string

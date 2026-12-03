@@ -7,11 +7,11 @@ import type {
   UnifiedRoute,
   RouteRequest,
 } from '../../../types/unified-routing.types'
-import { nameSidewalkSteps } from '../../../lib/route-street-names'
-import { foldRouteContext } from '../../../lib/route-context'
-import { DEFAULT_LANGUAGE, type Language } from '../../../lib/i18n'
+import { nameSidewalkSteps } from '../../../lib/directions/route-street-names'
+import { foldRouteContext } from '../../../lib/directions/route-context'
+import { DEFAULT_LANGUAGE, type Language } from '../../../lib/i18n/languages'
 import { translate } from '../../../lib/i18n/translate'
-import { graphHopperSigns } from '../../../lib/graphhopper-signs'
+import { graphHopperSigns } from '../../../lib/directions/engines/graphhopper-signs'
 
 /**
  * Adapter for transforming GraphHopper responses received through the

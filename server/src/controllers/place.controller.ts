@@ -8,18 +8,18 @@ import {
 } from '../services/place/place.service'
 import { getPermissions, hasPermission } from '../services/auth/auth.service'
 import { PermissionId } from '../types/auth.types'
-import { SOURCE } from '../lib/constants.js'
+import { SOURCE } from '../constants/sources.js'
 import { WidgetType } from '../types/place.types'
 import { fetchWidgetData } from '../services/place/widget.service'
 import { fetchNearestStreetImage } from '../services/place/street-imagery.service'
 import { getStayOffers } from '../services/place/stay.service'
-import { isValidStay, MAX_STAY_ADULTS } from '../lib/place/stay-dates'
-import { isVenueId, isVenueProvider } from '../lib/place/booking-venues'
+import { isValidStay, MAX_STAY_ADULTS } from '../lib/place/booking/stay-dates'
+import { isVenueId, isVenueProvider } from '../lib/place/booking/booking-venues'
 import { getBookingVenues } from '../services/place/booking-venues.service'
 import { getArrivalPoints } from '../services/place/arrival-points.service'
 import { logError, logger } from '../lib/logger'
-import { i18nPlugin } from '../lib/i18n/plugin'
-import type { Source } from '../lib/constants'
+import { i18nPlugin } from '../middleware/i18n.middleware'
+import type { Source } from '../constants/sources'
 import {
   correctListing,
   getPlaceListings,

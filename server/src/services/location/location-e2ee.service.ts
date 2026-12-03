@@ -21,7 +21,7 @@ import { buildHandle } from '../federation/federation.service'
 import { emit } from '../realtime/emit'
 import { users } from '../../schema/users.schema'
 import { logger } from '../../lib/logger'
-import { isShareActive } from '../../lib/location-share'
+import { isShareActive } from '../../lib/location/location-share'
 
 // ============================================================================
 // Location Sharing Configuration

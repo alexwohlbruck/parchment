@@ -14,7 +14,7 @@
 
 import { describe, test, expect, mock } from 'bun:test'
 import type { Place } from '../../../types/place.types'
-import { SOURCE } from '../../../lib/constants'
+import { SOURCE } from '../../../constants/sources'
 
 mock.module('../../../lib/logger', () => ({
   logger: { info: () => {}, warn: () => {}, debug: () => {}, error: () => {} },

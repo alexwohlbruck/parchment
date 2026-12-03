@@ -8,7 +8,7 @@ import type {
   Review,
   PlaceAction,
 } from '../../../types/place.types'
-import { SOURCE } from '../../../lib/constants'
+import { SOURCE } from '../../../constants/sources'
 
 /**
  * A Foursquare "tip" — the platform's user-contributed review snippet. Rich

@@ -1,9 +1,9 @@
 import Elysia, { t } from 'elysia'
 import { requireAuth } from '../middleware/auth.middleware'
-import { i18nPlugin } from '../lib/i18n/plugin'
+import { i18nPlugin } from '../middleware/i18n.middleware'
 import { removeAvatar, setAvatar } from '../services/user/avatar.service'
-import { UnreadableImageError } from '../lib/webp'
-import { sniffImageType, type RasterImageType } from '../lib/image-type'
+import { UnreadableImageError } from '../lib/image/webp'
+import { sniffImageType, type RasterImageType } from '../lib/image/image-type'
 
 const MAX_SIZE = 2 * 1024 * 1024
 const ALLOWED_TYPES: RasterImageType[] = ['image/jpeg', 'image/png', 'image/webp']

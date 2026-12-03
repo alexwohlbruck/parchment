@@ -14,16 +14,13 @@ import axios from 'axios'
 import { eq } from 'drizzle-orm'
 import { db } from '../../db'
 import { users } from '../../schema/users.schema'
-import {
-  parseHandle,
-  verifySignature,
-  MalformedSignatureInputError,
-} from '../../lib/crypto'
+import { verifySignature, MalformedSignatureInputError } from '../../lib/federation/signature'
+import { parseHandle } from '../../lib/federation/handle'
 import {
   buildClientSignableV2,
   canonicalJsonStringify,
   isTimestampFresh,
-} from '../../lib/federation-canonical'
+} from '../../lib/federation/canonical-message'
 import {
   resolvePeerServer,
   signOutboundRequest,

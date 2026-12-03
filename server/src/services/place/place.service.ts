@@ -1,8 +1,8 @@
 import type { Place } from '../../types/place.types'
 import { DEFAULT_LANGUAGE, type Language } from '../../lib/i18n/i18n.types'
-import { getLanguageCode } from '../../lib/i18n'
+import { getLanguageCode } from '../../lib/i18n/languages'
 import { mergePlacesCollection, mergePlaces, shouldMergePlaces } from './merge.service'
-import { Source, SOURCE } from '../../lib/constants'
+import { Source, SOURCE } from '../../constants/sources'
 import { findBookmarkByExternalIds } from '../library/bookmarks.service'
 import { integrationManager } from '../integrations'
 import { IntegrationCapabilityId, IntegrationId } from '../../types/integration.types'
@@ -14,10 +14,11 @@ import { WikidataIntegration } from '../integrations/wikidata/wikidata-integrati
 import { WikipediaIntegration } from '../integrations/wikipedia/wikipedia-integration'
 import { WikimediaIntegration } from '../integrations/wikimedia/wikimedia-integration'
 import { dedupeWikiPhotos } from './wiki-photos'
-import { isTransitStop, extractAllOnestopIdsFromWikidata } from '../../lib/transit-utils'
-import { getPlaceOsmTags, isAreaPlace } from '../../lib/place-tags'
+import { isTransitStop } from '../../lib/transit/stop-tags'
+import { extractAllOnestopIdsFromWikidata } from '../../lib/transit/wikidata-onestop'
+import { getPlaceOsmTags, isAreaPlace } from '../../lib/place/place-tags'
 import { reverseGeocode } from '../search/geocoding.service'
-import { isTappedPlace } from '../../lib/tapped-place'
+import { isTappedPlace } from '../../lib/place/tapped-place'
 import { logError, logWarn, logger } from '../../lib/logger'
 import {
   clearedProviders,
@@ -26,13 +27,13 @@ import {
   storedListingIds,
   type ProviderIds,
   type ProviderMatches,
-} from '../../lib/place/provider-matches'
+} from '../../lib/place/booking/provider-matches'
 import {
   applyProviderMatchUpdate,
   getProviderMatches,
   setProviderMatch,
 } from './provider-matches.service'
-import { venuesFromActions, venueUpserts, type VenueIds } from '../../lib/place/booking-venues'
+import { venuesFromActions, venueUpserts, type VenueIds } from '../../lib/place/booking/booking-venues'
 
 /** True for an aborted/cancelled request (axios CanceledError or DOM AbortError). */
 function isAbortError(error: unknown): boolean {
@@ -897,12 +898,12 @@ export async function lookupEnrichedPlaceById(
     // Step 6: Resolve nearby categories first, then widget descriptors
     // (widget descriptors depend on nearbyCategories being populated)
     const { resolveWidgetDescriptors } = await import('./widget.service')
-    const { resolveNearbyCategories } = await import('../../lib/nearby-categories')
+    const { resolveNearbyCategories } = await import('../../lib/category/nearby-categories')
     place.nearbyCategories = resolveNearbyCategories(place)
 
     // Brand this place belongs to (from brand / brand:wikidata tags), enriched
     // with its total location count from the brand catalog for the chip.
-    const { resolveBrand } = await import('../../lib/brand')
+    const { resolveBrand } = await import('../../lib/place/brand')
     place.brand = resolveBrand(place)
     if (place.brand) {
       const { getBrandMeta } = await import('../search/brand.service')

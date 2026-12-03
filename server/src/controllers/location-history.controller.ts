@@ -3,7 +3,7 @@ import { permissions } from '../middleware/auth.middleware'
 import { PermissionId } from '../types/auth.types'
 import { requireIntegrationCredentials } from '../middleware/integration-credentials.middleware'
 import { logger } from '../lib/logger'
-import { i18nPlugin } from '../lib/i18n/plugin'
+import { i18nPlugin } from '../middleware/i18n.middleware'
 import { IntegrationId } from '../types/integration.enums'
 import {
   reportIntegrationFailure,

@@ -48,7 +48,7 @@ mock.module('./brand.service', () => ({
 
 // ── Import under test (after mocks) ──────────────────────────────────────────
 import { presetBrowseFilters, search, searchByCategory } from './search.service'
-import { PLACE_GROUPS } from '../../lib/place-groups'
+import { PLACE_GROUPS } from '../../lib/category/place-groups'
 
 // ── Test fixtures ─────────────────────────────────────────────────────────────
 

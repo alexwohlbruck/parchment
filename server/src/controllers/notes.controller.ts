@@ -9,7 +9,7 @@ import {
   OsmNoteComment,
 } from '../types/integration.types'
 import { getOsmConfig } from '../config/osm.config'
-import { i18nPlugin } from '../lib/i18n/plugin'
+import { i18nPlugin } from '../middleware/i18n.middleware'
 import { logError } from '../lib/logger'
 import { makeIpRateLimit } from '../middleware/rate-limit.middleware'
 

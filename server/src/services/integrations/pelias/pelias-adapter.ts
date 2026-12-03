@@ -5,15 +5,16 @@ import type {
   AttributedValue,
   OpeningHours,
 } from '../../../types/place.types'
-import { getPlaceType, getLocalizedName } from '../../../lib/place.utils'
-import { matchTags } from '../../../lib/osm-presets'
-import { buildPlaceIcon } from '../../../lib/place-categories'
-import { SOURCE } from '../../../lib/constants'
-import { parseOsmHours } from '../../../lib/hours.utils'
-import type { OpeningHoursContext } from '../../../lib/opening-hours'
-import { isPermanentlyClosedByOsmTags } from '../../../lib/osm-lifecycle'
+import { getLocalizedName } from '../../../lib/place/localized-name'
+import { getPlaceType } from '../../../lib/place/place-type'
+import { matchTags } from '../../../lib/osm/osm-presets'
+import { buildPlaceIcon } from '../../../lib/category/place-categories'
+import { SOURCE } from '../../../constants/sources'
+import { parseOsmHours } from '../../../lib/place/osm-hours'
+import type { OpeningHoursContext } from '../../../lib/place/opening-hours'
+import { isPermanentlyClosedByOsmTags } from '../../../lib/osm/lifecycle'
 import { logError } from '../../../lib/logger'
-import { DEFAULT_LANGUAGE, type Language } from '../../../lib/i18n'
+import { DEFAULT_LANGUAGE, type Language } from '../../../lib/i18n/languages'
 
 // TODO: Check all SOURCE.PELIAS and SOURCE.OSM references. Idk what to do with these yet. Pelias can use various sources.
 

@@ -4,10 +4,10 @@ import { PermissionId } from '../types/auth.types'
 import { byUser, rateLimitHandler } from '../middleware/rate-limit.middleware'
 import { isFriend } from '../services/friends/friends.service'
 import { isLocalHandle } from '../services/federation/federation.service'
-import { parseHandle } from '../lib/crypto'
+import { parseHandle } from '../lib/federation/handle'
 import * as locationE2eeService from '../services/location/location-e2ee.service'
-import { i18nPlugin } from '../lib/i18n/plugin'
-import { isShareActive } from '../lib/location-share'
+import { i18nPlugin } from '../middleware/i18n.middleware'
+import { isShareActive } from '../lib/location/location-share'
 
 const app = new Elysia({ prefix: '/location' }).use(i18nPlugin)
 

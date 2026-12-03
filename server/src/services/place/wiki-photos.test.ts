@@ -10,7 +10,7 @@
 
 import { describe, test, expect } from 'bun:test'
 import { dedupeWikiPhotos } from './wiki-photos'
-import { SOURCE } from '../../lib/constants'
+import { SOURCE } from '../../constants/sources'
 
 function photo(url: string, sourceId: string, isPrimary = false) {
   return { value: { url, isPrimary }, sourceId }

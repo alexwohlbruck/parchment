@@ -26,9 +26,9 @@ import { requireAuth, getSession } from '../middleware/auth.middleware'
 import { PermissionId } from '../types/auth.types'
 import { hasPermission, getPermissions } from '../services/auth/auth.service'
 import { logger } from '../lib/logger'
-import { canWriteRecord, canWriteScope, resolveCreateScope } from '../lib/integration-scope'
+import { canWriteRecord, canWriteScope, resolveCreateScope } from '../lib/integrations/integration-scope'
 import { refreshObservability } from '../services/integrations/observability.service'
-import { i18nPlugin } from '../lib/i18n/plugin'
+import { i18nPlugin } from '../middleware/i18n.middleware'
 import { publish } from '../services/realtime/event-bus.service'
 
 // Other devices of the same user refetch on this; system-scoped rows have no

@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { fetchCategories } from '@/services/search/categories.service'
 import { CategoryResult } from '@/types/search.types'
 import { useAppDataCache } from '@/lib/storage/app-data-cache'
-import { withoutReplacedPresets } from '@server/lib/place-groups'
+import { withoutReplacedPresets } from '@server/lib/category/place-groups'
 import { scoreCategory } from '@/lib/search/category-score'
 
 // Bump when CategoryResult schema changes

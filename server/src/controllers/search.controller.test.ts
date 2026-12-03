@@ -59,11 +59,11 @@ mock.module('../services/search/category.service', () => ({
   categoryService: { loadCategories, getCategoryById },
 }))
 
-mock.module('../lib/place-categories', () => ({
+mock.module('../lib/category/place-categories', () => ({
   categoryPalette: { food: { color: '#f00', label: 'Food' } },
 }))
 
-mock.module('../lib/osm-presets', () => ({
+mock.module('../lib/osm/osm-presets', () => ({
   getPresetById: (id: string) => (id === 'known-preset' ? { id } : null),
   getPresetFields: () => [{ key: 'cuisine', label: 'Cuisine' }],
 }))

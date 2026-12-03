@@ -15,7 +15,7 @@
  */
 
 import { describe, test, expect, mock, beforeEach } from 'bun:test'
-import { SOURCE } from '../../lib/constants'
+import { SOURCE } from '../../constants/sources'
 
 /** Integration records returned per (source, capability) lookup. */
 let placeInfoRecord: any = { integrationId: 'barrelman' }

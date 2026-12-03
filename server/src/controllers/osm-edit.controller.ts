@@ -1,18 +1,18 @@
 import { Elysia, t } from 'elysia'
 import { requireAuth } from '../middleware/auth.middleware'
-import { i18nPlugin } from '../lib/i18n/plugin'
-import type { Language } from '../lib/i18n'
+import { i18nPlugin } from '../middleware/i18n.middleware'
+import type { Language } from '../lib/i18n/languages'
 import type { CategoryResult } from '../types/search.types'
 import {
   getPresetById,
   getPresetFields,
   getPrimaryTag,
   matchTags,
-} from '../lib/osm-presets'
+} from '../lib/osm/osm-presets'
 import { categoryService } from '../services/search/category.service'
-import { searchBrands, type NsiBrand } from '../lib/nsi'
-import { suggestTagUpgrades } from '../lib/osm-tag-upgrades'
-import { suggestKeys, suggestValues } from '../lib/osm-taginfo'
+import { searchBrands, type NsiBrand } from '../lib/osm/nsi'
+import { suggestTagUpgrades } from '../lib/osm/tag-upgrades'
+import { suggestKeys, suggestValues } from '../lib/osm/taginfo'
 import {
   getLiveElement,
   submitEdit,

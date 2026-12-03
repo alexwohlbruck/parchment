@@ -1,6 +1,6 @@
 import * as turf from '@turf/turf'
-import { SOURCE, type Source } from '../../lib/constants'
-import { AUTO_MATCHED_PROVIDERS, type ProviderMatch } from '../../lib/place/provider-matches'
+import { SOURCE, type Source } from '../../constants/sources'
+import { AUTO_MATCHED_PROVIDERS, type ProviderMatch } from '../../lib/place/booking/provider-matches'
 import type { Language } from '../../lib/i18n/i18n.types'
 import type { Place } from '../../types/place.types'
 import type { ListingSummary, ProviderListing } from '../../types/place-listing.types'
@@ -9,9 +9,9 @@ import { IntegrationCapabilityId } from '../../types/integration.enums'
 import { integrationManager } from '../integrations'
 import { lookupPlaceById, lookupPlacesByNameAndLocation } from './place.service'
 import { getProviderMatches, setProviderMatch } from './provider-matches.service'
-import { LISTED_VENUE_PROVIDERS, isVenueProvider, venuePageUrl } from '../../lib/place/booking-venues'
-import { bookingKind } from '../../lib/place/booking-kind'
-import { HOTEL_SEARCH_RADIUS_M, hotelQueryScore, metresBetween, type HotelCandidate } from '../../lib/place/hotel-match'
+import { LISTED_VENUE_PROVIDERS, isVenueProvider, venuePageUrl } from '../../lib/place/booking/booking-venues'
+import { bookingKind } from '../../lib/place/booking/booking-kind'
+import { HOTEL_SEARCH_RADIUS_M, hotelQueryScore, metresBetween, type HotelCandidate } from '../../lib/place/booking/hotel-match'
 import {
   GOOGLE_HOTELS_PROVIDER,
   LITEAPI_PROVIDER,

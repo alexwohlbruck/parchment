@@ -23,7 +23,7 @@ export type Directions = {
     type?: string
     original_index?: number
   }>
-  language: import('../lib/i18n').Language
+  language: import('../lib/i18n/languages').Language
   status: number
   status_message: string
   summary: {

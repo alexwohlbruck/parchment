@@ -1,4 +1,4 @@
-import { originalSignature } from '@server/lib/mangrove'
+import { originalSignature } from '@server/lib/place/mangrove'
 
 export interface MangroveSession {
   token: string

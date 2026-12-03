@@ -1,4 +1,4 @@
-import { budgetedFetch } from '../../../lib/upstream-budget'
+import { budgetedFetch } from '../core/upstream-budget'
 import type {
   Integration,
   IntegrationConfig,
@@ -13,8 +13,8 @@ import {
 } from '../../../types/integration.types'
 import type { Place } from '../../../types/place.types'
 import { GoogleAdapter } from './google-maps-adapter'
-import { SOURCE } from '../../../lib/constants'
-import { getLanguageCode } from '../../../lib/i18n'
+import { SOURCE } from '../../../constants/sources'
+import { getLanguageCode } from '../../../lib/i18n/languages'
 import { logError, logWarn, logger } from '../../../lib/logger'
 
 // TODO: Use official Google client SDK for requests

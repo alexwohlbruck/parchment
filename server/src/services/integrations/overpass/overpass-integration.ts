@@ -13,10 +13,11 @@ import {
 } from '../../../types/integration.types'
 import type { Place } from '../../../types/place.types'
 import { OverpassAdapter } from './overpass-adapter'
-import { SOURCE, APP_USER_AGENT } from '../../../lib/constants'
+import { SOURCE } from '../../../constants/sources'
+import { APP_USER_AGENT } from '../../../constants/user-agent'
 import { calculateOSMCenter } from '../../../util/geometry-conversion'
 import { logError, logger } from '../../../lib/logger'
-import type { Language } from '../../../lib/i18n'
+import type { Language } from '../../../lib/i18n/languages'
 
 // TODO: Remove overpass integration
 // TODO: Overpass is designed for OSM editors to edit the map, not for backend search

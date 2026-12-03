@@ -13,7 +13,7 @@
  */
 
 import { distance } from '@turf/turf'
-import { computeAirQuality, type AqiComponents } from '../../lib/aqi'
+import { computeAirQuality, type AqiComponents } from '../../lib/environment/aqi'
 import { logWarn } from '../../lib/logger'
 import { IntegrationId, type AirQuality } from '../../types/integration.types'
 import { integrationManager } from '../integrations'

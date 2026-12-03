@@ -1,4 +1,4 @@
-import { budgetedFetch } from '../../../lib/upstream-budget'
+import { budgetedFetch } from '../core/upstream-budget'
 import {
   IntegrationConfig,
   IntegrationTestResult,
@@ -9,9 +9,9 @@ import {
   PlaceInfoCapability,
 } from '../../../types/integration.types'
 import { TransitDeparture, Place } from '../../../types/place.types'
-import { SOURCE } from '../../../lib/constants'
+import { SOURCE } from '../../../constants/sources'
 import { logError, logger } from '../../../lib/logger'
-import type { Language } from '../../../lib/i18n'
+import type { Language } from '../../../lib/i18n/languages'
 import { wallClockToUtc } from '../../../lib/timezone'
 
 const TRANSITLAND_API_BASE_URL = 'https://transit.land/api/v2/rest'

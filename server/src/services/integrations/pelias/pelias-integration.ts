@@ -8,10 +8,10 @@ import {
   PlaceInfoCapability,
 } from '../../../types/integration.types'
 import { Place } from '../../../types/place.types'
-import { SOURCE } from '../../../lib/constants'
+import { SOURCE } from '../../../constants/sources'
 import { PeliasAdapter, PeliasFeature } from './pelias-adapter'
 import { logError, logWarn } from '../../../lib/logger'
-import type { Language } from '../../../lib/i18n'
+import type { Language } from '../../../lib/i18n/languages'
 
 // TODO: Check all SOURCE.PELIAS and SOURCE.OSM references. Idk what to do with these yet. Pelias can use various sources.
 

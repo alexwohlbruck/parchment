@@ -4,7 +4,7 @@ import {
   IntegrationCapabilityId,
   IntegrationId,
 } from '../../../types/integration.types'
-import { SOURCE } from '../../../lib/constants'
+import { SOURCE } from '../../../constants/sources'
 
 describe('FoursquareIntegration', () => {
   it('declares the expected id, source and capabilities', () => {

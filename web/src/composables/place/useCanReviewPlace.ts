@@ -1,5 +1,5 @@
 import { computed, type Ref } from 'vue'
-import { mangroveSubject } from '@server/lib/mangrove'
+import { mangroveSubject } from '@server/lib/place/mangrove'
 import {
   IntegrationCapabilityId,
   IntegrationId,

@@ -5,7 +5,7 @@ import { DEFAULT_LANGUAGE, LANGUAGES, type Language } from '../../lib/i18n/i18n.
 import type { NavigationPreferencesPatch } from '../../types/navigation-preferences.types'
 import type { AskPreferences } from '../../types/ask-preferences.types'
 import type { AppPreferences } from '../../types/app-preferences.types'
-import { resolveAskPreferences } from '../../lib/ask/ask-preferences'
+import { resolveAskPreferences } from '../../lib/ask/preferences'
 
 const DEFAULT_UNIT_SYSTEM = 'metric'
 

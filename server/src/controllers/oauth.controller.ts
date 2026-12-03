@@ -1,7 +1,7 @@
 import Elysia, { t } from 'elysia'
 import { requireAuth } from '../middleware/auth.middleware'
 import { byIp, rateLimitHandler } from '../middleware/rate-limit.middleware'
-import { i18nPlugin } from '../lib/i18n/plugin'
+import { i18nPlugin } from '../middleware/i18n.middleware'
 import { origins } from '../config'
 import { parseScopes } from '../lib/auth/token-scopes'
 import {

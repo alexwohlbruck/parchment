@@ -2,10 +2,10 @@ import { Elysia, t } from 'elysia'
 import { makeIpRateLimit } from '../middleware/rate-limit.middleware'
 import { integrationManager } from '../services/integrations'
 import { IntegrationCapabilityId } from '../types/integration.types'
-import { getLanguageCode } from '../lib/i18n'
+import { getLanguageCode } from '../lib/i18n/languages'
 import { getNearestStationAirQuality } from '../services/environment/air-quality.service'
 import { logError, logWarn } from '../lib/logger'
-import { i18nPlugin } from '../lib/i18n/plugin'
+import { i18nPlugin } from '../middleware/i18n.middleware'
 
 const weatherRouter = new Elysia({ prefix: '/weather' })
   .use(i18nPlugin)

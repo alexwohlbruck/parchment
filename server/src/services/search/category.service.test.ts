@@ -8,7 +8,7 @@
 
 import { describe, test, expect } from 'bun:test'
 import { CategoryService } from './category.service'
-import { PLACE_GROUPS } from '../../lib/place-groups'
+import { PLACE_GROUPS } from '../../lib/category/place-groups'
 
 // Shared instance — loadCategories caches results so subsequent calls are fast
 const service = new CategoryService()

@@ -2,8 +2,8 @@ import type { Language } from '../../lib/i18n/i18n.types'
 import type { QueryIntent } from '../../types/search.types'
 import { parseQueryIntent, type IntentVocabulary } from '../../lib/search/query-intent'
 import { fieldFiltersTag } from '../../lib/search/tag-filters'
-import { PLACE_ATTRIBUTES } from '../../lib/place-attributes'
-import { getPresetById, getPresetFields } from '../../lib/osm-presets'
+import { PLACE_ATTRIBUTES } from '../../lib/category/place-attributes'
+import { getPresetById, getPresetFields } from '../../lib/osm/osm-presets'
 import { categoryService } from './category.service'
 
 const ATTRIBUTE_IDS = new Set(PLACE_ATTRIBUTES.map((a) => a.id))

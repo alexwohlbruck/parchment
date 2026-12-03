@@ -7,7 +7,7 @@
 import { Elysia, t } from 'elysia'
 import { requireAuth } from '../middleware/auth.middleware'
 import { makeUserRateLimit } from '../middleware/rate-limit.middleware'
-import { i18nPlugin } from '../lib/i18n/plugin'
+import { i18nPlugin } from '../middleware/i18n.middleware'
 import { requestBarrelman } from '../services/integrations/barrelman/barrelman.service'
 import { labelPlaces } from '../services/offline/places-package.service'
 import type { Language } from '../lib/i18n/i18n.types'

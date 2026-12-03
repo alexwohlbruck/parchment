@@ -10,7 +10,7 @@
  */
 
 import type { TravelMode } from '@/types/directions.types'
-import { bikeSuitabilityColor } from '@server/lib/bike-suitability'
+import { bikeSuitabilityColor } from '@server/lib/directions/bike-suitability'
 
 export type RouteProfileType =
   | 'surface'

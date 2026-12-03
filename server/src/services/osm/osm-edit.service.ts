@@ -8,7 +8,7 @@ import { clientOrigin } from '../../config/origins.config'
 import { generateId } from '../../util'
 import { logError } from '../../lib/logger'
 import { version as appVersion } from '../../../package.json'
-import { APP_USER_AGENT } from '../../lib/constants'
+import { APP_USER_AGENT } from '../../constants/user-agent'
 import type {
   OsmElementType,
   OsmLiveElement,

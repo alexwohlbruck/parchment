@@ -1,4 +1,4 @@
-import { budgetedFetch } from '../../../lib/upstream-budget'
+import { budgetedFetch } from '../core/upstream-budget'
 import type {
   Integration,
   IntegrationConfig,
@@ -11,14 +11,14 @@ import {
   IntegrationId,
 } from '../../../types/integration.types'
 import type { Place } from '../../../types/place.types'
-import { SOURCE } from '../../../lib/constants'
+import { SOURCE } from '../../../constants/sources'
 import {
   FoursquareAdapter,
   type FoursquarePlace,
   type FoursquareTip,
 } from './foursquare-adapter'
 import { logError } from '../../../lib/logger'
-import { getLanguageCode, DEFAULT_LANGUAGE, type Language } from '../../../lib/i18n'
+import { getLanguageCode, DEFAULT_LANGUAGE, type Language } from '../../../lib/i18n/languages'
 
 export interface FoursquareConfig extends IntegrationConfig {
   apiKey: string

@@ -15,7 +15,7 @@ import {
   RouteInstruction,
   RouteSummary,
 } from '../../../types/unified-routing.types'
-import { getLanguageCode } from '../../../lib/i18n'
+import { getLanguageCode } from '../../../lib/i18n/languages'
 import type {
   ValhallaConfig,
   ValhallaResponse,
@@ -26,7 +26,7 @@ import {
   mapManeuverType,
   mapManeuverModifier,
   maneuverSigns,
-} from '../../../lib/valhalla-maneuvers'
+} from '../../../lib/directions/engines/valhalla-maneuvers'
 import { logError, logger } from '../../../lib/logger'
 
 /**

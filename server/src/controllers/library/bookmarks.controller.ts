@@ -4,7 +4,7 @@ import { PermissionId } from '../../types/auth.types'
 import * as bookmarksService from '../../services/library/bookmarks.service'
 import * as sharingService from '../../services/sharing/sharing.service'
 import { findPrivateCollectionIds } from '../../services/library/collections.service'
-import { i18nPlugin } from '../../lib/i18n/plugin'
+import { i18nPlugin } from '../../middleware/i18n.middleware'
 import type { TranslateFn } from '../../lib/i18n/i18n.types'
 
 /**

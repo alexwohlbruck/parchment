@@ -6,7 +6,7 @@ import { origins } from '../config'
 import { fetchUser } from '../services/user/user.service'
 import { getPermissions, hasPermission } from '../services/auth/auth.service'
 import { PermissionRule } from '../types/auth.types'
-import { i18nPlugin } from '../lib/i18n/plugin'
+import { i18nPlugin } from './i18n.middleware'
 import { insufficientScopeChallenge, routeAccess } from '../lib/auth/token-scopes'
 import {
   authenticateAccessToken,

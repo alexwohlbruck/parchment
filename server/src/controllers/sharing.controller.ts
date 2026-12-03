@@ -2,8 +2,8 @@ import Elysia, { t } from 'elysia'
 import { permissions } from '../middleware/auth.middleware'
 import { PermissionId } from '../types/auth.types'
 import * as sharingService from '../services/sharing/sharing.service'
-import { i18nPlugin } from '../lib/i18n/plugin'
-import { ENVELOPE, HANDLE, NONCE, RESOURCE_ID, SIGNATURE } from '../lib/payload-limits'
+import { i18nPlugin } from '../middleware/i18n.middleware'
+import { ENVELOPE, HANDLE, NONCE, RESOURCE_ID, SIGNATURE } from '../types/payload-limits.types'
 
 const app = new Elysia({ prefix: '/sharing' }).use(i18nPlugin)
 

@@ -13,7 +13,7 @@
 
 import { describe, test, expect, mock, beforeEach } from 'bun:test'
 import { createDbMock } from '../../test/db-mock'
-import { getRoutingMode } from '../../lib/vehicle-mode-mapping'
+import { getRoutingMode } from '../../lib/directions/vehicle-routing-mode'
 
 const dbMock = createDbMock()
 mock.module('../../db', () => ({ db: dbMock.db }))

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { FoursquareAdapter, type FoursquarePlace } from './foursquare-adapter'
-import { SOURCE } from '../../../lib/constants'
+import { SOURCE } from '../../../constants/sources'
 
 const adapter = new FoursquareAdapter()
 

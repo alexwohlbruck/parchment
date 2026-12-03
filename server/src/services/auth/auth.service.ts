@@ -21,7 +21,7 @@ import type { Language } from '../../lib/i18n/i18n.types'
 import { isEmailConfigured } from '../../config/mailer.config'
 import { roles } from '../../schema/roles.schema'
 import { rotateAllForUser } from '../identity/device-wrap-secrets.service'
-import { derivePrfSalt, bytesToBase64url } from '../../lib/passkey-prf'
+import { derivePrfSalt, bytesToBase64url } from '../../lib/auth/passkey-prf'
 import { wrappedMasterKeys } from '../../schema/wrapped-master-keys.schema'
 import { logger } from '../../lib/logger'
 import {

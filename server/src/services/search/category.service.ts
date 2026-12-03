@@ -1,13 +1,13 @@
 import { CategoryResult } from '../../types/search.types'
 import type { Language } from '../../lib/i18n/i18n.types'
-import { getLanguageCode } from '../../lib/i18n'
-import { getPlaceCategory, resolvePresetIcon } from '../../lib/place-categories'
-import { PRESET_NAME_OVERRIDES } from '../../lib/osm-presets'
-import { PLACE_ATTRIBUTES } from '../../lib/place-attributes'
-import { PLACE_GROUPS, nameLengthBonus, withoutReplacedPresets } from '../../lib/place-groups'
+import { getLanguageCode } from '../../lib/i18n/languages'
+import { getPlaceCategory, resolvePresetIcon } from '../../lib/category/place-categories'
+import { PRESET_NAME_OVERRIDES } from '../../lib/osm/osm-presets'
+import { PLACE_ATTRIBUTES } from '../../lib/category/place-attributes'
+import { PLACE_GROUPS, nameLengthBonus, withoutReplacedPresets } from '../../lib/category/place-groups'
 import { translate } from '../../lib/i18n/translate'
 import { logWarn } from '../../lib/logger'
-import { placeTypeLabels } from '../../lib/place-type-labels'
+import { placeTypeLabels } from '../../lib/category/icon-type-labels'
 
 /**
  * Custom aliases for common colloquial / alternative names not in the iD schema.

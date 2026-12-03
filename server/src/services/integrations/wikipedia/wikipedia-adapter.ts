@@ -3,7 +3,7 @@ import type {
   AttributedValue,
   PlacePhoto,
 } from '../../../types/place.types'
-import { SOURCE } from '../../../lib/constants'
+import { SOURCE } from '../../../constants/sources'
 
 /**
  * Interface for Wikipedia page data

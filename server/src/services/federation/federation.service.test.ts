@@ -31,11 +31,14 @@ const verifySignature = mock((_message: string, _signature: string, _publicKey: 
   return signatureValid
 })
 
-mock.module('../../lib/crypto', () => ({
+mock.module('../../lib/federation/handle', () => ({
   parseHandle: (handle: string) => {
     const match = /^([^@]+)@(.+)$/.exec(handle)
     return match ? { alias: match[1], domain: match[2] } : null
   },
+}))
+
+mock.module('../../lib/federation/signature', () => ({
   verifySignature,
   MalformedSignatureInputError,
 }))
@@ -43,7 +46,7 @@ mock.module('../../lib/crypto', () => ({
 let timestampFresh = true
 const buildClientSignableV2 = mock((envelope: any) => `v2:${JSON.stringify(envelope)}`)
 
-mock.module('../../lib/federation-canonical', () => ({
+mock.module('../../lib/federation/canonical-message', () => ({
   buildClientSignableV2,
   canonicalJsonStringify: (value: unknown) => JSON.stringify(value),
   generateNonce: () => 'generated-nonce',

@@ -1,6 +1,6 @@
 import { logError } from '../../lib/logger'
 import { IntegrationCapabilityId, IntegrationId } from '../../types/integration.types'
-import type { Language } from '../../lib/i18n'
+import type { Language } from '../../lib/i18n/languages'
 import type { LatLng } from '../../types/ask.types'
 import type { Place } from '../../types/place.types'
 import type {
@@ -13,7 +13,7 @@ import { integrationManager } from '../integrations'
 import { closestNamesake, mappedNamesake } from '../web-place/web-place.service'
 import { lookupPlacesByNameAndLocation } from '../place/place.service'
 import { noteUnmappedPlace, type UnmappedNoteOutcome } from '../web-place/unmapped-notes.service'
-import { AppleGuideError, isAppleGuideHost, readGuidePage } from '../../lib/library-import/apple-guide'
+import { AppleGuideError, isAppleGuideHost, readGuidePage } from '../../lib/library/apple-guide'
 
 interface Located {
   name: string

@@ -8,11 +8,11 @@ import {
   SearchCapability,
   PlaceInfoCapability,
 } from '../../../types/integration.types'
-import { SOURCE } from '../../../lib/constants'
+import { SOURCE } from '../../../constants/sources'
 import { NominatimAdapter } from './nominatim-adapter'
 import type { Place } from '../../../types/place.types'
 import { logError } from '../../../lib/logger'
-import { getLanguageCode, DEFAULT_LANGUAGE, type Language } from '../../../lib/i18n'
+import { getLanguageCode, DEFAULT_LANGUAGE, type Language } from '../../../lib/i18n/languages'
 
 // Get version from package.json
 const packageJson = require('../../../../package.json')

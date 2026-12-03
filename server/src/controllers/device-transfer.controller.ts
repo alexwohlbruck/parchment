@@ -4,7 +4,7 @@ import { db } from '../db'
 import { deviceTransferSessions } from '../schema/device-transfer.schema'
 import { generateId } from '../util'
 import { requireAuth } from '../middleware/auth.middleware'
-import { i18nPlugin } from '../lib/i18n/plugin'
+import { i18nPlugin } from '../middleware/i18n.middleware'
 import { TRANSFER_RATE_WINDOW_MS } from '../services/identity/device-transfer.service'
 
 /**

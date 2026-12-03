@@ -4,7 +4,7 @@ import { PermissionId } from '../../types/auth.types'
 import * as collectionsService from '../../services/library/collections.service'
 import * as encryptedPointsService from '../../services/library/encrypted-points.service'
 import * as sharingService from '../../services/sharing/sharing.service'
-import { i18nPlugin } from '../../lib/i18n/plugin'
+import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { logError } from '../../lib/logger'
 import { archiveEndpoints } from './archive'
 import {
@@ -13,7 +13,7 @@ import {
   KEY_VERSION,
   MAX_BATCH,
   NONCE,
-} from '../../lib/payload-limits'
+} from '../../types/payload-limits.types'
 
 const collectionMetadata = {
   name: t.Optional(t.String()),

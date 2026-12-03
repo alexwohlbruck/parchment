@@ -22,7 +22,7 @@ import {
 } from '@/lib/identity/friend-encryption'
 import { type LocationData } from '@/lib/friends/location-data'
 import { importPublicKey } from '@/lib/identity/key-derivation'
-import { isShareActive } from '@server/lib/location-share'
+import { isShareActive } from '@server/lib/location/location-share'
 
 interface BatteryManager extends EventTarget {
   charging: boolean

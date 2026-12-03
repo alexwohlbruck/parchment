@@ -1,5 +1,5 @@
 import type { CategoryResult } from '@/types/search.types'
-import { nameLengthBonus } from '@server/lib/place-groups'
+import { nameLengthBonus } from '@server/lib/category/place-groups'
 
 // ---------------------------------------------------------------------------
 // Scoring helpers (mirrors server/src/services/category.service.ts logic)

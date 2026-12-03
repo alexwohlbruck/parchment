@@ -769,7 +769,7 @@ describe('instructions', () => {
   test('shares one table with the Barrelman-proxied adapter', async () => {
     // Both consume the same upstream enum; separate copies drifted apart once
     // already, which is how the unreachable destination branch survived.
-    const { mapManeuverType } = await import('../../../lib/valhalla-maneuvers')
+    const { mapManeuverType } = await import('../../../lib/directions/engines/valhalla-maneuvers')
 
     expect((await instructionFor({ type: 4 })).type).toBe(mapManeuverType(4))
   })

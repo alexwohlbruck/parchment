@@ -10,7 +10,7 @@ import {
 import type { EntrancePurpose } from '../../lib/transit/entrance-choice'
 import type { StopBoard } from '../../lib/transit/route-options'
 import { integrationManager } from '../integrations'
-import type { TransitPriority } from '../../lib/transit/transit-gate'
+import type { TransitPriority } from '../../lib/transit/request-gate'
 
 /**
  * Transit routing service — bridges the integration system to the

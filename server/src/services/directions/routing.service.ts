@@ -13,7 +13,7 @@ import {
   RouteWaypoint,
 } from '../../types/unified-routing.types'
 import type { RoutingPreferences } from '../../types/trip.types'
-import type { Language } from '../../lib/i18n'
+import type { Language } from '../../lib/i18n/languages'
 import { logError, logWarn } from '../../lib/logger'
 
 export class RoutingService {

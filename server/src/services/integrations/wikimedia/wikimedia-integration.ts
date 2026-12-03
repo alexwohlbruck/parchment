@@ -11,9 +11,9 @@ import {
 } from '../../../types/integration.types'
 import type { Place } from '../../../types/place.types'
 import { WikimediaAdapter } from './wikimedia-adapter'
-import { SOURCE } from '../../../lib/constants'
+import { SOURCE } from '../../../constants/sources'
 import { logError, logWarn, logger } from '../../../lib/logger'
-import type { Language } from '../../../lib/i18n'
+import type { Language } from '../../../lib/i18n/languages'
 
 // Get version from package.json
 const packageJson = require('../../../../package.json')

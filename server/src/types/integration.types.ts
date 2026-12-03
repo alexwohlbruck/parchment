@@ -1,12 +1,12 @@
-import type { HotelCandidate } from '../lib/place/hotel-match'
+import type { HotelCandidate } from '../lib/place/booking/hotel-match'
 import type { EntrancePurpose } from '../lib/transit/entrance-choice'
 import type { SpeechCapability } from './speech.types'
 import type { LanguageModelCapability } from './language-model.types'
 import type { StationGuidance } from './station-guidance.types'
-import type { TransitPriority } from '../lib/transit/transit-gate'
+import type { TransitPriority } from '../lib/transit/request-gate'
 import type { StopBoard } from '../lib/transit/route-options'
 import { Place, TransitDeparture } from './place.types'
-import { Source } from '../lib/constants'
+import { Source } from '../constants/sources'
 import { IntegrationId, IntegrationCapabilityId } from './integration.enums'
 import type {
   IntegrationRecord,
@@ -76,7 +76,7 @@ export interface SearchCapability {
     options?: {
       radius?: number
       limit?: number
-      language?: import('../lib/i18n').Language
+      language?: import('../lib/i18n/languages').Language
       sort?: 'relevance' | 'distance' | 'name'
       filter?: SearchFilter
       /** Aborts the request when the client disconnects (e.g. user kept typing). */
@@ -93,7 +93,7 @@ export interface AutocompleteCapability {
     options?: {
       radius?: number
       limit?: number
-      language?: import('../lib/i18n').Language
+      language?: import('../lib/i18n/languages').Language
       /** Aborts the request when the client disconnects (e.g. user kept typing). */
       signal?: AbortSignal
     },
@@ -103,7 +103,7 @@ export interface AutocompleteCapability {
 export interface PlaceInfoCapability {
   getPlaceInfo(
     id: string,
-    options?: { language?: import('../lib/i18n').Language },
+    options?: { language?: import('../lib/i18n/languages').Language },
   ): Promise<Place | null>
 }
 
@@ -112,12 +112,12 @@ export interface GeocodingCapability {
     query: string,
     lat?: number,
     lng?: number,
-    options?: { language?: import('../lib/i18n').Language },
+    options?: { language?: import('../lib/i18n/languages').Language },
   ): Promise<Place[]>
   reverseGeocode(
     lat: number,
     lng: number,
-    options?: { language?: import('../lib/i18n').Language },
+    options?: { language?: import('../lib/i18n/languages').Language },
   ): Promise<Place[]>
 }
 

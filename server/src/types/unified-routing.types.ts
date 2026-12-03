@@ -127,7 +127,7 @@ export interface RouteRequest {
   geometryFormat?: 'geojson' | 'polyline'
 
   // Localization (for turn-by-turn instructions)
-  language?: import('../lib/i18n').Language
+  language?: import('../lib/i18n/languages').Language
 
   // Timing
   departureTime?: Date

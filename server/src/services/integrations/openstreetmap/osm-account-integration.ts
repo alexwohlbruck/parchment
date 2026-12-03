@@ -9,7 +9,7 @@ import {
   OsmNote,
   OsmNoteComment,
 } from '../../../types/integration.types'
-import { SOURCE } from '../../../lib/constants'
+import { SOURCE } from '../../../constants/sources'
 import { getOsmConfig } from '../../../config/osm.config'
 
 export interface OpenStreetMapConfig extends IntegrationConfig {

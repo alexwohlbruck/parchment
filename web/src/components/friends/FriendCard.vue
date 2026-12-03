@@ -21,7 +21,7 @@ import { useLocationClock } from '@/composables/friends/useLocationClock'
 import { isLocationStale } from '@/lib/friends/friend-location'
 import { handleDomain, isRemoteHandle } from '@/lib/identity/handle'
 import { useIdentityStore } from '@/stores/identity/identity.store'
-import { isShareActive } from '@server/lib/location-share'
+import { isShareActive } from '@server/lib/location/location-share'
 import {
   formatShareTimeLeft,
   type LocationShareState,

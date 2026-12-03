@@ -13,7 +13,7 @@
 
 import { describe, test, expect } from 'bun:test'
 import { OverpassAdapter } from './overpass-adapter'
-import { SOURCE } from '../../../lib/constants'
+import { SOURCE } from '../../../constants/sources'
 
 const adapter = new OverpassAdapter()
 

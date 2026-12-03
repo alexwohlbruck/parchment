@@ -4,7 +4,7 @@ import { getPermissions } from '../auth/auth.service'
 import { IntegrationCapabilityId } from '../../types/integration.enums'
 import type { LanguageModelCapability } from '../../types/language-model.types'
 import type { AskAccess } from '../../types/ask.types'
-import { askQuota, questionAllowance } from '../../lib/ask/ask-usage'
+import { askQuota, questionAllowance } from '../../lib/ask/usage'
 import { questionsAsked } from './ask-usage.service'
 import { getAskPreferences } from '../user/user-preferences.service'
 

@@ -15,7 +15,7 @@ import * as collectionsService from '../services/library/collections.service'
 import * as routesService from '../services/library/routes.service'
 import * as canvasesService from '../services/library/canvases.service'
 import { makeIpRateLimit } from '../middleware/rate-limit.middleware'
-import { i18nPlugin } from '../lib/i18n/plugin'
+import { i18nPlugin } from '../middleware/i18n.middleware'
 
 const publicController = new Elysia({ prefix: '/public' })
   .use(i18nPlugin)

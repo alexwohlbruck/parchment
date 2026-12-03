@@ -80,7 +80,7 @@ mock.module('@simplewebauthn/server', () => ({
 }))
 
 mock.module('../util', () => ({ generateId: () => 'generated-id' }))
-mock.module('../lib/passkey-aaguid', () => ({
+mock.module('../lib/auth/passkey-aaguid', () => ({
   passkeyNameFromAAGUID: () => 'iCloud Keychain',
 }))
 mock.module('../middleware/auth.middleware', () => ({

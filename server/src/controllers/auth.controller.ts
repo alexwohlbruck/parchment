@@ -51,9 +51,9 @@ import {
   makeUserRateLimit,
   rateLimitHandler,
 } from '../middleware/rate-limit.middleware'
-import { passkeyNameFromAAGUID } from '../lib/passkey-aaguid'
-import { i18nPlugin } from '../lib/i18n/plugin'
-import { publicSessionId } from '../lib/public-session-id'
+import { passkeyNameFromAAGUID } from '../lib/auth/passkey-aaguid'
+import { i18nPlugin } from '../middleware/i18n.middleware'
+import { publicSessionId } from '../lib/auth/public-session-id'
 
 // Rate limits on the PRF-options endpoints. These hand out WebAuthn
 // challenges that an attacker with a valid session cookie could

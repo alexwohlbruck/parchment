@@ -7,7 +7,8 @@ import {
   Integration,
 } from '../../../types/integration.types'
 import { IntegrationRegistry } from './integration-registry'
-import { Source, INTEGRATION_PRIORITIES } from '../../../lib/constants'
+import { Source } from '../../../constants/sources'
+import { INTEGRATION_PRIORITIES } from '../../../constants/integration-priorities'
 import { initializeWithTest } from './initialize-with-test'
 import { logWarn } from '../../../lib/logger'
 

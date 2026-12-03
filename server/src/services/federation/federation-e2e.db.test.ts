@@ -36,7 +36,7 @@ import {
   generateNonce,
   hashBody,
   nowIso,
-} from '../../lib/federation-canonical'
+} from '../../lib/federation/canonical-message'
 import { db } from '../../db'
 import { eq, inArray, and } from 'drizzle-orm'
 import { users } from '../../schema/users.schema'

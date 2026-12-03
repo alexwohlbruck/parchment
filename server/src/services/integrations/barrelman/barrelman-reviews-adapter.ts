@@ -4,8 +4,8 @@ import type {
   Review,
   SourceReference,
 } from '../../../types/place.types'
-import { SOURCE } from '../../../lib/constants'
-import { mangroveSubject, mangroveSubjectUrl, type ReviewSubject } from '../../../lib/mangrove'
+import { SOURCE } from '../../../constants/sources'
+import { mangroveSubject, mangroveSubjectUrl, type ReviewSubject } from '../../../lib/place/mangrove'
 
 /** The `reviews` block barrelman returns with a place, imported from Mangrove's dump. */
 export interface BarrelmanReviews {

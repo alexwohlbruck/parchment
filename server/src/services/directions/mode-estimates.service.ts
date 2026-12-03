@@ -1,7 +1,7 @@
 import type { Coordinate } from '../../types/unified-routing.types'
 import { routingService } from './routing.service'
 import { transitRoutingService } from './transit-routing.service'
-import { TransitPriority } from '../../lib/transit/transit-gate'
+import { TransitPriority } from '../../lib/transit/request-gate'
 import { MemoCache } from '../../lib/memo-cache'
 import { logWarn } from '../../lib/logger'
 import { metersBetween } from '../../util/geometry-conversion'

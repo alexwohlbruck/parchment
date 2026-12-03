@@ -1,13 +1,13 @@
 import type { AttributedValue } from '../../types/place.types'
-import { SOURCE, SOURCE_PRIORITIES } from '../../lib/constants'
+import { SOURCE, SOURCE_PRIORITIES } from '../../constants/sources'
 import * as turf from '@turf/turf'
 import type { Place } from '../../types/place.types'
 import { cloneDeep } from 'lodash'
 import * as fuzz from 'fuzzball'
 import type { Feature, Point } from 'geojson'
-import { isPermanentlyClosedByOsmTags } from '../../lib/osm-lifecycle'
-import { getPlaceOsmTags } from '../../lib/place-tags'
-import { normalizeStreetName, normalizeText } from '../../lib/address-text'
+import { isPermanentlyClosedByOsmTags } from '../../lib/osm/lifecycle'
+import { getPlaceOsmTags } from '../../lib/place/place-tags'
+import { normalizeStreetName, normalizeText } from '../../lib/place/address-text'
 
 /**
  * Gets the priority of a data source

@@ -20,7 +20,7 @@ import { users } from '../../schema/users.schema'
 import {
   encryptIntegrationConfig,
   decryptIntegrationConfig,
-} from '../../lib/integration-encryption'
+} from './core/integration-encryption'
 import { logger, logError } from '../../lib/logger'
 import { getPersonalBlobsByTypePrefix } from '../user/personal-blob.service'
 

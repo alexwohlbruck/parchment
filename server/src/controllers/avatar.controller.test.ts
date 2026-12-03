@@ -5,7 +5,7 @@
 import { describe, test, expect, mock, beforeEach } from 'bun:test'
 import { authMockModule, setAuthUser, resetAuth, TEST_USER } from '../test/auth-mock'
 import { createTestApp, req } from '../test/app'
-import { UnreadableImageError } from '../lib/webp'
+import { UnreadableImageError } from '../lib/image/webp'
 
 const PICTURE = 'https://cdn.test/avatars/u/abc.webp'
 const setAvatar = mock(async (_userId: string, _image: Uint8Array) => PICTURE)

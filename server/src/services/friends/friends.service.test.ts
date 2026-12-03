@@ -47,7 +47,7 @@ mock.module('../federation/federation.service', () => ({
   buildHandle: (alias: string) => `${alias}@parchment.test`,
 }))
 
-mock.module('../../lib/crypto', () => ({
+mock.module('../../lib/federation/handle', () => ({
   parseHandle: (handle: string) => {
     const match = /^([^@]+)@(.+)$/.exec(handle)
     return match ? { alias: match[1], domain: match[2] } : null

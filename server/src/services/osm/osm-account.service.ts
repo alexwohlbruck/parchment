@@ -1,6 +1,6 @@
 import axios from 'axios'
 import { getOsmConfig } from '../../config/osm.config'
-import { APP_USER_AGENT } from '../../lib/constants'
+import { APP_USER_AGENT } from '../../constants/user-agent'
 import { getConfiguredIntegrations } from '../integrations/integrations.service'
 import { IntegrationId } from '../../types/integration.types'
 

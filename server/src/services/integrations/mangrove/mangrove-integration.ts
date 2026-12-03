@@ -9,7 +9,8 @@ import {
   IntegrationCapabilityId,
   IntegrationId,
 } from '../../../types/integration.types'
-import { APP_USER_AGENT, SOURCE } from '../../../lib/constants'
+import { SOURCE } from '../../../constants/sources'
+import { APP_USER_AGENT } from '../../../constants/user-agent'
 
 const API_URL = 'https://api.mangrove.reviews'
 

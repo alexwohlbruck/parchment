@@ -1,6 +1,6 @@
 import type { AttributedValue, Place, Review } from '../../types/place.types'
 import { distance, point } from '@turf/turf'
-import { isOpenAt } from '../opening-hours'
+import { isOpenAt } from '../place/opening-hours'
 import { distanceText } from './distance-text'
 import type { AskUnits } from '../../types/ask.types'
 

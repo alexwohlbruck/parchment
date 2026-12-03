@@ -20,7 +20,7 @@ import {
   SORT_PREFERENCES,
 } from '../types/trip.types'
 import { logError } from '../lib/logger'
-import { i18nPlugin } from '../lib/i18n/plugin'
+import { i18nPlugin } from '../middleware/i18n.middleware'
 
 // Validation schemas for multimodal trip planning
 

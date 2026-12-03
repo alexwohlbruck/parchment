@@ -1,6 +1,7 @@
 import { integrationManager } from '../integrations'
 import { IntegrationId } from '../../types/integration.types'
-import { parseFirmsCsv, EMPTY_FC, type Bbox, type GeoJsonFeatureCollection } from '../../lib/wildfire'
+import { parseFirmsCsv, EMPTY_FC, type GeoJsonFeatureCollection } from '../../lib/environment/firms-csv'
+import { type Bbox } from '../../lib/geo/bbox'
 import type { FeatureCollection } from 'geojson'
 
 const NIFC_PERIMETERS =

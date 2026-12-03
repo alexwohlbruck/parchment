@@ -1,7 +1,7 @@
 import { Elysia, t } from 'elysia'
 import { permissions } from '../../middleware/auth.middleware.js'
 import { PermissionId } from '../../types/auth.types'
-import { i18nPlugin } from '../../lib/i18n/plugin'
+import { i18nPlugin } from '../../middleware/i18n.middleware'
 import type { TranslateFn, TranslationKey } from '../../lib/i18n/i18n.types'
 
 /** `PUT` and `DELETE /:id/archive` for a library resource. */

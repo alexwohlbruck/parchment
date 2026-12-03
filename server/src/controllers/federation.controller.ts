@@ -7,16 +7,16 @@ import {
 import {
   buildServerManifest,
   getSupportedProtocolVersions,
-} from '../lib/server-identity'
+} from '../lib/federation/server-identity'
 import {
   verifyInboundRequest,
   getOurServerId,
 } from '../services/federation/federation-auth.service'
-import { canonicalJsonStringify } from '../lib/federation-canonical'
-import { parseHandle } from '../lib/crypto'
+import { canonicalJsonStringify } from '../lib/federation/canonical-message'
+import { parseHandle } from '../lib/federation/handle'
 import { logger } from '../lib/logger'
 import { federationRateLimit } from '../middleware/rate-limit.middleware'
-import { i18nPlugin } from '../lib/i18n/plugin'
+import { i18nPlugin } from '../middleware/i18n.middleware'
 
 const app = new Elysia().use(i18nPlugin)
 

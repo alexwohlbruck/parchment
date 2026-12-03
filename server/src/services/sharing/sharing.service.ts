@@ -25,7 +25,7 @@ import {
   sendFederationMessage,
   buildHandle,
 } from '../federation/federation.service'
-import { parseHandle } from '../../lib/crypto'
+import { parseHandle } from '../../lib/federation/handle'
 import { publish } from '../realtime/event-bus.service'
 import { isFriend } from '../friends/friends.service'
 import { logError } from '../../lib/logger'
@@ -557,7 +557,7 @@ async function sendShareToRemote(
       return false
     }
 
-    const { getProtocolVersion } = await import('../../lib/server-identity')
+    const { getProtocolVersion } = await import('../../lib/federation/server-identity')
 
     // Forward the envelope verbatim. The nonce + timestamp the client signed
     // over MUST be the same values sent on the wire — the remote peer

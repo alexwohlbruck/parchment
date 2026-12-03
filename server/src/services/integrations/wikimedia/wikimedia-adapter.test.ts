@@ -12,7 +12,7 @@
 
 import { describe, test, expect } from 'bun:test'
 import { WikimediaAdapter } from './wikimedia-adapter'
-import { SOURCE } from '../../../lib/constants'
+import { SOURCE } from '../../../constants/sources'
 
 const adapter = new WikimediaAdapter()
 

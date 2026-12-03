@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'bun:test'
 import { adaptMangroveReviews, type BarrelmanReviews } from './barrelman-reviews-adapter'
-import { SOURCE } from '../../../lib/constants'
+import { SOURCE } from '../../../constants/sources'
 
 const SUBJECT = { name: "Amelie's", lat: 35.2271, lng: -80.8431 }
 

@@ -34,7 +34,7 @@ const verifySignature = mock((_canonical: string, _sig: string, _key: string) =>
   return signatureValid
 })
 
-mock.module('../../lib/crypto', () => ({
+mock.module('../../lib/federation/signature', () => ({
   verifySignature,
   MalformedSignatureInputError,
 }))
@@ -44,14 +44,14 @@ const buildServerSignableWrapper = mock((parts: any) => JSON.stringify(parts))
 const hashBody = mock((body: string) => `hash(${body})`)
 const isTimestampFresh = mock((_ts: string, _skew: number) => timestampFresh)
 
-mock.module('../../lib/federation-canonical', () => ({
+mock.module('../../lib/federation/canonical-message', () => ({
   buildServerSignableWrapper,
   hashBody,
   isTimestampFresh,
 }))
 
 const signWithServerKey = mock(async (_canonical: string) => 'our-signature')
-mock.module('../../lib/server-identity', () => ({
+mock.module('../../lib/federation/server-identity', () => ({
   signWithServerKey,
   supportsProtocolVersion: (v: number) => v === 2,
   getProtocolVersion: () => 2,

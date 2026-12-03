@@ -1,6 +1,6 @@
 import type { SpeechCatalog, SpeechRequest } from '../../../types/speech.types'
 import axios from 'axios'
-import { bikeSuitabilityWeight, buildGraphHopperCustomModel, getSnapPreventions } from '../../../lib/graphhopper-custom-model'
+import { bikeSuitabilityWeight, buildGraphHopperCustomModel, getSnapPreventions } from '../../../lib/directions/engines/graphhopper-custom-model'
 import type {
   Integration,
   IntegrationConfig,
@@ -40,7 +40,7 @@ import type {
   UnifiedRoute,
 } from '../../../types/unified-routing.types'
 import { TravelMode } from '../../../types/unified-routing.types'
-import { getLanguageCode, DEFAULT_LANGUAGE, type Language } from '../../../lib/i18n'
+import { getLanguageCode, DEFAULT_LANGUAGE, type Language } from '../../../lib/i18n/languages'
 import { BarrelmanGraphHopperAdapter } from './barrelman-graphhopper-adapter'
 import type {
   Place,
@@ -52,19 +52,20 @@ import type {
   TransitLineRef,
   TransitStopRef,
 } from '../../../types/place.types'
-import { SOURCE } from '../../../lib/constants'
+import { SOURCE } from '../../../constants/sources'
 import { logWarn } from '../../../lib/logger'
-import { matchTags, type GeometryType } from '../../../lib/osm-presets'
-import { buildPlaceIcon } from '../../../lib/place-categories'
-import { getPlaceType, getLocalizedName } from '../../../lib/place.utils'
-import { parseOsmHours } from '../../../lib/hours.utils'
-import { isPermanentlyClosedByOsmTags } from '../../../lib/osm-lifecycle'
-import { TransitGate, TransitPriority } from '../../../lib/transit/transit-gate'
+import { matchTags, type GeometryType } from '../../../lib/osm/osm-presets'
+import { buildPlaceIcon } from '../../../lib/category/place-categories'
+import { getLocalizedName } from '../../../lib/place/localized-name'
+import { getPlaceType } from '../../../lib/place/place-type'
+import { parseOsmHours } from '../../../lib/place/osm-hours'
+import { isPermanentlyClosedByOsmTags } from '../../../lib/osm/lifecycle'
+import { TransitGate, TransitPriority } from '../../../lib/transit/request-gate'
 import type { StopBoard } from '../../../lib/transit/route-options'
 import { getTimezone } from '../../../lib/timezone'
-import { transitLineSubtitle, transitModeLabel, transitStopLabel } from '../../../lib/transit-mode-label'
-import { peliasLayerLabel } from '../../../lib/place-type-label'
-import { rankCodesByProximity } from '../../../lib/barrelman-search-rank'
+import { transitLineSubtitle, transitModeLabel, transitStopLabel } from '../../../lib/transit/mode-label'
+import { peliasLayerLabel } from '../../../lib/place/admin-division-label'
+import { rankCodesByProximity } from '../../../lib/search/barrelman-search-rank'
 import { streetHints } from '../../../lib/directions/street-hint'
 import { adaptMangroveReviews, type BarrelmanReviews } from './barrelman-reviews-adapter'
 

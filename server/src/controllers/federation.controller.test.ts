@@ -35,7 +35,7 @@ mock.module('../services/federation/federation-auth.service', () => ({
   getOurServerId: () => 'parchment.test',
 }))
 
-mock.module('../lib/server-identity', () => ({
+mock.module('../lib/federation/server-identity', () => ({
   buildServerManifest: (serverId: string) => ({
     server_id: serverId,
     public_key: 'server-pk',

@@ -155,7 +155,7 @@ mock.module('../services/federation/federation.service', () => ({
   getServerDomain: () => 'parchment.test',
 }))
 
-mock.module('../lib/crypto', () => ({
+mock.module('../lib/federation/handle', () => ({
   isValidAlias: (alias: string) => /^[a-zA-Z0-9_]{3,30}$/.test(alias),
 }))
 

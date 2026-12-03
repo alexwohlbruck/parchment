@@ -21,7 +21,7 @@ import { logError } from '../lib/logger'
 import { ESRI_TILE_HOST } from '../services/integrations/esri/esri-integration'
 import { permissions } from '../middleware/auth.middleware'
 import { PermissionId } from '../types/auth.types'
-import { GOOGLE_3D_TILES, UpstreamBudget, UpstreamBudgetExceeded, spendUpstream } from '../lib/upstream-budget'
+import { GOOGLE_3D_TILES, UpstreamBudget, UpstreamBudgetExceeded, spendUpstream } from '../services/integrations/core/upstream-budget'
 
 const app = new Elysia({ prefix: '/proxy' })
 

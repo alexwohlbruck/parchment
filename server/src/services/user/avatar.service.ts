@@ -7,7 +7,7 @@ import { storage as storageConfig } from '../../config/storage.config'
 import { blobStore, keyFromUrl, publicUrl } from '../storage/storage.service'
 import { updateUserDisplayProfile } from './user.service'
 import { logger } from '../../lib/logger'
-import { toWebp } from '../../lib/webp'
+import { toWebp } from '../../lib/image/webp'
 
 export const AVATAR_SIZE = 256
 function avatarPrefix(userId: string) {

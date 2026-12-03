@@ -4,7 +4,7 @@ import { permissions } from '../../middleware/auth.middleware'
 import { PermissionId } from '../../types/auth.types'
 import * as layersService from '../../services/library/layers.service'
 import { LAYER_TYPES, MAP_ENGINES } from '../../schema/layers.schema'
-import { i18nPlugin } from '../../lib/i18n/plugin'
+import { i18nPlugin } from '../../middleware/i18n.middleware'
 
 const app = new Elysia().use(i18nPlugin)
 

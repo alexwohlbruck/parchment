@@ -1,7 +1,7 @@
 import { api } from '@/lib/api'
 import type { LngLat } from '@/types/map.types'
 import type { DockNeed } from '@/lib/guidance/dock-watch'
-import type { DockAlternative } from '@server/lib/dock-alternatives'
+import type { DockAlternative } from '@server/lib/transit/dock-alternatives'
 
 export type { DockAlternative }
 

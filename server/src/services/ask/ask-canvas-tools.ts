@@ -8,7 +8,7 @@ import {
 } from '../library/canvases.service'
 import { getRouteById, setRouteArchived } from '../library/routes.service'
 import { clientOrigin } from '../../config/origins.config'
-import { askCanvasBody, type CanvasArea, type CanvasPlaceGroup, type CanvasRoute } from '../../lib/ask/ask-canvas'
+import { askCanvasBody, type CanvasArea, type CanvasPlaceGroup, type CanvasRoute } from '../../lib/ask/canvas-body'
 import { ISOCHRONE_MODES, type IsochroneMode } from '../../types/isochrone.types'
 import type { RouteBody } from '../../schema/routes.schema'
 import type { CanvasBody } from '../../schema/canvases.schema'

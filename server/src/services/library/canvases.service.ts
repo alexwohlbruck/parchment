@@ -7,7 +7,7 @@ import {
 } from '../../schema/canvases.schema'
 import type { CollectionScheme } from '../../schema/library.schema'
 import { and, eq, desc, getTableColumns, sql } from 'drizzle-orm'
-import { generateId } from '../../util'
+import { generateId } from '../../lib/id'
 import { randomBytes } from 'node:crypto'
 
 /**

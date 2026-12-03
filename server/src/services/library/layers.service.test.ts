@@ -22,7 +22,7 @@ import { createDbMock } from '../../test/db-mock'
 
 const dbMock = createDbMock()
 mock.module('../../db', () => ({ db: dbMock.db }))
-mock.module('../../util', () => ({ generateId: () => 'generated-id' }))
+mock.module('../../lib/id', () => ({ generateId: () => 'generated-id' }))
 
 const {
   getLayers,

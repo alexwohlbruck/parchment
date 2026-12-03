@@ -12,12 +12,9 @@ import {
   BookmarkCollection,
   NewBookmarkCollection,
 } from '../../types/library.types'
-import { generateId } from '../../util'
-import {
-  createSelectFieldsWithGeometry,
-  createPointFromCoordinates,
-} from '../../util/geometry-conversion'
-import { createBookmarkSearchCondition } from '../../util/text-search.util'
+import { generateId } from '../../lib/id'
+import { createSelectFieldsWithGeometry, createPointFromCoordinates } from './geometry-sql'
+import { createBookmarkSearchCondition } from './text-search'
 import { emit } from '../realtime/emit'
 import { logWarn } from '../../lib/logger'
 import { grantsLocalAccess, writableCollectionIds } from '../sharing/sharing.service'

@@ -4,7 +4,7 @@ import { transitRoutingService } from './transit-routing.service'
 import { TransitPriority } from '../../lib/transit/request-gate'
 import { MemoCache } from '../../lib/memo-cache'
 import { logWarn } from '../../lib/logger'
-import { metersBetween } from '../../util/geometry-conversion'
+import { metersBetween } from '../../lib/geo/distance'
 import {
   type EstimateMode,
   type ModeEstimates,

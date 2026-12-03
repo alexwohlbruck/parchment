@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm'
 import { db } from '../../db'
 import { users } from '../../schema/users.schema'
 import { oauthAuthorizationCodes, oauthClients } from '../../schema/oauth.schema'
-import { generateId } from '../../util'
+import { generateId } from '../../lib/id'
 import { s256Challenge } from '../../lib/auth/pkce'
 import { authenticateAccessToken } from './access-token.service'
 import {

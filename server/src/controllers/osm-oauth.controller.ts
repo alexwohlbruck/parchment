@@ -14,7 +14,7 @@ import {
 } from '../services/integrations/integrations.service'
 import { IntegrationId } from '../types/integration.types'
 import { getOsmConfig, type OsmConfig } from '../config/osm.config'
-import { generateId } from '../util'
+import { generateId } from '../lib/id'
 import { logError } from '../lib/logger'
 import { i18nPlugin } from '../middleware/i18n.middleware'
 

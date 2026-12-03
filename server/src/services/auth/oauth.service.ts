@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { db } from '../../db'
-import { generateId } from '../../util'
+import { generateId } from '../../lib/id'
 import { origins } from '../../config'
 import {
   oauthAuthorizationCodes,

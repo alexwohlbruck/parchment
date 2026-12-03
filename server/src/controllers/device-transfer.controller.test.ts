@@ -15,7 +15,7 @@ import { createTestApp, req } from '../test/app'
 
 const dbMock = createDbMock()
 mock.module('../db', () => ({ db: dbMock.db }))
-mock.module('../util', () => ({ generateId: () => 'session-generated' }))
+mock.module('../lib/id', () => ({ generateId: () => 'session-generated' }))
 mock.module('../middleware/auth.middleware', () => authMockModule())
 
 const deviceTransfer = (await import('./device-transfer.controller')).default

@@ -29,7 +29,7 @@ import type {
 } from '../../../types/graphhopper.types'
 import { logError, logWarn, logger } from '../../../lib/logger'
 import { graphHopperSigns } from '../../../lib/directions/engines/graphhopper-signs'
-import { metersBetween } from '../../../util/geometry-conversion'
+import { metersBetween } from '../../../lib/geo/distance'
 import { streetHints } from '../../../lib/directions/street-hint'
 
 /**

@@ -3,8 +3,8 @@ import { db } from '../db'
 import { permissions as permissionsSchema } from '../schema/permissions.schema'
 import { roles as rolesSchema } from '../schema/roles.schema'
 import { roleToPermissions } from '../schema/roles-permissions.schema'
-import { permissions } from './permissions'
-import { roles } from './roles'
+import { permissions } from '../constants/permissions'
+import { roles } from '../constants/roles'
 
 /**
  * Idempotent sync of code-defined permissions and roles to the database.

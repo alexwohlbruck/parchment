@@ -124,7 +124,7 @@ mock.module('@simplewebauthn/server', () => ({
   verifyRegistrationResponse: mock(async () => ({ verified: true })),
 }))
 
-mock.module('../util', () => ({ generateId: () => 'generated-id' }))
+mock.module('../lib/id', () => ({ generateId: () => 'generated-id' }))
 const { publicSessionId } = await import('../lib/auth/public-session-id')
 mock.module('../lib/auth/passkey-aaguid', () => ({
   passkeyNameFromAAGUID: () => 'iCloud Keychain',

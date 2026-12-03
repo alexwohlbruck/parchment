@@ -15,7 +15,7 @@ import type { Place } from '../../../types/place.types'
 import { OverpassAdapter } from './overpass-adapter'
 import { SOURCE } from '../../../constants/sources'
 import { APP_USER_AGENT } from '../../../constants/user-agent'
-import { calculateOSMCenter } from '../../../util/geometry-conversion'
+import { calculateOSMCenter } from './osm-element-center'
 import { logError, logger } from '../../../lib/logger'
 import type { Language } from '../../../lib/i18n/languages'
 

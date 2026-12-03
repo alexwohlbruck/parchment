@@ -17,7 +17,7 @@ import { getRoutingMode } from '../../lib/directions/vehicle-routing-mode'
 
 const dbMock = createDbMock()
 mock.module('../../db', () => ({ db: dbMock.db }))
-mock.module('../../util', () => ({ generateId: () => 'new-vehicle-id' }))
+mock.module('../../lib/id', () => ({ generateId: () => 'new-vehicle-id' }))
 
 const {
   getUserVehicles,

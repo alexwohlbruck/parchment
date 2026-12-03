@@ -19,7 +19,7 @@ import { layers } from '../../schema/layers.schema'
 import { routes } from '../../schema/routes.schema'
 import { canvases } from '../../schema/canvases.schema'
 import { users } from '../../schema/users.schema'
-import { generateId } from '../../util'
+import { generateId } from '../../lib/id'
 import {
   isLocalHandle,
   sendFederationMessage,

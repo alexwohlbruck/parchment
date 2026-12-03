@@ -11,7 +11,7 @@ import { db } from '../../db'
 import { users } from '../../schema/users.schema'
 import { getOrCreateUserPreferences, updateUserPreferences } from './user-preferences.service'
 import { toPreferencesResponse } from '../../lib/user/user-preferences'
-import { generateId } from '../../util'
+import { generateId } from '../../lib/id'
 
 const RUN_SUFFIX = Math.random().toString(36).slice(2, 8)
 let userId = ''

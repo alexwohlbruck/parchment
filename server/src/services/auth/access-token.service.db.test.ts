@@ -4,7 +4,7 @@ import { db } from '../../db'
 import { users } from '../../schema/users.schema'
 import { accessTokens } from '../../schema/access-tokens.schema'
 import { oauthClients } from '../../schema/oauth.schema'
-import { generateId } from '../../util'
+import { generateId } from '../../lib/id'
 import { hashSecret } from '../../lib/auth/secret-hash'
 import {
   authenticateAccessToken,

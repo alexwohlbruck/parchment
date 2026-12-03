@@ -16,7 +16,7 @@ import {
   NewEncryptedLocation,
 } from '../../schema/location.schema'
 import { friendships } from '../../schema/friendships.schema'
-import { generateId } from '../../util'
+import { generateId } from '../../lib/id'
 import { buildHandle } from '../federation/federation.service'
 import { emit } from '../realtime/emit'
 import { users } from '../../schema/users.schema'

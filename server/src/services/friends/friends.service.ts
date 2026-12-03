@@ -23,7 +23,7 @@ import {
 } from '../federation/federation.service'
 import { getUserHandle, getUserIdentity } from '../user/user.service'
 import { parseHandle } from '../../lib/federation/handle'
-import { generateId } from '../../util'
+import { generateId } from '../../lib/id'
 import { emit } from '../realtime/emit'
 import { shares, incomingShares } from '../../schema/shares.schema'
 import { pendingRevocations } from '../../schema/pending-revocations.schema'

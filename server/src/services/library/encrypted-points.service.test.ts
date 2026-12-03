@@ -15,7 +15,7 @@ import { createDbMock } from '../../test/db-mock'
 
 const dbMock = createDbMock()
 mock.module('../../db', () => ({ db: dbMock.db }))
-mock.module('../../util', () => ({ generateId: () => 'new-point-id' }))
+mock.module('../../lib/id', () => ({ generateId: () => 'new-point-id' }))
 
 const emitCollection = mock(async (..._args: unknown[]) => undefined)
 mock.module('../realtime/emit', () => ({

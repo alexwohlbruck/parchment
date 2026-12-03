@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'bun:test'
-import { permissions } from './permissions'
-import { roles } from './roles'
+import { permissions } from '../constants/permissions'
+import { roles } from '../constants/roles'
 import { PermissionId } from '../types/auth.types'
 
 /**

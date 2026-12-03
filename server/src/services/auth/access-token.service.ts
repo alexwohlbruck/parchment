@@ -1,6 +1,6 @@
 import { and, desc, eq, or, gt } from 'drizzle-orm'
 import { db } from '../../db'
-import { generateId } from '../../util'
+import { generateId } from '../../lib/id'
 import { accessTokens, type AccessToken } from '../../schema/access-tokens.schema'
 import { generateSecret, hashSecret } from '../../lib/auth/secret-hash'
 import { isTokenScope } from '../../lib/auth/token-scopes'

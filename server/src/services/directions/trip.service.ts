@@ -48,7 +48,7 @@ import {
 } from '../../lib/transit/entrance-choice'
 import { chosenEntrance, entranceRef, entranceWaypointLabel } from '../../lib/transit/entrance-ref'
 import type { StationEntrance } from '../../types/integration.types'
-import { metersBetween } from '../../util/geometry-conversion'
+import { metersBetween } from '../../lib/geo/distance'
 import { MemoCache } from '../../lib/memo-cache'
 import { dropDominatedTransitTrips } from '../../lib/directions/dominated-trips'
 import { activeExclusions, dropExcludedTrips } from '../../lib/directions/excluded-modes'

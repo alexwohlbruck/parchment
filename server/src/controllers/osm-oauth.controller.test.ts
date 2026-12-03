@@ -88,7 +88,7 @@ mock.module('../services/integrations/integrations.service', () => ({
   updateIntegration,
 }))
 
-mock.module('../util', () => ({ generateId: () => 'token-id' }))
+mock.module('../lib/id', () => ({ generateId: () => 'token-id' }))
 mock.module('../lib/logger', () => ({
   logger: { info: () => {}, warn: () => {}, debug: () => {}, error: () => {} },
   logError: () => {},

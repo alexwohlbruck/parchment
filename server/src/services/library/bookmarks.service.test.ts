@@ -21,14 +21,14 @@ import { createDbMock } from '../../test/db-mock'
 
 const dbMock = createDbMock()
 mock.module('../../db', () => ({ db: dbMock.db }))
-mock.module('../../util', () => ({ generateId: () => 'new-bookmark-id' }))
+mock.module('../../lib/id', () => ({ generateId: () => 'new-bookmark-id' }))
 
-mock.module('../../util/geometry-conversion', () => ({
+mock.module('./geometry-sql', () => ({
   createSelectFieldsWithGeometry: () => ({}),
   createPointFromCoordinates: (lat: number, lng: number) => `POINT(${lng} ${lat})`,
 }))
 
-mock.module('../../util/text-search.util', () => ({
+mock.module('./text-search', () => ({
   createBookmarkSearchCondition: (..._args: unknown[]) => 'search-condition',
 }))
 

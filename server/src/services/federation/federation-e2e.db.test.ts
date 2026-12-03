@@ -47,7 +47,7 @@ import {
   federatedServerKeys,
   federationNonces,
 } from '../../schema/federation.schema'
-import { generateId } from '../../util'
+import { generateId } from '../../lib/id'
 
 // ---------------------------------------------------------------------------
 // Test topology
@@ -160,7 +160,7 @@ function startServerA() {
 let bProc: ReturnType<typeof Bun.spawn> | null = null
 
 async function startServerB() {
-  bProc = Bun.spawn(['bun', 'src/test-federation-server.ts'], {
+  bProc = Bun.spawn(['bun', 'src/test/federation-server.ts'], {
     env: {
       ...process.env,
       NODE_ENV: 'test',

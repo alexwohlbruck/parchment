@@ -14,7 +14,7 @@ import type {
   RouteLanes,
   RouteLanesRequest,
 } from '../../types/unified-routing.types'
-import { metersBetween } from '../../util/geometry-conversion'
+import { metersBetween } from '../geo/distance'
 
 export interface LanedSegment {
   mode: string

@@ -12,7 +12,7 @@ import { matchTags } from '../../../lib/osm/osm-presets'
 import { buildPlaceIcon } from '../../../lib/category/place-categories'
 import { parseOpeningHours } from '../../../lib/place/opening-hours'
 import { isPermanentlyClosedByOsmTags } from '../../../lib/osm/lifecycle'
-import { calculateOSMCenter } from '../../../util/geometry-conversion'
+import { calculateOSMCenter } from './osm-element-center'
 import { createTransitInfo } from '../../../lib/transit/stop-tags'
 import { DEFAULT_LANGUAGE, type Language } from '../../../lib/i18n/languages'
 

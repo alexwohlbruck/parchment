@@ -5,7 +5,7 @@ import {
   EncryptedPoint,
 } from '../../schema/library.schema'
 import { and, eq } from 'drizzle-orm'
-import { generateId } from '../../util'
+import { generateId } from '../../lib/id'
 import { emit } from '../realtime/emit'
 
 export interface NewEncryptedPointParams {

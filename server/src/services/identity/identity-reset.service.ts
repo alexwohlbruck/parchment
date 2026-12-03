@@ -84,7 +84,7 @@ import { shares, incomingShares } from '../../schema/shares.schema'
 import { friendships } from '../../schema/friendships.schema'
 import { friendInvitations } from '../../schema/friend-invitations.schema'
 import { pendingRevocations } from '../../schema/pending-revocations.schema'
-import { generateId } from '../../util'
+import { generateId } from '../../lib/id'
 
 /**
  * Perform a full reset of the user's encrypted data and identity keys.

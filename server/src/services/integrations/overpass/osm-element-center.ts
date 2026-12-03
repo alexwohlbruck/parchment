@@ -1,27 +1,4 @@
-import { sql, getTableColumns } from 'drizzle-orm'
-import type { Table } from 'drizzle-orm'
 import * as turf from '@turf/turf'
-
-export function createSelectFieldsWithGeometry(
-  table: Table,
-  geometryFieldName: string = 'geometry',
-) {
-  const columns = getTableColumns(table)
-  const { [geometryFieldName]: geometryField, ...otherColumns } = columns
-
-  return {
-    ...otherColumns,
-    lat: sql<number>`ST_Y(${geometryField})`,
-    lng: sql<number>`ST_X(${geometryField})`,
-  } as typeof otherColumns & {
-    lat: ReturnType<typeof sql<number>>
-    lng: ReturnType<typeof sql<number>>
-  }
-}
-
-export function createPointFromCoordinates(lat: number, lng: number) {
-  return sql`ST_GeomFromText(${'POINT(' + lng + ' ' + lat + ')'}, 4326)`
-}
 
 export interface OSMElement {
   type: 'node' | 'way' | 'relation'
@@ -68,11 +45,4 @@ export function calculateOSMCenter(
   }
 
   return null
-}
-
-export function metersBetween(
-  a: { lat: number; lng: number },
-  b: { lat: number; lng: number },
-): number {
-  return turf.distance([a.lng, a.lat], [b.lng, b.lat], { units: 'meters' })
 }

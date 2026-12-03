@@ -181,7 +181,7 @@ function makeFake() {
 const { fake, setFilterUserId, setFilterScheme } = makeFake()
 
 mock.module('../../db', () => ({ db: fake }))
-mock.module('../../util', () => ({ generateId: () => 'mock-id' }))
+mock.module('../../lib/id', () => ({ generateId: () => 'mock-id' }))
 
 // Stub drizzle-orm's `eq` and `or` so the service can chain where-clauses
 // without a real SQL builder. We look at the column's `.name` metadata

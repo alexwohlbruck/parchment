@@ -170,7 +170,7 @@ mock.module('../config/origins.config', () => ({
 mock.module('../lib/logger', () => ({
   logger: { info: () => {}, warn: () => {}, debug: () => {}, error: () => {} },
 }))
-mock.module('../util', () => ({ generateId: () => 'new-user-id' }))
+mock.module('../lib/id', () => ({ generateId: () => 'new-user-id' }))
 mock.module('../middleware/auth.middleware', () => authMockModule())
 
 const userController = (await import('./user.controller')).default

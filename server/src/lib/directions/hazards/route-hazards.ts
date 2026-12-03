@@ -9,7 +9,7 @@ import type {
   RouteHazardKind,
   RouteInstruction,
 } from '../../../types/unified-routing.types'
-import { metersBetween } from '../../../util/geometry-conversion'
+import { metersBetween } from '../../geo/distance'
 
 export interface HazardSegment {
   mode: string

@@ -14,7 +14,7 @@ import { usersToRoles } from '../../schema/users-roles.schema'
 import { AnyPgColumn } from 'drizzle-orm/pg-core'
 import { buildHandle } from '../federation/federation.service'
 import { emit } from '../realtime/emit'
-import { generateId } from '../../util'
+import { generateId } from '../../lib/id'
 import { purgeHandle, repointHandle } from '../identity/handle-references.service'
 
 function lower(email: AnyPgColumn): SQL {

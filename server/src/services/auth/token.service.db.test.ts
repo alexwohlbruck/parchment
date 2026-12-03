@@ -11,7 +11,7 @@ import { eq } from 'drizzle-orm'
 import { db } from '../../db'
 import { users } from '../../schema/users.schema'
 import { tokens } from '../../schema/tokens.schema'
-import { generateId } from '../../util'
+import { generateId } from '../../lib/id'
 import {
   createServerToken,
   validateServerToken,

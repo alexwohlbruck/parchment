@@ -1,7 +1,7 @@
 import { and, desc, eq, sql } from 'drizzle-orm'
 import { db } from '../../db'
 import { savedTrips, type SavedTrip } from '../../schema/saved-trips.schema'
-import { generateId } from '../../util'
+import { generateId } from '../../lib/id'
 
 export interface SavedTripContent {
   metadataEncrypted?: string

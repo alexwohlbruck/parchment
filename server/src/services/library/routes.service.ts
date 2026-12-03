@@ -1,7 +1,7 @@
 import { db } from '../../db'
 import { routes, Route, NewRoute, RouteBody } from '../../schema/routes.schema'
 import { and, eq, desc, sql } from 'drizzle-orm'
-import { generateId } from '../../util'
+import { generateId } from '../../lib/id'
 import { randomBytes } from 'node:crypto'
 
 /**

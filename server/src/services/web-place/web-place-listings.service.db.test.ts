@@ -21,7 +21,7 @@ mock.module('../osm/osm-account.service', () => ({
 const { db } = await import('../../db')
 const { users } = await import('../../schema/users.schema')
 const { webPlaceListings } = await import('../../schema/web-place-listings.schema')
-const { generateId } = await import('../../util')
+const { generateId } = await import('../../lib/id')
 const { listWebPlace, listedWebPlace, resolveWebPlace, noteExpiredListings } = await import('./web-place-listings.service')
 
 const RUN = Math.random().toString(36).slice(2, 8)

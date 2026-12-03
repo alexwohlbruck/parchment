@@ -9,7 +9,7 @@ import { db } from '../../db'
 import { users } from '../../schema/users.schema'
 import { friendships } from '../../schema/friendships.schema'
 import { encryptedLocations, locationSharingConfig } from '../../schema/location.schema'
-import { generateId } from '../../util'
+import { generateId } from '../../lib/id'
 import { buildHandle } from '../federation/federation.service'
 import {
   getEncryptedLocationsFromFriends,

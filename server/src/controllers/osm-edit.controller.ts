@@ -26,7 +26,7 @@ import { IntegrationId } from '../types/integration.enums'
 import type { OverpassIntegration } from '../services/integrations/overpass/overpass-integration'
 import { getOsmConfig } from '../config/osm.config'
 import { logError } from '../lib/logger'
-import { metersBetween } from '../util/geometry-conversion'
+import { metersBetween } from '../lib/geo/distance'
 import { resolveWebPlace } from '../services/web-place/web-place-listings.service'
 import { makeIpRateLimit } from '../middleware/rate-limit.middleware'
 

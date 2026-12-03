@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'bun:test'
-import { metersBetween } from './geometry-conversion'
+import { metersBetween } from './distance'
 
 describe('metersBetween', () => {
   const charlotte = { lat: 35.2271, lng: -80.8431 }

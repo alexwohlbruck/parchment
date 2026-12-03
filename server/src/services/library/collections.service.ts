@@ -19,10 +19,10 @@ import {
   CollectionForUser,
 } from '../../types/library.types'
 import type { CollectionScheme } from '../../schema/library.schema'
-import { generateId } from '../../util'
+import { generateId } from '../../lib/id'
 import { bookmarks as bookmarksSchema } from '../../schema/library.schema'
 import { inArray } from 'drizzle-orm'
-import { createSelectFieldsWithGeometry } from '../../util/geometry-conversion'
+import { createSelectFieldsWithGeometry } from './geometry-sql'
 import { randomBytes } from 'node:crypto'
 
 // Automatically generate bookmark select fields - no manual field listing needed!

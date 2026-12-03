@@ -10,7 +10,7 @@ import type {
   CreateLayerGroupParams,
   ReorderParams,
 } from '../../types/layers.types'
-import { generateId } from '../../util'
+import { generateId } from '../../lib/id'
 
 // ============================================================================
 // USER-OWNED LAYERS (the user's own custom layers)

@@ -16,7 +16,7 @@ import { createDbMock } from '../../test/db-mock'
 
 const dbMock = createDbMock()
 mock.module('../../db', () => ({ db: dbMock.db }))
-mock.module('../../util', () => ({ generateId: () => 'new-user-id' }))
+mock.module('../../lib/id', () => ({ generateId: () => 'new-user-id' }))
 mock.module('../federation/federation.service', () => ({
   buildHandle: (alias: string) => `${alias}@parchment.test`,
 }))

@@ -1,6 +1,6 @@
 import { db } from '../../db'
 import { eq, and, isNull } from 'drizzle-orm'
-import { generateId } from '../../util'
+import { generateId } from '../../lib/id'
 import {
   integrations,
   IntegrationRecord,

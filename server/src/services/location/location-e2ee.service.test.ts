@@ -34,7 +34,7 @@ mock.module('../../db', () => ({
   db: mockDb,
 }))
 
-mock.module('../../util', () => ({
+mock.module('../../lib/id', () => ({
   generateId: () => 'test-id-123',
 }))
 

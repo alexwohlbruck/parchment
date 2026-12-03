@@ -16,7 +16,8 @@
 import { describe, test, expect } from 'bun:test'
 import makiIconNames from '@mapbox/maki/layouts/all.json'
 import presets from '@openstreetmap/id-tagging-schema/dist/presets.min.json'
-import { resolvePresetIcon, resolveIconName, categoryPalette } from './place-categories'
+import { categoryPalette } from '../category/category-palette'
+import { resolvePresetIcon, resolveIconName } from './place-icon'
 
 const MAKI = new Set<string>(makiIconNames as string[])
 const PRESET_IDS = Object.keys(presets as Record<string, unknown>)

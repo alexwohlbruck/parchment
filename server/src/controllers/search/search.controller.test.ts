@@ -59,7 +59,7 @@ mock.module('../../services/search/category.service', () => ({
   categoryService: { loadCategories, getCategoryById },
 }))
 
-mock.module('../../lib/category/place-categories', () => ({
+mock.module('../../lib/category/category-palette', () => ({
   categoryPalette: { food: { color: '#f00', label: 'Food' } },
 }))
 

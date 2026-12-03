@@ -1,5 +1,5 @@
 import { getOsmConfig } from '../../config/osm.config'
-import { normalizeName } from '../../lib/web-place/site-page'
+import { normalizeName } from '../../lib/web-place/name-match'
 import type { LatLng } from '../../types/ask.types'
 import { openOsmNoteTexts, osmAccountToken, postOsmNote } from '../osm/osm-account.service'
 import { mappedNamesake } from './web-place.service'

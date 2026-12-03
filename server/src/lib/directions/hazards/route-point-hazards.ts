@@ -2,7 +2,7 @@
 // against when and where the trip happens. Pure; the call is routingService.getHazards.
 
 import { getPosition } from 'suncalc'
-import { isPremiumHazard } from './route-hazards'
+import { isPremiumHazard } from './premium-hazard'
 import { segmentCountry } from '../route-lanes'
 import type { WeatherOutlook } from '../../../types/integration.types'
 import type {

@@ -1,6 +1,6 @@
 import { splitStreet } from './business-tags'
 import type { SiteBusiness } from './schema-org'
-import { normalizeName } from './site-page'
+import { normalizeName } from './name-match'
 
 /** "215 Union St, Brooklyn, NY 11231" as the site's address shape. */
 export function userAddress(line: string): NonNullable<SiteBusiness['address']> {

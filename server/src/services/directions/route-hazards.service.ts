@@ -1,6 +1,7 @@
 import { routingService } from './routing.service'
 import { getWeatherOutlook } from '../environment/weather-outlook.service'
-import { routeHazards, type HazardSegment } from '../../lib/directions/hazards/route-hazards'
+import { routeHazards } from '../../lib/directions/hazards/route-hazards'
+import { type HazardSegment } from '../../lib/directions/hazards/hazard-path'
 import { isFreezing, needsOutlook, pointHazards, pointHazardsRequest } from '../../lib/directions/hazards/route-point-hazards'
 import type { WeatherOutlook } from '../../types/integration.types'
 import type { RouteHazard, RoutePointHazard, RoutePointHazardsRequest } from '../../types/unified-routing.types'

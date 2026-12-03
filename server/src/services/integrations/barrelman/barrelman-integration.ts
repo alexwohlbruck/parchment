@@ -55,7 +55,7 @@ import type {
 import { SOURCE } from '../../../constants/sources'
 import { logWarn } from '../../../lib/logger'
 import { matchTags, type GeometryType } from '../../../lib/osm/osm-presets'
-import { buildPlaceIcon } from '../../../lib/category/place-categories'
+import { buildPlaceIcon } from '../../../lib/place/place-icon'
 import { getLocalizedName } from '../../../lib/place/localized-name'
 import { getPlaceType } from '../../../lib/place/place-type'
 import { parseOsmHours } from '../../../lib/place/osm-hours'

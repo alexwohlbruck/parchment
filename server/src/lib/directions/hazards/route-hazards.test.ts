@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { isPremiumHazard, routeHazards } from './route-hazards'
+import { routeHazards } from './route-hazards'
+import { isPremiumHazard } from './premium-hazard'
 import type { Coordinate, RouteEdgeSegment } from '../../../types/unified-routing.types'
 
 /** A straight 1 km line north, with optional edge attributes along it. */

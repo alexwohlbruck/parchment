@@ -2,7 +2,7 @@ import { SearchResult, AutocompleteResult } from '../../types/search.types'
 import { Bookmark } from '../../types/library.types'
 import { Place } from '../../types/place.types'
 import { type BrandSummary } from '../../types/integration.types'
-import { resolvePresetIcon } from '../category/place-categories'
+import { resolvePresetIcon } from '../place/place-icon'
 import { hasArrivalPoints } from '../place/arrival-points'
 
 /**

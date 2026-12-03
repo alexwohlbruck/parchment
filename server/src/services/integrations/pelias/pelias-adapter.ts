@@ -8,7 +8,7 @@ import type {
 import { getLocalizedName } from '../../../lib/place/localized-name'
 import { getPlaceType } from '../../../lib/place/place-type'
 import { matchTags } from '../../../lib/osm/osm-presets'
-import { buildPlaceIcon } from '../../../lib/category/place-categories'
+import { buildPlaceIcon } from '../../../lib/place/place-icon'
 import { SOURCE } from '../../../constants/sources'
 import { parseOsmHours } from '../../../lib/place/osm-hours'
 import type { OpeningHoursContext } from '../../../lib/place/opening-hours'

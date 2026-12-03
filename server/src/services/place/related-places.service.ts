@@ -16,7 +16,7 @@ import {
   BarrelmanIntegration,
 } from '../integrations/barrelman/barrelman-integration'
 import { matchTags } from '../../lib/osm/osm-presets'
-import { buildPlaceIcon } from '../../lib/category/place-categories'
+import { buildPlaceIcon } from '../../lib/place/place-icon'
 import { logError, logger } from '../../lib/logger'
 import { scoreAndRankChildren } from '../../lib/place/related-children'
 

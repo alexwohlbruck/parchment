@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'bun:test'
-import { contactLinks, facebookPage, instagramProfile, isListingSite, nameMatch, pageText, sameName, siteNames, typedName } from './site-page'
+import { contactLinks, pageText, siteNames } from './html-text'
+import { nameMatch, sameName, typedName } from './name-match'
+import { facebookPage, instagramProfile, isListingSite } from './listing-site'
 
 describe('isListingSite', () => {
   test.each([

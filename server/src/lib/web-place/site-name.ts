@@ -1,4 +1,4 @@
-import { normalizeName, sameName, typedName } from './site-page'
+import { normalizeName, sameName, typedName } from './name-match'
 
 /**
  * The site's fullest spelling of its name, over the spelling a search was typed with:

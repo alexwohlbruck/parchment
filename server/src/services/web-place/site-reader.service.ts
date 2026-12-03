@@ -30,16 +30,9 @@ import {
   type Claim,
   type FieldSpec,
 } from '../../lib/web-place/preset-schema'
-import {
-  contactLinks,
-  hostOf,
-  pageText,
-  socialPage,
-  siteLinks,
-  siteNames,
-  sameName,
-  typedName,
-} from '../../lib/web-place/site-page'
+import { contactLinks, pageText, siteLinks, siteNames } from '../../lib/web-place/html-text'
+import { sameName, typedName } from '../../lib/web-place/name-match'
+import { hostOf, socialPage } from '../../lib/web-place/listing-site'
 import type { ChatMessage } from '../../types/language-model.types'
 import type { LatLng } from '../../types/ask.types'
 import type { WebPlaceOptions } from './web-place.service'

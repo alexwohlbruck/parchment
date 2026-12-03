@@ -11,7 +11,7 @@ import {
 } from '../../types/integration.types'
 import { OverpassIntegration } from '../../services/integrations/overpass/overpass-integration'
 import { categoryService } from '../../services/search/category.service'
-import { categoryPalette } from '../../lib/category/place-categories'
+import { categoryPalette } from '../../lib/category/category-palette'
 import { getPresetById, getPresetFields } from '../../lib/osm/osm-presets'
 import { logError } from '../../lib/logger'
 import { i18nPlugin } from '../../middleware/i18n.middleware'

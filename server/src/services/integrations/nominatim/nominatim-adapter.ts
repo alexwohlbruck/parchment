@@ -9,7 +9,7 @@ import type {
 import { getLocalizedName } from '../../../lib/place/localized-name'
 import { getPlaceType } from '../../../lib/place/place-type'
 import { matchTags, type GeometryType } from '../../../lib/osm/osm-presets'
-import { buildPlaceIcon } from '../../../lib/category/place-categories'
+import { buildPlaceIcon } from '../../../lib/place/place-icon'
 import { SOURCE } from '../../../constants/sources'
 import { parseOpeningHours } from '../../../lib/place/opening-hours'
 import { isPermanentlyClosedByOsmTags } from '../../../lib/osm/lifecycle'

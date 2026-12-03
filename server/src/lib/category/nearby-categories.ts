@@ -1,6 +1,7 @@
 import type { Place, NearbyCategory, PlaceCategory } from '../../types/place.types'
 import type { CategoryResult } from '../../types/search.types'
-import { getPlaceCategory, resolveIcon } from './place-categories'
+import { getPlaceCategory } from './category-palette'
+import { resolveIcon } from '../place/place-icon'
 
 /** What a category lookup has to supply for a preset. */
 export type NearbyCategoryPreset = Pick<CategoryResult, 'id' | 'name' | 'iconName' | 'iconPack' | 'iconCategory'>

@@ -11,12 +11,8 @@ import { MemoCache } from '../../lib/memo-cache'
 import { matchTags } from '../../lib/osm/osm-presets'
 import { type SiteBusiness } from '../../lib/web-place/schema-org'
 import { addressLine, businessTags, hasCategory, notYetOpenTags } from '../../lib/web-place/business-tags'
-import {
-  hostOf,
-  isListingSite,
-  socialPage,
-  typedName,
-} from '../../lib/web-place/site-page'
+import { typedName } from '../../lib/web-place/name-match'
+import { hostOf, isListingSite, socialPage } from '../../lib/web-place/listing-site'
 import { OverpassAdapter } from '../integrations/overpass/overpass-adapter'
 import { isVacantAddress, replacementTags, sameAddress } from '../../lib/web-place/address-match'
 import { forwardGeocode, reverseGeocode } from '../search/geocoding.service'

@@ -3,7 +3,7 @@ import { SOURCE } from '../../constants/sources'
 import type { LatLng } from '../../types/ask.types'
 import type { Place } from '../../types/place.types'
 import { getPlaceOsmTags, isSignpost } from '../place/place-tags'
-import { nameMatch } from './site-page'
+import { nameMatch } from './name-match'
 
 /**
  * The place named `name` within `maxMeters`. Exact names beat prefixed ones,

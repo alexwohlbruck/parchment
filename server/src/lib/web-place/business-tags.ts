@@ -1,6 +1,6 @@
 import { compactHours, type SiteBusiness } from './schema-org'
 import { BUSINESS_KEYS, isOsmHours, presetTags } from './preset-schema'
-import { facebookPage, instagramProfile } from './site-page'
+import { facebookPage, instagramProfile } from './listing-site'
 
 /** schema.org business types and the OSM tags that say the same thing. */
 export const CATEGORY_TAGS: Record<string, Record<string, string>> = {

@@ -2,6 +2,14 @@
 
 ### Added
 
+### Changed
+
+### Fixed
+
+## [0.28.4] - 2026-12-03
+
+### Added
+
 * Filter search results by hours: open now, open at a time, or open until a time, on any day of the week. Typing it works too: "cafes open until 10pm".
 * Import your saved lists, starred places and Home and Work from Google Maps, or a shared Apple Maps guide, in Account settings.
 * After an import, ask OpenStreetMap mappers to add saved places that aren't on the map yet.

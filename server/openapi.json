@@ -3,7 +3,7 @@
   "info": {
     "title": "Parchment API Docs",
     "description": "Development documentation",
-    "version": "0.1"
+    "version": "0.28.3"
   },
   "tags": [
     {
@@ -97,6 +97,58 @@
     {
       "name": "Weather",
       "description": "Weather data"
+    },
+    {
+      "name": "Environment",
+      "description": "Air quality and wildfire map overlays"
+    },
+    {
+      "name": "OSM",
+      "description": "OpenStreetMap account, presets and edits"
+    },
+    {
+      "name": "Notes",
+      "description": "OpenStreetMap notes"
+    },
+    {
+      "name": "Vehicles",
+      "description": "The user's own cars and bikes"
+    },
+    {
+      "name": "Subscriptions",
+      "description": "Plans, checkout and billing"
+    },
+    {
+      "name": "Speech",
+      "description": "Spoken guidance voices and synthesis"
+    },
+    {
+      "name": "Realtime",
+      "description": "Live event connection and tickets"
+    },
+    {
+      "name": "Public",
+      "description": "Collections, routes and canvases shared by public link"
+    },
+    {
+      "name": "Crypto",
+      "description": "Per-device secrets that wrap the identity seed"
+    },
+    {
+      "name": "WrappedKeys",
+      "description": "Passkey-wrapped copies of the master key"
+    },
+    {
+      "name": "PersonalBlob",
+      "description": "End-to-end encrypted personal data blobs"
+    },
+    {
+      "name": "DeviceTransfer",
+      "description": "Moving an identity to another device"
+    },
+    {
+      "name": "KmRotation",
+      "description": "Master key rotation"
     },
     {
       "name": "Feedback",
@@ -8606,6 +8658,10 @@
           }
         ],
         "operationId": "getEnvironmentTilesAqiByZByXByY",
+        "tags": [
+          "Environment"
+        ],
+        "summary": "Air quality heatmap tile",
         "responses": {
           "200": {}
         }
@@ -8624,6 +8680,10 @@
           }
         ],
         "operationId": "getEnvironmentAir-quality",
+        "tags": [
+          "Environment"
+        ],
+        "summary": "Air quality stations in a bounding box",
         "responses": {
           "200": {}
         }
@@ -8650,6 +8710,10 @@
           }
         ],
         "operationId": "getEnvironmentWildfireHotspots",
+        "tags": [
+          "Environment"
+        ],
+        "summary": "Active fire hotspots in a bounding box",
         "responses": {
           "200": {}
         }
@@ -8668,6 +8732,10 @@
           }
         ],
         "operationId": "getEnvironmentWildfirePerimeters",
+        "tags": [
+          "Environment"
+        ],
+        "summary": "Wildfire perimeters in a bounding box",
         "responses": {
           "200": {}
         }
@@ -8686,6 +8754,10 @@
           }
         ],
         "operationId": "getEnvironmentWildfireSmoke",
+        "tags": [
+          "Environment"
+        ],
+        "summary": "Smoke plumes in a bounding box",
         "responses": {
           "200": {}
         }
@@ -17533,6 +17605,10 @@
           }
         ],
         "operationId": "getLocation-history",
+        "tags": [
+          "Location"
+        ],
+        "summary": "Location history for a time range",
         "responses": {
           "200": {}
         }
@@ -17607,6 +17683,10 @@
           }
         ],
         "operationId": "getLocation-historyPlace",
+        "tags": [
+          "Location"
+        ],
+        "summary": "Visit history for a place",
         "responses": {
           "200": {}
         }
@@ -27423,6 +27503,10 @@
           }
         ],
         "operationId": "getWeather",
+        "tags": [
+          "Weather"
+        ],
+        "summary": "Current weather and air quality at a point",
         "responses": {
           "200": {}
         }

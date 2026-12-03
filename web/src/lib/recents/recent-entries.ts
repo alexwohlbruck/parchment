@@ -1,19 +1,7 @@
-/**
- * Recents kinds.
- *
- * Each entry here is one concrete recents list built on the generic
- * `createRecentsStore` core. To host a new data type, add another instance
- * with its own `blobType` and entry interface — nothing else is required.
- */
-
-import type { PlaceCategory } from '@/types/place.types'
-import type { RouteBulletStyle, RouteDetail } from '@/types/transit.types'
-import { getRouteTypeKey } from '@/lib/transit/route-type'
-import { createRecentsStore } from '@/services/recents/recents-blob.service'
+import type { Place, PlaceCategory } from '@/types/place.types'
+import type { RouteBulletStyle } from '@/types/transit.types'
 import type { IconPack } from '@/types/icon.types'
-
-export { createRecentsStore } from '@/services/recents/recents-blob.service'
-export type { RecentsStore, RecentsStoreConfig } from '@/services/recents/recents-blob.service'
+import { formatAddress } from '@/lib/place/place-details'
 
 /** A committed search — a free-text query, a POI category, or a brand. */
 export interface RecentSearchEntry {
@@ -72,45 +60,38 @@ export function recentSearchIdentity(e: RecentSearchEntry): string {
   return `text:${e.query.trim().toLowerCase()}`
 }
 
-const ROUTE_MODE_ICONS: Record<string, string> = { bus: 'Bus', ferry: 'Ship' }
-
-/**
- * A transit line as a recent place. Its id is the search hit's
- * `transit-route/<feedId>:<routeId>`, so it dedupes with that hit and routes
- * back to the line through `getPlaceRoute`.
- */
-export function transitRouteToRecentPlace(route: RouteDetail): RecentPlaceEntry {
-  const shortName = route.routeShortName?.trim()
-  return {
-    id: `transit-route/${route.feedId}:${route.routeId}`,
-    title: route.routeLongName?.trim() || shortName || route.routeId,
-    subtitle: route.agencyName || undefined,
-    icon: ROUTE_MODE_ICONS[getRouteTypeKey(route.routeType ?? undefined)] ?? 'TrainFront',
-    bullet: shortName
-      ? { label: shortName, color: route.routeColor, textColor: route.routeTextColor }
-      : undefined,
-    at: Date.now(),
-  }
-}
-
 /** Stable identity for a recently-viewed place — the same key space as above. */
 export function recentPlaceIdentity(e: RecentPlaceEntry): string {
   return `place:${e.id}`
 }
 
-/**
- * Recent searches. Keeps the historical `search-history` blob type so existing
- * synced blobs and the K_m rotation orchestrator keep working unchanged.
- */
-export const recentSearches = createRecentsStore<RecentSearchEntry>({
-  blobType: 'search-history',
-  maxEntries: 100,
-  identityOf: recentSearchIdentity,
-})
 
-/** Recently-viewed places. */
-export const recentPlaces = createRecentsStore<RecentPlaceEntry>({
-  blobType: 'recent-places',
-  maxEntries: 100,
-  identityOf: recentPlaceIdentity,
-})
+/** Build a compact recent-place entry from a resolved (possibly partial) place. */
+export function toRecentPlaceEntry(place: Partial<Place>): RecentPlaceEntry | null {
+  if (!place.id) return null
+
+  const named = place.name?.value ?? null
+  const address = formatAddress(place as Place)
+  const center = place.geometry?.value?.center
+  const coordLabel =
+    center && Number.isFinite(center.lat) && Number.isFinite(center.lng)
+      ? `${center.lat.toFixed(4)}, ${center.lng.toFixed(4)}`
+      : undefined
+
+  const title = named || address || coordLabel || 'Location'
+  const subtitle = named
+    ? address || undefined
+    : place.description?.value || undefined
+
+  return {
+    id: place.id,
+    title,
+    subtitle,
+    icon: place.icon?.icon,
+    iconPack: place.icon?.iconPack,
+    category: place.icon?.category,
+    lat: center?.lat,
+    lng: center?.lng,
+    at: Date.now(),
+  }
+}

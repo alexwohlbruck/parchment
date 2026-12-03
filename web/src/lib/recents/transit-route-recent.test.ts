@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vitest'
-import { transitRouteToRecentPlace } from '@/lib/recents'
+import { transitRouteToRecentPlace } from '@/lib/recents/transit-route-recent'
 import { getPlaceRoute } from '@/lib/place/place-route'
 import { AppRoute } from '@/router/app-route'
 import type { RouteDetail } from '@/types/transit.types'

@@ -7,6 +7,7 @@ import type {
   RouteSegment,
   RouteStats,
 } from '@/types/routes.types'
+import { routeTurnarounds } from '@/lib/library/route-turnarounds'
 
 /**
  * Route builder state — the interactive "Create a Custom Route" canvas.
@@ -69,34 +70,7 @@ export const useRouteBuilderStore = defineStore('route-builder', () => {
     return f.lat === l.lat && f.lng === l.lng
   })
 
-  /**
-   * Waypoints where the route reverses direction — the apex of an
-   * out-&-back. Surfaced on the map as Apple-style turnaround badges.
-   * A turn that bends back on itself (≥150°) counts as a reversal.
-   */
-  const turnarounds = computed<
-    Array<{ lat: number; lng: number; index: number }>
-  >(() => {
-    const w = waypoints.value
-    const out: Array<{ lat: number; lng: number; index: number }> = []
-    const vec = (p: RouteWaypoint, q: RouteWaypoint): [number, number] => {
-      const midLat = (((p.lat + q.lat) / 2) * Math.PI) / 180
-      return [(q.lng - p.lng) * Math.cos(midLat), q.lat - p.lat]
-    }
-    const angle = (u: [number, number], v: [number, number]): number => {
-      const mu = Math.hypot(u[0], u[1])
-      const mv = Math.hypot(v[0], v[1])
-      if (!mu || !mv) return 0
-      const c = Math.max(-1, Math.min(1, (u[0] * v[0] + u[1] * v[1]) / (mu * mv)))
-      return (Math.acos(c) * 180) / Math.PI
-    }
-    for (let i = 1; i < w.length - 1; i++) {
-      if (angle(vec(w[i - 1], w[i]), vec(w[i], w[i + 1])) >= 150) {
-        out.push({ lat: w[i].lat, lng: w[i].lng, index: i })
-      }
-    }
-    return out
-  })
+  const turnarounds = computed(() => routeTurnarounds(waypoints.value))
 
   function snapshot(): BuilderSnapshot {
     return {

@@ -1,6 +1,6 @@
 /** Recently viewed places as map markers, minus anything the map already marks. */
 
-import type { RecentPlaceEntry } from '@/lib/recents'
+import type { RecentPlaceEntry } from '@/lib/recents/recent-entries'
 import { isSamePlace, type ExternalIds } from '@/lib/library/external-ids'
 import { placeIdExternalIds } from '@/lib/search/local-search'
 import { markerPaint, type MarkerImageSpec, type PlaceMark } from '@/lib/map-marker'

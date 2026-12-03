@@ -5,7 +5,7 @@ import { useThemeStore } from '@/stores/theme.store'
 import { useRecentsStore } from '@/stores/recents.store'
 import { useAuthStore } from '@/stores/auth.store'
 import { useAppStore } from '@/stores/app.store'
-import { recentPlaceIdentity, recentSearchIdentity } from '@/lib/recents'
+import { recentPlaceIdentity, recentSearchIdentity } from '@/lib/recents/recent-entries'
 import { recentSubtitle } from '@/lib/recents/recent-subtitle'
 import { bulletHex } from '@/lib/transit/transit-bullets'
 import {

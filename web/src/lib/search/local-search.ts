@@ -11,7 +11,7 @@ import { getBookmarkPlaceId } from '@/lib/place/place-route'
 import { everyTokenPrefixes, tokenize } from './tokenize'
 import type { AutocompleteResult } from '@/types/search.types'
 import type { Place } from '@/types/place.types'
-import type { RecentPlaceEntry } from '@/lib/recents'
+import type { RecentPlaceEntry } from '@/lib/recents/recent-entries'
 import type { IconPack } from '@/types/icon.types'
 
 /** The fields search reads from a bookmark or a decrypted e2ee point. */

@@ -25,7 +25,7 @@ import { Card } from '@/components/ui/card'
 
 import { ItemIcon } from '@/components/ui/item-icon'
 import IntegrationHealthDot from '@/components/integration/IntegrationHealthDot.vue'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import type { ThemeColor } from '@/lib/color/theme-color'
 import { recentPlaceIdentity, recentSearchIdentity } from '@/lib/recents'
 import { capitalize } from '@/lib/string'

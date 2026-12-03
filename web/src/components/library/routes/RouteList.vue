@@ -16,7 +16,7 @@ import {
 import { SearchIcon, ArrowUpDownIcon, PlusIcon } from 'lucide-vue-next'
 import RouteCard from '@/components/library/routes/RouteCard.vue'
 import { fuzzyFilter } from '@/lib/fuzzy-filter'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import type { Route } from '@/types/routes.types'
 
 const props = defineProps<{

@@ -18,7 +18,7 @@ import { useFriendLocations } from '@/composables/friends/useFriendLocations'
 import { useE2eeLocationBroadcast } from '@/composables/friends/useE2eeLocationBroadcast'
 import { useMapService } from '@/services/map/map.service'
 import { mapEventBus } from '@/lib/event-bus'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 
 function friendLocationsLayerComposable() {
   const layersStore = useLayersStore()

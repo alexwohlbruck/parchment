@@ -14,7 +14,7 @@ import type {
   DecryptedPoint,
 } from '@/types/library.types'
 import { api } from '@/lib/api'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { getSeed } from '@/lib/identity/key-storage'
 import {
   collectionMetadataOf,

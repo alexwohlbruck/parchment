@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 
 const router = useRouter()

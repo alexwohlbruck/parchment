@@ -1,6 +1,6 @@
 import { Place } from '@/types/place.types'
 import { RouteLocationRaw } from 'vue-router'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 
 /**
  * Parse a place ID string and returns the appropriate route object

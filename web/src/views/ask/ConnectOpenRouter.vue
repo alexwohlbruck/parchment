@@ -5,7 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useOpenRouterConnect } from '@/services/ask/openrouter-connect.service'
 import ErrorMessage from '@/components/ErrorMessage.vue'
 import { Spinner } from '@/components/ui/spinner'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 
 const { t } = useI18n()
 const route = useRoute()

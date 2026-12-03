@@ -32,7 +32,7 @@ import { getRouteBulletLabel } from '@/lib/transit/route-type'
 import PanelLayout from '@/components/sheet/layouts/PanelLayout.vue'
 import SheetPageHeader from '@/components/sheet/SheetPageHeader.vue'
 import { useRouter } from 'vue-router'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { useOpenDeparture } from '@/composables/transit/useOpenDeparture'
 
 /** Past this, a countdown stops being easier to read than a clock time. */

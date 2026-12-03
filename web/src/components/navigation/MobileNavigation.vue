@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch, provide } from 'vue'
 import { useRoute } from 'vue-router'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { useAppStore } from '@/stores/app.store'
 import { Card } from '@/components/ui/card'
 import DashboardHome from '@/components/dashboard/DashboardHome.vue'

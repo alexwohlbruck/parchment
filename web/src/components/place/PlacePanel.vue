@@ -12,7 +12,7 @@ import {
   type Ref,
 } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { LngLat } from 'maplibre-gl'
 import { useDirectionsService } from '@/services/directions/directions.service'
 import type { Place } from '@/types/place.types'

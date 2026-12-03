@@ -7,7 +7,7 @@ import { useVehicleLocationPicker } from '@/composables/transit/useVehicleLocati
 import { useMapService } from '@/services/map/map.service'
 import { VEHICLE_TYPE_LABELS } from '@/lib/transit/vehicle-mode-mapping'
 import type { UserVehicle, VehicleType } from '@/types/trip.types'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import {

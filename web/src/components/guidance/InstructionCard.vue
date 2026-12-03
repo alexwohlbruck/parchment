@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { serializeDirectionsQuery } from '@/lib/directions/directions-url'
 import { secondsToStop, walksToStop } from '@/lib/guidance/transit-progress'
 import { rideCertainty } from '@/lib/guidance/ride-estimator'

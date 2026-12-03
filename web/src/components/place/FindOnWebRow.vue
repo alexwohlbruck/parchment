@@ -2,7 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { GlobeIcon } from 'lucide-vue-next'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { useAskService } from '@/services/ask/ask.service'
 import { isAskOffered } from '@/lib/ask/ask-access'
 

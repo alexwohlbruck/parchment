@@ -63,7 +63,8 @@ import {
   perFeedRegions,
 } from '@/lib/transit/portolan-merged'
 import { addImageDrawer } from '@/lib/map/images/missing-images'
-import router, { AppRoute } from '@/router'
+import router from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { densifyLine } from '@/lib/geo/geo-densify'
 import { distanceToLine } from '@/lib/geo/geo-line'
 import { useLayersStore } from '@/stores/layers/layers.store'

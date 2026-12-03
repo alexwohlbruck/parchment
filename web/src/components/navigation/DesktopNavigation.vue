@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { useI18n } from 'vue-i18n'
 import { toast } from '@/lib/toast'
 import { useCommandStore } from '@/stores/command/command.store'

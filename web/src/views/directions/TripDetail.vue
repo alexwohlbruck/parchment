@@ -41,7 +41,7 @@ import {
   RefreshCwIcon,
   ShareIcon,
 } from 'lucide-vue-next'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { tripSignature } from '@/lib/directions/trip-signature'
 import type { RouteInstruction } from '@/types/directions.types'
 import type { RouteProfileType } from '@/lib/directions/route-profile-colors'

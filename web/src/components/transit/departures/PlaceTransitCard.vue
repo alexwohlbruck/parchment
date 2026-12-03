@@ -35,7 +35,7 @@ import { getRouteBulletLabel } from '@/lib/transit/route-type'
 import StationTransfers from '@/components/transit/departures/StationTransfers.vue'
 import StopDeparturesPage from '@/components/transit/departures/StopDeparturesPage.vue'
 import { useRouter } from 'vue-router'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { useOpenDeparture } from '@/composables/transit/useOpenDeparture'
 
 /** Past this, a countdown stops being easier to read than a clock time. */

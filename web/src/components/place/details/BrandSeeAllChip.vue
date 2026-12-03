@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import type { Place } from '@/types/place.types'
 import { ItemIcon } from '@/components/ui/item-icon'
 import { Chip } from '@/components/ui/chip'

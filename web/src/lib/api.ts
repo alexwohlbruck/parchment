@@ -3,7 +3,8 @@ import { toast } from '@/lib/toast'
 import { useStorage } from '@vueuse/core'
 import { watchEffect } from 'vue'
 import { DEFAULT_SERVER_URL, APP_NAME_SHORT } from '@/lib/app-info'
-import router, { AppRoute } from '@/router'
+import router from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { i18n, storedLocale } from '@/lib/i18n'
 import {
   configureConnectivityProbe,

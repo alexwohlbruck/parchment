@@ -26,7 +26,7 @@ import { boundsWidthKm } from '@/lib/offline/tile-math'
 import { BASEMAP_OPTION_ID, TERRAIN_OPTION_ID } from '@/lib/offline/layer-options'
 import { formatBytes } from '@/lib/offline/format-bytes'
 import { estimatePackageBytes } from '@/lib/offline/offline-packages'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import type { OfflinePackageKind } from '@/types/offline-package.types'
 import type { Bounds, OfflineLayerOption } from '@/types/offline.types'
 

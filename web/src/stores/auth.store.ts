@@ -1,6 +1,6 @@
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { defineStore } from 'pinia'
 import { PermissionId, User } from '@/types/auth.types'
 import { Session } from '@/types/session.types'

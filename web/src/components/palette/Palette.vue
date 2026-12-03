@@ -12,7 +12,7 @@ import { CommandName, useCommandStore } from '@/stores/command/command.store'
 import { useAppStore } from '@/stores/app.store'
 import { useRecentsStore } from '@/stores/recents.store'
 import { HotkeyId } from '@/stores/command/hotkey.store'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import {
   ArgumentType,
   CommandArgumentOption,

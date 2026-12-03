@@ -9,7 +9,7 @@ import { useLayersStore } from '@/stores/layers/layers.store'
 import { availableImagery } from '@/lib/imagery/imagery-stack'
 import { useAuthService } from '@/services/auth/auth.service'
 import { PermissionId } from '@/types/auth.types'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { SettingsItem } from '@/components/settings'
 import { Button } from '@/components/ui/button'
 import {

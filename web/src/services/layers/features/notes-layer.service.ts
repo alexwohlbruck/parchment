@@ -1,6 +1,6 @@
 import { computed, watch, toRaw } from 'vue'
 import { useRouter } from 'vue-router'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { useNotesStore, parseBbox } from '@/stores/notes.store'
 import { useLayersStore } from '@/stores/layers/layers.store'
 import { useNotesService } from '@/services/notes.service'

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { Button } from '@/components/ui/button'
 import { H1, H3, Span } from '@/components/ui/typography'
 import { ArrowLeftIcon } from 'lucide-vue-next'

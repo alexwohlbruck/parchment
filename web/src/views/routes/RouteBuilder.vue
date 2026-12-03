@@ -44,7 +44,7 @@ import { useRouteBuilderService } from '@/services/library/route-builder.service
 import { useRoutesService } from '@/services/library/routes.service'
 import { useMapListener } from '@/composables/map/useMapListener'
 import { useUnits } from '@/composables/useUnits'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import type { RouteMode } from '@/types/routes.types'
 import { formatDurationLong } from '@/lib/time-format'
 import { Spinner } from '@/components/ui/spinner'

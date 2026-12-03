@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, nextTick, watch, computed, defineAsyncComponent, type CSSProperties } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { useResponsive } from '@/composables/useResponsive'
 
 import { TransitionSlide } from '@morev/vue-transitions'

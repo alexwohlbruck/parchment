@@ -9,7 +9,7 @@
 import { createSharedComposable } from '@vueuse/core'
 import { useRouter } from 'vue-router'
 import { mapEventBus } from '@/lib/event-bus'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 
 function trackerLocationsLayerComposable() {
   const router = useRouter()

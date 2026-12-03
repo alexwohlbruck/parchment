@@ -2,7 +2,7 @@
 import { h, ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { ColumnDef } from '@tanstack/vue-table'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { useUserService } from '@/services/auth/user.service'
 import { useAppService } from '@/services/app.service'
 import { useAuthService } from '@/services/auth/auth.service'

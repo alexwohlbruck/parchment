@@ -18,7 +18,7 @@ import AskTripCard from './AskTripCard.vue'
 import AskRouteCard from './AskRouteCard.vue'
 import AskReviewQuotes from './AskReviewQuotes.vue'
 import DirectionsLoading from '@/components/directions/DirectionsLoading.vue'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import type { AskExchange, AskSkill } from '@/types/ask.types'
 import type { Place } from '@/types/place.types'
 

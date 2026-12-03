@@ -5,7 +5,7 @@ import { useRouter } from 'vue-router'
 import { MapPinIcon } from 'lucide-vue-next'
 import TripsList from '@/components/directions/TripsList.vue'
 import { useTripNavigation } from '@/composables/directions/useTripNavigation'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import type { AskTripPlan } from '@/types/ask.types'
 import type { AskStop } from '@/types/ask.types'
 

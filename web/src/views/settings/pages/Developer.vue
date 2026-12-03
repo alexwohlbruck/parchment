@@ -45,7 +45,7 @@ import { useAuthService } from '@/services/auth/auth.service'
 import { useAuthStore } from '@/stores/auth.store'
 import { useAppService } from '@/services/app.service'
 import { useRouter } from 'vue-router'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { User } from '@/types/auth.types'
 import { formatStopwatch } from '@/lib/time-format'
 

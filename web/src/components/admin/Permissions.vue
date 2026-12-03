@@ -6,7 +6,7 @@ import { ColumnDef } from '@tanstack/vue-table'
 import { Permission } from '@/types/auth.types'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 
 import { useUserService } from '@/services/auth/user.service'
 

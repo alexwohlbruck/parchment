@@ -1,5 +1,5 @@
 import { useRouter } from 'vue-router'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import type { FreeMode } from '@/lib/guidance/free-roam'
 

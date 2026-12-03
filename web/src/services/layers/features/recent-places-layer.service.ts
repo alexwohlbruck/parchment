@@ -2,7 +2,7 @@
 
 import { computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import type { MapStrategy } from '@/services/map/strategies/map-strategy'
 import type { Layer } from '@/types/map.types'
 import type { ExternalIds } from '@/lib/library/external-ids'

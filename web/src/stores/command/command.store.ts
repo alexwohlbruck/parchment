@@ -80,7 +80,7 @@ import { COMMON_CATEGORIES } from '@/lib/place/common-categories'
 import { createBrandResultsRoute, createSearchResultsRoute } from '@/lib/search/search-result'
 import { appEventBus } from '@/lib/event-bus'
 
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import ColorCommandArgumentOption from '@/components/palette/custom-items/ColorCommandArgumentOption.vue'
 import { useAskStore } from '@/stores/ask.store'
 import { isAskOffered } from '@/lib/ask/ask-access'

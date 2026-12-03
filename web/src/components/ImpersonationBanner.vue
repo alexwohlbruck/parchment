@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { useAuthStore } from '@/stores/auth.store'
 import { useAuthService } from '@/services/auth/auth.service'
 import { EyeIcon, XIcon } from 'lucide-vue-next'

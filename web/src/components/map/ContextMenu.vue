@@ -64,7 +64,7 @@ import PlaceCategoryIcon from '@/components/place/card/PlaceCategoryIcon.vue'
 import { getPlaceRouteFromExternalIds } from '@/lib/place/place-route'
 import { formatAddress } from '@/lib/place/place-details'
 import type { Place } from '@/types/place.types'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 
 const router = useRouter()
 const route = useRoute()

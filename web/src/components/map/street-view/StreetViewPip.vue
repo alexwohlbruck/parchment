@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { useResponsive } from '@/composables/useResponsive'
 import { Button } from '@/components/ui/button'
 import { Maximize2Icon, XIcon } from 'lucide-vue-next'

@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { MessageCircleQuestionIcon } from 'lucide-vue-next'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { useAskStore } from '@/stores/ask.store'
 import { useAskService } from '@/services/ask/ask.service'
 import { useI18n } from 'vue-i18n'

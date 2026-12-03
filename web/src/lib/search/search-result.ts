@@ -2,7 +2,7 @@ import { capitalize } from '@/lib/string'
 import { Place, type PlaceCategory } from '@/types/place.types'
 import { AutocompleteResult } from '@/types/search.types'
 import { formatAddress } from '@/lib/place/place-details'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 
 /**
  * Get the icon name as a string for use with ItemIcon component

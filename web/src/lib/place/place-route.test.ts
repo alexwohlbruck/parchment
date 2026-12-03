@@ -5,7 +5,7 @@ import {
   getTransitStopRoute,
   getWaypointPlaceRoute,
 } from '@/lib/place/place-route'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 
 describe('getPlaceRouteFromExternalIds', () => {
   it('splits the OSM type out of the id value', () => {

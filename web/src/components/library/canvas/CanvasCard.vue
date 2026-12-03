@@ -26,7 +26,7 @@ import {
   ArchiveIcon,
   ArchiveRestoreIcon,
 } from 'lucide-vue-next'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { useCanvasesService } from '@/services/library/canvases.service'
 import { useCanvasesStore } from '@/stores/library/canvases.store'
 import { useAppService } from '@/services/app.service'

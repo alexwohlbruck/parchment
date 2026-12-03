@@ -26,7 +26,7 @@ import {
 } from '@/lib/friends/share-duration'
 import { formatClock } from '@/lib/directions/trip-display'
 import ShareDurationMenu from '@/components/friends/ShareDurationMenu.vue'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'

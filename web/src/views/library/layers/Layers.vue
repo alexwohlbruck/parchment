@@ -30,7 +30,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { useAppService } from '@/services/app.service'
 import { useLayersStore } from '@/stores/layers/layers.store'
 import Layers from '@/components/library/layers/LayerList.vue'

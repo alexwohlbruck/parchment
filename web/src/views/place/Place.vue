@@ -10,7 +10,7 @@ import { useAbortController } from '@/composables/useAbortController'
 import { useConnectivity } from '@/composables/useConnectivity'
 import Place from '@/components/place/PlacePanel.vue'
 import OffscreenMarkerHint from '@/components/map/markers/OffscreenMarkerHint.vue'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { useRecentsStore } from '@/stores/recents.store'
 
 const route = useRoute()

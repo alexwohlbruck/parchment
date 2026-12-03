@@ -11,7 +11,7 @@ import {
   InfoIcon,
   TriangleAlertIcon,
 } from 'lucide-vue-next'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { useQuickEditService } from '@/services/quick-edit.service'
 import { usePlaceService } from '@/services/place/place.service'
 import { useMapService } from '@/services/map/map.service'

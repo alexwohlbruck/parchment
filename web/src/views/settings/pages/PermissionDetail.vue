@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { useUserService } from '@/services/auth/user.service'
 import { useAuthService } from '@/services/auth/auth.service'
 import { PermissionId } from '@/types/auth.types'

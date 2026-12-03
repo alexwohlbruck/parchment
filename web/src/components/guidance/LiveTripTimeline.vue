@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useResizeObserver } from '@vueuse/core'
+import { useElementVisibility, useResizeObserver } from '@vueuse/core'
 import TripTimeline from '@/components/directions/trip/TripTimeline.vue'
 import TripStrip from '@/components/directions/trip/TripStrip.vue'
 import { useRouteWaypoints } from '@/composables/directions/useRouteWaypoints'
 import { rideStops, type TransitStage } from '@/lib/guidance/transit-progress'
 import { timelineY, type TimelineAnchor } from '@/lib/guidance/timeline-position'
-import { register as registerTick, type Tick } from '@/lib/map/animation-scheduler'
+import { register as registerTick, requestTick, type Tick } from '@/lib/map/animation-scheduler'
 import { guidanceEngine } from '@/services/guidance/guidance-engine.service'
 import { useDirectionsStore } from '@/stores/directions.store'
 import { useGuidanceStore } from '@/stores/guidance.store'
@@ -35,14 +35,23 @@ const waypoints = useRouteWaypoints(() => {
   }
 })
 
-/** Metres into the current leg, in 5 m steps so the cards don't redraw every frame. */
-const progress = computed(() => {
-  const span = guidance.route?.segments[props.current - props.passed]
-  const s = guidance.progress?.puck.s
-  return span && s != null ? Math.max(0, Math.round((s - span.startDistance) / 5) * 5) : null
-})
-
 const root = ref<HTMLElement | null>(null)
+const onScreen = useElementVisibility(root)
+
+/** Metres into the current leg, in 5 m steps so the cards don't redraw every frame; held while the sheet is closed. */
+const progress = ref<number | null>(null)
+watch(
+  () => {
+    if (!onScreen.value) return undefined
+    const span = guidance.route?.segments[props.current - props.passed]
+    const s = guidance.progress?.puck.s
+    return span && s != null ? Math.max(0, Math.round((s - span.startDistance) / 5) * 5) : null
+  },
+  next => {
+    if (next !== undefined) progress.value = next
+  },
+  { immediate: true },
+)
 const puck = ref<HTMLElement | null>(null)
 
 const rides = computed(() => {
@@ -94,6 +103,7 @@ function place(y: number | null) {
 }
 
 const tick: Tick = now => {
+  if (!onScreen.value) return 'done'
   if (!guidanceEngine.frameDue(now)) return guidanceEngine.untilFrame(now)
   const sample = guidanceEngine.sample()
   place(sample ? timelineY(anchors, sample.s) : null)
@@ -102,6 +112,7 @@ const tick: Tick = now => {
 
 useResizeObserver(root, measure)
 watch(rides, measure, { flush: 'post' })
+watch(onScreen, shown => shown && requestTick())
 let unregisterTick: (() => void) | null = null
 onMounted(() => {
   measure()

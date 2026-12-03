@@ -45,7 +45,10 @@ import Kbd from '@/components/ui/kbd/Kbd.vue'
 import { fuzzyFilter, noFilter } from '@/lib/utils'
 import { useTapToFocus } from '@/composables/sheet/useTapToFocus'
 import { TransitionSlide } from '@morev/vue-transitions'
-import { useSettingsIndex } from '@/composables/settings/useSettingsIndex'
+import {
+  useSettingsIndex,
+  type SettingsSearchEntry,
+} from '@/composables/settings/useSettingsIndex'
 import { useSettingsScrollTarget } from '@/composables/settings/useSettingsScrollTarget'
 import { Spinner } from '@/components/ui/spinner'
 import { ASK_OPTION, FULL_SEARCH_OPTION } from '@/services/search-suggestions.service'
@@ -189,8 +192,8 @@ const filteredSettings = computed(() => {
   return searchSettings(query.value, SETTINGS_PALETTE_RESULT_LIMIT)
 })
 
-function onSettingSelected(entry: { to: string; sectionId: string }) {
-  navigateToSection(entry.to, entry.sectionId)
+function onSettingSelected(entry: SettingsSearchEntry) {
+  navigateToSection(entry.to, entry.sectionId, entry.query)
   closePalette()
 }
 
@@ -657,9 +660,7 @@ const filterFunction = computed(() => {
               <div class="flex-1 flex flex-col">
                 <span class="font-semibold">{{ entry.title }}</span>
                 <span class="text-sm text-muted-foreground">
-                  {{ entry.pageTitle
-                  }}<template v-if="entry.level === 'item'">
-                    · {{ entry.sectionTitle }}</template>
+                  {{ entry.subtitle }}
                 </span>
               </div>
             </CommandItem>

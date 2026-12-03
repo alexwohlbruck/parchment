@@ -6,10 +6,13 @@
 * Save trips to your library, under a new Trips tab.
 * Share a trip as a link that opens it exactly as planned, departure included, on any device.
 * Mark a closed business as closed when editing it on OpenStreetMap. It comes off the map, and its building and address stay.
+* Find an integration by name from the settings search or the command palette.
 * Import your saved lists, starred places and Home and Work from Google Maps, or a shared Apple Maps guide, in Account settings.
 * After an import, ask OpenStreetMap mappers to add saved places that aren't on the map yet.
 
 ### Changed
+
+* OSM Notes is back in the map layers menu without adding it from the store first.
 
 ### Fixed
 

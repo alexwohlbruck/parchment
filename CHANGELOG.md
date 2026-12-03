@@ -2,7 +2,11 @@
 
 ### Added
 
+* Filter search results by hours: open now, open at a time, or open until a time, on any day of the week. Typing it works too: "cafes open until 10pm".
+
 ### Changed
+
+* Place cards say when a place closes or next opens, not just "Open now" or "Closed".
 
 ### Fixed
 
@@ -13,13 +17,11 @@
 * Saved places show which collections they're in as small badges on their icon, in recents, search results, lists and trips.
 * Save trips to your library, under a new Trips tab.
 * Share a trip as a link that opens it exactly as planned, departure included, on any device.
-* Filter search results by hours: open now, open at a time, or open until a time, on any day of the week. Typing it works too: "cafes open until 10pm".
 * Mark a closed business as closed when editing it on OpenStreetMap. It comes off the map, and its building and address stay.
 * Find an integration by name from the settings search or the command palette.
 
 ### Changed
 
-* Place cards say when a place closes or next opens, not just "Open now" or "Closed".
 * Navigation uses less battery: the map redraws only as fast as you're moving, and barely at all while you're stopped.
 * Keeping the map open uses less battery: your location dot stops animating when you're still, and its pulse plays 3 times instead of forever.
 * OSM Notes is back in the map layers menu without adding it from the store first.

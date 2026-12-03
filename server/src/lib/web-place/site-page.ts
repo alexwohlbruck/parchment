@@ -252,6 +252,17 @@ export function sameName(a: string, b: string): boolean {
 }
 
 /**
+ * How closely a place's name matches the one we have. A prefix only extends the
+ * name ("Apollo Bagels Cafe"); words in front make another place ("Tom's Coney Island").
+ */
+export function nameMatch(name: string, wanted: string): 'exact' | 'prefix' | null {
+  const [x, y] = [normalizeName(name), normalizeName(wanted)]
+  if (!x || !y) return null
+  if (x === y || squashedName(name) === squashedName(wanted)) return 'exact'
+  return x.startsWith(`${y} `) || y.startsWith(`${x} `) ? 'prefix' : null
+}
+
+/**
  * True when the typed name is the site's name, allowing one misspelled word:
  * "bookie lab bakery" for "Boogie Lab Bakery & Bistro".
  */

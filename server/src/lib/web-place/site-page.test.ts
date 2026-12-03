@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { contactLinks, facebookPage, instagramProfile, isListingSite, pageText, sameName, siteNames, typedName } from './site-page'
+import { contactLinks, facebookPage, instagramProfile, isListingSite, nameMatch, pageText, sameName, siteNames, typedName } from './site-page'
 
 describe('isListingSite', () => {
   test.each([
@@ -90,6 +90,19 @@ describe('sameName', () => {
     ['', 'Anything', false],
   ])('%s / %s', (a, b, same) => {
     expect(sameName(a, b)).toBe(same)
+  })
+})
+
+describe('nameMatch', () => {
+  test.each([
+    ['Coney Island', 'Coney Island', 'exact'],
+    ['The Crêpe Shop', 'Crepe Shop', 'exact'],
+    ['Apollo Bagels Cafe', 'Apollo Bagels', 'exact'],
+    ["Joe's Pizza Brooklyn", "Joe's Pizza", 'prefix'],
+    ["Tom's Coney Island", 'Coney Island', null],
+    ['', 'Anything', null],
+  ] as const)('%s / %s', (name, wanted, match) => {
+    expect(nameMatch(name, wanted)).toBe(match)
   })
 })
 

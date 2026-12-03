@@ -10,11 +10,9 @@ import type {
   ResolvedCandidate,
 } from '../../types/library-import.types'
 import { integrationManager } from '../integrations'
-import { mappedNamesake } from '../web-place.service'
+import { closestNamesake, mappedNamesake } from '../web-place.service'
 import { lookupPlacesByNameAndLocation } from '../place.service'
 import { SOURCE } from '../../lib/constants'
-import { sameName } from '../../lib/web-place/site-page'
-import { distance } from '@turf/turf'
 import { noteUnmappedPlace, type UnmappedNoteOutcome } from '../unmapped-notes.service'
 import { AppleGuideError, isAppleGuideHost, readGuidePage } from '../../lib/library-import/apple-guide'
 
@@ -120,17 +118,12 @@ async function matchToOsm(located: Located, language?: Language): Promise<{ stat
   }
 }
 
-/** The closest OSM place to `bias` with exactly this name, for an entry with no location of its own. */
+/** The closest OSM place to `bias` with this name, for an entry with no location of its own. */
 async function guessByName(name: string, bias: LatLng, language?: Language): Promise<ImportedPlace | null> {
-  const results = await lookupPlacesByNameAndLocation(name, bias, { radius: GUESS_RADIUS_M, language })
-  const named = results.flatMap((place) => {
-    const center = place.geometry?.value?.center
-    return place.externalIds?.[SOURCE.OSM] && place.name.value && sameName(place.name.value, name) && center
-      ? [{ place, center, meters: distance([bias.lng, bias.lat], [center.lng, center.lat], { units: 'meters' }) }]
-      : []
-  })
-  const closest = named.sort((a, b) => a.meters - b.meters)[0]
-  return closest && closest.meters <= GUESS_RADIUS_M ? osmPlace(closest.place, closest.center, null) : null
+  const results = await lookupPlacesByNameAndLocation(name, bias, { radius: GUESS_RADIUS_M, onlySources: [SOURCE.OSM], language })
+  const place = closestNamesake(results, name, bias, GUESS_RADIUS_M)
+  const center = place?.geometry?.value?.center
+  return place && center ? osmPlace(place, center, null) : null
 }
 
 /**

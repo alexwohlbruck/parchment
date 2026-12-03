@@ -30,6 +30,7 @@ import {
   siteLinks,
   siteNames,
   sameName,
+  nameMatch,
   normalizeName,
   typedName,
 } from '../lib/web-place/site-page'
@@ -751,19 +752,23 @@ function formerName(tags: Record<string, string>): string | undefined {
 export async function mappedNamesake(name: string, center: LatLng, options: WebPlaceOptions): Promise<Place | undefined> {
   const results = await lookupPlacesByNameAndLocation(name, center, {
     radius: SAME_PLACE_M,
+    onlySources: [SOURCE.OSM],
     language: options.language,
     signal: options.signal,
   })
-  return results.find((place) => {
+  return closestNamesake(results, name, center, SAME_PLACE_M)
+}
+
+/** The mapped place named `name` within `maxMeters`: exact names before prefixed ones, then the closest. */
+export function closestNamesake(places: Place[], name: string, center: LatLng, maxMeters: number): Place | undefined {
+  const ranked = places.flatMap((place) => {
     const at = place.geometry?.value?.center
-    return (
-      place.externalIds?.[SOURCE.OSM] &&
-      place.name.value &&
-      sameName(place.name.value, name) &&
-      at &&
-      distance([center.lng, center.lat], [at.lng, at.lat], { units: 'meters' }) <= SAME_PLACE_M
-    )
+    const match = place.name.value ? nameMatch(place.name.value, name) : null
+    if (!place.externalIds?.[SOURCE.OSM] || !match || !at) return []
+    const meters = distance([center.lng, center.lat], [at.lng, at.lat], { units: 'meters' })
+    return meters <= maxMeters ? [{ place, rank: match === 'exact' ? 0 : 1, meters }] : []
   })
+  return ranked.sort((a, b) => a.rank - b.rank || a.meters - b.meters)[0]?.place
 }
 
 function siteRoot(url: string): string {

@@ -234,6 +234,8 @@ export async function lookupPlacesByNameAndLocation(
     autocomplete?: boolean
     radius?: number
     sourceBlacklist?: Source[]
+    /** Only ask integrations that serve one of these sources. */
+    onlySources?: Source[]
     userId?: User['id']
     language?: Language
     /** Aborts the upstream provider request when the client disconnects. */
@@ -244,6 +246,7 @@ export async function lookupPlacesByNameAndLocation(
     const {
       radius = 500,
       sourceBlacklist = [],
+      onlySources,
       autocomplete = false,
       language,
       signal,
@@ -260,8 +263,9 @@ export async function lookupPlacesByNameAndLocation(
         const integration =
           integrationManager.getCachedIntegrationInstance(integrationRecord)
         // Filter out integrations whose sources are in the blacklist
-        return !integration?.sources?.some((source: Source) =>
-          sourceBlacklist.includes(source),
+        return (
+          !integration?.sources?.some((source: Source) => sourceBlacklist.includes(source)) &&
+          (!onlySources || integration?.sources?.some((source: Source) => onlySources.includes(source)))
         )
       })
 

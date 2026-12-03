@@ -124,7 +124,7 @@ app.post(
     try {
       const request: TripRequest = {
         language,
-        waypoints: body.waypoints.map((wp, index) => ({
+        waypoints: body.waypoints.map((wp) => ({
           location: {
             lat: wp.location.lat,
             lng: wp.location.lng,

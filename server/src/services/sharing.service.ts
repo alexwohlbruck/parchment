@@ -73,7 +73,6 @@ export class DuplicateShareError extends Error {
   }
 }
 
-/** Thrown when a cross-server share could not be delivered to the peer. */
 export class NotFriendsError extends Error {
   constructor() {
     super('Resources can only be shared with accepted friends')
@@ -81,6 +80,7 @@ export class NotFriendsError extends Error {
   }
 }
 
+/** Thrown when a cross-server share could not be delivered to the peer. */
 export class RemoteShareDeliveryError extends Error {
   constructor() {
     super('Could not deliver the share to the recipient\'s server')
@@ -621,7 +621,6 @@ export async function handleIncomingResourceShare(
   role?: ShareRole,
 ): Promise<{ success: boolean; error?: string }> {
   const { getLocalUserIdByAlias } = await import('./user.service')
-  const { isFriend } = await import('./friends.service')
 
   const localUserId = await getLocalUserIdByAlias(recipientAlias)
   if (!localUserId) {

@@ -1086,7 +1086,6 @@ export async function lookupEnrichedPlaceByCoordinates(
       const step2Start = Date.now()
       
       // Fetch from Geoapify to get OSM ID
-      const { IntegrationId, IntegrationCapabilityId } = await import('../types/integration.enums.js')
       const geoapifyRecords = integrationManager
         .getConfiguredIntegrationsByCapability(IntegrationCapabilityId.PLACE_INFO)
         .filter((int) => int.integrationId === IntegrationId.GEOAPIFY)

@@ -249,19 +249,6 @@ export class CategoryService {
         let localizedName =
           presetTranslations[presetId]?.name || preset.name || presetId
 
-        // Fallback name handling for nested presets
-        if (!localizedName && presetId.includes('/')) {
-          const parts = presetId.split('/')
-          if (parts.length === 3) {
-            const parentName =
-              presetTranslations[`${parts[0]}/${parts[1]}`]?.name
-            const categoryName = presetTranslations[parts[0]]?.name
-            localizedName = parentName || categoryName || presetId
-          } else if (parts.length === 2) {
-            localizedName = presetTranslations[parts[0]]?.name || presetId
-          }
-        }
-
         // Build aliases from various sources
         const aliases: string[] = []
 
@@ -550,17 +537,6 @@ export class CategoryService {
       labelCache.set(categories, labels)
     }
     return labels
-  }
-
-  /**
-   * Clear category cache (useful for testing or language changes)
-   */
-  clearCategoryCache(language?: Language): void {
-    if (language) {
-      categoryCache.delete(language)
-    } else {
-      categoryCache.clear()
-    }
   }
 
   /**

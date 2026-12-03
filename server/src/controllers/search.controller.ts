@@ -23,7 +23,7 @@ const searchRouter = new Elysia({ prefix: '/search' })
 
   .get(
     '/',
-    async ({ query, user, language, status, request }) => {
+    async ({ query, user, language, request }) => {
       const {
         q: searchQuery = '',
         lat,

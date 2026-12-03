@@ -311,7 +311,6 @@ app.group('/passkeys', (app) => {
         set,
         headers,
         status,
-        request,
         t,
       }) => {
         if (!challenge.value) {
@@ -395,7 +394,7 @@ app.group('/passkeys', (app) => {
 
   app.use(requireAuth).get(
     '/',
-    async ({ user, set }) => {
+    async ({ user }) => {
       return db.select().from(passkeys).where(eq(passkeys.userId, user.id))
     },
     {

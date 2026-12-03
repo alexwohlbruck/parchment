@@ -496,10 +496,6 @@ export async function search(
   } as SearchResponse
 }
 
-/**
- * Get category details by ID
- */
-
 export interface CategorySearchOptions {
   bounds: MapBounds
   limit?: number

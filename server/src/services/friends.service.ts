@@ -28,9 +28,6 @@ import { emit } from './realtime/emit'
 import { shares, incomingShares } from '../schema/shares.schema'
 import { pendingRevocations } from '../schema/pending-revocations.schema'
 
-// Re-export for external use
-export { getUserHandle }
-
 /** The nonce and timestamp a client signed into a v2 federation envelope. */
 export interface ClientEnvelope {
   nonce: string

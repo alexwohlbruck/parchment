@@ -14,8 +14,7 @@ const WIKI_HEADERS: Record<string, string> = {
 
 /**
  * Fetch a brand's logo URL (P154) and short description in a single entity
- * request. Preferred over calling fetchWikidataBrandLogo separately when both
- * are needed (e.g. the brand results header) — it avoids a second entity fetch.
+ * request.
  */
 export const fetchWikidataBrandMeta = async (
   wikidataId: string | undefined,

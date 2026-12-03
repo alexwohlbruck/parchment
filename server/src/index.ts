@@ -191,7 +191,6 @@ async function main() {
   startDeviceTransferSweep()
 
   try {
-    logger.debug('i18n configured')
     clearProductCache()
     await syncPermissionsAndRoles()
     logger.info('Permissions and roles synced')

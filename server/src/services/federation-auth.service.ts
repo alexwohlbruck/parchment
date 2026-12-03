@@ -235,7 +235,7 @@ export async function verifyInboundRequest(params: {
   // Resolve peer (will pin-or-verify) and verify the signature BEFORE
   // recording the nonce. Otherwise an unauthenticated attacker spoofing
   // the sender_server_id could poison our per-sender nonce cache.
-  const peer = await resolvePeerServer(extractDomain(senderServerId))
+  const peer = await resolvePeerServer(senderServerId)
   if (peer.serverId !== senderServerId) {
     throw new Error(
       `Sender server id ${senderServerId} does not match peer manifest ${peer.serverId}`,
@@ -317,9 +317,4 @@ function enforceHttpsDomain(domain: string): void {
   if (domain.startsWith('http://')) {
     throw new Error('Federation requires HTTPS peers')
   }
-}
-
-function extractDomain(serverId: string): string {
-  // serverId is already a hostname (e.g. "parchment.example.com" or "host:port")
-  return serverId
 }

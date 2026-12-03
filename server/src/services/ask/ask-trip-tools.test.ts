@@ -37,7 +37,7 @@ const mockGeocode = mock(
 mock.module('../place.service', () => ({ lookupEnrichedPlaceById: mock(async () => null) }))
 mock.module('../geocoding.service', () => ({ forwardGeocode: mockGeocode }))
 mock.module('../trip.service', () => ({
-  multimodalTripService: { planTrip: mockPlanTrip },
+  tripService: { planTrip: mockPlanTrip },
 }))
 mock.module('../barrelman.service', () => ({ requestBarrelman: mockBarrelman }))
 mock.module('../auth.service', () => ({

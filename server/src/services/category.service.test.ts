@@ -276,35 +276,6 @@ describe('CategoryService', () => {
     })
   })
 
-  // ── clearCategoryCache ─────────────────────────────────────────────────────
-
-  describe('clearCategoryCache', () => {
-    test('forces re-load after clearing all caches', () => {
-      const freshService = new CategoryService()
-      const first = freshService.loadCategories('en-US')
-      // clearCategoryCache() with no argument clears all language caches
-      freshService.clearCategoryCache()
-      const second = freshService.loadCategories('en-US')
-      // Different array references after cache bust
-      expect(first).not.toBe(second)
-      // But same content
-      expect(second.length).toBe(first.length)
-    })
-
-    test('note: clearCategoryCache(language) uses language directly as key (not apiLang)', () => {
-      // loadCategories stores by getLanguageCode(language) (e.g. "en"),
-      // but clearCategoryCache(language) deletes by the raw language string (e.g. "en-US").
-      // These differ, so per-language clearing is a known no-op in the current implementation.
-      // The full clearCategoryCache() (no args) is the reliable way to invalidate.
-      const freshService = new CategoryService()
-      const first = freshService.loadCategories('en-US')
-      freshService.clearCategoryCache('en-US' as any) // this is a no-op due to key mismatch
-      const second = freshService.loadCategories('en-US')
-      // Cache was NOT cleared — same reference returned
-      expect(first).toBe(second)
-    })
-  })
-
   describe('derived categories', () => {
     test('"power outlet" finds barrelman\'s power/outlet category first', () => {
       const [top] = service.searchCategories('power outlet', 'en-US')

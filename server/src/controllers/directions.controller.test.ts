@@ -17,7 +17,7 @@ const planTrip = mock(async (_request: any) => ({
 }))
 
 mock.module('../services/trip.service', () => ({
-  multimodalTripService: { planTrip },
+  tripService: { planTrip },
 }))
 
 const dbMock = createDbMock()

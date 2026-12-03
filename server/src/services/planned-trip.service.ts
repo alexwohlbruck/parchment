@@ -1,4 +1,4 @@
-import { multimodalTripService } from './trip.service'
+import { tripService } from './trip.service'
 import { attachHazards } from './route-hazards.service'
 import { attachLanes } from './route-lanes.service'
 import { getPermissions, hasPermission } from './auth.service'
@@ -13,7 +13,7 @@ export async function hasPremiumNavigation(userId: string | undefined): Promise<
 
 /** A trip planned as Directions shows it, hazards and lanes included. */
 export async function planTripFor(request: TripRequest, userId: string | undefined): Promise<MultimodalTripResponse> {
-  const result = await multimodalTripService.planTrip(request)
+  const result = await tripService.planTrip(request)
   const premium = await hasPremiumNavigation(userId)
   const departure = request.preferredDepartureTime ? new Date(request.preferredDepartureTime) : undefined
   await Promise.all([

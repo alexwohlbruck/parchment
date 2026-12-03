@@ -20,7 +20,7 @@ import {
 import { createBookmarkSearchCondition } from '../../util/text-search.util'
 import { emit } from '../realtime/emit'
 import { logWarn } from '../../lib/logger'
-import { writableCollectionIds } from '../sharing.service'
+import { grantsLocalAccess, writableCollectionIds } from '../sharing.service'
 
 // Automatically generate select fields with geometry conversion - no manual field listing needed!
 const bookmarkSelectFields = createSelectFieldsWithGeometry(bookmarks)
@@ -414,7 +414,6 @@ export async function getCollectionsForBookmark(
   // Split into owned + shared. Owned: straight lookup. Shared: via
   // incoming_shares. Union of the two is what the caller can see.
   const { incomingShares } = await import('../../schema/shares.schema')
-  const { grantsLocalAccess } = await import('../sharing.service')
 
   const owned = await db
     .select()

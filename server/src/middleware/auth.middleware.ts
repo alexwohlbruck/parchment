@@ -65,7 +65,6 @@ export const getSession = (app: Elysia) =>
     async ({
       request,
       cookie,
-      set,
     }): Promise<RequestAuth> => {
       // CSRF check for cookie-based auth
       const isUsingCookie = request.headers

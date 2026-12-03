@@ -49,8 +49,6 @@ const AAGUID_NAMES: Record<string, string> = {
   'b93fd961-f2e6-462f-b122-82002247de78': 'Android (platform)',
 }
 
-const ZERO_AAGUID = '00000000-0000-0000-0000-000000000000'
-
 /**
  * Build a friendly display name for a newly-registered passkey.
  *
@@ -71,10 +69,6 @@ export function passkeyNameFromAAGUID(
     const normalized = aaguid.toLowerCase()
     const mapped = AAGUID_NAMES[normalized]
     if (mapped) return mapped
-    if (normalized !== ZERO_AAGUID) {
-      // Unknown-but-present AAGUID: prefer the UA hint over "Passkey"
-      // since the UA at least tells the user where it was registered.
-    }
   }
 
   if (userAgent) {

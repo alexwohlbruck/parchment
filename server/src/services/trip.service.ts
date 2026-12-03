@@ -1856,14 +1856,6 @@ export class TripService {
   }
 
   /**
-   * Search for parking near a location.
-   *
-   * Uses the category search capability (Barrelman integration).
-   * Returns full Place objects so they can be attached to trip waypoints.
-   * @param category  OSM preset — "amenity/parking" for cars,
-   *                  "amenity/bicycle_parking" for bikes.
-   */
-  /**
    * Whether the end of one routed leg meets the start of the next closely
    * enough to be one continuous trip. A large gap means the router snapped
    * the two onto disconnected networks (across rail tracks, a highway, a
@@ -1882,6 +1874,14 @@ export class TripService {
     )
   }
 
+  /**
+   * Search for parking near a location.
+   *
+   * Uses the category search capability (Barrelman integration).
+   * Returns full Place objects so they can be attached to trip waypoints.
+   * @param category  OSM preset — "amenity/parking" for cars,
+   *                  "amenity/bicycle_parking" for bikes.
+   */
   private async searchNearbyParking(
     center: Coordinate,
     radius: number,
@@ -2095,12 +2095,6 @@ export class TripService {
     }
   }
 
-  /**
-   * Plan multiple transit trips — returns one TripResponse per itinerary.
-   *
-   * Used by planTrip() to generate multiple transit candidates for scoring.
-   * Requests 3 itineraries from MOTIS and composes each independently.
-   */
   // ── Rideshare planning ─────────────────────────────────────────────
 
   /**
@@ -5069,4 +5063,3 @@ export class TripService {
 }
 
 export const tripService = new TripService()
-export const multimodalTripService = tripService // Alias for backwards compatibility

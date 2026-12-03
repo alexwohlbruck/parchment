@@ -790,9 +790,9 @@ export class TransitVehiclesLayer extends BaseMarkerLayer {
   // ── Per-frame animation tick ────────────────────────────────────
 
   private tick: Tick = (_rafTime) => {
-    if (!this.mapAPI) return 'idle'
-    if (this.enabled && !this.enabled.value) return 'idle'
-    if (this.tracks.size === 0) return 'idle'
+    if (!this.mapAPI) return 'done'
+    if (this.enabled && !this.enabled.value) return 'done'
+    if (this.tracks.size === 0) return 'done'
 
     const now = Date.now()
 

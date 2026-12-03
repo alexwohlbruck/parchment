@@ -119,7 +119,7 @@ const menuItems = computed<MenuItemDefinition[]>(() => {
 <template>
   <!-- A frequent shows the look fixed by its type; everything else shows the
        bookmarked POI's own icon and colour. Neither is user-chosen. -->
-  <PlaceCard :bookmark="bookmark" variant="row" size="md">
+  <PlaceCard :bookmark="bookmark" :except-collection-id="collectionId" variant="row" size="md">
     <template #trailing>
       <ResponsiveDropdown
         align="end"

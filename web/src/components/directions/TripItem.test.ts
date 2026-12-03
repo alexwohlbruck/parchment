@@ -10,7 +10,8 @@ vi.mock('@/services/map/map.service', () => ({
 vi.mock('@/composables/useUnits', () => ({
   useUnits: () => ({ formatDistance: (m: number) => `${(m / 1609).toFixed(1)} mi` }),
 }))
-vi.mock('vue-i18n', () => ({
+vi.mock('vue-i18n', async importOriginal => ({
+  ...(await importOriginal<typeof import('vue-i18n')>()),
   useI18n: () => ({
     t: (key: string, args?: Record<string, unknown>) =>
       args ? `${key} ${JSON.stringify(args)}` : key,

@@ -1305,12 +1305,9 @@
                     }
                   },
                   "skill": {
-                    "default": "find-on-web",
                     "description": "A task the app starts, e.g. \"find-on-web\". The question is then its subject, such as a business name, and the server writes the prompt.",
-                    "type": "string",
-                    "enum": [
-                      "find-on-web"
-                    ]
+                    "const": "find-on-web",
+                    "type": "string"
                   },
                   "placeId": {
                     "description": "A place the question is about, e.g. \"osm/node/123\". Its details and reviews are read first.",
@@ -1675,12 +1672,9 @@
                     }
                   },
                   "skill": {
-                    "default": "find-on-web",
                     "description": "A task the app starts, e.g. \"find-on-web\". The question is then its subject, such as a business name, and the server writes the prompt.",
-                    "type": "string",
-                    "enum": [
-                      "find-on-web"
-                    ]
+                    "const": "find-on-web",
+                    "type": "string"
                   },
                   "placeId": {
                     "description": "A place the question is about, e.g. \"osm/node/123\". Its details and reviews are read first.",
@@ -2045,12 +2039,9 @@
                     }
                   },
                   "skill": {
-                    "default": "find-on-web",
                     "description": "A task the app starts, e.g. \"find-on-web\". The question is then its subject, such as a business name, and the server writes the prompt.",
-                    "type": "string",
-                    "enum": [
-                      "find-on-web"
-                    ]
+                    "const": "find-on-web",
+                    "type": "string"
                   },
                   "placeId": {
                     "description": "A place the question is about, e.g. \"osm/node/123\". Its details and reviews are read first.",
@@ -16208,6 +16199,195 @@
         }
       }
     },
+    "/library/trips/{id}/archive": {
+      "put": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "operationId": "putLibraryTripsByIdArchive",
+        "tags": [
+          "Library"
+        ],
+        "summary": "Archive a trip",
+        "description": "Takes the trip out of the main list without deleting it. Archived ones still come back from the list endpoint, with `archivedAt` set.",
+        "responses": {
+          "200": {}
+        }
+      },
+      "delete": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "operationId": "deleteLibraryTripsByIdArchive",
+        "tags": [
+          "Library"
+        ],
+        "summary": "Unarchive a trip",
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/library/trips/": {
+      "get": {
+        "operationId": "getLibraryTrips",
+        "tags": [
+          "Library"
+        ],
+        "summary": "Get saved trips",
+        "description": "The user's saved trips, newest first. Name and trip are end-to-end encrypted; the client decrypts them.",
+        "responses": {
+          "200": {}
+        }
+      },
+      "post": {
+        "operationId": "postLibraryTrips",
+        "tags": [
+          "Library"
+        ],
+        "summary": "Create a saved trip",
+        "description": "Mints an empty row. The client derives the per-trip keys from its id, then fills it with PUT /:id.",
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/library/trips/{id}": {
+      "get": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "operationId": "getLibraryTripsById",
+        "tags": [
+          "Library"
+        ],
+        "summary": "Get a saved trip by ID",
+        "responses": {
+          "200": {}
+        }
+      },
+      "put": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "operationId": "putLibraryTripsById",
+        "tags": [
+          "Library"
+        ],
+        "summary": "Update a saved trip",
+        "description": "Replaces the encrypted metadata and/or body. Owner-only.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "metadataEncrypted": {
+                    "maxLength": 10000,
+                    "type": "string"
+                  },
+                  "metadataKeyVersion": {
+                    "type": "number"
+                  },
+                  "bodyEncrypted": {
+                    "maxLength": 1000000,
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "metadataEncrypted": {
+                    "maxLength": 10000,
+                    "type": "string"
+                  },
+                  "metadataKeyVersion": {
+                    "type": "number"
+                  },
+                  "bodyEncrypted": {
+                    "maxLength": 1000000,
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "text/plain": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "metadataEncrypted": {
+                    "maxLength": 10000,
+                    "type": "string"
+                  },
+                  "metadataKeyVersion": {
+                    "type": "number"
+                  },
+                  "bodyEncrypted": {
+                    "maxLength": 1000000,
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {}
+        }
+      },
+      "delete": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "operationId": "deleteLibraryTripsById",
+        "tags": [
+          "Library"
+        ],
+        "summary": "Delete a saved trip",
+        "responses": {
+          "200": {}
+        }
+      }
+    },
     "/location/e2ee/config": {
       "get": {
         "operationId": "getLocationE2eeConfig",
@@ -23313,7 +23493,7 @@
           "Users",
           "KmRotation"
         ],
-        "description": "Atomic rotation commit. Applies new public keys and every record re-encrypted under the new seed (blobs, collections and points, routes, canvases, share envelopes both ways, friend pins, passkey slots) in one transaction gated by a CAS on kmVersion. Slots not re-sealed are deleted. 409 when another device rotated first; 422 when a seed-derived record is missing, a private collection is shared with another server, or neither a slot nor a confirmed recovery key would unlock the new keys. Nothing is written on error.",
+        "description": "Atomic rotation commit. Applies new public keys and every record re-encrypted under the new seed (blobs, collections and points, routes, canvases, saved trips, share envelopes both ways, friend pins, passkey slots) in one transaction gated by a CAS on kmVersion. Slots not re-sealed are deleted. 409 when another device rotated first; 422 when a seed-derived record is missing, a private collection is shared with another server, or neither a slot nor a confirmed recovery key would unlock the new keys. Nothing is written on error.",
         "requestBody": {
           "required": true,
           "content": {
@@ -23404,6 +23584,26 @@
                     }
                   },
                   "canvases": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "metadataEncrypted": {
+                          "type": "string"
+                        },
+                        "bodyEncrypted": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id"
+                      ]
+                    }
+                  },
+                  "trips": {
                     "type": "array",
                     "items": {
                       "type": "object",
@@ -23631,6 +23831,26 @@
                       ]
                     }
                   },
+                  "trips": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "metadataEncrypted": {
+                          "type": "string"
+                        },
+                        "bodyEncrypted": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id"
+                      ]
+                    }
+                  },
                   "shares": {
                     "type": "array",
                     "items": {
@@ -23820,6 +24040,26 @@
                     }
                   },
                   "canvases": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "metadataEncrypted": {
+                          "type": "string"
+                        },
+                        "bodyEncrypted": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id"
+                      ]
+                    }
+                  },
+                  "trips": {
                     "type": "array",
                     "items": {
                       "type": "object",

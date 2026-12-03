@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import IntegrationTile from '@/components/integration/IntegrationTile.vue'
 import {
@@ -117,12 +117,11 @@ function handleOAuthCallback() {
 }
 
 /**
- * `?integration=<id>` deep-links one tile — quick edit sends people here to
- * connect their OSM account. Seeding the search rather than filtering leaves
- * a state the existing clear button can undo.
+ * `?integration=<id>` deep-links one tile, from quick edit and settings
+ * search. Seeding the search rather than filtering leaves a state the
+ * existing clear button can undo.
  */
-function focusQueriedIntegration() {
-  const id = route.query.integration
+function focusQueriedIntegration(id: unknown) {
   if (typeof id !== 'string') return
 
   const match = integrationStore.allIntegrations.find(
@@ -144,7 +143,9 @@ onMounted(async () => {
     console.error('Failed to load integrations:', error)
   }
 
-  focusQueriedIntegration()
+  watch(() => route.query.integration, focusQueriedIntegration, {
+    immediate: true,
+  })
 })
 </script>
 

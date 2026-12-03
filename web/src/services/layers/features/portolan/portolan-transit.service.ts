@@ -23,9 +23,9 @@
  *     localStorage.setItem('parchment.portolan-transit', '1'); location.reload()
  *
  * Rendering architecture (MapView.vue:1288-1512):
- *  - one vector source for the merged pyramid (/_merged, every feed sharing
- *    one style manifest, each feature tagged `_feed`) and one per remaining
- *    feed pyramid, built from /proxy/portolan/index.json alone (bounds +
+ *  - one vector source per merged tier (/_local for city systems,
+ *    /_intercity for rail that crosses countries; each feature tagged
+ *    `_feed`) and one per feed left out of both, built from /proxy/portolan/index.json alone (bounds +
  *    maxzoom ride in the index; the tile template is fixed);
  *  - steady ribbons render straight off the vector tiles, one layer per
  *    feed, each tile drawing the band of its own zoom (TILE_BAND_FILTER);
@@ -57,7 +57,8 @@ import { watch } from 'vue'
 import { isOffline } from '@/lib/connectivity'
 import {
   featureFeed,
-  MERGED_FEED,
+  isMergedTier,
+  MERGED_TIERS,
   mergedTileTemplate,
   perFeedRegions,
 } from '@/lib/transit/portolan-merged'
@@ -1720,7 +1721,7 @@ async function reconcileFeeds(regions: PortolanIndexEntry[]): Promise<boolean> {
   const { want, drop } = planMounts(
     regions,
     { w: b.getWest(), s: b.getSouth(), e: b.getEast(), n: b.getNorth() },
-    new Set([...mounted].filter(feed => feed !== MERGED_FEED)),
+    new Set([...mounted].filter(feed => !isMergedTier(feed))),
   )
   for (const feed of drop) unmountFeed(feed)
 
@@ -1859,38 +1860,44 @@ function mountPyramid(p: Pyramid) {
   addFerryLayer(p.feed)
 }
 
-/** The merged pyramid's source spec as last mounted; a change remounts it. */
-let mergedMountKey = ''
+/** Each merged tier's source spec as last mounted; a change remounts it. */
+const mergedMountKeys = new Map<string, string>()
 
 /**
- * The merged manifest when the map can draw it. Offline, only a saved region
- * can supply its tiles; without one, the per-feed pyramids older regions
- * saved are what can still draw transit.
+ * The merged tiers the map can draw. Offline, only a saved region can supply
+ * a tier's tiles; without one, the per-feed pyramids older regions saved are
+ * what can still draw its feeds.
  */
-async function drawableMerged(): Promise<PortolanMerged | null> {
-  const merged = await ensureMerged()
-  if (!merged || !isOffline.value) return merged
-  return (await isMergedSaved()) ? merged : null
+async function drawableMerged(): Promise<PortolanMerged[]> {
+  const tiers = await ensureMerged()
+  if (!isOffline.value) return tiers
+  const saved = await Promise.all(tiers.map(t => isMergedSaved(t.tier)))
+  return tiers.filter((_, i) => saved[i])
 }
 
-/** Mount or drop the merged pyramid; true when the map changed. */
-function reconcileMerged(merged: PortolanMerged | null): boolean {
+/** Mount or drop each merged tier; true when the map changed. */
+function reconcileMerged(tiers: PortolanMerged[]): boolean {
   if (!map?.getSource(SRC_STATIONS)) return false
-  const key = merged ? `${merged.version ?? ''}|${merged.maxzoom}` : ''
-  const on = mounted.has(MERGED_FEED)
-  if (on && key === mergedMountKey) return false
-  if (on) unmountFeed(MERGED_FEED)
-  mergedMountKey = key
-  if (!merged) return on
-  feedStyles.set(MERGED_FEED, merged.style)
-  mountPyramid({
-    feed: MERGED_FEED,
-    tiles: mergedTileTemplate(proxyBase(), merged.version),
-    maxzoom: merged.maxzoom,
-    bounds: merged.bounds,
-    style: merged.style,
-  })
-  return true
+  let changed = false
+  for (const tier of MERGED_TIERS) {
+    const merged = tiers.find(t => t.tier === tier)
+    const key = merged ? `${merged.version ?? ''}|${merged.maxzoom}` : ''
+    const on = mounted.has(tier)
+    if (on && key === mergedMountKeys.get(tier)) continue
+    if (on) unmountFeed(tier)
+    mergedMountKeys.set(tier, key)
+    changed ||= on || !!merged
+    if (!merged) continue
+    feedStyles.set(tier, merged.style)
+    mountPyramid({
+      feed: tier,
+      tiles: mergedTileTemplate(proxyBase(), tier, merged.version),
+      maxzoom: merged.maxzoom,
+      bounds: merged.bounds,
+      style: merged.style,
+    })
+  }
+  return changed
 }
 
 /**

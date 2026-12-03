@@ -17,7 +17,7 @@ import { getCategoryColor } from '@/services/place/place-colors'
 import { recentPlaceIdentity, recentSearchIdentity, RecentSearchEntry, RecentPlaceEntry } from '@/lib/recents'
 import { useBookmarksStore } from '@/stores/library/bookmarks.store'
 import { useCollectionsStore } from '@/stores/library/collections.store'
-import { collectionIcon } from '@/lib/library/collection-display'
+import { savedPlaceBadges } from '@/lib/library/collection-display'
 import type { Bookmark } from '@/types/library.types'
 import type { IconBadge } from '@/types/app.types'
 import { useCommandService } from '@/services/command.service'
@@ -132,15 +132,8 @@ export async function buildSearchSuggestions(
     useCollectionsStore().collections.map(c => [c.id, c] as const),
   )
 
-  // The collections a place is saved in, newest first.
-  const savedBadges = (bookmark: Bookmark): IconBadge[] => {
-    const badges = (bookmark.collectionIds ?? [])
-      .map(id => collectionsById.get(id))
-      .filter(c => c !== undefined)
-      .map(collectionIcon)
-    if (badges.length || bookmark.frequentType) return badges
-    return [{ icon: 'Bookmark', iconPack: 'lucide', color: 'cobalt' }]
-  }
+  const savedBadges = (bookmark: Bookmark): IconBadge[] =>
+    savedPlaceBadges(bookmark, collectionsById)
 
   const placeBadges = (placeId: string) => {
     const bookmark = bookmarksByPlaceId.get(placeId)

@@ -32,7 +32,7 @@ import { getCategoryColor } from '@/services/place/place-colors'
 import { placeToDisplay, waypointToDisplay } from '@/services/place/place-display'
 import { useThemeStore } from '@/stores/theme.store'
 import type { RouteWaypointDisplay } from '@/composables/directions/useRouteWaypoints'
-import { ItemIcon } from '@/components/ui/item-icon'
+import PlaceIcon from '@/components/place/card/PlaceIcon.vue'
 import WaypointNode from './WaypointNode.vue'
 import { PlaceCard } from '@/components/place/card'
 import TransitLegCard from '@/components/transit/trip/TransitLegCard.vue'
@@ -323,8 +323,9 @@ const legKey = (entry: TimelineEntry) => {
             :class="railColorAt(entries, i, 'below')"
             :style="railStyleAt(entries, i, 'below')"
           />
-          <ItemIcon
+          <PlaceIcon
             v-bind="node(i)"
+            :place-id="entry.place.id"
             :icon="getSearchResultIconName(entry.place)"
             :icon-pack="getSearchResultIconPack(entry.place)"
             :custom-color="getCategoryColor(getSearchResultCategory(entry.place), themeStore.isDark)"

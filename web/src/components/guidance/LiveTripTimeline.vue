@@ -94,7 +94,7 @@ function place(y: number | null) {
 }
 
 const tick: Tick = now => {
-  if (!guidanceEngine.frameDue(now)) return 'active'
+  if (!guidanceEngine.frameDue(now)) return guidanceEngine.untilFrame(now)
   const sample = guidanceEngine.sample()
   place(sample ? timelineY(anchors, sample.s) : null)
   return 'active'

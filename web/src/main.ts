@@ -1,5 +1,7 @@
 import { createApp, effectScope, watchEffect } from 'vue'
 import { createPinia } from 'pinia'
+import { until } from '@vueuse/core'
+import { useGuidanceStore } from '@/stores/guidance.store'
 import { useGeolocationService } from '@/services/geolocation.service'
 import { useAuthStore } from '@/stores/auth.store'
 import { useAppStore } from '@/stores/app.store'
@@ -20,6 +22,7 @@ import { MotionPlugin } from '@vueuse/motion'
 import VueVirtualScroller from 'vue-virtual-scroller'
 import { initVaulChromeWorkaround } from '@/lib/vaul-chrome-workaround'
 import { setupPWA } from '@/lib/pwa'
+import { setMarkerAppContext } from '@/lib/map/vue-marker'
 import { prefetchRouteChunks } from '@/lib/router-chunk-prefetch'
 import '@/services/library/sync-bootstrap'
 
@@ -36,6 +39,7 @@ app.use(i18n)
 app.use(VueTransitions)
 app.use(MotionPlugin)
 app.use(VueVirtualScroller)
+setMarkerAppContext(app._context)
 
 initVaulChromeWorkaround()
 // Dev-only GPX track simulator. Dynamically imported so `@/dev/` never enters
@@ -55,7 +59,8 @@ effectScope().run(() => {
   geolocation.resume()
 })
 
-void setupPWA()
+// An update would otherwise reload mid-trip and drop the navigation session.
+void setupPWA({ beforeReload: () => until(() => useGuidanceStore(pinia).isActive).toBe(false).then(() => {}) })
 
 await localeReady.catch(() => {})
 app.mount('#app')

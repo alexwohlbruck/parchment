@@ -1,7 +1,7 @@
 import type { Layer, LayerGroup } from '@/types/map.types'
 import { LayerType } from '@/types/map.types'
 import type { PortolanIndexEntry, PortolanMergedTileJSON } from '@/types/portolan.types'
-import { MERGED_FEED, mergedTileTemplate, perFeedRegions } from '@/lib/transit/portolan-merged'
+import { mergedTileTemplate, perFeedRegions } from '@/lib/transit/portolan-merged'
 import type { OfflineLayerOption, OfflineSource, OfflineSourceKind } from '@/types/offline.types'
 import { isEnumerableTemplate } from './tiles'
 
@@ -89,7 +89,7 @@ export function spriteFiles(sprite: string | undefined): string[] {
 export interface PortolanSet {
   base: string
   feeds: PortolanIndexEntry[]
-  merged?: PortolanMergedTileJSON | null
+  merged?: Array<PortolanMergedTileJSON & { tier: string }>
   tileQuery: (url: string) => string
 }
 
@@ -103,17 +103,15 @@ function portolanOption(portolan: PortolanSet): Pick<OfflineLayerOption, 'source
     ...(bounds?.length === 4 ? { bounds: bounds as OfflineSource['bounds'] } : {}),
     files,
   })
-  const { merged } = portolan
+  const merged = portolan.merged ?? []
   return {
     sources: [
-      ...(merged
-        ? [
-            pyramid(mergedTileTemplate(portolan.base, merged.version), merged.maxzoom, merged.bounds, [
-              feedUrl(MERGED_FEED, 'tiles.json'),
-              feedUrl(MERGED_FEED, 'style.json'),
-            ]),
-          ]
-        : []),
+      ...merged.map(m =>
+        pyramid(mergedTileTemplate(portolan.base, m.tier, m.version), m.maxzoom, m.bounds, [
+          feedUrl(m.tier, 'tiles.json'),
+          feedUrl(m.tier, 'style.json'),
+        ]),
+      ),
       ...perFeedRegions(portolan.feeds, merged).map(f =>
         pyramid(feedUrl(f.feed, '{z}/{x}/{y}.mvt'), f.maxzoom, f.bounds, [feedUrl(f.feed, 'style.json')]),
       ),

@@ -43,6 +43,7 @@ import { bindSun, lightAbout, SUN_SHADOW_GLSL, SUN_SHADOW_UNIFORMS, type SunFram
 import { liveBuildingShade } from '@/lib/map/building-shade'
 import { billboardScale, bindLights, groundShare, LAMP_LIGHT_GLSL, LAMP_LIGHT_UNIFORMS, LightPools, type GroundLights } from '@/lib/map/lamp-light'
 import { LazyProgram, type Uniforms } from '@/lib/map/rendering/gl-program'
+import { onViewSettled } from '@/lib/map/view-settled'
 
 /** The suffix `build-3d-objects.mjs` puts on every cheap variant. */
 export const FAR_SUFFIX = '-far'
@@ -649,6 +650,7 @@ export class ObjectLayer {
   private pendingSince = 0
   private onSourceData?: (event: { sourceId?: string }) => void
   private onMoveEnd?: () => void
+  private stopSettled?: () => void
   /** Bumped whenever the drawn instances change, so the sun's shadow map is redrawn. */
   shadowVersion = 0
 
@@ -661,6 +663,8 @@ export class ObjectLayer {
       solid?: Record<string, boolean>
       standOn?: StandOn
       surfaceAt?: SurfaceAt
+      /** The ground a landmark lays down over a point (its lawns and walkways), in the terrain's metres, or null; see `LandmarkLayer.standOn`. */
+      landmarkAt?: SurfaceAt
       seasons?: { ramps: Record<string, SeasonRamp>; deciduous: Record<string, Deciduous>; year: number }
     } = {},
   ) {
@@ -673,10 +677,17 @@ export class ObjectLayer {
     this.solid = options.solid ?? {}
     this.standOn = options.standOn
     this.surfaceAt = options.surfaceAt
+    this.landmarkAt = options.landmarkAt
   }
 
   private standOn?: StandOn
   private surfaceAt?: SurfaceAt
+  private landmarkAt?: SurfaceAt
+
+  /** Stand every object again: the ground under some has changed, as when a landmark with lawns loads. */
+  regather() {
+    if (this.map) this.invalidate(true)
+  }
 
   /** Place everything again, as when what it stands on has changed. */
   refresh() {
@@ -826,7 +837,7 @@ export class ObjectLayer {
     const followsView = this.specs.some(s => s.followsView)
     this.onMoveEnd = () => this.invalidate(followsView || this.map.getZoom() !== this.gatheredZoom)
     map.on('sourcedata', this.onSourceData)
-    map.on('moveend', this.onMoveEnd)
+    this.stopSettled = onViewSettled(map, this.onMoveEnd)
     this.onMoveStart = () => {
       this.flutterArmed = true
       this.stopFlutter()
@@ -930,7 +941,8 @@ export class ObjectLayer {
    */
   detach(map: any) {
     if (this.onSourceData) map.off('sourcedata', this.onSourceData)
-    if (this.onMoveEnd) map.off('moveend', this.onMoveEnd)
+    this.stopSettled?.()
+    this.stopSettled = undefined
     if (this.onMoveStart) map.off('movestart', this.onMoveStart)
     if (this.onIdle) map.off('idle', this.onIdle)
     this.stillness?.removeEventListener('change', this.onStillness)
@@ -1067,6 +1079,7 @@ export class ObjectLayer {
         const onDeck = this.standOn && meets !== 'clear' ? meets : null
         const along: [number, number] | undefined = onDeck === 'along' ? [Math.cos(instance.heading), Math.sin(instance.heading)] : undefined
         const deckAt = (lng: number, lat: number) => (onDeck ? this.standOn!(lng, lat, along) : null)
+        let lifted: number | null = null
         if (terrain && instance.conform && instance.length) {
           const { x, y, perMetre } = placed
           const across = instance.conform === true ? 0 : instance.conform.across
@@ -1085,6 +1098,10 @@ export class ObjectLayer {
           placed.z = plane.elevation * perMetre
           placed.gx = plane.gx
           placed.gy = plane.gy
+        } else if (!instance.length && (lifted = this.landmarkAt?.(lng, lat) ?? null) !== null) {
+          // On a landmark's lawn: a park built over the water has only the river under it in the terrain.
+          placed.raised = lifted - (terrain ? heightAt(lng, lat) : 0)
+          placed.z = lifted * placed.perMetre
         } else if (terrain) {
           const deck = deckAt(lng, lat)
           if (deck !== null) placed.raised = deck - heightAt(lng, lat)

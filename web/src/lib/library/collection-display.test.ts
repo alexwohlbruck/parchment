@@ -10,7 +10,7 @@ const base = {
   resharingPolicy: 'owner-only',
   createdAt: '',
   updatedAt: '',
-} satisfies Collection
+} as Collection
 
 describe('collectionIcon', () => {
   test('a locked collection shows a lock, never a stale icon', () => {

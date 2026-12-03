@@ -1,6 +1,8 @@
 import type { IconPack } from '@/types/icon.types'
 import type { CollectionScheme, ResharingPolicy } from '@server/schema/library.schema'
 import type { ShareRole } from '@server/schema/shares.schema'
+import type { Collection as CollectionRow } from '@server/types/library.types'
+import type { Serialized } from '@server/types/wire.types'
 
 export type { CollectionScheme, ResharingPolicy, ShareRole }
 /** Whether a record is readable by the server or end-to-end encrypted. */
@@ -59,40 +61,7 @@ export interface DecryptedPoint {
   updatedAt?: string
 }
 
-export interface Collection {
-  id: string
-  userId: string
-  isPublic: boolean
-  // Deprecated: use `scheme` instead. Kept on the type so legacy code
-  // that reads it compiles; removing it is a follow-up once all
-  // client code migrates.
-  isSensitive?: boolean
-  // Encryption scheme of the collection. Determines whether bookmarks
-  // live in the cleartext `bookmarks` table or in `encrypted_points`,
-  // and whether public-link shares are allowed.
-  scheme: CollectionScheme
-  // Who (besides the owner) can issue shares on this collection.
-  resharingPolicy: ResharingPolicy
-  // Set when a public-link share exists. Only present for server-key
-  // collections; user-e2ee collections can never have a public link.
-  publicToken?: string | null
-  publicRole?: 'viewer' | null
-  createdAt: string
-  updatedAt: string
-
-  // Metadata envelope. Set on user-e2ee collections, and on server-key
-  // rows the owner's client has not yet moved to the cleartext fields.
-  metadataEncrypted?: string | null
-  metadataKeyVersion?: number
-
-  // Display metadata. Server-key rows carry it from the server; for
-  // user-e2ee rows the collections service fills it in after decrypting.
-  name?: string | null
-  description?: string | null
-  icon?: string | null
-  iconPack?: IconPack | null
-  iconColor?: string | null
-
+export type Collection = Serialized<CollectionRow> & {
   // Client-only: the metadata is encrypted and this device can't open it.
   locked?: boolean
 
@@ -102,14 +71,10 @@ export interface Collection {
 
   // Caller's effective role on this collection. `'owner'` on collections the
   // caller owns; a `ShareRole` when the collection is shared TO the caller.
-  // The server populates this on accessible fetches (`/:id` and
-  // `/shared-with-me`). Clients use it to gate write UI.
   role?: 'owner' | ShareRole
 
-  // When this collection is shared TO the caller, the server includes the
-  // ECIES share envelope (encrypted by the sender for the caller) and the
-  // sender's federated handle. The client decrypts the envelope to
-  // recover the shared metadata (name/icon/…). Absent on owner rows.
+  // On a collection shared TO the caller: the ECIES envelope the sender
+  // encrypted for them, and the sender's federated handle.
   shareEnvelope?: {
     encryptedData: string
     nonce: string

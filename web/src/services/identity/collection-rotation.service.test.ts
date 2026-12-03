@@ -68,6 +68,7 @@ import {
 } from '@/lib/identity/crypto-envelope'
 import { decryptCollectionMetadata } from '@/lib/identity/library-crypto'
 import { rotateCollectionKey } from './collection-rotation.service'
+import type { Collection } from '@/types/library.types'
 import { openCollectionShare } from '@/lib/identity/collection-share'
 
 const { state, apiPostSpy } = hoisted
@@ -136,7 +137,7 @@ describe('rotateCollectionKey', () => {
         metadataKeyVersion: 1,
         createdAt: '2026-01-01T00:00:00Z',
         updatedAt: '2026-01-01T00:00:00Z',
-      },
+      } as Collection,
       ownerUserId,
       currentPoints: [
         { id: pointId, encryptedData: ciphertextOld, nonce: '' },
@@ -233,7 +234,7 @@ describe('rotateCollectionKey', () => {
           metadataKeyVersion: 1,
           createdAt: '',
           updatedAt: '',
-        },
+        } as Collection,
         ownerUserId: 'alice',
         currentPoints: [],
         remainingShares: [],
@@ -258,7 +259,7 @@ describe('rotateCollectionKey', () => {
         metadataKeyVersion: 1,
         createdAt: '',
         updatedAt: '',
-      },
+      } as Collection,
       ownerUserId: 'alice',
       currentPoints: [],
       remainingShares: [],

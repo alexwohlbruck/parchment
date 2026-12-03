@@ -24,7 +24,7 @@ function collection(fields: Partial<Collection> & Pick<Collection, 'id' | 'name'
     iconPack: 'lucide',
     role: 'owner',
     ...fields,
-  }
+  } as Collection
 }
 
 const collections: Collection[] = [

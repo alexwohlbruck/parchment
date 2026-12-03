@@ -49,7 +49,7 @@ function collectionOf(overrides: Partial<Collection>): Collection {
     updatedAt: '2026-01-01T00:00:00Z',
     ...metadata,
     ...overrides,
-  }
+  } as Collection
 }
 
 function sentBody() {

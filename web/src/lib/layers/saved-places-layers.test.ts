@@ -171,7 +171,7 @@ describe('buildSavedPlacesProjection', () => {
   it('labels a locked collection as locked, not unfiled', () => {
     const { layers } = build({
       collections: [
-        { ...collection('col-1', ''), name: undefined, locked: true } as Collection,
+        { ...collection('col-1', ''), name: null, locked: true } as Collection,
       ],
       bookmarks: [bookmark('bm-1', ['col-1']), bookmark('bm-2')],
     })
@@ -181,7 +181,7 @@ describe('buildSavedPlacesProjection', () => {
 
   it('labels a readable collection with no name as untitled', () => {
     const { layers } = build({
-      collections: [{ ...collection('col-1', ''), name: undefined } as Collection],
+      collections: [{ ...collection('col-1', ''), name: null } as Collection],
       bookmarks: [bookmark('bm-1', ['col-1'])],
     })
 

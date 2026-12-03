@@ -7,7 +7,7 @@
  */
 import type { MapStyleId } from '@/types/map.types'
 import type { ThemeShading } from '@/lib/map/lighting/building-shade'
-import type { FlavorId } from './build'
+import type { FlavorId } from './tokens'
 import type { GlobePalette } from './globe-layers'
 import lightTokens from './tokens.light.json'
 import darkTokens from './tokens.dark.json'

@@ -15,7 +15,7 @@
  * Their colours are declared here for the same reason — the token files are
  * generated too.
  */
-import type { FlavorId } from './build'
+import type { FlavorId } from './tokens'
 import { SDF_BUFFER } from './sdf.mjs'
 import { POINT_SOURCE_MAXZOOM } from '@/lib/map/style/point-source'
 

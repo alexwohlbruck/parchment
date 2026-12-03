@@ -10,7 +10,7 @@
  * at once. Where a deciduous tree carries less than a full crown its bare branches
  * are drawn under it, and the crown thins to show them.
  */
-import type { FlavorId } from '@/lib/map-style/build'
+import type { FlavorId } from '@/lib/map-style/tokens'
 import { TREE_FAMILIES } from '@/lib/map-objects/kinds/trees'
 import { CROWN_SUFFIX } from '@/lib/map-objects/kinds/forest'
 

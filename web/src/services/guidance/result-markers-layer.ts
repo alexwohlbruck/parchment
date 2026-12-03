@@ -1,7 +1,7 @@
 // Places a guidance panel offers, drawn as basemap POIs numbered in list order, and tappable.
 
 import type { GeoJSONSource, Map as MaplibreMap, MapLayerMouseEvent } from 'maplibre-gl'
-import type { PoiBadgeColors } from '@/lib/map-style/build'
+import type { PoiBadgeColors } from '@/lib/map-style/tokens'
 import { ensurePoiBadge, spriteLoaded } from '@/lib/map-style/badge-art'
 import { basemapPoiLook } from '@/lib/map/style/basemap-poi-look'
 import type { MapStrategy } from '@/services/map/strategies/map-strategy'

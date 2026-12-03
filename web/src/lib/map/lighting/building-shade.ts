@@ -10,7 +10,7 @@
  * MapLibre only. Mapbox has this natively.
  */
 import type { Map as MaplibreMap, OcclusionFrame, Shading, ShadingCaster } from 'maplibre-gl'
-import type { FlavorId } from '@/lib/map-style/build'
+import type { FlavorId } from '@/lib/map-style/tokens'
 import { BUILDING_TINT } from '@/lib/map-style/building-color.mjs'
 import SunCalc from 'suncalc'
 import { sunPosition } from './sun-position'

@@ -1,4 +1,4 @@
-import type { FlavorId } from '@/lib/map-style/build'
+import type { FlavorId } from '@/lib/map-style/tokens'
 import { type ObjectPalette } from './object.types'
 import { MIDSUMMER, rampAt, seasonRamps } from './seasons'
 

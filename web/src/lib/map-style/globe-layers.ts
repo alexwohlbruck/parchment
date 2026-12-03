@@ -4,7 +4,7 @@
  * `web/scripts/globe-tiles/build.sh`. The basemap carries almost nothing below
  * z6, so these draw the world until its own landcover and water take over.
  */
-import type { FlavorId } from './build'
+import type { FlavorId } from './tokens'
 import { TERRAIN_ATTRIBUTION } from './terrain'
 
 export const GLOBE_SOURCE = 'globe'

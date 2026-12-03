@@ -15,7 +15,8 @@ import { glyphBitmap } from '@/lib/map-marker/marker-image'
 import type { MapIconPack } from '@/lib/map/images/map-icon-images'
 import { SDF_BUFFER, alphaToSdf } from './sdf.mjs'
 import { composeBadge, poiBadgeName, type SdfSource } from './poi-badge'
-import { SPRITE_PATH, type PoiBadgeColors } from './build'
+import { SPRITE_PATH } from './build'
+import { type PoiBadgeColors } from './tokens'
 
 /** A disc for a place, a rounded square for a transit stop, as the sprite draws them. */
 export type BadgePlate = 'disc' | 'tile'

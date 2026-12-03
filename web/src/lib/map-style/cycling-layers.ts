@@ -20,7 +20,7 @@
  * `detail-layers.ts`.
  */
 import { NO_ZOOM_FADE } from './layer-entrance'
-import type { FlavorId } from './build'
+import type { FlavorId } from './tokens'
 import { DETAIL_SOURCE } from './detail-layers'
 
 /**

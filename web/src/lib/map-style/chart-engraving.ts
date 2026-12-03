@@ -5,7 +5,7 @@
  * edges. Every mark is a pattern or a line on tiles already loaded, so the
  * whole chart costs a handful of layers and one fixed overlay.
  */
-import type { FlavorId } from './build'
+import type { FlavorId } from './tokens'
 import { SOURCE } from './build'
 import { FACADE_STYLE } from '@/lib/map/lighting/facade-shader'
 import { DETAIL_COLORS } from './detail-layers'

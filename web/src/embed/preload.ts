@@ -23,7 +23,7 @@
  */
 import { FINE_TERRAIN_TILES, rawTerrainTiles } from '@/lib/map-style/terrain'
 import { LANDMARK_TILES, TUNNEL_CUT_TILES } from '@/lib/map-style/detail-layers'
-import { buildTileUrl } from '@/lib/map-style/build'
+import { buildTileUrl } from '@/lib/map-style/tile-urls'
 import { layerProperties } from '@/lib/map-tunnels/cut-tile'
 import { withElevationFormat } from '@/lib/map-elevation/elevated-lines'
 import { ensureRegions, proxyBase } from '@/services/transit/portolan/portolan-client.service'

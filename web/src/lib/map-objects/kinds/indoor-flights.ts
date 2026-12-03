@@ -1,7 +1,7 @@
 /** Escalators and stairs as models, climbing from the floor each venue is showing. */
 import { FLIGHT_MODEL_HEIGHT, FLIGHT_RISE } from '@/lib/indoor/indoor-sizes.mjs'
 import { EXTERIOR_LEVEL, INDOOR_MAP_TILES, INDOOR_SOURCE, INDOOR_STATE } from '@/lib/map-style/indoor-layers'
-import type { FlavorId } from '@/lib/map-style/build'
+import type { FlavorId } from '@/lib/map-style/tokens'
 import type { ObjectInstance, ObjectPalette, ObjectSourceSpec } from '@/lib/map-objects/object.types'
 import models from '@/lib/map-objects/models.json'
 

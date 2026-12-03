@@ -3,7 +3,7 @@ import { loadGlb, type GlbModel } from '@/lib/map-objects/glb.mjs'
 import { ObjectLayer } from '@/lib/map-objects/object-layer'
 import { INDOOR_FLIGHT_MODELS, INDOOR_FLIGHT_OBJECTS, INDOOR_FLIGHT_PALETTE } from '@/lib/map-objects/kinds/indoor-flights'
 import { INDOOR_FIXTURE_LAYER } from '@/lib/map-style/indoor-layers'
-import type { FlavorId } from '@/lib/map-style/build'
+import type { FlavorId } from '@/lib/map-style/tokens'
 
 const LAYER_ID = 'indoor-flights'
 

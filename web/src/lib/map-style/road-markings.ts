@@ -7,7 +7,7 @@
  * The basemap's own roads fade to the same asphalt underneath, so against a
  * barrelman without this geometry a street still draws, only unpainted.
  */
-import type { FlavorId } from './build'
+import type { FlavorId } from './tokens'
 import type { MapStyleId } from '@/types/map.types'
 import { themeRoadSurface } from './themes'
 import { DETAIL_SOURCE } from './detail-layers'

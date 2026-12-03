@@ -16,17 +16,16 @@ import { validateStyleMin, featureFilter, expression, latest } from '@maplibre/m
 import { FIXTURE_DOTS_LAYER, FIXTURE_LAYER, FIXTURE_ZOOMS, fixtureLayers } from './fixture-layers'
 import {
   buildMapStyle,
-  buildRoadsOnlyStyle,
   buildSatelliteStyle,
   buildLayers,
-  layerGroups,
   MAX_PITCH,
   SOURCE,
-  BUILDING_ROOF_EDGE_LAYER,
   maplibreProjection,
-  poiBadgeColors,
-  poiBadgeTint,
 } from './build'
+import { buildRoadsOnlyStyle } from './roads-only'
+import { BUILDING_ROOF_EDGE_LAYER } from './building-paint'
+import { layerGroups } from './layer-groups'
+import { poiBadgeColors, poiBadgeTint } from './tokens'
 import { INDOOR_SOURCE } from './indoor-layers'
 import { hidingReplaced } from '@/lib/map-objects/landmarks/landmarks'
 import {

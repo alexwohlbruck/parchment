@@ -221,7 +221,6 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   (e: 'update:open', open: boolean): void
-  (e: 'snapPointChange', snapPoint: string): void
   (e: 'update:activeSnapPoint', snapPoint: number | string | null): void
   (e: 'update:activeSnapPointIndex', index: number): void
 }>()
@@ -859,7 +858,6 @@ function handleOpenChange(open: boolean) {
 }
 
 function onSnapPointChange(point: SnapPoint | null) {
-  // activeSnapPoint.value = point as number
   emit('update:activeSnapPoint', point)
   emit(
     'update:activeSnapPointIndex',

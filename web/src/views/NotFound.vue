@@ -47,10 +47,6 @@ const goHome = () => {
   transform-origin: center;
 }
 
-.compass {
-  font-size: 1.2rem;
-}
-
 @keyframes rockSideToSide {
   0%,
   100% {

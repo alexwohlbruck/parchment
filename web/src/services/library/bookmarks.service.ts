@@ -631,25 +631,12 @@ export const useBookmarksService = createSharedComposable(() => {
     )
   }
 
-  function isBookmarkSaved(bookmark: Bookmark) {
-    if (!bookmark.id) return false
-
-    return bookmarksStore.bookmarks.some(
-      existing => existing.id === bookmark.id,
-    )
-  }
-
   // ── Frequents (Home / Work / School / Custom) ───────────────────────
   // Frequents are bookmarks tagged with `frequentType`. Unlike ordinary
   // bookmarks they are *standalone* — not linked to any collection — so they
   // have a dedicated fetch since the collection hydrate
   // won't surface them. The same place can still be added to a collection
   // separately. A bookmark carries at most one `frequentType`.
-
-  /** All bookmarks tagged with a frequent type, in save order. */
-  function getFrequentBookmarks(): Bookmark[] {
-    return bookmarksStore.bookmarks.filter(b => b.frequentType)
-  }
 
   /**
    * Replace the store with the user's full bookmark list.
@@ -762,8 +749,6 @@ export const useBookmarksService = createSharedComposable(() => {
     createBookmark,
     updateBookmark,
     removeBookmark,
-    isBookmarkSaved,
-    getFrequentBookmarks,
     loadBookmarks,
     fetchBookmarks,
     setFrequent,

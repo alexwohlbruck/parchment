@@ -10,7 +10,6 @@ export {
   getPlacePolygonFillColor,
   getPlacePolygonStrokeColor,
   serverUrl,
-  buildProxyUrl,
 } from './helpers'
 
 // Core layers (client-only: search results, place polygons, etc.)

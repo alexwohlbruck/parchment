@@ -185,7 +185,6 @@ export const useIdentityStore = defineStore('identity', () => {
   const signingPrivateKey = computed(() => localKeys.value?.signing.privateKey || null)
   const signingPublicKey = computed(() => localKeys.value?.signing.publicKey || null)
   const encryptionPrivateKey = computed(() => localKeys.value?.encryption.privateKey || null)
-  const encryptionPublicKey = computed(() => localKeys.value?.encryption.publicKey || null)
 
   /**
    * Initialize identity state
@@ -790,7 +789,6 @@ export const useIdentityStore = defineStore('identity', () => {
     signingPrivateKey,
     signingPublicKey,
     encryptionPrivateKey,
-    encryptionPublicKey,
 
     // Actions
     initialize,

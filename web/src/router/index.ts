@@ -485,12 +485,6 @@ const router = createRouter({
         auth: true,
         hideUI: true,
       },
-      beforeEnter: async (to, from) => {
-        const id = to.params.id
-        if (!id) {
-          return { name: AppRoute.MAP }
-        }
-      },
     },
     {
       path: '/:pathMatch(.*)*',

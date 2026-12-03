@@ -99,15 +99,6 @@ export const useIntegrationsStore = defineStore('integrations', () => {
     }))
   })
 
-  const unconfiguredIntegrations = computed(() => {
-    return safeAvailableArray().filter(
-      integration =>
-        !safeConfigurationsArray().some(
-          config => config.integrationId === integration.id,
-        ),
-    )
-  })
-
   /** One entry per stored record, plus an empty one for each scope still unconfigured. */
   const allIntegrations = computed<
     {
@@ -308,7 +299,6 @@ export const useIntegrationsStore = defineStore('integrations', () => {
   return {
     getIcon,
     integrationConfigurations,
-    unconfiguredIntegrations,
     availableIntegrations,
     allIntegrations,
     configuredIntegrations,

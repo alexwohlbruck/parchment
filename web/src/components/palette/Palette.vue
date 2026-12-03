@@ -663,7 +663,6 @@ const filterFunction = computed(() => {
             </CommandItem>
           </CommandGroup>
 
-          <!-- TODO: i18n -->
           <CommandEmpty>{{ t('palette.noResults') }}</CommandEmpty>
         </CommandList>
 

@@ -4,27 +4,12 @@ import { useStorage } from '@vueuse/core'
 import type { Bookmark } from '@/types/library.types'
 import { isOfflineId } from '@/lib/sync/offline-id'
 import { useCollectionsStore } from '@/stores/library/collections.store'
-import { isSamePlace } from '@/lib/library/external-ids'
 
 export const useBookmarksStore = defineStore('bookmarks', () => {
   const bookmarks = useStorage<Bookmark[]>('bookmarks', [])
   const collectionsStore = useCollectionsStore()
   const getBookmarkById = computed(() => {
     return (id: string) => bookmarks.value.find(place => place.id === id)
-  })
-
-  const getBookmarkByExternalId = computed(() => {
-    return (provider: string, externalId: string) => {
-      return bookmarks.value.find(place => {
-        return place.externalIds[provider] === externalId
-      })
-    }
-  })
-
-  const isPlaceSaved = computed(() => {
-    return (externalIds: Record<string, string>) => {
-      return bookmarks.value.some(place => isSamePlace(externalIds, place.externalIds))
-    }
   })
 
   function setBookmarks(places: Bookmark[]) {
@@ -102,8 +87,6 @@ export const useBookmarksStore = defineStore('bookmarks', () => {
   return {
     bookmarks,
     getBookmarkById,
-    getBookmarkByExternalId,
-    isPlaceSaved,
     setBookmarks,
     addBookmark,
     updateBookmark,

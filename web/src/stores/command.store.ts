@@ -115,8 +115,6 @@ export enum CommandName {
   SIGN_OUT = 'signOut',
 }
 
-// TODO: Move command options to separate file
-
 // Destinations that open without params. Individual settings pages are
 // already searchable from the top-level palette. Built lazily because the
 // router imports this store, so AppRoute is undefined at module load.

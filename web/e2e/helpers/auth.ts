@@ -64,10 +64,3 @@ export async function signIn(page: Page) {
     timeout: 20000,
   })
 }
-
-/**
- * Check if user is authenticated (not on signin page)
- */
-export async function isAuthenticated(page: Page): Promise<boolean> {
-  return !page.url().includes('/signin')
-}

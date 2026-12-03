@@ -421,11 +421,6 @@ function beforeNavTransition(value: boolean) {
 </template>
 
 <style scoped>
-.debug-rect {
-  border: 2px dashed rgba(255, 0, 0, 0.7);
-  background-color: rgba(255, 0, 0, 0.1);
-}
-
 .safe-area-blur {
   backdrop-filter: blur(2px);
   background: hsl(var(--muted) / 0.3);

@@ -82,18 +82,6 @@ export const useTimelineStore = defineStore('timeline', () => {
     () => data.value?.entries ?? [],
   )
   const dailyStats = computed(() => data.value?.dailyStats ?? [])
-  const stops = computed(() =>
-    entries.value.filter(
-      (e): e is Extract<LocationHistoryEntry, { type: 'stop' }> =>
-        e.type === 'stop',
-    ),
-  )
-  const segments = computed(() =>
-    entries.value.filter(
-      (e): e is Extract<LocationHistoryEntry, { type: 'segment' }> =>
-        e.type === 'segment',
-    ),
-  )
 
   // ── Actions ───────────────────────────────────────────────────────────────
   function setRange(next: TimelineRange) {
@@ -172,8 +160,6 @@ export const useTimelineStore = defineStore('timeline', () => {
     data,
     entries,
     dailyStats,
-    stops,
-    segments,
     loading,
     error,
     setRange,

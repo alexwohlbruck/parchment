@@ -1,29 +1,21 @@
 import Elysia, { t } from 'elysia'
-import { and, eq } from 'drizzle-orm'
-import { db } from '../../db'
-import { wrappedMasterKeys } from '../../schema/wrapped-master-keys.schema'
 import { requireAuth } from '../../middleware/auth.middleware'
+import {
+  deleteWrappedKeySlot,
+  listWrappedKeySlots,
+  markWrappedKeySlotUsed,
+  upsertWrappedKeySlot,
+} from '../../services/identity/wrapped-master-keys.service'
 
-/**
- * Passkey-PRF wrapped master key slots.
- *
- * Server stores opaque rows. Clients verify `slotSignature` on read using
- * the user's long-term Ed25519 public key before trusting `wrappedKm`.
- *
- * Mounted under `/users` to match the convention on every other
- * `/users/me/...` endpoint in the app. Prior to this prefix the routes
- * lived at `/me/wrapped-keys` which 404'd from every client caller.
- */
+// The rows are opaque to the server: clients verify `slotSignature` with the
+// user's Ed25519 public key before trusting `wrappedKm`.
 
 const app = new Elysia({ prefix: '/users' })
 
 app.use(requireAuth).get(
   '/me/wrapped-keys',
   async ({ user }) => {
-    const rows = await db
-      .select()
-      .from(wrappedMasterKeys)
-      .where(eq(wrappedMasterKeys.userId, user.id))
+    const rows = await listWrappedKeySlots(user.id)
     return { slots: rows }
   },
   {
@@ -37,24 +29,7 @@ app.use(requireAuth).get(
 app.use(requireAuth).post(
   '/me/wrapped-keys',
   async ({ user, body, set }) => {
-    await db
-      .insert(wrappedMasterKeys)
-      .values({
-        userId: user.id,
-        credentialId: body.credentialId,
-        wrappedKm: body.wrappedKm,
-        wrapAlgo: body.wrapAlgo ?? 'aes-256-gcm-prf-v1',
-        slotSignature: body.slotSignature,
-        createdAt: new Date(),
-      })
-      .onConflictDoUpdate({
-        target: [wrappedMasterKeys.userId, wrappedMasterKeys.credentialId],
-        set: {
-          wrappedKm: body.wrappedKm,
-          wrapAlgo: body.wrapAlgo ?? 'aes-256-gcm-prf-v1',
-          slotSignature: body.slotSignature,
-        },
-      })
+    await upsertWrappedKeySlot(user.id, body)
     set.status = 201
     return { success: true }
   },
@@ -75,14 +50,7 @@ app.use(requireAuth).post(
 app.use(requireAuth).delete(
   '/me/wrapped-keys/:credentialId',
   async ({ user, params }) => {
-    await db
-      .delete(wrappedMasterKeys)
-      .where(
-        and(
-          eq(wrappedMasterKeys.userId, user.id),
-          eq(wrappedMasterKeys.credentialId, params.credentialId),
-        ),
-      )
+    await deleteWrappedKeySlot(user.id, params.credentialId)
     return { success: true }
   },
   {
@@ -97,15 +65,7 @@ app.use(requireAuth).delete(
 app.use(requireAuth).post(
   '/me/wrapped-keys/:credentialId/used',
   async ({ user, params }) => {
-    await db
-      .update(wrappedMasterKeys)
-      .set({ lastUsedAt: new Date() })
-      .where(
-        and(
-          eq(wrappedMasterKeys.userId, user.id),
-          eq(wrappedMasterKeys.credentialId, params.credentialId),
-        ),
-      )
+    await markWrappedKeySlotUsed(user.id, params.credentialId)
     return { success: true }
   },
   {

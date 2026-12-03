@@ -28,6 +28,7 @@
  *   - Compromise-response playbook.
  */
 
+import { DEFAULT_WRAP_ALGO } from './wrapped-master-keys.service'
 import { and, eq, inArray, isNotNull, notInArray, or } from 'drizzle-orm'
 import { db } from '../../db'
 import { users } from '../../schema/users.schema'
@@ -212,7 +213,7 @@ export async function commitRotation(
           userId: params.userId,
           credentialId: s.credentialId,
           wrappedKm: s.wrappedKm,
-          wrapAlgo: s.wrapAlgo ?? 'aes-256-gcm-prf-v1',
+          wrapAlgo: s.wrapAlgo ?? DEFAULT_WRAP_ALGO,
           slotSignature: s.slotSignature,
           createdAt: now,
         })
@@ -220,7 +221,7 @@ export async function commitRotation(
           target: [wrappedMasterKeys.userId, wrappedMasterKeys.credentialId],
           set: {
             wrappedKm: s.wrappedKm,
-            wrapAlgo: s.wrapAlgo ?? 'aes-256-gcm-prf-v1',
+            wrapAlgo: s.wrapAlgo ?? DEFAULT_WRAP_ALGO,
             slotSignature: s.slotSignature,
           },
         })

@@ -9,7 +9,7 @@ import {
   toMicrogramsPerM3,
   assembleStation,
   type OpenAqLocation,
-} from './air-quality.service'
+} from './openaq-station'
 
 describe('toMicrogramsPerM3', () => {
   test('passes particulates through unchanged', () => {

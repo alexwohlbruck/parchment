@@ -84,6 +84,7 @@ vi.mock('@/services/geolocation.service', () => ({
     isSupported: mockIsSupported,
     resume: mockResume,
     pause: mockPause,
+    keepInBackground: () => () => {},
     permissionState: ref('granted'),
     hasLocation: computed(() => mockCoords.value.latitude !== Infinity),
     lngLat: computed(() =>

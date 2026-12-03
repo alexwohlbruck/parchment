@@ -1304,7 +1304,7 @@ function bindListeners() {
   // event, so like setupPoiHandlers they survive setStyle: bound once per
   // map, they go dormant while the layers are absent and wake when they
   // re-appear. Which place a feature identifies is decided in
-  // portolan-ui (pure, tested); this only turns it into a route.
+  // lib/transit/portolan/class-groups (pure, tested); this only turns it into a route.
   const targetAt = (
     e: any,
   ): { name: string; params: Record<string, string>; query?: Record<string, string> } | null => {
@@ -1969,7 +1969,7 @@ function refreshLabelPaint() {
 }
 
 /** How to letter a station name over whatever the basemap is painting.
- *  The logic is pure and lives in portolan-expressions, where it is
+ *  The logic is pure and lives in lib/transit/portolan/expressions, where it is
  *  tested against the real styles in both themes — this got shipped
  *  wrong twice while it was guesswork spread across two files. */
 let labelPaintMemo: { style: any; dark: boolean; mapboxDark: boolean | undefined; paint: any } | null = null

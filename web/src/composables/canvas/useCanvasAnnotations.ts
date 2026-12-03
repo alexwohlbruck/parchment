@@ -210,7 +210,7 @@ export function useCanvasAnnotations(options: {
   //
   // The Route tool takes the same clicks as Line, then asks the routing engine
   // to follow the network between them — the same call the route builder uses,
-  // via `lib/route-snapping`. The straight line shows until the path lands, so
+  // via `services/directions/route-snapping.service`. The straight line shows until the path lands, so
   // the shape never blinks out while a request is in flight.
 
   const routeMode = ref<RouteMode>('walking')

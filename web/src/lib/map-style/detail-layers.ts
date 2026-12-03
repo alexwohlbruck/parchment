@@ -64,7 +64,7 @@ export const FURNITURE_SOURCE = 'furniture'
  * 3D landmark placements: a point per landmark, carrying its model and the
  * buildings it replaces. Its own source rather than a bundle member, because
  * it is not Martin — Barrelman builds these tiles itself — and because it may
- * one day be served from somewhere else entirely. See `map-objects/landmarks.ts`.
+ * one day be served from somewhere else entirely. See `map-objects/landmarks/landmarks.ts`.
  */
 export const LANDMARK_SOURCE = 'landmarks'
 /** Barrelman's path under /tiles, and the tile's layer name. */

@@ -268,7 +268,7 @@ export function roadMarkingLayers(flavor: FlavorId, bridge: boolean, mapStyle?: 
 /** Zoom of the glyph size's top stop; its size there must stay under MapLibre's 255. */
 const GLYPH_TOP_ZOOM = 26
 
-/** Glyphs painted on the road; the rest name what stands beside it (see `map-objects/fixtures.ts`). */
+/** Glyphs painted on the road; the rest name what stands beside it (see `map-objects/kinds/fixtures.ts`). */
 const PAINTED_GLYPH = ['==', ['slice', ['to-string', ['get', 'glyph']], 0, 5], 'road-']
 
 /** A traffic signal as a symbol, until its 3D signals stand in for it up close. */

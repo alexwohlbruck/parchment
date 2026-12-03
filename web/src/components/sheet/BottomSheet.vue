@@ -38,7 +38,7 @@
  *
  * Views that need the scrolling element itself — to save/restore a position,
  * or to drive infinite scroll — resolve it with `findScrollAncestor()` from
- * `@/lib/scroll` rather than assuming a particular ancestor. Horizontally
+ * `@/lib/scroll-ancestor` rather than assuming a particular ancestor. Horizontally
  * scrolling rows (photo galleries, chip rows) are fine anywhere inside: they
  * only take over the x axis, so vertical pans still reach the sheet.
  *

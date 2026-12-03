@@ -182,7 +182,7 @@ const filteredMakiIcons = computed(() => {
 
 // Ordered to roughly walk the spectrum (warm → cool → magenta) and
 // keep the two retained neutrals at the end. Default is `blue`; see
-// `ThemeColor` in lib/utils.ts for the rationale on the trimmed set.
+// `ThemeColor` in lib/color/theme-color.ts for the rationale on the trimmed set.
 // One palette for the whole app — see THEME_COLORS.
 const themeColors = THEME_COLORS
 

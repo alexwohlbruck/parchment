@@ -1150,7 +1150,7 @@ function exitShieldLayer(layer) {
 
 /**
  * Mapbox Standard's POI treatment, which is what the app already draws search
- * results with (`SEARCH_RESULTS_LAYER_CONFIG` in `constants/layers`): a flat
+ * results with (`SEARCH_RESULTS_LAYER_CONFIG` in `lib/layers/core-layers.ts`): a flat
  * category-coloured glyph with the name in the same colour directly beneath
  * it, no icon halo, and a thin halo on the text only.
  *
@@ -1730,7 +1730,7 @@ const LABEL_TOKENS = {
   // from a fill they happen to share a value with.
   label_halo: { light: 'rgba(255, 255, 255, 0.9)', dark: 'rgba(13, 16, 22, 0.9)' },
   // Kept in step with `LABEL_TEXT_LIGHT_MAP` / `LABEL_TEXT_DARK_MAP` in
-  // `portolan-expressions.ts`, which letters transit stations over whatever
+  // `lib/transit/portolan/expressions.ts`, which letters transit stations over whatever
   // basemap is loaded — including ones that are not this style.
   label_ink_strong: { light: 'hsl(222, 25%, 21%)', dark: 'hsl(222, 25%, 93%)' },
   label_ink_muted: { light: 'hsl(222, 10%, 44%)', dark: 'hsl(220, 12%, 76%)' },

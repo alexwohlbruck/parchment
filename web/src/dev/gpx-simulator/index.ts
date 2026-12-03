@@ -15,7 +15,7 @@
  * To remove this feature entirely:
  *   1. Delete `web/src/dev/gpx-simulator/`
  *   2. Delete `web/src/views/settings/pages/Developer.vue`
- *   3. Remove the `'developer'` entry from `settingsIndex.ts`
+ *   3. Remove the `'developer'` entry from `lib/settings/settings-index.ts`
  *   4. Remove the `DEVELOPER` route in `web/src/router/index.ts`
  *   5. Remove the conditional install in `web/src/main.ts`
  *   6. (optional) remove `settings.developer.*` keys from `en-US.json`

@@ -47,7 +47,7 @@ beforeEach(() => {
   vi.clearAllMocks()
 })
 
-describe('recents-store', () => {
+describe('recents blob', () => {
   test('hydrate returns empty array when no blob exists', async () => {
     const store = makeStore()
     expect(await store.hydrate('u1')).toEqual([])
@@ -198,7 +198,7 @@ describe('recents-store', () => {
   })
 })
 
-describe('recents-store debounced flush', () => {
+describe('recents blob debounced flush', () => {
   beforeEach(() => vi.useFakeTimers())
   afterEach(() => vi.useRealTimers())
 

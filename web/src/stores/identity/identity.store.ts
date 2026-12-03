@@ -28,7 +28,7 @@ import {
   rotateMasterKey,
   RotationConflictError,
   RotationCancelledError,
-  type RotationPhase,
+  type KeyRotationPhase,
 } from '@/lib/identity/km-rotation'
 import { getSeed } from '@/lib/identity/key-storage'
 import { resetBlobKeyVersion } from '@/lib/identity/personal-blob'
@@ -607,7 +607,7 @@ export const useIdentityStore = defineStore('identity', () => {
    * The `onProgress` callback drives the Settings rotation dialog.
    */
   async function rotateKeys(options: {
-    onProgress?: (phase: RotationPhase) => void
+    onProgress?: (phase: KeyRotationPhase) => void
     /** Null when the user backs out; otherwise whether they retyped a word from their copy. */
     confirmRecoveryWords: (words: string[]) => Promise<{ checked: boolean } | null>
   }): Promise<{

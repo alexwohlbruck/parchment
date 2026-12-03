@@ -70,10 +70,10 @@ export interface RotateCollectionKeyInput {
    */
   ownerEncryptionPrivateKey: Uint8Array
   /** Optional: UI hook for progress indication. */
-  onProgress?: (phase: RotationPhase, pctInPhase: number) => void
+  onProgress?: (phase: CollectionRotationPhase, pctInPhase: number) => void
 }
 
-export type RotationPhase =
+export type CollectionRotationPhase =
   | 'decrypting'
   | 'encrypting'
   | 'rewrapping'

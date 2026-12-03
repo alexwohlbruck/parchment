@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useIdentityStore } from '@/stores/identity/identity.store'
-import type { RotationPhase } from '@/lib/identity/km-rotation'
+import type { KeyRotationPhase } from '@/lib/identity/km-rotation'
 import {
   Dialog,
   DialogContent,
@@ -31,7 +31,7 @@ const identityStore = useIdentityStore()
 type UiStep = 'confirm' | 'running' | 'recovery-words' | 'done' | 'error'
 
 const step = ref<UiStep>('confirm')
-const phase = ref<RotationPhase | null>(null)
+const phase = ref<KeyRotationPhase | null>(null)
 const error = ref<string | null>(null)
 const slotWarnings = ref<string[]>([])
 const newRecoveryWords = ref<string[] | null>(null)

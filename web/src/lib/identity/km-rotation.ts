@@ -124,7 +124,7 @@ const LIVE_SHARE_STATUSES = new Set(['pending', 'accepted'])
 /**
  * Lifecycle events for the UI to render a progress indicator.
  */
-export type RotationPhase =
+export type KeyRotationPhase =
   | { kind: 'starting' }
   | { kind: 'listing-data' }
   | { kind: 'reencrypt-blob'; blobType: string; index: number; total: number }
@@ -186,7 +186,7 @@ interface RotateParams {
   friendEncryptionKey: (handle: string) => string | null | undefined
   /** Show the new recovery words; resolves true once the user has saved them. */
   confirmRecoveryWords: (words: string[]) => Promise<boolean>
-  onProgress?: (phase: RotationPhase) => void
+  onProgress?: (phase: KeyRotationPhase) => void
 }
 
 interface RotateResult {
@@ -213,7 +213,7 @@ interface PreparedCollection {
 export async function rotateMasterKey(
   params: RotateParams,
 ): Promise<RotateResult> {
-  const progress = (p: RotationPhase) => params.onProgress?.(p)
+  const progress = (p: KeyRotationPhase) => params.onProgress?.(p)
   progress({ kind: 'starting' })
 
   const newSeed = generateSeed()

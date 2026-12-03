@@ -43,6 +43,7 @@ import {
   extractPrfOutputFromRegistration,
 } from '@/lib/identity/passkey-prf-support'
 import type { PrfExtensionResponse } from '@/lib/identity/passkey-prf-support'
+import { apiErrorMessage } from '@/lib/network-errors'
 
 export interface Identity {
   handle: string | null
@@ -230,10 +231,10 @@ export async function updateAlias(alias: string): Promise<{
       success: true,
       handle: response.data.handle,
     }
-  } catch (error: any) {
+  } catch (error) {
     return {
       success: false,
-      error: error.response?.data?.message || 'Failed to update alias',
+      error: apiErrorMessage(error, 'Failed to update alias'),
     }
   }
 }

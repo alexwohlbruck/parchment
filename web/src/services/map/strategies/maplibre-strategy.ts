@@ -178,7 +178,7 @@ import { loadGlobeTile } from '@/lib/map-style/globe-tiles'
 const fineTerrain = new FineTerrain()
 addProtocol(FINE_TERRAIN_PROTOCOL, async params => ({ data: await fineTerrain.tile(params.url) }))
 addProtocol(GLOBE_PROTOCOL, async (params, abort) => ({ data: await loadGlobeTile(params.url, abort.signal) }))
-import { rgbToHex, adjustLightness } from '@/lib/color/color-convert'
+import { getThemeColorHex } from '@/lib/color/theme-color'
 import {
   createBuildingShade,
   liveBuildingShade,
@@ -190,53 +190,12 @@ import {
 import { shadowStrength } from '@/lib/map/lighting/shadow-mode'
 import { setFrameTaskBudget } from '@/lib/map/rendering/frame-task'
 import { onViewSettled } from '@/lib/map/camera/view-settled'
-import { plainClone } from '@/lib/clone'
+import { streetViewPaint, themedStreetViewLayer } from '@/lib/street-view/street-view-paint'
 /** Milliseconds of each frame the map's background tasks share, at rest and while the camera moves. */
 const RESTING_TASK_BUDGET = 4
 const MOVING_TASK_BUDGET = 2
 
-function getPrimaryThemeHex(): string {
-  try {
-    const span = document.createElement('span')
-    span.style.position = 'absolute'
-    span.style.left = '-9999px'
-    span.className = 'text-primary'
-    document.body.appendChild(span)
-    const color = getComputedStyle(span).color
-    document.body.removeChild(span)
-    return rgbToHex(color)
-  } catch {
-    return '#04CB63'
-  }
-}
-
-function buildStreetViewPaint(configuration: any) {
-  const primary = getPrimaryThemeHex()
-  const fill = adjustLightness(primary, 8)
-  const stroke = adjustLightness(primary, -18)
-  const paint: any = { ...(configuration?.paint || {}) }
-  if (configuration.type === 'circle') {
-    paint['circle-color'] = fill
-    paint['circle-opacity'] = paint['circle-opacity'] ?? 0.85
-    paint['circle-stroke-color'] = stroke
-    paint['circle-stroke-width'] = paint['circle-stroke-width'] ?? 1.5
-    paint['circle-stroke-opacity'] = paint['circle-stroke-opacity'] ?? 0.9
-    paint['circle-emissive-strength'] = paint['circle-emissive-strength'] ?? 1
-  }
-  if (configuration.type === 'line') {
-    paint['line-color'] = stroke
-    paint['line-opacity'] = paint['line-opacity'] ?? 0.8
-    paint['line-emissive-strength'] = paint['line-emissive-strength'] ?? 1
-  }
-  return paint
-}
-
-function applyThemedStreetViewStyling(layer: Layer): Layer {
-  if (layer.type !== LayerType.STREET_VIEW) return layer
-  const cloned = plainClone(layer)
-  cloned.configuration.paint = buildStreetViewPaint(cloned.configuration)
-  return cloned
-}
+const primaryTextHex = () => getThemeColorHex('text-primary')
 
 /**
  * How close to flat still counts as top-down. Small enough that any pitch a
@@ -1928,7 +1887,7 @@ export class MaplibreStrategy extends MapStrategy {
   }
 
   private toMaplibreConfiguration(layer: Layer): any {
-    return (mapboxLayerToMaplibreLayer(applyThemedStreetViewStyling(layer), this.options.theme === MapTheme.DARK) as any).configuration
+    return (mapboxLayerToMaplibreLayer(themedStreetViewLayer(layer, primaryTextHex), this.options.theme === MapTheme.DARK) as any).configuration
   }
 
   /** Each overlay as `addLayer` drew it, so a theme switch can repaint it without a style reload. */
@@ -2234,7 +2193,7 @@ export class MaplibreStrategy extends MapStrategy {
       if (!layer) continue
       const type = (layer as any).type
       if (type === 'circle') {
-        const paint = buildStreetViewPaint({ type: 'circle' })
+        const paint = streetViewPaint({ type: 'circle' }, primaryTextHex())
         this.mapInstance.setPaintProperty(
           id,
           'circle-color',
@@ -2257,7 +2216,7 @@ export class MaplibreStrategy extends MapStrategy {
         )
       }
       if (type === 'line') {
-        const paint = buildStreetViewPaint({ type: 'line' })
+        const paint = streetViewPaint({ type: 'line' }, primaryTextHex())
         this.mapInstance.setPaintProperty(id, 'line-color', paint['line-color'])
         this.mapInstance.setPaintProperty(
           id,

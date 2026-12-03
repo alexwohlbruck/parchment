@@ -6,6 +6,7 @@
 
 import { api } from '@/lib/api'
 import { signFederationEnvelope } from '@/services/identity/identity.service'
+import { apiErrorMessage } from '@/lib/network-errors'
 
 export interface Friendship {
   id: string
@@ -80,10 +81,10 @@ export async function sendInvitation(
     )
 
     return { success: true, invitation: response.data.invitation }
-  } catch (error: any) {
+  } catch (error) {
     return {
       success: false,
-      error: error.response?.data?.message || 'Failed to send invitation',
+      error: apiErrorMessage(error, 'Failed to send invitation'),
     }
   }
 }
@@ -101,10 +102,10 @@ export async function acceptInvitation(
 
     await api.post(`/friends/invitations/${invitationId}/accept`, envelope)
     return { success: true }
-  } catch (error: any) {
+  } catch (error) {
     return {
       success: false,
-      error: error.response?.data?.message || 'Failed to accept invitation',
+      error: apiErrorMessage(error, 'Failed to accept invitation'),
     }
   }
 }
@@ -125,10 +126,10 @@ export async function rejectInvitation(
 
     await api.post(`/friends/invitations/${invitationId}/reject`, envelope)
     return { success: true }
-  } catch (error: any) {
+  } catch (error) {
     return {
       success: false,
-      error: error.response?.data?.message || 'Failed to reject invitation',
+      error: apiErrorMessage(error, 'Failed to reject invitation'),
     }
   }
 }
@@ -142,10 +143,10 @@ export async function cancelInvitation(
   try {
     await api.delete(`/friends/invitations/${invitationId}`)
     return { success: true }
-  } catch (error: any) {
+  } catch (error) {
     return {
       success: false,
-      error: error.response?.data?.message || 'Failed to cancel invitation',
+      error: apiErrorMessage(error, 'Failed to cancel invitation'),
     }
   }
 }
@@ -173,10 +174,10 @@ export async function removeFriend(
         : undefined,
     })
     return { success: true }
-  } catch (error: any) {
+  } catch (error) {
     return {
       success: false,
-      error: error.response?.data?.message || 'Failed to remove friend',
+      error: apiErrorMessage(error, 'Failed to remove friend'),
     }
   }
 }

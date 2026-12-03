@@ -23,6 +23,7 @@ import {
 import { getSeed } from './key-storage'
 import type { Collection, CollectionScheme } from '@/types/library.types'
 import type { IconPack } from '@/types/icon.types'
+import type { EncryptedPointRow, OutgoingShareRow } from './collection-rotation'
 
 /** Existing cleartext bookmark as returned by the library API. */
 export interface ClearBookmarkRow {
@@ -36,20 +37,6 @@ export interface ClearBookmarkRow {
   iconPack?: IconPack
   iconColor: string
   frequentType?: string | null
-}
-
-/** Existing encrypted point as returned by the library API. */
-export interface EncryptedPointRow {
-  id: string
-  encryptedData: string
-  nonce: string
-}
-
-/** One outgoing share on the collection that needs its envelope rewrapped. */
-export interface OutgoingShareRow {
-  id: string
-  recipientHandle: string
-  recipientEncryptionKey: string
 }
 
 export type SwitchPhase = 'transforming' | 'rewrapping' | 'committing' | 'done'

@@ -33,9 +33,9 @@ import { createVueMarkerElement } from '@/services/map/vue-marker'
 import { useThemeStore } from '@/stores/theme.store'
 import { useMapToolsStore } from '@/stores/map/map-tools.store'
 import { getPrimaryThemeHex, cssHslToHex } from '@/lib/color/theme-color'
-import { adjustLightness } from '@/lib/color/color-convert'
 import { mapPoiClickPolicy } from '@/lib/map/interaction/map-poi-interaction'
 import { plainClone } from '@/lib/clone'
+import { streetViewPaint, themedStreetViewLayer } from '@/lib/street-view/street-view-paint'
 
 /**
  * The zoom at which the globe has finished becoming a flat map.
@@ -83,37 +83,6 @@ function ifBasemapLoaded(target, name, descriptor) {
     }
   }
   return descriptor
-}
-
-function buildStreetViewPaint(configuration: any) {
-  const primary = getPrimaryThemeHex()
-  const fill = adjustLightness(primary, 8) // brighter fill
-  const stroke = adjustLightness(primary, -18) // darker outline for contrast
-
-  const paint: any = { ...(configuration?.paint || {}) }
-  if (configuration.type === 'circle') {
-    paint['circle-color'] = fill
-    paint['circle-opacity'] = paint['circle-opacity'] ?? 0.85
-    paint['circle-stroke-color'] = stroke
-    paint['circle-stroke-width'] = paint['circle-stroke-width'] ?? 1.5
-    paint['circle-stroke-opacity'] = paint['circle-stroke-opacity'] ?? 0.9
-    paint['circle-emissive-strength'] = paint['circle-emissive-strength'] ?? 1
-  }
-
-  if (configuration.type === 'line') {
-    paint['line-color'] = stroke
-    paint['line-opacity'] = paint['line-opacity'] ?? 0.8
-    paint['line-emissive-strength'] = paint['line-emissive-strength'] ?? 1
-  }
-  return paint
-}
-
-function applyThemedStreetViewStyling(layer: Layer): Layer {
-  if (layer.type !== LayerType.STREET_VIEW) return layer
-
-  const cloned = plainClone(layer)
-  cloned.configuration.paint = buildStreetViewPaint(cloned.configuration)
-  return cloned
 }
 
 export class MapboxStrategy extends MapStrategy {
@@ -590,9 +559,9 @@ export class MapboxStrategy extends MapStrategy {
   }
 
   addLayer(layer: Layer, overwrite: boolean = false) {
-    const themedLayer = applyThemedStreetViewStyling(layer)
+    const themedLayer = themedStreetViewLayer(layer, getPrimaryThemeHex)
     // Deep clone the configuration before we mutate it. For non-street-view
-    // layers applyThemedStreetViewStyling returns the original layer, so
+    // layers themedStreetViewLayer returns the original layer, so
     // `themedLayer.configuration` is still a reference into the store.
     // Mutating `configuration.source` below (object → string) would corrupt
     // the store's layer, and the next style reload would see a dangling
@@ -778,7 +747,7 @@ export class MapboxStrategy extends MapStrategy {
       if (!layer) continue
       const type = (layer as any).type
       if (type === 'circle') {
-        const paint = buildStreetViewPaint({ type: 'circle' })
+        const paint = streetViewPaint({ type: 'circle' }, getPrimaryThemeHex())
         this.mapInstance.setPaintProperty(
           id,
           'circle-color',
@@ -801,7 +770,7 @@ export class MapboxStrategy extends MapStrategy {
         )
       }
       if (type === 'line') {
-        const paint = buildStreetViewPaint({ type: 'line' })
+        const paint = streetViewPaint({ type: 'line' }, getPrimaryThemeHex())
         this.mapInstance.setPaintProperty(id, 'line-color', paint['line-color'])
         this.mapInstance.setPaintProperty(
           id,

@@ -1305,12 +1305,9 @@
                     }
                   },
                   "skill": {
-                    "default": "find-on-web",
                     "description": "A task the app starts, e.g. \"find-on-web\". The question is then its subject, such as a business name, and the server writes the prompt.",
-                    "type": "string",
-                    "enum": [
-                      "find-on-web"
-                    ]
+                    "const": "find-on-web",
+                    "type": "string"
                   },
                   "placeId": {
                     "description": "A place the question is about, e.g. \"osm/node/123\". Its details and reviews are read first.",
@@ -1675,12 +1672,9 @@
                     }
                   },
                   "skill": {
-                    "default": "find-on-web",
                     "description": "A task the app starts, e.g. \"find-on-web\". The question is then its subject, such as a business name, and the server writes the prompt.",
-                    "type": "string",
-                    "enum": [
-                      "find-on-web"
-                    ]
+                    "const": "find-on-web",
+                    "type": "string"
                   },
                   "placeId": {
                     "description": "A place the question is about, e.g. \"osm/node/123\". Its details and reviews are read first.",
@@ -2045,12 +2039,9 @@
                     }
                   },
                   "skill": {
-                    "default": "find-on-web",
                     "description": "A task the app starts, e.g. \"find-on-web\". The question is then its subject, such as a business name, and the server writes the prompt.",
-                    "type": "string",
-                    "enum": [
-                      "find-on-web"
-                    ]
+                    "const": "find-on-web",
+                    "type": "string"
                   },
                   "placeId": {
                     "description": "A place the question is about, e.g. \"osm/node/123\". Its details and reviews are read first.",

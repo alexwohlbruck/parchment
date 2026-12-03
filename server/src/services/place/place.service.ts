@@ -899,7 +899,8 @@ export async function lookupEnrichedPlaceById(
     // (widget descriptors depend on nearbyCategories being populated)
     const { resolveWidgetDescriptors } = await import('./widget.service')
     const { resolveNearbyCategories } = await import('../../lib/category/nearby-categories')
-    place.nearbyCategories = resolveNearbyCategories(place)
+    const { categoryService } = await import('../search/category.service')
+    place.nearbyCategories = resolveNearbyCategories(place, (presetId) => categoryService.getCategoryById(presetId))
 
     // Brand this place belongs to (from brand / brand:wikidata tags), enriched
     // with its total location count from the brand catalog for the chip.

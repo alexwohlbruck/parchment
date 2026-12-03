@@ -1,6 +1,9 @@
 import type { Place, NearbyCategory, PlaceCategory } from '../../types/place.types'
-import { categoryService } from '../../services/search/category.service'
+import type { CategoryResult } from '../../types/search.types'
 import { getPlaceCategory, resolveIcon } from './place-categories'
+
+/** What a category lookup has to supply for a preset. */
+export type NearbyCategoryPreset = Pick<CategoryResult, 'id' | 'name' | 'iconName' | 'iconPack' | 'iconCategory'>
 
 /**
  * A rule that maps a place type pattern to a list of relevant nearby category preset IDs.
@@ -263,7 +266,10 @@ const rules: NearbyCategoryRule[] = [
  * Returns enriched NearbyCategory objects with name, icon, and color info.
  * This is a fast synchronous operation (no API calls) — safe to call during enrichment.
  */
-export function resolveNearbyCategories(place: Place): NearbyCategory[] {
+export function resolveNearbyCategories(
+  place: Place,
+  categoryById: (presetId: string) => NearbyCategoryPreset | null | undefined,
+): NearbyCategory[] {
   // Find the first matching rule
   const matchedRule = rules.find((rule) => rule.match(place))
   if (!matchedRule) return []
@@ -272,7 +278,7 @@ export function resolveNearbyCategories(place: Place): NearbyCategory[] {
   const resolved: NearbyCategory[] = []
 
   for (const presetId of matchedRule.categories) {
-    const preset = categoryService.getCategoryById(presetId)
+    const preset = categoryById(presetId)
 
     if (preset) {
       resolved.push({

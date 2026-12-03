@@ -334,6 +334,9 @@ export class MapStrategy {
   /** Spaces the map's own redraws, such as label fades, at least this far apart while a camera paces itself; 0 lifts it. */
   paceFrames(_ms: number) {}
 
+  /** Places labels at most once per `ms` while a camera drives the view every frame; null lifts it. */
+  paceLabels(_ms: number | null) {}
+
   /** Colours routes lifted onto bridge decks, or restores the default with null. */
   setDeckRouteColors(_colors: { route: string; casing: string } | null) {}
 

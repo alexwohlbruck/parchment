@@ -475,3 +475,15 @@ export interface DefaultUserStateRow {
   createdAt: string
   updatedAt: string
 }
+
+export interface DefaultStatePatch {
+  hidden?: boolean | null
+  visible?: boolean | null
+  order?: number | null
+  enabled?: boolean | null
+  showInLayerSelector?: boolean | null
+  groupId?: string | null
+  parentGroupId?: string | null
+  /** Sent as a flag; the server stamps `archivedAt`. */
+  archived?: boolean
+}

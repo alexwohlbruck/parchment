@@ -11,21 +11,12 @@
  */
 
 import { api } from '@/lib/api'
-import type { DefaultStateType, DefaultUserStateRow } from '@/types/map.types'
+import type {
+  DefaultStatePatch,
+  DefaultStateType,
+  DefaultUserStateRow,
+} from '@/types/map.types'
 import type { Layer, LayerGroup } from '@/types/map.types'
-
-
-export interface DefaultStatePatch {
-  hidden?: boolean | null
-  visible?: boolean | null
-  order?: number | null
-  enabled?: boolean | null
-  showInLayerSelector?: boolean | null
-  groupId?: string | null
-  parentGroupId?: string | null
-  /** Sent as a flag; the server stamps `archivedAt`. */
-  archived?: boolean
-}
 
 export function useLayerCrudService() {
   // ============================================================================

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch, nextTick, markRaw, reactive, type Component } from 'vue'
+import { ref, watch, nextTick, markRaw, reactive, onBeforeUnmount, type Component } from 'vue'
 import { useRouter } from 'vue-router'
 import { useExternalLink } from '@/composables/useExternalLink'
 import {
@@ -113,6 +113,9 @@ async function openSubmenu(submenu: MenuSubmenu) {
   )
 }
 
+const submenuCloseTimers = new Set<ReturnType<typeof setTimeout>>()
+onBeforeUnmount(() => submenuCloseTimers.forEach(clearTimeout))
+
 function closeSubmenu(index: number) {
   if (index >= 0 && index < submenuStack.value.length) {
     // First close the sheet
@@ -120,9 +123,11 @@ function closeSubmenu(index: number) {
       i === index ? { ...entry, open: false } : entry,
     )
     // Remove this and all deeper submenus after animation completes
-    setTimeout(() => {
+    const timer = setTimeout(() => {
+      submenuCloseTimers.delete(timer)
       submenuStack.value = submenuStack.value.slice(0, index)
     }, 300)
+    submenuCloseTimers.add(timer)
   }
 }
 

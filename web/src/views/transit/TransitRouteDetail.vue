@@ -5,7 +5,7 @@
  * Dedicated route at /transit/route/:feedId/:routeId
  * Query params: ?direction=...&vehicle=...&trip=...
  */
-import { computed, watch } from 'vue'
+import { computed, onBeforeUnmount, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useRouteDetailStore } from '@/stores/transit/transit-route.store'
 import { useAppStore } from '@/stores/app.store'
@@ -45,8 +45,8 @@ if (initialVehicle) {
       }
     },
   )
-  // Give up after 30s to avoid leaking the watcher
-  setTimeout(stopWatch, 30_000)
+  const giveUp = setTimeout(stopWatch, 30_000)
+  onBeforeUnmount(() => clearTimeout(giveUp))
 }
 
 // A tapped departure names its run. The route has to load first: opening it

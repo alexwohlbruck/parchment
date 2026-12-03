@@ -24,7 +24,7 @@
  * megabytes of imported GeoJSON is never serialised to take a step at all.
  */
 
-import { computed, shallowRef, watch, type Ref } from 'vue'
+import { computed, onScopeDispose, shallowRef, watch, type Ref } from 'vue'
 
 /**
  * How long an edit waits for the next one before its step closes.
@@ -109,6 +109,8 @@ export function useCanvasHistory<T extends object>(options: {
       timer = setTimeout(record, 0)
     },
   )
+
+  onScopeDispose(() => clearTimeout(timer))
 
   function apply(snapshot: T) {
     applying = true

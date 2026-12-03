@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ref } from 'vue'
+import { onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { AppRoute } from '@/router/app-route'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
@@ -8,9 +8,10 @@ const router = useRouter()
 
 const dialogOpen = ref(false)
 
-router.beforeEach(to => {
+const stopGuard = router.beforeEach(to => {
   dialogOpen.value = !!to.meta?.dialog
 })
+onUnmounted(stopGuard)
 
 /** Only a close the user asked for returns to the map; a link out of the dialog keeps its destination. */
 function onOpenChange(open: boolean) {

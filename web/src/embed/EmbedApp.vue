@@ -842,6 +842,10 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  clearTimeout(settleTimer)
+  clearTimeout(reframeTimer)
+  clearTimeout(drawTimer)
+  cancelAnimationFrame(drawFrame)
   window.removeEventListener('message', onMessage)
   offLoad()
   offStyle()

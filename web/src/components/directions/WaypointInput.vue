@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { isCoordinateLabel, waypointLabel } from '@/lib/directions/waypoint-label'
 import draggable from 'vuedraggable'
-import { computed, ref, watch, onMounted } from 'vue'
+import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { XIcon, PlusIcon, Check, LocateFixedIcon, ArrowUpDownIcon, GripVerticalIcon, ClockIcon, EllipsisVerticalIcon } from 'lucide-vue-next'
 import WaypointTimePopover from './WaypointTimePopover.vue'
 import { Button } from '@/components/ui/button'
@@ -134,16 +134,27 @@ const blurPhase = ref<Record<number, 'out' | 'wipe'>>({})
 const SWAP_AT_MS = 100 // swap text while blur-out is still fading
 const WIPE_IN_MS = 1300
 
+const swapTimers = new Set<ReturnType<typeof setTimeout>>()
+
+function swapLater(run: () => void, ms: number) {
+  const timer = setTimeout(() => {
+    swapTimers.delete(timer)
+    run()
+  }, ms)
+  swapTimers.add(timer)
+}
+
+onBeforeUnmount(() => swapTimers.forEach(clearTimeout))
+
 function triggerTextSwap(index: number, newText: string) {
-  // Phase 1: blur out old text on the input
   blurPhase.value[index] = 'out'
 
-  setTimeout(() => {
-    // Swap text mid-blur and start wipe — overlaps with tail of blur-out
+  swapLater(() => {
+    // Swapped while the blur-out is still fading, so the two overlap.
     inputTexts.value[index] = newText
     blurPhase.value[index] = 'wipe'
 
-    setTimeout(() => {
+    swapLater(() => {
       delete blurPhase.value[index]
     }, WIPE_IN_MS)
   }, SWAP_AT_MS)

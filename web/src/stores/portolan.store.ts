@@ -11,7 +11,7 @@ import {
   TRANSIT_GROUP_ID,
   type TransitClassGroup,
   classVisibilityFor,
-} from '@/services/layers/features/portolan/portolan-ui'
+} from '@/lib/transit/portolan/class-groups'
 
 /**
  * UI state for the portolan transit feature: the Transit group master

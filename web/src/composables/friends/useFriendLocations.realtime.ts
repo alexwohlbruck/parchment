@@ -20,7 +20,7 @@ import {
   isLocationClearedPayload,
   useFriendLocations,
 } from '@/composables/friends/useFriendLocations'
-import { registerRealtimeHandlers } from '@/lib/realtime/realtime-events'
+import { registerRealtimeHandlers } from '@/services/realtime/realtime-events'
 
 function applyUpdate(payload: unknown) {
   if (!isEncryptedLocationPayload(payload)) {

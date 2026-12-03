@@ -22,7 +22,7 @@ import type { RouteDetail, RouteDetailStop } from '@/types/transit.types'
 import { useRouteDetailStore } from '@/stores/route-detail.store'
 import { densifyLine } from '@/lib/geo/geo-densify'
 import { projectAlong, sliceAlong } from '@/lib/geo/geo-line'
-import { widthExpr } from '@/services/layers/features/portolan/portolan-expressions'
+import { widthExpr } from '@/lib/transit/portolan/expressions'
 import {
   usePortolanTransitService,
   type PortolanDrawnRoute,
@@ -31,14 +31,14 @@ import { stopBulletsFor } from '@/services/layers/features/portolan/portolan-bul
 import {
   fadeTransitNetwork,
   networkDimOpacity,
-} from '@/services/layers/features/transit-network-dim'
+} from '@/lib/transit/network-dim'
 import {
   addStopOverlay,
   removeLayerIfExists,
   removeSourceIfExists,
   removeStopOverlay,
   stopOverlayIds,
-} from '@/services/layers/features/transit-stop-overlay'
+} from '@/lib/transit/stop-overlay'
 import type { FitBoundsFn } from '@/types/map.types'
 
 const ROUTE_SOURCE_ID = 'route-detail-shape'

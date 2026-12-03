@@ -1,4 +1,4 @@
-import { createRecentsStore } from '@/lib/recents/recents-store'
+import { createRecentsStore } from '@/services/recents/recents-blob.service'
 import type { AskExchange, AskHistoryDays, AskThread } from '@/types/ask.types'
 import type { Place } from '@/types/place.types'
 

@@ -22,7 +22,7 @@ import { BlobUnreadableError, loadBlob, saveBlob } from '@/lib/identity/personal
 import {
   getNetworkErrorKind,
   isRetriableNetworkError,
-} from '../network-errors'
+} from '@/lib/network-errors'
 
 export interface RecentsStoreConfig<T> {
   /**

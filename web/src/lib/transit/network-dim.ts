@@ -12,7 +12,7 @@
  * back.
  */
 
-import { networkDim } from '@/services/layers/features/portolan/portolan-isolation-tuning'
+import { networkDim } from '@/lib/transit/portolan/isolation-tuning'
 
 /** Transitland layer IDs that should be faded (retired from the default
  *  template — kept for user-cloned copies still on the map). Excludes

@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'vitest'
 import { buildMapStyle, layerGroups } from '@/lib/map-style'
-import { firstLabelLayerId } from './portolan-anchors'
+import { firstLabelLayerId } from './anchors'
 
 const STACK = [
   { id: 'Oneway', type: 'symbol' },

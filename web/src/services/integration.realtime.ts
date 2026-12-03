@@ -1,4 +1,4 @@
-import { registerRealtimeHandlers } from '@/lib/realtime/realtime-events'
+import { registerRealtimeHandlers } from '@/services/realtime/realtime-events'
 import { useIntegrationService } from '@/services/integration.service'
 import {
   clearIntegrationDegraded,

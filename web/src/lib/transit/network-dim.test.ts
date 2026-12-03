@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fadeTransitNetwork } from './transit-network-dim'
+import { fadeTransitNetwork } from './network-dim'
 
 function fakeMap(layers: Record<string, unknown>) {
   const paint: Record<string, unknown> = { ...layers }

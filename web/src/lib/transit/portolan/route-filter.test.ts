@@ -13,7 +13,7 @@ import {
   actsFilterExpr,
   routeFilterExpr,
   stationServesRoute,
-} from './portolan-expressions'
+} from './expressions'
 
 const evaluate = (expr: any, props: Record<string, unknown>) => {
   const compiled = expression.createExpression(expr as any, { type: 'boolean' } as any)

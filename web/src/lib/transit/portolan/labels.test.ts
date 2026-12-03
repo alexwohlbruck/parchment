@@ -23,7 +23,7 @@ import {
   styleIsDark,
   LABEL_TEXT_DARK_MAP,
   LABEL_TEXT_LIGHT_MAP,
-} from './portolan-expressions'
+} from './expressions'
 
 const IMAGERY = [{ id: 'photo', kind: 'raster' as const, source: { type: 'raster', tiles: ['https://photo/{z}/{x}/{y}'] } }]
 

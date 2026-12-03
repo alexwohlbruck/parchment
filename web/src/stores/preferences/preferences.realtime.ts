@@ -1,4 +1,4 @@
-import { registerRealtimeHandlers } from '@/lib/realtime/realtime-events'
+import { registerRealtimeHandlers } from '@/services/realtime/realtime-events'
 import { fetchPreferences, PREFERENCES_ORIGIN, type UserPreferences } from '@/services/preferences.service'
 import { useAuthStore } from '@/stores/auth.store'
 import { adoptAccountPreferences } from './account-preferences'

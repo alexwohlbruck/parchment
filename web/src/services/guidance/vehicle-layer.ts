@@ -2,8 +2,8 @@
 // one model, posed every frame from a caller-supplied reader.
 
 import type { CustomLayerInterface, Map as MaplibreMap } from 'maplibre-gl'
-import { hexToLinear, vehicleScale, type VehicleModel } from './vehicle-indicator'
-import { vehicleMesh, VERTEX_FLOATS, type VehicleMesh } from './vehicle-models'
+import { hexToLinear, vehicleScale, type VehicleModel } from '@/lib/guidance/vehicle-indicator'
+import { vehicleMesh, VERTEX_FLOATS, type VehicleMesh } from '@/lib/guidance/vehicle-models'
 
 export interface VehiclePose {
   lng: number

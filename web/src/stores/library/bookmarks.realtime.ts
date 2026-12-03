@@ -14,7 +14,7 @@
 
 import { useBookmarksStore } from '@/stores/library/bookmarks.store'
 import { useCollectionsStore } from '@/stores/library/collections.store'
-import { registerRealtimeHandlers } from '@/lib/realtime/realtime-events'
+import { registerRealtimeHandlers } from '@/services/realtime/realtime-events'
 import type { Bookmark } from '@/types/library.types'
 
 /**

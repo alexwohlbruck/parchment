@@ -11,7 +11,7 @@
  * and :559-580 (estRows). All images render at 2x (pixelRatio 2); sizes
  * are CSS px at full zoom (z14+, where the slot pitch is its full 6 px).
  */
-import { DIM_SUFFIX } from './portolan-expressions'
+import { DIM_SUFFIX } from './expressions'
 
 // dot diameter; also the pill height and its corner radius x2
 const DOT_D = 7

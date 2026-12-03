@@ -48,13 +48,13 @@ import { stopBulletFor } from '@/services/layers/features/portolan/portolan-bull
 import {
   fadeTransitNetwork,
   networkDimOpacity,
-} from '@/services/layers/features/transit-network-dim'
+} from '@/lib/transit/network-dim'
 import {
   addStopOverlay,
   removeStopOverlay,
   stopOverlayIds,
   type StopOverlayIds,
-} from '@/services/layers/features/transit-stop-overlay'
+} from '@/lib/transit/stop-overlay'
 import type { FocusedLeg } from '@/lib/transit/transit-focus'
 
 /** Points spread along a leg pin a route token to THIS line's geometry:

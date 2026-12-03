@@ -13,7 +13,7 @@ import {
   backendMode,
   RouteSnapAborted,
   snapWaypointsToPath,
-} from '@/lib/directions/route-snapping'
+} from '@/services/directions/route-snapping.service'
 import type {
   RouteBody,
   RouteScheme,

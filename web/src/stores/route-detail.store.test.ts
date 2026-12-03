@@ -18,12 +18,12 @@ vi.mock('@/lib/api', () => ({
   },
 }))
 
-vi.mock('@/lib/realtime/realtime', () => ({
+vi.mock('@/services/realtime/realtime.service', () => ({
   send: vi.fn(),
   connectionState: { value: 'open' },
 }))
 
-vi.mock('@/lib/realtime/realtime-events', () => ({
+vi.mock('@/services/realtime/realtime-events', () => ({
   registerRealtimeHandlers: vi.fn(),
 }))
 

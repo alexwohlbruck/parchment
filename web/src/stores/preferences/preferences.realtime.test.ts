@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { dispatch } from '@/lib/realtime/realtime-events'
+import { dispatch } from '@/services/realtime/realtime-events'
 
 const adopt = vi.hoisted(() => vi.fn())
 const auth = vi.hoisted(() => ({ me: { id: '1' } as { id: string } | null }))

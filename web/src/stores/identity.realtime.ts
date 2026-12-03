@@ -1,5 +1,5 @@
 import { useIdentityStore } from '@/stores/identity.store'
-import { registerRealtimeHandlers } from '@/lib/realtime/realtime-events'
+import { registerRealtimeHandlers } from '@/services/realtime/realtime-events'
 
 registerRealtimeHandlers('identity', {
   'realtime:reconnected': () => {

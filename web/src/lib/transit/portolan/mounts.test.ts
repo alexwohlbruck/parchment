@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vitest'
-import { MAX_KEPT, MAX_MOUNTED, planMounts } from './portolan-mounts'
+import { MAX_KEPT, MAX_MOUNTED, planMounts } from './mounts'
 
 const MIDTOWN = { w: -74.0, s: 40.74, e: -73.97, n: 40.76 }
 const feedAt = (feed: string, lng: number, lat: number) => ({

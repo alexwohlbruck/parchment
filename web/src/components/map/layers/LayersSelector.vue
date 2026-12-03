@@ -41,7 +41,7 @@ import {
   TRANSIT_CLASS_GROUPS,
   TRANSIT_GROUP_ID,
   type TransitClassGroup,
-} from '@/services/layers/features/portolan/portolan-ui'
+} from '@/lib/transit/portolan/class-groups'
 import LayerSelectorRow from './LayerSelectorRow.vue'
 import MapTimeControl from './MapTimeControl.vue'
 import type { SelectorNode } from '@/components/map/layers/layer-selector.types'

@@ -12,7 +12,7 @@
  */
 
 import { useCollectionsStore } from '@/stores/library/collections.store'
-import { registerRealtimeHandlers } from '@/lib/realtime/realtime-events'
+import { registerRealtimeHandlers } from '@/services/realtime/realtime-events'
 import { useCollectionsService } from '@/services/library/collections.service'
 import { useEncryptedPointsStore } from '@/stores/library/encrypted-points.store'
 import type { Collection } from '@/types/library.types'

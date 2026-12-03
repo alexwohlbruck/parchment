@@ -45,7 +45,7 @@
 import { routeBandLift } from '@/lib/map/style/layer-slots'
 import { withElevationFormat } from '@/lib/map-elevation/elevated-lines'
 import { getVersion } from 'maplibre-gl'
-import { networkDim } from './portolan-isolation-tuning'
+import { networkDim } from '@/lib/transit/portolan/isolation-tuning'
 import {
   ensureMerged,
   ensureRegions,
@@ -99,12 +99,12 @@ import {
   stationServesRoute,
   stationVisible,
   widthExpr,
-} from './portolan-expressions'
-import { cssFontFor, drawPortolanImage, estRows, estRowsFromAdvances } from './portolan-images'
-import { glyphAdvances } from './portolan-glyphs'
-import { TRANSIT_GROUP_ID, stopTargetFor } from './portolan-ui'
-import { firstLabelLayerId } from './portolan-anchors'
-import { planMounts } from './portolan-mounts'
+} from '@/lib/transit/portolan/expressions'
+import { cssFontFor, drawPortolanImage, estRows, estRowsFromAdvances } from '@/lib/transit/portolan/images'
+import { glyphAdvances } from '@/lib/transit/portolan/glyphs'
+import { TRANSIT_GROUP_ID, stopTargetFor } from '@/lib/transit/portolan/class-groups'
+import { firstLabelLayerId } from '@/lib/transit/portolan/anchors'
+import { planMounts } from '@/lib/transit/portolan/mounts'
 import { resolveRouteRef, routeRefFor,
   bareRouteId,
 } from './portolan-routes'

@@ -11,8 +11,8 @@
  * shaper does with them.
  */
 import { describe, test, expect } from 'vitest'
-import { ONE_EM, estRowsFromAdvances } from './portolan-images'
-import { glyphAdvances } from './portolan-glyphs'
+import { ONE_EM, estRowsFromAdvances } from './images'
+import { glyphAdvances } from './glyphs'
 
 /** every character the same width, in 24px-em units */
 const uniform = (advance: number) => () => advance

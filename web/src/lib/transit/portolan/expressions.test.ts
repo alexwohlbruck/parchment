@@ -11,8 +11,8 @@
 
 import { describe, test, expect } from 'vitest'
 import { featureFilter } from '@maplibre/maplibre-gl-style-spec'
-import { cssFontFor } from './portolan-images'
-import { ribbonColorWithAlpha } from './portolan-expressions'
+import { cssFontFor } from './images'
+import { ribbonColorWithAlpha } from './expressions'
 import {
   ACTS_MAX_ROUTES,
   BANDS,
@@ -28,7 +28,7 @@ import {
   maskActive,
   modeExprs,
   stationVisible,
-} from './portolan-expressions'
+} from './expressions'
 
 /** Build a 42-char weekly mask with exactly the given (day, hour) bits
  *  set — day 0 = Monday, hour 0 at the LSB of the day's 24-bit word. */

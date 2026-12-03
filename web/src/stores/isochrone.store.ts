@@ -19,7 +19,7 @@ import {
   maxMinutesForMode,
   type IsochroneBand,
 } from '@/lib/directions/isochrone'
-import { fetchIsochroneBands } from '@/lib/directions/isochrone-request'
+import { fetchIsochroneBands } from '@/services/directions/isochrone.service'
 
 /** Debounce on control changes, so dragging a slider fires one request. */
 const REQUEST_DEBOUNCE_MS = 350

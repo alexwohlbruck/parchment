@@ -15,7 +15,7 @@ import {
   classVisibilityFor,
   parseGtfsIds,
   stopTargetFor,
-} from './portolan-ui'
+} from './class-groups'
 
 describe('class groups', () => {
   test('partition the portolan classes: every class in exactly one group', () => {

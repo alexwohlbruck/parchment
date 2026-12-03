@@ -9,10 +9,10 @@
 import type { PlaceCategory } from '@/types/place.types'
 import type { RouteBulletStyle, RouteDetail } from '@/types/transit.types'
 import { getRouteTypeKey } from '@/lib/transit/transit'
-import { createRecentsStore } from './recents-store'
+import { createRecentsStore } from '@/services/recents/recents-blob.service'
 
-export { createRecentsStore } from './recents-store'
-export type { RecentsStore, RecentsStoreConfig } from './recents-store'
+export { createRecentsStore } from '@/services/recents/recents-blob.service'
+export type { RecentsStore, RecentsStoreConfig } from '@/services/recents/recents-blob.service'
 
 /** A committed search — a free-text query, a POI category, or a brand. */
 export interface RecentSearchEntry {

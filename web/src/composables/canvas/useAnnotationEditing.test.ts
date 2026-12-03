@@ -13,13 +13,13 @@ import type { CanvasAnnotation } from '@/types/canvas.types'
  * moving, a rectangle keeps its three defining clicks.
  */
 
-vi.mock('@/lib/directions/route-snapping', () => ({
+vi.mock('@/services/directions/route-snapping.service', () => ({
   RouteSnapAborted: class extends Error {},
   snapWaypointsToPath: vi.fn(async () => null),
 }))
 
 const fetchIsochroneBands = vi.fn(async () => ({ bands: [], meta: null }))
-vi.mock('@/lib/directions/isochrone-request', () => ({
+vi.mock('@/services/directions/isochrone.service', () => ({
   fetchIsochroneBands: (...args: unknown[]) => fetchIsochroneBands(...(args as [])),
 }))
 

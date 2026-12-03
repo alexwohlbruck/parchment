@@ -6,7 +6,7 @@ import { useMapToolsStore } from '@/stores/map-tools.store'
 import { useIntegrationsStore } from '@/stores/integrations.store'
 import { useCanvasAnnotations } from './useCanvasAnnotations'
 import { mapEventBus } from '@/lib/event-bus'
-import { fetchIsochroneBands } from '@/lib/directions/isochrone-request'
+import { fetchIsochroneBands } from '@/services/directions/isochrone.service'
 import type { CanvasAnnotation } from '@/types/canvas.types'
 import type { DrawStyle } from '@/lib/canvas/canvas-draw-style'
 
@@ -19,12 +19,12 @@ import type { DrawStyle } from '@/lib/canvas/canvas-draw-style'
  * simply never gains a point.
  */
 
-vi.mock('@/lib/directions/route-snapping', () => ({
+vi.mock('@/services/directions/route-snapping.service', () => ({
   RouteSnapAborted: class extends Error {},
   snapWaypointsToPath: vi.fn(async () => null),
 }))
 
-vi.mock('@/lib/directions/isochrone-request', () => ({
+vi.mock('@/services/directions/isochrone.service', () => ({
   fetchIsochroneBands: vi.fn(),
 }))
 

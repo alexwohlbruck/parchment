@@ -7,7 +7,7 @@
  */
 
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest'
-import { createRecentsStore } from './recents-store'
+import { createRecentsStore } from './recents-blob.service'
 import { loadBlob } from '@/lib/identity/personal-blob'
 
 let savedBlobs: Record<string, any[]> = {}

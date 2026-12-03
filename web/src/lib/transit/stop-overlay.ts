@@ -11,7 +11,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { labelPaintFor } from '@/services/layers/features/portolan/portolan-expressions'
+import { labelPaintFor } from '@/lib/transit/portolan/expressions'
 
 const DEFAULT_COLOR = '#007cbf'
 

@@ -13,7 +13,7 @@
 
 import { useFriendsStore } from '@/stores/friends.store'
 import { useAuthStore } from '@/stores/auth.store'
-import { registerRealtimeHandlers } from '@/lib/realtime/realtime-events'
+import { registerRealtimeHandlers } from '@/services/realtime/realtime-events'
 import { PermissionId } from '@/types/auth.types'
 
 function logRefetchFailure(err: unknown) {

@@ -77,7 +77,7 @@ export const routes = pgTable(
     // ── server-key body (cleartext) ─────────────────────────────────────
     // { waypoints: [{lat,lng,name?}], geometry: [[lng,lat], …],
     //   segments?: [...], pathMode } — null for user-e2ee routes.
-    body: jsonb('body'),
+    body: jsonb('body').$type<RouteBody>(),
     // Cleartext stats for previews / sorting (server-key only; NULL for
     // e2ee — the client renders those from the decrypted body instead).
     distance: doublePrecision('distance'),

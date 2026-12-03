@@ -123,7 +123,7 @@ const editRoute: AskTool<{
   async run(args, context) {
     await requireLibrary(context.userId)
     const route = await getRouteById(args.id, context.userId)
-    const body = route?.body as RouteBody | null | undefined
+    const body = route?.body
     if (!route || route.scheme !== 'server-key' || !body) {
       throw new AskToolError(`Can't change route ${args.id}: use an id create_route or my_routes returned.`)
     }

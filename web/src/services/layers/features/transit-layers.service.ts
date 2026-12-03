@@ -11,6 +11,9 @@ import { AppRoute } from '@/router/app-route'
 import { mapPoiClickPolicy } from '@/lib/map/interaction/map-poi-interaction'
 import { useMapToolsStore } from '@/stores/map/map-tools.store'
 
+/** Layers are initialised more than once per map; each binding replaces the last. */
+const boundHandlers = new WeakMap<object, Map<string, () => void>>()
+
 export function useTransitLayersService() {
   const router = useRouter()
 
@@ -59,10 +62,19 @@ export function useTransitLayersService() {
       }
     }
 
-    // Add all handlers
-    mapStrategy.mapInstance.on('click', layerId, handleClick)
-    mapStrategy.mapInstance.on('mouseenter', layerId, handleMouseEnter)
-    mapStrategy.mapInstance.on('mouseleave', layerId, handleMouseLeave)
+    const map = mapStrategy.mapInstance
+    const bound = boundHandlers.get(map) ?? new Map<string, () => void>()
+    boundHandlers.set(map, bound)
+    bound.get(layerId)?.()
+
+    map.on('click', layerId, handleClick)
+    map.on('mouseenter', layerId, handleMouseEnter)
+    map.on('mouseleave', layerId, handleMouseLeave)
+    bound.set(layerId, () => {
+      map.off('click', layerId, handleClick)
+      map.off('mouseenter', layerId, handleMouseEnter)
+      map.off('mouseleave', layerId, handleMouseLeave)
+    })
   }
 
   // ============================================================================

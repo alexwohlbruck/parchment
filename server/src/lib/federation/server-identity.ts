@@ -7,9 +7,8 @@
  * warning is logged so the operator can persist it.
  */
 
-import * as ed from '@noble/ed25519'
-import { sha512 } from '@noble/hashes/sha2.js'
-ed.hashes.sha512 = (...m) => sha512(ed.etc.concatBytes(...m))
+import { ed } from '../encoding/ed25519'
+import { base64ToBytes, bytesToBase64 } from '../encoding/base64'
 
 const PROTOCOL_VERSION = 2
 const SUPPORTED_PROTOCOL_VERSIONS = [2]
@@ -29,19 +28,6 @@ interface ServerIdentity {
 }
 
 let cached: ServerIdentity | null = null
-
-function base64ToBytes(b64: string): Uint8Array {
-  const bin = atob(b64)
-  const out = new Uint8Array(bin.length)
-  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i)
-  return out
-}
-
-function bytesToBase64(bytes: Uint8Array): string {
-  let s = ''
-  for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i])
-  return btoa(s)
-}
 
 function loadSeed(): Uint8Array {
   const envSeed = process.env.SERVER_IDENTITY_PRIVATE_KEY

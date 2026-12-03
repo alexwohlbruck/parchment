@@ -1,7 +1,4 @@
-import * as ed from '@noble/ed25519'
-import { sha512 } from '@noble/hashes/sha2.js'
-
-ed.hashes.sha512 = (...m) => sha512(ed.etc.concatBytes(...m))
+import { ed } from '../encoding/ed25519'
 
 // Ed25519 public key for license verification. Only Parchment's
 // official build pipeline holds the corresponding private key.

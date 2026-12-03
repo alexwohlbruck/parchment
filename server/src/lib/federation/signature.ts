@@ -1,10 +1,5 @@
-import * as ed from '@noble/ed25519'
+import { ed } from '../encoding/ed25519'
 import { base64ToBytes, bytesToBase64 } from '../encoding/base64'
-
-// Use the synchronous sha512 from @noble/hashes
-// For Bun/Node.js environments, we need to set up the sha512 function
-import { sha512 } from '@noble/hashes/sha2.js'
-ed.hashes.sha512 = (...m) => sha512(ed.etc.concatBytes(...m))
 
 /**
  * Malformed input to verifySignature — distinct from a well-formed but invalid

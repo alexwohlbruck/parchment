@@ -8,12 +8,7 @@
  */
 
 import { sha256 } from '@noble/hashes/sha2.js'
-
-function bytesToBase64(bytes: Uint8Array): string {
-  let s = ''
-  for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i])
-  return btoa(s)
-}
+import { bytesToBase64 } from '../encoding/base64'
 
 function sortObjectKeys(obj: unknown): unknown {
   if (typeof obj !== 'object' || obj === null) return obj

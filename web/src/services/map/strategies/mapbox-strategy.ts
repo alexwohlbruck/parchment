@@ -35,6 +35,7 @@ import { useMapToolsStore } from '@/stores/map/map-tools.store'
 import { getPrimaryThemeHex, cssHslToHex } from '@/lib/color/theme-color'
 import { adjustLightness } from '@/lib/color/color-convert'
 import { mapPoiClickPolicy } from '@/lib/map/interaction/map-poi-interaction'
+import { plainClone } from '@/lib/clone'
 
 /**
  * The zoom at which the globe has finished becoming a flat map.
@@ -110,7 +111,7 @@ function buildStreetViewPaint(configuration: any) {
 function applyThemedStreetViewStyling(layer: Layer): Layer {
   if (layer.type !== LayerType.STREET_VIEW) return layer
 
-  const cloned: Layer = JSON.parse(JSON.stringify(layer))
+  const cloned = plainClone(layer)
   cloned.configuration.paint = buildStreetViewPaint(cloned.configuration)
   return cloned
 }
@@ -598,7 +599,7 @@ export class MapboxStrategy extends MapStrategy {
     // source string instead of the original inline source spec — causing
     // the layer to silently disappear. JSON clone (rather than structuredClone)
     // because Pinia proxies may contain values structuredClone can't copy.
-    const configuration: any = JSON.parse(JSON.stringify(themedLayer.configuration))
+    const configuration: any = plainClone(themedLayer.configuration)
 
     // Handle source if it exists in the configuration
     if (typeof configuration.source === 'object') {

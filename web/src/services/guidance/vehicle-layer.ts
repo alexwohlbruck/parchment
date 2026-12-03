@@ -4,6 +4,7 @@
 import type { CustomLayerInterface, Map as MaplibreMap } from 'maplibre-gl'
 import { hexToLinear, vehicleScale, type VehicleModel } from '@/lib/guidance/vehicle-indicator'
 import { vehicleMesh, VERTEX_FLOATS, type VehicleMesh } from '@/lib/guidance/vehicle-models'
+import { MEAN_EARTH_CIRCUMFERENCE_M } from '@/lib/geo/earth'
 
 export interface VehiclePose {
   lng: number
@@ -16,7 +17,6 @@ export interface VehiclePose {
 
 export const VEHICLE_LAYER_ID = 'guidance-vehicle'
 
-const EARTH_CIRCUMFERENCE = 2 * Math.PI * 6371008.8
 const LIGHT = normalize([-0.35, 0.45, 0.82])
 const AMBIENT = 0.5
 const SHADOW_SPREAD = 1.25
@@ -176,7 +176,7 @@ export class VehicleLayer implements CustomLayerInterface {
     if (!programs || !mesh || !this.model || !map || !this.readPose(this.pose)) return
 
     const pose = this.pose
-    const perMetre = 1 / (EARTH_CIRCUMFERENCE * Math.cos((pose.lat * Math.PI) / 180))
+    const perMetre = 1 / (MEAN_EARTH_CIRCUMFERENCE_M * Math.cos((pose.lat * Math.PI) / 180))
     const scale = vehicleScale(this.model, mesh.length, map.getZoom(), pose.lat)
     const heading = (pose.bearing * Math.PI) / 180
     this.frame[0] = Math.cos(heading)

@@ -13,11 +13,11 @@ import { useHotkeys } from '@/composables/useHotkeys'
 import { useAppStore } from '@/stores/app.store'
 import SheetActionButtons from '@/components/sheet/SheetActionButtons.vue'
 import { useMapToolsStore } from '@/stores/map/map-tools.store'
+import { SHEET_EASING } from '@/lib/sheet/motion'
 
 const OBSTRUCTING_KEY = 'left-sheet'
 const DURATION_MS = 300
 // iOS sheet-style deceleration — no overshoot, no lingering tail.
-const EASING: [number, number, number, number] = [0.32, 0.72, 0, 1]
 
 // Transform X percentages (of the element's own width). One reactive
 // animated value drives the visual slide AND the map padding sync — no
@@ -74,7 +74,7 @@ const targetOffset = computed(() => {
 })
 const offset = useTransition(targetOffset, {
   duration: DURATION_MS,
-  transition: EASING,
+  transition: SHEET_EASING,
 })
 
 // Publish bounds on every animated-offset update so map.service's existing

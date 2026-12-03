@@ -12,9 +12,10 @@ import { sourceFeatures, sourceFeatureSteps } from '@/lib/map/rendering/source-f
 import { SOURCE as BASEMAP_SOURCE } from '@/lib/map-style/build'
 import { DETAIL_SOURCE, OBJECT_AREA_TILES, PARKING_TILES, PITCH_TILES } from '@/lib/map-style/detail-layers'
 import type { ObjectInstance, ObjectSourceSpec } from '@/lib/map-objects/object-layer'
+import { EQUATOR_CIRCUMFERENCE_M } from '@/lib/geo/earth'
 
 /** One mercator metre: a metre of ground at the equator, about 0.8 m at US latitudes. */
-export const MERCATOR_METRE = 1 / 40075016.686
+export const MERCATOR_METRE = 1 / EQUATOR_CIRCUMFERENCE_M
 
 /** Clearance either side of a way's centreline, in mercator metres, by class. */
 const CLEARANCE: Record<string, number> = {

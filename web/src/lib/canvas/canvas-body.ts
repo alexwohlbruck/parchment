@@ -1,6 +1,7 @@
 import { MARKER_PLATE_SIZE } from '@/lib/map-marker/marker-metrics.mjs'
 import type { MarkerShape } from '@/lib/map-marker/marker-shape'
 import type { AnnotationStrokeCap, AnnotationStrokeStyle, CanvasBody } from '@/types/canvas.types'
+import { plainClone } from '@/lib/clone'
 
 /** What a mark is drawn as when it has not been told otherwise. */
 export const ANNOTATION_STYLE_DEFAULTS = {
@@ -42,7 +43,7 @@ export function emptyCanvasBody(): CanvasBody {
  */
 export function cloneCanvasBody(body: CanvasBody | null | undefined): CanvasBody {
   if (!body) return emptyCanvasBody()
-  const clone = JSON.parse(JSON.stringify(body)) as CanvasBody
+  const clone = plainClone(body)
   // Canvases written before annotations existed have no bucket for them.
   if (!clone.annotations) clone.annotations = []
   return clone

@@ -1,8 +1,8 @@
 // A fix the traveller can't have reached is a glitch until a run of good,
 // mutually consistent fixes over several seconds says the estimate is wrong.
 
-import { distanceMeters } from '@/lib/map/motion/movement-interpolation'
 import type { Fix } from './guidance-engine'
+import { distanceMeters } from '@/lib/geo/geodesy'
 
 const RELOCATE_FIXES = 5
 const RELOCATE_SPAN_SEC = 4

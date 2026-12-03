@@ -1,8 +1,8 @@
 import { createRecentsStore } from '@/services/recents/recents-blob.service'
 import type { AskExchange, AskHistoryDays, AskThread } from '@/types/ask.types'
 import type { Place } from '@/types/place.types'
+import { DAY_MS } from '@/lib/time'
 
-const DAY_MS = 86_400_000
 
 /** Ask threads, end-to-end encrypted on the account like recent searches. */
 export const askThreads = createRecentsStore<AskThread>({

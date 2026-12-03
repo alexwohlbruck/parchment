@@ -190,6 +190,7 @@ import {
 import { shadowStrength } from '@/lib/map/lighting/shadow-mode'
 import { setFrameTaskBudget } from '@/lib/map/rendering/frame-task'
 import { onViewSettled } from '@/lib/map/camera/view-settled'
+import { plainClone } from '@/lib/clone'
 /** Milliseconds of each frame the map's background tasks share, at rest and while the camera moves. */
 const RESTING_TASK_BUDGET = 4
 const MOVING_TASK_BUDGET = 2
@@ -232,7 +233,7 @@ function buildStreetViewPaint(configuration: any) {
 
 function applyThemedStreetViewStyling(layer: Layer): Layer {
   if (layer.type !== LayerType.STREET_VIEW) return layer
-  const cloned: Layer = JSON.parse(JSON.stringify(layer))
+  const cloned = plainClone(layer)
   cloned.configuration.paint = buildStreetViewPaint(cloned.configuration)
   return cloned
 }

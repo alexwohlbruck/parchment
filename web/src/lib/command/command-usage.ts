@@ -1,9 +1,10 @@
+import { DAY_MS } from '@/lib/time'
+
 export type CommandUse = { id: string; at: number }
 
 export const COMMAND_USE_LIMIT = 20
 export const SUGGESTED_COMMAND_LIMIT = 5
 
-const DAY_MS = 86_400_000
 
 export function recordCommandUse(
   uses: CommandUse[],

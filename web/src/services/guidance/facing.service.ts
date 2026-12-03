@@ -1,13 +1,12 @@
 // The traveller's facing for the frame being drawn, shared by the puck, the
 // vehicle and the camera so they never disagree.
 
-import { guidanceEngine } from './guidance-engine.service'
+import { FRAME_SEC, guidanceEngine } from './guidance-engine.service'
 import { useOrientationService } from '@/services/device/orientation.service'
 import { FacingFilter, type Facing } from '@/lib/guidance/facing'
 import { segmentAt } from '@/lib/guidance/nav-route'
 import { headingKnown } from '@/lib/guidance/vehicle-indicator'
 
-const FRAME_SEC = 0.008
 const filter = new FacingFilter()
 let last: { t: number; facing: Facing | null } | null = null
 

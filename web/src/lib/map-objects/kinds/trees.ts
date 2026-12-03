@@ -29,6 +29,7 @@
 import { DETAIL_SOURCE, TREE_TILES, TREE_ROW_TILES } from '@/lib/map-style/detail-layers'
 import type { ObjectInstance, ObjectSourceSpec } from '@/lib/map-objects/object-layer'
 import { hash, lerp, pick, tagged } from '@/lib/map-objects/vary'
+import { METERS_PER_DEGREE } from '@/lib/geo/earth'
 
 /**
  * The models, keyed by family. Several each on purpose: which one a tree gets
@@ -179,7 +180,6 @@ const ROW_SPACING = 9
 /** Beyond this a single row would dominate the whole instance budget. */
 const MAX_PER_ROW = 400
 
-const EARTH_METRES_PER_DEGREE = 111320
 
 /**
  * Walk a row's line and drop a tree every `ROW_SPACING` metres.
@@ -200,7 +200,7 @@ export function walkLine(
   // at, one cosine for the whole line is close enough.
   const cos = Math.cos((coordinates[0][1] * Math.PI) / 180) || 1
   const metres = (a: [number, number], b: [number, number]) =>
-    Math.hypot((b[0] - a[0]) * cos, b[1] - a[1]) * EARTH_METRES_PER_DEGREE
+    Math.hypot((b[0] - a[0]) * cos, b[1] - a[1]) * METERS_PER_DEGREE
 
   let carry = 0
   out.push(coordinates[0])

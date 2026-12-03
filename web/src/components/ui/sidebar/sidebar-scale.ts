@@ -25,7 +25,6 @@ export const SIDEBAR_WIDTH_ICON = 52
  * the two panels that flank the map feel like one mechanism.
  */
 export const SIDEBAR_DURATION_MS = 220
-export const SIDEBAR_EASING: [number, number, number, number] = [0.32, 0.72, 0, 1]
 
 /** Row chrome, shared by menu rows and anything that has to line up with them. */
 export const SIDEBAR_ROW =

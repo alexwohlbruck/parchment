@@ -8,6 +8,8 @@
  * consistent values across sources.
  */
 
+import { bearingDeg, distanceMeters } from '@/lib/geo/geodesy'
+
 export interface GpxPoint {
   lat: number
   lng: number
@@ -18,34 +20,6 @@ export interface GpxPoint {
   speed: number
   /** Degrees, 0=N, 90=E. null when undefined (last point, or sub-meter jitter). */
   heading: number | null
-}
-
-const EARTH_RADIUS_M = 6_371_000
-const toRad = (d: number) => (d * Math.PI) / 180
-
-function distanceMeters(
-  a: { lat: number; lng: number },
-  b: { lat: number; lng: number },
-): number {
-  const x =
-    (toRad(b.lng) - toRad(a.lng)) * Math.cos(toRad((a.lat + b.lat) / 2))
-  const y = toRad(b.lat) - toRad(a.lat)
-  return Math.sqrt(x * x + y * y) * EARTH_RADIUS_M
-}
-
-function bearingDeg(
-  a: { lat: number; lng: number },
-  b: { lat: number; lng: number },
-): number {
-  const dLng = toRad(b.lng - a.lng)
-  const lat1 = toRad(a.lat)
-  const lat2 = toRad(b.lat)
-  const y = Math.sin(dLng) * Math.cos(lat2)
-  const x =
-    Math.cos(lat1) * Math.sin(lat2) -
-    Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLng)
-  const deg = (Math.atan2(y, x) * 180) / Math.PI
-  return (deg + 360) % 360
 }
 
 export function parseGpx(text: string): GpxPoint[] {

@@ -44,6 +44,7 @@ import { usePlaceService } from '@/services/place/place.service'
 import { SearchIcon } from 'lucide-vue-next'
 import GuidanceReturnBar from '@/components/guidance/GuidanceReturnBar.vue'
 import { useGuidanceStore } from '@/stores/guidance/guidance.store'
+import { sleep } from '@/lib/async'
 
 const StreetView = defineAsyncComponent(() => import('@/components/map/street-view/StreetView.vue'))
 
@@ -278,7 +279,7 @@ watch(isBottomSheetView, async (isOpen, wasOpen) => {
   if (isOpen) {
     // Small delay to allow other drawers to start their close animation
     // This works in conjunction with useDrawerCoordination to prevent race conditions
-    await new Promise(resolve => setTimeout(resolve, 10))
+    await sleep(10)
     bottomSheetOpen.value = isOpen
   } else {
     bottomSheetOpen.value = isOpen

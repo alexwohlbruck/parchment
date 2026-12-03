@@ -27,6 +27,9 @@
  */
 
 import type { LngLat } from '@/types/map.types'
+import { EARTH_RADIUS_M } from '@/lib/geo/earth'
+import { distanceMeters, lerpLatLng, projectLatLng, bearingDeg } from '@/lib/geo/geodesy'
+import { clamp, toDeg, toRad } from '@/lib/math'
 
 /** A single per-friend animation state. Mutated as new samples arrive. */
 export interface Track {
@@ -92,10 +95,6 @@ export const MIN_DR_SPEED = 0.5
 const MIN_TWEEN_MS = 200
 const MAX_TWEEN_MS = 1000
 
-const EARTH_RADIUS_M = 6_371_000
-const toRad = (d: number) => (d * Math.PI) / 180
-const toDeg = (r: number) => (r * 180) / Math.PI
-
 /** Cubic ease-out (0..1 → 0..1). Decelerates near the end. */
 export function easeOut(u: number): number {
   if (u <= 0) return 0
@@ -154,79 +153,6 @@ export function hermiteLatLng(
     lat: h00 * p0.lat + h10 * t0.dLat + h01 * p1.lat + h11 * t1.dLat,
     lng: h00 * p0.lng + h10 * t0.dLng + h01 * p1.lng + h11 * t1.dLng,
   }
-}
-
-export function clamp(n: number, lo: number, hi: number): number {
-  return n < lo ? lo : n > hi ? hi : n
-}
-
-/**
- * Linear interpolation between two lat/lng points. Equirectangular
- * (treats lat/lng as planar) — accurate enough for the sub-kilometer
- * tweens this is used for. Great-circle math is overkill here.
- */
-export function lerpLatLng(a: LngLat, b: LngLat, t: number): LngLat {
-  const u = clamp(t, 0, 1)
-  return {
-    lat: a.lat + (b.lat - a.lat) * u,
-    lng: a.lng + (b.lng - a.lng) * u,
-  }
-}
-
-/**
- * Project a point along a heading by `speed * seconds` meters. Same
- * equirectangular approximation as `distanceMeters` in
- * `useE2eeLocationBroadcast.ts` — symmetric pair: that one measures the
- * gap between two known points, this one walks forward from one.
- *
- * Heading: 0° = north, 90° = east (standard W3C Geolocation convention).
- */
-export function projectLatLng(
-  origin: LngLat,
-  speedMps: number,
-  headingDeg: number,
-  seconds: number,
-): LngLat {
-  const distanceM = speedMps * seconds
-  const dLatM = distanceM * Math.cos(toRad(headingDeg))
-  const dLngM = distanceM * Math.sin(toRad(headingDeg))
-  // Convert meters → degrees. The lng-meter scale shrinks by cos(lat)
-  // toward the poles; lat-meter scale is constant.
-  const latRadians = toRad(origin.lat)
-  const dLat = toDeg(dLatM / EARTH_RADIUS_M)
-  const dLng = toDeg(dLngM / (EARTH_RADIUS_M * Math.cos(latRadians)))
-  return { lat: origin.lat + dLat, lng: origin.lng + dLng }
-}
-
-/**
- * Initial bearing (degrees, 0=N, 90=E) from `a` to `b` along the
- * great circle. Used to synthesize a heading when the device's
- * Geolocation API didn't provide one (common on phones at low speed
- * or for a brand-new fix). Returns the standard "compass" heading.
- */
-export function bearingDeg(a: LngLat, b: LngLat): number {
-  const lat1 = toRad(a.lat)
-  const lat2 = toRad(b.lat)
-  const dLng = toRad(b.lng - a.lng)
-  const y = Math.sin(dLng) * Math.cos(lat2)
-  const x =
-    Math.cos(lat1) * Math.sin(lat2) -
-    Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLng)
-  const deg = (Math.atan2(y, x) * 180) / Math.PI
-  return (deg + 360) % 360
-}
-
-/**
- * Distance in meters between two lat/lng points. Same equirectangular
- * approximation as the broadcast composable's `distanceMeters`.
- * Duplicated here to keep this module self-contained (no cross-imports
- * between the broadcast composable and the interpolation lib).
- */
-export function distanceMeters(a: LngLat, b: LngLat): number {
-  const x =
-    (toRad(b.lng) - toRad(a.lng)) * Math.cos(toRad((a.lat + b.lat) / 2))
-  const y = toRad(b.lat) - toRad(a.lat)
-  return Math.sqrt(x * x + y * y) * EARTH_RADIUS_M
 }
 
 /**

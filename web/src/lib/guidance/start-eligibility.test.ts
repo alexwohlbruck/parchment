@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
-import { projectLatLng } from '@/lib/map/motion/movement-interpolation'
 import { corridorMeters, joinPlan, STALE_FIX_MS, startEligibility, type RouteSegment } from './start-eligibility'
 import { polyline } from './test-routes'
+import { projectLatLng } from '@/lib/geo/geodesy'
 
 const NOW = 1_800_000_000_000
 const drive: RouteSegment = { mode: 'driving', geometry: polyline([[0, 2000]]) }

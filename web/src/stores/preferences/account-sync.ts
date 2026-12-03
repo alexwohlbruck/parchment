@@ -3,6 +3,7 @@ import { useDebounceFn } from '@vueuse/core'
 import { useAuthStore } from '@/stores/auth.store'
 import { overlayPaths, sameValue } from '@/lib/preferences/sync-scope'
 import { useDeviceOnlyStore } from './device-only.store'
+import { plainClone } from '@/lib/clone'
 
 const SAVE_DEBOUNCE_MS = 800
 
@@ -50,7 +51,7 @@ export function useAccountSync<T extends object>(
       pending = rest as Partial<T>
       return
     }
-    pending = { ...pending, [section]: JSON.parse(JSON.stringify(value)) }
+    pending = { ...pending, [section]: plainClone(value) }
     void flush()
   }
 

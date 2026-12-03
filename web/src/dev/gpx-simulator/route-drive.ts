@@ -11,8 +11,7 @@ import {
 } from '@/lib/guidance/nav-route'
 import { angleDelta } from '@/lib/guidance/spring'
 import { createRandom } from './fix-model'
-import { projectLatLng } from '@/lib/map/motion/movement-interpolation'
-
+import { projectLatLng } from '@/lib/geo/geodesy'
 export interface DriveProfile {
   cruise: number
   lateralAccel: number

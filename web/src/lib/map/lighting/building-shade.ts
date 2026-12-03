@@ -15,11 +15,11 @@ import { BUILDING_TINT } from '@/lib/map-style/building-color.mjs'
 import SunCalc from 'suncalc'
 import { sunPosition } from './sun-position'
 import { FACADE_FLAVOR, facadeWallShader } from './facade-shader'
+import { clamp } from '@/lib/math'
 
 export type { OcclusionFrame }
 
 const RAD_PER_DEG = Math.PI / 180
-const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi)
 
 /**
  * Where the sun is, as a ground-plane offset for the cast shadows. Fixed rather

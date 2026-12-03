@@ -1,7 +1,7 @@
 import { toValue, type MaybeRefOrGetter } from 'vue'
 import { useEventListener } from '@vueuse/core'
+import { TAP_SLOP_PX } from '@/lib/pointer'
 
-const TAP_SLOP_PX = 10
 
 /**
  * Focus an input only on a tap, so a drag that starts on it moves the host

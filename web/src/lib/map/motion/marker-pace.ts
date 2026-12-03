@@ -1,6 +1,5 @@
 import type { LngLat } from '@/types/map.types'
-import { distanceMeters } from './movement-interpolation'
-
+import { distanceMeters } from '@/lib/geo/geodesy'
 /** A dot is redrawn once it has moved this far on screen. */
 const STEP_PX = 0.5
 const LOOKAHEAD_MS = 400

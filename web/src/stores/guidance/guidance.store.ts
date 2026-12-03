@@ -63,7 +63,6 @@ import { usePowerStore } from '@/stores/power.store'
 import { requestMotionPermission } from '@/services/guidance/position-source'
 import { holdScreenAwake, releaseScreenAwake } from '@/services/guidance/wake-lock'
 import { useGeolocationService } from '@/services/device/geolocation.service'
-import { distanceMeters } from '@/lib/map/motion/movement-interpolation'
 import {
   HazardWatch,
   horizonSegment,
@@ -79,6 +78,7 @@ import { stationGuideTarget, type StationGuideTarget } from '@/lib/guidance/stat
 import { advanceProgress, startProgress, updateProgress, type StationProgress, type StationReading } from '@/lib/guidance/station-progress'
 import { DEFAULT_STRIDE } from '@/lib/guidance/pedometer'
 import { stationStepText, type GuidedSegment } from '@/lib/transit/station/station-walks'
+import { distanceMeters } from '@/lib/geo/geodesy'
 
 
 const PROGRESS_INTERVAL_MS = 250

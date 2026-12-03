@@ -8,7 +8,6 @@ import { useAppStore } from '@/stores/app.store'
 import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import { guidanceEngine } from '@/services/guidance/guidance-engine.service'
 import { register as registerTick, type Tick } from '@/lib/map/motion/animation-scheduler'
-import { projectLatLng } from '@/lib/map/motion/movement-interpolation'
 import { beyondMapPadding, calculateFitPadding, toContainerRect } from '@/lib/map/camera/map-padding'
 import { createSpring, stepAngleSpring, stepSpring } from '@/lib/guidance/spring'
 import { deckLiftAt } from '@/services/guidance/deck-lift.service'
@@ -22,6 +21,7 @@ import { isUserGesture, stateAfterGesture, type CameraState } from '@/lib/guidan
 import { navCameraMode } from '@/lib/guidance/power-budget'
 import { frameIntervalFor, CRUISE_SECONDS, FOLLOW_PLACEMENT_MS } from '@/lib/guidance/frame-pacing'
 import { FOLLOW_FRAME } from '@/lib/map/camera/view-settled'
+import { projectLatLng } from '@/lib/geo/geodesy'
 
 const ZOOM_SMOOTH_SEC = 1.2
 const PITCH_SMOOTH_SEC = 1

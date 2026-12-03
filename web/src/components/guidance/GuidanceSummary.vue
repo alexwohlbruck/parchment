@@ -6,6 +6,7 @@ import GuidanceEta from './GuidanceEta.vue'
 import ArrivalPanel from './ArrivalPanel.vue'
 import FreeRoamSummary from './FreeRoamSummary.vue'
 import { useGuidanceContext } from './guidance-context'
+import { TAP_SLOP_PX } from '@/lib/pointer'
 
 defineProps<{ expanded: boolean }>()
 const emit = defineEmits<{ toggle: [] }>()
@@ -14,7 +15,6 @@ const guidance = useGuidanceStore()
 const { exit, metric, keepGoing } = useGuidanceContext()
 const { peekRef } = useSheetPeek()
 
-const TAP_SLOP_PX = 10
 let downY: number | null = null
 function onPointerDown(event: PointerEvent) {
   downY = event.clientY

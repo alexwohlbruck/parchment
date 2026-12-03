@@ -4,9 +4,9 @@ import { Announcer, destinationSide, leadDistances, type Announcement } from './
 import { announcementText } from './phrases'
 import type { PuckState } from './guidance-engine'
 import { cityDrive, gridWalk, polyline, translator } from './test-routes'
-import { projectLatLng } from '@/lib/map/motion/movement-interpolation'
 import { speechDuration } from './speech-rate'
 import en from '@/lib/i18n/en-US.json'
+import { projectLatLng } from '@/lib/geo/geodesy'
 
 function puckAt(route: NavRoute, s: number, speed: number): PuckState {
   return { position: pointAt(route, s), bearing: smoothedBearingAt(route, s, 5), s, speed, snapped: true, stepIndex: stepIndexAt(route, s), estimated: false }

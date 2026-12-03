@@ -14,6 +14,7 @@ import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import { parkingTitle } from '@/components/guidance/parking-display'
 import { useGuidanceContext, type GuidancePanelKind } from '@/components/guidance/guidance-context'
 import type { LngLat } from '@/types/map.types'
+import { sleep } from '@/lib/async'
 
 const props = defineProps<{
   kind: GuidancePanelKind
@@ -49,7 +50,7 @@ const SHEET_SETTLE_MS = 350
 const root = ref<HTMLElement | null>(null)
 async function frame(places: LngLat[]) {
   await nextTick()
-  await new Promise(resolve => setTimeout(resolve, SHEET_SETTLE_MS))
+  await sleep(SHEET_SETTLE_MS)
   const sheet = root.value?.closest('[data-vaul-drawer]') ?? root.value
   camera.overview(places, sheet?.getBoundingClientRect().top)
 }

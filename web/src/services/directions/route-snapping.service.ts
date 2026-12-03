@@ -14,6 +14,7 @@ import axios from 'axios'
 import { api } from '@/lib/api'
 import { pathFromTrip, type RoutePath } from '@server/lib/directions/route-path'
 import type { RouteMode } from '@/types/routes.types'
+import { sleep } from '@/lib/async'
 
 export interface SnapWaypoint {
   lat: number
@@ -26,18 +27,6 @@ export type SnappedPath = RoutePath
 /** Backend `selectedMode` token for a travel mode. */
 export function backendMode(mode: RouteMode): string {
   return mode === 'cycling' ? 'biking' : mode
-}
-
-/** Delay that resolves early if the request is superseded (aborted). */
-function sleep(ms: number, signal?: AbortSignal): Promise<void> {
-  return new Promise(resolve => {
-    if (signal?.aborted) return resolve()
-    const timer = setTimeout(resolve, ms)
-    signal?.addEventListener('abort', () => {
-      clearTimeout(timer)
-      resolve()
-    })
-  })
 }
 
 /**

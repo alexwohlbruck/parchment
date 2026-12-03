@@ -2,9 +2,9 @@
 // other pass can't win by being geometrically closer.
 
 import type { LngLat } from '@/types/map.types'
-import { distanceMeters, bearingDeg } from '@/lib/map/motion/movement-interpolation'
 import { projectOntoSegment, segmentIndexAt, type NavRoute } from './nav-route'
 import { angleDelta } from './spring'
+import { distanceMeters, bearingDeg } from '@/lib/geo/geodesy'
 
 export interface RouteMatch {
   /** Distance along the route of the matched point. */

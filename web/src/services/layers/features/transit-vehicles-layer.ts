@@ -25,13 +25,9 @@ import { useTransitVehiclesStore } from '@/stores/transit/transit-vehicles.store
 import { useTransitFocusStore } from '@/stores/transit/transit-focus.store'
 import {
   buildPolylineDistances,
-  distanceMeters,
-  lerpLatLng,
   interpolateAlongPolyline,
-  projectLatLng,
   snapToPolyline,
   easeOut,
-  clamp,
   MIN_DR_SPEED,
   type PolylineDistances,
 } from '@/lib/map/motion/movement-interpolation'
@@ -55,6 +51,8 @@ import {
 } from '@/lib/map/motion/animation-scheduler'
 import TransitVehicleMarker from '@/components/map/markers/TransitVehicleMarker.vue'
 import type { TransitVehiclePosition } from '@/types/trip.types'
+import { distanceMeters, lerpLatLng, projectLatLng } from '@/lib/geo/geodesy'
+import { clamp } from '@/lib/math'
 
 // ── Constants ─────────────────────────────────────────────────────
 

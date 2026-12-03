@@ -7,6 +7,7 @@
 import { haversineMeters } from '@/lib/geo/geo-line'
 import { mercator } from './decks'
 import { deckFootprints } from './footprints'
+import { METERS_PER_DEGREE } from '@/lib/geo/earth'
 
 type LngLat = [number, number]
 type Sample = [lng: number, lat: number, height: number]
@@ -23,7 +24,6 @@ export const SAMPLE_STEP = 5
 const SIDE_REACH = [4, 8, 12]
 /** Metres either side of a raised stretch the flat labels are left out. */
 const CLIP_HALF_WIDTH = 8
-const METRES_PER_DEGREE = 111_320
 
 /** The basemap source layers whose labels are raised, each copied into a source of its own so the layers' filters still apply. */
 export const RAISED_SOURCE_LAYERS = ['transportation', 'transportation_name'] as const
@@ -59,7 +59,7 @@ function surfaceBeside(surfaceAt: SurfaceAt, [lng, lat]: LngLat, heading: LngLat
   const length = Math.hypot(heading[0] * k, heading[1]) || 1
   const [nx, ny] = [-heading[1] / length / k, (heading[0] * k) / length]
   for (const metres of SIDE_REACH) {
-    const d = metres / METRES_PER_DEGREE
+    const d = metres / METERS_PER_DEGREE
     const heights = [surfaceAt(lng + nx * d, lat + ny * d), surfaceAt(lng - nx * d, lat - ny * d)].filter((h): h is number => h !== null)
     if (heights.length) return Math.max(...heights)
   }
@@ -120,7 +120,7 @@ export function ridesBridges(bridges: LngLat[][]): Rides {
     const k = Math.cos((lat * Math.PI) / 180)
     const [hx, hy] = [heading[0] * k, heading[1]]
     const hl = Math.hypot(hx, hy)
-    const reach = RIDE_REACH / METRES_PER_DEGREE
+    const reach = RIDE_REACH / METERS_PER_DEGREE
     for (let cx = Math.floor((lng - reach / k) / CELL); cx <= Math.floor((lng + reach / k) / CELL); cx++)
       for (let cy = Math.floor((lat - reach) / CELL); cy <= Math.floor((lat + reach) / CELL); cy++)
         for (const [a, b] of cells.get(`${cx}:${cy}`) ?? []) {
@@ -148,7 +148,7 @@ const cellKey = (cx: number, cy: number) => cx * 1_000_000 + cy
  */
 export function deckReach(footprints: GeoJSON.MultiPolygon): DeckReach {
   const cells = new Set<number>()
-  const reach = (SIDE_REACH.at(-1)! + CLIP_HALF_WIDTH) / METRES_PER_DEGREE
+  const reach = (SIDE_REACH.at(-1)! + CLIP_HALF_WIDTH) / METERS_PER_DEGREE
   const mark = (points: number[][]) => {
     const [w, s, e, n] = boxOf(points)
     const k = Math.cos((s * Math.PI) / 180)

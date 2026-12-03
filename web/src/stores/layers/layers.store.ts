@@ -46,6 +46,7 @@ import { translate } from '@/lib/i18n'
 import { useHistoryStore } from '@/stores/history.store'
 import { previousValues } from '@/lib/history/previous-values'
 import { partitionArchived } from '@/lib/layers/layer-archive'
+import { plainClone } from '@/lib/clone'
 
 /**
  * What a user is allowed to change about a default template. The definition
@@ -771,7 +772,7 @@ export const useLayersStore = defineStore('layers', () => {
   /** A user layer's own fields, as `addLayer` takes them, to make it again. */
   function newLayerOf(layer: Layer): NewLayer {
     const { id: _id, userId: _u, createdAt: _c, updatedAt: _up, ...fields } =
-      JSON.parse(JSON.stringify(layer)) as Layer
+      plainClone(layer) as Layer
     return fields
   }
 

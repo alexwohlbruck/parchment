@@ -111,6 +111,7 @@ import { resolveRouteRef, routeRefFor,
 } from '@/services/transit/portolan/portolan-routes.service'
 import { mapPoiClickPolicy } from '@/lib/map/interaction/map-poi-interaction'
 import { useMapToolsStore } from '@/stores/map/map-tools.store'
+import { METERS_PER_DEGREE } from '@/lib/geo/earth'
 
 const FLAG_KEY = 'parchment.portolan-transit'
 
@@ -936,7 +937,7 @@ function serviceDimmedBullets(f: any, at: Date | null): any {
 const PATH_MATCH_M = 160
 
 function nearAnyStop([lng, lat]: [number, number], pts: [number, number][]): boolean {
-  const kx = 111_320 * Math.cos((lat * Math.PI) / 180)
+  const kx = METERS_PER_DEGREE * Math.cos((lat * Math.PI) / 180)
   const ky = 110_540
   for (const [plng, plat] of pts) {
     const dx = (lng - plng) * kx

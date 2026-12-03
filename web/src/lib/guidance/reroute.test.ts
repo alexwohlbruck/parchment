@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
-import { distanceMeters } from '@/lib/map/motion/movement-interpolation'
 import { adoptItinerary, parkAndWalk, rerouteOrigin, spliceReroute, splitAtStop } from './reroute'
 import type { NavSegmentInput } from './nav-route'
+import { distanceMeters } from '@/lib/geo/geodesy'
 
 describe('rerouteOrigin', () => {
   test('leads the traveller by a few seconds of travel', () => {

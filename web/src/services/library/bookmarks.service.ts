@@ -34,10 +34,11 @@ import type {
   UpdateBookmarkMutation,
 } from '@/services/library/bookmark-mutations'
 import { isSamePlace } from '@/lib/library/external-ids'
+import { plainClone } from '@/lib/clone'
 
 /** Plain-JSON snapshot of a (possibly reactive) row, for queue payloads. */
 function snapshot<T>(value: T | undefined): T | undefined {
-  return value === undefined ? undefined : JSON.parse(JSON.stringify(value))
+  return value === undefined ? undefined : plainClone(value)
 }
 
 // TODO: i18n error messages

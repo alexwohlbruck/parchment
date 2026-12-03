@@ -253,3 +253,6 @@ export function formatCountdown(dep: BoardDeparture, now: Date | dayjs.Dayjs): s
   }
   return formatDepartureTime(dep)
 }
+
+/** A departure this many seconds off schedule is worth telling the rider about. */
+export const DELAY_NOTICE_SEC = 60

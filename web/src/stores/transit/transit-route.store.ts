@@ -23,6 +23,7 @@ import type {
   VehicleOnRoute,
 } from '@/types/transit.types'
 import type { AlertServiceOverrides } from '@/lib/transit/alert-service-overrides'
+import { METERS_PER_DEGREE } from '@/lib/geo/earth'
 
 
 export const useRouteDetailStore = defineStore('route-detail', () => {
@@ -209,7 +210,7 @@ export const useRouteDetailStore = defineStore('route-detail', () => {
     const map = new Map<string, number>()
     if (!coords || coords.length < 2) return map
     for (const s of activeRoute.value?.stops ?? []) {
-      const kx = 111_320 * Math.cos((s.lat * Math.PI) / 180)
+      const kx = METERS_PER_DEGREE * Math.cos((s.lat * Math.PI) / 180)
       const ky = 110_540
       let best = Infinity
       for (let i = 1; i < coords.length; i++) {

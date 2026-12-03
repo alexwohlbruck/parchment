@@ -1,4 +1,5 @@
 import { Layer, MapEngine, MaplibreLayerType } from '@/types/map.types'
+import { plainClone } from '@/lib/clone'
 
 // List of Mapbox paint properties that are not supported by Maplibre
 const MAPBOX_PAINT_PROPERTIES = [
@@ -136,7 +137,7 @@ export function mapboxLayerToMaplibreLayer(
   // Pinia store whose reactive proxies may contain values that structuredClone
   // refuses to copy (functions, symbols, etc.). Layer configs are plain JSON
   // data so JSON.parse/JSON.stringify is a safe round-trip.
-  const maplibreConfig: any = JSON.parse(JSON.stringify(layer.configuration))
+  const maplibreConfig: any = plainClone(layer.configuration)
 
   // Remove Mapbox-specific paint properties, then strip unsupported expressions
   if (maplibreConfig.paint) {

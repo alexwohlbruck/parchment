@@ -1,12 +1,11 @@
 /** Placing a live vehicle on a route's stop list. */
 import {
-  bearingDeg,
   buildPolylineDistances,
-  distanceMeters,
   snapToPolyline,
 } from '@/lib/map/motion/movement-interpolation'
 import type { TransitVehiclePosition } from '@/types/trip.types'
 import type { RouteDetailStop, VehicleOnRoute } from '@/types/transit.types'
+import { bearingDeg, distanceMeters } from '@/lib/geo/geodesy'
 
 export function projectVehicleOnRoute(
   v: TransitVehiclePosition,

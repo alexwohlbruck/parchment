@@ -11,11 +11,11 @@ import type { DrivingSide, InstructionLanePlan, LaneGeometry, LanePlan, StationE
 import type { StationEntranceRef } from '@server/types/trip.types'
 import { haversineMeters } from '@/lib/geo/geo-line'
 import { maneuverKind } from '@/lib/directions/maneuver'
-import { bearingDeg } from '@/lib/map/motion/movement-interpolation'
 import { walkingSteps } from './walk-steps'
 import { rampSteps } from './ramp-steps'
 import { stationSteps } from './station-steps'
 import type { Vertical } from './vertical'
+import { bearingDeg } from '@/lib/geo/geodesy'
 
 export interface NavSegmentInput {
   lineColor?: string | null

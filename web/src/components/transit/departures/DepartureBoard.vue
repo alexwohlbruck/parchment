@@ -7,6 +7,7 @@ import RouteBullet from '@/components/transit/bullets/RouteBullet.vue'
 import RealtimeIndicator from '@/components/transit/departures/RealtimeIndicator.vue'
 import ServiceAlertBadge from '@/components/transit/alerts/ServiceAlertBadge.vue'
 import type { ServiceAlert } from '@/types/transit.types'
+import { DELAY_NOTICE_SEC } from '@/lib/transit/transit-departures'
 
 /**
  * One card on the board: the run, plus the plain facts about it. The caller
@@ -92,7 +93,6 @@ const { t } = useI18n()
 type Card = BoardCard['card']
 
 /** Minutes off schedule worth colouring. Under a minute is timetable noise. */
-const DELAY_NOTICE_SEC = 60
 
 /**
  * The single status a run carries, worst news first — a cancelled run has

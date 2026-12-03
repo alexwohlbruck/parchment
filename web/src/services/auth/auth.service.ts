@@ -23,6 +23,7 @@ import {
   getNetworkErrorKind,
   isRetriableNetworkError,
 } from '@/lib/network-errors'
+import { sleep } from '@/lib/async'
 
 function setAuthHeader(token: string | null) {
   if (token) {
@@ -332,7 +333,7 @@ function authService() {
     // With the fast path (in-band PRF), sign-in and unwrap collapse
     // into one ceremony — no toast spam, no second prompt.
     const needsSecondTap = !prefetched
-    if (needsSecondTap) await new Promise((resolve) => setTimeout(resolve, 250))
+    if (needsSecondTap) await sleep(250)
 
     try {
       const unlocking = identityStore.autoUnlockAfterSignIn(prefetched)

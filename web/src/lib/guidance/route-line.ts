@@ -4,9 +4,9 @@
 import type { LngLat } from '@/types/map.types'
 import { pointAt, segmentIndexAt, smoothedBearingAt, type MeasuredLine, type NavRoute, type NavSegment } from './nav-route'
 import { haversineMeters } from '@/lib/geo/geo-line'
-import { projectLatLng } from '@/lib/map/motion/movement-interpolation'
 import { metersPerPixel } from './camera-framing'
 import type { RouteSpan } from '@/lib/map-decks/deck.types'
+import { projectLatLng } from '@/lib/geo/geodesy'
 
 export type Expression = (string | number | Expression)[]
 

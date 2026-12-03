@@ -13,6 +13,7 @@ import { usePlaceService } from '@/services/place/place.service'
 import { IntegrationId } from '@/types/integrations.types'
 import type { Image as MapillaryViewerImage } from 'mapillary-js'
 import { Spinner } from '@/components/ui/spinner'
+import { bearingDeg } from '@/lib/geo/geodesy'
 
 let viewer: Viewer | null = null
 const container = ref()
@@ -39,25 +40,6 @@ function getMapillaryAccessToken(): string | undefined {
   ) as string | undefined
 }
 
-/** Initial compass bearing (degrees) from one coordinate to another. */
-function bearingBetween(
-  lat1: number,
-  lng1: number,
-  lat2: number,
-  lng2: number,
-): number {
-  const toRad = (d: number) => (d * Math.PI) / 180
-  const toDeg = (r: number) => (r * 180) / Math.PI
-  const φ1 = toRad(lat1)
-  const φ2 = toRad(lat2)
-  const Δλ = toRad(lng2 - lng1)
-  const y = Math.sin(Δλ) * Math.cos(φ2)
-  const x =
-    Math.cos(φ1) * Math.sin(φ2) -
-    Math.sin(φ1) * Math.cos(φ2) * Math.cos(Δλ)
-  return (toDeg(Math.atan2(y, x)) + 360) % 360
-}
-
 /**
  * Point the viewer toward the place we opened street view from, like Google
  * Maps. Only 360° (spherical) panos can be rotated to an arbitrary bearing;
@@ -69,7 +51,7 @@ function faceTarget(image: MapillaryViewerImage) {
   const lngLat = image.lngLat
   if (!center || !lngLat) return
 
-  const bearing = bearingBetween(lngLat.lat, lngLat.lng, center.lat, center.lng)
+  const bearing = bearingDeg(lngLat, center)
   // Basic image x ∈ [0,1] spans 360°, centered (x = 0.5) on the compass angle.
   let x = 0.5 + (bearing - image.compassAngle) / 360
   x = ((x % 1) + 1) % 1

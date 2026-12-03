@@ -10,9 +10,8 @@
  */
 
 import { distance } from '@turf/turf'
+import { EARTH_RADIUS_M, METERS_PER_DEGREE } from './earth'
 
-// Guidance's dead reckoning and test routes project on a 6,371,000 m sphere; measuring on turf's own radius drifts off them.
-const EARTH_RADIUS_M = 6_371_000
 
 export function haversineMeters(
   lat1: number, lng1: number, lat2: number, lng2: number,
@@ -36,7 +35,7 @@ export function projectAlong(
     const [alng, alat] = coords[i - 1]
     const [blng, blat] = coords[i]
     const segLen = haversineMeters(alat, alng, blat, blng)
-    const kx = 111_320 * Math.cos((alat * Math.PI) / 180)
+    const kx = METERS_PER_DEGREE * Math.cos((alat * Math.PI) / 180)
     const ky = 110_540
     const dx = (blng - alng) * kx
     const dy = (blat - alat) * ky
@@ -69,7 +68,7 @@ export function distanceToLine(
   for (let i = 1; i < coords.length; i++) {
     const [alng, alat] = coords[i - 1]
     const [blng, blat] = coords[i]
-    const kx = 111_320 * Math.cos((alat * Math.PI) / 180)
+    const kx = METERS_PER_DEGREE * Math.cos((alat * Math.PI) / 180)
     const ky = 110_540
     const dx = (blng - alng) * kx
     const dy = (blat - alat) * ky

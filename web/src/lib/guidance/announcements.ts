@@ -3,7 +3,6 @@
 // turn a few steps before it.
 
 import type { LngLat } from '@/types/map.types'
-import { bearingDeg } from '@/lib/map/motion/movement-interpolation'
 import { maneuverKind } from '@/lib/directions/maneuver'
 import { pointAt, bearingAt, type NavRoute, type NavStep } from './nav-route'
 import type { PuckState } from './guidance-engine'
@@ -19,6 +18,7 @@ import { borderCrossings, type BorderCrossing } from './instructions/borders'
 import { targetRoad } from './instructions/rich-instruction'
 import type { BoardingTarget } from '@/lib/transit/station/boarding'
 import type { BoardingPosition } from '@server/types/station-guidance.types'
+import { bearingDeg } from '@/lib/geo/geodesy'
 
 /** Where to stand for the ride being waited for, and the time to walk there first. */
 export interface BoardingCue {

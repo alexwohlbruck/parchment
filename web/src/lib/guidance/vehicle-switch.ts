@@ -1,9 +1,9 @@
 // Which vehicle a rider actually boarded: an earlier or later run than
 // planned, or an interchangeable line serving the same stops.
 
-import { distanceMeters } from '@/lib/map/motion/movement-interpolation'
 import type { LngLat } from '@/types/map.types'
 import { stopKey, type RideStop, type TransitStopInput } from './transit-progress'
+import { distanceMeters } from '@/lib/geo/geodesy'
 
 export interface VehicleCandidate {
   tripId: string

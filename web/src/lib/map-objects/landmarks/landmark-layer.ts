@@ -65,6 +65,7 @@ import { billboardScale, bindLights, LAMP_LIGHT_GLSL, LAMP_LIGHT_UNIFORMS, Light
 import { landmarkGlows, landmarkPools } from './landmark-lights'
 import { liveBuildingShade, type OcclusionFrame } from '@/lib/map/lighting/building-shade'
 import { LazyProgram, type Uniforms } from '@/lib/map/rendering/gl-program'
+import { METERS_PER_DEGREE } from '@/lib/geo/earth'
 
 /** Where a landmark stands, in mercator units; see `project`. */
 type Anchor = { x: number; y: number; z: number; perMetre: number }
@@ -1279,7 +1280,7 @@ export class LandmarkLayer {
     const reaches: Reach[] = drawn.map(({ p, coverage }) => {
       const { minX, maxX, minZ, maxZ } = coverage.bounds
       const reach = Math.max(-minX, maxX, -minZ, maxZ) * p.scale * 1.5
-      return { p, coverage, reach, k: Math.cos((p.lat * Math.PI) / 180) * 111320, id: placementKey(p) }
+      return { p, coverage, reach, k: Math.cos((p.lat * Math.PI) / 180) * METERS_PER_DEGREE, id: placementKey(p) }
     })
     // A loaded tile's pieces never change, so a tile is judged against each
     // placement once; reading geometry is the costly part of a query.
@@ -1780,7 +1781,7 @@ export class LandmarkLayer {
     return (p, reach) => {
       const metres = reach * p.scale * lean
       const dLat = metres / 110574
-      const dLng = metres / (111320 * Math.max(0.01, Math.cos((p.lat * Math.PI) / 180)))
+      const dLng = metres / (METERS_PER_DEGREE * Math.max(0.01, Math.cos((p.lat * Math.PI) / 180)))
       return p.lng >= w - dLng && p.lng <= e + dLng && p.lat >= s - dLat && p.lat <= n + dLat
     }
   }

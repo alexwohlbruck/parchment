@@ -1,6 +1,6 @@
-import { projectLatLng } from '@/lib/map/motion/movement-interpolation'
 import type { LngLat } from '@/types/map.types'
 import { buildNavRoute, type NavRoute, type NavSegmentInput } from './nav-route'
+import { projectLatLng } from '@/lib/geo/geodesy'
 
 const ORIGIN: LngLat = { lat: 35.2271, lng: -80.8431 }
 

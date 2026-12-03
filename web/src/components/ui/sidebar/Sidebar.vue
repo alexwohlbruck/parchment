@@ -7,12 +7,12 @@ import {
   SIDEBAR_COLLAPSE_SLACK,
   SIDEBAR_DRAG_THRESHOLD,
   SIDEBAR_DURATION_MS,
-  SIDEBAR_EASING,
   SIDEBAR_MAX_WIDTH,
   SIDEBAR_MIN_WIDTH,
   SIDEBAR_WIDTH,
   SIDEBAR_WIDTH_ICON,
 } from './sidebar-scale'
+import { SHEET_EASING } from '@/lib/sheet/motion'
 
 /**
  * A collapsible, drag-resizable side rail.
@@ -67,7 +67,7 @@ const duration = computed(() =>
 )
 const animatedWidth = useTransition(targetWidth, {
   duration,
-  transition: SIDEBAR_EASING,
+  transition: SHEET_EASING,
 })
 
 // After the DOM update, not before it: hosts react to this by measuring the

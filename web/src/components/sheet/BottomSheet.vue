@@ -128,6 +128,8 @@ import { handleVaulRelease } from '@/components/sheet/vaul-chrome-workaround'
 import { useMapToolsStore } from '@/stores/map/map-tools.store'
 import { useThemeStore } from '@/stores/theme.store'
 import { useSheetStackStore } from '@/stores/sheet-stack.store'
+import { TAP_SLOP_PX } from '@/lib/pointer'
+import { SHEET_EASING_CSS } from '@/lib/sheet/motion'
 
 const props = withDefaults(
   defineProps<{
@@ -483,7 +485,6 @@ function onPointerEnd() {
 
 // A drag that ends over a control must not press it. Keyboard clicks
 // (detail 0) carry no pointer position and always go through.
-const TAP_SLOP_PX = 10
 let pressStart: { x: number; y: number } | null = null
 useEventListener(
   sheet,
@@ -738,7 +739,6 @@ const footerSpace = computed(() => {
 
 const NESTED_INSET = 16
 const NESTED_PEEK = 10
-const NESTED_EASE = 'cubic-bezier(0.32, 0.72, 0, 1)'
 
 const sheetStack = useSheetStackStore()
 watch(
@@ -798,7 +798,7 @@ const recessStyle = computed(() => {
     transformOrigin: `50% ${settledTop.value}px`,
     scale: String(scale),
     translate: `0 ${shift}px`,
-    transition: `scale 0.5s ${NESTED_EASE}, translate 0.5s ${NESTED_EASE}`,
+    transition: `scale 0.5s ${SHEET_EASING_CSS}, translate 0.5s ${SHEET_EASING_CSS}`,
   }
 })
 

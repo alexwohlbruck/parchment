@@ -27,6 +27,7 @@ import type { MapStyleId } from '@/types/map.types'
 import type { ObjectPalette } from '@/lib/map-objects/object-layer'
 import lightTokens from '@/lib/map-style/tokens.light.json'
 import darkTokens from '@/lib/map-style/tokens.dark.json'
+import { METERS_PER_DEGREE } from '@/lib/geo/earth'
 
 /** A landmark with windows stands among the extrusions; anything else (a ride, a bridge, a statue) keeps more of its own paint. */
 export type LandmarkKind = 'building' | 'other'
@@ -440,7 +441,7 @@ export function insideFootprint(
   coverage: Coverage,
   rings: number[][][],
 ): boolean {
-  const k = Math.cos((landmark.lat * Math.PI) / 180) * 111320
+  const k = Math.cos((landmark.lat * Math.PI) / 180) * METERS_PER_DEGREE
   const b = (landmark.bearing * Math.PI) / 180
   const [c, s] = [Math.cos(b), Math.sin(b)]
   const tol = FOOTPRINT_TOLERANCE_M / landmark.scale
@@ -480,7 +481,7 @@ export function lngLatToModel(
   lng: number,
   lat: number,
 ): [x: number, z: number] {
-  const k = Math.cos((landmark.lat * Math.PI) / 180) * 111320
+  const k = Math.cos((landmark.lat * Math.PI) / 180) * METERS_PER_DEGREE
   const b = (landmark.bearing * Math.PI) / 180
   const east = (lng - landmark.lng) * k
   const south = -(lat - landmark.lat) * 110574
@@ -497,7 +498,7 @@ export function modelToLngLat(
   x: number,
   z: number,
 ): [number, number] {
-  const k = Math.cos((landmark.lat * Math.PI) / 180) * 111320
+  const k = Math.cos((landmark.lat * Math.PI) / 180) * METERS_PER_DEGREE
   const b = (landmark.bearing * Math.PI) / 180
   const east = landmark.scale * (Math.cos(b) * x - Math.sin(b) * z)
   const south = landmark.scale * (Math.sin(b) * x + Math.cos(b) * z)

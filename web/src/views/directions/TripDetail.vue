@@ -68,6 +68,8 @@ import SheetHeader from '@/components/sheet/SheetHeader.vue'
 import { useUnits } from '@/composables/useUnits'
 import { useI18n } from 'vue-i18n'
 import OfflineDataNotice from '@/components/offline/OfflineDataNotice.vue'
+import { DELAY_NOTICE_SEC } from '@/lib/transit/transit-departures'
+import { plainClone } from '@/lib/clone'
 
 const route = useRoute()
 const router = useRouter()
@@ -591,7 +593,6 @@ function depState(segmentIndex: number, dep: DepartureOption): DepartureReachabi
 
 /** Minutes late (positive) or early (negative) worth telling the rider about.
  *  Under a minute is timetable noise, not news. */
-const DELAY_NOTICE_SEC = 60
 
 /** What is true about a run. Purely factual — how any of it *looks* is the
  *  board's business, not this view's:
@@ -789,7 +790,7 @@ async function toggleSaved() {
   savingTrip.value = true
   try {
     if (savedTrip.value) await savedTripsService.deleteTrip(savedTrip.value.id)
-    else await savedTripsService.saveTrip(tripName(), { request: tripRequest.value, trip: JSON.parse(JSON.stringify(t)) })
+    else await savedTripsService.saveTrip(tripName(), { request: tripRequest.value, trip: plainClone(t) })
   } finally {
     savingTrip.value = false
   }

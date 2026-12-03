@@ -44,6 +44,7 @@ import { liveBuildingShade } from '@/lib/map/lighting/building-shade'
 import { billboardScale, bindLights, groundShare, LAMP_LIGHT_GLSL, LAMP_LIGHT_UNIFORMS, LightPools, type GroundLights } from '@/lib/map/lighting/lamp-light'
 import { LazyProgram, type Uniforms } from '@/lib/map/rendering/gl-program'
 import { followPaced, isFollowing, onViewSettled } from '@/lib/map/camera/view-settled'
+import { MEAN_EARTH_CIRCUMFERENCE_M } from '@/lib/geo/earth'
 
 /** The suffix `build-3d-objects.mjs` puts on every cheap variant. */
 export const FAR_SUFFIX = '-far'
@@ -95,7 +96,6 @@ const FEATURE_STEP = 8
 const mercatorPerPixel = (zoom: number) => 1 / (512 * 2 ** zoom)
 
 /** The sphere MapLibre projects onto, in metres. */
-const EARTH_CIRCUMFERENCE = 2 * Math.PI * 6371008.8
 
 /**
  * Project one object, without allocating.
@@ -113,7 +113,7 @@ export function project(
   elevation: number,
   out: Pick<Placed, 'x' | 'y' | 'z' | 'perMetre'>,
 ) {
-  const perMetre = 1 / (EARTH_CIRCUMFERENCE * Math.cos((lat * Math.PI) / 180))
+  const perMetre = 1 / (MEAN_EARTH_CIRCUMFERENCE_M * Math.cos((lat * Math.PI) / 180))
   out.x = (180 + lng) / 360
   out.y = (180 - (180 / Math.PI) * Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360))) / 360
   out.z = elevation * perMetre

@@ -4,8 +4,7 @@
 import { edgeAt, segmentAt, type NavEdge, type NavRoute, type NavStep } from './nav-route'
 import type { Fix, PuckState } from './guidance-engine'
 import { modeProfile } from './mode-profiles'
-import { distanceMeters } from '@/lib/map/motion/movement-interpolation'
-
+import { distanceMeters } from '@/lib/geo/geodesy'
 const FEET_PER_METER = 3.28084
 const METERS_PER_MILE = 1609.344
 

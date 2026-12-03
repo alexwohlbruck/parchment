@@ -63,3 +63,17 @@ export function isAreaPlace(place: Pick<Place, 'tags' | 'amenities'>): boolean {
   const tags = getPlaceOsmTags(place)
   return Boolean(tags.boundary || tags.place)
 }
+
+const SIGNPOST_RAILWAY = new Set(['station', 'halt', 'stop', 'platform', 'subway_entrance', 'tram_stop'])
+
+/** Something that takes a place's name without being it: an information board, a stop or station, an entrance, a route. */
+export function isSignpost(tags: Record<string, string>): boolean {
+  return (
+    tags.tourism === 'information' ||
+    tags.type === 'route' ||
+    !!tags.public_transport ||
+    !!tags.entrance ||
+    tags.highway === 'bus_stop' ||
+    SIGNPOST_RAILWAY.has(tags.railway)
+  )
+}

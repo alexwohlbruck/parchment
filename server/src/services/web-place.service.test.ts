@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { Place } from '../types/place.types'
-import { addressMatch, geocodedAddress, inArea, parseModelBusiness, siteName, userAddress, webPlace } from './web-place.service'
+import { addressMatch, closestNamesake, geocodedAddress, inArea, parseModelBusiness, siteName, userAddress, webPlace } from './web-place.service'
 
 describe('parseModelBusiness', () => {
   const page = `Moss Café
@@ -228,5 +228,39 @@ describe('inArea', () => {
     [at('47th & 3rd Ave'), 'Ess-a-Bagel', false],
   ])('%#', (business, query, expected) => {
     expect(inArea(business, query)).toBe(expected)
+  })
+})
+
+describe('closestNamesake', () => {
+  const center = { lat: 40.67, lng: -73.97 }
+  function named(name: string, lat: number, externalIds: Record<string, string>, tags: Record<string, string> = {}): Place {
+    return {
+      name: { value: name },
+      geometry: { value: { type: 'point', center: { lat, lng: -73.97 } } },
+      externalIds,
+      tags,
+    } as unknown as Place
+  }
+
+  test('picks the place over a board named after it, even when the board is closer', () => {
+    const board = named('Prospect Park', 40.6701, { osm: 'node/1' }, { tourism: 'information' })
+    const park = named('Prospect Park', 40.66, { osm: 'relation/2' }, { leisure: 'park' })
+    const route = named('Prospect Park', 40.6702, { osm: 'relation/3' }, { type: 'route' })
+    expect(closestNamesake([board, route, park], 'Prospect Park', center, 50_000)).toBe(park)
+  })
+
+  test('takes an exact name over a longer one that only contains it', () => {
+    const toms = named("Tom's Coney Island", 40.6701, { osm: 'way/1' })
+    const area = named('Coney Island', 40.672, { osm: 'way/2' })
+    expect(closestNamesake([toms, area], 'Coney Island', center, 300)).toBe(area)
+    expect(closestNamesake([toms], 'Coney Island', center, 300)).toBeUndefined()
+  })
+
+  test('uses other sources only when allowed, and only when OSM has no match', () => {
+    const fsq = named('Ess-a-Bagel', 40.6701, { foursquare: 'f1' })
+    expect(closestNamesake([fsq], 'Ess-a-Bagel', center, 50_000)).toBeUndefined()
+    expect(closestNamesake([fsq], 'Ess-a-Bagel', center, 50_000, { anySource: true })).toBe(fsq)
+    const osm = named('Ess-a-Bagel', 40.7, { osm: 'node/3' })
+    expect(closestNamesake([fsq, osm], 'Ess-a-Bagel', center, 50_000, { anySource: true })).toBe(osm)
   })
 })

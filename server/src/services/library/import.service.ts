@@ -12,7 +12,6 @@ import type {
 import { integrationManager } from '../integrations'
 import { closestNamesake, mappedNamesake } from '../web-place.service'
 import { lookupPlacesByNameAndLocation } from '../place.service'
-import { SOURCE } from '../../lib/constants'
 import { noteUnmappedPlace, type UnmappedNoteOutcome } from '../unmapped-notes.service'
 import { AppleGuideError, isAppleGuideHost, readGuidePage } from '../../lib/library-import/apple-guide'
 
@@ -118,10 +117,10 @@ async function matchToOsm(located: Located, language?: Language): Promise<{ stat
   }
 }
 
-/** The closest OSM place to `bias` with this name, for an entry with no location of its own. */
+/** The place with this name nearest `bias`, preferring OSM, for an entry with no location of its own. */
 async function guessByName(name: string, bias: LatLng, language?: Language): Promise<ImportedPlace | null> {
-  const results = await lookupPlacesByNameAndLocation(name, bias, { radius: GUESS_RADIUS_M, onlySources: [SOURCE.OSM], language })
-  const place = closestNamesake(results, name, bias, GUESS_RADIUS_M)
+  const results = await lookupPlacesByNameAndLocation(name, bias, { radius: GUESS_RADIUS_M, language })
+  const place = closestNamesake(results, name, bias, GUESS_RADIUS_M, { anySource: true })
   const center = place?.geometry?.value?.center
   return place && center ? osmPlace(place, center, null) : null
 }

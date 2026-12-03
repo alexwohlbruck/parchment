@@ -35,6 +35,7 @@ import {
   typedName,
 } from '../lib/web-place/site-page'
 import { OverpassAdapter } from './integrations/adapters/overpass-adapter'
+import { getPlaceOsmTags, isSignpost } from '../lib/place-tags'
 import { isVacantAddress, replacementTags, sameAddress } from '../lib/web-place/address-match'
 import { forwardGeocode, reverseGeocode } from './geocoding.service'
 import { lookupPlacesByNameAndLocation } from './place.service'
@@ -759,16 +760,32 @@ export async function mappedNamesake(name: string, center: LatLng, options: WebP
   return closestNamesake(results, name, center, SAME_PLACE_M)
 }
 
-/** The mapped place named `name` within `maxMeters`: exact names before prefixed ones, then the closest. */
-export function closestNamesake(places: Place[], name: string, center: LatLng, maxMeters: number): Place | undefined {
+/**
+ * The place named `name` within `maxMeters`. Exact names beat prefixed ones,
+ * mapped places beat other sources (allowed only with `anySource`), the place
+ * itself beats a board or stop named after it, and then the closest wins.
+ */
+export function closestNamesake(
+  places: Place[],
+  name: string,
+  center: LatLng,
+  maxMeters: number,
+  { anySource = false }: { anySource?: boolean } = {},
+): Place | undefined {
   const ranked = places.flatMap((place) => {
     const at = place.geometry?.value?.center
     const match = place.name.value ? nameMatch(place.name.value, name) : null
-    if (!place.externalIds?.[SOURCE.OSM] || !match || !at) return []
+    const mapped = Boolean(place.externalIds?.[SOURCE.OSM])
+    if (!match || !at || (!mapped && !anySource)) return []
     const meters = distance([center.lng, center.lat], [at.lng, at.lat], { units: 'meters' })
-    return meters <= maxMeters ? [{ place, rank: match === 'exact' ? 0 : 1, meters }] : []
+    const rank = [match === 'exact' ? 0 : 1, mapped ? 0 : 1, isSignpost(getPlaceOsmTags(place)) ? 1 : 0]
+    return meters <= maxMeters ? [{ place, rank, meters }] : []
   })
-  return ranked.sort((a, b) => a.rank - b.rank || a.meters - b.meters)[0]?.place
+  const byRank = (a: number[], b: number[]) => a.findIndex((value, i) => value !== b[i])
+  return ranked.sort((a, b) => {
+    const i = byRank(a.rank, b.rank)
+    return i >= 0 ? a.rank[i] - b.rank[i] : a.meters - b.meters
+  })[0]?.place
 }
 
 function siteRoot(url: string): string {

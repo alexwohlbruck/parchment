@@ -1,3 +1,4 @@
+import { escapeXml } from '../../../lib/osm/osm-xml'
 import axios from 'axios'
 import {
   IntegrationConfig,
@@ -171,7 +172,7 @@ export class OpenStreetMapIntegration
   ): Promise<number> {
     this.ensureInitialized()
     const tagsXml = Object.entries(tags)
-      .map(([k, v]) => `<tag k="${this.escapeXml(k)}" v="${this.escapeXml(v)}"/>`)
+      .map(([k, v]) => `<tag k="${escapeXml(k)}" v="${escapeXml(v)}"/>`)
       .join('')
     const body = `<osm><changeset>${tagsXml}</changeset></osm>`
 
@@ -230,14 +231,5 @@ export class OpenStreetMapIntegration
       createdAt: props.date_created,
       closedAt: props.closed_at,
     }
-  }
-
-  private escapeXml(str: string): string {
-    return str
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&apos;')
   }
 }

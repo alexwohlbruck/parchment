@@ -1,3 +1,4 @@
+import { decodePolyline } from '../../../lib/geo/polyline'
 import {
   IntegrationTestResult,
   IntegrationCapabilityId,
@@ -486,7 +487,7 @@ export class ValhallaIntegration implements Integration<ValhallaConfig> {
       legs: data.trip.legs.map((leg, index) =>
         this.buildRouteLeg(leg, request, index),
       ),
-      geometry: this.decodePolyline(data.trip.shape),
+      geometry: decodePolyline(data.trip.shape),
       boundingBox: [
         data.trip.summary.min_lon,
         data.trip.summary.min_lat,
@@ -537,7 +538,7 @@ export class ValhallaIntegration implements Integration<ValhallaConfig> {
     const endWaypoint = request.waypoints[legIndex + 1]
     
     // Decode geometry once for use in instructions
-    const geometry = this.decodePolyline(leg.shape)
+    const geometry = decodePolyline(leg.shape)
 
     return {
       startWaypoint,
@@ -577,57 +578,4 @@ export class ValhallaIntegration implements Integration<ValhallaConfig> {
     }
   }
 
-  /**
-   * Decode Valhalla polyline to coordinates
-   * Based on https://valhalla.github.io/valhalla/decoding
-   */
-  private decodePolyline(
-    encoded: string,
-    precision: number = 6,
-  ): Array<{ lat: number; lng: number }> {
-    if (!encoded) return []
-
-    let index = 0
-    let lat = 0
-    let lng = 0
-    const coordinates: Array<{ lat: number; lng: number }> = []
-    let shift = 0
-    let result = 0
-    let byte: number | null = null
-    const factor = Math.pow(10, precision)
-
-    while (index < encoded.length) {
-      byte = null
-      shift = 0
-      result = 0
-
-      do {
-        byte = encoded.charCodeAt(index++) - 63
-        result |= (byte & 0x1f) << shift
-        shift += 5
-      } while (byte >= 0x20)
-
-      const latitude_change = result & 1 ? ~(result >> 1) : result >> 1
-
-      shift = result = 0
-
-      do {
-        byte = encoded.charCodeAt(index++) - 63
-        result |= (byte & 0x1f) << shift
-        shift += 5
-      } while (byte >= 0x20)
-
-      const longitude_change = result & 1 ? ~(result >> 1) : result >> 1
-
-      lat += latitude_change
-      lng += longitude_change
-
-      coordinates.push({
-        lat: lat / factor,
-        lng: lng / factor,
-      })
-    }
-
-    return coordinates
-  }
 }

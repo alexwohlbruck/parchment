@@ -41,7 +41,7 @@ import {
   requestTick,
   type Tick,
 } from '@/lib/map/motion/animation-scheduler'
-import TransitVehicleMarker from '@/components/map/markers/TransitVehicleMarker.vue'
+import { markerComponent } from '@/services/map/marker-components'
 import type { TransitVehiclePosition } from '@/types/trip.types'
 import { distanceMeters } from '@/lib/geo/geodesy'
 
@@ -96,7 +96,7 @@ export class TransitVehiclesLayer extends BaseMarkerLayer {
 
     super({
       idPrefix: 'transit-vehicle-',
-      component: TransitVehicleMarker,
+      component: markerComponent('transitVehicle'),
       enabled: isEnabled,
       zIndex: 1,
     })

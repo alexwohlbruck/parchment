@@ -17,7 +17,7 @@ import {
 } from './base-marker-layer'
 import { useVehiclesStore } from '@/stores/vehicles.store'
 import { useLayersStore } from '@/stores/layers/layers.store'
-import TrackerMarker from '@/components/map/markers/TrackerMarker.vue'
+import { markerComponent } from '@/services/map/marker-components'
 import { VEHICLE_TYPE_LABELS } from '@/lib/transit/vehicle-mode-mapping'
 import type { VehicleType } from '@/types/trip.types'
 
@@ -35,7 +35,7 @@ export class TrackerLocationsLayer extends BaseMarkerLayer {
 
     super({
       idPrefix: 'tracker-',
-      component: TrackerMarker,
+      component: markerComponent('tracker'),
       enabled: isEnabled,
       zIndex: 2,
     })

@@ -42,7 +42,7 @@ import {
   requestTick,
   type Tick,
 } from '@/lib/map/motion/animation-scheduler'
-import FriendLocationMarker from '@/components/map/markers/FriendLocationMarker.vue'
+import { markerComponent } from '@/services/map/marker-components'
 
 export class FriendLocationsLayer extends BaseMarkerLayer {
   private layersStore = useLayersStore()
@@ -79,7 +79,7 @@ export class FriendLocationsLayer extends BaseMarkerLayer {
 
     super({
       idPrefix: 'friend-location-',
-      component: FriendLocationMarker,
+      component: markerComponent('friendLocation'),
       enabled: isEnabled,
       zIndex: 2, // Medium priority - between waypoints and instructions
     })

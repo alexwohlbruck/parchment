@@ -29,7 +29,7 @@ import {
   requestTick,
   type Tick,
 } from '@/lib/map/motion/animation-scheduler'
-import UserLocationMarker from '@/components/map/markers/UserLocationMarker.vue'
+import { markerComponent } from '@/services/map/marker-components'
 import { deckLiftAt } from '@/services/guidance/deck-lift.service'
 import { guidanceEngine } from '@/services/guidance/guidance-engine.service'
 import router from '@/router'
@@ -102,7 +102,7 @@ export class UserLocationLayer extends BaseMarkerLayer {
   constructor() {
     super({
       idPrefix: 'user-location-',
-      component: UserLocationMarker,
+      component: markerComponent('userLocation'),
       zIndex: 0, // Below friend markers
     })
   }

@@ -30,6 +30,8 @@ import {
 } from './camera-framing'
 import { nextTick, onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
 import { useMapService } from '@/services/map/map.service'
+import { setMarkerComponents } from '@/services/map/marker-components'
+import { markerComponents } from '@/components/map/markers/marker-components'
 import { useMapStore } from '@/stores/map/map.store'
 import { useThemeStore } from '@/stores/theme.store'
 import { useIntegrationsStore } from '@/stores/integrations.store'
@@ -57,6 +59,8 @@ import {
 import { createPreloader } from './preload'
 
 const container = useTemplateRef<HTMLDivElement>('container')
+setMarkerComponents(markerComponents)
+
 const mapService = useMapService()
 const mapStore = useMapStore()
 const themeStore = useThemeStore()

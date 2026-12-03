@@ -7,7 +7,7 @@ import { useLayersStore } from '@/stores/layers/layers.store'
 import { useNotesService } from '@/services/notes.service'
 import { LayerType } from '@/types/map.types'
 import type { MapStrategy } from '@/services/map/strategies/map-strategy'
-import NoteMarker from '@/components/map/markers/NoteMarker.vue'
+import { markerComponent } from '@/services/map/marker-components'
 import type { OsmNote } from '@/types/notes.types'
 import { onViewSettled } from '@/lib/map/camera/view-settled'
 
@@ -140,7 +140,7 @@ export function useNotesLayerService() {
       mapStrategy.addVueMarker(
         markerId,
         { lng: note.lng, lat: note.lat },
-        NoteMarker,
+        markerComponent('note'),
         {
           note: toRaw(note),
           onClick: (_note: OsmNote) => {

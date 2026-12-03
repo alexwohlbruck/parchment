@@ -2,7 +2,7 @@ import { watch, markRaw } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useTimelineStore } from '@/stores/timeline.store'
 import type { MapStrategy } from '@/services/map/strategies/map-strategy'
-import TimelineStopMarker from '@/components/map/markers/TimelineStopMarker.vue'
+import { markerComponent } from '@/services/map/marker-components'
 import {
   LayerType,
   MapboxLayerType,
@@ -201,7 +201,7 @@ export function useTimelineLayerService() {
         mapStrategy.addVueMarker(
           `${STOP_PREFIX}${stop.id}`,
           { lng: stop.coordinate.lng, lat: stop.coordinate.lat },
-          markRaw(TimelineStopMarker),
+          markRaw(markerComponent('timelineStop')),
           { index: i },
           2,
         )

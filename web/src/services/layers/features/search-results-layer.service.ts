@@ -12,7 +12,7 @@ import { watch } from 'vue'
 import { useSearchStore } from '@/stores/search.store'
 import { useThemeStore } from '@/stores/theme.store'
 import { useCategoryPaletteStore } from '@/stores/place/category-palette.store'
-import SearchResultMarker from '@/components/map/markers/SearchResultMarker.vue'
+import { markerComponent } from '@/services/map/marker-components'
 import {
   SEARCH_RESULTS_LAYER_ID,
   SEARCH_RESULTS_SOURCE_ID,
@@ -214,7 +214,7 @@ export function useSearchResultsLayerService() {
       const marker = mapStrategy.addVueMarker(
         markerId,
         { lat, lng },
-        SearchResultMarker,
+        markerComponent('searchResult'),
         {
           place,
           isHovered: hoveredPlaceId === place.id,

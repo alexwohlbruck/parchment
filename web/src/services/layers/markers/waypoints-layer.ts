@@ -7,7 +7,7 @@
 import { BaseMarkerLayer, type MarkerData } from './base-marker-layer'
 import { useDirectionsStore } from '@/stores/directions/directions.store'
 import { useDirectionsService } from '@/services/directions/directions.service'
-import WaypointMarker from '@/components/map/markers/WaypointMarker.vue'
+import { markerComponent } from '@/services/map/marker-components'
 import { guidanceEngine } from '@/services/guidance/guidance-engine.service'
 
 export class WaypointsLayer extends BaseMarkerLayer {
@@ -18,7 +18,7 @@ export class WaypointsLayer extends BaseMarkerLayer {
   constructor() {
     super({
       idPrefix: 'waypoint-',
-      component: WaypointMarker,
+      component: markerComponent('waypoint'),
       zIndex: 3, // Highest priority among map markers
     })
   }

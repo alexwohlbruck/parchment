@@ -1,4 +1,5 @@
 import type { RoutingPreferences } from '../../types/trip.types'
+import { boundsAround } from '../../lib/geo/flat-distance'
 import {
   TripRequest,
   TripResponse,
@@ -1414,16 +1415,7 @@ export class TripService {
     includePrivate = false,
   ): Promise<Place[]> {
     try {
-      // Convert center + radius to bounding box
-      const dLat = radius / 111320
-      const dLng = radius / (111320 * Math.cos((center.lat * Math.PI) / 180))
-
-      const bounds = {
-        north: center.lat + dLat,
-        south: center.lat - dLat,
-        east: center.lng + dLng,
-        west: center.lng - dLng,
-      }
+      const bounds = boundsAround(center, radius)
 
       // Over-fetch so the access filter still leaves candidates.
       const places = await searchByCategory(category, {
@@ -2761,15 +2753,8 @@ export class TripService {
     if (!TripService.LISTABLE_ENTRANCE_TYPES.has(accessType)) return Promise.resolve([])
     const key = `${platform.lat.toFixed(5)},${platform.lng.toFixed(5)},${accessType},${radiusM},${wheelchair ? 'w' : ''}`
     return this.entrancesAroundCache.get(key, () => {
-      const dLat = radiusM / 111320
-      const dLng = radiusM / (111320 * Math.cos((platform.lat * Math.PI) / 180))
       return searchByCategory(`railway/${accessType}`, {
-        bounds: {
-          north: platform.lat + dLat,
-          south: platform.lat - dLat,
-          east: platform.lng + dLng,
-          west: platform.lng - dLng,
-        },
+        bounds: boundsAround(platform, radiusM),
         limit: 25,
         sort: 'distance',
       })

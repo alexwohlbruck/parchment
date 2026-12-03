@@ -1,3 +1,4 @@
+import { flatMeters } from '../geo/flat-distance'
 // Which nearby bike share stations can stand in for one that is filling up or running dry.
 
 export type DockNeed = 'dock' | 'bike'
@@ -28,10 +29,6 @@ export interface DockAlternative {
 
 const SAME_STATION_METERS = 15
 
-function metres(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
-  const cos = Math.cos(((a.lat + b.lat) / 2) * (Math.PI / 180))
-  return Math.hypot((b.lng - a.lng) * cos, b.lat - a.lat) * 111_320
-}
 
 export function availableFor(station: NearbyStation, need: DockNeed): number {
   return need === 'dock' ? station.numDocksAvailable : station.numBikesAvailable + (station.numEbikesAvailable ?? 0)
@@ -55,8 +52,8 @@ export function rankAlternatives(
         name: s.name,
         location,
         available: availableFor(s, need),
-        fromOriginal: metres(original, location),
-        toTarget: target ? metres(location, target) : null,
+        fromOriginal: flatMeters(original, location),
+        toTarget: target ? flatMeters(location, target) : null,
       }
     })
     .filter(a => a.fromOriginal > SAME_STATION_METERS)

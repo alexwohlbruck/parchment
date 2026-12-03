@@ -169,6 +169,16 @@ interface BarrelmanPlaceResult {
  * Provides fast full-text, trigram, abbreviation, and semantic search
  * over OSM data via PostGIS + pgvector + osm2pgsql.
  */
+function searchCircle(bounds: MapBounds): { lat: number; lng: number; radius: number } {
+  const latDiff = Math.abs(bounds.north - bounds.south)
+  const lngDiff = Math.abs(bounds.east - bounds.west)
+  return {
+    lat: (bounds.north + bounds.south) / 2,
+    lng: (bounds.east + bounds.west) / 2,
+    radius: Math.min((Math.max(latDiff, lngDiff) * 111320) / 2, 50000),
+  }
+}
+
 export class BarrelmanIntegration
   implements Integration<BarrelmanConfig>
 
@@ -966,11 +976,7 @@ export class BarrelmanIntegration
     bounds: MapBounds,
     options?: { limit?: number; offset?: number; minResults?: number; filterTags?: Record<string, string>; sort?: string; filter?: Record<string, any>; language?: Language },
   ): Promise<Place[]> {
-    const lat = (bounds.north + bounds.south) / 2
-    const lng = (bounds.east + bounds.west) / 2
-    const latDiff = Math.abs(bounds.north - bounds.south)
-    const lngDiff = Math.abs(bounds.east - bounds.west)
-    const radius = Math.min((Math.max(latDiff, lngDiff) * 111320) / 2, 50000)
+    const { lat, lng, radius } = searchCircle(bounds)
 
     const limit = options?.limit || 20
     const offset = options?.offset || 0
@@ -1058,12 +1064,7 @@ export class BarrelmanIntegration
     let lng = options?.lng
     let radius: number | undefined
     if (options?.bounds) {
-      const b = options.bounds
-      lat = (b.north + b.south) / 2
-      lng = (b.east + b.west) / 2
-      const latDiff = Math.abs(b.north - b.south)
-      const lngDiff = Math.abs(b.east - b.west)
-      radius = Math.min((Math.max(latDiff, lngDiff) * 111320) / 2, 50000)
+      ;({ lat, lng, radius } = searchCircle(options.bounds))
     }
 
     const post = (body: Record<string, any>) =>

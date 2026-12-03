@@ -1,4 +1,4 @@
-import * as turf from '@turf/turf'
+import { metersBetween } from '../../geo/distance'
 import * as fuzz from 'fuzzball'
 
 export interface HotelCandidate {
@@ -51,10 +51,6 @@ export function hotelQueryScore(name: string, query: string): number {
   return fuzz.token_set_ratio(words(name), words(query)) / 100
 }
 
-export function metresBetween(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
-  return turf.distance([a.lng, a.lat], [b.lng, b.lat], { units: 'meters' })
-}
-
 /**
  * The listing for a place among nearby hotels: a close name within 250 m, or
  * a shorter form of the name within 75 m. The closest name wins.
@@ -65,7 +61,7 @@ export function pickHotelMatch(
 ): HotelCandidate | null {
   return (
     candidates
-      .map((hotel) => ({ hotel, similarity: hotelNameSimilarity(hotel.name, place.name), metres: metresBetween(place, hotel) }))
+      .map((hotel) => ({ hotel, similarity: hotelNameSimilarity(hotel.name, place.name), metres: metersBetween(place, hotel) }))
       .filter(
         (c) =>
           (c.similarity >= MIN_NAME_SIMILARITY && c.metres <= MAX_MATCH_M) ||

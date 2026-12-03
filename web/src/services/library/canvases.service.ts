@@ -28,8 +28,8 @@ import {
   decryptCanvasBody,
   type CanvasMetadata,
 } from '@/lib/identity/library-crypto'
+import { emptyCanvasBody } from '@/lib/canvas/canvas-body'
 import {
-  emptyCanvasBody,
   type Canvas,
   type CanvasBody,
   type CanvasScheme,

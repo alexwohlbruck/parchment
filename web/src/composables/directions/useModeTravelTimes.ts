@@ -14,7 +14,7 @@ import {
   travelTimesKey,
   type TravelTime,
 } from '@/lib/directions/mode-estimates'
-import type { SelectedMode } from '@/types/multimodal.types'
+import type { SelectedMode } from '@/types/trip.types'
 
 /** Waits out a dragged marker or a run of edits before asking. */
 const ESTIMATE_DEBOUNCE_MS = 400

@@ -1,4 +1,4 @@
-import type { VehicleType } from '@/types/multimodal.types'
+import type { VehicleType } from '@/types/trip.types'
 
 /**
  * Maps vehicle types to their routing mode.

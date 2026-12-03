@@ -13,7 +13,7 @@ import { fetchVehiclesOnRoutes, VEHICLE_POLL_MS } from '@/services/transit/trans
 import { usePowerStore } from '@/stores/power.store'
 import { createPoller } from '@/lib/power/poller'
 import { pollInterval } from '@/lib/power/power-saver'
-import type { TransitVehiclePosition } from '@/types/multimodal.types'
+import type { TransitVehiclePosition } from '@/types/trip.types'
 import { projectVehicleOnRoute } from '@/lib/transit/route-projection'
 import { localTripId } from '@/lib/transit/transit-focus'
 import type {

@@ -29,7 +29,8 @@ import {
 } from './portolan-client'
 import { orderBullets } from '@/lib/transit/transit-bullets'
 import { splitFeedId } from '@/lib/transit/transit-alerts'
-import { portolanClassOf, type PortolanIndexEntry } from '@/types/portolan.types'
+import { portolanClassOf } from '@/lib/transit/portolan/portolan-class'
+import { type PortolanIndexEntry } from '@/types/portolan.types'
 import type { TransitRouteType } from '@server/types/trip.types'
 
 export interface PortolanBullet {

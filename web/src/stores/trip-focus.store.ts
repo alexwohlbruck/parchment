@@ -26,7 +26,7 @@ import {
   yourVehicleIds,
   type FocusedLeg,
 } from '@/lib/transit/transit-focus'
-import type { TransitVehiclePosition } from '@/types/multimodal.types'
+import type { TransitVehiclePosition } from '@/types/trip.types'
 
 export const useTripFocusStore = defineStore('trip-focus', () => {
   const directionsStore = useDirectionsStore()

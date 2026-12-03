@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'vitest'
 import { PermissionId } from '@server/types/auth.types'
-import { IntegrationScope } from '@server/types/integration.types'
+import { IntegrationScope } from '@/types/integrations.types'
 import { canConfigureScope, recordScope } from './integration-permissions'
 
 function holder(...permissions: PermissionId[]) {

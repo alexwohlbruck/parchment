@@ -1,6 +1,6 @@
 import { ESTIMATE_MODES, type EstimateMode } from '@server/lib/directions/mode-estimates'
 import type { TripOption } from '@/types/directions.types'
-import type { SelectedMode } from '@/types/multimodal.types'
+import type { SelectedMode } from '@/types/trip.types'
 
 export type { EstimateMode }
 

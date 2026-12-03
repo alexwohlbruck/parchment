@@ -5,7 +5,7 @@ import {
   distanceMeters,
   snapToPolyline,
 } from '@/lib/map/motion/movement-interpolation'
-import type { TransitVehiclePosition } from '@/types/multimodal.types'
+import type { TransitVehiclePosition } from '@/types/trip.types'
 import type { RouteDetailStop, VehicleOnRoute } from '@/types/transit.types'
 
 export function projectVehicleOnRoute(

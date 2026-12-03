@@ -32,7 +32,7 @@ import { useModeTravelTimes } from '@/composables/directions/useModeTravelTimes'
 import { useElementSize } from '@vueuse/core'
 import { useSheetPeek } from '@/composables/sheet/useSheetPeek'
 import { Waypoint } from '@/types/map.types'
-import { SelectedMode, type TripView } from '@/types/multimodal.types'
+import { SelectedMode, type TripView } from '@/types/trip.types'
 import PanelLayout from '@/components/sheet/layouts/PanelLayout.vue'
 import { Button } from '@/components/ui/button'
 import {

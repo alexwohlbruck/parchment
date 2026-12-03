@@ -44,7 +44,8 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { IconPicker } from '@/components/ui/icon-picker'
 import { Spinner } from '@/components/ui/spinner'
 import { LayerType, MapEngine, type Layer } from '@/types/map.types'
-import { newCanvasId, type CanvasStyleLayer } from '@/types/canvas.types'
+import { newCanvasId } from '@/lib/canvas/canvas-body'
+import { type CanvasStyleLayer } from '@/types/canvas.types'
 import { DownloadIcon, EyeIcon, EyeOffIcon } from 'lucide-vue-next'
 
 const props = defineProps<{ id?: string }>()

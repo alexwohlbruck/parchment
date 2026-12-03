@@ -1,4 +1,4 @@
-import type { OfflinePackageKind } from './offline-package.types'
+import type { OfflinePackageKind } from '@/types/offline-package.types'
 import type { OfflineTripRequest } from '@/lib/offline/offline-trips'
 
 /** A saved region as the offline engine loads it. */

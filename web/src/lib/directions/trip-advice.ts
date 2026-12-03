@@ -2,7 +2,7 @@
  * When to leave for a transit trip, read off its departure profile: whether to
  * hurry, leave now, or take your time, and what a missed run costs.
  */
-import type { DepartureProfile, DepartureRun } from '@/types/multimodal.types'
+import type { DepartureProfile, DepartureRun } from '@/types/trip.types'
 import { APPROACH_MARGIN_SEC, departureReachability, type DepartureReachability } from '@/lib/transit/transit-reachability'
 import { formatClockCompact } from './trip-display'
 import { tripType, type TripTypeSegment } from './trip-type'

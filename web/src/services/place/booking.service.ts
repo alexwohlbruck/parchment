@@ -1,5 +1,5 @@
 import { api } from '@/lib/api'
-import type { StayOffers } from '@server/types/integration.types'
+import type { StayOffers } from '@/types/integrations.types'
 import type { BookingVenues } from '@server/types/place-listing.types'
 
 const OSM = 'osm'

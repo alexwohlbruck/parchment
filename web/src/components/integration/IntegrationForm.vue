@@ -2,12 +2,8 @@
 import { ref, computed, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useIntegrationService } from '@/services/integration.service'
-import {
-  IntegrationDefinition,
-  IntegrationRecord,
-  IntegrationScheme,
-  schemaConfigs,
-} from '@/types/integrations.types'
+import { IntegrationDefinition, IntegrationRecord, IntegrationScheme } from '@/types/integrations.types'
+import { schemaConfigs } from '@/components/integration/config-schemas'
 import { ZodObject } from 'zod'
 import { AutoForm } from '@/components/ui/auto-form'
 import { Alert, AlertDescription } from '@/components/ui/alert'

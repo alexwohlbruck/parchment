@@ -14,7 +14,7 @@ import { ref, computed, watch } from 'vue'
 import { defineStore } from 'pinia'
 import { send as wsSend, connectionState } from '@/services/realtime/realtime.service'
 import { registerRealtimeHandlers } from '@/services/realtime/realtime-events'
-import type { TransitVehiclePosition } from '@/types/multimodal.types'
+import type { TransitVehiclePosition } from '@/types/trip.types'
 
 /** Drop vehicles whose last report is older than this (ms). */
 const STALE_THRESHOLD_MS = 2 * 60 * 1000

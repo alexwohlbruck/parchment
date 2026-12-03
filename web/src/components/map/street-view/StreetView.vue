@@ -10,7 +10,7 @@ import { useResponsive } from '@/composables/useResponsive'
 import { TransitionFade } from '@morev/vue-transitions'
 import { useIntegrationsStore } from '@/stores/integrations.store'
 import { usePlaceService } from '@/services/place/place.service'
-import { IntegrationId } from '@server/types/integration.types'
+import { IntegrationId } from '@/types/integrations.types'
 import type { Image as MapillaryViewerImage } from 'mapillary-js'
 import { Spinner } from '@/components/ui/spinner'
 

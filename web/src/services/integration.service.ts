@@ -5,11 +5,11 @@ import type {
   IntegrationDefinition,
   IntegrationScheme,
   IntegrationScope,
-} from '@server/types/integration.types'
+} from '@/types/integrations.types'
 import {
   IntegrationCapabilityId,
   IntegrationId,
-} from '@server/types/integration.types'
+} from '@/types/integrations.types'
 import { api } from '@/lib/api'
 import { useIntegrationsStore } from '@/stores/integrations.store'
 import { useLayersStore } from '@/stores/layers.store'

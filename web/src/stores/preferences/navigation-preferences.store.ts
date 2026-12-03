@@ -16,7 +16,7 @@ import {
   type RoutingPreferenceSlices,
 } from '@/lib/preferences/navigation-preferences'
 import { DEFAULT_GUIDANCE_PREFERENCES } from '@/lib/guidance/guidance-preferences'
-import type { RoutingPreferences, SortPreference, TripModeToken } from '@/types/multimodal.types'
+import type { RoutingPreferences, SortPreference, TripModeToken } from '@/types/trip.types'
 import { saveNavigationPreferences } from '@/services/preferences.service'
 import { useAccountSync } from './account-sync'
 

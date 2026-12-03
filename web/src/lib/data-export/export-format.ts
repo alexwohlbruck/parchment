@@ -6,7 +6,7 @@
 import type { Bookmark, DecryptedPoint, EncryptionScheme, ResharingPolicy } from '@/types/library.types'
 import type { CanvasBody } from '@/types/canvas.types'
 import type { RouteBody, RouteMode } from '@/types/routes.types'
-import type { UserVehicle } from '@/types/multimodal.types'
+import type { UserVehicle } from '@/types/trip.types'
 import type { RecentPlaceEntry, RecentSearchEntry } from '@/lib/recents'
 import type { OsmEdit } from '@server/schema/osm-edits.schema'
 import type { UserPreferences } from '@/types/preferences.types'

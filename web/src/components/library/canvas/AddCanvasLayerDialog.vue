@@ -21,7 +21,8 @@ import { useCollectionsService } from '@/services/library/collections.service'
 import { collectionIcon } from '@/lib/library/collection-display'
 import { useRoutesStore } from '@/stores/library/routes.store'
 import { fuzzyFilter } from '@/lib/fuzzy-filter'
-import { newCanvasId, type CanvasLayer } from '@/types/canvas.types'
+import { newCanvasId } from '@/lib/canvas/canvas-body'
+import { type CanvasLayer } from '@/types/canvas.types'
 import { SearchIcon } from 'lucide-vue-next'
 
 const open = defineModel<boolean>('open', { required: true })

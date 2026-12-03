@@ -8,7 +8,7 @@ import {
   type IntegrationDefinition,
   type IntegrationRecord,
   type IntegrationScheme,
-} from '@server/types/integration.types'
+} from '@/types/integrations.types'
 import { jsonSerializer } from '@/lib/storage/json-serializer'
 import { recordScope } from '@/lib/integrations/integration-permissions'
 import {

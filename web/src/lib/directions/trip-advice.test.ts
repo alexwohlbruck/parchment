@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import type { DepartureProfile, DepartureRun } from '@/types/multimodal.types'
+import type { DepartureProfile, DepartureRun } from '@/types/trip.types'
 import { translator } from '@/lib/guidance/test-routes'
 import en from '@/lib/i18n/en-US.json'
 import {

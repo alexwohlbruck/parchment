@@ -5,7 +5,7 @@ import { withTravelTimes, type TravelTimes } from '@/lib/directions/mode-estimat
 import { TripsResponse } from '@/types/directions.types'
 import { OFFLINE_SOURCE_ID } from '@/lib/offline/offline-packages'
 import { Waypoint } from '@/types/map.types'
-import { RoutingPreferences, SelectedMode, TripView } from '@/types/multimodal.types'
+import { RoutingPreferences, SelectedMode, TripView } from '@/types/trip.types'
 import { getTimezoneWarning, type TimezoneWarning } from '@/lib/directions/timezone-warning'
 import type { ModeKey, TripSort } from '@/lib/preferences/navigation-preferences'
 import { useNavigationPreferencesStore } from '@/stores/preferences/navigation-preferences.store'

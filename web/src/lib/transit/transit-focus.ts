@@ -9,7 +9,7 @@
 
 import { sameRun } from '@server/lib/transit/same-run'
 import { splitFeedId } from '@/lib/transit/transit-alerts'
-import type { TransitVehiclePosition } from '@/types/multimodal.types'
+import type { TransitVehiclePosition } from '@/types/trip.types'
 
 /** A stop the map may have to place, in the one shape both a route's stop
  *  list and a leg's stop list reduce to. */

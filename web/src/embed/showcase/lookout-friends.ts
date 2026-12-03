@@ -9,7 +9,7 @@ import { shareExpiry } from '@/lib/friends/share-duration'
 import { useVehiclesStore } from '@/stores/vehicles.store'
 import type { FriendLocation } from '@/composables/friends/useFriendLocations'
 import type { Friendship } from '@/services/friends.service'
-import type { UserVehicle } from '@/types/multimodal.types'
+import type { UserVehicle } from '@/types/trip.types'
 import type { ShowcaseEntry } from '../components'
 import { friends as fixtureFriends } from './fixtures/friends'
 

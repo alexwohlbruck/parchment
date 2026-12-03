@@ -40,12 +40,8 @@ import {
   TrainFrontIcon,
   Trash2Icon,
 } from 'lucide-vue-next'
-import {
-  emptyCanvasBody,
-  type Canvas,
-  type CanvasBody,
-  type CanvasMapSettings,
-} from '@/types/canvas.types'
+import { emptyCanvasBody } from '@/lib/canvas/canvas-body'
+import { type Canvas, type CanvasBody, type CanvasMapSettings } from '@/types/canvas.types'
 
 const props = defineProps<{
   canvas: Canvas

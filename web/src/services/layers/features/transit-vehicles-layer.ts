@@ -54,7 +54,7 @@ import {
   type Tick,
 } from '@/lib/map/motion/animation-scheduler'
 import TransitVehicleMarker from '@/components/map/markers/TransitVehicleMarker.vue'
-import type { TransitVehiclePosition } from '@/types/multimodal.types'
+import type { TransitVehiclePosition } from '@/types/trip.types'
 
 // ── Constants ─────────────────────────────────────────────────────
 

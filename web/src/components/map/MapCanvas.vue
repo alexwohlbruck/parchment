@@ -6,7 +6,7 @@ import { useIntegrationsStore } from '@/stores/integrations.store'
 import { useMapService } from '@/services/map/map.service'
 import { MapStrategy } from '@/services/map/providers/map.strategy'
 import { MapEngine } from '@/types/map.types'
-import { IntegrationId } from '@server/types/integration.types'
+import { IntegrationId } from '@/types/integrations.types'
 
 import ContextMenu from '@/components/map/ContextMenu.vue'
 import MapLoading from '@/components/map/MapLoading.vue'

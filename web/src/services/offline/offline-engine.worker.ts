@@ -6,7 +6,7 @@ import { decodeTimetable } from '@/lib/offline/transit/timetable'
 import { findStop, stopBoard } from '@/lib/offline/transit/stop-board'
 import { planOfflineTrips, stopNodesFor, type OfflineRegionData } from '@/lib/offline/offline-trips'
 import type { PlacesPackage, StreetsPackage, TimetablePackage } from '@/types/offline-package.types'
-import type { EngineRegion, EngineRequest, EngineResponse } from '@/types/offline-engine.types'
+import type { EngineRegion, EngineRequest, EngineResponse } from '@/services/offline/offline-engine.types'
 
 interface Loaded extends OfflineRegionData {
   key: string

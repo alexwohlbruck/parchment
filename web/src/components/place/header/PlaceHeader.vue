@@ -7,7 +7,7 @@ import {
   ChevronUpIcon,
 } from 'lucide-vue-next'
 import type { Place } from '@/types/place.types'
-import { getLogoPhoto } from '@/types/place.types'
+import { getLogoPhoto } from '@/lib/place/place-photos'
 import PlaceCategoryIcon from '@/components/place/card/PlaceCategoryIcon.vue'
 import { createSearchResultsRoute, getSearchResultCategory } from '@/lib/search/search-result'
 import { haversineMeters } from '@/lib/geo/geo-line'

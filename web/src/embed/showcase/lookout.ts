@@ -9,7 +9,7 @@ import { defineAsyncComponent, h, ref } from 'vue'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { shareExpiry, type LocationShareState, type ShareDuration } from '@/lib/friends/share-duration'
 import { useVehiclesStore } from '@/stores/vehicles.store'
-import type { UserVehicle } from '@/types/multimodal.types'
+import type { UserVehicle } from '@/types/trip.types'
 import type { ShowcaseEntry } from '../components'
 import { friends, mayaLocation } from './fixtures/friends'
 

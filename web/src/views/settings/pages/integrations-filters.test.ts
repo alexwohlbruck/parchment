@@ -10,11 +10,11 @@ import {
   IntegrationCapabilityId,
   IntegrationId,
   IntegrationScope,
-} from '@server/types/integration.types'
+} from '@/types/integrations.types'
 import type {
   IntegrationDefinition,
   IntegrationRecord,
-} from '@server/types/integration.types'
+} from '@/types/integrations.types'
 
 // -- Test data helpers --
 

@@ -7,7 +7,7 @@
  */
 
 import { api } from '@/lib/api'
-import type { TransitVehiclePosition } from '@/types/multimodal.types'
+import type { TransitVehiclePosition } from '@/types/trip.types'
 
 /** How often a view following live vehicles refreshes them. */
 export const VEHICLE_POLL_MS = 5_000

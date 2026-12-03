@@ -6,7 +6,7 @@ import {
   getNetworkErrorKind,
   isQuietNetworkError,
 } from '@/lib/network-errors'
-import type { UserVehicle, LocationStaleness } from '@/types/multimodal.types'
+import type { UserVehicle, LocationStaleness } from '@/types/trip.types'
 import { getRoutingMode } from '@/lib/transit/vehicle-mode-mapping'
 
 export const useVehiclesStore = defineStore('vehicles', () => {

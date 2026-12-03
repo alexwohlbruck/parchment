@@ -70,10 +70,8 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { CloudCheckIcon } from '@/components/ui/icons'
 import type { ThemeColor } from '@/lib/color/theme-color'
 import { useMapService } from '@/services/map/map.service'
+import { cloneCanvasBody, emptyCanvasBody, newCanvasId } from '@/lib/canvas/canvas-body'
 import {
-  cloneCanvasBody,
-  emptyCanvasBody,
-  newCanvasId,
   type CanvasAnnotation,
   type CanvasBody,
   type CanvasDataLayer,

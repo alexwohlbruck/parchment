@@ -3,7 +3,7 @@ import { haversineMeters } from '@/lib/geo/geo-line'
 import { createSharedComposable } from '@vueuse/core'
 import { useMapStore } from '@/stores/map.store'
 import { useIntegrationsStore } from '@/stores/integrations.store'
-import type { WeatherData } from '@server/types/integration.types'
+import type { WeatherData } from '@/types/integrations.types'
 import { api } from '@/lib/api'
 import { useI18n } from 'vue-i18n'
 

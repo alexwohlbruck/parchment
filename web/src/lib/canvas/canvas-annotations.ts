@@ -25,13 +25,8 @@ import {
   markerPaint,
   type MarkerImageSpec,
 } from '@/lib/map-marker'
-import {
-  ANNOTATION_STYLE_DEFAULTS,
-  newCanvasId,
-  type AnnotationLabelPosition,
-  type AnnotationTool,
-  type CanvasAnnotation,
-} from '@/types/canvas.types'
+import { ANNOTATION_STYLE_DEFAULTS, newCanvasId } from '@/lib/canvas/canvas-body'
+import { type AnnotationLabelPosition, type AnnotationTool, type CanvasAnnotation } from '@/types/canvas.types'
 import { drawStylePatch, type DrawStyle } from '@/lib/canvas/canvas-draw-style'
 
 /** How many clicks a tool needs before it can be committed. */

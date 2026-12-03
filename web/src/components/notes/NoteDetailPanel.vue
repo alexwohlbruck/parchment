@@ -22,7 +22,7 @@ import {
 import type { OsmNote } from '@/types/notes.types'
 import NoteComment from './NoteComment.vue'
 import { useIntegrationsStore } from '@/stores/integrations.store'
-import { IntegrationId } from '@server/types/integration.types'
+import { IntegrationId } from '@/types/integrations.types'
 
 const props = defineProps<{
   note: OsmNote | null

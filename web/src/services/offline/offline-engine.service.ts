@@ -4,7 +4,7 @@
  */
 import type { OfflineTripRequest, OfflineTripResponse } from '@/lib/offline/offline-trips'
 import type { PackagePlace } from '@/types/offline-package.types'
-import type { EngineRegion, EngineRequest, EngineResponse, StopQuery } from '@/types/offline-engine.types'
+import type { EngineRegion, EngineRequest, EngineResponse, StopQuery } from '@/services/offline/offline-engine.types'
 import type { TransitStopInfo } from '@/types/place.types'
 import { i18n } from '@/lib/i18n'
 import { stepText } from '@/lib/guidance/instructions/instruction-text'

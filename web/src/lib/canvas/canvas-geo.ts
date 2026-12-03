@@ -13,12 +13,8 @@ import {
   annotationFeature,
   annotationStyle,
 } from '@/lib/canvas/canvas-annotations'
-import {
-  newCanvasId,
-  type AnnotationTool,
-  type CanvasAnnotation,
-  type CanvasBody,
-} from '@/types/canvas.types'
+import { newCanvasId } from '@/lib/canvas/canvas-body'
+import { type AnnotationTool, type CanvasAnnotation, type CanvasBody } from '@/types/canvas.types'
 
 type StoredAnnotation = Omit<CanvasAnnotation, 'id'>
 

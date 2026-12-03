@@ -199,6 +199,23 @@ describe('the raw expression, when nothing can be derived from it', () => {
   })
 })
 
+describe('hours that meet at midnight', () => {
+  it('closes when the last adjoining span ends', () => {
+    const late = hours([
+      { day: MON, open: '18:00', close: '00:00' },
+      { day: TUE, open: '00:00', close: '02:00' },
+    ])
+    freeze('2026-08-17T20:00:00Z') // Monday 20:00 UTC
+    expect(resolveOpeningStatus(late, 'UTC')?.closesAt).toBe('02:00')
+  })
+
+  it('never closes when every day runs midnight to midnight', () => {
+    const always = [0, 1, 2, 3, 4, 5, 6].map(day => ({ day, open: '00:00', close: '00:00' }))
+    freeze('2026-08-17T20:00:00Z')
+    expect(resolveOpeningStatus(hours(always), 'UTC')?.state).toBe('open24_7')
+  })
+})
+
 describe('open at a chosen time', () => {
   const cafe = hours([{ day: MON, open: '07:00', close: '22:00' }])
   const bar = hours([{ day: SAT, open: '22:00', close: '02:00' }])

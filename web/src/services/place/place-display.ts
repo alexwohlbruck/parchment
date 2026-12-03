@@ -10,6 +10,7 @@ import { AppRoute } from '@/router'
 import { getPlaceRoute, getPlaceRouteFromExternalIds, getResultPlaceRoute } from '@/lib/place/place-route'
 import { formatAddress } from '@/lib/place/place-details'
 import { resolveOpeningStatus } from '@/lib/place/place-hours'
+import { formatClockTime } from '@/lib/time-format'
 import { getCategoryColor } from '@/services/place/place-colors'
 import { frequentChipMeta } from '@/lib/frequents'
 import {
@@ -59,7 +60,7 @@ export interface PlaceDisplay {
 }
 
 /** Minimal translation function — matches the `t` from `useI18n`. */
-type TFn = (key: string) => string
+type TFn = (key: string, params?: Record<string, unknown>) => string
 
 /**
  * Build a display record from whatever fields a caller has, defaulting the
@@ -109,6 +110,8 @@ const UNINFORMATIVE_PLACE_TYPES = new Set([
 ])
 
 
+const clock = (time: string) => formatClockTime(time, { omitZeroMinutes: true })
+
 /** Open/closed against the place's own clock, wherever its hours can be evaluated. */
 function resolveHours(
   place: Place,
@@ -123,8 +126,21 @@ function resolveHours(
     case 'open24_7':
       return { openState: 'open', hoursText: t('place.hours.open24hours') }
     case 'open':
-      return { openState: 'open', hoursText: null }
+      return {
+        openState: 'open',
+        hoursText: t('place.hours.openUntil', { time: clock(status.closesAt!) }),
+      }
     case 'opensLater':
+      return {
+        openState: 'closed',
+        hoursText:
+          status.opensDay === undefined
+            ? t('place.hours.opensAt', { time: clock(status.opensAt!) })
+            : t('place.hours.opensDay', {
+                day: t(`place.hours.days.${status.opensDay}`),
+                time: clock(status.opensAt!),
+              }),
+      }
     case 'closed':
       return { openState: 'closed', hoursText: null }
     default:

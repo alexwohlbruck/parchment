@@ -9,6 +9,8 @@
 
 ### Changed
 
+* Place cards say when a place closes or next opens, not just "Open now" or "Closed".
+
 ### Fixed
 
 * Ask answers what you asked instead of looking up your question on the web as if it were a business name.

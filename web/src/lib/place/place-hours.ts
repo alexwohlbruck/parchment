@@ -102,7 +102,18 @@ export function resolveOpeningStatus(
   // matches.
   for (const span of spans) {
     if (forwardDistance(span.start, nowMinutes) < span.duration) {
-      const closes = (span.start + span.duration) % MINUTES_PER_WEEK
+      // Hours written day by day meet at midnight; the place closes when the
+      // last span touching this one ends.
+      let open = span.duration
+      let next: typeof span | undefined = span
+      while (next && open < MINUTES_PER_WEEK) {
+        const closes = (span.start + open) % MINUTES_PER_WEEK
+        next = spans.find(other => other.start === closes)
+        if (next) open += next.duration
+      }
+      if (open >= MINUTES_PER_WEEK) return { isOpen: true, state: 'open24_7' }
+
+      const closes = (span.start + open) % MINUTES_PER_WEEK
       return {
         isOpen: true,
         state: 'open',

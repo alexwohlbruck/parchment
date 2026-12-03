@@ -9,8 +9,8 @@ import { permissions as permissionsSchema } from '../schema/permissions.schema'
 import { roleToPermissions } from '../schema/roles-permissions.schema'
 import { lucia } from '../lucia'
 import { generateId } from '../util'
-import { getRoles, getPermissions, hasPermission } from '../services/auth.service'
-import { sendMail } from '../services/mailer.service'
+import { getRoles, getPermissions, hasPermission } from '../services/auth/auth.service'
+import { sendMail } from '../services/email/mailer.service'
 import { clientOrigin } from '../config/origins.config'
 
 function signinUrl(email: string) {
@@ -28,17 +28,17 @@ import {
   KeysAlreadyRegistered,
   getUserIdentity,
   updateUserDisplayProfile,
-} from '../services/user.service'
+} from '../services/user/user.service'
 import { emit } from '../services/realtime/emit'
 import { publish } from '../services/realtime/event-bus.service'
-import { resetUserIdentity } from '../services/identity-reset.service'
+import { resetUserIdentity } from '../services/identity/identity-reset.service'
 import {
   beginStepUp,
   verifyStepUp,
   type StepUpProof,
-} from '../services/step-up.service'
+} from '../services/auth/step-up.service'
 import { byUser, rateLimitHandler } from '../middleware/rate-limit.middleware'
-import { purgeHandle } from '../services/handle-references.service'
+import { purgeHandle } from '../services/identity/handle-references.service'
 import { closeUserConnections } from '../services/realtime/registry.service'
 import {
   getUserKmVersion,
@@ -46,11 +46,11 @@ import {
   RotationConflict,
   RotationIncomplete,
   RotationBlocked,
-} from '../services/km-rotation.service'
+} from '../services/identity/km-rotation.service'
 import {
   getOrCreateUserPreferences,
   updateUserPreferences,
-} from '../services/user-preferences.service'
+} from '../services/user/user-preferences.service'
 import { toPreferencesResponse } from '../lib/user-preferences'
 import { TRIP_MODE_TOKENS } from '../types/departure-profile.types'
 import { ASK_HISTORY_DAYS, type AskHistoryDays } from '../types/ask-preferences.types'
@@ -61,13 +61,13 @@ import {
   listPendingRevocations,
   flushPendingRevocations,
   discardPendingRevocation,
-} from '../services/revocations.service'
-import { buildHandle, getServerDomain } from '../services/federation.service'
+} from '../services/federation/revocations.service'
+import { buildHandle, getServerDomain } from '../services/federation/federation.service'
 import { isValidAlias } from '../lib/crypto'
 
 import { billing } from '../config'
 import { logger } from '../lib/logger'
-import { getAdminUserSubscriptionInfo } from '../services/subscription.service'
+import { getAdminUserSubscriptionInfo } from '../services/billing/subscription.service'
 import { i18nPlugin } from '../lib/i18n/plugin'
 import { LANGUAGES } from '../lib/i18n/i18n.types'
 

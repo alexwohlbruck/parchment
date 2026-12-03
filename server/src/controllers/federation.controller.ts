@@ -3,7 +3,7 @@ import {
   resolveLocalUser,
   processFederationMessage,
   type FederationMessage,
-} from '../services/federation.service'
+} from '../services/federation/federation.service'
 import {
   buildServerManifest,
   getSupportedProtocolVersions,
@@ -11,7 +11,7 @@ import {
 import {
   verifyInboundRequest,
   getOurServerId,
-} from '../services/federation-auth.service'
+} from '../services/federation/federation-auth.service'
 import { canonicalJsonStringify } from '../lib/federation-canonical'
 import { parseHandle } from '../lib/crypto'
 import { logger } from '../lib/logger'

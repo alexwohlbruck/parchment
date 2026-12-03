@@ -63,7 +63,7 @@ const generatePrfEnrollOptionsForCredential = mock(
     ({ challenge: 'chal' }) as unknown,
 )
 
-mock.module('../services/auth.service', () => ({
+mock.module('../services/auth/auth.service', () => ({
   createSession,
   destroySession,
   destroyAllSessions,
@@ -88,7 +88,7 @@ const createOpenRegistrationUser = mock(async (email: string) => ({
 }))
 const hasUsers = mock(async () => anyUsersExist)
 
-mock.module('../services/user.service', () => ({
+mock.module('../services/user/user.service', () => ({
   fetchUser,
   fetchUserByEmail,
   createOpenRegistrationUser,
@@ -103,7 +103,7 @@ const validateServerToken = mock(
   async (_token: string, _type: string, _userId: string) => tokenValidation,
 )
 
-mock.module('../services/token.service', () => ({
+mock.module('../services/auth/token.service', () => ({
   createServerToken,
   validateServerToken,
 }))
@@ -114,7 +114,7 @@ const getSubscriptionStatus = mock(async (_userId: string) => ({
   hasSubscription: true,
   tier: 'basic',
 }))
-mock.module('../services/subscription.service', () => ({ getSubscriptionStatus }))
+mock.module('../services/billing/subscription.service', () => ({ getSubscriptionStatus }))
 
 mock.module('@simplewebauthn/server', () => ({
   verifyAuthenticationResponse: mock(async () => ({

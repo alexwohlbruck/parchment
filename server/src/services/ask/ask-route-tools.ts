@@ -1,5 +1,5 @@
 import { distance } from '@turf/turf'
-import { planTripFor } from '../planned-trip.service'
+import { planTripFor } from '../directions/planned-trip.service'
 import { createRoute, getRouteById, getRoutes, updateRoute } from '../library/routes.service'
 import { requireLibrary } from './ask-library-tools'
 import { pathFromTrip, type RoutePath } from '../../lib/directions/route-path'

@@ -35,12 +35,12 @@ const responses: Record<string, unknown> = {
 const mockBarrelman = mock(async (path: string, _query: Record<string, unknown>) =>
   path in responses ? Response.json(responses[path]) : Response.json({ error: 'Route not found' }, { status: 404 }),
 )
-mock.module('../barrelman.service', () => ({ requestBarrelman: mockBarrelman }))
-mock.module('../geocoding.service', () => ({
+mock.module('../integrations/barrelman.service', () => ({ requestBarrelman: mockBarrelman }))
+mock.module('../search/geocoding.service', () => ({
   forwardGeocode: async () => ({ results: [] }),
   reverseGeocode: async () => ({ results: [] }),
 }))
-mock.module('../place.service', () => ({ lookupEnrichedPlaceById: async () => null }))
+mock.module('../place/place.service', () => ({ lookupEnrichedPlaceById: async () => null }))
 
 const { transitTools } = await import('./ask-transit-tools')
 const transitLine = transitTools.find((tool) => tool.name === 'transit_line')!

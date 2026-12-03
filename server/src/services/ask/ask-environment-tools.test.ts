@@ -15,7 +15,7 @@ const square = (lng: number, lat: number, size: number) => ({
 })
 const collection = (features: unknown[]) => ({ type: 'FeatureCollection', features })
 
-mock.module('../wildfire.service', () => ({
+mock.module('../environment/wildfire.service', () => ({
   isFirmsConfigured: () => true,
   getFirePerimeters: async () =>
     collection([
@@ -43,11 +43,11 @@ mock.module('../wildfire.service', () => ({
       { type: 'Feature', geometry: square(-120, 39, 0.5), properties: { Density: 'Medium' } },
     ]),
 }))
-mock.module('../geocoding.service', () => ({
+mock.module('../search/geocoding.service', () => ({
   forwardGeocode: async () => ({ results: [] }),
   reverseGeocode: async () => ({ results: [] }),
 }))
-mock.module('../place.service', () => ({ lookupEnrichedPlaceById: async () => null }))
+mock.module('../place/place.service', () => ({ lookupEnrichedPlaceById: async () => null }))
 
 const { environmentTools } = await import('./ask-environment-tools')
 const wildfires = environmentTools.find((tool) => tool.name === 'wildfires')!

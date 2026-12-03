@@ -1,4 +1,4 @@
-import { requestBarrelman } from '../barrelman.service'
+import { requestBarrelman } from '../integrations/barrelman.service'
 import type { DepartureBoard, BoardAlert } from '../../lib/ask/departure-board'
 import { AskToolError, cached, centre, pointSchema, type AskTool, type PointArg } from './ask-tool-base'
 

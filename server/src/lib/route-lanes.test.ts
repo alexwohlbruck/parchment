@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { applyLanes, drivingSideFor, laneArrows, lanesRequest, segmentCountry, type LanedSegment } from './route-lanes'
-import { attachLanes } from '../services/route-lanes.service'
+import { attachLanes } from '../services/directions/route-lanes.service'
 import type { Coordinate, RouteInstruction, RouteLanes } from '../types/unified-routing.types'
 
 /** 200 m east, then 200 m south, as two ways with a right turn between. */

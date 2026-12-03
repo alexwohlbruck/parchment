@@ -56,11 +56,11 @@ const getEncryptedLocationsFromFriends = mock(async (_userId: string) => [
   },
 ])
 
-mock.module('../services/friends.service', () => ({ isFriend }))
-mock.module('../services/federation.service', () => ({
+mock.module('../services/friends/friends.service', () => ({ isFriend }))
+mock.module('../services/federation/federation.service', () => ({
   isLocalHandle: (handle: string) => !handle.toLowerCase().endsWith('@remote.test'),
 }))
-mock.module('../services/location-e2ee.service', () => ({
+mock.module('../services/location/location-e2ee.service', () => ({
   getLocationSharingConfigs,
   setLocationSharingConfig,
   disableLocationSharing,

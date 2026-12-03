@@ -26,7 +26,7 @@ mock.module('../config', () => ({
 
 const getProductsInfo = mock(async () => ({ basic: null, premium: null }))
 
-mock.module('../services/subscription.service', () => ({
+mock.module('../services/billing/subscription.service', () => ({
   getProductsInfo,
   createCheckoutSession: mock(async () => ''),
   getCustomerPortalUrl: mock(async () => ''),
@@ -40,7 +40,7 @@ mock.module('../services/subscription.service', () => ({
   findUserByPolarCustomerId: mock(async () => null),
 }))
 
-mock.module('../services/user.service', () => ({
+mock.module('../services/user/user.service', () => ({
   fetchUser: mock(async (id: string) => ({ id, email: 'u@parchment.test' })),
 }))
 mock.module('../services/realtime/event-bus.service', () => ({ publish: () => {} }))

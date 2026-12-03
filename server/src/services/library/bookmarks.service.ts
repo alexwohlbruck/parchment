@@ -20,7 +20,7 @@ import {
 import { createBookmarkSearchCondition } from '../../util/text-search.util'
 import { emit } from '../realtime/emit'
 import { logWarn } from '../../lib/logger'
-import { grantsLocalAccess, writableCollectionIds } from '../sharing.service'
+import { grantsLocalAccess, writableCollectionIds } from '../sharing/sharing.service'
 
 // Automatically generate select fields with geometry conversion - no manual field listing needed!
 const bookmarkSelectFields = createSelectFieldsWithGeometry(bookmarks)

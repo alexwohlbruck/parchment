@@ -50,7 +50,7 @@ const fetchUser = mock(async (id: string) => ({
   email: 'user@parchment.test',
   polarCustomerId: 'cus_1' as string | null,
 }))
-mock.module('../services/user.service', () => ({ fetchUser }))
+mock.module('../services/user/user.service', () => ({ fetchUser }))
 
 const createCheckoutSession = mock(
   async (_userId: string, _email: string, _successUrl: string, _productId: string) =>
@@ -81,7 +81,7 @@ const findUserByPolarCustomerId = mock(
   async (_customerId: string) => null as { id: string } | null,
 )
 
-mock.module('../services/subscription.service', () => ({
+mock.module('../services/billing/subscription.service', () => ({
   createCheckoutSession,
   getCustomerPortalUrl,
   getSubscriptionStatus,

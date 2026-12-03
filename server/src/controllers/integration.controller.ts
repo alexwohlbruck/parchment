@@ -12,7 +12,7 @@ import {
   extractPublicConfig,
   getDependentIntegrations,
   IntegrationSchemeConflictError,
-} from '../services/integration.service'
+} from '../services/integrations/integrations.service'
 import {
   IntegrationId,
   IntegrationCapabilityId,
@@ -24,10 +24,10 @@ import {
 } from '../types/integration.types'
 import { requireAuth, getSession } from '../middleware/auth.middleware'
 import { PermissionId } from '../types/auth.types'
-import { hasPermission, getPermissions } from '../services/auth.service'
+import { hasPermission, getPermissions } from '../services/auth/auth.service'
 import { logger } from '../lib/logger'
 import { canWriteRecord, canWriteScope, resolveCreateScope } from '../lib/integration-scope'
-import { refreshObservability } from '../services/observability.config'
+import { refreshObservability } from '../services/integrations/observability.service'
 import { i18nPlugin } from '../lib/i18n/plugin'
 import { publish } from '../services/realtime/event-bus.service'
 

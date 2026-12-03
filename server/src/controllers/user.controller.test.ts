@@ -36,7 +36,7 @@ const getRoles = mock(async (_userId: string) => callerRoles)
 const hasPermission = mock((perms: string[], required: string) =>
   perms.includes(required),
 )
-mock.module('../services/auth.service', () => ({
+mock.module('../services/auth/auth.service', () => ({
   getPermissions,
   getRoles,
   hasPermission,
@@ -48,7 +48,7 @@ const createSession = mock(async (userId: string, _attrs: unknown) => ({
 mock.module('../lucia', () => ({ lucia: { createSession } }))
 
 const sendMail = mock(async (_opts: unknown) => undefined)
-mock.module('../services/mailer.service', () => ({ sendMail }))
+mock.module('../services/email/mailer.service', () => ({ sendMail }))
 
 const updateUserAlias = mock(
   async (_userId: string, _alias: string) =>
@@ -69,7 +69,7 @@ const updateUserDisplayProfile = mock(async (_userId: string, _patch: any) => ({
   firstName: 'New',
 }))
 class KeysAlreadyRegistered extends Error {}
-mock.module('../services/user.service', () => ({
+mock.module('../services/user/user.service', () => ({
   updateUserAlias,
   isAliasAvailable,
   getUserHandle: mock(async () => null),
@@ -88,7 +88,7 @@ const publish = mock((..._args: unknown[]) => undefined)
 mock.module('../services/realtime/event-bus.service', () => ({ publish }))
 
 const resetUserIdentity = mock(async (_userId: string) => undefined)
-mock.module('../services/identity-reset.service', () => ({ resetUserIdentity }))
+mock.module('../services/identity/identity-reset.service', () => ({ resetUserIdentity }))
 
 const beginStepUp = mock(async (_userId: string, _opts?: unknown) => ({
   method: 'passkey' as const,
@@ -98,7 +98,7 @@ const verifyStepUp = mock(
   async (_userId: string, proof: { code?: string }, _challenge?: string) =>
     proof.code === '12345678',
 )
-mock.module('../services/step-up.service', () => ({ beginStepUp, verifyStepUp }))
+mock.module('../services/auth/step-up.service', () => ({ beginStepUp, verifyStepUp }))
 
 class RotationConflict extends Error {}
 class RotationIncomplete extends Error {
@@ -111,7 +111,7 @@ const getUserKmVersion = mock(
   async (_userId: string) => 3 as number | null,
 )
 const commitRotation = mock(async (_input: any) => 4)
-mock.module('../services/km-rotation.service', () => ({
+mock.module('../services/identity/km-rotation.service', () => ({
   getUserKmVersion,
   commitRotation,
   RotationConflict,
@@ -127,7 +127,7 @@ const updateUserPreferences = mock(async (_userId: string, updates: any) => ({
   language: updates.language ?? 'en-US',
   unitSystem: updates.unitSystem ?? 'metric',
 }))
-mock.module('../services/user-preferences.service', () => ({
+mock.module('../services/user/user-preferences.service', () => ({
   getOrCreateUserPreferences,
   updateUserPreferences,
 }))
@@ -144,13 +144,13 @@ const flushPendingRevocations = mock(
 const discardPendingRevocation = mock(
   async (_userId: string, _handle: string) => true,
 )
-mock.module('../services/revocations.service', () => ({
+mock.module('../services/federation/revocations.service', () => ({
   listPendingRevocations,
   flushPendingRevocations,
   discardPendingRevocation,
 }))
 
-mock.module('../services/federation.service', () => ({
+mock.module('../services/federation/federation.service', () => ({
   buildHandle: (alias: string) => `${alias}@parchment.test`,
   getServerDomain: () => 'parchment.test',
 }))
@@ -159,7 +159,7 @@ mock.module('../lib/crypto', () => ({
   isValidAlias: (alias: string) => /^[a-zA-Z0-9_]{3,30}$/.test(alias),
 }))
 
-mock.module('../services/subscription.service', () => ({
+mock.module('../services/billing/subscription.service', () => ({
   getAdminUserSubscriptionInfo: mock(async () => ({ tier: 'free' })),
 }))
 

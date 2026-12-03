@@ -23,17 +23,17 @@ import {
   sendEmailVerificationCode,
   getPermissions,
   getRoles,
-} from '../services/auth.service'
+} from '../services/auth/auth.service'
 import {
   fetchUser,
   fetchUserByEmail,
   createOpenRegistrationUser,
   hasUsers,
-} from '../services/user.service'
+} from '../services/user/user.service'
 import {
   createServerToken,
   validateServerToken,
-} from '../services/token.service'
+} from '../services/auth/token.service'
 import {
   verifyAuthenticationResponse,
   verifyRegistrationResponse,
@@ -44,7 +44,7 @@ import type {
   RegistrationResponseJSON,
 } from '@simplewebauthn/types'
 import { billing, registrationMode } from '../config'
-import { getSubscriptionStatus } from '../services/subscription.service'
+import { getSubscriptionStatus } from '../services/billing/subscription.service'
 import {
   byEmail,
   byIp,

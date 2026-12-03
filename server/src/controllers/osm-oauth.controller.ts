@@ -11,7 +11,7 @@ import {
   deleteUserIntegrations,
   updateIntegration,
   getConfiguredIntegrations,
-} from '../services/integration.service'
+} from '../services/integrations/integrations.service'
 import { IntegrationId } from '../types/integration.types'
 import { getOsmConfig, type OsmConfig } from '../config/osm.config'
 import { generateId } from '../util'

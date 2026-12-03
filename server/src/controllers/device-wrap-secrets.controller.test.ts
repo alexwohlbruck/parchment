@@ -15,7 +15,7 @@ const getOrCreateDeviceWrapSecret = mock(
 )
 const rotateAllForUser = mock(async (_userId: string) => undefined)
 
-mock.module('../services/device-wrap-secrets.service', () => ({
+mock.module('../services/identity/device-wrap-secrets.service', () => ({
   getOrCreateDeviceWrapSecret,
   rotateAllForUser,
 }))

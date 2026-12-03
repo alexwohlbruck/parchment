@@ -27,7 +27,7 @@ let configuredIntegrations: unknown[] = [
 ]
 const getConfiguredIntegrations = mock(async (_userId: string) => configuredIntegrations)
 
-mock.module('../services/integration.service', () => ({ getConfiguredIntegrations }))
+mock.module('../services/integrations/integrations.service', () => ({ getConfiguredIntegrations }))
 mock.module('../config/osm.config', () => ({
   getOsmConfig: () => ({ apiBase: 'https://api.osm.test/api/0.6' }),
 }))

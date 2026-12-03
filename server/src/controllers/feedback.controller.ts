@@ -9,7 +9,7 @@ import {
   feedbackErrorMessage,
   isFeedbackPortalLoginEnabled,
   createFeedbackPortalLogin,
-} from '../services/feedback.service'
+} from '../services/system/feedback.service'
 import { sniffImageType, type RasterImageType } from '../lib/image-type'
 import { UnreadableImageError } from '../lib/webp'
 

@@ -1,7 +1,7 @@
 import Elysia, { t } from 'elysia'
 import { permissions } from '../middleware/auth.middleware'
 import { PermissionId } from '../types/auth.types'
-import * as sharingService from '../services/sharing.service'
+import * as sharingService from '../services/sharing/sharing.service'
 import { i18nPlugin } from '../lib/i18n/plugin'
 import { ENVELOPE, HANDLE, NONCE, RESOURCE_ID, SIGNATURE } from '../lib/payload-limits'
 

@@ -19,12 +19,12 @@ mock.module('../integrations', () => ({
     }),
   },
 }))
-mock.module('../auth.service', () => ({
+mock.module('../auth/auth.service', () => ({
   getPermissions: async () => permissions,
 }))
 mock.module('./ask-usage.service', () => ({ questionsAsked: mockQuestionsAsked }))
 let enabled = true
-mock.module('../user-preferences.service', () => ({
+mock.module('../user/user-preferences.service', () => ({
   getAskPreferences: async () => ({ enabled }),
 }))
 

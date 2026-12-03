@@ -1,7 +1,7 @@
 import { Elysia, t } from 'elysia'
 import { requireAuth } from '../middleware/auth.middleware'
 import { makeUserRateLimit } from '../middleware/rate-limit.middleware'
-import { getSpeechCatalog, synthesizeSpeech } from '../services/speech.service'
+import { getSpeechCatalog, synthesizeSpeech } from '../services/speech/speech.service'
 
 const speech = new Elysia({ prefix: '/speech' })
   .use(requireAuth)

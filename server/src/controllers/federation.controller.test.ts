@@ -19,7 +19,7 @@ const processFederationMessage = mock(
     ({ success: true }) as { success: boolean; error?: string },
 )
 
-mock.module('../services/federation.service', () => ({
+mock.module('../services/federation/federation.service', () => ({
   resolveLocalUser,
   processFederationMessage,
 }))
@@ -30,7 +30,7 @@ const verifyInboundRequest = mock(async (_args: unknown) => {
   return { senderServerId: 'peer.example', protocolVersion: 2, nonce: 'nonce-1' }
 })
 
-mock.module('../services/federation-auth.service', () => ({
+mock.module('../services/federation/federation-auth.service', () => ({
   verifyInboundRequest,
   getOurServerId: () => 'parchment.test',
 }))

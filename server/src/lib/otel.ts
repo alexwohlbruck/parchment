@@ -26,7 +26,7 @@ import {
   type ReadableSpan,
 } from '@opentelemetry/sdk-trace-node'
 import { type ExportResult, ExportResultCode } from '@opentelemetry/core'
-import type { ObservabilityConfig } from '../services/observability.config'
+import type { ObservabilityConfig } from '../services/integrations/observability.service'
 
 /**
  * An exporter whose inner OTLP target can be swapped (or cleared) at runtime.

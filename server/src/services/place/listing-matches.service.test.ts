@@ -22,7 +22,7 @@ const lookupPlaceById = mock(async (source: string, id: string) =>
   source === 'osm' ? place('osm', id, 'Not Just Coffee', 35.2271, -80.8431) : place(source, id, 'NJC listing', 35.2271, -80.8431),
 )
 const lookupPlacesByNameAndLocation = mock(async (..._args: unknown[]) => [] as any[])
-mock.module('../place.service', () => ({ lookupPlaceById, lookupPlacesByNameAndLocation }))
+mock.module('./place.service', () => ({ lookupPlaceById, lookupPlacesByNameAndLocation }))
 
 let stored: Record<string, { providerPlaceId: string | null; confirmed: boolean; label?: string | null }> = {}
 const setProviderMatch = mock(async (..._args: unknown[]) => true)
@@ -38,7 +38,7 @@ const forgetStayOffers = mock((..._args: unknown[]) => {})
 const seenNames: Record<string, string> = { ChoIp8: 'EVEN Hotel Brooklyn by IHG' }
 const googleHotelName = (token: string) => seenNames[token]
 const searchGoogleHotels = mock(async (..._args: unknown[]) => hotels)
-mock.module('../stay.service', () => ({
+mock.module('./stay.service', () => ({
   LITEAPI_PROVIDER: 'liteapi',
   GOOGLE_HOTELS_PROVIDER: 'google_hotels',
   hotelRatesCapability: () => hotelRates,

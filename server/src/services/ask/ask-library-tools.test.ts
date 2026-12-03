@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, mock, test } from 'bun:test'
 import type { AskContext } from './ask-tool-base'
 
-mock.module('../auth.service', () => ({
+mock.module('../auth/auth.service', () => ({
   getPermissions: async () => ['library:write'],
   hasPermission: (held: string[], rule: string) => held.includes(rule),
 }))
@@ -28,12 +28,12 @@ mock.module('../library/collections.service', () => ({
   getBookmarksInCollection: async (id: string) =>
     id === 'pizza' ? [{ name: "Joe's" }, { name: "L'industrie" }, { name: "Scarr's" }, { name: 'Lucali' }] : [],
 }))
-mock.module('../vehicle.service', () => ({ getUserVehicles: async () => [], getActiveVehicles: async () => [] }))
-mock.module('../geocoding.service', () => ({
+mock.module('../user/vehicle.service', () => ({ getUserVehicles: async () => [], getActiveVehicles: async () => [] }))
+mock.module('../search/geocoding.service', () => ({
   forwardGeocode: async () => ({ results: [] }),
   reverseGeocode: async () => ({ results: [] }),
 }))
-mock.module('../place.service', () => ({ lookupEnrichedPlaceById: async () => null }))
+mock.module('../place/place.service', () => ({ lookupEnrichedPlaceById: async () => null }))
 
 const { libraryTools } = await import('./ask-library-tools')
 const tool = (name: string) => libraryTools.find((t) => t.name === name)!

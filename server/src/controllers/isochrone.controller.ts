@@ -9,7 +9,7 @@
 import { Elysia } from 'elysia'
 import { makeClientRateLimit } from '../middleware/rate-limit.middleware'
 import { optionalAuth } from '../middleware/auth.middleware'
-import { requestBarrelman } from '../services/barrelman.service'
+import { requestBarrelman } from '../services/integrations/barrelman.service'
 import {
   ISOCHRONE_MODES,
   MAX_CONTOURS,

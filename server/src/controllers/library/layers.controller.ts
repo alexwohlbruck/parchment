@@ -2,7 +2,7 @@ import { Elysia, t } from 'elysia'
 import { requireAuth } from '../../middleware/auth.middleware'
 import { permissions } from '../../middleware/auth.middleware'
 import { PermissionId } from '../../types/auth.types'
-import * as layersService from '../../services/layers.service'
+import * as layersService from '../../services/library/layers.service'
 import { LAYER_TYPES, MAP_ENGINES } from '../../schema/layers.schema'
 import { i18nPlugin } from '../../lib/i18n/plugin'
 

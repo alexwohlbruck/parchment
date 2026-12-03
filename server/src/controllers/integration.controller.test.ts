@@ -22,7 +22,7 @@ const getPermissions = mock(async (_userId: string) => permissions)
 const hasPermission = mock((perms: string[], required: string) =>
   perms.includes(required),
 )
-mock.module('../services/auth.service', () => ({ getPermissions, hasPermission }))
+mock.module('../services/auth/auth.service', () => ({ getPermissions, hasPermission }))
 
 class IntegrationSchemeConflictError extends Error {}
 class IntegrationRequestError extends Error {}
@@ -101,7 +101,7 @@ const getDependentIntegrations = mock(async (_id: string) => [
   { id: 'dep-1', integrationId: 'openstreetmap-account', userId: 'other-user' },
 ])
 
-mock.module('../services/integration.service', () => ({
+mock.module('../services/integrations/integrations.service', () => ({
   getIntegration,
   createIntegration,
   updateIntegration,
@@ -122,7 +122,7 @@ mock.module('../services/integrations', () => ({
   },
 }))
 
-mock.module('../services/observability.config', () => ({
+mock.module('../services/integrations/observability.service', () => ({
   refreshObservability: mock(async () => undefined),
 }))
 

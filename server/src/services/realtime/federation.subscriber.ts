@@ -27,7 +27,7 @@ import {
   sendFederationMessage,
   buildHandle,
   type FederationMessage,
-} from '../federation.service'
+} from '../federation/federation.service'
 import { parseHandle } from '../../lib/crypto'
 import { generateNonce } from '../../lib/federation-canonical'
 import { db } from '../../db'

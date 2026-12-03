@@ -1,7 +1,7 @@
 import { describe, test, expect } from 'bun:test'
 import type { CategoryResult } from '../types/search.types'
 import { placeTypeLabels } from './place-type-labels'
-import { CategoryService } from '../services/category.service'
+import { CategoryService } from '../services/search/category.service'
 
 function preset(
   id: string,

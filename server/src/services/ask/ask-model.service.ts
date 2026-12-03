@@ -1,12 +1,12 @@
 import { integrationManager } from '../integrations'
 import { OpenRouterIntegration } from '../integrations/openrouter-integration'
-import { getPermissions } from '../auth.service'
+import { getPermissions } from '../auth/auth.service'
 import { IntegrationCapabilityId } from '../../types/integration.enums'
 import type { LanguageModelCapability } from '../../types/language-model.types'
 import type { AskAccess } from '../../types/ask.types'
 import { askQuota, questionAllowance } from '../../lib/ask/ask-usage'
 import { questionsAsked } from './ask-usage.service'
-import { getAskPreferences } from '../user-preferences.service'
+import { getAskPreferences } from '../user/user-preferences.service'
 
 type Granted<A> = A extends { allowed: true } ? A & { model: LanguageModelCapability } : A
 export type AskModelAccess = Granted<AskAccess>

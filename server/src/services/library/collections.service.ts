@@ -7,7 +7,7 @@ import {
 } from '../../schema/library.schema'
 import { shares, incomingShares, ShareRole } from '../../schema/shares.schema'
 import { and, eq, sql, notExists } from 'drizzle-orm'
-import { grantsLocalAccess } from '../sharing.service'
+import { grantsLocalAccess } from '../sharing/sharing.service'
 import { emit } from '../realtime/emit'
 import { resolveCollectionRecipients } from '../realtime/recipients.service'
 import {

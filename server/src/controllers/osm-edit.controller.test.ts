@@ -22,7 +22,7 @@ const getEditHistory = mock(async (_userId: string) => [edit])
 
 class OsmEditError extends Error {}
 
-mock.module('../services/osm-edit.service', () => ({
+mock.module('../services/osm/osm-edit.service', () => ({
   getLiveElement: mock(),
   submitEdit: mock(),
   getPendingEdits: mock(async () => []),

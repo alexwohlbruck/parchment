@@ -2,8 +2,8 @@ import { Elysia, t } from 'elysia'
 import axios from 'axios'
 import { permissions } from '../middleware/auth.middleware'
 import { PermissionId } from '../types/auth.types'
-import { osmAccountToken, postOsmNote } from '../services/osm-account.service'
-import { resolveWebPlace } from '../services/web-place-listings.service'
+import { osmAccountToken, postOsmNote } from '../services/osm/osm-account.service'
+import { resolveWebPlace } from '../services/web-place/web-place-listings.service'
 import {
   OsmNote,
   OsmNoteComment,

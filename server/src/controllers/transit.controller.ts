@@ -9,8 +9,8 @@
 import { Elysia, t } from 'elysia'
 import { optionalAuth } from '../middleware/auth.middleware'
 import { makeClientRateLimit } from '../middleware/rate-limit.middleware'
-import { requestBarrelman } from '../services/barrelman.service'
-import { findBoardingCandidates } from '../services/boarding-candidates.service'
+import { requestBarrelman } from '../services/integrations/barrelman.service'
+import { findBoardingCandidates } from '../services/transit/boarding-candidates.service'
 import {
   routesRunningAt,
   SERVICE_BOARD_EVENTS,

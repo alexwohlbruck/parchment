@@ -19,7 +19,7 @@ import { collections } from '../../schema/library.schema'
 import { shares, incomingShares } from '../../schema/shares.schema'
 import { friendships } from '../../schema/friendships.schema'
 import { generateId } from '../../util'
-import { buildHandle } from '../federation.service'
+import { buildHandle } from '../federation/federation.service'
 import {
   resolveCollectionRecipients,
   resolveFriendshipRecipients,

@@ -6,7 +6,7 @@ mock.module('../middleware/auth.middleware', () => authMockModule())
 const catalog = { model: 'kokoro:v1.0', voices: [{ id: 'af_heart', name: 'heart', language: 'en-US' }], rate: { min: 0.75, max: 1.5, default: 1, native: true }, inflection: false }
 const getSpeechCatalog = mock(async (_signal?: AbortSignal) => catalog)
 const synthesizeSpeech = mock(async (_request: unknown, _signal?: AbortSignal) => new Uint8Array([1, 2, 3]))
-mock.module('../services/speech.service', () => ({ getSpeechCatalog, synthesizeSpeech }))
+mock.module('../services/speech/speech.service', () => ({ getSpeechCatalog, synthesizeSpeech }))
 const { default: speech } = await import('./speech.controller')
 const app = createTestApp(speech)
 

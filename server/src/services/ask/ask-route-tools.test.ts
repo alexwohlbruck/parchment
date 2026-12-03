@@ -3,7 +3,7 @@ import type { AskEvent } from '../../types/ask.types'
 import type { AskContext } from './ask-tool-base'
 
 let permissions = ['library:write']
-mock.module('../auth.service', () => ({
+mock.module('../auth/auth.service', () => ({
   getPermissions: async () => permissions,
   hasPermission: (held: string[], rule: string) => held.includes(rule),
 }))
@@ -21,7 +21,7 @@ const mockPlanTrip = mock(async (_request: any, _userId?: string) => ({
     { trip: { segments: [leg('biking', [40.68, -73.96], [40.7, -74])], tripStats: { totalDistance: 30000, totalDuration: 7200 } } },
   ],
 }))
-mock.module('../planned-trip.service', () => ({ planTripFor: mockPlanTrip, hasPremiumNavigation: async () => false }))
+mock.module('../directions/planned-trip.service', () => ({ planTripFor: mockPlanTrip, hasPremiumNavigation: async () => false }))
 
 const mockUpdateRoute = mock(async (_id: string, _userId: string, _updates: any) => ({}))
 const saved = {
@@ -48,11 +48,11 @@ let geocoded: { lat: number; lng: number } = { lat: 40.775, lng: -73.969 }
 const mockForwardGeocode = mock(async (query: string, _lat?: number, _lng?: number) => ({
   results: [{ id: `osm/${query}`, name: { value: query }, geometry: { value: { center: geocoded } } }],
 }))
-mock.module('../geocoding.service', () => ({
+mock.module('../search/geocoding.service', () => ({
   forwardGeocode: mockForwardGeocode,
   reverseGeocode: async () => ({ results: [] }),
 }))
-mock.module('../place.service', () => ({ lookupEnrichedPlaceById: async () => null }))
+mock.module('../place/place.service', () => ({ lookupEnrichedPlaceById: async () => null }))
 
 const { routeTools } = await import('./ask-route-tools')
 const tool = (name: string) => routeTools.find((t) => t.name === name)!

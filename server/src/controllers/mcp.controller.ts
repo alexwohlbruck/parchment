@@ -1,18 +1,18 @@
 import { Elysia, t } from 'elysia'
 import { optionalAuth } from '../middleware/auth.middleware'
 import { i18nPlugin } from '../lib/i18n/plugin'
-import { getPermissions, hasPermission } from '../services/auth.service'
+import { getPermissions, hasPermission } from '../services/auth/auth.service'
 import {
   deniedToolCall,
   handleMcpRequest,
   rpcError,
   RpcErrorCode,
 } from '../services/ask/ask-mcp.service'
-import { mcpResourceMetadataUrl } from '../services/oauth.service'
+import { mcpResourceMetadataUrl } from '../services/auth/oauth.service'
 import { formatScopes, insufficientScopeChallenge } from '../lib/auth/token-scopes'
 import { TOKEN_SCOPES } from '../types/access-token.types'
 import { PermissionId } from '../types/auth.types'
-import { getAskPreferences } from '../services/user-preferences.service'
+import { getAskPreferences } from '../services/user/user-preferences.service'
 import type { JsonRpcRequest } from '../types/mcp.types'
 
 const methodNotAllowed = () =>

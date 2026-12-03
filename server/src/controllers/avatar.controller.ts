@@ -1,7 +1,7 @@
 import Elysia, { t } from 'elysia'
 import { requireAuth } from '../middleware/auth.middleware'
 import { i18nPlugin } from '../lib/i18n/plugin'
-import { removeAvatar, setAvatar } from '../services/avatar.service'
+import { removeAvatar, setAvatar } from '../services/user/avatar.service'
 import { UnreadableImageError } from '../lib/webp'
 import { sniffImageType, type RasterImageType } from '../lib/image-type'
 

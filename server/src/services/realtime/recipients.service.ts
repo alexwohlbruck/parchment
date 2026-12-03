@@ -24,12 +24,12 @@
  */
 
 import { and, eq } from 'drizzle-orm'
-import { grantsLocalAccess } from '../sharing.service'
+import { grantsLocalAccess } from '../sharing/sharing.service'
 import { db } from '../../db'
 import { collections, bookmarksCollections } from '../../schema/library.schema'
 import { shares, incomingShares } from '../../schema/shares.schema'
 import { friendships } from '../../schema/friendships.schema'
-import { isLocalHandle } from '../federation.service'
+import { isLocalHandle } from '../federation/federation.service'
 import type { Recipients } from './event-bus.service'
 
 /**

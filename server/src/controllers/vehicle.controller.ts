@@ -7,7 +7,7 @@ import {
   deleteVehicle,
   setActiveVehicle,
   updateVehicleLocation,
-} from '../services/vehicle.service'
+} from '../services/user/vehicle.service'
 import { i18nPlugin } from '../lib/i18n/plugin'
 
 const app = new Elysia({ prefix: '/vehicles' }).use(i18nPlugin)

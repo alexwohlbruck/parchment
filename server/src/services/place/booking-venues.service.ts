@@ -11,14 +11,14 @@ import {
   type VenueIds,
   type VenueProvider,
 } from '../../lib/place/booking-venues'
-import { fetchWikidataClaims } from '../wikidata.service'
+import { fetchWikidataClaims } from '../integrations/wikidata.service'
 import type { BookingVenues } from '../../types/place-listing.types'
 
 export type { BookingVenues }
 import type { ProviderMatches } from '../../lib/place/provider-matches'
 import { logWarn } from '../../lib/logger'
 import type { Place } from '../../types/place.types'
-import { lookupPlaceById } from '../place.service'
+import { lookupPlaceById } from './place.service'
 import { getProviderMatches, setProviderMatch } from './provider-matches.service'
 
 /** The booking sites that apply to a place, for its kind. */

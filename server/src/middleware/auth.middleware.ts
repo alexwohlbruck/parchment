@@ -3,15 +3,15 @@ import { verifyRequestOrigin } from 'lucia'
 import type { User, Session } from 'lucia'
 import { lucia } from '../lucia'
 import { origins } from '../config'
-import { fetchUser } from '../services/user.service'
-import { getPermissions, hasPermission } from '../services/auth.service'
+import { fetchUser } from '../services/user/user.service'
+import { getPermissions, hasPermission } from '../services/auth/auth.service'
 import { PermissionRule } from '../types/auth.types'
 import { i18nPlugin } from '../lib/i18n/plugin'
 import { insufficientScopeChallenge, routeAccess } from '../lib/auth/token-scopes'
 import {
   authenticateAccessToken,
   isScopedTokenSecret,
-} from '../services/access-token.service'
+} from '../services/auth/access-token.service'
 import type { TokenScope } from '../types/access-token.types'
 
 export type RequestAuth = {

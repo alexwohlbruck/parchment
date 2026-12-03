@@ -19,7 +19,7 @@ const model: LanguageModelCapability = {
 }
 
 mock.module('../middleware/auth.middleware', () => authMockModule())
-const preferences = { ...(await import('../services/user-preferences.service')) }
+const preferences = { ...(await import('../services/user/user-preferences.service')) }
 const usage = { ...(await import('../services/ask/ask-usage.service')) }
 const access = { ...(await import('../services/ask/ask-model.service')) }
 
@@ -27,7 +27,7 @@ mock.module('../services/ask/ask-model.service', () => ({
   ...access,
   resolveAskAccess: async () => ({ allowed: true, model, keySource: 'own' }),
 }))
-mock.module('../services/user-preferences.service', () => ({
+mock.module('../services/user/user-preferences.service', () => ({
   ...preferences,
   getAskPreferences: async () => DEFAULT_ASK_PREFERENCES,
 }))

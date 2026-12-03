@@ -13,7 +13,7 @@ mock.module('../middleware/auth.middleware', () => authMockModule())
 mock.module('../middleware/rate-limit.middleware', () => ({
   makeUserRateLimit: () => (app: unknown) => app,
 }))
-mock.module('../services/feedback.service', () => ({
+mock.module('../services/system/feedback.service', () => ({
   isFeedbackConfigured: () => true,
   listBoards: async () => [],
   submitFeedback,

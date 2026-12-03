@@ -6,13 +6,13 @@ import {
   createPersonalToken,
   listAccessTokens,
   revokeAccessToken,
-} from '../services/access-token.service'
+} from '../services/auth/access-token.service'
 import {
   ACCESS_TOKEN_KINDS,
   PERSONAL_TOKEN_DAYS,
   TOKEN_SCOPES,
 } from '../types/access-token.types'
-import { getPermissions, hasPermission } from '../services/auth.service'
+import { getPermissions, hasPermission } from '../services/auth/auth.service'
 import { PermissionId } from '../types/auth.types'
 
 const scopeSchema = t.UnionEnum(TOKEN_SCOPES)

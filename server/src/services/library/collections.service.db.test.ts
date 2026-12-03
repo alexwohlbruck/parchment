@@ -25,8 +25,8 @@ import {
 import { shares, incomingShares } from '../../schema/shares.schema'
 import { friendships } from '../../schema/friendships.schema'
 import { generateId } from '../../util'
-import { buildHandle } from '../federation.service'
-import * as sharingService from '../sharing.service'
+import { buildHandle } from '../federation/federation.service'
+import * as sharingService from '../sharing/sharing.service'
 import {
   PublicLinkNotAllowedOnE2eeError,
   RotationVersionError,

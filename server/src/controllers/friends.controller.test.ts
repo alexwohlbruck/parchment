@@ -45,7 +45,7 @@ const removeFriend = mock(
 )
 const syncFriendKeys = mock(async (_userId: string) => [{ handle: 'alice@peer.test', updated: true }])
 
-mock.module('../services/friends.service', () => ({
+mock.module('../services/friends/friends.service', () => ({
   sendFriendInvitation,
   acceptFriendInvitation,
   rejectFriendInvitation,
@@ -65,7 +65,7 @@ const remoteUser = {
   internal: 'peer-supplied extra',
 }
 const resolveHandle = mock(async (_handle: string) => remoteUser as unknown)
-mock.module('../services/federation.service', () => ({ resolveHandle }))
+mock.module('../services/federation/federation.service', () => ({ resolveHandle }))
 
 // parseHandle is the real format check; keep it honest by only stubbing the
 // crypto module's other exports.

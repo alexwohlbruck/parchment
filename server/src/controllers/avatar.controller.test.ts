@@ -11,7 +11,7 @@ const PICTURE = 'https://cdn.test/avatars/u/abc.webp'
 const setAvatar = mock(async (_userId: string, _image: Uint8Array) => PICTURE)
 const removeAvatar = mock(async (_userId: string) => undefined)
 
-mock.module('../services/avatar.service', () => ({ setAvatar, removeAvatar }))
+mock.module('../services/user/avatar.service', () => ({ setAvatar, removeAvatar }))
 mock.module('../middleware/auth.middleware', () => authMockModule())
 
 const avatar = (await import('./avatar.controller')).default

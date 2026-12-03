@@ -17,14 +17,14 @@ const createPersonalToken = mock(async (_user: string, name: string, scopes: str
 }))
 
 mock.module('../middleware/auth.middleware', () => authMockModule())
-mock.module('../services/access-token.service', () => ({
+mock.module('../services/auth/access-token.service', () => ({
   createPersonalToken,
   listAccessTokens: async () => [],
   revokeAccessToken: async () => true,
   isScopedTokenSecret: () => false,
   tokenRateProfile: async () => null,
 }))
-mock.module('../services/auth.service', () => ({
+mock.module('../services/auth/auth.service', () => ({
   getPermissions: async () => (isAdmin ? ['*'] : []),
   hasPermission: () => isAdmin,
 }))

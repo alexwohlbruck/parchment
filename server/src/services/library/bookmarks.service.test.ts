@@ -42,7 +42,7 @@ mock.module('../realtime/emit', () => ({
 }))
 
 const writableCollectionIds = mock(async (_userId: string, ids: string[]) => ids)
-mock.module('../sharing.service', () => ({
+mock.module('../sharing/sharing.service', () => ({
   writableCollectionIds,
   grantsLocalAccess: () => undefined,
 }))

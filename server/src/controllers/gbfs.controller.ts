@@ -8,7 +8,7 @@
 import { Elysia, t } from 'elysia'
 import { optionalAuth, permissions } from '../middleware/auth.middleware'
 import { makeClientRateLimit } from '../middleware/rate-limit.middleware'
-import { requestBarrelman } from '../services/barrelman.service'
+import { requestBarrelman } from '../services/integrations/barrelman.service'
 import { rankAlternatives, type NearbyStation } from '../lib/dock-alternatives'
 import { PermissionId } from '../types/auth.types'
 

@@ -42,7 +42,7 @@ class StaleKmVersion extends Error {
     super('stale')
   }
 }
-mock.module('../services/personal-blob.service', () => ({
+mock.module('../services/user/personal-blob.service', () => ({
   getPersonalBlob,
   putPersonalBlob,
   StaleKmVersion,

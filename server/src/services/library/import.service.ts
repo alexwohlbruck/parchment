@@ -10,9 +10,9 @@ import type {
   ResolvedCandidate,
 } from '../../types/library-import.types'
 import { integrationManager } from '../integrations'
-import { closestNamesake, mappedNamesake } from '../web-place.service'
-import { lookupPlacesByNameAndLocation } from '../place.service'
-import { noteUnmappedPlace, type UnmappedNoteOutcome } from '../unmapped-notes.service'
+import { closestNamesake, mappedNamesake } from '../web-place/web-place.service'
+import { lookupPlacesByNameAndLocation } from '../place/place.service'
+import { noteUnmappedPlace, type UnmappedNoteOutcome } from '../web-place/unmapped-notes.service'
 import { AppleGuideError, isAppleGuideHost, readGuidePage } from '../../lib/library-import/apple-guide'
 
 interface Located {

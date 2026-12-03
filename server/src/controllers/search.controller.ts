@@ -1,16 +1,16 @@
 import { Elysia, t } from 'elysia'
 import { makeClientRateLimit } from '../middleware/rate-limit.middleware'
 import { optionalAuth } from '../middleware/auth.middleware'
-import { searchAlongNavRoute } from '../services/route-search.service'
-import * as searchService from '../services/search.service'
-import * as brandService from '../services/brand.service'
+import { searchAlongNavRoute } from '../services/directions/route-search.service'
+import * as searchService from '../services/search/search.service'
+import * as brandService from '../services/search/brand.service'
 import { integrationManager } from '../services/integrations'
 import {
   IntegrationCapabilityId,
   IntegrationId,
 } from '../types/integration.types'
 import { OverpassIntegration } from '../services/integrations/overpass-integration'
-import { categoryService } from '../services/category.service'
+import { categoryService } from '../services/search/category.service'
 import { categoryPalette } from '../lib/place-categories'
 import { getPresetById, getPresetFields } from '../lib/osm-presets'
 import { logError } from '../lib/logger'

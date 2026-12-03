@@ -80,7 +80,7 @@ const updateIntegration = mock(
   async (_id: string, _userId: string, _patch: unknown) => ({ id: 'int-1' }),
 )
 
-mock.module('../services/integration.service', () => ({
+mock.module('../services/integrations/integrations.service', () => ({
   getConfiguredIntegrations,
   createIntegration,
   deleteIntegration,

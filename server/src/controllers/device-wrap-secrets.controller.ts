@@ -4,7 +4,7 @@ import { makeUserRateLimit } from '../middleware/rate-limit.middleware'
 import {
   getOrCreateDeviceWrapSecret,
   rotateAllForUser,
-} from '../services/device-wrap-secrets.service'
+} from '../services/identity/device-wrap-secrets.service'
 
 const wrapSecretReadLimit = makeUserRateLimit({
   name: 'device-wrap-secret-read',

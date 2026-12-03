@@ -34,7 +34,7 @@ const sendEmailVerificationCode = mock(async () => true)
 const getPermissions = mock(async (_userId: string) => ['library:read'])
 const getRoles = mock(async (_userId: string) => [{ id: 'user' }])
 
-mock.module('../services/auth.service', () => ({
+mock.module('../services/auth/auth.service', () => ({
   createSession: mock(async (userId: string) => ({ id: `session-${userId}` })),
   destroySession: mock(() => undefined),
   destroyAllSessions: mock(async () => undefined),
@@ -54,14 +54,14 @@ const createOpenRegistrationUser = mock(async (email: string) => ({
 }))
 const hasUsers = mock(async () => true)
 
-mock.module('../services/user.service', () => ({
+mock.module('../services/user/user.service', () => ({
   fetchUser: mock(async (id: string) => ({ id, email: 'user@parchment.test' })),
   fetchUserByEmail: mock(async () => null),
   createOpenRegistrationUser,
   hasUsers,
 }))
 
-mock.module('../services/token.service', () => ({
+mock.module('../services/auth/token.service', () => ({
   createServerToken: mock(async () => '12345678'),
   validateServerToken: mock(async () => 'valid'),
 }))
@@ -72,7 +72,7 @@ const getSubscriptionStatus = mock(async () => ({
   hasSubscription: false,
   tier: 'free',
 }))
-mock.module('../services/subscription.service', () => ({ getSubscriptionStatus }))
+mock.module('../services/billing/subscription.service', () => ({ getSubscriptionStatus }))
 
 mock.module('@simplewebauthn/server', () => ({
   verifyAuthenticationResponse: mock(async () => ({ verified: true })),

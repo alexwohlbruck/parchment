@@ -46,7 +46,7 @@ const getStationsGeoJson = mock(async (_bbox: any) => ({
   type: 'FeatureCollection',
   features: [{ id: 'station-1' }],
 }))
-mock.module('../services/air-quality.service', () => ({ getStationsGeoJson }))
+mock.module('../services/environment/air-quality.service', () => ({ getStationsGeoJson }))
 
 mock.module('../middleware/auth.middleware', () => authMockModule())
 

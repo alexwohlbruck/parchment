@@ -10,8 +10,8 @@ import {
   getInvitations,
   removeFriend,
   syncFriendKeys,
-} from '../services/friends.service'
-import { resolveHandle } from '../services/federation.service'
+} from '../services/friends/friends.service'
+import { resolveHandle } from '../services/federation/federation.service'
 import { parseHandle } from '../lib/crypto'
 import { i18nPlugin } from '../lib/i18n/plugin'
 import { byUser, rateLimitHandler } from '../middleware/rate-limit.middleware'

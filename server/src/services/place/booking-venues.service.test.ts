@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, mock, test } from 'bun:test'
 
 let tags: Record<string, string> = {}
-mock.module('../place.service', () => ({ lookupPlaceById: async () => ({ name: { value: 'Aita' }, tags }) }))
+mock.module('./place.service', () => ({ lookupPlaceById: async () => ({ name: { value: 'Aita' }, tags }) }))
 
 let stored: Record<string, { providerPlaceId: string | null; confirmed: boolean }> = {}
 const setProviderMatch = mock(async (..._args: unknown[]) => true)
@@ -9,7 +9,7 @@ mock.module('./provider-matches.service', () => ({ getProviderMatches: async () 
 
 let claims: Record<string, any[]> | null = {}
 const fetchWikidataClaims = mock(async (..._args: unknown[]) => claims)
-mock.module('../wikidata.service', () => ({ fetchWikidataClaims }))
+mock.module('../integrations/wikidata.service', () => ({ fetchWikidataClaims }))
 
 const { getBookingVenues, taggedVenue, resetBookingVenuesForTests } = await import('./booking-venues.service')
 

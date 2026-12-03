@@ -42,7 +42,7 @@ const getNearestStationAirQuality = mock(
     ({ airQuality: { aqi: 42 }, components: { pm25: 8 } }) as unknown,
 )
 
-mock.module('../services/air-quality.service', () => ({
+mock.module('../services/environment/air-quality.service', () => ({
   getNearestStationAirQuality,
 }))
 

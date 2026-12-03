@@ -9,7 +9,7 @@ import {
   getPrimaryTag,
   matchTags,
 } from '../lib/osm-presets'
-import { categoryService } from '../services/category.service'
+import { categoryService } from '../services/search/category.service'
 import { searchBrands, type NsiBrand } from '../lib/nsi'
 import { suggestTagUpgrades } from '../lib/osm-tag-upgrades'
 import { suggestKeys, suggestValues } from '../lib/osm-taginfo'
@@ -19,7 +19,7 @@ import {
   getPendingEdits,
   getEditHistory,
   OsmEditError,
-} from '../services/osm-edit.service'
+} from '../services/osm/osm-edit.service'
 import type { OsmElementType } from '../types/osm-edit.types'
 import { integrationManager } from '../services/integrations'
 import { IntegrationId } from '../types/integration.enums'
@@ -27,7 +27,7 @@ import type { OverpassIntegration } from '../services/integrations/overpass-inte
 import { getOsmConfig } from '../config/osm.config'
 import { logError } from '../lib/logger'
 import { metersBetween } from '../util/geometry-conversion'
-import { resolveWebPlace } from '../services/web-place-listings.service'
+import { resolveWebPlace } from '../services/web-place/web-place-listings.service'
 import { makeIpRateLimit } from '../middleware/rate-limit.middleware'
 
 const OSM_ELEMENT_TYPE = t.Union([

@@ -24,7 +24,7 @@ const lookupEnrichedPlaceByCoordinates = mock(
   async (_lat: number, _lng: number, _opts: any) => place as unknown,
 )
 
-mock.module('../services/place.service', () => ({
+mock.module('../services/place/place.service', () => ({
   lookupEnrichedPlaceById,
   lookupPlaceByNameAndLocation,
   lookupEnrichedPlaceByCoordinates,
@@ -37,15 +37,15 @@ const getPermissions = mock(async (_userId: string) => permissions)
 const hasPermission = mock((perms: string[], required: string) =>
   perms.includes(required),
 )
-mock.module('../services/auth.service', () => ({ getPermissions, hasPermission }))
+mock.module('../services/auth/auth.service', () => ({ getPermissions, hasPermission }))
 
 const fetchWidgetData = mock(async (_type: string, _query: any) => ({ departures: [] }))
-mock.module('../services/widget.service', () => ({ fetchWidgetData }))
+mock.module('../services/place/widget.service', () => ({ fetchWidgetData }))
 
 const fetchNearestStreetImage = mock(async (_lat: number, _lng: number) => ({
   url: 'https://images.test/1.jpg',
 }))
-mock.module('../services/street-imagery.service', () => ({ fetchNearestStreetImage }))
+mock.module('../services/place/street-imagery.service', () => ({ fetchNearestStreetImage }))
 
 /** Geoapify place returned by the redirect path; may carry an OSM id. */
 let geoapifyPlace: any = { id: 'geoapify-1', externalIds: { osm: 'node/99' } }

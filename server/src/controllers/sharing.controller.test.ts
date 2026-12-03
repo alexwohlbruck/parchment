@@ -64,7 +64,7 @@ class NotFriendsError extends Error {}
 let localRecipient = true
 const isLocalRecipient = mock((_handle: string) => localRecipient)
 
-mock.module('../services/sharing.service', () => ({
+mock.module('../services/sharing/sharing.service', () => ({
   getOutgoingShares,
   getSharesForResource,
   createShare,

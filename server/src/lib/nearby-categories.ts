@@ -1,5 +1,5 @@
 import type { Place, NearbyCategory, PlaceCategory } from '../types/place.types'
-import { categoryService } from '../services/category.service'
+import { categoryService } from '../services/search/category.service'
 import { getPlaceCategory, resolveIcon } from './place-categories'
 
 /**

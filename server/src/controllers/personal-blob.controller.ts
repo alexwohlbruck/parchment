@@ -7,10 +7,10 @@ import {
   StaleKmVersion,
   deletePersonalBlob,
   listPersonalBlobTypes,
-} from '../services/personal-blob.service'
+} from '../services/user/personal-blob.service'
 import { i18nPlugin } from '../lib/i18n/plugin'
 import { publish } from '../services/realtime/event-bus.service'
-import { INTEGRATION_CONFIG_BLOB_PREFIX } from '../services/integration.service'
+import { INTEGRATION_CONFIG_BLOB_PREFIX } from '../services/integrations/integrations.service'
 import { BLOB, KEY_VERSION, NONCE } from '../lib/payload-limits'
 
 // A blob write under integration-config:* IS an integration edit (user-e2ee

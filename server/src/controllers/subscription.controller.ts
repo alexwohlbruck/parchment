@@ -2,7 +2,7 @@ import Elysia, { t } from 'elysia'
 import { validateEvent, WebhookVerificationError } from '@polar-sh/sdk/webhooks'
 import { requireAuth } from '../middleware/auth.middleware'
 import { billing } from '../config'
-import { fetchUser } from '../services/user.service'
+import { fetchUser } from '../services/user/user.service'
 import {
   createCheckoutSession,
   getCustomerPortalUrl,
@@ -15,7 +15,7 @@ import {
   resolveProductTier,
   linkPolarCustomer,
   findUserByPolarCustomerId,
-} from '../services/subscription.service'
+} from '../services/billing/subscription.service'
 import { logger } from '../lib/logger'
 import { publish } from '../services/realtime/event-bus.service'
 import { i18nPlugin } from '../lib/i18n/plugin'

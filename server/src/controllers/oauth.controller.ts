@@ -17,12 +17,12 @@ import {
   RedirectedOAuthError,
   registerClient,
   resolveAuthorizationRequest,
-} from '../services/oauth.service'
+} from '../services/auth/oauth.service'
 import {
   refreshOAuthTokens,
   revokeOAuthSecret,
   type IssuedOAuthTokens,
-} from '../services/access-token.service'
+} from '../services/auth/access-token.service'
 import type { AuthorizationRequestDetails } from '../types/access-token.types'
 
 const NO_STORE = { 'cache-control': 'no-store', pragma: 'no-cache' }

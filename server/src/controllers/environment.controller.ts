@@ -1,9 +1,9 @@
 import { Elysia, t } from 'elysia'
 import { optionalAuth } from '../middleware/auth.middleware'
 import { makeClientRateLimit } from '../middleware/rate-limit.middleware'
-import { getStationsGeoJson } from '../services/air-quality.service'
+import { getStationsGeoJson } from '../services/environment/air-quality.service'
 import { parseBbox, EMPTY_FC } from '../lib/wildfire'
-import { getFireHotspots, getFirePerimeters, getSmokePlumes } from '../services/wildfire.service'
+import { getFireHotspots, getFirePerimeters, getSmokePlumes } from '../services/environment/wildfire.service'
 
 // ---------------------------------------------------------------------------
 // Raster tile proxy (XYZ → WMS). Overlays that ARE continuous/dense — the AQI

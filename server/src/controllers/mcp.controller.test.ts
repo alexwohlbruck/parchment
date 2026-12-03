@@ -5,17 +5,17 @@ import { createTestApp, req } from '../test/app'
 mock.module('../middleware/auth.middleware', () => authMockModule())
 
 let permitted = true
-mock.module('../services/auth.service', () => ({
+mock.module('../services/auth/auth.service', () => ({
   getPermissions: async () => (permitted ? ['premium:ask'] : []),
   hasPermission: (perms: string[], rule: string) => perms.includes(rule),
 }))
 
 let askEnabled = true
-mock.module('../services/user-preferences.service', () => ({
+mock.module('../services/user/user-preferences.service', () => ({
   getAskPreferences: async () => ({ enabled: askEnabled, shareLocation: true }),
   getUserPreferences: async () => ({ unitSystem: 'imperial' }),
 }))
-mock.module('../services/vehicle.service', () => ({ getActiveVehicles: async () => [], getUserVehicles: async () => [] }))
+mock.module('../services/user/vehicle.service', () => ({ getActiveVehicles: async () => [], getUserVehicles: async () => [] }))
 mock.module('../services/library/bookmarks.service', () => ({
   getFrequentBookmarks: async () => [{ frequentType: 'home', name: 'Home', lat: 40.68, lng: -73.96 }],
   getBookmarks: async () => [],
@@ -35,17 +35,17 @@ const place = {
   amenities: {},
 }
 const lookupPlacesByNameAndLocation = mock(async (..._args: unknown[]) => [place])
-mock.module('../services/place.service', () => ({
+mock.module('../services/place/place.service', () => ({
   lookupPlacesByNameAndLocation,
   lookupEnrichedPlaceById: async () => null,
 }))
-mock.module('../services/search.service', () => ({ searchByCategory: async () => [], searchAlongRoute: async () => [] }))
-mock.module('../services/category.service', () => ({ categoryService: { searchCategories: () => [] } }))
-mock.module('../services/geocoding.service', () => ({
+mock.module('../services/search/search.service', () => ({ searchByCategory: async () => [], searchAlongRoute: async () => [] }))
+mock.module('../services/search/category.service', () => ({ categoryService: { searchCategories: () => [] } }))
+mock.module('../services/search/geocoding.service', () => ({
   forwardGeocode: async () => ({ results: [] }),
   reverseGeocode: async () => ({ results: [] }),
 }))
-mock.module('../services/barrelman.service', () => ({ requestBarrelman: async () => new Response('{}') }))
+mock.module('../services/integrations/barrelman.service', () => ({ requestBarrelman: async () => new Response('{}') }))
 
 const { askTools } = await import('../services/ask/ask-tools')
 const { listMcpTools } = await import('../services/ask/ask-mcp.service')

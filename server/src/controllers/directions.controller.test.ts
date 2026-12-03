@@ -16,7 +16,7 @@ const planTrip = mock(async (_request: any) => ({
   trips: [{ id: 'trip-1', mode: 'multi' }],
 }))
 
-mock.module('../services/trip.service', () => ({
+mock.module('../services/directions/trip.service', () => ({
   tripService: { planTrip },
 }))
 

@@ -22,7 +22,7 @@ const search = mock(
 const searchAlongRoute = mock(async (_route: any, _opts: any) => [{ id: 'p1' }])
 const searchByCategory = mock(async (_presetId: string, _opts: any) => [{ id: 'p1' }])
 
-mock.module('../services/search.service', () => ({
+mock.module('../services/search/search.service', () => ({
   search,
   searchAlongRoute,
   searchByCategory,
@@ -32,7 +32,7 @@ const searchByBrand = mock(async (_key: string, _opts: any) => ({
   brand: { key: 'starbucks', name: 'Starbucks' },
   results: [{ id: 'p1' }],
 }))
-mock.module('../services/brand.service', () => ({ searchByBrand }))
+mock.module('../services/search/brand.service', () => ({ searchByBrand }))
 
 const executeRawQuery = mock(async (_query: string, _max: number) => [{ id: 'p1' }])
 let overpassRecord: unknown = { integrationId: 'overpass' }
@@ -55,7 +55,7 @@ const loadCategories = mock((_language: string) =>
 const getCategoryById = mock((id: string, _language: string) =>
   id === 'known' ? { id, name: 'Known' } : null,
 )
-mock.module('../services/category.service', () => ({
+mock.module('../services/search/category.service', () => ({
   categoryService: { loadCategories, getCategoryById },
 }))
 

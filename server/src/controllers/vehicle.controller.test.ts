@@ -45,7 +45,7 @@ const updateVehicleLocation = mock(
   ) => vehicleRow as typeof vehicleRow | null,
 )
 
-mock.module('../services/vehicle.service', () => ({
+mock.module('../services/user/vehicle.service', () => ({
   getUserVehicles,
   createVehicle,
   updateVehicle,

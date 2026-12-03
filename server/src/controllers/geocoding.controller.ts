@@ -1,7 +1,7 @@
 import { Elysia, t } from 'elysia'
 import { makeClientRateLimit } from '../middleware/rate-limit.middleware'
 import { optionalAuth } from '../middleware/auth.middleware'
-import { forwardGeocode, reverseGeocode } from '../services/geocoding.service'
+import { forwardGeocode, reverseGeocode } from '../services/search/geocoding.service'
 import { logError } from '../lib/logger'
 import { i18nPlugin } from '../lib/i18n/plugin'
 

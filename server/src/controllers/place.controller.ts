@@ -5,14 +5,14 @@ import {
   lookupPlaceByNameAndLocation,
   lookupEnrichedPlaceById,
   lookupEnrichedPlaceByCoordinates,
-} from '../services/place.service'
-import { getPermissions, hasPermission } from '../services/auth.service'
+} from '../services/place/place.service'
+import { getPermissions, hasPermission } from '../services/auth/auth.service'
 import { PermissionId } from '../types/auth.types'
 import { SOURCE } from '../lib/constants.js'
 import { WidgetType } from '../types/place.types'
-import { fetchWidgetData } from '../services/widget.service'
-import { fetchNearestStreetImage } from '../services/street-imagery.service'
-import { getStayOffers } from '../services/stay.service'
+import { fetchWidgetData } from '../services/place/widget.service'
+import { fetchNearestStreetImage } from '../services/place/street-imagery.service'
+import { getStayOffers } from '../services/place/stay.service'
 import { isValidStay, MAX_STAY_ADULTS } from '../lib/place/stay-dates'
 import { isVenueId, isVenueProvider } from '../lib/place/booking-venues'
 import { getBookingVenues } from '../services/place/booking-venues.service'

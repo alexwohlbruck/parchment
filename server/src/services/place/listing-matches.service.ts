@@ -7,7 +7,7 @@ import type { ListingSummary, ProviderListing } from '../../types/place-listing.
 import type { Stay } from '../../types/integration.types'
 import { IntegrationCapabilityId } from '../../types/integration.enums'
 import { integrationManager } from '../integrations'
-import { lookupPlaceById, lookupPlacesByNameAndLocation } from '../place.service'
+import { lookupPlaceById, lookupPlacesByNameAndLocation } from './place.service'
 import { getProviderMatches, setProviderMatch } from './provider-matches.service'
 import { LISTED_VENUE_PROVIDERS, isVenueProvider, venuePageUrl } from '../../lib/place/booking-venues'
 import { bookingKind } from '../../lib/place/booking-kind'
@@ -20,7 +20,7 @@ import {
   forgetStayOffers,
   googleHotelName,
   searchGoogleHotels,
-} from '../stay.service'
+} from './stay.service'
 
 const CANDIDATE_RADIUS_M = 500
 const MAX_HOTEL_CANDIDATES = 20

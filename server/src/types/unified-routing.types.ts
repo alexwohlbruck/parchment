@@ -474,46 +474,6 @@ export interface MatrixResponse {
   processingTime: number
 }
 
-// Navigation types
-export interface NavigationState {
-  trip: Trip
-  activeRoute: Route
-
-  currentPosition: Coordinate
-  currentHeading?: number
-
-  currentLegIndex: number
-  currentInstructionIndex: number
-  distanceToNextInstruction: number
-  timeToDestination: number
-
-  isOnRoute: boolean
-  isRerouting: boolean
-  hasArrived: boolean
-}
-
-// Provider adapter interface
-export interface RoutingAdapter {
-  readonly providerId: string
-  readonly supportedModes: TravelMode[]
-
-  calculateRoute(request: RouteRequest): Promise<UnifiedRoute>
-  calculateMatrix?(request: MatrixRequest): Promise<MatrixResponse>
-
-  isHealthy(): Promise<boolean>
-}
-
-export interface RoutingCapabilities {
-  supportsAlternatives: boolean
-  supportsTraffic: boolean
-  supportsInstructions: boolean
-  supportsMatrix: boolean
-  supportsTransit: boolean
-
-  maxWaypoints: number
-  maxMatrixSize: number
-}
-
 // Timeline and Trip Planning Types
 export interface TimelineSegment extends StationGuidance {
   id: string
@@ -622,25 +582,6 @@ export interface TripsRequest {
   requestId?: string
 }
 
-export interface SingleTripRequest {
-  waypoints: RouteWaypoint[]
-  mode: TravelMode
-  vehicleType?: 'car' | 'bike' | 'scooter' | 'motorcycle' | 'truck' | 'walking'
-
-  // User vehicles
-  userVehicles?: VehicleConfig[]
-
-  // Timing preferences
-  departureTime?: Date
-  arrivalTime?: Date
-
-  // Routing preferences
-  preferences?: RoutingPreferences
-
-  // Request metadata
-  requestId?: string
-}
-
 export interface TripsResponse {
   request: TripsRequest
   trips: TripOption[]
@@ -663,16 +604,6 @@ export interface TripsResponse {
     provider: string
     message: string
   }>
-}
-
-// Vehicle mode mapping for routing profiles
-export const VEHICLE_MODE_MAP: Record<string, TravelMode> = {
-  car: TravelMode.DRIVING,
-  motorcycle: TravelMode.MOTORCYCLE,
-  truck: TravelMode.TRUCK,
-  bike: TravelMode.CYCLING,
-  scooter: TravelMode.CYCLING, // Use cycling profile for scooters
-  walking: TravelMode.WALKING,
 }
 
 export interface StationEntrance {

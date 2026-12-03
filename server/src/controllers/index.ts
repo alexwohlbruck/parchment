@@ -1,4 +1,3 @@
-export const appName = 'Parchment Maps'
 
 export { default as healthCheck } from './health-check.controller'
 export { default as auth } from './auth.controller'

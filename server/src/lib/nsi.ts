@@ -335,7 +335,3 @@ export function matchBrand(kv: string, name: string): NsiBrand | null {
   }
   return null
 }
-
-export function getBrandById(id: string): NsiBrand | null {
-  return getIndex()?.byId.get(id) ?? null
-}

@@ -94,10 +94,6 @@ export const BUSINESS_STATUS = {
 // Google API constants
 export const GOOGLE_MAPS_PHOTO_URL =
   'https://maps.googleapis.com/maps/api/place/photo'
-export const GOOGLE_PLACES_API_URL = 'https://places.googleapis.com/v1/places'
-export const DEFAULT_SEARCH_RADIUS = 500 // meters
-// Pelias constants
-export const PELIAS_API_URL = 'http://pelias_api:4000/v1/autocomplete'
 
 /**
  * User-Agent for requests to public OSM-ecosystem services. They ask clients

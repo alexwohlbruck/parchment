@@ -111,7 +111,3 @@ export type ValhallaRouteRequest = {
   costing: string
   costing_options?: any // TODO
 }
-
-export type ValhallaRouteResponse = {
-  trip: Directions
-}

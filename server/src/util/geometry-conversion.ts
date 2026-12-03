@@ -2,18 +2,6 @@ import { sql, getTableColumns } from 'drizzle-orm'
 import type { Table } from 'drizzle-orm'
 import * as turf from '@turf/turf'
 
-export function withGeometryAsCoordinates<T extends Record<string, any>>(
-  table: T,
-  geometryFieldName: string = 'geometry',
-) {
-  const { [geometryFieldName]: geometryField, ...otherFields } = table
-  return {
-    ...otherFields,
-    lat: sql<number>`ST_Y(${geometryField})`,
-    lng: sql<number>`ST_X(${geometryField})`,
-  }
-}
-
 export function createSelectFieldsWithGeometry(
   table: Table,
   geometryFieldName: string = 'geometry',

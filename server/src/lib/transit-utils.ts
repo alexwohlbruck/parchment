@@ -2,10 +2,6 @@ import { AttributedValue, TransitStopInfo } from '../types/place.types'
 import { SOURCE } from './constants'
 
 const WIKIDATA_TRANSITLAND_ONESTOP_ID_PROPERTY = 'P11109'
-export function extractOnestopIdFromWikidata(wikidataEntity: any): string | null {
-  const onestopIds = extractAllOnestopIdsFromWikidata(wikidataEntity)
-  return onestopIds[0] ?? null
-}
 
 export function extractAllOnestopIdsFromWikidata(wikidataEntity: any): string[] {
   if (!wikidataEntity?.claims) return []

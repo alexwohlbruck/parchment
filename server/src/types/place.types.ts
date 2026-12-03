@@ -430,14 +430,6 @@ export interface PlaceIcon {
   presetId?: string // OSM preset ID, e.g. 'amenity/cafe'
 }
 
-export interface ContactInfo {
-  phone?: string
-  formattedPhone?: string
-  email?: string
-  website?: string
-  socials?: Record<string, string> // platform -> URL
-}
-
 /** What looking a business up on its own website found. */
 /** A place still being read from the web, without a location until its address is placed. */
 export type PlaceDraft = Omit<Place, 'geometry'> & Partial<Pick<Place, 'geometry'>>

@@ -478,28 +478,6 @@ export function getPresetName(
   })
 }
 
-export function getPresetIcon(
-  preset: PresetDefinition,
-  geometry: GeometryType = 'point',
-): string {
-  const c = createCache()
-  const key = `${preset.id}:${geometry}`
-
-  return getCached(c.icons, c.stats.icons, key, () => {
-    if (preset.icon) return preset.icon
-
-    const geometryIcons: Record<GeometryType, string> = {
-      point: 'maki-circle',
-      line: 'iD-line',
-      area: 'iD-area',
-      vertex: 'maki-circle-stroked',
-      relation: 'iD-relation',
-    }
-
-    return geometryIcons[geometry] || 'maki-circle'
-  })
-}
-
 export function getPresetFields(
   preset: PresetDefinition,
   language: Language = 'en-US',
@@ -630,79 +608,6 @@ export function getPlaceType(
 
   const fallback = fallbacks[getLanguageCode(language)] || fallbacks.en
   return tags.name ? fallback.place : fallback.unnamed
-}
-
-export function getBestPresetMatch(
-  tags: Record<string, string>,
-  geometry: GeometryType = 'point',
-): MatchResult | null {
-  return matchTags(tags, geometry)
-}
-
-export function getPlaceIcon(
-  tags: Record<string, string>,
-  geometry: GeometryType = 'point',
-): string {
-  const match = matchTags(tags, geometry)
-  if (match?.preset) {
-    return getPresetIcon(match.preset, geometry)
-  }
-
-  const geometryIcons: Record<GeometryType, string> = {
-    point: 'maki-circle',
-    line: 'iD-line',
-    area: 'iD-area',
-    vertex: 'maki-circle-stroked',
-    relation: 'iD-relation',
-  }
-
-  return geometryIcons[geometry] || 'maki-circle'
-}
-
-export function getPlaceFields(
-  tags: Record<string, string>,
-  language: Language = 'en-US',
-  geometry: GeometryType = 'point',
-): FieldDefinition[] {
-  const match = matchTags(tags, geometry)
-  if (match?.preset) {
-    return getPresetFields(match.preset, language)
-  }
-  return []
-}
-
-export function getCacheStats(): Cache['stats'] | null {
-  return cache?.stats || null
-}
-
-export function clearCache(type?: keyof Cache['stats']): void {
-  if (!cache) return
-
-  if (type) {
-    cache[type].clear()
-    cache.stats[type] = { hits: 0, misses: 0, size: 0 }
-  } else {
-    cache.matches.clear()
-    cache.names.clear()
-    cache.fields.clear()
-    cache.icons.clear()
-
-    const createStats = (): CacheStats => ({ hits: 0, misses: 0, size: 0 })
-    cache.stats = {
-      matches: createStats(),
-      names: createStats(),
-      fields: createStats(),
-      icons: createStats(),
-    }
-  }
-}
-
-export function clearAllData(): void {
-  presets = null
-  fields = null
-  geometryIndex = null
-  cache = null
-  translations.clear()
 }
 
 export function initializeOsmPresets(): void {

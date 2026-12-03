@@ -31,6 +31,40 @@ import { OpenRouterIntegration } from '../openrouter/openrouter-integration'
 import { LiteApiIntegration } from '../liteapi/liteapi-integration'
 import { SerpApiIntegration } from '../serpapi/serpapi-integration'
 
+/** Registered in this order. */
+const DEFAULT_INTEGRATIONS = [
+  AxiomIntegration,
+  GoogleMapsIntegration,
+  FoursquareIntegration,
+  PeliasIntegration,
+  NominatimIntegration,
+  OverpassIntegration,
+  MapboxIntegration,
+  ValhallaIntegration,
+  GraphHopperIntegration,
+  MapillaryIntegration,
+  TransitlandIntegration,
+  GeoapifyIntegration,
+  WikidataIntegration,
+  WikipediaIntegration,
+  WikimediaIntegration,
+  OpenWeatherMapIntegration,
+  BarrelmanIntegration,
+  OpenStreetMapSystemIntegration,
+  OpenStreetMapIntegration,
+  DawarichIntegration,
+  UberIntegration,
+  LyftIntegration,
+  OpenAqIntegration,
+  FirmsIntegration,
+  EsriIntegration,
+  QuackbackIntegration,
+  MangroveIntegration,
+  OpenRouterIntegration,
+  LiteApiIntegration,
+  SerpApiIntegration,
+]
+
 /**
  * Registry for all integrations
  */
@@ -41,40 +75,8 @@ export class IntegrationRegistry {
     this.registerDefaultIntegrations()
   }
 
-  /**
-   * Register all default integrations
-   */
   private registerDefaultIntegrations(): void {
-    this.registerIntegration(new AxiomIntegration())
-    this.registerIntegration(new GoogleMapsIntegration())
-    this.registerIntegration(new FoursquareIntegration())
-    this.registerIntegration(new PeliasIntegration())
-    this.registerIntegration(new NominatimIntegration())
-    this.registerIntegration(new OverpassIntegration())
-    this.registerIntegration(new MapboxIntegration())
-    this.registerIntegration(new ValhallaIntegration())
-    this.registerIntegration(new GraphHopperIntegration())
-    this.registerIntegration(new MapillaryIntegration())
-    this.registerIntegration(new TransitlandIntegration())
-    this.registerIntegration(new GeoapifyIntegration())
-    this.registerIntegration(new WikidataIntegration())
-    this.registerIntegration(new WikipediaIntegration())
-    this.registerIntegration(new WikimediaIntegration())
-    this.registerIntegration(new OpenWeatherMapIntegration())
-    this.registerIntegration(new BarrelmanIntegration())
-    this.registerIntegration(new OpenStreetMapSystemIntegration())
-    this.registerIntegration(new OpenStreetMapIntegration())
-    this.registerIntegration(new DawarichIntegration())
-    this.registerIntegration(new UberIntegration())
-    this.registerIntegration(new LyftIntegration())
-    this.registerIntegration(new OpenAqIntegration())
-    this.registerIntegration(new FirmsIntegration())
-    this.registerIntegration(new EsriIntegration())
-    this.registerIntegration(new QuackbackIntegration())
-    this.registerIntegration(new MangroveIntegration())
-    this.registerIntegration(new OpenRouterIntegration())
-    this.registerIntegration(new LiteApiIntegration())
-    this.registerIntegration(new SerpApiIntegration())
+    for (const Integration of DEFAULT_INTEGRATIONS) this.registerIntegration(new Integration())
   }
 
   /**

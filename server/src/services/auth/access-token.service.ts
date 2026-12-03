@@ -1,3 +1,4 @@
+import { DAY_MS } from '../../lib/time'
 import { and, desc, eq, or, gt } from 'drizzle-orm'
 import { db } from '../../db'
 import { generateId } from '../../lib/id'
@@ -19,7 +20,6 @@ export const OAUTH_REFRESH_PREFIX = 'ort_'
 export const OAUTH_ACCESS_TTL_S = 60 * 60
 const OAUTH_REFRESH_TTL_MS = 90 * 24 * 60 * 60 * 1000
 const LAST_USED_RESOLUTION_MS = 5 * 60 * 1000
-const DAY_MS = 24 * 60 * 60 * 1000
 const HINT_LENGTH = 10
 
 export function isScopedTokenSecret(secret: string): boolean {

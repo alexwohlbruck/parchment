@@ -88,5 +88,3 @@ export interface HotelPricesCapability {
   /** Every seller's price for one hotel by its property token. */
   getOffers(propertyToken: string, stay: Stay): Promise<StayOffer[]>
 }
-
-// ── Capability container ─────────────────────────────────────────────

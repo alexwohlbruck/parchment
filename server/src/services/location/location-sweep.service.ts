@@ -90,7 +90,3 @@ export function startLocationRetentionSweep(): void {
     'Ended expired location shares',
   )
 }
-
-// ============================================================================
-// Encrypted Location Cache (for live sharing)
-// ============================================================================

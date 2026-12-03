@@ -78,7 +78,6 @@ export interface RoutingPreferences {
   alternatives?: boolean
   maxAlternatives?: number
 
-  // ── Range preferences (0-1 float, 5 stops: 0, 0.25, 0.5, 0.75, 1.0) ──
   // Higher values = more willingness to use that feature
   highways?: number       // driving: 0=avoid highways, 1=prefer highways
   tolls?: number          // driving: 0=avoid tolls, 1=don't care
@@ -88,30 +87,24 @@ export interface RoutingPreferences {
   litPaths?: number       // walking: 0=don't care, 1=strongly prefer lit
   safetyVsSpeed?: number  // cycling: 0=safest (prefer paths), 1=fastest (prefer roads)
 
-  // ── Boolean preferences ──
   shortest?: boolean
   preferHOV?: boolean
   wheelchairAccessible?: boolean
 
-  // ── Numeric/enum preferences ──
   cyclingSpeed?: number   // kph (5-60)
   walkingSpeed?: number   // kph (0.5-10)
   bicycleType?: string    // Road, City, Mountain
 
-  // ── Transit ──
   maxWalkDistance?: number  // meters
   maxTransfers?: number
 
-  // ── Legacy boolean fields (deprecated — kept for backward compat) ──
   avoidTolls?: boolean
   avoidHighways?: boolean
   avoidFerries?: boolean
   avoidUnpaved?: boolean
 
-  // ── Advanced: raw custom_model JSON override ──
   customModelOverride?: string  // JSON string — if set, replaces auto-generated custom_model
 
-  // ── Provider-specific escape hatch ──
   providerOptions?: Record<string, any>
 }
 

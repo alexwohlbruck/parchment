@@ -80,8 +80,6 @@ export async function removeTierRole(userId: string, tier: Tier) {
   }
 }
 
-// ── Customer linking ────────────────────────────────────────────────────
-
 export async function linkPolarCustomer(
   userId: string,
   polarCustomerId: string,
@@ -100,8 +98,6 @@ export async function findUserByPolarCustomerId(polarCustomerId: string) {
     .limit(1)
   return user ?? null
 }
-
-// ── Status queries ──────────────────────────────────────────────────────
 
 /**
  * Determine the user's highest tier from their roles.

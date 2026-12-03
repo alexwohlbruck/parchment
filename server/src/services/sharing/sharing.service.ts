@@ -342,10 +342,6 @@ export async function updateShareRole(
   return updated
 }
 
-// ============================================================================
-// Incoming Shares (to local user)
-// ============================================================================
-
 interface CreateIncomingShareParams {
   userId: string
   senderHandle: string
@@ -501,10 +497,6 @@ export async function deleteIncomingShare(
   return result.length > 0
 }
 
-// ============================================================================
-// Federation Helpers
-// ============================================================================
-
 /**
  * Send share to remote server
  */
@@ -578,10 +570,6 @@ async function getLocalUserHandle(userId: string): Promise<string> {
   return buildHandle(user.alias)
 }
 
-// ============================================================================
-// Federation Handlers - Called by federation.service when receiving messages
-// ============================================================================
-
 /**
  * Handle incoming resource share from a remote friend
  */
@@ -649,10 +637,6 @@ async function namesForeignLocalResource(
   if (!collection) return false
   return !collection.ownerAlias || buildHandle(collection.ownerAlias) !== senderHandle
 }
-
-// ============================================================================
-// Access-check helpers (for write-gate enforcement)
-// ============================================================================
 
 const RESOURCE_OWNER_COLUMNS = {
   route: { table: routes, id: routes.id, owner: routes.userId },

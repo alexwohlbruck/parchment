@@ -24,10 +24,6 @@ import { users } from '../../schema/users.schema'
 import { logger } from '../../lib/logger'
 import { isShareActive } from '../../lib/location/location-share'
 
-// ============================================================================
-// Location Sharing Configuration
-// ============================================================================
-
 const unexpired = (now: Date) =>
   or(
     isNull(locationSharingConfig.expiresAt),
@@ -398,10 +394,6 @@ export async function getEncryptedLocationsFromFriends(
       senderHandle: r.senderAlias ? buildHandle(r.senderAlias) : null,
     }))
 }
-
-// ============================================================================
-// Federation Handlers - Called by federation.service when receiving messages
-// ============================================================================
 
 /**
  * Handle incoming location request from a remote friend

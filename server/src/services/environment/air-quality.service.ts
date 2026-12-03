@@ -28,14 +28,12 @@ function apiKey(): string | undefined {
   return (rec?.config as { apiKey?: string } | undefined)?.apiKey?.trim() || undefined
 }
 
-// ---------------------------------------------------------------------------
 // Rate limiting + circuit breaker — stay within OpenAQ's usage terms.
 // Free tier: 60 req/min, 2,000 req/hr, and they suspend keys that burst or
 // over-consume. Every request funnels through openaqGet, which (a) meters via a
 // token bucket so we never spike and stay well under both ceilings, and (b)
 // trips a circuit breaker when OpenAQ blocks us, so we stop probing instead of
 // hammering a limited or suspended key.
-// ---------------------------------------------------------------------------
 
 // Token bucket: sustained ~24 req/min (≈1,440/hr) with bursts capped at 6 — a
 // comfortable margin under the 60/min and 2,000/hr limits, and never a spike.

@@ -115,5 +115,3 @@ export async function fetchWidgetData(
       throw new Error(`Unknown widget type: ${type}`)
   }
 }
-
-// ─── Related Places ─────────────────────────────────────────────────────────

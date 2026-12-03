@@ -257,10 +257,6 @@ export async function syncFriendKeys(
   return results
 }
 
-// ============================================================================
-// Federation Handlers - Called by federation.service when receiving messages
-// ============================================================================
-
 export function friendshipOf(userId: string, friendHandle: string) {
   return and(
     eq(friendships.userId, userId),

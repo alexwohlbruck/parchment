@@ -22,7 +22,6 @@ import { graphHopperSigns } from '../../../lib/directions/engines/graphhopper-si
  * enriched route service.
  */
 export class BarrelmanGraphHopperAdapter {
-  // ── Public entry point ──────────────────────────────────────────
 
   adaptRouteResponse(
     data: any,
@@ -55,8 +54,6 @@ export class BarrelmanGraphHopperAdapter {
       },
     }
   }
-
-  // ── Route ──────────────────────────────────────────────────────
 
   private buildRoute(
     path: any,
@@ -152,8 +149,6 @@ export class BarrelmanGraphHopperAdapter {
     }
   }
 
-  // ── Instructions ────────────────────────────────────────────────
-
   private onto(language: Language = DEFAULT_LANGUAGE) {
     const t = translate(language)
     return (action: string, road: string) => t('routing.onto', { action, road })
@@ -179,8 +174,6 @@ export class BarrelmanGraphHopperAdapter {
       ...graphHopperSigns(instr),
     }
   }
-
-  // ── Instruction sign mapping ────────────────────────────────────
 
   /**
    * GraphHopper instruction signs:
@@ -242,8 +235,6 @@ export class BarrelmanGraphHopperAdapter {
       default: return undefined
     }
   }
-
-  // ── Value normalization (GraphHopper → frontend categories) ─────
 
   /**
    * Map GraphHopper surface strings to the frontend's expected categories.

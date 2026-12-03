@@ -13,7 +13,6 @@ import { LayerType } from '../../schema/layers.schema'
  * rows, not tile-URL layers, so they cannot ride this file.
  */
 export const TRANSIT_LAYER_TEMPLATES: DefaultLayerTemplate[] = [
-  // ── Station infrastructure (OSM-derived, from Barrelman/Martin) ────
   // Station Buildings — polygonal outlines of transit stations
   {
     templateId: 'default:transit-station-buildings',

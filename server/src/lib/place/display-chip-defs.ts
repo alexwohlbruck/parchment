@@ -16,7 +16,6 @@ interface ChipDef {
  * compile error rather than a raw key leaking into the UI.
  */
 export const CHIP_DEFS = {
-  // ── Accessibility ────────────────────────────────────────────────────────
   wheelchair_yes: { icon: 'accessibility', sentiment: 'positive', category: 'accessibility' },
   wheelchair_limited: { icon: 'accessibility', sentiment: 'neutral', category: 'accessibility' },
   wheelchair_designated: { icon: 'accessibility', sentiment: 'positive', category: 'accessibility' },
@@ -24,11 +23,9 @@ export const CHIP_DEFS = {
   tactile_paving_yes: { icon: 'accessibility', sentiment: 'positive', category: 'accessibility' },
   tactile_paving_no: { icon: 'accessibility', sentiment: 'negative', category: 'accessibility' },
 
-  // ── Admission / Cost ─────────────────────────────────────────────────────
   fee_yes: { icon: 'dollar-sign', sentiment: 'neutral', category: 'cost' },
   fee_no: { icon: 'dollar-sign', sentiment: 'positive', category: 'cost' },
 
-  // ── Restrooms ────────────────────────────────────────────────────────────
   toilets_yes: { icon: 'toilet', sentiment: 'positive', category: 'restrooms' },
   toilets_no: { icon: 'toilet', sentiment: 'negative', category: 'restrooms' },
   toilets_customers: { icon: 'toilet', sentiment: 'neutral', category: 'restrooms' },
@@ -37,14 +34,12 @@ export const CHIP_DEFS = {
   changing_table_yes: { icon: 'baby', sentiment: 'positive', category: 'restrooms' },
   changing_table_no: { icon: 'baby', sentiment: 'negative', category: 'restrooms' },
 
-  // ── Internet ─────────────────────────────────────────────────────────────
   internet_access_wlan: { icon: 'wifi', sentiment: 'positive', category: 'internet' },
   internet_access_yes: { icon: 'wifi', sentiment: 'positive', category: 'internet' },
   internet_access_no: { icon: 'wifi', sentiment: 'negative', category: 'internet' },
   internet_access_terminal: { icon: 'wifi', sentiment: 'neutral', category: 'internet' },
   internet_access_wired: { icon: 'wifi', sentiment: 'neutral', category: 'internet' },
 
-  // ── Seating & Environment ────────────────────────────────────────────────
   outdoor_seating_yes: { icon: 'umbrella', sentiment: 'positive', category: 'seating' },
   outdoor_seating_no: { icon: 'umbrella', sentiment: 'negative', category: 'seating' },
   outdoor_seating_terrace: { icon: 'umbrella', sentiment: 'positive', category: 'seating' },
@@ -66,7 +61,6 @@ export const CHIP_DEFS = {
   air_conditioning_yes: { icon: 'snowflake', sentiment: 'positive', category: 'seating' },
   air_conditioning_no: { icon: 'snowflake', sentiment: 'negative', category: 'seating' },
 
-  // ── Smoking ──────────────────────────────────────────────────────────────
   smoking_yes: { icon: 'cigarette', sentiment: 'neutral', category: 'smoking' },
   smoking_no: { icon: 'cigarette', sentiment: 'positive', category: 'smoking' },
   smoking_outside: { icon: 'cigarette', sentiment: 'neutral', category: 'smoking' },
@@ -74,7 +68,6 @@ export const CHIP_DEFS = {
   smoking_isolated: { icon: 'cigarette', sentiment: 'neutral', category: 'smoking' },
   smoking_dedicated: { icon: 'cigarette', sentiment: 'neutral', category: 'smoking' },
 
-  // ── Food & Drink Service ─────────────────────────────────────────────────
   takeaway_yes: { icon: 'shopping-bag', sentiment: 'positive', category: 'food_service' },
   takeaway_no: { icon: 'shopping-bag', sentiment: 'negative', category: 'food_service' },
   takeaway_only: { icon: 'shopping-bag', sentiment: 'neutral', category: 'food_service' },
@@ -101,7 +94,6 @@ export const CHIP_DEFS = {
   second_hand_only: { icon: 'recycle', sentiment: 'neutral', category: 'offerings' },
   bulk_purchase_yes: { icon: 'shopping-bag', sentiment: 'neutral', category: 'offerings' },
 
-  // ── Water & Utilities ─────────────────────────────────────────────────────
   drinking_water_yes: { icon: 'droplet', sentiment: 'positive', category: 'water' },
   drinking_water_no: { icon: 'droplet', sentiment: 'negative', category: 'water' },
   bottle_yes: { icon: 'droplet', sentiment: 'positive', category: 'water' },
@@ -109,11 +101,9 @@ export const CHIP_DEFS = {
   hot_water_yes: { icon: 'droplet', sentiment: 'positive', category: 'water' },
   hot_water_no: { icon: 'droplet', sentiment: 'negative', category: 'water' },
 
-  // ── Seasonal & Timing ───────────────────────────────────────────────────
   seasonal_yes: { icon: 'calendar', sentiment: 'neutral', category: 'timing' },
   seasonal_no: { icon: 'calendar', sentiment: 'positive', category: 'timing' },
 
-  // ── Pets & Family ────────────────────────────────────────────────────────
   dog_yes: { icon: 'dog', sentiment: 'positive', category: 'family' },
   dog_leashed: { icon: 'dog', sentiment: 'neutral', category: 'family' },
   dog_no: { icon: 'dog', sentiment: 'negative', category: 'family' },
@@ -125,13 +115,11 @@ export const CHIP_DEFS = {
   highchair_yes: { icon: 'baby', sentiment: 'positive', category: 'family' },
   highchair_no: { icon: 'baby', sentiment: 'negative', category: 'family' },
 
-  // ── LGBTQ+ ──────────────────────────────────────────────────────────────
   lgbtq_welcome: { icon: 'heart', sentiment: 'positive', category: 'lgbtq' },
   lgbtq_primary: { icon: 'heart', sentiment: 'positive', category: 'lgbtq' },
   lgbtq_only: { icon: 'heart', sentiment: 'positive', category: 'lgbtq' },
   lgbtq_no: { icon: 'heart', sentiment: 'negative', category: 'lgbtq' },
 
-  // ── Payment ──────────────────────────────────────────────────────────────
   'payment:cash_yes': { icon: 'credit-card', sentiment: 'neutral', category: 'payment' },
   'payment:cash_no': { icon: 'credit-card', sentiment: 'neutral', category: 'payment' },
   'payment:credit_cards_yes': { icon: 'credit-card', sentiment: 'neutral', category: 'payment' },
@@ -141,11 +129,9 @@ export const CHIP_DEFS = {
   'payment:apple_pay_yes': { icon: 'smartphone', sentiment: 'positive', category: 'payment' },
   'payment:google_pay_yes': { icon: 'smartphone', sentiment: 'positive', category: 'payment' },
 
-  // ── Parking ──────────────────────────────────────────────────────────────
   parking_yes: { icon: 'car', sentiment: 'positive', category: 'facilities' },
   parking_no: { icon: 'car', sentiment: 'negative', category: 'facilities' },
 
-  // ── Accommodation & Facilities ────────────────────────────────────────────
   heating_yes: { icon: 'flame', sentiment: 'positive', category: 'facilities' },
   heating_no: { icon: 'flame', sentiment: 'negative', category: 'facilities' },
   kitchen_yes: { icon: 'cooking-pot', sentiment: 'positive', category: 'facilities' },
@@ -162,7 +148,6 @@ export const CHIP_DEFS = {
   power_supply_yes: { icon: 'plug', sentiment: 'positive', category: 'facilities' },
   power_supply_no: { icon: 'plug', sentiment: 'negative', category: 'facilities' },
 
-  // ── Recreation & Outdoor ────────────────────────────────────────────────
   bench_yes: { icon: 'armchair', sentiment: 'positive', category: 'recreation' },
   bench_no: { icon: 'armchair', sentiment: 'negative', category: 'recreation' },
   shelter_yes: { icon: 'home', sentiment: 'positive', category: 'recreation' },
@@ -170,27 +155,22 @@ export const CHIP_DEFS = {
   picnic_table_yes: { icon: 'armchair', sentiment: 'positive', category: 'recreation' },
   picnic_table_no: { icon: 'armchair', sentiment: 'negative', category: 'recreation' },
 
-  // ── Accessibility Details ───────────────────────────────────────────────
   handrail_yes: { icon: 'accessibility', sentiment: 'positive', category: 'accessibility' },
   handrail_no: { icon: 'accessibility', sentiment: 'negative', category: 'accessibility' },
   step_count_yes: { icon: 'accessibility', sentiment: 'neutral', category: 'accessibility' },
 
-  // ── Services ────────────────────────────────────────────────────────────
   dispensing_yes: { icon: 'pill', sentiment: 'positive', category: 'services' },
   dispensing_no: { icon: 'pill', sentiment: 'neutral', category: 'services' },
   parcel_pickup_yes: { icon: 'package', sentiment: 'positive', category: 'services' },
   parcel_mail_in_yes: { icon: 'package', sentiment: 'positive', category: 'services' },
   compressed_air_yes: { icon: 'wind', sentiment: 'positive', category: 'services' },
 
-  // ── Cycling ─────────────────────────────────────────────────────────────
   cargo_bike_yes: { icon: 'bike', sentiment: 'positive', category: 'cycling' },
   cargo_bike_no: { icon: 'bike', sentiment: 'negative', category: 'cycling' },
 
-  // ── Automation ───────────────────────────────────────────────────────────
   automated_yes: { icon: 'bot', sentiment: 'neutral', category: 'automation' },
   automated_no: { icon: 'bot', sentiment: 'neutral', category: 'automation' },
 
-  // ── Diet (routed to cuisine section) ─────────────────────────────────────
   'diet:vegan_yes': { icon: 'leaf', sentiment: 'positive', section: 'diet', category: 'diet' },
   'diet:vegan_only': { icon: 'leaf', sentiment: 'positive', section: 'diet', category: 'diet' },
   'diet:vegetarian_yes': { icon: 'leaf', sentiment: 'positive', section: 'diet', category: 'diet' },

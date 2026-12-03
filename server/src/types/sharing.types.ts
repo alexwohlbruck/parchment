@@ -19,7 +19,3 @@ export interface CreateShareParams {
   federationNonce?: string
   federationTimestamp?: string
 }
-
-// ============================================================================
-// Outgoing Shares (from local user)
-// ============================================================================

@@ -19,8 +19,6 @@ interface NearbyCategoryRule {
   categories: string[]
 }
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-
 function presetStartsWith(...prefixes: string[]) {
   return (place: Place) => {
     const presetId = place.icon?.presetId || ''
@@ -35,7 +33,6 @@ function placeTypeIs(...types: string[]) {
   }
 }
 
-// ─── Rules ────────────────────────────────────────────────────────────────────
 // Order matters: more specific rules first. First match wins.
 
 const rules: NearbyCategoryRule[] = [
@@ -259,8 +256,6 @@ const rules: NearbyCategoryRule[] = [
     ],
   },
 ]
-
-// ─── Resolver ─────────────────────────────────────────────────────────────────
 
 /**
  * Resolve nearby categories for a place based on its type/tags.

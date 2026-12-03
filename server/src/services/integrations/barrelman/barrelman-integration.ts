@@ -313,8 +313,6 @@ export class BarrelmanIntegration
     } as TransitRoutingCapability,
   }
 
-  // ── Lifecycle ──────────────────────────────────────────────
-
   async testConnection(config: BarrelmanConfig): Promise<IntegrationTestResult> {
     if (!this.validateConfig(config)) {
       return { success: false, message: 'Invalid configuration: Host is required' }
@@ -385,8 +383,6 @@ export class BarrelmanIntegration
     return Boolean(config.host)
   }
 
-  // ── Adapter ────────────────────────────────────────────────
-
   private get headers() {
     const h: Record<string, string> = { 'Content-Type': 'application/json' }
     if (this.config.apiKey) {
@@ -424,7 +420,6 @@ export class BarrelmanIntegration
       if (tags[k]) { osmType = tags[k]; break }
     }
 
-    // ── Bicycle parking ──────────────────────────────────────────────────────
     if (osmType === 'bicycle_parking') {
       if (yes('indoor')) chips.push('Indoors')
       else if (yes('covered')) chips.push('Covered')
@@ -432,7 +427,6 @@ export class BarrelmanIntegration
       if (cap) chips.push(countChip(cap, 'bicycle'))
     }
 
-    // ── Toilets / restrooms ──────────────────────────────────────────────────
     else if (osmType === 'toilets') {
       const access = t('toilets:access') || t('access')
       if (access && access !== 'yes') chips.push(this.fmtWord(access))
@@ -442,7 +436,6 @@ export class BarrelmanIntegration
       if (yes('changing_table')) chips.push('Baby changing')
     }
 
-    // ── Parking ──────────────────────────────────────────────────────────────
     else if (osmType === 'parking' || osmType === 'parking_space') {
       if (yes('fee')) chips.push('Paid')
       else if (no('fee')) chips.push('Free')
@@ -454,7 +447,6 @@ export class BarrelmanIntegration
       if (maxstay) chips.push(`Max ${maxstay}`)
     }
 
-    // ── EV charging ──────────────────────────────────────────────────────────
     else if (osmType === 'charging_station') {
       const cap = t('capacity')
       if (cap) chips.push(countChip(cap, 'point'))
@@ -464,7 +456,6 @@ export class BarrelmanIntegration
       if (access && access !== 'yes' && access !== 'public') chips.push(this.fmtWord(access))
     }
 
-    // ── Food & drink ─────────────────────────────────────────────────────────
     else if (['cafe', 'restaurant', 'bar', 'fast_food', 'pub', 'food_court', 'ice_cream', 'food_truck'].includes(osmType)) {
       const cuisine = t('cuisine')
       if (cuisine) chips.push(this.fmtWord(cuisine.split(';')[0].trim()))
@@ -472,7 +463,6 @@ export class BarrelmanIntegration
       if (yes('delivery')) chips.push('Delivery')
     }
 
-    // ── Fuel station ─────────────────────────────────────────────────────────
     else if (osmType === 'fuel') {
       const fuels: string[] = []
       if (yes('fuel:diesel')) fuels.push('Diesel')
@@ -481,7 +471,6 @@ export class BarrelmanIntegration
       if (fuels.length) chips.push(fuels.join(', '))
     }
 
-    // ── Drinking water ───────────────────────────────────────────────────────
     else if (osmType === 'drinking_water') {
       if (yes('seasonal')) chips.push('Seasonal')
       if (yes('bottle')) chips.push('Bottle fill')
@@ -489,7 +478,6 @@ export class BarrelmanIntegration
       else if (no('fee')) chips.push('Free')
     }
 
-    // ── Hotel / lodging ──────────────────────────────────────────────────────
     else if (['hotel', 'hostel', 'motel', 'guest_house', 'apartment'].includes(osmType)) {
       const stars = t('stars')
       if (stars) chips.push(`${stars}★`)
@@ -497,7 +485,6 @@ export class BarrelmanIntegration
       if (rooms) chips.push(`${rooms} rooms`)
     }
 
-    // ── Generic fallback: surface access/fee when set ────────────────────────
     else {
       const access = t('access')
       if (access && access !== 'yes' && access !== 'public') chips.push(this.fmtWord(access))
@@ -892,8 +879,6 @@ export class BarrelmanIntegration
     }
   }
 
-  // ── Capabilities ───────────────────────────────────────────
-
   async searchPlaces(
     query: string,
     lat?: number,
@@ -1014,8 +999,6 @@ export class BarrelmanIntegration
 
     return rows.map((r: any) => this.adaptPlace(r, options?.language))
   }
-
-  // ── Brand catalog ──────────────────────────────────────────────────────
 
   async getBrands(q: string, limit = 8): Promise<BrandSummary[]> {
     const response = await barrelmanSearchHttp.get(`${this.config.host}/brands`, {
@@ -1232,8 +1215,6 @@ export class BarrelmanIntegration
     return (response.data || []).map((r: any) => this.adaptPlace(r, options?.language))
   }
 
-  // ── Routing (GraphHopper via Barrelman proxy) ──────────────────
-
   /**
    * Route between waypoints using GraphHopper proxied through Barrelman.
    * Requires `apiKey` in config for authentication.
@@ -1398,8 +1379,6 @@ export class BarrelmanIntegration
   }
 
 
-  // ── GraphHopper profile mapping ───────────────────────────────
-
   private mapTravelModeToProfile(mode: TravelMode): string {
     switch (mode) {
       case TravelMode.DRIVING:
@@ -1424,8 +1403,6 @@ export class BarrelmanIntegration
   private buildCustomModel(request: RouteRequest): Record<string, any> | undefined {
     return buildGraphHopperCustomModel(request.mode, request.preferences)
   }
-
-  // ── Transit routing (MOTIS via Barrelman) ───────────────────────
 
   private async getTransitRoute(request: TransitRouteRequest): Promise<TransitRouteResponse> {
     const { host, apiKey } = this.config

@@ -49,10 +49,6 @@ export interface AirQualityStation {
   updatedAt?: string
 }
 
-// ---------------------------------------------------------------------------
-// Pure transforms (unit-tested; no network)
-// ---------------------------------------------------------------------------
-
 /** Normalize an OpenAQ measurement to µg/m³ (gases may arrive in ppm/ppb). */
 export function toMicrogramsPerM3(
   key: keyof AqiComponents,
@@ -110,7 +106,3 @@ export function assembleStation(
     updatedAt,
   }
 }
-
-// ---------------------------------------------------------------------------
-// Network (defensive; degrades to null/[] without a key)
-// ---------------------------------------------------------------------------

@@ -297,8 +297,6 @@ export class DawarichIntegration
     }
   }
 
-  // ── HTTP ──────────────────────────────────────────────────────────────────
-
   private buildClient(credentials: IntegrationCredentials): AxiosInstance {
     const client = axios.create({
       ...outboundRequestConfig,
@@ -433,8 +431,6 @@ export class DawarichIntegration
     return visits
   }
 }
-
-// ── Helpers ────────────────────────────────────────────────────────────────
 
 /** Subset of `/api/v1/visits` rows we need for the place-history aggregate. */
 interface DawarichVisit {

@@ -68,10 +68,6 @@ async function storeBroadcastItem(
   }
 }
 
-// ============================================================================
-// Location Sharing Configuration
-// ============================================================================
-
 /**
  * Get location sharing config for all friends
  */
@@ -186,10 +182,6 @@ app.use(permissions(PermissionId.LOCATION_SHARING)).delete(
     },
   },
 )
-
-// ============================================================================
-// Location Updates (Broadcasting)
-// ============================================================================
 
 /**
  * Broadcast encrypted location to friends.

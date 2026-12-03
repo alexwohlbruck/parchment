@@ -21,10 +21,6 @@ function withArchivedAt<T extends { archived?: boolean }>({ archived, ...rest }:
 // Each route is wrapped in .group('') to isolate the permissions()
 // middleware — Elysia's .use() leaks to all subsequent routes otherwise.
 
-// ============================================================================
-// USER-OWNED LAYERS (the user's own custom layers)
-// ============================================================================
-
 app.group('', (g) =>
   g
     .use(requireAuth)
@@ -135,10 +131,6 @@ app.group('', (g) =>
     ),
 )
 
-// ============================================================================
-// LAYER GROUPS (the user's own custom groups)
-// ============================================================================
-
 app.group('', (g) =>
   g
     .use(requireAuth)
@@ -238,10 +230,6 @@ app.group('', (g) =>
     ),
 )
 
-// ============================================================================
-// MOVE / REORDER (user-owned rows only)
-// ============================================================================
-
 app.group('', (g) =>
   g
     .use(requireAuth)
@@ -324,10 +312,6 @@ app.group('', (g) =>
       },
     ),
 )
-
-// ============================================================================
-// DEFAULT TEMPLATES + USER STATE
-// ============================================================================
 
 app.group('', (g) =>
   g

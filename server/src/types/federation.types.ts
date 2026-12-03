@@ -33,10 +33,6 @@ export interface RemoteUserInfo {
   picture?: string
 }
 
-// ============================================================================
-// Server Identity
-// ============================================================================
-
 export interface FederationResult {
   success: boolean
   error?: string

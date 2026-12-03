@@ -292,7 +292,6 @@ export class ValhallaIntegration implements Integration<ValhallaConfig> {
     const preferences = request.preferences
     const vehicle = request.vehicle
 
-    // ── Auto / Driving ───────────────────────────────────────────
     if (request.mode === TravelMode.DRIVING) {
       const auto: Record<string, any> = {}
 
@@ -334,7 +333,6 @@ export class ValhallaIntegration implements Integration<ValhallaConfig> {
       if (Object.keys(auto).length) options.auto = auto
     }
 
-    // ── Truck ────────────────────────────────────────────────────
     if (request.mode === TravelMode.TRUCK) {
       const truck: Record<string, any> = {}
 
@@ -367,7 +365,6 @@ export class ValhallaIntegration implements Integration<ValhallaConfig> {
       if (Object.keys(truck).length) options.truck = truck
     }
 
-    // ── Bicycle ──────────────────────────────────────────────────
     if (request.mode === TravelMode.CYCLING) {
       const bicycle: Record<string, any> = {}
 
@@ -414,7 +411,6 @@ export class ValhallaIntegration implements Integration<ValhallaConfig> {
       if (Object.keys(bicycle).length) options.bicycle = bicycle
     }
 
-    // ── Pedestrian / Walking ─────────────────────────────────────
     if (request.mode === TravelMode.WALKING) {
       const pedestrian: Record<string, any> = {}
 
@@ -446,7 +442,6 @@ export class ValhallaIntegration implements Integration<ValhallaConfig> {
       if (Object.keys(pedestrian).length) options.pedestrian = pedestrian
     }
 
-    // ── Motorcycle ───────────────────────────────────────────────
     if (request.mode === TravelMode.MOTORCYCLE) {
       const motorcycle: Record<string, any> = {}
 

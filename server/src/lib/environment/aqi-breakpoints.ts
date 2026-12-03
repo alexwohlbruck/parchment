@@ -15,10 +15,6 @@ const so2Ppb = (ug: number) => ugToPpb(ug, MW.so2)
 
 export const no2Ppb = (ug: number) => ugToPpb(ug, MW.no2)
 
-// ---------------------------------------------------------------------------
-// Piecewise-linear breakpoint scales (US EPA, China, India)
-// ---------------------------------------------------------------------------
-
 interface Breakpoint {
   cLow: number
   cHigh: number
@@ -114,10 +110,6 @@ export const US_EPA: Partial<Record<AqiPollutant, PollutantScale>> = {
   },
 }
 
-// ---------------------------------------------------------------------------
-// China MEE / GB 3095-2012 (IAQI 0–500), concentrations in µg/m³ (CO in mg/m³).
-// ---------------------------------------------------------------------------
-
 // IAQI breakpoints are shared: 0,50,100,150,200,300,400,500 → severity 1..6
 const cnScale = (
   cuts: number[],
@@ -145,10 +137,6 @@ export const CN_MEE: Partial<Record<AqiPollutant, PollutantScale>> = {
   so2: cnScale([0, 150, 500, 650, 800, 1600, 2100, 2620]), // 1h→24h upper
   co: cnScale([0, 5, 10, 35, 60, 90, 120, 150], (ug) => ug / 1000), // 1h, mg/m³
 }
-
-// ---------------------------------------------------------------------------
-// India CPCB NAQI (0–500), concentrations in µg/m³ (CO in mg/m³).
-// ---------------------------------------------------------------------------
 
 // NAQI index bands: 0-50,51-100,101-200,201-300,301-400,401-500 → severity 1..6
 const inScale = (
@@ -178,12 +166,10 @@ export const IN_NAQI: Partial<Record<AqiPollutant, PollutantScale>> = {
   co: inScale([0, 1, 2, 10, 17, 34, 50], (ug) => ug / 1000), // 8h, mg/m³
 }
 
-// ---------------------------------------------------------------------------
 // EU — EEA European Air Quality Index (1–6 bands), µg/m³. Band = max over
 // pollutants; no interpolated number. Uses the bands revised July 2025
 // (aligned to WHO 2021 + Directive (EU) 2024/2881), 1-hour reference — the
 // values the live EEA index now serves.
-// ---------------------------------------------------------------------------
 
 // Upper bounds of bands 1–5 (band 6 = anything above band-5 ceiling).
 export const EU_BANDS: Partial<Record<AqiPollutant, number[]>> = {

@@ -4,10 +4,6 @@ import { userVehicles, type UserVehicle } from '../../schema/user-vehicles.schem
 import { generateId } from '../../lib/id'
 import { getRoutingMode } from '../../lib/directions/vehicle-routing-mode'
 
-// =============================================================================
-// Read operations
-// =============================================================================
-
 /**
  * Get all vehicles for a user.
  */
@@ -43,10 +39,6 @@ export async function getVehicle(
     .limit(1)
   return vehicle
 }
-
-// =============================================================================
-// Write operations
-// =============================================================================
 
 /**
  * Create a new vehicle. Auto-activates if it's the first vehicle for its

@@ -8,10 +8,6 @@ import type { Place } from './place.types'
 import type { DepartureProfile, TripModeToken } from './departure-profile.types'
 import type { StationGuidance } from './station-guidance.types'
 
-// =============================================================================
-// CORE TYPES
-// =============================================================================
-
 export type VehicleType =
   | 'car'
   | 'bike'
@@ -44,10 +40,6 @@ export type WaypointType = 'origin' | 'destination' | 'via'
 export type OwnershipType = 'personal' | 'shared'
 
 export type EnergyType = 'electric' | 'gas' | 'diesel' | 'hybrid'
-
-// =============================================================================
-// REQUEST TYPES
-// =============================================================================
 
 export const SORT_PREFERENCES = [
   'shortest',
@@ -86,7 +78,6 @@ export interface Waypoint {
   /** Full Place object when this waypoint is a real OSM POI (e.g. parking). */
   place?: Place
 
-  // ── Per-waypoint time constraints ──────────────────────────────────
   /** Earliest departure from this waypoint (ISO 8601). */
   departAfter?: string
   /** Latest arrival at this waypoint (ISO 8601). */
@@ -155,10 +146,6 @@ export interface RoutingPreferences {
   preferPavedPaths?: boolean
   safetyVsEfficiency?: number
 }
-
-// =============================================================================
-// RESPONSE TYPES
-// =============================================================================
 
 export interface TripResponse {
   segments: TripSegment[]
@@ -483,10 +470,6 @@ export interface EnergyState {
   chargingNeeded?: boolean
 }
 
-// =============================================================================
-// TRIP SCORING AND FILTERING
-// =============================================================================
-
 export interface TripScore {
   overall: number // 0-1, higher is better
   time: number
@@ -501,10 +484,6 @@ export interface TripCandidate {
   score: TripScore
   rank: number
 }
-
-// =============================================================================
-// MULTIMODAL TRIP OPTIONS
-// =============================================================================
 
 export interface MultimodalTripResponse {
   request: TripRequest

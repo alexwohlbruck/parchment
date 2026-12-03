@@ -558,7 +558,6 @@ app.get(
   },
 )
 
-// ── Persisted trip snapshots ─────────────────────────────────────────
 // A planned trip the user opened is saved as a snapshot addressed by a
 // random capability token (the `pt` query param in trip URLs). Schedules
 // and vehicle availability drift, so re-planning can't faithfully recreate

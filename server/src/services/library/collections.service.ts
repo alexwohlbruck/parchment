@@ -376,8 +376,6 @@ export async function setCollectionArchived(
   return result
 }
 
-// ===== Bookmarks in Collections =====
-
 export async function getBookmarksInCollection(
   collectionId: string,
   userId: string,
@@ -415,5 +413,3 @@ export async function getBookmarksInCollection(
 
   return bookmarks
 }
-
-// ===== Collection key rotation (revoke-on-e2ee) =====

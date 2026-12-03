@@ -257,8 +257,6 @@ export class TripService {
     }
   }
 
-  // ── Multi-stop planning ───────────────────────────────────────────
-
   /**
    * Plan a multi-stop trip as one coherent journey per travel strategy.
    *
@@ -551,7 +549,6 @@ export class TripService {
       const from = request.waypoints[i]
       const to = request.waypoints[i + 1]
 
-      // ── Apply time constraints from the origin waypoint ──────────
       const constraintWarnings = applyWaypointTimeConstraints(
         from,
         i,
@@ -587,7 +584,6 @@ export class TripService {
       currentState = result.state
     }
 
-    // ── Arrive-by: shift the trip later so it lands on the target ──────
     // Street modes can depart whenever, so "arrive by 9:00" means leaving
     // just in time rather than leaving now and arriving early. Skipped when
     // intermediate waypoints carry their own time constraints — shifting
@@ -618,7 +614,6 @@ export class TripService {
       }
     }
 
-    // ── Check arrival constraint on the final waypoint ─────────────
     if (arrivalTarget) {
       const arriveByTime = new Date(arrivalTarget).getTime()
       const actualArrival = new Date(currentState.currentTime).getTime()
@@ -891,8 +886,6 @@ export class TripService {
     }
   }
 
-  // ── Parking-aware driving ────────────────────────────────────────────────────
-
   /** Search radius for parking lots near a destination (meters). */
   private static readonly PARKING_SEARCH_RADIUS = 500
   /** Maximum parking results to evaluate. */
@@ -1152,8 +1145,6 @@ export class TripService {
 
     return bestTrip
   }
-
-  // ── Parking-aware biking ─────────────────────────────────────────────────────
 
   /** Search radius for bicycle parking near a destination (meters). */
   private static readonly BIKE_PARKING_SEARCH_RADIUS = 300
@@ -1588,8 +1579,6 @@ export class TripService {
     }
   }
 
-  // ── Rideshare planning ─────────────────────────────────────────────
-
   /**
    * Plan standalone rideshare trips. Queries all configured providers
    * (Uber, Lyft, etc.) in parallel and generates one TripResponse per
@@ -1702,8 +1691,6 @@ export class TripService {
 
     return trips
   }
-
-  // ── Intermodal transit planning (MOTIS unified graph) ─────────────
 
   /** Routes at a stop; static GTFS, cached for the process. */
   private stopRouteCache = new MemoCache<StopRouteResult[] | null>({ max: 2000, keep: (r) => r != null })

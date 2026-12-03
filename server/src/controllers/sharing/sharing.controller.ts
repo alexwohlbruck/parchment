@@ -8,10 +8,6 @@ import { ENVELOPE, HANDLE, NONCE, RESOURCE_ID, SIGNATURE } from '../../types/pay
 
 const app = new Elysia({ prefix: '/sharing' }).use(i18nPlugin)
 
-// ============================================================================
-// Outgoing Shares
-// ============================================================================
-
 /**
  * Get all outgoing shares
  */
@@ -267,10 +263,6 @@ app.use(permissions(PermissionId.SHARING_WRITE)).delete(
     },
   },
 )
-
-// ============================================================================
-// Incoming Shares
-// ============================================================================
 
 /**
  * Get all incoming shares

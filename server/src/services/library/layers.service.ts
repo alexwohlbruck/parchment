@@ -12,10 +12,6 @@ import type {
 } from '../../types/layers.types'
 import { generateId } from '../../lib/id'
 
-// ============================================================================
-// USER-OWNED LAYERS (the user's own custom layers)
-// ============================================================================
-
 export async function getLayers(userId: string) {
   return await db
     .select()
@@ -136,10 +132,6 @@ export async function deleteLayerGroup(id: string, userId: string) {
   })
 }
 
-// ============================================================================
-// DEFAULT LAYER USER STATE (sidecar: the user's preferences for templates)
-// ============================================================================
-
 export type DefaultStateType = 'layer' | 'group'
 
 export interface DefaultStatePatch {
@@ -234,10 +226,6 @@ export async function deleteDefaultUserState(
       ),
     )
 }
-
-// ============================================================================
-// REORDER / MOVE (user-owned layers only; defaults are repositioned via state)
-// ============================================================================
 
 export async function moveLayer(
   userId: string,

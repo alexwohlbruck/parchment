@@ -68,14 +68,12 @@ export const canvases = pgTable(
     publicToken: text('public_token'),
     publicRole: text('public_role').$type<ShareRole>(),
 
-    // ── server-key: cleartext metadata + body ───────────────────────────
     name: text('name'),
     description: text('description'),
     icon: text('icon'),
     iconColor: text('icon_color'),
     body: jsonb('body').$type<CanvasBody>(),
 
-    // ── user-e2ee: encrypted metadata + body ────────────────────────────
     metadataEncrypted: text('metadata_encrypted'),
     metadataKeyVersion: integer('metadata_key_version').notNull().default(1),
     bodyEncrypted: text('body_encrypted'),
@@ -98,7 +96,6 @@ export const canvases = pgTable(
 export type Canvas = typeof canvases.$inferSelect
 export type NewCanvas = typeof canvases.$inferInsert
 
-// ── Body shape ───────────────────────────────────────────────────────────────
 //
 // One union rather than a table per layer kind: a canvas body is read and
 // written whole, never queried into, and keeping it as a document is what

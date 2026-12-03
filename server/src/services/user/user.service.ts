@@ -21,10 +21,6 @@ function lower(email: AnyPgColumn): SQL {
   return sql`lower(${email})`
 }
 
-// ============================================================================
-// User Lookup
-// ============================================================================
-
 export async function fetchUser(userId: string) {
   return (await db.select().from(users).where(eq(users.id, userId)))[0]
 }
@@ -37,10 +33,6 @@ export async function fetchUserByEmail(email: string) {
       .where(eq(lower(users.email), email.toLowerCase()))
   )[0]
 }
-
-// ============================================================================
-// Federation Identity
-// ============================================================================
 
 /**
  * Get a user's full handle
@@ -230,18 +222,10 @@ export async function getLocalUserIdByAlias(
   return user?.id || null
 }
 
-// ============================================================================
-// Instance State
-// ============================================================================
-
 export async function hasUsers(): Promise<boolean> {
   const [{ total }] = await db.select({ total: count() }).from(users)
   return total > 0
 }
-
-// ============================================================================
-// Open Registration
-// ============================================================================
 
 export async function createOpenRegistrationUser(email: string) {
   return await db.transaction(async (tx) => {

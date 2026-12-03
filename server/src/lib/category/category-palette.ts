@@ -1,8 +1,6 @@
 import makiIconNames from '@mapbox/maki/layouts/all.json'
 import type { PlaceCategory } from '../../types/place.types'
 
-// ─── Category palette ────────────────────────────────────────────────────────
-
 export interface PlaceCategoryDefinition {
   id: PlaceCategory
   label: string
@@ -35,8 +33,6 @@ export function getCategoryColor(category: PlaceCategory, theme: 'light' | 'dark
   return categoryPaletteMap.get(category)?.colors[theme]
     ?? categoryPaletteMap.get('default')!.colors[theme]
 }
-
-// ─── Category rules ───────────────────────────────────────────────────────────
 
 /**
  * Maps OSM preset ID prefixes to place categories.

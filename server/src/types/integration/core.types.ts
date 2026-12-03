@@ -78,8 +78,6 @@ export interface IntegrationCredentials {
  */
 export type ReviewsCapability = Record<string, never>
 
-// ── Hotel rates ──────────────────────────────────────────────────────
-
 export interface IntegrationCapabilities {
   tts?: SpeechCapability
   search?: SearchCapability

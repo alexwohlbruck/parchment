@@ -27,8 +27,6 @@ function isPlaceTransitStopFromTags(place: Place): boolean {
   return isTransitStop(placeType, getPlaceOsmTags(place))
 }
 
-// ─── Integration helpers ─────────────────────────────────────────────────────
-
 /** Tags already shown in other UI sections — don't repeat them */
 const EXCLUDE_OSM_TAG_KEYS = new Set([
   // Names — shown in title
@@ -89,7 +87,6 @@ export function resolveWidgetDescriptors(
 ): WidgetDescriptor[] {
   const descriptors: WidgetDescriptor[] = []
 
-  // ── 1. Transit (ASYNC) ──────────────────────────────────────────────────────
   // Detect transit stops by either stored transit info or OSM tags.
   // Departure data is fetched from Barrelman (MOTIS) using coordinates.
   const transitInfo = place.transit?.value
@@ -128,7 +125,6 @@ export function resolveWidgetDescriptors(
     }
   }
 
-  // ── 1.5 Bikeshare / shared-mobility dock (ASYNC) ─────────────────────────────
   // Resolve live GBFS availability for rental docks. The exact station is found
   // from the OSM `ref:gbfs` tag (`systemId:stationId`); a proximity match on the
   // dock's coordinates covers docks that lack the tag.
@@ -171,7 +167,6 @@ export function resolveWidgetDescriptors(
     }
   }
 
-  // ── 2. OSM Tags (STATIC) + Display Chips ──────────────────────────────────
   // Extract chip-eligible tags first, then embed remaining tags in the widget.
   {
     const rawTags = place.tags
@@ -208,7 +203,6 @@ export function resolveWidgetDescriptors(
     }
   }
 
-  // ── 3. Related Places (ASYNC) ────────────────────────────────────────────
   {
     const osmId = place.externalIds?.[SOURCE.OSM]
     const osmType = osmId?.split('/')[0]

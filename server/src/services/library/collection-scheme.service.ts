@@ -164,7 +164,6 @@ export async function changeCollectionScheme(
       .returning()
 
     if (toE2ee) {
-      // --- UPGRADE: cleartext bookmarks → encrypted_points ---
       // Get bookmark ids linked to this collection so we can clean them up.
       const links = await tx
         .select({ bookmarkId: bookmarksCollections.bookmarkId })
@@ -206,7 +205,6 @@ export async function changeCollectionScheme(
         )
       }
     } else {
-      // --- DOWNGRADE: encrypted_points → cleartext bookmarks ---
       await tx
         .delete(encryptedPoints)
         .where(eq(encryptedPoints.collectionId, params.collectionId))
@@ -255,5 +253,3 @@ export async function changeCollectionScheme(
   }
   return result
 }
-
-// ===== Public Link Sharing =====

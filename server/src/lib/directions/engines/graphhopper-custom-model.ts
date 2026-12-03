@@ -145,14 +145,12 @@ function computeGraphHopperCustomModel(
   const speed: CustomModelRule[] = []
   let distanceInfluence: number | undefined
 
-  // ── Shortest-route override ───────────────────────────────────
   // GraphHopper default is 70 (s/km). A very high value heavily prefers
   // shorter routes regardless of speed.
   if (prefs.shortest) {
     distanceInfluence = 10000
   }
 
-  // ── Ferries (all modes) ───────────────────────────────────────
   // Range: 0 = avoid, 1 = don't care. Only penalize when < 0.4.
   if (prefs.ferries !== undefined && prefs.ferries < 0.4) {
     const factor = prefs.ferries / 0.4
@@ -164,7 +162,6 @@ function computeGraphHopperCustomModel(
     priority.push({ if: 'road_environment == FERRY', multiply_by: 0 })
   }
 
-  // ── Driving / Truck / Motorcycle ──────────────────────────────
   if (
     mode === TravelMode.DRIVING ||
     mode === TravelMode.TRUCK ||
@@ -191,7 +188,6 @@ function computeGraphHopperCustomModel(
     }
   }
 
-  // ── Cycling preferences ───────────────────────────────────────
   if (mode === TravelMode.CYCLING) {
     // Surface quality: 0 = any surface, 1 = paved only.
     // Only apply a penalty above 0.3 so the default (0.25 / "Balanced")
@@ -375,7 +371,6 @@ function computeGraphHopperCustomModel(
     }
   }
 
-  // ── Walking preferences ───────────────────────────────────────
   if (mode === TravelMode.WALKING) {
     // Thresholds raised to accommodate SRTM elevation noise — only genuinely
     // steep grades should trigger avoidance on foot routes.
@@ -401,7 +396,6 @@ function computeGraphHopperCustomModel(
     }
   }
 
-  // ── Assemble ──────────────────────────────────────────────────
   if (
     priority.length === 0 &&
     speed.length === 0 &&

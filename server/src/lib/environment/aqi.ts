@@ -46,11 +46,6 @@ export interface AqiComponents {
   nh3?: number
 }
 
-// ---------------------------------------------------------------------------
-// Unit conversion — OWM reports µg/m³; US EPA gas breakpoints use ppb/ppm.
-// ppb = µg/m³ × 24.45 / MW   (24.45 L/mol at 25 °C, 1 atm)
-// ---------------------------------------------------------------------------
-
 /** Interpolate a concentration into its sub-index for one pollutant. */
 function interpolate(
   concentration: number,
@@ -97,11 +92,6 @@ function maxSubIndex(
   return best
 }
 
-// ---------------------------------------------------------------------------
-// US EPA AQI (0–500). PM2.5 breakpoints per the May 2024 update.
-// Six categories map directly to severity 1–6.
-// ---------------------------------------------------------------------------
-
 function euEea(components: AqiComponents): AirQuality | null {
   let bestBand = 0
   let dominant: AqiPollutant | null = null
@@ -119,11 +109,6 @@ function euEea(components: AqiComponents): AirQuality | null {
   if (!dominant) return null
   return { standard: 'eu_eea', index: bestBand, severity: bestBand, dominant }
 }
-
-// ---------------------------------------------------------------------------
-// UK DEFRA DAQI (1–10), µg/m³. Index = max over pollutants.
-// Bands: 1–3 Low, 4–6 Moderate, 7–9 High, 10 Very High → severity 1/3/4/6.
-// ---------------------------------------------------------------------------
 
 function ukDaqiSeverity(point: number): number {
   if (point <= 3) return 1 // Low
@@ -155,14 +140,12 @@ function ukDaqi(components: AqiComponents): AirQuality | null {
   }
 }
 
-// ---------------------------------------------------------------------------
 // Canada AQHI (1–10+) — a formula, not breakpoints. O3/NO2 in ppb, PM2.5 µg/m³.
 // AQHI = (1000/10.4) × [ (e^(0.000537·O3)−1) + (e^(0.000871·NO2)−1) + (e^(0.000487·PM2.5)−1) ]
 // per Environment Canada (Stieb et al. 2008). Band: 1–3 Low, 4–6 Moderate,
 // 7–10 High, >10 Very High → severity 1/3/4/6. OWM reports 1-hour
 // concentrations; ECCC uses a 3-hour moving average, so this is a close
 // instantaneous approximation.
-// ---------------------------------------------------------------------------
 
 function caAqhi(components: AqiComponents): AirQuality | null {
   const { o3, no2, pm2_5 } = components
@@ -194,10 +177,6 @@ function caAqhi(components: AqiComponents): AirQuality | null {
   return { standard: 'ca_aqhi', index, severity, dominant }
 }
 
-// ---------------------------------------------------------------------------
-// Country → standard mapping. Auto-detect by the viewed location's country.
-// ---------------------------------------------------------------------------
-
 // EU-27 + EFTA/EEA + Switzerland + European-AQI cooperating countries use the
 // EAQI. GR and EL are both accepted for Greece (ISO vs EU variant).
 const EEA_COUNTRIES = new Set([
@@ -225,10 +204,6 @@ export function standardForCountry(country?: string | null): AqiStandard {
   if (EEA_COUNTRIES.has(c)) return 'eu_eea'
   return 'us_epa' // global fallback (matches IQAir/PurpleAir convention)
 }
-
-// ---------------------------------------------------------------------------
-// Public entry point
-// ---------------------------------------------------------------------------
 
 /**
  * Compute the air-quality index for a location using its regional standard.

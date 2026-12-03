@@ -135,5 +135,3 @@ export async function getCustomerPortalUrl(polarCustomerId: string) {
   })
   return session.customerPortalUrl
 }
-
-// ── Role assignment ─────────────────────────────────────────────────────

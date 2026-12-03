@@ -10,8 +10,6 @@ import type {
   LocationHistoryStop,
 } from '../../../types/location-history.types'
 
-// ── Raw Dawarich response shapes ────────────────────────────────────────────
-
 /** `GET /api/v1/timeline?start_at&end_at&distance_unit=km` */
 export interface DawarichTimelineResponse {
   days: DawarichTimelineDay[]
@@ -114,8 +112,6 @@ export interface DawarichTrackFeature {
     dominant_mode_emoji?: string
   }
 }
-
-// ── Adapter ─────────────────────────────────────────────────────────────────
 
 const KM_TO_M = 1000
 const MI_TO_M = 1609.344
@@ -394,8 +390,6 @@ export class DawarichAdapter {
 
     return out
   }
-
-  // ── Internals ─────────────────────────────────────────────────────────────
 
   /**
    * Show only the city — country adds no signal when every row is in the

@@ -11,10 +11,6 @@ import {
 import { users } from './users.schema'
 import { integrations } from './integrations.schema'
 
-// ============================================================================
-// User Encryption Keys - For E2E encryption
-// ============================================================================
-
 export const userEncryptionKeys = pgTable('user_encryption_key', {
   id: text('id').primaryKey(),
   userId: text('user_id')
@@ -29,10 +25,6 @@ export const userEncryptionKeys = pgTable('user_encryption_key', {
 
 export type UserEncryptionKey = typeof userEncryptionKeys.$inferSelect
 export type NewUserEncryptionKey = typeof userEncryptionKeys.$inferInsert
-
-// ============================================================================
-// User Devices - User's own devices (not third-party tracked devices)
-// ============================================================================
 
 export const userDevices = pgTable(
   'user_device',
@@ -60,10 +52,6 @@ export const userDevices = pgTable(
 
 export type UserDevice = typeof userDevices.$inferSelect
 export type NewUserDevice = typeof userDevices.$inferInsert
-
-// ============================================================================
-// Location Sharing Relationships
-// ============================================================================
 
 export const locationSharingRelationships = pgTable(
   'location_sharing_relationship',
@@ -114,10 +102,6 @@ export type LocationSharingRelationship =
 export type NewLocationSharingRelationship =
   typeof locationSharingRelationships.$inferInsert
 
-// ============================================================================
-// Tracked Devices - Third-party device tracking (Tile, cars, etc.)
-// ============================================================================
-
 export const trackedDevices = pgTable(
   'tracked_device',
   {
@@ -148,10 +132,6 @@ export const trackedDevices = pgTable(
 export type TrackedDevice = typeof trackedDevices.$inferSelect
 export type NewTrackedDevice = typeof trackedDevices.$inferInsert
 
-// ============================================================================
-// Location Sharing Config (Federation-based) - Who can see your location
-// ============================================================================
-
 export const locationSharingConfig = pgTable(
   'location_sharing_config',
   {
@@ -173,10 +153,6 @@ export const locationSharingConfig = pgTable(
 
 export type LocationSharingConfig = typeof locationSharingConfig.$inferSelect
 export type NewLocationSharingConfig = typeof locationSharingConfig.$inferInsert
-
-// ============================================================================
-// Encrypted Locations Cache - Current location encrypted per-friend
-// ============================================================================
 
 export const encryptedLocations = pgTable(
   'encrypted_locations',

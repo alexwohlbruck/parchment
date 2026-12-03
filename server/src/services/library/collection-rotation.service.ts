@@ -212,5 +212,3 @@ export async function rotateCollectionKey(
   }
   return result
 }
-
-// ===== Scheme switch (server-key ↔ user-e2ee) =====

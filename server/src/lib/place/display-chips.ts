@@ -2,7 +2,6 @@ import type { DisplayChip } from '../../types/place.types'
 import type { TranslateFn, TranslationKey } from '../i18n/i18n.types'
 import { searchIdForTag } from '../category/searchable-tags'
 
-// ── Chip definition ──────────────────────────────────────────────────────────
 import { CHIP_DEFS, ChipKey } from './display-chip-defs'
 
 /**
@@ -26,8 +25,6 @@ export function getChipLabel(
   if (!(lookupKey in CHIP_DEFS)) return null
   return t(chipLabelKey(lookupKey as ChipKey))
 }
-
-// ── Root keys eligible for chip display ───────────────────────────────────────
 
 /** Set of tag root keys that can become chips. */
 const CHIP_ROOT_KEYS = new Set([
@@ -54,8 +51,6 @@ const CHIP_COLON_KEYS = new Set([
   'diet:vegan', 'diet:vegetarian', 'diet:halal', 'diet:kosher',
   'diet:gluten_free', 'diet:lactose_free', 'diet:pescetarian', 'diet:dairy_free',
 ])
-
-// ── Special internet_access handling ─────────────────────────────────────────
 
 /**
  * For `internet_access`, always create a chip from the root tag.
@@ -134,8 +129,6 @@ function resolveInternetChip(
     consumedKeys,
   }
 }
-
-// ── Main resolver ─────────────────────────────────────────────────────────────
 
 export interface ChipResolution {
   chips: DisplayChip[]

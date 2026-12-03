@@ -47,8 +47,6 @@ function getOverpassInstance(): OverpassIntegration | null {
     : null
 }
 
-// ─── OSM Tag filtering ───────────────────────────────────────────────────────
-
 /**
  * Fetch related places using the appropriate strategy.
  */
@@ -104,8 +102,6 @@ export async function fetchRelatedPlaces(
       : [],
   }
 }
-
-// ─── Children scoring helpers ────────────────────────────────────────────────
 
 /**
  * Children strategy: find POIs within an OSM area.

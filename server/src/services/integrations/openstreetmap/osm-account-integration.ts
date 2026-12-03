@@ -112,8 +112,6 @@ export class OpenStreetMapIntegration
     }
   }
 
-  // --- OSM Notes ---
-
   private async createNote(
     lat: number,
     lng: number,
@@ -165,8 +163,6 @@ export class OpenStreetMapIntegration
     return this.adaptNote(response.data.properties)
   }
 
-  // --- OSM Edit ---
-
   private async createChangeset(
     tags: Record<string, string>,
   ): Promise<number> {
@@ -210,8 +206,6 @@ export class OpenStreetMapIntegration
       { headers: this.getAuthHeaders() },
     )
   }
-
-  // --- Adapters ---
 
   private adaptNote(props: any): OsmNote {
     return {

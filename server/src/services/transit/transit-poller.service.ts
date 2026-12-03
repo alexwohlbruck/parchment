@@ -40,13 +40,9 @@ interface Subscriber {
   bounds: Bounds
 }
 
-// ── State ──────────────────────────────────────────────────────
-
 const subscribers = new Map<string, Subscriber>()
 let pollTimer: ReturnType<typeof setInterval> | null = null
 let integrationManager: any = null
-
-// ── Public API ─────────────────────────────────────────────────
 
 /**
  * Provide the integration manager so we can look up the Barrelman
@@ -112,8 +108,6 @@ export function onConnectionClosed(connectionId: string): void {
     unsubscribe(connectionId)
   }
 }
-
-// ── Internals ──────────────────────────────────────────────────
 
 function startPolling(): void {
   if (pollTimer) return

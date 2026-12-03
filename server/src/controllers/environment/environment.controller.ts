@@ -6,13 +6,11 @@ import { EMPTY_FC } from '../../lib/environment/firms-csv'
 import { parseBbox } from '../../lib/geo/bbox'
 import { getFireHotspots, getFirePerimeters, getSmokePlumes } from '../../services/environment/wildfire.service'
 
-// ---------------------------------------------------------------------------
 // Raster tile proxy (XYZ → WMS). Overlays that ARE continuous/dense — the AQI
 // heatmap (CAMS) and fire hotspots (FIRMS) — are served as raster tiles so the
 // map caches per-tile and never refetches-on-pan (which was hitting FIRMS'
 // rate limit). We accept standard {z}/{x}/{y}, convert to the tile's EPSG:3857
 // bounds, and proxy a WMS GetMap. Keys stay server-side.
-// ---------------------------------------------------------------------------
 
 const ORIGIN_SHIFT = Math.PI * 6378137 // 20037508.342789244
 

@@ -23,4 +23,3 @@ export interface LocationHistoryCapability {
 }
 
 // Integration capabilities container
-// ── Rideshare estimation ─────────────────────────────────────────────

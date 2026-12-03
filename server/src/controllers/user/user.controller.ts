@@ -470,7 +470,6 @@ app.group('', (admin) =>
     ),
 )
 
-// --- Single user CRUD ---
 app.group('', (admin) =>
   admin
     .use(permissions(PermissionId.USERS_READ))
@@ -707,7 +706,6 @@ app.group('', (admin) =>
     ),
 )
 
-// --- Impersonation (dev only) ---
 app.group('', (admin) =>
   admin
     .use(permissions(PermissionId.USERS_UPDATE))

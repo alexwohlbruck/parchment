@@ -115,8 +115,6 @@ export async function setRouteArchived(
   return updated
 }
 
-// ===== Public Link Sharing =====
-
 export class PublicLinkNotAllowedOnE2eeError extends Error {
   constructor() {
     super('Public links are only allowed on server-key routes')

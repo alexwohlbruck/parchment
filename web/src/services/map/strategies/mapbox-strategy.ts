@@ -28,8 +28,7 @@ import { createPegmanLayers, updatePegmanData } from '@/lib/street-view/pegman'
 import { parseMapboxToOsmId } from '@/lib/map/interaction/osm-feature-id'
 import { mapboxSlot } from '@/lib/map/style/layer-slots'
 import { MAX_PITCH } from '@/lib/map-style'
-import { Component, watch } from 'vue'
-import { createVueMarkerElement } from '@/services/map/vue-marker'
+import { watch } from 'vue'
 import { useThemeStore } from '@/stores/theme.store'
 import { useMapToolsStore } from '@/stores/map/map-tools.store'
 import { getPrimaryThemeHex, cssHslToHex } from '@/lib/color/theme-color'
@@ -174,44 +173,15 @@ export class MapboxStrategy extends MapStrategy {
       this.updateCameraProjection()
     })
     this.mapInstance.on('move', () => {
-      mapEventBus.emit('move', {
-        center: this.mapInstance.getCenter(),
-        zoom: this.mapInstance.getZoom(),
-        bearing: this.mapInstance.getBearing(),
-        pitch: this.mapInstance.getPitch(),
-      })
+      mapEventBus.emit('move', this.camera())
     })
     this.mapInstance.on('moveend', () => {
-      mapEventBus.emit('moveend', {
-        center: this.mapInstance.getCenter(),
-        zoom: this.mapInstance.getZoom(),
-        bearing: this.mapInstance.getBearing(),
-        pitch: this.mapInstance.getPitch(),
-      })
+      mapEventBus.emit('moveend', this.camera())
     })
     onRotationGestureSettled(this.mapInstance, () => {
-      mapEventBus.emit('rotateend', {
-        center: this.mapInstance.getCenter(),
-        zoom: this.mapInstance.getZoom(),
-        bearing: this.mapInstance.getBearing(),
-        pitch: this.mapInstance.getPitch(),
-      })
+      mapEventBus.emit('rotateend', this.camera())
     })
-    this.mapInstance.on('click', e => {
-      // Debounce to allow POI interaction to fire first
-      if (this.clickDebounceTimer) {
-        clearTimeout(this.clickDebounceTimer)
-      }
-
-      this.clickDebounceTimer = window.setTimeout(() => {
-        // Emit regular click without POI data
-        mapEventBus.emit('click', {
-          lngLat: e.lngLat,
-          point: e.point,
-        })
-        this.clickDebounceTimer = null
-      }, 50)
-    })
+    this.mapInstance.on('click', e => this.emitDebouncedClick(e))
     this.mapInstance.on('contextmenu', e => {
       e.preventDefault()
       this.emitContextMenu(e.lngLat, e.point)
@@ -671,56 +641,12 @@ export class MapboxStrategy extends MapStrategy {
     this.markers.set(id, marker)
   }
 
-  addVueMarker(
-    id: string,
-    lngLat: LngLat,
-    component: Component,
-    props: Record<string, any> = {},
-    zIndex?: number,
-    dragOptions?: {
-      onDragEnd: (lngLat: LngLat) => void
-      onDrag?: (lngLat: LngLat) => void
-    },
-  ) {
-    super.addVueMarker(id, lngLat, component, props, zIndex, dragOptions)
-    this.removeMarker(id)
-
-    const element = createVueMarkerElement(component, props)
-    const draggable = !!dragOptions
-
-    const marker = new Marker({
+  protected createMarker(element: HTMLElement, draggable: boolean) {
+    return new Marker({
       element,
       anchor: 'center',
       ...(draggable && { draggable: true }),
     })
-      .setLngLat(lngLat)
-      .addTo(this.mapInstance)
-
-    if (zIndex !== undefined) {
-      const markerElement = marker.getElement()
-      if (markerElement) {
-        markerElement.style.zIndex = String(zIndex)
-      }
-    }
-
-    if (draggable && dragOptions) {
-      const el = marker.getElement()
-      if (el) {
-        el.style.cursor = 'move'
-      }
-      if (dragOptions.onDrag) {
-        marker.on('drag', () => {
-          const pos = marker.getLngLat()
-          dragOptions.onDrag!({ lng: pos.lng, lat: pos.lat })
-        })
-      }
-      marker.on('dragend', () => {
-        const pos = marker.getLngLat()
-        dragOptions.onDragEnd({ lng: pos.lng, lat: pos.lat })
-      })
-    }
-
-    this.markers.set(id, marker)
   }
 
   private updateStreetViewColors() {

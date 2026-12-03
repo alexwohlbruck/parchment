@@ -1,4 +1,4 @@
-import type { FitBoundsOptions } from '@/types/map.types'
+import type { FitBoundsOptions, MapCamera, MapEvents } from '@/types/map.types'
 import type { FloorRequest } from '@/lib/indoor/indoor-venue'
 import type { MapRenderBudget } from '@/lib/power/power-saver'
 import type { ImagerySource } from '@/lib/imagery/imagery-stack'
@@ -25,7 +25,10 @@ import {
 } from '@/types/map.types'
 import { TripsResponse } from '@/types/directions.types'
 import { Component } from 'vue'
-import { destroyVueMarkerElement } from '@/services/map/vue-marker'
+import {
+  createVueMarkerElement,
+  destroyVueMarkerElement,
+} from '@/services/map/vue-marker'
 import { mapEventBus } from '@/lib/event-bus'
 import { hapticImpact } from '@/lib/platform/haptics'
 import { liftPixels } from '@/lib/guidance/deck-lift'
@@ -65,6 +68,30 @@ export class MapStrategy {
     this.container = container
     this.options = options
     this.accessToken = accessToken
+  }
+
+  protected camera(): MapCamera {
+    return {
+      center: this.mapInstance.getCenter(),
+      zoom: this.mapInstance.getZoom(),
+      bearing: this.mapInstance.getBearing(),
+      pitch: this.mapInstance.getPitch(),
+    }
+  }
+
+  /** Waits 50 ms so a POI tap can claim the click and cancel this one. */
+  protected emitDebouncedClick(e: Pick<MapEvents['click'], 'lngLat' | 'point'>) {
+    if (this.clickDebounceTimer) {
+      clearTimeout(this.clickDebounceTimer)
+    }
+
+    this.clickDebounceTimer = window.setTimeout(() => {
+      mapEventBus.emit('click', {
+        lngLat: e.lngLat,
+        point: e.point,
+      })
+      this.clickDebounceTimer = null
+    }, 50)
   }
 
   protected async emitContextMenu(
@@ -263,7 +290,47 @@ export class MapStrategy {
       onDragEnd: (lngLat: LngLat) => void
       onDrag?: (lngLat: LngLat) => void
     },
-  ) {}
+  ) {
+    this.removeMarker(id)
+
+    const element = createVueMarkerElement(component, props)
+    const draggable = !!dragOptions
+
+    const marker = this.createMarker(element, draggable)
+      .setLngLat(lngLat)
+      .addTo(this.mapInstance)
+
+    if (zIndex !== undefined) {
+      const markerElement = marker.getElement()
+      if (markerElement) {
+        markerElement.style.zIndex = String(zIndex)
+      }
+    }
+
+    if (draggable && dragOptions) {
+      const el = marker.getElement()
+      if (el) {
+        el.style.cursor = 'move'
+      }
+      if (dragOptions.onDrag) {
+        marker.on('drag', () => {
+          const pos = marker.getLngLat()
+          dragOptions.onDrag!({ lng: pos.lng, lat: pos.lat })
+        })
+      }
+      marker.on('dragend', () => {
+        const pos = marker.getLngLat()
+        dragOptions.onDragEnd({ lng: pos.lng, lat: pos.lat })
+      })
+    }
+
+    this.markers.set(id, marker)
+  }
+
+  /** The engine's own marker around an element; each strategy supplies its class. */
+  protected createMarker(_element: HTMLElement, _draggable: boolean): any {
+    throw new Error('createMarker is not implemented')
+  }
 
   removeMarker(id: string) {
     const marker = this.markers.get(id)

@@ -75,8 +75,7 @@ import { useMapToolsStore } from '@/stores/map/map-tools.store'
 import { createPegmanLayers, updatePegmanData } from '@/lib/street-view/pegman'
 import { TripGroup } from '@/services/map/strategies/trip-group'
 import { GUIDANCE_ROUTE_SOURCE } from '@/services/guidance/guidance-route-layer'
-import { Component, watch } from 'vue'
-import { createVueMarkerElement } from '@/services/map/vue-marker'
+import { watch } from 'vue'
 import { useThemeStore } from '@/stores/theme.store'
 import { useCategoryPaletteStore } from '@/stores/place/category-palette.store'
 import { usePowerStore } from '@/stores/power.store'
@@ -598,12 +597,7 @@ export class MaplibreStrategy extends MapStrategy {
       mapEventBus.emit('style.load', this.mapInstance)
     })
     this.mapInstance.on('move', () => {
-      mapEventBus.emit('move', {
-        center: this.mapInstance.getCenter(),
-        zoom: this.mapInstance.getZoom(),
-        bearing: this.mapInstance.getBearing(),
-        pitch: this.mapInstance.getPitch(),
-      })
+      mapEventBus.emit('move', this.camera())
     })
     // While the camera moves a frame is the map's to draw: background work gets half its share of it.
     this.mapInstance.on('movestart', () => setFrameTaskBudget(MOVING_TASK_BUDGET))
@@ -611,38 +605,17 @@ export class MaplibreStrategy extends MapStrategy {
     this.stopViewSettled = onViewSettled(this.mapInstance, () => {
       this.updateSunShadow()
       this.applyYear()
-      mapEventBus.emit('moveend', {
-        center: this.mapInstance.getCenter(),
-        zoom: this.mapInstance.getZoom(),
-        bearing: this.mapInstance.getBearing(),
-        pitch: this.mapInstance.getPitch(),
-      })
+      mapEventBus.emit('moveend', this.camera())
     })
     onRotationGestureSettled(this.mapInstance, () => {
-      mapEventBus.emit('rotateend', {
-        center: this.mapInstance.getCenter(),
-        zoom: this.mapInstance.getZoom(),
-        bearing: this.mapInstance.getBearing(),
-        pitch: this.mapInstance.getPitch(),
-      })
+      mapEventBus.emit('rotateend', this.camera())
     })
     this.mapInstance.on('click', e => {
       if (this.indoorClaimedClick) {
         this.indoorClaimedClick = false
         return
       }
-      // Debounce to allow POI click handler to fire first and cancel this
-      if (this.clickDebounceTimer) {
-        clearTimeout(this.clickDebounceTimer)
-      }
-
-      this.clickDebounceTimer = window.setTimeout(() => {
-        mapEventBus.emit('click', {
-          lngLat: e.lngLat,
-          point: e.point,
-        })
-        this.clickDebounceTimer = null
-      }, 50)
+      this.emitDebouncedClick(e)
     })
     this.mapInstance.on('contextmenu', e => {
       e.preventDefault()
@@ -2034,56 +2007,12 @@ export class MaplibreStrategy extends MapStrategy {
     this.markers.set(id, marker)
   }
 
-  addVueMarker(
-    id: string,
-    lngLat: LngLat,
-    component: Component,
-    props: Record<string, any> = {},
-    zIndex?: number,
-    dragOptions?: {
-      onDragEnd: (lngLat: LngLat) => void
-      onDrag?: (lngLat: LngLat) => void
-    },
-  ) {
-    super.addVueMarker(id, lngLat, component, props, zIndex, dragOptions)
-    this.removeMarker(id)
-
-    const element = createVueMarkerElement(component, props)
-    const draggable = !!dragOptions
-
-    const marker = new Marker({
+  protected createMarker(element: HTMLElement, draggable: boolean) {
+    return new Marker({
       element,
       anchor: 'center',
       ...(draggable && { draggable: true }),
     })
-      .setLngLat(lngLat as LngLatLike)
-      .addTo(this.mapInstance)
-
-    if (zIndex !== undefined) {
-      const markerElement = marker.getElement()
-      if (markerElement) {
-        markerElement.style.zIndex = String(zIndex)
-      }
-    }
-
-    if (draggable && dragOptions) {
-      const el = marker.getElement()
-      if (el) {
-        el.style.cursor = 'move'
-      }
-      if (dragOptions.onDrag) {
-        marker.on('drag', () => {
-          const pos = marker.getLngLat()
-          dragOptions.onDrag!({ lng: pos.lng, lat: pos.lat })
-        })
-      }
-      marker.on('dragend', () => {
-        const pos = marker.getLngLat()
-        dragOptions.onDragEnd({ lng: pos.lng, lat: pos.lat })
-      })
-    }
-
-    this.markers.set(id, marker)
   }
 
   // Note: Waypoint markers are handled by base MapStrategy class

@@ -27,17 +27,16 @@ import {
   INSERT_THRESHOLD_PX,
   VERTEX_NEAR_PX,
 } from '@/lib/measure/measure'
+import { annotationFeature } from '@/lib/canvas/annotation-features'
 import {
-  annotationFeature,
   annotationMidpoints,
   annotationNodes,
-  annotationStyle,
-  DEFAULT_ANNOTATION_COLOR,
   insertNode,
   moveNode,
   removeNode,
   type AnnotationNode,
-} from '@/lib/canvas/canvas-annotations'
+} from '@/lib/canvas/annotation-nodes'
+import { annotationStyle, DEFAULT_ANNOTATION_COLOR } from '@/lib/canvas/annotation-style'
 import { themeColorToHex } from '@/lib/color/theme-color'
 
 /**

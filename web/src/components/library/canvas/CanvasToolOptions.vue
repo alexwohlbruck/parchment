@@ -30,7 +30,7 @@ import {
   FootprintsIcon,
   TrainIcon,
 } from 'lucide-vue-next'
-import { annotationStyle } from '@/lib/canvas/canvas-annotations'
+import { annotationStyle } from '@/lib/canvas/annotation-style'
 import {
   hasStyleOption,
   percentLabel,

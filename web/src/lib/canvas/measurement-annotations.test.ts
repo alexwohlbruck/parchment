@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { IsochroneBand } from '@/lib/directions/isochrone'
 import { pathLengthMeters, polygonAreaSquareMeters } from '@/lib/measure/measure'
-import { annotationMeasurement } from './canvas-annotations'
+import { annotationMeasurement } from './annotation-metrics'
 import {
   isochroneAnnotations,
   measureAnnotation,

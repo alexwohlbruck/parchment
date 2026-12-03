@@ -47,12 +47,8 @@ import {
 } from '@/lib/layers/saved-places-features'
 import { ensureIconImages } from '@/lib/map/images/map-icon-images'
 import { resolveSpecBounds } from '@/services/layers/layer-bounds.service'
-import {
-  annotationIconSpecs,
-  annotationMarkerSpecs,
-  annotationsCollection,
-  annotationStyle,
-} from '@/lib/canvas/canvas-annotations'
+import { annotationIconSpecs, annotationMarkerSpecs, annotationStyle } from '@/lib/canvas/annotation-style'
+import { annotationsCollection } from '@/lib/canvas/annotation-features'
 import {
   ensureMarkerImages,
   markerLayers,

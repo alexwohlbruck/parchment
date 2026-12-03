@@ -39,7 +39,7 @@ import { useMapPoiClickSuppression } from '@/composables/map/useMapPoiClickSuppr
 import type { CanvasMapSettings } from '@/types/canvas.types'
 import CanvasContextMenu from '@/components/library/canvas/CanvasContextMenu.vue'
 import { useDrawOverlay } from '@/composables/canvas/useDrawOverlay'
-import { annotationFeature } from '@/lib/canvas/canvas-annotations'
+import { annotationFeature } from '@/lib/canvas/annotation-features'
 import { splitAnnotations } from '@/lib/canvas/canvas-geo'
 import { useRoutesService } from '@/services/library/routes.service'
 import DetailPanelLayout from '@/components/sheet/layouts/DetailPanelLayout.vue'

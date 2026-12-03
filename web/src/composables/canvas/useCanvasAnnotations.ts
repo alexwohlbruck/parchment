@@ -32,18 +32,15 @@ import type {
   CanvasAnnotation,
   CanvasTool,
 } from '@/types/canvas.types'
+import { annotationFeature, guideFeature } from '@/lib/canvas/annotation-features'
 import {
-  annotationFeature,
-  annotationStyle,
-  constrainPosition,
-  smoothStroke,
   createAnnotation,
-  guideFeature,
   isComplete,
   TOOL_AUTOCOMPLETES,
   TOOL_MINIMUM,
-  DEFAULT_ANNOTATION_COLOR,
-} from '@/lib/canvas/canvas-annotations'
+} from '@/lib/canvas/annotation-tools'
+import { constrainPosition, smoothStroke } from '@/lib/canvas/annotation-geometry'
+import { annotationStyle, DEFAULT_ANNOTATION_COLOR } from '@/lib/canvas/annotation-style'
 import { drawStylePatch, type DrawStyle } from '@/lib/canvas/canvas-draw-style'
 
 /** How close to the first vertex closing a shape starts to pull, in pixels. */

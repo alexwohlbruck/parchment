@@ -44,12 +44,8 @@ import {
   Trash2Icon,
   WaypointsIcon,
 } from 'lucide-vue-next'
-import {
-  annotationMeasurement,
-  annotationMetrics,
-  DEFAULT_ANNOTATION_COLOR,
-  DEFAULT_LABEL_POSITION,
-} from '@/lib/canvas/canvas-annotations'
+import { annotationMeasurement, annotationMetrics } from '@/lib/canvas/annotation-metrics'
+import { DEFAULT_ANNOTATION_COLOR, DEFAULT_LABEL_POSITION } from '@/lib/canvas/annotation-style'
 import { themeColorToHex } from '@/lib/color/theme-color'
 import {
   ANNOTATION_LABEL_POSITIONS,

@@ -7,12 +7,9 @@
  */
 
 import type { Feature, FeatureCollection, Geometry, Position } from 'geojson'
-import {
-  DEFAULT_ANNOTATION_COLOR,
-  TOOL_MINIMUM,
-  annotationFeature,
-  annotationStyle,
-} from '@/lib/canvas/canvas-annotations'
+import { DEFAULT_ANNOTATION_COLOR, annotationStyle } from '@/lib/canvas/annotation-style'
+import { TOOL_MINIMUM } from '@/lib/canvas/annotation-tools'
+import { annotationFeature } from '@/lib/canvas/annotation-features'
 import { newCanvasId } from '@/lib/canvas/canvas-body'
 import { type AnnotationTool, type CanvasAnnotation, type CanvasBody } from '@/types/canvas.types'
 

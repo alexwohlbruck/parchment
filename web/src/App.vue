@@ -51,7 +51,6 @@ import { useHistoryStore } from '@/stores/history.store'
 import { useOfflineStore } from '@/stores/offline.store'
 import DialogHost from '@/components/shell/DialogHost.vue'
 import HotkeysMenu from '@/components/command/HotkeysMenu.vue'
-import ImpersonationBanner from '@/components/admin/ImpersonationBanner.vue'
 import OnboardingDialog from '@/components/onboarding/OnboardingDialog.vue'
 import KeyRestoreDialog from '@/components/identity/KeyRestoreDialog.vue'
 import { Toaster } from '@/components/ui/sonner'
@@ -119,6 +118,10 @@ useHotkeys([
   // What Windows reaches for, and harmless everywhere else.
   { ...undoKeys, key: ['mod', 'y'], handler: historyStore.redoKey },
 ])
+
+const ImpersonationBanner = isDev
+  ? defineAsyncComponent(() => import('@/components/admin/ImpersonationBanner.vue'))
+  : null
 
 // TEMPORARY: the building-lighting tuner, as a panel over the map. Opened from
 // Settings → Developer, which is a dialog that covers the very thing being
@@ -349,7 +352,7 @@ function setNavTransitioning(value: boolean) {
   <SyncQueueDialog v-if="authStore.me" />
   <HotkeysMenu />
   <DialogHost></DialogHost>
-  <ImpersonationBanner v-if="isDev" />
+  <component :is="ImpersonationBanner" v-if="isDev" />
   <component :is="BuildingShadePopover" v-if="shadePopoverOpen" />
   <OnboardingDialog
     v-if="authStore.needsOnboarding || onboardingFinishing"

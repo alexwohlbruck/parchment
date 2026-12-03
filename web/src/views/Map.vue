@@ -52,6 +52,7 @@ const route = useRoute()
 const router = useRouter()
 const { isMobileScreen } = useResponsive()
 const appStore = useAppStore()
+const isDev = import.meta.env.DEV
 const mapService = useMapService()
 const layersStore = useLayersStore()
 const { layers } = storeToRefs(layersStore)
@@ -396,7 +397,7 @@ defineExpose({
 <template>
   <!-- Debug overlay for obstructing components -->
   <div
-    v-if="appStore.debugObstructingComponents"
+    v-if="isDev && appStore.debugObstructingComponents"
     class="fixed inset-0 pointer-events-none z-[100]"
   >
     <!-- Show map UI area -->

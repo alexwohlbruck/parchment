@@ -128,7 +128,8 @@ function e2eeLocationBroadcastComposable() {
 
     geolocation.resume()
 
-    stopLocationWatch = watch(
+    const release = geolocation.keepInBackground()
+    const stopWatch = watch(
       geolocation.coords,
       (coords) => {
         if (coords.latitude === Infinity) return
@@ -146,6 +147,10 @@ function e2eeLocationBroadcastComposable() {
       },
       { immediate: true },
     )
+    stopLocationWatch = () => {
+      stopWatch()
+      release()
+    }
   }
 
   function startHeartbeat() {

@@ -16,7 +16,7 @@ import type { FlavorId } from '@/lib/map-style/build'
 import { addImageDrawer } from '@/lib/map/missing-images'
 import { clearedBuildings, focusedVenue, replacedFixtures, replacedPlaces, shownInside, unitedIds, venueLevel, type FloorRequest, type IndoorFocus } from '@/lib/indoor/indoor-venue'
 import { INDOOR_FIXTURES_STATE } from '@/lib/map-style/fixture-layers'
-import { onViewSettled } from '@/lib/map/view-settled'
+import { followPaced, onViewSettled } from '@/lib/map/view-settled'
 
 export function attachIndoor(
   map: any,
@@ -120,8 +120,9 @@ export function attachIndoor(
   const schedule = () => {
     if (!queued) queued = window.setTimeout(update, 120)
   }
+  const tilesChanged = followPaced(map, schedule)
   const onSourceData = (e: any) => {
-    if (e.sourceId === INDOOR_SOURCE && e.tile) schedule()
+    if (e.sourceId === INDOOR_SOURCE && e.tile) tilesChanged()
   }
   const onStyleLoad = () => {
     focus = null

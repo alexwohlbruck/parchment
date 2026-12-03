@@ -4,6 +4,13 @@ import { metersPerPixel } from './camera-framing'
 export const MIN_FRAME_MS = 16
 /** Sliding straight on, it never needs more than 30 fps. */
 export const MIN_PAN_FRAME_MS = 33
+/** With the next turn this many seconds off or more, the map is only scrolling straight on. */
+export const CRUISE_SECONDS = 20
+/** Cruising, the view steps twice as far between frames, at no more than 10 fps. */
+const CRUISE_STEP_GAIN = 2
+export const MIN_CRUISE_FRAME_MS = 100
+/** Edge swing above this, px/s, is a camera still settling, which wants every frame it can get. */
+const CRUISE_SWING_PX_PER_SEC = 4
 /** Moving, however slowly, the map still steps at least this often. */
 export const MAX_MOVING_FRAME_MS = 500
 /** At a standstill: enough to keep the puck and labels current. */
@@ -39,11 +46,14 @@ export function screenSpeed(motion: CameraMotion): { pan: number; swing: number 
   }
 }
 
-/** The frame interval that moves the view by about `stepPx` a frame. */
-export function frameIntervalFor(motion: CameraMotion, stepPx: number): number {
+/** The frame interval that moves the view by about `stepPx` a frame; coarser while `cruising` between turns. */
+export function frameIntervalFor(motion: CameraMotion, stepPx: number, cruising = false): number {
   const { pan, swing } = screenSpeed(motion)
   const pxPerSec = pan + swing
   if (pxPerSec < STILL_PX_PER_SEC) return STILL_FRAME_MS
-  const floor = swing > pan ? MIN_FRAME_MS : MIN_PAN_FRAME_MS
-  return Math.min(MAX_MOVING_FRAME_MS, Math.max(floor, (1000 * stepPx) / pxPerSec))
+  if (swing > pan) return Math.min(MAX_MOVING_FRAME_MS, Math.max(MIN_FRAME_MS, (1000 * stepPx) / pxPerSec))
+  const calm = cruising && swing < CRUISE_SWING_PX_PER_SEC
+  const floor = calm ? MIN_CRUISE_FRAME_MS : MIN_PAN_FRAME_MS
+  const step = calm ? stepPx * CRUISE_STEP_GAIN : stepPx
+  return Math.min(MAX_MOVING_FRAME_MS, Math.max(floor, (1000 * step) / pxPerSec))
 }

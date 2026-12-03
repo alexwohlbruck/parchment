@@ -43,7 +43,7 @@ import { bindSun, lightAbout, SUN_SHADOW_GLSL, SUN_SHADOW_UNIFORMS, type SunFram
 import { liveBuildingShade } from '@/lib/map/building-shade'
 import { billboardScale, bindLights, groundShare, LAMP_LIGHT_GLSL, LAMP_LIGHT_UNIFORMS, LightPools, type GroundLights } from '@/lib/map/lamp-light'
 import { LazyProgram, type Uniforms } from '@/lib/map/rendering/gl-program'
-import { onViewSettled } from '@/lib/map/view-settled'
+import { followPaced, isFollowing, onViewSettled } from '@/lib/map/view-settled'
 
 /** The suffix `build-3d-objects.mjs` puts on every cheap variant. */
 export const FAR_SUFFIX = '-far'
@@ -80,6 +80,9 @@ const SETTLE = 80
 /** Fewest milliseconds between gathers while the camera is still moving. */
 const MOVING_GATHER = 350
 const AT_MOST = 300
+/** A followed view regathers once it is within this share of its span of the gathered edge, or has zoomed this far. */
+const FOLLOW_MARGIN = 0.1
+const FOLLOW_ZOOM_SLACK = 0.25
 
 /** Longest a gather holds the main thread before yielding to a frame, in milliseconds: a fraction of a frame while moving, half of one at rest, where plants may still be growing in. */
 const SLICE = 3
@@ -640,6 +643,8 @@ export class ObjectLayer {
   private origin: [number, number, number] = [0, 0, 0]
   /** Zoom the current `placed` was gathered at; a change re-runs the gate. */
   private gatheredZoom = NaN
+  /** The padded view the last gather covered: west, south, east, north. */
+  private gatheredArea: [number, number, number, number] | null = null
   private gatheredAt = 0
   private needsGather = true
   private needsArrange = true
@@ -829,13 +834,14 @@ export class ObjectLayer {
     // unfiltered handler rebuilt the whole scene several times a second for
     // events that could not possibly have changed a tree.
     const ours = new Set(this.specs.map(s => s.source))
+    const tilesChanged = followPaced(map, () => this.map && this.invalidate(true))
     this.onSourceData = event => {
-      if (!event?.sourceId || ours.has(event.sourceId)) this.invalidate(true)
+      if (!event?.sourceId || ours.has(event.sourceId)) tilesChanged()
     }
     // Panning does not change which objects exist, only which of them are far
     // enough away to draw cheaply — so it asks for the cheap half of the work.
     const followsView = this.specs.some(s => s.followsView)
-    this.onMoveEnd = () => this.invalidate(followsView || this.map.getZoom() !== this.gatheredZoom)
+    this.onMoveEnd = () => this.invalidate(isFollowing(map) ? this.outgrown() : followsView || this.map.getZoom() !== this.gatheredZoom)
     map.on('sourcedata', this.onSourceData)
     this.stopSettled = onViewSettled(map, this.onMoveEnd)
     this.onMoveStart = () => {
@@ -849,6 +855,22 @@ export class ObjectLayer {
     // the setting on mid-session is the common case — and neither event would
     // fire again on their own.
     this.invalidate(true)
+  }
+
+  /**
+   * Whether a followed view has left what the last gather covered. A following camera drifts and breathes
+   * every frame, and gathering for each second of that re-stands the same objects.
+   */
+  private outgrown(): boolean {
+    const area = this.gatheredArea
+    const bounds = this.map.getBounds?.()
+    if (!area || !bounds) return true
+    if (Math.abs(this.map.getZoom() - this.gatheredZoom) >= FOLLOW_ZOOM_SLACK) return true
+    const margin = Math.max(bounds.getEast() - bounds.getWest(), bounds.getNorth() - bounds.getSouth()) * FOLLOW_MARGIN
+    return (
+      bounds.getWest() - margin < area[0] || bounds.getSouth() - margin < area[1] ||
+      bounds.getEast() + margin > area[2] || bounds.getNorth() + margin > area[3]
+    )
   }
 
   /**
@@ -1016,6 +1038,7 @@ export class ObjectLayer {
     const inView = (lng: number, lat: number) =>
       !bounds ||
       (lng >= bounds.getWest() - pad && lng <= bounds.getEast() + pad && lat >= bounds.getSouth() - pad && lat <= bounds.getNorth() + pad)
+    this.gatheredArea = bounds ? [bounds.getWest() - pad, bounds.getSouth() - pad, bounds.getEast() + pad, bounds.getNorth() + pad] : null
     const outOfRange = new Set<Births>()
     for (const spec of this.specs) {
       const births = spec.grows ? this.birthsOf(spec) : undefined

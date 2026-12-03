@@ -10,7 +10,7 @@
  */
 
 import { computed, ref, shallowRef, watch } from 'vue'
-import { createSharedComposable } from '@vueuse/core'
+import { createSharedComposable, useDocumentVisibility } from '@vueuse/core'
 import type { LngLat } from '@/types/map.types'
 import { usePowerStore } from '@/stores/power.store'
 import { guidanceEngine } from '@/services/guidance/guidance-engine.service'
@@ -114,15 +114,35 @@ function geolocationService() {
    */
   let held = false
   let wanted = false
+  const visibility = useDocumentVisibility()
+  const backgroundUsers = ref(0)
+  const idleInBackground = computed(
+    () => visibility.value === 'hidden' && backgroundUsers.value === 0 && !guidanceEngine.active.value,
+  )
 
   function startTracking() {
     wanted = true
-    if (!held) resume()
+    if (!held && !idleInBackground.value) resume()
   }
 
   function hold(value: boolean) {
     held = value
-    if (!held && wanted) resume()
+    if (!held && wanted && !idleInBackground.value) resume()
+  }
+
+  watch(idleInBackground, idle => {
+    if (idle) pause()
+    else if (wanted && !held) resume()
+  })
+
+  /** Keeps fixes coming while the app is hidden, until the returned function is called. */
+  function keepInBackground(): () => void {
+    backgroundUsers.value++
+    let released = false
+    return () => {
+      if (!released) backgroundUsers.value--
+      released = true
+    }
   }
 
   return {
@@ -136,6 +156,7 @@ function geolocationService() {
     accuracy,
     heading,
     resume: startTracking,
+    keepInBackground,
     pause,
     hold,
   }

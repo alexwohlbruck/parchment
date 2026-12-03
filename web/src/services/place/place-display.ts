@@ -197,24 +197,16 @@ export function recentPlaceToDisplay(
   entry: RecentPlaceEntry,
   { isDark }: Pick<PlaceDisplayOptions, 'isDark'>,
 ): PlaceDisplay {
-  return {
+  return makePlaceDisplay({
     id: entry.id,
     title: entry.title,
     icon: entry.icon || 'MapPin',
     iconPack: entry.iconPack ?? 'lucide',
     customColor: getCategoryColor(entry.category ?? 'default', isDark),
-    imageUrl: null,
     bullet: entry.bullet,
-    placeType: null,
     address: entry.subtitle ?? null,
-    summary: null,
-    phone: null,
-    rating: null,
-    reviewCount: null,
-    openState: null,
-    hoursText: null,
     route: getPlaceRoute(entry.id),
-  }
+  })
 }
 
 /**
@@ -380,21 +372,14 @@ export function waypointToDisplay(
 export function bookmarkToDisplay(bookmark: Bookmark): PlaceDisplay {
   const chip = frequentChipMeta(bookmark)
 
-  return {
+  return makePlaceDisplay({
     id: bookmark.id,
     title: bookmark.name,
     icon: chip.icon,
     iconPack: chip.iconPack,
     color: chip.color,
-    imageUrl: null,
     placeType: bookmark.frequentType ? capitalize(bookmark.frequentType) : null,
     address: bookmark.address ?? null,
-    summary: null,
-    phone: null,
-    rating: null,
-    reviewCount: null,
-    openState: null,
-    hoursText: null,
     route: getPlaceRouteFromExternalIds(bookmark.externalIds) ?? null,
-  }
+  })
 }

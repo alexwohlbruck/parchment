@@ -21,7 +21,6 @@ import { grantsLocalAccess, writableCollectionIds } from './collection-access.se
 
 // Automatically generate select fields with geometry conversion - no manual field listing needed!
 const bookmarkSelectFields = createSelectFieldsWithGeometry(bookmarks)
-const bookmarkReturningFields = bookmarkSelectFields
 
 export async function getBookmarkById(id: string, userId: string) {
   const result = await db
@@ -52,7 +51,7 @@ async function createBookmarkInternal(
       frequentType: params.frequentType,
       userId: params.userId,
     })
-    .returning(bookmarkReturningFields)
+    .returning(bookmarkSelectFields)
 
   return inserted as Bookmark
 }
@@ -79,10 +78,7 @@ export async function createBookmark(
     )
 
     await db.insert(bookmarksCollections).values(relations)
-    await db
-      .update(collections)
-      .set({ updatedAt: new Date() })
-      .where(inArray(collections.id, collectionIds))
+    await touchCollections(collectionIds)
   }
 
   // Fan out to everyone who can see any of the target collections. The
@@ -135,7 +131,7 @@ async function updateBookmarkInternal(
     .update(bookmarks)
     .set(updateData)
     .where(and(eq(bookmarks.id, id), eq(bookmarks.userId, userId)))
-    .returning(bookmarkReturningFields)
+    .returning(bookmarkSelectFields)
 
   return updated as Bookmark
 }
@@ -148,6 +144,21 @@ async function collectionOwnerIds(collectionIds: string[]): Promise<Set<string>>
     .from(collections)
     .where(inArray(collections.id, collectionIds))
   return new Set(rows.map((r) => r.userId))
+}
+
+async function touchCollections(collectionIds: string[]): Promise<void> {
+  await db
+    .update(collections)
+    .set({ updatedAt: new Date() })
+    .where(inArray(collections.id, collectionIds))
+}
+
+async function remainingLinkCount(bookmarkId: string): Promise<number> {
+  const [row] = await db
+    .select({ value: count() })
+    .from(bookmarksCollections)
+    .where(eq(bookmarksCollections.bookmarkId, bookmarkId))
+  return row.value
 }
 
 async function linkedCollectionIds(bookmarkId: string): Promise<string[]> {
@@ -236,10 +247,7 @@ export async function updateBookmark(
             inArray(bookmarksCollections.collectionId, collectionsToRemove),
           ),
         )
-      await db
-        .update(collections)
-        .set({ updatedAt: new Date() })
-        .where(inArray(collections.id, collectionsToRemove))
+      await touchCollections(collectionsToRemove)
     }
 
     if (collectionsToAdd.length > 0) {
@@ -251,19 +259,11 @@ export async function updateBookmark(
         }),
       )
       await db.insert(bookmarksCollections).values(newRelations)
-      await db
-        .update(collections)
-        .set({ updatedAt: new Date() })
-        .where(inArray(collections.id, collectionsToAdd))
+      await touchCollections(collectionsToAdd)
     }
 
     if (collectionsToRemove.length > 0 && membership.owns) {
-      const remainingCollectionsCount = await db
-        .select({ value: count() })
-        .from(bookmarksCollections)
-        .where(eq(bookmarksCollections.bookmarkId, bookmarkId))
-
-      if (remainingCollectionsCount[0].value === 0) {
+      if ((await remainingLinkCount(bookmarkId)) === 0) {
         // Bookmark is orphaned — delete the row directly and emit
         // `bookmark:deleted` with the pre-delete collection set.
         //
@@ -351,10 +351,7 @@ export async function removeBookmarkFromCollections(
 
   if (deletedCount > 0) {
     // Update `updatedAt` for collections from which bookmark was removed
-    await db
-      .update(collections)
-      .set({ updatedAt: new Date() })
-      .where(inArray(collections.id, collectionIds))
+    await touchCollections(collectionIds)
 
     // Notify removed-collection recipients so their view drops the row.
     await emit.bookmarkAcrossCollections(
@@ -364,12 +361,7 @@ export async function removeBookmarkFromCollections(
     )
 
     // Check if the bookmark is now orphaned
-    const remainingCollectionsCount = await db
-      .select({ value: count() })
-      .from(bookmarksCollections)
-      .where(eq(bookmarksCollections.bookmarkId, bookmarkId))
-
-    if (remainingCollectionsCount[0].value === 0) {
+    if ((await remainingLinkCount(bookmarkId)) === 0) {
       // Bookmark is orphaned. Delete the row directly and emit
       // `bookmark:deleted` with the collection set it *was* in (just
       // deleted above). Going through `unbookmark(...)` would snapshot
@@ -478,12 +470,7 @@ export async function findBookmarkByExternalIds(
   }
 
   // Find associated collection IDs
-  const collectionLinks = await db
-    .select({ collectionId: bookmarksCollections.collectionId })
-    .from(bookmarksCollections)
-    .where(eq(bookmarksCollections.bookmarkId, foundBookmark.id))
-
-  const collectionIds = collectionLinks.map((link) => link.collectionId)
+  const collectionIds = await linkedCollectionIds(foundBookmark.id)
 
   return {
     bookmark: foundBookmark as Bookmark,

@@ -1,3 +1,8 @@
+import { closestNamesake } from '../../lib/web-place/namesake'
+import { addressMatch, geocodedAddress } from '../../lib/web-place/address-geocode'
+import { parseJson, parseModelBusiness } from '../../lib/web-place/model-reply'
+import { inArea, userAddress } from '../../lib/web-place/user-address'
+import { siteName } from '../../lib/web-place/site-name'
 import axios from 'axios'
 import sharp from 'sharp'
 import { createHash } from 'node:crypto'
@@ -14,9 +19,6 @@ import { addressImages } from '../../lib/web-place/site-images'
 import {
   businessPresetIds,
   checkClaims,
-  isBusinessPreset,
-  isOsmHours,
-  onPage,
   presetFieldSpecs,
   type Claim,
   type FieldSpec,
@@ -30,12 +32,9 @@ import {
   siteLinks,
   siteNames,
   sameName,
-  nameMatch,
-  normalizeName,
   typedName,
 } from '../../lib/web-place/site-page'
 import { OverpassAdapter } from '../integrations/overpass/overpass-adapter'
-import { getPlaceOsmTags, isSignpost } from '../../lib/place/place-tags'
 import { isVacantAddress, replacementTags, sameAddress } from '../../lib/web-place/address-match'
 import { forwardGeocode, reverseGeocode } from '../search/geocoding.service'
 import { lookupPlacesByNameAndLocation } from '../place/place.service'
@@ -52,7 +51,6 @@ const MAX_DISTANCE_KM = 60
 const SAME_PLACE_M = 300
 /** How far from the geocoded point an element with the same address can be. */
 const SAME_ADDRESS_M = 60
-const SITE_GEO_SLACK_KM = 2
 const FETCH_TIMEOUT_MS = 8000
 const MAX_REDIRECTS = 4
 const MAX_CONTACT_PAGES = 2
@@ -232,50 +230,6 @@ interface Page {
 
 const ADDRESS_FROM = { image: 'from a photo on its website', you: 'the address you gave' } as const
 
-/** "215 Union St, Brooklyn, NY 11231" as the site's address shape. */
-export function userAddress(line: string): NonNullable<SiteBusiness['address']> {
-  const [street, ...rest] = line.split(',').map((part) => part.trim()).filter(Boolean)
-  const postcode = rest.find((part) => /^\d{5}(?:-\d{4})?$/.test(part))
-  const region = rest.find((part) => /^[A-Z]{2}(?:\s+\d{5})?$/.test(part))
-  return {
-    street,
-    locality: rest.find((part) => part !== postcode && part !== region),
-    region: region?.slice(0, 2),
-    postalCode: postcode ?? region?.match(/\d{5}/)?.[0],
-  }
-}
-
-/**
- * The site's fullest spelling of its name, over the spelling a search was typed with:
- * "Boogie Lab Bakery & Bistro" for "Boogie Lab", in its own case rather than its logo's capitals.
- */
-export function siteName(names: string[], read: string, typed: string): string {
-  const named = names.find((candidate) => sameName(candidate, read) || typedName(typed, candidate))
-  if (!named) return signCase(read)
-  const base = normalizeName(named)
-  const fuller = names.filter((candidate) => {
-    const name = normalizeName(candidate)
-    // A longer name, not a description: "Bakery & Bistro" after "Boogie Lab", never "coffee cup".
-    return name === base || (name.startsWith(`${base} `) && /^[\p{Lu}\d&+]/u.test(candidate.slice(named.length).trim()))
-  })
-  const longest = Math.max(...fuller.map((candidate) => normalizeName(candidate).length))
-  const [best] = fuller
-    .filter((candidate) => normalizeName(candidate).length === longest)
-    .sort((a, b) => capitalWords(a) - capitalWords(b))
-  return signCase(best)
-}
-
-function capitalWords(name: string): number {
-  return name.split(/\s+/).filter((word) => /\p{L}{2}/u.test(word) && word === word.toUpperCase()).length
-}
-
-/** "SUPERIORITY BURGER" as "Superiority Burger"; a short acronym like "SEY" or "NYC" stays. */
-function signCase(name: string): string {
-  const words = name.split(/\s+/).filter((word) => /\p{L}/u.test(word))
-  const shouting = words.length && capitalWords(name) === words.length && words.some((word) => word.length > 3)
-  return shouting ? titleCase(name) : name
-}
-
 /** The site's own description of the business: its JSON-LD, else what the model reads off its pages. */
 /** A place for the business as read so far, placed only once its address is. */
 function draftPlace(business: SiteBusiness, url: string, center: LatLng | undefined, options: WebPlaceOptions): PlaceDraft {
@@ -401,15 +355,6 @@ async function readWithModel(text: string, query: string, { model, near, signal 
   return parseModelBusiness(message.content ?? '', text)
 }
 
-/** True when the location read is in the area the search names after a comma, "Joe Coffee, Upper West Side". */
-export function inArea(business: SiteBusiness, query: string): boolean {
-  if (!business.address?.street || !splitStreet(business.address.street)['addr:housenumber']) return false
-  const area = normalizeName(query.split(',').slice(1).join(' '))
-  if (!area) return true
-  const where = ` ${normalizeName([business.branch, business.address.street, business.address.locality, business.address.region].join(' '))} `
-  return area.split(' ').every((word) => where.includes(` ${word} `))
-}
-
 const BRANCH_BRIEF = `These are the links on a business's website. Reply with only the URL of the page for the one location being looked for: the one in the area the search names, else the nearest to where it was searched. Reply NONE if no link is a single location's own page.`
 
 /** The page of the one location the search names, when the pages read so far only list the locations. */
@@ -527,67 +472,6 @@ function pagesText(pages: Page[]): string {
   return pages.map((page) => `${page.url}\n${pageText(page.html)}`).join('\n\n---\n\n')
 }
 
-function parseJson(reply: string): Record<string, unknown> | null {
-  try {
-    const data = JSON.parse(reply.slice(reply.indexOf('{'), reply.lastIndexOf('}') + 1))
-    return data && typeof data === 'object' && !Array.isArray(data) ? data : null
-  } catch {
-    return null
-  }
-}
-
-/** The business the model read, keeping only what the page text bears out. */
-export function parseModelBusiness(reply: string, text: string): SiteBusiness | null {
-  const data = parseJson(reply)
-  if (!data) return null
-  const value = (key: string) =>
-    typeof data[key] === 'string' && (data[key] as string).trim() ? (data[key] as string).trim() : undefined
-  const stated = (key: string) => {
-    const found = value(key)
-    return found && onPage(found, text) ? found : undefined
-  }
-  const name = stated('name')
-  if (!name) return null
-  const read = value('street')
-  const street = read && streetOnPage(read, text) ? read : undefined
-  const preset = value('preset')
-  const hours = value('opening_hours')
-  const hoursQuote = value('hours_quote')
-  const phone = value('phone')
-  const country = value('country')
-  return {
-    name,
-    types: [],
-    preset: preset && isBusinessPreset(preset) ? preset : undefined,
-    address: {
-      street,
-      locality: stated('city'),
-      region: stated('region'),
-      postalCode: stated('postcode'),
-      country: country && /^[A-Z]{2}$/i.test(country) ? country.toUpperCase() : undefined,
-    },
-    phone: phone && digitsOnPage(phone, text) ? phone : undefined,
-    email: stated('email'),
-    openingHours: hours && hoursQuote && onPage(hoursQuote, text) && isOsmHours(hours) ? hours : undefined,
-    closed: data.closed === true,
-    ...(data.opens_soon === true && { opensSoon: true }),
-    ...(stated('branch') && { branch: stated('branch') }),
-  }
-}
-
-/** The house number and street name both appear, however the page abbreviates "Street". */
-function streetOnPage(street: string, text: string): boolean {
-  if (onPage(street, text)) return true
-  const { 'addr:housenumber': number, 'addr:street': name } = splitStreet(street.split(',')[0].trim())
-  const word = name?.split(' ')[0]
-  return !!number && !!word && onPage(`${number} ${word}`, text)
-}
-
-function digitsOnPage(phone: string, text: string): boolean {
-  const digits = phone.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '')
-  return digits.length >= 7 && text.replace(/\D/g, '').includes(digits)
-}
-
 const FIELD_HINTS: Record<string, string> = {
   multiCombo: 'each value becomes <key><value>=yes, several separated by ;',
   semiCombo: 'several separated by ;',
@@ -667,56 +551,6 @@ async function geocodeAddress(business: SiteBusiness, near: LatLng): Promise<{ c
   }
 }
 
-/** The geocoded result for the business's own house on its own street, which site-authored coordinates often miss. */
-export function addressMatch(results: Place[], business: SiteBusiness): Place | undefined {
-  const street = business.address?.street
-  if (!street) return undefined
-  const match = results.find((place) =>
-    [place.address?.value?.street1, place.name?.value].some((text) => text && sameAddress(splitStreet(text.trim()), street)),
-  )
-  const center = match?.geometry?.value?.center
-  if (!center) return undefined
-  const { geo } = business
-  if (geo && distance([geo.lng, geo.lat], [center.lng, center.lat], { units: 'kilometers' }) > SITE_GEO_SLACK_KM) {
-    return undefined
-  }
-  return match
-}
-
-/** The address as the geocoder spells the matched house, e.g. "215 UNION ST" off a logo as "215 Union Street". */
-export function geocodedAddress(address: SiteBusiness['address'], match: Place): SiteBusiness['address'] {
-  const found = match.address?.value
-  const street = found?.street1 ?? match.name?.value
-  if (!street || !splitStreet(street)['addr:housenumber']) return address
-  const unit = address?.street?.split(',').slice(1).map((part) => part.trim()).filter(Boolean) ?? []
-  return {
-    ...address,
-    street: [siteCasing(street, address?.street ?? ''), ...unit].join(', '),
-    // The site's own city: New York's geocoder says "New York" where OSM writes "Brooklyn".
-    locality: address?.locality ? titleCase(address.locality) : found?.locality,
-    region: found?.region ?? address?.region,
-    postalCode: found?.postalCode ?? address?.postalCode,
-  }
-}
-
-/** The geocoder's "Mcdonald Avenue" with the site's "McDonald", where the site writes the word in mixed case. */
-function siteCasing(street: string, site: string): string {
-  const own = new Map(
-    site
-      .split(/[\s,]+/)
-      .filter((word) => word !== word.toUpperCase() && word !== word.toLowerCase())
-      .map((word) => [word.toLowerCase(), word]),
-  )
-  return street.replace(/\p{L}+/gu, (word) => own.get(word.toLowerCase()) ?? word)
-}
-
-/** "BROOKLYN" as "Brooklyn"; anything already in mixed case stays as written. */
-function titleCase(text: string): string {
-  return text === text.toUpperCase()
-    ? text.toLowerCase().replace(/(^|[\s\-/])(\p{L})/gu, (_, before, letter) => before + letter.toUpperCase())
-    : text
-}
-
 /** A node or way at the business's address with no business on it now, nodes first, then nearest. */
 async function vacantAddress(business: SiteBusiness, center: LatLng): Promise<VacantElement | undefined> {
   const street = business.address?.street
@@ -758,34 +592,6 @@ export async function mappedNamesake(name: string, center: LatLng, options: WebP
     signal: options.signal,
   })
   return closestNamesake(results, name, center, SAME_PLACE_M)
-}
-
-/**
- * The place named `name` within `maxMeters`. Exact names beat prefixed ones,
- * mapped places beat other sources (allowed only with `anySource`), the place
- * itself beats a board or stop named after it, and then the closest wins.
- */
-export function closestNamesake(
-  places: Place[],
-  name: string,
-  center: LatLng,
-  maxMeters: number,
-  { anySource = false }: { anySource?: boolean } = {},
-): Place | undefined {
-  const ranked = places.flatMap((place) => {
-    const at = place.geometry?.value?.center
-    const match = place.name.value ? nameMatch(place.name.value, name) : null
-    const mapped = Boolean(place.externalIds?.[SOURCE.OSM])
-    if (!match || !at || (!mapped && !anySource)) return []
-    const meters = distance([center.lng, center.lat], [at.lng, at.lat], { units: 'meters' })
-    const rank = [match === 'exact' ? 0 : 1, mapped ? 0 : 1, isSignpost(getPlaceOsmTags(place)) ? 1 : 0]
-    return meters <= maxMeters ? [{ place, rank, meters }] : []
-  })
-  const byRank = (a: number[], b: number[]) => a.findIndex((value, i) => value !== b[i])
-  return ranked.sort((a, b) => {
-    const i = byRank(a.rank, b.rank)
-    return i >= 0 ? a.rank[i] - b.rank[i] : a.meters - b.meters
-  })[0]?.place
 }
 
 function siteRoot(url: string): string {

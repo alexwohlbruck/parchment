@@ -1,6 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 import type { Place } from '../../types/place.types'
-import { addressMatch, closestNamesake, geocodedAddress, inArea, parseModelBusiness, siteName, userAddress, webPlace } from './web-place.service'
+import { webPlace } from './web-place.service'
+import { closestNamesake } from '../../lib/web-place/namesake'
+import { addressMatch, geocodedAddress } from '../../lib/web-place/address-geocode'
+import { parseModelBusiness } from '../../lib/web-place/model-reply'
+import { inArea, userAddress } from '../../lib/web-place/user-address'
+import { siteName } from '../../lib/web-place/site-name'
 
 describe('parseModelBusiness', () => {
   const page = `Moss Café

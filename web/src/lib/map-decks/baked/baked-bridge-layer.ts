@@ -5,7 +5,18 @@ import { ghostBlend } from '@/lib/map/lighting/ghost-blend'
 import { programReady } from '@/lib/map/rendering/gl-program'
 import { bindMesh, deleteMesh, eyeOf, linkMeshProgram, uploadMesh, useMeshProgram, type MeshBuffers } from '../mesh-program'
 import { MeshShadow } from '../mesh-shadow'
-import { mercator, metresPerUnit, standing, TOUCHDOWN, BOX_MIN, underWay, runsWith, parseLine, boundsOf, meets, holds, deckMeshOut, linesOf, type Mesh, type Point, type Bounds } from '../decks'
+import {
+  mercator,
+  metresPerUnit,
+  boundsOf,
+  meets,
+  holds,
+  linesOf,
+} from '@/lib/map-decks/deck-geometry'
+import { standing, underWay, runsWith } from '@/lib/map-decks/deck-surface'
+import { parseLine } from '@/lib/map-decks/deck-tile-parse'
+import { TOUCHDOWN, BOX_MIN, deckMeshOut } from '@/lib/map-decks/deck-mesh'
+import { type Mesh, type Point, type Bounds } from '@/lib/map-decks/deck.types'
 import { translate } from '@/lib/map/rendering/matrix'
 import { HD_FADE } from '@/lib/map-style/road-markings'
 import { liveBuildingShade } from '@/lib/map/lighting/building-shade'

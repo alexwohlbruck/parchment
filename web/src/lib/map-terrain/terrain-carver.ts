@@ -3,7 +3,7 @@
  * owner's set kept apart and carved in rank order, each tile carved once a
  * round, a few a frame. One carver is shared by every layer that carves.
  */
-import type { Bounds } from '@/lib/map-decks/decks'
+import type { Bounds } from '@/lib/map-decks/deck.types'
 import { carveTile, tileUnder, type Elevation, type Footprint } from './footprint-carve'
 import { fillTile, type GroundFill } from './fill'
 

@@ -2,7 +2,7 @@
  * The flat-shaded, sun-lit program decks and tunnels draw with, and the
  * buffers a built mesh is uploaded into.
  */
-import type { Mesh } from './decks'
+import type { Mesh } from './deck.types'
 import { linkProgram, programReady } from '@/lib/map/rendering/gl-program'
 import { MATERIALS } from './baked/mesh-file'
 import { bindOcclusion, bindSun, GROUND_OCCLUSION_GLSL, GROUND_OCCLUSION_UNIFORMS, lightAbout, SUN_SHADOW_GLSL, SUN_SHADOW_UNIFORMS, type GroundOcclusion, type SunFrame } from '@/lib/map/lighting/sun-shadow'

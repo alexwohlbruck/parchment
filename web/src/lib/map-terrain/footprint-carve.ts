@@ -3,7 +3,8 @@
  * ground, paths and paint down each cut's floor, and the ground filled back
  * up over a bore to meet its headwall.
  */
-import { meets, metresPerUnit, type Bounds, type Point } from '@/lib/map-decks/decks'
+import { meets, metresPerUnit } from '@/lib/map-decks/deck-geometry'
+import { type Bounds, type Point } from '@/lib/map-decks/deck.types'
 
 /**
  * A cut carved into the ground: its centreline, the floor along it, and the

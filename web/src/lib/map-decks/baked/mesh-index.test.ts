@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { INDEX_ZOOM, indexTiles, parseIndex } from './mesh-index'
-import { mercator } from '../decks'
+import { mercator } from '@/lib/map-decks/deck-geometry'
 
 describe('deck mesh indexes', () => {
   test('each listed mesh comes with its deck\'s bounds, grown as the detail tiles\' decks are', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { mercator, metresPerUnit } from '@/lib/map-decks/decks'
+import { mercator, metresPerUnit } from '@/lib/map-decks/deck-geometry'
 import { carvedAt } from './footprint-carve'
 import { bedCarving } from './road-beds'
 

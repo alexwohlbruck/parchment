@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { mercator } from './decks'
+import { mercator } from './deck-geometry'
 import { deckFootprints } from './footprints'
 import { deckReach, deckStretches, encodeProfile, raisedLabelFeatures, raisedLabelLayer, raisedTileLabels, ridesBridges, stretchFootprints } from './bridge-labels'
 

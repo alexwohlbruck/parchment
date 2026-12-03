@@ -6,7 +6,7 @@
  * the roof beside it.
  */
 import { footprint, type Footprint } from '@/lib/map-terrain/footprint-carve'
-import type { Chain, DeckSurface } from './decks'
+import type { Chain, DeckSurface } from './deck.types'
 
 /** Metres past the deck's edges the ground stays down before it banks back up, and how far it banks. */
 const SHOULDER = 0.5

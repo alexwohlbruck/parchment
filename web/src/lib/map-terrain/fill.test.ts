@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import type { Point } from '@/lib/map-decks/decks'
+import type { Point } from '@/lib/map-decks/deck.types'
 import { planCoverage } from '@/lib/map-objects/landmarks/landmark-coverage'
 import type { Elevation } from './footprint-carve'
 import { fillAt, fillTile, groundFill } from './fill'

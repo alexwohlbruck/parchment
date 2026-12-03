@@ -10,7 +10,10 @@
  *
  * Pure functions, in Web Mercator units for position and metres for height.
  */
-import { along, mercator, metresPerUnit, outline, parseLine, parseProfile, quad, type Mesh, type Point } from '@/lib/map-decks/decks'
+import { along, mercator, metresPerUnit } from '@/lib/map-decks/deck-geometry'
+import { outline, quad } from '@/lib/map-decks/deck-mesh'
+import { parseLine, parseProfile } from '@/lib/map-decks/deck-tile-parse'
+import { type Mesh, type Point } from '@/lib/map-decks/deck.types'
 
 export type BoreKind = 'road' | 'path' | 'rail'
 const KINDS: BoreKind[] = ['road', 'path', 'rail']

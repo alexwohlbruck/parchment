@@ -5,7 +5,7 @@
  * `symbol-elevation-profile` format, and each placement stands at its own.
  */
 import { haversineMeters } from '@/lib/geo/geo-line'
-import { mercator } from './decks'
+import { mercator } from './deck-geometry'
 import { deckFootprints } from './footprints'
 import { METERS_PER_DEGREE } from '@/lib/geo/earth'
 

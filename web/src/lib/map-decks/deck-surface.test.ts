@@ -1,5 +1,21 @@
 import { describe, test, expect } from 'vitest'
-import { standing, underWay, runsWith, UNDER_SLACK, beside, boundsOf, parseLine, parseProfile, densify, onOwnDeck, along, mercator, unmercator, type Chain, type Point } from './decks'
+import {
+  standing,
+  underWay,
+  runsWith,
+  UNDER_SLACK,
+  onOwnDeck,
+} from './deck-surface'
+import { parseLine, parseProfile } from './deck-tile-parse'
+import {
+  beside,
+  boundsOf,
+  densify,
+  along,
+  mercator,
+  unmercator,
+} from './deck-geometry'
+import { type Chain, type Point } from './deck.types'
 
 // About a metre in mercator units at Charlotte's latitude.
 const M = 1 / 32780000

@@ -6,7 +6,13 @@
  * deck ends on the same bed (`src/lib/bridge-mesh/bed.ts`), so what it lays
  * lies on the ground here; the two are kept in step.
  */
-import { boundsOf, metresPerUnit, type Bounds, type Chain, type DeckSurface, type Point } from './decks'
+import { boundsOf, metresPerUnit } from './deck-geometry'
+import {
+  type Bounds,
+  type Chain,
+  type DeckSurface,
+  type Point,
+} from './deck.types'
 import type { Elevation } from '@/lib/map-terrain/footprint-carve'
 
 /**

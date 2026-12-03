@@ -1,5 +1,6 @@
 import { unproject } from '@/lib/map-objects/object-projection'
-import { metresPerUnit, type Point } from './decks'
+import { metresPerUnit } from './deck-geometry'
+import { type Point } from './deck.types'
 
 /** Metres a deck's footprint reaches past its widest edge and its ends, so a way drawn off its centreline still lies inside. */
 const SLACK = 2

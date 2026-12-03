@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vitest'
-import type { Point } from '@/lib/map-decks/decks'
+import type { Point } from '@/lib/map-decks/deck.types'
 import { carvePads, pad, paddedAt, padHeight, padSamples } from './pad'
 import type { Elevation } from './footprint-carve'
 

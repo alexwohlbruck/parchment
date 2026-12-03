@@ -12,7 +12,7 @@
  * `landmark-coverage.ts`), then read into each elevation tile by position,
  * so neighbouring tiles agree at their seams whatever zoom they are.
  */
-import type { Bounds, Point } from '@/lib/map-decks/decks'
+import type { Bounds, Point } from '@/lib/map-decks/deck.types'
 import type { Coverage } from '@/lib/map-objects/landmarks/landmark-coverage'
 import type { Elevation } from './footprint-carve'
 

@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest'
-import { deckMeshOut, metresPerUnit, unmercator, type Point } from '../decks'
+import { deckMeshOut } from '@/lib/map-decks/deck-mesh'
+import { metresPerUnit, unmercator } from '@/lib/map-decks/deck-geometry'
+import { type Point } from '@/lib/map-decks/deck.types'
 import { testSurface } from '../test-surface'
 import { routeOverlay } from './route-overlay'
 

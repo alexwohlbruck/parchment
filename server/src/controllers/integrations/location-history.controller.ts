@@ -94,6 +94,7 @@ locationHistoryRouter.use(requireIntegrationCredentials).get(
       statsEnd: t.Optional(t.String()),
       timezone: t.Optional(t.String()),
     }),
+    detail: { tags: ['Location'], summary: 'Location history for a time range' },
   },
 )
 
@@ -193,6 +194,7 @@ locationHistoryRouter.use(requireIntegrationCredentials).get(
       radius: t.Optional(t.String()),
       recentLimit: t.Optional(t.String()),
     }),
+    detail: { tags: ['Location'], summary: 'Visit history for a place' },
   },
 )
 

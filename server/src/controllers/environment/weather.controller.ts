@@ -88,6 +88,7 @@ const weatherRouter = new Elysia({ prefix: '/weather' })
         lng: t.Numeric(),
         lang: t.Optional(t.String()),
       }),
+      detail: { tags: ['Weather'], summary: 'Current weather and air quality at a point' },
     },
   )
 

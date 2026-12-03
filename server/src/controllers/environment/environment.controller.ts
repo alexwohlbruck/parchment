@@ -86,7 +86,7 @@ tileApp.get(
       '&styles=sh_all_pm2p5_defra_daqi'
     return proxyWmsTile(url, 1800) // CAMS updates ~2×/day
   },
-  { params: tileParams },
+  { params: tileParams, detail: { tags: ['Environment'], summary: 'Air quality heatmap tile' } },
 )
 
 // GeoJSON overlays.
@@ -103,7 +103,7 @@ app.get(
     if (!bbox) return EMPTY_FC
     return await getStationsGeoJson(bbox)
   },
-  { query: bboxQuery },
+  { query: bboxQuery, detail: { tags: ['Environment'], summary: 'Air quality stations in a bounding box' } },
 )
 
 // Wildfire hotspots — NASA FIRMS VIIRS active fire (needs the FIRMS integration configured)
@@ -115,7 +115,10 @@ app.get(
     if (!bbox) return EMPTY_FC
     return await getFireHotspots(bbox, Number(query.days) || 1)
   },
-  { query: t.Object({ bbox: t.String(), days: t.Optional(t.String()) }) },
+  {
+    query: t.Object({ bbox: t.String(), days: t.Optional(t.String()) }),
+    detail: { tags: ['Environment'], summary: 'Active fire hotspots in a bounding box' },
+  },
 )
 
 // Wildfire perimeters — NIFC WFIGS current interagency perimeters (keyless)
@@ -127,7 +130,7 @@ app.get(
     if (!bbox) return EMPTY_FC
     return await getFirePerimeters(bbox)
   },
-  { query: bboxQuery },
+  { query: bboxQuery, detail: { tags: ['Environment'], summary: 'Wildfire perimeters in a bounding box' } },
 )
 
 // Smoke plumes — NOAA HMS satellite smoke detection (keyless)
@@ -139,7 +142,7 @@ app.get(
     if (!bbox) return EMPTY_FC
     return await getSmokePlumes(bbox)
   },
-  { query: bboxQuery },
+  { query: bboxQuery, detail: { tags: ['Environment'], summary: 'Smoke plumes in a bounding box' } },
 )
 
 export default new Elysia().use(tileApp).use(app)

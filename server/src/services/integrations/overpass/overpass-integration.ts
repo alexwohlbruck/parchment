@@ -63,16 +63,7 @@ export class OverpassIntegration implements Integration<OverpassConfig> {
       const testQuery = `[out:json];node(123456);out;`
 
       // Test connection by making a request to the Overpass API
-      const response = await axios.post(
-        config.host,
-        new URLSearchParams({ data: testQuery }),
-        {
-          headers: {
-            'Content-Type': 'application/x-www-form-urlencoded',
-            'User-Agent': APP_USER_AGENT,
-          },
-        },
-      )
+      const response = await this.post(testQuery, undefined, config.host)
 
       // Check if we got a valid response with 'elements' property
       if (response.data && Array.isArray(response.data.elements)) {
@@ -126,16 +117,7 @@ export class OverpassIntegration implements Integration<OverpassConfig> {
 
       const query = this.buildPlaceQuery(id)
 
-      const response = await axios.post(
-        this.config.host,
-        new URLSearchParams({ data: query }),
-        {
-          headers: {
-            'Content-Type': 'application/x-www-form-urlencoded',
-            'User-Agent': APP_USER_AGENT,
-          },
-        },
-      )
+      const response = await this.post(query)
 
       if (!response.data.elements || response.data.elements.length === 0) {
         logError('No place found with ID', undefined, { id })
@@ -189,17 +171,7 @@ export class OverpassIntegration implements Integration<OverpassConfig> {
     logger.debug(`Executing Overpass query: ${query.substring(0, 100)}...`)
 
     try {
-      const response = await axios.post(
-        this.config.host,
-        new URLSearchParams({ data: query }),
-        {
-          headers: {
-            'Content-Type': 'application/x-www-form-urlencoded',
-            'User-Agent': APP_USER_AGENT,
-          },
-          timeout: 30000,
-        },
-      )
+      const response = await this.post(query, 30000)
 
       if (!response.data?.elements) {
         return []
@@ -208,27 +180,7 @@ export class OverpassIntegration implements Integration<OverpassConfig> {
       const elements = response.data.elements.slice(0, maxResults)
       logger.debug(`Overpass query returned ${elements.length} elements`)
 
-      const places: Place[] = []
-
-      for (const element of elements) {
-        try {
-          const center = calculateOSMCenter(element)
-          if (center) {
-            element.center = { lat: center.lat, lon: center.lng }
-          }
-
-          const place = this.adapter.placeInfo.adaptPlaceDetails(
-            element,
-            undefined,
-            options?.language,
-          )
-          if (place) {
-            places.push(place)
-          }
-        } catch (error) {
-          logError('Error converting Overpass element to Place', error)
-        }
-      }
+      const places = this.elementsToPlaces(elements, options?.language)
 
       return places
     } catch (error) {
@@ -260,44 +212,14 @@ export class OverpassIntegration implements Integration<OverpassConfig> {
 
     try {
       const query = this.buildCategoryQuery(tagSets, bounds, options?.limit)
-      const response = await axios.post(
-        this.config.host,
-        new URLSearchParams({ data: query }),
-        {
-          headers: {
-            'Content-Type': 'application/x-www-form-urlencoded',
-            'User-Agent': APP_USER_AGENT,
-          },
-          timeout: 30000,
-        },
-      )
+      const response = await this.post(query, 30000)
 
       if (!response.data?.elements) {
         return []
       }
 
       const elements = response.data.elements.slice(0, options?.limit || 100)
-      const places: Place[] = []
-
-      for (const element of elements) {
-        try {
-          const center = calculateOSMCenter(element)
-          if (center) {
-            element.center = { lat: center.lat, lon: center.lng }
-          }
-
-          const place = this.adapter.placeInfo.adaptPlaceDetails(
-            element,
-            undefined,
-            options?.language,
-          )
-          if (place) {
-            places.push(place)
-          }
-        } catch (error) {
-          logError('Error converting Overpass element to Place', error)
-        }
-      }
+      const places = this.elementsToPlaces(elements, options?.language)
 
       return places
     } catch (error) {
@@ -420,17 +342,7 @@ export class OverpassIntegration implements Integration<OverpassConfig> {
 
     try {
       logger.debug(`[Overpass/Area] Searching within area ${osmId} for ${presetIds.length} categories`)
-      const response = await axios.post(
-        this.config.host,
-        new URLSearchParams({ data: query }),
-        {
-          headers: {
-            'Content-Type': 'application/x-www-form-urlencoded',
-            'User-Agent': APP_USER_AGENT,
-          },
-          timeout: 30000,
-        },
-      )
+      const response = await this.post(query, 30000)
 
       if (!response.data?.elements) return []
       return this.elementsToPlaces(
@@ -474,17 +386,7 @@ export class OverpassIntegration implements Integration<OverpassConfig> {
 
     try {
       logger.debug(`[Overpass/Bbox] Searching within bbox of ${osmId} for ${tagSets.length} categories`)
-      const response = await axios.post(
-        this.config.host,
-        new URLSearchParams({ data: query }),
-        {
-          headers: {
-            'Content-Type': 'application/x-www-form-urlencoded',
-            'User-Agent': APP_USER_AGENT,
-          },
-          timeout: 30000,
-        },
-      )
+      const response = await this.post(query, 30000)
 
       if (!response.data?.elements) return []
       const places = this.elementsToPlaces(
@@ -523,17 +425,7 @@ export class OverpassIntegration implements Integration<OverpassConfig> {
       out tags 30;`.trim()
 
     try {
-      const response = await axios.post(
-        this.config.host,
-        new URLSearchParams({ data: query }),
-        {
-          headers: {
-            'Content-Type': 'application/x-www-form-urlencoded',
-            'User-Agent': APP_USER_AGENT,
-          },
-          timeout: 15000,
-        },
-      )
+      const response = await this.post(query, 15000)
 
       if (!response.data?.elements) return []
 
@@ -621,9 +513,16 @@ export class OverpassIntegration implements Integration<OverpassConfig> {
     return 'Area'
   }
 
-  /**
-   * Convert raw Overpass elements to Place objects.
-   */
+  private post(query: string, timeout?: number, host = this.config.host) {
+    return axios.post(host, new URLSearchParams({ data: query }), {
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'User-Agent': APP_USER_AGENT,
+      },
+      ...(timeout === undefined ? {} : { timeout }),
+    })
+  }
+
   private elementsToPlaces(elements: any[], language?: Language): Place[] {
     const places: Place[] = []
     for (const element of elements) {

@@ -5,9 +5,9 @@ import type { Place } from '../../types/place.types'
 import { cloneDeep } from 'lodash'
 import * as fuzz from 'fuzzball'
 import type { Feature, Point } from 'geojson'
-import { isPermanentlyClosedByOsmTags } from '../../lib/osm/lifecycle'
-import { getPlaceOsmTags } from '../../lib/place/place-tags'
-import { normalizeStreetName, normalizeText } from '../../lib/place/address-text'
+import { isPermanentlyClosedByOsmTags } from '../osm/lifecycle'
+import { getPlaceOsmTags } from './place-tags'
+import { normalizeStreetName, normalizeText } from './address-text'
 
 /**
  * Gets the priority of a data source

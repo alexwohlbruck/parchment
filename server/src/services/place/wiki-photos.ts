@@ -1,5 +1,5 @@
 import type { Place } from '../../types/place.types'
-import { getSourcePriority, extractCommonsFilename } from './merge.service'
+import { getSourcePriority, extractCommonsFilename } from '../../lib/place/place-merge'
 
 /**
  * Deduplicates photos in a place object, specifically for Wiki integrations

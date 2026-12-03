@@ -1,7 +1,7 @@
 import type { Place } from '../../types/place.types'
 import { DEFAULT_LANGUAGE, type Language } from '../../lib/i18n/i18n.types'
 import { getLanguageCode } from '../../lib/i18n/languages'
-import { mergePlacesCollection, mergePlaces, shouldMergePlaces } from './merge.service'
+import { mergePlacesCollection, mergePlaces, shouldMergePlaces } from '../../lib/place/place-merge'
 import { Source, SOURCE } from '../../constants/sources'
 import { findBookmarkByExternalIds } from '../library/bookmarks.service'
 import { integrationManager } from '../integrations'

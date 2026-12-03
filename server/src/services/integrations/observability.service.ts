@@ -1,14 +1,8 @@
 import { getConfiguredIntegrations } from './integrations.service'
 import { IntegrationId } from '../../types/integration.enums'
 import type { IntegrationRecord } from '../../schema/integrations.schema'
-import { setObservabilityConfig } from '../../lib/otel'
+import { setObservabilityConfig, type ObservabilityConfig } from '../../lib/otel'
 import { logger } from '../../lib/logger'
-
-export interface ObservabilityConfig {
-  endpoint: string
-  headers: string
-  serviceName?: string
-}
 
 /**
  * Resolves observability (OTLP) config for this server.

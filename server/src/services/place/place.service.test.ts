@@ -62,7 +62,7 @@ const mergePlaces = mock((primary: any, ...rest: any[]) =>
   Object.assign({}, primary, ...rest.filter(Boolean)),
 )
 const mergePlacesCollection = mock((places: any[]) => places)
-mock.module('./merge.service', () => ({ mergePlaces, mergePlacesCollection, shouldMergePlaces: () => true }))
+mock.module('../../lib/place/place-merge', () => ({ mergePlaces, mergePlacesCollection, shouldMergePlaces: () => true }))
 
 let storedMatches: Record<string, { providerPlaceId: string | null; confirmed: boolean }> = {}
 const auto = (providerPlaceId: string) => ({ providerPlaceId, confirmed: false })

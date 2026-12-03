@@ -19,7 +19,7 @@
  * These are pure functions, so no mocking is involved.
  */
 
-import { normalizeText } from '../../lib/place/address-text'
+import { normalizeText } from './address-text'
 import { describe, test, expect } from 'bun:test'
 import {
   getSourcePriority,
@@ -30,7 +30,7 @@ import {
   createTurfPoint,
   mergePlacesCollection,
   mergePlaces,
-} from './merge.service'
+} from './place-merge'
 import { SOURCE } from '../../constants/sources'
 
 /**

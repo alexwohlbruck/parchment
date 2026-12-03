@@ -33,7 +33,7 @@ mock.module('../barrelman.service', () => ({
   requestBarrelman: mock(async () => new Response('{}')),
 }))
 
-const { runAsk, groundAnswer, MAX_STEPS } = await import('./ask-agent.service')
+const { runAsk, groundAnswer, toolsFor, MAX_STEPS } = await import('./ask-agent.service')
 import type { AskContext } from './ask-tools'
 import type { AskEvent } from '../../types/ask.types'
 
@@ -279,5 +279,20 @@ describe('runAsk', () => {
     })
     expect(JSON.stringify(reported)).not.toContain('upstream down')
     expect(ctx.events.at(-1)).toMatchObject({ type: 'answer', places: [] })
+  })
+})
+
+describe('toolsFor', () => {
+  const model = {} as LanguageModelCapability
+  const names = (skill?: 'find-on-web') => toolsFor({ skill }, { model }).map((tool) => tool.name)
+
+  test('offers the web place lookup only when the app starts that skill', () => {
+    expect(names()).not.toContain('find_place_on_web')
+    expect(names('find-on-web')).toContain('find_place_on_web')
+  })
+
+  test('drops web search without a model to run it', () => {
+    expect(toolsFor({}, {}).map((tool) => tool.name)).not.toContain('web_search')
+    expect(names()).toContain('web_search')
   })
 })

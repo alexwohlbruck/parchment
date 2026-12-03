@@ -1,6 +1,7 @@
 import { approxMeters } from '@/lib/offline/streets/street-graph'
 import { departuresFrom, type Timetable } from './timetable'
 import type { TransitDeparture, TransitStopInfo } from '@server/types/place.types'
+import { routeHex } from '@/lib/transit/transit-bullets'
 
 /** How far ahead the board looks, like the online one. */
 const WINDOW_MINUTES = 90
@@ -40,7 +41,7 @@ const clock = (epoch: number, timeZone: string) =>
     epoch * 1000,
   )
 
-const hex = (color?: string) => (color ? `#${color.replace(/^#/, '')}` : undefined)
+const hex = (color?: string) => (color ? routeHex(color) : undefined)
 
 /** Scheduled departures from a stop, in the shape of the online departures board. */
 export function stopBoard(tt: Timetable, stop: number, afterEpoch: number): TransitStopInfo {

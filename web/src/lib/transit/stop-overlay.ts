@@ -12,6 +12,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { labelPaintFor } from '@/lib/transit/portolan/expressions'
+import { routeHex } from '@/lib/transit/transit-bullets'
 
 const DEFAULT_COLOR = '#007cbf'
 
@@ -65,9 +66,7 @@ export function addStopOverlay(
 
   removeStopOverlay(map, ids)
 
-  const stationColor = color
-    ? color.startsWith('#') ? color : `#${color}`
-    : DEFAULT_COLOR
+  const stationColor = color ? routeHex(color) : DEFAULT_COLOR
 
   map.addSource(ids.source, {
     type: 'geojson',

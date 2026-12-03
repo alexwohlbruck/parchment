@@ -58,6 +58,7 @@ import { storeToRefs } from 'pinia'
 import { useArrivalPoints } from '@/composables/directions/useArrivalPoints'
 import { useDestinationArrivals } from '@/composables/directions/useDestinationArrivals'
 import { SHOWN_BEFORE_MORE, visibleArrivalPoints } from '@/lib/directions/arrival-points'
+import { CURRENT_LOCATION_ID, hasUsableFix } from '@/lib/directions/current-location'
 
 const searchService = useSearchService()
 const mapCamera = useMapCamera()
@@ -255,7 +256,7 @@ function timeProps(index: number) {
 function getWaypointName(waypoint: Waypoint) {
   // Current location renders as a chip beside the caret, so the field itself
   // stays empty — see `isCurrentLocationChip`.
-  if (waypoint.place?.id === 'current-location') return ''
+  if (waypoint.place?.id === CURRENT_LOCATION_ID) return ''
   if (waypoint.place) {
     const placeName = getSearchResultName(waypoint.place as Place)
     // If place exists but has no name, fall back to coordinates
@@ -445,7 +446,7 @@ const getAutocomplete = useDebounceFn(async (index: number, value: string) => {
  */
 function isCurrentLocationChip(index: number): boolean {
   return (
-    waypoints.value[index]?.place?.id === 'current-location' &&
+    waypoints.value[index]?.place?.id === CURRENT_LOCATION_ID &&
     !inputTexts.value[index]
   )
 }
@@ -469,7 +470,7 @@ const waypointMarks = computed(() =>
       // a mark, its own glyph or the pin. Current location is the exception:
       // the chip inside the field already carries that mark.
       showGlyph:
-        (ownIcon || index > 0) && waypoint.place?.id !== 'current-location',
+        (ownIcon || index > 0) && waypoint.place?.id !== CURRENT_LOCATION_ID,
     }
   }),
 )
@@ -489,17 +490,13 @@ const isCurrentLocationUsed = computed(() =>
 // Create current location autocomplete result
 const createCurrentLocationResult = (): AutocompleteResult | null => {
   if (
-    !isGeolocationSupported.value ||
-    !coords.value.latitude ||
-    !coords.value.longitude ||
-    coords.value.latitude === Infinity ||
-    coords.value.longitude === Infinity
+    !isGeolocationSupported.value || !hasUsableFix(coords.value)
   ) {
     return null
   }
 
   return {
-    id: 'current-location',
+    id: CURRENT_LOCATION_ID,
     type: 'current_location',
     title: t('directions.currentLocation', 'Current location'),
     description: t(

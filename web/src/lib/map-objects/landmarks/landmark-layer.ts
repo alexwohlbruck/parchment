@@ -66,6 +66,7 @@ import { landmarkGlows, landmarkPools } from './landmark-lights'
 import { liveBuildingShade, type OcclusionFrame } from '@/lib/map/lighting/building-shade'
 import { LazyProgram, type Uniforms } from '@/lib/map/rendering/gl-program'
 import { METERS_PER_DEGREE } from '@/lib/geo/earth'
+import { IDENTITY_MATRIX } from '@/lib/map/rendering/matrix'
 
 /** Where a landmark stands, in mercator units; see `project`. */
 type Anchor = { x: number; y: number; z: number; perMetre: number }
@@ -120,7 +121,6 @@ const SEED_BELOW = 0.5
 /** Metres up to which a part closes in the ground under it in full, and from which it does not: a span high over the water. */
 const SEED_REACH = [6, 20]
 
-const IDENTITY = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1])
 
 /** Locations shared by both programs, so one VAO serves the draw and the shadow. */
 const LOC = { a_position: 0, a_normal: 1, a_uv: 2, a_material: 3, a_floodlight: 4 }
@@ -1932,7 +1932,7 @@ export class LandmarkLayer {
       // A single-sided pane has no far side to show.
       if (pass === 'glass-back' && !batch.doubleSided) continue
       // Set only when it changes: a static model sets the identity once.
-      const at = (batch.node >= 0 && pose?.get(batch.node)) || IDENTITY
+      const at = (batch.node >= 0 && pose?.get(batch.node)) || IDENTITY_MATRIX
       if (at !== node) gl.uniformMatrix4fv(u.u_node, false, (node = at))
       const lit = this.lighting(batch)
       gl.uniform4fv(u.u_emissions, lit.emissions)

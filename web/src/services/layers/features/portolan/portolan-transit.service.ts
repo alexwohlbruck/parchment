@@ -112,6 +112,7 @@ import { resolveRouteRef, routeRefFor,
 import { mapPoiClickPolicy } from '@/lib/map/interaction/map-poi-interaction'
 import { useMapToolsStore } from '@/stores/map/map-tools.store'
 import { METERS_PER_DEGREE } from '@/lib/geo/earth'
+import { routeHex } from '@/lib/transit/transit-bullets'
 
 const FLAG_KEY = 'parchment.portolan-transit'
 
@@ -550,7 +551,7 @@ function setIsolatedRouteGeometry(
   if (sig === isolatedGeometrySig && (!next || map?.getLayer(ISOLATED_LINE))) return
   isolatedGeometrySig = sig
   isolatedGeometry = next
-  isolatedGeometryColor = fallbackColor ? `#${fallbackColor.replace(/^#/, '')}` : null
+  isolatedGeometryColor = fallbackColor ? routeHex(fallbackColor) : null
   if (hydrationReady()) {
     syncIsolatedLine()
     applyRibbonDim()

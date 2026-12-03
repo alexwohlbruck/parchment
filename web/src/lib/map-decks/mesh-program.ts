@@ -6,6 +6,7 @@ import type { Mesh } from './decks'
 import { linkProgram, programReady } from '@/lib/map/rendering/gl-program'
 import { MATERIALS } from './baked/mesh-file'
 import { bindOcclusion, bindSun, GROUND_OCCLUSION_GLSL, GROUND_OCCLUSION_UNIFORMS, lightAbout, SUN_SHADOW_GLSL, SUN_SHADOW_UNIFORMS, type GroundOcclusion, type SunFrame } from '@/lib/map/lighting/sun-shadow'
+import { IDENTITY_MATRIX } from '@/lib/map/rendering/matrix'
 
 // `a_low` is the colour below street zoom. `a_bias` moves a vertex along its own
 // sight line, so it keeps its place on screen but wins the depth test against ground that many metres in front.
@@ -197,7 +198,6 @@ type Locations = { uniforms: Record<'matrix' | 'light' | 'relief' | 'hd' | 'tile
 const locations = new WeakMap<WebGLProgram, Locations>()
 
 const BLACK = [0, 0, 0]
-const IDENTITY = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1])
 
 function locate(gl: WebGL2RenderingContext, program: WebGLProgram): Locations {
   let at = locations.get(program)
@@ -282,8 +282,8 @@ export function bindMesh(gl: WebGL2RenderingContext, program: WebGLProgram, buff
   // No eye, no bias: a zero scale leaves every vertex where it is.
   const biased = eye ? (view.perMetre ?? 0) : 0
   gl.uniform1f(at.uniforms.perMetre, biased)
-  gl.uniformMatrix4fv(at.uniforms.sunLight, false, at.frame && view.origin ? lightAbout(at.frame.light, view.origin) : IDENTITY)
-  gl.uniformMatrix4fv(at.uniforms.occlusionUv, false, at.ground && view.origin ? lightAbout(at.ground.uv, view.origin) : IDENTITY)
+  gl.uniformMatrix4fv(at.uniforms.sunLight, false, at.frame && view.origin ? lightAbout(at.frame.light, view.origin) : IDENTITY_MATRIX)
+  gl.uniformMatrix4fv(at.uniforms.occlusionUv, false, at.ground && view.origin ? lightAbout(at.ground.uv, view.origin) : IDENTITY_MATRIX)
   gl.uniform1i(at.uniforms.lifted, buffers.lift ? 1 : 0)
   if (buffers.vao) gl.bindVertexArray(buffers.vao)
   else buffers.vao = vertexArray(gl, at, buffers)

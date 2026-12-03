@@ -3,13 +3,14 @@ import { Place, type PlaceCategory } from '@/types/place.types'
 import { AutocompleteResult } from '@/types/search.types'
 import { formatAddress } from '@/lib/place/place-details'
 import { AppRoute } from '@/router/app-route'
+import { CURRENT_LOCATION_ID } from '@/lib/directions/current-location'
 
 /**
  * Get the icon name as a string for use with ItemIcon component
  */
 export function getSearchResultIconName(place: Place): string {
   // Handle current location
-  if (place.id === 'current-location') {
+  if (place.id === CURRENT_LOCATION_ID) {
     return 'Locate'
   }
 
@@ -32,7 +33,7 @@ export function getSearchResultIconName(place: Place): string {
  * Get the icon pack for a place (lucide or maki)
  */
 export function getSearchResultIconPack(place: Place): 'lucide' | 'maki' {
-  if (place.id === 'current-location') return 'lucide'
+  if (place.id === CURRENT_LOCATION_ID) return 'lucide'
   if (place.placeType.value === 'bookmark' && place.bookmark?.icon) return 'lucide'
   return place.icon?.iconPack || 'lucide'
 }
@@ -54,7 +55,7 @@ export function getSearchResultName(place: Place): string {
   }
 
   // Handle current location
-  if (place.id === 'current-location') {
+  if (place.id === CURRENT_LOCATION_ID) {
     return place.name?.value || 'Current location'
   }
 
@@ -157,7 +158,7 @@ export function autocompleteResultToPlace(result: AutocompleteResult): Place {
   if (result.type === 'current_location') {
     return {
       ...shared,
-      id: 'current-location',
+      id: CURRENT_LOCATION_ID,
       name: { value: result.title },
       externalIds: {},
       address: null,

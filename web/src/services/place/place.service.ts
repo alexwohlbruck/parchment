@@ -16,6 +16,7 @@ import { localPlace, placeIdExternalIds } from '@/lib/search/local-search'
 import { packageIdFromPlaceId, packagePlaceAsPlace } from '@/lib/offline/search/package-place'
 import { offlinePlace, searchOffline } from '@/services/offline/offline-engine.service'
 import { haversineMeters } from '@/lib/geo/geo-line'
+import { CURRENT_LOCATION_ID } from '@/lib/directions/current-location'
 
 const SAME_STOP_METRES = 150
 
@@ -108,7 +109,7 @@ function placeService() {
    * Returns null for ids nothing can be fetched for (current location,
    * bookmarks, locally-minted stubs).
    */
-  const UNFETCHABLE_ID_PREFIXES = ['current-location', 'shared-wp-', 'coords/']
+  const UNFETCHABLE_ID_PREFIXES = [CURRENT_LOCATION_ID, 'shared-wp-', 'coords/']
 
   async function lookupPlaceById(
     placeId: string,

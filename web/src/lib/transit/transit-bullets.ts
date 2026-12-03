@@ -257,3 +257,8 @@ export function bulletGeometry(
       return { ...base, borderRadius: opts.compact ? '9999px' : R(3.5) }
   }
 }
+
+/** A GTFS colour as CSS hex, whether or not the feed wrote the '#'. */
+export function routeHex(color: string): string {
+  return color.startsWith('#') ? color : `#${color}`
+}

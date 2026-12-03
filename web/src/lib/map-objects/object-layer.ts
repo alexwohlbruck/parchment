@@ -45,6 +45,7 @@ import { billboardScale, bindLights, groundShare, LAMP_LIGHT_GLSL, LAMP_LIGHT_UN
 import { LazyProgram, type Uniforms } from '@/lib/map/rendering/gl-program'
 import { followPaced, isFollowing, onViewSettled } from '@/lib/map/camera/view-settled'
 import { MEAN_EARTH_CIRCUMFERENCE_M } from '@/lib/geo/earth'
+import { IDENTITY_MATRIX } from '@/lib/map/rendering/matrix'
 
 /** The suffix `build-3d-objects.mjs` puts on every cheap variant. */
 export const FAR_SUFFIX = '-far'
@@ -322,7 +323,6 @@ function flutterOf(role: string, position: Float32Array, far: boolean): [number,
   return [amplitude, min, Math.max(max - min, 1e-4)]
 }
 
-const IDENTITY = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1])
 
 /**
  * Models that are lamps at night: metres their pool of light reaches on the ground, its linear colour, and the
@@ -1390,9 +1390,9 @@ export class ObjectLayer {
     const shade = liveBuildingShade()
     gl.uniform1f(u.u_shadowAlpha, shade ? shade.shadowAlpha * shade.groundOpacity() : 0)
     gl.uniform3fv(u.u_shadowColor, shade?.shadowColor ?? [0, 0, 0])
-    gl.uniformMatrix4fv(u.u_sunLight, false, sun ? lightAbout(sun.light, this.origin) : IDENTITY)
+    gl.uniformMatrix4fv(u.u_sunLight, false, sun ? lightAbout(sun.light, this.origin) : IDENTITY_MATRIX)
     bindLights(gl, u, lights)
-    gl.uniformMatrix4fv(u.u_lightUv, false, lights ? lightAbout(lights.uv, this.origin) : IDENTITY)
+    gl.uniformMatrix4fv(u.u_lightUv, false, lights ? lightAbout(lights.uv, this.origin) : IDENTITY_MATRIX)
     gl.uniform1f(u.u_perMetre, this.placed[0]?.perMetre ?? 1)
     gl.uniform1f(u.u_year, this.year)
     this.bindRamps(gl, u)

@@ -54,6 +54,7 @@ import { AppRoute } from '@/router/app-route'
 import { freeModeFor } from '@/lib/guidance/free-roam'
 import { useStartFreeRoam } from '@/composables/guidance/useStartFreeRoam'
 import { getModeIcon } from '@/lib/directions/travel-mode-icons'
+import { CURRENT_LOCATION_ID } from '@/lib/directions/current-location'
 
 const route = useRoute()
 const { t } = useI18n()
@@ -207,7 +208,7 @@ const modes = allModes.filter(
 // From here with nowhere chosen yet, navigation can start without a destination.
 const freeRoamMode = computed(() => {
   const [origin, ...rest] = waypoints.value
-  if (origin?.place?.id !== 'current-location' || rest.some(wp => wp.lngLat)) return null
+  if (origin?.place?.id !== CURRENT_LOCATION_ID || rest.some(wp => wp.lngLat)) return null
   return freeModeFor(selectedMode.value === 'multi' ? 'driving' : selectedMode.value)
 })
 

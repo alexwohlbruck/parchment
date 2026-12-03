@@ -21,6 +21,7 @@ import {
   createSearchResultsRoute,
 } from '@/lib/search/search-result'
 import type { Translate } from '@/lib/i18n/translate.types'
+import { CURRENT_LOCATION_ID } from '@/lib/directions/current-location'
 
 /**
  * The normalized shape every place-like surface renders from.
@@ -334,7 +335,7 @@ export function waypointToDisplay(
   place: Partial<Place> | null | undefined,
   { isDark, t, fallbackTitle = '' }: PlaceDisplayOptions & { fallbackTitle?: string },
 ): { display: PlaceDisplay; ownIcon: boolean } {
-  if (place?.id === 'current-location') {
+  if (place?.id === CURRENT_LOCATION_ID) {
     return {
       display: makePlaceDisplay({
         title: place.name?.value || t('directions.currentLocation'),

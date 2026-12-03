@@ -14,7 +14,8 @@ import {
   type VenueProvider,
 } from '@server/lib/place/booking-venues'
 import type { PlaceAction } from '@server/types/place.types'
-import { BOOKING_BRANDS, bookingBrandOf, siteName, type BookingBrandKey } from './booking-brands'
+import { BOOKING_BRANDS, bookingBrandOf, type BookingBrandKey } from './booking-brands'
+import { siteName } from '@/lib/site-name'
 
 export {
   bookingKind,

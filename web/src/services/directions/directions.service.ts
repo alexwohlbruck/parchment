@@ -31,9 +31,9 @@ import {
   directionsQueryEquals,
   shareableWaypointId,
 } from '@/lib/directions/directions-url'
+import { CURRENT_LOCATION_ID, hasUsableFix } from '@/lib/directions/current-location'
 
 const MIN_WAYPOINTS = 2
-const CURRENT_LOCATION_ID = 'current-location'
 
 function directionsService() {
   const store = useDirectionsStore()
@@ -497,11 +497,7 @@ function directionsService() {
    */
   function getCurrentLocationWaypoint(): Waypoint | null {
     if (
-      !isGeolocationSupported.value ||
-      !coords.value.latitude ||
-      !coords.value.longitude ||
-      coords.value.latitude === Infinity ||
-      coords.value.longitude === Infinity
+      !isGeolocationSupported.value || !hasUsableFix(coords.value)
     ) {
       return null
     }

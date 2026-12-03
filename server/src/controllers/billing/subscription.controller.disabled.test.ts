@@ -27,17 +27,19 @@ mock.module('../../config', () => ({
 const getProductsInfo = mock(async () => ({ basic: null, premium: null }))
 
 mock.module('../../services/billing/subscription.service', () => ({
-  getProductsInfo,
-  createCheckoutSession: mock(async () => ''),
-  getCustomerPortalUrl: mock(async () => ''),
   getSubscriptionStatus: mock(async () => ({ tier: 'free' })),
   getSubscriptionDetails: mock(async () => null),
   verifyAndSyncSubscription: mock(async () => null),
   assignTierRole: mock(async () => undefined),
   removeTierRole: mock(async () => undefined),
-  resolveProductTier: mock(() => null),
   linkPolarCustomer: mock(async () => undefined),
   findUserByPolarCustomerId: mock(async () => null),
+}))
+mock.module('../../services/billing/polar.service', () => ({
+  getProductsInfo,
+  createCheckoutSession: mock(async () => ''),
+  getCustomerPortalUrl: mock(async () => ''),
+  resolveProductTier: mock(() => null),
 }))
 
 mock.module('../../services/user/user.service', () => ({

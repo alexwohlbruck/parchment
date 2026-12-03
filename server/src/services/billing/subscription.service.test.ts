@@ -105,6 +105,7 @@ mock.module('@polar-sh/sdk', () => ({
 }))
 
 const subService = await import('./subscription.service')
+const polarService = await import('./polar.service')
 
 describe('subscription.service', () => {
   beforeEach(() => {
@@ -119,12 +120,12 @@ describe('subscription.service', () => {
 
   describe('resolveProductTier', () => {
     test('maps configured product ids to their tier', () => {
-      expect(subService.resolveProductTier('prod_basic')).toBe('basic')
-      expect(subService.resolveProductTier('prod_premium')).toBe('premium')
+      expect(polarService.resolveProductTier('prod_basic')).toBe('basic')
+      expect(polarService.resolveProductTier('prod_premium')).toBe('premium')
     })
 
     test('returns null for an unknown product', () => {
-      expect(subService.resolveProductTier('prod_unknown')).toBeNull()
+      expect(polarService.resolveProductTier('prod_unknown')).toBeNull()
     })
   })
 
@@ -237,7 +238,7 @@ describe('subscription.service', () => {
 
   describe('createCheckoutSession', () => {
     test('returns a checkout URL', async () => {
-      const url = await subService.createCheckoutSession(
+      const url = await polarService.createCheckoutSession(
         'user-1',
         'test@test.com',
         'http://localhost/success',
@@ -248,7 +249,7 @@ describe('subscription.service', () => {
 
   describe('getCustomerPortalUrl', () => {
     test('returns a portal URL', async () => {
-      expect(await subService.getCustomerPortalUrl('cus_123')).toBe(
+      expect(await polarService.getCustomerPortalUrl('cus_123')).toBe(
         'https://polar.sh/portal/abc',
       )
     })

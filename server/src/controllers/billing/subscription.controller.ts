@@ -3,19 +3,8 @@ import { validateEvent, WebhookVerificationError } from '@polar-sh/sdk/webhooks'
 import { requireAuth } from '../../middleware/auth.middleware'
 import { billing } from '../../config'
 import { fetchUser } from '../../services/user/user.service'
-import {
-  createCheckoutSession,
-  getCustomerPortalUrl,
-  getSubscriptionStatus,
-  getSubscriptionDetails,
-  getProductsInfo,
-  verifyAndSyncSubscription,
-  assignTierRole,
-  removeTierRole,
-  resolveProductTier,
-  linkPolarCustomer,
-  findUserByPolarCustomerId,
-} from '../../services/billing/subscription.service'
+import { getSubscriptionStatus, getSubscriptionDetails, verifyAndSyncSubscription, assignTierRole, removeTierRole, linkPolarCustomer, findUserByPolarCustomerId } from '../../services/billing/subscription.service'
+import { createCheckoutSession, getCustomerPortalUrl, getProductsInfo, resolveProductTier } from '../../services/billing/polar.service'
 import { logger } from '../../lib/logger'
 import { publish } from '../../services/realtime/event-bus.service'
 import { i18nPlugin } from '../../middleware/i18n.middleware'

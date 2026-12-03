@@ -82,17 +82,19 @@ const findUserByPolarCustomerId = mock(
 )
 
 mock.module('../../services/billing/subscription.service', () => ({
-  createCheckoutSession,
-  getCustomerPortalUrl,
   getSubscriptionStatus,
   getSubscriptionDetails,
-  getProductsInfo,
   verifyAndSyncSubscription,
   assignTierRole,
   removeTierRole,
-  resolveProductTier,
   linkPolarCustomer,
   findUserByPolarCustomerId,
+}))
+mock.module('../../services/billing/polar.service', () => ({
+  createCheckoutSession,
+  getCustomerPortalUrl,
+  getProductsInfo,
+  resolveProductTier,
 }))
 
 const publish = mock((_event: string, _payload: unknown, _targets: unknown) => undefined)

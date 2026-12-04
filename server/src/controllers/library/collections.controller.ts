@@ -20,6 +20,7 @@ import {
 } from '../../types/payload-limits.types'
 import { notFound } from './not-found'
 import { apiError } from '../../lib/api/api-error'
+import { NO_CONTENT } from '../../types/api-response.types'
 
 const collectionMetadata = {
   name: t.Optional(t.String()),
@@ -224,6 +225,7 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
       detail: {
         tags: ['Library'],
         summary: 'Delete a collection',
+        responses: { 204: NO_CONTENT },
       },
     },
   )
@@ -449,6 +451,7 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
       detail: {
         tags: ['Library'],
         summary: 'Revoke the public-link token for this collection',
+        responses: { 204: NO_CONTENT },
       },
     },
   )
@@ -619,6 +622,7 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
       detail: {
         tags: ['Library'],
         summary: 'Delete an encrypted point',
+        responses: { 204: NO_CONTENT },
       },
     },
   )

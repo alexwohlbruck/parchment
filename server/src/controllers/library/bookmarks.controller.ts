@@ -10,6 +10,7 @@ import { notFound } from './not-found'
 import { bookmarkSchema, bookmarkWithCollectionsSchema, jsonResponse } from './library.schemas'
 import { apiError } from '../../lib/api/api-error'
 import type { ErrorResponse } from '../../types/api-response.types'
+import { NO_CONTENT } from '../../types/api-response.types'
 
 /**
  * Per-collection write guard. The bookmark controller touches one or more
@@ -233,6 +234,7 @@ const bookmarksRouter = new Elysia({ prefix: '/bookmarks' })
       detail: {
         tags: ['Library'],
         summary: 'Remove bookmark from collections',
+        responses: { 204: NO_CONTENT },
       },
     },
   )

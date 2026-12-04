@@ -5,6 +5,7 @@ import * as savedTripsService from '../../services/library/saved-trips.service'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { archiveEndpoints } from './archive-endpoints'
 import { notFound } from './not-found'
+import { NO_CONTENT } from '../../types/api-response.types'
 
 // A trip body is a planned-trip snapshot (capped at 512 KB) once sealed.
 const MAX_ENVELOPE_LENGTH = 1_000_000
@@ -90,7 +91,7 @@ const tripsRouter = new Elysia({ prefix: '/trips' })
     },
     {
       params: t.Object({ id: t.String() }),
-      detail: { tags: ['Library'], summary: 'Delete a saved trip' },
+      detail: { tags: ['Library'], summary: 'Delete a saved trip', responses: { 204: NO_CONTENT } },
     },
   )
 

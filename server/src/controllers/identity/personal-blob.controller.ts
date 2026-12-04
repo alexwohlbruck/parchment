@@ -12,6 +12,7 @@ import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { publish } from '../../services/realtime/event-bus.service'
 import { INTEGRATION_CONFIG_BLOB_PREFIX } from '../../services/integrations/integrations.service'
 import { BLOB, KEY_VERSION, NONCE } from '../../types/payload-limits.types'
+import { NO_CONTENT } from '../../types/api-response.types'
 
 // A blob write under integration-config:* IS an integration edit (user-e2ee
 // configs live here, not in the integrations table) — notify the user's
@@ -110,6 +111,7 @@ app.use(permissions(PermissionId.LIBRARY_WRITE)).put(
         'master-key version the blob was sealed under (default 1); 409 when ' +
         "it isn't the account's current version, so a device holding a " +
         'rotated-out seed cannot overwrite data sealed under the new one.',
+      responses: { 204: NO_CONTENT },
     },
   },
 )
@@ -128,6 +130,7 @@ app.use(permissions(PermissionId.LIBRARY_WRITE)).delete(
     detail: {
       tags: ['PersonalBlob'],
       description: 'Delete a client-encrypted personal blob by type',
+      responses: { 204: NO_CONTENT },
     },
   },
 )

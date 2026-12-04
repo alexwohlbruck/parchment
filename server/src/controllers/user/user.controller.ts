@@ -66,6 +66,7 @@ import { getAdminUserSubscriptionInfo } from '../../services/billing/subscriptio
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { LANGUAGES } from '../../lib/i18n/i18n.types'
 import { PasskeyAssertionSchema } from '../../types/webauthn-api.types'
+import { NO_CONTENT } from '../../types/api-response.types'
 
 const app = new Elysia({ prefix: '/users' }).use(i18nPlugin)
 
@@ -249,7 +250,7 @@ app.group('', (admin) =>
       },
       {
         params: t.Object({ id: t.String() }),
-        detail: { tags: ['Users'] },
+        detail: { tags: ['Users'], responses: { 204: NO_CONTENT } },
       },
     ),
 )
@@ -284,7 +285,7 @@ app.group('', (admin) =>
         body: t.Object({
           permissions: t.Array(t.String()),
         }),
-        detail: { tags: ['Users'] },
+        detail: { tags: ['Users'], responses: { 204: NO_CONTENT } },
       },
     ),
 )
@@ -419,7 +420,7 @@ app.group('', (admin) =>
       },
       {
         params: t.Object({ id: t.String() }),
-        detail: { tags: ['Users'] },
+        detail: { tags: ['Users'], responses: { 204: NO_CONTENT } },
       },
     ),
 )
@@ -548,6 +549,7 @@ app.use(requireAuth).post(
         'passkey assertion as `passkey`, or the emailed code as `code`. ' +
         'Session + passkeys survive; everything encrypted under the old ' +
         'seed is gone. Irreversible.',
+      responses: { 204: NO_CONTENT },
     },
   },
 )
@@ -626,6 +628,7 @@ app.use(requireAuth).delete(
     detail: {
       tags: ['Users', 'Federation'],
       description: 'Drop a queued revocation without delivering it.',
+      responses: { 204: NO_CONTENT },
     },
   },
 )
@@ -744,6 +747,7 @@ app.use(requireAuth).put(
         'Register federation public keys. Succeeds when the account has none ' +
         'yet or already holds exactly these; 409 when different keys are ' +
         'registered (those change only via rotation commit or identity reset).',
+      responses: { 204: NO_CONTENT },
     },
   },
 )
@@ -771,6 +775,7 @@ app.use(requireAuth).patch(
     detail: {
       tags: ['Users'],
       description: 'Update current user display profile (first/last name)',
+      responses: { 204: NO_CONTENT },
     },
   },
 )

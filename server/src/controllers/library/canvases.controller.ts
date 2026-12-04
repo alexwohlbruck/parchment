@@ -7,6 +7,7 @@ import { archiveEndpoints } from './archive-endpoints'
 import { notFound } from './not-found'
 import { canvasBodySchema, canvasSchema, canvasSummarySchema, jsonResponse } from './library.schemas'
 import { apiError } from '../../lib/api/api-error'
+import { NO_CONTENT } from '../../types/api-response.types'
 
 /**
  * Canvases — user-built maps made of stacked layers.
@@ -200,6 +201,7 @@ const canvasesRouter = new Elysia({ prefix: '/canvases' })
       detail: {
         tags: ['Library'],
         summary: 'Revoke a canvas public link',
+        responses: { 204: NO_CONTENT },
       },
     },
   )
@@ -215,7 +217,7 @@ const canvasesRouter = new Elysia({ prefix: '/canvases' })
     },
     {
       params: t.Object({ id: t.String() }),
-      detail: { tags: ['Library'], summary: 'Delete a canvas' },
+      detail: { tags: ['Library'], summary: 'Delete a canvas', responses: { 204: NO_CONTENT } },
     },
   )
 

@@ -11,6 +11,7 @@ import {
   updateVehicleLocation,
 } from '../../services/user/vehicle.service'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
+import { NO_CONTENT } from '../../types/api-response.types'
 
 const app = new Elysia({ prefix: '/vehicles' }).use(i18nPlugin)
 
@@ -94,6 +95,7 @@ app.use(requireAuth).delete(
     detail: {
       tags: ['Vehicles'],
       summary: 'Delete a vehicle',
+      responses: { 204: NO_CONTENT },
     },
   },
 )

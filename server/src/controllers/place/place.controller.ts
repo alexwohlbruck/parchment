@@ -24,6 +24,7 @@ import {
   getPlaceListings,
   searchListingCandidates,
 } from '../../services/place/listing-matches.service'
+import { NO_CONTENT } from '../../types/api-response.types'
 
 const app = new Elysia({ prefix: '/places' })
   .use(i18nPlugin)
@@ -420,6 +421,7 @@ app.group('/listings', (listings) =>
           summary: 'Correct the listing a place is matched to',
           description:
             'Sets the listing for one provider, or `providerPlaceId: null` for none. Stored as a confirmed match that automatic matching never replaces. OSM places only. Booking sites (`opentable`, `resy`, `booking`, `expedia`) take the venue id parsed from its page URL, e.g. `r/<slug>` or `us/<hotel>`; anything else is a 400.',
+          responses: { 204: NO_CONTENT },
         },
       },
     ),

@@ -17,6 +17,7 @@ import { getOsmConfig, type OsmConfig } from '../../config/osm.config'
 import { generateId } from '../../lib/id'
 import { logError } from '../../lib/logger'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
+import { NO_CONTENT } from '../../types/api-response.types'
 
 const OSM_SCOPES = ['read_prefs', 'write_notes', 'write_api'] // read_prefs needed to fetch display name during OAuth callback
 
@@ -349,6 +350,7 @@ app.use(requireAuth).post(
     detail: {
       tags: ['Integrations', 'OAuth'],
       summary: 'Disconnect OSM account',
+      responses: { 204: NO_CONTENT },
     },
   },
 )

@@ -46,7 +46,7 @@ import {
   rateLimitHandler,
 } from '../../middleware/rate-limit.middleware'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
-import { jsonObject } from '../../types/api-response.types'
+import { NO_CONTENT, jsonObject } from '../../types/api-response.types'
 
 // Rate limits on the PRF-options endpoints. These hand out WebAuthn
 // challenges that an attacker with a valid session cookie could
@@ -350,6 +350,7 @@ app.group('/passkeys', (app) => {
       detail: {
         tags: ['Auth'],
         summary: 'Delete a passkey',
+        responses: { 204: NO_CONTENT },
       },
     },
   )
@@ -417,6 +418,7 @@ app.group('/sessions', (app) => {
       detail: {
         tags: ['Auth'],
         description: 'Sign out a user.',
+        responses: { 204: NO_CONTENT },
       },
     },
   )
@@ -453,6 +455,7 @@ app.group('/sessions', (app) => {
             'Sign out of every device. Destroys all session rows and rotates ' +
             'every per-device wrap secret so any cached seed envelope on any ' +
             'device is immediately unusable.',
+          responses: { 204: NO_CONTENT },
         },
       },
     )
@@ -477,6 +480,7 @@ app.group('/sessions', (app) => {
             "Sign out of every OTHER device. Keeps the caller's session " +
             "and wrap secret intact; rotates every other device's wrap " +
             'secret and deletes every other session row.',
+          responses: { 204: NO_CONTENT },
         },
       },
     )
@@ -528,6 +532,7 @@ app.group('/sessions', (app) => {
           tags: ['Auth'],
           summary: 'Delete a session',
           description: 'Takes the `id` returned by `GET /auth/sessions`.',
+          responses: { 204: NO_CONTENT },
         },
       },
     )

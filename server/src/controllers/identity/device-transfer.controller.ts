@@ -9,6 +9,7 @@ import {
   uploadSealedSeed,
   type TransferSessionProblem,
 } from '../../services/identity/device-transfer.service'
+import { NO_CONTENT } from '../../types/api-response.types'
 
 // The server relays an E2EE-sealed seed between two devices and can never
 // decrypt it. Sessions are limited per user per hour, counted from rows that
@@ -70,6 +71,7 @@ app.use(requireAuth).post(
     detail: {
       tags: ['DeviceTransfer'],
       description: 'Upload sealed seed payload (sender side)',
+      responses: { 204: NO_CONTENT },
     },
   },
 )
@@ -105,6 +107,7 @@ app.use(requireAuth).delete(
       description:
         'Cancel a device-transfer session. Empties it rather than deleting ' +
         'it, so it still counts toward the hourly limit.',
+      responses: { 204: NO_CONTENT },
     },
   },
 )

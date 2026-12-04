@@ -5,6 +5,7 @@ import {
   getOrCreateDeviceWrapSecret,
   rotateAllForUser,
 } from '../../services/identity/device-wrap-secrets.service'
+import { NO_CONTENT } from '../../types/api-response.types'
 
 const wrapSecretReadLimit = makeUserRateLimit({
   name: 'device-wrap-secret-read',
@@ -61,6 +62,7 @@ app
         summary:
           'Rotate every device wrap secret for the current user. Any ' +
           'cached seed envelope on any device becomes un-unwrappable.',
+        responses: { 204: NO_CONTENT },
       },
     },
   )

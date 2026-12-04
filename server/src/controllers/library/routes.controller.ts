@@ -7,6 +7,7 @@ import { archiveEndpoints } from './archive-endpoints'
 import { notFound } from './not-found'
 import { jsonResponse, routeBodySchema, routeSchema } from './library.schemas'
 import { apiError } from '../../lib/api/api-error'
+import { NO_CONTENT } from '../../types/api-response.types'
 
 const routesRouter = new Elysia({ prefix: '/routes' })
   .use(i18nPlugin)
@@ -128,7 +129,7 @@ const routesRouter = new Elysia({ prefix: '/routes' })
     },
     {
       params: t.Object({ id: t.String() }),
-      detail: { tags: ['Library'], summary: 'Delete a custom route' },
+      detail: { tags: ['Library'], summary: 'Delete a custom route', responses: { 204: NO_CONTENT } },
     },
   )
 
@@ -167,7 +168,7 @@ const routesRouter = new Elysia({ prefix: '/routes' })
     },
     {
       params: t.Object({ id: t.String() }),
-      detail: { tags: ['Library'], summary: 'Revoke a route public link' },
+      detail: { tags: ['Library'], summary: 'Revoke a route public link', responses: { 204: NO_CONTENT } },
     },
   )
 

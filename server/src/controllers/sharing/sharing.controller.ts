@@ -5,6 +5,7 @@ import * as sharingService from '../../services/sharing/sharing.service'
 import * as collectionAccessService from '../../services/library/collection-access.service'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { ENVELOPE, HANDLE, NONCE, RESOURCE_ID, SIGNATURE } from '../../types/payload-limits.types'
+import { NO_CONTENT } from '../../types/api-response.types'
 
 const app = new Elysia({ prefix: '/sharing' }).use(i18nPlugin)
 
@@ -164,6 +165,7 @@ app.use(permissions(PermissionId.SHARING_WRITE)).post(
     detail: {
       tags: ['Sharing'],
       summary: 'Revoke a share',
+      responses: { 204: NO_CONTENT },
     },
   },
 )
@@ -260,6 +262,7 @@ app.use(permissions(PermissionId.SHARING_WRITE)).delete(
     detail: {
       tags: ['Sharing'],
       summary: 'Delete a share',
+      responses: { 204: NO_CONTENT },
     },
   },
 )
@@ -346,6 +349,7 @@ app.use(permissions(PermissionId.SHARING_WRITE)).post(
     detail: {
       tags: ['Sharing'],
       summary: 'Reject an incoming share',
+      responses: { 204: NO_CONTENT },
     },
   },
 )
@@ -372,6 +376,7 @@ app.use(permissions(PermissionId.SHARING_WRITE)).delete(
     detail: {
       tags: ['Sharing'],
       summary: 'Delete an incoming share',
+      responses: { 204: NO_CONTENT },
     },
   },
 )

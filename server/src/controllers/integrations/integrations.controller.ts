@@ -31,6 +31,7 @@ import { canWriteRecord, canWriteScope, resolveCreateScope } from '../../lib/int
 import { refreshObservability } from '../../services/integrations/observability.service'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { publish } from '../../services/realtime/event-bus.service'
+import { NO_CONTENT } from '../../types/api-response.types'
 
 // Other devices of the same user refetch on this; system-scoped rows have no
 // single owner to notify, so they rely on the next fetch.
@@ -603,6 +604,7 @@ app.delete(
     detail: {
       tags: ['Integrations'],
       summary: 'Delete an integration',
+      responses: { 204: NO_CONTENT },
     },
   },
 )

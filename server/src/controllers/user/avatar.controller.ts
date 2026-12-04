@@ -4,6 +4,7 @@ import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { removeAvatar, setAvatar } from '../../services/user/avatar.service'
 import { UnreadableImageError } from '../../lib/image/webp'
 import { sniffImageType, type RasterImageType } from '../../lib/image/image-type'
+import { NO_CONTENT } from '../../types/api-response.types'
 
 const MAX_SIZE = 2 * 1024 * 1024
 const ALLOWED_TYPES: RasterImageType[] = ['image/jpeg', 'image/png', 'image/webp']
@@ -60,6 +61,7 @@ app.use(requireAuth).delete(
     detail: {
       tags: ['Users'],
       summary: 'Delete avatar',
+      responses: { 204: NO_CONTENT },
     },
   },
 )

@@ -7,7 +7,7 @@ import { LAYER_TYPES, MAP_ENGINES } from '../../types/layers.types'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { notFound } from './not-found'
 import { jsonResponse, layerGroupSchema, layerSchema } from './library.schemas'
-import { jsonObject } from '../../types/api-response.types'
+import { NO_CONTENT, jsonObject } from '../../types/api-response.types'
 
 const app = new Elysia().use(i18nPlugin)
 
@@ -131,7 +131,7 @@ app.group('', (g) =>
       },
       {
         params: t.Object({ id: t.String() }),
-        detail: { tags: ['Layers'], summary: 'Delete a user-owned layer' },
+        detail: { tags: ['Layers'], summary: 'Delete a user-owned layer', responses: { 204: NO_CONTENT } },
       },
     ),
 )
@@ -232,6 +232,7 @@ app.group('', (g) =>
         detail: {
           tags: ['Layers'],
           summary: 'Delete a user-owned layer group',
+          responses: { 204: NO_CONTENT },
         },
       },
     ),
@@ -258,7 +259,7 @@ app.group('', (g) =>
           targetGroupId: t.Optional(t.Union([t.String(), t.Null()])),
           targetOrder: t.Number(),
         }),
-        detail: { tags: ['Layers'], summary: 'Move a user-owned layer' },
+        detail: { tags: ['Layers'], summary: 'Move a user-owned layer', responses: { 204: NO_CONTENT } },
       },
     ),
 )
@@ -287,6 +288,7 @@ app.group('', (g) =>
         detail: {
           tags: ['Layers'],
           summary: 'Move a user-owned layer group',
+          responses: { 204: NO_CONTENT },
         },
       },
     ),
@@ -315,6 +317,7 @@ app.group('', (g) =>
         detail: {
           tags: ['Layers'],
           summary: 'Bulk reorder user-owned rows',
+          responses: { 204: NO_CONTENT },
         },
       },
     ),
@@ -428,6 +431,7 @@ app.group('', (g) =>
         detail: {
           tags: ['Layers'],
           summary: 'Clear user state for a default template',
+          responses: { 204: NO_CONTENT },
         },
       },
     ),

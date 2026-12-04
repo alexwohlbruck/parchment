@@ -6,6 +6,7 @@ import {
   markWrappedKeySlotUsed,
   upsertWrappedKeySlot,
 } from '../../services/identity/wrapped-master-keys.service'
+import { NO_CONTENT } from '../../types/api-response.types'
 
 // The rows are opaque to the server: clients verify `slotSignature` with the
 // user's Ed25519 public key before trusting `wrappedKm`.
@@ -58,6 +59,7 @@ app.use(requireAuth).delete(
     detail: {
       tags: ['WrappedKeys'],
       description: 'Delete a passkey-PRF slot',
+      responses: { 204: NO_CONTENT },
     },
   },
 )
@@ -73,6 +75,7 @@ app.use(requireAuth).post(
     detail: {
       tags: ['WrappedKeys'],
       description: 'Mark a slot used (updates lastUsedAt)',
+      responses: { 204: NO_CONTENT },
     },
   },
 )

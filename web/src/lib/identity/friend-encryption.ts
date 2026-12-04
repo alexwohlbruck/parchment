@@ -188,28 +188,26 @@ export interface FriendShareBinding {
   timestamp: string // RFC 3339
 }
 
-/**
- * Canonical relationshipId derived from the two parties' handles. Both
- * sides compute identical IDs by sorting first — order doesn't depend on
- * who's encrypting. Kept case-sensitive: the AAD binding embeds the
- * relationshipId verbatim, so changing the case-folding rule would break
- * decryption of any blob encrypted with the old rule. Lowercasing for
- * comparisons happens at the API boundary, not here.
- */
+// Aliases are ASCII and looked up case-insensitively, so each side may hold
+// the other's handle in a different case. Everything bound into a share is
+// lowercased first.
+function canonicalHandle(handle: string): string {
+  return handle.toLowerCase()
+}
+
 export function buildRelationshipId(a: string, b: string): string {
-  const [first, second] = a < b ? [a, b] : [b, a]
+  const [first, second] = [canonicalHandle(a), canonicalHandle(b)].sort()
   return `${first}::${second}`
 }
 
 function buildFriendShareAAD(b: FriendShareBinding): AAD {
+  const sender = canonicalHandle(b.senderId)
+  const recipient = canonicalHandle(b.recipientId)
   return {
-    userId: b.recipientId,
+    userId: recipient,
     recordType: 'friend-share-v2',
-    recordId: b.relationshipId,
-    // Pack sender + recipient + timestamp into keyContext so the AAD struct
-    // stays fixed-shape. AES-GCM binds the entire concatenation; any mismatch
-    // fails decrypt.
-    keyContext: `${ECIES_KEY_CONTEXT}|from=${b.senderId}|to=${b.recipientId}|ts=${b.timestamp}`,
+    recordId: canonicalHandle(b.relationshipId),
+    keyContext: `${ECIES_KEY_CONTEXT}|from=${sender}|to=${recipient}|ts=${b.timestamp}`,
   }
 }
 

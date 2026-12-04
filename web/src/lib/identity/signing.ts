@@ -1,5 +1,9 @@
 import { ed } from '@/lib/identity/ed25519'
 import { base64ToBytes, bytesToBase64 } from '@/lib/identity/base64'
+import {
+  canonicalize,
+  NonCanonicalJsonError,
+} from '@server/lib/federation/canonical-json'
 
 /**
  * Sign a message with an Ed25519 private key
@@ -38,50 +42,20 @@ export function verify(
 }
 
 /**
- * Build a canonical message string for signing (v1, legacy).
- * Retained for message types that have not yet been migrated to v2.
- * New code should use buildSignableMessageV2.
+ * v1 signable string: `{"type":<type>` then the payload's canonical members.
+ * Only signs local records; federation messages use `buildClientSignableV2`.
  */
 export function buildSignableMessage(
   type: string,
   payload: Record<string, unknown>,
 ): string {
-  const sortedPayload = sortObjectKeys(payload) as Record<string, unknown>
+  if ('type' in payload) {
+    throw new NonCanonicalJsonError('A v1 payload cannot have a type key')
+  }
   return JSON.stringify({
     type,
-    ...sortedPayload,
+    ...(canonicalize(payload) as Record<string, unknown>),
   })
-}
-
-/**
- * v2 federation envelope: covers nonce, timestamp, and protocol_version so a
- * signature binds the complete message intent. The server recomputes this
- * string and verifies against the same Ed25519 signature.
- */
-export interface SignableEnvelopeV2 {
-  protocol_version: number
-  message_type: string
-  message_version: number
-  from: string
-  to: string
-  nonce: string
-  timestamp: string
-  payload: Record<string, unknown>
-}
-
-export function buildSignableMessageV2(env: SignableEnvelopeV2): string {
-  return JSON.stringify(
-    sortObjectKeys({
-      protocol_version: env.protocol_version,
-      message_type: env.message_type,
-      message_version: env.message_version,
-      from: env.from,
-      to: env.to,
-      nonce: env.nonce,
-      timestamp: env.timestamp,
-      payload: env.payload,
-    }),
-  )
 }
 
 /**
@@ -105,16 +79,4 @@ export function compareBytes(a: Uint8Array, b: Uint8Array): number {
     if (a[i] !== b[i]) return a[i] - b[i]
   }
   return a.length - b.length
-}
-
-function sortObjectKeys(obj: unknown): unknown {
-  if (typeof obj !== 'object' || obj === null) return obj
-  if (Array.isArray(obj)) return obj.map(sortObjectKeys)
-
-  return Object.keys(obj as Record<string, unknown>)
-    .sort()
-    .reduce((sorted: Record<string, unknown>, key) => {
-      sorted[key] = sortObjectKeys((obj as Record<string, unknown>)[key])
-      return sorted
-    }, {})
 }

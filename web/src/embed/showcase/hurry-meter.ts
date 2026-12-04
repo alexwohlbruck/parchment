@@ -17,7 +17,7 @@ import { defineAsyncComponent, h, onBeforeUnmount, ref, shallowRef } from 'vue'
 import type { GuidanceProgress } from '@/stores/guidance/guidance.store'
 import type { NavStep } from '@/lib/guidance/nav-route'
 import type { VehicleCandidate, CandidateSet } from '@/lib/guidance/vehicle-switch'
-import { followingRuns, runChoices } from '@/lib/guidance/run-choices'
+import { followingRuns, runChoices, type RunChoice } from '@/lib/guidance/run-choices'
 import { useNavigationPreferencesStore } from '@/stores/preferences/navigation-preferences.store'
 import type { TripOption, TripsResponse } from '@/types/directions.types'
 import type { ShowcaseEntry } from '@/embed/showcase-loader'
@@ -240,7 +240,7 @@ export default {
     }, 1000)
     onBeforeUnmount(() => clearInterval(timer))
 
-    function book(candidate: VehicleCandidate) {
+    function book({ candidate }: RunChoice) {
       booked.value = candidate.tripId
       if (scene.value) sendToHost({ type: 'trip-focus', ids: [scene.value.tripId], frame: frameFor(candidate.tripId) })
     }
@@ -296,7 +296,7 @@ export default {
           ? h(RunPicker, {
               class: 'nav-card px-5 py-2',
               choices,
-              known: set.known,
+              stopNames: new Map(),
               loading: false,
               nowMs,
               onChoose: book,

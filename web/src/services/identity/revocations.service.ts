@@ -16,10 +16,10 @@
 
 import { api } from '@/lib/api'
 import {
-  buildSignableMessageV2,
   generateNonce,
   sign as signEd25519,
 } from '@/lib/identity/signing'
+import { buildClientSignableV2 } from '@server/lib/federation/canonical-json'
 
 interface PendingRevocationResponse {
   revocations: Array<{
@@ -75,7 +75,7 @@ export async function flushPendingRevocations(params: {
   for (const peerHandle of params.peerHandles) {
     const nonce = generateNonce()
     const timestamp = new Date().toISOString()
-    const signable = buildSignableMessageV2({
+    const signable = buildClientSignableV2({
       protocol_version: 2,
       message_type: 'RELATIONSHIP_REVOKE',
       message_version: 1,

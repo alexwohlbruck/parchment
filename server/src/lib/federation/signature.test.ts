@@ -8,7 +8,8 @@
  */
 
 import { describe, test, expect, beforeAll } from 'bun:test'
-import { verifySignature, signMessage, buildSignableMessage, getPublicKeyFromPrivate } from './signature'
+import { verifySignature, signMessage, getPublicKeyFromPrivate } from './signature'
+import { buildClientSignableV2 } from './canonical-json'
 import { parseHandle, isValidAlias } from './handle'
 
 // Test key pair (generated for testing purposes)
@@ -107,56 +108,6 @@ describe('Alias Validation', () => {
   })
 })
 
-describe('Signable Message Building', () => {
-  test('builds message with sorted keys', () => {
-    const payload = { zebra: 'last', alpha: 'first', beta: 'middle' }
-    const message = buildSignableMessage('TEST', payload)
-    const parsed = JSON.parse(message)
-
-    // Check that type is included
-    expect(parsed.type).toBe('TEST')
-    expect(parsed.alpha).toBe('first')
-    expect(parsed.beta).toBe('middle')
-    expect(parsed.zebra).toBe('last')
-    
-    // Verify the message string has keys in sorted order
-    // The JSON string should have keys sorted alphabetically
-    const keyOrderInString = message.match(/"([a-z]+)":/g)?.map(k => k.slice(1, -2))
-    expect(keyOrderInString).toContain('alpha')
-    expect(keyOrderInString).toContain('type')
-  })
-
-  test('handles nested objects', () => {
-    const payload = {
-      user: { name: 'Alice', id: '123' },
-      action: 'invite',
-    }
-    const message = buildSignableMessage('FRIEND_INVITE', payload)
-    const parsed = JSON.parse(message)
-
-    expect(parsed.type).toBe('FRIEND_INVITE')
-    expect(parsed.user).toEqual({ id: '123', name: 'Alice' })
-  })
-
-  test('handles arrays', () => {
-    const payload = { items: [3, 1, 2], name: 'list' }
-    const message = buildSignableMessage('TEST', payload)
-    const parsed = JSON.parse(message)
-
-    // Arrays should preserve order
-    expect(parsed.items).toEqual([3, 1, 2])
-  })
-
-  test('produces consistent output for same input', () => {
-    const payload = { b: 2, a: 1 }
-    const message1 = buildSignableMessage('TEST', payload)
-    const message2 = buildSignableMessage('TEST', { a: 1, b: 2 })
-
-    // Same data in different order should produce same result
-    expect(message1).toBe(message2)
-  })
-})
-
 describe('Ed25519 Signature Operations', () => {
   // Generate a proper test keypair
   beforeAll(async () => {
@@ -243,13 +194,16 @@ describe('Ed25519 Signature Operations', () => {
 
   test('signs federation message format correctly', async () => {
     const seed = (globalThis as any).TEST_SEED
-    const payload = {
+    const signableMessage = buildClientSignableV2({
+      protocol_version: 2,
+      message_type: 'FRIEND_INVITE',
+      message_version: 1,
       from: 'alice@example.com',
       to: 'bob@other.com',
+      nonce: 'n',
       timestamp: '2024-01-01T00:00:00Z',
-    }
-
-    const signableMessage = buildSignableMessage('FRIEND_INVITE', payload)
+      payload: {},
+    })
     const signature = await signMessage(signableMessage, seed)
 
     const isValid = verifySignature(signableMessage, signature, TEST_PUBLIC_KEY)

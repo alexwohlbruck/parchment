@@ -44,10 +44,10 @@ import {
 } from '@/services/library/sharing.service'
 import { importPublicKey } from '@/lib/identity/key-derivation'
 import {
-  buildSignableMessageV2,
   generateNonce as generateFederationNonce,
   sign as signEd25519,
 } from '@/lib/identity/signing'
+import { buildClientSignableV2 } from '@server/lib/federation/canonical-json'
 import {
   rotateCollectionKey,
 } from '@/services/identity/collection-rotation.service'
@@ -279,7 +279,7 @@ async function addShare(friendHandle: string, role: ShareRole = 'viewer') {
       }
       federationNonce = generateFederationNonce()
       federationTimestamp = new Date().toISOString()
-      const signable = buildSignableMessageV2({
+      const signable = buildClientSignableV2({
         protocol_version: 2,
         message_type: 'RESOURCE_SHARE',
         message_version: 1,

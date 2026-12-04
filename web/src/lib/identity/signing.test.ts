@@ -77,4 +77,12 @@ describe('Signable Message Building', () => {
     const message2 = buildSignableMessage('TEST', { a: 1, b: 2 })
     expect(message1).toBe(message2)
   })
+
+  test('rejects a payload type key', () => {
+    expect(() => buildSignableMessage('TEST', { type: 'other' })).toThrow()
+  })
+
+  test('rejects integer-like keys', () => {
+    expect(() => buildSignableMessage('TEST', { 9: 'a' })).toThrow()
+  })
 })

@@ -67,22 +67,6 @@ export async function signMessage(
 }
 
 /**
- * Build a canonical message string for signing federation messages
- * This ensures consistent message format across servers
- * @param type - Message type (e.g., 'FRIEND_INVITE', 'FRIEND_ACCEPT')
- * @param payload - Message payload object
- * @returns Canonical string representation for signing
- */
-export function buildSignableMessage(type: string, payload: object): string {
-  // Sort keys and stringify for consistent ordering
-  const sortedPayload = sortObjectKeys(payload)
-  return JSON.stringify({
-    type,
-    ...sortedPayload,
-  })
-}
-
-/**
  * Get the public key from a private key (seed)
  * @param privateKey - Base64-encoded Ed25519 private key (32-byte seed)
  * @returns Base64-encoded public key
@@ -91,16 +75,4 @@ export async function getPublicKeyFromPrivate(privateKey: string): Promise<strin
   const privateKeyBytes = base64ToBytes(privateKey)
   const publicKeyBytes = await ed.getPublicKeyAsync(privateKeyBytes)
   return bytesToBase64(publicKeyBytes)
-}
-
-function sortObjectKeys(obj: object): object {
-  if (typeof obj !== 'object' || obj === null) return obj
-  if (Array.isArray(obj)) return obj.map(sortObjectKeys)
-  
-  return Object.keys(obj)
-    .sort()
-    .reduce((sorted: Record<string, unknown>, key) => {
-      sorted[key] = sortObjectKeys((obj as Record<string, unknown>)[key] as object)
-      return sorted
-    }, {})
 }

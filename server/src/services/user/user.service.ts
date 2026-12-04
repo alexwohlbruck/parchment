@@ -8,13 +8,15 @@
  */
 
 import { SQL, and, count, eq, isNull, or, sql } from 'drizzle-orm'
-import { db } from '../../db'
+import { db, type Tx } from '../../db'
 import { users } from '../../schema/users.schema'
 import { usersToRoles } from '../../schema/users-roles.schema'
+import type { SessionUser } from '../../types/user.types'
 import { AnyPgColumn } from 'drizzle-orm/pg-core'
 import { buildHandle } from '../federation/federation.service'
 import { emit } from '../realtime/emit'
 import { generateId } from '../../lib/id'
+import { createInitialCollection } from '../library/collections.service'
 import { purgeHandle, repointHandle } from '../identity/handle-references.service'
 
 function lower(email: AnyPgColumn): SQL {
@@ -25,13 +27,30 @@ export async function fetchUser(userId: string) {
   return (await db.select().from(users).where(eq(users.id, userId)))[0]
 }
 
+function emailMatches(email: string) {
+  return eq(lower(users.email), email.toLowerCase())
+}
+
 export async function fetchUserByEmail(email: string) {
-  return (
-    await db
-      .select()
-      .from(users)
-      .where(eq(lower(users.email), email.toLowerCase()))
-  )[0]
+  return (await db.select().from(users).where(emailMatches(email)))[0]
+}
+
+const sessionUserColumns = {
+  id: users.id,
+  email: users.email,
+  firstName: users.firstName,
+  lastName: users.lastName,
+  alias: users.alias,
+  picture: users.picture,
+  onboardingCompletedAt: users.onboardingCompletedAt,
+} satisfies Record<keyof SessionUser, AnyPgColumn>
+
+export async function fetchSessionUser(userId: string) {
+  return (await db.select(sessionUserColumns).from(users).where(eq(users.id, userId)))[0]
+}
+
+export async function fetchSessionUserByEmail(email: string) {
+  return (await db.select(sessionUserColumns).from(users).where(emailMatches(email)))[0]
 }
 
 /**
@@ -224,23 +243,35 @@ export async function hasUsers(): Promise<boolean> {
   return total > 0
 }
 
+export interface NewUserFields {
+  email: string
+  firstName?: string
+  lastName?: string
+  picture?: string
+}
+
+export async function insertUserWithRoles(
+  tx: Tx,
+  fields: NewUserFields,
+  roleIds: string[],
+) {
+  const [user] = await tx
+    .insert(users)
+    .values({ id: generateId(), ...fields })
+    .returning()
+
+  await tx
+    .insert(usersToRoles)
+    .values(roleIds.map((roleId) => ({ userId: user.id, roleId })))
+
+  await createInitialCollection(tx, user.id)
+
+  return user
+}
+
 export async function createOpenRegistrationUser(email: string) {
   return await db.transaction(async (tx) => {
-    const [{ total }] = await tx
-      .select({ total: count() })
-      .from(users)
-    const isFirstUser = total === 0
-
-    const id = generateId()
-    const [user] = await tx
-      .insert(users)
-      .values({ id, email })
-      .returning()
-
-    await tx
-      .insert(usersToRoles)
-      .values({ userId: id, roleId: isFirstUser ? 'admin' : 'user' })
-
-    return user
+    const [{ total }] = await tx.select({ total: count() }).from(users)
+    return insertUserWithRoles(tx, { email }, [total === 0 ? 'admin' : 'user'])
   })
 }

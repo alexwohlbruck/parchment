@@ -79,3 +79,17 @@ export function parkAndWalk<T extends NavSegmentInput & { legIndex?: number; end
     ...segments.slice(index + (walksOn ? 2 : 1)),
   ]
 }
+
+/** The leg once ride `index` lets the rider off early: the shortened ride, then `walk` in place of the walk that ended the leg. */
+export function alightEarly<T extends NavSegmentInput & { startTime?: string | Date; endTime?: string | Date }>(
+  segments: T[],
+  index: number,
+  ride: T,
+  walk: Partial<T>,
+): T[] | null {
+  const last = segments[index + 1]
+  if (!segments[index] || last?.mode !== 'walking' || index + 2 !== segments.length) return null
+  const startMs = ride.endTime ? new Date(ride.endTime).getTime() : NaN
+  const times = Number.isNaN(startMs) ? {} : { startTime: new Date(startMs), endTime: new Date(startMs + (walk.duration ?? 0) * 1000) }
+  return [...segments.slice(0, index), ride, { ...withoutLanes(last), ...walk, ...times, mode: 'walking' }]
+}

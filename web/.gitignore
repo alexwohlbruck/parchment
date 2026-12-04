@@ -28,3 +28,10 @@ package-lock.json
 
 # Vite config temp artefacts
 vite.config.ts.timestamp-*.mjs
+
+# Netlify CLI local state
+.netlify/
+
+# Scratch scripts at the web root
+/*.mjs
+/*.cjs

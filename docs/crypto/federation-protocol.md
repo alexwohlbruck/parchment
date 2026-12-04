@@ -54,21 +54,21 @@ The canonical wrapper (what the server signature covers) is produced by
 `buildServerSignableWrapper` in `server/src/lib/federation/canonical-message.ts`:
 
 ```
-JSON.stringify(sortKeys({
+canonicalJson({
   method:            "POST",
   path:              "/federation/inbox",
-  body_hash:         base64(sha256(canonicalJsonStringify(body))),
+  body_hash:         base64(sha256(canonicalJson(body))),
   nonce:             "…",
   timestamp:         "…",
   peer_server_id:    "{recipient hostname}",
   sender_server_id:  "{sender hostname}",
   protocol_version:  2,
-}))
+})
 ```
 
-`canonicalJsonStringify` recursively sorts object keys before
-`JSON.stringify`. Both sender and receiver apply the SAME canonical
-function so the hash is stable regardless of JSON parser behavior.
+`canonicalJson` (`server/src/lib/federation/canonical-json.ts`) is RFC 8785
+JCS with a few inputs rejected; see [encoding rules](encoding-rules.md). A
+body it rejects gets a 400.
 
 ## Replay protection
 
@@ -103,17 +103,14 @@ Once S2S is verified, the inbox processes the message body. Body shape:
 ```
 
 `signature` is the user's (not the server's) Ed25519 signature over
-`buildClientSignableV2(envelope)` — a sorted-keys JSON of exactly the
+`buildClientSignableV2(envelope)` — the canonical JSON of exactly the
 fields above minus `signature`. Every field in that set is bound: a
 receiver who cares about any of them can trust its value if the
 signature verifies.
 
-### v1 compatibility
-
-Legacy messages (`type` field, no `protocol_version`) are still accepted
-for a transition window. The canonical form for v1 is
-`buildLegacySignableV1` — `{"type": "X", ...sortedPayloadKeys}`
-with `type` placed first. Both the client and server use the same shape.
+The inbox accepts only `protocol_version` 2 or later. The v1 signable form
+survives only for client-local records; see
+[encoding rules](encoding-rules.md#v1-signable-string).
 
 ## Key-change detection (client-side)
 

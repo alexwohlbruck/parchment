@@ -80,7 +80,7 @@ export function convertToAutocompleteResult(result: SearchResult): AutocompleteR
   if (result.type === 'bookmark' && result.metadata.bookmark) {
     lat = result.metadata.bookmark.lat
     lng = result.metadata.bookmark.lng
-  } else if (result.type === 'place' && result.metadata.place) {
+  } else if (result.type === 'place') {
     lat = result.metadata.place.geometry.value.center.lat
     lng = result.metadata.place.geometry.value.center.lng
     const presetId = result.metadata.place.icon?.presetId
@@ -92,10 +92,7 @@ export function convertToAutocompleteResult(result: SearchResult): AutocompleteR
     brand = result.metadata.brand
     lat = result.metadata.brand.lat
     lng = result.metadata.brand.lng
-  } else if (
-    (result.type === 'transit_route' || result.type === 'transit_stop') &&
-    result.metadata.place
-  ) {
+  } else if (result.type === 'transit_route' || result.type === 'transit_stop') {
     lat = result.metadata.place.geometry.value.center.lat
     lng = result.metadata.place.geometry.value.center.lng
   }

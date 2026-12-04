@@ -1,9 +1,8 @@
 import type { RouteLocationRaw } from 'vue-router'
-import type { Place } from '@/types/place.types'
 import type { SearchResponse } from '@/types/search.types'
 import { AppRoute } from '@/router/app-route'
 import { intentFilters } from '@/lib/search/query-intent'
-import { createBrandResultsRoute, createSearchResultsRoute } from '@/lib/search/search-result'
+import { createBrandResultsRoute, createSearchResultsRoute, isPlaceSearchResult } from '@/lib/search/search-result'
 import { getResultPlaceRoute } from '@/lib/place/place-route'
 
 /**
@@ -40,6 +39,5 @@ export function searchMatchRoute(
     const brand = result.metadata.brand
     return createBrandResultsRoute(brand?.brandKey ?? result.id, brand?.name ?? result.title)
   }
-  const place = result.metadata.place
-  return place ? getResultPlaceRoute(place, result.title) : null
+  return isPlaceSearchResult(result) ? getResultPlaceRoute(result.metadata.place, result.title) : null
 }

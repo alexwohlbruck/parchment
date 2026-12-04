@@ -2,6 +2,8 @@
 
 ### Added
 
+* Choosing a different train now also lists other lines that let you off a stop early, when the walk from there gets you to your door sooner. Each one shows when you'll get there.
+
 ### Changed
 
 ### Fixed
@@ -12,6 +14,7 @@
 * Navigation asks "Which train are you on?" or "Which bus are you on?" for planned trips, instead of "Which vehicle".
 * Trolleybus and monorail lines without a short name are labelled Bus and Train instead of Vehicle.
 * Adding a passkey no longer fails with security keys and browsers that don't say how they connect.
+* Friends' live locations show up even when one of you typed the other's username with different capitals.
 
 ## [0.28.4] - 2026-12-03
 

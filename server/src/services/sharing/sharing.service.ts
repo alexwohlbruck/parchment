@@ -579,14 +579,17 @@ export async function handleIncomingResourceShare(
   // (see federation-canonical.ts) so a peer can't silently upgrade it.
   const effectiveRole: ShareRole = role === 'editor' ? 'editor' : 'viewer'
 
-  if (await namesForeignLocalResource(senderHandle, resourceType, resourceId)) {
+  if (
+    !isResourceType(resourceType) ||
+    (await namesForeignLocalResource(senderHandle, resourceType, resourceId))
+  ) {
     return { success: false, error: 'Unknown resource' }
   }
 
   await createIncomingShare({
     userId: localUserId,
     senderHandle: senderHandle,
-    resourceType: resourceType as ResourceType,
+    resourceType,
     resourceId: resourceId,
     encryptedData: encryptedData,
     nonce: nonce,
@@ -603,25 +606,30 @@ export async function handleIncomingResourceShare(
  */
 async function namesForeignLocalResource(
   senderHandle: string,
-  resourceType: string,
+  resourceType: ResourceType,
   resourceId: string,
 ): Promise<boolean> {
-  if (resourceType !== 'collection') return false
-  const [collection] = await db
+  const { table, id, owner } = RESOURCE_OWNER_COLUMNS[resourceType]
+  const [resource] = await db
     .select({ ownerAlias: users.alias })
-    .from(collections)
-    .innerJoin(users, eq(users.id, collections.userId))
-    .where(eq(collections.id, resourceId))
+    .from(table)
+    .innerJoin(users, eq(users.id, owner))
+    .where(eq(id, resourceId))
     .limit(1)
-  if (!collection) return false
-  return !collection.ownerAlias || buildHandle(collection.ownerAlias) !== senderHandle
+  if (!resource) return false
+  return !resource.ownerAlias || buildHandle(resource.ownerAlias) !== senderHandle
 }
 
 const RESOURCE_OWNER_COLUMNS = {
+  collection: { table: collections, id: collections.id, owner: collections.userId },
   route: { table: routes, id: routes.id, owner: routes.userId },
   map: { table: canvases, id: canvases.id, owner: canvases.userId },
   layer: { table: layers, id: layers.id, owner: layers.userId },
 } as const
+
+function isResourceType(value: string): value is ResourceType {
+  return Object.hasOwn(RESOURCE_OWNER_COLUMNS, value)
+}
 
 /** Whether `userId` owns the non-collection resource being shared. */
 export async function ownsResource(

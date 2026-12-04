@@ -1,14 +1,4 @@
 import Elysia, { t } from 'elysia'
-import { isUniqueViolation } from '../../lib/db/unique-violation'
-import { db } from '../../db'
-import { users } from '../../schema/users.schema'
-import { usersToRoles } from '../../schema/users-roles.schema'
-import { roles } from '../../schema/roles.schema'
-import { sessions } from '../../schema/sessions.schema'
-import { eq, sql, count, and, ne, inArray } from 'drizzle-orm'
-import { permissions as permissionsSchema } from '../../schema/permissions.schema'
-import { roleToPermissions } from '../../schema/roles-permissions.schema'
-import { lucia } from '../../lucia'
 import {
   clearRolePermissions,
   deleteRole,
@@ -25,36 +15,31 @@ import {
   roleIdTaken,
   updateRole,
 } from '../../services/user/role.service'
+import {
+  deleteUser,
+  getUserDetail,
+  impersonateUser,
+  inviteUser,
+  listUsersPage,
+  updateUserAsAdmin,
+} from '../../services/user/user-admin.service'
+import { completeOnboarding } from '../../services/user/onboarding.service'
+import { savePreferences } from '../../services/user/preferences-sync.service'
 import { generateId } from '../../lib/id'
-import { hasPermission } from '../../services/auth/auth.service'
-import { getRoles, getPermissions } from '../../services/auth/permissions.service'
-import { sendMail } from '../../services/email/mailer.service'
-import { clientOrigin } from '../../config/origins.config'
-
-function signinUrl(email: string) {
-  const url = new URL('/signin', clientOrigin)
-  url.searchParams.set('email', email)
-  return url.toString()
-}
 import { permissions, requireAuth } from '../../middleware/auth.middleware'
 import { PermissionId } from '../../types/auth.types'
 import {
   updateUserAlias,
   isAliasAvailable,
-  getUserHandle,
   updateUserKeys,
   KeysAlreadyRegistered,
   getUserIdentity,
   updateUserDisplayProfile,
 } from '../../services/user/user.service'
-import { emit } from '../../services/realtime/emit'
-import { publish } from '../../services/realtime/event-bus.service'
 import { resetUserIdentity } from '../../services/identity/identity-reset.service'
 import { beginStepUp, verifyStepUp } from '../../services/auth/step-up.service'
 import { type StepUpProof } from '../../types/step-up.types'
 import { byUser, rateLimitHandler } from '../../middleware/rate-limit.middleware'
-import { purgeHandle } from '../../services/identity/handle-references.service'
-import { closeUserConnections } from '../../services/realtime/registry.service'
 import {
   getUserKmVersion,
   commitRotation,
@@ -62,16 +47,12 @@ import {
   RotationIncomplete,
   RotationBlocked,
 } from '../../services/identity/km-rotation.service'
-import {
-  getOrCreateUserPreferences,
-  updateUserPreferences,
-} from '../../services/user/user-preferences.service'
+import { getOrCreateUserPreferences } from '../../services/user/user-preferences.service'
 import { toPreferencesResponse } from '../../lib/user/user-preferences'
 import { TRIP_MODE_TOKENS } from '../../types/departure-profile.types'
 import { ASK_HISTORY_DAYS, type AskHistoryDays } from '../../types/ask-preferences.types'
 import type { TLiteral } from '@sinclair/typebox'
 import { SORT_PREFERENCES } from '../../types/trip.types'
-import { createInitialCollection } from '../../services/library/collections.service'
 import {
   listPendingRevocations,
   flushPendingRevocations,
@@ -81,7 +62,6 @@ import { buildHandle, getServerDomain } from '../../services/federation/federati
 import { isValidAlias } from '../../lib/federation/handle'
 
 import { billing } from '../../config'
-import { logger } from '../../lib/logger'
 import { getAdminUserSubscriptionInfo } from '../../services/billing/subscription.service'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { LANGUAGES } from '../../lib/i18n/i18n.types'
@@ -95,67 +75,7 @@ app.group('', (admin) =>
     .use(permissions(PermissionId.USERS_READ))
     .get(
       '/',
-      async ({ query }) => {
-        const page = Math.max(1, query.page ?? 1)
-        const limit = Math.min(100, Math.max(1, query.limit ?? 25))
-        const offset = (page - 1) * limit
-
-        const [totalResult] = await db
-          .select({ total: count() })
-          .from(users)
-
-        const usersResult = await db
-          .select({
-            id: users.id,
-            email: users.email,
-            firstName: users.firstName,
-            lastName: users.lastName,
-            alias: users.alias,
-            picture: users.picture,
-            createdAt: users.createdAt,
-            onboardingCompletedAt: users.onboardingCompletedAt,
-            roles: sql`COALESCE(json_agg(json_build_object(
-                'id', ${roles.id},
-                'name', ${roles.name}
-              )) FILTER (WHERE ${roles.id} IS NOT NULL), '[]')`.as('roles'),
-          })
-          .from(users)
-          .leftJoin(usersToRoles, eq(usersToRoles.userId, users.id))
-          .leftJoin(roles, eq(usersToRoles.roleId, roles.id))
-          .groupBy(users.id)
-          .limit(limit)
-          .offset(offset)
-
-        const userIds = usersResult.map((u) => u.id)
-
-        const sessionCounts =
-          userIds.length > 0
-            ? await db
-                .select({
-                  userId: sessions.userId,
-                  sessionCount: sql<number>`count(*)`.as('session_count'),
-                })
-                .from(sessions)
-                .where(inArray(sessions.userId, userIds))
-                .groupBy(sessions.userId)
-            : []
-
-        const sessionCountMap = new Map(
-          sessionCounts.map((s) => [s.userId, +s.sessionCount]),
-        )
-
-        const usersWithSessionCounts = usersResult.map((user) => ({
-          ...user,
-          sessionCount: sessionCountMap.get(user.id) ?? 0,
-        }))
-
-        return {
-          data: usersWithSessionCounts,
-          total: totalResult.total,
-          page,
-          limit,
-        }
-      },
+      async ({ query }) => listUsersPage(query),
       {
         query: t.Object({
           page: t.Optional(t.Numeric({ minimum: 1 })),
@@ -174,79 +94,18 @@ app.group('', (admin) =>
     .post(
       '/',
       async ({ body, user, status, t, language }) => {
-        const roleIds = body.roles?.length ? body.roles : ['user']
-
-        // Assigning roles on invite is privileged. Callers with USERS_UPDATE
-        // (the "role assignments" permission, e.g. admins) may assign any role.
-        // Everyone else may only assign the default 'user' role plus roles they
-        // themselves hold — so an alpha tester can invite other alpha testers,
-        // but no one can grant a role above their own (no privilege escalation).
-        const callerPermissions = await getPermissions(user.id)
-        if (!hasPermission(callerPermissions, PermissionId.USERS_UPDATE)) {
-          const ownRoleIds = (await getRoles(user.id)).map((r) => r.id)
-          const grantable = new Set(['user', ...ownRoleIds])
-          const disallowed = roleIds.filter((r) => !grantable.has(r))
-          if (disallowed.length) {
-            return status(403, {
-              message: t('errors.user.inviteRolesNotOwned'),
-            })
-          }
+        const result = await inviteUser({ ...body, inviterId: user.id, language })
+        if (result.rejected === 'roles-not-owned') {
+          return status(403, { message: t('errors.user.inviteRolesNotOwned') })
         }
-
-        // Validate roles exist
-        const existingRoles = await db
-          .select({ id: roles.id })
-          .from(roles)
-          .where(inArray(roles.id, roleIds))
-
-        if (existingRoles.length !== roleIds.length) {
+        if (result.rejected === 'invalid-roles') {
           return status(400, { message: t('errors.user.invalidRoleIds') })
         }
-
-        let result
-        try {
-          result = await db
-            .insert(users)
-            .values({
-              id: generateId(),
-              firstName: body.firstName,
-              lastName: body.lastName,
-              email: body.email,
-              picture: body.picture,
-            })
-            .returning()
-        } catch (err) {
-          if (isUniqueViolation(err)) {
-            return status(409, {
-              message: t('errors.user.emailAlreadyExists'),
-            })
-          }
-          throw err
+        if (result.rejected === 'email-taken') {
+          return status(409, { message: t('errors.user.emailAlreadyExists') })
         }
 
-        const newUser = result[0]
-
-        await db.insert(usersToRoles).values(
-          roleIds.map(roleId => ({ userId: newUser.id, roleId })),
-        )
-
-        await createInitialCollection(newUser.id)
-
-        const userRoles = await getRoles(newUser.id)
-
-        // The invitee has no account yet, so there is no saved preference to
-        // read — the inviter's request language is the best signal available.
-        sendMail({
-          to: newUser.email,
-          template: 'invitation',
-          data: { appUrl: signinUrl(newUser.email) },
-          language,
-        }).catch(err => logger.error(err, 'Failed to send invitation email'))
-
-        return {
-          ...newUser,
-          roles: userRoles,
-        }
+        return result.user
       },
       {
         body: t.Object({
@@ -476,46 +335,9 @@ app.group('', (admin) =>
     .get(
       '/:id',
       async ({ params, status, t }) => {
-        const [userRow] = await db
-          .select({
-            id: users.id,
-            email: users.email,
-            firstName: users.firstName,
-            lastName: users.lastName,
-            alias: users.alias,
-            picture: users.picture,
-            createdAt: users.createdAt,
-          })
-          .from(users)
-          .where(eq(users.id, params.id))
-          .limit(1)
-
-        if (!userRow) return status(404, { message: t('errors.notFound.user') })
-
-        const userRoles = await db
-          .select({ id: roles.id, name: roles.name, description: roles.description })
-          .from(usersToRoles)
-          .innerJoin(roles, eq(usersToRoles.roleId, roles.id))
-          .where(eq(usersToRoles.userId, params.id))
-
-        const userPermissions = await db
-          .selectDistinct({ id: permissionsSchema.id, name: permissionsSchema.name })
-          .from(usersToRoles)
-          .innerJoin(roleToPermissions, eq(usersToRoles.roleId, roleToPermissions.roleId))
-          .innerJoin(permissionsSchema, eq(roleToPermissions.permissionId, permissionsSchema.id))
-          .where(eq(usersToRoles.userId, params.id))
-
-        const sessionRows = await db
-          .select({ count: count() })
-          .from(sessions)
-          .where(eq(sessions.userId, params.id))
-
-        return {
-          ...userRow,
-          roles: userRoles,
-          permissions: userPermissions,
-          sessionCount: sessionRows[0]?.count ?? 0,
-        }
+        const detail = await getUserDetail(params.id)
+        if (!detail) return status(404, { message: t('errors.notFound.user') })
+        return detail
       },
       {
         params: t.Object({ id: t.String() }),
@@ -551,85 +373,15 @@ app.group('', (admin) =>
     .patch(
       '/:id',
       async ({ params, body, status, t }) => {
-        const [existing] = await db
-          .select({ id: users.id })
-          .from(users)
-          .where(eq(users.id, params.id))
-          .limit(1)
-
-        if (!existing) return status(404, { message: t('errors.notFound.user') })
-
-        // Validate roles upfront, before the transaction
-        if (body.roles) {
-          const existingRoles = await db
-            .select({ id: roles.id })
-            .from(roles)
-            .where(inArray(roles.id, body.roles))
-
-          if (existingRoles.length !== body.roles.length) {
-            return status(400, { message: t('errors.user.invalidRoleIds') })
-          }
+        const result = await updateUserAsAdmin(params.id, body)
+        if (result.rejected === 'not-found') {
+          return status(404, { message: t('errors.notFound.user') })
+        }
+        if (result.rejected === 'invalid-roles') {
+          return status(400, { message: t('errors.user.invalidRoleIds') })
         }
 
-        // Atomic transaction: field updates + role changes together
-        await db.transaction(async (tx) => {
-          await tx
-            .update(users)
-            .set({
-              ...(body.firstName !== undefined && { firstName: body.firstName }),
-              ...(body.lastName !== undefined && { lastName: body.lastName }),
-              ...(body.email !== undefined && { email: body.email }),
-            })
-            .where(eq(users.id, params.id))
-
-          if (body.roles) {
-            // Protect last admin: if removing admin role, verify another admin exists
-            const currentRoles = await tx
-              .select({ roleId: usersToRoles.roleId })
-              .from(usersToRoles)
-              .where(eq(usersToRoles.userId, params.id))
-
-            const hadAdmin = currentRoles.some(r => r.roleId === 'admin')
-            const willHaveAdmin = body.roles.includes('admin')
-
-            if (hadAdmin && !willHaveAdmin) {
-              const [adminCount] = await tx
-                .select({ count: count() })
-                .from(usersToRoles)
-                .where(
-                  and(
-                    eq(usersToRoles.roleId, 'admin'),
-                    ne(usersToRoles.userId, params.id),
-                  ),
-                )
-
-              if (adminCount.count === 0) {
-                throw new Error('Cannot remove the last admin')
-              }
-            }
-
-            await tx.delete(usersToRoles).where(eq(usersToRoles.userId, params.id))
-            if (body.roles.length > 0) {
-              await tx.insert(usersToRoles).values(
-                body.roles.map(roleId => ({ userId: params.id, roleId })),
-              )
-            }
-          }
-        })
-
-        const [updated] = await db
-          .select()
-          .from(users)
-          .where(eq(users.id, params.id))
-          .limit(1)
-
-        const updatedRoles = await db
-          .select({ id: roles.id, name: roles.name })
-          .from(usersToRoles)
-          .innerJoin(roles, eq(usersToRoles.roleId, roles.id))
-          .where(eq(usersToRoles.userId, params.id))
-
-        return { ...updated, roles: updatedRoles }
+        return result.user
       },
       {
         params: t.Object({ id: t.String() }),
@@ -654,48 +406,13 @@ app.group('', (admin) =>
           return status(400, { message: t('errors.user.cannotDeleteSelf') })
         }
 
-        const [existing] = await db
-          .select({ id: users.id })
-          .from(users)
-          .where(eq(users.id, params.id))
-          .limit(1)
-
-        if (!existing) return status(404, { message: t('errors.notFound.user') })
-
-        // Protect last admin
-        const [isAdmin] = await db
-          .select({ count: count() })
-          .from(usersToRoles)
-          .where(
-            and(
-              eq(usersToRoles.userId, params.id),
-              eq(usersToRoles.roleId, 'admin'),
-            ),
-          )
-
-        if (isAdmin.count > 0) {
-          const [otherAdmins] = await db
-            .select({ count: count() })
-            .from(usersToRoles)
-            .where(
-              and(
-                eq(usersToRoles.roleId, 'admin'),
-                ne(usersToRoles.userId, params.id),
-              ),
-            )
-
-          if (otherAdmins.count === 0) {
-            return status(400, { message: t('errors.user.cannotDeleteLastAdmin') })
-          }
+        const result = await deleteUser(params.id)
+        if (result === 'not-found') {
+          return status(404, { message: t('errors.notFound.user') })
         }
-
-        await lucia.invalidateUserSessions(params.id)
-        const handle = await getUserHandle(params.id)
-        await db.transaction(async (tx) => {
-          if (handle) await purgeHandle(tx, handle)
-          await tx.delete(users).where(eq(users.id, params.id))
-        })
-        closeUserConnections(params.id)
+        if (result === 'last-admin') {
+          return status(400, { message: t('errors.user.cannotDeleteLastAdmin') })
+        }
 
         return status(204)
       },
@@ -720,35 +437,10 @@ app.group('', (admin) =>
           return status(400, { message: t('errors.user.cannotImpersonateSelf') })
         }
 
-        const [target] = await db
-          .select({
-            id: users.id,
-            firstName: users.firstName,
-            lastName: users.lastName,
-            email: users.email,
-            picture: users.picture,
-          })
-          .from(users)
-          .where(eq(users.id, params.id))
-          .limit(1)
+        const impersonation = await impersonateUser(user.id, params.id)
+        if (!impersonation) return status(404, { message: t('errors.notFound.user') })
 
-        if (!target) return status(404, { message: t('errors.notFound.user') })
-
-        const session = await lucia.createSession(target.id, {})
-        logger.warn(
-          {
-            action: 'impersonate',
-            callerId: user.id,
-            targetId: target.id,
-            sessionId: session.id,
-          },
-          `User ${user.id} impersonating ${target.id}`,
-        )
-
-        return {
-          sessionId: session.id,
-          user: target,
-        }
+        return impersonation
       },
       {
         params: t.Object({ id: t.String() }),
@@ -1304,18 +996,8 @@ app.use(requireAuth).get(
  */
 app.use(requireAuth).put(
   '/me/preferences',
-  async ({ user, body }) => {
-    const updates: Parameters<typeof updateUserPreferences>[1] = {}
-    if (body.language !== undefined) updates.language = body.language
-    if (body.unitSystem !== undefined) updates.unitSystem = body.unitSystem
-    if (body.navigation !== undefined) updates.navigation = body.navigation
-    if (body.ask !== undefined) updates.ask = body.ask
-    if (body.app !== undefined) updates.app = body.app
-    if (!Object.keys(updates).length) return toPreferencesResponse(await getOrCreateUserPreferences(user.id))
-    const response = toPreferencesResponse(await updateUserPreferences(user.id, updates))
-    publish('preferences:updated', { ...response, origin: body.origin }, { localUserIds: [user.id], remoteHandles: [] })
-    return response
-  },
+  async ({ user, body: { origin, ...patch } }) =>
+    savePreferences(user.id, patch, origin),
   {
     body: t.Object({
       language: t.Optional(t.Union(LANGUAGES.map((language) => t.Literal(language)))),
@@ -1347,21 +1029,9 @@ app.use(requireAuth).put(
  */
 app.use(requireAuth).post(
   '/me/onboarding/complete',
-  async ({ user }) => {
-    const now = new Date()
-    await db
-      .update(users)
-      .set({ onboardingCompletedAt: now })
-      .where(eq(users.id, user.id))
-
-    await emit.userProfile(
-      'user:profile-updated',
-      { id: user.id, onboardingCompletedAt: now.toISOString() },
-      user.id,
-    )
-
-    return { onboardingCompletedAt: now.toISOString() }
-  },
+  async ({ user }) => ({
+    onboardingCompletedAt: await completeOnboarding(user.id),
+  }),
   {
     detail: {
       tags: ['Users'],

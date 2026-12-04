@@ -264,7 +264,6 @@ export const availableIntegrations: IntegrationDefinition[] = [
     paid: true,
     cloud: true,
     configSchema: 'apiKeySchema',
-    publicFields: ['apiKey'],
     scope: [IntegrationScope.SYSTEM],
   },
   {
@@ -278,7 +277,6 @@ export const availableIntegrations: IntegrationDefinition[] = [
     paid: false,
     cloud: true,
     configSchema: 'apiKeySchema',
-    publicFields: ['apiKey'],
     scope: [IntegrationScope.SYSTEM],
   },
   {
@@ -292,7 +290,6 @@ export const availableIntegrations: IntegrationDefinition[] = [
     paid: false,
     cloud: true,
     configSchema: 'firmsMapKeySchema',
-    publicFields: ['apiKey'],
     scope: [IntegrationScope.SYSTEM],
   },
   {

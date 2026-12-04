@@ -6,6 +6,7 @@
 
 ### Fixed
 
+* Bridges, transit lines and tunnels no longer float or jump in Firefox-based browsers with fingerprinting protection, such as Zen.
 * Sign-in codes your phone suggests from Mail now fill all eight boxes instead of just one.
 * Phones and tablets without a mouse no longer show keyboard shortcut hints like Ctrl K.
 * Changing your encryption keys can no longer overwrite saved places in a collection you don't own.

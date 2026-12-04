@@ -8,6 +8,7 @@
 
 ### Fixed
 
+* Ask looks up a bar, club or shop you name when the map doesn't have it yet, instead of telling you to search the web.
 * Sign-in codes your phone suggests from Mail now fill all eight boxes instead of just one.
 * Phones and tablets without a mouse no longer show keyboard shortcut hints like Ctrl K.
 * Changing your encryption keys can no longer overwrite saved places in a collection you don't own.

@@ -11,6 +11,8 @@
 * Changing your encryption keys can no longer overwrite saved places in a collection you don't own.
 * Navigation asks "Which train are you on?" or "Which bus are you on?" for planned trips, instead of "Which vehicle".
 * Trolleybus and monorail lines without a short name are labelled Bus and Train instead of Vehicle.
+* Errors when saving to your library now say what went wrong instead of showing a bare status code.
+* Bike routes warn about cobblestones, sand and grass, not just gravel and dirt, and weigh surface when ranking safer routes.
 
 ## [0.28.4] - 2026-12-03
 

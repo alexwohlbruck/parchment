@@ -446,30 +446,6 @@ export interface UnifiedRoute {
   }>
 }
 
-// Matrix/Table API types
-export interface MatrixRequest {
-  origins: Coordinate[]
-  destinations: Coordinate[]
-  mode: TravelMode
-
-  returnDistances?: boolean
-  returnDurations?: boolean
-
-  preferences?: RoutingPreferences
-  vehicle?: VehicleConfig
-}
-
-export interface MatrixResponse {
-  origins: Coordinate[]
-  destinations: Coordinate[]
-
-  distances?: number[][] // meters, null for unreachable
-  durations?: number[][] // seconds, null for unreachable
-
-  provider: string
-  processingTime: number
-}
-
 // Timeline and Trip Planning Types
 export interface TimelineSegment extends StationGuidance {
   id: string

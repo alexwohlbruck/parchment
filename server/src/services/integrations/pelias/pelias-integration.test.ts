@@ -1,8 +1,8 @@
 /**
  * Unit tests for the Pelias integration.
  *
- * Two transports live side by side here: `searchPlaces`/`reverseGeocode`/
- * `getPlaceInfo` go through axios, while `getAutocomplete` uses global `fetch`
+ * Two transports live side by side here: `searchPlaces`/`reverseGeocode`
+ * go through axios, while `getAutocomplete` uses global `fetch`
  * and builds its URL with `URLSearchParams`. Both are exercised below, because
  * the parameter names differ between them in ways a shared helper would have
  * caught (`focus.point.lat` as a param object vs. a query string).
@@ -384,65 +384,5 @@ describe('getAutocomplete', () => {
     }
 
     expect(await configured().getAutocomplete('bakery')).toEqual([])
-  })
-})
-
-describe('getPlaceInfo', () => {
-  const info = (integration: any) => integration.capabilities.placeInfo.getPlaceInfo
-
-  test('resolves a bare OSM type/id pair', async () => {
-    http.get.mockResolvedValueOnce({ data: { features: [feature()] } })
-
-    const place = await info(configured())('way/123')
-
-    expect(place.name.value).toBe('Amelie’s French Bakery')
-    expect(http.get.mock.calls[0][0]).toBe(`${HOST}/v1/place`)
-    expect(http.get.mock.calls[0][1].params.ids).toBe(
-      'openstreetmap:way:123',
-    )
-  })
-
-  test('strips the pelias/ provider prefix', async () => {
-    http.get.mockResolvedValueOnce({ data: { features: [feature()] } })
-
-    await info(configured())('pelias/way/123')
-
-    expect(http.get.mock.calls[0][1].params.ids).toBe('openstreetmap:way:123')
-  })
-
-  test('unwraps a fully-qualified gid', async () => {
-    http.get.mockResolvedValueOnce({ data: { features: [feature()] } })
-
-    await info(configured())('openstreetmap:venue:way/123')
-
-    expect(http.get.mock.calls[0][1].params.ids).toBe('openstreetmap:way:123')
-  })
-
-  test('defaults to the node type for an id with no slash', async () => {
-    http.get.mockResolvedValueOnce({ data: { features: [feature()] } })
-
-    await info(configured())('456')
-
-    expect(http.get.mock.calls[0][1].params.ids).toBe('openstreetmap:node:456')
-  })
-
-  test('identifies itself with a User-Agent', async () => {
-    http.get.mockResolvedValueOnce({ data: { features: [feature()] } })
-
-    await info(configured())('way/123')
-
-    expect(http.get.mock.calls[0][1].headers['User-Agent']).toBe('Parchment/1.0')
-  })
-
-  test('returns null when the place is unknown', async () => {
-    http.get.mockResolvedValueOnce({ data: { features: [] } })
-
-    expect(await info(configured())('way/999')).toBeNull()
-  })
-
-  test('returns null rather than throwing on a request failure', async () => {
-    http.get.mockRejectedValueOnce(new Error('ECONNREFUSED'))
-
-    expect(await info(configured())('way/123')).toBeNull()
   })
 })

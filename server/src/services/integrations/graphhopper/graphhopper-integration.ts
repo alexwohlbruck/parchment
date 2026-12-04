@@ -105,7 +105,6 @@ export class GraphHopperIntegration implements Integration<GraphHopperConfig> {
           traffic: false, // Not in basic API
           elevation: true, // elevation parameter (works in free tier)
           instructions: true, // instructions parameter (works in free tier)
-          matrix: true, // Separate Matrix API available
           transit: false, // Not supported
         },
         limits: {

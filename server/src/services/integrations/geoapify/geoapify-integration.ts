@@ -87,7 +87,6 @@ export class GeoapifyIntegration implements Integration<GeoapifyConfig> {
           traffic: true, // Supports approximated traffic
           elevation: true, // For cycling and walking
           instructions: true,
-          matrix: false,
           transit: false,
         },
         limits: {

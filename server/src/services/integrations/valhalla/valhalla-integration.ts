@@ -76,7 +76,6 @@ export class ValhallaIntegration implements Integration<ValhallaConfig> {
           traffic: true, // speed_types with current/predicted/constrained
           elevation: true, // elevation_interval
           instructions: true, // directions_type
-          matrix: true, // Matrix API available
           transit: false, // Transit not fully supported yet
         },
         limits: {

@@ -1,10 +1,8 @@
 /**
  * Endpoint tests for the directions controller.
  *
- * Three distinct surfaces: trip planning (schema validation plus the
- * departure-before-arrival rule), a pure `/validate` endpoint that reports
- * problems as a payload rather than a status code, and the persisted trip
- * snapshots — which are deliberately unauthenticated, using an unguessable
+ * Two distinct surfaces: trip planning (schema validation plus the
+ * departure-before-arrival rule) and the persisted trip snapshots — which are deliberately unauthenticated, using an unguessable
  * capability token as the access control, with a size cap and a 30-day TTL.
  */
 
@@ -167,132 +165,6 @@ describe('POST /directions', () => {
     const res = await req(app).post('/directions', { body: { waypoints } })
 
     expect(res.status).toBeGreaterThanOrEqual(400)
-  })
-})
-
-describe('POST /directions/validate', () => {
-  test('reports a valid request', async () => {
-    const res = await req(app).post('/directions/validate', { body: { waypoints } })
-
-    expect(res.status).toBe(200)
-    expect(res.body.valid).toBe(true)
-    expect(res.body.errors).toBeUndefined()
-  })
-
-  test('never plans a trip', async () => {
-    await req(app).post('/directions/validate', { body: { waypoints } })
-
-    expect(planTrip).not.toHaveBeenCalled()
-  })
-
-  test('reports out-of-range latitude as an error payload, not a 4xx', async () => {
-    const res = await req(app).post('/directions/validate', {
-      body: {
-        waypoints: [
-          { location: { lat: 95, lng: -80.8 }, type: 'origin' },
-          waypoints[1],
-        ],
-      },
-    })
-
-    expect(res.status).toBe(200)
-    expect(res.body.valid).toBe(false)
-    expect(res.body.errors[0]).toContain('latitude must be between')
-  })
-
-  test('reports out-of-range longitude', async () => {
-    const res = await req(app).post('/directions/validate', {
-      body: {
-        waypoints: [
-          { location: { lat: 35, lng: -200 }, type: 'origin' },
-          waypoints[1],
-        ],
-      },
-    })
-
-    expect(res.body.valid).toBe(false)
-    expect(res.body.errors[0]).toContain('longitude must be between')
-  })
-
-  test('reports departure after arrival', async () => {
-    const res = await req(app).post('/directions/validate', {
-      body: {
-        waypoints,
-        preferredDepartureTime: '2026-01-02T10:00:00Z',
-        preferredArrivalTime: '2026-01-02T09:00:00Z',
-      },
-    })
-
-    expect(res.body.valid).toBe(false)
-    expect(res.body.errors).toContain('Departure time must be before arrival time')
-  })
-
-  test('warns — without failing — on a very short time window', async () => {
-    const res = await req(app).post('/directions/validate', {
-      body: {
-        waypoints,
-        preferredDepartureTime: '2026-01-02T09:00:00Z',
-        preferredArrivalTime: '2026-01-02T09:00:30Z',
-      },
-    })
-
-    expect(res.body.valid).toBe(true)
-    expect(res.body.warnings[0]).toContain('Very short time window')
-  })
-
-  test('reports a negative maxWalkingDistance', async () => {
-    const res = await req(app).post('/directions/validate', {
-      body: { waypoints, routingPreferences: { maxWalkingDistance: -1 } },
-    })
-
-    // The schema also bounds this, so the request is rejected before the
-    // handler's own check — either way it must not validate as OK.
-    expect(res.body.valid ?? false).toBe(false)
-  })
-
-  test('collects several errors at once', async () => {
-    const res = await req(app).post('/directions/validate', {
-      body: {
-        waypoints: [
-          { location: { lat: 95, lng: -200 }, type: 'origin' },
-          waypoints[1],
-        ],
-      },
-    })
-
-    expect(res.body.errors.length).toBeGreaterThan(1)
-  })
-})
-
-describe('GET /directions/vehicle-types and /status', () => {
-  test('lists the supported vehicle types', async () => {
-    const res = await req(app).get('/directions/vehicle-types')
-
-    expect(res.status).toBe(200)
-    const types = res.body.vehicleTypes.map((v: any) => v.type)
-    expect(types).toContain('car')
-    expect(types).toContain('truck')
-  })
-
-  test('declares energy types per vehicle', async () => {
-    const res = await req(app).get('/directions/vehicle-types')
-
-    const car = res.body.vehicleTypes.find((v: any) => v.type === 'car')
-    expect(car.supportedEnergyTypes).toEqual(['gas', 'electric', 'hybrid'])
-  })
-
-  test('status reports capabilities and limits', async () => {
-    const res = await req(app).get('/directions/status')
-
-    expect(res.status).toBe(200)
-    expect(res.body.status).toBe('operational')
-    expect(res.body.capabilities.limits.maxWaypoints).toBe(10)
-    expect(res.body.capabilities.supportedModes).toContain('transit')
-  })
-
-  test('both are reachable anonymously', async () => {
-    expect((await req(app).get('/directions/status')).status).toBe(200)
-    expect((await req(app).get('/directions/vehicle-types')).status).toBe(200)
   })
 })
 

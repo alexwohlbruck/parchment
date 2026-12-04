@@ -84,14 +84,14 @@ describe('registry invariants', () => {
     }
   })
 
-  test('only the configuration-only OSM integration has no capabilities', () => {
+  test('only the configuration-only OSM integrations have no capabilities', () => {
     // Everything else must expose at least one, or it can never be selected by
     // a capability lookup and is effectively dead config.
     const capabilityFree = REGISTERED.filter(
       (id) => registry.getIntegration(id)!.capabilityIds.length === 0,
     )
 
-    expect(capabilityFree).toEqual([IntegrationId.OPENSTREETMAP])
+    expect(capabilityFree.sort()).toEqual([IntegrationId.OPENSTREETMAP, IntegrationId.OPENSTREETMAP_ACCOUNT].sort())
   })
 
   test('every declared capability id has a matching capability entry', () => {

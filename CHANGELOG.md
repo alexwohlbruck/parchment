@@ -11,6 +11,15 @@
 * Changing your encryption keys can no longer overwrite saved places in a collection you don't own.
 * Navigation asks "Which train are you on?" or "Which bus are you on?" for planned trips, instead of "Which vehicle".
 * Trolleybus and monorail lines without a short name are labelled Bus and Train instead of Vehicle.
+* A friend whose earlier invitation expired can invite you again.
+* Rideshare prices match the departure time you picked instead of an earlier search's.
+* Biking directions start from your e-bike or scooter, not just a bike.
+* Station entrances show again on the next search after a lookup briefly fails.
+* Foursquare place details and search results come in your app language.
+* Taking a bike on board is offered again once the transit data supports it, without a server restart.
+* Station bullets on the map stay lit for every line a board saw running, when a line and a station are both open.
+* An unknown "fly to my location" speed setting uses Normal instead of Slow.
+* Passkey recovery says when it can't reach the server instead of reporting you have no passkeys.
 
 ## [0.28.4] - 2026-12-03
 

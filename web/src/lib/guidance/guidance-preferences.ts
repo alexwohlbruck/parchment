@@ -5,6 +5,11 @@ import { DEFAULT_VEHICLE_PREFERENCES, type VehiclePreferences } from '@/lib/guid
 export type SoundMode = 'all' | 'alerts' | 'silent'
 export const SOUND_MODES: SoundMode[] = ['all', 'alerts', 'silent']
 
+/** The mode the sound button moves to next. */
+export function nextSoundMode(current: SoundMode): SoundMode {
+  return SOUND_MODES[(SOUND_MODES.indexOf(current) + 1) % SOUND_MODES.length]
+}
+
 export interface GuidancePreferences {
   cameraMode: CameraMode
   bearingMode: BearingMode

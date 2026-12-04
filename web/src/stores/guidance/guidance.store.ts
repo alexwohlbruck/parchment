@@ -6,12 +6,12 @@ import type { TripOption } from '@/types/directions.types'
 import { buildNavRoute, type NavRoute, type NavSegmentInput } from '@/lib/guidance/nav-route'
 import type { Fix, PuckState } from '@/lib/guidance/guidance-engine'
 import { DEFAULT_CAMERA_TUNING } from '@/lib/guidance/camera-framing'
-import { hasArrived, roadLabel, summarizeProgress, type ProgressSummary } from '@/lib/guidance/guidance-display'
+import { endsAtHome, hasArrived, roadLabel, summarizeProgress, type ProgressSummary } from '@/lib/guidance/guidance-display'
 import { segmentAt, smoothedBearingAt } from '@/lib/guidance/nav-route'
 import { cardinal, TurnAroundWatch, type Cardinal } from '@/lib/guidance/turn-around'
 import { travellerHeading } from '@/lib/directions/start-motion'
 import { useOrientationService } from '@/services/device/orientation.service'
-import { adoptItinerary, parkAndWalk, rerouteOrigin, spliceReroute, splitAtStop, type AddedStop } from '@/lib/guidance/reroute'
+import { adoptItinerary, parkAndWalk, puckOrigin, spliceReroute, splitAtStop, type AddedStop } from '@/lib/guidance/reroute'
 import { PARKING, parkingDestination } from '@/lib/guidance/parking'
 import { switchStation, type StationSwitch } from '@/lib/guidance/dock-watch'
 import { joinPlan, type JoinPlan } from '@/lib/guidance/start-eligibility'
@@ -24,8 +24,8 @@ import { useAuthService } from '@/services/auth/auth.service'
 import { PermissionId } from '@/types/auth.types'
 import { useBookmarksStore } from '@/stores/library/bookmarks.store'
 import { canReroute, requestReroute, requestTransitItineraries } from '@/services/guidance/reroute.service'
-import { Announcer, destinationSide, isAlert, type Announcement } from '@/lib/guidance/announcements'
-import { dueHandoff, slowDuration, type Handoff } from '@/lib/guidance/handoff'
+import { Announcer, destinationSide, type Announcement } from '@/lib/guidance/announcements'
+import { dueHandoff, handoffTransition, slowDuration, type Handoff } from '@/lib/guidance/handoff'
 import {
   rideStops,
   stageEvent,
@@ -45,12 +45,14 @@ import { getRouteTypeKey } from '@/lib/transit/route-type'
 import { nextRunAfter, type LineRun } from '@/services/transit/transit-departures.service'
 import { guidanceClock } from '@/services/guidance/guidance-clock'
 import { announcementText } from '@/lib/guidance/phrases'
-import { boardingTarget, waitWalkSeconds } from '@/lib/transit/station/boarding'
+import { isPressingTransitEvent, transitAnnouncement } from '@/lib/guidance/transit-announcement'
+import { aboardSegment, rideStart } from '@/lib/guidance/aboard'
 import { travelModeAt } from '@/lib/guidance/guidance-display'
 import { speak, releaseSpeech, unlockSpeech, stopSpeech } from '@/services/speech/speech.service'
 import { navigationSpeechRate, speechDuration } from '@/lib/guidance/speech-rate'
+import { isSpoken, isUrgent, speechDelivery, speechWindow } from '@/lib/guidance/speech-delivery'
 import { useNavigationPreferencesStore } from '@/stores/preferences/navigation-preferences.store'
-import { SOUND_MODES, type SoundMode } from '@/lib/guidance/guidance-preferences'
+import { nextSoundMode, type SoundMode } from '@/lib/guidance/guidance-preferences'
 import { hapticImpact } from '@/lib/platform/haptics'
 import { storedLocale, translate } from '@/lib/i18n'
 import { useAppStore } from '@/stores/app.store'
@@ -67,38 +69,24 @@ import {
   horizonSegment,
   horizonTarget,
   freeModeFor,
+  odometerAdvance,
   needsHorizon,
   roamProgress,
   straightSegment,
   type FreeMode,
 } from '@/lib/guidance/free-roam'
-import { DEFAULT_VEHICLE_PREFERENCES, vehicleChoice, type PuckMode, type VehicleChoice } from '@/lib/guidance/vehicle-indicator'
+import { drawnVehicle, vehicleChoice, withVehicle, type PuckMode, type VehicleChoice } from '@/lib/guidance/vehicle-indicator'
 import { stationGuideTarget, type StationGuideTarget } from '@/lib/guidance/station-guide'
-import { advanceProgress, startProgress, updateProgress, type StationProgress, type StationReading } from '@/lib/guidance/station-progress'
+import { advanceProgress, sensedReading, startProgress, updateProgress, type StationProgress, type StationReading } from '@/lib/guidance/station-progress'
 import { DEFAULT_STRIDE } from '@/lib/guidance/pedometer'
 import { stationStepText } from '@/lib/transit/station/station-walks'
-import { distanceMeters } from '@/lib/geo/geodesy'
 import { type LegSegment, legSegments, routeLanePlans } from '@/lib/guidance/leg-navigation'
-
-const puckOrigin = (puck: PuckState) => ({
-  position: rerouteOrigin(puck.position, puck.bearing, puck.speed),
-  heading: puck.bearing,
-  speed: puck.speed,
-})
 
 const PROGRESS_INTERVAL_MS = 250
 const REROUTE_MIN_INTERVAL_MS = 10_000
 const START_BEARING_WINDOW = 20
 const HORIZON_MIN_INTERVAL_MS = 3_000
 const HORIZON_RETRY_MS = 10_000
-/** Below this the puck is idling and its jitter isn't distance travelled. */
-const ODOMETER_MIN_SPEED = 0.5
-/** No fix for this long: the traveller can't be seen, as underground. */
-const OUT_OF_SIGHT_MS = 30_000
-/** Motion older than this, seconds, is no longer the rider's. */
-const MOTION_FRESH_SEC = 2
-/** A destination this close to the saved home is home. */
-const HOME_RADIUS_METERS = 75
 
 export type GuidanceStatus = 'navigating' | 'rerouting' | 'arrived' | 'away'
 
@@ -233,18 +221,12 @@ export const useGuidanceStore = defineStore('guidance', () => {
   }
 
   function announce(announcement: Announcement, s: number) {
-    const sound = soundModeAt(s)
-    if (sound === 'silent' || (sound === 'alerts' && !isAlert(announcement))) return
+    if (!isSpoken(soundModeAt(s), announcement)) return
     const text = speechText(announcement)
-    const urgent = (announcement.kind === 'hazard' && announcement.hazard.severity === 'high') || (announcement.kind === 'maneuver' && announcement.phase === 'now')
+    const urgent = isUrgent(announcement)
     const speech = navigationPreferences.speech
-    const speed = progress.value?.puck.speed ?? 0
-    const nextStep = route.value?.steps.find(step => step.startDistance > (announcement.kind === 'maneuver' ? announcement.step.startDistance : s) + 1)
-    const deadline = announcement.kind === 'maneuver' && announcement.phase !== 'now' ? announcement.step.startDistance : nextStep?.startDistance
-    const available = preferences.value.adaptiveSpeech && deadline !== undefined && speed > 0.5 ? (deadline - s) / speed : undefined
-    const rate = navigationSpeechRate(text, speech.rate, available)
-    const playbackBudget = Math.min(30_000, Math.max(8000, (speechDuration(text, rate) + 3) * 1000))
-    const maxAgeMs = available ? Math.max(500, Math.min(playbackBudget, available * 1000)) : playbackBudget
+    const available = speechWindow(announcement, route.value?.steps ?? [], s, progress.value?.puck.speed ?? 0, preferences.value.adaptiveSpeech)
+    const { rate, maxAgeMs } = speechDelivery(text, speech.rate, available)
     speak(text, { lang: storedLocale.value, urgent, rate, voice: speech.voices[storedLocale.value], maxAgeMs })
     if (urgent) void hapticImpact('medium')
   }
@@ -264,14 +246,12 @@ export const useGuidanceStore = defineStore('guidance', () => {
 
   /** What the puck is drawn as for the travel mode underway. */
   const vehicle = computed<VehicleChoice>(previous => {
-    const choice = vehicleChoice(preferences.value.vehicle, travelMode.value)
-    const next = powerBudget.value.allow3d ? choice : { ...choice, indicator: 'arrow' as const }
+    const next = drawnVehicle(vehicleChoice(preferences.value.vehicle, travelMode.value), powerBudget.value.allow3d)
     return previous?.indicator === next.indicator && previous.color === next.color ? previous : next
   })
 
   function setVehicle(mode: PuckMode, choice: Partial<VehicleChoice>) {
-    const current = vehicleChoice(preferences.value.vehicle, mode)
-    preferences.value.vehicle = { ...DEFAULT_VEHICLE_PREFERENCES, ...preferences.value.vehicle, [mode]: { ...current, ...choice } }
+    preferences.value.vehicle = withVehicle(preferences.value.vehicle, mode, choice)
   }
 
   function refreshProgress() {
@@ -352,16 +332,14 @@ export const useGuidanceStore = defineStore('guidance', () => {
 
   function updateHandoff(navRoute: NavRoute, puck: PuckState) {
     slowSec = slowDuration(slowSec, puck.speed, PROGRESS_INTERVAL_MS / 1000)
-    const due = dueHandoff(navRoute, puck, segments.value, slowSec)
-    const shown = handoff.value
-    if (shown && (!due || due.from !== shown.from)) {
-      // Moving on into the next segment answers the card.
-      settledHandoffs.add(shown.from)
+    const { settle, show } = handoffTransition(handoff.value, dueHandoff(navRoute, puck, segments.value, slowSec), settledHandoffs)
+    if (settle != null) {
+      settledHandoffs.add(settle)
       handoff.value = null
     }
-    if (due && !handoff.value && !settledHandoffs.has(due.from)) {
-      handoff.value = due
-      announce({ kind: 'handoff', handoff: due }, puck.s)
+    if (show) {
+      handoff.value = show
+      announce({ kind: 'handoff', handoff: show }, puck.s)
     }
   }
 
@@ -379,14 +357,8 @@ export const useGuidanceStore = defineStore('guidance', () => {
     const key = `${stage.segmentIndex}:${event}`
     if (spokenTransit.has(key)) return
     spokenTransit.add(key)
-    const segment = segments.value[stage.segmentIndex]
-    const stop = stage.kind === 'riding' || stage.kind === 'missed-stop' ? stage.alight : stage.stop
-    const position = segment?.boardingPosition
-    const boarding = stage.kind === 'wait' && position
-      ? { section: position.section, target: boardingTarget(position), waitSeconds: waitWalkSeconds(position, stage.departureMs, nowMs) }
-      : undefined
-    announce({ kind: 'transit', event, line: segment?.lineName ?? '', headsign: segment?.headsign, direction: segment?.directionLabel, stop, boarding }, puck.s)
-    if (event === 'alight-now' || event.startsWith('missed')) void hapticImpact('heavy')
+    announce(transitAnnouncement(stage, event, segments.value[stage.segmentIndex], nowMs), puck.s)
+    if (isPressingTransitEvent(event)) void hapticImpact('heavy')
   }
 
   function updateStationGuide(navRoute: NavRoute, puck: PuckState) {
@@ -409,16 +381,7 @@ export const useGuidanceStore = defineStore('guidance', () => {
     const t = Date.now() / 1000
     const from = stationStepsTo ?? t
     stationStepsTo = t
-    const diagnostics = guidanceEngine.diagnostics
-    const sensing = diagnostics?.motionAt != null && t - diagnostics.motionAt <= MOTION_FRESH_SEC
-    const pressure = diagnostics?.pressure && t - diagnostics.pressure.t <= MOTION_FRESH_SEC ? diagnostics.pressure.hPa : null
-    return {
-      nowMs,
-      steps: sensing ? guidanceEngine.stepsBetween(from, t) : null,
-      stride: diagnostics?.stride ?? DEFAULT_STRIDE,
-      still: sensing ? diagnostics.sensorStill : null,
-      pressure,
-    }
+    return sensedReading(guidanceEngine.diagnostics ?? null, t, nowMs, () => guidanceEngine.stepsBetween(from, t), DEFAULT_STRIDE)
   }
 
   /** Shows the station step reached, reading it aloud when it is a new one. */
@@ -444,15 +407,15 @@ export const useGuidanceStore = defineStore('guidance', () => {
 
   /** Aboard and out of sight, the ride estimate stands in for the puck. */
   function trackRide(navRoute: NavRoute, stage: TransitStage | null, puck: PuckState, nowMs: number): TransitStage | null {
-    const index = aboardSegment(navRoute, stage, puck)
+    const lastFix = guidanceEngine.diagnostics?.lastFix
+    const index = aboardSegment(stage, segmentAt(navRoute, puck.s)?.index ?? null, lastFix ? Date.now() - lastFix.t * 1000 : null)
     const stops = index == null ? null : rides[index]
     if (index == null || !stops?.length || !stage) {
       leaveRide()
       return stage
     }
     if (ride?.segment !== index) {
-      const start = stage.kind === 'missed-vehicle' ? { s: stops[0].s, t: stage.departureMs } : { s: puck.s, t: nowMs }
-      ride = { segment: index, estimator: new RideEstimator(stops, start, { realtime: !!segments.value[index].realTimeData }) }
+      ride = { segment: index, estimator: new RideEstimator(stops, rideStart(stage, stops, puck.s, nowMs), { realtime: !!segments.value[index].realTimeData }) }
     }
     const diagnostics = guidanceEngine.diagnostics
     const raw = diagnostics?.rawFix
@@ -494,22 +457,6 @@ export const useGuidanceStore = defineStore('guidance', () => {
   /** The ridden vehicle was seen at `position` at `t` (epoch ms). */
   function observeRideVehicle(segment: number, position: LngLat, t: number) {
     rideVehicle = { segment, position, t }
-  }
-
-  /** The ride the traveller is on: riding, or gone with a vehicle that left while they were out of sight. */
-  function aboardSegment(navRoute: NavRoute, stage: TransitStage | null, puck: PuckState): number | null {
-    switch (stage?.kind) {
-      case 'riding':
-        return stage.segmentIndex
-      case 'missed-stop':
-        return segmentAt(navRoute, puck.s)?.index === stage.segmentIndex ? stage.segmentIndex : null
-      case 'missed-vehicle': {
-        const fix = guidanceEngine.diagnostics?.lastFix
-        return !fix || Date.now() - fix.t * 1000 > OUT_OF_SIGHT_MS ? stage.segmentIndex : null
-      }
-      default:
-        return null
-    }
   }
 
   function leaveRide() {
@@ -658,9 +605,7 @@ export const useGuidanceStore = defineStore('guidance', () => {
     announce({ kind: 'reroute' }, puck.s)
     try {
       const fresh = await requestReroute({
-        position: join ? join.from.position : rerouteOrigin(puck.position, puck.bearing, puck.speed),
-        heading: join ? join.from.heading : puck.bearing,
-        speed: join ? join.from.speed : puck.speed,
+        ...(join ? { position: join.from.position, heading: join.from.heading, speed: join.from.speed } : puckOrigin(puck)),
         destination,
         mode: segment.mode,
       })
@@ -731,7 +676,7 @@ export const useGuidanceStore = defineStore('guidance', () => {
     if (needsHorizon(line, puck, freeMode.value)) void extendHorizon()
     if (!line || !puck) return
     progress.value = { puck, ...roamProgress(line, puck), turnAround: null }
-    if (lastRoamPosition && puck.speed > ODOMETER_MIN_SPEED) travelledMeters.value += distanceMeters(lastRoamPosition, puck.position)
+    travelledMeters.value += odometerAdvance(lastRoamPosition, puck)
     lastRoamPosition = puck.position
     const hazard = hazardWatch?.update(line, puck)
     if (hazard) announce({ kind: 'hazard', ...hazard }, puck.s)
@@ -888,7 +833,7 @@ export const useGuidanceStore = defineStore('guidance', () => {
     resetCadence()
     const end = parts.at(-1)?.end?.location
     const home = useBookmarksStore().bookmarks.find(b => b.frequentType === 'home')
-    headingHome = !!end && !!home && distanceMeters(end, home) <= HOME_RADIUS_METERS
+    headingHome = endsAtHome(end, home)
     arrivalSide = destinationSide(navRoute, end ? { lat: end.lat, lng: end.lng } : null)
     announcer = new Announcer(navRoute, end ? { lat: end.lat, lng: end.lng } : null, (announcement, available) => {
       const text = speechText(announcement)
@@ -972,9 +917,7 @@ export const useGuidanceStore = defineStore('guidance', () => {
 
   function cycleSound() {
     const mode = travelMode.value
-    const current = preferences.value.sound[mode] ?? 'all'
-    const next = SOUND_MODES[(SOUND_MODES.indexOf(current) + 1) % SOUND_MODES.length]
-    preferences.value.sound = { ...preferences.value.sound, [mode]: next }
+    preferences.value.sound = { ...preferences.value.sound, [mode]: nextSoundMode(preferences.value.sound[mode] ?? 'all') }
   }
 
   /** The leg the trip page's Start button begins: the first not yet navigated. */

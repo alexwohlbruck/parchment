@@ -9,6 +9,7 @@ import {
   advanceProgress,
   HPA_PER_METRE,
   progressView,
+  sensedReading,
   startProgress,
   updateProgress,
   type StationProgress,
@@ -208,5 +209,33 @@ describe('without sensors', () => {
     expect(progressView(state, plain, 1000)).toMatchObject({ index: 1, total: 3, next: { instruction: 'Board the 7' } })
     state = advanceProgress(state, plain, 2000)!
     expect(advanceProgress(state, plain, 3000)).toBeNull()
+  })
+})
+
+describe('sensedReading', () => {
+  const sensors = { motionAt: 99, sensorStill: false, stride: 0.8, pressure: { t: 99.5, hPa: 1012 } }
+
+  it('passes on fresh steps, stillness and pressure', () => {
+    expect(sensedReading(sensors, 100, 5000, () => 3, DEFAULT_STRIDE)).toEqual({
+      nowMs: 5000, steps: 3, stride: 0.8, still: false, pressure: 1012,
+    })
+  })
+
+  it('reports no steps or stillness once motion samples go stale', () => {
+    const reading = sensedReading({ ...sensors, motionAt: 97.9 }, 100, 5000, () => 3, DEFAULT_STRIDE)
+    expect(reading.steps).toBeNull()
+    expect(reading.still).toBeNull()
+  })
+
+  it('drops a stale barometer reading on its own', () => {
+    const reading = sensedReading({ ...sensors, pressure: { t: 97, hPa: 1012 } }, 100, 5000, () => 3, DEFAULT_STRIDE)
+    expect(reading.pressure).toBeNull()
+    expect(reading.steps).toBe(3)
+  })
+
+  it('falls back to the default stride with no sensors at all', () => {
+    expect(sensedReading(null, 100, 5000, () => 3, DEFAULT_STRIDE)).toEqual({
+      nowMs: 5000, steps: null, stride: DEFAULT_STRIDE, still: null, pressure: null,
+    })
   })
 })

@@ -142,13 +142,11 @@ import { ANCHOR_PROPERTY, ELEVATION_PROFILE, HEIGHT_PROPERTY, OCCLUSION_PROPERTY
 import { buildTileUrl, withDeckPieces } from '@/lib/map-style/tile-urls'
 import { INDOOR_LAYER_PREFIX } from '@/lib/map-style/indoor-layers'
 import { showsBasement, type FloorRequest } from '@/lib/indoor/indoor-venue'
-import { fadedPaint } from '@/lib/map-style/surface-fade'
+import { BASEMENT_BUILDING_OPACITY, BASEMENT_SURFACE_OPACITY, fadeAt, fadedPaint, surfaceOpacityFor } from '@/lib/map-style/surface-fade'
+import { globeRendersAt, isTopDown, ORTHO_FOV, planClipPlanes, roofEdgeOpacity, sphereVisibleAt } from '@/lib/map/camera/plan-view'
 import { layerChanges, styleChanges, type PropertyChange } from '@/lib/map-style/restyle'
 import { raisedLayerId } from '@/lib/map-decks/bridge-labels'
 
-/** How solid the 3D buildings, and the rest of the surface but the transit network, stay while a floor plan shows a basement under them. */
-const BASEMENT_BUILDING_OPACITY = 0
-const BASEMENT_SURFACE_OPACITY = 0.22
 
 type PaintProperty = Parameters<MaplibreMap['setPaintProperty']>[1]
 import { isOverlay, slotBeforeId } from '@/lib/map/style/layer-slots'
@@ -198,41 +196,6 @@ const RESTING_TASK_BUDGET = 4
 const MOVING_TASK_BUDGET = 2
 
 const primaryTextHex = () => getThemeColorHex('text-primary')
-
-/**
- * How close to flat still counts as top-down. Small enough that any pitch a
- * user can perceive falls outside it.
- */
-const TOP_DOWN_EPSILON = 0.001
-
-/** Narrow enough to be indistinguishable from a true orthographic camera. */
-const ORTHO_FOV = 0.5
-
-/**
- * The plan view's clip planes, as multiples of the camera's distance to the map.
- * MapLibre pins near at `height / 50`, which at the ortho trick's ~115 screen
- * heights of throw wastes depth precision; the scene is a thin slab around the
- * map plane, so the planes close in around it (far-to-near ~4 instead of ~5800).
- */
-const ORTHO_NEAR = 0.5
-const ORTHO_FAR = 2
-
-/**
- * The zoom at which the globe has finished becoming a flat map.
- *
- * MapLibre's `globe` is shorthand for an interpolation — vertical perspective
- * at zoom 11, Mercator at 12 — rather than a sphere at every zoom. Past this
- * point a globe map and a Mercator map are the same map, and everything
- * written for the flat one applies again.
- */
-const GLOBE_FLATTENS_AT = 12
-/** Below this the sphere's edge can be on screen and it reads as a disc;
- *  above it the view is a flat map whatever the render path is doing.
- *  Matches where the Mapbox engine flattens outright. */
-const SPHERE_READS_AS_OBJECT = 6
-
-/** Degrees of pitch over which the plan-view roof outline fades out. */
-const ROOF_EDGE_FADE_PITCH = 8
 
 /** The one custom layer every 3D scene object is drawn by. */
 const OBJECT_LAYER_ID = 'map-objects'
@@ -672,8 +635,7 @@ export class MaplibreStrategy extends MapStrategy {
 
   /** The surface's opacity alongside the buildings', on the same ease. */
   private surfaceOpacity() {
-    const t = (1 - this.buildingOpacity) / (1 - BASEMENT_BUILDING_OPACITY)
-    return 1 - t * (1 - BASEMENT_SURFACE_OPACITY)
+    return surfaceOpacityFor(this.buildingOpacity)
   }
   private buildingFade = 0
   /** Each faded layer's opacity paint as it was, to put back. */
@@ -707,8 +669,8 @@ export class MaplibreStrategy extends MapStrategy {
     if (from === target) return
     const start = performance.now()
     const step = (now: number) => {
-      const t = Math.min(1, (now - start) / 300)
-      this.buildingOpacity = from + (target - from) * t * (2 - t)
+      const { opacity, done } = fadeAt(from, target, now - start)
+      this.buildingOpacity = opacity
       const shade = liveBuildingShade()
       this.landmarkLayer?.setOpacity(this.buildingOpacity)
       this.objectLayer?.setOpacity(this.surfaceOpacity())
@@ -717,7 +679,7 @@ export class MaplibreStrategy extends MapStrategy {
       if (this.mapInstance.getLayer(layerGroups.building3d) && this.map3dBuildings)
         this.mapInstance.setPaintProperty(layerGroups.building3d, 'fill-extrusion-opacity', this.buildingOpacity)
       this.mapInstance.triggerRepaint()
-      if (t < 1) this.buildingFade = requestAnimationFrame(step)
+      if (!done) this.buildingFade = requestAnimationFrame(step)
     }
     this.buildingFade = requestAnimationFrame(step)
   }
@@ -1681,22 +1643,16 @@ export class MaplibreStrategy extends MapStrategy {
    * to be drawn. Every caller here runs from an event handler — before that
    * frame — so it would read the previous answer, and a zoom that ended on the
    * far side of the boundary would never be reconsidered, because the events
-   * stop with the gesture. See `GLOBE_FLATTENS_AT`.
+   * stop with the gesture. See `globeRendersAt`.
    */
   override isGlobeRendering(): boolean {
-    return (
-      this.options.projection === MapProjection.GLOBE &&
-      this.mapInstance.getZoom() < GLOBE_FLATTENS_AT
-    )
+    return globeRendersAt(this.options.projection === MapProjection.GLOBE, this.mapInstance.getZoom())
   }
 
   /** The sphere reads as an object only well below the zoom at which the
    *  render path goes flat — the same place Mapbox flattens outright. */
   override isSphereVisible(): boolean {
-    return (
-      this.options.projection === MapProjection.GLOBE &&
-      this.mapInstance.getZoom() < SPHERE_READS_AS_OBJECT
-    )
+    return sphereVisibleAt(this.options.projection === MapProjection.GLOBE, this.mapInstance.getZoom())
   }
 
   /**
@@ -1710,7 +1666,7 @@ export class MaplibreStrategy extends MapStrategy {
    *
    * What it does not fix on its own is depth: the retreating camera drags the
    * far plane out with it while MapLibre holds the near plane where it is, so
-   * the clip planes have to be closed back in by hand. See `ORTHO_NEAR`.
+   * the clip planes have to be closed back in by hand. See `planClipPlanes`.
    *
    * Applied only when the map is perfectly flat on, and only when it is flat
    * at all. Any pitch, however slight, gets the real perspective camera back —
@@ -1725,9 +1681,7 @@ export class MaplibreStrategy extends MapStrategy {
 
     // Not `=== 0`: an eased pitch animation can settle a hair off zero, and
     // the view is still flat on at a thousandth of a degree.
-    const topDown =
-      !this.isGlobeRendering() &&
-      Math.abs(this.mapInstance.getPitch()) < TOP_DOWN_EPSILON
+    const topDown = isTopDown(this.mapInstance.getPitch(), this.isGlobeRendering())
     this.updateRoofEdge()
     const wanted = topDown ? ORTHO_FOV : this.defaultFov
     // `pitch` fires continuously through a gesture; setting the field of view
@@ -1745,9 +1699,7 @@ export class MaplibreStrategy extends MapStrategy {
       map.setNearFarZ(null)
       return
     }
-    const fov = (map.getVerticalFieldOfView() * Math.PI) / 180
-    const distance = map.getContainer().clientHeight / 2 / Math.tan(fov / 2)
-    map.setNearFarZ({ nearZ: distance * ORTHO_NEAR, farZ: distance * ORTHO_FAR })
+    map.setNearFarZ(planClipPlanes(map.getVerticalFieldOfView(), map.getContainer().clientHeight))
   }
 
   /**
@@ -1763,11 +1715,8 @@ export class MaplibreStrategy extends MapStrategy {
    */
   private updateRoofEdge() {
     if (!this.mapInstance.getLayer(BUILDING_ROOF_EDGE_LAYER)) return
-    const pitch = Math.abs(this.mapInstance.getPitch())
-    // Runs on every pitch AND zoom event; quantize and skip the no-op writes
-    // so a flat-on pan doesn't re-set the same opacity all gesture long.
-    const opacity =
-      Math.round((1 - Math.min(pitch / ROOF_EDGE_FADE_PITCH, 1)) * 100) / 100
+    // Runs on every pitch and zoom event; skip the no-op writes.
+    const opacity = roofEdgeOpacity(this.mapInstance.getPitch())
     if (opacity === this.lastRoofEdgeOpacity) return
     this.lastRoofEdgeOpacity = opacity
     this.mapInstance.setPaintProperty(BUILDING_ROOF_EDGE_LAYER, 'line-opacity', opacity)

@@ -7,7 +7,7 @@ import type { PuckState } from './guidance-engine'
 import type { ProgressSummary } from './guidance-display'
 import { upcomingHazard } from './hazards'
 import { canonicalMode } from '@/lib/directions/travel-mode'
-import { projectLatLng } from '@/lib/geo/geodesy'
+import { distanceMeters, projectLatLng } from '@/lib/geo/geodesy'
 
 export type FreeMode = 'driving' | 'cycling' | 'walking'
 export const FREE_MODES: FreeMode[] = ['driving', 'cycling', 'walking']
@@ -63,6 +63,14 @@ export function roamProgress(horizon: NavRoute, puck: PuckState): ProgressSummar
 
 function hazardKey(hazard: NavHazard): string {
   return `${hazard.kind}:${hazard.coordinate.lat.toFixed(4)},${hazard.coordinate.lng.toFixed(4)}`
+}
+
+/** Below this the puck is idling and its jitter isn't distance travelled. */
+const ODOMETER_MIN_SPEED = 0.5
+
+/** Metres to add to the trip odometer for a move from `last` to the puck. */
+export function odometerAdvance(last: LngLat | null, puck: { position: LngLat; speed: number }): number {
+  return last && puck.speed > ODOMETER_MIN_SPEED ? distanceMeters(last, puck.position) : 0
 }
 
 /** Raises each hazard ahead once, though the path it lies on is replanned under it. */

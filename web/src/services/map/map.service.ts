@@ -16,6 +16,7 @@ import {
   ShadowMode,
 } from '@/types/map.types'
 import type { Place } from '@/types/place.types'
+import { poiPartialPlace } from '@/lib/place/poi-place'
 import type { FloorRequest } from '@/lib/indoor/indoor-venue'
 import { captureMapSnapshot } from '@/lib/map/map-snapshot'
 import { useMapStore } from '@/stores/map/map.store'
@@ -39,11 +40,22 @@ import { trackHeldPointers } from '@/lib/map/camera/held-pointers'
 import {
   calculateCameraPadding,
   calculateFitPadding,
-  paddingEquals,
+  areaKey,
+  paddingShift,
+  paddingStep,
   roundPadding,
   toContainerRect,
+  withExtraPadding,
   type Padding,
 } from '@/lib/map/camera/map-padding'
+import {
+  boundsOfPoints,
+  isRotatedOrPitched as cameraRotatedOrPitched,
+  locateMove,
+  resolveMapEngine,
+  zoomChanged,
+} from '@/lib/map/camera/map-camera'
+import { leadTrip } from '@/lib/directions/mode-estimates'
 import { rotationSnapBearing } from '@/lib/map/camera/rotation-snap'
 import { useDirectionsStore } from '@/stores/directions/directions.store'
 import { boundsFillView, tripsBounds } from '@/lib/directions/trip-bounds'
@@ -219,10 +231,7 @@ function mapService() {
    * does not have premium access to Mapbox.
    */
   function resolveEngine(requested: MapEngine): MapEngine {
-    if (requested === MapEngine.MAPBOX && !canUseMapboxEngine.value) {
-      return MapEngine.MAPLIBRE
-    }
-    return requested
+    return resolveMapEngine(requested, canUseMapboxEngine.value)
   }
 
   watch(canUseMapboxEngine, (canUse) => {
@@ -364,17 +373,11 @@ function mapService() {
 
     // Track rotation/pitch state for conditional control visibility
     bindMapEvent('move', data => {
-      const { bearing, pitch } = data
       const wasRotatedOrPitched = isRotatedOrPitched.value
-      isRotatedOrPitched.value =
-        Math.abs(bearing) > 0.5 || Math.abs(pitch) > 0.5
+      isRotatedOrPitched.value = cameraRotatedOrPitched(data.bearing, data.pitch)
 
       // Detect if user is actively rotating
-      if (
-        wasRotatedOrPitched !== isRotatedOrPitched.value ||
-        Math.abs(bearing) > 0.5 ||
-        Math.abs(pitch) > 0.5
-      ) {
+      if (wasRotatedOrPitched !== isRotatedOrPitched.value || isRotatedOrPitched.value) {
         isCurrentlyRotating.value = true
         if (rotatingHideTimeout) clearTimeout(rotatingHideTimeout)
         rotatingHideTimeout = setTimeout(() => {
@@ -401,7 +404,7 @@ function mapService() {
     previousZoom = null
     bindMapEvent('move', data => {
       const { zoom } = data
-      if (previousZoom !== null && Math.abs(zoom - previousZoom) > 0.01) {
+      if (zoomChanged(previousZoom, zoom)) {
         isCurrentlyZooming.value = true
         if (zoomingHideTimeout) clearTimeout(zoomingHideTimeout)
         zoomingHideTimeout = setTimeout(() => {
@@ -448,30 +451,7 @@ function mapService() {
       const { usePlaceService } = await import('@/services/place/place.service')
       const placeService = usePlaceService()
 
-      const partialPlace: Partial<Place> = {
-        id: `osm/${data.poi.poiType}/${data.poi.osmId}`,
-        externalIds: { osm: `${data.poi.poiType}/${data.poi.osmId}` },
-        name: data.poi.name
-          ? {
-              value: data.poi.name,
-              sourceId: 'osm',
-              timestamp: new Date().toISOString(),
-            }
-          : undefined,
-        geometry: {
-          value: {
-            type: 'point',
-            center: data.lngLat,
-          },
-          sourceId: 'osm',
-          timestamp: new Date().toISOString(),
-        },
-        placeType: {
-          value: 'poi',
-          sourceId: 'osm',
-          timestamp: new Date().toISOString(),
-        },
-      }
+      const partialPlace = poiPartialPlace(data.poi, data.lngLat, new Date().toISOString())
 
       placeService.setPartialPlace(partialPlace)
 
@@ -495,31 +475,17 @@ function mapService() {
     mapEventUnbinders.length = 0
   }
 
-  // null = jumpTo (instant), undefined = Mapbox default flyTo (distance-based, no cap), number = fixed ms
-  const LOCATE_FLY_DURATIONS: Record<LocateFlySpeed, number | null | undefined> = {
-    [LocateFlySpeed.INSTANT]: null,
-    [LocateFlySpeed.FAST]: 500,
-    [LocateFlySpeed.NORMAL]: 1500,
-    [LocateFlySpeed.SLOW]: undefined,
-  }
-
   function locateUser() {
     const geo = useGeolocationService()
     // Called from the locate button — a user gesture — so this is our chance
     // to prompt for compass access on iOS, which powers the direction beam.
     void useOrientationService().requestPermission()
     const speed = mapStore.settings.locateFlySpeed ?? LocateFlySpeed.NORMAL
-    const duration = LOCATE_FLY_DURATIONS[speed]
 
     function goToLocation() {
-      const center: [number, number] = [geo.lngLat.value!.lng, geo.lngLat.value!.lat]
-      if (duration === null) {
-        jumpTo({ center, zoom: 16 })
-      } else if (duration === undefined) {
-        flyTo({ center, zoom: 16 }) // Mapbox default: distance-based speed, no fixed cap
-      } else {
-        flyTo({ center, zoom: 16, duration })
-      }
+      const { fly, camera } = locateMove(speed, geo.lngLat.value!)
+      if (fly) flyTo(camera)
+      else jumpTo(camera)
     }
 
     if (geo.hasLocation.value) {
@@ -869,9 +835,7 @@ function mapService() {
       m.setPadding?.(padding)
       return
     }
-    const old = m.getPadding()
-    const dx = (padding.left - padding.right - ((old.left ?? 0) - (old.right ?? 0))) / 2
-    const dy = (padding.top - padding.bottom - ((old.top ?? 0) - (old.bottom ?? 0))) / 2
+    const { dx, dy } = paddingShift(m.getPadding(), padding)
     if (!dx && !dy) {
       m.setPadding(padding)
       return
@@ -900,33 +864,13 @@ function mapService() {
       mapContainer.clientHeight,
     )
 
-    let extraPadding: Padding = { top: 0, right: 0, bottom: 0, left: 0 }
-    if (options?.padding !== undefined) {
-      if (typeof options.padding === 'number') {
-        const v = options.padding
-        extraPadding = { top: v, right: v, bottom: v, left: v }
-      } else if (typeof options.padding === 'object') {
-        extraPadding = {
-          top: options.padding.top ?? 0,
-          right: options.padding.right ?? 0,
-          bottom: options.padding.bottom ?? 0,
-          left: options.padding.left ?? 0,
-        }
-      }
-    }
-
     const finalOptions = {
       // Cap at building-level zoom so fitting to a tiny geometry (single
       // POI polygon, short route segment) doesn't rocket past street
       // level. Callers can override via `options.maxZoom`.
       maxZoom: 19,
       ...options,
-      padding: {
-        top: basePadding.top + extraPadding.top,
-        right: basePadding.right + extraPadding.right,
-        bottom: basePadding.bottom + extraPadding.bottom,
-        left: basePadding.left + extraPadding.left,
-      },
+      padding: withExtraPadding(basePadding, options?.padding),
     }
 
     // The obstruction is baked into the options above, so any transform
@@ -966,8 +910,6 @@ function mapService() {
     if (pendingFit?.stopTimer) clearTimeout(pendingFit.stopTimer)
     if (pendingFit?.settleTimer) clearTimeout(pendingFit.settleTimer)
 
-    const areaKey = (a: typeof appStore.visibleMapArea) =>
-      `${Math.round(a.x)}_${Math.round(a.y)}_${Math.round(a.width)}_${Math.round(a.height)}`
     const initialKey = areaKey(appStore.visibleMapArea)
 
     // Watch for visibleMapArea changes for a settle window. On each
@@ -1222,28 +1164,34 @@ function mapService() {
     // answer hasn't moved. A sheet travelling through the half-screen cap
     // produces long runs of identical padding.
     const target = roundPadding(padding as Padding)
-    if (paddingEquals(target, map.getPadding())) {
-      fitOwesPadding = false
-      return
-    }
-    // setPadding's jumpTo cancels gestures and eases; a finger down may be starting one.
-    if (heldPointers.count > 0) return
-    if (map.isMoving?.()) {
-      if (!paddingAfterMove) {
+    const step = paddingStep({
+      target,
+      current: map.getPadding(),
+      pointersHeld: heldPointers.count > 0,
+      moving: !!map.isMoving?.(),
+      fitOwesPadding,
+    })
+    switch (step) {
+      case 'unchanged':
+        fitOwesPadding = false
+        return
+      case 'wait-for-release':
+        return
+      case 'after-move':
+        if (paddingAfterMove) return
         paddingAfterMove = true
         map.once('moveend', () => {
           paddingAfterMove = false
           updateMapPadding()
         })
-      }
-      return
+        return
+      case 'set-in-place':
+        setPaddingPreservingScreen(target)
+        fitOwesPadding = false
+        return
+      case 'set':
+        map.setPadding(target as any)
     }
-    if (fitOwesPadding) {
-      setPaddingPreservingScreen(target as Required<Padding>)
-      fitOwesPadding = false
-      return
-    }
-    map.setPadding(target as any)
   }
 
   /**
@@ -1370,8 +1318,7 @@ function mapService() {
     trips => {
       if (trips) {
         // Show the first trip by default (recommended or first in list)
-        const firstTrip =
-          trips.trips.find(trip => trip.isRecommended) || trips.trips[0]
+        const firstTrip = leadTrip(trips.trips)
         const defaultTripIds = firstTrip
           ? new Set([firstTrip.id])
           : new Set<string>()
@@ -1468,12 +1415,7 @@ function mapService() {
 
     if (!nw || !ne || !sw || !se) return mapStrategy?.getBounds() || null
 
-    return {
-      north: Math.max(nw.lat, ne.lat, sw.lat, se.lat),
-      south: Math.min(nw.lat, ne.lat, sw.lat, se.lat),
-      east: Math.max(nw.lng, ne.lng, sw.lng, se.lng),
-      west: Math.min(nw.lng, ne.lng, sw.lng, se.lng),
-    }
+    return boundsOfPoints([nw, ne, sw, se])
   }
 
   function showTrips(trips: TripsResponse, visibleTripIds: Set<string>) {

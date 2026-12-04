@@ -3,7 +3,11 @@ import {
   calculateCameraPadding,
   beyondMapPadding,
   calculateFitPadding,
+  areaKey,
   paddingEquals,
+  paddingShift,
+  paddingStep,
+  withExtraPadding,
   roundPadding,
   toContainerRect,
 } from './map-padding'
@@ -128,5 +132,63 @@ describe('beyondMapPadding', () => {
     expect(beyondMapPadding({ top: 200, right: 20, bottom: 560, left: 20 }, { top: 116, right: 0, bottom: 195, left: 0 }))
       .toEqual({ top: 84, right: 20, bottom: 365, left: 20 })
     expect(beyondMapPadding({ top: 50, right: 0, bottom: 0, left: 0 }, { top: 116, right: 0, bottom: 0, left: 0 }).top).toBe(0)
+  })
+})
+
+describe('withExtraPadding', () => {
+  const base = { top: 10, right: 20, bottom: 30, left: 40 }
+
+  it('adds one margin to every side', () => {
+    expect(withExtraPadding(base, 5)).toEqual({ top: 15, right: 25, bottom: 35, left: 45 })
+  })
+
+  it('adds per-side margins, treating missing sides as none', () => {
+    expect(withExtraPadding(base, { top: 100, left: 1 })).toEqual({ top: 110, right: 20, bottom: 30, left: 41 })
+  })
+
+  it('leaves the padding alone with nothing extra', () => {
+    expect(withExtraPadding(base, undefined)).toEqual(base)
+  })
+})
+
+describe('paddingShift', () => {
+  it('moves the focal point by half the change in each axis', () => {
+    const next = { top: 0, right: 0, bottom: 200, left: 400 }
+    expect(paddingShift({}, next)).toEqual({ dx: 200, dy: -100 })
+  })
+
+  it('is nothing when both sides of an axis grow together', () => {
+    const old = { top: 10, right: 10, bottom: 10, left: 10 }
+    expect(paddingShift(old, { top: 50, right: 50, bottom: 50, left: 50 })).toEqual({ dx: 0, dy: 0 })
+  })
+})
+
+describe('areaKey', () => {
+  it('is the same for areas that differ by less than a pixel', () => {
+    expect(areaKey({ x: 0.2, y: 10.4, width: 300.4, height: 200 })).toBe(areaKey({ x: 0, y: 10, width: 300, height: 200.3 }))
+    expect(areaKey({ x: 0, y: 10, width: 301, height: 200 })).not.toBe(areaKey({ x: 0, y: 10, width: 300, height: 200 }))
+  })
+})
+
+describe('paddingStep', () => {
+  const none = { top: 0, right: 0, bottom: 0, left: 0 }
+  const target = { ...none, left: 400 }
+  const state = { target, current: none, pointersHeld: false, moving: false, fitOwesPadding: false }
+
+  it('does nothing when the map already has the padding', () => {
+    expect(paddingStep({ ...state, current: target, moving: true, pointersHeld: true })).toBe('unchanged')
+  })
+
+  it('waits while a finger is down, before anything else', () => {
+    expect(paddingStep({ ...state, pointersHeld: true, moving: true })).toBe('wait-for-release')
+  })
+
+  it('waits for a moving camera to land', () => {
+    expect(paddingStep({ ...state, moving: true, fitOwesPadding: true })).toBe('after-move')
+  })
+
+  it('sets padding without moving the scene after a fit, and normally otherwise', () => {
+    expect(paddingStep({ ...state, fitOwesPadding: true })).toBe('set-in-place')
+    expect(paddingStep(state)).toBe('set')
   })
 })

@@ -9,7 +9,7 @@ import { PRESET_NAME_OVERRIDES } from '../../lib/osm/osm-presets'
 import { PLACE_ATTRIBUTES } from '../../lib/category/place-attributes'
 import { PLACE_GROUPS, nameLengthBonus, withoutReplacedPresets } from '../../lib/category/place-groups'
 import { translate } from '../../lib/i18n/translate'
-import { logWarn } from '../../lib/logger'
+import { logError, logWarn } from '../../lib/logger'
 import { placeTypeLabels } from '../../lib/category/icon-type-labels'
 
 interface CachedCategoryData {
@@ -20,6 +20,8 @@ interface CachedCategoryData {
 // Cache by API language code (en, es) to avoid recomputing
 const categoryCache = new Map<string, CachedCategoryData>()
 const labelCache = new WeakMap<CategoryResult[], Record<string, string>>()
+const failedBuilds = new Map<string, number>()
+const BUILD_RETRY_MS = 5 * 60 * 1000
 
 export class CategoryService {
   /**
@@ -32,6 +34,10 @@ export class CategoryService {
     const cached = categoryCache.get(apiLang)
     if (cached) {
       return cached.categories
+    }
+    const failedAt = failedBuilds.get(apiLang)
+    if (failedAt != null && Date.now() - failedAt < BUILD_RETRY_MS) {
+      return categoryCache.get('en')?.categories ?? []
     }
 
     try {
@@ -238,10 +244,13 @@ export class CategoryService {
         lastUpdated: new Date().toISOString(),
       }
       categoryCache.set(apiLang, cacheData)
+      failedBuilds.delete(apiLang)
 
       return categories
     } catch (error) {
-      return []
+      logError('Category build failed', error, { apiLang })
+      failedBuilds.set(apiLang, Date.now())
+      return categoryCache.get('en')?.categories ?? []
     }
   }
 

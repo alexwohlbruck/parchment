@@ -57,7 +57,7 @@ describe('Announcer', () => {
       mode: 'driving',
       geometry: polyline([[0, 6000], [90, 500]]),
       instructions: [
-        { type: 'depart', text: '', coordinate: polyline([[0, 1]])[0], distance: 0, duration: 0, streetName: 'I 85' },
+        { type: 'start', text: '', coordinate: polyline([[0, 1]])[0], distance: 0, duration: 0, streetName: 'I 85' },
         { type: 'turn', modifier: 'right', text: '', coordinate: polyline([[0, 6000]]).at(-1)!, distance: 0, duration: 0 },
       ],
     }])
@@ -75,7 +75,7 @@ test('a long block on foot gets a continue prompt', () => {
     mode: 'walking',
     geometry,
     instructions: [
-      { type: 'depart', text: '', coordinate: geometry[0], distance: 300, duration: 210 },
+      { type: 'start', text: '', coordinate: geometry[0], distance: 300, duration: 210 },
       { type: 'turn', modifier: 'right', text: '', coordinate: geometry[30], distance: 300, duration: 210 },
       { type: 'destination', text: '', coordinate: geometry[60], distance: 0, duration: 0 },
     ],
@@ -143,7 +143,7 @@ describe('initial navigation instruction', () => {
   test('does not repeat a long-straight continuation immediately after the opening instruction', () => {
     const geometry = polyline([[0, 6000], [90, 500]])
     const route = buildNavRoute([{ mode: 'driving', geometry, instructions: [
-      { type: 'depart', text: '', coordinate: geometry[0], distance: 6000, duration: 600, streetName: 'I 85' },
+      { type: 'start', text: '', coordinate: geometry[0], distance: 6000, duration: 600, streetName: 'I 85' },
       { type: 'turn', modifier: 'right', text: '', coordinate: geometry[600], distance: 500, duration: 50 },
     ] }])
     const announcer = new Announcer(route, null)

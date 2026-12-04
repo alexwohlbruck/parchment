@@ -29,7 +29,7 @@ export function cityDrive(): NavSegmentInput {
     mode: 'driving',
     geometry,
     instructions: [
-      { type: 'depart', text: 'Head north', coordinate: geometry[0], distance: 600, duration: 60 },
+      { type: 'start', text: 'Head north', coordinate: geometry[0], distance: 600, duration: 60 },
       { type: 'turn', modifier: 'right', text: 'Turn right', coordinate: geometry[60], distance: 400, duration: 40 },
       { type: 'turn', modifier: 'left', text: 'Turn left', coordinate: geometry[100], distance: 500, duration: 50 },
       { type: 'destination', text: 'Arrive', coordinate: geometry[150], distance: 0, duration: 0 },
@@ -45,7 +45,7 @@ export function gridWalk(at: [number, string][]): NavRoute {
     mode: 'walking',
     geometry: line,
     instructions: [
-      { type: 'depart', text: '', coordinate: line[0], distance: 1000, duration: 700, streetName: 'Rogers Avenue' },
+      { type: 'start', text: '', coordinate: line[0], distance: 1000, duration: 700, streetName: 'Rogers Avenue' },
       { type: 'turn', modifier: 'right', text: '', coordinate: line[100], distance: 200, duration: 140, streetName: 'Bedford Avenue' },
       { type: 'destination', text: '', coordinate: line.at(-1)!, distance: 0, duration: 0 },
     ],

@@ -31,6 +31,8 @@ import { logError, logWarn, logger } from '../../../lib/logger'
 import { graphHopperSigns } from '../../../lib/directions/engines/graphhopper-signs'
 import { metersBetween } from '../../../lib/geo/distance'
 import { streetHints } from '../../../lib/directions/street-hint'
+import { graphHopperManeuver } from '../../../lib/directions/engines/graphhopper-signs'
+import { surfaceCategory } from '../../../lib/directions/engines/osm-surface'
 
 /**
  * GraphHopper integration for routing
@@ -636,7 +638,7 @@ export class GraphHopperIntegration implements Integration<GraphHopperConfig> {
     }
 
     return {
-      type: this.mapInstructionType(instruction.sign),
+      ...graphHopperManeuver(instruction.sign),
       text: instruction.text,
       coordinate,
       distance: instruction.distance,
@@ -644,88 +646,8 @@ export class GraphHopperIntegration implements Integration<GraphHopperConfig> {
       heading: instruction.heading,
       streetName: instruction.street_name,
       streetRef: instruction.street_ref || undefined,
-      modifier: this.mapInstructionModifier(instruction.sign),
       exitNumber: instruction.exit_number ?? undefined,
       ...graphHopperSigns(instruction),
-    }
-  }
-
-  /**
-   * Map GraphHopper sign to instruction type
-   */
-  private mapInstructionType(sign: number): string {
-    switch (sign) {
-      case -98:
-      case -8:
-      case 8:
-        return 'u-turn'
-      case -7:
-        return 'keep-left'
-      case -6:
-        return 'roundabout-exit'
-      case -3:
-        return 'turn-sharp-left'
-      case -2:
-        return 'turn-left'
-      case -1:
-        return 'turn-slight-left'
-      case 0:
-        return 'continue'
-      case 1:
-        return 'turn-slight-right'
-      case 2:
-        return 'turn-right'
-      case 3:
-        return 'turn-sharp-right'
-      case 4:
-        return 'arrive'
-      case 5:
-        return 'waypoint'
-      case 6:
-        return 'roundabout-enter'
-      case 7:
-        return 'keep-right'
-      default:
-        return 'continue'
-    }
-  }
-
-  /**
-   * Map GraphHopper sign to turn modifier
-   */
-  private mapInstructionModifier(
-    sign: number,
-  ):
-    | 'left'
-    | 'right'
-    | 'straight'
-    | 'slight-left'
-    | 'slight-right'
-    | 'sharp-left'
-    | 'sharp-right'
-    | 'u-turn'
-    | undefined {
-    switch (sign) {
-      case -98:
-      case -8:
-      case 8:
-        return 'u-turn'
-      case -3:
-        return 'sharp-left'
-      case -2:
-        return 'left'
-      case -1:
-        return 'slight-left'
-      case 0:
-        return 'straight'
-      case 1:
-        return 'slight-right'
-      case 2:
-        return 'right'
-      case 3:
-        return 'sharp-right'
-      default:
-        return undefined
     }
   }
 
@@ -800,7 +722,7 @@ export class GraphHopperIntegration implements Integration<GraphHopperConfig> {
       segments.push({
         startDistance: Math.round(startDist),
         endDistance: Math.round(endDist),
-        surface: this.normalizeGraphHopperSurface(surface),
+        surface: surfaceCategory(surface),
         roadClass: this.normalizeGraphHopperRoadClass(roadClass),
         use: this.normalizeGraphHopperUse(roadEnv, roadClass),
         ...(avgSpeed !== undefined && { averageSpeed: avgSpeed }),
@@ -856,38 +778,6 @@ export class GraphHopperIntegration implements Integration<GraphHopperConfig> {
       }
     }
     return undefined
-  }
-
-  /**
-   * Normalize GraphHopper surface values to our standard set
-   */
-  private normalizeGraphHopperSurface(surface: string): string {
-    const map: Record<string, string> = {
-      asphalt: 'paved_smooth',
-      concrete: 'paved_smooth',
-      paved: 'paved',
-      paving_stones: 'paved',
-      cobblestone: 'paved_rough',
-      'cobblestone:flattened': 'paved_rough',
-      sett: 'paved_rough',
-      compacted: 'compacted',
-      fine_gravel: 'compacted',
-      gravel: 'gravel',
-      dirt: 'dirt',
-      earth: 'dirt',
-      mud: 'dirt',
-      sand: 'dirt',
-      grass: 'path',
-      grass_paver: 'path',
-      wood: 'path',
-      metal: 'paved',
-      unpaved: 'gravel',
-      ground: 'dirt',
-      unknown: 'unknown',
-      missing: 'unknown',
-      other: 'unknown',
-    }
-    return map[surface.toLowerCase()] || 'unknown'
   }
 
   /**

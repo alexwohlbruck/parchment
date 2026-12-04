@@ -1,33 +1,19 @@
 // Valhalla reports maneuvers as a numeric enum; this is the one table that names them.
 
-import type { RouteInstruction } from '../../../types/unified-routing.types'
+import type { InstructionModifier, InstructionType, RouteInstruction } from '../../../types/unified-routing.types'
 import type { ValhallaManeuver, ValhallaSignElement } from '../../../types/valhalla.types'
 
-export type ManeuverModifier =
-  | 'left'
-  | 'right'
-  | 'straight'
-  | 'slight-left'
-  | 'slight-right'
-  | 'u-turn'
-
 /** Broad instruction category for a Valhalla maneuver type. */
-export function mapManeuverType(type: number): string {
+export function mapManeuverType(type: number): InstructionType {
   switch (type) {
-    case 0:
-      return 'none'
     case 1:
-      return 'start'
     case 2:
-      return 'start-right'
     case 3:
-      return 'start-left'
+      return 'start'
     case 4:
-      return 'destination'
     case 5:
-      return 'destination-right'
     case 6:
-      return 'destination-left'
+      return 'destination'
     case 7:
     case 8:
     case 9:
@@ -37,10 +23,6 @@ export function mapManeuverType(type: number): string {
     case 13:
     case 14:
       return 'turn'
-    case 15:
-    case 16:
-    case 17:
-      return 'continue'
     case 18:
     case 19:
     case 20:
@@ -57,14 +39,6 @@ export function mapManeuverType(type: number): string {
       return 'roundabout'
     case 29:
       return 'ferry'
-    case 30:
-      return 'transit'
-    case 31:
-      return 'transit-connection'
-    case 32:
-      return 'transit-remain'
-    case 33:
-      return 'transit-transfer'
     case 37:
       return 'merge'
     default:
@@ -73,17 +47,23 @@ export function mapManeuverType(type: number): string {
 }
 
 /** Turn direction for the maneuver types that have one. */
-export function mapManeuverModifier(type: number): ManeuverModifier | undefined {
+export function mapManeuverModifier(type: number): InstructionModifier | undefined {
   switch (type) {
+    case 2: // kStartRight
+    case 5: // kDestinationRight
     case 8: // kRight
-    case 10: // kSharpRight
       return 'right'
+    case 10: // kSharpRight
+      return 'sharp-right'
     case 9: // kSlightRight
       return 'slight-right'
     case 11: // kUturnRight
     case 12: // kUturnLeft
       return 'u-turn'
     case 13: // kSharpLeft
+      return 'sharp-left'
+    case 3: // kStartLeft
+    case 6: // kDestinationLeft
     case 14: // kLeft
       return 'left'
     case 7: // kSlightLeft

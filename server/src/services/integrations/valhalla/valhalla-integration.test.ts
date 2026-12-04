@@ -711,7 +711,7 @@ describe('instructions', () => {
 
   test('maps the maneuver type families', async () => {
     for (const [type, expected] of [
-      [0, 'none'],
+      [0, 'continue'],
       [1, 'start'],
       [9, 'turn'],
       [15, 'continue'],
@@ -733,13 +733,13 @@ describe('instructions', () => {
     // The client keys its arrival flag icon off this exact value, so folding
     // it into the turn family loses the marker at the end of the route.
     expect((await instructionFor({ type: 4 })).type).toBe('destination')
-    expect((await instructionFor({ type: 5 })).type).toBe('destination-right')
-    expect((await instructionFor({ type: 6 })).type).toBe('destination-left')
+    expect(await instructionFor({ type: 5 })).toMatchObject({ type: 'destination', modifier: 'right' })
+    expect(await instructionFor({ type: 6 })).toMatchObject({ type: 'destination', modifier: 'left' })
   })
 
-  test('distinguishes the sided start maneuvers', async () => {
-    expect((await instructionFor({ type: 2 })).type).toBe('start-right')
-    expect((await instructionFor({ type: 3 })).type).toBe('start-left')
+  test('puts the side of a start in its modifier', async () => {
+    expect(await instructionFor({ type: 2 })).toMatchObject({ type: 'start', modifier: 'right' })
+    expect(await instructionFor({ type: 3 })).toMatchObject({ type: 'start', modifier: 'left' })
   })
 
   test('maps the turn modifiers', async () => {
@@ -756,9 +756,9 @@ describe('instructions', () => {
     }
   })
 
-  test('flattens sharp turns onto the plain direction', async () => {
-    expect((await instructionFor({ type: 10 })).modifier).toBe('right')
-    expect((await instructionFor({ type: 13 })).modifier).toBe('left')
+  test('keeps sharp turns distinct', async () => {
+    expect((await instructionFor({ type: 10 })).modifier).toBe('sharp-right')
+    expect((await instructionFor({ type: 13 })).modifier).toBe('sharp-left')
   })
 
   test('leaves the modifier unset for non-turn maneuvers', async () => {

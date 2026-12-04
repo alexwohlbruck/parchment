@@ -123,7 +123,7 @@ describe('routeHazards', () => {
 
   test('a very long segment stays fast', () => {
     const geometry: Coordinate[] = Array.from({ length: 50_000 }, (_, i) => ({ lat: 35 + i * 0.0002, lng: -80 + Math.sin(i / 50) * 0.01, elevation: 100 + Math.sin(i / 200) * 80 }))
-    const instructions = Array.from({ length: 2000 }, (_, i) => ({ type: 'turn', text: '', coordinate: geometry[i * 25], distance: 0, duration: 0 }))
+    const instructions = Array.from({ length: 2000 }, (_, i) => ({ type: 'turn' as const, text: '', coordinate: geometry[i * 25], distance: 0, duration: 0 }))
     const started = performance.now()
     for (const mode of ['walking', 'biking', 'driving']) routeHazards({ mode, geometry, instructions })
     expect(performance.now() - started).toBeLessThan(3000)
@@ -156,7 +156,7 @@ describe('bike lanes', () => {
     const path = routeHazards(straight([{ roadClass: 'secondary', cycleway: 'lane' }, { roadClass: 'cycleway' }, { roadClass: 'secondary', cycleway: 'no' }], 'biking'))
     expect(path).toEqual([])
     const turning = straight([{ roadClass: 'secondary', cycleway: 'lane' }, { roadClass: 'secondary', cycleway: 'no' }], 'biking')
-    const instructions = [{ type: 'turn', text: '', coordinate: turning.geometry[10], distance: 0, duration: 0 }]
+    const instructions = [{ type: 'turn' as const, text: '', coordinate: turning.geometry[10], distance: 0, duration: 0 }]
     expect(routeHazards({ ...turning, instructions })).toEqual([])
   })
 

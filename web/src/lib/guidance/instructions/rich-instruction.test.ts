@@ -34,7 +34,7 @@ function city({ hazards = [], edges = [], right = {}, left = {}, mode = 'driving
     mode,
     geometry,
     instructions: [
-      { type: 'depart', text: '', coordinate: geometry[0], distance: 600, duration: 60, streetName: 'Tryon Street' },
+      { type: 'start', text: '', coordinate: geometry[0], distance: 600, duration: 60, streetName: 'Tryon Street' },
       { type: 'turn', modifier: 'right', text: '', coordinate: geometry[60], distance: 400, duration: 40, streetName: 'Trade Street', ...right },
       { type: 'turn', modifier: 'left', text: '', coordinate: geometry[100], distance: 500, duration: 50, streetName: 'College Street', ...left },
       { type: 'destination', text: '', coordinate: geometry[150], distance: 0, duration: 0 },
@@ -200,7 +200,7 @@ describe('roundabouts', () => {
       mode: 'driving',
       geometry: points,
       instructions: [
-        { type: 'depart', text: '', coordinate: points[0], distance: 300, duration: 30 },
+        { type: 'start', text: '', coordinate: points[0], distance: 300, duration: 30 },
         { type: 'roundabout', text: '', coordinate: points[30], distance: 40, duration: 8, exitNumber, streetName: 'Main Street' },
         { type: 'destination', text: '', coordinate: points.at(-1)!, distance: 0, duration: 0 },
       ],
@@ -244,7 +244,7 @@ describe('on foot', () => {
       mode: 'walking',
       geometry: line,
       instructions: [
-        { type: 'depart', text: '', coordinate: line[0], distance: 600, duration: 430 },
+        { type: 'start', text: '', coordinate: line[0], distance: 600, duration: 430 },
         { type: 'continue', modifier: 'straight', text: '', coordinate: line[60], distance: 600, duration: 430, streetName },
         { type: 'destination', text: '', coordinate: line[120], distance: 0, duration: 0 },
       ],
@@ -295,7 +295,7 @@ describe('on foot', () => {
       mode: 'walking',
       geometry: line,
       instructions: [
-        { type: 'depart', text: '', coordinate: line[0], distance: 600, duration: 430, streetName: 'Tryon Street' },
+        { type: 'start', text: '', coordinate: line[0], distance: 600, duration: 430, streetName: 'Tryon Street' },
         { type: 'continue', modifier: 'straight', text: '', coordinate: line[60], distance: 15, duration: 10 },
         { type: 'turn', modifier: 'right', text: '', coordinate: line[62], distance: 400, duration: 290, streetName: 'Trade Street' },
         { type: 'destination', text: '', coordinate: line.at(-1)!, distance: 0, duration: 0 },
@@ -373,7 +373,7 @@ describe('on foot', () => {
       mode: 'walking',
       geometry,
       instructions: [
-        { type: 'depart', text: '', coordinate: geometry[0], distance: 600, duration: 430 },
+        { type: 'start', text: '', coordinate: geometry[0], distance: 600, duration: 430 },
         { type: 'destination', text: '', coordinate: geometry[60], distance: 0, duration: 0 },
       ],
       edgeSegments: [{ startDistance: 0, endDistance: 600, roadClass: 'footway', streetName: 'Tryon Street', streetNameSource: 'geometry' }],

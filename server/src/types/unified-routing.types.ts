@@ -180,8 +180,19 @@ export interface RouteHazard {
   premium?: boolean
 }
 
+/** What a maneuver is, the same for every routing engine; the direction is in `InstructionModifier`. A keep is `continue` with a slight modifier. */
+export const INSTRUCTION_TYPES = ['start', 'continue', 'turn', 'roundabout', 'ramp', 'exit', 'merge', 'ferry', 'destination'] as const
+export type InstructionType = (typeof INSTRUCTION_TYPES)[number]
+
+export const INSTRUCTION_MODIFIERS = ['left', 'right', 'straight', 'slight-left', 'slight-right', 'sharp-left', 'sharp-right', 'u-turn'] as const
+export type InstructionModifier = (typeof INSTRUCTION_MODIFIERS)[number]
+
+/** A stretch's surface, grouped from OSM `surface` values the same way for every routing engine. */
+export const SURFACE_CATEGORIES = ['paved_smooth', 'paved', 'paved_rough', 'compacted', 'gravel', 'dirt', 'path', 'unknown'] as const
+export type SurfaceCategory = (typeof SURFACE_CATEGORIES)[number]
+
 export interface RouteInstruction {
-  type: string
+  type: InstructionType
   text: string
   coordinate: Coordinate
   distance: number // meters to next instruction
@@ -194,15 +205,7 @@ export interface RouteInstruction {
   streetRef?: string
 
   // Turn details
-  modifier?:
-    | 'left'
-    | 'right'
-    | 'straight'
-    | 'slight-left'
-    | 'slight-right'
-    | 'sharp-left'
-    | 'sharp-right'
-    | 'u-turn'
+  modifier?: InstructionModifier
   exitNumber?: number // for roundabouts
   /** A motorway exit's posted number, e.g. "12A". */
   exitRef?: string
@@ -228,7 +231,7 @@ export type OverpassKind = 'road' | 'rail'
 export interface RouteEdgeSegment {
   startDistance: number     // meters from leg start
   endDistance: number       // meters from leg start
-  surface?: string          // asphalt | concrete | paved | gravel | dirt | sand | compacted | etc.
+  surface?: SurfaceCategory
   roadClass?: string        // motorway | trunk | primary | secondary | tertiary | residential | cycleway | footway | track | path | steps | etc.
   roadEnvironment?: string  // road | ferry | bridge | tunnel
   roadAccess?: string       // destination | delivery | private | no | etc.

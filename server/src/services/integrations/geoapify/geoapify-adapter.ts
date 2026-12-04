@@ -8,6 +8,7 @@ import type {
   Route,
   RouteLeg,
   RouteInstruction,
+  InstructionType,
   RouteSummary,
   RouteRequest,
   Coordinate,
@@ -615,7 +616,7 @@ export class GeoapifyAdapter {
    * 
    * Map Geoapify instruction type to unified format
    */
-  private mapGeoapifyInstructionType(type: string | number): string {
+  private mapGeoapifyInstructionType(type: string | number): InstructionType {
     // Handle string types (newer API format)
     if (typeof type === 'string') {
       switch (type.toLowerCase()) {

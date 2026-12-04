@@ -184,7 +184,7 @@ export type TurnModifier =
   | 'straight' | 'slight-left' | 'slight-right' | 'left' | 'right' | 'sharp-left' | 'sharp-right' | 'u-turn'
 
 export interface StreetManeuver {
-  type: 'depart' | 'turn' | 'continue' | 'destination'
+  type: 'start' | 'turn' | 'continue' | 'destination'
   modifier?: TurnModifier
   /** The street travelled after this maneuver, if it has a name. */
   streetName?: string
@@ -262,7 +262,7 @@ export function pathManeuvers(graph: StreetGraph, path: StreetPath, profile: Str
       ? turnModifier(bearing(previousEnd[0], previousEnd[1]), bearing(points[0], points[1]))
       : undefined
     maneuvers.push({
-      type: previousEnd ? (modifier === 'straight' ? 'continue' : 'turn') : 'depart',
+      type: previousEnd ? (modifier === 'straight' ? 'continue' : 'turn') : 'start',
       modifier,
       streetName: run.name >= 0 ? graph.names[run.name] : undefined,
       steps: run.stairs || undefined,

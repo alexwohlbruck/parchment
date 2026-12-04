@@ -1,6 +1,8 @@
 import { defineStore } from 'pinia'
 import { shallowRef } from 'vue'
 
+const DISMISS_FOCUS_GRACE_MS = 50
+
 interface StackedSheet {
   id: string
   /** Paint layer; a sheet always sits above every sheet on a lower layer. */
@@ -10,12 +12,6 @@ interface StackedSheet {
   dismiss: () => void
 }
 
-/** Where the front sheet's top edge rests, and whether a finger is moving it. */
-export interface SheetEdge {
-  top: number
-  dragging: boolean
-}
-
 /**
  * Open bottom sheets, bottom to top: by layer, then in the order they opened.
  * Each sheet recedes behind the non-panel sheets above it, so only the front
@@ -23,7 +19,7 @@ export interface SheetEdge {
  */
 export const useSheetStackStore = defineStore('sheet-stack', () => {
   const sheets = shallowRef<StackedSheet[]>([])
-  const edges = shallowRef(new Map<string, SheetEdge>())
+  const edges = shallowRef(new Map<string, number>())
 
   function push(sheet: StackedSheet) {
     const rest = sheets.value.filter(s => s.id !== sheet.id)
@@ -51,10 +47,10 @@ export const useSheetStackStore = defineStore('sheet-stack', () => {
     return sheets.value.filter(s => !s.panel).at(-1)
   }
 
-  function setEdge(id: string, edge: SheetEdge) {
-    const current = edges.value.get(id)
-    if (current?.top === edge.top && current.dragging === edge.dragging) return
-    edges.value = new Map(edges.value).set(id, edge)
+  /** Records where a sheet's top edge rests. */
+  function setEdge(id: string, top: number) {
+    if (edges.value.get(id) === top) return
+    edges.value = new Map(edges.value).set(id, top)
   }
 
   function clearEdge(id: string) {
@@ -73,6 +69,26 @@ export const useSheetStackStore = defineStore('sheet-stack', () => {
     front()?.dismiss()
   }
 
+  const dismissing = new Set<string>()
+  let lastDismissTime = 0
+
+  /** A drawer is starting to close. */
+  function registerDismissing(id: string) {
+    dismissing.add(id)
+    lastDismissTime = Date.now()
+  }
+
+  /** A drawer has finished closing. */
+  function unregisterDismissing(id: string) {
+    dismissing.delete(id)
+    if (dismissing.size === 0) lastDismissTime = Date.now()
+  }
+
+  // Reka closes a non-modal dialog on the focus-outside another one fires as it closes.
+  function isDismissing(): boolean {
+    return dismissing.size > 0 || Date.now() - lastDismissTime < DISMISS_FOCUS_GRACE_MS
+  }
+
   return {
     sheets,
     push,
@@ -83,5 +99,8 @@ export const useSheetStackStore = defineStore('sheet-stack', () => {
     clearEdge,
     frontEdge,
     dismissFront,
+    registerDismissing,
+    unregisterDismissing,
+    isDismissing,
   }
 })

@@ -14,8 +14,7 @@ import {
   generateSeed,
   deriveAllKeys,
   exportPublicKey,
-  importPublicKey,
-} from '@/lib/identity/federation-crypto'
+} from '@/lib/identity/key-derivation'
 
 // Mock the stores and services
 const mockFriends = ref<any[]>([])
@@ -24,7 +23,7 @@ const mockSigningPrivateKey = ref<Uint8Array | null>(null)
 const mockHandle = ref<string | null>(null)
 const mockIsSetupComplete = ref(false)
 
-vi.mock('@/stores/identity.store', () => ({
+vi.mock('@/stores/identity/identity.store', () => ({
   useIdentityStore: () => ({
     encryptionPrivateKey: mockEncryptionPrivateKey,
     signingPrivateKey: mockSigningPrivateKey,
@@ -35,7 +34,7 @@ vi.mock('@/stores/identity.store', () => ({
 
 const mockLoadAllFriends = vi.fn()
 
-vi.mock('@/stores/friends.store', () => ({
+vi.mock('@/stores/friends/friends.store', () => ({
   useFriendsStore: () => ({
     friends: mockFriends,
     loadAll: mockLoadAllFriends,
@@ -54,7 +53,7 @@ vi.mock('@/stores/friends/friend-key-pins.store', () => ({
 const mockGetE2eeConfigs = vi.fn()
 const mockUpdateLocation = vi.fn()
 
-vi.mock('@/services/location.service', () => ({
+vi.mock('@/services/friends/location-share.service', () => ({
   useLocationService: () => ({
     getE2eeConfigs: mockGetE2eeConfigs,
     updateLocation: mockUpdateLocation,
@@ -76,7 +75,7 @@ const mockIsSupported = ref(true)
 const mockResume = vi.fn()
 const mockPause = vi.fn()
 
-vi.mock('@/services/geolocation.service', () => ({
+vi.mock('@/services/device/geolocation.service', () => ({
   useGeolocationService: () => ({
     coords: mockCoords,
     locatedAt: ref<number | null>(null),
@@ -84,6 +83,7 @@ vi.mock('@/services/geolocation.service', () => ({
     isSupported: mockIsSupported,
     resume: mockResume,
     pause: mockPause,
+    keepInBackground: () => () => {},
     permissionState: ref('granted'),
     hasLocation: computed(() => mockCoords.value.latitude !== Infinity),
     lngLat: computed(() =>
@@ -311,7 +311,7 @@ describe('useE2eeLocationBroadcast', () => {
   })
 
   // Encryption integration tests for broadcast live in
-  // federation-crypto-ecies.test.ts, which covers the v2 ECIES path that
+  // friend-encryption-ecies.test.ts, which covers the v2 ECIES path that
   // actually ships.
 
   describe('Geolocation Errors', () => {
@@ -355,6 +355,6 @@ describe('useE2eeLocationBroadcast', () => {
 
 // Location data format is a pure shape type now (no v1 encrypt/decrypt
 // behavior to exercise). Keeping a single round-trip assertion would
-// duplicate the v2 ECIES tests in federation-crypto-ecies.test.ts, so
+// duplicate the v2 ECIES tests in friend-encryption-ecies.test.ts, so
 // this describe block was removed rather than ported.
 

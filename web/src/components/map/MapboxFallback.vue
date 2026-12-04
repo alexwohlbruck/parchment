@@ -9,7 +9,7 @@ import {
 } from '@/components/ui/card'
 import { Settings } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { siMapbox } from 'simple-icons'
 import BrandIcon from '@/components/ui/brand-icon/BrandIcon.vue'
 

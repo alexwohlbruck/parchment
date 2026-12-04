@@ -4,8 +4,8 @@
  */
 import type { MapStyleColors, MapStylePalette } from '@/types/map-style.types'
 import type { MapStyleId } from '@/types/map.types'
-import { hslToHex, parseColorToHsl } from '@/lib/color-tint'
-import type { FlavorId } from './build'
+import { hslToHex, parseColorToHsl } from '@/lib/color/color-tint'
+import type { FlavorId } from './tokens'
 import { parseColor } from './poi-badge'
 import { roadColors } from './road-markings'
 import {

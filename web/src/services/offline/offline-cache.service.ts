@@ -1,7 +1,7 @@
 import { api } from '@/lib/api'
-import { OFFLINE_CACHE, offlineCacheKey, SIZE_HEADER, savedSize, toSavedResponse } from '@/lib/offline/offline-cache'
+import { OFFLINE_CACHE, offlineCacheKey, SIZE_HEADER, savedSize, toSavedResponse } from '@/lib/offline/offline-cache-key'
 import { regionUrls } from '@/lib/offline/region-plan'
-import { packageUrl } from '@/lib/offline/packages'
+import { packageUrl } from '@/lib/offline/offline-packages'
 import type { OfflinePackageKind } from '@/types/offline-package.types'
 import type { Bounds, OfflinePackageRef, OfflineRegion } from '@/types/offline.types'
 
@@ -117,8 +117,6 @@ export async function refreshPackage(ref: OfflinePackageRef, signal: AbortSignal
   const cache = await caches.open(OFFLINE_CACHE)
   return (await savePackage(cache, ref, true, signal)) !== null
 }
-
-
 
 /** Drop every saved entry no remaining region needs. */
 export async function pruneOfflineCache(regions: RegionUrls[]): Promise<void> {

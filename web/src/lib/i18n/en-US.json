@@ -299,7 +299,9 @@
           "defibrillators": "Defibrillators"
         },
         "browse": {
-          "openNow": "Open now"
+          "openNow": "Open now",
+          "openUntil": "Open until {time}",
+          "openAt": "Open at {time}"
         },
         "brand": {
           "seeAll": "See all locations",
@@ -324,7 +326,8 @@
           "canvases": "Canvases",
           "lookout": "Lookout",
           "timeline": "Timeline",
-          "settings": "Settings"
+          "settings": "Settings",
+          "trips": "Trips"
         }
       },
       "toggleTheme": {
@@ -1216,7 +1219,8 @@
       "gone": "This trip is no longer available",
       "goneBody": "Departures have moved on since it was planned.",
       "planAgain": "Plan again",
-      "retry": "Try again"
+      "retry": "Try again",
+      "shareFailed": "Couldn't create a link to this trip"
     },
     "leg": {
       "to": {
@@ -1318,7 +1322,8 @@
     "search": {
       "bookmarks": "Search bookmarks...",
       "collections": "Search collections...",
-      "routes": "Search routes…"
+      "routes": "Search routes…",
+      "trips": "Search trips…"
     },
     "sort": {
       "distance": "Distance"
@@ -1402,6 +1407,13 @@
           "singular": "canvas",
           "plural": "canvases"
         }
+      },
+      "trips": {
+        "title": {
+          "singular": "trip",
+          "plural": "trips"
+        },
+        "untitled": "Untitled trip"
       }
     },
     "dialog": {
@@ -1492,9 +1504,23 @@
         "collections": "Archived collections",
         "routes": "Archived routes",
         "layers": "Archived layers",
-        "canvases": "Archived canvases"
+        "canvases": "Archived canvases",
+        "trips": "Archived trips"
       },
       "empty": "Nothing archived"
+    },
+    "trips": {
+      "fromTo": "{from} to {to}",
+      "to": "To {place}",
+      "rename": "Rename",
+      "unreadable": "Can't open this trip on this device",
+      "loadFailed": "Couldn't load your trips",
+      "saveFailed": "Couldn't save this trip",
+      "deleteFailed": "Couldn't remove this trip",
+      "empty": {
+        "title": "No saved trips yet",
+        "description": "Save a trip from its details to find it here"
+      }
     }
   },
   "services": {
@@ -2450,6 +2476,8 @@
         "missed-stop": "You passed {stop}. Get off at the next stop"
       },
       "departsIn": "Departs in {duration}",
+      "vehicleAway": "{distance} away",
+      "vehicleAtStop": "At the stop",
       "departingNow": "Departing now",
       "from": "From {stop}",
       "stopsLeft": "{n} stop | {n} stops",
@@ -2943,7 +2971,32 @@
       "title": "Reviews",
       "ratings": "{count} rating | {count} ratings",
       "showAll": "Show all {count} reviews",
-      "showLess": "Show less"
+      "showLess": "Show less",
+      "writeOnMangrove": "Write a review on Mangrove",
+      "yours": "Your review",
+      "write": "Write a review",
+      "empty": "No reviews yet.",
+      "form": {
+        "opinion": "What was it like?",
+        "nickname": "Name shown with your review (optional)",
+        "publicNotice": "Reviews are published openly on Mangrove under CC BY 4.0, where anyone can read and reuse them.",
+        "post": "Post review",
+        "update": "Update review",
+        "edit": "Edit",
+        "delete": "Delete",
+        "posted": "Review posted",
+        "updated": "Review updated",
+        "deleted": "Review deleted",
+        "failed": "Couldn't save your review"
+      },
+      "signIn": {
+        "title": "Sign in to Mangrove to post",
+        "description": "Your review is published under your Mangrove account, the same one used on mangrove.reviews and other apps.",
+        "waiting": "Finish signing in in the new window…",
+        "passkey": "Passkey",
+        "expired": "Your Mangrove sign-in expired. Sign in again to continue.",
+        "failed": "Couldn't sign in to Mangrove"
+      }
     },
     "tabs": {
       "overview": "Overview",
@@ -3223,9 +3276,9 @@
           "descriptionUnsaved": "These 24 words replace your old recovery key. Write them down and keep them somewhere safe."
         },
         "check": {
-          "prompt": "Type these 3 words from your saved copy",
+          "prompt": "Type this word from your saved copy",
           "wordLabel": "Word {number}",
-          "start": "I've saved them",
+          "start": "Check my copy",
           "showAgain": "Show my words again",
           "savedToast": "Recovery words saved"
         },
@@ -3355,22 +3408,22 @@
         }
       },
       "tokens": {
-        "title": "Access tokens",
-        "description": "Let a script or an MCP client use your account. Each token reaches only what you allow.",
-        "create": "New token",
-        "empty": "No tokens yet",
+        "title": "API keys",
+        "description": "Use the Parchment API from your own scripts and tools. Each key reaches only what you allow.",
+        "create": "New key",
+        "empty": "No keys yet",
         "neverUsed": "Never used",
         "lastUsed": "Used {when}",
         "expires": "Expires {date}",
         "neverExpires": "Never expires",
         "revoke": "Revoke",
         "revokeTitle": "Revoke {name}?",
-        "revokeDescription": "Anything using this token stops working right away.",
-        "revokeFailed": "Couldn't revoke the token",
+        "revokeDescription": "Anything using this key stops working right away.",
+        "revokeFailed": "Couldn't revoke the key",
         "dialog": {
-          "title": "New access token",
+          "title": "New API key",
           "name": "Name",
-          "namePlaceholder": "Claude Desktop",
+          "namePlaceholder": "Home dashboard",
           "scopes": "What it can do",
           "lifetime": "Expires",
           "lifetimes": {
@@ -3379,13 +3432,15 @@
             "365": "In a year",
             "never": "Never"
           },
-          "submit": "Create token",
-          "failed": "Couldn't create the token",
-          "createdTitle": "Copy your token",
+          "submit": "Create key",
+          "failed": "Couldn't create the key",
+          "createdTitle": "Copy your key",
           "createdDescription": "You won't see it again. Send it as a bearer token.",
           "copy": "Copy",
-          "copied": "Token copied"
-        }
+          "copied": "Key copied",
+          "unlimited": "No rate limit"
+        },
+        "unlimited": "No rate limit"
       },
       "apps": {
         "title": "Connected apps",
@@ -3858,6 +3913,7 @@
         "transitRouting": "Transit Routing",
         "rideshareEstimate": "Rideshare",
         "feedback": "Feedback",
+        "reviews": "Reviews",
         "languageModel": "Agents",
         "hotelRates": "Hotel prices",
         "hotelPrices": "Hotel price comparison"
@@ -3880,6 +3936,7 @@
         "wikidata": "Structured knowledge base for enriching place information",
         "wikipedia": "Free encyclopedia content and place descriptions",
         "wikimedia": "Free media repository for place images",
+        "mangrove": "Open, community-written place reviews and ratings",
         "openweathermap": "Weather data and air quality information",
         "axiom": "Send server logs and traces to Axiom for debugging and monitoring",
         "barrelman": "Self-hosted OSM search and spatial engine",
@@ -4010,6 +4067,38 @@
       "title": "Where this setting lives",
       "synced": "All your devices",
       "deviceOnly": "Only this device"
+    },
+    "connections": {
+      "title": "Connections",
+      "assistants": {
+        "title": "AI assistants",
+        "description": "Let Claude, ChatGPT or another assistant search places, plan trips and use your library. You'll sign in and choose what it can reach.",
+        "url": {
+          "title": "Connector URL",
+          "copied": "Connector URL copied"
+        },
+        "needsPremium": {
+          "title": "Assistants need Premium",
+          "description": "Upgrade to connect an assistant to your account"
+        },
+        "askOff": {
+          "title": "Ask is off",
+          "description": "Turn on Ask to let assistants connect",
+          "action": "Turn on"
+        }
+      },
+      "developers": {
+        "title": "For developers",
+        "docs": {
+          "title": "API docs",
+          "description": "Every endpoint, with examples",
+          "action": "Open"
+        },
+        "limits": {
+          "title": "Rate limits",
+          "description": "{count} requests a minute without a key. Each key gets its own allowance."
+        }
+      }
     }
   },
   "notes": {
@@ -4610,7 +4699,16 @@
       "more": "More details"
     },
     "wikiLink": "About {label} on the OpenStreetMap wiki",
-    "viewChangeset": "View"
+    "viewChangeset": "View",
+    "closed": {
+      "action": "Mark as closed",
+      "title": "{name} has closed for good",
+      "description": "It comes off the map after the next data update. The building and address stay.",
+      "replaced": "Something else is here now",
+      "tagChanges": "Tag changes",
+      "submit": "Mark as closed",
+      "defaultComment": "Mark {name} as closed"
+    }
   },
   "myLocation": {
     "title": "My location",
@@ -4767,6 +4865,64 @@
         "title": "Profile",
         "description": "Your name, email and username"
       }
+    }
+  },
+  "libraryImport": {
+    "title": "Import from other maps",
+    "description": "Bring your saved places over from Google Maps or Apple Maps",
+    "google": {
+      "title": "Google Maps",
+      "steps": "Download your saved places from {takeout}, then choose the zip file here",
+      "takeout": "Google Takeout",
+      "choose": "Choose file"
+    },
+    "apple": {
+      "title": "Apple Maps",
+      "steps": "Share a guide in Apple Maps, copy its link and paste it here",
+      "placeholder": "Guide link",
+      "import": "Import"
+    },
+    "starred": "Starred places",
+    "guide": "Apple Maps guide",
+    "reading": "Reading your places…",
+    "finding": "Finding places on the map… {done} of {total}",
+    "saving": "Saving lists… {done} of {total}",
+    "review": {
+      "places": "1 place | {count} places",
+      "missing": "1 couldn't be found | {count} couldn't be found",
+      "frequents": "Also saves {names} to your frequent places",
+      "guessed": "1 place was found by name only, so check it after importing | {count} places were found by name only, so check them after importing",
+      "save": "Import",
+      "cancel": "Cancel"
+    },
+    "done": {
+      "places": "Imported 1 place | Imported {count} places",
+      "lists": "In 1 list | In {count} lists",
+      "frequents": "1 frequent place | {count} frequent places",
+      "again": "Import more",
+      "alreadySaved": "1 already saved | {count} already saved",
+      "notFound": "1 couldn't be found | {count} couldn't be found",
+      "nothingNew": "Everything here is already saved",
+      "none": "Nothing was imported"
+    },
+    "notes": {
+      "title": "1 place isn't on the map yet | {count} places aren't on the map yet",
+      "description": "Pick up to {max} to leave a note asking mappers to add them. Notes are public and show your OpenStreetMap name.",
+      "connect": "Connect OpenStreetMap to leave notes",
+      "submit": "Leave notes | Leave 1 note | Leave {count} notes",
+      "outcomes": {
+        "noted": "1 note left | {count} notes left",
+        "mapped": "1 already on the map | {count} already on the map",
+        "already-noted": "1 already reported | {count} already reported",
+        "no-account": "Connect OpenStreetMap to leave notes | Connect OpenStreetMap to leave notes",
+        "failed": "1 note failed | {count} notes failed"
+      }
+    },
+    "failures": {
+      "empty": "No saved places in that file. Include Saved and Maps (your places) when you download from Takeout.",
+      "unreadable": "Couldn't read that file",
+      "badLink": "That isn't a shared Apple Maps guide link",
+      "failed": "Something went wrong. Try again"
     }
   },
   "profilePhoto": {

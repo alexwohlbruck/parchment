@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { ref, computed } from 'vue'
 import { useForm } from 'vee-validate'
 import { toTypedSchema } from '@vee-validate/zod'
 import { z } from 'zod'
@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/combobox'
 import { ComboboxInput } from 'reka-ui'
 import { TriangleAlertIcon } from 'lucide-vue-next'
+import { nameById } from '@/lib/admin/name-by-id'
 
 const props = defineProps<{
   initialValues?: {
@@ -71,9 +72,7 @@ const availablePermissions = computed(() =>
   ),
 )
 
-function permissionName(value: any) {
-  return props.permissions.find(p => p.id === String(value))?.name ?? String(value)
-}
+const permissionName = (value: unknown) => nameById(props.permissions, value)
 
 defineExpose({
   submit: async () => {

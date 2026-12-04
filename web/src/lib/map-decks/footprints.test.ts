@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { featureFilter } from '@maplibre/maplibre-gl-style-spec'
-import { mercator } from './decks'
+import { mercator } from './deck-geometry'
 import { deckFootprints } from './footprints'
 
 describe('deckFootprints', () => {

@@ -3,8 +3,8 @@ import { createPinia, setActivePinia, type Pinia } from 'pinia'
 import type { AppPreferences } from '@server/types/app-preferences.types'
 import { useAppPreferencesStore } from './app-preferences.store'
 import { useAppStore } from '@/stores/app.store'
-import { useIdentityStore } from '@/stores/identity.store'
-import { useMapStore } from '@/stores/map.store'
+import { useIdentityStore } from '@/stores/identity/identity.store'
+import { useMapStore } from '@/stores/map/map.store'
 import { useThemeStore } from '@/stores/theme.store'
 import { useDeviceOnlyStore } from './device-only.store'
 import { FloorNumbering, MapProjection } from '@/types/map.types'
@@ -13,7 +13,7 @@ const save = vi.hoisted(() => vi.fn(async (_patch: AppPreferences) => {}))
 vi.mock('@/services/preferences.service', () => ({ saveAppPreferences: save }))
 
 const layerAppearances = vi.hoisted(() => ({ adopt: vi.fn(async () => {}) }))
-vi.mock('@/stores/layer-appearance.store', () => ({
+vi.mock('@/stores/layers/layer-appearance.store', () => ({
   useLayerAppearanceStore: () => ({ chosen: {}, adopt: layerAppearances.adopt }),
 }))
 

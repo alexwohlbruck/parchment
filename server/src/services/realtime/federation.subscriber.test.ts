@@ -26,7 +26,7 @@ const sendFederationMessage = mock(async (_to: string, _message: unknown) => ({
   success: true,
 }))
 
-mock.module('../federation.service', () => ({
+mock.module('../federation/federation.service', () => ({
   sendFederationMessage,
   buildHandle: (alias: string) => `${alias}@local.test`,
 }))

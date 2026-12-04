@@ -7,7 +7,7 @@
 
 import { ref, type Ref } from 'vue'
 import { BaseMarkerLayer, type MarkerData } from './base-marker-layer'
-import InstructionPointMarker from '@/components/map/markers/InstructionPointMarker.vue'
+import { markerComponent } from '@/services/map/marker-components'
 
 interface TripData {
   segments: Array<{
@@ -26,7 +26,7 @@ export class TripInstructionsLayer extends BaseMarkerLayer {
   constructor() {
     super({
       idPrefix: 'instruction-',
-      component: InstructionPointMarker,
+      component: markerComponent('instructionPoint'),
       zIndex: 1, // Lowest priority - below other markers
     })
   }

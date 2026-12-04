@@ -1,6 +1,6 @@
 import { Place } from '@/types/place.types'
 import { RouteLocationRaw } from 'vue-router'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 
 /**
  * Parse a place ID string and returns the appropriate route object
@@ -18,15 +18,19 @@ import { AppRoute } from '@/router'
 export function getPlaceRouteFromExternalIds(
   externalIds: Record<string, string> | undefined | null,
 ): RouteLocationRaw | null {
+  const id = primaryPlaceId(externalIds)
+  return id ? getPlaceRoute(id) : null
+}
+
+function primaryPlaceId(externalIds: Record<string, string> | undefined | null): string | null {
   const ids = externalIds ?? {}
   const [key, value] = ids.osm
     ? ['osm', ids.osm]
     : ids.coords
       ? ['coords', ids.coords]
       : [Object.keys(ids)[0], Object.values(ids)[0]]
-
   if (!key || !value) return null
-  return getPlaceRoute(`${key}/${value}`)
+  return `${key}/${value}`
 }
 
 export function getPlaceRoute(placeId: string): RouteLocationRaw {
@@ -67,7 +71,6 @@ export function getPlaceRoute(placeId: string): RouteLocationRaw {
   if (placeId.startsWith('osm/')) {
     const parts = placeId.substring(4).split('/')
     if (parts.length >= 2) {
-      console.log(`Parsed as OSM route: type=${parts[0]}, id=${parts[1]}`)
       return {
         name: AppRoute.PLACE,
         params: {
@@ -81,9 +84,6 @@ export function getPlaceRoute(placeId: string): RouteLocationRaw {
   else if (placeId.startsWith('coords/')) {
     const parts = placeId.substring(7).split('/')
     if (parts.length >= 2) {
-      console.log(
-        `Parsed as coords route: lat=${parts[0]}, lng=${parts[1]}`,
-      )
       return {
         name: AppRoute.PLACE_COORDS,
         params: {
@@ -97,9 +97,6 @@ export function getPlaceRoute(placeId: string): RouteLocationRaw {
   else if (placeId.startsWith('location/')) {
     const parts = placeId.substring(9).split('/')
     if (parts.length >= 3) {
-      console.log(
-        `Parsed as location route: name=${parts[0]}, lat=${parts[1]}, lng=${parts[2]}`,
-      )
       return {
         name: AppRoute.PLACE_LOCATION,
         params: {
@@ -127,7 +124,6 @@ export function getPlaceRoute(placeId: string): RouteLocationRaw {
   }
 
   // Fallback for unknown formats - assume it's a Google Place ID
-  console.log(`No prefix detected, assuming Google Place ID: "${placeId}"`)
   return {
     name: AppRoute.PLACE_PROVIDER,
     params: {
@@ -166,6 +162,23 @@ export function getTransitStopRoute(
   }
 }
 
+/** A station's own page: its OSM object when one is known, else its name and point. Null when it has neither. */
+export function getStationRoute(station: {
+  osm?: string | null
+  name: string
+  lat?: number | null
+  lng?: number | null
+}): RouteLocationRaw | null {
+  const [type, id] = (station.osm ?? '').split('/')
+  if (type && id) return { name: AppRoute.PLACE, params: { type, id }, query: { complex: '1' } }
+  if (station.lat == null || station.lng == null) return null
+  return {
+    name: AppRoute.PLACE_LOCATION,
+    params: { name: station.name, lat: String(station.lat), lng: String(station.lng) },
+    query: { complex: '1' },
+  }
+}
+
 /** Where a place from search results opens: a GTFS-only stop has no OSM object, so it opens at its coordinates. */
 export function getResultPlaceRoute(place: Place, name: string): RouteLocationRaw {
   const center = place.geometry?.value?.center
@@ -182,12 +195,5 @@ export function getResultPlaceRoute(place: Place, name: string): RouteLocationRa
 export function getBookmarkPlaceId(bookmark: {
   externalIds: Record<string, string>
 }): string | null {
-  const ids = bookmark.externalIds ?? {}
-  const [key, value] = ids.osm
-    ? ['osm', ids.osm]
-    : ids.coords
-      ? ['coords', ids.coords]
-      : [Object.keys(ids)[0], Object.values(ids)[0]]
-  if (!key || !value) return null
-  return `${key}/${value}`
+  return primaryPlaceId(bookmark.externalIds)
 }

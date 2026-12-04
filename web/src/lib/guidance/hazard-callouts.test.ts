@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { buildNavRoute } from './nav-route'
 import { hazardCallouts, routeHazardCallouts } from './hazard-callouts'
-import { cityDrive } from './test-routes'
+import { cityDrive } from '@/test/fixtures/guidance/nav-routes'
 import type { RouteHazard } from '@/types/directions.types'
 
 const at = { lat: 0, lng: 0 }

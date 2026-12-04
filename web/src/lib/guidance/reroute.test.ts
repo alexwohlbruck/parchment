@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
-import { distanceMeters } from '@/lib/map/movement-interpolation'
-import { adoptItinerary, parkAndWalk, rerouteOrigin, spliceReroute, splitAtStop } from './reroute'
+import { adoptItinerary, parkAndWalk, puckOrigin, rerouteOrigin, spliceReroute, splitAtStop } from './reroute'
 import type { NavSegmentInput } from './nav-route'
+import { distanceMeters } from '@/lib/geo/geodesy'
 
 describe('rerouteOrigin', () => {
   test('leads the traveller by a few seconds of travel', () => {
@@ -13,6 +13,15 @@ describe('rerouteOrigin', () => {
     const at = { lat: 40.7, lng: -73.99 }
     expect(rerouteOrigin(at, null, 10)).toEqual(at)
     expect(rerouteOrigin(at, 90, 0.2)).toEqual(at)
+  })
+})
+
+describe('puckOrigin', () => {
+  test('plans from ahead of the puck, carrying its heading and speed', () => {
+    const at = { lat: 40.7, lng: -73.99 }
+    const origin = puckOrigin({ position: at, bearing: 90, speed: 10 })
+    expect(origin.position).toEqual(rerouteOrigin(at, 90, 10))
+    expect(origin).toMatchObject({ heading: 90, speed: 10 })
   })
 })
 

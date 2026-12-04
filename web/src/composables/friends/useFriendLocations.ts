@@ -19,18 +19,21 @@
 import { ref, computed } from 'vue'
 import { storeToRefs } from 'pinia'
 import { createSharedComposable } from '@vueuse/core'
-import { useLocationService } from '@/services/location.service'
-import { useFriendsStore } from '@/stores/friends.store'
-import { useIdentityStore } from '@/stores/identity.store'
+import { useLocationService } from '@/services/friends/location-share.service'
+import { useFriendsStore } from '@/stores/friends/friends.store'
+import { useIdentityStore } from '@/stores/identity/identity.store'
 import { useFriendKeyPinsStore } from '@/stores/friends/friend-key-pins.store'
-import { isNewerSample, isValidLocationData } from '@/lib/friends/friend-location'
+import {
+  isNewerSample,
+  isValidLocationData,
+} from '@/lib/friends/friend-location'
 import {
   buildRelationshipId,
   decryptLocationFromFriendV2,
-  importPublicKey,
   type FriendShareBinding,
-  type LocationData,
-} from '@/lib/identity/federation-crypto'
+} from '@/lib/identity/friend-encryption'
+import { type LocationData } from '@/lib/friends/location-data'
+import { importPublicKey } from '@/lib/identity/key-derivation'
 import type { LngLat } from '@/types/map.types'
 
 export interface FriendLocation {
@@ -293,14 +296,12 @@ function friendLocationsComposable() {
   }
 
   return {
-    // State
     friendLocations,
     locations,
     hasLocations,
     isLoading,
     error,
 
-    // Actions
     fetchLocations,
     applyEncryptedLocation,
     removeLocation,

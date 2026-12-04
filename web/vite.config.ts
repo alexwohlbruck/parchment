@@ -6,6 +6,7 @@ import svgLoader from 'vite-svg-loader'
 import { VitePWA } from 'vite-plugin-pwa'
 import { readFileSync } from 'fs'
 import { createRequire } from 'module'
+import { SPLASH_BG, appleSplashLinks } from './scripts/splash-screens.mjs'
 
 const pkg = JSON.parse(readFileSync('./package.json', 'utf-8'))
 
@@ -14,7 +15,7 @@ const host = process.env.TAURI_DEV_HOST
 /**
  * Ship the chunk MapLibre's worker imports, under a content-hashed name.
  *
- * `maplibre.strategy.ts` pulls the worker in with `?url`, which copies the file
+ * `maplibre-strategy.ts` pulls the worker in with `?url`, which copies the file
  * verbatim and hands back its URL. Verbatim means its own
  * `import ... from './maplibre-gl-shared.mjs'` is left exactly as written, and
  * Rollup never sees it, so that sibling is never emitted. The dev server gets
@@ -78,6 +79,14 @@ function previewTitle(): Plugin {
     name: 'preview-title',
     transformIndexHtml: (html) =>
       html.replace(/<title>.*?<\/title>/, `<title>${escaped} · Parchment</title>`),
+  }
+}
+
+/** iOS ignores the manifest's splash, so link a launch image per screen size. */
+function appleLaunchImages(): Plugin {
+  return {
+    name: 'apple-launch-images',
+    transformIndexHtml: (html) => html.replace('<!-- apple-splash -->', appleSplashLinks()),
   }
 }
 
@@ -169,11 +178,12 @@ export default defineConfig({
     }),
     maplibreWorkerChunk(),
     previewTitle(),
+    appleLaunchImages(),
     previewIdentity(),
     // Offline-capable PWA. Custom worker (src/service-worker.ts) precaches only the app
     // shell — the full dist is ~24MB across 1600+ files, mostly lazy chunks
     // that runtime caching picks up as they're used. Registration happens in
-    // src/lib/pwa.ts (production web only, not Tauri).
+    // src/lib/platform/pwa.ts (production web only, not Tauri).
     VitePWA({
       strategies: 'injectManifest',
       srcDir: 'src',
@@ -188,8 +198,8 @@ export default defineConfig({
         start_url: '/',
         scope: '/',
         display: 'standalone',
-        background_color: '#ffffff',
-        theme_color: '#ffffff',
+        background_color: SPLASH_BG,
+        theme_color: SPLASH_BG,
         icons: [
           { src: '/icons/pwa-192.png', sizes: '192x192', type: 'image/png' },
           { src: '/icons/pwa-512.png', sizes: '512x512', type: 'image/png' },
@@ -283,8 +293,23 @@ export default defineConfig({
       ignored: ['**/src-tauri/target/**'],
     },
   },
+  // `vite preview` of a build, for the landing page's embed frames on
+  // localhost: the API's CORS answers map.parchment.app, not a local port, so
+  // the embed's live showcases plan through this same-origin path instead
+  // (src/embed/showcase/live-plan.ts).
+  preview: {
+    proxy: {
+      '/__api': {
+        target: 'https://api.parchment.app',
+        changeOrigin: true,
+        rewrite: (p: string) => p.replace(/^\/__api/, ''),
+      },
+    },
+  },
   build: {
     rollupOptions: {
+      // The chrome-free embeddable map (embed.html, src/embed) is a separate
+      // build into the same dist: vite.embed.config.ts.
       // Each of these names every importer, one line per chunk; Netlify's build
       // log fails outright on the volume.
       onwarn(warning, warn) {

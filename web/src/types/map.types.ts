@@ -1,7 +1,14 @@
-import { LngLatLike, Map as MapboxMap, LngLat as MapboxLngLat } from 'mapbox-gl'
+import type { LngLatLike, Map as MapboxMap } from 'mapbox-gl'
+import type {
+  DefaultLayerUserState,
+  Layer as LayerRow,
+  LayerGroup as LayerGroupRow,
+} from '@server/schema/layers.schema'
+import { LayerType, MapEngine } from '@server/types/layers.types'
+import type { ClientRow } from '@/types/row.types'
+import type { Serialized } from '@server/types/wire.types'
 import { Map as MaplibreMap } from 'maplibre-gl'
-import { Icon } from '@/types/app.types'
-import { Image, PointOfView } from 'mapillary-js'
+import type { Image } from 'mapillary-js'
 import { Place } from '@/types/place.types'
 import type { IndoorFocus } from '@/lib/indoor/indoor-venue'
 
@@ -40,10 +47,7 @@ export const MAP_STYLE_NAMES: Record<BuiltinMapStyleId, string> = {
  */
 export type PoiStyleId = 'badge' | 'glyph'
 
-export enum MapEngine {
-  MAPBOX = 'mapbox',
-  MAPLIBRE = 'maplibre',
-}
+export { MapEngine, LayerType }
 
 export enum MapProjection {
   MERCATOR = 'mercator',
@@ -125,9 +129,8 @@ export interface MapSettings {
   /** Extrude the basemap's buildings. */
   buildings3d: boolean
   /**
-   * Draw the scene's repeated objects — trees today, street furniture later —
-   * as models rather than as the flat marks that stand in for them. Split from
-   * `buildings3d`, which used to carry both.
+   * Draw the scene's repeated objects (trees today, street furniture later) as
+   * models rather than as the flat marks that stand in for them.
    */
   objects3d: boolean
   /** Cast shadows and ground occlusion under 3D buildings and objects. MapLibre only. */
@@ -241,6 +244,8 @@ export type MapEvents = {
   // programmatic camera moves). Drives the north-up and city-grid snap.
   rotateend: MapCamera
   'style.load': MapInstance
+  /** The live style repainted in place, for a theme switch, without a `style.load`. */
+  restyle: MapInstance
   contextmenu: {
     lngLat: LngLat
     point: { x: number; y: number }
@@ -303,34 +308,6 @@ export enum MaplibreLayerType {
   BACKGROUND = 'background',
 }
 
-export type MapboxLayerConfiguration = {
-  id: string
-  type: MapboxLayerType
-  source: string | TileSource
-  slot?: string
-  // Allow any additional properties for layer-specific configuration
-  [key: string]: any
-}
-
-export type MaplibreLayerConfiguration = {
-  id: string
-  type: MaplibreLayerType
-  source: string | TileSource
-  // Allow any additional properties for layer-specific configuration
-  [key: string]: any
-}
-
-export enum LayerType {
-  CUSTOM = 'custom',
-  STREET_VIEW = 'street-view',
-  TRANSIT = 'transit',
-  FRIENDS = 'friends',
-  TRACKERS = 'trackers',
-  NOTES = 'notes',
-  /** A raster source the satellite basemap can draw; never an overlay. */
-  IMAGERY = 'imagery',
-}
-
 /**
  * Layer types never added to the map as overlays. Friends, trackers and notes
  * are Vue markers drawn by their own services; imagery is drawn inside the
@@ -360,86 +337,44 @@ export const NON_OVERLAY_LAYER_TYPES: ReadonlySet<LayerType> = new Set([
  */
 export type LayerOrigin = 'default' | 'custom' | 'core' | 'virtual'
 
-export interface Layer {
+/** The style-spec layer a custom layer draws, with its source inlined or named. */
+export interface LayerConfiguration {
   id: string
-  name: string
-  type: LayerType
-  engine: MapEngine[]
-  showInLayerSelector: boolean
-  visible: boolean
-  fadeBasemap?: boolean
-  icon?: string | null
-  order: number
-  groupId: string | null
-  configuration: {
-    id: string
-    type: MapboxLayerType
-    source:
-      | string
-      | {
-          id: string
-          type: SourceType
-          [key: string]: any
-        }
-    slot?: string
-    [key: string]: any
-  }
-  isSubLayer?: boolean
-  enabled?: boolean
-  integrationId?: string | null
-  // Synthesized on the client when composing default templates + user state.
-  // Never set for core layers or fresh custom layers.
-  origin?: LayerOrigin
-  userId?: string
-  /** Archived items stay in the library but leave the map and the selector. */
-  archivedAt?: string | null
-  createdAt?: string
-  updatedAt?: string
+  type: MapboxLayerType
+  source:
+    | string
+    | {
+        id: string
+        type: SourceType
+        [key: string]: any
+      }
+  slot?: string
+  [key: string]: any
 }
 
-export interface LayerGroup {
-  id: string
-  name: string
-  showInLayerSelector: boolean
-  visible: boolean
-  fadeBasemap?: boolean
+type LocalLayerColumns = 'fadeBasemap' | 'isSubLayer' | 'enabled' | 'userId' | 'createdAt' | 'updatedAt'
+
+/**
+ * A `layers` row, a default template projected onto the same shape, or a
+ * layer the client makes up (`origin`). Only rows carry the owner and dates.
+ */
+export type Layer = Omit<ClientRow<LayerRow, LocalLayerColumns>, 'configuration' | 'groupId'> & {
+  groupId: string | null
+  configuration: LayerConfiguration
+  origin?: LayerOrigin
+}
+
+export type LayerGroup = Omit<ClientRow<LayerGroupRow, 'fadeBasemap'>, 'icon'> & {
+  icon?: string
   /** Basemap layers this group draws with; see `DefaultLayerGroupTemplate`. */
   basemapGroup?: string
-  icon?: string
-  order: number
-  parentGroupId?: string | null
-  integrationId?: string | null
   origin?: LayerOrigin
-  userId: string
-  archivedAt?: string | null
-  createdAt: string
-  updatedAt: string
 }
 
 // Simplified type for groups with their layers
 export interface LayerGroupWithLayers extends LayerGroup {
   layers: Layer[]
 }
-
-export enum StreetViewType {
-  MAPILLARY = 'mapillary',
-  STREET_VIEW = 'street-view',
-}
-
-export type StreetViewImage = {
-  type: StreetViewType
-  id: string
-}
-
-export type PegmanLayerType = {
-  POSITION: 'pegman-position'
-  FOV: 'pegman-fov'
-}
-
-export const PEGMAN_LAYERS: PegmanLayerType = {
-  POSITION: 'pegman-position',
-  FOV: 'pegman-fov',
-} as const
 
 export type Pegman = {
   pov: {
@@ -495,29 +430,35 @@ export enum UnitSystem {
  * fit lands inside the visible map area (not under the sheets) and re-fires
  * once a drawer animation settles.
  */
+export interface FitBoundsOptions {
+  padding?: number | { top?: number; right?: number; bottom?: number; left?: number }
+  duration?: number
+  maxZoom?: number
+  bearing?: number
+  pitch?: number
+  easing?: (t: number) => number
+  animate?: boolean
+  linear?: boolean
+  essential?: boolean
+}
+
 export type FitBoundsFn = (
   bounds: { minLat: number; minLng: number; maxLat: number; maxLng: number },
-  options?: any,
+  options?: FitBoundsOptions,
 ) => void
 
 export type DefaultStateType = 'layer' | 'group'
 
-export interface DefaultUserStateRow {
-  userId: string
-  templateId: string
-  type: DefaultStateType
-  /**
-   * Whether the user removed this template from their library. `null` means
-   * they never said either way, so the template's `installedByDefault` decides.
-   */
-  hidden: boolean | null
-  visible: boolean | null
-  order: number | null
-  enabled: boolean | null
-  showInLayerSelector: boolean | null
-  groupId: string | null
-  parentGroupId: string | null
-  archivedAt?: string | null
-  createdAt: string
-  updatedAt: string
+export type DefaultUserStateRow = Serialized<DefaultLayerUserState>
+
+export interface DefaultStatePatch {
+  hidden?: boolean | null
+  visible?: boolean | null
+  order?: number | null
+  enabled?: boolean | null
+  showInLayerSelector?: boolean | null
+  groupId?: string | null
+  parentGroupId?: string | null
+  /** Sent as a flag; the server stamps `archivedAt`. */
+  archived?: boolean
 }

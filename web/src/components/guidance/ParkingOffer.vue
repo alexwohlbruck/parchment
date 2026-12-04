@@ -4,7 +4,7 @@ import { XIcon } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { ItemIcon } from '@/components/ui/item-icon'
 import type { ParkingDestination } from '@/lib/guidance/parking'
-import { PARKING_ICONS, parkingTitle } from './parking-copy'
+import { PARKING_ICONS, parkingTitle } from './parking-display'
 
 defineProps<{ destination: ParkingDestination }>()
 defineEmits<{ find: []; dismiss: [] }>()

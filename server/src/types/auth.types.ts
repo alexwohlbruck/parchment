@@ -37,6 +37,7 @@ export enum PermissionId {
   LOCATION_SHARING = 'location:sharing',
   NOTES_WRITE = 'notes:write',
   PLACES_LISTINGS_WRITE = 'places:listings:write',
+  ACCESS_TOKENS_UNLIMITED = 'access-tokens:unlimited',
 }
 
 export type PermissionRule =
@@ -45,3 +46,12 @@ export type PermissionRule =
       all?: PermissionId | PermissionId[]
       any?: PermissionId[]
     }
+
+export interface SessionSummary {
+  id: string
+  current: boolean
+  createdAt: Date
+  expiresAt: Date
+  ipv4: string | null
+  userAgent: string | null
+}

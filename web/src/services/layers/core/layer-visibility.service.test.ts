@@ -12,9 +12,8 @@ import { describe, test, expect, beforeEach, vi } from 'vitest'
 import { useLayerVisibilityService } from '@/services/layers/core/layer-visibility.service'
 import type { Layer, LayerGroup } from '@/types/map.types'
 import { LayerType, MapColorTheme } from '@/types/map.types'
-import type { MapStrategy } from '@/services/map/providers/map.strategy'
+import type { MapStrategy } from '@/services/map/strategies/map-strategy'
 
-// Mock the theme store
 const mockThemeStore = { isDark: false }
 vi.mock('@/stores/theme.store', () => ({
   useThemeStore: () => mockThemeStore,
@@ -51,10 +50,6 @@ describe('useLayerVisibilityService', () => {
     mockThemeStore.isDark = false
     service = useLayerVisibilityService()
   })
-
-  // ============================================================================
-  // checkFadeBasemapVisibility
-  // ============================================================================
 
   describe('checkFadeBasemapVisibility', () => {
     test('returns true when a fadeBasemap layer is visible', () => {
@@ -106,10 +101,6 @@ describe('useLayerVisibilityService', () => {
     })
   })
 
-  // ============================================================================
-  // applyFadedBasemap
-  // ============================================================================
-
   describe('applyFadedBasemap', () => {
     test('sets FADED theme in light mode when fade layers are visible', () => {
       mockThemeStore.isDark = false
@@ -146,10 +137,6 @@ describe('useLayerVisibilityService', () => {
       expect(mapStrategy.setTransitLabels).not.toHaveBeenCalled()
     })
   })
-
-  // ============================================================================
-  // setLayerVisibility - fadeBasemap behavior
-  // ============================================================================
 
   describe('setLayerVisibility', () => {
     test('applies basemap fade for fadeBasemap layers', async () => {
@@ -233,10 +220,6 @@ describe('useLayerVisibilityService', () => {
       expect(mapStrategy.setTransitLabels).not.toHaveBeenCalled()
     })
   })
-
-  // ============================================================================
-  // toggleLayerGroupVisibility - fadeBasemap behavior
-  // ============================================================================
 
   describe('toggleLayerGroupVisibility', () => {
     test('applies basemap fade when group contains fadeBasemap layers', async () => {

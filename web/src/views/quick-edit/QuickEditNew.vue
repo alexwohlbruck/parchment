@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ResponseError } from '@/lib/network-errors'
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -11,7 +12,7 @@ import { useAppService } from '@/services/app.service'
 import { useExternalLink } from '@/composables/useExternalLink'
 import { useIntegrationsStore } from '@/stores/integrations.store'
 import { IntegrationId } from '@/types/integrations.types'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { LngLat } from '@/types/map.types'
 import ConnectPrompt from '@/components/quick-edit/ConnectPrompt.vue'
 import QuickEditMarker from '@/components/quick-edit/QuickEditMarker.vue'
@@ -21,6 +22,7 @@ import DuplicateList from '@/components/quick-edit/DuplicateList.vue'
 import QuickEditForm from '@/components/quick-edit/QuickEditForm.vue'
 import BrandLogo from '@/components/quick-edit/BrandLogo.vue'
 import { useDuplicateMarkers } from '@/composables/quick-edit/useDuplicateMarkers'
+import PoiMarker from '@/components/map/markers/PoiMarker.vue'
 import { whenMapReady } from '@/composables/map/whenMapReady'
 import { retagForPreset } from '@/lib/quick-edit/preset-tags'
 import type {
@@ -64,6 +66,7 @@ useDuplicateMarkers(
   preset,
   computed(() => ({ lat: lat.value, lng: lng.value })),
   editDuplicate,
+  PoiMarker,
 )
 
 const osmConnected = computed(() =>
@@ -221,7 +224,8 @@ async function handleSubmit(comment: string) {
     })
     announceSubmitted(result.changesetId)
     router.replace({ name: AppRoute.MAP })
-  } catch (error: any) {
+  } catch (caught) {
+    const error = caught as ResponseError
     toast.error(error.response?.data?.message ?? t('quickEdit.submitError'), { cause: error })
   } finally {
     submitting.value = false

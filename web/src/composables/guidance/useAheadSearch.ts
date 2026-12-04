@@ -1,6 +1,6 @@
 import { ref, shallowRef } from 'vue'
 import { useAbortController } from '@/composables/useAbortController'
-import { useGuidanceStore } from '@/stores/guidance.store'
+import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import { routeAhead } from '@/lib/guidance/nav-route'
 import { searchAhead, type AheadResult } from '@/services/guidance/route-search.service'
 

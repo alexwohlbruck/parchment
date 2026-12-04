@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   fastestTravelTime,
   modesToEstimate,
+  leadTrip,
   plannedSeconds,
   travelTimeFor,
   travelTimesKey,
@@ -101,5 +102,14 @@ describe('fastestTravelTime', () => {
     expect(fastestTravelTime(undefined, { ...all, driving: null }, false)).toEqual({ state: 'ready', seconds: 400 })
     expect(fastestTravelTime(undefined, { walking: null, biking: null, driving: null, transit: null }, false))
       .toEqual({ state: 'none' })
+  })
+})
+
+describe('leadTrip', () => {
+  it('is the recommended trip, else the first, else nothing', () => {
+    const [first, recommended] = [trip(900), trip(1200, true)]
+    expect(leadTrip([first, recommended])).toBe(recommended)
+    expect(leadTrip([first])).toBe(first)
+    expect(leadTrip([])).toBeUndefined()
   })
 })

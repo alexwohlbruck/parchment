@@ -6,9 +6,10 @@ import { storeToRefs } from 'pinia'
 import { useThemeStore, allColors } from '@/stores/theme.store'
 import { useAppStore } from '@/stores/app.store'
 import { useAuthStore } from '@/stores/auth.store'
-import { useCommandStore, CommandName } from '@/stores/command.store'
-import { palette } from '@/lib/palette'
-import type { PaletteColor } from '@/lib/palette'
+import { useCommandStore } from '@/stores/command/command.store'
+import { CommandName } from '@/lib/command/command-name'
+import { palette } from '@/lib/color/palette'
+import type { PaletteColor } from '@/lib/color/palette'
 import { UnitSystem } from '@/types/map.types'
 import type { Locale } from '@/lib/i18n'
 import { updatePreferences } from '@/services/preferences.service'
@@ -21,7 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { validateKey } from './types'
+import { validateKey } from './context'
 
 const { t, locale } = useI18n()
 const themeStore = useThemeStore()
@@ -38,7 +39,6 @@ const languageOptions = computed(() =>
     'language',
   ),
 )
-
 
 const modeOptions = computed(() => [
   {

@@ -1,6 +1,6 @@
 import { useI18n } from 'vue-i18n'
 import { useAppService } from '@/services/app.service'
-import { useLayersStore } from '@/stores/layers.store'
+import { useLayersStore } from '@/stores/layers/layers.store'
 
 type Deletable = { id: string; name: string }
 

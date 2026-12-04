@@ -1,7 +1,7 @@
 import type { Place } from '../../types/place.types'
 import { IntegrationCapabilityId } from '../../types/integration.enums'
 import { integrationManager } from '../integrations'
-import { searchByCategory } from '../search.service'
+import { searchByCategory } from '../search/search.service'
 import {
   arrivalCategories,
   arrivalRule,

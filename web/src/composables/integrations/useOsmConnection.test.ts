@@ -6,7 +6,7 @@ import { useOsmConnection } from './useOsmConnection'
 const mocks = vi.hoisted(() => ({ get: vi.fn(), configured: vi.fn(), available: vi.fn(), success: vi.fn(), error: vi.fn() }))
 vi.mock('@/lib/api', () => ({ api: { get: mocks.get } }))
 vi.mock('@/lib/toast', () => ({ toast: { success: mocks.success, error: mocks.error, info: vi.fn() } }))
-vi.mock('@/services/integration.service', () => ({ useIntegrationService: () => ({ fetchConfiguredIntegrations: mocks.configured, fetchAvailableIntegrations: mocks.available }) }))
+vi.mock('@/services/integrations/integrations.service', () => ({ useIntegrationService: () => ({ fetchConfiguredIntegrations: mocks.configured, fetchAvailableIntegrations: mocks.available }) }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 
 let channel: { onmessage?: (event: any) => Promise<void>; close: ReturnType<typeof vi.fn> }

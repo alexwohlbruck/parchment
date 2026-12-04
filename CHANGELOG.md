@@ -6,10 +6,109 @@
 
 ### Changed
 
-* Saved places in search keep their own icon, with a badge for each collection they're in (up to 3).
+### Fixed
+
+* Changing your encryption keys can no longer overwrite saved places in a collection you don't own.
+* Navigation asks "Which train are you on?" or "Which bus are you on?" for planned trips, instead of "Which vehicle".
+* Trolleybus and monorail lines without a short name are labelled Bus and Train instead of Vehicle.
+
+## [0.28.4] - 2026-12-03
+
+### Added
+
+* Filter search results by hours: open now, open at a time, or open until a time, on any day of the week. Typing it works too: "cafes open until 10pm".
+* Import your saved lists, starred places and Home and Work from Google Maps, or a shared Apple Maps guide, in Account settings.
+* After an import, ask OpenStreetMap mappers to add saved places that aren't on the map yet.
+
+### Changed
+
+* Checking your recovery words after saving them is now optional, and asks for 1 word instead of 3.
+* Navigation loads the map for the road ahead in one go, so it keeps drawing through patchy signal and uses the mobile connection less often.
+* Map tiles you've seen in the last few hours are no longer downloaded again each time they're shown.
+* Place cards say when a place closes or next opens, not just "Open now" or "Closed".
 
 ### Fixed
 
+* Search no longer hides a place behind a nearby one with a similar name, such as a restaurant on the Coney Island boardwalk behind Coney Island itself.
+
+## [0.28.3] - 2026-12-03
+
+### Added
+
+* Saved places show which collections they're in as small badges on their icon, in recents, search results, lists and trips.
+* Save trips to your library, under a new Trips tab.
+* Share a trip as a link that opens it exactly as planned, departure included, on any device.
+* Mark a closed business as closed when editing it on OpenStreetMap. It comes off the map, and its building and address stay.
+* Find an integration by name from the settings search or the command palette.
+
+### Changed
+
+* Navigation uses less battery on long straight stretches, and the map does less background work as you drive.
+* Location and compass switch off while the app is in the background, unless you're navigating or sharing your location.
+* Navigation uses less battery: the map redraws only as fast as you're moving, and barely at all while you're stopped.
+* Keeping the map open uses less battery: your location dot stops animating when you're still, and its pulse plays 3 times instead of forever.
+* OSM Notes is back in the map layers menu without adding it from the store first.
+
+### Fixed
+
+* Your location dot glides between GPS updates instead of jumping.
+* Ask answers what you asked instead of looking up your question on the web as if it were a business name.
+* Ask plans cafe crawls and other outings as a walking route on a canvas, and builds a ride "there and back" as a round trip.
+* Navigation no longer says your bus has left while it's still on its way: it follows the bus's live position, and shows how far away it is while you wait.
+* An app update no longer reloads the page mid-trip and ends your navigation; it waits until you finish.
+
+## [0.28.2] - 2026-12-02
+
+### Changed
+
+* The app opens faster: the first download is about 45% smaller.
+* The installed app opens on a dark launch screen that matches its icon, instead of a white one.
+* Names of campuses, parks and other large grounds keep their icon and stay in the same spot at every zoom, in slightly smaller type.
+* The map pans and zooms more smoothly with transit lines shown.
+* Transit lines load faster and draw across the whole map at low zoom, not just near you.
+* Lawns, planting and footbridges on 3D landmarks take the map's own grass, tree and path colours, and change with the theme and seasons.
+
+### Fixed
+
+* Water under long 3D bridges like the Golden Gate and Manhattan Bridge no longer rises in walls up to the deck.
+* Trees and benches in parks built over water or on roofs, such as Little Island, stand on the park instead of at the water line below it.
+* Turning the map near north snaps it back to north on phones again, even when your fingers are still moving as you let go.
+* Route bullets, station dots and indoor floor art show on the map again.
+* Turning, zooming and flying across a city with 3D bridges and landmarks is smooth again; 0.28.1 made it stutter.
+* On detailed streets, one-way arrows sit on the lanes instead of pointing every which way where roads split or merge.
+
+## [0.28.1] - 2026-12-01
+
+### Changed
+
+* 3D bridges have rounded concrete sides that stand out from the road they carry, light in light mode and dark in dark mode.
+
+### Fixed
+
+* 3D bridges meet the road at each end without a step, gap or shaded band, and the road leading onto one sits on a level embankment instead of draping over the slope.
+
+## [0.28.0] - 2026-11-30
+
+### Added
+
+* A Connections page in Settings gathers your API keys, apps you've connected, and the link for connecting Claude, ChatGPT or another assistant.
+* Campuses, parks, hospitals, airports, shopping centres and residential communities are named in large type in the middle of their grounds once you zoom in far enough to see them as an area.
+* Places show open reviews, ratings and photos from Mangrove, and search finds places by what their reviews say. Sign in with Mangrove (OpenStreetMap, Bluesky, Google, GitHub or a passkey) to write your own.
+
+### Changed
+
+* Building entrances and exits show as small dots from closer street zooms, turning into door signs once you zoom right in.
+* On a phone, the menu on your Home and Work tiles opens as a sheet with bigger buttons.
+* Saved places in search keep their own icon, with a badge for each collection they're in (up to 3).
+* Switching between light and dark mode recolours the map in place, almost instantly, instead of reloading it.
+
+### Fixed
+
+* Transit departures, bike share, address lookup, travel-time maps and wildfire and air quality overlays work without signing in.
+* Recent places, search results and saved places on the map show their full-size icon with the name below it again, instead of a tiny icon under the name.
+* Buildings on hills no longer sink into the 3D terrain, and short ones on a slope stand clear of it.
+* Indoor floor plans no longer flicker with patches of ground showing through the floor in 3D terrain.
+* Swiping away a sheet stacked on another no longer drags the one behind it along.
 * On a trip with several stops, directions walk you back to where you parked before driving or riding to the next stop.
 
 ## [0.27.4] - 2026-11-28

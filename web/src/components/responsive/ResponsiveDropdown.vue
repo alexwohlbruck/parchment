@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch, nextTick, markRaw, computed, reactive, type Component } from 'vue'
+import { ref, watch, nextTick, markRaw, reactive, onBeforeUnmount, type Component } from 'vue'
 import { useRouter } from 'vue-router'
 import { useExternalLink } from '@/composables/useExternalLink'
 import {
@@ -7,7 +7,7 @@ import {
   type ResponsiveOverlayBaseProps,
   type ResponsiveOverlayPositionProps,
   type ResponsiveOverlayTitleProps,
-} from '@/composables/sheet/useResponsiveOverlay'
+} from '@/composables/responsive/useResponsiveOverlay'
 import BottomSheet from '@/components/sheet/BottomSheet.vue'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
@@ -25,61 +25,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { ChevronRight, ChevronLeft, SearchIcon } from 'lucide-vue-next'
 
-export interface MenuItem {
-  type: 'item'
-  id?: string
-  label: string
-  icon?: Component
-  trailing?: Component
-  trailingProps?: Record<string, any>
-  disabled?: boolean
-  active?: boolean
-  variant?: 'default' | 'destructive'
-  to?: string
-  href?: string
-  keepOpen?: boolean
-  onSelect?: () => void | Promise<void>
-}
-
-export interface MenuSeparator {
-  type: 'separator'
-  id?: string
-}
-
-export interface MenuLabel {
-  type: 'label'
-  id?: string
-  label?: string
-  customComponent?: Component
-  customProps?: Record<string, any>
-}
-
-export interface MenuSubmenu {
-  type: 'submenu'
-  id?: string
-  label: string
-  icon?: Component
-  disabled?: boolean
-  active?: boolean
-  searchable?: boolean
-  items?: MenuItemDefinition[]
-  customComponent?: Component
-  customProps?: Record<string, any>
-}
-
-export interface MenuCustom {
-  type: 'custom'
-  id?: string
-  component: Component
-  props?: Record<string, any>
-}
-
-export type MenuItemDefinition =
-  | MenuItem
-  | MenuSeparator
-  | MenuLabel
-  | MenuSubmenu
-  | MenuCustom
+import type { MenuItem, MenuSubmenu, MenuItemDefinition } from './menu.types'
 
 interface Props
   extends ResponsiveOverlayBaseProps,
@@ -167,6 +113,9 @@ async function openSubmenu(submenu: MenuSubmenu) {
   )
 }
 
+const submenuCloseTimers = new Set<ReturnType<typeof setTimeout>>()
+onBeforeUnmount(() => submenuCloseTimers.forEach(clearTimeout))
+
 function closeSubmenu(index: number) {
   if (index >= 0 && index < submenuStack.value.length) {
     // First close the sheet
@@ -174,17 +123,11 @@ function closeSubmenu(index: number) {
       i === index ? { ...entry, open: false } : entry,
     )
     // Remove this and all deeper submenus after animation completes
-    setTimeout(() => {
+    const timer = setTimeout(() => {
+      submenuCloseTimers.delete(timer)
       submenuStack.value = submenuStack.value.slice(0, index)
     }, 300)
-  }
-}
-
-function handleSubmenuOpenChange(index: number, isOpen: boolean) {
-  console.log('LOG: handleSubmenuOpenChange', isOpen)
-  if (!isOpen) {
-    console.log('LOG: closing submenu')
-    // closeSubmenu(index) // TODO: This is called when submenu opens with suprious open events from reka dialog
+    submenuCloseTimers.add(timer)
   }
 }
 
@@ -206,8 +149,6 @@ function handleItemClick(item: MenuItem, event?: Event) {
     handleOpenChange(false)
   }
 }
-
-// ── Submenu search ──────────────────────────────────────────────────────
 
 const submenuSearchQueries = reactive<Record<string, string>>({})
 
@@ -254,7 +195,6 @@ watch(internalOpen, open => {
       :show-close-button="showCloseButton"
       :dismissable="true"
       :restore-focus="restoreFocus"
-      :track-obstructing="false"
       obstructing-key="responsive-dropdown"
       @update:open="handleOpenChange"
     >
@@ -382,9 +322,7 @@ watch(internalOpen, open => {
         :show-close-button="false"
         :dismissable="true"
         :restore-focus="restoreFocus"
-        :track-obstructing="false"
         :obstructing-key="`responsive-dropdown-submenu-${index}`"
-        @update:open="(val: boolean) => handleSubmenuOpenChange(index, val)"
       >
         <div v-if="entry.submenu.customComponent" class="pt-5 pb-2">
           <component

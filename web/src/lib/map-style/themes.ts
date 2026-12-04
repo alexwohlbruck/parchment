@@ -6,8 +6,8 @@
  * it does not — a new layer or token added to the spec lands in every theme.
  */
 import type { BuiltinMapStyleId, MapStyleId } from '@/types/map.types'
-import type { ThemeShading } from '@/lib/map/building-shade'
-import type { FlavorId } from './build'
+import type { ThemeShading } from '@/lib/map/lighting/building-shade'
+import type { FlavorId } from './tokens'
 import type { GlobePalette } from './globe-layers'
 import { parseColor } from './poi-badge'
 import lightTokens from './tokens.light.json'

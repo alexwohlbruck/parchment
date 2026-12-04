@@ -96,12 +96,3 @@ export function bookingBrandOf(raw: string): BookingBrandKey | null {
   const keys = Object.keys(BOOKING_BRANDS) as BookingBrandKey[]
   return keys.find(key => (BOOKING_BRANDS[key] as BookingBrand).host?.test(host)) ?? null
 }
-
-/** A site's bare hostname, for naming a page on a site we have no brand for. */
-export function siteName(raw: string): string {
-  try {
-    return new URL(raw).hostname.replace(/^www\./, '')
-  } catch {
-    return raw
-  }
-}

@@ -46,3 +46,13 @@
     Content-Security-Policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; child-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' https: http: data: blob:; font-src 'self' https: data:; media-src 'self' https: http: data: blob:; frame-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'self'; connect-src 'self' https: http: wss: ws: data: blob:; frame-ancestors 'none'"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
+
+# The embeddable map (src/embed) is the one page other sites may frame. The
+# blanket policy above says `frame-ancestors 'none'`, and how Netlify combines
+# two matching [[headers]] rules for the same header is not documented — a
+# comma-joined pair of policies would still enforce 'none'. So the embed's
+# policy is set by an edge function, which rewrites the header on the way out
+# whatever the rules above produced.
+[[edge_functions]]
+  path = "/embed*"
+  function = "embed-frame"

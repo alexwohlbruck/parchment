@@ -2,7 +2,7 @@
  * Floor plans of buildings and station complexes from Barrelman's `indoor` bundle,
  * one feature per level, filtered to each venue's shown level through style state.
  */
-import type { FlavorId } from './build'
+import type { FlavorId } from './tokens'
 import { combineFilters } from './combine-filters'
 import { INDOOR_FIXTURES_STATE, tileBadge } from './fixture-layers'
 import { FLOOR_HEIGHT, WALL_HEIGHT } from '@/lib/indoor/indoor-sizes.mjs'
@@ -325,6 +325,8 @@ export function indoorLayers(flavor: FlavorId): any[] {
     minzoom: INDOOR_MINZOOM,
   }
   const fadeIn = ['interpolate', ['linear'], ['zoom'], INDOOR_MINZOOM, 0, INDOOR_MINZOOM + 0.5, 1]
+  // Every piece reads the venue's levelled pad, not the lowest ground its bounds reach past the pad.
+  const onPad = { 'fill-extrusion-ground': 'center' }
   return [
     {
       // Never drawn: keeps venue outlines loading so the floor picker can find them.
@@ -339,6 +341,7 @@ export function indoorLayers(flavor: FlavorId): any[] {
       ...base,
       id: INDOOR_FLOOR_LAYER,
       type: 'fill-extrusion',
+      layout: onPad,
       filter: ['all', kind('floor'), onShownLevel],
       paint: {
         'fill-extrusion-color': c.floor,
@@ -351,6 +354,7 @@ export function indoorLayers(flavor: FlavorId): any[] {
       ...base,
       id: INDOOR_AREA_LAYER,
       type: 'fill-extrusion',
+      layout: onPad,
       filter: ['all', kind('area'), ['!=', cls, 'level'], onShownLevel],
       paint: {
         'fill-extrusion-color': roomColor(c),
@@ -363,6 +367,7 @@ export function indoorLayers(flavor: FlavorId): any[] {
       ...base,
       id: INDOOR_SECURITY_LAYER,
       type: 'fill-extrusion',
+      layout: onPad,
       filter: ['all', kind('area'), ['==', sub, 'security'], onShownLevel],
       paint: {
         'fill-extrusion-pattern': securityHatchName(flavor),
@@ -414,6 +419,7 @@ export function indoorLayers(flavor: FlavorId): any[] {
       ...base,
       id: INDOOR_WALL_LAYER,
       type: 'fill-extrusion',
+      layout: onPad,
       filter: ['all', kind('wall'), onShownLevel],
       paint: {
         'fill-extrusion-color': c.wall,

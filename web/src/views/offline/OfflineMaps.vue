@@ -9,8 +9,8 @@ import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { useOfflineStore } from '@/stores/offline.store'
 import { useOfflineRegionLayer } from '@/composables/offline/useOfflineRegionLayer'
-import { formatBytes } from '@/lib/offline/format'
-import { AppRoute } from '@/router'
+import { formatBytes } from '@/lib/offline/format-bytes'
+import { AppRoute } from '@/router/app-route'
 
 const { t, locale } = useI18n()
 const router = useRouter()

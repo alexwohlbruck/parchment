@@ -6,7 +6,7 @@ import { useParkingSearch } from '@/composables/guidance/useParkingSearch'
 import { useResultMarkers } from '@/composables/guidance/useResultMarkers'
 import { toast } from '@/lib/toast'
 import type { ParkingOption } from '@/lib/guidance/parking'
-import { useGuidanceContext } from '../context'
+import { useGuidanceContext } from '@/components/guidance/guidance-context'
 import PickList, { type PickItem } from './PickList.vue'
 
 const emit = defineEmits<{ done: []; found: [places: LngLat[]] }>()

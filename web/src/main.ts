@@ -1,10 +1,12 @@
 import { createApp, effectScope, watchEffect } from 'vue'
 import { createPinia } from 'pinia'
-import { useGeolocationService } from '@/services/geolocation.service'
+import { until } from '@vueuse/core'
+import { useGuidanceStore } from '@/stores/guidance/guidance.store'
+import { useGeolocationService } from '@/services/device/geolocation.service'
 import { useAuthStore } from '@/stores/auth.store'
 import { useAppStore } from '@/stores/app.store'
-import { i18n } from '@/lib/i18n'
-import './style.css'
+import { i18n, localeReady } from '@/lib/i18n'
+import './styles/app.css'
 import '@fontsource/geist-sans/400.css'
 import '@fontsource/geist-sans/500.css'
 import '@fontsource/geist-sans/600.css'
@@ -18,18 +20,15 @@ import router from './router'
 import VueTransitions from '@morev/vue-transitions'
 import { MotionPlugin } from '@vueuse/motion'
 import VueVirtualScroller from 'vue-virtual-scroller'
-import { initVaulChromeWorkaround } from '@/lib/vaul-chrome-workaround'
-import { setupPWA } from '@/lib/pwa'
-import { prefetchRouteChunks } from '@/lib/router-chunk-prefetch'
-import '@/services/library/sync-bootstrap'
+import { initVaulChromeWorkaround } from '@/components/sheet/vaul-chrome-workaround'
+import { setupPWA } from '@/lib/platform/pwa'
+import { setMarkerAppContext } from '@/services/map/vue-marker'
+import { prefetchRouteChunks } from '@/router/chunk-prefetch'
+import '@/services/library/mutation-handlers'
 
 import '@morev/vue-transitions/styles'
 import '@/styles/themes.css'
 import '@/styles/ui-parchment.css'
-
-// TODO: Move to dedicated file
-// import 'mapillary-js/dist/mapillary.css'
-import 'mapillary-js/dist/mapillary.css'
 
 const app = createApp(App)
 const pinia = createPinia()
@@ -40,6 +39,7 @@ app.use(i18n)
 app.use(VueTransitions)
 app.use(MotionPlugin)
 app.use(VueVirtualScroller)
+setMarkerAppContext(app._context)
 
 initVaulChromeWorkaround()
 // Dev-only GPX track simulator. Dynamically imported so `@/dev/` never enters
@@ -59,8 +59,10 @@ effectScope().run(() => {
   geolocation.resume()
 })
 
-void setupPWA()
+// An update would otherwise reload mid-trip and drop the navigation session.
+void setupPWA({ beforeReload: () => until(() => useGuidanceStore(pinia).isActive).toBe(false).then(() => {}) })
 
+await localeReady.catch(() => {})
 app.mount('#app')
 
 // Pull the lazily-loaded views in while there's a connection, so they can

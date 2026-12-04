@@ -1,8 +1,4 @@
-export type Session = {
-  id: string
-  current: boolean
-  createdAt: string
-  expiresAt: string
-  userAgent?: string
-  ipv4?: string
-}
+import type { SessionSummary } from '@server/types/auth.types'
+import type { Serialized } from '@server/types/wire.types'
+
+export type Session = Serialized<SessionSummary>

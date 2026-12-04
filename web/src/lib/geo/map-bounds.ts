@@ -1,14 +1,10 @@
-export interface MapBounds {
-  north: number
-  south: number
-  east: number
-  west: number
-}
+import type { MapBounds } from '@/types/map.types'
 
 /**
  * Return the area of a lat/lng bounding box in square degrees.
  * Used for comparing relative viewport sizes; not a geographic area measurement.
  */
+
 export function calculateBoundsArea(bounds: MapBounds): number {
   const width = Math.abs(bounds.east - bounds.west)
   const height = Math.abs(bounds.north - bounds.south)
@@ -70,4 +66,25 @@ export function boundsOfPoints(
     minLng = Math.min(minLng, lng); maxLng = Math.max(maxLng, lng)
   }
   return Number.isFinite(minLat) ? { minLat, minLng, maxLat, maxLng } : null
+}
+
+/** A box reaching `radiusKm` each way from a point; longitude scales by cos(lat). */
+export function boundsAround(center: { lat: number; lng: number }, radiusKm: number): MapBounds {
+  const latDelta = radiusKm / 111
+  const lngDelta = radiusKm / (111 * Math.cos((center.lat * Math.PI) / 180))
+  return {
+    north: center.lat + latDelta,
+    south: center.lat - latDelta,
+    east: center.lng + lngDelta,
+    west: center.lng - lngDelta,
+  }
+}
+
+export function boundsContain(bounds: MapBounds, point: { lat: number; lng: number }): boolean {
+  return (
+    point.lat <= bounds.north &&
+    point.lat >= bounds.south &&
+    point.lng <= bounds.east &&
+    point.lng >= bounds.west
+  )
 }

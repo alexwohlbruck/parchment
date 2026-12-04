@@ -24,6 +24,8 @@ export interface AccessTokenSummary {
   scopes: TokenScope[]
   /** The secret's first characters, enough to tell tokens apart. */
   hint: string
+  /** Exempt from rate limits. */
+  unlimited: boolean
   createdAt: Date
   lastUsedAt: Date | null
   expiresAt: Date | null
@@ -48,4 +50,16 @@ export interface AuthorizationRequestDetails {
   scopes: TokenScope[]
   /** Where to send the user if they decline. */
   denyUrl: string
+}
+
+export interface TokenRateProfile {
+  tokenId: string
+  unlimited: boolean
+}
+
+export interface IssuedOAuthTokens {
+  accessToken: string
+  refreshToken: string
+  expiresIn: number
+  scopes: TokenScope[]
 }

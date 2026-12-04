@@ -24,6 +24,7 @@ import { toast as sonner } from 'vue-sonner'
 vi.mock('vue-sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }))
 vi.mock('@/lib/i18n', () => ({
   i18n: { global: { t: (key: string) => key } },
+  translate: (key: string) => key,
   storedLocale: { value: 'en-US' },
 }))
 

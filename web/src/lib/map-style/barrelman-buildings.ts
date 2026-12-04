@@ -43,44 +43,37 @@ let answeredBy: string | null = null
  */
 let conclusive = false
 
-type Answer = 'yes' | 'no' | 'empty'
+export type BarrelmanBuildingsReply = 'yes' | 'no' | 'empty'
 
-/** Tile servers already asked, so a style rebuild does not ask again. */
-const asked = new Map<string, Promise<Answer>>()
-
-const REMEMBERED_KEY = 'parchment-barrelman-buildings'
-
-/** The answers previous sessions got, keyed by tile server. */
-function remembered(): Record<string, string | null> {
-  try {
-    const raw = localStorage.getItem(REMEMBERED_KEY)
-    const parsed = raw ? JSON.parse(raw) : null
-    return parsed && typeof parsed === 'object' ? parsed : {}
-  } catch {
-    return {}
-  }
+/** Whether a recalled or probed answer is already in place. */
+export function barrelmanBuildingsDecided(): boolean {
+  return available !== null
 }
 
-/**
- * Start from the answer the last session got from this tile server, or from
- * `assumed` if it has never been asked. Call before the first style is built;
- * the probe then only confirms it.
- */
-export function recallBarrelmanBuildings(server: string, assumed: string | null = null): void {
+/** Whether the standing answer is worth keeping for the next session. */
+export function barrelmanBuildingsConclusive(): boolean {
+  return available !== null && conclusive
+}
+
+/** Start the style from `tiles`, unless an answer is already in place. */
+export function startBarrelmanBuildingsFrom(tiles: string | null): void {
   if (available !== null) return
-  const all = remembered()
-  answeredBy = server in all ? all[server] : assumed
+  answeredBy = tiles
   available = answeredBy !== null
 }
 
-/** Keep this session's answer for the next one. */
-export function rememberBarrelmanBuildings(server: string): void {
-  if (available === null || !conclusive) return
-  try {
-    localStorage.setItem(REMEMBERED_KEY, JSON.stringify({ ...remembered(), [server]: barrelmanBuildingsTiles() }))
-  } catch {
-    // Storage full or disabled: the next session probes and rebuilds, as before.
-  }
+/** Take a probe's reply. Resolves to whether it changed what the style should do. */
+export function applyBarrelmanBuildingsReply(
+  reply: BarrelmanBuildingsReply,
+  tiles: string | null,
+): boolean {
+  // A failed request is no evidence either way, like an empty tile.
+  conclusive = reply !== 'empty'
+  const answer = reply === 'yes'
+  const changed = answer !== available || (answer && tiles !== answeredBy)
+  available = answer
+  if (answer) answeredBy = tiles
+  return changed
 }
 
 /** Whether the style should read buildings from Barrelman rather than the basemap. */
@@ -93,63 +86,9 @@ export function barrelmanBuildingsTiles(): string | null {
   return available === true ? answeredBy : null
 }
 
-/**
- * Test seam: force the answer, and forget which tile servers have been asked.
- *
- * Both, because they are one piece of state between them — leaving the cache
- * behind would have the next probe replay the previous test's answer.
- */
+/** Test seam: force the answer. */
 export function setBarrelmanBuildingsReady(value: boolean | null, tiles: string | null = null): void {
   available = value
   answeredBy = tiles
   conclusive = value !== null
-  asked.clear()
-}
-
-/**
- * Ask the tile server for one buildings tile, and remember the answer.
- *
- * Asked at the map's own centre rather than at a fixed tile, so an instance
- * that has the source but has never populated it — the view is created empty
- * and filled out of band — reads as unavailable rather than as an empty map.
- * An empty answer over open water says the same thing, and costs nothing: the
- * basemap has no buildings there either.
- *
- * Resolves to whether the answer changed what the style should do, so a caller
- * can rebuild only when it must.
- */
-export async function probeBarrelmanBuildings(
-  tileUrl: (z: number, x: number, y: number) => string,
-  centre: { lng: number; lat: number },
-  /** Which tiles `tileUrl` asks for, remembered on a yes. */
-  tiles: string | null = null,
-): Promise<boolean> {
-  const z = 14
-  const n = 2 ** z
-  const x = Math.floor(((centre.lng + 180) / 360) * n)
-  const lat = (centre.lat * Math.PI) / 180
-  const y = Math.floor(
-    ((1 - Math.log(Math.tan(lat) + 1 / Math.cos(lat)) / Math.PI) / 2) * n,
-  )
-  const url = tileUrl(z, x, y)
-
-  let pending = asked.get(url)
-  if (!pending) {
-    pending = fetch(url)
-      // Bytes, not just a status: a source that exists but is empty answers 204
-      // or an empty body, and switching to it would trade doubled buildings for
-      // none at all.
-      .then(async (r): Promise<Answer> => (!r.ok ? 'no' : (await r.arrayBuffer()).byteLength > 0 ? 'yes' : 'empty'))
-      .catch((): Answer => 'empty')
-    asked.set(url, pending)
-  }
-
-  const reply = await pending
-  // A failed request is no evidence either way, like an empty tile.
-  conclusive = reply !== 'empty'
-  const answer = reply === 'yes'
-  const changed = answer !== available || (answer && tiles !== answeredBy)
-  available = answer
-  if (answer) answeredBy = tiles
-  return changed
 }

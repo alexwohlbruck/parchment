@@ -5,54 +5,53 @@ import { DialogType } from '@/types/app.types'
 import ComponentDialog from '@/components/dialogs/ComponentDialog.vue'
 import ConfirmDialog from '@/components/dialogs/ConfirmDialog.vue'
 import PromptDialog from '@/components/dialogs/PromptDialog.vue'
-import AutoformDialog from '@/components/dialogs/AutoformDialog.vue'
+import AutoFormDialog from '@/components/dialogs/AutoFormDialog.vue'
 import SignOutDialog from '@/components/identity/SignOutDialog.vue'
 
 import { useAppStore } from '@/stores/app.store'
 import { useAuthStore } from '@/stores/auth.store'
 import { useIntegrationsStore } from '@/stores/integrations.store'
 import { useThemeStore } from '@/stores/theme.store'
-import { useCommandService } from '@/services/command.service'
-import { useAuthService } from '@/services/auth.service'
-import { useIntegrationService } from '@/services/integration.service'
-import { useCategoryStore } from '@/stores/category.store'
-import { useCategoryPaletteStore } from '@/stores/category-palette.store'
-import { useLayersStore } from '@/stores/layers.store'
+import { useCommandService } from '@/services/command/command.service'
+import { useAuthService } from '@/services/auth/auth.service'
+import { useIntegrationService } from '@/services/integrations/integrations.service'
+import { useCategoryStore } from '@/stores/place/category.store'
+import { useCategoryPaletteStore } from '@/stores/place/category-palette.store'
+import { useLayersStore } from '@/stores/layers/layers.store'
 import { useBookmarksService } from '@/services/library/bookmarks.service'
 import { useCollectionsService } from '@/services/library/collections.service'
 import { useStorage } from '@vueuse/core'
-import { useResponsive } from '@/lib/utils'
-import { isTauri } from '@/lib/api'
+import { useResponsive } from '@/composables/useResponsive'
+import { isTauri } from '@/lib/platform/tauri'
 import { useExternalLink } from '@/composables/useExternalLink'
 import { useVirtualKeyboard } from '@/composables/useVirtualKeyboard'
 import { useFriendLocationsLayer } from '@/composables/friends/useFriendLocationsLayer'
-import { useTrackerLocationsLayer } from '@/composables/trackers/useTrackerLocationsLayer'
+import { useTrackerLocationsLayer } from '@/composables/vehicles/useTrackerLocationsLayer'
 import { useVehiclesStore } from '@/stores/vehicles.store'
-import { useMapStyleService } from '@/services/map-style.service'
+import { useMapStyleService } from '@/services/map-style/map-style.service'
 import { useRecentsStore } from '@/stores/recents.store'
 import { PermissionId } from '@/types/auth.types'
 import {
   connect as realtimeConnect,
   disconnect as realtimeDisconnect,
-} from '@/lib/realtime/realtime'
+} from '@/services/realtime/realtime.service'
 // Side-effect import: each store that cares about realtime calls
 // `registerRealtimeHandlers` at import time, so we just need to make sure
 // those modules run. A dedicated bootstrap file keeps the side-effect
 // imports in one obvious place.
-import '@/lib/realtime/realtime-bootstrap'
+import '@/realtime-bootstrap'
 
 import { SIDEBAR_WIDTH } from '@/components/ui/sidebar'
-import DesktopNav from '@/components/navigation/DesktopNavigation.vue'
-import MobileNav from '@/components/navigation/MobileNavigation.vue'
+import DesktopNavigation from '@/components/shell/nav/DesktopNavigation.vue'
+import MobileNavigation from '@/components/shell/nav/MobileNavigation.vue'
 import FeedbackDialog from '@/components/feedback/FeedbackDialog.vue'
-import { useFeedback } from '@/composables/integrations/useFeedback'
+import { useFeedback } from '@/composables/feedback/useFeedback'
 import { useShakeGesture } from '@/composables/useShakeGesture'
 import { useHotkeys } from '@/composables/useHotkeys'
 import { useHistoryStore } from '@/stores/history.store'
 import { useOfflineStore } from '@/stores/offline.store'
-import DialogView from '@/components/shell/DialogHost.vue'
-import HotkeysMenu from '@/components/HotkeysMenu.vue'
-import ImpersonationBanner from '@/components/ImpersonationBanner.vue'
+import DialogHost from '@/components/shell/DialogHost.vue'
+import HotkeysMenu from '@/components/command/HotkeysMenu.vue'
 import OnboardingDialog from '@/components/onboarding/OnboardingDialog.vue'
 import KeyRestoreDialog from '@/components/identity/KeyRestoreDialog.vue'
 import { Toaster } from '@/components/ui/sonner'
@@ -96,7 +95,6 @@ watchEffect(() => {
   else if (!wanted) shake.stop()
 })
 
-
 const historyStore = useHistoryStore()
 // Resumes offline map downloads a reload interrupted.
 useOfflineStore()
@@ -122,6 +120,10 @@ useHotkeys([
   { ...undoKeys, key: ['mod', 'y'], handler: historyStore.redoKey },
 ])
 
+const ImpersonationBanner = isDev
+  ? defineAsyncComponent(() => import('@/components/admin/ImpersonationBanner.vue'))
+  : null
+
 // TEMPORARY: the building-lighting tuner, as a panel over the map. Opened from
 // Settings → Developer, which is a dialog that covers the very thing being
 // tuned. Async-imported behind the dev check so the chunk never ships.
@@ -144,7 +146,7 @@ const dialogComponents = {
   [DialogType.Component]: ComponentDialog,
   [DialogType.Confirm]: ConfirmDialog,
   [DialogType.Prompt]: PromptDialog,
-  [DialogType.AutoForm]: AutoformDialog,
+  [DialogType.AutoForm]: AutoFormDialog,
   [DialogType.Template]: ConfirmDialog,
   [DialogType.SignOut]: SignOutDialog,
 }
@@ -328,14 +330,7 @@ watch(
   },
 )
 
-
-function afterNavTransition(value: boolean) {
-  if (viewRef.value?.navTransitioning) {
-    viewRef.value.navTransitioning(value)
-  }
-}
-
-function beforeNavTransition(value: boolean) {
+function setNavTransitioning(value: boolean) {
   if (viewRef.value?.navTransitioning) {
     viewRef.value.navTransitioning(value)
   }
@@ -357,8 +352,8 @@ function beforeNavTransition(value: boolean) {
   />
   <SyncQueueDialog v-if="authStore.me" />
   <HotkeysMenu />
-  <DialogView></DialogView>
-  <ImpersonationBanner v-if="isDev" />
+  <DialogHost></DialogHost>
+  <component :is="ImpersonationBanner" v-if="isDev" />
   <component :is="BuildingShadePopover" v-if="shadePopoverOpen" />
   <OnboardingDialog
     v-if="authStore.needsOnboarding || onboardingFinishing"
@@ -389,10 +384,10 @@ function beforeNavTransition(value: boolean) {
         appear
         no-opacity
         :offset="['-130%', 0]"
-        @after-enter="() => afterNavTransition(true)"
-        @before-leave="() => beforeNavTransition(false)"
+        @after-enter="() => setNavTransitioning(true)"
+        @before-leave="() => setNavTransitioning(false)"
       >
-        <DesktopNav
+        <DesktopNavigation
           v-if="!routeHidesUI"
           :style="navOnboardingStyle"
           v-model:collapsed="navCollapsed"
@@ -404,7 +399,7 @@ function beforeNavTransition(value: boolean) {
 
     <!-- Mobile navigation -->
     <template v-else-if="!hideUI">
-      <MobileNav class="z-20" />
+      <MobileNavigation class="z-20" />
     </template>
 
     <FeedbackDialog v-if="isMobileScreen" v-model:open="feedbackDialogOpen" />
@@ -424,11 +419,6 @@ function beforeNavTransition(value: boolean) {
 </template>
 
 <style scoped>
-.debug-rect {
-  border: 2px dashed rgba(255, 0, 0, 0.7);
-  background-color: rgba(255, 0, 0, 0.1);
-}
-
 .safe-area-blur {
   backdrop-filter: blur(2px);
   background: hsl(var(--muted) / 0.3);

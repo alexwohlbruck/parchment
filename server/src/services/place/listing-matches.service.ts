@@ -1,17 +1,17 @@
-import * as turf from '@turf/turf'
-import { SOURCE, type Source } from '../../lib/constants'
-import { AUTO_MATCHED_PROVIDERS, type ProviderMatch } from '../../lib/place/provider-matches'
+import { metersBetween } from '../../lib/geo/distance'
+import { SOURCE, type Source } from '../../constants/sources'
+import { AUTO_MATCHED_PROVIDERS, type ProviderMatch } from '../../lib/place/booking/provider-matches'
 import type { Language } from '../../lib/i18n/i18n.types'
 import type { Place } from '../../types/place.types'
 import type { ListingSummary, ProviderListing } from '../../types/place-listing.types'
 import type { Stay } from '../../types/integration.types'
 import { IntegrationCapabilityId } from '../../types/integration.enums'
 import { integrationManager } from '../integrations'
-import { lookupPlaceById, lookupPlacesByNameAndLocation } from '../place.service'
+import { lookupPlaceById, lookupPlacesByNameAndLocation } from './place-lookup.service'
 import { getProviderMatches, setProviderMatch } from './provider-matches.service'
-import { LISTED_VENUE_PROVIDERS, isVenueProvider, venuePageUrl } from '../../lib/place/booking-venues'
-import { bookingKind } from '../../lib/place/booking-kind'
-import { HOTEL_SEARCH_RADIUS_M, hotelQueryScore, metresBetween, type HotelCandidate } from '../../lib/place/hotel-match'
+import { LISTED_VENUE_PROVIDERS, isVenueProvider, venuePageUrl } from '../../lib/place/booking/booking-venues'
+import { bookingKind } from '../../lib/place/booking/booking-kind'
+import { HOTEL_SEARCH_RADIUS_M, hotelQueryScore, type HotelCandidate } from '../../lib/place/booking/hotel-match'
 import {
   GOOGLE_HOTELS_PROVIDER,
   LITEAPI_PROVIDER,
@@ -20,7 +20,7 @@ import {
   forgetStayOffers,
   googleHotelName,
   searchGoogleHotels,
-} from '../stay.service'
+} from './stay.service'
 
 const CANDIDATE_RADIUS_M = 500
 const MAX_HOTEL_CANDIDATES = 20
@@ -31,7 +31,7 @@ function summarizeHotel(hotel: HotelCandidate, origin?: { lat: number; lng: numb
     id: hotel.id,
     name: hotel.name,
     address: hotel.address ?? null,
-    distance: origin && located ? Math.round(metresBetween(origin, hotel)) : null,
+    distance: origin && located ? Math.round(metersBetween(origin, hotel)) : null,
   }
 }
 
@@ -81,7 +81,7 @@ function summarize(candidate: Place, origin?: { lat: number; lng: number }): Lis
     address: address?.formatted ?? ([address?.street1, address?.locality].filter(Boolean).join(', ') || null),
     distance:
       origin && center
-        ? Math.round(turf.distance([origin.lng, origin.lat], [center.lng, center.lat], { units: 'meters' }))
+        ? Math.round(metersBetween(origin, center))
         : null,
   }
 }
@@ -167,7 +167,7 @@ async function searchHotelCandidates(center: { lat: number; lng: number }, query
   const hotels = named.length ? named : await rates.findHotels(center, HOTEL_SEARCH_RADIUS_M)
   return hotels
     .map((hotel) => ({ hotel, similarity: hotelQueryScore(hotel.name, query) }))
-    .sort((a, b) => b.similarity - a.similarity || metresBetween(center, a.hotel) - metresBetween(center, b.hotel))
+    .sort((a, b) => b.similarity - a.similarity || metersBetween(center, a.hotel) - metersBetween(center, b.hotel))
     .slice(0, MAX_HOTEL_CANDIDATES)
     .map(({ hotel }) => summarizeHotel(hotel, center))
 }

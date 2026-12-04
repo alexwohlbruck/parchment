@@ -25,7 +25,7 @@ import MarkerShapePicker from './MarkerShapePicker.vue'
 import {
   annotationStyle,
   DEFAULT_ANNOTATION_COLOR,
-} from '@/lib/canvas/canvas-annotations'
+} from '@/lib/canvas/annotation-style'
 import {
   hasStyleOption,
   percentLabel,

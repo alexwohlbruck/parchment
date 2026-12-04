@@ -12,7 +12,7 @@ import {
   TimerIcon,
   Trash2Icon,
 } from 'lucide-vue-next'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { ASK_HISTORY_DAYS } from '@server/types/ask-preferences.types'
 import { SettingsSection, SettingsItem } from '@/components/settings'
 import AskUsageSection from '@/components/ask/AskUsageSection.vue'

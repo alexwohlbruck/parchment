@@ -3,7 +3,7 @@
  * which the basemap carries as `class=raceway` and otherwise draws as a side
  * street.
  */
-import type { FlavorId } from './build'
+import type { FlavorId } from './tokens'
 import { DETAIL_SOURCE } from './detail-layers'
 import { metres } from './metres'
 

@@ -13,21 +13,21 @@ import { describe, test, expect, beforeEach, afterEach } from 'vitest'
 import { readFileSync, existsSync } from 'node:fs'
 import { resolve as resolvePath } from 'node:path'
 import { validateStyleMin, featureFilter, expression, latest } from '@maplibre/maplibre-gl-style-spec'
+import { FIXTURE_DOTS_LAYER, FIXTURE_LAYER, FIXTURE_ZOOMS, fixtureLayers } from './fixture-layers'
 import {
   buildMapStyle,
-  buildRoadsOnlyStyle,
   buildSatelliteStyle,
   buildLayers,
-  layerGroups,
   MAX_PITCH,
   SOURCE,
-  BUILDING_ROOF_EDGE_LAYER,
   maplibreProjection,
-  poiBadgeColors,
-  poiBadgeTint,
 } from './build'
+import { buildRoadsOnlyStyle } from './roads-only'
+import { BUILDING_ROOF_EDGE_LAYER } from './building-paint'
+import { layerGroups } from './layer-groups'
+import { poiBadgeColors, poiBadgeTint } from './tokens'
 import { INDOOR_SOURCE } from './indoor-layers'
-import { hidingReplaced } from '@/lib/map-objects/landmarks'
+import { hidingReplaced } from '@/lib/map-objects/landmarks/landmarks'
 import {
   DETAIL_SOURCE, DETAIL_TILES, BUILDING_3D_TILES, COASTER_TRACK_TILES, READ_ONLY_DETAIL_TILES,
   GOLF_SURFACE_LAYER, GOLF_HOLE_LAYER, GOLF_HOLE_LABEL_LAYER, GOLF_PIN_LAYER, DISC_GOLF_BASKET_LAYER,
@@ -43,7 +43,7 @@ import { setBarrelmanBuildingsReady } from './barrelman-buildings'
 import spec from './spec.json'
 import { TRANSIT_POI_CLASSES } from './transit-poi.mjs'
 import { CYCLING_SUFFIX } from './cycling.mjs'
-import { slotBeforeId } from '@/lib/map/layer-slots'
+import { slotBeforeId } from '@/lib/map/style/layer-slots'
 import {
   CYCLING_WAYS_LAYER_IDS,
   CYCLING_WAYS_SUFFIX,
@@ -52,7 +52,7 @@ import {
 import { BUILDING_PASTELS, BUILDING_TINT } from './building-color.mjs'
 import { terrainSource } from './terrain'
 import { TREE_OPACITY } from './detail-layers'
-import { getCustomColorTint } from '@/lib/color-tint'
+import { getCustomColorTint } from '@/lib/color/color-tint'
 import { ROAD_SURFACE_TILES, ROAD_MARKING_TILES, ROAD_GLYPH_TILES } from './road-markings'
 import { ENGINE_PROJECTIONS, MapEngine, MapProjection } from '@/types/map.types'
 import lightTokens from './tokens.light.json'
@@ -1332,7 +1332,6 @@ describe('assembled styles', () => {
     expect(json).toContain(getCustomColorTint('#123456', 'solid', false)!.foreground)
     expect(json).toContain(getCustomColorTint('#123456', 'solid', false)!.background)
   })
-
 
   /**
    * The camera can now tilt to 85, where the horizon comes into view. Left
@@ -2728,6 +2727,19 @@ describe('HD roads and railways', () => {
     expect(JSON.stringify(glyphs.filter)).toContain('road-')
     expect(style.layers.find(l => l.id === 'Traffic signal')).toMatchObject({ layout: { 'icon-image': 'traffic-signals' } })
   })
+
+  test('hands the one-way arrows over from the centreline to the lanes as drawn', () => {
+    const layers = buildMapStyle({ ...opts, theme: 'light', hdRoads: true }).layers as any[]
+    const centreline = layers.find(l => l.id === 'Oneway')
+    const lanes = layers.find(l => l.id === 'Oneway lanes')
+    const opacity = (layer: any, zoom: number) =>
+      (expression.createExpression(layer.paint['icon-opacity'], latest.paint_symbol['icon-opacity'] as any) as any).value.evaluate({ zoom })
+    expect(lanes).toMatchObject({ 'source-layer': ROAD_GLYPH_TILES, filter: ['==', ['get', 'glyph'], 'oneway'] })
+    expect(opacity(centreline, 17)).toBe(0)
+    expect(opacity(lanes, 15)).toBe(0)
+    expect(opacity(lanes, 17)).toBeGreaterThan(0)
+    expect(layers.indexOf(lanes)).toBe(layers.indexOf(centreline) + 1)
+  })
 })
 
 describe('HD roads off', () => {
@@ -2940,12 +2952,41 @@ describe('indoor layers', () => {
 })
 
 describe('fixtures', () => {
+  const layers = buildLayers({ flavor: 'light' }) as any[]
+  const dots = layers.find(l => l.id === FIXTURE_DOTS_LAYER)
+  const signs = layers.find(l => l.id === FIXTURE_LAYER)
+  const shows = (layer: any, zoom: number, kind: string) =>
+    featureFilter(layer.filter, layer.id, { indoorFixtures: '' }).filter({ zoom } as any, { type: 1, properties: { id: 'node/1', kind } } as any, {} as any)
+
   test('sign entrances and lifts under the places, in resolved colours', () => {
-    const layers = buildLayers({ flavor: 'light' }) as any[]
-    const at = layers.findIndex(l => l.id === 'Fixtures')
-    expect(at).toBeGreaterThan(-1)
-    expect(JSON.stringify(layers[at])).not.toMatch(/@[a-z_]+/)
-    expect(at).toBeLessThan(layers.findIndex(l => l.type === 'symbol' && l['source-layer'] === 'poi'))
+    for (const layer of [dots, signs]) {
+      const at = layers.indexOf(layer)
+      expect(at).toBeGreaterThan(-1)
+      expect(JSON.stringify(layer)).not.toMatch(/@[a-z_]+/)
+      expect(at).toBeLessThan(layers.findIndex(l => l.type === 'symbol' && l['source-layer'] === 'poi'))
+    }
+  })
+
+  test.each(Object.keys(FIXTURE_ZOOMS.dot))('a %s is a dot, then a sign once close in, never both', kind => {
+    const dotAt = (FIXTURE_ZOOMS.dot as any)[kind]
+    const signAt = (FIXTURE_ZOOMS.sign as any)[kind]
+    expect(shows(dots, dotAt - 1, kind)).toBe(false)
+    expect(shows(dots, dotAt, kind)).toBe(true)
+    expect(shows(signs, dotAt, kind)).toBe(false)
+    expect(shows(dots, signAt, kind)).toBe(false)
+    expect(shows(signs, signAt, kind)).toBe(true)
+  })
+
+  test('a dot wears the sign\'s own blue, see-through', () => {
+    const tokenLayer = (fixtureLayers() as any[]).find(l => l.id === FIXTURE_DOTS_LAYER)
+    expect(tokenLayer.paint['icon-color']).toBe('@poi_transit_ring')
+    expect(tokenLayer.paint['icon-halo-color']).toBe('@poi_transit_plate')
+    expect(JSON.stringify((fixtureLayers() as any[]).find(l => l.id === FIXTURE_LAYER).layout['icon-image'])).toContain('@poi_transit_ring')
+    expect(dots.paint['icon-opacity']).toBeLessThan(1)
+  })
+
+  test('a dot never takes a label\'s place', () => {
+    expect(dots.layout['icon-ignore-placement']).toBe(true)
   })
 })
 
@@ -2953,6 +2994,14 @@ describe('indoor colours', () => {
   test('resolves every colour token in the indoor layers', () => {
     const indoor = (buildLayers({ flavor: 'light' }) as any[]).filter(l => l.id.startsWith('Indoor '))
     expect(JSON.stringify(indoor)).not.toMatch(/@[a-z_]+/)
+  })
+})
+
+describe('indoor ground', () => {
+  test('stands every indoor extrusion on the ground at its centre, where the venue is levelled', () => {
+    const extrusions = (buildLayers({ flavor: 'light' }) as any[]).filter(l => l.id.startsWith('Indoor ') && l.type === 'fill-extrusion')
+    expect(extrusions.length).toBeGreaterThan(0)
+    for (const layer of extrusions) expect(layer.layout?.['fill-extrusion-ground'], layer.id).toBe('center')
   })
 })
 

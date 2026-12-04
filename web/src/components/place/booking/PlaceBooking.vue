@@ -13,7 +13,8 @@ import { usePlaceBooking } from '@/composables/place/usePlaceBooking'
 import { useBookingData } from '@/composables/place/useBookingData'
 import { fetchStayOffers } from '@/services/place/booking.service'
 import type { BookingLink } from '@/lib/place/place-booking'
-import { bookingBrandOf, isBookingBrand, siteName } from '@/lib/place/booking-brands'
+import { bookingBrandOf, isBookingBrand } from '@/lib/place/booking-brands'
+import { siteName } from '@/lib/site-name'
 import {
   PARTY_SIZES,
   STAY_NIGHTS,

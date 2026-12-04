@@ -1,7 +1,6 @@
 import { pgTable, primaryKey, text } from 'drizzle-orm/pg-core'
 import { users } from './users.schema'
 import { roles } from './roles.schema'
-import { relations } from 'drizzle-orm'
 
 export const usersToRoles = pgTable(
   'users_roles',
@@ -17,17 +16,6 @@ export const usersToRoles = pgTable(
     pk: primaryKey({ columns: [t.userId, t.roleId] }),
   }),
 )
-
-export const usersToRolesRelations = relations(usersToRoles, ({ one }) => ({
-  user: one(users, {
-    fields: [usersToRoles.userId],
-    references: [users.id],
-  }),
-  role: one(roles, {
-    fields: [usersToRoles.roleId],
-    references: [roles.id],
-  }),
-}))
 
 export type UserRole = typeof usersToRoles.$inferSelect
 export type NewUserRole = typeof usersToRoles.$inferInsert

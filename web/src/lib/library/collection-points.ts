@@ -1,5 +1,5 @@
 import type { Bookmark, DecryptedPoint } from '@/types/library.types'
-import type { FrequentType } from '@/lib/frequents'
+import type { FrequentType } from '@/lib/library/frequents'
 
 /** A private collection's point, shaped like a bookmark row for the shared list UI. */
 export function pointAsBookmark(point: DecryptedPoint, ownerUserId: string): Bookmark {

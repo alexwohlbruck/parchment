@@ -60,28 +60,3 @@ export function gridOrientations(
   // so a release at either one still snaps.
   return all.filter(o => angularDistanceDeg(o, 0) <= 45 + 1e-9)
 }
-
-/**
- * Given the current map bearing and a grid's primary-axis heading, return the
- * grid-aligned bearing closest to `current` for the given snap mode. The caller
- * decides, via `angularDistanceDeg` against `GRID_SNAP_THRESHOLD_DEG`, whether
- * `current` is close enough to actually snap.
- */
-export function nearestGridBearing(
-  current: number,
-  gridBearing: number,
-  mode: GridSnapMode = GridSnapMode.ALL,
-): number {
-  const candidates = gridOrientations(gridBearing, mode)
-  if (candidates.length === 0) return current // no snap target (e.g. OFF)
-  let best = candidates[0]
-  let bestDist = Infinity
-  for (const candidate of candidates) {
-    const dist = angularDistanceDeg(current, candidate)
-    if (dist < bestDist) {
-      bestDist = dist
-      best = candidate
-    }
-  }
-  return best
-}

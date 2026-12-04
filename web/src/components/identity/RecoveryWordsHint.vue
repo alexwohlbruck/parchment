@@ -2,7 +2,7 @@
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { KeyRound, XIcon } from 'lucide-vue-next'
-import { useIdentityStore } from '@/stores/identity.store'
+import { useIdentityStore } from '@/stores/identity/identity.store'
 import RecoveryWordsDialog from './RecoveryWordsDialog.vue'
 
 withDefaults(defineProps<{ collapsed?: boolean }>(), { collapsed: false })

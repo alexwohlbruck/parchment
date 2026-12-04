@@ -18,7 +18,7 @@ export const showsBasement = (focus: IndoorFocus) => focus?.level != null && foc
 
 export type IndoorFocus = { venue: IndoorVenue; level: number | null } | null
 
-type VenueFeature = {
+export type VenueFeature = {
   properties: Record<string, unknown> | null
   geometry: { type: string; coordinates: any }
 }

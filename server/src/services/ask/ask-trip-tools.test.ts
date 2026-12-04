@@ -18,10 +18,10 @@ const mockPlanTrip = mock(async (_request: unknown) => ({
   trips: [] as unknown[],
 }))
 
-mock.module('../mode-estimates.service', () => ({
+mock.module('../directions/mode-estimates.service', () => ({
   estimateModes: mockEstimates,
 }))
-mock.module('../transit-routing.service', () => ({
+mock.module('../directions/transit-routing.service', () => ({
   transitRoutingService: { getIntermodalRoute: mockRoute },
 }))
 const mockGeocode = mock(
@@ -34,17 +34,21 @@ const mockGeocode = mock(
     ],
   }),
 )
-mock.module('../place.service', () => ({ lookupEnrichedPlaceById: mock(async () => null) }))
-mock.module('../geocoding.service', () => ({ forwardGeocode: mockGeocode }))
-mock.module('../trip.service', () => ({
-  multimodalTripService: { planTrip: mockPlanTrip },
+mock.module('../place/place-enrichment.service', () => ({
+  lookupEnrichedPlaceById: mock(async () => null),
 }))
-mock.module('../barrelman.service', () => ({ requestBarrelman: mockBarrelman }))
-mock.module('../auth.service', () => ({
-  getPermissions: mockPermissions,
+mock.module('../search/geocoding.service', () => ({ forwardGeocode: mockGeocode }))
+mock.module('../directions/trip.service', () => ({
+  tripService: { planTrip: mockPlanTrip },
+}))
+mock.module('../integrations/barrelman/barrelman.service', () => ({ requestBarrelman: mockBarrelman }))
+mock.module('../auth/auth.service', () => ({
   hasPermission: (granted: string[], id: string) => granted.includes(id),
 }))
-mock.module('../weather-outlook.service', () => ({
+mock.module('../auth/permissions.service', () => ({
+  getPermissions: mockPermissions,
+}))
+mock.module('../environment/weather-outlook.service', () => ({
   getWeatherOutlook: async () => null,
 }))
 mock.module('../integrations', () => ({

@@ -2,46 +2,12 @@
 import { ref, watch } from 'vue'
 import { useResizeObserver } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
-import { adviceTone, reachWord } from '@/lib/directions/trip-advice'
+import { reachWord } from '@/lib/directions/trip-advice-status'
 import RouteBullet from '@/components/transit/bullets/RouteBullet.vue'
 import RealtimeIndicator from '@/components/transit/departures/RealtimeIndicator.vue'
 import ServiceAlertBadge from '@/components/transit/alerts/ServiceAlertBadge.vue'
-import type { ServiceAlert } from '@/types/transit.types'
-
-/**
- * One card on the board: the run, plus the plain facts about it. The caller
- * describes *what is true*; this component decides how that looks. Nothing
- * here is a gate — every run stays selectable, because the rider knows their
- * own situation better than a walking estimate does.
- */
-export interface BoardCard {
-  ms: number
-  route?: { shortName?: string; color?: string; textColor?: string }
-  card: {
-    /** Countdown, e.g. "5 min" / "now" / "3m ago". */
-    lead: string
-    /** Clock time of the run. */
-    sub?: string
-    /** Timetabled time, when a live prediction has superseded it. */
-    scheduledSub?: string
-    /** Signed seconds off the timetable (+late / -early). */
-    delaySec?: number
-    title?: string
-    planned?: boolean
-    departed?: boolean
-    unreachable?: boolean
-    run?: boolean
-    hurry?: boolean
-    cancelled?: boolean
-    live?: boolean
-    arriving?: boolean
-    clickable?: boolean
-    /** The agency has published something about this specific run — a
-     *  cancellation note, a detour it's caught in. Leg-wide alerts belong on
-     *  the leg, not on twelve identical chips. */
-    alert?: ServiceAlert
-  }
-}
+import type { BoardCard } from '@/lib/transit/departure-board.types'
+import { DELAY_NOTICE_SEC } from '@/lib/transit/transit-departures'
 
 /**
  * Glanceable countdown cards for the runs around the planned departure —
@@ -92,7 +58,6 @@ const { t } = useI18n()
 type Card = BoardCard['card']
 
 /** Minutes off schedule worth colouring. Under a minute is timetable noise. */
-const DELAY_NOTICE_SEC = 60
 
 /**
  * The single status a run carries, worst news first — a cancelled run has

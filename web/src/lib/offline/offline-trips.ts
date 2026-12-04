@@ -2,7 +2,7 @@
  * Trips planned on the device from saved region packages, shaped like the
  * server's planner response so Directions shows them unchanged.
  */
-import { OFFLINE_SOURCE_ID } from '@/lib/offline/packages'
+import { OFFLINE_SOURCE_ID } from '@/lib/offline/offline-packages'
 import {
   approxMeters,
   containsPoint,

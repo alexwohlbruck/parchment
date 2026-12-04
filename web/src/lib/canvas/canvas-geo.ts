@@ -9,12 +9,12 @@
 import type { Feature, FeatureCollection, Geometry, Position } from 'geojson'
 import {
   DEFAULT_ANNOTATION_COLOR,
-  TOOL_MINIMUM,
-  annotationFeature,
   annotationStyle,
-} from '@/lib/canvas/canvas-annotations'
+} from '@/lib/canvas/annotation-style'
+import { TOOL_MINIMUM } from '@/lib/canvas/annotation-tools'
+import { annotationFeature } from '@/lib/canvas/annotation-features'
+import { newCanvasId } from '@/lib/canvas/canvas-body'
 import {
-  newCanvasId,
   type AnnotationTool,
   type CanvasAnnotation,
   type CanvasBody,
@@ -23,6 +23,9 @@ import {
 type StoredAnnotation = Omit<CanvasAnnotation, 'id'>
 
 const AREA_TOOLS: AnnotationTool[] = ['polygon', 'rectangle', 'circle', 'isochrone']
+
+/** Whether a tool draws a shape that takes a fill. */
+export const isAreaTool = (tool: AnnotationTool) => AREA_TOOLS.includes(tool)
 
 function stored(annotation: CanvasAnnotation): StoredAnnotation {
   const { id: _id, routed, isochrone, ...rest } = annotation
@@ -44,7 +47,7 @@ function simplestyle(
     stroke: color,
     'stroke-width': style.strokeWidth,
     'stroke-opacity': style.strokeOpacity,
-    ...(AREA_TOOLS.includes(annotation.tool) && {
+    ...(isAreaTool(annotation.tool) && {
       fill: style.fillColor,
       'fill-opacity': style.fillOpacity,
     }),

@@ -6,11 +6,17 @@
  * Every limiter owns its own buckets, so routes carry independent budgets.
  * Keys are a user id, a client IP, or anything a route derives from its body
  * (the email on sign-in). A 429 carries `Retry-After` in seconds.
+ *
+ * `apiRateLimit` gives every route a default budget per API key or IP on top
+ * of its own. Requests carrying an unlimited API key skip all of them.
  */
 
 import { Elysia } from 'elysia'
 import { logger } from '../lib/logger'
 import { translatorFor } from '../lib/i18n/translate'
+import { isScopedTokenSecret, tokenRateProfile } from '../services/auth/access-token.service'
+import { type TokenRateProfile } from '../types/access-token.types'
+import { DEFAULT_RATE_LIMITS } from '../types/rate-limit.types'
 
 interface Bucket {
   count: number
@@ -99,8 +105,27 @@ type LimitContext = KeyContext & {
   set: { status?: number | string; headers: Record<string, string | number> }
 }
 
-function enforce(ctx: LimitContext, limiter: RateLimiter, name: string, id: string | undefined) {
+function bearerSecret(request: Request) {
+  const header = request.headers.get('Authorization')
+  return header?.startsWith('Bearer ') ? header.slice(7) : undefined
+}
+
+const tokenProfiles = new WeakMap<Request, Promise<TokenRateProfile | null>>()
+
+/** The API key a request carries, looked up once per request. */
+function requestToken(request: Request): Promise<TokenRateProfile | null> {
+  let profile = tokenProfiles.get(request)
+  if (!profile) {
+    const secret = bearerSecret(request)
+    profile = secret && isScopedTokenSecret(secret) ? tokenRateProfile(secret) : Promise.resolve(null)
+    tokenProfiles.set(request, profile)
+  }
+  return profile
+}
+
+async function enforce(ctx: LimitContext, limiter: RateLimiter, name: string, id: string | undefined) {
   if (!id) return
+  if ((await requestToken(ctx.request))?.unlimited) return
   const retryAfter = limiter.hit(id)
   if (!retryAfter) return
   logger.warn({ name, path: new URL(ctx.request.url).pathname }, 'Rate limit exceeded')
@@ -162,3 +187,22 @@ export const federationRateLimit = new Elysia({ name: 'federation-rate-limit' })
     }
   })
   .as('scoped')
+
+const UNLIMITED_PATHS = new Set(['/', '/subscriptions/webhook'])
+const TILE_PREFIXES = ['/proxy/', '/environment/tiles/']
+
+const apiLimiter = new RateLimiter(DEFAULT_RATE_LIMITS.api, 60_000)
+const tileLimiter = new RateLimiter(DEFAULT_RATE_LIMITS.tiles, 60_000)
+
+/** Every route's default budget, per API key when one is sent and per IP otherwise. */
+export const apiRateLimit = new Elysia({ name: 'api-rate-limit' })
+  .onBeforeHandle({ as: 'global' }, async (ctx) => {
+    const limitCtx = ctx as unknown as LimitContext
+    const path = new URL(ctx.request.url).pathname
+    if (UNLIMITED_PATHS.has(path)) return
+    const token = await requestToken(ctx.request)
+    const key = token ? `token:${token.tokenId}` : `ip:${ipOf(limitCtx)}`
+    return TILE_PREFIXES.some((prefix) => path.startsWith(prefix))
+      ? enforce(limitCtx, tileLimiter, 'default-tiles', key)
+      : enforce(limitCtx, apiLimiter, 'default-api', key)
+  })

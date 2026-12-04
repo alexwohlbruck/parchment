@@ -14,7 +14,7 @@ import { hazardIcon, HAZARD_ICON_STROKE } from '@/lib/guidance/hazard-icon'
 import { CalloutMarker } from './callout-marker'
 import { declutter } from '@/lib/guidance/declutter'
 import { ensureHazardSignImages, HAZARD_SIGN_IMAGE } from './hazard-sign-images'
-import { slotBeforeId } from '@/lib/map/layer-slots'
+import { slotBeforeId } from '@/lib/map/style/layer-slots'
 import type { RouteSpan } from '@/lib/map-decks/deck.types'
 import { getSegmentCaseColor, getSegmentColor } from '@/lib/directions/segment-colors'
 
@@ -179,7 +179,10 @@ export class GuidanceRouteLayer {
   }
 
   private filterSigns(travelled: number, turnAt: number | null): void {
-    const ahead = ['>=', ['get', 'at'], Math.round(travelled + SIGN_PASS_METERS)]
+    // Keyed to the next sign, not `travelled`: each new filter re-lays every tile of the source.
+    const passAt = travelled + SIGN_PASS_METERS
+    const next = this.route.hazards.find(h => isHazardSign(h.kind) && h.startDistance >= passAt)?.startDistance ?? Number.MAX_SAFE_INTEGER
+    const ahead = ['>=', ['get', 'at'], next]
     const filter = turnAt == null ? ahead : ['all', ahead, ['>=', ['abs', ['-', ['get', 'at'], turnAt]], SIGN_TURN_CLEARANCE_METERS]]
     const key = JSON.stringify(filter)
     if (key === this.lastSignFilter) return

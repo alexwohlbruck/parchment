@@ -5,7 +5,7 @@ import {
   getTravelModeColor,
   getTravelModeCssClass,
 } from '@/lib/directions/travel-mode-colors'
-import { getModeIcon, getSegmentIcon } from '@/lib/directions/travel-mode-icons'
+import { getModeIcon, getSegmentIcon } from '@/components/directions/travel-mode-icons'
 import { tripChips, type TripChip } from '@/lib/directions/trip-chips'
 import { formatDurationParts } from '@/lib/time-format'
 import type { TripOption } from '@/types/directions.types'

@@ -1,6 +1,6 @@
 import type { LngLat } from '@/types/map.types'
-import { projectLatLng } from '@/lib/map/movement-interpolation'
 import type { NavSegmentInput } from './nav-route'
+import { projectLatLng } from '@/lib/geo/geodesy'
 
 /** Start the new route where the traveller will be, so it doesn't open behind them. */
 export const REROUTE_LEAD_SECONDS = 8
@@ -14,6 +14,15 @@ export function rerouteOrigin(position: LngLat, heading: number | null, speed: n
 function withoutLanes<T extends NavSegmentInput>(segment: T): T {
   const { laneGeometry: _geometry, lanePlan: _plan, ...rest } = segment
   return rest as T
+}
+
+/** Where a replan from a moving puck starts, and how it is moving. */
+export function puckOrigin(puck: { position: LngLat; bearing: number; speed: number }) {
+  return {
+    position: rerouteOrigin(puck.position, puck.bearing, puck.speed),
+    heading: puck.bearing,
+    speed: puck.speed,
+  }
 }
 
 /** The leg after a reroute: the fresh segment, then whatever followed the one replaced. */

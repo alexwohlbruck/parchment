@@ -2,7 +2,6 @@
 // epoch seconds; framework-free so native clients can port it unchanged.
 
 import type { LngLat } from '@/types/map.types'
-import { projectLatLng, distanceMeters } from '@/lib/map/movement-interpolation'
 import {
   segmentAt,
   smoothedBearingAt,
@@ -20,6 +19,7 @@ import { StillnessDetector, YawRateEstimator, type MotionSample } from './motion
 import { Pedometer } from './pedometer'
 import { coastSpeed, maneuverLimit, plausibleSpeed, reachAhead } from './dead-reckoning'
 import { RelocationVote } from './relocation'
+import { projectLatLng, distanceMeters } from '@/lib/geo/geodesy'
 
 export interface Fix {
   t: number

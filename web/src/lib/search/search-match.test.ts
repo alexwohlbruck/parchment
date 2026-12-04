@@ -1,14 +1,5 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect } from 'vitest'
 import type { SearchResult } from '@/types/search.types'
-
-vi.mock('@/router', () => ({
-  AppRoute: {
-    ASK: 'ask',
-    SEARCH_RESULTS: 'search-results',
-    PLACE: 'place',
-    PLACE_LOCATION: 'place-location',
-  },
-}))
 
 const { searchMatchRoute } = await import('./search-match')
 
@@ -36,7 +27,7 @@ describe('searchMatchRoute', () => {
       results: [result({ id: 'node/1', type: 'place' })],
     })).toEqual({
       name: 'search-results',
-      query: { categoryId: 'amenity/cafe', categoryName: 'Cafe', 'f.openNow': '1' },
+      query: { categoryId: 'amenity/cafe', categoryName: 'Cafe', 'f.hours': 'now' },
     })
   })
 

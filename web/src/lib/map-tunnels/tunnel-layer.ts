@@ -11,27 +11,29 @@
  *
  * Only drawn with the terrain on, from street zoom; the flat tunnels below it.
  */
+import { styleLight } from '@/lib/map/lighting/style-light'
 import { MercatorCoordinate } from 'maplibre-gl'
-import { translate } from '@/lib/map-objects/object-layer'
-import { along, holds, type Bounds, type Mesh, type Point } from '@/lib/map-decks/decks'
-import { BANK, footprint, type Footprint } from '@/lib/map-terrain/carve'
-import { cutCarving, type TerrainCarver } from '@/lib/map-terrain/carver'
+import { translate } from '@/lib/map/rendering/matrix'
+import { along, holds } from '@/lib/map-decks/deck-geometry'
+import { type Bounds, type Mesh, type Point } from '@/lib/map-decks/deck.types'
+import { BANK, footprint, type Footprint } from '@/lib/map-terrain/footprint-carve'
+import { cutCarving, type TerrainCarver } from '@/lib/map-terrain/terrain-carver'
 import { bindMesh, deleteMesh, linkMeshProgram, uploadMesh, useMeshProgram, type MeshBuffers } from '@/lib/map-decks/mesh-program'
 import { MeshShadow } from '@/lib/map-decks/mesh-shadow'
-import { liveBuildingShade } from '@/lib/map/building-shade'
-import type { SunFrame } from '@/lib/map/sun-shadow'
+import { liveBuildingShade } from '@/lib/map/lighting/building-shade'
+import type { SunFrame } from '@/lib/map/lighting/sun-shadow'
 import type { DeckPalette } from '@/lib/map-decks/deck.types'
 import { TUNNEL_MIN_ZOOM } from './flat-tunnels'
 import { FINE_TERRAIN_MAXZOOM } from '@/lib/map-style/terrain'
 import type { FineTerrain } from '@/lib/map-style/fine-terrain'
 import { readCutTile } from './cut-tile'
 import { bedCarving, type ServedBed } from '@/lib/map-terrain/road-beds'
-import { HEADWALL as HEADWALL_DEPTH, KERB, MARGIN, headwallFrame, joinHeadwalls, portalMesh, truncate, type BoreKind, type Headwall, type ServedCut } from './tunnels'
+import { HEADWALL as HEADWALL_DEPTH, KERB, MARGIN, headwallFrame, joinHeadwalls, portalMesh, truncate, type BoreKind, type Headwall, type ServedCut } from './portal-mesh'
+import { onViewSettled } from '@/lib/map/camera/view-settled'
 
 const REBASE = 1e-3
 /** Milliseconds a rebuild waits after a tile event, so a burst of them is read at once. */
 const SETTLE_MS = 16
-const CACHE = 400
 
 /** Barrelman's `tunnel_cuts` tile url, `{z}/{x}/{y}` filled in; read at `CUT_ZOOM`, a few kilobytes for 2 km of street. */
 export type TunnelSources = { tiles: string }
@@ -116,13 +118,14 @@ export class TunnelLayer {
   private exposedFor = ''
   private pending: (Built & { complete: boolean }) | null = null
   private origin: Point = [0, 0]
-  private scheduled = 0
+  private scheduled: ReturnType<typeof setTimeout> | 0 = 0
   /** Whether the cuts carved are those of every cut tile in view. */
   private settled = false
   /** Cut tiles read, by `z/x/y`, most recent last; and those being read. */
   private cutTiles = new Map<string, { cuts: ServedCut[]; beds: ServedBed[] }>()
   private reading = new Map<string, AbortController>()
   private onChange?: (event?: any) => void
+  private stopSettled?: () => void
   private onTerrain?: () => void
   /** The ground the walls rise out of, for their shadows. */
   private built = ''
@@ -174,7 +177,7 @@ export class TunnelLayer {
     }
     this.onTerrain = () => this.invalidate()
     map.on('sourcedata', this.onChange)
-    map.on('moveend', this.onChange)
+    this.stopSettled = onViewSettled(map, this.onChange)
     map.on('terrain', this.onTerrain)
     this.options.terrain?.hold(() => (this.settled ? [] : null))
     this.readCuts()
@@ -226,7 +229,7 @@ export class TunnelLayer {
   onRemove(map: any, gl: WebGL2RenderingContext) {
     if (this.onChange) {
       map.off('sourcedata', this.onChange)
-      map.off('moveend', this.onChange)
+      this.stopSettled?.()
     }
     if (this.onTerrain) map.off('terrain', this.onTerrain)
     this.options.terrain?.hold(null)
@@ -245,7 +248,7 @@ export class TunnelLayer {
   invalidate(force = true) {
     if (force) this.stale = true
     if (this.scheduled) return
-    this.scheduled = setTimeout(() => this.rebuild(), SETTLE_MS) as unknown as number
+    this.scheduled = setTimeout(() => this.rebuild(), SETTLE_MS)
   }
 
   private rebuildNow() {
@@ -364,7 +367,7 @@ export class TunnelLayer {
 
     const projection = args?.defaultProjectionData?.mainMatrix ?? args?.modelViewProjectionMatrix ?? args
     const matrix = translate(projection, [this.origin[0], this.origin[1], 0])
-    const light = this.map.style?.light?.getCartesianPosition?.() ?? [0.4, -0.6, 0.7]
+    const light = styleLight(this.map).position
     const [near, far]: [number, number] = args?.depthRangeFor3D ?? [0, 1]
     gl.enable(gl.DEPTH_TEST)
     gl.depthMask(true)

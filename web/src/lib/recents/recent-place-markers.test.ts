@@ -5,7 +5,7 @@ import {
   selectRecentPlaceMarkers,
 } from './recent-place-markers'
 import { markerPaint } from '@/lib/map-marker'
-import type { RecentPlaceEntry } from '@/lib/recents'
+import type { RecentPlaceEntry } from '@/lib/recents/recent-entries'
 
 function recent(id: string, overrides: Partial<RecentPlaceEntry> = {}): RecentPlaceEntry {
   return { id, title: id, lat: 40.7, lng: -74, at: 0, ...overrides }

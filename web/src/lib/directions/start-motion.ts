@@ -1,4 +1,4 @@
-import type { StartMotion } from '@server/lib/start-heading'
+import type { StartMotion } from '@server/lib/directions/start-heading'
 
 /** Below this the GPS course is noise; the browser reports none at all when still. */
 export const MIN_COURSE_SPEED = 1

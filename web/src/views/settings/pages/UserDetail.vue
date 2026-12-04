@@ -1,14 +1,15 @@
 <script setup lang="ts">
+import type { ResponseError } from '@/lib/network-errors'
 import { h, ref, onMounted, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import dayjs from 'dayjs'
 import localizedFormat from 'dayjs/plugin/localizedFormat'
-import { AppRoute } from '@/router'
-import { useUserService } from '@/services/user.service'
+import { AppRoute } from '@/router/app-route'
+import { useUserService } from '@/services/auth/user.service'
 import { useAppService } from '@/services/app.service'
-import { useAuthService } from '@/services/auth.service'
+import { useAuthService } from '@/services/auth/auth.service'
 import { useAuthStore } from '@/stores/auth.store'
-import { useSubscriptionService } from '@/services/subscription.service'
+import { useSubscriptionService } from '@/services/subscription/subscription.service'
 import { PermissionId, type Permission, type Role } from '@/types/auth.types'
 import type { ColumnDef } from '@tanstack/vue-table'
 
@@ -22,7 +23,7 @@ import AvatarImage from '@/components/ui/avatar/AvatarImage.vue'
 import { Code } from '@/components/ui/code'
 import { Separator } from '@/components/ui/separator'
 import { Spinner } from '@/components/ui/spinner'
-import DataTable from '@/components/table/DataTable.vue'
+import DataTable from '@/components/ui/data-table/DataTable.vue'
 import { Input } from '@/components/ui/input'
 import {
   ChevronLeftIcon,
@@ -123,7 +124,8 @@ async function editUser() {
     await userService.updateUser(userId, result)
     user.value = await userService.getUser(userId)
     appService.toast.success('User updated')
-  } catch (err: any) {
+  } catch (caught) {
+    const err = caught as ResponseError
     appService.toast.error(err?.response?.data?.message ?? 'Failed to update user', { cause: err })
   }
 }
@@ -131,7 +133,7 @@ async function editUser() {
 async function deleteUser() {
   if (!user.value) return
   const confirmed = await appService.componentDialog({
-    component: (await import('@/components/admin/DeleteConfirmForm.vue')).default,
+    component: (await import('@/components/dialogs/TypeToConfirmForm.vue')).default,
     props: {
       confirmValue: 'delete-user',
       warning: 'This action cannot be undone.',
@@ -149,7 +151,8 @@ async function deleteUser() {
     await userService.deleteUser(userId)
     appService.toast.success('User deleted')
     router.push({ name: AppRoute.USERS })
-  } catch (err: any) {
+  } catch (caught) {
+    const err = caught as ResponseError
     appService.toast.error(err?.response?.data?.message ?? 'Failed to delete user', { cause: err })
   }
 }
@@ -166,7 +169,8 @@ async function impersonate() {
   try {
     await authService.impersonateUser(userId)
     router.push({ name: AppRoute.MAP })
-  } catch (err: any) {
+  } catch (caught) {
+    const err = caught as ResponseError
     appService.toast.error(err?.response?.data?.message ?? 'Failed to impersonate user', { cause: err })
   }
 }

@@ -1,0 +1,32 @@
+import { CommandName } from './command-name'
+
+/** The order commands are listed in the palette. */
+export const COMMAND_ORDER: CommandName[] = [
+  CommandName.SEARCH,
+  CommandName.ASK,
+  CommandName.GOTO,
+  CommandName.TOGGLE_THEME,
+  CommandName.UPDATE_THEME_COLOR,
+  CommandName.UPDATE_THEME_RADIUS,
+  CommandName.UPDATE_UI_THEME,
+  CommandName.CHOOSE_MAP_ENGINE,
+  CommandName.MAP_PROJECTION,
+  CommandName.MAP_STYLE,
+  CommandName.TOGGLE_CAMERA_POSITION,
+  CommandName.OPEN_HOTKEYS_MENU,
+  CommandName.UPDATE_LANGUAGE,
+  CommandName.TOGGLE_3D_BUILDINGS,
+  CommandName.TOGGLE_3D_TERRAIN,
+  CommandName.TOGGLE_3D_OBJECTS,
+  CommandName.MAP_SHADOWS,
+  CommandName.TOGGLE_HD_ROADS,
+  CommandName.TOGGLE_INDOOR_MAPS,
+  CommandName.TOGGLE_MAP_LABELS,
+  CommandName.TOGGLE_MAP_CONTROL,
+  CommandName.PLACE_ICON_STYLE,
+  CommandName.TOGGLE_NORTH_UP_SNAP,
+  CommandName.GRID_SNAP,
+  CommandName.UPDATE_UNIT_SYSTEM,
+  CommandName.BATTERY_SAVER,
+  CommandName.SIGN_OUT,
+]

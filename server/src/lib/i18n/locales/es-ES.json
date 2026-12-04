@@ -153,6 +153,7 @@
       "routeUpdateFailed": "Ruta no encontrada o error al actualizar",
       "routeDeleteFailed": "Ruta no encontrada o error al eliminar",
       "canvasNotFound": "Lienzo no encontrado",
+      "tripNotFound": "Viaje no encontrado",
       "privateCollectionBookmark": "Las colecciones privadas guardan los lugares cifrados; guárdalos desde un dispositivo con tu clave"
     },
     "avatar": {
@@ -200,6 +201,7 @@
     },
     "mapStyle": {
       "notFound": "Estilo de mapa no encontrado",
+      "limitReached": "Has alcanzado el límite de 100 estilos de mapa. Elimina uno para guardar otro",
       "generationFailed": "No se pudo diseñar ese estilo. Prueba a describirlo de otra forma"
     },
     "feedback": {
@@ -214,6 +216,9 @@
       "notPermitted": "Preguntar requiere Premium o tu propia clave de OpenRouter",
       "quotaExceeded": "Ya usaste las preguntas de este mes en Preguntar",
       "turnedOff": "Preguntar está desactivado en tu configuración"
+    },
+    "libraryImport": {
+      "badGuideLink": "Ese no es un enlace compartido de una guía de Apple Maps."
     }
   },
   "chips": {
@@ -485,5 +490,8 @@
       "found": "Encontrado en {{site}} con Parchment.",
       "tags": "Etiquetas sugeridas:"
     }
+  },
+  "libraryImport": {
+    "note": "Falta {{name}} en el mapa. Un usuario de Parchment lo tiene guardado en este lugar."
   }
 }

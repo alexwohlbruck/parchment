@@ -3,7 +3,8 @@
  *
  * Kept out of the view so each rule can be read — and tested — on its own.
  */
-import type { TFn } from '@/lib/guidance/instructions/instruction-text'
+
+import type { Translate } from '@/lib/i18n/translate.types'
 
 export const TRIP_MODE_COLORS = {
   walking: 'bg-cobalt-500',
@@ -106,7 +107,7 @@ export function entrancePhrase(
       }
     | null
     | undefined,
-  t: TFn,
+  t: Translate,
 ): string {
   if (!entrance) return ''
   const exit = entrance.role === 'exit'

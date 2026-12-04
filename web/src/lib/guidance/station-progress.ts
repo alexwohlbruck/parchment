@@ -18,6 +18,30 @@ export interface StationReading {
   pressure?: number | null
 }
 
+/** Sensor samples older than this, seconds, are no longer the rider's. */
+export const MOTION_FRESH_SEC = 2
+
+/** What the engine last sensed, as far as a station reading needs it. Times are epoch seconds. */
+export interface StationSensors {
+  motionAt: number | null
+  sensorStill: boolean | null
+  stride: number
+  pressure: { t: number; hPa: number } | null
+}
+
+/** A reading at `t` from sensors that may have gone quiet; `steps` are those counted since the last reading. */
+export function sensedReading(sensors: StationSensors | null, t: number, nowMs: number, steps: () => number, defaultStride: number): StationReading {
+  const sensing = sensors?.motionAt != null && t - sensors.motionAt <= MOTION_FRESH_SEC
+  const pressure = sensors?.pressure && t - sensors.pressure.t <= MOTION_FRESH_SEC ? sensors.pressure.hPa : null
+  return {
+    nowMs,
+    steps: sensing ? steps() : null,
+    stride: sensors?.stride ?? defaultStride,
+    still: sensing ? sensors.sensorStill : null,
+    pressure,
+  }
+}
+
 export interface StationProgress {
   key: string
   step: number

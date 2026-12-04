@@ -11,13 +11,13 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
-import { AppRoute } from '@/router'
-import { useLayersStore } from '@/stores/layers.store'
-import { useMapStore } from '@/stores/map.store'
+import { AppRoute } from '@/router/app-route'
+import { useLayersStore } from '@/stores/layers/layers.store'
+import { useMapStore } from '@/stores/map/map.store'
 import { useCanvasesStore } from '@/stores/library/canvases.store'
 import { useCanvasesService } from '@/services/library/canvases.service'
 import { useAppService } from '@/services/app.service'
-import { useUnsavedChanges } from '@/composables/useUnsavedChanges'
+import { useUnsavedChanges } from '@/composables/library/useUnsavedChanges'
 import { useLayerPreview } from '@/composables/map/useLayerPreview'
 import {
   createLayerDraft,
@@ -26,9 +26,9 @@ import {
   validateDraft,
   withGeneratedIds,
   type LayerDraft,
-} from '@/lib/layer-editor/draft'
-import type { ImportCandidate } from '@/lib/layer-editor/import'
-import { candidateToDraft } from '@/lib/layer-editor/import'
+} from '@/lib/layers/editor/draft'
+import type { ImportCandidate } from '@/lib/layers/editor/import'
+import { candidateToDraft } from '@/lib/layers/editor/import'
 import DetailPanelLayout from '@/components/sheet/layouts/DetailPanelLayout.vue'
 import SourceForm from '@/components/library/layers/editor/SourceForm.vue'
 import StyleForm from '@/components/library/layers/editor/StyleForm.vue'
@@ -44,7 +44,8 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { IconPicker } from '@/components/ui/icon-picker'
 import { Spinner } from '@/components/ui/spinner'
 import { LayerType, MapEngine, type Layer } from '@/types/map.types'
-import { newCanvasId, type CanvasStyleLayer } from '@/types/canvas.types'
+import { newCanvasId } from '@/lib/canvas/canvas-body'
+import { type CanvasStyleLayer } from '@/types/canvas.types'
 import { DownloadIcon, EyeIcon, EyeOffIcon } from 'lucide-vue-next'
 
 const props = defineProps<{ id?: string }>()
@@ -113,8 +114,6 @@ watch(existing, load, { immediate: true })
 const isDirty = computed(() => JSON.stringify(draft.value) !== pristine.value)
 const { allowLeave } = useUnsavedChanges(isDirty)
 
-// ── Live preview ─────────────────────────────────────────────────────────────
-
 const previewEnabled = ref(true)
 const hiddenLayerId = computed(() =>
   previewEnabled.value ? existing.value?.configuration?.id : undefined,
@@ -123,8 +122,6 @@ const { error: previewError } = useLayerPreview(draft, {
   enabled: previewEnabled,
   hideLayerId: hiddenLayerId,
 })
-
-// ── Save ─────────────────────────────────────────────────────────────────────
 
 const issues = computed(() => validateDraft(draft.value))
 const saving = ref(false)
@@ -226,8 +223,6 @@ function close() {
   router.push(destination.value)
 }
 
-// ── Import ───────────────────────────────────────────────────────────────────
-
 const importOpen = ref(false)
 
 function applyImport(candidate: ImportCandidate) {
@@ -237,8 +232,6 @@ function applyImport(candidate: ImportCandidate) {
   draft.value = { ...imported, name: draft.value.name || imported.name }
   tab.value = 'style'
 }
-
-// ── Options ──────────────────────────────────────────────────────────────────
 
 function toggleEngine(engine: MapEngine, enabled: boolean) {
   const engines = enabled

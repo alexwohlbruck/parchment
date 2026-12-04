@@ -1,16 +1,17 @@
 // Which vehicle a rider actually boarded: an earlier or later run than
 // planned, or an interchangeable line serving the same stops.
 
-import { distanceMeters } from '@/lib/map/movement-interpolation'
+import type { TransitRouteType } from '@/types/trip.types'
 import type { LngLat } from '@/types/map.types'
 import { stopKey, type RideStop, type TransitStopInput } from './transit-progress'
+import { distanceMeters } from '@/lib/geo/geodesy'
 
 export interface VehicleCandidate {
   tripId: string
   line: string
   color?: string
   textColor?: string
-  routeType?: number
+  routeType?: number | TransitRouteType
   headsign?: string
   departureMs: number
   /** The timetable's departure, where the feed predicts its own. */
@@ -240,7 +241,7 @@ export interface RideSegment {
   lineName?: string
   lineColor?: string | null
   lineTextColor?: string
-  routeType?: number
+  routeType?: number | TransitRouteType
   headsign?: string
   realTimeData?: boolean
   /** Seconds behind the timetable at departure. */
@@ -251,7 +252,7 @@ export interface RideSegment {
 }
 
 /** A departure moved by less than this has not moved. */
-const RETIME_MS = 30_000
+export const RETIME_MS = 30_000
 
 const toMs = (v?: string | Date) => (v ? new Date(v).getTime() : NaN)
 const shifted = (v: string | Date | undefined, deltaMs: number) => (v ? new Date(toMs(v) + deltaMs).toISOString() : undefined)

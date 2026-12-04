@@ -51,8 +51,8 @@ decoupled from app logic. The settings page that surfaces it is the
 only coupling point. To remove the feature entirely:
 
 1. Delete this directory: `web/src/dev/gpx-simulator/`
-2. Delete `web/src/views/settings/pages/Developer.vue`
-3. Remove the `'developer'` entry from `web/src/views/settings/settingsIndex.ts`
+2. Delete `web/src/views/settings/pages/DeveloperPage.vue`
+3. Remove the `'developer'` entry from `web/src/lib/settings/settings-index.ts`
 4. Remove the `DEVELOPER` route + import in `web/src/router/index.ts`
 5. Remove the conditional install in `web/src/main.ts` (search for
    `'@/dev/gpx-simulator'`).
@@ -62,7 +62,7 @@ only coupling point. To remove the feature entirely:
 
 - `gpx-parser.ts` — pure-function parser that extracts `<trkpt>` elements
   and synthesizes per-point speed + heading from successive samples.
-- `simulator-store.ts` — playback state (load / play / pause / seek /
+- `gpx-simulator.ts` — playback state (load / play / pause / seek /
   rate / loop) with a tiny pub-sub. No Vue, no Pinia.
 - `geolocation-override.ts` — installs the `navigator.geolocation`
   proxy. Forwards real GPS through when the simulator is stopped.

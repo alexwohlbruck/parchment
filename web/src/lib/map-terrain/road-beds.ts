@@ -6,8 +6,10 @@
  * leaning and wobbling where its outer lanes run down those slopes. Only ever
  * up: beds side by side then meet at the higher, rather than fight.
  */
-import { mercator, parseLine, parseProfile, type Point } from '@/lib/map-decks/decks'
-import { footprint, type Footprint } from './carve'
+import { mercator } from '@/lib/map-decks/deck-geometry'
+import { parseLine, parseProfile } from '@/lib/map-decks/deck-tile-parse'
+import { type Point } from '@/lib/map-decks/deck.types'
+import { footprint, type Footprint } from './footprint-carve'
 
 /** A bed as served: its centreline, the height along it in metres, and its half width. */
 export type ServedBed = { key: string; points: Point[]; floor: number[]; half: number }

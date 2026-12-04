@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { getPresetFields, matchTags } from '../osm-presets'
-import { CATEGORY_TAGS } from './osm-tags'
+import { getPresetFields, matchTags } from '../osm/osm-presets'
+import { CATEGORY_TAGS } from './business-tags'
 import { businessPresetIds, checkClaims, isOsmHours, presetFieldSpecs } from './preset-schema'
 
 test('every schema.org type maps to a preset the schema has', () => {

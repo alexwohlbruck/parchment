@@ -9,6 +9,9 @@ import { Label } from '@/components/ui/label'
 import { Spinner } from '@/components/ui/spinner'
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import ScopePicker from '@/components/auth/ScopePicker.vue'
+import { Switch } from '@/components/ui/switch'
+import { useAuthService } from '@/services/auth/auth.service'
+import { PermissionId } from '@/types/auth.types'
 import { useClipboard } from '@/composables/useClipboard'
 import { toast } from '@/lib/toast'
 import { createAccessToken } from '@/services/auth/access-token.service'
@@ -25,6 +28,8 @@ const emit = defineEmits<{ created: [token: CreatedAccessToken] }>()
 
 const { t } = useI18n()
 const { copy, copied } = useClipboard()
+const authService = useAuthService()
+const canMakeUnlimited = computed(() => authService.hasPermission(PermissionId.ACCESS_TOKENS_UNLIMITED))
 
 const NEVER = 'never'
 const DEFAULT_SCOPES = TOKEN_SCOPES.filter(scope => scope.endsWith(':read'))
@@ -33,6 +38,7 @@ const lifetimeOptions = [...PERSONAL_TOKEN_DAYS.map(String), NEVER]
 const name = ref('')
 const scopes = ref<TokenScope[]>([...DEFAULT_SCOPES])
 const lifetime = ref('90')
+const unlimited = ref(false)
 const submitting = ref(false)
 const created = ref<CreatedAccessToken | null>(null)
 
@@ -43,6 +49,7 @@ watch(open, isOpen => {
   name.value = ''
   scopes.value = [...DEFAULT_SCOPES]
   lifetime.value = '90'
+  unlimited.value = false
   created.value = null
 })
 
@@ -54,6 +61,7 @@ async function submit() {
       name: name.value.trim(),
       scopes: scopes.value,
       expiresInDays: (lifetime.value === NEVER ? null : Number(lifetime.value)) as PersonalTokenLifetime,
+      ...(unlimited.value && { unlimited: true }),
     })
     emit('created', created.value)
   } catch (error) {
@@ -123,6 +131,11 @@ async function submit() {
               </SelectGroup>
             </SelectContent>
           </Select>
+        </div>
+
+        <div v-if="canMakeUnlimited" class="flex items-center justify-between gap-2">
+          <Label for="token-unlimited">{{ t('settings.auth.tokens.dialog.unlimited') }}</Label>
+          <Switch id="token-unlimited" v-model="unlimited" />
         </div>
 
         <div class="flex justify-end">

@@ -1,7 +1,8 @@
 import { useSessionStorage } from '@vueuse/core'
-import router, { AppRoute } from '@/router'
+import router from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { authorizeUrl, codeChallenge, randomToken } from '@/lib/ask/openrouter-pkce'
-import { useIntegrationService } from '@/services/integration.service'
+import { useIntegrationService } from '@/services/integrations/integrations.service'
 import { useAskStore } from '@/stores/ask.store'
 import {
   IntegrationCapabilityId,

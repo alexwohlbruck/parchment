@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mercator } from '@/lib/map-decks/decks'
+import { mercator } from '@/lib/map-decks/deck-geometry'
 import { grownOutline, standsOnGround, venueOutlines } from './venue-outline'
 
 const piece = (venue: number, ring: number[][]) => ({ properties: { venue }, geometry: { type: 'Polygon', coordinates: [ring] } })

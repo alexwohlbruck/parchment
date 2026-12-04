@@ -5,7 +5,7 @@ import ManeuverIcon from '@/components/directions/ManeuverIcon.vue'
 import { maneuverKind } from '@/lib/directions/maneuver'
 import { stepText } from '@/lib/guidance/instructions/instruction-text'
 import { useDistanceLabel } from '@/composables/guidance/useDistanceLabel'
-import { useRoutePreviewStore } from '@/stores/route-preview.store'
+import { useRoutePreviewStore } from '@/stores/guidance/route-preview.store'
 
 const props = defineProps<{ metric: boolean }>()
 const { t } = useI18n()

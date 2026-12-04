@@ -8,7 +8,8 @@
  *     Headsign     12, 25 min  📶
  */
 import { computed, markRaw, onBeforeUnmount, onUnmounted, watch } from 'vue'
-import { setPlaceTransitLines, usePlaceTransferLines, type StationLine } from '@/composables/transit/usePlaceTransitLines'
+import { setPlaceTransitLines, usePlaceTransferLines } from '@/composables/transit/usePlaceTransitLines'
+import type { StationLine } from '@/lib/transit/station-lines'
 import { useTransitAlerts } from '@/composables/transit/useTransitAlerts'
 import { alertStopSkips, filterSkippedDepartures } from '@/lib/transit/alert-service-overrides'
 import { usePortolanTransitService } from '@/services/layers/features/portolan/portolan-transit.service'
@@ -18,26 +19,26 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { ChevronRightIcon } from 'lucide-vue-next'
 import RealtimeIndicator from '@/components/transit/departures/RealtimeIndicator.vue'
 import RouteBullet from '@/components/transit/bullets/RouteBullet.vue'
-import { bulletFor, ensureBulletsAt } from '@/services/layers/features/portolan/portolan-bullets'
+import { bulletFor, ensureBulletsAt } from '@/services/transit/portolan/portolan-bullets.service'
 import {
   ensureStopIndexAt,
   osmForStop,
-} from '@/services/layers/features/portolan/portolan-stops'
+} from '@/services/transit/portolan/portolan-stops.service'
 import { usePlaceTabs } from '@/composables/place/usePlaceTabs'
 import { useTransitClock } from '@/composables/transit/useTransitClock'
 import {
   groupDepartures,
   formatCountdown,
   type BoardDeparture,
-  type DirectionGroup,
   type RouteGroup,
 } from '@/lib/transit/transit-departures'
-import { formatDepartureTime, getRouteBulletLabel } from '@/lib/transit/transit'
+import { getRouteBulletLabel } from '@/lib/transit/route-type'
 import StationTransfers from '@/components/transit/departures/StationTransfers.vue'
-import StopDeparturesPage from '@/components/transit/departures/StopDeparturesPage.vue'
+import StopDeparturesTab from '@/components/transit/departures/StopDeparturesTab.vue'
 import { useRouter } from 'vue-router'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { useOpenDeparture } from '@/composables/transit/useOpenDeparture'
+import { getStationRoute } from '@/lib/place/place-route'
 
 /** Past this, a countdown stops being easier to read than a clock time. */
 
@@ -237,20 +238,8 @@ function openTransferStation(station: {
   // and it is the only way to tell three stations called "Chambers St" apart —
   // a name search ranks by importance and picked the A/C/E one 428m from the
   // J/Z platform the rider was standing on.
-  const [type, id] = (station.osm ?? '').split('/')
-  if (type && id) {
-    router.push({ name: AppRoute.PLACE, params: { type, id }, query: { complex: '1' } })
-    return
-  }
-
-  // Otherwise the name and the point, which resolves to the same node wherever
-  // the name is unambiguous.
-  if (station.lat == null || station.lng == null) return
-  router.push({
-    name: AppRoute.PLACE_LOCATION,
-    params: { name: station.name, lat: String(station.lat), lng: String(station.lng) },
-    query: { complex: '1' },
-  })
+  const to = getStationRoute(station)
+  if (to) router.push(to)
 }
 
 const routeGroups = computed(() =>
@@ -273,13 +262,6 @@ function formatCountdownShort(dep: BoardDeparture): string {
   return formatCountdown(dep, currentTime.value)
 }
 
-function directionCountdowns(dir: DirectionGroup): string {
-  return dir.departures
-    .map(d => formatCountdownShort(d))
-    .filter(Boolean)
-    .join(', ')
-}
-
 const agencyName = computed(() => {
   const first = departures.value[0]
   return first?.agency?.name || null
@@ -293,7 +275,7 @@ watch(
       register({
         id: TAB_ID,
         label: t('place.transit.departures'),
-        component: markRaw(StopDeparturesPage),
+        component: markRaw(StopDeparturesTab),
         props: { transitInfo: transitInfo.value, widgetParams: props.widgetParams },
         order: 10,
       })

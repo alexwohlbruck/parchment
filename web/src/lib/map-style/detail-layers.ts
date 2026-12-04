@@ -15,19 +15,13 @@
  * Their colours are declared here for the same reason — the token files are
  * generated too.
  */
-import type { FlavorId } from './build'
+import type { FlavorId } from './tokens'
 import { SDF_BUFFER } from './sdf.mjs'
-import { POINT_SOURCE_MAXZOOM } from '../map/point-source'
+import { POINT_SOURCE_MAXZOOM } from '@/lib/map/style/point-source'
 
 /**
- * One source for every detail overlay a client reads at z≤16.
- *
- * These used to be five separate vector sources, which meant five tile
- * requests for every tile of ground — and a map view is thirty to sixty tiles
- * *per source*. Barrelman serves them as a single bundle (`/tiles/detail`),
- * each still arriving as its own layer under its own name, so only the
- * `source` changed here. Measured against the deployment, a six-tile viewport
- * over Manhattan went from 18 requests to 6, and from 2.04 s to 1.14 s warm.
+ * One source for every detail overlay a client reads at z≤16: Barrelman serves
+ * them as a single bundle (`/tiles/detail`), each under its own layer name.
  */
 export const DETAIL_SOURCE = 'detail'
 
@@ -64,7 +58,7 @@ export const FURNITURE_SOURCE = 'furniture'
  * 3D landmark placements: a point per landmark, carrying its model and the
  * buildings it replaces. Its own source rather than a bundle member, because
  * it is not Martin — Barrelman builds these tiles itself — and because it may
- * one day be served from somewhere else entirely. See `map-objects/landmarks.ts`.
+ * one day be served from somewhere else entirely. See `map-objects/landmarks/landmarks.ts`.
  */
 export const LANDMARK_SOURCE = 'landmarks'
 /** Barrelman's path under /tiles, and the tile's layer name. */
@@ -99,6 +93,9 @@ export const GOLF_PIN_SOURCE = 'golf-pins'
 export const BRIDGE_DECK_TILES = 'bridge_decks'
 /** The cut down to each tunnel portal, solved by barrelman; read by the tunnel layer, not styled. */
 export const TUNNEL_CUT_TILES = 'tunnel_cuts'
+/** Campus names; see `campus-labels.ts`. */
+export const CAMPUS_TILES = 'campus_labels'
+export const CAMPUS_AREA_TILES = 'campus_areas'
 
 export const PARKING_LAYER = 'Parking'
 export const PARKING_CASING_LAYER = 'Parking outline'
@@ -229,7 +226,7 @@ const SURFACE_ONLY = [
 ] as any
 
 /** The source-layers whose `id` property, an OSM ref, MapLibre takes as the feature id, so a landmark can mark what it replaces by ref. */
-export const PROMOTED_REFS = { [BUILDING_3D_TILES]: 'id', [COASTER_TRACK_TILES]: 'id' }
+export const PROMOTED_REFS = { [BUILDING_3D_TILES]: 'id', [COASTER_TRACK_TILES]: 'id', [CAMPUS_TILES]: 'poi_id' }
 
 export function detailSources(tileUrl: (source: string) => string) {
   return {

@@ -2,7 +2,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppService } from '@/services/app.service'
 import { useCollectionsService } from '@/services/library/collections.service'
-import { useIdentityStore } from '@/stores/identity.store'
+import { useIdentityStore } from '@/stores/identity/identity.store'
 import type { Collection, CollectionScheme } from '@/types/library.types'
 
 /** Confirm, then move a collection to the other scheme. */

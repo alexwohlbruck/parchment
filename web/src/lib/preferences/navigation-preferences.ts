@@ -1,6 +1,5 @@
-import type { RoutingPreferences, SortPreference, TripModeToken } from '@/types/multimodal.types'
-import { TRIP_MODE_TOKENS } from '@/types/multimodal.types'
-import type { NavigationPreferences } from '@server/types/navigation-preferences.types'
+import type { RoutingPreferences, SortPreference, TripModeToken } from '@/types/trip.types'
+import { TRIP_MODE_TOKENS } from '@/types/trip.types'
 import { SORT_PREFERENCES } from '@server/types/navigation-preferences.types'
 import { DEFAULT_GUIDANCE_PREFERENCES, type GuidancePreferences } from '@/lib/guidance/guidance-preferences'
 

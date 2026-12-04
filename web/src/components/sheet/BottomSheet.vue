@@ -1,98 +1,20 @@
 <script setup lang="ts">
 /**
- * ============================================================================
- * SHEET LAYOUT CONTRACT
- * ============================================================================
- *
- * Every sheet is made of the same three regions. All of them are optional, and
- * a view opts into each one where it needs it:
- *
- *   ┌──────────────────────────────┐
- *   │ chrome (drag handle, actions)│  owned by this component, floats over all
- *   ├──────────────────────────────┤
- *   │ STICKY HEADER   <SheetHeader>│  pins to the top; sizes the peek detent
- *   ├──────────────────────────────┤
- *   │                              │
- *   │ SCROLLABLE CONTENT   default │  the one and only scroll surface
- *   │  (may contain horizontally   │
- *   │   scrolling rows)            │
- *   ├──────────────────────────────┤
- *   │ PINNED FOOTER   <SheetFooter>│  rides the sheet's visible bottom edge
- *   └──────────────────────────────┘
- *
- * ── The one-scroll-surface rule ─────────────────────────────────────────────
- *
- * The sheet owns exactly one vertical scroll surface: the element below tagged
- * `data-sheet-scroll`. A view rendered inside a sheet must NOT create its own
- * (`h-full` + `flex-1 overflow-y-auto` is the shape to look out for). Nested
- * scrollers fight the drag gesture on touch: the inner one swallows the
- * upward pan, so the sheet can neither be expanded from inside its content nor
- * dragged back down once you've scrolled, and the sheet's own at-top detection
- * (which gates `data-vaul-no-drag` and the touchmove guard) is reading the
- * wrong element.
- *
- * So a hosted view is a plain, unbounded column that grows as tall as its
- * content — normally `<PanelLayout>`, which is `min-h-full` (fill a short
- * sheet) and never `h-full` (which would cap it at one viewport and unstick
- * sticky children once content scrolled past).
- *
- * Views that need the scrolling element itself — to save/restore a position,
- * or to drive infinite scroll — resolve it with `findScrollAncestor()` from
- * `@/lib/scroll` rather than assuming a particular ancestor. Horizontally
- * scrolling rows (photo galleries, chip rows) are fine anywhere inside: they
- * only take over the x axis, so vertical pans still reach the sheet.
- *
- * A small vertical scroller that is a *control* rather than a surface — the
- * dial in `<TimePicker>` — is the one exception. It is bounded, it stops the
- * sheet reading it as a drag with `data-vaul-no-drag`, and the touchmove
- * guard below stands down while it still has somewhere to scroll.
- *
- * ── How the drag and the scroll cooperate ───────────────────────────────────
- *
- * Below the top detent the surface is `overflow-hidden` with `touch-action:
- * none`, so every vertical pan is a sheet drag. At the top detent it becomes
- * scrollable, and two guards hand the gesture back: `data-vaul-no-drag` once
- * scrolled off the top (Vaul stops treating pans as drags), and a touchmove
- * guard that swallows the overscroll at `scrollTop === 0` so a downward pull
- * collapses the sheet instead of rubber-banding the page. That guard cancels
- * the gesture for everything under it, so it defers to a nested scroller that
- * still has room — otherwise such a control only pans one way.
- *
- * ── Why the footer has to be portaled ───────────────────────────────────────
- *
- * A snap-point sheet is a full-viewport-tall panel translated down by the
- * detent, so only its top `activeSnapPoint` pixels are on screen and its own
- * bottom edge sits far below the fold. The sheet's visible bottom edge is
- * therefore the *viewport* bottom, which nothing in the content flow can
- * reach — `position: sticky; bottom: 0` sticks to the off-screen edge. So this
- * component keeps a thin layer sized to `--sheet-visible-height` and pins the
- * footer to the bottom of that; `<SheetFooter>` teleports into it. The layer
- * holds only the footer, so the per-frame resize during a drag never touches
- * the content's layout. (A `fit-content` sheet is sized to its content and
- * genuinely sits on the viewport bottom, so its footer stays in flow.)
- *
- * The peek detent belongs to the peek content alone: a collapsed sheet shows
- * exactly that, with the footer parked below the fold. The footer slides up as
- * the sheet is dragged open and is fully in once there is its own height to
- * spare above the peek. The scroll surface reserves `--sheet-footer-height` of
- * bottom padding so the last row can still be scrolled clear of it.
- *
- * ── CSS custom properties published to hosted views ─────────────────────────
- *
- *   --sheet-sticky-top      where a sticky header docks (below the chrome bar)
- *   --sheet-visible-height  how much of the sheet is currently on screen
- *   --sheet-footer-height   height of the pinned footer, 0 when there is none
- *   --sheet-footer-space    how much of that footer has been revealed
- *
- * `--keyboard-inset-height` (from `useVirtualKeyboard`, published app-wide) is
- * respected too: the scroll surface reserves that much extra room at the end
- * and the footer rides above the keyboard rather than under it.
+ * The sheet owns the one vertical scroll surface (`data-sheet-scroll`); hosted
+ * views must not create their own. Full layout contract: parchment-docs, "Sheet layout".
  */
+import { rectToBounds } from '@/lib/sheet/rect-to-bounds'
+import { translateYOf } from '@/lib/sheet/close-transform'
+import {
+  SHEET_CHROME_BAR,
+  SHEET_CHROME_BAR_CLAIM,
+  SHEET_FOOTER,
+  SHEET_PEEK_REGISTER,
+} from '@/lib/sheet/sheet-context'
 import type { HTMLAttributes } from 'vue'
 import {
   resolveSnapPoints,
   snapPointToPixels as toPixels,
-  type SnapPoint as ResolvedSnapPoint,
 } from '@/components/sheet/snap-points'
 import {
   ref,
@@ -111,10 +33,11 @@ import {
   useElementSize,
   useEventListener,
 } from '@vueuse/core'
-import { useObstructingComponent } from '@/composables/sheet/useObstructingComponent'
+import {
+  useObstructingComponent,
+} from '@/composables/sheet/useObstructingComponent'
 import { type ManualBounds } from '@/stores/app.store'
 import { useHotkeys } from '@/composables/useHotkeys'
-import { useDrawerCoordination } from '@/composables/sheet/useDrawerCoordination'
 import {
   DrawerRoot,
   DrawerContent,
@@ -125,10 +48,12 @@ import {
 } from '@alexwohlbruck/vaul-vue'
 import { Button } from '@/components/ui/button'
 import { X } from 'lucide-vue-next'
-import { handleVaulRelease } from '@/lib/vaul-chrome-workaround'
-import { useMapToolsStore } from '@/stores/map-tools.store'
+import { handleVaulRelease } from '@/components/sheet/vaul-chrome-workaround'
+import { useMapToolsStore } from '@/stores/map/map-tools.store'
 import { useThemeStore } from '@/stores/theme.store'
 import { useSheetStackStore } from '@/stores/sheet-stack.store'
+import { TAP_SLOP_PX } from '@/lib/pointer'
+import { SHEET_EASING_CSS } from '@/lib/sheet/motion'
 
 const props = withDefaults(
   defineProps<{
@@ -222,7 +147,6 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   (e: 'update:open', open: boolean): void
-  (e: 'snapPointChange', snapPoint: string): void
   (e: 'update:activeSnapPoint', snapPoint: number | string | null): void
   (e: 'update:activeSnapPointIndex', index: number): void
 }>()
@@ -232,7 +156,6 @@ const drawerContentRef = ref<InstanceType<typeof DrawerContent> | null>(null)
 const scrollContainer = ref<HTMLElement | null>(null)
 const headerRef = ref<HTMLElement | null>(null)
 
-// ==================== PINNED FOOTER ====================
 //
 // `<SheetFooter>` teleports into `footerHost`. It also registers itself, so we
 // know whether a footer exists before it has painted — the empty host must not
@@ -241,7 +164,7 @@ const headerRef = ref<HTMLElement | null>(null)
 const footerHost = ref<HTMLElement | null>(null)
 const footerCount = ref(0)
 const hasFooter = computed(() => footerCount.value > 0)
-provide('sheetFooter', {
+provide(SHEET_FOOTER, {
   target: footerHost,
   register: () => (footerCount.value += 1),
   unregister: () => (footerCount.value -= 1),
@@ -265,8 +188,8 @@ const chromeBarClaims = ref(0)
 const showChromeBar = computed(
   () => chromeBarEnabled.value || chromeBarClaims.value > 0,
 )
-provide('sheetChromeBar', chromeBarEnabled)
-provide('sheetChromeBarClaim', {
+provide(SHEET_CHROME_BAR, chromeBarEnabled)
+provide(SHEET_CHROME_BAR_CLAIM, {
   acquire: () => (chromeBarClaims.value += 1),
   release: () => (chromeBarClaims.value -= 1),
 })
@@ -274,12 +197,10 @@ const activeSnapPoint = ref<number | string | null>(
   props.activeSnapPoint ?? null,
 )
 const { width: windowWidth, height: windowHeight } = useWindowSize()
-const { registerDismissing, unregisterDismissing, isDismissing } =
-  useDrawerCoordination()
+const sheetStack = useSheetStackStore()
+const { registerDismissing, unregisterDismissing, isDismissing } = sheetStack
 const drawerId =
   props.parentId || `drawer-${Math.random().toString(36).substr(2, 9)}`
-
-// ==================== HELPERS ====================
 
 type SnapPoint = number | string
 
@@ -287,7 +208,6 @@ type SnapPoint = number | string
 const snapPointToPixels = (point: SnapPoint) =>
   toPixels(point, windowHeight.value)
 
-// ==================== OBSTRUCTING BOUNDS ====================
 //
 // Three-phase bounds tracking driven by Vaul's lifecycle events:
 //   - Idle (no drag, no transition in flight) → publish the TARGET bounds
@@ -324,7 +244,7 @@ function getElementBounds(): ManualBounds | null {
   if (!raw || typeof raw.getBoundingClientRect !== 'function') return null
   const r = raw.getBoundingClientRect()
   if (r.width <= 0 || r.height <= 0) return null
-  return { x: r.left, y: r.top, width: r.width, height: r.height }
+  return rectToBounds(r)
 }
 
 function snapPointBounds(point: SnapPoint | null): ManualBounds | null {
@@ -406,8 +326,6 @@ function stopLiveTracking() {
   liveBounds.value = null
 }
 
-// ---- Vaul event wiring ----
-
 // Vaul fires @drag repeatedly during a user drag. We keep the rAF warm on
 // every call (idempotent — startLiveTracking won't schedule a second loop
 // if one is already running) so the first drag frame after a programmatic
@@ -485,7 +403,6 @@ function onPointerEnd() {
 
 // A drag that ends over a control must not press it. Keyboard clicks
 // (detail 0) carry no pointer position and always go through.
-const TAP_SLOP_PX = 10
 let pressStart: { x: number; y: number } | null = null
 useEventListener(
   sheet,
@@ -528,7 +445,6 @@ const chromeFade = computed(() =>
   Math.min(Math.max(scrollY.value, 0) / CHROME_HEIGHT, 1),
 )
 
-// ==================== SAFE AREA HANDLING ====================
 // Use refs that only increase to prevent brief resets during init (common in mobile WebViews)
 const { top: safeAreaTop, bottom: safeAreaBottom } = useScreenSafeArea()
 const safeAreaInsetTop = ref(0)
@@ -549,7 +465,6 @@ watch(
   { immediate: true },
 )
 
-// ==================== DYNAMIC PEEK ====================
 //
 // A hosted view marks the bottom of its peek region via `useSheetPeek()`,
 // which calls this registration with the element ref. We measure from the
@@ -570,7 +485,7 @@ const lift = computed(() =>
 
 const peekEl = ref<HTMLElement | null>(null)
 let peekOwner: symbol | null = null
-provide('sheetPeekRegister', (owner: symbol, el: HTMLElement | null) => {
+provide(SHEET_PEEK_REGISTER, (owner: symbol, el: HTMLElement | null) => {
   if (el) {
     peekOwner = owner
     peekEl.value = el
@@ -643,7 +558,6 @@ watch(
   { flush: 'post', immediate: true },
 )
 
-// ==================== SNAP POINTS ====================
 // Flow: userSnapPoints → snapPoints (with safe area adjustments) → vaul
 
 // The values the parent reasons about (static). The dynamic peek substitutes
@@ -690,8 +604,6 @@ const floatingCardHeight = computed(() => {
   return top == null ? 0 : snapPointToPixels(top) - lift.value
 })
 
-// ==================== SNAP POINT STATE ====================
-
 // Track which index we're at (persists across snapPoints array changes)
 const snapIndex = ref(props.defaultSnapPointIndex ?? 0)
 
@@ -730,7 +642,6 @@ const footerSpace = computed(() => {
   return Math.max(0, visibleHeight.value - peekPx)
 })
 
-// ==================== NESTING ====================
 //
 // A stacked sheet pushes every sheet beneath it back: each one narrows and
 // slides so that a sliver of it peeks out above the front sheet's top edge,
@@ -740,9 +651,7 @@ const footerSpace = computed(() => {
 
 const NESTED_INSET = 16
 const NESTED_PEEK = 10
-const NESTED_EASE = 'cubic-bezier(0.32, 0.72, 0, 1)'
 
-const sheetStack = useSheetStackStore()
 watch(
   () => props.open,
   open => {
@@ -768,7 +677,8 @@ const isFront = computed(
 )
 
 // Where the sheet's top edge rests, read from its detent rather than its rect,
-// which a recessed sheet's own transform would skew.
+// which a recessed sheet's own transform would skew. Sheets behind follow this,
+// not the finger, so they hold still while the front sheet is dragged.
 const { height: sheetHeight } = useElementSize(sheet, undefined, {
   box: 'border-box',
 })
@@ -779,36 +689,29 @@ const settledTop = computed(() => {
 })
 
 watch(
-  [isFront, settledTop, isDragging, liveBounds],
+  [isFront, settledTop],
   () => {
     if (!isFront.value) return sheetStack.clearEdge(drawerId)
-    const dragging = isDragging.value && !!liveBounds.value
-    sheetStack.setEdge(drawerId, {
-      top: dragging ? liveBounds.value!.y : settledTop.value,
-      dragging,
-    })
+    sheetStack.setEdge(drawerId, settledTop.value)
   },
   { immediate: true },
 )
 
 const recessStyle = computed(() => {
   const level = depth.value
-  const edge = level ? sheetStack.frontEdge() : undefined
+  const frontTop = level ? sheetStack.frontEdge() : undefined
   const width = windowWidth.value || 1
   const scale = Math.max(0, width - NESTED_INSET * 2 * level) / width
-  const shift = edge ? edge.top - NESTED_PEEK * level - settledTop.value : 0
+  const shift =
+    frontTop == null ? 0 : frontTop - NESTED_PEEK * level - settledTop.value
   return {
     zIndex: 40 + props.zIndexOffset,
     transformOrigin: `50% ${settledTop.value}px`,
     scale: String(scale),
     translate: `0 ${shift}px`,
-    transition: edge?.dragging
-      ? 'none'
-      : `scale 0.5s ${NESTED_EASE}, translate 0.5s ${NESTED_EASE}`,
+    transition: `scale 0.5s ${SHEET_EASING_CSS}, translate 0.5s ${SHEET_EASING_CSS}`,
   }
 })
-
-// ==================== SNAP POINT SYNCING ====================
 
 // When user drags to a new snap point, update our tracked index
 watch(activeSnapPoint, val => {
@@ -864,7 +767,6 @@ function handleOpenChange(open: boolean) {
 }
 
 function onSnapPointChange(point: SnapPoint | null) {
-  // activeSnapPoint.value = point as number
   emit('update:activeSnapPoint', point)
   emit(
     'update:activeSnapPointIndex',
@@ -928,27 +830,16 @@ watch(
         const computedStyle = window.getComputedStyle(drawer)
         const transform = computedStyle.transform
 
-        // Extract the Y translation from the matrix
-        const match = transform.match(/matrix.*\((.+)\)/)
-        if (match) {
-          const values = match[1].split(', ')
-          // For matrix3d, Y is at index 13; for matrix, Y is at index 5
-          const yValue = transform.startsWith('matrix3d')
-            ? parseFloat(values[13])
-            : parseFloat(values[5])
-
-          if (!isNaN(yValue)) {
-            // Set CSS custom property for the close animation starting position
-            drawer.style.setProperty('--close-from-position', `${yValue}px`)
-          }
+        const yValue = translateYOf(transform)
+        if (yValue !== null) {
+          // Set CSS custom property for the close animation starting position
+          drawer.style.setProperty('--close-from-position', `${yValue}px`)
         }
       }
     }
   },
   { flush: 'sync' }, // Use sync to run before DOM updates
 )
-
-// ==================== TOUCH SCROLL HANDLING ====================
 
 let lastTouchY = 0
 let isScrollingUp = false

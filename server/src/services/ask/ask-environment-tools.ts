@@ -1,6 +1,6 @@
 import { bbox, booleanPointInPolygon, centroid, circle, distance, point } from '@turf/turf'
 import type { Feature, MultiPolygon, Polygon } from 'geojson'
-import { getFireHotspots, getFirePerimeters, getSmokePlumes, isFirmsConfigured } from '../wildfire.service'
+import { getFireHotspots, getFirePerimeters, getSmokePlumes, isFirmsConfigured } from '../environment/wildfire.service'
 import { distanceText } from '../../lib/ask/distance-text'
 import { cached, centre, clamp, pointSchema, type AskTool, type PointArg } from './ask-tool-base'
 

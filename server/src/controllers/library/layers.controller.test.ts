@@ -57,7 +57,7 @@ const upsertDefaultUserState = mock(
 const deleteDefaultUserState = mock(
   async (_userId: string, _templateId: string, _type: string) => undefined,
 )
-mock.module('../../services/layers.service', () => ({
+mock.module('../../services/library/layers.service', () => ({
   getLayers,
   createLayer,
   updateLayer,

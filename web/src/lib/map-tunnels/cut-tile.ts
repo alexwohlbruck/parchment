@@ -4,7 +4,7 @@
  * kilobytes, and parsing it here keeps it out of the map's tile worker, where
  * it would wait behind the view's heavy detail tiles.
  */
-import { parseCut, type ServedCut } from './tunnels'
+import { parseCut, type ServedCut } from './portal-mesh'
 import { parseBed, type ServedBed } from '@/lib/map-terrain/road-beds'
 
 type Properties = Record<string, string | number | boolean>

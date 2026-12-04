@@ -1,0 +1,20 @@
+const TILE_COORD_RE = /^\d{1,10}$/
+const SOURCE_NAME_RE = /^[a-z0-9_-]{1,64}$/i
+
+export const isTileCoord = (...values: string[]) => values.every((v) => TILE_COORD_RE.test(v))
+export const isSourceName = (...values: string[]) => values.every((v) => SOURCE_NAME_RE.test(v))
+
+/** A Photorealistic 3D Tiles path: the root tileset, or a tileset or glTF under a dataset. */
+export const isGoogle3dPath = (path: string) =>
+  /^(root\.json|datasets\/[\w-]+\/files\/[\w.-]+\.(json|glb))$/.test(path)
+
+/** A landmark model file: a slug, its 12-digit content hash, `.glb`. */
+export const isLandmarkModelFile = (file: string) =>
+  /^[a-z0-9]+(-[a-z0-9]+)*\.[0-9a-f]{12}\.glb$/.test(file)
+
+/** A precomputed bridge mesh, named by its sha256. */
+export const isBridgeModelFile = (file: string) => /^[0-9a-f]{64}\.brm$/.test(file)
+
+/** Only pyramid content (`.json`, `.mvt`), and never a path escape. */
+export const isPortolanPath = (path: string) =>
+  !path.includes('..') && /^[\w\-.~/]+\.(json|mvt)$/.test(path)

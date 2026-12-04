@@ -11,9 +11,9 @@
 import { describe, test, expect, beforeEach } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import { useIntegrationsStore } from '@/stores/integrations.store'
-import { clearAllIntegrationHealth } from '@/lib/integration-health'
-import { IntegrationId, IntegrationCapabilityId, IntegrationScope } from '@server/types/integration.types'
-import type { IntegrationRecord } from '@server/types/integration.types'
+import { clearAllIntegrationHealth } from '@/lib/integrations/integration-health'
+import { IntegrationId, IntegrationCapabilityId, IntegrationScope } from '@/types/integrations.types'
+import type { IntegrationRecord } from '@/types/integrations.types'
 
 function makeRecord(overrides: Partial<IntegrationRecord> = {}): IntegrationRecord {
   return {
@@ -28,7 +28,7 @@ function makeRecord(overrides: Partial<IntegrationRecord> = {}): IntegrationReco
   } as IntegrationRecord
 }
 
-function makeDef(overrides: Partial<import('@server/types/integration.types').IntegrationDefinition> = {}) {
+function makeDef(overrides: Partial<import('@/types/integrations.types').IntegrationDefinition> = {}) {
   return {
     id: 'test' as IntegrationId,
     name: 'Test',
@@ -40,7 +40,7 @@ function makeDef(overrides: Partial<import('@server/types/integration.types').In
     configSchema: 'apiKeySchema',
     scope: [IntegrationScope.SYSTEM],
     ...overrides,
-  } as import('@server/types/integration.types').IntegrationDefinition
+  } as import('@/types/integrations.types').IntegrationDefinition
 }
 
 describe('useIntegrationsStore', () => {

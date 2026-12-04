@@ -1,6 +1,6 @@
 import type { BookingKind } from '@/lib/place/place-booking'
-import { addDays, localDay } from '@/lib/offline/expiry'
-import type { StayMoney, StayOffer } from '@server/types/integration.types'
+import { addDays, localDay } from '@/lib/offline/keep-until'
+import type { StayMoney, StayOffer } from '@/types/integrations.types'
 
 /** Who is going and when. A stay lasts `nights`; a table ignores it. */
 export interface BookingPlan {

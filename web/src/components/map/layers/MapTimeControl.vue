@@ -7,7 +7,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RadioIcon } from 'lucide-vue-next'
 import { Slider } from '@/components/ui/slider'
-import { useMapTimeStore } from '@/stores/map-time.store'
+import { useMapTimeStore } from '@/stores/map/map-time.store'
 
 const store = useMapTimeStore()
 const { t, locale } = useI18n()

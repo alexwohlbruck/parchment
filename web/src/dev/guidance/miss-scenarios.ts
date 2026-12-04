@@ -3,6 +3,7 @@
 import { shiftSegmentTimes, type RebookableSegment } from '@/lib/directions/trip-rebooking'
 import type { TripOption } from '@/types/directions.types'
 import { OTHER_LINE_COLORS, otherLineName } from './vehicle-scenarios'
+import { plainClone } from '@/lib/clone'
 
 export type MissScenario = 'next-run' | 'better-line' | 'no-next-run'
 
@@ -13,7 +14,7 @@ const toMs = (v: string | Date) => new Date(v).getTime()
 
 /** The rest of the plan from the missed ride on, its first ride leaving at `departureMs`, optionally on another line. */
 function runAt(remaining: Segment[], departureMs: number, otherLine: boolean, id: string): TripOption {
-  const segments = remaining.map(s => JSON.parse(JSON.stringify(s)) as Segment)
+  const segments = remaining.map(s => plainClone(s) as Segment)
   const delta = departureMs - toMs(segments[0].startTime)
   segments.forEach(s => shiftSegmentTimes(s as unknown as RebookableSegment, delta))
   const first = segments[0]

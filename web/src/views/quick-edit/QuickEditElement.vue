@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ResponseError } from '@/lib/network-errors'
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -11,7 +12,7 @@ import {
   InfoIcon,
   TriangleAlertIcon,
 } from 'lucide-vue-next'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { useQuickEditService } from '@/services/quick-edit.service'
 import { usePlaceService } from '@/services/place/place.service'
 import { useMapService } from '@/services/map/map.service'
@@ -25,9 +26,11 @@ import QuickEditMarker from '@/components/quick-edit/QuickEditMarker.vue'
 import PresetIcon from '@/components/quick-edit/PresetIcon.vue'
 import PresetPicker from '@/components/quick-edit/PresetPicker.vue'
 import QuickEditForm from '@/components/quick-edit/QuickEditForm.vue'
+import ClosedForm from '@/components/quick-edit/ClosedForm.vue'
 import BrandLogo from '@/components/quick-edit/BrandLogo.vue'
 import { whenMapReady } from '@/composables/map/whenMapReady'
 import { retagForPreset } from '@/lib/quick-edit/preset-tags'
+import { isBusiness, markClosed } from '@/lib/quick-edit/lifecycle'
 import type {
   BrandChoice,
   EditablePreset,
@@ -67,6 +70,22 @@ const osmServerUrl = ref<string | null>(null)
 const brandLogo = ref<string | null>(null)
 const markerAt = ref<LngLat | null>(null)
 const choosingType = ref(false)
+const markingClosed = ref(false)
+
+const canClose = computed(() => isBusiness(tags))
+const closedTags = computed(() =>
+  markClosed(tags, new Date().toLocaleDateString('sv-SE')),
+)
+
+function toggleTypePicker() {
+  choosingType.value = !choosingType.value
+  markingClosed.value = false
+}
+
+function toggleClosed() {
+  markingClosed.value = !markingClosed.value
+  choosingType.value = false
+}
 
 const osmConnected = computed(() =>
   Boolean(
@@ -116,7 +135,8 @@ onMounted(async () => {
         placeMarker()
       })
     }
-  } catch (error: any) {
+  } catch (caught) {
+    const error = caught as ResponseError
     const status = error.response?.status
     if ((status === 404 || status === 410) && typeof route.query.place === 'string') {
       await addInstead(route.query.place)
@@ -228,14 +248,26 @@ function announceSubmitted(changesetId: number) {
 }
 
 async function handleSubmit(comment: string) {
+  await submit(
+    { ...tags },
+    comment || t('quickEdit.defaultEditComment', { name: displayName.value }),
+  )
+}
+
+async function handleClosed(comment: string) {
+  await submit(
+    closedTags.value,
+    comment || t('quickEdit.closed.defaultComment', { name: displayName.value }),
+  )
+}
+
+async function submit(nextTags: Record<string, string>, comment: string) {
   if (!element.value) return
   submitting.value = true
   try {
     const result = await quickEditService.submitEdit({
       webPlaceId: typeof route.query.place === 'string' ? route.query.place : undefined,
-      comment:
-        comment ||
-        t('quickEdit.defaultEditComment', { name: displayName.value }),
+      comment,
       action: 'modify',
       element: {
         type: element.value.type,
@@ -243,12 +275,13 @@ async function handleSubmit(comment: string) {
         version: element.value.version,
         lat: movedTo.value?.lat,
         lon: movedTo.value?.lng,
-        tags: { ...tags },
+        tags: nextTags,
       },
     })
     announceSubmitted(result.changesetId)
     router.back()
-  } catch (error: any) {
+  } catch (caught) {
+    const error = caught as ResponseError
     if (error.response?.status === 409) {
       toast.error(t('quickEdit.conflictError'), { cause: error })
       const live = error.response.data?.live as OsmLiveElement | undefined
@@ -257,6 +290,7 @@ async function handleSubmit(comment: string) {
         for (const key of Object.keys(tags)) delete tags[key]
         Object.assign(tags, live.tags)
       }
+      markingClosed.value = false
     } else {
       toast.error(error.response?.data?.message ?? t('quickEdit.submitError'), {
         cause: error,
@@ -310,15 +344,29 @@ async function handleSubmit(comment: string) {
                 })
               }}
             </span>
-            <button
-              type="button"
-              class="text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
-              @click="choosingType = !choosingType"
-            >
-              {{
-                choosingType ? t('general.cancel') : t('quickEdit.changeType')
-              }}
-            </button>
+            <div class="flex gap-3 text-xs text-muted-foreground">
+              <button
+                type="button"
+                class="underline-offset-2 hover:text-foreground hover:underline"
+                @click="toggleTypePicker"
+              >
+                {{
+                  choosingType ? t('general.cancel') : t('quickEdit.changeType')
+                }}
+              </button>
+              <button
+                v-if="canClose && !choosingType"
+                type="button"
+                class="underline-offset-2 hover:text-foreground hover:underline"
+                @click="toggleClosed"
+              >
+                {{
+                  markingClosed
+                    ? t('general.cancel')
+                    : t('quickEdit.closed.action')
+                }}
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -328,6 +376,17 @@ async function handleSubmit(comment: string) {
         :geometry="element.type === 'node' ? 'point' : undefined"
         @select="selectPreset"
         @select-brand="selectBrand"
+      />
+
+      <ClosedForm
+        v-else-if="markingClosed"
+        :name="displayName"
+        :tags="tags"
+        :closed-tags="closedTags"
+        :submitting="submitting"
+        :sandbox-server="sandboxServer"
+        @submit="handleClosed"
+        @replaced="toggleTypePicker"
       />
 
       <template v-else>

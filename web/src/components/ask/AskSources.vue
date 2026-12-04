@@ -2,7 +2,7 @@
 import { safeHref } from '@/lib/safe-href'
 import { useI18n } from 'vue-i18n'
 import { GlobeIcon } from 'lucide-vue-next'
-import { siteName } from '@/lib/ask/site-name'
+import { siteName } from '@/lib/site-name'
 import type { AskSource } from '@/types/ask.types'
 
 defineProps<{ sources: AskSource[] }>()

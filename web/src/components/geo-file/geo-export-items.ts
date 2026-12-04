@@ -1,6 +1,6 @@
 import { markRaw, type Component } from 'vue'
 import { BracesIcon, EarthIcon, NavigationIcon, SheetIcon } from 'lucide-vue-next'
-import type { MenuItemDefinition } from '@/components/responsive/ResponsiveDropdown.vue'
+import type { MenuItemDefinition } from '@/components/responsive/menu.types'
 import { EXPORT_FORMATS, type GeoFormat } from '@/lib/geo-file/geo-format'
 
 const ICONS: Record<GeoFormat, Component> = {

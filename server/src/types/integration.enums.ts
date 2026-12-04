@@ -35,6 +35,8 @@ export enum IntegrationId {
   ESRI = 'esri',
   /** Quackback — backend for the in-app feedback form. System-only, config-only. */
   QUACKBACK = 'quackback',
+  /** Mangrove — open, signed place reviews (mangrove.reviews). */
+  MANGROVE = 'mangrove',
   /** OpenRouter — the language model behind Ask. System key or a user's own. */
   OPENROUTER = 'openrouter',
   /** LiteAPI (Nuitée) — live hotel room rates and a white-label booking site. */
@@ -66,6 +68,7 @@ export enum IntegrationCapabilityId {
   TRANSIT_ROUTING = 'transitRouting',
   RIDESHARE_ESTIMATE = 'rideshareEstimate',
   FEEDBACK = 'feedback',
+  REVIEWS = 'reviews',
   TTS = 'tts',
   LANGUAGE_MODEL = 'languageModel',
   HOTEL_RATES = 'hotelRates',

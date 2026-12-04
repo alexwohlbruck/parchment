@@ -35,11 +35,17 @@ export type CollectionScheme = 'server-key' | 'user-e2ee'
  */
 export type ResharingPolicy = 'owner-only' | 'editors-can-share'
 
+/** Which icon set an `icon` name is drawn from. */
+export type IconPack = 'lucide' | 'maki'
+
+/** A standalone bookmark's role: one of the fixed places, or a custom one. */
+export type FrequentType = 'home' | 'work' | 'school' | 'custom'
+
 export const bookmarks = pgTable(
   'bookmarks',
   {
     id: text('id').primaryKey().notNull(),
-    externalIds: jsonb('external_ids').notNull(), // Store OSM ID and possibly other provider IDs
+    externalIds: jsonb('external_ids').$type<Record<string, string>>().notNull(), // Store OSM ID and possibly other provider IDs
     name: text('name').notNull(),
     address: text('address'),
     geometry: pointGeometry('geometry').notNull(),
@@ -54,11 +60,11 @@ export const bookmarks = pgTable(
     // PascalCase set; 'maki' for the geographic POI glyphs sourced from
     // place categorization. Defaulting to 'lucide' keeps existing
     // bookmark rows rendering correctly during the rollout.
-    iconPack: text('icon_pack').notNull().default('lucide'),
+    iconPack: text('icon_pack').$type<IconPack>().notNull().default('lucide'),
     // A `ThemeColor` name (e.g. 'cobalt'), snapped from the category colour.
     // Older rows may hold a hex literal; render paths accept both.
     iconColor: text('icon_color').notNull().default('#F43F5E'),
-    frequentType: text('preset_type'),
+    frequentType: text('preset_type').$type<FrequentType>(),
     userId: text('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
@@ -124,7 +130,7 @@ export const collections = pgTable(
     name: text('name'),
     description: text('description'),
     icon: text('icon'),
-    iconPack: text('icon_pack').$type<'lucide' | 'maki'>(),
+    iconPack: text('icon_pack').$type<IconPack>(),
     iconColor: text('icon_color'),
     metadataEncrypted: text('metadata_encrypted'),
     metadataKeyVersion: integer('metadata_key_version').notNull().default(1),

@@ -1,11 +1,11 @@
 import { computed, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { createSharedComposable } from '@vueuse/core'
-import { useIdentityStore } from '@/stores/identity.store'
-import { useFriendsStore } from '@/stores/friends.store'
+import { useIdentityStore } from '@/stores/identity/identity.store'
+import { useFriendsStore } from '@/stores/friends/friends.store'
 import { useFriendKeyPinsStore } from '@/stores/friends/friend-key-pins.store'
-import { useLocationService } from '@/services/location.service'
-import { useGeolocationService } from '@/services/geolocation.service'
+import { useLocationService } from '@/services/friends/location-share.service'
+import { useGeolocationService } from '@/services/device/geolocation.service'
 import { haversineMeters } from '@/lib/geo/geo-line'
 import {
   BROADCAST_HEARTBEAT_MS,
@@ -18,11 +18,11 @@ import {
 import {
   buildRelationshipId,
   encryptLocationForFriendV2,
-  importPublicKey,
   type FriendShareBinding,
-  type LocationData,
-} from '@/lib/identity/federation-crypto'
-import { isShareActive } from '@server/lib/location-share'
+} from '@/lib/identity/friend-encryption'
+import { type LocationData } from '@/lib/friends/location-data'
+import { importPublicKey } from '@/lib/identity/key-derivation'
+import { isShareActive } from '@server/lib/location/location-share'
 
 interface BatteryManager extends EventTarget {
   charging: boolean
@@ -128,7 +128,8 @@ function e2eeLocationBroadcastComposable() {
 
     geolocation.resume()
 
-    stopLocationWatch = watch(
+    const release = geolocation.keepInBackground()
+    const stopWatch = watch(
       geolocation.coords,
       (coords) => {
         if (coords.latitude === Infinity) return
@@ -146,6 +147,10 @@ function e2eeLocationBroadcastComposable() {
       },
       { immediate: true },
     )
+    stopLocationWatch = () => {
+      stopWatch()
+      release()
+    }
   }
 
   function startHeartbeat() {

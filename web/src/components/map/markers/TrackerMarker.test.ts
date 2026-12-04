@@ -3,7 +3,7 @@ import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import TrackerMarker from './TrackerMarker.vue'
 import { i18n } from '@/lib/i18n'
-import type { LocationStaleness } from '@/types/multimodal.types'
+import type { LocationStaleness } from '@/types/trip.types'
 
 /**
  * The pulse is the marker's claim that the vehicle is *there, now* — so what is

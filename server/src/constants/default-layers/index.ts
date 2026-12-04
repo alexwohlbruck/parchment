@@ -30,11 +30,6 @@ export const DEFAULT_LAYER_TEMPLATES: DefaultLayerTemplate[] = [
   ...IMAGERY_LAYER_TEMPLATES,
 ]
 
-export function getProxyUrl(serverUrl: string, endpoint: string): string {
-  const base = serverUrl.endsWith('/') ? serverUrl.slice(0, -1) : serverUrl
-  return `${base}/proxy/${endpoint}`
-}
-
 // Resolve {PROXY_URL} placeholders in layer configuration tile URLs
 export function resolveProxyUrls(configuration: any, serverUrl: string): any {
   const config = JSON.parse(JSON.stringify(configuration))

@@ -31,7 +31,7 @@ import {
   decryptEnvelopeBytes,
   type AAD,
 } from './crypto-envelope'
-import { base64ToBytes, bytesToBase64 } from './federation-crypto'
+import { base64ToBytes, bytesToBase64 } from './base64'
 import { getOrCreateDeviceId } from './device-id'
 
 const SEED_KEY = 'parchment-identity-seed'

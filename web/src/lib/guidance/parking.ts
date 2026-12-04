@@ -1,8 +1,8 @@
 import { isPublicParking } from '@server/lib/directions/parking-access'
-import { distanceMeters } from '@/lib/map/movement-interpolation'
 import { modeProfile } from './mode-profiles'
 import type { LngLat } from '@/types/map.types'
 import type { Place } from '@/types/place.types'
+import { distanceMeters } from '@/lib/geo/geodesy'
 
 export type ParkedVehicle = 'car' | 'bike'
 

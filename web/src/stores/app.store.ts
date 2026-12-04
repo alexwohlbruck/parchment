@@ -3,6 +3,7 @@ import { defineStore } from 'pinia'
 import { Component, computed, ref, watch, markRaw } from 'vue'
 import { useWindowSize, useStorage } from '@vueuse/core'
 import { UnitSystem, FloorNumbering } from '@/types/map.types'
+import { calculateVisibleArea } from '@/lib/map/visible-area'
 
 export interface ManualBounds {
   x: number
@@ -115,87 +116,14 @@ export const useAppStore = defineStore('app', () => {
     return dimensions
   })
 
-  // Helper function to calculate visible area given a list of bounds
-  function calculateVisibleArea(
-    obstacles: { x: number; y: number; width: number; height: number }[],
-  ) {
-    const viewportWidth = windowWidth.value
-    const viewportHeight = windowHeight.value
-
-    let availableArea = {
-      x: 0,
-      y: 0,
-      width: viewportWidth,
-      height: viewportHeight,
-    }
-
-    if (obstacles.length === 0) {
-      return availableArea
-    }
-
-    for (const obstacle of obstacles) {
-      if (
-        obstacle.x >= viewportWidth ||
-        obstacle.y >= viewportHeight ||
-        obstacle.x + obstacle.width <= 0 ||
-        obstacle.y + obstacle.height <= 0
-      ) {
-        continue
-      }
-
-      const potentialRects = [
-        {
-          x: availableArea.x,
-          y: availableArea.y,
-          width: availableArea.width,
-          height: Math.max(0, obstacle.y - availableArea.y),
-        },
-        {
-          x: availableArea.x,
-          y: obstacle.y + obstacle.height,
-          width: availableArea.width,
-          height: Math.max(
-            0,
-            availableArea.y +
-              availableArea.height -
-              (obstacle.y + obstacle.height),
-          ),
-        },
-        {
-          x: availableArea.x,
-          y: availableArea.y,
-          width: Math.max(0, obstacle.x - availableArea.x),
-          height: availableArea.height,
-        },
-        {
-          x: obstacle.x + obstacle.width,
-          y: availableArea.y,
-          width: Math.max(
-            0,
-            availableArea.x +
-              availableArea.width -
-              (obstacle.x + obstacle.width),
-          ),
-          height: availableArea.height,
-        },
-      ]
-
-      const areas = potentialRects.map(rect => rect.width * rect.height)
-      const maxAreaIndex = areas.indexOf(Math.max(...areas))
-
-      if (maxAreaIndex !== -1 && areas[maxAreaIndex] > 0) {
-        availableArea = potentialRects[maxAreaIndex]
-      }
-    }
-
-    return availableArea
-  }
-
   const visibleMapArea = computed(() => {
     const _ = forceRefresh.value
     // Use all component dimensions
     const allBounds = Array.from(componentDimensions.value.values())
-    return calculateVisibleArea(allBounds)
+    return calculateVisibleArea(allBounds, {
+      width: windowWidth.value,
+      height: windowHeight.value,
+    })
   })
 
   const mapUIArea = computed(() => {
@@ -206,7 +134,10 @@ export const useAppStore = defineStore('app', () => {
       .map(key => componentDimensions.value.get(key))
       .filter((bounds): bounds is ManualBounds => bounds !== undefined)
 
-    return calculateVisibleArea(navBounds)
+    return calculateVisibleArea(navBounds, {
+      width: windowWidth.value,
+      height: windowHeight.value,
+    })
   })
 
   const dialogs = ref<

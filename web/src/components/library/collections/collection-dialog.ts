@@ -1,14 +1,15 @@
 import { markRaw } from 'vue'
-import { i18n } from '@/lib/i18n'
+import { translate } from '@/lib/i18n'
 import { useAppService } from '@/services/app.service'
 import { useCollectionsService } from '@/services/library/collections.service'
-import type { ThemeColor } from '@/lib/utils'
+import type { ThemeColor } from '@/lib/color/theme-color'
 import type {
   CreateCollectionParams,
   Collection,
   CollectionScheme,
 } from '@/types/library.types'
 import CollectionForm from './CollectionForm.vue'
+import type { IconPack } from '@/types/icon.types'
 
 /**
  * Opens the collection form and maps its result to service params. Callers that
@@ -18,7 +19,7 @@ import CollectionForm from './CollectionForm.vue'
 export async function openCollectionDialog(
   collection?: Collection,
 ): Promise<CreateCollectionParams | null> {
-  const t = (i18n.global as unknown as { t: (key: string) => string }).t
+  const t = translate
   const editing = Boolean(collection)
 
   const formData = await useAppService().componentDialog({
@@ -45,7 +46,7 @@ export async function openCollectionDialog(
     name: formData.name,
     ...(formData.description ? { description: formData.description } : {}),
     icon: formData.icon,
-    iconPack: formData.iconPack as 'lucide' | 'maki',
+    iconPack: formData.iconPack as IconPack,
     iconColor: formData.iconColor as ThemeColor,
     isPublic: formData.isPublic,
   }

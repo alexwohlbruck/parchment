@@ -4,7 +4,7 @@ import type { TokenGrant } from '../types/access-token.types'
 
 let grant: TokenGrant | null = null
 const authenticateAccessToken = mock(async (_secret: string) => grant)
-mock.module('../services/access-token.service', () => ({
+mock.module('../services/auth/access-token.service', () => ({
   authenticateAccessToken,
   isScopedTokenSecret: (secret: string) => secret.startsWith('pat_'),
 }))
@@ -17,8 +17,11 @@ mock.module('../lucia', () => ({
         : { user: null, session: null },
   },
 }))
-mock.module('../services/user.service', () => ({ fetchUser: async (id: string) => ({ id }) }))
-mock.module('../services/auth.service', () => ({ getPermissions: async () => [], hasPermission: () => true }))
+mock.module('../services/user/user.service', () => ({ fetchUser: async (id: string) => ({ id }) }))
+mock.module('../services/auth/auth.service', () => ({ hasPermission: () => true }))
+mock.module('../services/auth/permissions.service', () => ({
+  getPermissions: async () => [],
+}))
 
 const { requireAuth, optionalAuth } = await import('./auth.middleware')
 const { createTestApp, req } = await import('../test/app')

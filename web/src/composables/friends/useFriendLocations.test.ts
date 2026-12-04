@@ -9,15 +9,17 @@
  */
 
 import { describe, test, expect, beforeEach, vi, afterEach } from 'vitest'
-import { ref, nextTick } from 'vue'
+import { ref } from 'vue'
 import {
   generateSeed,
   deriveAllKeys,
-  encryptLocationForFriendV2,
   exportPublicKey,
+} from '@/lib/identity/key-derivation'
+import {
+  encryptLocationForFriendV2,
   type FriendShareBinding,
-  type LocationData,
-} from '@/lib/identity/federation-crypto'
+} from '@/lib/identity/friend-encryption'
+import { type LocationData } from '@/lib/friends/location-data'
 
 // Mock the stores and services
 const mockFriends = ref<any[]>([])
@@ -25,7 +27,7 @@ const mockEncryptionPrivateKey = ref<Uint8Array | null>(null)
 const mockIsSetupComplete = ref(false)
 const mockHandle = ref<string | null>('alice@home.server')
 
-vi.mock('@/stores/friends.store', () => ({
+vi.mock('@/stores/friends/friends.store', () => ({
   useFriendsStore: () => ({
     friends: mockFriends,
     syncKeys: vi.fn().mockResolvedValue(false),
@@ -43,7 +45,7 @@ vi.mock('@/stores/friends/friend-key-pins.store', () => ({
   }),
 }))
 
-vi.mock('@/stores/identity.store', () => ({
+vi.mock('@/stores/identity/identity.store', () => ({
   useIdentityStore: () => ({
     encryptionPrivateKey: mockEncryptionPrivateKey,
     isSetupComplete: mockIsSetupComplete,
@@ -99,7 +101,7 @@ async function v2LocationFixture(params: {
 
 const mockGetFriendLocations = vi.fn()
 
-vi.mock('@/services/location.service', () => ({
+vi.mock('@/services/friends/location-share.service', () => ({
   useLocationService: () => ({
     getFriendLocations: mockGetFriendLocations,
   }),

@@ -20,7 +20,7 @@ import { lucia } from '../src/lucia'
 import { users } from '../src/schema/users.schema'
 import { usersToRoles } from '../src/schema/users-roles.schema'
 import { sessions } from '../src/schema/sessions.schema'
-import { DEV_SESSION_USER_AGENT, devSignInRefusal } from '../src/lib/dev-sign-in'
+import { DEV_SESSION_USER_AGENT, devSignInRefusal } from '../src/lib/auth/dev-sign-in'
 
 function fail(message: string): never {
   console.error(`dev-sign-in: ${message}`)

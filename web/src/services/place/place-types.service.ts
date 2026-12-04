@@ -1,5 +1,5 @@
 import { api } from '@/lib/api'
-import { useAppDataCache } from '@/lib/app-data-cache'
+import { useAppDataCache } from '@/lib/storage/app-data-cache'
 import { storedLocale } from '@/lib/i18n'
 import type { PlaceTypeLabels } from '@/lib/library/place-type-filter'
 

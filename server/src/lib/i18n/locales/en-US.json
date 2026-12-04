@@ -153,6 +153,7 @@
       "routeUpdateFailed": "Route not found or update failed",
       "routeDeleteFailed": "Route not found or delete failed",
       "canvasNotFound": "Canvas not found",
+      "tripNotFound": "Trip not found",
       "privateCollectionBookmark": "Private collections store places encrypted; save to them from a device with your key"
     },
     "avatar": {
@@ -200,6 +201,7 @@
     },
     "mapStyle": {
       "notFound": "Map style not found",
+      "limitReached": "You've reached the limit of 100 map styles. Delete one to save another",
       "generationFailed": "Couldn't design that style. Try describing it another way"
     },
     "feedback": {
@@ -214,6 +216,9 @@
       "notPermitted": "Ask needs Premium or your own OpenRouter key",
       "quotaExceeded": "You've used this month's Ask questions",
       "turnedOff": "Ask is turned off in your settings"
+    },
+    "libraryImport": {
+      "badGuideLink": "That isn't a shared Apple Maps guide link."
     }
   },
   "chips": {
@@ -485,5 +490,8 @@
       "found": "Found on {{site}} with Parchment.",
       "tags": "Suggested tags:"
     }
+  },
+  "libraryImport": {
+    "note": "{{name}} is missing from the map. A Parchment user has it saved at this spot."
   }
 }

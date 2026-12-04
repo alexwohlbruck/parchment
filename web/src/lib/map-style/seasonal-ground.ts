@@ -4,9 +4,9 @@
  * Summer is the style's own colour. The year is the plants' (see `map-objects/seasons`).
  */
 import type { MapStyleId } from '@/types/map.types'
-import type { FlavorId } from './build'
+import type { FlavorId } from './tokens'
 import { themeTokens } from './themes'
-import { parseColorToHsl } from '@/lib/color-tint'
+import { parseColorToHsl } from '@/lib/color/color-tint'
 
 /** The fills that change, by layer id, and the token each one's own colour comes from. */
 export const GROUND_LAYERS = {

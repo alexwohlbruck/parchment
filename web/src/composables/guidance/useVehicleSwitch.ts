@@ -1,3 +1,4 @@
+import type { TransitRouteType } from '@/types/trip.types'
 import { onScopeDispose, shallowRef, watch } from 'vue'
 import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import { rideStops, secondsToStop } from '@/lib/guidance/transit-progress'
@@ -40,7 +41,7 @@ interface Watch {
 export interface VehicleQuestion {
   segmentIndex: number
   options: RankedCandidate[]
-  routeType?: number | string
+  routeType?: number | TransitRouteType
 }
 
 /** Works out which run the rider actually boarded, retargets the ride to it, and asks when it can't tell. */

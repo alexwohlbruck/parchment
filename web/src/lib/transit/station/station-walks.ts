@@ -1,3 +1,4 @@
+import type { TransitRouteType } from '@/types/trip.types'
 import type { Feature, FeatureCollection, LineString } from 'geojson'
 import type {
   BoardingPosition,
@@ -11,7 +12,7 @@ import type { Translate } from '@/lib/i18n/translate.types'
 export interface GuidedSegment {
   mode: string
   /** Named ('subway') or a GTFS route_type number. */
-  routeType?: string | number
+  routeType?: TransitRouteType | number
   transfer?: TransitTransfer | null
   entrance?: StationAccessChoice | null
   exit?: StationAccessChoice | null

@@ -6,7 +6,6 @@ import * as z from 'zod'
 import { useForm, useIsFormValid } from 'vee-validate'
 import { toTypedSchema } from '@vee-validate/zod'
 import { useAuthService } from '@/services/auth/auth.service'
-import { api } from '@/lib/api'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -124,17 +123,8 @@ function handleInput(event: InputEvent, index: number) {
 }
 
 async function signIn(otp: string) {
-  const originalBaseURL = api.defaults.baseURL
-
-  try {
-    if (serverUrl && serverUrl !== 'https://api.parchment.app') {
-      api.defaults.baseURL = serverUrl
-    }
-
-    await authService.signIn(email, otp)
-  } finally {
-    api.defaults.baseURL = originalBaseURL
-  }
+  const target = serverUrl && serverUrl !== 'https://api.parchment.app' ? serverUrl : undefined
+  await authService.signIn(email, otp, target)
 }
 </script>
 

@@ -148,12 +148,13 @@ function authService() {
     return api.post('auth/verify', { email })
   }
 
-  async function signIn(email: string, token: string) {
-    const response = await api.post('auth/sessions', {
-      method: 'otp',
-      email,
-      token,
-    })
+  /** `serverUrl` targets this one request, so nothing else in flight is redirected to it. */
+  async function signIn(email: string, token: string, serverUrl?: string) {
+    const response = await api.post(
+      'auth/sessions',
+      { method: 'otp', email, token },
+      serverUrl ? { baseURL: serverUrl } : undefined,
+    )
 
     const {
       data: { user, token: sessionId },

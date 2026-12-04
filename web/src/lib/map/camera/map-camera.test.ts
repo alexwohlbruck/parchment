@@ -88,7 +88,9 @@ describe('locateMove', () => {
   })
 
   it('flies at normal speed for an unknown setting', () => {
-    expect(locateMove('warp' as LocateFlySpeed, at)).toEqual({ fly: true, camera: { ...camera, duration: 1500 } })
+    for (const speed of ['warp', 'toString']) {
+      expect(locateMove(speed as LocateFlySpeed, at)).toEqual({ fly: true, camera: { ...camera, duration: 1500 } })
+    }
   })
 })
 

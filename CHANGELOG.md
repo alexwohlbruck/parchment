@@ -13,6 +13,7 @@
 * Trolleybus and monorail lines without a short name are labelled Bus and Train instead of Vehicle.
 * A failed invite no longer leaves behind a half-made account that blocks inviting the same email again.
 * New accounts made by signing up start with a collection to save places to, like invited accounts do.
+* Friends' live locations show up even when one of you typed the other's username with different capitals.
 
 ## [0.28.4] - 2026-12-03
 

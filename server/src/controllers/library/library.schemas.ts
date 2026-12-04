@@ -5,10 +5,12 @@
  */
 
 import { t, type TSchema } from 'elysia'
+import type { TUnsafe } from '@sinclair/typebox'
 import type { Serialized } from '../../types/wire.types'
 import type { Bookmark, BookmarkWithCollections } from '../../types/library.types'
 import type { Route } from '../../schema/routes.schema'
 import type { Canvas } from '../../schema/canvases.schema'
+import type { CanvasBody } from '../../types/canvas.types'
 import type { CanvasSummary } from '../../services/library/canvases.service'
 import type { Layer, LayerGroup } from '../../schema/layers.schema'
 import { LAYER_TYPES, MAP_ENGINES } from '../../types/layers.types'
@@ -55,7 +57,7 @@ export const bookmarkWithCollectionsSchema = t.Object({
 })
 inSync<InSync<typeof bookmarkWithCollectionsSchema, BookmarkWithCollections>>()
 
-const routeBodySchema = t.Object({
+export const routeBodySchema = t.Object({
   waypoints: t.Array(
     t.Object({ lat: t.Number(), lng: t.Number(), name: t.Optional(t.String()) }),
   ),
@@ -81,7 +83,7 @@ const routeBodySchema = t.Object({
       elevationLoss: t.Optional(t.Number()),
     }),
   ),
-})
+}, { additionalProperties: true })
 
 export const routeSchema = t.Object({
   id: t.String(),
@@ -130,18 +132,19 @@ const canvasSummaryFields = {
 export const canvasSummarySchema = t.Object(canvasSummaryFields)
 inSync<InSync<typeof canvasSummarySchema, CanvasSummary>>()
 
+/** Checks only that the document has layers; the client owns the rest of its shape. */
+export const canvasBodySchema = t.Object(
+  { layers: t.Array(t.Record(t.String(), t.Unknown())) },
+  {
+    additionalProperties: true,
+    description:
+      'The canvas document for a `server-key` canvas: layers, annotations, groups, stacking order, camera and map settings. Stored as sent.',
+  },
+) as unknown as TUnsafe<CanvasBody>
+
 export const canvasSchema = t.Object({
   ...canvasSummaryFields,
-  body: nullable(
-    t.Object(
-      { layers: t.Array(t.Record(t.String(), t.Unknown())) },
-      {
-        additionalProperties: true,
-        description:
-          'The canvas document for a `server-key` canvas: layers, annotations, groups, stacking order, camera and map settings. Stored as sent.',
-      },
-    ),
-  ),
+  body: nullable(canvasBodySchema),
   bodyEncrypted: nullable(t.String({ description: 'The same document, encrypted, for a `user-e2ee` canvas.' })),
 })
 inSync<InSync<typeof canvasSummarySchema, Omit<Canvas, 'body' | 'bodyEncrypted'>>>()

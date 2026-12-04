@@ -364,7 +364,7 @@ app.post(
       integrationId: t.String(),
       // Config may be empty for scheme='user-e2ee' — the ciphertext lives in
       // the personal-blob channel and is uploaded separately by the client.
-      config: t.Record(t.String(), t.Any()),
+      config: t.Record(t.String(), t.Unknown()),
       capabilities: t.Optional(
         t.Array(
           t.Object({
@@ -462,7 +462,7 @@ app.put(
       id: t.String(),
     }),
     body: t.Object({
-      config: t.Optional(t.Record(t.String(), t.Any())),
+      config: t.Optional(t.Record(t.String(), t.Unknown())),
       capabilities: t.Optional(
         t.Array(
           t.Object({
@@ -669,7 +669,7 @@ app.post(
   {
     body: t.Object({
       integrationId: t.String(),
-      config: t.Record(t.String(), t.Any()),
+      config: t.Record(t.String(), t.Unknown()),
     }),
     detail: {
       tags: ['Integrations'],

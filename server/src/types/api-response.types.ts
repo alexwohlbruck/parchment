@@ -16,3 +16,6 @@ export function jsonResponse(schema: TSchema, description: string) {
 
 /** The documented 204 every mutation without a body answers with. */
 export const NO_CONTENT = { description: 'Done; no body' } as const
+
+/** A JSON object stored or forwarded as sent, whose keys the server does not interpret. */
+export const jsonObject = (description: string) => t.Record(t.String(), t.Unknown(), { description })

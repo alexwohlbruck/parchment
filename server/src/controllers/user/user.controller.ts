@@ -65,6 +65,7 @@ import { billing } from '../../config'
 import { getAdminUserSubscriptionInfo } from '../../services/billing/subscription.service'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { LANGUAGES } from '../../lib/i18n/i18n.types'
+import { PasskeyAssertionSchema } from '../../types/webauthn-api.types'
 
 const app = new Elysia({ prefix: '/users' }).use(i18nPlugin)
 
@@ -536,7 +537,7 @@ app.use(requireAuth).post(
     body: t.Object({
       confirm: t.Literal('erase-all-my-data'),
       code: t.Optional(t.String({ maxLength: 16 })),
-      passkey: t.Optional(t.Any()),
+      passkey: t.Optional(PasskeyAssertionSchema),
     }),
     detail: {
       tags: ['Users', 'Federation'],

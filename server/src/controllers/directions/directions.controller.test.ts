@@ -333,9 +333,8 @@ describe('POST /directions/trips — snapshot persistence', () => {
   })
 
   test('accepts a snapshot with no trip payload', async () => {
-    // Both fields are `t.Any()`, which does not require presence — the
-    // snapshot is opaque to the server, so an absent trip is stored as-is
-    // rather than rejected.
+    // The snapshot is opaque to the server, so an absent trip is stored
+    // as-is rather than rejected.
     const res = await req(app).post('/directions/trips', {
       body: { request: {} },
     })

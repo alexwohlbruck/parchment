@@ -7,6 +7,7 @@ import { LAYER_TYPES, MAP_ENGINES } from '../../types/layers.types'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { notFound } from './not-found'
 import { jsonResponse, layerGroupSchema, layerSchema } from './library.schemas'
+import { jsonObject } from '../../types/api-response.types'
 
 const app = new Elysia().use(i18nPlugin)
 
@@ -66,7 +67,7 @@ app.group('', (g) =>
           icon: t.Optional(t.Union([t.String(), t.Null()])),
           order: t.Number(),
           groupId: t.Optional(t.Union([t.String(), t.Null()])),
-          configuration: t.Any(),
+          configuration: jsonObject('A map style layer with its source inlined. Stored as sent.'),
           isSubLayer: t.Optional(t.Boolean()),
           enabled: t.Optional(t.Boolean()),
           integrationId: t.Optional(t.Union([t.String(), t.Null()])),
@@ -102,7 +103,7 @@ app.group('', (g) =>
           icon: t.Optional(t.Union([t.String(), t.Null()])),
           order: t.Optional(t.Number()),
           groupId: t.Optional(t.Union([t.String(), t.Null()])),
-          configuration: t.Optional(t.Any()),
+          configuration: t.Optional(jsonObject('A map style layer with its source inlined. Stored as sent.')),
           isSubLayer: t.Optional(t.Boolean()),
           enabled: t.Optional(t.Boolean()),
           integrationId: t.Optional(t.Union([t.String(), t.Null()])),

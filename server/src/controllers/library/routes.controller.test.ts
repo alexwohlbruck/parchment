@@ -201,7 +201,7 @@ describe('PUT /routes/:id', () => {
   test('accepts the server-key body and stats fields', async () => {
     await req(app).put('/routes/route-1', {
       body: {
-        body: { waypoints: [] },
+        body: { waypoints: [], geometry: [] },
         distance: 1200,
         duration: 600,
         elevationGain: 30,

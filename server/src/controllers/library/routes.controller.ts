@@ -5,7 +5,7 @@ import * as routesService from '../../services/library/routes.service'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { archiveEndpoints } from './archive-endpoints'
 import { notFound } from './not-found'
-import { jsonResponse, routeSchema } from './library.schemas'
+import { jsonResponse, routeBodySchema, routeSchema } from './library.schemas'
 import { apiError } from '../../lib/api/api-error'
 
 const routesRouter = new Elysia({ prefix: '/routes' })
@@ -103,7 +103,7 @@ const routesRouter = new Elysia({ prefix: '/routes' })
         metadataEncrypted: t.Optional(t.String()),
         metadataKeyVersion: t.Optional(t.Number()),
         // jsonb body for server-key routes
-        body: t.Optional(t.Nullable(t.Any())),
+        body: t.Optional(t.Nullable(routeBodySchema)),
         distance: t.Optional(t.Nullable(t.Number())),
         duration: t.Optional(t.Nullable(t.Number())),
         elevationGain: t.Optional(t.Nullable(t.Number())),

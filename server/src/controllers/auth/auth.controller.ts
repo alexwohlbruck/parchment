@@ -46,6 +46,7 @@ import {
   rateLimitHandler,
 } from '../../middleware/rate-limit.middleware'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
+import { jsonObject } from '../../types/api-response.types'
 
 // Rate limits on the PRF-options endpoints. These hand out WebAuthn
 // challenges that an attacker with a valid session cookie could
@@ -178,8 +179,8 @@ app.group('/passkeys', (app) => {
             publicKeyAlgorithm: t.Optional(t.Any()),
             publicKey: t.Optional(t.String()),
           }),
-          authenticatorAttachment: t.Any(),
-          clientExtensionResults: t.Optional(t.Any()),
+          authenticatorAttachment: t.Optional(t.String()),
+          clientExtensionResults: t.Optional(jsonObject('WebAuthn client extension outputs.')),
           type: t.String(),
         }),
       },
@@ -266,7 +267,7 @@ app.group('/passkeys', (app) => {
             userHandle: t.String(),
           }),
           type: t.String(),
-          clientExtensionResults: t.Any(),
+          clientExtensionResults: jsonObject('WebAuthn client extension outputs.'),
           authenticatorAttachment: t.String(),
         }),
         beforeHandle: signInIpLimit,

@@ -5,7 +5,7 @@ import * as canvasesService from '../../services/library/canvases.service'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { archiveEndpoints } from './archive-endpoints'
 import { notFound } from './not-found'
-import { canvasSchema, canvasSummarySchema, jsonResponse } from './library.schemas'
+import { canvasBodySchema, canvasSchema, canvasSummarySchema, jsonResponse } from './library.schemas'
 import { apiError } from '../../lib/api/api-error'
 
 /**
@@ -97,7 +97,7 @@ const canvasesRouter = new Elysia({ prefix: '/canvases' })
         // The body is a document, not a queried structure — see the schema
         // header. Validating its shape here would only duplicate the client's
         // own types and go stale the first time a layer kind is added.
-        body: t.Optional(t.Union([t.Any(), t.Null()])),
+        body: t.Optional(t.Union([canvasBodySchema, t.Null()])),
         metadataEncrypted: t.Optional(t.Union([t.String(), t.Null()])),
         metadataKeyVersion: t.Optional(t.Number()),
         bodyEncrypted: t.Optional(t.Union([t.String(), t.Null()])),
@@ -149,7 +149,7 @@ const canvasesRouter = new Elysia({ prefix: '/canvases' })
         description: t.Optional(t.Union([t.String(), t.Null()])),
         icon: t.Optional(t.Union([t.String(), t.Null()])),
         iconColor: t.Optional(t.Union([t.String(), t.Null()])),
-        body: t.Optional(t.Union([t.Any(), t.Null()])),
+        body: t.Optional(t.Union([canvasBodySchema, t.Null()])),
         metadataEncrypted: t.Optional(t.Union([t.String(), t.Null()])),
         metadataKeyVersion: t.Optional(t.Number()),
         bodyEncrypted: t.Optional(t.Union([t.String(), t.Null()])),

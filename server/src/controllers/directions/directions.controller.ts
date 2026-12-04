@@ -22,6 +22,7 @@ import {
 import { logError } from '../../lib/logger'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { apiError } from '../../lib/api/api-error'
+import { jsonObject } from '../../types/api-response.types'
 
 // Validation schemas for multimodal trip planning
 
@@ -31,7 +32,7 @@ const RerouteBodySchema = t.Object({
   speed: t.Optional(t.Number({ minimum: 0, description: 'Metres per second. Walking, and cycling below 4 m/s, ignore `heading`: they can turn round.' })),
   destination: CoordinateSchema,
   mode: t.Union([t.Literal('walking'), t.Literal('cycling'), t.Literal('driving')]),
-  routingPreferences: t.Optional(t.Record(t.String(), t.Any())),
+  routingPreferences: t.Optional(RoutingPreferencesSchema),
 })
 
 const WaypointSchema = t.Object({
@@ -590,8 +591,8 @@ app.post(
   {
     beforeHandle: tripSnapshotLimit,
     body: t.Object({
-      request: t.Any(),
-      trip: t.Any(),
+      request: t.Optional(jsonObject('The trip request the trip was planned from.')),
+      trip: t.Optional(jsonObject('The chosen trip, as `POST /directions` returned it.')),
     }),
     detail: {
       summary: 'Persist a planned trip snapshot',

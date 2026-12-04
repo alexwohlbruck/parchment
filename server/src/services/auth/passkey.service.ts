@@ -12,6 +12,8 @@ import { db } from '../../db'
 import { origins } from '../../config'
 import { type Passkey, passkeys } from '../../schema/passkeys.schema'
 import { passkeyNameFromAAGUID } from '../../lib/auth/passkey-aaguid'
+import { toPasskeySummary } from '../../lib/auth/passkey-summary'
+import type { PasskeySummary } from '../../types/passkey.types'
 import { fetchUser } from '../user/user.service'
 import { rpID } from './webauthn-options.service'
 
@@ -28,7 +30,7 @@ export async function registerPasskey({
   response,
   expectedChallenge,
   userAgent,
-}: PasskeyRegistration): Promise<Partial<Passkey> | null> {
+}: PasskeyRegistration): Promise<PasskeySummary | null> {
   const verification = await verifyRegistrationResponse({
     response,
     expectedChallenge,
@@ -51,7 +53,7 @@ export async function registerPasskey({
   // Named after the authenticator make, else "{OS} · {Browser}"; a client-sent name wins.
   const name = response.name?.trim() || passkeyNameFromAAGUID(aaguid, userAgent)
 
-  const passkey: Partial<Passkey> = (
+  const [passkey] = (
     await db
       .insert(passkeys)
       .values({
@@ -66,10 +68,9 @@ export async function registerPasskey({
         transports: response.response.transports as unknown as string,
       })
       .returning()
-  )[0]
+  )
 
-  delete passkey.publicKey
-  return passkey
+  return toPasskeySummary(passkey)
 }
 
 export type PasskeyAssertionResult =
@@ -114,8 +115,9 @@ export async function recordPasskeySignIn(passkey: Passkey, newCounter: number) 
   return fetchUser(passkey.userId)
 }
 
-export function listPasskeys(userId: string) {
-  return db.select().from(passkeys).where(eq(passkeys.userId, userId))
+export async function listPasskeys(userId: string) {
+  const rows = await db.select().from(passkeys).where(eq(passkeys.userId, userId))
+  return rows.map(toPasskeySummary)
 }
 
 export async function deletePasskey(userId: string, passkeyId: string): Promise<void> {

@@ -17,7 +17,7 @@ import {
   withoutPrfOutput,
 } from '@/lib/identity/passkey-prf-support'
 import { Session } from '@/types/session.types'
-import { PermissionId, PermissionRule, User } from '@/types/auth.types'
+import { Passkey, PermissionId, PermissionRule, User } from '@/types/auth.types'
 import { auth as deviceStore } from '@/lib/platform/device-store'
 import { translate } from '@/lib/i18n'
 import {
@@ -349,7 +349,7 @@ function authService() {
     }
   }
 
-  async function getPasskeys() {
+  async function getPasskeys(): Promise<Passkey[]> {
     const { data: passkeys } = await api.get(`/auth/passkeys`)
     return passkeys
   }

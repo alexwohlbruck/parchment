@@ -47,6 +47,14 @@ import {
 } from '../../middleware/rate-limit.middleware'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 
+const passkeySummarySchema = t.Object({
+  id: t.String(),
+  name: t.String(),
+  deviceType: t.String(),
+  backedUp: t.Boolean(),
+  createdAt: t.Date(),
+})
+
 // Rate limits on the PRF-options endpoints. These hand out WebAuthn
 // challenges that an attacker with a valid session cookie could
 // otherwise burn in a loop (either to waste authenticator state or as
@@ -284,6 +292,7 @@ app.group('/passkeys', (app) => {
     '/',
     async ({ user }) => listPasskeys(user.id),
     {
+      response: t.Array(passkeySummarySchema),
       detail: {
         tags: ['Auth'],
         summary: 'List all passkeys for current user',

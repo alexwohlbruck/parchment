@@ -2700,7 +2700,11 @@ export class TripService {
     return [nearest, ...nearby.filter((e) => e.osmId !== nearest.osmId)]
   }
 
-  private entranceListCache = new MemoCache<StationEntrance[] | null>({ max: TripService.ENTRANCE_CACHE_MAX })
+  /** A provider failure also comes back null, so only a listing is remembered. */
+  private entranceListCache = new MemoCache<StationEntrance[] | null>({
+    max: TripService.ENTRANCE_CACHE_MAX,
+    keep: (entrances) => entrances != null,
+  })
 
   /** A signed destination nearer than this is where the station already is. */
   private static readonly SIGN_DESTINATION_MIN_M = 1000

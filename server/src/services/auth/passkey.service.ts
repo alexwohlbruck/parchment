@@ -12,7 +12,7 @@ import { db } from '../../db'
 import { origins } from '../../config'
 import { type Passkey, passkeys } from '../../schema/passkeys.schema'
 import { passkeyNameFromAAGUID } from '../../lib/auth/passkey-aaguid'
-import { fetchUser } from '../user/user.service'
+import { fetchSessionUser } from '../user/user.service'
 import { rpID } from './webauthn-options.service'
 
 export interface PasskeyRegistration {
@@ -111,7 +111,7 @@ export async function recordPasskeySignIn(passkey: Passkey, newCounter: number) 
     .update(passkeys)
     .set({ counter: newCounter })
     .where(eq(passkeys.id, passkey.id))
-  return fetchUser(passkey.userId)
+  return fetchSessionUser(passkey.userId)
 }
 
 export function listPasskeys(userId: string) {

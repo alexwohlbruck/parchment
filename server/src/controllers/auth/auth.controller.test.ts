@@ -86,8 +86,22 @@ mock.module('../../services/auth/permissions.service', () => ({
 let existingUser: any = { id: 'user-1', email: 'user@parchment.test' }
 let anyUsersExist = true
 
+const sessionUser = (id: string, email = 'user@parchment.test') => ({
+  id,
+  email,
+  firstName: null,
+  lastName: null,
+  alias: null,
+  picture: null,
+  onboardingCompletedAt: null,
+})
+
 const fetchUserByEmail = mock(async (_email: string) => existingUser)
 const fetchUser = mock(async (id: string) => ({ id, email: 'user@parchment.test' }))
+const fetchSessionUser = mock(async (id: string): Promise<object> => sessionUser(id))
+const fetchSessionUserByEmail = mock(
+  async (_email: string) => existingUser && sessionUser(existingUser.id, existingUser.email),
+)
 const createOpenRegistrationUser = mock(async (email: string) => ({
   id: 'new-user',
   email,
@@ -97,6 +111,8 @@ const hasUsers = mock(async () => anyUsersExist)
 mock.module('../../services/user/user.service', () => ({
   fetchUser,
   fetchUserByEmail,
+  fetchSessionUser,
+  fetchSessionUserByEmail,
   createOpenRegistrationUser,
   hasUsers,
 }))
@@ -426,8 +442,6 @@ describe('session teardown', () => {
 
 describe('GET /auth/sessions/current', () => {
   test('returns the user, token and subscription when signed in', async () => {
-    dbMock.queueSelect([{ id: TEST_USER.id, email: TEST_USER.email }])
-
     const res = await req(app).get('/auth/sessions/current')
 
     expect(res.status).toBe(200)
@@ -436,11 +450,9 @@ describe('GET /auth/sessions/current', () => {
   })
 
   test('echoes the token only to a bearer-authenticated caller', async () => {
-    dbMock.queueSelect([{ id: TEST_USER.id }])
     const cookie = await req(app).get('/auth/sessions/current')
     expect(cookie.body.token).toBeUndefined()
 
-    dbMock.queueSelect([{ id: TEST_USER.id }])
     const bearer = await req(app).get('/auth/sessions/current', {
       headers: { Authorization: 'Bearer session-for-test-user-1' },
     })
@@ -622,7 +634,7 @@ describe('passkey sign-in', () => {
 
     expect(res.body).toEqual({
       token: 'session-for-user-1',
-      user: { id: 'user-1', email: 'user@parchment.test' },
+      user: sessionUser('user-1'),
     })
     expect(verifyAuthenticationResponse.mock.calls[0][0]).toMatchObject({
       expectedChallenge: 'chal',

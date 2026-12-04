@@ -3,6 +3,7 @@ import type { Passkey as PasskeyRow } from '@server/schema/passkeys.schema'
 import type { Serialized } from '@server/types/wire.types'
 import type { ClientRow } from '@/types/row.types'
 import type {
+  AdminUser as ServerAdminUser,
   Role as ServerRole,
   RoleDetail as ServerRoleDetail,
   RoleSummary as ServerRoleSummary,
@@ -17,6 +18,7 @@ export type Passkey = Serialized<PasskeyRow>
 export type Role = ServerRole
 export type RoleSummary = ServerRoleSummary
 export type RoleDetail = Serialized<ServerRoleDetail>
+export type AdminUser = Serialized<ServerAdminUser>
 export type UserSummary = Serialized<ServerUserSummary>
 export type UserDetail = Serialized<ServerUserDetail>
 

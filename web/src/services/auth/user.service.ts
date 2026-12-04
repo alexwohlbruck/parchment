@@ -1,6 +1,6 @@
 import { api } from '@/lib/api'
 import type { AxiosRequestConfig } from 'axios'
-import type { Role, RoleDetail, User, UserDetail, UserSummary } from '@/types/auth.types'
+import type { AdminUser, Role, RoleDetail, User, UserDetail, UserSummary } from '@/types/auth.types'
 import { createSharedComposable } from '@vueuse/core'
 
 export type PaginatedUsers = {
@@ -34,7 +34,7 @@ function userService() {
   async function inviteUser(user: {
     email: string
     roles?: string[]
-  }) {
+  }): Promise<AdminUser> {
     const { data: newUser } = await api.post('/users', user)
     return newUser
   }
@@ -76,7 +76,7 @@ function userService() {
       email?: string
       roles?: string[]
     },
-  ) {
+  ): Promise<AdminUser> {
     const { data } = await api.patch(`/users/${id}`, fields)
     return data
   }

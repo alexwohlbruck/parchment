@@ -32,8 +32,20 @@ mock.module('../../db', () => ({ db: dbMock.db }))
 let permissions: string[] = []
 let callerRoles: { id: string }[] = [{ id: 'user' }]
 
+const userRow = (over: Record<string, unknown>) => ({
+  firstName: null,
+  lastName: null,
+  alias: null,
+  picture: null,
+  signingKey: 'signing-public-key',
+  polarCustomerId: 'polar-customer',
+  createdAt: null,
+  onboardingCompletedAt: null,
+  ...over,
+})
+
 const getPermissions = mock(async (_userId: string) => permissions)
-const getRoles = mock(async (_userId: string) => callerRoles)
+const getRoles = mock(async (_userId: string) => callerRoles.map((role) => ({ ...role, name: role.id })))
 const hasPermission = mock((perms: string[], required: string) =>
   perms.includes(required),
 )
@@ -219,7 +231,7 @@ describe('POST /users — invite privilege escalation guard', () => {
   test('an admin with USERS_UPDATE may grant any role', async () => {
     permissions = [PermissionId.USERS_UPDATE]
     dbMock.queueSelect([{ id: 'admin' }])
-    dbMock.setReturningRows([{ id: 'new-user-id', email: invite.email }])
+    dbMock.setReturningRows([userRow({ id: 'new-user-id', email: invite.email })])
 
     const res = await req(app).post('/users', {
       body: { ...invite, roles: ['admin'] },
@@ -233,7 +245,7 @@ describe('POST /users — invite privilege escalation guard', () => {
     permissions = []
     callerRoles = [{ id: 'alpha' }]
     dbMock.queueSelect([{ id: 'alpha' }])
-    dbMock.setReturningRows([{ id: 'new-user-id', email: invite.email }])
+    dbMock.setReturningRows([userRow({ id: 'new-user-id', email: invite.email })])
 
     const res = await req(app).post('/users', {
       body: { ...invite, roles: ['alpha'] },
@@ -259,7 +271,7 @@ describe('POST /users — invite privilege escalation guard', () => {
     permissions = []
     callerRoles = []
     dbMock.queueSelect([{ id: 'user' }])
-    dbMock.setReturningRows([{ id: 'new-user-id', email: invite.email }])
+    dbMock.setReturningRows([userRow({ id: 'new-user-id', email: invite.email })])
 
     const res = await req(app).post('/users', { body: invite })
 
@@ -1067,7 +1079,7 @@ describe('admin user routes', () => {
     dbMock.queueSelect([{ id: 'u1' }])
     dbMock.queueSelect([{ id: 'user' }, { id: 'alpha' }])
     dbMock.queueSelect([{ roleId: 'user' }])
-    dbMock.queueSelect([{ id: 'u1', firstName: 'New' }])
+    dbMock.queueSelect([userRow({ id: 'u1', email: 'u1@parchment.test', firstName: 'New' })])
     dbMock.queueSelect([{ id: 'user', name: 'User' }])
 
     const res = await req(app).patch('/users/u1', {
@@ -1077,7 +1089,13 @@ describe('admin user routes', () => {
     expect(res.status).toBe(200)
     expect(res.body).toEqual({
       id: 'u1',
+      email: 'u1@parchment.test',
       firstName: 'New',
+      lastName: null,
+      alias: null,
+      picture: null,
+      createdAt: null,
+      onboardingCompletedAt: null,
       roles: [{ id: 'user', name: 'User' }],
     })
     expect(dbMock.updated).toEqual([{ firstName: 'New' }])
@@ -1165,7 +1183,7 @@ describe('admin user routes', () => {
 
   test('inviting a user creates the account, its roles and first collection, and emails them', async () => {
     dbMock.queueSelect([{ id: 'user' }])
-    dbMock.queueReturning([{ id: 'new-user-id', email: 'new@parchment.test' }])
+    dbMock.queueReturning([userRow({ id: 'new-user-id', email: 'new@parchment.test' })])
     callerRoles = [{ id: 'user' }]
 
     const res = await req(app).post('/users', {
@@ -1176,7 +1194,13 @@ describe('admin user routes', () => {
     expect(res.body).toEqual({
       id: 'new-user-id',
       email: 'new@parchment.test',
-      roles: [{ id: 'user' }],
+      firstName: null,
+      lastName: null,
+      alias: null,
+      picture: null,
+      createdAt: null,
+      onboardingCompletedAt: null,
+      roles: [{ id: 'user', name: 'user' }],
     })
     expect(dbMock.inserted).toEqual([
       { id: 'new-user-id', firstName: 'New', email: 'new@parchment.test' },

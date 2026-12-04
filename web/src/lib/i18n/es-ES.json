@@ -4742,7 +4742,8 @@
     "delete": {
       "title": "¿Eliminar {name}?",
       "description": "Si este estilo está en pantalla, el mapa vuelve a Charlotte.",
-      "action": "Eliminar estilo"
+      "action": "Eliminar estilo",
+      "failed": "No se pudo eliminar este estilo"
     }
   }
 }

@@ -5027,7 +5027,8 @@
     "delete": {
       "title": "Delete {name}?",
       "description": "The map goes back to Charlotte if this style is showing.",
-      "action": "Delete style"
+      "action": "Delete style",
+      "failed": "Couldn't delete this style"
     }
   }
 }

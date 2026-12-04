@@ -109,8 +109,12 @@ async function remove() {
     continueText: t('mapStyles.delete.action'),
   })
   if (!confirmed) return
-  await service.deleteStyle(editing.id)
-  leave()
+  try {
+    await service.deleteStyle(editing.id)
+    leave()
+  } catch (error: any) {
+    toast.error(error?.response?.data?.message ?? t('mapStyles.delete.failed'), { cause: error })
+  }
 }
 </script>
 

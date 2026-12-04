@@ -14,6 +14,7 @@ import type { Place } from '../../../types/place.types'
 import { logError } from '../../../lib/logger'
 import { getLanguageCode, DEFAULT_LANGUAGE, type Language } from '../../../lib/i18n/languages'
 import { openDataHeaders } from '../core/open-data-headers'
+import { IntegrationFailureError } from '../core/integration-failure'
 
 
 
@@ -271,8 +272,7 @@ export class NominatimIntegration implements Integration<NominatimConfig> {
         ),
       ]
     } catch (error) {
-      logError('Error reverse geocoding with Nominatim', error)
-      return []
+      throw new IntegrationFailureError(IntegrationId.NOMINATIM, 'reverseGeocode', error)
     }
   }
 
@@ -349,8 +349,7 @@ export class NominatimIntegration implements Integration<NominatimConfig> {
       const result = response.data[0]
       return this.adapter.placeInfo.adaptPlaceDetails(result, undefined, options?.language)
     } catch (error) {
-      logError('Error getting place details from Nominatim', error)
-      return null
+      throw new IntegrationFailureError(IntegrationId.NOMINATIM, 'getPlaceInfo', error)
     }
   }
 }

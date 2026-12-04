@@ -19,6 +19,7 @@ import {
 } from './foursquare-adapter'
 import { logError } from '../../../lib/logger'
 import { getLanguageCode, DEFAULT_LANGUAGE, type Language } from '../../../lib/i18n/languages'
+import { IntegrationFailureError } from '../core/integration-failure'
 
 export interface FoursquareConfig extends IntegrationConfig {
   apiKey: string
@@ -185,10 +186,7 @@ export class FoursquareIntegration
         headers: this.headers(this.config.apiKey, options?.language),
         signal: options?.signal ?? AbortSignal.timeout(10_000),
       })
-      if (!response.ok) {
-        logError(`Foursquare search HTTP error: ${response.status}`)
-        return []
-      }
+      if (!response.ok) throw new Error(`Foursquare search HTTP error: ${response.status}`)
 
       const data = await response.json()
       const results: FoursquarePlace[] = data?.results ?? []
@@ -200,8 +198,7 @@ export class FoursquareIntegration
       return places
     } catch (error) {
       if (this.isAbort(error)) return []
-      logError('Foursquare search error', error)
-      return []
+      throw new IntegrationFailureError(IntegrationId.FOURSQUARE, 'searchPlaces', error)
     }
   }
 
@@ -231,12 +228,8 @@ export class FoursquareIntegration
         headers: this.headers(this.config.apiKey, options?.language),
         signal: AbortSignal.timeout(10_000),
       })
-      if (!response.ok) {
-        if (response.status !== 404) {
-          logError(`Foursquare details HTTP error: ${response.status}`)
-        }
-        return null
-      }
+      if (response.status === 404) return null
+      if (!response.ok) throw new Error(`Foursquare details HTTP error: ${response.status}`)
 
       const data: FoursquarePlace = await response.json()
       if (!data?.fsq_place_id) return null
@@ -250,8 +243,7 @@ export class FoursquareIntegration
       return place
     } catch (error) {
       if (this.isAbort(error)) return null
-      logError('Foursquare details error', error)
-      return null
+      throw new IntegrationFailureError(IntegrationId.FOURSQUARE, 'getPlaceInfo', error)
     }
   }
 

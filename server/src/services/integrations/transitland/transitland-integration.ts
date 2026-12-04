@@ -11,6 +11,7 @@ import { Place } from '../../../types/place.types'
 import { SOURCE } from '../../../constants/sources'
 import { logError, logger } from '../../../lib/logger'
 import type { Language } from '../../../lib/i18n/languages'
+import { IntegrationFailureError } from '../core/integration-failure'
 
 const TRANSITLAND_API_BASE_URL = 'https://transit.land/api/v2/rest'
 
@@ -168,8 +169,7 @@ export class TransitlandIntegration implements Integration<TransitlandConfig> {
       // Convert Transitland stop to unified Place format
       return this.adaptStopToPlace(stop)
     } catch (error) {
-      logError('Error getting place info from Transitland', error)
-      return null
+      throw new IntegrationFailureError(IntegrationId.TRANSITLAND, 'getPlaceInfo', error)
     }
   }
 

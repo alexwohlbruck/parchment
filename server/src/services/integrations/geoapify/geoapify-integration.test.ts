@@ -16,6 +16,7 @@
 import { describe, test, expect, mock, beforeEach, afterEach } from 'bun:test'
 import { IntegrationCapabilityId } from '../../../types/integration.enums'
 import { createAxiosMock } from '../../../test/axios-mock'
+import { IntegrationFailureError } from '../core/integration-failure'
 
 const http = createAxiosMock()
 mock.module('axios', () => http.module)
@@ -290,12 +291,10 @@ describe('searchByCategory', () => {
     )
   })
 
-  test('returns an empty list rather than throwing on a request failure', async () => {
+  test('returns an empty list on a request failure', async () => {
     http.get.mockRejectedValueOnce(new Error('ECONNREFUSED'))
 
-    expect(await configured().searchByCategory(['tourism/hotel'], bounds)).toEqual(
-      [],
-    )
+    expect(await configured().searchByCategory(['tourism/hotel'], bounds)).toEqual([])
   })
 })
 
@@ -362,10 +361,10 @@ describe('getAutocomplete', () => {
     expect(paramsOf().bias).toBeUndefined()
   })
 
-  test('returns an empty list on a request failure', async () => {
+  test('throws a typed failure on a request failure', async () => {
     http.get.mockRejectedValueOnce(new Error('ECONNREFUSED'))
 
-    expect(await configured().getAutocomplete('bakery')).toEqual([])
+    await expect(configured().getAutocomplete('bakery')).rejects.toBeInstanceOf(IntegrationFailureError)
   })
 })
 
@@ -400,10 +399,10 @@ describe('geocode', () => {
     expect(await configured().geocode('nowhere')).toEqual([])
   })
 
-  test('returns an empty list on a request failure', async () => {
+  test('throws a typed failure on a request failure', async () => {
     http.get.mockRejectedValueOnce(new Error('ECONNREFUSED'))
 
-    expect(await configured().geocode('bakery')).toEqual([])
+    await expect(configured().geocode('bakery')).rejects.toBeInstanceOf(IntegrationFailureError)
   })
 })
 
@@ -426,10 +425,10 @@ describe('reverseGeocode', () => {
     expect(await configured().reverseGeocode(0, 0)).toEqual([])
   })
 
-  test('returns an empty list on a request failure', async () => {
+  test('throws a typed failure on a request failure', async () => {
     http.get.mockRejectedValueOnce(new Error('ECONNREFUSED'))
 
-    expect(await configured().reverseGeocode(35.2271, -80.8431)).toEqual([])
+    await expect(configured().reverseGeocode(35.2271, -80.8431)).rejects.toBeInstanceOf(IntegrationFailureError)
   })
 })
 
@@ -452,10 +451,10 @@ describe('getPlaceInfo', () => {
     expect(await configured().getPlaceInfo('missing')).toBeNull()
   })
 
-  test('returns null on a request failure', async () => {
+  test('throws a typed failure on a request failure', async () => {
     http.get.mockRejectedValueOnce(new Error('ECONNREFUSED'))
 
-    expect(await configured().getPlaceInfo('geoapify-place-1')).toBeNull()
+    await expect(configured().getPlaceInfo('geoapify-place-1')).rejects.toBeInstanceOf(IntegrationFailureError)
   })
 })
 

@@ -16,6 +16,7 @@ import { GoogleAdapter } from './google-maps-adapter'
 import { SOURCE } from '../../../constants/sources'
 import { getLanguageCode } from '../../../lib/i18n/languages'
 import { logError, logWarn, logger } from '../../../lib/logger'
+import { IntegrationFailureError } from '../core/integration-failure'
 
 // TODO: Use official Google client SDK for requests
 
@@ -168,8 +169,7 @@ export class GoogleMapsIntegration implements Integration<GoogleMapsConfig> {
       )
       return this.adapter.placeInfo.adaptPlaceDetails(data)
     } catch (error) {
-      logError('Google place details error', error)
-      return null
+      throw new IntegrationFailureError(IntegrationId.GOOGLE_MAPS, 'getPlaceInfo', error)
     }
   }
 
@@ -250,8 +250,7 @@ export class GoogleMapsIntegration implements Integration<GoogleMapsConfig> {
         }),
       )
     } catch (error) {
-      logError('Google geocoding error', error)
-      return []
+      throw new IntegrationFailureError(IntegrationId.GOOGLE_MAPS, 'geocode', error)
     }
   }
 
@@ -332,8 +331,7 @@ export class GoogleMapsIntegration implements Integration<GoogleMapsConfig> {
         }),
       )
     } catch (error) {
-      logError('Google reverse geocoding error', error)
-      return []
+      throw new IntegrationFailureError(IntegrationId.GOOGLE_MAPS, 'reverseGeocode', error)
     }
   }
 
@@ -430,8 +428,7 @@ export class GoogleMapsIntegration implements Integration<GoogleMapsConfig> {
 
       return places
     } catch (error) {
-      logError('Google Places Text Search error', error)
-      return []
+      throw new IntegrationFailureError(IntegrationId.GOOGLE_MAPS, 'searchPlaces', error)
     }
   }
 }

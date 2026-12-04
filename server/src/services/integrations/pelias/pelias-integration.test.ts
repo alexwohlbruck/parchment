@@ -19,6 +19,7 @@
 import { describe, test, expect, mock, beforeEach, afterEach } from 'bun:test'
 import { IntegrationCapabilityId } from '../../../types/integration.enums'
 import { createAxiosMock } from '../../../test/axios-mock'
+import { IntegrationFailureError } from '../core/integration-failure'
 
 const http = createAxiosMock()
 mock.module('axios', () => http.module)
@@ -339,10 +340,10 @@ describe('getAutocomplete', () => {
     expect(fetchCalls[0].startsWith(`${HOST}/v1/autocomplete`)).toBe(true)
   })
 
-  test('returns an empty list on a non-2xx response', async () => {
+  test('throws a typed failure on a non-2xx response', async () => {
     fetchImpl = async () => ({ ok: false, status: 502, statusText: 'Bad Gateway' })
 
-    expect(await configured().getAutocomplete('bakery')).toEqual([])
+    await expect(configured().getAutocomplete('bakery')).rejects.toBeInstanceOf(IntegrationFailureError)
   })
 
   test('returns an empty list when Pelias reports errors in the body', async () => {
@@ -378,11 +379,11 @@ describe('getAutocomplete', () => {
     expect(await configured().getAutocomplete('bakery')).toEqual([])
   })
 
-  test('swallows a network failure rather than breaking the search box', async () => {
+  test('throws a typed failure on a network failure', async () => {
     fetchImpl = async () => {
       throw new Error('ECONNREFUSED')
     }
 
-    expect(await configured().getAutocomplete('bakery')).toEqual([])
+    await expect(configured().getAutocomplete('bakery')).rejects.toBeInstanceOf(IntegrationFailureError)
   })
 })

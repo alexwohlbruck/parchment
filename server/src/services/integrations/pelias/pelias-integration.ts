@@ -11,6 +11,7 @@ import { SOURCE } from '../../../constants/sources'
 import { PeliasAdapter, PeliasFeature } from './pelias-adapter'
 import { logError, logWarn } from '../../../lib/logger'
 import type { Language } from '../../../lib/i18n/languages'
+import { IntegrationFailureError } from '../core/integration-failure'
 
 // TODO: Check all SOURCE.PELIAS and SOURCE.OSM references. Idk what to do with these yet. Pelias can use various sources.
 
@@ -254,13 +255,7 @@ export class PeliasIntegration implements Integration<PeliasConfig> {
 
       const response = await fetch(url.toString())
 
-      if (!response.ok) {
-        logError('Pelias autocomplete error', undefined, {
-          status: response.status,
-          statusText: response.statusText,
-        })
-        return []
-      }
+      if (!response.ok) throw new Error(`Pelias autocomplete HTTP error: ${response.status} ${response.statusText}`)
 
       const data = await response.json()
 
@@ -288,8 +283,7 @@ export class PeliasIntegration implements Integration<PeliasConfig> {
 
       return places
     } catch (error) {
-      logError('Pelias autocomplete error', error)
-      return []
+      throw new IntegrationFailureError(IntegrationId.PELIAS, 'getAutocomplete', error)
     }
   }
 }

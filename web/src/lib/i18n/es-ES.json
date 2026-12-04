@@ -4650,6 +4650,7 @@
   },
   "oauthConsent": {
     "title": "{name} quiere usar tu cuenta",
+    "verifiedHost": "De {host}",
     "canDo": "Podrá",
     "signedInAs": "Sesión iniciada como {email}",
     "returnsTo": "Volverás a {host}",

@@ -1,10 +1,14 @@
 import { capitalize } from '@/lib/string'
 import { Place, type PlaceCategory } from '@/types/place.types'
-import { AutocompleteResult } from '@/types/search.types'
+import type { AutocompleteResult, PlaceSearchResult, SearchResult } from '@/types/search.types'
 import { formatAddress } from '@/lib/place/place-details'
 import { AppRoute } from '@/router/app-route'
 import { CURRENT_LOCATION_ID } from '@/lib/directions/current-location'
 import type { IconPack } from '@/types/icon.types'
+
+export function isPlaceSearchResult(result: SearchResult): result is PlaceSearchResult {
+  return result.type === 'place' || result.type === 'transit_route' || result.type === 'transit_stop'
+}
 
 /**
  * Get the icon name as a string for use with ItemIcon component

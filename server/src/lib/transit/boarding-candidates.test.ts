@@ -102,6 +102,14 @@ describe('sampleStops', () => {
     expect(sampled.at(-1)).toBe(19)
     expect(sampled[0]).toBe(0)
   })
+
+  test('keeps the stops just before the alighting one, where a line may split off', () => {
+    const stops = Array.from({ length: 30 }, (_, i) => i)
+    const sampled = sampleStops(stops, 10)
+    expect(sampled).toHaveLength(10)
+    expect(sampled.slice(-4)).toEqual([26, 27, 28, 29])
+    expect(new Set(sampled).size).toBe(10)
+  })
 })
 
 describe('latestDeparture', () => {

@@ -2516,6 +2516,8 @@
       "inDuration": "in {duration}",
       "otherRuns": "Other departures",
       "arrivesAt": "arrives {time}",
+      "getThere": "Get there {time}",
+      "offAtWalk": "{stop} + {minutes} min walk",
       "loadingRuns": "Finding departures…",
       "noOtherRuns": "No other departures you can make",
       "leg": {

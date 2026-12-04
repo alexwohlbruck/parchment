@@ -5,6 +5,8 @@ import { rideStops, secondsToStop } from '@/lib/guidance/transit-progress'
 import { earlierRun, liveRun, rankCandidates, RETIME_MS, RideObserver, vehicleVerdict, type CandidateSet, type RankedCandidate, type VehicleCandidate } from '@/lib/guidance/vehicle-switch'
 import { approachOf, closingSpeed, CLOSING_WINDOW_MS, hasLeft, liveDepartureMs, ridePace, retimedRun, type Approach, type BoardingPath } from '@/lib/guidance/vehicle-approach'
 import { pointAt } from '@/lib/guidance/nav-route'
+import type { EarlyExit } from '@/lib/guidance/run-choices'
+import type { RerouteSegment } from '@/services/guidance/reroute.service'
 import { fetchVehicleCandidates } from '@/services/guidance/vehicle-candidates.service'
 import { guidanceClock } from '@/services/guidance/guidance-clock'
 import { guidanceEngine } from '@/services/guidance/guidance-engine.service'
@@ -237,13 +239,14 @@ export function useVehicleSwitch() {
     if (position) guidance.observeRideVehicle(watched.segmentIndex, position, position.atMs)
   }
 
-  /** The rider's own pick of run for ride `segmentIndex`, before boarding. */
-  async function choose(segmentIndex: number, candidate: VehicleCandidate, known: string[]) {
+  /** The rider's own pick of run for ride `segmentIndex`, before boarding; `early` when it lets them off before the planned stop. */
+  async function choose(segmentIndex: number, candidate: VehicleCandidate, known: string[], early?: { exit: EarlyExit; walk: RerouteSegment }) {
     if (current?.segmentIndex === segmentIndex) {
       current.plannedTripId = candidate.tripId
       current.chosen = true
     }
-    await guidance.retargetRide(segmentIndex, candidate, known)
+    if (early) guidance.rideToExit(segmentIndex, candidate, known, early.exit, early.walk)
+    else await guidance.retargetRide(segmentIndex, candidate, known)
   }
 
   /** The rider's answer; null is "none of these", which keeps the current guess. */

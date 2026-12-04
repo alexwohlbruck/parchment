@@ -6,10 +6,14 @@
 
 import { t } from 'elysia'
 import type { Passkey } from '../../schema/passkeys.schema'
-import type { User } from '../../schema/users.schema'
+import type { SessionUser } from '../../types/user.types'
 import type { getCurrentAccount, getSessionAccess } from '../../services/auth/current-account.service'
 import { inSync, timestamp, type InSync } from '../api-docs.schemas'
 import { subscriptionSchema, userSchema, webauthnRequestOptionsSchema } from '../user/user.schemas'
+
+const { id, email, firstName, lastName, alias, picture, onboardingCompletedAt } = userSchema.properties
+export const sessionUserSchema = t.Object({ id, email, firstName, lastName, alias, picture, onboardingCompletedAt })
+inSync<InSync<typeof sessionUserSchema, SessionUser>>()
 
 const passkeyFields = {
   id: t.String({ description: 'The WebAuthn credential id.' }),
@@ -58,12 +62,12 @@ export const webauthnPrfRequestOptionsSchema = t.Object(
 
 export const signInSchema = t.Object({
   token: t.String({ description: 'The session token; also set as the `auth_session` cookie.' }),
-  user: userSchema,
+  user: sessionUserSchema,
 })
-inSync<InSync<typeof signInSchema, { token: string; user: User }>>()
+inSync<InSync<typeof signInSchema, { token: string; user: SessionUser }>>()
 
 export const currentAccountSchema = t.Object({
-  user: userSchema,
+  user: sessionUserSchema,
   token: t.Optional(t.String({ description: 'Echoed only to bearer-authenticated clients.' })),
   subscription: subscriptionSchema,
 })

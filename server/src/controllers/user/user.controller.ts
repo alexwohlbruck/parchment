@@ -407,6 +407,9 @@ app.group('', (admin) =>
         if (result.rejected === 'invalid-roles') {
           return status(400, { message: t('errors.user.invalidRoleIds') })
         }
+        if (result.rejected === 'last-admin') {
+          return status(400, { message: t('errors.user.cannotRemoveLastAdmin') })
+        }
 
         return result.user
       },
@@ -418,7 +421,13 @@ app.group('', (admin) =>
           email: t.Optional(t.String({ format: 'email' })),
           roles: t.Optional(t.Array(t.String())),
         }),
-        detail: { tags: ['Users'], responses: { 200: jsonResponse(userWithRoleRefsSchema, 'The updated user') } },
+        detail: {
+          tags: ['Users'],
+          summary: 'Update a user',
+          description:
+            'Replaces the user\'s roles when `roles` is sent. Returns 400 without changing anything if it would leave no admin.',
+          responses: { 200: jsonResponse(userWithRoleRefsSchema, 'The updated user') },
+        },
       },
     ),
 )
@@ -445,7 +454,12 @@ app.group('', (admin) =>
       },
       {
         params: t.Object({ id: t.String() }),
-        detail: { tags: ['Users'], responses: { 204: NO_CONTENT } },
+        detail: {
+          tags: ['Users'],
+          summary: 'Delete a user',
+          description: 'Ends their sessions too. Returns 400 for yourself or the last admin.',
+          responses: { 204: NO_CONTENT },
+        },
       },
     ),
 )

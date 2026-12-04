@@ -2,8 +2,13 @@
 import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { buildClientSignableV2, type SignableEnvelopeV2 } from './canonical-message'
-import { buildSignableMessage, verifySignature } from './signature'
+import {
+  buildClientSignableV2,
+  canonicalJson,
+  NonCanonicalJsonError,
+  type SignableEnvelopeV2,
+} from './canonical-json'
+import { verifySignature } from './signature'
 import { derivePrfSalt } from '../auth/passkey-prf'
 import { base64ToBytes, bytesToBase64 } from '../encoding/base64'
 
@@ -40,6 +45,14 @@ describe('client identity vectors on the server', () => {
     expect(hex(base64ToBytes(v.expected.base64))).toBe(v.input.bytes)
   })
 
+  test.each(ofKind('canonical-json').map((v) => [v.name, v] as const))('%s', (_name, v) => {
+    if (v.expected.error) {
+      expect(() => canonicalJson(v.input.value)).toThrow(NonCanonicalJsonError)
+    } else {
+      expect(canonicalJson(v.input.value)).toBe(v.expected.json)
+    }
+  })
+
   test('builds the same v2 federation string and accepts its signature', () => {
     const v = one('signable-v2')
     const message = buildClientSignableV2(v.input.envelope as SignableEnvelopeV2)
@@ -47,11 +60,11 @@ describe('client identity vectors on the server', () => {
     expect(verifySignature(message, v.expected.signature, signingKeyOf(v.input.seed))).toBe(true)
   })
 
-  test('builds the same v1 signable string and accepts its signature', () => {
+  test('accepts the v1 signable signature', () => {
     const v = one('signable-v1')
-    const message = buildSignableMessage(v.input.type, v.input.payload)
-    expect(message).toBe(v.expected.message)
-    expect(verifySignature(message, v.expected.signature, signingKeyOf(v.input.seed))).toBe(true)
+    expect(
+      verifySignature(v.expected.message, v.expected.signature, signingKeyOf(v.input.seed)),
+    ).toBe(true)
   })
 
   test('rejects a signature over a different message', () => {

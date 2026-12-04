@@ -2,6 +2,7 @@ import { registrationMode } from '../../config'
 import type { Language } from '../../lib/i18n/i18n.types'
 import {
   createOpenRegistrationUser,
+  fetchSessionUserByEmail,
   fetchUserByEmail,
   hasUsers,
 } from '../user/user.service'
@@ -57,7 +58,7 @@ export async function requestSignInCode(
 
 /** The user a one-time code signs in, or why it does not. */
 export async function redeemSignInCode(email: string, code: string) {
-  const user = await fetchUserByEmail(email)
+  const user = await fetchSessionUserByEmail(email)
   if (!user) return { rejected: 'user-not-found' as const }
 
   const validation = await validateServerToken(code, 'otp', user.id)

@@ -7,8 +7,8 @@ import { db } from '../../db'
 import { appName, origins } from '../../config'
 import { User } from '../../schema/users.schema'
 import { Passkey, passkeys } from '../../schema/passkeys.schema'
-import { AuthenticatorTransportFuture } from '@simplewebauthn/types'
 import { derivePrfSalt, bytesToBase64url } from '../../lib/auth/passkey-prf'
+import { parseTransports } from '../../lib/auth/passkey-transports'
 import { wrappedMasterKeys } from '../../schema/wrapped-master-keys.schema'
 
 // Webauthn relaying party information
@@ -48,9 +48,7 @@ export async function generateWebauthnOptions(
         await db.select().from(passkeys).where(eq(passkeys.userId, userId))
       ).map((passkey: Passkey) => ({
         id: passkey.id,
-        transports: passkey.transports.split(
-          ',',
-        ) as AuthenticatorTransportFuture[],
+        transports: parseTransports(passkey.transports),
       }))
 
       const regOptions = await generateRegistrationOptions({
@@ -113,9 +111,7 @@ export async function generatePrfEnrollOptionsForCredential(
   const allowCredentials = [
     {
       id: row[0].id,
-      transports: row[0].transports.split(
-        ',',
-      ) as AuthenticatorTransportFuture[],
+      transports: parseTransports(row[0].transports),
     },
   ]
 
@@ -150,7 +146,7 @@ export async function generatePrfAssertionOptions(userId: User['id']) {
 
   const allowCredentials = rows.map((row) => ({
     id: row.id,
-    transports: row.transports.split(',') as AuthenticatorTransportFuture[],
+    transports: parseTransports(row.transports),
   }))
 
   const baseOptions = await generateAuthenticationOptions({

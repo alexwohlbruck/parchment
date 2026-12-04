@@ -2678,7 +2678,12 @@
                       "authenticatorData": {
                         "type": "string"
                       },
-                      "transports": {},
+                      "transports": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
                       "publicKeyAlgorithm": {},
                       "publicKey": {
                         "type": "string"
@@ -2736,7 +2741,12 @@
                       "authenticatorData": {
                         "type": "string"
                       },
-                      "transports": {},
+                      "transports": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
                       "publicKeyAlgorithm": {},
                       "publicKey": {
                         "type": "string"
@@ -2794,7 +2804,12 @@
                       "authenticatorData": {
                         "type": "string"
                       },
-                      "transports": {},
+                      "transports": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
                       "publicKeyAlgorithm": {},
                       "publicKey": {
                         "type": "string"
@@ -2912,11 +2927,6 @@
     "/auth/passkeys/authenticate/verify": {
       "post": {
         "parameters": [],
-        "operationId": "postAuthPasskeysAuthenticateVerify",
-        "tags": [
-          "Auth"
-        ],
-        "summary": "Verify passkey authentication",
         "responses": {
           "201": {
             "description": "Signed in",
@@ -2958,16 +2968,6 @@
                             }
                           ]
                         },
-                        "picture": {
-                          "anyOf": [
-                            {
-                              "type": "string"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
                         "alias": {
                           "anyOf": [
                             {
@@ -2979,33 +2979,7 @@
                             }
                           ]
                         },
-                        "signingKey": {
-                          "anyOf": [
-                            {
-                              "description": "Ed25519 public key, base64.",
-                              "type": "string"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "encryptionKey": {
-                          "anyOf": [
-                            {
-                              "description": "X25519 public key, base64.",
-                              "type": "string"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "kmVersion": {
-                          "description": "The master-key version the public keys belong to.",
-                          "type": "number"
-                        },
-                        "polarCustomerId": {
+                        "picture": {
                           "anyOf": [
                             {
                               "type": "string"
@@ -3025,28 +2999,6 @@
                               "type": "null"
                             }
                           ]
-                        },
-                        "createdAt": {
-                          "anyOf": [
-                            {
-                              "format": "date-time",
-                              "type": "string"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "updatedAt": {
-                          "anyOf": [
-                            {
-                              "format": "date-time",
-                              "type": "string"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
                         }
                       },
                       "required": [
@@ -3054,15 +3006,9 @@
                         "email",
                         "firstName",
                         "lastName",
-                        "picture",
                         "alias",
-                        "signingKey",
-                        "encryptionKey",
-                        "kmVersion",
-                        "polarCustomerId",
-                        "onboardingCompletedAt",
-                        "createdAt",
-                        "updatedAt"
+                        "picture",
+                        "onboardingCompletedAt"
                       ]
                     }
                   },
@@ -3075,6 +3021,11 @@
             }
           }
         },
+        "operationId": "postAuthPasskeysAuthenticateVerify",
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Verify passkey authentication",
         "requestBody": {
           "required": true,
           "content": {
@@ -3516,11 +3467,6 @@
     "/auth/sessions/": {
       "post": {
         "parameters": [],
-        "operationId": "postAuthSessions",
-        "tags": [
-          "Auth"
-        ],
-        "description": "Sign in a user. Exchanges a passkey or one-time password for an authentication token. Limited to 10 attempts per address every 15 minutes and 30 sign-in requests per IP address a minute; past that it returns 429 with `Retry-After`.",
         "responses": {
           "200": {
             "description": "Signed in",
@@ -3562,16 +3508,6 @@
                             }
                           ]
                         },
-                        "picture": {
-                          "anyOf": [
-                            {
-                              "type": "string"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
                         "alias": {
                           "anyOf": [
                             {
@@ -3583,33 +3519,7 @@
                             }
                           ]
                         },
-                        "signingKey": {
-                          "anyOf": [
-                            {
-                              "description": "Ed25519 public key, base64.",
-                              "type": "string"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "encryptionKey": {
-                          "anyOf": [
-                            {
-                              "description": "X25519 public key, base64.",
-                              "type": "string"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "kmVersion": {
-                          "description": "The master-key version the public keys belong to.",
-                          "type": "number"
-                        },
-                        "polarCustomerId": {
+                        "picture": {
                           "anyOf": [
                             {
                               "type": "string"
@@ -3629,28 +3539,6 @@
                               "type": "null"
                             }
                           ]
-                        },
-                        "createdAt": {
-                          "anyOf": [
-                            {
-                              "format": "date-time",
-                              "type": "string"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "updatedAt": {
-                          "anyOf": [
-                            {
-                              "format": "date-time",
-                              "type": "string"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
                         }
                       },
                       "required": [
@@ -3658,15 +3546,9 @@
                         "email",
                         "firstName",
                         "lastName",
-                        "picture",
                         "alias",
-                        "signingKey",
-                        "encryptionKey",
-                        "kmVersion",
-                        "polarCustomerId",
-                        "onboardingCompletedAt",
-                        "createdAt",
-                        "updatedAt"
+                        "picture",
+                        "onboardingCompletedAt"
                       ]
                     }
                   },
@@ -3679,6 +3561,11 @@
             }
           }
         },
+        "operationId": "postAuthSessions",
+        "tags": [
+          "Auth"
+        ],
+        "description": "Sign in a user. Exchanges a passkey or one-time password for an authentication token. Limited to 10 attempts per address every 15 minutes and 30 sign-in requests per IP address a minute; past that it returns 429 with `Retry-After`.",
         "requestBody": {
           "required": true,
           "content": {
@@ -4315,12 +4202,6 @@
     },
     "/auth/sessions/current": {
       "get": {
-        "operationId": "getAuthSessionsCurrent",
-        "tags": [
-          "Auth",
-          "Users"
-        ],
-        "description": "The current user. `token` is echoed only to bearer-authenticated clients.",
         "responses": {
           "200": {
             "description": "Signed in",
@@ -4358,16 +4239,6 @@
                             }
                           ]
                         },
-                        "picture": {
-                          "anyOf": [
-                            {
-                              "type": "string"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
                         "alias": {
                           "anyOf": [
                             {
@@ -4379,33 +4250,7 @@
                             }
                           ]
                         },
-                        "signingKey": {
-                          "anyOf": [
-                            {
-                              "description": "Ed25519 public key, base64.",
-                              "type": "string"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "encryptionKey": {
-                          "anyOf": [
-                            {
-                              "description": "X25519 public key, base64.",
-                              "type": "string"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "kmVersion": {
-                          "description": "The master-key version the public keys belong to.",
-                          "type": "number"
-                        },
-                        "polarCustomerId": {
+                        "picture": {
                           "anyOf": [
                             {
                               "type": "string"
@@ -4425,28 +4270,6 @@
                               "type": "null"
                             }
                           ]
-                        },
-                        "createdAt": {
-                          "anyOf": [
-                            {
-                              "format": "date-time",
-                              "type": "string"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "updatedAt": {
-                          "anyOf": [
-                            {
-                              "format": "date-time",
-                              "type": "string"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
                         }
                       },
                       "required": [
@@ -4454,15 +4277,9 @@
                         "email",
                         "firstName",
                         "lastName",
-                        "picture",
                         "alias",
-                        "signingKey",
-                        "encryptionKey",
-                        "kmVersion",
-                        "polarCustomerId",
-                        "onboardingCompletedAt",
-                        "createdAt",
-                        "updatedAt"
+                        "picture",
+                        "onboardingCompletedAt"
                       ]
                     },
                     "token": {
@@ -4517,7 +4334,13 @@
           "204": {
             "description": "Not signed in; no body"
           }
-        }
+        },
+        "operationId": "getAuthSessionsCurrent",
+        "tags": [
+          "Auth",
+          "Users"
+        ],
+        "description": "The current user. `token` is echoed only to bearer-authenticated clients."
       }
     },
     "/users/me/avatar": {
@@ -10828,7 +10651,7 @@
         "tags": [
           "Federation"
         ],
-        "description": "Receive a v2 federation message from another server. The request must carry a valid server signature, the `from` handle must live on the sending server, and the transport nonce must equal the message nonce so each user-signed message is accepted once.",
+        "description": "Receive a v2 federation message from another server. The request must carry a valid server signature, the `from` handle must live on the sending server, and the transport nonce must equal the message nonce so each user-signed message is accepted once. A body that is not valid RFC 8785 canonical JSON (integer-like keys, non-finite numbers, lone surrogates) is rejected with 400.",
         "requestBody": {
           "required": true,
           "content": {
@@ -46216,6 +46039,8 @@
         "tags": [
           "Users"
         ],
+        "summary": "Update a user",
+        "description": "Replaces the user's roles when `roles` is sent. Returns 400 without changing anything if it would leave no admin.",
         "responses": {
           "200": {
             "description": "The updated user",
@@ -46470,6 +46295,8 @@
         "tags": [
           "Users"
         ],
+        "summary": "Delete a user",
+        "description": "Ends their sessions too. Returns 400 for yourself or the last admin.",
         "responses": {
           "204": {
             "description": "Done; no body"

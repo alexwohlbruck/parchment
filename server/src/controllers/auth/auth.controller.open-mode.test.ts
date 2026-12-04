@@ -63,6 +63,16 @@ const hasUsers = mock(async () => true)
 mock.module('../../services/user/user.service', () => ({
   fetchUser: mock(async (id: string) => ({ id, email: 'user@parchment.test' })),
   fetchUserByEmail: mock(async () => null),
+  fetchSessionUser: mock(async (id: string) => ({
+    id,
+    email: 'user@parchment.test',
+    firstName: null,
+    lastName: null,
+    alias: null,
+    picture: null,
+    onboardingCompletedAt: null,
+  })),
+  fetchSessionUserByEmail: mock(async () => null),
   createOpenRegistrationUser,
   hasUsers,
 }))

@@ -2445,6 +2445,8 @@
       "inDuration": "en {duration}",
       "otherRuns": "Otras salidas",
       "arrivesAt": "llega {time}",
+      "getThere": "Llegas {time}",
+      "offAtWalk": "{stop} + {minutes} min a pie",
       "loadingRuns": "Buscando salidas…",
       "noOtherRuns": "No hay otras salidas a tiempo",
       "leg": {

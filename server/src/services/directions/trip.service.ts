@@ -1876,7 +1876,7 @@ export class TripService {
       // MOTIS answers this from GTFS bikes_allowed and treats "no information"
       // as no, so on a feed that doesn't declare carriage this returns nothing
       // rather than inventing permission the rider may not have.
-      if (needs.bikeCarry && this.enforcesBikeCarriage !== false) extraQueries.push(
+      if (needs.bikeCarry) extraQueries.push(
         this.planBikeCarryOnTransitQuery(
           {
             ...baseRequest,
@@ -2166,9 +2166,6 @@ export class TripService {
   /** Time to lock a bike to a rack before walking away. */
   private static readonly BIKE_LOCK_DELAY_SEC = 60
 
-  /** Whether the transit provider checks bike carriage. Null until asked. */
-  private enforcesBikeCarriage: boolean | null = null
-
   /**
    * Nearest-rack lookups; bicycle parking is static OSM data. A failed POI
    * search comes back empty, indistinguishable from a station with no rack,
@@ -2333,10 +2330,7 @@ export class TripService {
       // Only offer to take the bike aboard on a provider that says it checked.
       // An older one drops the flag silently, and its results would be ordinary
       // bike-either-end itineraries dressed up as permission we never verified.
-      // A provider that drops the flag can never answer this, so stop
-      // spending a MOTIS round trip on it every time a trip is planned.
-      this.enforcesBikeCarriage = response.metadata?.requireBikeTransport === true
-      if (!this.enforcesBikeCarriage) return []
+      if (response.metadata?.requireBikeTransport !== true) return []
       const trips = await this.adaptIntermodalItineraries(
         response.itineraries ?? [], from, to, startTime, dataSources, preferences,
       )

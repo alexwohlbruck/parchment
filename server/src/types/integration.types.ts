@@ -13,7 +13,6 @@ export * from './integration/weather.types'
 export * from './integration/feedback.types'
 export * from './integration/osm-edit.types'
 export * from './integration/location-history-capability.types'
-export * from './integration/rideshare.types'
 export * from './integration/stay.types'
 
 export {

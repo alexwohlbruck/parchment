@@ -14,10 +14,7 @@ import {
   RefreshCwIcon,
   XIcon,
 } from 'lucide-vue-next'
-import {
-  useDirectionsStore,
-  RIDESHARE_ENABLED,
-} from '@/stores/directions/directions.store'
+import { useDirectionsStore } from '@/stores/directions/directions.store'
 import { storeToRefs } from 'pinia'
 import WaypointInput from '@/components/directions/WaypointInput.vue'
 import TripScheduleList from '@/components/directions/TripScheduleList.vue'
@@ -174,7 +171,7 @@ onUnmounted(() => {
   directionsService.clearTrip()
 })
 
-const allModes: Array<{ type: SelectedMode; icon: Component; label: string }> = [
+const modes: Array<{ type: SelectedMode; icon: Component; label: string }> = [
   {
     type: 'multi',
     icon: MODE_ICONS.multi,
@@ -200,16 +197,7 @@ const allModes: Array<{ type: SelectedMode; icon: Component; label: string }> = 
     icon: MODE_ICONS.driving,
     label: 'Driving',
   },
-  {
-    type: 'rideshare',
-    icon: MODE_ICONS.rideshare,
-    label: 'Rideshare',
-  },
 ]
-
-const modes = allModes.filter(
-  m => m.type !== 'rideshare' || RIDESHARE_ENABLED,
-)
 
 // From here with nowhere chosen yet, navigation can start without a destination.
 const freeRoamMode = computed(() => {

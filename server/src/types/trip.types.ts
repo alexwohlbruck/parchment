@@ -248,7 +248,6 @@ export interface CurrencyAmount {
 
 export interface SegmentDetails {
   transitDetails?: TransitDetails
-  rideshareDetails?: RideshareDetails
   vehicleDetails?: VehicleDetails
   sharedMobilityDetails?: SharedMobilityDetails
   multimodalSegments?: TripSegment[]
@@ -393,23 +392,6 @@ export type TransitAlertCause =
 
 export type TransitAlertSeverity = 'info' | 'warning' | 'severe'
 
-export interface RideshareDetails {
-  provider: string
-  productId?: string
-  productName?: string
-  vehicleType: VehicleType
-  estimatedPickupTime?: string
-  /** Seconds until pickup */
-  pickupEta?: number
-  estimatedPrice?: CurrencyAmount
-  priceRange?: { low: CurrencyAmount; high: CurrencyAmount }
-  surgeMultiplier?: number
-  bookingUrl?: string
-  /** When this estimate becomes stale (ISO 8601). */
-  expiresAt?: string
-  capacity?: number
-}
-
 export interface VehicleDetails {
   fuelUsed?: number // liters or kWh
   tollsIncurred?: CurrencyAmount
@@ -451,7 +433,6 @@ export type DataSourceType =
   | 'gtfs_static'
   | 'gtfs_realtime'
   | 'routing_engine'
-  | 'rideshare_api'
   | 'weather_api'
   | 'traffic_api'
 

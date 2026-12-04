@@ -6,7 +6,6 @@ import type { IntegrationScheme } from '../../schema/integrations.schema'
 import { FeedbackCapability } from './feedback.types'
 import { LocationHistoryCapability } from './location-history-capability.types'
 import { OsmMapEditCapability } from './osm-edit.types'
-import { RideshareEstimateCapability } from './rideshare.types'
 import { RoutingCapability } from './routing-capability.types'
 import {
   AutocompleteCapability,
@@ -97,7 +96,6 @@ export interface IntegrationCapabilities {
   osmMapEdit?: OsmMapEditCapability
   locationHistory?: LocationHistoryCapability
   transitRouting?: TransitRoutingCapability
-  rideshareEstimate?: RideshareEstimateCapability
   hotelRates?: HotelRatesCapability
   hotelPrices?: HotelPricesCapability
   feedback?: FeedbackCapability

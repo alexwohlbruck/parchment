@@ -1278,9 +1278,6 @@
       "destination": "Destination",
       "bringBike": "Bring your bike on board",
       "wait": "Wait {minutes} min",
-      "surge": "{x}× surge",
-      "pickupIn": "Pickup in {minutes} min",
-      "bookWith": "Book with {provider}",
       "unlockIn": "Unlock in {provider}",
       "eBike": "e-bike",
       "available": {

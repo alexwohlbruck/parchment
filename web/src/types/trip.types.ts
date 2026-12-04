@@ -13,7 +13,6 @@ import type {
   TripStats,
   CurrencyAmount,
   SharedMobilityDetails,
-  RideshareDetails,
   VehicleDetails,
   Hazard,
   HazardType,
@@ -168,7 +167,6 @@ export interface TripSegment {
 
 export interface SegmentDetails {
   transitDetails?: TransitDetails
-  rideshareDetails?: RideshareDetails
   vehicleDetails?: VehicleDetails
   sharedMobilityDetails?: SharedMobilityDetails
 }
@@ -185,7 +183,6 @@ export type {
   TripStats,
   CurrencyAmount,
   SharedMobilityDetails,
-  RideshareDetails,
   VehicleDetails,
   Hazard,
   HazardType,

@@ -48,8 +48,6 @@ const REGISTERED = [
   IntegrationId.OPENSTREETMAP,
   IntegrationId.OPENSTREETMAP_ACCOUNT,
   IntegrationId.DAWARICH,
-  IntegrationId.UBER,
-  IntegrationId.LYFT,
   IntegrationId.OPENAQ,
   IntegrationId.FIRMS,
 ] as const

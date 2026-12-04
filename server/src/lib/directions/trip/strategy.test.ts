@@ -110,17 +110,16 @@ test('strategyMode names the selection that can still produce a strategy', () =>
 
 test('continuationNeeds surveys everything first, then only what the journey carries', () => {
   expect(continuationNeeds()).toEqual({
-    car: true, bikeCarry: true, bikeAccess: true, walkDirect: true, rideshare: true,
+    car: true, bikeCarry: true, bikeAccess: true, walkDirect: true,
   })
   expect(continuationNeeds({ strategy: 'driving+transit:access', carriesVehicle: true })).toEqual({
-    car: true, bikeCarry: false, bikeAccess: false, walkDirect: false, rideshare: false,
+    car: true, bikeCarry: false, bikeAccess: false, walkDirect: false,
   })
   expect(continuationNeeds({ strategy: 'driving+transit:access', carriesVehicle: false }).car).toBe(false)
   expect(continuationNeeds({ strategy: 'biking+transit:carry', carriesVehicle: true })).toEqual({
-    car: false, bikeCarry: true, bikeAccess: false, walkDirect: false, rideshare: false,
+    car: false, bikeCarry: true, bikeAccess: false, walkDirect: false,
   })
   expect(continuationNeeds({ strategy: 'biking+transit:access', carriesVehicle: true }).bikeAccess).toBe(true)
-  expect(continuationNeeds({ strategy: 'rideshare', carriesVehicle: false }).rideshare).toBe(true)
 })
 
 test('vehicleLeftInHand keeps a ridden or parked vehicle and drops transit and shared ones', () => {

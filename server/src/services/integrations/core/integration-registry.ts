@@ -20,8 +20,6 @@ import { BarrelmanIntegration } from '../barrelman/barrelman-integration'
 import { OpenStreetMapIntegration } from '../openstreetmap/osm-account-integration'
 import { OpenStreetMapSystemIntegration } from '../openstreetmap/osm-oauth-app-integration'
 import { DawarichIntegration } from '../dawarich/dawarich-integration'
-import { UberIntegration } from '../uber/uber-integration'
-import { LyftIntegration } from '../lyft/lyft-integration'
 import { OpenAqIntegration } from '../openaq/openaq-integration'
 import { FirmsIntegration } from '../firms/firms-integration'
 import { EsriIntegration } from '../esri/esri-integration'
@@ -53,8 +51,6 @@ const DEFAULT_INTEGRATIONS = [
   OpenStreetMapSystemIntegration,
   OpenStreetMapIntegration,
   DawarichIntegration,
-  UberIntegration,
-  LyftIntegration,
   OpenAqIntegration,
   FirmsIntegration,
   EsriIntegration,

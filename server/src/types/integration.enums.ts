@@ -24,9 +24,6 @@ export enum IntegrationId {
   OPENSTREETMAP_ACCOUNT = 'openstreetmap-account',
   /** Dawarich self-hosted location history. Phase-1 plumbing-only: no capabilities yet. */
   DAWARICH = 'dawarich',
-  /** Rideshare providers — price/time estimates + booking deep links. */
-  UBER = 'uber',
-  LYFT = 'lyft',
   /** OpenAQ — open air-quality ground-station data (Environment overlay + widget). */
   OPENAQ = 'openaq',
   /** NASA FIRMS — active-fire satellite detections (Environment wildfire overlay). */
@@ -66,7 +63,6 @@ export enum IntegrationCapabilityId {
   TILE_SERVER = 'tileServer',
   LOCATION_HISTORY = 'locationHistory',
   TRANSIT_ROUTING = 'transitRouting',
-  RIDESHARE_ESTIMATE = 'rideshareEstimate',
   FEEDBACK = 'feedback',
   REVIEWS = 'reviews',
   TTS = 'tts',

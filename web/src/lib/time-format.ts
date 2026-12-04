@@ -10,16 +10,16 @@
  */
 
 /** Minimal translation function — matches the `t` from `useI18n`. */
-type TFn = (key: string, named?: Record<string, unknown>) => string
 
-// ── Durations ──────────────────────────────────────────────────────────────
+/** `2h 5m` / `2h` / `5m`. Dense form, for timelines and trip summaries. */
+import type { Translate } from '@/lib/i18n/translate.types'
 
-/** `2h 5m` / `5m`. Dense form, for timelines and trip summaries. */
 export function formatDurationCompact(seconds: number): string {
   if (seconds > 0 && seconds < 60) return '<1m'
   const hours = Math.floor(seconds / 3600)
   const minutes = Math.floor((seconds % 3600) / 60)
-  return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`
+  if (!hours) return `${minutes}m`
+  return minutes ? `${hours}h ${minutes}m` : `${hours}h`
 }
 
 /** `2 hr 5 min` / `5 min`. Roomier form, for detail views. */
@@ -67,8 +67,6 @@ export function formatStopwatch(seconds: number): string {
   return `${minutes}:${secs.toString().padStart(2, '0')}`
 }
 
-// ── Clock times ────────────────────────────────────────────────────────────
-
 /**
  * `9:30 AM` from an OSM-style `"09:30"`. With `omitZeroMinutes`, an exact hour
  * renders as `9 AM` — used where the hour alone reads cleaner.
@@ -113,8 +111,6 @@ export function joinClockTime({ hour, minute, period }: ClockParts): string {
   return `${hours.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`
 }
 
-// ── Relative time ──────────────────────────────────────────────────────────
-
 /** Which bucket an elapsed time falls into, and how many of that unit. */
 export function timeAgoParts(input: Date | string | number): {
   unit: 'now' | 'minute' | 'hour' | 'day'
@@ -143,7 +139,7 @@ export function timeAgoParts(input: Date | string | number): {
  */
 export function formatTimeAgo(
   input: Date | string | number,
-  t: TFn,
+  t: Translate,
   { absoluteAfterDays = 7 }: { absoluteAfterDays?: number } = {},
 ): string {
   const { unit, value, date } = timeAgoParts(input)

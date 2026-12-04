@@ -131,8 +131,6 @@ function undo() {
   else emit('undoEdit')
 }
 
-// ── Where new marks land ─────────────────────────────────────────────────────
-
 const activeGroup = computed(() =>
   props.groups.find(group => group.id === props.groupId),
 )

@@ -1,6 +1,6 @@
 import { computed, type ComputedRef } from 'vue'
 import { markerPaint, type MarkerPaint, type MarkerShape } from '@/lib/map-marker'
-import { getPrimaryThemeHex } from '@/lib/utils'
+import { getPrimaryThemeHex } from '@/lib/color/theme-color'
 import { useThemeStore } from '@/stores/theme.store'
 
 /**

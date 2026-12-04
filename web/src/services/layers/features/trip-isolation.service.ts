@@ -40,21 +40,21 @@ import { watch, type WatchStopHandle } from 'vue'
 import {
   useTransitFocusStore,
   type TransitNetworkMode,
-} from '@/stores/transit-focus.store'
-import { useTripFocusStore } from '@/stores/trip-focus.store'
+} from '@/stores/transit/transit-focus.store'
+import { useTripFocusStore } from '@/stores/transit/trip-focus.store'
 import { usePortolanTransitService } from '@/services/layers/features/portolan/portolan-transit.service'
-import type { PortolanTripLeg } from '@/services/layers/features/portolan/portolan-transit.service'
-import { stopBulletFor } from '@/services/layers/features/portolan/portolan-bullets'
+import type { PortolanTripLeg } from '@/lib/transit/portolan/portolan-transit.types'
+import { stopBulletFor } from '@/services/transit/portolan/portolan-bullets.service'
 import {
   fadeTransitNetwork,
   networkDimOpacity,
-} from '@/services/layers/features/transit-network-dim'
+} from '@/lib/transit/network-dim'
 import {
   addStopOverlay,
   removeStopOverlay,
   stopOverlayIds,
   type StopOverlayIds,
-} from '@/services/layers/features/transit-stop-overlay'
+} from '@/lib/transit/stop-overlay'
 import type { FocusedLeg } from '@/lib/transit/transit-focus'
 
 /** Points spread along a leg pin a route token to THIS line's geometry:

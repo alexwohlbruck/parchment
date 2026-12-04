@@ -10,7 +10,7 @@
 
 import { describe, test, expect, beforeEach } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
-import { useNotesStore, parseBbox, bboxToString } from '@/stores/notes.store'
+import { useNotesStore } from '@/stores/notes.store'
 import type { OsmNote } from '@/types/notes.types'
 
 function makeNote(overrides: Partial<OsmNote> = {}): OsmNote {
@@ -24,20 +24,6 @@ function makeNote(overrides: Partial<OsmNote> = {}): OsmNote {
     ...overrides,
   }
 }
-
-describe('parseBbox', () => {
-  test('parses comma-separated bbox string', () => {
-    const bbox = parseBbox('-74.1,40.0,-73.9,40.2')
-    expect(bbox).toEqual({ west: -74.1, south: 40, east: -73.9, north: 40.2 })
-  })
-})
-
-describe('bboxToString', () => {
-  test('converts bbox object to string', () => {
-    const str = bboxToString({ west: -74.1, south: 40, east: -73.9, north: 40.2 })
-    expect(str).toBe('-74.1,40,-73.9,40.2')
-  })
-})
 
 describe('useNotesStore', () => {
   beforeEach(() => {

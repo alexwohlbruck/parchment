@@ -3,7 +3,7 @@
 
 import type { Fix } from '@/lib/guidance/guidance-engine'
 import type { MotionSample } from '@/lib/guidance/motion'
-import { isTauri } from '@/lib/api'
+import { isTauri } from '@/lib/platform/tauri'
 
 const simulatorActive = () =>
   import.meta.env.DEV && !!(navigator.geolocation as { simulated?: boolean }).simulated

@@ -9,30 +9,33 @@ import type {
 
 const mockLookupPlaces = mock(async () => [] as Place[])
 
-mock.module('../place.service', () => ({
+mock.module('../place/place-lookup.service', () => ({
   lookupPlacesByNameAndLocation: mockLookupPlaces,
+}))
+mock.module('../place/place-enrichment.service', () => ({
   lookupEnrichedPlaceById: mock(async () => null),
 }))
-mock.module('../search.service', () => ({
+mock.module('../search/search.service', () => ({
   searchByCategory: mock(async () => []),
   searchAlongRoute: mock(async () => []),
 }))
-mock.module('../category.service', () => ({
+mock.module('../search/category.service', () => ({
   categoryService: { searchCategories: () => [] },
 }))
-mock.module('../geocoding.service', () => ({
+mock.module('../search/geocoding.service', () => ({
   forwardGeocode: mock(async () => ({ results: [] })),
+  reverseGeocode: mock(async () => ({ results: [] })),
 }))
 const mockClassify = mock((_query: string, _options: unknown): any => ({
   intent: 'ask',
   residual: '',
 }))
-mock.module('../query-intent.service', () => ({ classifyQuery: mockClassify }))
-mock.module('../barrelman.service', () => ({
+mock.module('../search/query-intent.service', () => ({ classifyQuery: mockClassify }))
+mock.module('../integrations/barrelman/barrelman.service', () => ({
   requestBarrelman: mock(async () => new Response('{}')),
 }))
 
-const { runAsk, groundAnswer, MAX_STEPS } = await import('./ask-agent.service')
+const { runAsk, groundAnswer, toolsFor, MAX_STEPS } = await import('./ask-agent.service')
 import type { AskContext } from './ask-tools'
 import type { AskEvent } from '../../types/ask.types'
 
@@ -90,6 +93,8 @@ function context(): AskContext & { events: AskEvent[] } {
     vehicles: [],
     now: new Date('2026-11-14T15:00:00Z'),
     seen: new Map(),
+    reviews: new Map(),
+    routes: new Map(),
     sources: new Map(),
     emit: (event) => events.push(event),
     events,
@@ -114,6 +119,28 @@ describe('groundAnswer', () => {
     expect(answer.text).toBe('Try Real.')
     expect(answer.places.map(({ place }) => place.name.value)).toEqual(['Real'])
     expect(answer.unknownIds).toEqual(['osm/node/9'])
+  })
+
+  test('quotes only reviews get_place showed for that place', () => {
+    const review = (id: string) => ({ value: { id, text: id }, sourceId: 'foursquare' as any })
+    const seen = new Map([
+      ['osm/node/1', place('osm/node/1', 'Quiet')],
+      ['osm/node/2', place('osm/node/2', 'Unread')],
+    ])
+    const reviews = new Map([['osm/node/1', [review('a'), review('b'), review('c')]]])
+    const answer = groundAnswer(
+      {
+        text: 'Quiet is quiet.',
+        places: [
+          { id: 'osm/node/1', reason: 'calm', reviews: [3, 3, 9, 0, 'x', 1, 2] },
+          { id: 'osm/node/2', reason: 'near', reviews: [1] },
+        ],
+      },
+      seen,
+      reviews,
+    )
+    expect(answer.places[0].reviews?.map(({ value }) => value.id)).toEqual(['c', 'a'])
+    expect(answer.places[1].reviews).toBeUndefined()
   })
 })
 
@@ -254,5 +281,20 @@ describe('runAsk', () => {
     })
     expect(JSON.stringify(reported)).not.toContain('upstream down')
     expect(ctx.events.at(-1)).toMatchObject({ type: 'answer', places: [] })
+  })
+})
+
+describe('toolsFor', () => {
+  const model = {} as LanguageModelCapability
+  const names = (skill?: 'find-on-web') => toolsFor({ skill }, { model }).map((tool) => tool.name)
+
+  test('offers the web place lookup only when the app starts that skill', () => {
+    expect(names()).not.toContain('find_place_on_web')
+    expect(names('find-on-web')).toContain('find_place_on_web')
+  })
+
+  test('drops web search without a model to run it', () => {
+    expect(toolsFor({}, {}).map((tool) => tool.name)).not.toContain('web_search')
+    expect(names()).toContain('web_search')
   })
 })

@@ -2,10 +2,10 @@ import { computed, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useDebounceFn } from '@vueuse/core'
 import { ESTIMATE_MODES } from '@server/lib/directions/mode-estimates'
-import { useDirectionsStore, SELECTABLE_MODES } from '@/stores/directions.store'
+import { useDirectionsStore, SELECTABLE_MODES } from '@/stores/directions/directions.store'
 import { useEstimatePreferences } from '@/composables/directions/useEstimatePreferences'
-import { usePremiumNavigation } from '@/composables/usePremiumNavigation'
-import { fetchModeEstimates } from '@/services/mode-estimates.service'
+import { usePremiumNavigation } from '@/composables/guidance/usePremiumNavigation'
+import { fetchModeEstimates } from '@/services/directions/mode-estimates.service'
 import { useLatestRequest, SUPERSEDED } from '@/composables/useLatestRequest'
 import {
   modesToEstimate,
@@ -14,7 +14,7 @@ import {
   travelTimesKey,
   type TravelTime,
 } from '@/lib/directions/mode-estimates'
-import type { SelectedMode } from '@/types/multimodal.types'
+import type { SelectedMode } from '@/types/trip.types'
 
 /** Waits out a dragged marker or a run of edits before asking. */
 const ESTIMATE_DEBOUNCE_MS = 400

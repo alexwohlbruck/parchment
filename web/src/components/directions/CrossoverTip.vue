@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { getModeIcon } from '@/lib/directions/travel-mode-icons'
+import { getModeIcon } from '@/components/directions/travel-mode-icons'
 import { getTravelModeColor } from '@/lib/directions/travel-mode-colors'
 
 defineProps<{ tip: { text: string; iconMode: string } }>()

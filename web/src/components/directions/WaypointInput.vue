@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { isCoordinateLabel, waypointLabel } from '@/lib/directions/waypoint-label'
 import draggable from 'vuedraggable'
-import { computed, ref, watch, onMounted } from 'vue'
+import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { XIcon, PlusIcon, Check, LocateFixedIcon, ArrowUpDownIcon, GripVerticalIcon, ClockIcon, EllipsisVerticalIcon } from 'lucide-vue-next'
 import WaypointTimePopover from './WaypointTimePopover.vue'
 import { Button } from '@/components/ui/button'
@@ -12,8 +13,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Waypoint, type WaypointTimeConstraint } from '@/types/map.types'
-import { useDirectionsService } from '@/services/directions.service'
-import { useDirectionsStore } from '@/stores/directions.store'
+import { useDirectionsService } from '@/services/directions/directions.service'
+import { useDirectionsStore } from '@/stores/directions/directions.store'
 import { legHandoffTimes } from '@/lib/directions/leg-times'
 import { cascadeConstraints, stopWindows } from '@/lib/directions/leg-schedule'
 import {
@@ -25,20 +26,19 @@ import {
   ComboboxItem,
   ComboboxItemIndicator,
   ComboboxAnchor,
+  ComboboxViewport,
 } from '@/components/ui/combobox'
 import { Place } from '@/types/place.types'
 import { AutocompleteResult } from '@/types/search.types'
-import { useSearchService } from '@/services/search.service'
+import { useSearchService } from '@/services/search/search.service'
 import { useMapCamera } from '@/composables/map/useMapCamera'
 import { useAbortController } from '@/composables/useAbortController'
-import { cn, useResponsive } from '@/lib/utils'
+import { cn } from '@/lib/utils'
+import { useResponsive } from '@/composables/useResponsive'
 import { useDebounceFn } from '@vueuse/core'
 import { Spinner } from '@/components/ui/spinner'
-import {
-  getSearchResultName,
-  autocompleteResultToPlace,
-} from '@/lib/search/search-result'
-import { useGeolocationService } from '@/services/geolocation.service'
+import { autocompleteResultToPlace } from '@/lib/search/search-result'
+import { useGeolocationService } from '@/services/device/geolocation.service'
 import { useI18n } from 'vue-i18n'
 import { PlaceCard } from '@/components/place/card'
 import {
@@ -48,10 +48,15 @@ import {
 } from '@/services/place/place-display'
 import { ItemIcon } from '@/components/ui/item-icon'
 import { useThemeStore } from '@/stores/theme.store'
-import { fuzzyFilter } from '@/lib/utils'
+import { fuzzyFilter } from '@/lib/fuzzy-filter'
 import { useBookmarksStore } from '@/stores/library/bookmarks.store'
-import { frequentChipMeta, type FrequentType } from '@/lib/frequents'
+import { frequentChipMeta, type FrequentType } from '@/lib/library/frequents'
 import type { Bookmark } from '@/types/library.types'
+import { storeToRefs } from 'pinia'
+import { useArrivalPoints } from '@/composables/directions/useArrivalPoints'
+import { useDestinationArrivals } from '@/composables/directions/useDestinationArrivals'
+import { SHOWN_BEFORE_MORE, visibleArrivalPoints } from '@/lib/directions/arrival-points'
+import { CURRENT_LOCATION_ID, hasUsableFix } from '@/lib/directions/current-location'
 
 const searchService = useSearchService()
 const mapCamera = useMapCamera()
@@ -126,20 +131,30 @@ const inputTexts = ref<string[]>([])
 const userModifiedInputs = ref<Set<number>>(new Set())
 const blurPhase = ref<Record<number, 'out' | 'wipe'>>({})
 
-const BLUR_OUT_MS = 200
 const SWAP_AT_MS = 100 // swap text while blur-out is still fading
 const WIPE_IN_MS = 1300
 
+const swapTimers = new Set<ReturnType<typeof setTimeout>>()
+
+function swapLater(run: () => void, ms: number) {
+  const timer = setTimeout(() => {
+    swapTimers.delete(timer)
+    run()
+  }, ms)
+  swapTimers.add(timer)
+}
+
+onBeforeUnmount(() => swapTimers.forEach(clearTimeout))
+
 function triggerTextSwap(index: number, newText: string) {
-  // Phase 1: blur out old text on the input
   blurPhase.value[index] = 'out'
 
-  setTimeout(() => {
-    // Swap text mid-blur and start wipe — overlaps with tail of blur-out
+  swapLater(() => {
+    // Swapped while the blur-out is still fading, so the two overlap.
     inputTexts.value[index] = newText
     blurPhase.value[index] = 'wipe'
 
-    setTimeout(() => {
+    swapLater(() => {
       delete blurPhase.value[index]
     }, WIPE_IN_MS)
   }, SWAP_AT_MS)
@@ -153,10 +168,10 @@ watch(
     newWaypoints.forEach((waypoint, index) => {
       // Only update input text if user hasn't manually modified it
       if (!userModifiedInputs.value.has(index)) {
-        const newText = getWaypointName(waypoint)
+        const newText = waypointLabel(waypoint)
         const oldText = inputTexts.value[index] || ''
         // Animate blur swap only when resolving a name from coordinates
-        const isCoordText = /^-?\d+\.\d+,\s*-?\d+\.\d+$/.test(oldText)
+        const isCoordText = isCoordinateLabel(oldText)
         if (newText && newText !== oldText && isCoordText) {
           triggerTextSwap(index, newText)
         } else {
@@ -247,26 +262,6 @@ function timeProps(index: number) {
   }
 }
 
-function getWaypointName(waypoint: Waypoint) {
-  // Current location renders as a chip beside the caret, so the field itself
-  // stays empty — see `isCurrentLocationChip`.
-  if (waypoint.place?.id === 'current-location') return ''
-  if (waypoint.place) {
-    const placeName = getSearchResultName(waypoint.place as Place)
-    // If place exists but has no name, fall back to coordinates
-    if (placeName) {
-      return placeName
-    }
-  }
-  if (waypoint.lngLat) {
-    // Show coordinates as fallback if no place name available
-    return `${waypoint.lngLat.lat.toFixed(5)}, ${waypoint.lngLat.lng.toFixed(
-      5,
-    )}`
-  }
-  return ''
-}
-
 function selectPlace(index: number, place: Place) {
   const newWaypoints = [...waypoints.value]
 
@@ -281,9 +276,10 @@ function selectPlace(index: number, place: Place) {
   }
 
   emit('update:modelValue', newWaypoints)
+  pickedHere.add(place.id)
 
   // Update input text to show the selected place name
-  inputTexts.value[index] = getWaypointName(newWaypoints[index])
+  inputTexts.value[index] = waypointLabel(newWaypoints[index])
 
   // Clear user-modified flag since we're setting a system value
   userModifiedInputs.value.delete(index)
@@ -293,6 +289,58 @@ const autocompleteResults = ref<AutocompleteResult[]>([])
 const isLoading = ref(false)
 const currentQuery = ref('')
 const { nextSignal } = useAbortController()
+
+const { selectedMode } = storeToRefs(directionsStore)
+const { pointsFor } = useArrivalPoints(autocompleteResults, selectedMode)
+const expandedArrivals = ref(new Set<string>())
+
+function arrivalRows(id: string) {
+  return visibleArrivalPoints(pointsFor(id), expandedArrivals.value.has(id))
+}
+
+function showAllArrivals(event: Event, id: string) {
+  event.preventDefault()
+  expandedArrivals.value = new Set(expandedArrivals.value).add(id)
+}
+
+const destinationArrivals = useDestinationArrivals()
+const openField = ref<number | null>(null)
+/** Places chosen from these lists: the rider has already seen what they offer. */
+const pickedHere = new Set<string>()
+const autoOpened = new Set<string>()
+
+/** An untouched destination lists where to arrive at its place instead of searching for its own name. */
+function showsArrivalChoice(index: number) {
+  return (
+    index === destinationArrivals.index.value &&
+    destinationArrivals.points.value.length > 0 &&
+    !userModifiedInputs.value.has(index)
+  )
+}
+
+/** The chosen point stays in view even when it sits past the fold. */
+const destinationRows = computed(() => {
+  const { parent, points, selectedId } = destinationArrivals
+  const expanded = expandedArrivals.value.has(parent.value?.id ?? '')
+    || points.value.slice(SHOWN_BEFORE_MORE).some(p => p.id === selectedId.value)
+  return visibleArrivalPoints(points.value, expanded)
+})
+
+function setOpen(index: number, open: boolean) {
+  if (open) openField.value = index
+  else if (openField.value === index) openField.value = null
+}
+
+// A destination set from outside — the place page, a right-click — asks where
+// at the airport once, the first time its places turn up.
+watch(destinationArrivals.points, points => {
+  const parentId = destinationArrivals.parent.value?.id
+  const chosen = destinationArrivals.selectedId.value
+  if (!parentId || !points.length || autoOpened.has(parentId)) return
+  if (chosen && (pickedHere.has(chosen) || points.some(p => p.id === chosen))) return
+  autoOpened.add(parentId)
+  setOpen(destinationArrivals.index.value, true)
+})
 
 // Combined results with current location prepended if not already used and matches query
 const combinedResults = computed(() => {
@@ -387,7 +435,7 @@ const getAutocomplete = useDebounceFn(async (index: number, value: string) => {
  */
 function isCurrentLocationChip(index: number): boolean {
   return (
-    waypoints.value[index]?.place?.id === 'current-location' &&
+    waypoints.value[index]?.place?.id === CURRENT_LOCATION_ID &&
     !inputTexts.value[index]
   )
 }
@@ -411,7 +459,7 @@ const waypointMarks = computed(() =>
       // a mark, its own glyph or the pin. Current location is the exception:
       // the chip inside the field already carries that mark.
       showGlyph:
-        (ownIcon || index > 0) && waypoint.place?.id !== 'current-location',
+        (ownIcon || index > 0) && waypoint.place?.id !== CURRENT_LOCATION_ID,
     }
   }),
 )
@@ -431,17 +479,13 @@ const isCurrentLocationUsed = computed(() =>
 // Create current location autocomplete result
 const createCurrentLocationResult = (): AutocompleteResult | null => {
   if (
-    !isGeolocationSupported.value ||
-    !coords.value.latitude ||
-    !coords.value.longitude ||
-    coords.value.latitude === Infinity ||
-    coords.value.longitude === Infinity
+    !isGeolocationSupported.value || !hasUsableFix(coords.value)
   ) {
     return null
   }
 
   return {
-    id: 'current-location',
+    id: CURRENT_LOCATION_ID,
     type: 'current_location',
     title: t('directions.currentLocation', 'Current location'),
     description: t(
@@ -508,6 +552,9 @@ defineExpose({
               ignore-filter
               :reset-search-term-on-select="false"
               :reset-search-term-on-blur="false"
+              :open="openField === index"
+              :open-on-click="showsArrivalChoice(index)"
+              @update:open="open => setOpen(index, open)"
             >
               <ComboboxAnchor>
                 <ComboboxInput
@@ -643,27 +690,15 @@ defineExpose({
               </ComboboxAnchor>
 
               <ComboboxList>
-                <div
-                  v-if="isLoading && combinedResults.length === 0"
-                  class="flex items-center justify-center p-4"
-                >
-                  <Spinner class="h-4 w-4" />
-                </div>
-
-                <ComboboxEmpty v-else-if="!isLoading && combinedResults.length === 0">
-                  No results found.
-                </ComboboxEmpty>
-
-                <ComboboxGroup v-if="!isLoading || combinedResults.length > 0">
+                <ComboboxViewport class="max-h-[min(28rem,60dvh)]">
+                <ComboboxGroup v-if="showsArrivalChoice(index) && destinationArrivals.parent.value">
                   <ComboboxItem
-                    v-for="result in combinedResults"
-                    :key="result.id"
                     class="p-0"
-                    :value="autocompleteResultToPlace(result)"
-                    @select="selectPlace(index, autocompleteResultToPlace(result))"
+                    :value="destinationArrivals.parent.value"
+                    @select="selectPlace(index, destinationArrivals.parent.value)"
                   >
                     <PlaceCard
-                      :display="autocompleteToDisplay(result, { isDark: themeStore.isDark })"
+                      :place="destinationArrivals.parent.value"
                       variant="plain"
                       size="sm"
                       density="compact"
@@ -671,12 +706,104 @@ defineExpose({
                       :navigate="false"
                       class="flex-1 min-w-0"
                     />
-
-                    <ComboboxItemIndicator>
-                      <Check :class="cn('mr-2 h-4 w-4')" />
-                    </ComboboxItemIndicator>
+                    <Check
+                      v-if="destinationArrivals.selectedId.value === destinationArrivals.parent.value.id"
+                      class="mr-2 size-4"
+                    />
+                  </ComboboxItem>
+                  <ComboboxItem
+                    v-for="point in destinationRows.shown"
+                    :key="point.id"
+                    class="ml-7 p-0"
+                    :value="point"
+                    @select="selectPlace(index, point)"
+                  >
+                    <PlaceCard
+                      :place="point"
+                      variant="plain"
+                      size="xs"
+                      subtitle=""
+                      icon-variant="ghost"
+                      :navigate="false"
+                      class="flex-1 min-w-0"
+                    />
+                    <Check v-if="destinationArrivals.selectedId.value === point.id" class="mr-2 size-4" />
+                  </ComboboxItem>
+                  <ComboboxItem
+                    v-if="destinationRows.hidden"
+                    class="ml-7 py-1 text-xs text-muted-foreground"
+                    value="more:destination"
+                    @select="(event: Event) => showAllArrivals(event, destinationArrivals.parent.value!.id)"
+                  >
+                    {{ $t('directions.moreArrivalPoints', { count: destinationRows.hidden }) }}
                   </ComboboxItem>
                 </ComboboxGroup>
+
+                <template v-else>
+                  <div
+                    v-if="isLoading && combinedResults.length === 0"
+                    class="flex items-center justify-center p-4"
+                  >
+                    <Spinner class="h-4 w-4" />
+                  </div>
+
+                  <ComboboxEmpty v-else-if="!isLoading && combinedResults.length === 0">
+                    No results found.
+                  </ComboboxEmpty>
+
+                  <ComboboxGroup v-if="!isLoading || combinedResults.length > 0">
+                    <template v-for="result in combinedResults" :key="result.id">
+                      <ComboboxItem
+                        class="p-0"
+                        :value="autocompleteResultToPlace(result)"
+                        @select="selectPlace(index, autocompleteResultToPlace(result))"
+                      >
+                        <PlaceCard
+                          :display="autocompleteToDisplay(result, { isDark: themeStore.isDark })"
+                          variant="plain"
+                          size="sm"
+                          density="compact"
+                          icon-variant="ghost"
+                          :navigate="false"
+                          class="flex-1 min-w-0"
+                        />
+
+                        <ComboboxItemIndicator>
+                          <Check :class="cn('mr-2 h-4 w-4')" />
+                        </ComboboxItemIndicator>
+                      </ComboboxItem>
+
+                      <!-- Somewhere more precise inside it: an airport's
+                           terminals, a campus's parking -->
+                      <ComboboxItem
+                        v-for="point in arrivalRows(result.id).shown"
+                        :key="point.id"
+                        class="ml-7 p-0"
+                        :value="point"
+                        @select="selectPlace(index, point)"
+                      >
+                        <PlaceCard
+                          :place="point"
+                          variant="plain"
+                          size="xs"
+                          subtitle=""
+                          icon-variant="ghost"
+                          :navigate="false"
+                          class="flex-1 min-w-0"
+                        />
+                      </ComboboxItem>
+                      <ComboboxItem
+                        v-if="arrivalRows(result.id).hidden"
+                        class="ml-7 py-1 text-xs text-muted-foreground"
+                        :value="`more:${result.id}`"
+                        @select="(event: Event) => showAllArrivals(event, result.id)"
+                      >
+                        {{ $t('directions.moreArrivalPoints', { count: arrivalRows(result.id).hidden }) }}
+                      </ComboboxItem>
+                    </template>
+                  </ComboboxGroup>
+                </template>
+                </ComboboxViewport>
               </ComboboxList>
             </Combobox>
 

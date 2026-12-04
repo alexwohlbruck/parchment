@@ -2,10 +2,23 @@ import { Elysia, t } from 'elysia'
 import { permissions } from '../../middleware/auth.middleware.js'
 import { PermissionId } from '../../types/auth.types'
 import * as collectionsService from '../../services/library/collections.service'
+import * as collectionErrors from '../../services/library/collection.errors'
+import * as collectionRotationService from '../../services/library/collection-rotation.service'
+import * as collectionSchemeService from '../../services/library/collection-scheme.service'
+import * as collectionPublicLinkService from '../../services/library/collection-public-link.service'
 import * as encryptedPointsService from '../../services/library/encrypted-points.service'
-import * as sharingService from '../../services/sharing.service'
-import { i18nPlugin } from '../../lib/i18n/plugin'
-import { archiveEndpoints } from './archive'
+import * as collectionAccessService from '../../services/library/collection-access.service'
+import { i18nPlugin } from '../../middleware/i18n.middleware'
+import { logError } from '../../lib/logger'
+import { archiveEndpoints } from './archive-endpoints'
+import {
+  ENVELOPE,
+  HANDLE,
+  KEY_VERSION,
+  MAX_BATCH,
+  NONCE,
+} from '../../types/payload-limits.types'
+import { notFound } from './not-found'
 
 const collectionMetadata = {
   name: t.Optional(t.String()),
@@ -42,7 +55,7 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
           userId: user.id,
         })
       } catch (err) {
-        if (err instanceof collectionsService.PlaintextMetadataOnE2eeError) {
+        if (err instanceof collectionErrors.PlaintextMetadataOnE2eeError) {
           set.status = 400
           return { error: err.message }
         }
@@ -55,8 +68,8 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
         scheme: t.Optional(
           t.Union([t.Literal('server-key'), t.Literal('user-e2ee')]),
         ),
-        metadataEncrypted: t.Optional(t.String()),
-        metadataKeyVersion: t.Optional(t.Number()),
+        metadataEncrypted: t.Optional(ENVELOPE),
+        metadataKeyVersion: t.Optional(KEY_VERSION),
         isPublic: t.Optional(t.Boolean()),
       }),
       detail: {
@@ -96,8 +109,7 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
         user.id,
       )
       if (!collection) {
-        set.status = 404
-        return { error: t('errors.library.collectionNotFound') }
+        return notFound(set, t('errors.library.collectionNotFound'))
       }
 
       // Bookmarks live on the owning user's rows — use the owner's id when
@@ -133,7 +145,7 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
     '/:id',
     async ({ params: { id }, body, user, set, t }) => {
       try {
-        const role = await sharingService.requireWriteAccessToCollection(
+        const role = await collectionAccessService.requireWriteAccessToCollection(
           user.id,
           id,
         )
@@ -152,20 +164,18 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
           updates,
         )
         if (!updated) {
-          set.status = 404
-          return { error: t('errors.library.collectionUpdateFailed') }
+          return notFound(set, t('errors.library.collectionUpdateFailed'))
         }
         return updated
       } catch (err) {
-        if (err instanceof sharingService.CollectionAccessDeniedError) {
-          set.status = 404
-          return { error: t('errors.library.collectionNotFound') }
+        if (err instanceof collectionAccessService.CollectionAccessDeniedError) {
+          return notFound(set, t('errors.library.collectionNotFound'))
         }
-        if (err instanceof sharingService.InsufficientRoleError) {
+        if (err instanceof collectionAccessService.InsufficientRoleError) {
           set.status = 403
           return { error: t('errors.library.collectionViewerReadOnly') }
         }
-        if (err instanceof collectionsService.PlaintextMetadataOnE2eeError) {
+        if (err instanceof collectionErrors.PlaintextMetadataOnE2eeError) {
           set.status = 400
           return { error: err.message }
         }
@@ -178,8 +188,7 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
       }),
       body: t.Object({
         ...collectionMetadata,
-        metadataEncrypted: t.Optional(t.String()),
-        metadataKeyVersion: t.Optional(t.Number()),
+        metadataEncrypted: t.Optional(ENVELOPE),
         isPublic: t.Optional(t.Boolean()),
       }),
       detail: {
@@ -198,13 +207,13 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
       try {
         const deleted = await collectionsService.deleteCollection(id, user.id)
         if (!deleted) {
-          set.status = 404
-          return { error: t('errors.library.collectionDeleteFailed') }
+          return notFound(set, t('errors.library.collectionDeleteFailed'))
         }
         set.status = 204
       } catch (err) {
+        logError('Collection delete failed', err, { id })
         set.status = 400
-        return { error: (err as Error).message }
+        return { error: t('errors.library.collectionDeleteFailed') }
       }
     },
     {
@@ -236,7 +245,7 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
     '/:id/change-scheme',
     async ({ params: { id }, body, user, set, t }) => {
       try {
-        const updated = await collectionsService.changeCollectionScheme({
+        const updated = await collectionSchemeService.changeCollectionScheme({
           collectionId: id,
           userId: user.id,
           targetScheme: body.targetScheme,
@@ -249,19 +258,18 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
           expectedUpdatedAt: body.expectedUpdatedAt,
         })
         if (!updated) {
-          set.status = 404
-          return { error: t('errors.library.collectionNotFound') }
+          return notFound(set, t('errors.library.collectionNotFound'))
         }
         return updated
       } catch (err) {
         if (
-          err instanceof collectionsService.SchemeAlreadySetError ||
-          err instanceof collectionsService.SchemeChangeMetadataError
+          err instanceof collectionErrors.SchemeAlreadySetError ||
+          err instanceof collectionErrors.SchemeChangeMetadataError
         ) {
           set.status = 400
           return { error: err.message }
         }
-        if (err instanceof collectionsService.CollectionVersionConflictError) {
+        if (err instanceof collectionErrors.CollectionVersionConflictError) {
           set.status = 409
           return { error: err.message }
         }
@@ -275,17 +283,18 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
           t.Literal('server-key'),
           t.Literal('user-e2ee'),
         ]),
-        newMetadataEncrypted: t.Optional(t.String()),
+        newMetadataEncrypted: t.Optional(ENVELOPE),
         metadata: t.Optional(t.Object(collectionMetadata)),
-        newMetadataKeyVersion: t.Number(),
+        newMetadataKeyVersion: KEY_VERSION,
         expectedUpdatedAt: t.Optional(t.String()),
         newEncryptedPoints: t.Optional(
           t.Array(
             t.Object({
               id: t.Optional(t.String()),
-              encryptedData: t.String(),
-              nonce: t.String(),
+              encryptedData: ENVELOPE,
+              nonce: NONCE,
             }),
+            { maxItems: MAX_BATCH },
           ),
         ),
         newBookmarks: t.Optional(
@@ -304,14 +313,16 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
               iconColor: t.Optional(t.String()),
               frequentType: t.Optional(t.Nullable(t.String())),
             }),
+            { maxItems: MAX_BATCH },
           ),
         ),
         updatedShareEnvelopes: t.Array(
           t.Object({
-            recipientHandle: t.String(),
-            encryptedData: t.String(),
-            nonce: t.String(),
+            recipientHandle: HANDLE,
+            encryptedData: ENVELOPE,
+            nonce: NONCE,
           }),
+          { maxItems: MAX_BATCH },
         ),
       }),
       detail: {
@@ -334,7 +345,7 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
     '/:id/rotate-key',
     async ({ params: { id }, body, user, set, t }) => {
       try {
-        const updated = await collectionsService.rotateCollectionKey({
+        const updated = await collectionRotationService.rotateCollectionKey({
           collectionId: id,
           userId: user.id,
           newMetadataEncrypted: body.newMetadataEncrypted,
@@ -344,13 +355,16 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
           revokeRecipientHandles: body.revokeRecipientHandles,
         })
         if (!updated) {
-          set.status = 404
-          return { error: t('errors.library.collectionNotFound') }
+          return notFound(set, t('errors.library.collectionNotFound'))
         }
         return updated
       } catch (err) {
-        if (err instanceof collectionsService.RotationVersionError) {
+        if (err instanceof collectionErrors.RotationVersionError) {
           set.status = 400
+          return { error: err.message }
+        }
+        if (err instanceof collectionErrors.RotationStaleError) {
+          set.status = 409
           return { error: err.message }
         }
         throw err
@@ -359,28 +373,32 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
     {
       params: t.Object({ id: t.String() }),
       body: t.Object({
-        newMetadataEncrypted: t.String(),
-        newMetadataKeyVersion: t.Number(),
+        newMetadataEncrypted: ENVELOPE,
+        newMetadataKeyVersion: KEY_VERSION,
         newEncryptedPoints: t.Array(
           t.Object({
-            id: t.Optional(t.String()),
-            encryptedData: t.String(),
-            nonce: t.String(),
+            id: t.String(),
+            encryptedData: ENVELOPE,
+            nonce: NONCE,
           }),
+          { maxItems: MAX_BATCH },
         ),
         updatedShareEnvelopes: t.Array(
           t.Object({
-            recipientHandle: t.String(),
-            encryptedData: t.String(),
-            nonce: t.String(),
+            recipientHandle: HANDLE,
+            encryptedData: ENVELOPE,
+            nonce: NONCE,
           }),
+          { maxItems: MAX_BATCH },
         ),
-        revokeRecipientHandles: t.Array(t.String()),
+        revokeRecipientHandles: t.Array(HANDLE, { maxItems: MAX_BATCH }),
       }),
       detail: {
         tags: ['Library'],
         summary:
           'Rotate the collection key: re-encrypt content, rewrap remaining shares, drop revoked',
+        description:
+          'The bundle must carry every stored point by id and an envelope for every recipient not being revoked; otherwise nothing changes and the response is 409.',
       },
     },
   )
@@ -392,14 +410,13 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
     '/:id/public-link',
     async ({ params: { id }, user, set, t }) => {
       try {
-        const result = await collectionsService.createPublicLink(id, user.id)
+        const result = await collectionPublicLinkService.createPublicLink(id, user.id)
         if (!result) {
-          set.status = 404
-          return { error: t('errors.library.collectionNotFound') }
+          return notFound(set, t('errors.library.collectionNotFound'))
         }
         return result
       } catch (err) {
-        if (err instanceof collectionsService.PublicLinkNotAllowedOnE2eeError) {
+        if (err instanceof collectionErrors.PublicLinkNotAllowedOnE2eeError) {
           set.status = 400
           return { error: err.message }
         }
@@ -420,10 +437,9 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
   .delete(
     '/:id/public-link',
     async ({ params: { id }, user, set, t }) => {
-      const revoked = await collectionsService.revokePublicLink(id, user.id)
+      const revoked = await collectionPublicLinkService.revokePublicLink(id, user.id)
       if (!revoked) {
-        set.status = 404
-        return { error: t('errors.library.collectionNotFound') }
+        return notFound(set, t('errors.library.collectionNotFound'))
       }
       set.status = 204
     },
@@ -446,8 +462,7 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
         user.id,
       )
       if (!collection) {
-        set.status = 404
-        return { error: t('errors.library.collectionNotFound') }
+        return notFound(set, t('errors.library.collectionNotFound'))
       }
       const points = await encryptedPointsService.getEncryptedPointsInCollection(
         id,
@@ -471,7 +486,7 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
     '/:id/encrypted-points',
     async ({ params: { id }, body, user, set, t }) => {
       try {
-        await sharingService.requireWriteAccessToCollection(user.id, id)
+        await collectionAccessService.requireWriteAccessToCollection(user.id, id)
         const point = await encryptedPointsService.createEncryptedPoint({
           collectionId: id,
           // Point rows are written under the collection owner's id so the
@@ -487,16 +502,16 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
         })
         return point
       } catch (err) {
-        if (err instanceof sharingService.CollectionAccessDeniedError) {
-          set.status = 404
-          return { error: t('errors.library.collectionNotFound') }
+        if (err instanceof collectionAccessService.CollectionAccessDeniedError) {
+          return notFound(set, t('errors.library.collectionNotFound'))
         }
-        if (err instanceof sharingService.InsufficientRoleError) {
+        if (err instanceof collectionAccessService.InsufficientRoleError) {
           set.status = 403
           return { error: t('errors.library.collectionPointsViewerReadOnly') }
         }
+        logError('Encrypted point create failed', err, { id })
         set.status = 400
-        return { error: (err as Error).message }
+        return { error: t('errors.library.pointCreateFailed') }
       }
     },
     {
@@ -505,8 +520,8 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
       }),
       body: t.Object({
         id: t.Optional(t.String({ minLength: 8, maxLength: 64 })),
-        encryptedData: t.String(),
-        nonce: t.String(),
+        encryptedData: ENVELOPE,
+        nonce: NONCE,
       }),
       detail: {
         tags: ['Library'],
@@ -522,28 +537,27 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
     '/:id/encrypted-points/:pointId',
     async ({ params, body, user, set, t }) => {
       try {
-        await sharingService.requireWriteAccessToCollection(user.id, params.id)
+        await collectionAccessService.requireWriteAccessToCollection(user.id, params.id)
         const ownerId = (await collectionsService.getAccessibleCollection(
           params.id,
           user.id,
         ))!.userId
         const point = await encryptedPointsService.updateEncryptedPoint(
           params.pointId,
+          params.id,
           ownerId,
           body.encryptedData,
           body.nonce,
         )
         if (!point) {
-          set.status = 404
-          return { error: t('errors.library.pointNotFound') }
+          return notFound(set, t('errors.library.pointNotFound'))
         }
         return point
       } catch (err) {
-        if (err instanceof sharingService.CollectionAccessDeniedError) {
-          set.status = 404
-          return { error: t('errors.library.collectionNotFound') }
+        if (err instanceof collectionAccessService.CollectionAccessDeniedError) {
+          return notFound(set, t('errors.library.collectionNotFound'))
         }
-        if (err instanceof sharingService.InsufficientRoleError) {
+        if (err instanceof collectionAccessService.InsufficientRoleError) {
           set.status = 403
           return { error: t('errors.library.collectionPointsViewerReadOnly') }
         }
@@ -556,8 +570,8 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
         pointId: t.String(),
       }),
       body: t.Object({
-        encryptedData: t.String(),
-        nonce: t.String(),
+        encryptedData: ENVELOPE,
+        nonce: NONCE,
       }),
       detail: {
         tags: ['Library'],
@@ -571,26 +585,25 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
     '/:id/encrypted-points/:pointId',
     async ({ params, user, set, t }) => {
       try {
-        await sharingService.requireWriteAccessToCollection(user.id, params.id)
+        await collectionAccessService.requireWriteAccessToCollection(user.id, params.id)
         const ownerId = (await collectionsService.getAccessibleCollection(
           params.id,
           user.id,
         ))!.userId
         const deleted = await encryptedPointsService.deleteEncryptedPoint(
           params.pointId,
+          params.id,
           ownerId,
         )
         if (!deleted) {
-          set.status = 404
-          return { error: t('errors.library.pointNotFound') }
+          return notFound(set, t('errors.library.pointNotFound'))
         }
         set.status = 204
       } catch (err) {
-        if (err instanceof sharingService.CollectionAccessDeniedError) {
-          set.status = 404
-          return { error: t('errors.library.collectionNotFound') }
+        if (err instanceof collectionAccessService.CollectionAccessDeniedError) {
+          return notFound(set, t('errors.library.collectionNotFound'))
         }
-        if (err instanceof sharingService.InsufficientRoleError) {
+        if (err instanceof collectionAccessService.InsufficientRoleError) {
           set.status = 403
           return { error: t('errors.library.collectionPointsViewerReadOnly') }
         }

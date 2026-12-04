@@ -2,8 +2,16 @@ import { useAskStore } from '@/stores/ask.store'
 import { useAuthStore } from '@/stores/auth.store'
 import { useRecentsStore } from '@/stores/recents.store'
 import { useAskPreferencesStore } from '@/stores/preferences/ask-preferences.store'
-import { askThreads, isThreadExpired, savedThread } from '@/lib/ask/ask-threads'
+import { isThreadExpired, savedThread } from '@/lib/ask/ask-threads'
+import { createRecentsStore } from '@/services/recents/recents-blob.service'
 import type { AskThread } from '@/types/ask.types'
+
+/** Ask threads, end-to-end encrypted on the account like recent searches. */
+const askThreads = createRecentsStore<AskThread>({
+  blobType: 'ask-threads',
+  maxEntries: 100,
+  identityOf: thread => thread.id,
+})
 
 /** Ask threads kept on the account, end-to-end encrypted, for as long as the user chose. */
 export function useAskHistoryService() {

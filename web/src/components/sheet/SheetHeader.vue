@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { SHEET_CHROME_BAR_CLAIM } from '@/lib/sheet/sheet-context'
 import {
   inject,
   onMounted,
@@ -9,11 +10,11 @@ import {
 } from 'vue'
 import { cn } from '@/lib/utils'
 import { useSheetPeek } from '@/composables/sheet/useSheetPeek'
-import { useStuck } from '@/composables/useStuck'
+import { useStuck } from '@/composables/sheet/useStuck'
 
 /**
  * Sticky header region of a sheet — see the layout contract in
- * `components/BottomSheet.vue`.
+ * `components/sheet/BottomSheet.vue`.
  *
  * Pins to the top of the host sheet's scroll surface while the content below
  * scrolls under it, docking beneath the sheet's chrome (drag handle + nav
@@ -58,10 +59,7 @@ watchEffect(() => {
 // than be shoved below it. Claims are counted by the sheet, so overlapping
 // headers (a pushed sub-page over the view it came from) don't fight. No-op
 // outside a BottomSheet.
-const chromeBar = inject<{
-  acquire: () => void
-  release: () => void
-} | null>('sheetChromeBarClaim', null)
+const chromeBar = inject(SHEET_CHROME_BAR_CLAIM, null)
 onMounted(() => chromeBar?.acquire())
 onUnmounted(() => chromeBar?.release())
 </script>

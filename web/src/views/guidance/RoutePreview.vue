@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { storeToRefs } from 'pinia'
 import { onKeyStroke } from '@vueuse/core'
-import { AppRoute } from '@/router'
-import { useResponsive } from '@/lib/utils'
+import { AppRoute } from '@/router/app-route'
+import { useResponsive } from '@/composables/useResponsive'
 import PreviewStepCard from '@/components/guidance/preview/PreviewStepCard.vue'
 import PreviewStepList from '@/components/guidance/preview/PreviewStepList.vue'
 import { useGuidanceRouteLine } from '@/composables/guidance/useGuidanceRouteLine'
@@ -12,15 +11,13 @@ import { useRoutePreviewCamera } from '@/composables/guidance/useRoutePreviewCam
 import { useObstructingComponent } from '@/composables/sheet/useObstructingComponent'
 import { modeProfile } from '@/lib/guidance/mode-profiles'
 import { travelModeAt } from '@/lib/guidance/guidance-display'
-import { useRoutePreviewStore } from '@/stores/route-preview.store'
-import { useAppStore } from '@/stores/app.store'
-import { UnitSystem } from '@/types/map.types'
+import { useRoutePreviewStore } from '@/stores/guidance/route-preview.store'
+import { useUnits } from '@/composables/useUnits'
 
 const router = useRouter()
 const preview = useRoutePreviewStore()
 const { isMobileScreen } = useResponsive()
-const { unitSystem } = storeToRefs(useAppStore())
-const metric = computed(() => unitSystem.value === UnitSystem.METRIC)
+const { isMetric: metric } = useUnits()
 
 if (!preview.isOpen) router.replace({ name: AppRoute.DIRECTIONS })
 

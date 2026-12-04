@@ -7,16 +7,14 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
   DropdownMenuCheckboxItem,
-DropdownMenuItem,
 } from '@/components/ui/dropdown-menu'
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
-  SelectValue,
 } from '@/components/ui/select'
-import { ChevronDownIcon, Check } from 'lucide-vue-next'
+import { ChevronDownIcon } from 'lucide-vue-next'
 import { cn } from '@/lib/utils'
 
 export interface ChipOption {
@@ -172,12 +170,6 @@ function isSelected(value: string | number | boolean): boolean {
   return dropdownValue === value
 }
 
-function getDropdownItemComponent(): Component {
-  if (multiple) {
-    return DropdownMenuCheckboxItem as Component
-  }
-  return DropdownMenuItem as Component
-}
 </script>
 
 <template>

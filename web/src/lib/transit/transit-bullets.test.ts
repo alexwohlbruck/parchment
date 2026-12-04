@@ -10,6 +10,7 @@ import { describe, test, expect } from 'vitest'
 import {
   bulletGeometry,
   bulletHex,
+  routeHex,
   bulletLuma,
   bulletTextColor,
   lettersFirstCmp,
@@ -193,5 +194,12 @@ describe('bullet stylization', () => {
     const tri = bulletGeometry('triangle', { compact: true, height: 22 })
     expect(tri.height).toBe('25px')
     expect(tri.textShift).not.toBe('0px')
+  })
+})
+
+describe('routeHex', () => {
+  test('adds the hash a feed left off and keeps one that is there', () => {
+    expect(routeHex('00933c')).toBe('#00933c')
+    expect(routeHex('#00933C')).toBe('#00933C')
   })
 })

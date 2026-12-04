@@ -1,7 +1,6 @@
-import { computed, ref, watch } from 'vue'
+import { computed, watch } from 'vue'
 import { toRefs, useStorage, useToggle } from '@vueuse/core'
-import { type Theme, themes } from '@/lib/registry/themes'
-import { type Style, styles } from '@/lib/registry/styles'
+import { type Theme, themes } from '@/lib/theme/themes'
 import { defineStore } from 'pinia'
 import { useDark } from '@vueuse/core'
 import { usePowerStore } from '@/stores/power.store'
@@ -9,10 +8,14 @@ import { usePowerStore } from '@/stores/power.store'
 export const colorSchemes = ['auto', 'light', 'dark'] as const
 export type ColorScheme = (typeof colorSchemes)[number]
 
+export const uiThemes = ['modern', 'parchment'] as const
+export type UiTheme = (typeof uiThemes)[number]
+
 interface Config {
   accentColor: Theme['name']
   radius: number
-  style: Style
+  uiTheme: UiTheme
+  uiScale: number
 }
 
 type Color =
@@ -58,14 +61,52 @@ export const allColors: Color[] = [
 
 export const allRadii = [0, 0.25, 0.5, 0.75, 1]
 
-export const useThemeStore = defineStore('theme', () => {
-  const config = useStorage<Config>('config', {
-    accentColor: 'parchment',
-    radius: 0.5,
-    style: styles[0].name,
-  })
+export const uiScales = [0.9, 1, 1.1, 1.25, 1.5]
 
-  const { accentColor, radius, style } = toRefs(config)
+export const useThemeStore = defineStore('theme', () => {
+  const config = useStorage<Config>(
+    'config',
+    {
+      accentColor: 'parchment',
+      radius: 0.5,
+      uiTheme: 'modern',
+      uiScale: 1,
+    },
+    undefined,
+    { mergeDefaults: true },
+  )
+
+  const { accentColor, radius, uiTheme, uiScale } = toRefs(config)
+
+  /* Interface size: per device, since it depends on the screen */
+
+  function setUiScale(scale: number) {
+    config.value.uiScale = scale
+  }
+
+  watch(
+    uiScale,
+    scale => {
+      document.documentElement.style.fontSize = scale === 1 ? '' : `${scale * 100}%`
+    },
+    { immediate: true },
+  )
+
+  /* Interface theme */
+
+  function setUiTheme(theme: UiTheme) {
+    config.value.uiTheme = theme
+  }
+
+  watch(
+    uiTheme,
+    theme => {
+      const { classList } = document.documentElement
+      classList.remove(...uiThemes.map(t => `ui-${t}`))
+      classList.add(`ui-${theme}`)
+    },
+    { immediate: true },
+  )
 
   /* Light/dark mode */
 
@@ -91,7 +132,6 @@ export const useThemeStore = defineStore('theme', () => {
   }
 
   function setAccentColor(color: Theme['name']) {
-    console.log('color changed')
     config.value.accentColor = color
   }
 
@@ -130,8 +170,11 @@ export const useThemeStore = defineStore('theme', () => {
     setAccentColor,
     radius,
     setRadius,
+    uiScale,
+    setUiScale,
     themeClass,
-    style,
+    uiTheme,
+    setUiTheme,
     themePrimary,
   }
 })

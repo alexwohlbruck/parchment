@@ -1,28 +1,38 @@
-import { api } from '@/lib/api'
-import { i18n, storedLocale } from '@/lib/i18n'
+import { api, apiFetchAuth } from '@/lib/api'
+import { storedLocale, translate } from '@/lib/i18n'
 import { createSseParser } from '@/lib/ask/sse-events'
 import { useAskStore } from '@/stores/ask.store'
 import { useAskHistoryService } from '@/services/ask/ask-history.service'
-import type { AskAccess, AskEvent, AskPoint, AskWhere } from '@/types/ask.types'
+import { useRoutesStore } from '@/stores/library/routes.store'
+import { useCanvasesStore } from '@/stores/library/canvases.store'
+import type { AskAccess, AskEvent, AskPoint, AskSkill, AskWhere } from '@/types/ask.types'
 
 let controller: AbortController | null = null
 
-const t = (key: string) =>
-  (i18n.global as unknown as { t: (key: string) => string }).t(key)
-
-function requestHeaders(): Record<string, string> {
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-    'Accept-Language': storedLocale.value,
-  }
-  const authorization = api.defaults.headers.common['Authorization']
-  if (typeof authorization === 'string') headers.Authorization = authorization
-  return headers
-}
+const t = translate
 
 export function useAskService() {
   const askStore = useAskStore()
   const askHistory = useAskHistoryService()
+  const routesStore = useRoutesStore()
+  const canvasesStore = useCanvasesStore()
+
+  /** Keeps the library in step with what Ask filed away. */
+  function syncLibrary(event: Extract<AskEvent, { type: 'archived' }>) {
+    const archivedAt = event.archived ? new Date().toISOString() : null
+    if (event.kind === 'route') {
+      const route = routesStore.getRouteById(event.id)
+      if (route) routesStore.upsertRoute({ ...route, archivedAt })
+    } else {
+      const canvas = canvasesStore.getCanvasById(event.id)
+      if (canvas) canvasesStore.upsertCanvas({ ...canvas, archivedAt })
+    }
+  }
+
+  function receive(event: AskEvent) {
+    if (event.type === 'archived') syncLibrary(event)
+    else askStore.apply(event)
+  }
 
   async function loadAccess({ fresh = false } = {}): Promise<AskAccess> {
     if (askStore.access && !fresh) return askStore.access
@@ -39,24 +49,35 @@ export function useAskService() {
   async function ask(
     question: string,
     where: AskWhere,
-    { followUp = false, placeId, point }: { followUp?: boolean; placeId?: string; point?: AskPoint } = {},
+    {
+      followUp = false,
+      placeId,
+      point,
+      skill,
+    }: { followUp?: boolean; placeId?: string; point?: AskPoint; skill?: AskSkill } = {},
   ) {
     cancel()
     const history = followUp ? askStore.history : []
-    askStore.start(question, { followUp })
+    askStore.start(question, { followUp, skill })
     controller = new AbortController()
     const { signal } = controller
 
+    const auth = apiFetchAuth()
     try {
       const response = await fetch(`${api.defaults.baseURL}/ask`, {
         method: 'POST',
-        credentials: api.defaults.withCredentials ? 'include' : 'omit',
-        headers: requestHeaders(),
+        credentials: auth.credentials,
+        headers: {
+          ...auth.headers,
+          'Content-Type': 'application/json',
+          'Accept-Language': storedLocale.value,
+        },
         body: JSON.stringify({
           question,
           history,
           placeId,
           point,
+          skill,
           ...where,
         }),
         signal,
@@ -70,7 +91,7 @@ export function useAskService() {
         return
       }
 
-      const feed = createSseParser<AskEvent>(askStore.apply)
+      const feed = createSseParser<AskEvent>(receive)
       const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
       for (;;) {
         const { value, done } = await reader.read()

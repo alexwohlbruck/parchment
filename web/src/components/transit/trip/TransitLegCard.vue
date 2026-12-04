@@ -1,23 +1,25 @@
 <script setup lang="ts">
+import type { TripSegmentView } from '@/lib/directions/trip-response'
 import { computed, ref, watch, type HTMLAttributes } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AlertTriangleIcon, ArrowRight, ChevronDownIcon } from 'lucide-vue-next'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import RouteBullet from '@/components/transit/bullets/RouteBullet.vue'
 import RealtimeIndicator from '@/components/transit/departures/RealtimeIndicator.vue'
-import DepartureBoard, { type BoardCard } from '@/components/transit/departures/DepartureBoard.vue'
+import DepartureBoard from '@/components/transit/departures/DepartureBoard.vue'
+import type { BoardCard } from '@/lib/transit/departure-board.types'
 import ServiceAlertRow from '@/components/transit/alerts/ServiceAlertRow.vue'
 import ServiceAlertCard from '@/components/transit/alerts/ServiceAlertCard.vue'
 import BoardingHint from './BoardingHint.vue'
 import LegCardSurface from '@/components/directions/trip/LegCardSurface.vue'
 import { TRIP_MODE_COLORS, formatClock, rideDirection, segmentRail } from '@/lib/directions/trip-display'
-import { getSegmentIcon } from '@/lib/directions/travel-mode-icons'
+import { getSegmentIcon } from '@/components/directions/travel-mode-icons'
 import { formatDurationLong } from '@/lib/time-format'
 import type { ServiceAlert } from '@/types/transit.types'
 
 const props = defineProps<{
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  segment: any
+  segment: TripSegmentView
   /** Colour of the timeline rail arriving above the card. */
   railAbove?: { class?: HTMLAttributes['class']; style?: HTMLAttributes['style'] }
   alerts?: ServiceAlert[]
@@ -173,7 +175,7 @@ function stopClass(index: number) {
           </div>
         </div>
       </div>
-      <div v-if="alerts ?? [].length" class="relative flex">
+      <div v-if="alerts?.length" class="relative flex">
         <div class="w-7 shrink-0" />
         <div class="flex-1 min-w-0 pl-6 space-y-1.5">
           <template

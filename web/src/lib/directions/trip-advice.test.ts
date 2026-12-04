@@ -1,10 +1,14 @@
 import { describe, expect, test } from 'vitest'
-import type { DepartureProfile, DepartureRun } from '@/types/multimodal.types'
-import { translator } from '@/lib/guidance/test-routes'
+import type { DepartureProfile, DepartureRun } from '@/types/trip.types'
+import { translator } from '@/test/fixtures/guidance/nav-routes'
 import en from '@/lib/i18n/en-US.json'
 import {
   adviceReach,
   adviceStatus,
+  crossoverText,
+  type AdviceSurface,
+} from './trip-advice-status'
+import {
   approachRace,
   arrivalZone,
   spareZones,
@@ -12,14 +16,12 @@ import {
   adviceValidUntil,
   boardsAtMs,
   crossover,
-  crossoverText,
   isFuturePlan,
   sameArrivalDepartAt,
   tightChanges,
   tripAdvice,
   walksToFirstStop,
   type AdviceState,
-  type AdviceSurface,
   type ChangeSegment,
   type AdviceTrip,
   type Race,

@@ -4,13 +4,15 @@
  * places. It answers when the server can't,
  * so search still finds something offline.
  */
-import { parseCoordinateQuery, parsePlusCode, type LatLng } from '@server/lib/coordinate-query'
+import { parseCoordinateQuery, parsePlusCode, type LatLng } from '@server/lib/search/coordinate-query'
 import { loadWhatFreeWords, parseWhat3words } from '@server/lib/whatfreewords'
 import { haversineMeters } from '@/lib/geo/geo-line'
 import { getBookmarkPlaceId } from '@/lib/place/place-route'
+import { everyTokenPrefixes, tokenize } from './tokenize'
 import type { AutocompleteResult } from '@/types/search.types'
 import type { Place } from '@/types/place.types'
-import type { RecentPlaceEntry } from '@/lib/recents'
+import type { RecentPlaceEntry } from '@/lib/recents/recent-entries'
+import type { IconPack } from '@/types/icon.types'
 
 /** The fields search reads from a bookmark or a decrypted e2ee point. */
 export interface LocalSavedPlace {
@@ -20,7 +22,7 @@ export interface LocalSavedPlace {
   lat: number
   lng: number
   icon?: string
-  iconPack?: 'lucide' | 'maki'
+  iconPack?: IconPack
   iconColor?: string
 }
 
@@ -131,7 +133,7 @@ export function localAutocomplete(
         title: r.title,
         description: r.subtitle,
         icon: r.icon || 'MapPin',
-        iconPack: (r.iconPack || 'lucide') as 'lucide' | 'maki',
+        iconPack: (r.iconPack || 'lucide') as IconPack,
         iconCategory: r.category,
         lat: r.lat,
         lng: r.lng,
@@ -163,19 +165,6 @@ function matchScore(tokens: string[], name: string, address?: string): number {
   return 0
 }
 
-function everyTokenPrefixes(tokens: string[], words: string[]): boolean {
-  return tokens.every(t => words.some(w => w.startsWith(t)))
-}
-
-function tokenize(text: string): string[] {
-  return text
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter(Boolean)
-}
-
 /**
  * A place built from local data alone, for showing a search result or
  * opening a place page without the server. Detail fields are left empty.
@@ -188,7 +177,7 @@ export function localPlace(input: {
   address?: string | null
   placeType?: string
   icon?: string
-  iconPack?: 'lucide' | 'maki'
+  iconPack?: IconPack
   externalIds?: Record<string, string>
 }): Place {
   const timestamp = new Date().toISOString()

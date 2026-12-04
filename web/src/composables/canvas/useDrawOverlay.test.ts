@@ -2,9 +2,12 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { computed, effectScope, nextTick, ref } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
 import type { Position } from 'geojson'
-import { useMapStore } from '@/stores/map.store'
+import { useMapStore } from '@/stores/map/map.store'
 import { useDrawOverlay, type OverlayScene } from './useDrawOverlay'
-import { annotationFeature, guideFeature } from '@/lib/canvas/canvas-annotations'
+import {
+  annotationFeature,
+  guideFeature,
+} from '@/lib/canvas/annotation-features'
 import type { CanvasAnnotation } from '@/types/canvas.types'
 
 /**

@@ -114,11 +114,6 @@ export function isUpcoming(alert: ServiceAlert, now = Date.now()): boolean {
   return periods(alert).some(p => p.start !== null && p.start > now)
 }
 
-/** Nothing left to happen — every window has closed. */
-export function hasFinished(alert: ServiceAlert, now = Date.now()): boolean {
-  return !isInEffect(alert, now) && !isUpcoming(alert, now)
-}
-
 /** When the next window opens, for "starts tonight" and for ordering. */
 export function nextStart(alert: ServiceAlert, now = Date.now()): Date | null {
   const starts = periods(alert)
@@ -240,4 +235,18 @@ export function alertsFor(
       return checked > 0
     }),
   )
+}
+
+/**
+ * A trip leg's alerts plus any detour on its route.
+ *
+ * Agencies scope a detour to the stops it skips, which a rerouted ride never
+ * passes, so no stop on the leg can match it.
+ */
+export function withRouteDetours(
+  legAlerts: ServiceAlert[],
+  routeAlerts: ServiceAlert[],
+): ServiceAlert[] {
+  const seen = new Set(legAlerts.map(a => a.id))
+  return [...legAlerts, ...routeAlerts.filter(a => a.effect === 'DETOUR' && !seen.has(a.id))]
 }

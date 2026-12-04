@@ -3,16 +3,16 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { MessageCircleQuestionIcon, PowerOffIcon } from 'lucide-vue-next'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { useAskStore } from '@/stores/ask.store'
 import { useSearchStore } from '@/stores/search.store'
 import { useAskService } from '@/services/ask/ask.service'
-import { useAuthService } from '@/services/auth.service'
+import { useAuthService } from '@/services/auth/auth.service'
 import { PermissionId } from '@/types/auth.types'
 import { useAskHistoryService } from '@/services/ask/ask-history.service'
 import { useAskPreferencesStore } from '@/stores/preferences/ask-preferences.store'
 import { useOpenRouterConnect } from '@/services/ask/openrouter-connect.service'
-import { isTauri } from '@/lib/api'
+import { isTauri } from '@/lib/platform/tauri'
 import { useMapService } from '@/services/map/map.service'
 import { usePlaceService } from '@/services/place/place.service'
 import { getPlaceRoute } from '@/lib/place/place-route'
@@ -20,11 +20,7 @@ import { boundsOfPoints } from '@/lib/geo/map-bounds'
 import { useAreaLayer } from '@/composables/map/useAreaLayer'
 import { useAskContext } from '@/composables/ask/useAskContext'
 import { useAskTripPreview } from '@/composables/ask/useAskTripPreview'
-import {
-  ASK_REACH_FILL_LAYER_ID,
-  ASK_REACH_LINE_LAYER_ID,
-  ASK_REACH_SOURCE_ID,
-} from '@/constants/layers'
+import { ASK_REACH_FILL_LAYER_ID, ASK_REACH_LINE_LAYER_ID, ASK_REACH_SOURCE_ID } from '@/lib/layers/tool-layers'
 import { formatResetDay } from '@/lib/ask/ask-quota'
 import AskExchange from '@/components/ask/AskExchange.vue'
 import AskComposer from '@/components/ask/AskComposer.vue'
@@ -34,10 +30,11 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import type { Place } from '@/types/place.types'
-import type { AskPoint } from '@/types/ask.types'
+import { ASK_SKILLS, type AskPoint } from '@/types/ask.types'
 
 const props = defineProps<{
   question?: string
+  skill?: string
   placeId?: string
   placeName?: string
   lat?: string
@@ -74,6 +71,8 @@ const point = computed<AskPoint | undefined>(() => {
 })
 const hasSubject = computed(() => !!props.placeId || !!point.value)
 
+const skill = computed(() => ASK_SKILLS.find(id => id === props.skill))
+
 const showHistory = computed(() => !props.question && !hasSubject.value && !props.thread)
 
 watch(
@@ -104,12 +103,16 @@ const access = computed(() => askStore.access)
 async function start(question: string | undefined) {
   if (props.thread) return
   const text = question?.trim()
-  if (!text || text === askStore.current?.question) return
+  if (!text || isCurrent(text)) return
   const result = await askService
     .loadAccess({ fresh: !askStore.access?.allowed })
     .catch(() => null)
   loadingAccess.value = false
-  if (result?.allowed) askService.ask(text, askContext())
+  if (result?.allowed) askService.ask(text, askContext(), { skill: skill.value })
+}
+
+function isCurrent(question: string | undefined) {
+  return question === askStore.current?.question && skill.value === askStore.current?.skill
 }
 
 async function loadAccess() {
@@ -127,7 +130,7 @@ async function openThread(id: string | undefined) {
     return
   }
   const question = props.question
-  await router.replace({ name: AppRoute.ASK, query: question ? { q: question } : {} })
+  await router.replace({ name: AppRoute.ASK, query: question ? { q: question, skill: skill.value } : {} })
   await nextTick()
   start(question)
 }
@@ -148,8 +151,10 @@ function connectOpenRouter() {
 }
 
 function retry() {
-  const question = askStore.current?.question
-  if (question) askService.ask(question, askContext(), { followUp: askStore.exchanges.length > 1 })
+  const current = askStore.current
+  if (current) {
+    askService.ask(current.question, askContext(), { followUp: askStore.exchanges.length > 1, skill: current.skill })
+  }
 }
 
 const firstAboutPlace = computed(() => hasSubject.value && !askStore.exchanges.length)
@@ -176,9 +181,23 @@ function onMarkerClick(event: Event) {
   if (place?.id) openPlace(place)
 }
 
-const citedPlaces = computed(() =>
-  askStore.current?.places.map(({ place }) => place) ?? [],
+watch(
+  () => askStore.current?.status,
+  (status, before) => {
+    const exchange = askStore.current
+    if (status !== 'done' || before !== 'running' || exchange?.places.length !== 1) return
+    const lookedUp = exchange.steps.some(step => step.tool === 'find_place_on_web' && step.status === 'done')
+    if (lookedUp) openPlace(exchange.places[0].place)
+  },
 )
+
+/** The answer's places, or before it arrives, the ones a lookup has placed so far. */
+const citedPlaces = computed(() => {
+  const exchange = askStore.current
+  if (!exchange) return []
+  if (exchange.places.length) return exchange.places.map(({ place }) => place)
+  return Object.values(exchange.drafts ?? {}).filter((draft): draft is Place => !!draft.geometry)
+})
 
 const REACH_OPACITY = 0.12
 
@@ -224,7 +243,7 @@ onMounted(async () => {
     askStore.reset()
     await askService.loadAccess({ fresh: !askStore.access?.allowed }).catch(() => null)
     loadingAccess.value = false
-  } else if (props.question === askStore.current?.question) {
+  } else if (isCurrent(props.question)) {
     searchStore.setSearchResults(citedPlaces.value)
     loadingAccess.value = false
   } else {

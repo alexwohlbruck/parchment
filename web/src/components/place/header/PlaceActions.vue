@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { MessageCircleQuestionIcon } from 'lucide-vue-next'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { useAskStore } from '@/stores/ask.store'
 import { useAskService } from '@/services/ask/ask.service'
 import { useI18n } from 'vue-i18n'
@@ -24,7 +24,8 @@ import CollectionPicker from '@/components/library/collections/CollectionPicker.
 import { ItemIcon } from '@/components/ui/item-icon'
 import { collectionIcon } from '@/lib/library/collection-display'
 import ResponsivePopover from '@/components/responsive/ResponsivePopover.vue'
-import ResponsiveDropdown, { type MenuItemDefinition } from '@/components/responsive/ResponsiveDropdown.vue'
+import ResponsiveDropdown from '@/components/responsive/ResponsiveDropdown.vue'
+import type { MenuItemDefinition } from '@/components/responsive/menu.types'
 import {
   Tooltip,
   TooltipContent,
@@ -222,7 +223,7 @@ function onBookmarkDeleted() {
         <TooltipContent>{{ t('general.share') }}</TooltipContent>
       </Tooltip>
 
-      <ResponsiveDropdown :items="moreItems" align="end" content-class="w-56">
+      <ResponsiveDropdown :items="moreItems" align="end" content-class="w-56" anchored>
         <template #trigger="{ open }">
           <Button size="icon" variant="outline" :aria-label="t('general.more')" @click="open">
             <EllipsisIcon class="size-4" />

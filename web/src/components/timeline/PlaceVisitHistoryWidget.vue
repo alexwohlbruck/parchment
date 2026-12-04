@@ -13,7 +13,7 @@ import {
   MissingDawarichConfigError,
 } from '@/services/timeline.service'
 import { usePlaceTabs } from '@/composables/place/usePlaceTabs'
-import PlaceVisitHistoryPage from '@/components/timeline/PlaceVisitHistoryPage.vue'
+import PlaceVisitHistoryTab from '@/components/timeline/PlaceVisitHistoryTab.vue'
 import type { Place } from '@/types/place.types'
 import type { PlaceVisitHistory } from '@server/types/location-history.types'
 
@@ -109,7 +109,7 @@ watch(
       register({
         id: TAB_ID,
         label: t('place.tabs.visits'),
-        component: markRaw(PlaceVisitHistoryPage),
+        component: markRaw(PlaceVisitHistoryTab),
         props: { place: props.place },
         order: 30,
       })

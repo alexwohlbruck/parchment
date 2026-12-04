@@ -37,12 +37,8 @@ import {
   decryptEnvelopeString,
   type AAD,
 } from './crypto-envelope'
-import {
-  base64ToBytes,
-  bytesToBase64,
-  compareBytes,
-  buildSignableMessage,
-} from './federation-crypto'
+import { base64ToBytes, bytesToBase64 } from './base64'
+import { compareBytes, buildSignableMessage } from './signing'
 
 const TRANSFER_KEY_CONTEXT = 'parchment-device-transfer-v1'
 const SAS_CONTEXT = 'parchment-device-sas-v1'

@@ -214,10 +214,6 @@ export const DATABASE_CONNECTORS: DatabaseConnector[] = [
   },
 ]
 
-export function findDataSource(id: string): DataSourceDefinition | undefined {
-  return GLOBAL_LIBRARY.find(source => source.id === id)
-}
-
 /** Filter the library by a search term, over name, description and provider. */
 export function searchLibrary(term: string): DataSourceDefinition[] {
   const query = term.trim().toLowerCase()

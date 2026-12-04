@@ -1,7 +1,7 @@
 import { and, eq, sql } from 'drizzle-orm'
 import { db } from '../../db'
 import { askUsage } from '../../schema/ask-usage.schema'
-import { usageMonth, type AskUsageTotals } from '../../lib/ask/ask-usage'
+import { usageMonth, type AskUsageTotals } from '../../lib/ask/usage'
 import type { AskKeySource } from '../../types/ask.types'
 
 export async function recordAskQuestion(

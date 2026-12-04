@@ -1,12 +1,11 @@
-import type { Place } from './place.types'
+import type { LatLng } from './geo.types'
+import type { AttributedValue, Place, PlaceDraft, Review } from './place.types'
 import type { IsochroneGeometry } from './isochrone.types'
 import type { QueryIntent } from './search.types'
-import type { MultimodalTripResponse, Vehicle } from './trip.types'
+import type { MultimodalTripResponse, RoutingPreferences, Vehicle } from './trip.types'
+import type { TripModeToken } from './departure-profile.types'
 
-export interface LatLng {
-  lat: number
-  lng: number
-}
+export type { LatLng } from './geo.types'
 
 /** A spot on the map a question is about, when it has no place to look up. */
 export interface AskPoint extends LatLng {
@@ -14,6 +13,10 @@ export interface AskPoint extends LatLng {
 }
 
 export type AskUnits = 'metric' | 'imperial'
+
+/** A task the app starts for the user, asked with a prompt the server writes. */
+export const ASK_SKILLS = ['find-on-web'] as const
+export type AskSkill = (typeof ASK_SKILLS)[number]
 
 /** A point Ask can name. A saved place reaches the model only by its name, never its coordinates. */
 export interface AskEndpoint extends LatLng {
@@ -32,6 +35,9 @@ export interface AskStop extends AskEndpoint {
 export const ASK_TRIP_KINDS = ['bikeshare', 'transit', 'walking', 'biking', 'driving', 'rideshare'] as const
 export type AskTripKind = (typeof ASK_TRIP_KINDS)[number]
 
+export const ASK_ROUTE_MODES = ['cycling', 'walking', 'driving'] as const
+export type AskRouteMode = (typeof ASK_ROUTE_MODES)[number]
+
 /** Where the user is and what they call places, sent with each question. */
 export interface AskWhere {
   /** The map's centre. */
@@ -43,6 +49,9 @@ export interface AskWhere {
   units?: AskUnits
   /** The user's vehicles, as Directions sends them. */
   vehicles?: Vehicle[]
+  /** The user's Directions preferences, so trips and routes are planned the same way. */
+  routingPreferences?: RoutingPreferences
+  excludedModes?: TripModeToken[]
 }
 
 /** When a trip leaves or must arrive; absent for leaving now. */
@@ -60,6 +69,8 @@ export interface AskTurn {
 export interface AskCitation {
   place: Place
   reason: string
+  /** Reviews the reason rests on. */
+  reviews?: AttributedValue<Review>[]
 }
 
 /** A web page Ask read to answer. */
@@ -81,6 +92,8 @@ export type AskEvent =
       /** How many things it found, once done. */
       found?: number
     }
+  /** A place a lookup is still reading, filled in as it goes; null drops it. */
+  | { type: 'draft'; id: string; place: PlaceDraft | null }
   | { type: 'reach'; geometry: IsochroneGeometry }
   /** A trip the answer recommends, for the app to open in Directions. */
   | {
@@ -110,6 +123,10 @@ export type AskEvent =
     }
   /** A canvas a tool saved to the user's library. */
   | { type: 'canvas'; id: string; name: string }
+  /** A route a tool saved to the user's library. */
+  | { type: 'route'; id: string; name: string; mode: AskRouteMode; distance: number; duration: number; elevationGain?: number }
+  /** A route or canvas a tool filed away or restored, so the library follows. */
+  | { type: 'archived'; kind: 'route' | 'canvas'; id: string; archived: boolean }
   | { type: 'error'; message: string }
   | { type: 'done' }
 

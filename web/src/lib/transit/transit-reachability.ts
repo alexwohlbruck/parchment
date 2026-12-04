@@ -13,6 +13,7 @@
 
 import type { LngLat } from '@/types/map.types'
 import { haversineMeters } from '@/lib/geo/geo-line'
+import { clamp } from '@/lib/math'
 
 /** Walking pace assumed when the plan carries no usable distance. */
 const DEFAULT_WALK_SPEED_MPS = 1.35
@@ -124,10 +125,6 @@ export function approachReach(
 
 /** The vehicle has gone, or can't be reached even at the rider's fastest pace. */
 export const isOutOfReach = (state: DepartureReachability) => state === 'departed' || state === 'unreachable'
-
-function clamp(v: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, v))
-}
 
 /** Further than this from both the start and the boarding stop, a departed run is probably being ridden. */
 const RIDING_CLEAR_M = 400

@@ -24,12 +24,9 @@ import {
   searchLibrary,
   type DataSourceDefinition,
 } from '@/lib/canvas/data-source-catalogue'
-import {
-  ACCEPTED_EXTENSIONS,
-  GeoImportError,
-  importGeoFile,
-  parseGeoData,
-} from '@/lib/canvas/geo-import'
+import { GeoImportError, importGeoFile } from '@/lib/geo-file/geo-read'
+import { importGeoUrl } from '@/services/library/geo-url-import.service'
+import { ACCEPTED_EXTENSIONS } from '@/lib/geo-file/geo-format'
 import { LinkIcon, LockIcon, SearchIcon, FolderOpenIcon } from 'lucide-vue-next'
 
 const open = defineModel<boolean>('open', { required: true })
@@ -102,11 +99,7 @@ async function addFromUrl() {
   if (!target || busy.value) return
   busy.value = true
   try {
-    const response = await fetch(target)
-    if (!response.ok) throw new GeoImportError('failed')
-    const text = await response.text()
-    const filename = target.split('/').pop()?.split('?')[0] || 'data.geojson'
-    const result = parseGeoData(text, filename)
+    const { filename, result } = await importGeoUrl(target)
     emit('addFile', {
       name: filename.replace(/\.[^.]+$/, ''),
       collection: result.collection,

@@ -17,7 +17,6 @@ import {
 } from '@/lib/measure/measure'
 import type { LngLat } from '@/types/map.types'
 import { haversineMeters } from '@/lib/geo/geo-line'
-import type { Point2D } from '@/lib/measure/measure'
 
 describe('measure', () => {
   describe('pathLengthMeters', () => {

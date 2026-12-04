@@ -1,8 +1,8 @@
-import type { VehicleType } from '@/types/multimodal.types'
+import type { VehicleType } from '@/types/trip.types'
 
 /**
  * Maps vehicle types to their routing mode.
- * Mirrors server/src/lib/vehicle-mode-mapping.ts.
+ * Mirrors server/src/lib/directions/vehicle-routing-mode.ts.
  */
 export const VEHICLE_ROUTING_MODE: Record<VehicleType, 'driving' | 'biking'> = {
   car: 'driving',
@@ -32,17 +32,4 @@ export const VEHICLE_TYPE_LABELS: Record<VehicleType, string> = {
   'e-bike': 'E-bike',
   scooter: 'Scooter',
   'e-scooter': 'E-scooter',
-}
-
-/**
- * Lucide icon names for vehicle types.
- */
-export const VEHICLE_TYPE_ICONS: Record<VehicleType, string> = {
-  car: 'car',
-  truck: 'truck',
-  moped: 'bike', // No moped icon in lucide, use bike
-  bike: 'bike',
-  'e-bike': 'zap',
-  scooter: 'bike',
-  'e-scooter': 'zap',
 }

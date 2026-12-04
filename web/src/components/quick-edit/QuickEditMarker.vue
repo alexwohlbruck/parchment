@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import PoiMarker from '@/components/map/markers/PoiMarker.vue'
+import type { IconPack } from '@/types/icon.types'
 
 defineProps<{
   iconName?: string
-  iconPack?: 'lucide' | 'maki'
+  iconPack?: IconPack
   category?: string
   label?: string
 }>()

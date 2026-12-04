@@ -1,5 +1,5 @@
 import { computed, onScopeDispose, ref, shallowRef, watch, type Ref } from 'vue'
-import { useGuidanceStore } from '@/stores/guidance.store'
+import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import { useNavigationPreferencesStore } from '@/stores/preferences/navigation-preferences.store'
 import { rideStops, walksToStop } from '@/lib/guidance/transit-progress'
 import { runChoices } from '@/lib/guidance/run-choices'

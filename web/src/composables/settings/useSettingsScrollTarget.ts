@@ -31,8 +31,6 @@ let scrollContainer: HTMLElement | null = null
 let scrollListener: (() => void) | null = null
 let teardownFns: Array<() => void> = []
 
-// --- DOM helpers -----------------------------------------------------------
-
 function findScrollContainer(el: HTMLElement): HTMLElement | null {
   let parent: HTMLElement | null = el.parentElement
   while (parent && parent !== document.body) {
@@ -60,8 +58,6 @@ function findSection(id: string): HTMLElement | null {
     `[data-settings-section][data-section-id="${CSS.escape(id)}"]`,
   )
 }
-
-// --- Active-section tracking ----------------------------------------------
 
 function recomputeActiveSection() {
   if (!scrollContainer) return
@@ -170,8 +166,6 @@ function detachScrollListener() {
   scrollListener = null
 }
 
-// --- Scroll-on-arrival -----------------------------------------------------
-
 function flashAndScroll(el: HTMLElement) {
   el.scrollIntoView({ behavior: 'smooth', block: 'start' })
   el.classList.remove('is-flashing')
@@ -196,17 +190,16 @@ function waitForSectionAndScroll(sectionId: string) {
   requestAnimationFrame(tick)
 }
 
-// --- Navigation -----------------------------------------------------------
-
 function navigateToSection(
   router: Router,
   route: RouteLocationNormalizedLoaded,
   to: string,
   sectionId: string,
+  query?: Record<string, string>,
 ) {
   const samePage = route.path === to
   const targetHash = `#${sectionId}`
-  if (samePage && route.hash === targetHash) {
+  if (samePage && route.hash === targetHash && !query) {
     // Same destination — router won't re-fire scrollBehavior. Drive the
     // scroll manually so the click still does something useful.
     const el = findSection(sectionId)
@@ -214,17 +207,15 @@ function navigateToSection(
     return
   }
   if (samePage) {
-    router.replace({ path: to, hash: targetHash })
+    router.replace({ path: to, hash: targetHash, query })
   } else {
-    router.push({ path: to, hash: targetHash })
+    router.push({ path: to, hash: targetHash, query })
   }
   // Belt-and-suspenders: kick off the scroll directly. Vue Router's
   // scrollBehavior would also fire, but its document.querySelector can
   // hit the off-screen LeftSheet copy of the section.
   waitForSectionAndScroll(sectionId)
 }
-
-// --- Lifecycle ------------------------------------------------------------
 
 function initializeOwnership(
   root: Ref<HTMLElement | null>,
@@ -291,8 +282,6 @@ function teardownOwnership() {
   activeSectionId.value = null
 }
 
-// --- Public API ------------------------------------------------------------
-
 export function useSettingsScrollTarget(root?: Ref<HTMLElement | null>) {
   const route = useRoute()
   const router = useRouter()
@@ -304,7 +293,10 @@ export function useSettingsScrollTarget(root?: Ref<HTMLElement | null>) {
 
   return {
     activeSectionId,
-    navigateToSection: (to: string, sectionId: string) =>
-      navigateToSection(router, route, to, sectionId),
+    navigateToSection: (
+      to: string,
+      sectionId: string,
+      query?: Record<string, string>,
+    ) => navigateToSection(router, route, to, sectionId, query),
   }
 }

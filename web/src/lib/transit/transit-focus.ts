@@ -7,8 +7,10 @@
  * the ones the rider is actually catching.
  */
 
+import { sameRun } from '@server/lib/transit/same-run'
 import { splitFeedId } from '@/lib/transit/transit-alerts'
-import type { TransitVehiclePosition } from '@/types/multimodal.types'
+import type { TransitVehiclePosition } from '@/types/trip.types'
+import { routeHex } from '@/lib/transit/transit-bullets'
 
 /** A stop the map may have to place, in the one shape both a route's stop
  *  list and a leg's stop list reduce to. */
@@ -90,7 +92,7 @@ export function focusedLegs(trip: { segments?: unknown[] } | null | undefined): 
       // A flattened segment's own id follows the run guidance has moved it to.
       tripId: local('tripId' in seg ? seg.tripId : td?.trip?.id),
       stops,
-      color: color ? (color.startsWith('#') ? color : `#${color}`) : null,
+      color: color ? routeHex(color) : null,
       shortName: td?.route?.shortName ?? td?.shortName ?? null,
       longName: td?.route?.longName ?? null,
     })
@@ -147,7 +149,13 @@ export function yourVehicleIds(
   return out
 }
 
-/** A planner run id (`{date}_{time}_{feed}_{trip}`, feed prefix stripped) and a vehicle's trip name the same run. */
 function isRun(tripId: string, vehicle: TransitVehiclePosition): boolean {
-  return tripId === localTripId(vehicle) || (!!vehicle.tripId && tripId.endsWith(`_${vehicle.tripId}`))
+  const local = localTripId(vehicle)
+  return !!local && (sameRun(tripId, local) || sameRun(tripId, vehicle.tripId!))
+}
+
+/** A board's run id (`{yyyymmdd}_{hh:mm}_{feed}_{trip}`) as the feed's own trip id, which trip updates and vehicles carry. */
+export function boardRunTripId(runId: string, feedId: string): string {
+  const trip = runId.replace(/^\d{8}_\d{1,2}:\d{2}_/, '')
+  return trip.startsWith(`${feedId}_`) ? trip.slice(feedId.length + 1) : trip
 }

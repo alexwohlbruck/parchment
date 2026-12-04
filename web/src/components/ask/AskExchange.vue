@@ -2,9 +2,9 @@
 import { useI18n } from 'vue-i18n'
 import { PlaceCard } from '@/components/place/card'
 import { ITEM_ROW_SURFACES } from '@/components/ui/item-row'
-import ErrorMessage from '@/components/ErrorMessage.vue'
+import StatusMessage from '@/components/ui/status-message/StatusMessage.vue'
 import { EmptyState } from '@/components/ui/empty-state'
-import { ArrowRightIcon, CornerUpRightIcon, MapIcon, MapPinOffIcon } from 'lucide-vue-next'
+import { ArrowRightIcon, CornerUpRightIcon, GlobeIcon, MapIcon, MapPinOffIcon } from 'lucide-vue-next'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { Button } from '@/components/ui/button'
@@ -15,9 +15,11 @@ import AskAnswer from './AskAnswer.vue'
 import AskFollowUps from './AskFollowUps.vue'
 import AskSources from './AskSources.vue'
 import AskTripCard from './AskTripCard.vue'
+import AskRouteCard from './AskRouteCard.vue'
+import AskReviewQuotes from './AskReviewQuotes.vue'
 import DirectionsLoading from '@/components/directions/DirectionsLoading.vue'
-import { AppRoute } from '@/router'
-import type { AskExchange } from '@/types/ask.types'
+import { AppRoute } from '@/router/app-route'
+import type { AskExchange, AskSkill } from '@/types/ask.types'
 import type { Place } from '@/types/place.types'
 
 const props = defineProps<{
@@ -40,6 +42,17 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const router = useRouter()
 
+const SKILLS = {
+  'find-on-web': { icon: GlobeIcon, label: 'ask.skills.findOnWeb' },
+} satisfies Record<AskSkill, { icon: unknown; label: string }>
+
+const skill = computed(() => (props.exchange.skill ? SKILLS[props.exchange.skill] : null))
+
+/** What a lookup has read so far, shown until the answer cites the places themselves. */
+const drafts = computed(() =>
+  props.exchange.places.length ? [] : (Object.values(props.exchange.drafts ?? {}) as Place[]),
+)
+
 const browseRoute = computed(() => {
   const intent = props.exchange.browse
   if (!intent?.category) return null
@@ -53,9 +66,15 @@ const browseRoute = computed(() => {
 
 <template>
   <section class="flex flex-col gap-3">
-    <h2 class="text-lg font-bold text-foreground tracking-tight leading-tight">
-      {{ exchange.question }}
-    </h2>
+    <div class="flex flex-col gap-1">
+      <span v-if="skill" class="flex items-center gap-1.5 text-sm text-muted-foreground">
+        <component :is="skill.icon" class="size-3.5" />
+        {{ t(skill.label) }}
+      </span>
+      <h2 class="text-lg font-bold text-foreground tracking-tight leading-tight">
+        {{ exchange.question }}
+      </h2>
+    </div>
 
     <AskTrace
       :steps="exchange.steps"
@@ -64,7 +83,7 @@ const browseRoute = computed(() => {
       :finished-at="exchange.finishedAt"
     />
 
-    <ErrorMessage
+    <StatusMessage
       v-if="exchange.status === 'error'"
       type="error"
       :title="t('ask.error')"
@@ -94,6 +113,8 @@ const browseRoute = computed(() => {
       </Button>
     </template>
 
+    <AskRouteCard v-if="exchange.route" :id="exchange.route.id" />
+
     <div v-if="exchange.canvas" :class="ITEM_ROW_SURFACES.row" class="flex items-center gap-3 px-3 py-2.5">
       <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted">
         <MapIcon class="size-4 text-muted-foreground" />
@@ -108,7 +129,7 @@ const browseRoute = computed(() => {
     </div>
 
     <EmptyState
-      v-if="exchange.status === 'done' && !exchange.places.length && !exchange.text && !exchange.trip && !exchange.canvas"
+      v-if="exchange.status === 'done' && !exchange.places.length && !exchange.text && !exchange.trip && !exchange.canvas && !exchange.route"
       :icon="MapPinOffIcon"
       :title="t('ask.empty.title')"
       :description="t('ask.empty.description')"
@@ -117,16 +138,29 @@ const browseRoute = computed(() => {
 
     <ol v-if="exchange.places.length" class="flex flex-col gap-2">
       <li
-        v-for="{ place, reason } in exchange.places"
+        v-for="{ place, reason, reviews } in exchange.places"
         :key="place.id"
         :class="ITEM_ROW_SURFACES.row"
         @mouseenter="emit('place-hover', place.id)"
         @mouseleave="emit('place-leave')"
       >
         <PlaceCard :place="place" variant="plain" size="sm" density="rich" />
-        <p v-if="reason" class="px-3 pb-2.5 text-sm text-foreground">
+        <p v-if="reason" class="px-3 text-sm text-foreground" :class="reviews?.length ? 'pb-1.5' : 'pb-2.5'">
           {{ reason }}
         </p>
+        <AskReviewQuotes v-if="reviews?.length" :place="place" :reviews="reviews" />
+      </li>
+    </ol>
+
+    <ol v-if="drafts.length" class="flex flex-col gap-2">
+      <li
+        v-for="place in drafts"
+        :key="place.id"
+        :class="ITEM_ROW_SURFACES.row"
+        @mouseenter="emit('place-hover', place.id)"
+        @mouseleave="emit('place-leave')"
+      >
+        <PlaceCard :place="place" variant="plain" size="sm" density="rich" :navigate="false" />
       </li>
     </ol>
 

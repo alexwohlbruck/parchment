@@ -1,15 +1,17 @@
 <script setup lang="ts">
-import { onMounted, ref, computed } from 'vue'
+import type { ResponseError } from '@/lib/network-errors'
+import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import * as z from 'zod'
 import { useForm, useIsFormValid } from 'vee-validate'
 import { toTypedSchema } from '@vee-validate/zod'
-import { useAuthService } from '@/services/auth.service'
+import { useAuthService } from '@/services/auth/auth.service'
 import { useAppService } from '@/services/app.service'
-import { isTauri, setServerUrl, useServerUrl } from '@/lib/api'
+import { setServerUrl, useServerUrl } from '@/lib/api'
+import { isTauri } from '@/lib/platform/tauri'
 import { useStorage } from '@vueuse/core'
-import { DEFAULT_SERVER_URL } from '@/lib/constants'
+import { DEFAULT_SERVER_URL } from '@/lib/app-info'
 
 const { t } = useI18n()
 
@@ -52,7 +54,8 @@ onMounted(async () => {
     // Start eager passkey authentication (conditional UI)
     // This allows browsers to show passkey autofill in the email field
     await authService.signInWithPasskey(true)
-  } catch (error: any) {
+  } catch (caught) {
+    const error = caught as ResponseError
     // Silently ignore abort errors - these happen when the user navigates away
     // or when the authentication ceremony is cancelled
     if (error?.name !== 'AbortError' && error?.name !== 'NotAllowedError') {
@@ -88,7 +91,7 @@ const formSchema = toTypedSchema(
 )
 
 // Initialize form with validation
-const { handleSubmit, setFieldValue, values } = useForm({
+const { setFieldValue } = useForm({
   validationSchema: formSchema,
   initialValues: {
     email: invitedEmail,
@@ -182,7 +185,8 @@ async function startPasskeySignin() {
   awaitingPasskey.value = true
   try {
     await authService.signInWithPasskey(false)
-  } catch (error: any) {
+  } catch (caught) {
+    const error = caught as ResponseError
     // Handle user cancellation gracefully
     if (error?.name === 'AbortError' || error?.name === 'NotAllowedError') {
       // User cancelled - no need to show error

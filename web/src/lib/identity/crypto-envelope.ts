@@ -28,7 +28,7 @@
 
 import { gcm } from '@noble/ciphers/aes.js'
 import { randomBytes } from '@noble/ciphers/utils.js'
-import { base64ToBytes, bytesToBase64 } from './federation-crypto'
+import { base64ToBytes, bytesToBase64 } from './base64'
 
 export const ENVELOPE_VERSION_V2 = 0x02
 export const ALGO_AES_256_GCM = 0x01

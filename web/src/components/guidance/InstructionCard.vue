@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { serializeDirectionsQuery } from '@/lib/directions/directions-url'
 import { secondsToStop, walksToStop } from '@/lib/guidance/transit-progress'
 import { rideCertainty } from '@/lib/guidance/ride-estimator'
@@ -10,8 +10,8 @@ import { isAboard } from '@/lib/guidance/guidance-layout'
 import type { VehicleCandidate } from '@/lib/guidance/vehicle-switch'
 import { followingRuns } from '@/lib/guidance/run-choices'
 import { bannerCue } from '@/lib/guidance/instructions/instruction-text'
-import { useGuidanceStore } from '@/stores/guidance.store'
-import { useRoutePreviewStore } from '@/stores/route-preview.store'
+import { useGuidanceStore } from '@/stores/guidance/guidance.store'
+import { useRoutePreviewStore } from '@/stores/guidance/route-preview.store'
 import { useRunChoices } from '@/composables/guidance/useRunChoices'
 import { Button } from '@/components/ui/button'
 import ManeuverBanner from './ManeuverBanner.vue'
@@ -20,7 +20,7 @@ import StationStepCard from './transit/StationStepCard.vue'
 import TransitApproach from './transit/TransitApproach.vue'
 import MissedRecovery from './transit/MissedRecovery.vue'
 import RunPicker from './transit/RunPicker.vue'
-import { useGuidanceContext } from './context'
+import { useGuidanceContext } from './guidance-context'
 
 defineProps<{ dash?: boolean }>()
 const { t } = useI18n()
@@ -110,6 +110,7 @@ function previewRoute() {
         :target="guidance.stationGuide.target"
         :state="guidance.stationGuide.state"
         :now-ms="guidance.clockMs"
+        :metric="metric"
         @next="guidance.nextStationStep"
       />
       <TransitStageCard
@@ -124,6 +125,8 @@ function previewRoute() {
         :no-later-run="noLaterRun"
         :recovering="!!recovery.view.value"
         :picking="picking"
+        :approach="guidance.boardingApproach"
+        :metric="metric"
         @pick-run="picking = !picking"
         @next-run="catchNextRun"
         @another-way="findAnotherWay"

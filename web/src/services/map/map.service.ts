@@ -1,3 +1,4 @@
+import type { FitBoundsOptions } from '@/types/map.types'
 import {
   ENGINE_PROJECTIONS,
   MapCamera,
@@ -5,24 +6,21 @@ import {
   MapProjection,
   MapTheme,
   MapColorTheme,
-  StreetViewType,
-  type Layer,
   type MapEvents,
   type MapBounds,
-  MarkerIds,
   type MarkerId,
   type LngLat,
   LayerType,
-  MapSettings,
   LocateFlySpeed,
   StartupLocation,
-  GridSnapMode,
   ShadowMode,
 } from '@/types/map.types'
 import type { Place } from '@/types/place.types'
-import { captureMapSnapshot } from './map-snapshot'
-import { useMapStore } from '@/stores/map.store'
-import { useLayersStore } from '@/stores/layers.store'
+import { poiPartialPlace } from '@/lib/place/poi-place'
+import type { FloorRequest } from '@/lib/indoor/indoor-venue'
+import { captureMapSnapshot } from '@/lib/map/map-snapshot'
+import { useMapStore } from '@/stores/map/map.store'
+import { useLayersStore } from '@/stores/layers/layers.store'
 import { useLayersService } from '@/services/layers/layers.service'
 import { usePlacePolygonLayerService } from '@/services/layers/features/place-polygon-layer.service'
 import { useSearchResultsLayerService } from '@/services/layers/features/search-results-layer.service'
@@ -34,51 +32,71 @@ import { useRecentPlacesLayerService } from '@/services/layers/features/recent-p
 import { useEnvironmentDataService } from '@/services/layers/features/environment-data.service'
 import { useTimelineLayerService } from '@/services/layers/features/timeline-layer.service'
 import { usePortolanTransitService } from '@/services/layers/features/portolan/portolan-transit.service'
-import { usePortolanTransitStore } from '@/stores/portolan.store'
-import { useLayerAppearanceStore } from '@/stores/layer-appearance.store'
+import { usePortolanTransitStore } from '@/stores/transit/portolan-transit.store'
+import { useLayerAppearanceStore } from '@/stores/layers/layer-appearance.store'
 import { useAppStore } from '@/stores/app.store'
-import { createAnimationHold } from '@/lib/map/animation-hold'
-import { trackHeldPointers } from '@/lib/map/held-pointers'
+import { createAnimationHold } from '@/lib/map/camera/animation-hold'
+import { trackHeldPointers } from '@/lib/map/camera/held-pointers'
 import {
   calculateCameraPadding,
   calculateFitPadding,
-  paddingEquals,
+  areaKey,
+  paddingShift,
+  paddingStep,
   roundPadding,
   toContainerRect,
+  withExtraPadding,
   type Padding,
-} from '@/lib/map/map-padding'
+} from '@/lib/map/camera/map-padding'
 import {
-  findGriddedCity,
-  gridOrientations,
-  angularDistanceDeg,
-  GRID_SNAP_THRESHOLD_DEG,
-} from '@/lib/geo/grid-orientation'
-import { useDirectionsStore } from '@/stores/directions.store'
+  boundsOfPoints,
+  isRotatedOrPitched as cameraRotatedOrPitched,
+  locateMove,
+  resolveMapEngine,
+  zoomChanged,
+} from '@/lib/map/camera/map-camera'
+import { leadTrip } from '@/lib/directions/mode-estimates'
+import { rotationSnapBearing } from '@/lib/map/camera/rotation-snap'
+import { useDirectionsStore } from '@/stores/directions/directions.store'
 import { boundsFillView, tripsBounds } from '@/lib/directions/trip-bounds'
 import type { TripsResponse } from '@/types/directions.types'
 import { useThemeStore } from '@/stores/theme.store'
 import { usePowerStore } from '@/stores/power.store'
 import { mapRenderBudget } from '@/lib/power/power-saver'
 import { useIntegrationsStore } from '@/stores/integrations.store'
-import { IntegrationId } from '@server/types/integration.types'
+import { IntegrationId } from '@/types/integrations.types'
 import { createSharedComposable, tryOnScopeDispose } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
-import { MapboxStrategy } from '@/services/map/providers/mapbox.strategy'
-import { MaplibreStrategy } from '@/services/map/providers/maplibre.strategy'
+import type { MapboxStrategy } from '@/services/map/strategies/mapbox-strategy'
+import { MaplibreStrategy } from '@/services/map/strategies/maplibre-strategy'
 import { mapEventBus } from '@/lib/event-bus'
-import { MapStrategy } from '@/services/map/providers/map.strategy'
-import { AppRoute } from '@/router'
+import { MapStrategy } from '@/services/map/strategies/map-strategy'
+import { AppRoute } from '@/router/app-route'
 import { useRouter } from 'vue-router'
-import { ref, toRaw, watch, computed, Component } from 'vue'
+import { ref, watch, computed, Component } from 'vue'
 import { storedLocale } from '@/lib/i18n'
-import { useGeolocationService } from '@/services/geolocation.service'
-import { useOrientationService } from '@/services/orientation.service'
+import { useGeolocationService } from '@/services/device/geolocation.service'
+import { useOrientationService } from '@/services/device/orientation.service'
 import { useSearchStore } from '@/stores/search.store'
 import { useCollectionsStore } from '@/stores/library/collections.store'
 import { api } from '@/lib/api'
-import { useAuthService } from '@/services/auth.service'
+import { useAuthService } from '@/services/auth/auth.service'
 import { PermissionId } from '@/types/auth.types'
+import { availableImagery, resolveImageryStack } from '@/lib/imagery/imagery-stack'
 
+// Mapbox GL is most of the map's code by size, and only premium users who
+// pick the Mapbox engine ever run it. It loads the first time that engine is
+// asked for; MapLibre, the default (and the embed's only engine), never waits
+// on it.
+let mapboxStrategyClass: typeof MapboxStrategy | undefined
+
+/** Loads the engine's code if it isn't loaded yet; undefined when it is. */
+function loadMapEngine(mapEngine: MapEngine): Promise<void> | undefined {
+  if (mapEngine !== MapEngine.MAPBOX || mapboxStrategyClass) return undefined
+  return import('@/services/map/strategies/mapbox-strategy').then(m => {
+    mapboxStrategyClass = m.MapboxStrategy
+  })
+}
 
 function mapService() {
   const mapStore = useMapStore()
@@ -99,24 +117,29 @@ function mapService() {
   const integrationsStore = useIntegrationsStore()
   const themeStore = useThemeStore()
   const authService = useAuthService()
-  const { settings } = storeToRefs(mapStore)
+  const imageryStack = computed(() =>
+    resolveImageryStack(
+      mapStore.settings.satelliteImagery ?? [],
+      availableImagery(layersStore.layers, authService.hasPermission(PermissionId.PREMIUM_PHOTOREALISTIC_3D)),
+    ),
+  )
   const { layers } = storeToRefs(layersStore)
   const { accentColor, isDark } = storeToRefs(themeStore)
   const router = useRouter()
   let mapStrategy: MapStrategy
   let mapContainer: HTMLElement
 
-  // Track map loading state and queued operations
-  const isMapReady = ref(false)
+  const {
+    isMapReady,
+    isRotatedOrPitched,
+    isCurrentlyRotating,
+    isCurrentlyZooming,
+  } = storeToRefs(mapStore)
   const queuedTrips = ref<{ trips: TripsResponse; visibleTripIds: Set<string> } | null>(
     null,
   )
   let isReinitializingForLanguage = false
 
-  // Track map interaction states for conditional control visibility
-  const isRotatedOrPitched = ref(false)
-  const isCurrentlyRotating = ref(false)
-  const isCurrentlyZooming = ref(false)
   let rotatingHideTimeout: ReturnType<typeof setTimeout> | null = null
   let zoomingHideTimeout: ReturnType<typeof setTimeout> | null = null
   const CONTROL_HIDE_DELAY = 1500 // ms before hiding controls after interaction stops
@@ -163,7 +186,7 @@ function mapService() {
 
     switch (mapEngine) {
       case MapEngine.MAPBOX:
-        return new MapboxStrategy(container, options, accessToken, languageCode)
+        return new mapboxStrategyClass!(container, options, accessToken, languageCode)
       case MapEngine.MAPLIBRE: {
         // Route tile requests through the Parchment server's proxy to avoid
         // CORS issues with the Barrelman tile server.  The proxy handles
@@ -174,6 +197,7 @@ function mapService() {
           options,
           accessToken,
           proxyBaseUrl,
+          imageryStack.value,
         )
       }
     }
@@ -207,10 +231,7 @@ function mapService() {
    * does not have premium access to Mapbox.
    */
   function resolveEngine(requested: MapEngine): MapEngine {
-    if (requested === MapEngine.MAPBOX && !canUseMapboxEngine.value) {
-      return MapEngine.MAPLIBRE
-    }
-    return requested
+    return resolveMapEngine(requested, canUseMapboxEngine.value)
   }
 
   watch(canUseMapboxEngine, (canUse) => {
@@ -230,8 +251,28 @@ function mapService() {
     }
   }
 
-  function initializeMap(container: HTMLElement, mapEngine: MapEngine) {
+  /** Bumped by destroy(), so a map waiting on its engine's code is dropped. */
+  let mapGeneration = 0
+
+  /**
+   * Starts the map. Synchronous, except the first time the Mapbox engine is
+   * used: its code loads first, and the strategy comes back in a promise.
+   */
+  function initializeMap(
+    container: HTMLElement,
+    mapEngine: MapEngine,
+  ): MapStrategy | null | Promise<MapStrategy | null> {
     mapContainer = container as HTMLElement
+
+    const loading = loadMapEngine(resolveEngine(mapEngine))
+    if (loading) {
+      const generation = mapGeneration
+      return loading.then(() =>
+        generation === mapGeneration && mapContainer === container
+          ? initializeMap(container, mapEngine)
+          : null,
+      )
+    }
 
     // Fall back to MapLibre if user doesn't have premium access to Mapbox
     const effectiveEngine = resolveEngine(mapEngine)
@@ -247,17 +288,16 @@ function mapService() {
       return null
     }
 
-    // Get credentials for the map engine
-    const accessToken = getMapEngineCredentials(effectiveEngine)
+    return createStrategy(container, effectiveEngine)
+  }
 
-    // Get current language for initialization
-    const currentLanguage = storedLocale.value
-
+  /** Builds the engine's strategy in the container and wires the service to it. */
+  function createStrategy(container: HTMLElement, engine: MapEngine): MapStrategy {
     mapStrategy = getMapStrategy(
       container,
-      effectiveEngine,
-      accessToken,
-      currentLanguage,
+      engine,
+      getMapEngineCredentials(engine),
+      storedLocale.value,
     )
     mapStore.setMapStrategy(mapStrategy)
 
@@ -305,6 +345,14 @@ function mapService() {
       onStyleLoad()
     })
 
+    bindMapEvent('restyle', () => {
+      placePolygonLayerService.updatePlacePolygonColors(mapStrategy)
+      searchResultsLayerService.restyleSearchResultsLayer(mapStrategy)
+      recentPlacesLayerService.restyleRecentPlacesLayer(mapStrategy)
+      collectionMarkersLayerService.restyleCollectionMarkersLayer(mapStrategy)
+      portolanTransitService.restylePortolanTransit(mapStrategy)
+    })
+
     bindMapEvent('move', data => {
       mapStore.emit('move', data)
     })
@@ -325,17 +373,11 @@ function mapService() {
 
     // Track rotation/pitch state for conditional control visibility
     bindMapEvent('move', data => {
-      const { bearing, pitch } = data
       const wasRotatedOrPitched = isRotatedOrPitched.value
-      isRotatedOrPitched.value =
-        Math.abs(bearing) > 0.5 || Math.abs(pitch) > 0.5
+      isRotatedOrPitched.value = cameraRotatedOrPitched(data.bearing, data.pitch)
 
       // Detect if user is actively rotating
-      if (
-        wasRotatedOrPitched !== isRotatedOrPitched.value ||
-        Math.abs(bearing) > 0.5 ||
-        Math.abs(pitch) > 0.5
-      ) {
+      if (wasRotatedOrPitched !== isRotatedOrPitched.value || isRotatedOrPitched.value) {
         isCurrentlyRotating.value = true
         if (rotatingHideTimeout) clearTimeout(rotatingHideTimeout)
         rotatingHideTimeout = setTimeout(() => {
@@ -362,7 +404,7 @@ function mapService() {
     previousZoom = null
     bindMapEvent('move', data => {
       const { zoom } = data
-      if (previousZoom !== null && Math.abs(zoom - previousZoom) > 0.01) {
+      if (zoomChanged(previousZoom, zoom)) {
         isCurrentlyZooming.value = true
         if (zoomingHideTimeout) clearTimeout(zoomingHideTimeout)
         zoomingHideTimeout = setTimeout(() => {
@@ -409,30 +451,7 @@ function mapService() {
       const { usePlaceService } = await import('@/services/place/place.service')
       const placeService = usePlaceService()
 
-      const partialPlace: Partial<Place> = {
-        id: `osm/${data.poi.poiType}/${data.poi.osmId}`,
-        externalIds: { osm: `${data.poi.poiType}/${data.poi.osmId}` },
-        name: data.poi.name
-          ? {
-              value: data.poi.name,
-              sourceId: 'osm',
-              timestamp: new Date().toISOString(),
-            }
-          : undefined,
-        geometry: {
-          value: {
-            type: 'point',
-            center: data.lngLat,
-          },
-          sourceId: 'osm',
-          timestamp: new Date().toISOString(),
-        },
-        placeType: {
-          value: 'poi',
-          sourceId: 'osm',
-          timestamp: new Date().toISOString(),
-        },
-      }
+      const partialPlace = poiPartialPlace(data.poi, data.lngLat, new Date().toISOString())
 
       placeService.setPartialPlace(partialPlace)
 
@@ -456,31 +475,17 @@ function mapService() {
     mapEventUnbinders.length = 0
   }
 
-  // null = jumpTo (instant), undefined = Mapbox default flyTo (distance-based, no cap), number = fixed ms
-  const LOCATE_FLY_DURATIONS: Record<LocateFlySpeed, number | null | undefined> = {
-    [LocateFlySpeed.INSTANT]: null,
-    [LocateFlySpeed.FAST]: 500,
-    [LocateFlySpeed.NORMAL]: 1500,
-    [LocateFlySpeed.SLOW]: undefined,
-  }
-
   function locateUser() {
     const geo = useGeolocationService()
     // Called from the locate button — a user gesture — so this is our chance
     // to prompt for compass access on iOS, which powers the direction beam.
     void useOrientationService().requestPermission()
     const speed = mapStore.settings.locateFlySpeed ?? LocateFlySpeed.NORMAL
-    const duration = LOCATE_FLY_DURATIONS[speed]
 
     function goToLocation() {
-      const center: [number, number] = [geo.lngLat.value!.lng, geo.lngLat.value!.lat]
-      if (duration === null) {
-        jumpTo({ center, zoom: 16 })
-      } else if (duration === undefined) {
-        flyTo({ center, zoom: 16 }) // Mapbox default: distance-based speed, no fixed cap
-      } else {
-        flyTo({ center, zoom: 16, duration })
-      }
+      const { fly, camera } = locateMove(speed, geo.lngLat.value!)
+      if (fly) flyTo(camera)
+      else jumpTo(camera)
     }
 
     if (geo.hasLocation.value) {
@@ -560,11 +565,7 @@ function mapService() {
         ...layers.value,
       ]
       // Each overlay initializes independently, so one that throws must not
-      // take the rest of the map with it. They used to run as a bare
-      // sequence: a marker component that threw on mount (a tracker whose
-      // own Vue app had no i18n) aborted the whole chain, and every feature
-      // queued behind it — notes, bookmarks, timeline, the portolan ribbons
-      // — was simply absent, with nothing in the UI to say why.
+      // take the rest of the map with it.
       const initStep = (name: string, run: () => void) => {
         try {
           run()
@@ -701,11 +702,11 @@ function mapService() {
     mapStrategy?.setMap3dBuildings(buildings3d.value)
     mapStrategy?.setMap3dObjects(objects3d.value)
     mapStrategy?.setShadowMode(shadows.value)
+    mapStrategy?.setPlantDay(plantDay.value)
+    mapStrategy?.setSeasons(mapStore.settings.seasons ?? true)
     mapStrategy?.setHdRoads(mapStore.hdRoads)
     mapStrategy?.setIndoorMaps(mapStore.settings.indoorMaps)
   }
-
-  let isInitializingGroups = false
 
   function calculateMapPadding() {
     if (!mapContainer) return null
@@ -765,11 +766,11 @@ function mapService() {
   // animating open when the caller fits).
   let pendingFit: {
     bounds: { minLat: number; minLng: number; maxLat: number; maxLng: number }
-    options: any
+    options: FitBoundsOptions | undefined
     lastRefitKey: string
     stopWatch: (() => void) | null
-    stopTimer: any
-    settleTimer: any
+    stopTimer: ReturnType<typeof setTimeout> | null
+    settleTimer: ReturnType<typeof setTimeout> | null
   } | null = null
 
   /**
@@ -834,9 +835,7 @@ function mapService() {
       m.setPadding?.(padding)
       return
     }
-    const old = m.getPadding()
-    const dx = (padding.left - padding.right - ((old.left ?? 0) - (old.right ?? 0))) / 2
-    const dy = (padding.top - padding.bottom - ((old.top ?? 0) - (old.bottom ?? 0))) / 2
+    const { dx, dy } = paddingShift(m.getPadding(), padding)
     if (!dx && !dy) {
       m.setPadding(padding)
       return
@@ -848,7 +847,7 @@ function mapService() {
 
   function _fitBoundsNow(
     bounds: { minLat: number; minLng: number; maxLat: number; maxLng: number },
-    options: any,
+    options: FitBoundsOptions | undefined,
   ) {
     if (!mapStrategy || !mapContainer) return
 
@@ -865,33 +864,13 @@ function mapService() {
       mapContainer.clientHeight,
     )
 
-    let extraPadding: Padding = { top: 0, right: 0, bottom: 0, left: 0 }
-    if (options?.padding !== undefined) {
-      if (typeof options.padding === 'number') {
-        const v = options.padding
-        extraPadding = { top: v, right: v, bottom: v, left: v }
-      } else if (typeof options.padding === 'object') {
-        extraPadding = {
-          top: options.padding.top ?? 0,
-          right: options.padding.right ?? 0,
-          bottom: options.padding.bottom ?? 0,
-          left: options.padding.left ?? 0,
-        }
-      }
-    }
-
     const finalOptions = {
       // Cap at building-level zoom so fitting to a tiny geometry (single
       // POI polygon, short route segment) doesn't rocket past street
       // level. Callers can override via `options.maxZoom`.
       maxZoom: 19,
       ...options,
-      padding: {
-        top: basePadding.top + extraPadding.top,
-        right: basePadding.right + extraPadding.right,
-        bottom: basePadding.bottom + extraPadding.bottom,
-        left: basePadding.left + extraPadding.left,
-      },
+      padding: withExtraPadding(basePadding, options?.padding),
     }
 
     // The obstruction is baked into the options above, so any transform
@@ -912,7 +891,7 @@ function mapService() {
 
   function fitBounds(
     bounds: { minLat: number; minLng: number; maxLat: number; maxLng: number },
-    options?: any,
+    options?: FitBoundsOptions,
   ) {
     if (!mapStrategy || !mapContainer) return
 
@@ -931,8 +910,6 @@ function mapService() {
     if (pendingFit?.stopTimer) clearTimeout(pendingFit.stopTimer)
     if (pendingFit?.settleTimer) clearTimeout(pendingFit.settleTimer)
 
-    const areaKey = (a: typeof appStore.visibleMapArea) =>
-      `${Math.round(a.x)}_${Math.round(a.y)}_${Math.round(a.width)}_${Math.round(a.height)}`
     const initialKey = areaKey(appStore.visibleMapArea)
 
     // Watch for visibleMapArea changes for a settle window. On each
@@ -982,10 +959,23 @@ function mapService() {
     }
   }
 
+  let engineRequest = 0
+
   function setMapEngine(mapEngine: MapEngine) {
     // User explicitly selecting Mapbox without premium → redirect to account billing
     if (mapEngine === MapEngine.MAPBOX && !canUseMapboxEngine.value) {
       router.push({ name: AppRoute.ACCOUNT, hash: '#plan' })
+      return
+    }
+
+    // The current map stays up while the new engine's code loads, unless
+    // another engine is asked for in the meantime.
+    const request = ++engineRequest
+    const loading = loadMapEngine(mapEngine)
+    if (loading) {
+      void loading.then(() => {
+        if (request === engineRequest) setMapEngine(mapEngine)
+      })
       return
     }
 
@@ -1015,33 +1005,9 @@ function mapService() {
       return
     }
 
-    // Get credentials for the map engine
-    const accessToken = getMapEngineCredentials(mapEngine)
-
-    // Get current language for initialization
-    const currentLanguage = storedLocale.value
-
-    mapStrategy = getMapStrategy(
-      mapContainer,
-      mapEngine,
-      accessToken,
-      currentLanguage,
-    )
-    mapStore.setMapStrategy(mapStrategy)
-
-    // Re-bind bus listeners for the new strategy. destroy() above removed
-    // all listeners, so without this the new map would never fire
-    // onMapLoad / onStyleLoad and layers would never be re-registered.
-    bindMapEvents()
-  }
-
-  /**
-   * Reinitialize the map with current engine settings.
-   * Useful when integration configuration changes.
-   */
-  function reinitializeMap() {
-    const currentEngine = mapStore.settings.engine
-    setMapEngine(currentEngine)
+    // Re-binds the bus listeners too: destroy() above removed them all, and
+    // without them the new map would never fire onMapLoad / onStyleLoad.
+    createStrategy(mapContainer, mapEngine)
   }
 
   function setMapProjection(projection: MapProjection) {
@@ -1089,11 +1055,15 @@ function mapService() {
   const buildings3d = computed(() => mapStore.settings.buildings3d && !powerStore.saving)
   const objects3d = computed(() => mapStore.settings.objects3d && !powerStore.saving)
   const shadows = computed(() => (powerStore.saving ? ShadowMode.OFF : mapStore.settings.shadows))
+  // Pinned only from the developer page, so a production build always follows today.
+  const plantDay = computed(() => (import.meta.env.DEV ? (mapStore.settings.plantDay ?? null) : null))
 
   watch(terrain3d, value => mapStrategy?.setMap3dTerrain(value))
   watch(buildings3d, value => mapStrategy?.setMap3dBuildings(value))
   watch(objects3d, value => mapStrategy?.setMap3dObjects(value))
   watch(shadows, mode => mapStrategy?.setShadowMode(mode))
+  watch(plantDay, day => mapStrategy?.setPlantDay(day))
+  watch(() => mapStore.settings.seasons, value => mapStrategy?.setSeasons(value ?? true))
   watch(
     () => powerStore.saver === 'extreme',
     value => mapStrategy?.setRoadsOnly(value),
@@ -1194,28 +1164,34 @@ function mapService() {
     // answer hasn't moved. A sheet travelling through the half-screen cap
     // produces long runs of identical padding.
     const target = roundPadding(padding as Padding)
-    if (paddingEquals(target, map.getPadding())) {
-      fitOwesPadding = false
-      return
-    }
-    // setPadding's jumpTo cancels gestures and eases; a finger down may be starting one.
-    if (heldPointers.count > 0) return
-    if (map.isMoving?.()) {
-      if (!paddingAfterMove) {
+    const step = paddingStep({
+      target,
+      current: map.getPadding(),
+      pointersHeld: heldPointers.count > 0,
+      moving: !!map.isMoving?.(),
+      fitOwesPadding,
+    })
+    switch (step) {
+      case 'unchanged':
+        fitOwesPadding = false
+        return
+      case 'wait-for-release':
+        return
+      case 'after-move':
+        if (paddingAfterMove) return
         paddingAfterMove = true
         map.once('moveend', () => {
           paddingAfterMove = false
           updateMapPadding()
         })
-      }
-      return
+        return
+      case 'set-in-place':
+        setPaddingPreservingScreen(target)
+        fitOwesPadding = false
+        return
+      case 'set':
+        map.setPadding(target as any)
     }
-    if (fitOwesPadding) {
-      setPaddingPreservingScreen(target as Required<Padding>)
-      fitOwesPadding = false
-      return
-    }
-    map.setPadding(target as any)
   }
 
   /**
@@ -1254,9 +1230,10 @@ function mapService() {
     if (ready) updateMapPadding()
   })
 
+  // After the DOM update, so colours read off the page's CSS are the new theme's.
   watch(isDark, newDark => {
     mapStrategy?.setMapTheme(newDark ? MapTheme.DARK : MapTheme.LIGHT)
-  })
+  }, { flush: 'post' })
 
   // Watch for language preference changes and update map labels
   watch(storedLocale, newLocale => {
@@ -1323,22 +1300,13 @@ function mapService() {
     },
   )
 
+  watch(imageryStack, stack => mapStrategy?.setSatelliteImagery(stack))
+
   watch(
     () => mapStore.settings.mapStyle,
     styleId => {
       if (styleId) {
         mapStrategy?.setMapStyle(styleId)
-      }
-    },
-  )
-
-  watch(
-    () => directionsStore.directions,
-    directions => {
-      if (directions) {
-        mapStrategy?.setDirections(directions)
-      } else {
-        mapStrategy?.unsetDirections()
       }
     },
   )
@@ -1350,8 +1318,7 @@ function mapService() {
     trips => {
       if (trips) {
         // Show the first trip by default (recommended or first in list)
-        const firstTrip =
-          trips.trips.find(trip => trip.isRecommended) || trips.trips[0]
+        const firstTrip = leadTrip(trips.trips)
         const defaultTripIds = firstTrip
           ? new Set([firstTrip.id])
           : new Set<string>()
@@ -1375,6 +1342,7 @@ function mapService() {
   // Instruction markers are automatically managed by marker-layers.service via its own watcher.
 
   function destroy() {
+    mapGeneration++
     // Reset state
     isMapReady.value = false
     queuedTrips.value = null
@@ -1447,12 +1415,7 @@ function mapService() {
 
     if (!nw || !ne || !sw || !se) return mapStrategy?.getBounds() || null
 
-    return {
-      north: Math.max(nw.lat, ne.lat, sw.lat, se.lat),
-      south: Math.min(nw.lat, ne.lat, sw.lat, se.lat),
-      east: Math.max(nw.lng, ne.lng, sw.lng, se.lng),
-      west: Math.min(nw.lng, ne.lng, sw.lng, se.lng),
-    }
+    return boundsOfPoints([nw, ne, sw, se])
   }
 
   function showTrips(trips: TripsResponse, visibleTripIds: Set<string>) {
@@ -1490,44 +1453,6 @@ function mapService() {
   }
 
   /**
-   * Show all trips on the map
-   */
-  function showAllTrips() {
-    const trips = directionsStore.trips
-    if (!trips) return
-
-    const allTripIds = new Set<string>(trips.trips.map(trip => trip.id))
-
-    // Clear selected trip when showing all trips (no instruction markers)
-    directionsStore.setSelectedTripId(null)
-
-    if (isMapReady.value && mapStrategy) {
-      showTrips(trips, allTripIds)
-    } else {
-      queuedTrips.value = { trips, visibleTripIds: allTripIds }
-    }
-  }
-
-  /**
-   * Show only waypoint markers without any trip routes
-   */
-  function showOnlyWaypoints() {
-    const trips = directionsStore.trips
-    if (!trips) return
-
-    // Pass empty set to hide all trip routes but keep waypoints
-    const noTripIds = new Set<string>()
-
-    if (isMapReady.value && mapStrategy) {
-      showTrips(trips, noTripIds)
-      // Reset selected trip to null when showing only waypoints
-      directionsStore.setSelectedTripId(null)
-    } else {
-      queuedTrips.value = { trips, visibleTripIds: noTripIds }
-    }
-  }
-
-  /**
    * Show specific trip on hover (route line + instruction markers)
    */
   function showTripOnHover(tripId: string) {
@@ -1535,20 +1460,6 @@ function mapService() {
     if (!trips) return
 
     setVisibleTrips([tripId])
-  }
-
-  /**
-   * Show the default trip (first/recommended)
-   */
-  function showDefaultTrip() {
-    const trips = directionsStore.trips
-    if (!trips || trips.trips.length === 0) return
-
-    const firstTrip =
-      trips.trips.find(trip => trip.isRecommended) || trips.trips[0]
-    if (firstTrip) {
-      directionsStore.setSelectedTripId(firstTrip.id)
-    }
   }
 
   /**
@@ -1566,10 +1477,6 @@ function mapService() {
     handler: (data: MapEvents[K]) => void,
   ) {
     mapStore.off(event, handler)
-  }
-
-  function emit<K extends keyof MapEvents>(event: K, data: MapEvents[K]) {
-    mapStore.emit(event, data)
   }
 
   function zoomIn() {
@@ -1590,45 +1497,19 @@ function mapService() {
    * enabled and over a known gridded city), whichever aligned bearing is
    * closest. We disable the engine's built-in bearingSnap and do north snapping
    * here too, so both toggles take effect live without recreating the map.
-   * Invoked on a user rotateend and from the compass drag handler.
+   * Invoked once a user rotation settles and from the compass drag handler.
    */
   function snapRotation() {
     const map = mapStrategy?.mapInstance
     if (!map) return
 
-    const current = map.getBearing()
-    const targets: number[] = []
-
-    // North-up snap (replaces the engine's native bearingSnap).
-    if (mapStore.settings.northUpSnap !== false) {
-      targets.push(0)
-    }
-
-    // City street-grid snap.
-    const mode = mapStore.settings.gridSnapMode ?? GridSnapMode.NORTH_UP
-    if (mode !== GridSnapMode.OFF) {
-      const center = map.getCenter()
-      const city = center
-        ? findGriddedCity({ lng: center.lng, lat: center.lat })
-        : null
-      if (city) targets.push(...gridOrientations(city.bearing, mode))
-    }
-
-    if (targets.length === 0) return
-
-    // Snap to the nearest enabled target, if within threshold and not already
-    // aligned (a redundant easeTo would needlessly re-fire rotate events).
-    let best = targets[0]
-    let bestDelta = Infinity
-    for (const target of targets) {
-      const delta = angularDistanceDeg(current, target)
-      if (delta < bestDelta) {
-        bestDelta = delta
-        best = target
-      }
-    }
-
-    if (bestDelta > GRID_SNAP_THRESHOLD_DEG || bestDelta < 0.1) return
+    const best = rotationSnapBearing({
+      bearing: map.getBearing(),
+      center: map.getCenter(),
+      northUpSnap: mapStore.settings.northUpSnap,
+      gridSnapMode: mapStore.settings.gridSnapMode,
+    })
+    if (best === null) return
 
     map.easeTo({ bearing: best, duration: 300 })
   }
@@ -1640,12 +1521,10 @@ function mapService() {
     },
     initializeMap,
     resize,
-    updateMapPadding,
     flyTo,
     jumpTo,
     fitBounds,
     setMapEngine,
-    reinitializeMap,
     setMapProjection,
     toggle3dTerrain,
     toggle3dBuildings,
@@ -1657,11 +1536,11 @@ function mapService() {
     toggleHdRoads,
     toggleIndoorMaps,
     setIndoorLevel: (level: number | null) => mapStrategy?.setIndoorLevel(level),
+    requestIndoorLevel: (request: FloorRequest | null) => mapStrategy?.requestIndoorLevel(request),
     toggleNorthUpSnap,
     destroy,
     on,
     off,
-    emit,
     setPegman: mapStore.setPegman,
     clearPegman: mapStore.clearPegman,
     addMarker: (id: MarkerId, lngLat: LngLat) =>
@@ -1682,7 +1561,6 @@ function mapService() {
       mapStrategy?.setMarkerLngLat(id, lngLat),
     removeMarkersByPrefix: (prefix: string) =>
       mapStrategy?.removeMarkersByPrefix(prefix),
-    removeAllMarkers: () => mapStrategy?.removeAllMarkers(),
     updatePlacePolygon: (place: Place | null) =>
       placePolygonLayerService.updatePlacePolygon(mapStrategy, place),
     zoomIn,
@@ -1692,10 +1570,7 @@ function mapService() {
     locate: () => locateUser(),
     setMapContainer,
     setVisibleTrips,
-    showAllTrips,
-    showOnlyWaypoints,
     showTripOnHover,
-    showDefaultTrip,
     setRouteProfile: (profile: import('@/lib/directions/route-profile-colors').RouteProfileType | null) =>
       mapStrategy?.setRouteProfile(profile),
     setSegmentRouteProfile: (

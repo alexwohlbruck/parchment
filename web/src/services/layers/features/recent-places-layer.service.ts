@@ -2,25 +2,25 @@
 
 import { computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { AppRoute } from '@/router'
-import type { MapStrategy } from '@/services/map/providers/map.strategy'
+import { AppRoute } from '@/router/app-route'
+import type { MapStrategy } from '@/services/map/strategies/map-strategy'
 import type { Layer } from '@/types/map.types'
 import type { ExternalIds } from '@/lib/library/external-ids'
 import { usePlaceService } from '@/services/place/place.service'
 import { useAuthStore } from '@/stores/auth.store'
 import { useRecentsStore } from '@/stores/recents.store'
 import { useBookmarksStore } from '@/stores/library/bookmarks.store'
-import { useEncryptedPointsStore } from '@/stores/library/encrypted-points.store'
-import { useLayersStore } from '@/stores/layers.store'
+import { useEncryptedPointsStore } from '@/stores/library/private-points.store'
+import { useLayersStore } from '@/stores/layers/layers.store'
 import { useThemeStore } from '@/stores/theme.store'
-import { useCategoryPaletteStore } from '@/stores/category-palette.store'
-import { useMapToolsStore } from '@/stores/map-tools.store'
+import { useCategoryPaletteStore } from '@/stores/place/category-palette.store'
+import { useMapToolsStore } from '@/stores/map/map-tools.store'
 import { ensureMarkerImage, markerImageId, type PlaceMark } from '@/lib/map-marker'
-import { poiBadgeColors } from '@/lib/map-style/build'
+import { poiBadgeColors } from '@/lib/map-style/tokens'
 import { ensurePoiBadge, spriteLoaded } from '@/lib/map-style/badge-art'
 import { getPlaceRoute } from '@/lib/place/place-route'
-import { mapPoiClickPolicy } from '@/lib/map/map-poi-interaction'
-import { basemapPoiLook, type BasemapPoiLook } from '@/lib/map/basemap-poi-look'
+import { mapPoiClickPolicy } from '@/lib/map/interaction/map-poi-interaction'
+import { basemapPoiLook, type BasemapPoiLook } from '@/lib/map/style/basemap-poi-look'
 import {
   RECENT_PLACES_TOGGLE_ID,
   buildRecentPlacesGeoJSON,
@@ -35,7 +35,8 @@ import {
   RECENT_PLACES_LAYER_CONFIG,
   RECENT_PLACES_OWN_LAYOUT,
   recentPlacesPaint,
-} from '@/constants/layers'
+} from '@/lib/layers/core-layers'
+import { POINT_SOURCE_MAXZOOM } from '@/lib/map/style/point-source'
 
 function isPlaceRoute(name: unknown): boolean {
   return [
@@ -186,6 +187,25 @@ export function useRecentPlacesLayerService() {
     boundMap = null
   }
 
+  function recentPlacesLayer() {
+    const layer = toLayer(RECENT_PLACES_LAYER_CONFIG)
+    layer.configuration = {
+      ...layer.configuration,
+      layout: { ...(look?.layout ?? layer.configuration.layout), ...RECENT_PLACES_OWN_LAYOUT },
+      paint: { ...recentPlacesPaint(useThemeStore().isDark), ...look?.paint },
+    }
+    return layer
+  }
+
+  /** Follows a basemap repainted in place, whose look the layer borrows. */
+  function restyleRecentPlacesLayer(mapStrategy: MapStrategy) {
+    const map = mapStrategy.mapInstance
+    if (!map.getLayer(RECENT_PLACES_LAYER_ID)) return
+    look = basemapPoiLook(map.getStyle()?.layers ?? [])
+    mapStrategy.restyleLayer(recentPlacesLayer())
+    void updateData(mapStrategy)
+  }
+
   /** Idempotent; called on every `style.load`, which drops sources, layers and images. */
   function initializeRecentPlacesLayer(mapStrategy: MapStrategy) {
     if (!mapStrategy) return
@@ -194,19 +214,14 @@ export function useRecentPlacesLayerService() {
     if (!map.getSource(RECENT_PLACES_SOURCE_ID)) {
       map.addSource(RECENT_PLACES_SOURCE_ID, {
         type: 'geojson',
+        maxzoom: POINT_SOURCE_MAXZOOM,
         data: { type: 'FeatureCollection', features: [] },
       } as any)
     }
 
     if (!map.getLayer(RECENT_PLACES_LAYER_ID)) {
       look = basemapPoiLook(map.getStyle()?.layers ?? [])
-      const layer = toLayer(RECENT_PLACES_LAYER_CONFIG)
-      layer.configuration = {
-        ...layer.configuration,
-        layout: { ...(look?.layout ?? layer.configuration.layout), ...RECENT_PLACES_OWN_LAYOUT },
-        paint: { ...recentPlacesPaint(useThemeStore().isDark), ...look?.paint },
-      }
-      mapStrategy.addLayer(layer)
+      mapStrategy.addLayer(recentPlacesLayer())
     }
 
     if (boundMap !== map) {
@@ -243,6 +258,7 @@ export function useRecentPlacesLayerService() {
 
   return {
     initializeRecentPlacesLayer,
+    restyleRecentPlacesLayer,
     removeRecentPlacesLayer,
   }
 }

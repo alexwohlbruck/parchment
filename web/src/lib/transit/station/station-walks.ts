@@ -1,3 +1,4 @@
+import type { TransitRouteType } from '@/types/trip.types'
 import type { Feature, FeatureCollection, LineString } from 'geojson'
 import type {
   BoardingPosition,
@@ -6,11 +7,12 @@ import type {
   StationWalk,
   TransitTransfer,
 } from '@server/types/station-guidance.types'
+import type { Translate } from '@/lib/i18n/translate.types'
 
 export interface GuidedSegment {
   mode: string
   /** Named ('subway') or a GTFS route_type number. */
-  routeType?: string | number
+  routeType?: TransitRouteType | number
   transfer?: TransitTransfer | null
   entrance?: StationAccessChoice | null
   exit?: StationAccessChoice | null
@@ -80,14 +82,27 @@ export function platformSpot(segments: GuidedSegment[], kind: StationWalkKind, r
   return kind === 'egress' ? null : (segments[ride]?.boardingPosition?.section ?? 'middle')
 }
 
-export type TFn = (key: string, named?: Record<string, unknown>) => string
-
 /** A step's text, with the closing walk along the boarding platform aimed at the spot to board. */
-export function stationStepText(steps: GuidanceStep[], i: number, spot: PlatformSpot | null, t: TFn): string {
+export function stationStepText(steps: GuidanceStep[], i: number, spot: PlatformSpot | null, t: Translate): string {
   let closing = steps.length - 1
   while (closing > 0 && steps[closing].type === 'board') closing--
   const aimed = spot && i === closing && i > 0 && steps[i].type === 'platform'
   return aimed ? t(`directions.station.platformWalk.${spot}`) : steps[i].instruction
+}
+
+export type PluralTFn = (key: string, named: Record<string, unknown>, plural: number) => string
+
+/** "Up 1 level", "Down 2 levels"; null on one level. */
+export function levelChangeText(change: number | null, t: PluralTFn): string | null {
+  if (!change) return null
+  const n = Math.abs(change)
+  return t(change > 0 ? 'directions.station.levelUp' : 'directions.station.levelDown', { n }, n)
+}
+
+/** The level a step leads to as the station's signs name it, else how many levels it climbs; null on one level. */
+export function stepLevelLabel(step: GuidanceStep, levelNames: ReadonlyMap<number, string>, t: PluralTFn): string | null {
+  const named = step.toLevel != null ? levelNames.get(step.toLevel) : undefined
+  return named ?? levelChangeText(step.levelChange, t)
 }
 
 /** Walking segments between two rides whose line the station walk draws instead. */

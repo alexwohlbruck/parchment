@@ -2,19 +2,19 @@
 
 import { computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import type { MapStrategy } from '@/services/map/providers/map.strategy'
+import type { MapStrategy } from '@/services/map/strategies/map-strategy'
 import type { Layer } from '@/types/map.types'
 import type { Bookmark } from '@/types/library.types'
 import { useCollectionsStore } from '@/stores/library/collections.store'
 import { useThemeStore } from '@/stores/theme.store'
-import { useMapToolsStore } from '@/stores/map-tools.store'
-import { themeColorToHex } from '@/lib/utils'
+import { useMapToolsStore } from '@/stores/map/map-tools.store'
+import { themeColorToHex } from '@/lib/color/theme-color'
 import { ensureMarkerImage, markerImageId, type PlaceMark } from '@/lib/map-marker'
 import { ensurePoiBadge, spriteLoaded } from '@/lib/map-style/badge-art'
-import { poiBadgeTint } from '@/lib/map-style/build'
-import { basemapPoiLook, type BasemapPoiLook } from '@/lib/map/basemap-poi-look'
+import { poiBadgeTint } from '@/lib/map-style/tokens'
+import { basemapPoiLook, type BasemapPoiLook } from '@/lib/map/style/basemap-poi-look'
 import { getPlaceRouteFromExternalIds } from '@/lib/place/place-route'
-import { mapPoiClickPolicy } from '@/lib/map/map-poi-interaction'
+import { mapPoiClickPolicy } from '@/lib/map/interaction/map-poi-interaction'
 import {
   buildCollectionMarkersGeoJSON,
   collectionMarkerColor,
@@ -30,7 +30,8 @@ import {
   COLLECTION_LABELS_LAYER_CONFIG,
   collectionLabelPaint,
   poiLabelLayout,
-} from '@/constants/layers'
+} from '@/lib/layers/core-layers'
+import { POINT_SOURCE_MAXZOOM } from '@/lib/map/style/point-source'
 
 const LAYER_IDS = [COLLECTION_MARKERS_LAYER_ID, COLLECTION_LABELS_LAYER_ID]
 
@@ -136,6 +137,25 @@ export function useCollectionMarkersLayerService() {
   }
 
   /** Idempotent; called on every `style.load`, which drops sources, layers and images. */
+  function collectionLabelsLayer() {
+    const labels = toLayer(COLLECTION_LABELS_LAYER_CONFIG)
+    labels.configuration = {
+      ...labels.configuration,
+      layout: poiLabelLayout(look),
+      paint: { ...collectionLabelPaint(useThemeStore().isDark), ...look?.paint },
+    }
+    return labels
+  }
+
+  /** Follows a basemap repainted in place, whose look the labels borrow. */
+  function restyleCollectionMarkersLayer(mapStrategy: MapStrategy) {
+    const map = mapStrategy.mapInstance
+    if (!map.getLayer(COLLECTION_LABELS_LAYER_ID)) return
+    look = basemapPoiLook(map.getStyle()?.layers ?? [])
+    mapStrategy.restyleLayer(collectionLabelsLayer())
+    void updateData(mapStrategy)
+  }
+
   function initializeCollectionMarkersLayer(mapStrategy: MapStrategy) {
     if (!mapStrategy) return
     const map = mapStrategy.mapInstance
@@ -143,6 +163,7 @@ export function useCollectionMarkersLayerService() {
     if (!map.getSource(COLLECTION_MARKERS_SOURCE_ID)) {
       map.addSource(COLLECTION_MARKERS_SOURCE_ID, {
         type: 'geojson',
+        maxzoom: POINT_SOURCE_MAXZOOM,
         data: { type: 'FeatureCollection', features: [] },
       } as any)
     }
@@ -151,15 +172,7 @@ export function useCollectionMarkersLayerService() {
       look = basemapPoiLook(map.getStyle()?.layers ?? [])
       mapStrategy.addLayer(toLayer(COLLECTION_MARKERS_LAYER_CONFIG))
     }
-    if (!map.getLayer(COLLECTION_LABELS_LAYER_ID)) {
-      const labels = toLayer(COLLECTION_LABELS_LAYER_CONFIG)
-      labels.configuration = {
-        ...labels.configuration,
-        layout: poiLabelLayout(look),
-        paint: { ...collectionLabelPaint(useThemeStore().isDark), ...look?.paint },
-      }
-      mapStrategy.addLayer(labels)
-    }
+    if (!map.getLayer(COLLECTION_LABELS_LAYER_ID)) mapStrategy.addLayer(collectionLabelsLayer())
 
     if (interactionBoundTo !== map) {
       registerInteraction(mapStrategy)
@@ -195,6 +208,7 @@ export function useCollectionMarkersLayerService() {
 
   return {
     initializeCollectionMarkersLayer,
+    restyleCollectionMarkersLayer,
     removeCollectionMarkersLayer,
   }
 }

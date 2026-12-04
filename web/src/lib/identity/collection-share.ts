@@ -3,13 +3,9 @@
  * open it. A private collection's envelope carries its key: the metadata and
  * every point are sealed with that key, so it is all a recipient needs.
  */
-import {
-  base64ToBytes,
-  bytesToBase64,
-  decryptFromFriend,
-  encryptForFriend,
-  importPublicKey,
-} from './federation-crypto'
+import { base64ToBytes, bytesToBase64 } from './base64'
+import { decryptFromFriend, encryptForFriend } from './friend-encryption'
+import { importPublicKey } from './key-derivation'
 import type { CollectionScheme } from '@/types/library.types'
 
 const SHARE_CONTEXT = 'parchment-share-collection-v1'

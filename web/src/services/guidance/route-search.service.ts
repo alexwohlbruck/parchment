@@ -1,6 +1,7 @@
 import { api } from '@/lib/api'
 import type { LngLat } from '@/types/map.types'
 import type { Place } from '@/types/place.types'
+import { isServerRouteMode, serverRouteMode } from '@/lib/directions/travel-mode'
 
 export interface AheadResult {
   place: Place
@@ -10,15 +11,8 @@ export interface AheadResult {
   detourSeconds: number | null
 }
 
-const SERVER_MODES: Record<string, 'walking' | 'cycling' | 'driving'> = {
-  walking: 'walking',
-  cycling: 'cycling',
-  biking: 'cycling',
-  driving: 'driving',
-}
-
 export function canSearchAhead(mode: string): boolean {
-  return mode in SERVER_MODES
+  return isServerRouteMode(mode)
 }
 
 export async function searchAhead(params: {
@@ -32,7 +26,7 @@ export async function searchAhead(params: {
     '/search/along-route',
     {
       route: params.route.map(p => ({ lat: p.lat, lng: p.lng })),
-      mode: SERVER_MODES[params.mode],
+      mode: serverRouteMode(params.mode),
       query: params.query || undefined,
       categories: params.categories,
     },

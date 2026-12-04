@@ -1,20 +1,21 @@
-export const EARTH_RADIUS = 6_371_000
+import { EARTH_RADIUS_M } from '../geo/earth'
+
 export const ATMOSPHERE_HEIGHT = 100_000
 export const TRANSMITTANCE_WIDTH = 256
 export const TRANSMITTANCE_HEIGHT = 64
 
-const TOP = 1 + ATMOSPHERE_HEIGHT / EARTH_RADIUS
-const RAYLEIGH_HEIGHT = 8000 / EARTH_RADIUS
-const MIE_HEIGHT = 1200 / EARTH_RADIUS
-const OZONE_CENTRE = 25_000 / EARTH_RADIUS
-const OZONE_WIDTH = 15_000 / EARTH_RADIUS
-const RAYLEIGH = [5.802e-6, 13.558e-6, 33.1e-6].map(value => value * EARTH_RADIUS)
-const MIE_SCATTERING = 3.996e-6 * EARTH_RADIUS
-const MIE_EXTINCTION = 4.44e-6 * EARTH_RADIUS
-const OZONE = [0.65e-6, 1.881e-6, 0.085e-6].map(value => value * EARTH_RADIUS)
+const TOP = 1 + ATMOSPHERE_HEIGHT / EARTH_RADIUS_M
+const RAYLEIGH_HEIGHT = 8000 / EARTH_RADIUS_M
+const MIE_HEIGHT = 1200 / EARTH_RADIUS_M
+const OZONE_CENTRE = 25_000 / EARTH_RADIUS_M
+const OZONE_WIDTH = 15_000 / EARTH_RADIUS_M
+const RAYLEIGH = [5.802e-6, 13.558e-6, 33.1e-6].map(value => value * EARTH_RADIUS_M)
+const MIE_SCATTERING = 3.996e-6 * EARTH_RADIUS_M
+const MIE_EXTINCTION = 4.44e-6 * EARTH_RADIUS_M
+const OZONE = [0.65e-6, 1.881e-6, 0.085e-6].map(value => value * EARTH_RADIUS_M)
 
 export function atmosphericTransmission(altitude: number, cosine: number): number[] {
-  const radius = 1 + Math.max(0, Math.min(ATMOSPHERE_HEIGHT, altitude)) / EARTH_RADIUS
+  const radius = 1 + Math.max(0, Math.min(ATMOSPHERE_HEIGHT, altitude)) / EARTH_RADIUS_M
   const mu = Math.max(-1, Math.min(1, cosine))
   const impactSquared = radius * radius * (1 - mu * mu)
   if (mu < 0 && impactSquared < 1) return [0, 0, 0]

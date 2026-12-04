@@ -1,12 +1,12 @@
 // A ramp that switches back and forth, as up to a bridge, gets a hairpin step
 // from the router at every corner; to a walker or rider it's one instruction.
 
-import { bearingDeg } from '@/lib/map/movement-interpolation'
 import { maneuverKind } from '@/lib/directions/maneuver'
 import { angleDelta } from './spring'
 import { climbDirection } from './vertical'
 import type { NavStep } from './nav-route'
 import type { WalkLine } from './walk-steps'
+import { bearingDeg } from '@/lib/geo/geodesy'
 
 const HAIRPIN_DEG = 135
 const CHORD_METERS = 12

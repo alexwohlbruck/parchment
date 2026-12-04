@@ -1,3 +1,5 @@
+import { Place, TransitLineRef, TransitStopRef } from './place.types'
+
 export interface CategoryResult {
   id: string
   type: 'category'
@@ -18,8 +20,6 @@ export interface CategoryResult {
   searchable: boolean
   aliases?: string[]
 }
-
-import { Place, TransitLineRef, TransitStopRef } from './place.types'
 
 /** A brand suggestion in search results ("See all McDonald's locations"). */
 export interface BrandSearchMeta {
@@ -95,6 +95,8 @@ export interface AutocompleteResult {
   // Transit metadata: how to open a GTFS line or GTFS-only stop
   transitLine?: TransitLineRef
   transitStop?: TransitStopRef
+  /** Preset of a place large enough to hold precise destinations, like an airport's terminals. */
+  arrivalPresetId?: string
 }
 
 export interface SearchOptions {
@@ -110,6 +112,9 @@ export interface SearchResponse {
   query: string
   results: SearchResult[]
   totalCount: number
+  /** The id of the one result the query clearly means: a place, category, brand or transit line. */
+  match?: string
+  intent: QueryIntent
 }
 
 /** What a typed query is after: a name to look up, a filtered browse, or a question. */
@@ -120,6 +125,10 @@ export interface QueryIntent {
   attributes?: Array<{ id: string; name: string }>
   tags?: Record<string, string>
   openNow?: boolean
+  /** "HH:mm" on the place's own clock that results must stay open until. */
+  openUntil?: string
+  /** "HH:mm" on the place's own clock that results must be open at. */
+  openAt?: string
   /** Words no rule or category accounted for. */
   residual: string
 }

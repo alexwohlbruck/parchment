@@ -11,28 +11,29 @@
  *
  * Only drawn with the terrain on, from street zoom; the flat tunnels below it.
  */
+import { styleLight } from '@/lib/map/lighting/style-light'
 import { MercatorCoordinate } from 'maplibre-gl'
-import { translate } from '@/lib/map-objects/object-layer'
-import { along, boundsOf, holds, meets, type Bounds, type Mesh, type Point } from '@/lib/map-decks/decks'
-import { BANK, footprint, type Footprint } from '@/lib/map-terrain/carve'
-import { cutCarving, type TerrainCarver } from '@/lib/map-terrain/carver'
-import { terrainSampler, type TerrainSampler } from '@/lib/map-decks/ground'
-import { bindMesh, deleteMesh, linkMeshProgram, uploadMesh, type MeshBuffers } from '@/lib/map-decks/mesh-program'
-import { groundBeneath, MeshShadow } from '@/lib/map-decks/mesh-shadow'
-import { liveBuildingShade } from '@/lib/map/building-shade'
-import type { SunFrame } from '@/lib/map/sun-shadow'
+import { translate } from '@/lib/map/rendering/matrix'
+import { along, holds } from '@/lib/map-decks/deck-geometry'
+import { type Bounds, type Mesh, type Point } from '@/lib/map-decks/deck.types'
+import { BANK, footprint, type Footprint } from '@/lib/map-terrain/footprint-carve'
+import { cutCarving, type TerrainCarver } from '@/lib/map-terrain/terrain-carver'
+import { bindMesh, deleteMesh, linkMeshProgram, uploadMesh, useMeshProgram, type MeshBuffers } from '@/lib/map-decks/mesh-program'
+import { MeshShadow } from '@/lib/map-decks/mesh-shadow'
+import { liveBuildingShade } from '@/lib/map/lighting/building-shade'
+import type { SunFrame } from '@/lib/map/lighting/sun-shadow'
 import type { DeckPalette } from '@/lib/map-decks/deck.types'
 import { TUNNEL_MIN_ZOOM } from './flat-tunnels'
-import { FINE_TERRAIN_MAXZOOM, TERRAIN_TILES } from '@/lib/map-style/terrain'
+import { FINE_TERRAIN_MAXZOOM } from '@/lib/map-style/terrain'
 import type { FineTerrain } from '@/lib/map-style/fine-terrain'
 import { readCutTile } from './cut-tile'
 import { bedCarving, type ServedBed } from '@/lib/map-terrain/road-beds'
-import { HEADWALL as HEADWALL_DEPTH, KERB, MARGIN, headwallFrame, joinHeadwalls, portalMesh, truncate, type BoreKind, type Headwall, type ServedCut } from './tunnels'
+import { HEADWALL as HEADWALL_DEPTH, KERB, MARGIN, headwallFrame, joinHeadwalls, portalMesh, truncate, type BoreKind, type Headwall, type ServedCut } from './portal-mesh'
+import { onViewSettled } from '@/lib/map/camera/view-settled'
 
 const REBASE = 1e-3
 /** Milliseconds a rebuild waits after a tile event, so a burst of them is read at once. */
 const SETTLE_MS = 16
-const CACHE = 400
 
 /** Barrelman's `tunnel_cuts` tile url, `{z}/{x}/{y}` filled in; read at `CUT_ZOOM`, a few kilobytes for 2 km of street. */
 export type TunnelSources = { tiles: string }
@@ -42,8 +43,6 @@ const CUT_ZOOM = 14
 const CUT_PAD = 0.15
 /** Cut tiles kept once read. */
 const CUT_TILES = 64
-/** Metres past its line a cut's walls and carving reach. */
-const CUT_REACH = 30
 
 /** Stencil marks: a cut's lid, and a mouth, through which alone the bore is drawn. */
 const [LID, MOUTH] = [1, 2]
@@ -117,18 +116,18 @@ export class TunnelLayer {
   /** The floors over terrain too coarse to carve them, worked out again when the tiles or the carving change. */
   private exposed: FloorRange[] = []
   private exposedFor = ''
-  private pending: (Built & { ground: Float32Array; exaggeration: number; complete: boolean }) | null = null
+  private pending: (Built & { complete: boolean }) | null = null
   private origin: Point = [0, 0]
-  private scheduled = 0
+  private scheduled: ReturnType<typeof setTimeout> | 0 = 0
   /** Whether the cuts carved are those of every cut tile in view. */
   private settled = false
   /** Cut tiles read, by `z/x/y`, most recent last; and those being read. */
   private cutTiles = new Map<string, { cuts: ServedCut[]; beds: ServedBed[] }>()
   private reading = new Map<string, AbortController>()
   private onChange?: (event?: any) => void
+  private stopSettled?: () => void
   private onTerrain?: () => void
   /** The ground the walls rise out of, for their shadows. */
-  private sampler: TerrainSampler | null = null
   private built = ''
   /** Carves the floors into the terrain, keyed by their cut, beside whatever else is carved there. */
   private carver: TerrainCarver
@@ -138,9 +137,6 @@ export class TunnelLayer {
   private sun: SunFrame | null = null
   get shadowVersion() {
     return this.shadow.version
-  }
-  drawShadow(gl: WebGL2RenderingContext, frame: { matrix: ArrayLike<number>; shear: [number, number] }) {
-    this.shadow.drawShadow(gl, frame)
   }
   drawSunDepth(gl: WebGL2RenderingContext, frame: SunFrame) {
     this.shadow.drawSunDepth(gl, frame)
@@ -181,7 +177,7 @@ export class TunnelLayer {
     }
     this.onTerrain = () => this.invalidate()
     map.on('sourcedata', this.onChange)
-    map.on('moveend', this.onChange)
+    this.stopSettled = onViewSettled(map, this.onChange)
     map.on('terrain', this.onTerrain)
     this.options.terrain?.hold(() => (this.settled ? [] : null))
     this.readCuts()
@@ -230,15 +226,10 @@ export class TunnelLayer {
     }
   }
 
-  private samplerFor(): TerrainSampler | null {
-    const terrain = this.options.terrain
-    return terrainSampler(this.map, this.sampler, () => this.invalidate(), template => terrain && template === TERRAIN_TILES ? (z, x, y) => terrain.heights(z, x, y) : undefined)
-  }
-
   onRemove(map: any, gl: WebGL2RenderingContext) {
     if (this.onChange) {
       map.off('sourcedata', this.onChange)
-      map.off('moveend', this.onChange)
+      this.stopSettled?.()
     }
     if (this.onTerrain) map.off('terrain', this.onTerrain)
     this.options.terrain?.hold(null)
@@ -257,7 +248,7 @@ export class TunnelLayer {
   invalidate(force = true) {
     if (force) this.stale = true
     if (this.scheduled) return
-    this.scheduled = setTimeout(() => this.rebuild(), SETTLE_MS) as unknown as number
+    this.scheduled = setTimeout(() => this.rebuild(), SETTLE_MS)
   }
 
   private rebuildNow() {
@@ -274,11 +265,7 @@ export class TunnelLayer {
       if (complete) this.settle()
       return
     }
-    // On the ground as it was before the cut, which is what the walls rise out of.
-    const exaggeration = this.map.getTerrain?.()?.exaggeration ?? 1
-    this.sampler = this.samplerFor()
-    const ground = groundBeneath(mesh.walls.position, mesh.walls.position.length / 3, this.origin, q => this.sampler?.ground.at(q) ?? null, exaggeration)
-    this.pending = { ...mesh, ground, exaggeration, complete }
+    this.pending = { ...mesh, complete }
     this.map.triggerRepaint?.()
   }
 
@@ -288,18 +275,14 @@ export class TunnelLayer {
     this.options.terrain?.release()
   }
 
-  /** The cuts and road beds in the cut tiles read for the view, one copy each. */
+  /** The cuts and road beds of every cut tile in view, one copy each: by the tile, so turning the camera within them changes nothing. */
   private served(): { cuts: ServedCut[]; beds: ServedBed[] } {
-    // Past the view by a quarter of it, so a pan does not drop and re-carve the cuts at its edges.
-    const v = this.view()
-    const [dx, dy] = [(v.maxX - v.minX) / 4, (v.maxY - v.minY) / 4]
-    const view = { minX: v.minX - dx, minY: v.minY - dy, maxX: v.maxX + dx, maxY: v.maxY + dy }
     const cuts = new Map<string, ServedCut>()
     const beds = new Map<string, ServedBed>()
     for (const key of this.cutTilesInView()) {
       const tile = this.cutTiles.get(key)
-      for (const cut of tile?.cuts ?? []) if (meets(boundsOf(cut.points, CUT_REACH), view)) cuts.set(cut.key, cut)
-      for (const bed of tile?.beds ?? []) if (meets(boundsOf(bed.points, CUT_REACH), view)) beds.set(bed.key, bed)
+      for (const cut of tile?.cuts ?? []) cuts.set(cut.key, cut)
+      for (const bed of tile?.beds ?? []) beds.set(bed.key, bed)
     }
     return { cuts: [...cuts.values()], beds: [...beds.values()] }
   }
@@ -374,9 +357,9 @@ export class TunnelLayer {
       this.floors = floors
       this.carver.set(CARVER_OWNER, new Map([...footprints].map(([key, f]) => [key, cutCarving(f)])), { rank: 1, focus: true })
       if (this.pending.complete) this.settle()
-      this.shadow.set(gl, this.buffers.walls.position, this.buffers.walls.count, this.pending.ground, this.origin, this.pending.exaggeration)
+      this.shadow.set(gl, this.buffers.walls.position, this.buffers.walls.count, this.origin)
       this.pending = null
-      // The shade layer drew this frame's shadows before the walls changed.
+      // The shading drew this frame's shadows before the walls changed.
       this.map.triggerRepaint()
     }
     this.carver.carveTiles()
@@ -384,9 +367,8 @@ export class TunnelLayer {
 
     const projection = args?.defaultProjectionData?.mainMatrix ?? args?.modelViewProjectionMatrix ?? args
     const matrix = translate(projection, [this.origin[0], this.origin[1], 0])
-    const light = this.map.style?.light?.getCartesianPosition?.() ?? [0.4, -0.6, 0.7]
-    // MapLibre's own range for 3D layers; asking the context for it would stall on the GPU.
-    const [near, far] = this.map.painter?.renderContext?.depthRangeFor3D ?? [0, 1]
+    const light = styleLight(this.map).position
+    const [near, far]: [number, number] = args?.depthRangeFor3D ?? [0, 1]
     gl.enable(gl.DEPTH_TEST)
     gl.depthMask(true)
     gl.depthFunc(gl.LEQUAL)
@@ -395,9 +377,9 @@ export class TunnelLayer {
     const sun = this.sun
     this.sun = null
     const shade = liveBuildingShade()
-    const shading = { frame: sun, origin: this.origin, alpha: shade ? shade.shadowAlpha * shade.groundOpacity() : 0, ground: null, gradeBias: 0 }
+    useMeshProgram(gl, this.program, light, { sun: { frame: sun, alpha: shade ? shade.shadowAlpha * shade.groundOpacity() : 0, color: shade?.shadowColor } })
     const draw = (name: keyof NonNullable<typeof this.buffers>, ranges?: FloorRange[]) => {
-      const mesh = bindMesh(gl, this.program, this.buffers![name], matrix, light, { sun: shading })
+      const mesh = bindMesh(gl, this.program, this.buffers![name], matrix, { origin: this.origin })
       if (ranges) for (const { from, to } of ranges) mesh.draw(from, to)
       else mesh.draw()
       mesh.unbind()

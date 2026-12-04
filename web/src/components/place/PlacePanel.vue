@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { SHEET_CHROME_BAR } from '@/lib/sheet/sheet-context'
+import { useShareLink } from '@/composables/useShareLink'
+import OfflineDataNotice from '@/components/offline/OfflineDataNotice.vue'
 import {
   ref,
   watch,
@@ -6,43 +9,63 @@ import {
   inject,
   onUnmounted,
   nextTick,
-  type Ref,
+  toRef,
 } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { AppRoute } from '@/router'
-import { LngLat } from 'mapbox-gl'
-import { useDirectionsService } from '@/services/directions.service'
-import { getPrimaryPhoto, getLogoPhoto } from '@/types/place.types'
+import { AppRoute } from '@/router/app-route'
+import { LngLat } from 'maplibre-gl'
+import { useDirectionsService } from '@/services/directions/directions.service'
 import type { Place } from '@/types/place.types'
-import { useAppService } from '@/services/app.service'
-import { findScrollAncestor } from '@/lib/scroll'
+import { findScrollAncestor } from '@/lib/scroll-ancestor'
 import { Skeleton, SkeletonText } from '@/components/ui/skeleton'
 
 import PlaceHeader from './header/PlaceHeader.vue'
 import PlaceGallery from './gallery/PlaceGallery.vue'
 import PlaceActions from './header/PlaceActions.vue'
 import PlaceSources from './sources/PlaceSources.vue'
+import PlaceListings from './listings/PlaceListings.vue'
 import DetailsList from './details/DetailsList.vue'
 import ReviewsSection from './reviews/ReviewsSection.vue'
+import { useCanReviewPlace } from '@/composables/place/useCanReviewPlace'
 import PlaceWidgets from './widgets/PlaceWidgets.vue'
 import PlaceVisitHistoryWidget from '@/components/timeline/PlaceVisitHistoryWidget.vue'
 import NearbyCategories from './details/NearbyCategories.vue'
 import PlaceCollections from './details/PlaceCollections.vue'
 import BrandSeeAllChip from './details/BrandSeeAllChip.vue'
 import PlaceDisplayChips from './details/PlaceDisplayChips.vue'
+import UnmappedPlaceCard from './details/UnmappedPlaceCard.vue'
+import PlaceBooking from './booking/PlaceBooking.vue'
 import PanelLayout from '@/components/sheet/layouts/PanelLayout.vue'
 import SheetPageHost from '@/components/sheet/SheetPageHost.vue'
 import { EmptyState } from '@/components/ui/empty-state'
 import { useConnectivity } from '@/composables/useConnectivity'
-import { MapPinOffIcon } from 'lucide-vue-next'
+import {
+  ArrowDownToDotIcon,
+  CalendarCheckIcon,
+  GlobeIcon,
+  MapPinOffIcon,
+  PencilIcon,
+  PhoneIcon,
+  RouteIcon,
+  ShareIcon,
+} from 'lucide-vue-next'
+import {
+  useContextualCommands,
+  type ContextualCommand,
+} from '@/composables/command/useContextualCommands'
+import { useExternalLink } from '@/composables/useExternalLink'
+import { placeWebsites } from '@/lib/place/place-details'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useI18n } from 'vue-i18n'
 import { providePlaceTabs } from '@/composables/place/usePlaceTabs'
 import { useSheetPeek } from '@/composables/sheet/useSheetPeek'
+import { usePlaceBooking } from '@/composables/place/usePlaceBooking'
 
 const props = defineProps<{
   place: Partial<Place> | null
   loading: boolean
+  /** Shown from what the device saved, with no connection to load the rest. */
+  offline?: boolean
 }>()
 
 const emit = defineEmits<{ retry: [] }>()
@@ -54,35 +77,9 @@ const { isOffline } = useConnectivity()
 const { peekRef } = useSheetPeek()
 
 const router = useRouter()
-const { toast } = useAppService()
 const directionsService = useDirectionsService()
 
-const imageLoading = ref(false)
-const logoLoading = ref(false)
-const imageError = ref(false)
-const logoError = ref(false)
-const placeImageLoaded = ref(false)
-const brandLogoLoaded = ref(false)
-const currentPhotoIndex = ref(0)
-
-// Reset loading and error states when place changes
-watch(
-  () => props.place,
-  newPlace => {
-    if (newPlace) {
-      const primaryPhoto = getPrimaryPhoto(newPlace)
-      const logoPhoto = getLogoPhoto(newPlace)
-      imageLoading.value = !!primaryPhoto && !placeImageLoaded.value
-      logoLoading.value = !!logoPhoto && !brandLogoLoaded.value
-      imageError.value = false
-      logoError.value = false
-      placeImageLoaded.value = false
-      currentPhotoIndex.value = 0
-    }
-  },
-)
-
-const { t } = useI18n()
+const { t, te } = useI18n()
 const route = useRoute()
 
 const coordinates = computed(() => {
@@ -90,12 +87,12 @@ const coordinates = computed(() => {
   return props.place.geometry.value.center
 })
 
-// ── Tabs ────────────────────────────────────────────────────────────────────
-// Overview + Reviews are built-in; widgets that used to open a full sub-page
-// (Related / Visits / Departures) register their own tab at runtime. The
-// active tab lives in the URL as `?tab=` so it's shareable; we use `replace`
-// so switching tabs doesn't pile up browser-history entries.
-const hasReviews = computed(() => (props.place?.reviews?.length ?? 0) > 0)
+// Overview and Reviews are built in; widgets register further tabs at runtime.
+// The active tab lives in the URL as `?tab=`, set with `replace` to add no history.
+const { canReview } = useCanReviewPlace(toRef(props, 'place'))
+const hasReviewsTab = computed(
+  () => (props.place?.reviews?.length ?? 0) > 0 || canReview.value,
+)
 
 function setTab(id: string) {
   const tab = id === 'overview' ? undefined : id
@@ -107,7 +104,7 @@ const { tabs: widgetTabs } = providePlaceTabs({ activate: setTab })
 
 const validTabIds = computed(() => [
   'overview',
-  ...(hasReviews.value ? ['reviews'] : []),
+  ...(hasReviewsTab.value ? ['reviews'] : []),
   ...widgetTabs.value.map((tab) => tab.id),
 ])
 // Falls back to overview when the URL points at a tab that isn't present
@@ -119,7 +116,7 @@ const activeTab = computed(() => {
   return validTabIds.value.includes(id) ? id : 'overview'
 })
 const showTabs = computed(
-  () => hasReviews.value || widgetTabs.value.length > 0,
+  () => hasReviewsTab.value || widgetTabs.value.length > 0,
 )
 
 // Opt the sheet into its "chrome bar" while the sticky tab bar is shown: this
@@ -127,7 +124,7 @@ const showTabs = computed(
 // nav buttons / safe-area) and fades in an opaque backing under the chrome as
 // you scroll. Mirrors the pinned-header pattern in Directions.vue. No-op on
 // desktop (LeftSheet doesn't expose the injection).
-const sheetChromeBar = inject<Ref<boolean> | null>('sheetChromeBar', null)
+const sheetChromeBar = inject(SHEET_CHROME_BAR, null)
 watch(
   showTabs,
   (on) => {
@@ -217,22 +214,9 @@ function editPlace() {
   router.push({ name: AppRoute.QUICK_EDIT_ELEMENT, params: { type, id } })
 }
 
+const { share } = useShareLink()
 function sharePlace() {
-  const url = window.location.href
-  if (navigator.share) {
-    try {
-      const name = props.place?.name?.value ?? ''
-      navigator.share({
-        url,
-        title: name,
-        text: name,
-      })
-      return
-    } catch (err) {
-      navigator.clipboard.writeText(url)
-      toast.info(t('sharing.publicLink.copied'))
-    }
-  }
+  return share(window.location.href, props.place?.name?.value ?? '')
 }
 
 function handleDirectionsClick() {
@@ -259,25 +243,55 @@ function handleDirectionsFromClick() {
   router.push({ name: AppRoute.DIRECTIONS })
 }
 
-function handlePlaceImageLoad() {
-  placeImageLoaded.value = true
-  imageLoading.value = false
-}
+const { openExternalLink } = useExternalLink()
+const { links: bookingLinks } = usePlaceBooking(() => props.place)
+const optionalText = (key: string) => (te(key) ? t(key) : undefined)
 
-function handleBrandLogoLoad() {
-  brandLogoLoaded.value = true
-  logoLoading.value = false
-}
+const placeCommands = computed(() => {
+  const place = props.place
+  if (!place || props.loading) return []
 
-function handlePlaceImageError() {
-  imageError.value = true
-  imageLoading.value = false
-}
+  const command = (
+    key: string,
+    icon: ContextualCommand['icon'],
+    action: () => void,
+    extra: Partial<ContextualCommand> = {},
+  ): ContextualCommand => ({
+    id: `place.${key}`,
+    name: t(`palette.commands.place.${key}.name`),
+    description: optionalText(`palette.commands.place.${key}.description`),
+    keywords: optionalText(`palette.commands.place.${key}.keywords`),
+    icon,
+    action,
+    ...extra,
+  })
 
-function handleBrandLogoError() {
-  logoError.value = true
-  logoLoading.value = false
-}
+  const phone = place.contactInfo?.phone?.value
+  const website = placeWebsites(place)[0]
+  const booking = bookingLinks.value[0]
+
+  return [
+    ...(coordinates.value
+      ? [
+          command('directions', ArrowDownToDotIcon, handleDirectionsClick, { hotkey: ['d'] }),
+          command('directionsFrom', RouteIcon, handleDirectionsFromClick),
+        ]
+      : []),
+    ...(phone
+      ? [command('call', PhoneIcon, () => window.open(`tel:${phone}`, '_self'), { description: phone })]
+      : []),
+    ...(website
+      ? [command('website', GlobeIcon, () => openExternalLink(website), { description: website })]
+      : []),
+    ...(booking
+      ? [command('book', CalendarCheckIcon, () => openExternalLink(booking.url))]
+      : []),
+    command('share', ShareIcon, sharePlace),
+    ...(place.externalIds?.osm ? [command('edit', PencilIcon, editPlace)] : []),
+  ]
+})
+
+useContextualCommands(() => props.place?.name?.value, placeCommands)
 </script>
 
 <template>
@@ -291,9 +305,6 @@ function handleBrandLogoError() {
             <slot name="header">
               <PlaceHeader
                 :place="place"
-                @close="router.push({ name: AppRoute.MAP })"
-                @logoLoaded="handleBrandLogoLoad"
-                @logoError="handleBrandLogoError"
               />
             </slot>
 
@@ -310,6 +321,10 @@ function handleBrandLogoError() {
 
           <PlaceDisplayChips :place="place" />
 
+          <UnmappedPlaceCard v-if="place.unmapped && !place.externalIds?.osm" :place="place" />
+
+          <OfflineDataNotice v-if="offline" :text="t('offlineMaps.notice.place')" />
+
           <!-- Skeleton loaders while full data loads -->
           <template v-if="loading">
             <Skeleton
@@ -323,8 +338,6 @@ function handleBrandLogoError() {
             <PlaceGallery
               class="ml-[-0.75rem] mr-[-0.75rem] w-[calc(100%+1.5rem)]"
               :place="place"
-              @imageLoaded="handlePlaceImageLoad"
-              @imageError="handlePlaceImageError"
             />
 
             <!-- The Overview content is always mounted (force-mount) so the
@@ -362,10 +375,10 @@ function handleBrandLogoError() {
                       {{ t('place.tabs.overview') }}
                     </TabsTrigger>
                     <TabsTrigger
-                      v-if="hasReviews"
+                      v-if="hasReviewsTab"
                       variant="linear"
                       value="reviews"
-                      :count="place.reviews?.length ?? null"
+                      :count="place.reviews?.length || null"
                     >
                       {{ t('place.tabs.reviews') }}
                     </TabsTrigger>
@@ -386,6 +399,7 @@ function handleBrandLogoError() {
                 force-mount
                 class="mt-3 space-y-3 data-[state=inactive]:hidden"
               >
+                <PlaceBooking :place="place" />
                 <DetailsList :place="place" />
                 <PlaceVisitHistoryWidget :place="place" />
                 <PlaceWidgets :place="place" />
@@ -394,7 +408,7 @@ function handleBrandLogoError() {
                 <NearbyCategories :place="place" />
               </TabsContent>
 
-              <TabsContent v-if="hasReviews" value="reviews" class="mt-3">
+              <TabsContent v-if="hasReviewsTab" value="reviews" class="mt-3">
                 <ReviewsSection :place="place" expanded />
               </TabsContent>
 
@@ -410,6 +424,7 @@ function handleBrandLogoError() {
 
             <!-- Attribution stays outside the tabs so it's always visible. -->
             <PlaceSources :place="place" />
+            <PlaceListings :place="place" />
           </template>
         </div>
       </template>

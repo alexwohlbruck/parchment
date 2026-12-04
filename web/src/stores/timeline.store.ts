@@ -5,74 +5,20 @@ import {
   fetchLocationHistory,
   MissingDawarichConfigError,
 } from '@/services/timeline.service'
+import {
+  type TimelineRange,
+  cacheKey,
+  dayRange,
+  statsRangeFor,
+} from '@/lib/timeline/timeline-range'
 import type {
   LocationHistory,
   LocationHistoryEntry,
 } from '@server/types/location-history.types'
 
-export type TimelineRangeMode = 'day' | 'range'
-
-export interface TimelineRange {
-  start: Date
-  end: Date
-  mode: TimelineRangeMode
-}
-
-/** Days of context the chart shows around the selected day. */
-const CHART_DAYS_BEFORE = 14
-const CHART_DAYS_AFTER = 14
 const CACHE_LIMIT = 8
 
-function startOfLocalDay(d: Date): Date {
-  const out = new Date(d)
-  out.setHours(0, 0, 0, 0)
-  return out
-}
-
-function endOfLocalDay(d: Date): Date {
-  const out = new Date(d)
-  out.setHours(23, 59, 59, 999)
-  return out
-}
-
-function addDays(d: Date, n: number): Date {
-  const out = new Date(d)
-  out.setDate(out.getDate() + n)
-  return out
-}
-
-export function dayRange(d: Date): TimelineRange {
-  return { start: startOfLocalDay(d), end: endOfLocalDay(d), mode: 'day' }
-}
-
-export function customRange(start: Date, end: Date): TimelineRange {
-  return { start, end, mode: 'range' }
-}
-
-/**
- * Window the daily-distance chart covers. Always at least
- * `CHART_DAYS_BEFORE + CHART_DAYS_AFTER + 1` days centered on the entries
- * range — keeps surrounding-day context visible even when the user is
- * viewing a single day.
- */
-function statsRangeFor(range: TimelineRange): { start: Date; end: Date } {
-  const minSpanMs =
-    (CHART_DAYS_BEFORE + CHART_DAYS_AFTER + 1) * 24 * 3600 * 1000
-  const span = range.end.getTime() - range.start.getTime()
-  if (span >= minSpanMs) return range
-  const midMs = range.start.getTime() + span / 2
-  const center = startOfLocalDay(new Date(midMs))
-  return {
-    start: addDays(center, -CHART_DAYS_BEFORE),
-    end: endOfLocalDay(addDays(center, CHART_DAYS_AFTER)),
-  }
-}
-
-const cacheKey = (range: TimelineRange) =>
-  `${range.start.toISOString()}|${range.end.toISOString()}`
-
 export const useTimelineStore = defineStore('timeline', () => {
-  // ── State ─────────────────────────────────────────────────────────────────
   const range = ref<TimelineRange>(dayRange(new Date()))
   const data = shallowRef<LocationHistory | null>(null)
   const loading = ref(false)
@@ -81,25 +27,11 @@ export const useTimelineStore = defineStore('timeline', () => {
   const cache = new Map<string, LocationHistory>()
   let activeController: AbortController | null = null
 
-  // ── Computed ──────────────────────────────────────────────────────────────
   const entries = computed<LocationHistoryEntry[]>(
     () => data.value?.entries ?? [],
   )
   const dailyStats = computed(() => data.value?.dailyStats ?? [])
-  const stops = computed(() =>
-    entries.value.filter(
-      (e): e is Extract<LocationHistoryEntry, { type: 'stop' }> =>
-        e.type === 'stop',
-    ),
-  )
-  const segments = computed(() =>
-    entries.value.filter(
-      (e): e is Extract<LocationHistoryEntry, { type: 'segment' }> =>
-        e.type === 'segment',
-    ),
-  )
 
-  // ── Actions ───────────────────────────────────────────────────────────────
   function setRange(next: TimelineRange) {
     range.value = next
     void load()
@@ -176,8 +108,6 @@ export const useTimelineStore = defineStore('timeline', () => {
     data,
     entries,
     dailyStats,
-    stops,
-    segments,
     loading,
     error,
     setRange,

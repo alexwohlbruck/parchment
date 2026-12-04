@@ -28,7 +28,6 @@ export interface SheetPageContext {
 export interface SheetPageHostContext extends SheetPageContext {
   activePage: ComputedRef<SheetPage | null>
   depth: ComputedRef<number>
-  clearPages: () => void
 }
 
 const SHEET_PAGE_KEY: InjectionKey<SheetPageContext> = Symbol('sheetPage')
@@ -63,10 +62,6 @@ export function provideSheetPage(): SheetPageHostContext {
     // The route watcher below handles the actual stack pop on the resulting
     // route change, keeping a single source of truth for stack mutation.
     router.back()
-  }
-
-  function clearPages() {
-    pageStack.value = []
   }
 
   /**
@@ -128,7 +123,7 @@ export function provideSheetPage(): SheetPageHostContext {
   const context: SheetPageContext = { pushPage, popPage, hasPages }
   provide(SHEET_PAGE_KEY, context)
 
-  return { ...context, activePage, depth, clearPages }
+  return { ...context, activePage, depth }
 }
 
 export function useSheetPage(): SheetPageContext {

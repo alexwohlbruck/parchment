@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia'
-import { useMapStore } from '@/stores/map.store'
+import { useMapStore } from '@/stores/map/map.store'
 import { ControlVisibility } from '@/types/map.types'
-import { CommandName } from '@/stores/command.store'
+import { CommandName } from '@/lib/command/command-name'
 import { SettingsSection, SettingsItem } from '@/components/settings'
 import { Switch } from '@/components/ui/switch'
 import {

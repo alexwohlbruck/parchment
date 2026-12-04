@@ -2,11 +2,12 @@
 // straight on from the traveller, replanned when they leave it or near its end.
 
 import type { LngLat } from '@/types/map.types'
-import { projectLatLng } from '@/lib/map/movement-interpolation'
 import { edgeAt, type NavHazard, type NavRoute, type NavSegmentInput } from './nav-route'
 import type { PuckState } from './guidance-engine'
 import type { ProgressSummary } from './guidance-display'
 import { upcomingHazard } from './hazards'
+import { canonicalMode } from '@/lib/directions/travel-mode'
+import { distanceMeters, projectLatLng } from '@/lib/geo/geodesy'
 
 export type FreeMode = 'driving' | 'cycling' | 'walking'
 export const FREE_MODES: FreeMode[] = ['driving', 'cycling', 'walking']
@@ -19,7 +20,7 @@ const HORIZON: Record<FreeMode, { ahead: number; refresh: number }> = {
 }
 
 export function freeModeFor(mode: string): FreeMode | null {
-  const key = mode === 'biking' ? 'cycling' : mode
+  const key = canonicalMode(mode)
   return (FREE_MODES as string[]).includes(key) ? (key as FreeMode) : null
 }
 
@@ -62,6 +63,14 @@ export function roamProgress(horizon: NavRoute, puck: PuckState): ProgressSummar
 
 function hazardKey(hazard: NavHazard): string {
   return `${hazard.kind}:${hazard.coordinate.lat.toFixed(4)},${hazard.coordinate.lng.toFixed(4)}`
+}
+
+/** Below this the puck is idling and its jitter isn't distance travelled. */
+const ODOMETER_MIN_SPEED = 0.5
+
+/** Metres to add to the trip odometer for a move from `last` to the puck. */
+export function odometerAdvance(last: LngLat | null, puck: { position: LngLat; speed: number }): number {
+  return last && puck.speed > ODOMETER_MIN_SPEED ? distanceMeters(last, puck.position) : 0
 }
 
 /** Raises each hazard ahead once, though the path it lies on is replanned under it. */

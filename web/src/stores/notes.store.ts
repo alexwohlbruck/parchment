@@ -1,16 +1,16 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import type { OsmNote } from '@/types/notes.types'
+import {
+  type Bbox,
+  bboxToString,
+  getTilesForBbox,
+  tileToBbox,
+} from '@/lib/notes/note-tiles'
 
 const CACHE_TTL = 24 * 60 * 60 * 1000 // 24 hours
 const CACHE_KEY = 'notes-cache'
 const MAX_CACHED_NOTES = 500
-
-/**
- * Grid-based tile size in degrees. We divide the world into fixed tiles
- * and track which tiles have been loaded.
- */
-const TILE_SIZE = 0.5 // degrees
 
 interface NotesCache {
   notes: Record<number, OsmNote>
@@ -39,48 +39,6 @@ function saveCache(cache: NotesCache) {
     localStorage.setItem(CACHE_KEY, JSON.stringify(cache))
   } catch {
     localStorage.removeItem(CACHE_KEY)
-  }
-}
-
-export interface Bbox {
-  west: number
-  south: number
-  east: number
-  north: number
-}
-
-export function parseBbox(bbox: string): Bbox {
-  const [west, south, east, north] = bbox.split(',').map(Number)
-  return { west, south, east, north }
-}
-
-export function bboxToString(bbox: Bbox): string {
-  return `${bbox.west},${bbox.south},${bbox.east},${bbox.north}`
-}
-
-/** Get all tile keys that overlap a bbox */
-function getTilesForBbox(bbox: Bbox): string[] {
-  const tiles: string[] = []
-  const minTx = Math.floor(bbox.west / TILE_SIZE)
-  const maxTx = Math.floor(bbox.east / TILE_SIZE)
-  const minTy = Math.floor(bbox.south / TILE_SIZE)
-  const maxTy = Math.floor(bbox.north / TILE_SIZE)
-  for (let tx = minTx; tx <= maxTx; tx++) {
-    for (let ty = minTy; ty <= maxTy; ty++) {
-      tiles.push(`${tx}:${ty}`)
-    }
-  }
-  return tiles
-}
-
-/** Get the bbox for a single tile key */
-function tileToBbox(tile: string): Bbox {
-  const [tx, ty] = tile.split(':').map(Number)
-  return {
-    west: tx * TILE_SIZE,
-    south: ty * TILE_SIZE,
-    east: (tx + 1) * TILE_SIZE,
-    north: (ty + 1) * TILE_SIZE,
   }
 }
 

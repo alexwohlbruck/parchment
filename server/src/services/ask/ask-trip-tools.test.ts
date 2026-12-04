@@ -18,10 +18,10 @@ const mockPlanTrip = mock(async (_request: unknown) => ({
   trips: [] as unknown[],
 }))
 
-mock.module('../mode-estimates.service', () => ({
+mock.module('../directions/mode-estimates.service', () => ({
   estimateModes: mockEstimates,
 }))
-mock.module('../transit-routing.service', () => ({
+mock.module('../directions/transit-routing.service', () => ({
   transitRoutingService: { getIntermodalRoute: mockRoute },
 }))
 const mockGeocode = mock(
@@ -34,16 +34,21 @@ const mockGeocode = mock(
     ],
   }),
 )
-mock.module('../geocoding.service', () => ({ forwardGeocode: mockGeocode }))
-mock.module('../trip.service', () => ({
-  multimodalTripService: { planTrip: mockPlanTrip },
+mock.module('../place/place-enrichment.service', () => ({
+  lookupEnrichedPlaceById: mock(async () => null),
 }))
-mock.module('../barrelman.service', () => ({ requestBarrelman: mockBarrelman }))
-mock.module('../auth.service', () => ({
-  getPermissions: mockPermissions,
+mock.module('../search/geocoding.service', () => ({ forwardGeocode: mockGeocode }))
+mock.module('../directions/trip.service', () => ({
+  tripService: { planTrip: mockPlanTrip },
+}))
+mock.module('../integrations/barrelman/barrelman.service', () => ({ requestBarrelman: mockBarrelman }))
+mock.module('../auth/auth.service', () => ({
   hasPermission: (granted: string[], id: string) => granted.includes(id),
 }))
-mock.module('../weather-outlook.service', () => ({
+mock.module('../auth/permissions.service', () => ({
+  getPermissions: mockPermissions,
+}))
+mock.module('../environment/weather-outlook.service', () => ({
   getWeatherOutlook: async () => null,
 }))
 mock.module('../integrations', () => ({
@@ -67,6 +72,8 @@ function context(): AskContext {
     vehicles: [],
     now: new Date('2026-11-20T23:00:00Z'),
     seen: new Map(),
+    reviews: new Map(),
+    routes: new Map(),
     sources: new Map(),
     emit: () => {},
   }
@@ -232,15 +239,17 @@ describe('plan_trip', () => {
     },
   })
 
-  function knownContext(events: AskEvent[]) {
-    return {
+  /** The trip each plan proposes, which the answer shows once the model is done. */
+  function knownContext(proposed: AskEvent[]) {
+    const ctx = {
       ...context(),
       places: new Map([
         ['here', here],
         ['home', home],
       ]),
-      emit: (event: AskEvent) => events.push(event),
-    }
+    } as AskContext
+    Object.defineProperty(ctx, 'proposedTrip', { set: (trip: AskEvent) => proposed.push(trip) })
+    return ctx
   }
 
   test('routes between named places and offers the kind asked for in Directions', async () => {

@@ -3,8 +3,15 @@ import { logError } from '../../lib/logger'
 import { askTools, toolErrorMessage, type AskContext } from './ask-tools'
 import { webTools } from './ask-web-tools'
 import type { Language } from '../../lib/i18n/i18n.types'
-import type { LatLng } from '../../types/ask.types'
+import type { AskEndpoint, AskUnits, LatLng } from '../../types/ask.types'
+import type { Vehicle, VehicleType } from '../../types/trip.types'
+import { getAskPreferences, getUserPreferences } from '../user/user-preferences.service'
+import { getActiveVehicles } from '../user/vehicle.service'
+import { getFrequentBookmarks } from '../library/bookmarks.service'
+import { knownPlaces } from '../../lib/ask/known-places'
 import type { Place } from '../../types/place.types'
+import type { TokenScope } from '../../types/access-token.types'
+import { toolScope } from '../../lib/auth/token-scopes'
 import type {
   JsonRpcId,
   JsonRpcRequest,
@@ -26,11 +33,13 @@ export const RpcErrorCode = {
 export interface McpCaller {
   userId: string
   language: Language
+  /** Null for a full session. */
+  scopes: readonly TokenScope[] | null
   signal?: AbortSignal
 }
 
 const INSTRUCTIONS =
-  'Search Parchment for real places, search along a route, and plan how to reach them: trips with stops, live transit departures and alerts, travel times by mode, bike share availability, weather and air quality, plus the user\'s saved places and vehicles. Tools need a location: pass coordinates, a place id a tool returned, or a place name. Times are local to the trip.'
+  'Search Parchment for real places, search along a route, and plan how to reach them: trips with stops, live transit departures, lines and alerts, travel times by mode, bike share availability, weather, air quality and wildfires, and what is at a point. Build, change and archive routes (rides, runs and walks through points you choose) and canvases (maps of routes, places and travel-time areas) in the user\'s library, share a canvas by link, save places to their collections, and read their saved places, collections, routes, canvases and vehicles. Change the library only when the user asks. Tools need a location: pass coordinates, a place id a tool returned, a place name, or one of the user\'s saved places by name ("home", "work"). Times are local to the trip.'
 
 /** MCP clients search the web themselves, and Parchment has no model to do it with here. */
 const mcpTools = askTools.filter((tool) => !webTools.includes(tool))
@@ -46,8 +55,25 @@ export function rpcError(id: JsonRpcId, code: number, message: string): JsonRpcR
   return { jsonrpc: '2.0', id, error: { code, message } }
 }
 
-export function listMcpTools(): McpTool[] {
-  return mcpTools.map(({ name, description, parameters }) => ({
+function mayUse(toolName: string, scopes: McpCaller['scopes']) {
+  if (!scopes) return true
+  const scope = toolScope(toolName)
+  return scope !== undefined && scopes.includes(scope)
+}
+
+/** For a `tools/call` the caller's token can't make: the scope it lacks, or null if no scope would do. */
+export function deniedToolCall(
+  request: JsonRpcRequest,
+  scopes: McpCaller['scopes'],
+): { scope: TokenScope | null } | undefined {
+  if (request.method !== 'tools/call') return undefined
+  const name = request.params?.name
+  if (typeof name !== 'string' || !toolsByName.has(name) || mayUse(name, scopes)) return undefined
+  return { scope: toolScope(name) ?? null }
+}
+
+export function listMcpTools(scopes: McpCaller['scopes']): McpTool[] {
+  return mcpTools.filter((tool) => mayUse(tool.name, scopes)).map(({ name, description, parameters }) => ({
     name,
     description,
     inputSchema: parameters,
@@ -67,6 +93,35 @@ function initialize(params: Record<string, unknown> = {}) {
   }
 }
 
+/** What the app sends with each question, read from the user's own account instead. */
+async function userContext(userId: string): Promise<Pick<AskContext, 'places' | 'units' | 'vehicles'>> {
+  const [preferences, askPreferences, vehicles, frequents] = await Promise.all([
+    getUserPreferences(userId),
+    getAskPreferences(userId),
+    getActiveVehicles(userId),
+    getFrequentBookmarks(userId),
+  ])
+  const saved: AskEndpoint[] = frequents.map((bookmark) => ({
+    name: bookmark.frequentType === 'custom' ? bookmark.name : bookmark.frequentType!,
+    lat: bookmark.lat,
+    lng: bookmark.lng,
+  }))
+  return {
+    places: askPreferences.shareLocation ? knownPlaces(undefined, saved) : new Map(),
+    units: (preferences?.unitSystem as AskUnits | undefined) ?? 'metric',
+    vehicles: vehicles.map(
+      (vehicle): Vehicle => ({
+        id: vehicle.id,
+        type: vehicle.type as VehicleType,
+        ...(vehicle.name && { name: vehicle.name }),
+        ...(vehicle.lastKnownLat != null && vehicle.lastKnownLng != null && {
+          location: { lat: vehicle.lastKnownLat, lng: vehicle.lastKnownLng },
+        }),
+      }),
+    ),
+  }
+}
+
 async function callTool(
   params: Record<string, unknown> = {},
   caller: McpCaller,
@@ -79,12 +134,12 @@ async function callTool(
     userId: caller.userId,
     language: caller.language,
     origin: [args.near, args.from, args.at].find((point): point is LatLng => typeof point === 'object' && point !== null),
-    places: new Map(),
-    units: 'metric',
-    vehicles: [],
+    ...(await userContext(caller.userId)),
+    routes: new Map(),
     now: new Date(),
     signal: caller.signal,
     seen: new Map<string, Place>(),
+    reviews: new Map(),
     sources: new Map(),
     emit: () => {},
   }
@@ -105,7 +160,7 @@ async function dispatch(request: JsonRpcRequest, caller: McpCaller): Promise<unk
     case 'ping':
       return {}
     case 'tools/list':
-      return { tools: listMcpTools() }
+      return { tools: listMcpTools(caller.scopes) }
     case 'tools/call':
       return callTool(request.params, caller)
     default:

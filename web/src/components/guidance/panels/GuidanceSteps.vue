@@ -4,10 +4,10 @@ import { useI18n } from 'vue-i18n'
 import ManeuverIcon from '@/components/directions/ManeuverIcon.vue'
 import { maneuverKind } from '@/lib/directions/maneuver'
 import { bannerDistance } from '@/lib/guidance/guidance-display'
-import { useGuidanceStore } from '@/stores/guidance.store'
+import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import { richInstruction } from '@/lib/guidance/instructions/rich-instruction'
 import { actionText, stepText } from '@/lib/guidance/instructions/instruction-text'
-import { useGuidanceContext } from '../context'
+import { useGuidanceContext } from '@/components/guidance/guidance-context'
 
 const { t } = useI18n()
 const guidance = useGuidanceStore()

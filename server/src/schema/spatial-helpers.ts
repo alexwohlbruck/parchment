@@ -33,11 +33,3 @@ export function trigramIndex(indexName: string, column: any) {
 
 // Pre-defined geometry types for common use cases
 export const pointGeometry = (name: string) => spatialColumn(name, 'POINT')
-export const lineGeometry = (name: string) => spatialColumn(name, 'LINESTRING')
-export const polygonGeometry = (name: string) => spatialColumn(name, 'POLYGON')
-export const multiPointGeometry = (name: string) =>
-  spatialColumn(name, 'MULTIPOINT')
-export const multiLineGeometry = (name: string) =>
-  spatialColumn(name, 'MULTILINESTRING')
-export const multiPolygonGeometry = (name: string) =>
-  spatialColumn(name, 'MULTIPOLYGON')

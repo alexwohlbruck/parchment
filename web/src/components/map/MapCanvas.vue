@@ -1,16 +1,21 @@
 <script setup lang="ts">
+import '@/styles/map-canvas.css'
 import { computed, onMounted, onUnmounted, onActivated, useTemplateRef, watch, nextTick } from 'vue'
-import { useMapStore } from '@/stores/map.store'
+import { useMapStore } from '@/stores/map/map.store'
 import { useIntegrationsStore } from '@/stores/integrations.store'
 import { useMapService } from '@/services/map/map.service'
-import { MapStrategy } from '@/services/map/providers/map.strategy'
+import { setMarkerComponents } from '@/services/map/marker-components'
+import { markerComponents } from '@/components/map/markers/marker-components'
+import { MapStrategy } from '@/services/map/strategies/map-strategy'
 import { MapEngine } from '@/types/map.types'
-import { IntegrationId } from '@server/types/integration.types'
+import { IntegrationId } from '@/types/integrations.types'
 
 import ContextMenu from '@/components/map/ContextMenu.vue'
 import MapLoading from '@/components/map/MapLoading.vue'
 import MapboxFallback from '@/components/map/MapboxFallback.vue'
-import VehicleLocationPickerBanner from '@/components/map/VehicleLocationPickerBanner.vue'
+import VehicleLocationPickerBanner from '@/components/vehicles/VehicleLocationPickerBanner.vue'
+
+setMarkerComponents(markerComponents)
 
 const mapService = useMapService()
 const mapStore = useMapStore()
@@ -51,6 +56,32 @@ const shouldShowMap = computed(() => {
   return integrationsStore.integrationsReady && !shouldShowMapboxFallback.value
 })
 
+/** A map waiting on its engine's code (see initializeMap). */
+let starting: Promise<unknown> | null = null
+
+function startMap(container: HTMLElement) {
+  const result = mapService.initializeMap(container, mapStore.settings.engine)
+  // Only set mapStrategy if initialization was successful
+  const adopt = (strategy: MapStrategy | null) => {
+    if (!strategy) return
+    mapStrategy = strategy
+    // Ensure map is properly sized after initialization
+    nextTick(() => {
+      mapService.resize()
+    })
+  }
+  if (result instanceof Promise) {
+    const pending = result.then(strategy => {
+      if (starting === pending) starting = null
+      adopt(strategy)
+    })
+    starting = pending
+  } else {
+    starting = null
+    adopt(result)
+  }
+}
+
 onMounted(() => {
   // Set the map container reference immediately when component mounts
   if (mapContainer.value) {
@@ -61,19 +92,8 @@ onMounted(() => {
   watch(
     [() => canInitializeMapContainer.value],
     ([canInit]) => {
-      if (canInit && mapContainer.value && !mapStrategy) {
-        const result = mapService.initializeMap(
-          mapContainer.value,
-          mapStore.settings.engine,
-        )
-        // Only set mapStrategy if initialization was successful
-        if (result) {
-          mapStrategy = result
-          // Ensure map is properly sized after initialization
-          nextTick(() => {
-            mapService.resize()
-          })
-        }
+      if (canInit && mapContainer.value && !mapStrategy && !starting) {
+        startMap(mapContainer.value)
       }
     },
     { immediate: true },
@@ -98,17 +118,7 @@ onMounted(() => {
         mapStrategy = undefined as any
         
         // Reinitialize if we can
-        const result = mapService.initializeMap(
-          mapContainer.value,
-          mapStore.settings.engine,
-        )
-        if (result) {
-          mapStrategy = result
-          // Ensure map is properly sized after reinitialization
-          nextTick(() => {
-            mapService.resize()
-          })
-        }
+        startMap(mapContainer.value)
       }
     },
     { deep: true },
@@ -165,101 +175,7 @@ watch(
 </template>
 
 <style>
-.mapboxgl-canvas,
-.maplibregl-canvas {
-  outline: none;
-}
-
-/*
- * What sits behind the globe.
- *
- * MapLibre draws nothing outside the sphere — the atmosphere that would
- * otherwise halo it is off, because it doubles the day/night layer's
- * terminator (see `SKY` in `map-style/build`) — so the page shows through
- * around it. A flat map covers the canvas edge to edge, which is why this is
- * only ever visible under the globe projection. The colours are the basemap's
- * own land and night sky rather than a photographic space, so the globe reads
- * as sitting on the map's paper by day and in its own dark by night.
- */
-.maplibregl-canvas-container {
-  background: hsl(44, 52%, 95%);
-}
-
-.dark .maplibregl-canvas-container {
-  background: hsl(217, 45%, 10%);
-}
-
-.mapboxgl-ctrl-scale,
-.maplibregl-ctrl-scale {
-  font-weight: 700;
-  font-family: var(--font);
-}
-
-.dark .mapboxgl-ctrl-scale,
-.dark .maplibregl-ctrl-scale {
-  color: hsl(var(--foreground));
-}
-
-.dark .mapboxgl-ctrl-group,
-.dark .maplibregl-ctrl-group,
-.dark .mapboxgl-ctrl-scale,
-.dark .maplibregl-ctrl-scale {
-  background: hsl(var(--background));
-  color: hsl(var(--foreground));
-}
-
-.dark .mapboxgl-ctrl-icon,
-.dark .maplibregl-ctrl-icon {
-  filter: invert(1);
-}
-
 .mapboxgl-control-container {
   visibility: v-bind(mapControlsVisibility);
-}
-
-.mapboxgl-ctrl-top,
-.mapboxgl-ctrl-top-left,
-.mapboxgl-ctrl-top-right {
-  padding-top: env(safe-area-inset-top);
-}
-
-.mapboxgl-ctrl-bottom,
-.mapboxgl-ctrl-bottom-left,
-.mapboxgl-ctrl-bottom-right {
-  padding-bottom: env(safe-area-inset-bottom);
-}
-
-.mapboxgl-ctrl-left,
-.mapboxgl-ctrl-left-top,
-.mapboxgl-ctrl-right-bottom {
-  padding-right: env(safe-area-inset-right);
-}
-
-.mapboxgl-ctrl-right,
-.mapboxgl-ctrl-right-top,
-.mapboxgl-ctrl-right-bottom {
-  padding-right: env(safe-area-inset-right);
-}
-
-.mapboxgl-ctrl-logo {
-  display: none !important;
-}
-
-.mapboxgl-ctrl-attrib,
-.maplibregl-ctrl-attrib {
-  display: none !important;
-}
-
-/**
- * MapLibre's own geolocate button.
- *
- * The control is added to the map only for its `trigger()` API — the app draws
- * its own locate button in the map controls — so the button it renders is a
- * duplicate. The group is hidden as well as the button, or an empty rounded
- * box is left sitting in the corner where the control used to be.
- */
-.maplibregl-ctrl-geolocate,
-.maplibregl-ctrl-group:has(> .maplibregl-ctrl-geolocate) {
-  display: none !important;
 }
 </style>

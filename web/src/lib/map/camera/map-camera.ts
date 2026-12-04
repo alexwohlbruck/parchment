@@ -68,7 +68,7 @@ const LOCATE_FLY_MS: Record<LocateFlySpeed, number | null | undefined> = {
 /** How the camera goes to the user's location: a jump when `fly` is false, else a flight. */
 export function locateMove(speed: LocateFlySpeed, at: LngLat): { fly: boolean; camera: { center: [number, number]; zoom: number; duration?: number } } {
   const camera = { center: [at.lng, at.lat] as [number, number], zoom: LOCATE_ZOOM }
-  const duration = Object.hasOwn(LOCATE_FLY_MS, speed) ? LOCATE_FLY_MS[speed] : LOCATE_FLY_MS[LocateFlySpeed.NORMAL]
+  const duration = Object.prototype.hasOwnProperty.call(LOCATE_FLY_MS, speed) ? LOCATE_FLY_MS[speed] : LOCATE_FLY_MS[LocateFlySpeed.NORMAL]
   if (duration === null) return { fly: false, camera }
   return { fly: true, camera: duration === undefined ? camera : { ...camera, duration } }
 }

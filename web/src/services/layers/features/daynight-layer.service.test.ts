@@ -11,7 +11,7 @@ const { renderDayNightCanvas } = vi.hoisted(() => ({
 }))
 vi.mock('@/lib/map-daynight/daynight-canvas', () => ({ renderDayNightCanvas }))
 
-function host(engine = MapEngine.MAPLIBRE) {
+function host(engine: MapEngine = MapEngine.MAPLIBRE) {
   const layers = new Map<string, any>()
   const sources = new Map<string, any>()
   const listeners = new Map<string, Set<() => void>>()

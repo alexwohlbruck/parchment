@@ -3,7 +3,7 @@ import { requireAuth } from '../../middleware/auth.middleware'
 import { permissions } from '../../middleware/auth.middleware'
 import { PermissionId } from '../../types/auth.types'
 import * as layersService from '../../services/library/layers.service'
-import { LAYER_TYPES, MAP_ENGINES } from '../../schema/layers.schema'
+import { LAYER_TYPES, MAP_ENGINES } from '../../types/layers.types'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { notFound } from './not-found'
 

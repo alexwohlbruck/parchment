@@ -17,6 +17,7 @@ import { translatorFor } from '../lib/i18n/translate'
 import { isScopedTokenSecret, tokenRateProfile } from '../services/auth/access-token.service'
 import { type TokenRateProfile } from '../types/access-token.types'
 import { DEFAULT_RATE_LIMITS } from '../types/rate-limit.types'
+import { requestIp, type SocketServer } from '../lib/http/client-ip'
 
 interface Bucket {
   count: number
@@ -31,7 +32,7 @@ export interface RateLimitOptions {
 
 type KeyContext = {
   request: Request
-  server?: { requestIP(request: Request): { address: string } | null } | null
+  server?: SocketServer | null
   user?: { id?: string } | null
   body?: unknown
 }
@@ -72,34 +73,6 @@ export class RateLimiter {
     }
   }
 }
-
-function trustedProxyHops() {
-  const hops = Number(process.env.TRUSTED_PROXY_HOPS ?? 1)
-  return Number.isInteger(hops) && hops >= 0 ? hops : 1
-}
-
-/**
- * The client address as seen by the outermost trusted proxy. Entries left of
- * that are client-supplied and would let a caller mint a fresh bucket per request.
- */
-export function clientIp(
-  request: Request,
-  socketIp?: string,
-  hops = trustedProxyHops(),
-): string {
-  const forwarded = request.headers
-    .get('x-forwarded-for')
-    ?.split(',')
-    .map((part) => part.trim())
-    .filter(Boolean)
-  if (hops > 0 && forwarded?.length) {
-    return forwarded[Math.max(0, forwarded.length - hops)]!
-  }
-  return socketIp ?? 'unknown'
-}
-
-const ipOf = ({ request, server }: KeyContext) =>
-  clientIp(request, server?.requestIP(request)?.address)
 
 type LimitContext = KeyContext & {
   set: { status?: number | string; headers: Record<string, string | number> }
@@ -148,10 +121,10 @@ export function rateLimitHandler(
 
 export const byUser: KeyFn = ({ user }) => user?.id
 
-export const byIp: KeyFn = ipOf
+export const byIp: KeyFn = requestIp
 
 export const byClient: KeyFn = (ctx) =>
-  ctx.user?.id ? `user:${ctx.user.id}` : `ip:${ipOf(ctx)}`
+  ctx.user?.id ? `user:${ctx.user.id}` : `ip:${requestIp(ctx)}`
 
 export const byEmail: KeyFn = ({ body }) => {
   const email = (body as { email?: unknown } | undefined)?.email
@@ -180,10 +153,10 @@ export const federationRateLimit = new Elysia({ name: 'federation-rate-limit' })
     const limitCtx = ctx as unknown as LimitContext
     const path = new URL(ctx.request.url).pathname
     if (path === '/federation/inbox') {
-      return enforce(limitCtx, inboxLimiter, 'federation-inbox', ipOf(limitCtx))
+      return enforce(limitCtx, inboxLimiter, 'federation-inbox', requestIp(limitCtx))
     }
     if (path.startsWith('/.well-known/user/') || path === '/.well-known/parchment-server') {
-      return enforce(limitCtx, wellKnownLimiter, 'federation-well-known', ipOf(limitCtx))
+      return enforce(limitCtx, wellKnownLimiter, 'federation-well-known', requestIp(limitCtx))
     }
   })
   .as('scoped')
@@ -201,7 +174,7 @@ export const apiRateLimit = new Elysia({ name: 'api-rate-limit' })
     const path = new URL(ctx.request.url).pathname
     if (UNLIMITED_PATHS.has(path)) return
     const token = await requestToken(ctx.request)
-    const key = token ? `token:${token.tokenId}` : `ip:${ipOf(limitCtx)}`
+    const key = token ? `token:${token.tokenId}` : `ip:${requestIp(limitCtx)}`
     return TILE_PREFIXES.some((prefix) => path.startsWith(prefix))
       ? enforce(limitCtx, tileLimiter, 'default-tiles', key)
       : enforce(limitCtx, apiLimiter, 'default-api', key)

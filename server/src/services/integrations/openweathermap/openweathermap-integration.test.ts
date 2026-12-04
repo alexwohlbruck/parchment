@@ -233,6 +233,15 @@ describe('getWeather', () => {
     expect(fetchCalls[0]).toContain('lang=es')
   })
 
+  test('sends English for a language the provider does not support', async () => {
+    fetchResponse = owmResponse()
+
+    await configured().getWeather(35.2, -80.8, 'en&appid=other')
+
+    expect(new URL(fetchCalls[0]).searchParams.getAll('lang')).toEqual(['en'])
+    expect(new URL(fetchCalls[0]).searchParams.getAll('appid')).toHaveLength(1)
+  })
+
   test('sends the coordinates as lat/lon', async () => {
     fetchResponse = owmResponse()
 

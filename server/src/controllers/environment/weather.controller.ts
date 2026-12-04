@@ -86,7 +86,7 @@ const weatherRouter = new Elysia({ prefix: '/weather' })
       query: t.Object({
         lat: t.Numeric(),
         lng: t.Numeric(),
-        lang: t.Optional(t.String()),
+        lang: t.Optional(t.String({ maxLength: 10, description: 'Language for weather descriptions, e.g. `es` or `pt-BR`. Unsupported languages fall back to English.' })),
       }),
       detail: { tags: ['Weather'], summary: 'Current weather and air quality at a point' },
     },

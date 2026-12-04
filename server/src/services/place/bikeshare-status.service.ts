@@ -1,5 +1,6 @@
 import type { SourceReference, BikeshareStatus } from '../../types/place.types'
 import {
+  DEFAULT_BARRELMAN_TIMEOUT_MS,
   resolveBarrelmanConfig,
 } from '../integrations/barrelman/barrelman.service'
 import { logError, logger } from '../../lib/logger'
@@ -31,7 +32,10 @@ export async function fetchBikeshareStatus(
     if (config.apiKey) headers['Authorization'] = `Bearer ${config.apiKey}`
 
     logger.debug(`[Widget/Bikeshare] Fetching station ${params.systemId ?? ''}:${params.stationId ?? ''} from Barrelman`)
-    const response = await fetch(`${config.host}/gbfs/station?${queryParams}`, { headers })
+    const response = await fetch(`${config.host}/gbfs/station?${queryParams}`, {
+      headers,
+      signal: AbortSignal.timeout(DEFAULT_BARRELMAN_TIMEOUT_MS),
+    })
 
     if (!response.ok) {
       // 404 just means this dock isn't in any known GBFS feed — not an error.

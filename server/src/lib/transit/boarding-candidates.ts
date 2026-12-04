@@ -167,9 +167,15 @@ export function withPositions(candidates: BoardingCandidate[], vehicles: LiveVeh
   })
 }
 
-/** At most `max` of the leg's later stops: always the alighting stop, the rest spread evenly. */
+/** Stops before the alighting one always looked at, where a line that leaves the route early splits off. */
+const TAIL_STOPS = 3
+
+/** At most `max` of the leg's later stops: always the last few, the rest spread evenly from the first. */
 export function sampleStops<T>(stops: T[], max: number): T[] {
   if (stops.length <= max) return stops
-  const picked = Array.from({ length: max - 1 }, (_, i) => stops[Math.floor((i * (stops.length - 1)) / (max - 1))])
-  return [...picked, stops[stops.length - 1]]
+  const tail = Math.min(TAIL_STOPS + 1, max - 1)
+  const head = stops.slice(0, -tail)
+  const picks = max - tail
+  const picked = Array.from({ length: picks }, (_, i) => head[Math.floor((i * head.length) / picks)])
+  return [...picked, ...stops.slice(-tail)]
 }

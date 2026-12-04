@@ -5,6 +5,7 @@ import * as canvasesService from '../../services/library/canvases.service'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { archiveEndpoints } from './archive-endpoints'
 import { notFound } from './not-found'
+import { canvasSchema, canvasSummarySchema, jsonResponse } from './library.schemas'
 
 /**
  * Canvases — user-built maps made of stacked layers.
@@ -26,6 +27,7 @@ const canvasesRouter = new Elysia({ prefix: '/canvases' })
         'Takes the canvas off the map and out of the main list without deleting it. Archived ones still come back from the list endpoint, with `archivedAt` set.',
       notFound: 'errors.library.canvasNotFound',
       setArchived: canvasesService.setCanvasArchived,
+      response: canvasSummarySchema,
     }),
   )
 
@@ -35,7 +37,8 @@ const canvasesRouter = new Elysia({ prefix: '/canvases' })
       return await canvasesService.getCanvases(user.id)
     },
     {
-      detail: { tags: ['Library'], summary: 'Get all canvases' },
+      detail: { tags: ['Library'], summary: 'Get all canvases',
+        responses: { 200: jsonResponse(t.Array(canvasSchema), 'Every canvas the caller owns') } },
     },
   )
 
@@ -51,7 +54,8 @@ const canvasesRouter = new Elysia({ prefix: '/canvases' })
         ),
         isPublic: t.Optional(t.Boolean()),
       }),
-      detail: { tags: ['Library'], summary: 'Create a canvas' },
+      detail: { tags: ['Library'], summary: 'Create a canvas',
+        responses: { 200: jsonResponse(canvasSchema, 'The new canvas') } },
     },
   )
 
@@ -66,7 +70,8 @@ const canvasesRouter = new Elysia({ prefix: '/canvases' })
     },
     {
       params: t.Object({ id: t.String() }),
-      detail: { tags: ['Library'], summary: 'Get a canvas by ID' },
+      detail: { tags: ['Library'], summary: 'Get a canvas by ID',
+        responses: { 200: jsonResponse(canvasSchema, 'The canvas') } },
     },
   )
 
@@ -99,6 +104,7 @@ const canvasesRouter = new Elysia({ prefix: '/canvases' })
       detail: {
         tags: ['Library'],
         summary: 'Update a canvas',
+        responses: { 200: jsonResponse(canvasSummarySchema, 'The canvas without its body') },
         description:
           'Returns the canvas without its body: a canvas saves itself as it ' +
           'is edited, and the document it has just sent is the one thing the ' +
@@ -147,7 +153,8 @@ const canvasesRouter = new Elysia({ prefix: '/canvases' })
         metadataKeyVersion: t.Optional(t.Number()),
         bodyEncrypted: t.Optional(t.Union([t.String(), t.Null()])),
       }),
-      detail: { tags: ['Library'], summary: 'Change a canvas encryption scheme' },
+      detail: { tags: ['Library'], summary: 'Change a canvas encryption scheme',
+        responses: { 200: jsonResponse(canvasSchema, 'The canvas under its new scheme') } },
     },
   )
 

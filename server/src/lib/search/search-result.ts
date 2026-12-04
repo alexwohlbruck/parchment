@@ -1,4 +1,4 @@
-import { SearchResult, AutocompleteResult } from '../../types/search.types'
+import { SearchResult, AutocompleteResult, CategoryResult } from '../../types/search.types'
 import { Bookmark } from '../../types/library.types'
 import { Place } from '../../types/place.types'
 import { type BrandSummary } from '../../types/integration.types'
@@ -8,7 +8,7 @@ import { hasArrivalPoints } from '../place/arrival-points'
 /**
  * Convert a CategoryResult/preset to a SearchResult
  */
-export function convertPresetToSearchResult(preset: any): SearchResult {
+export function convertPresetToSearchResult(preset: CategoryResult): SearchResult {
   // Resolve preset icon (usually maki-prefixed) to icon name + pack, falling
   // back through the preset's own family rather than to a pin.
   const resolvedIcon = resolvePresetIcon(preset.id, preset.icon)

@@ -7,6 +7,7 @@ import { findPrivateCollectionIds } from '../../services/library/collections.ser
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import type { TranslateFn } from '../../lib/i18n/i18n.types'
 import { notFound } from './not-found'
+import { bookmarkSchema, bookmarkWithCollectionsSchema, jsonResponse } from './library.schemas'
 
 /**
  * Per-collection write guard. The bookmark controller touches one or more
@@ -106,6 +107,7 @@ const bookmarksRouter = new Elysia({ prefix: '/bookmarks' })
       detail: {
         tags: ['Library'],
         summary: 'Create a new bookmark',
+        responses: { 201: jsonResponse(bookmarkWithCollectionsSchema, 'The bookmark, with the collections it was filed in') },
       },
     },
   )
@@ -188,6 +190,7 @@ const bookmarksRouter = new Elysia({ prefix: '/bookmarks' })
       detail: {
         tags: ['Library'],
         summary: 'Update a bookmark',
+        responses: { 200: jsonResponse(bookmarkWithCollectionsSchema, 'The updated bookmark'), 204: { description: 'The bookmark was left in no collection and is not a frequent, so it was deleted' } },
       },
     },
   )
@@ -243,6 +246,7 @@ const bookmarksRouter = new Elysia({ prefix: '/bookmarks' })
       detail: {
         tags: ['Library'],
         summary: "Get all of the caller's bookmarks",
+        responses: { 200: jsonResponse(t.Array(bookmarkWithCollectionsSchema), 'Every bookmark the caller owns') },
       },
     },
   )
@@ -258,6 +262,7 @@ const bookmarksRouter = new Elysia({ prefix: '/bookmarks' })
       detail: {
         tags: ['Library'],
         summary: "Get the caller's frequent bookmarks",
+        responses: { 200: jsonResponse(t.Array(bookmarkSchema), 'Home, work, school and custom frequents') },
       },
     },
   )

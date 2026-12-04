@@ -5,6 +5,7 @@ import * as routesService from '../../services/library/routes.service'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { archiveEndpoints } from './archive-endpoints'
 import { notFound } from './not-found'
+import { jsonResponse, routeSchema } from './library.schemas'
 
 const routesRouter = new Elysia({ prefix: '/routes' })
   .use(i18nPlugin)
@@ -17,6 +18,7 @@ const routesRouter = new Elysia({ prefix: '/routes' })
         'Takes the route off the map and out of the main list without deleting it. Archived ones still come back from the list endpoint, with `archivedAt` set.',
       notFound: 'errors.library.routeNotFound',
       setArchived: routesService.setRouteArchived,
+      response: routeSchema,
     }),
   )
 
@@ -27,7 +29,8 @@ const routesRouter = new Elysia({ prefix: '/routes' })
       return await routesService.getRoutes(user.id)
     },
     {
-      detail: { tags: ['Library'], summary: 'Get all custom routes' },
+      detail: { tags: ['Library'], summary: 'Get all custom routes',
+        responses: { 200: jsonResponse(t.Array(routeSchema), 'Every route the caller owns') } },
     },
   )
 
@@ -53,7 +56,8 @@ const routesRouter = new Elysia({ prefix: '/routes' })
         ),
         isPublic: t.Optional(t.Boolean()),
       }),
-      detail: { tags: ['Library'], summary: 'Create a custom route' },
+      detail: { tags: ['Library'], summary: 'Create a custom route',
+        responses: { 200: jsonResponse(routeSchema, 'The new route') } },
     },
   )
 
@@ -68,7 +72,8 @@ const routesRouter = new Elysia({ prefix: '/routes' })
     },
     {
       params: t.Object({ id: t.String() }),
-      detail: { tags: ['Library'], summary: 'Get a custom route by ID' },
+      detail: { tags: ['Library'], summary: 'Get a custom route by ID',
+        responses: { 200: jsonResponse(routeSchema, 'The route') } },
     },
   )
 
@@ -106,7 +111,8 @@ const routesRouter = new Elysia({ prefix: '/routes' })
         bodyEncrypted: t.Optional(t.Nullable(t.String())),
         bodyNonce: t.Optional(t.Nullable(t.String())),
       }),
-      detail: { tags: ['Library'], summary: 'Update a custom route' },
+      detail: { tags: ['Library'], summary: 'Update a custom route',
+        responses: { 200: jsonResponse(routeSchema, 'The updated route') } },
     },
   )
 

@@ -67,5 +67,4 @@ exception) instead of silent wrong-plaintext.
 
 Implementation: `web/src/lib/identity/crypto-envelope.ts`
 
-Structural inspector for the server (version byte only, no decrypt):
-`server/src/lib/crypto-envelope.ts`
+The server stores envelopes as opaque strings and never inspects them.

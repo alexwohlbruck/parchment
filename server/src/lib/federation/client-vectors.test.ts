@@ -5,7 +5,6 @@ import { resolve } from 'node:path'
 import { buildClientSignableV2, type SignableEnvelopeV2 } from './canonical-message'
 import { buildSignableMessage, verifySignature } from './signature'
 import { derivePrfSalt } from '../auth/passkey-prf'
-import { validateV2EnvelopeShape } from '../crypto-envelope'
 import { base64ToBytes, bytesToBase64 } from '../encoding/base64'
 
 interface Vector {
@@ -64,16 +63,5 @@ describe('client identity vectors on the server', () => {
 
   test('derives the same passkey PRF salt', () => {
     expect(hex(derivePrfSalt())).toBe(one('prf-salt').expected.salt)
-  })
-
-  test('accepts every client v2 envelope as well formed', () => {
-    const envelopes = vectors.flatMap((v) =>
-      [v.expected.envelope, v.expected.encryptedData, v.expected.slot?.wrappedKm, v.expected.payload?.sealedSeed]
-        .filter((e): e is string => typeof e === 'string' && v.kind !== 'collection-share'),
-    )
-    expect(envelopes.length).toBeGreaterThan(10)
-    for (const envelope of envelopes) {
-      expect(validateV2EnvelopeShape(envelope)).toEqual({ valid: true })
-    }
   })
 })

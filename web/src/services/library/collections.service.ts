@@ -11,8 +11,11 @@ import type {
   CreateCollectionParams,
   Collection,
   DecryptedPoint,
+  PublicCollection,
+  PublicCollectionView,
 } from '@/types/library.types'
 import { api } from '@/lib/api'
+import { publicPlaceAsBookmark } from '@/lib/library/collection-points'
 import { AppRoute } from '@/router/app-route'
 import {
   collectionMetadataOf,
@@ -451,10 +454,10 @@ export const useCollectionsService = createSharedComposable(() => {
   /** A collection someone shared by link, or null once the link is gone. */
   async function fetchPublicCollection(
     token: string,
-  ): Promise<{ collection: Collection; places: Bookmark[] } | null> {
+  ): Promise<{ collection: PublicCollection; places: Bookmark[] } | null> {
     try {
-      const { data } = await api.get(`/public/collections/${token}`)
-      return { collection: data.collection, places: data.bookmarks }
+      const { data } = await api.get<PublicCollectionView>(`/public/collections/${token}`)
+      return { collection: data.collection, places: data.bookmarks.map(publicPlaceAsBookmark) }
     } catch {
       return null
     }

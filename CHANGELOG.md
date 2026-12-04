@@ -11,6 +11,7 @@
 * Changing your encryption keys can no longer overwrite saved places in a collection you don't own.
 * Navigation asks "Which train are you on?" or "Which bus are you on?" for planned trips, instead of "Which vehicle".
 * Trolleybus and monorail lines without a short name are labelled Bus and Train instead of Vehicle.
+* A collection shared by link no longer shows which of its places are your Home or Work.
 
 ## [0.28.4] - 2026-12-03
 

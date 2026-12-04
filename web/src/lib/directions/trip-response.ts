@@ -1,23 +1,23 @@
 // The planner's scored candidates as the trips the UI shows.
+import { shareableWaypointId } from './directions-url'
+import { canonicalMode } from './travel-mode'
+import type { TransitDetails, TransitRoute, TripCandidate, TripSegment } from '@server/types/trip.types'
+import type { Place } from '@/types/place.types'
 
-function normalizeMode(mode: string): string {
-  const map: Record<string, string> = {
-    biking: 'cycling',
-    walking: 'walking',
-    driving: 'driving',
-    transit: 'transit',
-  }
-  return map[mode] || mode
-}
+/** A segment end whose place may be the client's partial copy of a waypoint's place. */
+type SegmentEnd = Omit<TripSegment['end'], 'place'> & { place?: Partial<Place> | null }
 
 /**
  * Extract transit-specific fields from a segment's transitDetails.
  * Returns an object with lineName, lineColor, headsign, etc. —
  * or empty object if not a transit segment.
  */
-function extractTransitFields(seg: any) {
+function extractTransitFields(seg: TripSegment): Partial<ReturnType<typeof transitFields>> {
   const td = seg.details?.transitDetails
-  if (!td) return {}
+  return td ? transitFields(td) : {}
+}
+
+function transitFields(td: TransitDetails) {
   return {
     lineName: td.shortName || td.route?.shortName || td.route?.longName,
     lineColor: td.color || td.route?.color,
@@ -32,7 +32,7 @@ function extractTransitFields(seg: any) {
     tripShortName: td.trip?.shortName,
     // Interchangeable routes on shared track (e.g. the 4 and the 5). Present
     // (length > 1) on merged legs — render "4 or 5" and union the board.
-    routeOptions: (td.routeOptions ?? []).map((r: any) => ({
+    routeOptions: (td.routeOptions ?? []).map((r: TransitRoute) => ({
       id: r.id,
       shortName: r.shortName,
       color: r.color,
@@ -55,13 +55,15 @@ function extractTransitFields(seg: any) {
 /**
  * Map a single raw backend segment to the flattened UI format.
  */
-function mapSegment(seg: any, id: string, legIndex: number) {
+function mapSegment(seg: TripSegment, id: string, legIndex: number) {
+  const end: SegmentEnd = seg.end
   return {
     id,
     type: 'route',
     legIndex,
-    mode: normalizeMode(seg.mode),
+    mode: canonicalMode(seg.mode),
     vehicleType: seg.vehicle?.type || seg.mode,
+    vehicle: seg.vehicle ?? null,
     startTime: new Date(seg.startTime),
     endTime: new Date(seg.endTime),
     duration: seg.duration,
@@ -79,7 +81,7 @@ function mapSegment(seg: any, id: string, legIndex: number) {
     lanePlan: seg.lanePlan,
     hazards: seg.hazards ?? [],
     start: seg.start,
-    end: seg.end,
+    end,
     ownership: seg.ownership ?? 'personal',
     carryingVehicle: seg.carryingVehicle ?? false,
     rideshareDetails: seg.details?.rideshareDetails ?? null,
@@ -89,12 +91,18 @@ function mapSegment(seg: any, id: string, legIndex: number) {
   }
 }
 
-/** Map one scored backend candidate to the flattened UI trip; `placeIds` holds each waypoint's place, by index. */
-export function mapCandidate(candidate: any, idx: number, placeIds: (string | undefined)[] = []): any {
+/** One leg part as the trip UI reads it: the planner's segment with its transit details lifted to the top. */
+export type TripSegmentView = ReturnType<typeof mapSegment>
+
+/** A planned trip as the trip UI reads it. */
+export type TripView = ReturnType<typeof mapCandidate>
+
+/** Map one scored backend candidate to the flattened UI trip; `places` holds each waypoint's place, by index. */
+export function mapCandidate(candidate: TripCandidate, idx: number, places: WaypointPlace[] = []) {
   const stats = candidate.trip.tripStats
   return {
     id: `${candidate.trip.requestId || `trip-${Date.now()}`}-${idx}`,
-    mode: normalizeMode(candidate.trip.segments[0]?.mode || 'walking'),
+    mode: canonicalMode(candidate.trip.segments[0]?.mode || 'walking'),
     vehicleType: candidate.trip.segments[0]?.vehicle?.type || 'walking',
     summary: {
       totalDuration: stats.totalDuration,
@@ -103,7 +111,7 @@ export function mapCandidate(candidate: any, idx: number, placeIds: (string | un
       hasHighways: false,
       hasFerries: false,
     },
-    segments: withLegEndPlaces(flattenSegments(candidate.trip.segments), placeIds),
+    segments: withLegEndPlaces(flattenSegments(candidate.trip.segments), places),
     startTime: new Date(candidate.trip.earliestStartTime),
     endTime: new Date(candidate.trip.latestEndTime),
     isRecommended: candidate.rank === 1,
@@ -117,13 +125,15 @@ export function mapCandidate(candidate: any, idx: number, placeIds: (string | un
   }
 }
 
+type WaypointPlace = Partial<Place> | null | undefined
+
 /** Gives each leg's last segment the place of the waypoint it ends at, which the planner only knows by coordinates. */
-function withLegEndPlaces(segments: any[], placeIds: (string | undefined)[]): any[] {
+function withLegEndPlaces(segments: TripSegmentView[], places: WaypointPlace[]): TripSegmentView[] {
   return segments.map((seg, i) => {
-    const id = placeIds[seg.legIndex + 1]
+    const place = places[seg.legIndex + 1]
     const lastOfLeg = segments[i + 1]?.legIndex !== seg.legIndex
-    if (!id || !lastOfLeg || seg.end?.place) return seg
-    return { ...seg, end: { ...seg.end, place: { id } } }
+    if (!place || !shareableWaypointId(place) || !lastOfLeg || seg.end?.place) return seg
+    return { ...seg, end: { ...seg.end, place } }
   })
 }
 
@@ -131,11 +141,11 @@ function withLegEndPlaces(segments: any[], placeIds: (string | undefined)[]): an
  * Flatten multimodal segments into single array.
  * Transit segments get extra fields (lineName, lineColor, stops, etc.).
  */
-function flattenSegments(segments: any[]): any[] {
+function flattenSegments(segments: TripSegment[]): TripSegmentView[] {
   return segments.flatMap(segment => {
     if (segment.details?.multimodalSegments) {
       return segment.details.multimodalSegments.map(
-        (seg: any, i: number) =>
+        (seg, i) =>
           mapSegment(
             seg,
             `segment-${segment.segmentIndex}-${i}`,

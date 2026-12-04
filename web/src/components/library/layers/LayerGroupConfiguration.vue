@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, watch } from 'vue'
 import { useForm } from 'vee-validate'
 import { toTypedSchema } from '@vee-validate/zod'
 import * as z from 'zod'
 import { useI18n } from 'vue-i18n'
-import { useLayersStore } from '@/stores/layers.store'
-import { type LayerGroup } from '@/types/map.types'
+import { useLayersStore } from '@/stores/layers/layers.store'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { IconPicker } from '@/components/ui/icon-picker'
@@ -14,11 +13,9 @@ import {
   FormControl,
   FormField,
   FormItem,
-  FormLabel,
   FormMessage,
 } from '@/components/ui/form'
-import { type ThemeColor } from '@/lib/utils'
-import { FolderIcon } from 'lucide-vue-next'
+import { type ThemeColor } from '@/lib/color/theme-color'
 
 const { t } = useI18n()
 const layersStore = useLayersStore()

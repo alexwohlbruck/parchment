@@ -49,6 +49,7 @@ export interface RouteWaypoint {
   // Routing hints
   heading?: number // preferred direction (0-360)
   radius?: number // search radius in meters
+  street?: string // snap onto this street when one is near
 }
 
 export interface VehicleConfig {
@@ -77,7 +78,6 @@ export interface RoutingPreferences {
   alternatives?: boolean
   maxAlternatives?: number
 
-  // ── Range preferences (0-1 float, 5 stops: 0, 0.25, 0.5, 0.75, 1.0) ──
   // Higher values = more willingness to use that feature
   highways?: number       // driving: 0=avoid highways, 1=prefer highways
   tolls?: number          // driving: 0=avoid tolls, 1=don't care
@@ -87,30 +87,24 @@ export interface RoutingPreferences {
   litPaths?: number       // walking: 0=don't care, 1=strongly prefer lit
   safetyVsSpeed?: number  // cycling: 0=safest (prefer paths), 1=fastest (prefer roads)
 
-  // ── Boolean preferences ──
   shortest?: boolean
   preferHOV?: boolean
   wheelchairAccessible?: boolean
 
-  // ── Numeric/enum preferences ──
   cyclingSpeed?: number   // kph (5-60)
   walkingSpeed?: number   // kph (0.5-10)
   bicycleType?: string    // Road, City, Mountain
 
-  // ── Transit ──
   maxWalkDistance?: number  // meters
   maxTransfers?: number
 
-  // ── Legacy boolean fields (deprecated — kept for backward compat) ──
   avoidTolls?: boolean
   avoidHighways?: boolean
   avoidFerries?: boolean
   avoidUnpaved?: boolean
 
-  // ── Advanced: raw custom_model JSON override ──
   customModelOverride?: string  // JSON string — if set, replaces auto-generated custom_model
 
-  // ── Provider-specific escape hatch ──
   providerOptions?: Record<string, any>
 }
 
@@ -126,7 +120,7 @@ export interface RouteRequest {
   geometryFormat?: 'geojson' | 'polyline'
 
   // Localization (for turn-by-turn instructions)
-  language?: import('../lib/i18n').Language
+  language?: import('../lib/i18n/languages').Language
 
   // Timing
   departureTime?: Date
@@ -247,6 +241,8 @@ export interface RouteEdgeSegment {
   maxSlope?: number         // signed decimal percent
   averageSpeed?: number     // km/h — actual routing speed used
   bikePriority?: number     // 0–1 — GraphHopper's bike-friendliness (higher = safer/friendlier)
+  bikeSuitability?: number  // 0–100 — Barrelman's comfort score for the way, as on the bike suitability layer
+  bikeFacility?: string     // Barrelman's bike facility for the way: path | track | cyclestreet | buffered_lane | lane | shared_path | busway | advisory | shoulder | sharrow | none
   crossing?: string         // GH Crossing EV: MISSING | TRAFFIC_SIGNALS | MARKED | UNMARKED | UNCONTROLLED | RAILWAY | RAILWAY_BARRIER
   osmWayId?: number         // the OSM way the edge belongs to
   country?: string          // ISO 3166-1 alpha-3
@@ -257,6 +253,7 @@ export interface RouteEdgeSegment {
   state?: string            // the state or province the edge is in
   inPark?: boolean          // on foot, inside a park
   parkName?: string
+  plaza?: boolean           // across a plaza or other pedestrian area, on a path the router draws through it
   crossingIsland?: boolean  // a crosswalk with a refuge island partway across
   buttonOperated?: boolean  // a signalled crosswalk that waits for its push button
   crossingDiagonal?: boolean // a crosswalk cutting diagonally across a junction, for an all-way walk phase
@@ -470,46 +467,6 @@ export interface MatrixResponse {
   processingTime: number
 }
 
-// Navigation types
-export interface NavigationState {
-  trip: Trip
-  activeRoute: Route
-
-  currentPosition: Coordinate
-  currentHeading?: number
-
-  currentLegIndex: number
-  currentInstructionIndex: number
-  distanceToNextInstruction: number
-  timeToDestination: number
-
-  isOnRoute: boolean
-  isRerouting: boolean
-  hasArrived: boolean
-}
-
-// Provider adapter interface
-export interface RoutingAdapter {
-  readonly providerId: string
-  readonly supportedModes: TravelMode[]
-
-  calculateRoute(request: RouteRequest): Promise<UnifiedRoute>
-  calculateMatrix?(request: MatrixRequest): Promise<MatrixResponse>
-
-  isHealthy(): Promise<boolean>
-}
-
-export interface RoutingCapabilities {
-  supportsAlternatives: boolean
-  supportsTraffic: boolean
-  supportsInstructions: boolean
-  supportsMatrix: boolean
-  supportsTransit: boolean
-
-  maxWaypoints: number
-  maxMatrixSize: number
-}
-
 // Timeline and Trip Planning Types
 export interface TimelineSegment extends StationGuidance {
   id: string
@@ -618,25 +575,6 @@ export interface TripsRequest {
   requestId?: string
 }
 
-export interface SingleTripRequest {
-  waypoints: RouteWaypoint[]
-  mode: TravelMode
-  vehicleType?: 'car' | 'bike' | 'scooter' | 'motorcycle' | 'truck' | 'walking'
-
-  // User vehicles
-  userVehicles?: VehicleConfig[]
-
-  // Timing preferences
-  departureTime?: Date
-  arrivalTime?: Date
-
-  // Routing preferences
-  preferences?: RoutingPreferences
-
-  // Request metadata
-  requestId?: string
-}
-
 export interface TripsResponse {
   request: TripsRequest
   trips: TripOption[]
@@ -645,7 +583,6 @@ export interface TripsResponse {
   earliestStart: Date
   latestEnd: Date
 
-  // Metadata
   metadata: {
     providers: string[]
     processingTime: number
@@ -659,16 +596,6 @@ export interface TripsResponse {
     provider: string
     message: string
   }>
-}
-
-// Vehicle mode mapping for routing profiles
-export const VEHICLE_MODE_MAP: Record<string, TravelMode> = {
-  car: TravelMode.DRIVING,
-  motorcycle: TravelMode.MOTORCYCLE,
-  truck: TravelMode.TRUCK,
-  bike: TravelMode.CYCLING,
-  scooter: TravelMode.CYCLING, // Use cycling profile for scooters
-  walking: TravelMode.WALKING,
 }
 
 export interface StationEntrance {

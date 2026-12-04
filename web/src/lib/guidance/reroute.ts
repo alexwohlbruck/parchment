@@ -1,6 +1,6 @@
 import type { LngLat } from '@/types/map.types'
-import { projectLatLng } from '@/lib/map/movement-interpolation'
 import type { NavSegmentInput } from './nav-route'
+import { projectLatLng } from '@/lib/geo/geodesy'
 
 /** Start the new route where the traveller will be, so it doesn't open behind them. */
 export const REROUTE_LEAD_SECONDS = 8
@@ -14,6 +14,15 @@ export function rerouteOrigin(position: LngLat, heading: number | null, speed: n
 function withoutLanes<T extends NavSegmentInput>(segment: T): T {
   const { laneGeometry: _geometry, lanePlan: _plan, ...rest } = segment
   return rest as T
+}
+
+/** Where a replan from a moving puck starts, and how it is moving. */
+export function puckOrigin(puck: { position: LngLat; bearing: number; speed: number }) {
+  return {
+    position: rerouteOrigin(puck.position, puck.bearing, puck.speed),
+    heading: puck.bearing,
+    speed: puck.speed,
+  }
 }
 
 /** The leg after a reroute: the fresh segment, then whatever followed the one replaced. */
@@ -49,4 +58,24 @@ export function splitAtStop<T extends NavSegmentInput & { end?: { label?: string
     leg: [{ ...withoutLanes(current), ...toStop, end: { label: stop.label, location: stop.location } }],
     continuation: [{ ...withoutLanes(current), ...fromStop }, ...segments.slice(index + 1)],
   }
+}
+
+/** The ride at `index` now ends at `lot`, and a walk takes over to where the leg was headed. */
+export function parkAndWalk<T extends NavSegmentInput & { legIndex?: number; end?: { label?: string; location?: LngLat } }>(
+  segments: T[],
+  index: number,
+  toLot: Partial<T>,
+  walk: Partial<T>,
+  lot: AddedStop,
+): T[] {
+  const ride = segments[index]
+  if (!ride) return segments
+  const next = segments[index + 1]
+  const walksOn = next?.mode === 'walking'
+  const base = walksOn ? withoutLanes(next) : ({ legIndex: ride.legIndex, end: ride.end } as T)
+  return [
+    { ...withoutLanes(ride), ...toLot, end: { label: lot.label, location: lot.location } },
+    { ...base, ...walk, mode: 'walking' },
+    ...segments.slice(index + (walksOn ? 2 : 1)),
+  ]
 }

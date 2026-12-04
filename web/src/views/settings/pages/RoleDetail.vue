@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import type { ResponseError } from '@/lib/network-errors'
 import { h, ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { ColumnDef } from '@tanstack/vue-table'
-import { AppRoute } from '@/router'
-import { useUserService } from '@/services/user.service'
+import { AppRoute } from '@/router/app-route'
+import { useUserService } from '@/services/auth/user.service'
 import { useAppService } from '@/services/app.service'
-import { useAuthService } from '@/services/auth.service'
+import { useAuthService } from '@/services/auth/auth.service'
 import { PermissionId, type Permission } from '@/types/auth.types'
 
 import { H3, H5, Caption } from '@/components/ui/typography'
@@ -15,7 +16,7 @@ import Badge from '@/components/ui/badge/Badge.vue'
 import { Checkbox } from '@/components/ui/checkbox'
 import Avatar from '@/components/ui/avatar/Avatar.vue'
 import AvatarImage from '@/components/ui/avatar/AvatarImage.vue'
-import DataTable from '@/components/table/DataTable.vue'
+import DataTable from '@/components/ui/data-table/DataTable.vue'
 import {
   ChevronLeftIcon,
   PencilIcon,
@@ -85,7 +86,7 @@ async function deleteRole() {
   const userCount = role.value.users?.length ?? 0
 
   const confirmed = await appService.componentDialog({
-    component: (await import('@/components/admin/DeleteConfirmForm.vue')).default,
+    component: (await import('@/components/dialogs/TypeToConfirmForm.vue')).default,
     props: {
       confirmValue: roleId,
       warning: 'This action cannot be undone.',
@@ -104,7 +105,8 @@ async function deleteRole() {
     await userService.deleteRole(roleId)
     appService.toast.success('Role deleted')
     router.push({ name: AppRoute.ROLES })
-  } catch (err: any) {
+  } catch (caught) {
+    const err = caught as ResponseError
     appService.toast.error(err?.response?.data?.message ?? 'Failed to delete role', { cause: err })
   }
 }
@@ -133,7 +135,8 @@ async function editRole() {
     await userService.updateRole(roleId, result)
     role.value = await userService.getRole(roleId)
     appService.toast.success('Role updated')
-  } catch (err: any) {
+  } catch (caught) {
+    const err = caught as ResponseError
     appService.toast.error(err?.response?.data?.message ?? 'Failed to update role', { cause: err })
   }
 }

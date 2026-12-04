@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
-import { useRouteDetailStore } from '@/stores/route-detail.store'
+import { useRouteDetailStore } from '@/stores/transit/transit-route.store'
 import { useRouteIsolationService } from './route-isolation.service'
 
 const portolan = vi.hoisted(() => ({
@@ -21,7 +21,7 @@ const portolan = vi.hoisted(() => ({
 vi.mock('@/services/layers/features/portolan/portolan-transit.service', () => ({
   usePortolanTransitService: () => portolan,
 }))
-vi.mock('@/services/layers/features/transit-network-dim', () => ({
+vi.mock('@/lib/transit/network-dim', () => ({
   fadeTransitNetwork: vi.fn(),
   networkDimOpacity: () => 0.3,
 }))

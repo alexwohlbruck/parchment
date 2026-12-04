@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { buildNavRoute, pointAt, stepIndexAt, type NavSegmentInput } from './nav-route'
 import { MISSED_GRACE_MS, minutesUntil, rideStops, secondsToStop, walksToStop, stageEvent, timetabledRemaining, transitStage, withBoardingStep, type TransitSegmentInput } from './transit-progress'
-import { polyline } from './test-routes'
+import { polyline } from '@/test/fixtures/guidance/nav-routes'
 import type { PuckState } from './guidance-engine'
 
 const walk = polyline([[0, 300]])

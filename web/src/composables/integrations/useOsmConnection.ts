@@ -1,6 +1,7 @@
+import type { ResponseError } from '@/lib/network-errors'
 import { onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useIntegrationService } from '@/services/integration.service'
+import { useIntegrationService } from '@/services/integrations/integrations.service'
 import { toast } from '@/lib/toast'
 import { api } from '@/lib/api'
 
@@ -68,11 +69,12 @@ export function useOsmConnection() {
           return
         }
 
-        delete (window as any).__osmDevCallback
+        delete window.__osmDevCallback
         toast.success(t('settings.integrations.osm.connected'))
         await integrationService.fetchConfiguredIntegrations()
         await integrationService.fetchAvailableIntegrations()
-      } catch (error: any) {
+      } catch (caught) {
+        const error = caught as ResponseError
         toast.error(
           error.response?.data?.message ||
             error.message ||
@@ -81,7 +83,7 @@ export function useOsmConnection() {
       }
     }
 
-    ;(window as any).__osmDevCallback = finish
+    window.__osmDevCallback = finish
 
     console.log(
       '%cConnecting an OpenStreetMap account',

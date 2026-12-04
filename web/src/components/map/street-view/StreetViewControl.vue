@@ -3,12 +3,11 @@ import { computed } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useMapService } from '@/services/map/map.service'
 import { LayerType, ControlVisibility } from '@/types/map.types'
-import { Card } from '@/components/ui/card'
 import { Toggle } from '@/components/ui/toggle'
 import { PersonStandingIcon } from 'lucide-vue-next'
-import { useLayersStore } from '@/stores/layers.store'
+import { useLayersStore } from '@/stores/layers/layers.store'
 import { useStreetViewLayersService } from '@/services/layers/features/street-view-layers.service'
-import { useMapStore } from '@/stores/map.store'
+import { useMapStore } from '@/stores/map/map.store'
 
 const mapService = useMapService()
 const mapStore = useMapStore()

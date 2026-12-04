@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, ref, useSlots, type Component } from 'vue'
 import ParchmentTile from './ParchmentTile.vue'
-import { stepIndexKey } from './types'
+import { stepIndexKey } from './context'
 
 const props = defineProps<{
   title: string

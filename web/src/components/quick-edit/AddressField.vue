@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { SearchIcon, MapPinIcon, PencilIcon } from 'lucide-vue-next'
-import { forwardGeocode, reverseGeocode } from '@/services/geocoding.service'
+import { forwardGeocode, reverseGeocode } from '@/services/search/geocoding.service'
 import { addressToTags, formatAddressLine } from '@/lib/quick-edit/address-tags'
 import type { Place } from '@/types/place.types'
 

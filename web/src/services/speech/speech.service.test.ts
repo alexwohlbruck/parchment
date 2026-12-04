@@ -63,7 +63,6 @@ describe('speech audio activation', () => {
   })
 })
 
-
 it('resumes an interrupted audio context before the next announcement', async () => {
   service!.unlockSpeech()
   activate()

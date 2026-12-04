@@ -15,7 +15,7 @@ import { createDbMock } from '../../test/db-mock'
 
 const dbMock = createDbMock()
 mock.module('../../db', () => ({ db: dbMock.db }))
-mock.module('../../util', () => ({ generateId: () => 'new-point-id' }))
+mock.module('../../lib/id', () => ({ generateId: () => 'new-point-id' }))
 
 const emitCollection = mock(async (..._args: unknown[]) => undefined)
 mock.module('../realtime/emit', () => ({
@@ -24,11 +24,9 @@ mock.module('../realtime/emit', () => ({
 
 const {
   getEncryptedPointsInCollection,
-  getEncryptedPointById,
   createEncryptedPoint,
   updateEncryptedPoint,
   deleteEncryptedPoint,
-  deleteAllEncryptedPointsInCollection,
 } = await import('./encrypted-points.service')
 
 const e2eeCollection = { id: 'col-1', userId: 'user-1', scheme: 'user-e2ee' }
@@ -66,20 +64,6 @@ describe('getEncryptedPointsInCollection', () => {
     expect(await getEncryptedPointsInCollection('col-1', 'user-1')).toEqual([])
     // The point query is never issued.
     expect(dbMock.selectCount).toBe(1)
-  })
-})
-
-describe('getEncryptedPointById', () => {
-  test('returns the point', async () => {
-    dbMock.queueSelect([point])
-
-    expect((await getEncryptedPointById('pt-1', 'user-1'))!.id).toBe('pt-1')
-  })
-
-  test('returns null when it is not the caller’s', async () => {
-    dbMock.queueSelect([])
-
-    expect(await getEncryptedPointById('pt-1', 'other')).toBeNull()
   })
 })
 
@@ -151,7 +135,7 @@ describe('updateEncryptedPoint', () => {
   test('writes the new envelope and stamps updatedAt', async () => {
     dbMock.setReturningRows([point])
 
-    await updateEncryptedPoint('pt-1', 'user-1', 'new-cipher', 'new-nonce')
+    await updateEncryptedPoint('pt-1', 'col-1', 'user-1', 'new-cipher', 'new-nonce')
 
     expect(dbMock.updated[0]).toMatchObject({
       encryptedData: 'new-cipher',
@@ -164,14 +148,14 @@ describe('updateEncryptedPoint', () => {
     dbMock.setReturningRows([])
 
     expect(
-      await updateEncryptedPoint('pt-1', 'other', 'c', 'n'),
+      await updateEncryptedPoint('pt-1', 'col-1', 'other', 'c', 'n'),
     ).toBeNull()
   })
 
   test('broadcasts on success', async () => {
     dbMock.setReturningRows([point])
 
-    await updateEncryptedPoint('pt-1', 'user-1', 'c', 'n')
+    await updateEncryptedPoint('pt-1', 'col-1', 'user-1', 'c', 'n')
 
     expect(emitCollection).toHaveBeenCalledWith(
       'encrypted-point:updated',
@@ -183,7 +167,7 @@ describe('updateEncryptedPoint', () => {
   test('does not broadcast when nothing matched', async () => {
     dbMock.setReturningRows([])
 
-    await updateEncryptedPoint('pt-1', 'other', 'c', 'n')
+    await updateEncryptedPoint('pt-1', 'col-1', 'other', 'c', 'n')
 
     expect(emitCollection).not.toHaveBeenCalled()
   })
@@ -193,7 +177,7 @@ describe('deleteEncryptedPoint', () => {
   test('reports true and broadcasts the removal', async () => {
     dbMock.setReturningRows([point])
 
-    expect(await deleteEncryptedPoint('pt-1', 'user-1')).toBe(true)
+    expect(await deleteEncryptedPoint('pt-1', 'col-1', 'user-1')).toBe(true)
     expect(emitCollection).toHaveBeenCalledWith(
       'encrypted-point:deleted',
       { id: 'pt-1', collectionId: 'col-1' },
@@ -204,7 +188,7 @@ describe('deleteEncryptedPoint', () => {
   test('broadcasts only ids, never the ciphertext', async () => {
     dbMock.setReturningRows([point])
 
-    await deleteEncryptedPoint('pt-1', 'user-1')
+    await deleteEncryptedPoint('pt-1', 'col-1', 'user-1')
 
     const payload = emitCollection.mock.calls[0][1] as any
     expect(Object.keys(payload).sort()).toEqual(['collectionId', 'id'])
@@ -213,25 +197,7 @@ describe('deleteEncryptedPoint', () => {
   test('reports false and stays quiet when nothing matched', async () => {
     dbMock.setReturningRows([])
 
-    expect(await deleteEncryptedPoint('pt-1', 'other')).toBe(false)
+    expect(await deleteEncryptedPoint('pt-1', 'col-1', 'other')).toBe(false)
     expect(emitCollection).not.toHaveBeenCalled()
-  })
-})
-
-describe('deleteAllEncryptedPointsInCollection', () => {
-  test('returns the number of rows removed', async () => {
-    dbMock.setReturningRows([point, { ...point, id: 'pt-2' }])
-
-    expect(
-      await deleteAllEncryptedPointsInCollection('col-1', 'user-1'),
-    ).toBe(2)
-  })
-
-  test('returns zero when nothing matched', async () => {
-    dbMock.setReturningRows([])
-
-    expect(
-      await deleteAllEncryptedPointsInCollection('col-1', 'other'),
-    ).toBe(0)
   })
 })

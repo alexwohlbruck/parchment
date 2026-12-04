@@ -1,6 +1,6 @@
 process.env.TZ = 'UTC'
 
-import { getObservabilityConfig } from './services/observability.config'
+import { getObservabilityConfig } from './services/integrations/observability.service'
 import { initOtel, flushOtel } from './lib/otel'
 import { Elysia } from 'elysia'
 import { swagger } from '@elysiajs/swagger'
@@ -16,6 +16,7 @@ import {
   place as placeController,
   proxy as proxyController,
   transit as transitController,
+  offline as offlineController,
   gbfs as gbfsController,
   isochrone as isochroneController,
   library as libraryController,
@@ -41,19 +42,30 @@ import {
   data as dataController,
   subscription as subscriptionController,
   avatar as avatarController,
+  files as filesController,
   vehicles as vehiclesController,
   feedback as feedbackController,
   speech as speechController,
+  ask as askController,
+  mcp as mcpController,
+  accessTokens as accessTokensController,
+  oauth as oauthController,
 } from './controllers'
-import { initializeIntegrations } from './services/integration.service'
-import { clearProductCache } from './services/subscription.service'
+import { initializeIntegrations } from './services/integrations/integrations.service'
+import { migrateLegacyAvatars } from './services/user/avatar.service'
+import { startLocationRetentionSweep } from './services/location/location-sweep.service'
+import { clearProductCache } from './services/billing/polar.service'
 import { bootstrapRealtime } from './services/realtime/bootstrap'
+import { startSessionWatchdog } from './services/realtime/session-watchdog.service'
+import { startListingSweeper } from './services/web-place/web-place-listings.service'
+import { startDeviceTransferSweep } from './services/identity/device-transfer.service'
+import { apiRateLimit } from './middleware/rate-limit.middleware'
 import { syncPermissionsAndRoles } from './seed/sync-permissions'
-import { i18nPlugin } from './lib/i18n/plugin'
+import { i18nPlugin } from './middleware/i18n.middleware'
 import { translatorFor } from './lib/i18n/translate'
-import { initializeOsmPresets } from './lib/osm-presets'
-import { getServerIdentity } from './lib/server-identity'
-import { assertIntegrationKeyConfigured } from './lib/integration-encryption'
+import { initializeOsmPresets } from './lib/osm/osm-presets'
+import { getServerIdentity } from './lib/federation/server-identity'
+import { assertIntegrationKeyConfigured } from './services/integrations/core/integration-encryption'
 
 async function main() {
   // Fail loud at boot if crypto env vars are missing or invalid — an
@@ -91,6 +103,7 @@ async function main() {
 
   app.use(loggerMiddleware)
   app.use(cors(corsConfig))
+  app.use(apiRateLimit)
   app.use(swagger(swaggerConfig))
   app.use(i18nPlugin)
 
@@ -101,6 +114,7 @@ async function main() {
   app.use(placeController)
   app.use(proxyController)
   app.use(transitController)
+  app.use(offlineController)
   app.use(gbfsController)
   app.use(isochroneController)
   app.use(libraryController)
@@ -126,9 +140,14 @@ async function main() {
   app.use(dataController)
   app.use(subscriptionController)
   app.use(avatarController)
+  app.use(filesController)
   app.use(vehiclesController)
   app.use(feedbackController)
   app.use(speechController)
+  app.use(askController)
+  app.use(mcpController)
+  app.use(accessTokensController)
+  app.use(oauthController)
 
   // Wire realtime subscribers (local WS fanout, and — in Phase 4 —
   // federation forwarding). Must run before the first write path emits.
@@ -166,14 +185,19 @@ async function main() {
     'Server started',
   )
 
+  startLocationRetentionSweep()
+  startSessionWatchdog()
+  startListingSweeper()
+  startDeviceTransferSweep()
+
   try {
-    logger.debug('i18n configured')
     clearProductCache()
     await syncPermissionsAndRoles()
     logger.info('Permissions and roles synced')
     initializeOsmPresets()
     await initializeIntegrations()
     logger.info('Integrations initialized')
+    await migrateLegacyAvatars()
   } catch (error) {
     logError('Failed to initialize services', error)
   }

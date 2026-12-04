@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { buildNavRoute } from './nav-route'
 import { bridgeSpans, deckProfile, liftAt, liftPixels } from './deck-lift'
-import { polyline } from './test-routes'
+import { polyline } from '@/test/fixtures/guidance/nav-routes'
 
 const route = buildNavRoute([{ mode: 'driving', geometry: polyline([[0, 200]]) }])
 const start = route.points[0].lat

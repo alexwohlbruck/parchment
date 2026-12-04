@@ -8,25 +8,28 @@ import {
   h,
   type Component,
 } from 'vue'
-import { useRouter, type RouteLocationRaw } from 'vue-router'
+import { useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
 import { useAppService } from '@/services/app.service'
 import { useMapService } from '@/services/map/map.service'
-import { useDirectionsService } from '@/services/directions.service'
-import { useGeocodingService } from '@/services/geocoding.service'
+import { useDirectionsService } from '@/services/directions/directions.service'
+import { useGeocodingService } from '@/services/search/geocoding.service'
 import { loadWhatFreeWords } from '@server/lib/whatfreewords'
 import { mapEventBus } from '@/lib/event-bus'
-import { LngLat } from '@/types/map.types'
-import { useDirectionsStore } from '@/stores/directions.store'
-import { useMapStore } from '@/stores/map.store'
-import { useMapToolsStore } from '@/stores/map-tools.store'
-import { useIsochroneStore } from '@/stores/isochrone.store'
+import { LngLat, type MapEvents } from '@/types/map.types'
+import { useDirectionsStore } from '@/stores/directions/directions.store'
+import { useMapStore } from '@/stores/map/map.store'
+import { useMapToolsStore } from '@/stores/map/map-tools.store'
+import { useIsochroneStore } from '@/stores/directions/isochrone.store'
 import { useVehiclesStore } from '@/stores/vehicles.store'
+import { useAskStore } from '@/stores/ask.store'
+import { useAskService } from '@/services/ask/ask.service'
+import { isAskOffered } from '@/lib/ask/ask-access'
 import { VEHICLE_TYPE_LABELS } from '@/lib/transit/vehicle-mode-mapping'
-import type { VehicleType } from '@/types/multimodal.types'
+import type { VehicleType } from '@/types/trip.types'
 import { encode } from 'pluscodes'
-import type { MenuItemDefinition } from '@/components/responsive/ResponsiveDropdown.vue'
+import type { MenuItemDefinition } from '@/components/responsive/menu.types'
 import BrandIcon from '@/components/ui/brand-icon/BrandIcon.vue'
 import { useExternalLink } from '@/composables/useExternalLink'
 import {
@@ -34,7 +37,7 @@ import {
   mapEditorUrl,
   type ExternalMapService,
   type MapEditor,
-} from '@/lib/map/external-map-links'
+} from '@/lib/map/interaction/external-map-links'
 import { nextMeasurePoints } from '@/lib/measure/measure-click'
 import { siOpenstreetmap, siGooglemaps, siApple } from 'simple-icons/icons'
 import {
@@ -53,6 +56,7 @@ import {
   RadarIcon,
   CrosshairIcon,
   CarFrontIcon,
+  MessageCircleQuestionIcon,
 } from 'lucide-vue-next'
 import ResponsiveDropdown from '@/components/responsive/ResponsiveDropdown.vue'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -60,17 +64,10 @@ import PlaceCategoryIcon from '@/components/place/card/PlaceCategoryIcon.vue'
 import { getPlaceRouteFromExternalIds } from '@/lib/place/place-route'
 import { formatAddress } from '@/lib/place/place-details'
 import type { Place } from '@/types/place.types'
-import {
-  findSegmentToInsert,
-  distancePx,
-  shouldCloseLoop,
-  INSERT_THRESHOLD_PX,
-  CLOSE_LOOP_THRESHOLD_PX,
-  VERTEX_NEAR_PX,
-} from '@/lib/measure/measure'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 
 const router = useRouter()
+const route = useRoute()
 const appService = useAppService()
 const directionsService = useDirectionsService()
 const directionsStore = useDirectionsStore()
@@ -78,6 +75,8 @@ const mapStore = useMapStore()
 const mapToolsStore = useMapToolsStore()
 const isochroneStore = useIsochroneStore()
 const vehiclesStore = useVehiclesStore()
+const askStore = useAskStore()
+const askService = useAskService()
 const { t } = useI18n()
 const { openExternalLink } = useExternalLink()
 
@@ -110,18 +109,28 @@ const geocodedPlaceIcon = computed<Component>(() => {
   return () => h(PlaceCategoryIcon, { place })
 })
 
+function openContextMenu(e: MapEvents['contextmenu']) {
+  if (route.meta.immersive) return
+  contextMenuPosition.value = { x: e.point.x + 52, y: e.point.y - 4 } // TODO: Fix offset (something to do with viewport width, sidebar)
+  clickedLngLat.value = e.lngLat
+  clickedPoint.value = e.point
+  showContextMenu.value = true
+}
+
 onMounted(() => {
-  mapEventBus.on('contextmenu', e => {
-    contextMenuPosition.value = { x: e.point.x + 52, y: e.point.y - 4 } // TODO: Fix offset (something to do with viewport width, sidebar)
-    clickedLngLat.value = e.lngLat
-    clickedPoint.value = e.point
-    showContextMenu.value = true
-  })
+  mapEventBus.on('contextmenu', openContextMenu)
 })
 
 onUnmounted(() => {
-  mapEventBus.off('contextmenu')
+  mapEventBus.off('contextmenu', openContextMenu)
 })
+
+watch(
+  () => route.meta.immersive,
+  immersive => {
+    if (immersive) showContextMenu.value = false
+  },
+)
 
 function copyCoordinates(lngLat: LngLat) {
   const coordString = `${lngLat.lat}, ${lngLat.lng}`
@@ -202,6 +211,19 @@ function openPlaceAtLocation() {
   }
 }
 
+function askAboutPoint() {
+  const lngLat = clickedLngLat.value
+  if (!lngLat) return
+  const osm = geocodedPlace.value?.externalIds?.osm
+  const name = geocodedPlaceName.value || geocodedAddress.value || undefined
+  router.push({
+    name: AppRoute.ASK,
+    query: osm
+      ? { place: `osm/${osm}`, name }
+      : { lat: lngLat.lat.toString(), lng: lngLat.lng.toString(), name },
+  })
+}
+
 function openCoordinateDetail() {
   if (!clickedLngLat.value) return
   router.push({
@@ -213,14 +235,19 @@ function openCoordinateDetail() {
   })
 }
 
+function clearGeocodedPlace() {
+  geocodedPlaceName.value = null
+  geocodedAddress.value = null
+  geocodedRoute.value = null
+  geocodedPlace.value = null
+}
+
 // Reverse geocode when context menu opens
 watch([showContextMenu, clickedLngLat], async ([isOpen, lngLat]) => {
   if (isOpen && lngLat) {
     void loadWhat3words(lngLat)
-    geocodedPlaceName.value = null
-    geocodedAddress.value = null
-    geocodedRoute.value = null
-    geocodedPlace.value = null
+    askService.loadAccess().catch(() => null)
+    clearGeocodedPlace()
     isGeocoding.value = true
 
     try {
@@ -254,10 +281,7 @@ watch([showContextMenu, clickedLngLat], async ([isOpen, lngLat]) => {
     }
   } else {
     what3words.value = null
-    geocodedPlaceName.value = null
-    geocodedAddress.value = null
-    geocodedRoute.value = null
-    geocodedPlace.value = null
+    clearGeocodedPlace()
     isGeocoding.value = false
   }
 })
@@ -385,6 +409,16 @@ const menuItems = computed<MenuItemDefinition[]>(() => {
       label: t('directions.addStop'),
       icon: PlusIcon,
       onSelect: fillWaypoint,
+    })
+  }
+
+  if (isAskOffered(askStore.access)) {
+    items.push({
+      type: 'item',
+      id: 'ask',
+      label: t('ask.aboutPoint'),
+      icon: MessageCircleQuestionIcon,
+      onSelect: askAboutPoint,
     })
   }
 

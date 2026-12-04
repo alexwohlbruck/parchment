@@ -16,15 +16,15 @@
  * needs none of that; it needs to be on the glass, now.
  *
  * This paints a scene and nothing else. Geometry comes from
- * `canvas-annotations`, so the shape you drag out is built by the same code
+ * `annotation-features`, so the shape you drag out is built by the same code
  * that will store it, and who is drawing — a tool, or a drag on a handle —
  * is the caller's business.
  */
 
 import { onScopeDispose, watch, type ComputedRef } from 'vue'
 import type { Feature, Position } from 'geojson'
-import { useMapStore } from '@/stores/map.store'
-import { mercatorLerp } from '@/lib/canvas/canvas-annotations'
+import { useMapStore } from '@/stores/map/map.store'
+import { mercatorLerp } from '@/lib/canvas/annotation-geometry'
 
 /** Matches the committed styling in `useCanvasRendering`, so nothing jumps on commit. */
 const FILL_OPACITY = 0.18

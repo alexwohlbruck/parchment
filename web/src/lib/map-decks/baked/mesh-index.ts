@@ -1,4 +1,5 @@
-import { boundsOf, mercator, type Bounds } from '../decks'
+import { boundsOf, mercator } from '@/lib/map-decks/deck-geometry'
+import { type Bounds } from '@/lib/map-decks/deck.types'
 import { BRIDGE_MESH_FILE } from './mesh-file'
 
 /** The one zoom deck indexes are cut at. */

@@ -10,12 +10,12 @@
  */
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { LayerDraft } from '@/lib/layer-editor/draft'
+import type { LayerDraft } from '@/lib/layers/editor/draft'
 import {
   LAYER_SECTIONS,
   sectionProperties,
   type StyleProperty,
-} from '@/lib/layer-editor/style-spec-catalogue'
+} from '@/lib/layers/editor/style-spec-catalogue'
 import EditorSection from './EditorSection.vue'
 import PropertyField from './PropertyField.vue'
 import JsonField from './JsonField.vue'

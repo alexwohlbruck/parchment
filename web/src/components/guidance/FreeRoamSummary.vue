@@ -5,8 +5,8 @@ import { SearchIcon } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { formatDurationLong } from '@/lib/time-format'
 import { bannerDistance } from '@/lib/guidance/guidance-display'
-import { useGuidanceStore } from '@/stores/guidance.store'
-import { useGuidanceContext } from './context'
+import { useGuidanceStore } from '@/stores/guidance/guidance.store'
+import { useGuidanceContext } from './guidance-context'
 
 defineProps<{ dash?: boolean }>()
 const { t } = useI18n()
@@ -42,7 +42,7 @@ const travelled = computed(() => bannerDistance(guidance.travelledMeters, metric
       <SearchIcon />
     </Button>
     <Button
-      variant="destructive"
+      variant="secondary"
       class="shrink-0 rounded-full"
       :class="dash ? 'h-14 px-7 text-lg' : 'h-12 px-6 text-base'"
       :aria-label="t('guidance.exit')"

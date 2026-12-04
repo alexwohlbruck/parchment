@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ListIcon, MapPinIcon, MegaphoneIcon, PlusIcon, SearchIcon, SplitIcon } from 'lucide-vue-next'
+import { BikeIcon, ListIcon, MapPinIcon, SearchIcon, SplitIcon, SquareParkingIcon } from 'lucide-vue-next'
 import { CAMERA_MODES } from '@/lib/guidance/camera-framing'
 import { segmentAt } from '@/lib/guidance/nav-route'
 import { FREE_MODES } from '@/lib/guidance/free-roam'
@@ -9,33 +9,35 @@ import { modeProfile } from '@/lib/guidance/mode-profiles'
 import { SPEED_DISPLAYS } from '@/lib/guidance/speed-display'
 import { canSearchAhead } from '@/services/guidance/route-search.service'
 import { canReroute } from '@/services/guidance/reroute.service'
-import { useGuidanceStore } from '@/stores/guidance.store'
+import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import { SOUND_MODES } from '@/lib/guidance/guidance-preferences'
 import { puckMode } from '@/lib/guidance/vehicle-indicator'
 import VehiclePicker from '../VehiclePicker.vue'
-import LiveTransitTimeline from '../transit/LiveTransitTimeline.vue'
-import { useGuidanceContext } from '../context'
+import LiveTripTimeline from '../LiveTripTimeline.vue'
+import { useGuidanceContext } from '@/components/guidance/guidance-context'
 
 const { t } = useI18n()
 const guidance = useGuidanceStore()
-const { camera, openPanel } = useGuidanceContext()
+const { camera, openPanel, parking, docks } = useGuidanceContext()
 
 const s = computed(() => guidance.progress?.puck.s ?? 0)
 const travelMode = computed(() => guidance.travelMode)
-const hasTransit = computed(() => guidance.segments.some(segment => segment.mode === 'transit'))
-const currentSegment = computed(() => (guidance.route ? segmentAt(guidance.route, s.value)?.index ?? 0 : 0))
+const timelineSegments = computed(() => [...guidance.passedSegments, ...guidance.segments])
+const passed = computed(() => guidance.passedSegments.length)
+const currentSegment = computed(() => passed.value + (guidance.route ? segmentAt(guidance.route, s.value)?.index ?? 0 : 0))
 
 const actions = computed(() => guidance.kind === 'free' ? [
   { key: 'destination', icon: MapPinIcon, enabled: true, open: () => openPanel('destination') },
   { key: 'alongTheWay', icon: SearchIcon, enabled: canSearchAhead(travelMode.value), open: () => openPanel('search') },
-  { key: 'report', icon: MegaphoneIcon, enabled: false, open: () => {} },
 ] : [
-  { key: 'search', icon: SearchIcon, enabled: canSearchAhead(travelMode.value), open: () => openPanel('search') },
-  { key: 'addStop', icon: PlusIcon, enabled: canSearchAhead(travelMode.value), open: () => openPanel('search') },
+  { key: 'searchAlongRoute', icon: SearchIcon, enabled: canSearchAhead(travelMode.value), open: () => openPanel('search') },
+  ...(parking.destination.value ? [{ key: 'parking', icon: parking.destination.value.vehicle === 'bike' ? BikeIcon : SquareParkingIcon, enabled: true, open: () => openPanel('parking') }] : []),
+  ...(docks.watched.value ? [{ key: 'docks', icon: BikeIcon, enabled: true, open: () => openPanel('docks') }] : []),
   { key: 'routes', icon: SplitIcon, enabled: canReroute(travelMode.value), open: () => openPanel('routes') },
   { key: 'steps', icon: ListIcon, enabled: !!guidance.route?.steps.length, open: () => openPanel('steps') },
-  { key: 'report', icon: MegaphoneIcon, enabled: false, open: () => {} },
 ])
+
+const GRID_COLUMNS: Record<number, string> = { 2: 'grid-cols-2', 3: 'grid-cols-3', 4: 'grid-cols-4' }
 
 const sound = computed(() => guidance.soundModeAt(s.value))
 function setSound(mode: (typeof SOUND_MODES)[number]) {
@@ -105,14 +107,15 @@ const choices = computed(() => [
 
 <template>
   <div class="space-y-6">
-    <LiveTransitTimeline
-      v-if="hasTransit"
-      :segments="guidance.segments"
+    <LiveTripTimeline
+      v-if="timelineSegments.length > 1"
+      :segments="timelineSegments"
+      :passed="passed"
       :current="currentSegment"
       :stage="guidance.transit"
     />
 
-    <div class="grid gap-1" :class="actions.length === 5 ? 'grid-cols-5' : 'grid-cols-3'">
+    <div class="grid gap-1" :class="GRID_COLUMNS[actions.length] ?? 'grid-cols-3'">
       <button
         v-for="action in actions"
         :key="action.key"

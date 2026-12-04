@@ -6,7 +6,7 @@
  */
 
 import { ref, shallowRef } from 'vue'
-import { getIsTauri } from '@/lib/api'
+import { getIsTauri } from '@/lib/platform/tauri'
 import type { Update } from '@tauri-apps/plugin-updater'
 import type { DownloadEvent } from '@tauri-apps/plugin-updater'
 

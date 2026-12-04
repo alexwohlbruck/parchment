@@ -29,7 +29,7 @@ import {
 } from './marker-metrics.mjs'
 import type { MarkerShape } from './marker-shape'
 import type { MarkerPaint } from './marker-paint'
-import { resolveIconSvg, type MapIconPack } from '@/lib/map/map-icon-images'
+import { resolveIconSvg, type MapIconPack } from '@/lib/map/images/map-icon-images'
 
 /** Marks an image this module builds, so ids cannot collide with the sprite's. */
 export const MARKER_IMAGE_PREFIX = 'pm|'
@@ -75,10 +75,6 @@ export function parseMarkerImageId(id: string): MarkerImageSpec | null {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Drawing
-// ---------------------------------------------------------------------------
-
 /**
  * The plate's path, in device pixels.
  *
@@ -103,7 +99,7 @@ function platePath(
   ctx.closePath()
 }
 
-async function glyphBitmap(
+export async function glyphBitmap(
   pack: MapIconPack,
   name: string,
   color: string,
@@ -127,6 +123,12 @@ async function glyphBitmap(
   } finally {
     URL.revokeObjectURL(url)
   }
+}
+
+/** How a place feature is drawn: the map image it wears and the colour of its name. */
+export interface PlaceMark {
+  image: string
+  ink: string
 }
 
 export interface MarkerImageData {
@@ -201,10 +203,6 @@ export async function composeMarkerImage(
     pixelRatio: ratio,
   }
 }
-
-// ---------------------------------------------------------------------------
-// Registration
-// ---------------------------------------------------------------------------
 
 /** The slice of the map this needs, so the module stays testable. */
 export interface MarkerImageHost {

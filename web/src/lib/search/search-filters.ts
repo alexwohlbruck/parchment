@@ -1,9 +1,10 @@
 import type { Component } from 'vue'
 import type { Place } from '@/types/place.types'
 import type { FilterOption } from '@/types/search.types'
-import { isPlaceOpenNow } from '@/lib/place/place-hours'
+import { matchesHoursFilter, parseHoursFilter } from '@/lib/search/hours-filter'
 import { getOsmTagLabel } from '@/lib/place/osm-tag-labels'
 import * as turf from '@turf/turf'
+import { isFilterableField } from '@server/lib/search/tag-filters'
 import {
   ClockIcon,
   LockIcon,
@@ -11,9 +12,8 @@ import {
   TagIcon,
 } from 'lucide-vue-next'
 
-// ── Types ────────────────────────────────────────────────────────────────
-
-export type FilterType = 'toggle' | 'select' | 'multi-select'
+/** A `custom` filter has its own control instead of a row in the filters menu. */
+export type FilterType = 'toggle' | 'select' | 'multi-select' | 'custom'
 
 export interface FilterDef {
   id: string
@@ -49,8 +49,6 @@ export interface FieldDefinition {
   options?: Record<string, string | { title: string }>
 }
 
-// ── Helpers ──────────────────────────────────────────────────────────────
-
 function placeCenter(place: Place): [number, number] {
   const c = place.geometry?.value?.center
   return c ? [c.lng, c.lat] : [0, 0]
@@ -65,23 +63,23 @@ function getOptionLabel(opt: string | { title: string }): string {
   return opt.title
 }
 
-// ── Filter Definitions (hardcoded special filters) ───────────────────────
+export const HOURS_FILTER_ID = 'hours'
 
 export const FILTER_DEFINITIONS: FilterDef[] = [
   {
-    id: 'openNow',
-    type: 'toggle',
-    label: 'Open Now',
+    id: HOURS_FILTER_ID,
+    type: 'custom',
+    label: 'Hours',
     icon: ClockIcon,
-    defaultValue: false,
+    defaultValue: null,
     isAvailable: () => true,
-    match: (place, active: boolean) => {
-      if (!active) return true
-      const status = isPlaceOpenNow(place.openingHours?.value, place.timezone)
-      return status === true || status === null
+    match: (place, value: string | null) => {
+      const filter = parseHoursFilter(value)
+      if (!filter) return true
+      return matchesHoursFilter(place.openingHours?.value, filter, place.timezone) !== false
     },
-    toServerFilter: (active: boolean) =>
-      active ? { hasHours: true } : null,
+    toServerFilter: (value: string | null) =>
+      parseHoursFilter(value) ? { hasHours: true } : null,
   },
   {
     id: 'access',
@@ -130,17 +128,12 @@ export const FILTER_DEFINITIONS: FilterDef[] = [
 // Tag keys already handled by hardcoded definitions above
 const HARDCODED_TAG_KEYS = new Set(['access', 'fee'])
 
-// ── Auto-generated filters from OSM field definitions ────────────────────
-
-const FILTERABLE_FIELD_TYPES = new Set(['combo', 'check', 'semiCombo', 'radio'])
-
 export function generateFiltersFromFields(fields: FieldDefinition[]): FilterDef[] {
   const seen = new Set<string>()
   return fields
     .filter(field => {
-      if (!FILTERABLE_FIELD_TYPES.has(field.type)) return false
+      if (!isFilterableField(field)) return false
       if (HARDCODED_TAG_KEYS.has(field.key)) return false
-      if (field.type !== 'check' && !field.options) return false
       if (seen.has(field.key)) return false
       seen.add(field.key)
       return true
@@ -215,8 +208,6 @@ function createSemiComboFilter(field: FieldDefinition): FilterDef {
     },
   }
 }
-
-// ── Sort Definitions ─────────────────────────────────────────────────────
 
 export const SORT_DEFINITIONS: SortDef[] = [
   {

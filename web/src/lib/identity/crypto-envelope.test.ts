@@ -28,7 +28,7 @@ import {
   type LegacyV1Blob,
 } from './crypto-envelope'
 import { gcm } from '@noble/ciphers/aes.js'
-import { bytesToBase64, base64ToBytes } from './federation-crypto'
+import { bytesToBase64, base64ToBytes } from './base64'
 
 function key(byte: number): Uint8Array {
   const k = new Uint8Array(32)

@@ -1,0 +1,246 @@
+import type { UserVehicleDto } from '@server/types/vehicle.types'
+import type { RouteEdgeSegment } from '@/types/directions.types'
+import type { DrivingSide, InstructionLanePlan, LaneGeometry } from '@server/types/unified-routing.types'
+import type {
+  VehicleType,
+  Mode,
+  SelectedMode,
+  SortPreference,
+  WaypointType,
+  OwnershipType,
+  EnergyType,
+  Vehicle,
+  TripStats,
+  CurrencyAmount,
+  SharedMobilityDetails,
+  RideshareDetails,
+  VehicleDetails,
+  Hazard,
+  HazardType,
+  DataSource,
+  DataSourceType,
+  TripScore,
+  TransitDetails,
+  TransitRouteType,
+} from '@server/types/trip.types'
+import type { DepartureProfile } from '@server/types/departure-profile.types'
+
+export type { DepartureProfile, DepartureRun, TripModeToken } from '@server/types/departure-profile.types'
+export { TRIP_MODE_TOKENS } from '@server/types/departure-profile.types'
+
+/** How trip suggestions are laid out in the results panel. */
+export type TripView = 'timeline' | 'list'
+
+export interface Coordinate {
+  lat: number
+  lng: number
+}
+
+export interface TripEndpoint {
+  location: Coordinate
+  address?: string
+  label?: string
+  type: WaypointType
+}
+
+export interface RoutingPreferences {
+  // Higher values = more willingness to use that feature
+  highways?: number       // driving: 0=avoid, 1=prefer
+  tolls?: number          // driving: 0=avoid, 1=don't care
+  ferries?: number        // all modes: 0=avoid, 1=prefer
+  hills?: number          // walking/cycling: 0=avoid, 1=prefer
+  surfaceQuality?: number // cycling: 0=any surface, 1=paved only
+  litPaths?: number       // walking: 0=don't care, 1=strongly prefer lit
+  safetyVsSpeed?: number  // cycling: 0=safest (paths), 1=fastest (roads)
+
+  shortest?: boolean
+  preferHOV?: boolean
+  wheelchairAccessible?: boolean
+
+  cyclingSpeed?: number   // kph (5-60)
+  walkingSpeed?: number   // kph (0.5-10)
+  bicycleType?: string    // Road, City, Mountain
+
+  maxWalkingDistance?: number // meters
+  maxTransfers?: number
+  transitBufferMinutes?: number // 0-5, minutes to arrive early at stop
+
+  useKnownVehicleLocations?: boolean
+  useKnownParkingLocations?: boolean
+  routingEngine?: string
+
+  customModelOverride?: string  // JSON string — if set, replaces auto-generated custom_model
+
+  avoidHighways?: boolean
+  avoidTolls?: boolean
+  avoidFerries?: boolean
+  preferLitPaths?: boolean
+  preferPavedPaths?: boolean
+  avoidHills?: boolean
+  safetyVsEfficiency?: number
+}
+
+// Support level for each routing preference
+// 'range' = engine supports 0-1 float values (render as 5-stop slider)
+// 'boolean' = engine only supports on/off (render as toggle switch)
+// false = engine does not support this preference
+export type PreferenceSupportLevel = 'range' | 'boolean' | false
+
+// Routing engine capability metadata
+export interface RoutingEngineMetadata {
+  supportedPreferences: {
+    highways?: PreferenceSupportLevel
+    tolls?: PreferenceSupportLevel
+    ferries?: PreferenceSupportLevel
+    hills?: PreferenceSupportLevel
+    surfaceQuality?: PreferenceSupportLevel
+    litPaths?: PreferenceSupportLevel
+    safetyVsSpeed?: PreferenceSupportLevel
+    shortest?: PreferenceSupportLevel
+    preferHOV?: PreferenceSupportLevel
+    wheelchairAccessible?: PreferenceSupportLevel
+    cyclingSpeed?: PreferenceSupportLevel
+    walkingSpeed?: PreferenceSupportLevel
+    bicycleType?: PreferenceSupportLevel
+    maxWalkDistance?: PreferenceSupportLevel
+    maxTransfers?: PreferenceSupportLevel
+  }
+  supportedModes: string[]
+  supportedOptimizations?: string[]
+  features?: {
+    alternatives?: boolean
+    traffic?: boolean
+    elevation?: boolean
+    instructions?: boolean
+    matrix?: boolean
+    transit?: boolean
+  }
+  limits?: {
+    maxWaypoints?: number
+    maxAlternatives?: number
+  }
+}
+
+export interface RoutingEngine {
+  integrationId: string
+  name: string
+  metadata: RoutingEngineMetadata | null
+}
+
+export interface TripResponse {
+  segments: TripSegment[]
+  tripStats: TripStats
+  earliestStartTime: string
+  latestEndTime: string
+  hazards?: Hazard[]
+  departureProfile?: DepartureProfile
+  dataSources: DataSource[]
+  requestId?: string
+  generatedAt: string
+}
+
+export interface TripSegment {
+  segmentIndex: number
+  mode: Mode
+  ownership?: OwnershipType
+  vehicle?: Vehicle
+  carryingVehicle?: boolean
+  start: TripEndpoint
+  end: TripEndpoint
+  startTime: string
+  endTime: string
+  duration: number // seconds
+  distance: number // meters
+  geometry: any // GeoJSON or encoded polyline
+  instructions: string[]
+  cost?: CurrencyAmount
+  co2?: number // grams
+  details?: SegmentDetails
+  edgeSegments?: RouteEdgeSegment[]
+  drivingSide?: DrivingSide
+  laneGeometry?: LaneGeometry
+  lanePlan?: InstructionLanePlan[]
+  totalElevationGain?: number
+  totalElevationLoss?: number
+  maxElevation?: number
+  minElevation?: number
+}
+
+export interface SegmentDetails {
+  transitDetails?: TransitDetails
+  rideshareDetails?: RideshareDetails
+  vehicleDetails?: VehicleDetails
+  sharedMobilityDetails?: SharedMobilityDetails
+}
+
+export type {
+  VehicleType,
+  Mode,
+  SelectedMode,
+  SortPreference,
+  WaypointType,
+  OwnershipType,
+  EnergyType,
+  Vehicle,
+  TripStats,
+  CurrencyAmount,
+  SharedMobilityDetails,
+  RideshareDetails,
+  VehicleDetails,
+  Hazard,
+  HazardType,
+  DataSource,
+  DataSourceType,
+  TripScore,
+  TransitDetails,
+  TransitRoute,
+  TransitTrip,
+  TransitStop,
+  TransitAgency,
+  TransitAlert,
+  TransitRouteType,
+  TransitAlertEffect,
+  TransitAlertCause,
+  TransitAlertSeverity,
+  StationEntranceRef,
+} from '@server/types/trip.types'
+
+/** A live GTFS-RT vehicle position enriched by Barrelman. */
+export interface TransitVehiclePosition {
+  vehicleId: string
+  tripId?: string
+  routeId?: string
+  feedId: string
+  position: { lat: number; lng: number }
+  bearing?: number
+  speed?: number
+  timestamp: string
+  routeColor?: string
+  routeTextColor?: string
+  routeShortName?: string
+  routeType?: TransitRouteType
+  nextStopId?: string
+  nextStopArrival?: string
+  /** Position from the previous GTFS-RT snapshot.
+   *  Allows starting interpolation on first fetch without waiting for a second poll. */
+  previousPosition?: { lat: number; lng: number }
+  /** Timestamp of the previous position snapshot. */
+  previousTimestamp?: string
+}
+
+export interface TripCandidate {
+  trip: TripResponse
+  score: TripScore
+  rank: number
+}
+
+export type LocationSource = 'manual' | 'inferred' | 'tracker'
+
+export type LocationStaleness = 'fresh' | 'aging' | 'stale' | 'very-stale' | 'unknown'
+
+/** A vehicle as the server sends it, with its free-text columns narrowed to the values the app writes. */
+export type UserVehicle = Omit<UserVehicleDto, 'type' | 'energyType' | 'locationSource'> & {
+  type: VehicleType
+  energyType: EnergyType | null
+  locationSource: LocationSource
+}

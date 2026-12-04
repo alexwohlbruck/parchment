@@ -3,7 +3,7 @@
  * and the basemap's own aerialways, which OpenMapTiles carries in
  * `transportation` as `class=aerialway`.
  */
-import type { FlavorId } from './build'
+import type { FlavorId } from './tokens'
 import type { DetailLabelStyle } from './detail-layers'
 import { DETAIL_SOURCE } from './detail-layers'
 import { metres } from './metres'

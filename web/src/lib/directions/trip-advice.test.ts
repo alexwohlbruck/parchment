@@ -1,22 +1,27 @@
 import { describe, expect, test } from 'vitest'
-import type { DepartureProfile, DepartureRun } from '@/types/multimodal.types'
-import { translator } from '@/lib/guidance/test-routes'
+import type { DepartureProfile, DepartureRun } from '@/types/trip.types'
+import { translator } from '@/test/fixtures/guidance/nav-routes'
 import en from '@/lib/i18n/en-US.json'
 import {
   adviceReach,
   adviceStatus,
+  crossoverText,
+  type AdviceSurface,
+} from './trip-advice-status'
+import {
+  approachRace,
+  arrivalZone,
+  spareZones,
   raceZones,
   adviceValidUntil,
   boardsAtMs,
   crossover,
-  crossoverText,
   isFuturePlan,
   sameArrivalDepartAt,
   tightChanges,
   tripAdvice,
   walksToFirstStop,
   type AdviceState,
-  type AdviceSurface,
   type ChangeSegment,
   type AdviceTrip,
   type Race,
@@ -220,10 +225,10 @@ describe('adviceStatus', () => {
 
   test('the trip page weighs the walk against the train, and what waiting costs', () => {
     const next = { departAtMs: now(30), laterMin: 6 }
-    expect(line({ kind: 'leave', nextLaterMin: 12, race: race(3.5) }, 'header')).toBe('Leave now · 3 min spare · next 12 min later')
-    expect(line({ kind: 'hurry', race: race(0.4), next }, 'header')).toBe('Hurry · under 1 min spare · next 6 min later')
-    expect(line({ kind: 'run', race: race(-1.5, 1.8), next }, 'header')).toBe('Run · 2 min short at a walk · next 6 min later')
-    expect(line({ kind: 'missed', departAtMs: now(24), left: false }, 'header')).toBe(`Too far · next at ${clock(24)}`)
+    expect(line({ kind: 'leave', nextLaterMin: 12, race: race(3.5) }, 'header')).toBe('Leave now · 3 min to spare · next 12 min later')
+    expect(line({ kind: 'hurry', race: race(0.4), next }, 'header')).toBe('Hurry · under 1 min to spare · next 6 min later')
+    expect(line({ kind: 'run', race: race(-1.5, 1.8), next }, 'header')).toBe('Run · 2 min late if you walk · next 6 min later')
+    expect(line({ kind: 'missed', departAtMs: now(24), left: false }, 'header')).toBe(`Too late · next at ${clock(24)}`)
   })
 
   test('time in hand is a calm countdown, or the clock for a plan well ahead', () => {
@@ -237,14 +242,14 @@ describe('adviceStatus', () => {
   test('a result card names the run, and carries a tight change the trip page shows on the step', () => {
     const next = { departAtMs: now(30), laterMin: 6 }
     const tight = { minutes: 1, stop: 'Jay St' }
-    expect(line({ kind: 'hurry', race: race(1), next }, 'card', { tight })).toBe(`Hurry · ${clock(12)} · next 6 min later · 1 min change`)
-    expect(line({ kind: 'hurry', race: race(1), next }, 'header', { tight })).toBe('Hurry · 1 min spare · next 6 min later')
-    expect(line(null, 'card', { tight })).toBe('1 min change')
-    expect(line({ kind: 'gone' }, 'card', { tight })).toBe('No departure you can make · checking later departures')
+    expect(line({ kind: 'hurry', race: race(1), next }, 'card', { tight })).toBe(`Hurry · ${clock(12)} · next 6 min later · 1 min to change`)
+    expect(line({ kind: 'hurry', race: race(1), next }, 'header', { tight })).toBe('Hurry · 1 min to spare · next 6 min later')
+    expect(line(null, 'card', { tight })).toBe('1 min to change')
+    expect(line({ kind: 'gone' }, 'card', { tight })).toBe('None you can catch · finding a later one')
   })
 
   test('crossover', () => {
-    expect(crossoverText({ mode: 'cycling', iconMode: 'cycling', atMs: now(14) }, t)).toBe(`Biking is faster if you leave after ${clock(14)}`)
+    expect(crossoverText({ mode: 'cycling', iconMode: 'cycling', atMs: now(14) }, t)).toBe(`Cycling is faster if you leave after ${clock(14)}`)
   })
 })
 
@@ -314,6 +319,28 @@ describe('run', () => {
     ])
     expect(raceZones({ departAtMs: 0, walkMs: 0, spareMs: 0, bufferMs: 2 * min, runFactor: null }, min).map(z => z.kind))
       .toEqual(['hurry', 'tooFar'])
+  })
+
+  test('the approach race counts the walk left against the departure', () => {
+    const min = 60_000
+    expect(approachRace(10 * min, 0, 420, 1.5)).toEqual({ departAtMs: 10 * min, walkMs: 7 * min, spareMs: 3 * min, bufferMs: 2 * min, runFactor: 1.5 })
+    expect(approachRace(5 * min, 0, 480, null).spareMs).toBe(-3 * min)
+  })
+
+  test('spare zones run from late to early', () => {
+    const min = 60_000
+    const zones = spareZones(approachRace(10 * min, 0, 0, 1.5), 0)
+    expect(zones.map(z => [z.kind, z.fromMs / min, z.toMs / min])).toEqual([
+      ['tooFar', -Infinity, -5], ['run', -5, 0], ['hurry', 0, 2], ['leave', 2, 5], ['calm', 5, 10],
+    ])
+  })
+
+  test('the arrival zone is early with over five minutes spare', () => {
+    const min = 60_000
+    expect(arrivalZone(approachRace(12 * min, 0, 180, null), 0)).toBe('calm')
+    expect(arrivalZone(approachRace(8 * min, 0, 300, null), 0)).toBe('leave')
+    expect(arrivalZone(approachRace(8 * min, 0, 420, null), 0)).toBe('hurry')
+    expect(arrivalZone(approachRace(8 * min, 0, 600, 1.5), 0)).toBe('run')
   })
 
   test('the board word for the planned run follows the advice', () => {

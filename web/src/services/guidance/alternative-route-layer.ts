@@ -2,7 +2,7 @@
 
 import type { GeoJSONSource, Map as MaplibreMap } from 'maplibre-gl'
 import type { LngLat } from '@/types/map.types'
-import { slotBeforeId } from '@/lib/map/layer-slots'
+import { slotBeforeId } from '@/lib/map/style/layer-slots'
 
 const SOURCE = 'guidance-alternative'
 const BENEATH = 'guidance-route-case'

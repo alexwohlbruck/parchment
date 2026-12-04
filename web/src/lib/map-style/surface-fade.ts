@@ -36,3 +36,21 @@ export function scaleOpacity(value: unknown, factor: number): unknown {
     return { ...(value as any), stops: (value as any).stops.map(([z, v]: [unknown, unknown]) => [z, scaleOpacity(v, factor)]) }
   return value
 }
+
+/** How solid the 3D buildings, and the rest of the surface, stay while a floor plan shows a basement under them. */
+export const BASEMENT_BUILDING_OPACITY = 0
+export const BASEMENT_SURFACE_OPACITY = 0.22
+
+const BASEMENT_FADE_MS = 300
+
+/** The surface's opacity alongside the buildings', on the same ease. */
+export function surfaceOpacityFor(buildingOpacity: number): number {
+  const t = (1 - buildingOpacity) / (1 - BASEMENT_BUILDING_OPACITY)
+  return 1 - t * (1 - BASEMENT_SURFACE_OPACITY)
+}
+
+/** Where an ease-out fade from `from` to `target` has got to, and whether it has finished. */
+export function fadeAt(from: number, target: number, elapsedMs: number): { opacity: number; done: boolean } {
+  const t = Math.min(1, elapsedMs / BASEMENT_FADE_MS)
+  return { opacity: from + (target - from) * t * (2 - t), done: t >= 1 }
+}

@@ -1,8 +1,10 @@
+import type { PublicLink } from '../../types/library.types'
+import { archivedAtValue } from './archive-sql'
 import { db } from '../../db'
 import { routes, Route, NewRoute, RouteBody } from '../../schema/routes.schema'
 import { and, eq, desc } from 'drizzle-orm'
-import { generateId } from '../../util'
-import { randomBytes } from 'node:crypto'
+import { generateId } from '../../lib/id'
+import { newPublicLinkToken } from './public-link-token'
 
 /**
  * Routes service — persistence for user-built custom routes.
@@ -99,7 +101,19 @@ export async function deleteRoute(
   return result.length > 0
 }
 
-// ===== Public Link Sharing =====
+/** Leaves `updatedAt` alone: filing a route away isn't an edit to it. */
+export async function setRouteArchived(
+  id: string,
+  userId: string,
+  archived: boolean,
+): Promise<Route | undefined> {
+  const [updated] = await db
+    .update(routes)
+    .set({ archivedAt: archivedAtValue(routes.archivedAt, archived) })
+    .where(and(eq(routes.id, id), eq(routes.userId, userId)))
+    .returning()
+  return updated
+}
 
 export class PublicLinkNotAllowedOnE2eeError extends Error {
   constructor() {
@@ -115,7 +129,7 @@ export class PublicLinkNotAllowedOnE2eeError extends Error {
 export async function createPublicLink(
   id: string,
   userId: string,
-): Promise<{ publicToken: string; publicRole: 'viewer' } | null> {
+): Promise<PublicLink | null> {
   const route = await getRouteById(id, userId)
   if (!route) return null
   if (route.scheme !== 'server-key') {
@@ -125,7 +139,7 @@ export async function createPublicLink(
     return { publicToken: route.publicToken, publicRole: 'viewer' }
   }
 
-  const token = randomBytes(32).toString('base64url')
+  const token = newPublicLinkToken()
   const [updated] = await db
     .update(routes)
     .set({

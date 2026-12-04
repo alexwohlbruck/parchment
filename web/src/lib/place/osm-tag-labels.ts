@@ -149,7 +149,6 @@ export const TAG_LABELS: Record<string, string> = {
   // Accessibility
   handrail: 'Handrail',
   step_count: 'Steps',
-  // Services
   dispensing: 'Dispensing',
   parcel_pickup: 'Parcel Pickup',
   parcel_mail_in: 'Parcel Drop-Off',

@@ -1,5 +1,5 @@
 import { TravelMode } from '@/types/directions.types'
-import { palette } from '@/lib/palette'
+import { palette } from '@/lib/color/palette'
 
 export const TRAVEL_MODE_COLORS = {
   [TravelMode.WALKING]: {

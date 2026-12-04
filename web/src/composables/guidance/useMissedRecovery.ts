@@ -1,5 +1,5 @@
 import { computed, ref, shallowRef, watch } from 'vue'
-import { useGuidanceStore } from '@/stores/guidance.store'
+import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import { segmentAt } from '@/lib/guidance/nav-route'
 import { secondsToStop, walksToStop, type TransitStage } from '@/lib/guidance/transit-progress'
 import { isTransitOnly } from '@/lib/guidance/better-itinerary'

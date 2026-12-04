@@ -3,7 +3,7 @@ import { mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
 import en from '@/lib/i18n/en-US.json'
 import PlaceGallery from './PlaceGallery.vue'
-import { clearImageSizeCache, getCachedImageSize } from '@/components/ui/lightbox/imageSize'
+import { clearImageSizeCache, getCachedImageSize } from '@/components/ui/lightbox/image-size'
 
 const i18n = createI18n({ legacy: false, locale: 'en-US', messages: { 'en-US': en } })
 

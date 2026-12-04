@@ -1,5 +1,5 @@
 import i18next from 'i18next'
-import { getI18nInitOptions, detectLanguage } from './index'
+import { getI18nInitOptions, detectLanguage } from './languages'
 import type { Language, TranslateFn } from './i18n.types'
 
 /**

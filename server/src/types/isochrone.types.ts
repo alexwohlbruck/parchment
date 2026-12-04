@@ -73,21 +73,6 @@ export interface IsochroneResponse {
   }
 }
 
-/** Parameters accepted by `GET /isochrone`. */
-export interface IsochroneQuery {
-  lat: number
-  lng: number
-  mode?: IsochroneMode
-  /** Contour budgets in seconds, ascending. */
-  durations?: number[]
-  /** Reverse isochrone — the area that can *reach* the point. */
-  arriveBy?: boolean
-  /** ISO 8601 departure (or arrival) time. Transit only. */
-  time?: string
-  /** Douglas–Peucker tolerance in meters. */
-  simplify?: number
-}
-
 /** Ceiling for a duration in the given mode, in seconds. */
 export function maxDurationForMode(mode: IsochroneMode): number {
   return mode === 'transit' ? MAX_TRANSIT_DURATION : MAX_STREET_DURATION

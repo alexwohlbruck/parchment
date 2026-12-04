@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'bun:test'
 import enUS from './locales/en-US.json'
 import esES from './locales/es-ES.json'
-import { LANGUAGES, DEFAULT_LANGUAGE, getBestLanguage, detectLanguage, getLanguageCode, isValidLanguage } from './index'
+import { LANGUAGES, DEFAULT_LANGUAGE, getBestLanguage, detectLanguage, getLanguageCode, isValidLanguage } from './languages'
 import { initialization, translate } from './translate'
-import { resolveDisplayChips } from '../display-chips'
-import { getLocalizedName } from '../place.utils'
+import { resolveDisplayChips } from '../place/display-chips'
+import { getLocalizedName } from '../place/localized-name'
 
 const locales = { 'en-US': enUS, 'es-ES': esES } as const
 

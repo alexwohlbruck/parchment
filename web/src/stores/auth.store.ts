@@ -1,14 +1,13 @@
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { defineStore } from 'pinia'
 import { PermissionId, User } from '@/types/auth.types'
 import { Session } from '@/types/session.types'
-import { isTauri } from '@/lib/api'
-import { auth as deviceStore } from '@/lib/device-store'
-import { api } from '@/lib/api'
+import { isTauri } from '@/lib/platform/tauri'
+import { auth as deviceStore } from '@/lib/platform/device-store'
 import { useStorage } from '@vueuse/core'
-import { jsonSerializer } from '@/lib/storage-serializer'
+import { jsonSerializer } from '@/lib/storage/json-serializer'
 
 export const useAuthStore = defineStore('auth', () => {
   const router = useRouter()
@@ -52,7 +51,7 @@ export const useAuthStore = defineStore('auth', () => {
     null,
     sessionStorage,
   )
-  const authenticatedUserPromise = ref<Promise<any>>()
+  const authenticatedUserPromise = ref<Promise<unknown>>()
 
   /**
    * Save path the user has visited on page load.
@@ -79,7 +78,7 @@ export const useAuthStore = defineStore('auth', () => {
     cachedUser.value = user // Persist to localStorage
     sessionId.value = _sessionId
 
-    if (isTauri) {
+    if (isTauri && _sessionId) {
       await deviceStore.setToken(_sessionId)
     }
 
@@ -135,17 +134,15 @@ export const useAuthStore = defineStore('auth', () => {
    * Save promise object when fetching current user
    * Used in router auth guards to wait until user response loads
    */
-  function setAuthenticatedUserPromise(promise) {
+  function setAuthenticatedUserPromise(promise: Promise<unknown>) {
     authenticatedUserPromise.value = promise
   }
 
-  // --- Impersonation (dev only) ---
+  // Held in memory only, so the admin's token never reaches storage; a reload ends impersonation.
   const originalSession = ref<{
     token: string | null
     user: User
-  } | null>(
-    JSON.parse(sessionStorage.getItem('parchment-original-session') ?? 'null'),
-  )
+  } | null>(null)
 
   const isImpersonating = computed(() => originalSession.value !== null)
 
@@ -154,15 +151,8 @@ export const useAuthStore = defineStore('auth', () => {
       token: sessionId.value,
       user: me.value!,
     }
-    sessionStorage.setItem(
-      'parchment-original-session',
-      JSON.stringify(originalSession.value),
-    )
-
     sessionId.value = newToken
     me.value = newUser
-    cachedUser.value = newUser
-    api.defaults.headers.common['Authorization'] = `Bearer ${newToken}`
   }
 
   function stopImpersonation() {
@@ -171,16 +161,7 @@ export const useAuthStore = defineStore('auth', () => {
     const orig = originalSession.value
     sessionId.value = orig.token
     me.value = orig.user
-    cachedUser.value = orig.user
-
-    if (orig.token) {
-      api.defaults.headers.common['Authorization'] = `Bearer ${orig.token}`
-    } else {
-      delete api.defaults.headers.common['Authorization']
-    }
-
     originalSession.value = null
-    sessionStorage.removeItem('parchment-original-session')
   }
 
   return {

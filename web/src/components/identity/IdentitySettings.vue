@@ -1,30 +1,29 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue'
+import { defineAsyncComponent, ref, computed, onMounted, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
-import { useIdentityStore } from '@/stores/identity.store'
+import { useIdentityStore } from '@/stores/identity/identity.store'
 import { SettingsSection, SettingsItem } from '@/components/settings'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { Code } from '@/components/ui/code'
 import { Spinner } from '@/components/ui/spinner'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import RecoveryKeyDialog from './RecoveryKeyDialog.vue'
+import RecoveryWordsDialog from './RecoveryWordsDialog.vue'
 import RotateKeysDialog from './RotateKeysDialog.vue'
-import TransferIdentityDialog from './TransferIdentityDialog.vue'
 import {
   Key,
   User,
   Globe,
   Check,
-  AlertCircle,
   Download,
   RefreshCw,
   Smartphone,
   Fingerprint,
   AlertTriangle,
 } from 'lucide-vue-next'
+
+const TransferIdentityDialog = defineAsyncComponent(() => import('./TransferIdentityDialog.vue'))
 
 const { t } = useI18n()
 const identityStore = useIdentityStore()
@@ -33,10 +32,12 @@ const {
   handle,
   alias,
   domain,
-  isSetupComplete,
+  needsSetup,
   needsImport,
   isLoading,
   isStale,
+  hasSavedRecoveryWords,
+  identityUnavailable,
   rotateKeysRequestCounter,
 } = storeToRefs(identityStore)
 
@@ -165,6 +166,13 @@ function handleSetupComplete() {
       </div>
     </SettingsSection>
 
+    <SettingsSection
+      v-else-if="identityUnavailable && !identity"
+      id="identity"
+      :title="t('friends.identity.title')"
+      :description="t('friends.identity.unavailableDescription')"
+    />
+
     <!-- Needs Import (has server keys but no local) -->
     <SettingsSection
       v-else-if="needsImport"
@@ -188,7 +196,7 @@ function handleSetupComplete() {
 
     <!-- Needs Setup -->
     <SettingsSection
-      v-else-if="!isSetupComplete"
+      v-else-if="needsSetup"
       id="identity"
       :title="t('friends.identity.title')"
       :description="t('friends.identity.description')"
@@ -285,11 +293,15 @@ function handleSetupComplete() {
         <!-- Recovery Key -->
         <SettingsItem
           :title="t('friends.security.recoveryKey')"
-          :description="t('friends.security.recoveryKeyDescription')"
+          :description="t(hasSavedRecoveryWords === false ? 'friends.security.recoveryKeyUnsavedDescription' : 'friends.security.recoveryKeyDescription')"
           :icon="Key"
         >
-          <Button variant="outline" size="sm" @click="openViewDialog">
-            {{ t('friends.security.viewKey') }}
+          <Button
+            :variant="hasSavedRecoveryWords === false ? 'default' : 'outline'"
+            size="sm"
+            @click="openViewDialog"
+          >
+            {{ t(hasSavedRecoveryWords === false ? 'friends.security.saveWords' : 'friends.security.viewKey') }}
           </Button>
         </SettingsItem>
 
@@ -326,7 +338,7 @@ function handleSetupComplete() {
     </template>
 
     <!-- Recovery Key Dialog -->
-    <RecoveryKeyDialog
+    <RecoveryWordsDialog
       v-model:open="showRecoveryDialog"
       :mode="recoveryDialogMode"
       @complete="handleSetupComplete"

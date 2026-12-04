@@ -1,7 +1,7 @@
 import { describe, test, expect, vi } from 'vitest'
 import { decodeHeights, sampleHeights, type Heights } from '@/lib/map-decks/ground'
 import { encodeTerrarium, FineTerrain, upsample } from './fine-terrain'
-import type { Bounds } from '@/lib/map-decks/decks'
+import type { Bounds } from '@/lib/map-decks/deck.types'
 
 /** A tile rising 1 m a pixel eastward and 2 m a pixel southward. */
 const slope = (size: number): Heights => ({

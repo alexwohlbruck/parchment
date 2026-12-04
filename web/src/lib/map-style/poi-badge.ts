@@ -25,21 +25,14 @@
  */
 import { sdfDistance, SDF_BUFFER } from './sdf.mjs'
 import { MARKER_BADGE_RING_WIDTH } from '@/lib/map-marker/marker-metrics.mjs'
+import { addImageDrawer, type MissingImageHost } from '@/lib/map/images/missing-images'
 
 /** Marks an image the sprite cannot supply and this module has to build. */
 export const POI_BADGE_PREFIX = 'poi|'
 
 /**
- * The outline, in CSS pixels.
- *
- * It used to be an `icon-halo-width` of 1.5 in the flavor's surface colour — a
- * white ring in daylight. Drawn here it can take a colour of its own, and a
- * shade wider now that it is carrying the badge's edge rather than just
- * separating it from the ground. What that colour is, is the style's call; see
- * `COLOR_TINTS` in `color-tint.ts`.
- *
- * Named apart from the app's own marker ring rather than shared with it — see
- * `marker-metrics.mjs` for why the two differ.
+ * The outline, in CSS pixels; its colour is the style's call (`COLOR_TINTS` in
+ * `color-tint.ts`). Kept apart from the app's marker ring: see `marker-metrics.mjs`.
  */
 const RING_WIDTH = MARKER_BADGE_RING_WIDTH
 
@@ -127,9 +120,10 @@ export function parseBadgeName(name: string): BadgeParts | null {
   return { art, plate, ink, ring: ring || ink, lift: lift ?? 'rgba(0,0,0,0)' }
 }
 
-// ---------------------------------------------------------------------------
-// Colour
-// ---------------------------------------------------------------------------
+/** The image name for a badge, as the style builds one per feature. */
+export function poiBadgeName({ art, plate, ink, ring, lift }: BadgeParts): string {
+  return POI_BADGE_PREFIX + [art, plate, ink, ring, lift].join('|')
+}
 
 type Rgba = [number, number, number, number]
 
@@ -183,10 +177,6 @@ export function parseColor(value: string): Rgba {
   return [0, 0, 0, 0]
 }
 
-// ---------------------------------------------------------------------------
-// Masks
-// ---------------------------------------------------------------------------
-
 /**
  * Which pixels lie outside the plate.
  *
@@ -227,6 +217,29 @@ function floodOutside(cov: Float32Array, w: number, h: number): Uint8Array {
   return outside
 }
 
+/** A box average along one line of `n` samples, `stride` apart, with a running sum; the window is clipped at the ends. */
+function boxLine(src: Float32Array, dst: Float32Array, start: number, stride: number, n: number, r: number): void {
+  let sum = 0
+  let count = 0
+  for (let i = 0; i < Math.min(r, n); i++) {
+    sum += src[start + i * stride]
+    count++
+  }
+  for (let i = 0; i < n; i++) {
+    const enter = i + r
+    if (enter < n) {
+      sum += src[start + enter * stride]
+      count++
+    }
+    const leave = i - r - 1
+    if (leave >= 0) {
+      sum -= src[start + leave * stride]
+      count--
+    }
+    dst[start + i * stride] = sum / count
+  }
+}
+
 /** One separable box pass, horizontal then vertical, clamped at the edges. */
 function boxPass(
   src: Float32Array,
@@ -236,32 +249,8 @@ function boxPass(
   h: number,
   r: number,
 ): void {
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      let sum = 0
-      let n = 0
-      for (let d = -r; d <= r; d++) {
-        const xx = x + d
-        if (xx < 0 || xx >= w) continue
-        sum += src[y * w + xx]
-        n++
-      }
-      scratch[y * w + x] = sum / n
-    }
-  }
-  for (let x = 0; x < w; x++) {
-    for (let y = 0; y < h; y++) {
-      let sum = 0
-      let n = 0
-      for (let d = -r; d <= r; d++) {
-        const yy = y + d
-        if (yy < 0 || yy >= h) continue
-        sum += scratch[yy * w + x]
-        n++
-      }
-      dst[y * w + x] = sum / n
-    }
-  }
+  for (let y = 0; y < h; y++) boxLine(src, scratch, y * w, 1, w, r)
+  for (let x = 0; x < w; x++) boxLine(scratch, dst, x, w, h, r)
 }
 
 /** Two box passes, which is close enough to a Gaussian at this size. */
@@ -275,10 +264,6 @@ function blur(src: Float32Array, w: number, h: number, radius: number): Float32A
   boxPass(first, second, scratch, w, h, r)
   return second
 }
-
-// ---------------------------------------------------------------------------
-// Composite
-// ---------------------------------------------------------------------------
 
 export type SdfSource = {
   width: number
@@ -368,9 +353,8 @@ export function composeBadge(src: SdfSource, parts: BadgeParts): ComposedImage {
       const o = (y + pad) * w + (x + pad)
       plate[o] = outside[i] ? cov[i] : 1
       glyph[o] = outside[i] ? 0 : 1 - cov[i]
-      // A band of `ringPx` outside the plate. Masked to the outside, or the
-      // same band would be drawn around the inside of the knockout as well —
-      // which is the muddy rim a wide `icon-halo-width` used to produce.
+      // A band of `ringPx` outside the plate, masked to the outside so it is
+      // not also drawn around the inside of the knockout.
       ring[o] = outside[i]
         ? Math.min(1, Math.max(0, 0.5 - (dist[i] - ringPx))) - cov[i]
         : 0
@@ -457,16 +441,10 @@ function shift(mask: Float32Array, w: number, h: number, dy: number): Float32Arr
   return out
 }
 
-// ---------------------------------------------------------------------------
-// Wiring
-// ---------------------------------------------------------------------------
-
 /** The slice of MapLibre's `Map` this needs, so the module stays testable. */
-export interface BadgeHost {
+export interface BadgeHost extends MissingImageHost {
   getImage(id: string): { data?: SdfSource; pixelRatio?: number; sdf?: boolean } | undefined
-  hasImage(id: string): boolean
   addImage(id: string, image: ComposedImage, options: { pixelRatio: number }): unknown
-  setMissingStyleImageResolver(resolver: ((id: string) => void) | null): unknown
 }
 
 /**
@@ -477,8 +455,7 @@ export interface BadgeHost {
  * dozen, and they are cached from then on.
  */
 export function registerPoiBadges(map: BadgeHost): void {
-  map.setMissingStyleImageResolver(id => {
-    if (map.hasImage(id)) return
+  addImageDrawer(map, id => {
     const parts = parseBadgeName(id)
     if (!parts) return
     const source = map.getImage(parts.art)

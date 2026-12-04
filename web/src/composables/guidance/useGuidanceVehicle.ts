@@ -1,11 +1,12 @@
 import { markRaw, onScopeDispose, watch } from 'vue'
 import type { Map as MaplibreMap } from 'maplibre-gl'
-import { useMapStore } from '@/stores/map.store'
-import { useGuidanceStore } from '@/stores/guidance.store'
+import { useMapStore } from '@/stores/map/map.store'
+import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import { guidanceEngine } from '@/services/guidance/guidance-engine.service'
 import { deckLiftAt } from '@/services/guidance/deck-lift.service'
-import { register as registerTick, type Tick } from '@/lib/map/animation-scheduler'
-import { VEHICLE_LAYER_ID, VehicleLayer, type VehiclePose } from '@/lib/guidance/vehicle-layer'
+import { sampleFacing } from '@/services/guidance/facing.service'
+import { register as registerTick, type Tick } from '@/lib/map/motion/animation-scheduler'
+import { VEHICLE_LAYER_ID, VehicleLayer, type VehiclePose } from '@/services/guidance/vehicle-layer'
 import type { VehicleModel } from '@/lib/guidance/vehicle-indicator'
 
 /** Draws the puck as the 3D vehicle chosen for the travel mode underway. */
@@ -21,7 +22,7 @@ export function useGuidanceVehicle() {
     if (!puck) return false
     out.lng = puck.position.lng
     out.lat = puck.position.lat
-    out.bearing = puck.bearing
+    out.bearing = sampleFacing()?.bearing ?? puck.bearing
     out.elevation = ground(out.lng, out.lat) + deckLiftAt(puck.s)
     return true
   }
@@ -30,12 +31,14 @@ export function useGuidanceVehicle() {
   const last = { lng: NaN, lat: NaN, bearing: NaN }
 
   const tick: Tick = now => {
-    if (!guidanceEngine.frameDue(now)) return 'active'
+    if (!guidanceEngine.frameDue(now)) return guidanceEngine.untilFrame(now)
     const puck = guidanceEngine.sample()
-    if (puck && (puck.position.lng !== last.lng || puck.position.lat !== last.lat || puck.bearing !== last.bearing)) {
+    if (!puck) return 'active'
+    const bearing = sampleFacing()?.bearing ?? puck.bearing
+    if (puck.position.lng !== last.lng || puck.position.lat !== last.lat || bearing !== last.bearing) {
       last.lng = puck.position.lng
       last.lat = puck.position.lat
-      last.bearing = puck.bearing
+      last.bearing = bearing
       map.triggerRepaint()
     }
     return 'active'

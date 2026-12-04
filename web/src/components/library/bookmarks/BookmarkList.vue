@@ -12,11 +12,10 @@ import {
 import { Spinner } from '@/components/ui/spinner'
 import { SearchIcon, ArrowUpDownIcon } from 'lucide-vue-next'
 import BookmarkCard from '@/components/library/bookmarks/BookmarkCard.vue'
-import { fuzzyFilter } from '@/lib/utils'
+import { fuzzyFilter } from '@/lib/fuzzy-filter'
 import { useCollectionsService } from '@/services/library/collections.service'
 import { useBookmarksService } from '@/services/library/bookmarks.service'
 import type { Bookmark } from '@/types/library.types'
-import { useBookmarksStore } from '@/stores/library/bookmarks.store'
 
 const props = defineProps<{
   bookmarks: Bookmark[]
@@ -161,6 +160,8 @@ async function handleRemoveFromCollection(bookmark: Bookmark) {
         </DropdownMenu>
       </div>
     </div>
+
+    <slot name="filters" />
 
     <!-- Loading State -->
     <div v-if="loading" class="flex-1 flex items-center justify-center">

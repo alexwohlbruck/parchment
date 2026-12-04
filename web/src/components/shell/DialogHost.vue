@@ -1,22 +1,23 @@
 <script lang="ts" setup>
-import { ref, watch } from 'vue'
+import { onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 
 const router = useRouter()
 
 const dialogOpen = ref(false)
 
-router.beforeEach((to, from) => {
-  dialogOpen.value = !!to.meta?.dialog || false
+const stopGuard = router.beforeEach(to => {
+  dialogOpen.value = !!to.meta?.dialog
 })
+onUnmounted(stopGuard)
 
-watch(dialogOpen, open => {
-  if (!open) {
-    router.push({ name: AppRoute.MAP })
-  }
-})
+/** Only a close the user asked for returns to the map; a link out of the dialog keeps its destination. */
+function onOpenChange(open: boolean) {
+  dialogOpen.value = open
+  if (!open) router.push({ name: AppRoute.MAP })
+}
 
 /**
  * Reka-ui's Dialog closes on any "interaction outside" — including
@@ -34,13 +35,7 @@ function isTargetInsideToast(target: EventTarget | null): boolean {
   return !!target.closest('[data-sonner-toaster]')
 }
 
-function onPointerDownOutside(event: Event) {
-  const original = (event as CustomEvent<{ originalEvent: Event }>).detail
-    ?.originalEvent
-  if (isTargetInsideToast(original?.target ?? null)) event.preventDefault()
-}
-
-function onFocusOutside(event: Event) {
+function keepOpenForToast(event: Event) {
   const original = (event as CustomEvent<{ originalEvent: Event }>).detail
     ?.originalEvent
   if (isTargetInsideToast(original?.target ?? null)) event.preventDefault()
@@ -48,13 +43,13 @@ function onFocusOutside(event: Event) {
 </script>
 
 <template>
-  <Dialog :open="dialogOpen" @update:open="open => (dialogOpen = open)">
+  <Dialog :open="dialogOpen" @update:open="onOpenChange">
     <DialogContent
       no-padding
       show-close-button
       class="h-full sm:h-[90vh] max-w-full sm:max-w-[80vw] pt-[env(safe-area-inset-top)] border-none md:border"
-      @pointer-down-outside="onPointerDownOutside"
-      @focus-outside="onFocusOutside"
+      @pointer-down-outside="keepOpenForToast"
+      @focus-outside="keepOpenForToast"
     >
       <div class="overflow-y-auto overflow-x-hidden h-full rounded-[inherit]">
         <router-view name="dialogContent"></router-view>

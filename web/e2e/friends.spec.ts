@@ -10,7 +10,7 @@ test.describe('Friends', () => {
     await gotoApp(page, '/friends')
     
     // Check URL
-    expect(page.url()).toContain('/lookout')
+    await expect(page).toHaveURL(/\/lookout/)
     
     // App should be visible
     const app = page.locator('#app')
@@ -31,7 +31,7 @@ test.describe('Friends', () => {
     await gotoApp(page, '/friends')
     
     // Should be on friends page
-    expect(page.url()).toContain('/lookout')
+    await expect(page).toHaveURL(/\/lookout/)
     
     // Look for friends-related UI elements
     // Could be a list, empty state, or add friend button
@@ -53,7 +53,7 @@ test.describe('Friends', () => {
     await page.waitForTimeout(1500)
     const app = page.locator('#app')
     await expect(app).toBeVisible({ timeout: 10000 })
-    expect(page.url()).toContain('/lookout')
+    await expect(page).toHaveURL(/\/lookout/)
   })
 
   test('can view location sharing features', async ({ page }) => {
@@ -65,6 +65,6 @@ test.describe('Friends', () => {
     
     // Test passes whether or not location features are visible
     // (depends on friend list and permissions)
-    expect(page.url()).toContain('/lookout')
+    await expect(page).toHaveURL(/\/lookout/)
   })
 })

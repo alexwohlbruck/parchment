@@ -1,0 +1,916 @@
+{
+  "description": "Known-answer vectors for Parchment identity and end-to-end encryption. Every key, seed and id here is synthetic test data. Fields named seed, key, bytes, random, okm, salt, ikm, info and *PrivateKey are lowercase hex unless the value is visibly base64; envelopes, signatures in app vectors and public keys are standard padded base64, as sent on the wire. `random` lists the values the platform random source must return, in the order requested. Vectors with `standard` come from the named published test vector.",
+  "vectors": [
+    {
+      "name": "RFC 4648 base64 of 'foobar'",
+      "kind": "base64",
+      "standard": "RFC 4648 §10",
+      "input": {
+        "bytes": "666f6f626172"
+      },
+      "expected": {
+        "base64": "Zm9vYmFy",
+        "decoded": "666f6f626172"
+      }
+    },
+    {
+      "name": "base64 keeps padding and uses + and /",
+      "kind": "base64",
+      "input": {
+        "bytes": "fbff3e00"
+      },
+      "expected": {
+        "base64": "+/8+AA==",
+        "decoded": "fbff3e00"
+      }
+    },
+    {
+      "name": "RFC 5869 test case 1",
+      "kind": "hkdf",
+      "standard": "RFC 5869 A.1",
+      "input": {
+        "ikm": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
+        "salt": "000102030405060708090a0b0c",
+        "info": "f0f1f2f3f4f5f6f7f8f9",
+        "length": 42
+      },
+      "expected": {
+        "okm": "3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865"
+      }
+    },
+    {
+      "name": "RFC 5869 test case 3, no salt and empty info",
+      "kind": "hkdf",
+      "standard": "RFC 5869 A.3",
+      "input": {
+        "ikm": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
+        "salt": "",
+        "info": "",
+        "length": 42
+      },
+      "expected": {
+        "okm": "8da4e775a563c18f715f802a063c5a31b8a11f5c5ee1879ec3454e5f3c738d2d9d201395faa4b61a96c8"
+      }
+    },
+    {
+      "name": "RFC 7748 Diffie-Hellman, Alice's side",
+      "kind": "x25519",
+      "standard": "RFC 7748 §6.1",
+      "input": {
+        "privateKey": "77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a",
+        "peerPublicKey": "de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f"
+      },
+      "expected": {
+        "publicKey": "8520f0098930a754748b7ddcb43ef75a0dbf3a0d26381af4eba4a98eaa9b4e6a",
+        "sharedSecret": "4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742"
+      }
+    },
+    {
+      "name": "RFC 8032 Ed25519 test 2",
+      "kind": "ed25519",
+      "standard": "RFC 8032 §7.1",
+      "input": {
+        "privateKey": "4ccd089b28ff96da9db6c346ec114e0f5b8a319f35aba624da8cf6ed4fb8a6fb",
+        "message": "r"
+      },
+      "expected": {
+        "publicKey": "3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c",
+        "signature": "92a009a9f0d4cab8720e820b5f642540a2b27b5416503f8fb3762223ebdb69da085ac1e43e15996e458f3613d0f11d8c387b2eaeb4302aeeb00d291612bb0c00",
+        "verified": true
+      }
+    },
+    {
+      "name": "GCM spec test case 14, AES-256 with no AAD",
+      "kind": "aes-256-gcm",
+      "standard": "McGrew & Viega GCM spec, test case 14",
+      "input": {
+        "key": "0000000000000000000000000000000000000000000000000000000000000000",
+        "nonce": "000000000000000000000000",
+        "ciphertextAndTag": "cea7403d4d606b6e074ec5d3baf39d18d0d1c8a799996bf0265b98b5d48ab919"
+      },
+      "expected": {
+        "plaintext": "00000000000000000000000000000000"
+      }
+    },
+    {
+      "name": "BIP-39 all-zero entropy",
+      "kind": "recovery-words",
+      "standard": "BIP-39 test vectors",
+      "input": {
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "expected": {
+        "words": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon art",
+        "seed": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "name": "BIP-39 0x7f entropy",
+      "kind": "recovery-words",
+      "standard": "BIP-39 test vectors",
+      "input": {
+        "seed": "7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f"
+      },
+      "expected": {
+        "words": "legal winner thank year wave sausage worth useful legal winner thank year wave sausage worth useful legal winner thank year wave sausage worth title",
+        "seed": "7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f"
+      }
+    },
+    {
+      "name": "recovery words for seed A",
+      "kind": "recovery-words",
+      "input": {
+        "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+      },
+      "expected": {
+        "words": "abandon amount liar amount expire adjust cage candy arch gather drum bullet absurd math era live bid rhythm alien crouch range attend journey unaware",
+        "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+      }
+    },
+    {
+      "name": "keys derived from seed A",
+      "kind": "seed-keys",
+      "input": {
+        "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+      },
+      "expected": {
+        "signingPrivateKey": "68ead17af39e68f1fc93d022158bd402f882fbafb9aaf0157c59e1c1ebde43a9",
+        "signingPublicKey": "+UYKxog/HBcEX4Vg00QkJWzmn1bbv9UfvdgPlROBMcI=",
+        "encryptionPrivateKey": "049bc69da3c13502ab4e2187f60655cb15164d46aa7a99636a1df14df64befb9",
+        "encryptionPublicKey": "zZdtcNfZszF3GnQMDDoWcLSyywes9OLQBw//y4DgLiY=",
+        "personalKey": "b115f494a7d839748be468b2a27d2e66afd7b15769b1e37f18b701eb86ab366e",
+        "metadataKey": "98d85d5bf3225817e33a67c827e58a5676a8bd3a16e1cd335da890b276ed7938"
+      }
+    },
+    {
+      "name": "keys derived from seed B",
+      "kind": "seed-keys",
+      "input": {
+        "seed": "a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf"
+      },
+      "expected": {
+        "signingPrivateKey": "2c384896f83a8463412cfcc8b9f7fd32f63070a89760c9f250af35e46a9bc1e4",
+        "signingPublicKey": "Fxa8UMDRuB3Q88eGr4v8eUGXS4o5zFZEid5Dg+FSnSg=",
+        "encryptionPrivateKey": "337c6c61c50ac60e19a28fe8e7f3f6437a4b323b671b384d2d3f73a7a81c671f",
+        "encryptionPublicKey": "qbudTasTAKXhclORfyJcfmDg+67oS5j7Dw0tGpr1KlU=",
+        "personalKey": "b0e1a7e5041a1fee4ef925c9c5b9d89f8ac9d1a83f8fd595bc96e0e61dca355c",
+        "metadataKey": "0b667fefff4d1df4537af919e3db3318427ed1a6cccc287563d274960f32ba22"
+      }
+    },
+    {
+      "name": "collection key, version 1",
+      "kind": "collection-key",
+      "input": {
+        "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "collectionId": "col-test-1",
+        "keyVersion": 1
+      },
+      "expected": {
+        "key": "fafb36c6962c9b133c6ffa00fd6dfa8925d5fa0a8397539e9fea7a58e5987128"
+      }
+    },
+    {
+      "name": "collection key, version 2",
+      "kind": "collection-key",
+      "input": {
+        "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "collectionId": "col-test-1",
+        "keyVersion": 2
+      },
+      "expected": {
+        "key": "87e9b7a7de4c251a9d6f913fe2d7424921e41d928a8b6781690a1aa3c616e99f"
+      }
+    },
+    {
+      "name": "AAD encoding",
+      "kind": "aad-encoding",
+      "input": {
+        "aad": {
+          "userId": "user-test-alice",
+          "recordType": "example-record",
+          "recordId": "record-1",
+          "keyContext": "parchment-example-v1"
+        }
+      },
+      "expected": {
+        "bytes": "000f757365722d746573742d616c696365000e6578616d706c652d7265636f726400087265636f72642d31001470617263686d656e742d6578616d706c652d7631"
+      }
+    },
+    {
+      "name": "AAD encoding with empty and non-ASCII fields",
+      "kind": "aad-encoding",
+      "input": {
+        "aad": {
+          "userId": "üser-✓",
+          "recordType": "personal-blob",
+          "recordId": "",
+          "keyContext": "parchment-personal-v1"
+        }
+      },
+      "expected": {
+        "bytes": "0009c3bc7365722de29c93000d706572736f6e616c2d626c6f620000001570617263686d656e742d706572736f6e616c2d7631"
+      }
+    },
+    {
+      "name": "v2 envelope",
+      "kind": "envelope-v2",
+      "input": {
+        "key": "404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f",
+        "aad": {
+          "userId": "user-test-alice",
+          "recordType": "example-record",
+          "recordId": "record-1",
+          "keyContext": "parchment-example-v1"
+        },
+        "plaintext": "hello, parchment ✓",
+        "random": [
+          "0102030405060708090a0b0c"
+        ]
+      },
+      "expected": {
+        "envelope": "AgEBAgMEBQYHCAkKCwzOTzlcRQiXBS+FhGUp+m3CntbG9/G2XTlrUScQMMRj/HwO3Ow=",
+        "opened": "hello, parchment ✓"
+      }
+    },
+    {
+      "name": "v2 envelope with empty plaintext",
+      "kind": "envelope-v2",
+      "input": {
+        "key": "404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f",
+        "aad": {
+          "userId": "user-test-alice",
+          "recordType": "example-record",
+          "recordId": "record-1",
+          "keyContext": "parchment-example-v1"
+        },
+        "plaintext": "",
+        "random": [
+          "02030405060708090a0b0c0d"
+        ]
+      },
+      "expected": {
+        "envelope": "AgECAwQFBgcICQoLDA0UkdFjgV1JA9uTDOFZeG4e",
+        "opened": ""
+      }
+    },
+    {
+      "name": "legacy v1 blob",
+      "kind": "legacy-v1-blob",
+      "input": {
+        "key": "404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f",
+        "plaintext": "{\"legacy\":true}",
+        "random": [
+          "030405060708090a0b0c0d0e"
+        ]
+      },
+      "expected": {
+        "ciphertext": "dASaM33IHp3laBt59IrLujuW1ajhquZQFN6jHw9lvg==",
+        "nonce": "AwQFBgcICQoLDA0O",
+        "opened": "{\"legacy\":true}"
+      }
+    },
+    {
+      "name": "personal blob",
+      "kind": "personal-blob",
+      "input": {
+        "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "userId": "user-test-alice",
+        "blobType": "search-history",
+        "value": {
+          "entries": [
+            {
+              "q": "coffee",
+              "at": 1700000000000
+            }
+          ]
+        },
+        "random": [
+          "0405060708090a0b0c0d0e0f"
+        ]
+      },
+      "expected": {
+        "envelope": "AgEEBQYHCAkKCwwNDg8yApbqBI6xACdJAvocXMc4aSjgGmm7GXzbUO6PW6usYyvMG0UKm4xjB7o1mOH1R+bzVuH/2mbfTB+cB6yTRMM=",
+        "opened": {
+          "entries": [
+            {
+              "q": "coffee",
+              "at": 1700000000000
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "user metadata field",
+      "kind": "metadata-field",
+      "input": {
+        "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "userId": "user-test-alice",
+        "fieldName": "first_name",
+        "plaintext": "Alice",
+        "random": [
+          "05060708090a0b0c0d0e0f10"
+        ]
+      },
+      "expected": {
+        "envelope": "AgEFBgcICQoLDA0ODxDlLYqNbCkCO4JoGIZR+2y8tzdVhdg=",
+        "opened": "Alice"
+      }
+    },
+    {
+      "name": "collection metadata, owner at version 1",
+      "kind": "collection-metadata",
+      "input": {
+        "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "userId": "user-test-alice",
+        "collectionId": "col-test-1",
+        "keyVersion": 1,
+        "metadata": {
+          "name": "Favourites",
+          "description": "Test places",
+          "icon": "star",
+          "iconPack": "lucide",
+          "iconColor": "#F43F5E"
+        },
+        "random": [
+          "060708090a0b0c0d0e0f1011"
+        ]
+      },
+      "expected": {
+        "envelope": "AgEGBwgJCgsMDQ4PEBGmEebdY9LWf6rwFeZ5eMrvUu16NhxQqmecyuLBiY3ylvz+idD5NyINmqFsl5DtRhOX13Cpnwr/wKHINBvqS5GAnEVy3YMbUR1kRUJqeXvW1Lz+2Ni696kHHa2CE/1mVcRECjKqMTJd2D1LFFDO+Qw3iiCgRuurEKj0",
+        "opened": {
+          "name": "Favourites",
+          "description": "Test places",
+          "icon": "star",
+          "iconPack": "lucide",
+          "iconColor": "#F43F5E"
+        }
+      }
+    },
+    {
+      "name": "collection metadata, owner at version 2",
+      "kind": "collection-metadata",
+      "input": {
+        "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "userId": "user-test-alice",
+        "collectionId": "col-test-1",
+        "keyVersion": 2,
+        "metadata": {
+          "name": "Favourites",
+          "description": "Test places",
+          "icon": "star",
+          "iconPack": "lucide",
+          "iconColor": "#F43F5E"
+        },
+        "random": [
+          "0708090a0b0c0d0e0f101112"
+        ]
+      },
+      "expected": {
+        "envelope": "AgEHCAkKCwwNDg8QERIfSHMXFH+wf0r0dTO25HBNn2SUMIt0qPla7814mU6r6I626mS5pQbFMNwpEFPRSYzovd43eI9/VgmN8A4pXf8GRlEpzLnmrIqEFC3sI9LypUz36N+Hf67svIqUUUB3qjuT2JYO18/2Hmgx/zzwHiJrFt2uimyoMbJ5",
+        "opened": {
+          "name": "Favourites",
+          "description": "Test places",
+          "icon": "star",
+          "iconPack": "lucide",
+          "iconColor": "#F43F5E"
+        }
+      }
+    },
+    {
+      "name": "collection metadata, share recipient holding the key",
+      "kind": "collection-metadata",
+      "input": {
+        "key": "87e9b7a7de4c251a9d6f913fe2d7424921e41d928a8b6781690a1aa3c616e99f",
+        "userId": "user-test-alice",
+        "collectionId": "col-test-1",
+        "keyVersion": 2,
+        "metadata": {
+          "name": "Favourites",
+          "description": "Test places",
+          "icon": "star",
+          "iconPack": "lucide",
+          "iconColor": "#F43F5E"
+        },
+        "random": [
+          "262728292a2b2c2d2e2f3031"
+        ]
+      },
+      "expected": {
+        "envelope": "AgEmJygpKissLS4vMDGt8JY2uYjk4CmWSYzNiB9QXHh7VUTeWBg4rUnEeXQVTycBzF861cztYpOilBnvYM+IebDQorVjl+hRJSeRt6rgRTar3phVgY3QCLmY3kAI6L/40NJ4HM4f/l2/xjlgCRvI+rZ3l7EW1Ji/EHjTNva4SBrAJUErSAQ7",
+        "opened": {
+          "name": "Favourites",
+          "description": "Test places",
+          "icon": "star",
+          "iconPack": "lucide",
+          "iconColor": "#F43F5E"
+        }
+      }
+    },
+    {
+      "name": "collection metadata sealed with the older per-collection AAD context still opens",
+      "kind": "collection-metadata-legacy-context",
+      "input": {
+        "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "userId": "user-test-alice",
+        "collectionId": "col-test-1",
+        "keyVersion": 2,
+        "metadata": {
+          "name": "Favourites",
+          "description": "Test places",
+          "icon": "star",
+          "iconPack": "lucide",
+          "iconColor": "#F43F5E"
+        },
+        "legacyAad": {
+          "userId": "user-test-alice",
+          "recordType": "collection-metadata",
+          "recordId": "col-test-1",
+          "keyContext": "parchment-collection-col-test-1"
+        },
+        "random": [
+          "2728292a2b2c2d2e2f303132"
+        ]
+      },
+      "expected": {
+        "envelope": "AgEnKCkqKywtLi8wMTKgi7RQYN4VXKU3x+B0D8hLu5sI+45O4kG54KxhkWxprcYir4CGiAplGUwSh/cIaN4k8Q+eRc40/YdOIq58sFO6Oq0elB08P1I3Nk9hRp6bjFVNWuu5eQYkiliHFVmWA/y07dwJaKJATLTaNsZlwmmeQP+Fsh0SVVLA",
+        "opened": {
+          "name": "Favourites",
+          "description": "Test places",
+          "icon": "star",
+          "iconPack": "lucide",
+          "iconColor": "#F43F5E"
+        }
+      }
+    },
+    {
+      "name": "collection point",
+      "kind": "collection-point",
+      "input": {
+        "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "ownerUserId": "user-test-alice",
+        "collectionId": "col-test-1",
+        "pointId": "pt-test-1",
+        "keyVersion": 2,
+        "point": {
+          "externalIds": {
+            "osm": "node/1"
+          },
+          "name": "Test Cafe",
+          "address": "1 Example St",
+          "lat": 40.7128,
+          "lng": -74.006,
+          "icon": "coffee",
+          "iconPack": "lucide",
+          "iconColor": "#F43F5E",
+          "frequentType": null
+        },
+        "random": [
+          "08090a0b0c0d0e0f10111213"
+        ]
+      },
+      "expected": {
+        "encryptedData": "AgEICQoLDA0ODxAREhOIeIwicaEt2M8EUExixhN7H5iWw6RW2spNUDxoLYyPeroLl5nTxTbgwtutZjtmM53LYObz/c59Ff2XqXg7r7e8vgscG9WjzUs8D3toQdbklx51ZXaLAQ/bRQkGj6p0MOnEuBU/ryEx1qWG+CvAvOth6qJU4FrGM3aZPf5zTTU9vij9BUbBcyRCpcPjtTCQpG4yVvCWyzsBLdxkVJWhxSY36FX6WLTiMfJ5FSCTBJqLMU0Sg48DD3Fmb3T4QPML7VBZU4IWAAw=",
+        "opened": {
+          "id": "pt-test-1",
+          "externalIds": {
+            "osm": "node/1"
+          },
+          "name": "Test Cafe",
+          "address": "1 Example St",
+          "lat": 40.7128,
+          "lng": -74.006,
+          "icon": "coffee",
+          "iconPack": "lucide",
+          "iconColor": "#F43F5E",
+          "frequentType": null
+        }
+      }
+    },
+    {
+      "name": "canvas metadata envelope",
+      "kind": "sealed-record",
+      "input": {
+        "record": "canvas-metadata",
+        "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "userId": "user-test-alice",
+        "id": "canvas-test-1",
+        "value": {
+          "name": "Trip plan",
+          "style": {
+            "theme": "dark"
+          }
+        },
+        "random": [
+          "101112131415161718191a1b"
+        ]
+      },
+      "expected": {
+        "envelope": "AgEQERITFBUWFxgZGhu4mzLDeef2VyXDP7Foe0amBKFF90gdbcApBzxNC7nXQywgxMs35id4oTeZTrKPGV/rLF/3/5o2Dr98kNCy",
+        "opened": {
+          "name": "Trip plan",
+          "style": {
+            "theme": "dark"
+          }
+        }
+      }
+    },
+    {
+      "name": "canvas body envelope",
+      "kind": "sealed-record",
+      "input": {
+        "record": "canvas-body",
+        "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "userId": "user-test-alice",
+        "id": "canvas-test-1",
+        "value": {
+          "layers": [
+            {
+              "id": "l1",
+              "type": "collection",
+              "collectionId": "col-test-1"
+            }
+          ]
+        },
+        "random": [
+          "1112131415161718191a1b1c"
+        ]
+      },
+      "expected": {
+        "envelope": "AgEREhMUFRYXGBkaGxz9gyE1LBriP29VINyR4iIFdkfKMP7AdIVgGmxeWpVOVX42co75CrWXb2aFajIhCXKXG6sGdzP7c0phtWQvZCPfjz/yE3/59KjIz0SAWX04PFjkJyabTDvF",
+        "opened": {
+          "layers": [
+            {
+              "id": "l1",
+              "type": "collection",
+              "collectionId": "col-test-1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "route metadata envelope",
+      "kind": "sealed-record",
+      "input": {
+        "record": "route-metadata",
+        "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "userId": "user-test-alice",
+        "id": "route-test-1",
+        "value": {
+          "name": "Morning loop",
+          "iconColor": "#22C55E"
+        },
+        "random": [
+          "12131415161718191a1b1c1d"
+        ]
+      },
+      "expected": {
+        "envelope": "AgESExQVFhcYGRobHB0RsqijZoEcbPuVbWqHIfAskZY5RLmInmiHXMH7+nIbwlZiOHcmz8W1zn7Oc/XfrhIPLfhqsXPPBDogj4AU",
+        "opened": {
+          "name": "Morning loop",
+          "iconColor": "#22C55E"
+        }
+      }
+    },
+    {
+      "name": "route body envelope",
+      "kind": "sealed-record",
+      "input": {
+        "record": "route-body",
+        "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "userId": "user-test-alice",
+        "id": "route-test-1",
+        "value": {
+          "waypoints": [
+            [
+              -74.006,
+              40.7128
+            ],
+            [
+              -73.99,
+              40.73
+            ]
+          ],
+          "distance": 2500
+        },
+        "random": [
+          "131415161718191a1b1c1d1e"
+        ]
+      },
+      "expected": {
+        "envelope": "AgETFBUWFxgZGhscHR5VCHBAj4jqieDqmKzHJF5K9/3C75x9NfFd6KOCOlTDJAVQvUuOZsA6+SfX4f1HJj9YEt+n8cHl4GxMsdl69WaiACDkuCE9i1+r3cEIVwXVaA==",
+        "opened": {
+          "waypoints": [
+            [
+              -74.006,
+              40.7128
+            ],
+            [
+              -73.99,
+              40.73
+            ]
+          ],
+          "distance": 2500
+        }
+      }
+    },
+    {
+      "name": "trip metadata envelope",
+      "kind": "sealed-record",
+      "input": {
+        "record": "trip-metadata",
+        "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "userId": "user-test-alice",
+        "id": "trip-test-1",
+        "value": {
+          "name": "To the airport"
+        },
+        "random": [
+          "1415161718191a1b1c1d1e1f"
+        ]
+      },
+      "expected": {
+        "envelope": "AgEUFRYXGBkaGxwdHh/Nw80+QXr27DOxuQv12Z3xVJiXmZ4nWuhycDSdJMVlUfdA9DcJaSiBtg==",
+        "opened": {
+          "name": "To the airport"
+        }
+      }
+    },
+    {
+      "name": "trip body envelope",
+      "kind": "sealed-record",
+      "input": {
+        "record": "trip-body",
+        "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "userId": "user-test-alice",
+        "id": "trip-test-1",
+        "value": {
+          "legs": [
+            {
+              "mode": "walk",
+              "duration": 300
+            }
+          ]
+        },
+        "random": [
+          "15161718191a1b1c1d1e1f20"
+        ]
+      },
+      "expected": {
+        "envelope": "AgEVFhcYGRobHB0eHyDf0ol8gJK6X8sFHi2fhnB5BxSZi3RJyOZNAlh/v6Zf2CC+XgjcfZmS0K7oenwAvFDX15cgdC2sVyE=",
+        "opened": {
+          "legs": [
+            {
+              "mode": "walk",
+              "duration": 300
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "static Diffie-Hellman, default context",
+      "kind": "static-dh",
+      "input": {
+        "senderSeed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "recipientSeed": "a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+        "context": "parchment-share-v1",
+        "plaintext": "shared secret note",
+        "random": [
+          "202122232425262728292a2b"
+        ]
+      },
+      "expected": {
+        "aesKey": "befab25556edcd01dca8b84a218c53a01322e52aef0b3fbac601de9a7280c9cb",
+        "ciphertext": "QVriL9cBLIfVXaqiBWIs7K3Eh7m+H9SvqsoTHCjF4pWlmg==",
+        "nonce": "ICEiIyQlJicoKSor",
+        "opened": "shared secret note"
+      }
+    },
+    {
+      "name": "private collection share",
+      "kind": "collection-share",
+      "input": {
+        "ownerSeed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "recipientSeed": "a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+        "collectionId": "col-test-1",
+        "scheme": "user-e2ee",
+        "keyVersion": 2,
+        "random": [
+          "2122232425262728292a2b2c"
+        ]
+      },
+      "expected": {
+        "encryptedData": "1LSAoo95OFRMboYNXCUPVMeHso0k1Paw+4zMhMCMjbpMWBcW+r6yMXBpO9u7hC+pPBd+CQZ+wKgYTiJIyIkSt7ze3hZvT3V+12YhKhSM2YQWvRhxzPNCOGCNWduE+N4QOUeRyoeKv7xsygthQqknA47n4z7zxlOt3dv6CoAVVJ5I/R2B3e4=",
+        "nonce": "ISIjJCUmJygpKiss",
+        "opened": {
+          "collectionId": "col-test-1",
+          "scheme": "user-e2ee",
+          "key": "87e9b7a7de4c251a9d6f913fe2d7424921e41d928a8b6781690a1aa3c616e99f",
+          "keyVersion": 2
+        }
+      }
+    },
+    {
+      "name": "server-key collection share",
+      "kind": "collection-share",
+      "input": {
+        "ownerSeed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "recipientSeed": "a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+        "collectionId": "col-test-2",
+        "scheme": "server-key",
+        "random": [
+          "22232425262728292a2b2c2d"
+        ]
+      },
+      "expected": {
+        "encryptedData": "jwKqjMlw66v6okWrAxRTQjbDE2NDDI/rqoaapiPt7JGe5MdDbVwouEG+kzVojPl2d4Og7QLdPTcMVnD6SzOA4KVnxg==",
+        "nonce": "IiMkJSYnKCkqKywt",
+        "opened": {
+          "collectionId": "col-test-2",
+          "scheme": "server-key"
+        }
+      }
+    },
+    {
+      "name": "relationship id",
+      "kind": "relationship-id",
+      "input": {
+        "a": "bob@b.example",
+        "b": "alice@a.example"
+      },
+      "expected": {
+        "id": "alice@a.example::bob@b.example",
+        "swapped": "alice@a.example::bob@b.example"
+      }
+    },
+    {
+      "name": "forward-secret friend share (location)",
+      "kind": "friend-share-v2",
+      "input": {
+        "senderSeed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "recipientSeed": "a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+        "binding": {
+          "senderId": "alice@a.example",
+          "recipientId": "bob@b.example",
+          "relationshipId": "alice@a.example::bob@b.example",
+          "timestamp": "2026-01-02T03:04:05.000Z"
+        },
+        "plaintext": "{\"lat\":40.7128,\"lng\":-74.006,\"accuracy\":12,\"timestamp\":1767323045000}",
+        "random": [
+          "606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+          "232425262728292a2b2c2d2e"
+        ]
+      },
+      "expected": {
+        "blob": "Z13VdO13iTELPS52gfN5C0ZsdzsVIf7PNld5WDcepS8CASMkJSYnKCkqKywtLobmZZvz7eAzSaIgu0U3xn2zAf32rdGsBuFKtueaigiyvLwUlcwdtRewEihgM5L8bfjWyfDsetUXt/KNzyjNYyKF2FHtZCLyZGkk9afKuvgtoUVuzpnFCDaW5HmkF3ubp6HyeYucmHSAlZ4HKmzc9qX23s8pqIuvWRA0YT+sDJgNYJM1xWZ5deD0c9x5zvw9Tek3GsYG",
+        "opened": "{\"lat\":40.7128,\"lng\":-74.006,\"accuracy\":12,\"timestamp\":1767323045000}"
+      }
+    },
+    {
+      "name": "passkey PRF salt",
+      "kind": "prf-salt",
+      "input": {},
+      "expected": {
+        "salt": "31e086b6b7ef54baf0a1f0baa6727ad011a331b369065f9c0e89b3c9a945a076"
+      }
+    },
+    {
+      "name": "passkey slot",
+      "kind": "passkey-slot",
+      "input": {
+        "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "prfOutput": "808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f",
+        "userId": "user-test-alice",
+        "credentialId": "Y3JlZC10ZXN0LTE",
+        "random": [
+          "2425262728292a2b2c2d2e2f"
+        ]
+      },
+      "expected": {
+        "wrapKey": "d2f506f17601d40ea664282746e03f969905889224beb7644b28c51be70dfdba",
+        "slot": {
+          "credentialId": "Y3JlZC10ZXN0LTE",
+          "wrappedKm": "AgEkJSYnKCkqKywtLi8/qRJtkTvg9SHgNlLIfCIAhCk/vvImdxESbS1cBq9FHXLCJpY1MPmCPgLI0nE0KKKOXvlecLXOCbGmXus=",
+          "wrapAlgo": "aes-256-gcm-prf-v1",
+          "slotSignature": "QxFqo6VNHRHab2us0tZ2d6A02NTBDJcY4uo/EfktQHf/tTPAhtDqIc1ddOxCNioek10D17866aLiTAuJOp+lBQ=="
+        },
+        "verified": true,
+        "unwrappedSeed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+      }
+    },
+    {
+      "name": "device transfer",
+      "kind": "device-transfer",
+      "input": {
+        "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "senderEphemeralPrivateKey": "303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f",
+        "receiverEphemeralPrivateKey": "505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f",
+        "sessionId": "session-test-1",
+        "random": [
+          "25262728292a2b2c2d2e2f30"
+        ]
+      },
+      "expected": {
+        "receiverEphemeralPublicKey": "OS0XSjizsb6vrx/oJIcIQcX6UxvG6v22QCwSRmRIjBw=",
+        "sas": "337336",
+        "sasSwapped": "337336",
+        "payload": {
+          "senderEphemeralPub": "NOQtSvXvlKB6OoQgG4idTNGnQ8snsRtqEEOKj+uOWEc=",
+          "sealedSeed": "AgElJicoKSorLC0uLzCBWTgGfn8yGOuhfTpat8g/MJgWeCUW20rYJoG8ELG2zNJYfcYsFu/2znSRQu2XplNmDUX52YprHWFR/ds=",
+          "senderSignature": "8zj5CO32XBcO/jdZQHs3uE+nKepXjPiIYFKPC859Du0vdYPsjbWRAqSDOHhM5o/Dab1/4s4K/zUdRi/BxLXIBw=="
+        },
+        "openedSeed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+      }
+    },
+    {
+      "name": "safety number",
+      "kind": "safety-number",
+      "input": {
+        "seedA": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "seedB": "a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf"
+      },
+      "expected": {
+        "number": "444 897 942 606",
+        "swapped": "444 897 942 606"
+      }
+    },
+    {
+      "name": "byte comparison, shorter prefix first",
+      "kind": "compare-bytes",
+      "input": {
+        "a": "0102",
+        "b": "010203"
+      },
+      "expected": {
+        "sign": -1
+      }
+    },
+    {
+      "name": "byte comparison, unsigned",
+      "kind": "compare-bytes",
+      "input": {
+        "a": "ff",
+        "b": "01"
+      },
+      "expected": {
+        "sign": 1
+      }
+    },
+    {
+      "name": "v1 signable message",
+      "kind": "signable-v1",
+      "input": {
+        "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "type": "wrapped-km-slot",
+        "payload": {
+          "wrapAlgo": "aes-256-gcm-prf-v1",
+          "userId": "user-test-alice",
+          "credentialId": "Y3JlZC10ZXN0LTE",
+          "wrappedKm": "AgE="
+        }
+      },
+      "expected": {
+        "message": "{\"type\":\"wrapped-km-slot\",\"credentialId\":\"Y3JlZC10ZXN0LTE\",\"userId\":\"user-test-alice\",\"wrapAlgo\":\"aes-256-gcm-prf-v1\",\"wrappedKm\":\"AgE=\"}",
+        "signature": "psogvJCP1sGvMQnoesf4JulCo2Fhc6wMxNILEOr7TOROxDllPgQT3l/j05hYZeyKcMfkoTC7AJHQi5ulju64Cw==",
+        "verified": true
+      }
+    },
+    {
+      "name": "v2 federation envelope",
+      "kind": "signable-v2",
+      "input": {
+        "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "envelope": {
+          "protocol_version": 2,
+          "message_type": "friend-request",
+          "message_version": 1,
+          "from": "alice@a.example",
+          "to": "bob@b.example",
+          "nonce": "AAECAwQFBgcICQoLDA0ODw==",
+          "timestamp": "2026-01-02T03:04:05.000Z",
+          "payload": {
+            "zeta": 1,
+            "alpha": {
+              "b": [
+                3,
+                1,
+                {
+                  "y": true,
+                  "x": null
+                }
+              ],
+              "a": "é"
+            }
+          }
+        }
+      },
+      "expected": {
+        "message": "{\"from\":\"alice@a.example\",\"message_type\":\"friend-request\",\"message_version\":1,\"nonce\":\"AAECAwQFBgcICQoLDA0ODw==\",\"payload\":{\"alpha\":{\"a\":\"é\",\"b\":[3,1,{\"x\":null,\"y\":true}]},\"zeta\":1},\"protocol_version\":2,\"timestamp\":\"2026-01-02T03:04:05.000Z\",\"to\":\"bob@b.example\"}",
+        "signature": "jy6MgkrHBFMMg3ByP+gUrb3+xXAnaJ1bf1BtpCHu0PdUj3y5o4osUHBHMJWXJl+/7fUSvsZGJB76MnNhojSYAw==",
+        "verified": true
+      }
+    }
+  ]
+}

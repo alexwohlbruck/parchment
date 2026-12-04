@@ -18,8 +18,8 @@ import { users } from '../../schema/users.schema'
 import { collections } from '../../schema/library.schema'
 import { shares, incomingShares } from '../../schema/shares.schema'
 import { friendships } from '../../schema/friendships.schema'
-import { generateId } from '../../util'
-import { buildHandle } from '../federation.service'
+import { generateId } from '../../lib/id'
+import { buildHandle } from '../federation/federation.service'
 import {
   resolveCollectionRecipients,
   resolveFriendshipRecipients,
@@ -82,10 +82,22 @@ describe('resolveCollectionRecipients', () => {
 
   test('owner + same-server recipient via incoming_shares', async () => {
     const coll = await makeCollection(idA)
+    const shareId = generateId()
+    await db.insert(shares).values({
+      id: shareId,
+      userId: idA,
+      recipientHandle: handleB,
+      recipientUserId: idB,
+      resourceType: 'collection',
+      resourceId: coll,
+      role: 'viewer',
+      status: 'accepted',
+    })
     await db.insert(incomingShares).values({
       id: generateId(),
       userId: idB,
       senderHandle: handleA,
+      shareId,
       resourceType: 'collection',
       resourceId: coll,
       encryptedData: 'ct',

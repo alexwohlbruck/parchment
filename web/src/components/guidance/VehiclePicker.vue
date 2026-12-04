@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { CheckIcon } from 'lucide-vue-next'
-import { useGuidanceStore } from '@/stores/guidance.store'
+import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import { INDICATORS, inkOn, VEHICLE_COLORS, vehicleChoice, type PuckMode } from '@/lib/guidance/vehicle-indicator'
 import VehicleThumbnail from './VehicleThumbnail.vue'
 

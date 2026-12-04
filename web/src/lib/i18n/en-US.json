@@ -22,7 +22,7 @@
     "edit": "Edit",
     "view": "View",
     "unsave": "Unsave",
-    "clearSearch": "Clear Search",
+    "clearSearch": "Clear search",
     "search": "Search",
     "create": "Create",
     "add": "Add",
@@ -30,8 +30,8 @@
     "remove": "Remove",
     "more": "More",
     "loading": "Loading...",
-    "dateAdded": "Date Added",
-    "lastModified": "Last Modified",
+    "dateAdded": "Date added",
+    "lastModified": "Last modified",
     "lastSeen": "Last seen",
     "updated": "Updated",
     "description": "Description",
@@ -60,13 +60,35 @@
       "keepEditing": "Keep editing"
     },
     "expand": "Expand",
-    "collapse": "Collapse"
+    "collapse": "Collapse",
+    "archive": "Archive",
+    "unarchive": "Unarchive",
+    "undo": "Undo",
+    "redo": "Redo",
+    "saved": "Saved"
+  },
+  "history": {
+    "undone": "Undone",
+    "saved": "Saved {name}",
+    "savedTo": "Saved {name} to {collection}",
+    "addedTo": "Added {name} to {collection}",
+    "removedFrom": "Removed {name} from {collection}",
+    "putBackIn": "Put {name} back in {collection}",
+    "putBack": "Put {name} back",
+    "removed": "Removed {name}",
+    "created": "Created {name}",
+    "updated": "Updated {name}",
+    "deleted": "Deleted {name}",
+    "restored": "Restored {name}",
+    "changedBack": "Changed {name} back",
+    "undoFailed": "Couldn't undo that",
+    "redoFailed": "Couldn't redo that"
   },
   "weather": {
-    "title": "Weather Conditions",
+    "title": "Weather",
     "subtitle": "Current conditions and forecast",
-    "airQuality": "Air Quality",
-    "feelsLike": "Feels Like",
+    "airQuality": "Air quality",
+    "feelsLike": "Feels like",
     "humidity": "Humidity",
     "wind": "Wind",
     "visibility": "Visibility",
@@ -90,7 +112,7 @@
         "pm10": "PM10",
         "o3": "Ozone",
         "no2": "Nitrogen dioxide",
-        "so2": "Sulphur dioxide",
+        "so2": "Sulfur dioxide",
         "co": "Carbon monoxide"
       },
       "levels": {
@@ -195,16 +217,18 @@
         "groups": {
           "frequents": "Frequents",
           "suggestedCategories": "Categories",
-          "fullSearch": "Search",
           "recents": "Recents",
           "brands": "Brands",
           "categories": "Categories",
-          "places": "Places"
+          "places": "Places",
+          "ask": "Ask",
+          "askLast": "Ask",
+          "browse": "Browse"
         },
         "commonCategories": {
           "restaurants": "Restaurants",
           "coffee": "Coffee",
-          "fastFood": "Fast Food",
+          "fastFood": "Fast food",
           "groceries": "Groceries",
           "gas": "Gas",
           "parking": "Parking",
@@ -215,17 +239,17 @@
           "hospitals": "Hospitals",
           "atms": "ATMs",
           "banks": "Banks",
-          "evCharging": "EV Charging",
-          "powerOutlets": "Power Outlets",
-          "postOffices": "Post Offices",
+          "evCharging": "EV charging",
+          "powerOutlets": "Power outlets",
+          "postOffices": "Post offices",
           "convenience": "Convenience",
           "bakeries": "Bakeries",
-          "shoppingMalls": "Shopping Malls",
+          "shoppingMalls": "Shopping malls",
           "clothing": "Clothing",
-          "liquorStores": "Liquor Stores",
+          "liquorStores": "Liquor stores",
           "hardware": "Hardware",
-          "autoRepair": "Auto Repair",
-          "hairSalons": "Hair Salons",
+          "autoRepair": "Auto repair",
+          "hairSalons": "Hair salons",
           "doctors": "Doctors",
           "veterinarians": "Veterinarians",
           "gyms": "Gyms",
@@ -237,42 +261,47 @@
           "wifi": "WiFi",
           "police": "Police",
           "restrooms": "Restrooms",
-          "drinkingWater": "Drinking Water",
+          "drinkingWater": "Drinking water",
           "benches": "Benches",
-          "picnicTables": "Picnic Tables",
+          "picnicTables": "Picnic tables",
           "shelters": "Shelters",
           "playgrounds": "Playgrounds",
-          "trashCans": "Trash Cans",
+          "trashCans": "Trash cans",
           "recycling": "Recycling",
-          "bikeParking": "Bike Parking",
+          "bikeParking": "Bike parking",
           "transitStops": "Transit",
-          "trainStations": "Train Stations",
+          "trainStations": "Train stations",
           "airports": "Airports",
-          "placesOfWorship": "Places of Worship",
+          "placesOfWorship": "Places of worship",
           "schools": "Schools",
           "childcare": "Childcare",
-          "iceCream": "Ice Cream",
+          "iceCream": "Ice cream",
           "dentists": "Dentists",
-          "urgentCare": "Urgent Care",
-          "beautySalons": "Beauty Salons",
+          "urgentCare": "Urgent care",
+          "beautySalons": "Beauty salons",
           "laundry": "Laundry",
-          "carWash": "Car Wash",
-          "carRental": "Car Rental",
-          "dogParks": "Dog Parks",
-          "publicArt": "Public Art",
+          "carWash": "Car wash",
+          "carRental": "Car rental",
+          "dogParks": "Dog parks",
+          "publicArt": "Public art",
           "viewpoints": "Viewpoints",
-          "natureReserves": "Nature Reserves",
+          "natureReserves": "Nature reserves",
           "beaches": "Beaches",
-          "petStores": "Pet Stores",
-          "farmersMarkets": "Farmers Markets",
-          "picnicAreas": "Picnic Areas",
+          "petStores": "Pet stores",
+          "farmersMarkets": "Farmers markets",
+          "picnicAreas": "Picnic areas",
           "fountains": "Fountains",
           "showers": "Showers",
-          "publicBookcases": "Public Bookcases",
-          "outdoorGyms": "Outdoor Gyms",
-          "bikeRepair": "Bike Repair",
-          "postBoxes": "Post Boxes",
+          "publicBookcases": "Public bookcases",
+          "outdoorGyms": "Outdoor gyms",
+          "bikeRepair": "Bike repair",
+          "postBoxes": "Post boxes",
           "defibrillators": "Defibrillators"
+        },
+        "browse": {
+          "openNow": "Open now",
+          "openUntil": "Open until {time}",
+          "openAt": "Open at {time}"
         },
         "brand": {
           "seeAll": "See all locations",
@@ -297,7 +326,8 @@
           "canvases": "Canvases",
           "lookout": "Lookout",
           "timeline": "Timeline",
-          "settings": "Settings"
+          "settings": "Settings",
+          "trips": "Trips"
         }
       },
       "toggleTheme": {
@@ -324,20 +354,30 @@
           }
         }
       },
+      "updateUiTheme": {
+        "name": "App style",
+        "description": "Switch the app between Modern and Parchment",
+        "keywords": "app theme ui interface look modern parchment chart",
+        "arguments": {
+          "style": {
+            "name": "Style"
+          }
+        }
+      },
       "chooseMapEngine": {
         "name": "Choose map engine",
-        "description": "Change the javascript engine used to render the map",
+        "description": "Changes how the map looks and what it can show",
         "arguments": {
           "engine": {
             "name": "Map engine",
             "values": {
               "mapbox": {
                 "name": "Mapbox GL",
-                "description": "A beautiful, detailed 3D map with dynamic lighting"
+                "description": "Realistic 3D buildings and lighting"
               },
               "maplibre": {
                 "name": "MapLibre GL",
-                "description": "A fork of Mapbox GL v1 with an open-source license"
+                "description": "Parchment's own map style, with shadows and 3D trees"
               }
             }
           }
@@ -362,6 +402,16 @@
           }
         }
       },
+      "mapStyle": {
+        "name": "Map style",
+        "description": "Change how the map looks",
+        "keywords": "map theme basemap look charlotte parchment chart cupertino mountain view",
+        "arguments": {
+          "style": {
+            "name": "Style"
+          }
+        }
+      },
       "toggleCameraPosition": {
         "name": "Toggle camera position",
         "description": "Show or hide the map's coordinates, zoom, pitch and bearing",
@@ -382,14 +432,165 @@
           }
         }
       },
+      "toggle3dBuildings": {
+        "name": "Toggle 3D buildings",
+        "description": "Show or hide extruded buildings",
+        "keywords": "extrude height"
+      },
+      "toggle3dTerrain": {
+        "name": "Toggle 3D terrain",
+        "description": "Show or hide elevation relief",
+        "keywords": "hills mountains elevation relief"
+      },
+      "toggle3dObjects": {
+        "name": "Toggle 3D objects",
+        "description": "Show or hide trees and street furniture",
+        "keywords": "trees models"
+      },
+      "mapShadows": {
+        "name": "Map shadows",
+        "description": "Choose when buildings and objects cast shadows",
+        "keywords": "lighting sun",
+        "arguments": {
+          "mode": {
+            "name": "Shadows"
+          }
+        }
+      },
+      "toggleHdRoads": {
+        "name": "Toggle HD roads",
+        "description": "Show or hide lanes, crosswalks and turn arrows",
+        "keywords": "lanes crosswalks street detail"
+      },
+      "toggleIndoorMaps": {
+        "name": "Toggle indoor maps",
+        "description": "Show or hide floor plans for airports, malls and stadiums",
+        "keywords": "floor plans indoors levels"
+      },
+      "toggleMapLabels": {
+        "name": "Toggle map labels",
+        "description": "Show or hide a type of map label",
+        "keywords": "text names poi road transit place",
+        "arguments": {
+          "label": {
+            "name": "Labels"
+          }
+        }
+      },
+      "toggleMapControl": {
+        "name": "Toggle map control",
+        "description": "Show or hide a map control",
+        "keywords": "zoom compass scale street view locate weather buttons",
+        "arguments": {
+          "control": {
+            "name": "Control"
+          }
+        }
+      },
+      "placeIconStyle": {
+        "name": "Place icon style",
+        "description": "Choose how points of interest are drawn",
+        "keywords": "poi badges glyphs markers",
+        "arguments": {
+          "style": {
+            "name": "Style"
+          }
+        }
+      },
+      "toggleNorthUpSnap": {
+        "name": "Toggle snap to north",
+        "description": "Snap the map upright when rotating near north",
+        "keywords": "rotation bearing compass"
+      },
+      "gridSnap": {
+        "name": "Snap to street grid",
+        "description": "Choose how rotation snaps to city street grids",
+        "keywords": "rotation bearing grid",
+        "arguments": {
+          "mode": {
+            "name": "Mode"
+          }
+        }
+      },
+      "updateUnitSystem": {
+        "name": "Change unit system",
+        "description": "Switch between metric and imperial units",
+        "keywords": "metric imperial miles kilometers celsius fahrenheit",
+        "arguments": {
+          "units": {
+            "name": "Units"
+          }
+        }
+      },
       "signOut": {
         "name": "Sign out",
         "description": "Sign out of your account",
         "keywords": "logout exit account user",
         "confirmTitle": "Sign out?",
-        "confirmDescription": "Make sure you have your recovery key saved — you'll need it or a passkey to sign back in."
+        "confirmDescription": "Make sure you have your recovery words saved — you'll need them or a passkey to sign back in."
+      },
+      "ask": {
+        "name": "Ask",
+        "description": "Ask a question or open a past one",
+        "keywords": "ai assistant question chat conversation history"
+      },
+      "batterySaver": {
+        "name": "Battery saver",
+        "description": "Turn off 3D and use less battery",
+        "keywords": "power energy low battery oled",
+        "arguments": {
+          "level": {
+            "name": "Battery saver"
+          }
+        }
+      },
+      "place": {
+        "directions": {
+          "name": "Directions here",
+          "description": "Get directions to this place"
+        },
+        "directionsFrom": {
+          "name": "Directions from here",
+          "description": "Plan a route that starts here"
+        },
+        "call": {
+          "name": "Call",
+          "keywords": "phone dial"
+        },
+        "website": {
+          "name": "Open website",
+          "keywords": "link url"
+        },
+        "share": {
+          "name": "Share",
+          "description": "Send a link to this place"
+        },
+        "book": {
+          "name": "Make a reservation",
+          "keywords": "book table room hotel reserve booking opentable resy expedia"
+        },
+        "edit": {
+          "name": "Suggest an edit",
+          "description": "Fix details on OpenStreetMap",
+          "keywords": "osm change"
+        }
       }
-    }
+    },
+    "noResults": "No matching commands",
+    "toggleState": {
+      "shown": "Shown",
+      "hidden": "Hidden"
+    },
+    "categories": {
+      "general": "General",
+      "appearance": "Appearance",
+      "map": "Map",
+      "tools": "Tools"
+    },
+    "suggested": "Frequent"
+  },
+  "hotkeys": {
+    "search": "Search shortcuts"
   },
   "messages": {
     "error": {
@@ -432,23 +633,27 @@
     "close": "Close measure tool",
     "perimeter": "Perimeter",
     "area": "Area",
-    "empty": "Click on the map to add points.",
+    "empty": "Tap the map to start measuring",
     "unitsMetric": "Metric",
     "unitsImperial": "Imperial",
-    "cycleUnit": "Click to cycle unit"
+    "cycleUnit": "Change unit",
+    "units": "Units",
+    "saveToCanvas": "Save to canvas",
+    "unitsMetricShort": "km",
+    "unitsImperialShort": "mi"
   },
   "radius": {
     "title": "Radius",
     "close": "Close radius tool",
     "radius": "Radius",
     "circumference": "Circumference",
-    "empty": "Click on the map to set the center point.",
-    "clickToConfirm": "Click on the map to set the radius."
+    "empty": "Tap the map to place the center",
+    "clickToConfirm": "Tap again to set the radius"
   },
   "isochrone": {
-    "title": "Reachable area",
-    "close": "Close isochrone tool",
-    "empty": "Click on the map to set a starting point.",
+    "title": "Travel time",
+    "close": "Close travel time",
+    "empty": "Tap the map to pick a starting point",
     "loading": "Computing reachable area…",
     "errorGeneric": "Couldn't compute the reachable area.",
     "unreachable": "Nothing is reachable from this point.",
@@ -459,11 +664,11 @@
     "modeTransit": "Transit",
     "reach": "Within",
     "minutes": "{count} min",
-    "bands": "Bands",
-    "bandsCount": "{count} bands",
-    "arriveBy": "Arrive by",
-    "arriveByHint": "Show the area that can reach this point",
-    "stopsReachable": "{count} transit stops reachable"
+    "bands": "Rings",
+    "bandsCount": "{count} rings",
+    "stopsReachable": "{count} transit stops reachable",
+    "fromHere": "From here",
+    "toHere": "To here"
   },
   "layers": {
     "title": "Layers",
@@ -481,6 +686,7 @@
       "overlays": "Overlays",
       "pois": "Points of interest",
       "labels": "Labels",
+      "recentPlaces": "Recent places",
       "savedPlaces": "Show saved places",
       "showCanvases": "Show canvases",
       "placeCount": "{count} places",
@@ -495,31 +701,33 @@
       "rail": "Rail",
       "bus": "Bus",
       "ferry": "Ferry",
-      "other": "Other",
-      "serviceTime": "Service time",
-      "live": "Live"
+      "other": "Other"
+    },
+    "time": {
+      "title": "Time",
+      "now": "Now"
     },
     "meta": {
-      "title": "Layer Info",
+      "title": "Layer info",
       "fields": {
         "engine": "Compatible engines",
         "id": "Layer ID",
-        "name": "Layer Name",
-        "icon": "Layer Icon",
+        "name": "Layer name",
+        "icon": "Layer icon",
         "iconPlaceholder": "Choose an icon",
         "showInLayerSelector": "Show in layer selector",
         "fadeBasemap": "Fade basemap",
         "type": {
-          "title": "Layer Type",
+          "title": "Layer type",
           "values": {
             "fill": "Fill",
             "line": "Line",
             "symbol": "Symbol",
             "circle": "Circle",
             "heatmap": "Heatmap",
-            "fill-extrusion": "Fill Extrusion",
+            "fill-extrusion": "Fill extrusion",
             "raster": "Raster",
-            "raster-particle": "Raster Particle",
+            "raster-particle": "Raster particle",
             "hillshade": "Hillshade",
             "model": "Model",
             "background": "Background",
@@ -529,31 +737,31 @@
           }
         },
         "customConfiguration": {
-          "title": "Custom Configuration",
+          "title": "Custom configuration",
           "placeholder": "Enter custom Mapbox layer configuration"
         }
       }
     },
     "groups": {
-      "create": "Create Layer Group",
-      "edit": "Edit Layer Group",
+      "create": "Create layer group",
+      "edit": "Edit layer group",
       "fields": {
-        "name": "Group Name",
+        "name": "Group name",
         "namePlaceholder": "Enter group name",
         "visible": "Visible",
-        "icon": "Group Icon",
+        "icon": "Group icon",
         "iconPlaceholder": "Choose an icon"
       }
     },
     "actions": {
       "new": "New",
-      "newLayer": "New Layer",
-      "newGroup": "New Group",
-      "editLayer": "Edit Layer",
-      "editGroup": "Edit Group",
-      "deleteGroup": "Delete Group",
-      "deleteLayer": "Delete Layer",
-      "ungroupLayer": "Ungroup Layer"
+      "newLayer": "New layer",
+      "newGroup": "New group",
+      "editLayer": "Edit layer",
+      "editGroup": "Edit group",
+      "deleteGroup": "Delete group",
+      "deleteLayer": "Delete layer",
+      "ungroupLayer": "Ungroup layer"
     },
     "empty": {
       "message": "No layers configured",
@@ -616,6 +824,7 @@
     },
     "editor": {
       "newTitle": "New layer",
+      "newImageryTitle": "New imagery source",
       "editTitle": "Edit layer",
       "namePlaceholder": "Layer name",
       "layerType": "Draw as",
@@ -662,7 +871,6 @@
         "attribution": "Attribution",
         "attributionPlaceholder": "© Data provider",
         "geojsonData": "GeoJSON",
-        "geojsonHint": "Pasted data is stored with the layer. File uploads are coming later.",
         "kinds": {
           "raster": "Raster tiles",
           "raster-dem": "Elevation",
@@ -701,6 +909,8 @@
       "options": {
         "showInSelectorHint": "List this layer in the map's layer menu.",
         "fadeBasemapHint": "Mute the basemap while this layer is on, so it reads clearly.",
+        "imagery": "Satellite imagery",
+        "imageryHint": "Draw this under the satellite map instead of as an overlay.",
         "filter": "Filter",
         "filterHint": "A style expression. Only features matching it are drawn.",
         "rawLayer": "Paint and layout JSON",
@@ -733,7 +943,8 @@
         "nameRequired": "Give the layer a name.",
         "urlRequired": "A URL is required.",
         "tilesRequired": "Add at least one tile URL.",
-        "tileTemplate": "Tile URLs need {z}, {x} and {y} placeholders.",
+        "tileTemplate": "Tile URLs need {'{z}'}, {'{x}'} and {'{y}'} placeholders.",
+        "imageryNeedsRaster": "Satellite imagery has to be a raster source.",
         "sourceLayerRequired": "Vector layers need a source layer.",
         "invalidGeoJson": "That isn't valid GeoJSON.",
         "cornersRequired": "An image needs four corner coordinates.",
@@ -741,6 +952,22 @@
         "invalidJson": "Invalid JSON."
       },
       "addedToCanvas": "Added {name} to this canvas"
+    },
+    "appearances": {
+      "cycling": {
+        "infrastructure": "Infrastructure",
+        "comfort": "Comfort",
+        "stressful": "Stressful",
+        "comfortable": "Comfortable"
+      },
+      "transit": {
+        "live": "Live",
+        "fullService": "Full service"
+      }
+    },
+    "delete": {
+      "title": "Delete \"{name}\"?",
+      "groupDescription": "The layers inside move out of the group."
     }
   },
   "directions": {
@@ -749,13 +976,13 @@
         "leave": "Leave now",
         "hurry": "Hurry",
         "missed": "Missed",
-        "cancelled": "Cancelled",
-        "tooFar": "Too far",
+        "cancelled": "Canceled",
+        "tooFar": "Too late",
         "run": "Run"
       },
       "crossover": "{mode} is faster if you leave after {time}",
       "modes": {
-        "cycling": "Biking",
+        "cycling": "Cycling",
         "walking": "Walking",
         "bikeshare": "Bike share",
         "scootershare": "Scooter share",
@@ -767,50 +994,44 @@
         "tooFar": "Moved to the {line} at {time}; the {from} is out of reach"
       },
       "race": {
-        "label": "You reach the stop in {walk} min; the {line} leaves in {train} min",
-        "you": "You",
-        "walk": "{minutes} min to the stop",
-        "leaves": "leaves in {minutes} min",
-        "now": "Now",
-        "to": "to"
+        "label": "You reach the stop in {walk} min; the {line} leaves in {train} min"
       },
       "status": {
         "leaveIn": "Leave in {minutes} min",
         "leaveAt": "Leave at {time}",
         "every": "Every {minutes} min",
-        "gone": "No departure you can make",
-        "spare": "{minutes} min spare",
-        "spareNone": "under 1 min spare",
-        "short": "{minutes} min short",
-        "shortWalking": "{minutes} min short at a walk",
+        "gone": "None you can catch",
+        "spare": "{minutes} min to spare",
+        "spareNone": "under 1 min to spare",
+        "short": "{minutes} min late",
+        "shortWalking": "{minutes} min late if you walk",
         "next": "next {minutes} min later",
         "nextAt": "next at {time}",
-        "finding": "checking later departures",
-        "change": "{minutes} min change",
-        "scheduled": "scheduled"
+        "finding": "finding a later one",
+        "change": "{minutes} min to change",
+        "scheduled": "no live times"
       },
       "tightChange": "{minutes} min to change at {stop}",
       "tightChangeHere": "Only {minutes} min to make this change"
     },
     "tripTypes": {
-      "bikeshare": "Bike Share",
-      "scootershare": "Scooter Share",
+      "bikeshare": "Bike share",
+      "scootershare": "Scooter share",
       "walking": "Walking",
       "cycling": "Cycling",
       "driving": "Driving",
       "rideshare": "Rideshare",
       "transit": "Transit",
-      "transitWalking": "Transit & Walking",
-      "transitBike": "Transit & Bike",
-      "transitBikeShare": "Transit & Bike Share",
-      "transitScooter": "Transit & Scooter",
-      "transitRideshare": "Transit & Rideshare",
-      "parkAndRide": "Park & Ride"
+      "transitWalking": "Transit and walking",
+      "transitBike": "Transit and bike",
+      "transitBikeShare": "Transit and bike share",
+      "transitScooter": "Transit and scooter",
+      "transitRideshare": "Transit and rideshare",
+      "parkAndRide": "Park and ride"
     },
     "toward": "toward {headsign}",
     "arriveAtStop": "Arrive at {stop}",
     "trainNumber": "Train {number}",
-    "or": "or",
     "title": "Directions",
     "planRouteFromHere": "Plan route from here",
     "directionsHere": "Directions here",
@@ -818,9 +1039,10 @@
     "planRoute": "Plan route",
     "to": "To",
     "from": "From",
-    "currentLocation": "Current Location",
+    "currentLocation": "Current location",
     "useCurrentLocation": "Use your current location",
     "addStop": "Add stop",
+    "moreArrivalPoints": "{count} more",
     "tripModes": {
       "filter": "Modes",
       "transit": "Transit",
@@ -947,6 +1169,12 @@
       }
     },
     "refresh": "Refresh",
+    "view": {
+      "title": "View",
+      "timeline": "Timeline",
+      "list": "List",
+      "group": "Group by trip type"
+    },
     "station": {
       "transfer": {
         "crossPlatform": "Cross-platform",
@@ -958,7 +1186,7 @@
       "reentryFree": "free re-entry",
       "reentryPaid": "pay again to re-enter",
       "reentryUnknown": "tap out and back in",
-      "boardToward": "Board toward the {section}",
+      "boardToward": "Board near the {section}",
       "section": {
         "front": "front",
         "middle": "middle",
@@ -970,7 +1198,12 @@
         "back": "Walk to the back of the platform"
       },
       "saves": "saves {duration}",
-      "insideStation": "Inside the station",
+      "for": {
+        "exit": "for {name}",
+        "transfer": "for the {name}"
+      },
+      "waitWalk": "You have {duration}, walk to the {section} of the platform",
+      "insideStation": "Through the station",
       "steps": "{n} step | {n} steps",
       "levelUp": "Up {n} level | Up {n} levels",
       "levelDown": "Down {n} level | Down {n} levels",
@@ -986,17 +1219,114 @@
       "gone": "This trip is no longer available",
       "goneBody": "Departures have moved on since it was planned.",
       "planAgain": "Plan again",
-      "retry": "Try again"
+      "retry": "Try again",
+      "shareFailed": "Couldn't create a link to this trip"
+    },
+    "leg": {
+      "to": {
+        "walking": "Walk to {place}",
+        "cycling": "Ride to {place}",
+        "scooter": "Ride to {place}",
+        "driving": "Drive to {place}"
+      },
+      "plain": {
+        "walking": "Walk",
+        "cycling": "Ride",
+        "scooter": "Ride",
+        "driving": "Drive"
+      },
+      "yourVehicle": "your {vehicle}",
+      "allTurns": "All {n} turns",
+      "hideTurns": "Hide turns",
+      "showCompleted": "Show completed",
+      "hideCompleted": "Hide completed",
+      "comfortable": "{pct}% comfortable",
+      "stretchesLeft": "{done} of {n} done",
+      "left": "{distance} left",
+      "surface": {
+        "steps": "Stairs",
+        "protected": "Protected bike lane",
+        "lane": "Bike lane",
+        "path": "Path",
+        "quiet": "Quiet street",
+        "road": "Shared with traffic",
+        "sidewalk": "Sidewalk"
+      },
+      "unnamed": {
+        "steps": "Stairs",
+        "protected": "Bike path",
+        "lane": "Bike lane",
+        "path": "Path",
+        "quiet": "Side street",
+        "road": "Unnamed road",
+        "unknown": "Unnamed path"
+      },
+      "climb": "{pct}% climb",
+      "handoff": {
+        "lockUp": "Lock up your bike",
+        "park": "Park",
+        "getIn": "Get in your {vehicle}",
+        "getOn": "Get on your {vehicle}"
+      },
+      "stops": "{n} stops",
+      "via": "via {streets}",
+      "hazardAt": "in {distance}",
+      "getOn": "Get on",
+      "getOff": "Get off",
+      "platform": "Platform {code}",
+      "start": "Start",
+      "destination": "Destination",
+      "bringBike": "Bring your bike on board",
+      "wait": "Wait {minutes} min",
+      "surge": "{x}× surge",
+      "pickupIn": "Pickup in {minutes} min",
+      "bookWith": "Book with {provider}",
+      "unlockIn": "Unlock in {provider}",
+      "eBike": "e-bike",
+      "available": {
+        "bike": "{n} bike | {n} bikes",
+        "scooter": "{n} scooter | {n} scooters"
+      }
+    },
+    "goTo": "Go to {place}",
+    "timezoneOffset": "Times at your destination are {offset}",
+    "noTrips": "No trips found",
+    "findingTrips": "Finding trips…",
+    "colorBy": {
+      "label": "Color by",
+      "mode": "Travel mode"
+    },
+    "entrance": {
+      "enterAt": "Enter at {place}",
+      "exitAt": "Exit at {place}",
+      "enterToward": "Enter · {description}"
+    },
+    "waypointTime": {
+      "leave": "Leave",
+      "arrive": "Arrive",
+      "thisStop": "This stop",
+      "arriving": "You'll get here at {time}",
+      "leaveAfter": "Leave after",
+      "arriveBy": "Arrive by",
+      "anyTime": "Any time",
+      "other": "Other",
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "stay": "Time here",
+      "ariaSet": "Time for {place}: {time}",
+      "ariaUnset": "Set a time for {place}"
     }
   },
   "library": {
     "title": "Library",
     "search": {
       "bookmarks": "Search bookmarks...",
-      "collections": "Search collections..."
+      "collections": "Search collections...",
+      "routes": "Search routes…",
+      "trips": "Search trips…"
     },
     "sort": {
-      "name": "Name"
+      "distance": "Distance"
     },
     "collections": {
       "filter": {
@@ -1004,7 +1334,9 @@
         "all": "All collections",
         "mine": "My collections",
         "shared": "Shared with me"
-      }
+      },
+      "archivedNotice": "This collection is archived.",
+      "filterByType": "Filter by type"
     },
     "actions": {
       "addToCollection": "Add to collection",
@@ -1022,8 +1354,9 @@
       "action": "create {entitySingular}",
       "searchResults": "No {entityPlural} match your search",
       "collectionBookmarks": "No bookmarks in this collection yet",
-      "noCollections": "No collections available.",
-      "noCollectionsFound": "No collections found"
+      "noCollections": "No collections yet",
+      "noCollectionsFound": "No collections found",
+      "noRoutes": "No routes yet"
     },
     "entities": {
       "bookmarks": {
@@ -1074,9 +1407,15 @@
           "singular": "canvas",
           "plural": "canvases"
         }
+      },
+      "trips": {
+        "title": {
+          "singular": "trip",
+          "plural": "trips"
+        },
+        "untitled": "Untitled trip"
       }
     },
-    "confirmDelete": "Are you sure you want to delete \"{name}\"?",
     "dialog": {
       "createCollection": {
         "title": "New collection",
@@ -1087,12 +1426,12 @@
         "description": "Give it a name and decide who can read it."
       },
       "editBookmark": {
-        "title": "Edit Bookmark",
+        "title": "Edit bookmark",
         "description": "Modify bookmark details"
       },
       "deleteCollection": {
-        "title": "Delete Collection",
-        "description": "Are you sure you want to delete \"{name}\"? This action cannot be undone."
+        "title": "Delete \"{name}\"?",
+        "description": "Its places stay saved. Anyone you shared it with loses access."
       }
     },
     "form": {
@@ -1128,11 +1467,12 @@
           "description": "End-to-end encrypted, so the server can’t read it."
         }
       },
-      "needsIdentity": "Needs your recovery key on this device.",
+      "needsIdentity": "Needs your recovery words on this device.",
       "switchTo": {
         "server-key": "Make it shareable",
         "user-e2ee": "Make it private"
       },
+      "switching": "Updating privacy…",
       "switched": "Privacy updated",
       "switchFailed": "Couldn't change privacy",
       "confirm": {
@@ -1143,7 +1483,7 @@
           },
           "user-e2ee": {
             "title": "Make this collection private?",
-            "description": "Its name and places will be encrypted on this device. Only devices holding your recovery key will be able to open it, and any public link is revoked."
+            "description": "Its name and places will be encrypted on this device. Only devices holding your recovery words will be able to open it, and any public link is revoked."
           }
         },
         "canvas": {
@@ -1153,9 +1493,33 @@
           },
           "user-e2ee": {
             "title": "Make this canvas private?",
-            "description": "Its name and layers will be encrypted on this device. Only devices holding your recovery key will be able to open it, and any public link is revoked."
+            "description": "Its name and layers will be encrypted on this device. Only devices holding your recovery words will be able to open it, and any public link is revoked."
           }
         }
+      }
+    },
+    "archived": "Archived",
+    "archive": {
+      "title": {
+        "collections": "Archived collections",
+        "routes": "Archived routes",
+        "layers": "Archived layers",
+        "canvases": "Archived canvases",
+        "trips": "Archived trips"
+      },
+      "empty": "Nothing archived"
+    },
+    "trips": {
+      "fromTo": "{from} to {to}",
+      "to": "To {place}",
+      "rename": "Rename",
+      "unreadable": "Can't open this trip on this device",
+      "loadFailed": "Couldn't load your trips",
+      "saveFailed": "Couldn't save this trip",
+      "deleteFailed": "Couldn't remove this trip",
+      "empty": {
+        "title": "No saved trips yet",
+        "description": "Save a trip from its details to find it here"
       }
     }
   },
@@ -1194,85 +1558,159 @@
       "fetchBookmarksError": "Failed to fetch bookmarks in collection",
       "updateBookmarkSuccess": "Bookmark updated successfully in collection",
       "updateBookmarkError": "Failed to update bookmark in collection"
+    },
+    "archive": {
+      "archived": "Archived",
+      "unarchived": "Unarchived",
+      "error": "Couldn't update the archive"
     }
   },
   "offlineMaps": {
-    "title": "Offline maps"
+    "title": "Offline maps",
+    "create": "Save an area",
+    "unsupported": "This browser can't save maps for offline use",
+    "storage": "Offline maps use {used} · {free} free",
+    "empty": {
+      "title": "No offline maps yet",
+      "description": "Save an area to see it with no connection"
+    },
+    "region": {
+      "saving": "Saving · {percent}%",
+      "paused": "Paused · {percent}%",
+      "failed": "1 part couldn't be saved | {count} parts couldn't be saved",
+      "ready": "{size} · Updated {date}",
+      "readyTransit": "{size} · Transit times until {date}",
+      "keepUntil": "{size} · Deletes {date}"
+    },
+    "actions": {
+      "pause": "Pause",
+      "resume": "Resume",
+      "update": "Update",
+      "rename": "Rename",
+      "keep": "Keep for…",
+      "edit": "Edit"
+    },
+    "rename": {
+      "title": "Rename offline map"
+    },
+    "delete": {
+      "title": "Delete offline map?",
+      "description": "{name} will need a connection again"
+    },
+    "layers": {
+      "basemap": "Map",
+      "terrain": "3D terrain"
+    },
+    "new": {
+      "title": "Save an area",
+      "saveChanges": "Save changes",
+      "hint": "Move and zoom the map to fit the area in the square",
+      "layers": "Include",
+      "summary": "About {size} · {width} km across",
+      "tooLarge": "Zoom in to pick a smaller area",
+      "needsConnection": "Connect to the internet to save an area",
+      "download": "Download",
+      "defaultName": "Saved area",
+      "features": "Use offline",
+      "free": "{size} free"
+    },
+    "features": {
+      "search": "Search places",
+      "directions": "Get directions"
+    },
+    "keep": {
+      "title": "Keep",
+      "forever": "Until you delete it",
+      "until": "Until {date}",
+      "week": "1 week",
+      "month": "1 month",
+      "months3": "3 months",
+      "year": "1 year",
+      "pick": "Pick a date"
+    },
+    "notice": {
+      "place": "Saved offline, so some details may be missing or out of date",
+      "departures": "Scheduled times only, with no live updates",
+      "directions": "Planned offline, so live delays and closures aren’t included",
+      "search": "Places saved on this device, so results may be incomplete"
+    }
   },
   "timeline": {
     "title": "Timeline",
     "today": "Today",
     "thisWeek": "This week",
     "thisMonth": "This month",
-    "selectDate": "Select date",
-    "customRange": "Custom range",
-    "singleDay": "Single day",
-    "startTime": "Start",
-    "endTime": "End",
     "noEvents": "No location history for this range",
     "loadFailed": "Couldn't load timeline",
-    "stop": "Stop",
     "unnamedStop": "Unnamed location",
-    "duration": "{duration}",
-    "timeRange": "{start} – {end}",
-    "modeUnknown": "Travel",
     "noIntegration": {
       "title": "Connect a location tracker",
       "description": "Configure a location history integration to view your timeline.",
       "details": "Your config is end-to-end encrypted — your credentials never leave your device unencrypted.",
       "configure": "Configure integration"
     },
+    "checkIntegration": "Check your location history integration in Settings",
+    "yesterday": "Yesterday",
+    "previous": "Previous",
+    "next": "Next",
     "stats": {
-      "totalDistance": "{distance} km",
-      "totalStops": "{n} stop | {n} stops",
-      "dailyDistance": "Daily distance"
+      "places": "Places",
+      "distance": "Distance",
+      "moving": "Moving"
     },
-    "checkIntegration": "Check your location history integration in Settings"
+    "placeCount": "{n} place | {n} places",
+    "modes": {
+      "driving": "Drove {distance}",
+      "cycling": "Cycled {distance}",
+      "walking": "Walked {distance}",
+      "transit": "Rode transit {distance}"
+    }
   },
   "friends": {
     "title": "Friends",
-    "addFriend": "Add Friend",
-    "addFirstFriend": "Add Your First Friend",
-    "removeFriend": "Remove Friend",
-    "sendInvite": "Send Invite",
+    "addFriend": "Add friend",
+    "addFirstFriend": "Add your first friend",
+    "removeFriend": "Remove friend",
+    "sendInvite": "Send invite",
     "accept": "Accept",
     "cancel": "Cancel",
     "done": "Done",
     "locationSharing": "Location sharing",
+    "remoteLocationUnavailable": "Not available with friends on other servers yet",
     "countOne": "{n} friend",
     "countMany": "{n} friends",
     "invitations": {
-      "title": "Pending Invitations",
+      "title": "Pending invitations",
       "incoming": "Incoming",
       "outgoing": "Outgoing",
-      "noIncoming": "No incoming invitations.",
-      "noOutgoing": "No outgoing invitations.",
-      "noPending": "No pending invitations."
+      "noIncoming": "No incoming invitations",
+      "noOutgoing": "No outgoing invitations",
+      "noPending": "No pending invitations"
     },
     "empty": {
-      "title": "You haven't added any friends yet.",
-      "setupRequired": "Set up your federation identity to connect with friends across servers."
+      "title": "No friends yet",
+      "setupRequired": "Set up a handle so friends can find you"
     },
     "addDialog": {
-      "title": "Add Friend",
+      "title": "Add friend",
       "description": "Enter a friend's handle to send them an invitation. They can be on this server or any other Parchment server.",
-      "handleLabel": "Friend's Handle",
+      "handleLabel": "Friend's handle",
       "formatHint": "Format: username{'@'}server.domain",
       "userNotFound": "User not found. Check the handle and try again.",
       "lookupFailed": "Failed to look up user. Please try again.",
       "sendFailed": "Failed to send invitation",
-      "invitationSent": "Invitation sent successfully!"
+      "invitationSent": "Invitation sent"
     },
     "e2ee": {
-      "title": "End-to-End Encrypted",
+      "title": "End-to-end encrypted",
       "description": "Your location is encrypted on your device. Only the friends you choose can decrypt it."
     },
     "identity": {
-      "title": "Federation Identity",
-      "description": "Your identity for connecting with friends across servers",
+      "title": "Identity",
+      "description": "How friends find you",
       "configuredDescription": "How other people find and verify you",
       "handle": "Handle",
-      "handleDescription": "Your unique identifier for federation",
+      "handleDescription": "How friends find and add you",
       "username": "Username",
       "usernameDescription": "Your unique name on this server",
       "server": "Server",
@@ -1281,18 +1719,17 @@
       "notSet": "Not set",
       "edit": "Edit",
       "set": "Set",
-      "setupButton": "Set Up Identity",
-      "setupDescription": "Set up your federation identity to connect with friends and share data securely across Parchment servers.",
-      "importButton": "Import Recovery Key",
-      "importDescription": "Your identity exists on this server, but you need to import your recovery key to use it on this device.",
-      "recoveryKey": "Recovery Key",
-      "recoveryKeyDescription": "View your recovery key for backup",
-      "viewKey": "View Key",
+      "setupButton": "Set up identity",
+      "setupDescription": "Set up a handle so friends can find you",
+      "importButton": "Enter recovery words",
+      "importDescription": "Your identity exists on this server, but you need to enter your recovery words to use it on this device.",
+      "unavailableDescription": "Couldn't load your identity. Check your connection and try again.",
+      "viewKey": "View key",
       "aliasHint": "3-30 characters, letters, numbers, underscores only",
       "updateFailed": "Failed to update alias",
       "setupInvitations": "Set up your identity to see invitations.",
       "restoreIdentity": "Restore identity",
-      "restoreIdentityDescription": "Your account has a federation identity — restore it here to connect with friends.",
+      "restoreIdentityDescription": "Restore your handle on this device to see your friends",
       "staleTitle": "This device is out of sync",
       "staleDescription": "Your keys were rotated on another device. Tap a passkey to sync this device — until you do, your saved data here won't match what's on your other devices.",
       "syncWithPasskey": "Sync with passkey"
@@ -1304,8 +1741,9 @@
       "beforeYouContinue": "Before you continue",
       "warning": {
         "keepOpen": "Keep this tab open until it finishes.",
-        "tapEach": "Any passkey you don't tap before finishing won't work for recovery afterward — have at least one passkey or your recovery key ready.",
-        "failsSafe": "If rotation fails partway, nothing changes on the server."
+        "tapEach": "Any passkey you don't tap before finishing won't work for recovery afterward — have at least one passkey ready.",
+        "failsSafe": "If rotation fails partway, nothing changes on the server.",
+        "newWords": "Your recovery words will change. You'll save the new ones when it finishes."
       },
       "action": "Rotate keys",
       "runningTitle": "Rotating keys",
@@ -1316,7 +1754,7 @@
       "failedTitle": "Rotation failed",
       "failedFallback": "Rotation failed",
       "close": "Close",
-      "slotWarning": "Passkey {id}… was not re-secured ({reason}). It will no longer work for recovery — remove and re-add it.",
+      "slotWarning": "Passkey {id}… couldn't be re-secured ({reason}), so it can't unlock your keys anymore. Remove it and add it again.",
       "unknownReason": "unknown",
       "progress": {
         "preparing": "Preparing…",
@@ -1327,38 +1765,26 @@
         "resealingSlot": "Tap your passkey to re-secure slot {index} of {total}",
         "committing": "Finalizing — saving everything at once…",
         "storingSeed": "Updating this device…",
-        "done": "Done — now on key version {version}"
-      }
+        "done": "Done — now on key version {version}",
+        "confirmingRecoveryWords": "Waiting for you to save your new recovery words"
+      },
+      "recoveryWordsTitle": "Save your new recovery words",
+      "recoveryWordsDescription": "Your old words stop working once this finishes. Write these down and keep them somewhere safe."
     },
     "security": {
       "title": "Encryption keys",
       "description": "Your private keys encrypt your data end-to-end",
-      "recoveryKey": "Recovery key",
-      "recoveryKeyDescription": "A backup of your encryption keys. Save it to restore access if you lose every device.",
-      "viewKey": "View key",
+      "recoveryKey": "Recovery words",
+      "recoveryKeyDescription": "A backup of your encryption keys. Save them to restore access if you lose every device.",
+      "viewKey": "View words",
       "rotateKeys": "Rotate encryption keys",
       "rotateKeysDescription": "Generate new encryption keys and re-encrypt your data under them.",
       "rotate": "Rotate",
       "setupAnotherDevice": "Set up another device",
       "setupAnotherDeviceDescription": "Share your encryption keys with a new phone or browser so it can read your encrypted data.",
-      "setupAction": "Set up"
-    },
-    "recoveryKey": {
-      "setupTitle": "Set Up Identity",
-      "setupDescription": "Create your federation identity with end-to-end encryption",
-      "importTitle": "Import Recovery Key",
-      "importDescription": "Restore your identity using your recovery key",
-      "viewTitle": "Your Recovery Key",
-      "viewDescription": "Save this key securely to recover your identity on other devices",
-      "warning": "Keep this key secret! Anyone with this key can access your encrypted data.",
-      "copied": "Copied!",
-      "copyKey": "Copy Key",
-      "confirmSaved": "I have saved my recovery key securely",
-      "completeSetup": "Complete Setup",
-      "enterKey": "Enter your recovery key",
-      "invalidKey": "Invalid recovery key format",
-      "importFailed": "Failed to import recovery key",
-      "importKey": "Import Key"
+      "setupAction": "Set up",
+      "recoveryKeyUnsavedDescription": "Your recovery key is now 24 words. Save them to restore access if you lose every device.",
+      "saveWords": "Save words"
     },
     "map": {
       "lastSeen": "Last seen",
@@ -1370,7 +1796,7 @@
       "daysAgo": "{n}d ago"
     },
     "locationSettings": {
-      "title": "Location Sharing",
+      "title": "Location sharing",
       "description": "Choose which friends can see your real-time location. All location data is end-to-end encrypted.",
       "addFriendsPrompt": "Add friends to start sharing your location.",
       "e2eeNotice": "Your location is encrypted on your device before being sent. Only the friends you choose can decrypt and see your location. The server never sees your actual coordinates."
@@ -1380,15 +1806,14 @@
       "minutesAgo": "{count}m ago",
       "hoursAgo": "{count}h ago",
       "daysAgo": "{count}d ago",
-      "lastKnownLocation": "Last Known Location",
-      "showOnMap": "Show on Map",
+      "lastKnownLocation": "Last known location",
+      "showOnMap": "Show on map",
       "recentlySeen": "Recently seen",
       "lastSeen": "Last seen",
       "noLocationData": "No location data",
       "noLocationDescription": "This friend hasn't shared their location with you yet.",
-      "locationSharing": "Location Sharing",
+      "locationSharing": "Location sharing",
       "shareMyLocation": "Share my location",
-      "sharingEnabled": "Your location is shared with this friend",
       "sharingDisabled": "Your location is hidden from this friend",
       "accuracy": "Accuracy",
       "altitude": "Altitude",
@@ -1397,13 +1822,40 @@
       "heading": "Heading",
       "battery": "Battery",
       "security": "Security",
-      "encryptionKey": "Encryption Key",
-      "signingKey": "Signing Key",
-      "removeFriend": "Remove Friend",
-      "removeConfirmation": "Are you sure you want to remove {name} as a friend? This will also stop all location sharing.",
-      "syncKeys": "Sync Keys",
-      "keysSynced": "Keys synced successfully",
-      "syncFailed": "Failed to sync keys"
+      "encryptionKey": "Encryption key",
+      "signingKey": "Signing key",
+      "removeFriend": "Remove friend",
+      "removeConfirmation": "You'll stop seeing each other's location.",
+      "syncKeys": "Sync keys",
+      "syncingKeys": "Syncing keys…",
+      "keysSynced": "Keys synced",
+      "syncFailed": "Couldn't sync keys",
+      "removeTitle": "Remove {name}?",
+      "directions": "Directions",
+      "keyChangedTitle": "{name}'s keys changed",
+      "keyChangedDescription": "Their phone, or someone pretending to be them, has new keys. Nothing is shared with them until you compare this number with theirs.",
+      "safetyNumber": "Safety number",
+      "safetyNumberDescription": "Matches the number on {name}'s phone if your connection is secure.",
+      "trustNewKeys": "Numbers match",
+      "markVerified": "Mark as verified",
+      "verified": "Verified",
+      "keysTrusted": "Keys trusted",
+      "loadFailed": "Couldn't load this friend"
+    },
+    "sharing": {
+      "title": "Share my location",
+      "duration": {
+        "1h": "For 1 hour",
+        "4h": "For 4 hours",
+        "tomorrow": "Until tomorrow",
+        "indefinite": "Until you turn it off"
+      },
+      "minutesLeft": "{n} min left",
+      "hoursLeft": "{n} hr left",
+      "until": "Until {time}",
+      "untilTomorrow": "Until tomorrow, {time}",
+      "untilTurnedOff": "Until you turn it off",
+      "change": "Change how long"
     }
   },
   "dashboard": {
@@ -1434,6 +1886,7 @@
     "start": "Start",
     "exit": "End navigation",
     "waitingForLocation": "Waiting for your location…",
+    "resume": "Back to navigation",
     "signalLost": "GPS signal lost · estimating",
     "camera": {
       "resume": "Follow your position",
@@ -1460,10 +1913,8 @@
       "adaptiveSpeech": "Speed up for close turns",
       "adaptiveSpeechDescription": "Up to 1.5× when turns come quickly",
       "title": "Turn-by-turn",
-      "cameraMode": "Camera",
-      "cameraModeDescription": "How the map follows you",
-      "bearingMode": "Camera direction",
-      "bearingModeDescription": "Which way the map faces",
+      "cameraMode": "Map view",
+      "bearingMode": "Map faces",
       "autoSwitchDocks": "Switch bike share stations",
       "autoSwitchDocksDescription": "When yours is full or out of bikes",
       "speedDisplay": "Speed display",
@@ -1532,9 +1983,6 @@
     },
     "menu": {
       "searchAlongRoute": "Search along route",
-      "search": "Search",
-      "addStop": "Add stop",
-      "report": "Report",
       "steps": "Steps",
       "routes": "Routes",
       "title": "Options",
@@ -1543,14 +1991,15 @@
       "show": "Show trip options",
       "hide": "Hide trip options",
       "destination": "Destination",
-      "alongTheWay": "Along the way"
+      "alongTheWay": "Along the way",
+      "parking": "Find parking",
+      "docks": "Other stations"
     },
-    "startLeg": "Start leg {leg}",
     "arrival": {
       "destination": "Your destination",
       "at": "Arrived at {time}",
-      "nextLeg": "Next leg",
-      "done": "Done"
+      "done": "Done",
+      "continue": "Continue"
     },
     "voice": {
       "units": {
@@ -1625,11 +2074,11 @@
       "watchPedestrians": "{action}, and watch for pedestrians",
       "hazards": {
         "crosswalk": "Crosswalk ahead",
-        "uncontrolled_crossing": "Uncontrolled crossing ahead",
+        "uncontrolled_crossing": "Crossing with no signal ahead",
         "rail_crossing": "Railroad crossing ahead",
         "ford": "Water crossing ahead",
         "sharp_curve": "Sharp curve ahead",
-        "steep_grade": "Steep grade ahead",
+        "steep_grade": "Steep hill ahead",
         "steps": "Stairs ahead",
         "shared_space": "Shared street ahead, watch for people walking",
         "tram_tracks": "Tram tracks in the road ahead, keep clear of the rails",
@@ -1816,6 +2265,12 @@
       "enterParkUnnamed": "Enter the park and follow the path",
       "intoPark": "{action} into {park}",
       "intoParkUnnamed": "{action} into the park",
+      "crossPlaza": "Cross {plaza}",
+      "crossPlazaUnnamed": "Cross the plaza",
+      "acrossPlaza": "{action} across {plaza}",
+      "acrossPlazaUnnamed": "{action} across the plaza",
+      "headAcrossPlaza": "Head {heading} across {plaza}",
+      "headAcrossPlazaUnnamed": "Head {heading} across the plaza",
       "home": "Welcome home",
       "homeSide": {
         "left": "Welcome home. Your destination is on the left",
@@ -1948,12 +2403,12 @@
     "hazards": {
       "crosswalk": "Crosswalk",
       "traffic_signals": "Traffic light",
-      "uncontrolled_crossing": "Uncontrolled crossing",
+      "uncontrolled_crossing": "Crossing, no signal",
       "rail_crossing": "Railroad crossing",
       "tunnel": "Tunnel",
       "ford": "Water crossing",
       "ferry": "Ferry",
-      "steep_grade": "Steep grade",
+      "steep_grade": "Steep hill",
       "steps": "Stairs",
       "dismount": "Walk your bike",
       "rough_surface": "Rough surface",
@@ -1990,17 +2445,16 @@
       "unlock-bike": "Unlock a bike at {station}",
       "get-in-car": "Get in your car",
       "get-on-bike": "Get on your bike",
-      "continue": "Carry on",
+      "continue": "Keep going",
       "then": "then {mode} {duration}",
       "thenTo": "then {mode} {duration} to {place}",
       "modes": {
         "walking": "walk",
         "cycling": "ride",
         "driving": "drive",
-        "transit": "ride"
+        "transit": "take transit"
       },
       "go": "Go",
-      "notYet": "Not yet",
       "docksFree": "{n} dock free | {n} docks free"
     },
     "transit": {
@@ -2008,14 +2462,24 @@
         "board": "Board the {line}",
         "boardToward": "Board the {line} toward {headsign}",
         "boardSigned": "Board the {line}, {direction}",
+        "boardNear": "Board near the {section}",
+        "boardNearFor": "Board near the {section} for {target}",
+        "waitWalk": "You have {duration}, walk to the {section} of the platform",
+        "waitWalkFor": "You have {duration}, walk to the {section} of the platform for {target}",
+        "target": {
+          "exit": "the {name} exit",
+          "transfer": "the {name}"
+        },
         "alight-next": "Get off at the next stop, {stop}",
         "alight-now": "Get off at {stop}",
         "missed-vehicle": "The {line} has left. Catch the next one or find another way",
         "missed-stop": "You passed {stop}. Get off at the next stop"
       },
       "departsIn": "Departs in {duration}",
+      "vehicleAway": "{distance} away",
+      "vehicleAtStop": "At the stop",
       "departingNow": "Departing now",
-      "from": "from {stop}",
+      "from": "From {stop}",
       "stopsLeft": "{n} stop | {n} stops",
       "estimated": "No signal, position estimated from the timetable",
       "getOffAt": "Get off at {stop}",
@@ -2035,9 +2499,7 @@
       },
       "gotOff": "I got off",
       "missedVehicle": "The {line} has left",
-      "missedVehicleHint": "Catch the next one or find another way",
       "nextDeparture": "Next departure",
-      "anotherWay": "Another way",
       "noLaterRun": "No later departure today",
       "missedStop": "You passed {stop}",
       "missedStopHint": "Get off at the next stop",
@@ -2051,7 +2513,8 @@
       },
       "noneOfThese": "None of these",
       "reach": {
-        "ok": "On track"
+        "ok": "On track",
+        "early": "Early"
       },
       "inDuration": "in {duration}",
       "otherRuns": "Other departures",
@@ -2068,8 +2531,11 @@
         "next": "Next",
         "done": "Done",
         "stepOf": "{n}/{total}",
-        "advancesIn": "next in {duration}"
-      }
+        "advancesIn": "next in {duration}",
+        "left": "{distance} to go"
+      },
+      "anotherRoute": "Another route",
+      "nextLine": "Next {line}"
     },
     "ahead": {
       "title": "Along the route",
@@ -2107,7 +2573,17 @@
       "keep": "Keep",
       "voice": {
         "switched": "Switching to {station}"
-      }
+      },
+      "pick": {
+        "dock": "Where to drop off",
+        "bike": "Where to pick up"
+      },
+      "none": {
+        "dock": "No open docks nearby",
+        "bike": "No bikes nearby"
+      },
+      "goTo": "Go to {station}",
+      "failed": "Could not route to that station"
     },
     "alternatives": {
       "faster": "{duration} faster",
@@ -2120,18 +2596,20 @@
       "title": "Routes",
       "current": "Current route",
       "protectedShare": "{n}% protected",
-      "empty": "No other routes right now"
+      "empty": "No other routes right now",
+      "loading": "Finding routes…"
     },
     "itinerary": {
       "sooner": "Arrive {duration} sooner",
-      "take": "Take the {lines}"
+      "take": "Take the {lines}",
+      "thenLine": "{lines}, then the {line}"
     },
     "recovery": {
       "finding": "Finding the next way…",
       "next": "Next {line} in {duration}",
       "arrive": "arrive {time}",
       "later": "+{duration}",
-      "take": "Take the {lines} from {stop}",
+      "take": "From {stop}, take the {lines}",
       "orWait": "Or wait for the next {line} · arrive {time}",
       "switch": "Switch",
       "otherRoutes": "Other routes",
@@ -2155,13 +2633,13 @@
     },
     "free": {
       "title": {
-        "driving": "Free drive",
-        "cycling": "Free ride",
-        "walking": "Free walk"
+        "driving": "Driving",
+        "cycling": "Riding",
+        "walking": "Walking"
       },
       "start": {
         "driving": "Drive",
-        "cycling": "Cycle",
+        "cycling": "Ride",
         "walking": "Walk"
       },
       "keepGoing": {
@@ -2203,6 +2681,37 @@
         "pickup": "Pickup",
         "bike": "Bike"
       }
+    },
+    "parking": {
+      "find": "Find",
+      "dismiss": "Not now",
+      "paid": "Paid",
+      "free": "Free",
+      "unavailable": "Parking search is unavailable right now",
+      "failed": "Could not route to that parking",
+      "kinds": {
+        "garage": "Garage",
+        "underground": "Underground garage",
+        "street": "Street parking",
+        "lot": "Parking lot",
+        "rack": "Bike rack",
+        "lockers": "Bike lockers",
+        "shelter": "Covered bike parking"
+      },
+      "car": {
+        "near": "Parking near {place}",
+        "nearby": "Parking near your destination",
+        "empty": "No public parking nearby"
+      },
+      "bike": {
+        "near": "Bike parking near {place}",
+        "nearby": "Bike parking near your destination",
+        "empty": "No bike parking nearby"
+      }
+    },
+    "pick": {
+      "minutes": "{n} min",
+      "walk": "walk"
     }
   },
   "attribution": {
@@ -2233,12 +2742,18 @@
     "submittedDescription": "We'll let you know when there's an update.",
     "viewPost": "View",
     "submitFailed": "Couldn't submit your feedback. Please try again.",
-    "loadFailed": "Couldn't load the feedback boards."
+    "loadFailed": "Couldn't load the feedback boards.",
+    "addScreenshot": "Add screenshot",
+    "removeScreenshot": "Remove screenshot",
+    "screenshotAlt": "Screenshot {n}",
+    "screenshotType": "Screenshots must be PNG, JPEG, or WebP",
+    "screenshotTooLarge": "Screenshots must be under 10MB",
+    "screenshotLimit": "You can attach up to 4 screenshots"
   },
   "profileMenu": {
     "shortcuts": "Shortcuts",
     "docs": "Docs",
-    "apiDocs": "API Docs",
+    "apiDocs": "API docs",
     "whatsNew": "What's new",
     "fullChangelog": "Full changelog",
     "checkForUpdates": "Check for updates",
@@ -2253,10 +2768,10 @@
   "place": {
     "transit": {
       "viewOnTransitland": "View on Transitland",
-      "transitStop": "Transit Stop",
+      "transitStop": "Transit stop",
       "departures": "Departures",
-      "upcomingDepartures": "Upcoming Departures",
-      "unknownDirection": "Unknown Direction",
+      "upcomingDepartures": "Upcoming departures",
+      "unknownDirection": "Unknown direction",
       "now": "Now",
       "min": "min",
       "live": "LIVE",
@@ -2278,6 +2793,11 @@
       },
       "activeVehicles": "{count} {type} active",
       "selectVehicle": "Select a {type}",
+      "closestVehicle": "Closest",
+      "followedRun": "To {destination}",
+      "followedRunUnknown": "This {type}",
+      "stopFollowing": "Stop following",
+      "followRun": "Follow this run",
       "everyNMin": "Every {n} min",
       "stops": "Stops",
       "alerts": {
@@ -2322,6 +2842,64 @@
     "header": {
       "showMore": "Show more",
       "showLess": "Show less"
+    },
+    "booking": {
+      "title": {
+        "table": "Book a table",
+        "stay": "Book a room",
+        "ahead": "Book ahead"
+      },
+      "policy": {
+        "yes": "Takes reservations",
+        "recommended": "Reservations recommended",
+        "required": "Reservations required"
+      },
+      "providers": {
+        "venue": "Their website",
+        "opentable": "OpenTable",
+        "resy": "Resy",
+        "bookingcom": "Booking.com",
+        "hotelscom": "Hotels.com",
+        "tock": "Tock",
+        "sevenrooms": "SevenRooms",
+        "expedia": "Expedia",
+        "googleHotels": "Google Hotels",
+        "search": "Search the web"
+      },
+      "party": "{n} person | {n} people",
+      "guests": "{n} guest | {n} guests",
+      "nights": "{n} night | {n} nights",
+      "day": {
+        "tonight": "Tonight",
+        "today": "Today",
+        "tomorrow": "Tomorrow"
+      },
+      "offers": {
+        "title": "Compare prices",
+        "subtitle": "Per night with taxes + fees",
+        "freeCancellation": "Free cancellation",
+        "freeCancellationOnly": "Free cancellation only",
+        "noneFree": "No free cancellation for these dates",
+        "allOptions": "All options",
+        "official": "Official site",
+        "seePrice": "See price",
+        "morePricesFrom": "More prices from {price}",
+        "morePrices": "{n} more prices",
+        "moreOnGoogleHotels": "More on Google Hotels",
+        "inApp": "Book in app"
+      },
+      "delivery": "Order delivery",
+      "searchOn": "Search {site}",
+      "searchWeb": "Search the web",
+      "seeTimes": "See times for {party} {when}",
+      "seeRooms": "See rooms for {guests}, {nights}",
+      "notLinked": "No booking page found yet",
+      "when": {
+        "tonight": "tonight",
+        "today": "today",
+        "tomorrow": "tomorrow",
+        "date": "on {date}"
+      }
     },
     "details": {
       "address": "Address",
@@ -2378,20 +2956,47 @@
     "sources": {
       "lastUpdated": "Last updated {date}",
       "lastUpdatedBy": "Last updated {date} by {updatedBy}",
-      "viewOn": "View on {name}"
+      "viewOn": "View on {name}",
+      "dataFrom": "Data from {sources}",
+      "and": "and"
     },
     "related": {
       "insideName": "Inside {name}",
       "insideThisPlace": "Inside this place",
       "locatedIn": "Located in",
       "partOf": "Part of",
-      "relatedPlaces": "Related Places"
+      "relatedPlaces": "Related places"
     },
     "reviews": {
       "title": "Reviews",
       "ratings": "{count} rating | {count} ratings",
       "showAll": "Show all {count} reviews",
-      "showLess": "Show less"
+      "showLess": "Show less",
+      "writeOnMangrove": "Write a review on Mangrove",
+      "yours": "Your review",
+      "write": "Write a review",
+      "empty": "No reviews yet.",
+      "form": {
+        "opinion": "What was it like?",
+        "nickname": "Name shown with your review (optional)",
+        "publicNotice": "Reviews are published openly on Mangrove under CC BY 4.0, where anyone can read and reuse them.",
+        "post": "Post review",
+        "update": "Update review",
+        "edit": "Edit",
+        "delete": "Delete",
+        "posted": "Review posted",
+        "updated": "Review updated",
+        "deleted": "Review deleted",
+        "failed": "Couldn't save your review"
+      },
+      "signIn": {
+        "title": "Sign in to Mangrove to post",
+        "description": "Your review is published under your Mangrove account, the same one used on mangrove.reviews and other apps.",
+        "waiting": "Finish signing in in the new window…",
+        "passkey": "Passkey",
+        "expired": "Your Mangrove sign-in expired. Sign in again to continue.",
+        "failed": "Couldn't sign in to Mangrove"
+      }
     },
     "tabs": {
       "overview": "Overview",
@@ -2419,23 +3024,23 @@
         "permissive": "Permissive"
       },
       "labels": {
-        "bicycle_parking": "Parking Type",
-        "cargo_bike": "Cargo Bike",
-        "parking": "Parking Type",
-        "parking_condition": "Parking Condition",
+        "bicycle_parking": "Parking type",
+        "cargo_bike": "Cargo bike",
+        "parking": "Parking type",
+        "parking_condition": "Parking condition",
         "parking_orientation": "Orientation",
         "capacity": "Capacity",
-        "capacity_disabled": "Disabled Spaces",
-        "capacity_charging": "EV Charging Spaces",
-        "capacity_women": "Women's Spaces",
-        "capacity_car_sharing": "Car Sharing Spaces",
-        "capacity_motorcycle": "Motorcycle Spaces",
+        "capacity_disabled": "Disabled spaces",
+        "capacity_charging": "EV charging spaces",
+        "capacity_women": "Women's spaces",
+        "capacity_car_sharing": "Car sharing spaces",
+        "capacity_motorcycle": "Motorcycle spaces",
         "seats": "Seats",
         "access": "Access",
         "fee": "Fee",
         "charge": "Price",
         "toll": "Toll",
-        "maxstay": "Max Stay",
+        "maxstay": "Max stay",
         "indoor": "Indoor",
         "covered": "Covered",
         "lit": "Lit",
@@ -2449,24 +3054,24 @@
         "depth": "Depth",
         "diameter": "Diameter",
         "building_levels": "Floors",
-        "building_material": "Building Material",
-        "roof_shape": "Roof Shape",
-        "start_date": "Year Built",
+        "building_material": "Building material",
+        "roof_shape": "Roof shape",
+        "start_date": "Year built",
         "level": "Floor",
         "layer": "Level",
-        "wheelchair": "Wheelchair Access",
-        "wheelchair_description": "Wheelchair Notes",
-        "toilets_wheelchair": "Wheelchair Restroom",
-        "tactile_paving": "Tactile Paving",
+        "wheelchair": "Wheelchair access",
+        "wheelchair_description": "Wheelchair notes",
+        "toilets_wheelchair": "Wheelchair restroom",
+        "tactile_paving": "Tactile paving",
         "operator": "Operator",
-        "operator_type": "Operator Type",
+        "operator_type": "Operator type",
         "brand": "Brand",
         "network": "Network",
         "ref": "Reference",
         "cuisine": "Cuisine",
         "delivery": "Delivery",
         "takeaway": "Takeaway",
-        "outdoor_seating": "Outdoor Seating",
+        "outdoor_seating": "Outdoor seating",
         "microbrewery": "Microbrewery",
         "brewery": "Brewery",
         "organic": "Organic",
@@ -2474,34 +3079,34 @@
         "diet_vegetarian": "Vegetarian",
         "diet_halal": "Halal",
         "diet_kosher": "Kosher",
-        "diet_gluten_free": "Gluten Free",
+        "diet_gluten_free": "Gluten free",
         "toilets": "Restrooms",
-        "toilets_access": "Restroom Access",
-        "toilets_unisex": "Unisex Restroom",
+        "toilets_access": "Restroom access",
+        "toilets_unisex": "Unisex restroom",
         "ele": "Elevation",
-        "toilets_disposal": "Toilet Type",
+        "toilets_disposal": "Toilet type",
         "toilets_position": "Position",
-        "changing_table": "Baby Changing",
+        "changing_table": "Baby changing",
         "diaper": "Diaper",
         "shower": "Shower",
-        "drinking_water": "Drinking Water",
-        "bottle": "Bottle Fill",
+        "drinking_water": "Drinking water",
+        "bottle": "Bottle fill",
         "seasonal": "Seasonal",
-        "oneway": "One Way",
+        "oneway": "One way",
         "lanes": "Lanes",
-        "maxspeed": "Speed Limit",
-        "maxheight": "Height Limit",
-        "maxwidth": "Width Limit",
-        "internet_access": "Internet Access",
+        "maxspeed": "Speed limit",
+        "maxheight": "Height limit",
+        "maxwidth": "Width limit",
+        "internet_access": "Internet access",
         "internet_access_fee": "Fee",
-        "internet_access_ssid": "Network Name",
+        "internet_access_ssid": "Network name",
         "smoking": "Smoking",
-        "smoking_outside": "Outdoor Smoking",
+        "smoking_outside": "Outdoor smoking",
         "voltage": "Voltage",
         "frequency": "Frequency",
         "genus": "Genus",
         "species": "Species",
-        "circumference": "Trunk Circumference",
+        "circumference": "Trunk circumference",
         "recycling_glass": "Glass",
         "recycling_paper": "Paper",
         "recycling_cans": "Cans",
@@ -2510,21 +3115,21 @@
         "recycling_batteries": "Batteries",
         "recycling_electronics": "Electronics",
         "recycling_cardboard": "Cardboard",
-        "generator_source": "Energy Source",
-        "generator_output_electricity": "Power Output",
+        "generator_source": "Energy source",
+        "generator_output_electricity": "Power output",
         "denomination": "Denomination",
         "religion": "Religion",
-        "second_hand": "Second Hand",
-        "bulk_purchase": "Bulk Purchase",
-        "drive_through": "Drive Through",
+        "second_hand": "Second hand",
+        "bulk_purchase": "Bulk purchase",
+        "drive_through": "Drive through",
         "rooms": "Rooms",
         "stars": "Stars",
         "beds": "Beds",
         "surveillance": "Surveillance",
         "inscription": "Inscription",
-        "artwork_type": "Artwork Type",
+        "artwork_type": "Artwork type",
         "artist_name": "Artist",
-        "heritage": "Heritage Listed"
+        "heritage": "Heritage listed"
       }
     },
     "gallery": {
@@ -2536,10 +3141,46 @@
     "unavailable": {
       "title": "Place unavailable",
       "description": "We couldn't load this place"
+    },
+    "list": {
+      "empty": "No places found",
+      "emptyDescription": "Try a different search or area"
+    },
+    "unmapped": {
+      "title": "Not on the map yet",
+      "opensSoonTitle": "Opening soon, not on the map yet",
+      "description": "Found on {site}. Add it so others can find it too.",
+      "replacesDescription": "Found on {site}. The map still shows {former} at this address. Update it so others can find this place.",
+      "add": "Add to map",
+      "update": "Update map",
+      "note": "Tell mappers",
+      "autoNote": "If no one adds it by tomorrow, Parchment leaves mappers a note from your OpenStreetMap account.",
+      "findOnWeb": "Find “{query}” on the web",
+      "findOnWebHint": "For places that aren't on the map yet"
+    },
+    "listings": {
+      "title": "Business listings",
+      "none": "No listing yet",
+      "notListed": "Not listed there",
+      "change": "Change",
+      "pickerTitle": "{provider} listing",
+      "pickerDescription": "Pick the listing for this place. Everyone sees your choice.",
+      "search": "Search {provider}",
+      "noneOption": "Not on {provider}",
+      "noCandidates": "No listings nearby",
+      "saved": "Listing updated",
+      "failed": "Couldn't update the listing",
+      "pasteUrl": "Paste the {provider} page link",
+      "invalidUrl": "That isn't a venue page on {provider}",
+      "save": "Save"
     }
   },
   "settings": {
     "title": "Settings",
+    "groups": {
+      "personal": "Personal",
+      "admin": "Administration"
+    },
     "search": {
       "placeholder": "Search settings…",
       "clear": "Clear search",
@@ -2562,20 +3203,16 @@
       "recoveryKey": {
         "setup": {
           "title": "Set Up Federation Identity",
-          "description": "Your recovery key is your last-resort way back in if you lose every device. Save it somewhere safe — a password manager is ideal. We'll offer to set up a passkey for everyday recovery in the next step.",
-          "importantTitle": "Important",
-          "importantDescription": "If you lose every device and passkey, this key is your only way to restore encrypted data.",
-          "keyLabel": "Recovery key",
+          "description": "Your 24 recovery words are your last-resort way back in if you lose every device. Write them down or keep them in a password manager. We'll offer to set up a passkey for everyday recovery in the next step.",
+          "importantDescription": "If you lose every device and passkey, these words are your only way to restore encrypted data.",
           "generating": "Generating...",
-          "keyCopiedToast": "Recovery key copied. Paste it into your password manager.",
-          "masterPasswordHint": "Save it in your password manager.",
-          "confirmSavedLabel": "I’ve saved my recovery key somewhere safe.",
+          "keyCopiedToast": "Recovery words copied. Paste them into your password manager.",
           "failedFallback": "Setup failed"
         },
         "passkeyOffer": {
           "title": "Add a passkey for recovery?",
-          "description": "Passkeys let you recover your identity on a new device with a single tap, no recovery key required. You can always add more later from Settings.",
-          "alertDescription": "Your recovery key is already safe. Adding a passkey is optional but strongly recommended.",
+          "description": "Passkeys let you recover your identity on a new device with a single tap, no recovery words required. You can always add more later from Settings.",
+          "alertDescription": "Your recovery words are already safe. Adding a passkey is optional but strongly recommended.",
           "existingLabel": "Your existing passkey",
           "existingHint": "Use it for recovery, too.",
           "useExisting": "Use this passkey",
@@ -2583,7 +3220,7 @@
           "addPasskey": "Add passkey",
           "skipForNow": "Skip for now",
           "cannotUseError": "This passkey can't be used for recovery. Try adding a new one.",
-          "enableFailedError": "Could not enable passkey recovery. You can still finish setup using your recovery key."
+          "enableFailedError": "Could not enable passkey recovery. You can still finish setup using your recovery words."
         },
         "complete": {
           "title": "Identity set up",
@@ -2595,34 +3232,59 @@
           "chooseDescription": "Tap one of your registered passkeys to recover your identity on this device.",
           "unlockWithPasskey": "Unlock with passkey",
           "pairWithOtherDevice": "Pair with your other device",
-          "useRecoveryKeyInstead": "Use recovery key instead",
+          "useRecoveryKeyInstead": "Use recovery words instead",
           "unlockFailed": "Could not unlock with passkey",
-          "typeKeyTitle": "Import Recovery Key",
-          "typeKeyDescription": "Enter your recovery key to restore your identity on this device.",
-          "recoveryKeyLabel": "Recovery Key",
-          "recoveryKeyPlaceholder": "Paste your recovery key here",
-          "invalidKey": "Invalid recovery key",
-          "importAction": "Import",
-          "lostKeyLink": "Lost your recovery key?",
+          "typeKeyTitle": "Enter your recovery words",
+          "typeKeyDescription": "The 24 words you saved during setup.",
+          "recoveryKeyLabel": "Recovery words",
+          "recoveryKeyPlaceholder": "Type or paste your 24 words",
+          "invalidKey": "Those words don't match this account",
+          "importAction": "Restore",
+          "lostKeyLink": "Lost your words?",
+          "usePasskeyInstead": "Use a passkey",
           "completeTitle": "Identity restored",
-          "completeMessage": "Identity restored successfully!"
+          "completeMessage": "Identity restored successfully!",
+          "unknownWord": "“{word}” isn't a recovery word. Check the spelling",
+          "wordCount": "Enter all 24 words",
+          "wrongOrder": "Those words don't fit together. Check their order",
+          "oldKey": "Old recovery keys no longer work. Open Parchment on a device that's still signed in to see your 24 words",
+          "failed": "Couldn't restore. Check your connection and try again"
         },
         "reset": {
           "confirmTitle": "Reset your account?",
           "confirmDescription": "This permanently erases all your encrypted data on this account — saved places, collections, friends, and sharing settings. Your email and passkeys stay, so you can keep signing in. This can't be undone.",
           "typePromptTitle": "Type RESET to confirm",
           "typePromptLabel": "Confirmation",
-          "failedFallback": "Reset failed. Please try again."
+          "failedFallback": "Reset failed. Please try again.",
+          "verifyTitle": "Confirm it's you",
+          "verifyPasskeyDescription": "Use your passkey to erase your encrypted data",
+          "verifyEmailDescription": "Enter the 8-digit code we emailed you",
+          "usePasskey": "Use passkey",
+          "emailInstead": "Email me a code instead",
+          "eraseAction": "Erase and reset",
+          "verifyFailed": "Couldn't confirm it's you. Try again"
         },
         "view": {
-          "title": "Your recovery key",
-          "description": "A backup for your account. Save it somewhere safe.",
+          "title": "Your recovery words",
+          "description": "A backup for your account. Keep them somewhere safe.",
           "federationIdLabel": "Your federation ID — share with friends",
           "keepSecretTitle": "Keep this secret",
-          "keepSecretDescription": "Anyone with this key can sign in as you on any device.",
-          "keyLabel": "Recovery key — save in a password manager or print it",
+          "keepSecretDescription": "Anyone with these words can sign in as you on any device.",
+          "keyLabel": "Recovery words — write them down or save them in a password manager",
           "copied": "Copied",
-          "copyToClipboard": "Copy to clipboard"
+          "copyToClipboard": "Copy to clipboard",
+          "descriptionUnsaved": "These 24 words replace your old recovery key. Write them down and keep them somewhere safe."
+        },
+        "check": {
+          "prompt": "Type this word from your saved copy",
+          "wordLabel": "Word {number}",
+          "start": "Check my copy",
+          "showAgain": "Show my words again",
+          "savedToast": "Recovery words saved"
+        },
+        "hint": {
+          "title": "Save recovery words",
+          "later": "Remind me later"
         }
       },
       "transferDevice": {
@@ -2689,7 +3351,7 @@
         "secondTapToast": "One more tap to finish setup.",
         "addErrorFallback": "Couldn't add passkey",
         "addSuccess": "Passkey added. You can use it on any device.",
-        "addNoRecoveryFallback": "Passkey added, but it can't be used for recovery.",
+        "addNoRecoveryFallback": "Passkey added for sign-in only. It can't unlock your encrypted data, so keep your recovery words safe.",
         "recoveryOnSuccess": "Recovery on. Use this passkey on any device.",
         "cannotUseForRecovery": "This passkey can't be used for recovery.",
         "recoveryFailedFallback": "Couldn't turn on recovery.",
@@ -2697,7 +3359,10 @@
         "deleteConfirmDescription": "You will no longer be able to use this passkey to sign in on any device.",
         "refreshKeysTitle": "Refresh account keys?",
         "refreshKeysDescription": "If this device was lost, refresh to keep your data safe. You'll tap your other passkeys.",
-        "refreshKeysAction": "Refresh"
+        "refreshKeysAction": "Refresh",
+        "deleteUnlockDescription": "You'll no longer sign in with this passkey, or use it to unlock your encrypted data on a new device.",
+        "deleteLastUnlockTitle": "Delete your only way back in?",
+        "deleteLastUnlockDescription": "This is the only passkey that can unlock your encrypted data on a new device. Make sure you have your 24 recovery words first, or you could lose your saved places."
       },
       "sessions": {
         "columns": {
@@ -2719,6 +3384,69 @@
         "signOutOthersDescription": "You'll stay signed in here. Recommended if a device was lost or stolen.",
         "signOutOthersSuccess": "Signed out of other devices.",
         "signOutOthersFailed": "Couldn't sign out other devices."
+      },
+      "scopes": {
+        "places:read": {
+          "title": "Search places",
+          "description": "Find places and see their details"
+        },
+        "trips:read": {
+          "title": "Plan trips",
+          "description": "Directions, transit departures and bike share"
+        },
+        "weather:read": {
+          "title": "Check the weather",
+          "description": "Weather, air quality and wildfires"
+        },
+        "library:read": {
+          "title": "See your library",
+          "description": "Saved places, collections, routes, canvases and vehicles"
+        },
+        "library:write": {
+          "title": "Change your library",
+          "description": "Save places, and build and share routes and canvases"
+        }
+      },
+      "tokens": {
+        "title": "API keys",
+        "description": "Use the Parchment API from your own scripts and tools. Each key reaches only what you allow.",
+        "create": "New key",
+        "empty": "No keys yet",
+        "neverUsed": "Never used",
+        "lastUsed": "Used {when}",
+        "expires": "Expires {date}",
+        "neverExpires": "Never expires",
+        "revoke": "Revoke",
+        "revokeTitle": "Revoke {name}?",
+        "revokeDescription": "Anything using this key stops working right away.",
+        "revokeFailed": "Couldn't revoke the key",
+        "dialog": {
+          "title": "New API key",
+          "name": "Name",
+          "namePlaceholder": "Home dashboard",
+          "scopes": "What it can do",
+          "lifetime": "Expires",
+          "lifetimes": {
+            "30": "In 30 days",
+            "90": "In 90 days",
+            "365": "In a year",
+            "never": "Never"
+          },
+          "submit": "Create key",
+          "failed": "Couldn't create the key",
+          "createdTitle": "Copy your key",
+          "createdDescription": "You won't see it again. Send it as a bearer token.",
+          "copy": "Copy",
+          "copied": "Key copied",
+          "unlimited": "No rate limit"
+        },
+        "unlimited": "No rate limit"
+      },
+      "apps": {
+        "title": "Connected apps",
+        "disconnect": "Disconnect",
+        "disconnectTitle": "Disconnect {name}?",
+        "disconnectDescription": "It loses access right away. You can connect it again later."
       }
     },
     "billing": {
@@ -2830,26 +3558,52 @@
       "units": {
         "title": "Units",
         "system": "Unit system",
-        "description": "Preferred unit system for temperature, distance, and speed",
         "metric": "Metric (°C, km, m/s)",
         "imperial": "Imperial (°F, mi, mph)"
       },
       "floorNumbering": {
         "title": "Floor numbering",
-        "system": "Floor numbering convention",
-        "description": "How floor numbers are displayed. Zero-based counts ground floor as 0 (common in Europe). One-based counts ground floor as 1 (common in the Americas).",
-        "zeroBased": "Zero-based (Ground = 0)",
-        "oneBased": "One-based (Ground = 1)"
+        "system": "Ground floor number",
+        "zeroBased": "Ground floor is 0",
+        "oneBased": "Ground floor is 1"
       },
       "shakeForFeedback": {
         "title": "Shake to send feedback",
         "description": "Give your phone a shake to open the feedback form. Needs motion access."
+      },
+      "homeScreen": {
+        "title": "Home screen",
+        "sheetStart": "Sheet opens to",
+        "search": "Search bar",
+        "library": "Library"
+      },
+      "batterySaver": {
+        "title": "Battery saver",
+        "level": "Battery saver",
+        "levelDescription": "On turns off 3D and checks your location less often. Extreme shows only roads, on black, with no animations.",
+        "lowBattery": "On for now because your battery is low",
+        "values": {
+          "off": "Off",
+          "normal": "On",
+          "extreme": "Extreme"
+        },
+        "auto": "Turn on when battery is low",
+        "autoDescription": "Only while your phone isn't charging",
+        "normalAt": "Battery saver at",
+        "extremeAt": "Extreme at"
       }
     },
     "appearance": {
       "title": "Appearance",
       "appTheme": {
         "title": "App theme",
+        "uiTheme": {
+          "title": "Style",
+          "values": {
+            "modern": "Modern",
+            "parchment": "Parchment"
+          }
+        },
         "color": {
           "title": "Color",
           "values": {
@@ -2876,11 +3630,15 @@
         "radius": {
           "title": "Radius"
         },
+        "uiScale": {
+          "title": "Interface size"
+        },
         "theme": {
           "title": "Theme",
           "values": {
             "light": "Light",
-            "dark": "Dark"
+            "dark": "Dark",
+            "auto": "Match device"
           }
         }
       }
@@ -2892,25 +3650,26 @@
         "experimental": "Experimental",
         "3dTerrain": "3D terrain",
         "3dBuildings": "3D buildings",
-        "3dObjects": "3D objects",
-        "3dObjectsDescription": "Draw trees and street furniture as models. MapLibre only.",
+        "3dObjects": "3D trees and street furniture",
         "shadows": {
           "title": "Shadows",
-          "description": "Building and object shadows. “When tilted” hides them in the flat top-down view.",
           "values": {
             "off": "Off",
-            "tilted": "When tilted",
+            "tilted": "In 3D view",
             "always": "Always"
           }
         },
-        "hdRoads": "HD roads",
-        "hdRoadsDescription": "Draw lanes, crosswalks and turn arrows at street level",
+        "season": {
+          "toggle": "Seasonal colors"
+        },
+        "hdRoads": "Lanes and crosswalks",
         "indoorMaps": "Indoor maps",
         "indoorMapsDescription": "Show floor plans for airports, malls and stadiums, with a floor selector. Requires the standard basemap.",
         "poiLabels": "POI labels",
         "roadLabels": "Road labels",
         "transitLabels": "Transit labels",
-        "placeLabels": "Place labels"
+        "placeLabels": "Place labels",
+        "batterySaverNote": "Battery saver has 3D off for now"
       },
       "controls": {
         "title": "Map controls",
@@ -2964,9 +3723,16 @@
         "title": "Style",
         "mapStyle": "Map style",
         "poiStyle": "Place icons",
-        "poiStyleDescription": "How points of interest are drawn on the map.",
-        "poiStyleBadge": "Coloured badges",
+        "poiStyleBadge": "Colored badges",
         "poiStyleGlyph": "Icons only",
+        "imagery": {
+          "title": "Satellite imagery",
+          "description": "Higher sources win; lower ones fill the gaps",
+          "add": "Add",
+          "create": "New source…",
+          "remove": "Remove",
+          "empty": "No sources, so satellite shows a blank map"
+        },
         "descriptionMaplibre": "Visual style for the map",
         "descriptionMapbox": "Mapbox uses its own standard style",
         "placeholder": "Choose a style"
@@ -3062,7 +3828,6 @@
     },
     "integrations": {
       "title": "Integrations",
-      "description": "Manage your configured external service connections",
       "available": "Available Integrations",
       "noConfigured": "No configured integrations",
       "noAvailable": "No available integrations",
@@ -3077,9 +3842,6 @@
         "hosting": "Hosting",
         "cloud": "Cloud",
         "selfHosted": "Self-hosted",
-        "scope": "Scope",
-        "system": "System",
-        "user": "User",
         "status": "Status",
         "connected": "Connected",
         "notConnected": "Not connected",
@@ -3146,7 +3908,11 @@
         "tts": "Speech synthesis",
         "transitRouting": "Transit Routing",
         "rideshareEstimate": "Rideshare",
-        "feedback": "Feedback"
+        "feedback": "Feedback",
+        "reviews": "Reviews",
+        "languageModel": "Agents",
+        "hotelRates": "Hotel prices",
+        "hotelPrices": "Hotel price comparison"
       },
       "descriptions": {
         "google-maps": "Comprehensive mapping and location services",
@@ -3166,6 +3932,7 @@
         "wikidata": "Structured knowledge base for enriching place information",
         "wikipedia": "Free encyclopedia content and place descriptions",
         "wikimedia": "Free media repository for place images",
+        "mangrove": "Open, community-written place reviews and ratings",
         "openweathermap": "Weather data and air quality information",
         "axiom": "Send server logs and traces to Axiom for debugging and monitoring",
         "barrelman": "Self-hosted OSM search and spatial engine",
@@ -3174,7 +3941,11 @@
         "dawarich": "Private, encrypted location history tracking",
         "openaq": "Open air-quality data from ground monitoring stations",
         "firms": "Active wildfire detections from satellite (VIIRS/MODIS)",
-        "quackback": "Feedback boards, voting and roadmap for the in-app feedback form"
+        "esri": "World Imagery for the satellite map",
+        "quackback": "Feedback boards, voting and roadmap for the in-app feedback form",
+        "openrouter": "The language model behind Ask",
+        "liteapi": "Live hotel room prices, booked on your white-label site",
+        "serpapi": "Every seller's price for a hotel, from Google Hotels"
       },
       "scheme": {
         "endToEnd": {
@@ -3202,6 +3973,9 @@
         "bannerBody": "Check that the service is running, then open it below and test the connection. | Check that the services are running, then open them below and test their connections."
       }
     },
+    "system-integrations": {
+      "title": "System integrations"
+    },
     "users": {
       "title": "Users & Roles",
       "users": {
@@ -3226,8 +4000,101 @@
     "role-detail": {
       "title": "Role"
     },
-    "system": {
-      "title": "System"
+    "ask": {
+      "title": "Ask",
+      "saveFailed": "Couldn't save that setting",
+      "enabled": {
+        "title": "Use Ask",
+        "description": "Off hides Ask everywhere"
+      },
+      "suggest": {
+        "title": "Press Enter to ask",
+        "description": "When a search reads like a question"
+      },
+      "data": {
+        "title": "What Ask can use"
+      },
+      "shareLocation": {
+        "title": "Your location",
+        "description": "Where you are, Home and Work"
+      },
+      "webSearch": {
+        "title": "Web search",
+        "description": "Events, menus, prices"
+      },
+      "history": {
+        "title": "History",
+        "save": {
+          "title": "Save conversations",
+          "description": "End-to-end encrypted on your account"
+        },
+        "keep": {
+          "title": "Keep for",
+          "description": "Since last opened",
+          "options": {
+            "1": "1 day",
+            "7": "1 week",
+            "30": "30 days",
+            "90": "90 days",
+            "365": "1 year",
+            "0": "Until you delete them"
+          }
+        },
+        "clear": {
+          "title": "Saved conversations",
+          "description": "None saved | 1 saved | {count} saved",
+          "action": "Clear history",
+          "confirmTitle": "Clear Ask history?",
+          "confirmDescription": "Every saved conversation is deleted from all your devices."
+        },
+        "see": "See all"
+      },
+      "key": {
+        "title": "Key and model",
+        "item": "OpenRouter",
+        "description": "Use your own key or choose the model",
+        "action": "Manage"
+      },
+      "usage": {
+        "title": "This month"
+      }
+    },
+    "sync": {
+      "title": "Where this setting lives",
+      "synced": "All your devices",
+      "deviceOnly": "Only this device"
+    },
+    "connections": {
+      "title": "Connections",
+      "assistants": {
+        "title": "AI assistants",
+        "description": "Let Claude, ChatGPT or another assistant search places, plan trips and use your library. You'll sign in and choose what it can reach.",
+        "url": {
+          "title": "Connector URL",
+          "copied": "Connector URL copied"
+        },
+        "needsPremium": {
+          "title": "Assistants need Premium",
+          "description": "Upgrade to connect an assistant to your account"
+        },
+        "askOff": {
+          "title": "Ask is off",
+          "description": "Turn on Ask to let assistants connect",
+          "action": "Turn on"
+        }
+      },
+      "developers": {
+        "title": "For developers",
+        "docs": {
+          "title": "API docs",
+          "description": "Every endpoint, with examples",
+          "action": "Open"
+        },
+        "limits": {
+          "title": "Rate limits",
+          "description": "{count} requests a minute without a key. Each key gets its own allowance."
+        }
+      }
     }
   },
   "notes": {
@@ -3238,7 +4105,7 @@
     "comment": "Comment",
     "resolve": "Resolve",
     "commentAndResolve": "Comment & resolve",
-    "reopen": "Reactivate",
+    "reopen": "Reopen",
     "commentPlaceholder": "Add a comment...",
     "viewOnOsm": "View on OpenStreetMap",
     "commentAdded": "Comment added",
@@ -3250,10 +4117,10 @@
     "actionClosed": "resolved this note",
     "actionReopened": "reactivated this note",
     "addNote": "Add note",
-    "createNote": "New Note",
+    "createNote": "New note",
     "createDescription": "Drag the marker to adjust the location. Describe the issue or suggestion below.",
     "createPlaceholder": "Describe what needs attention at this location...",
-    "submitNote": "Submit Note",
+    "submitNote": "Submit note",
     "noteCreated": "Note created",
     "createError": "Failed to create note"
   },
@@ -3261,7 +4128,7 @@
     "title": "404",
     "subtitle": "Wrong continent",
     "message": "Even Columbus was a better navigator.",
-    "action": "Return to Spain"
+    "action": "Back to the map"
   },
   "sharing": {
     "title": "Share \"{name}\"",
@@ -3299,13 +4166,16 @@
     "errors": {
       "loadFailed": "Failed to load shares",
       "createFailed": "Failed to share",
+      "notFriends": "You can only share with friends",
       "revokeFailed": "Failed to remove access",
       "roleChangeFailed": "Failed to change role",
       "publicLinkFailed": "Failed to create public link",
       "publicLinkRevokeFailed": "Failed to revoke public link",
       "copyFailed": "Copy failed — select and copy the link manually",
       "identityRequired": "Set up your encryption keys in Settings before sharing",
-      "missingFriendKey": "This friend's keys aren't synced yet; try again in a moment"
+      "missingFriendKey": "This friend's keys aren't synced yet; try again in a moment",
+      "remainingKeysMissing": "Can't remove access until everyone else's keys are synced; try again in a moment",
+      "friendKeysChanged": "{name}'s keys changed. Check them on their profile before sharing"
     },
     "removeAction": "Remove {name}"
   },
@@ -3317,7 +4187,8 @@
       "sendCode": "Send verification code",
       "signInWithPasskey": "Sign in with passkey",
       "or": "Or",
-      "termsAndPrivacy": "By continuing, you agree to Parchment's Terms of Service and Privacy Policy"
+      "termsAndPrivacy": "By continuing, you agree to Parchment's Terms of Service and Privacy Policy",
+      "invalidEmail": "Enter a valid email address"
     },
     "otp": {
       "title": "Verification code",
@@ -3332,13 +4203,20 @@
       "success": "Success!"
     },
     "server": {
-      "addCustom": "Add custom server..."
+      "addCustom": "Add custom server...",
+      "addTitle": "Add a server",
+      "addDescription": "Enter your Parchment server's address",
+      "invalidUrl": "Enter a valid URL",
+      "invalidProtocol": "Start with http:// or https://",
+      "cannotDeleteMain": "The main server can't be removed"
     },
     "passkey": {
       "restoringTitle": "Restoring your data…",
       "restoringDescription": "Tap your passkey one more time to unlock your encrypted data.",
       "restoredSuccess": "Your data is ready.",
-      "restoreFailed": "Couldn't restore your data — try again from Settings → Encryption keys."
+      "restoreFailed": "Couldn't restore your data — try again from Settings → Encryption keys.",
+      "unsupported": "Passkeys aren't supported here yet",
+      "signInFailed": "Couldn't sign in with your passkey"
     }
   },
   "subscription": {
@@ -3372,7 +4250,7 @@
     },
     "alias": {
       "title": "Choose a username",
-      "description": "Pick a unique username for your federation identity. Others can find and add you with this handle.",
+      "description": "Pick a unique username. Friends can find and add you with it.",
       "label": "Username",
       "placeholder": "username",
       "hint": "3-30 characters, letters, numbers, and underscores only.",
@@ -3382,8 +4260,8 @@
       "saveFailed": "Could not save username. Try a different one."
     },
     "recoveryKey": {
-      "title": "Save your recovery key",
-      "description": "Save this key to restore your encrypted data if you lose access."
+      "title": "Save your recovery words",
+      "description": "These 24 words restore your encrypted data if you lose access."
     },
     "theme": {
       "title": "Make it yours",
@@ -3397,8 +4275,8 @@
         "dark": "Dark",
         "auto": "System"
       },
-      "metric": "Metric",
-      "imperial": "Imperial"
+      "metric": "Kilometers",
+      "imperial": "Miles"
     },
     "passkey": {
       "title": "Sign in with a passkey",
@@ -3407,16 +4285,6 @@
     "integrations": {
       "title": "Connect your apps",
       "description": "Connect services for maps, search, and more."
-    },
-    "invite": {
-      "title": "Invite others",
-      "description": "Send invitations to people you'd like to collaborate with. You can always do this later from settings.",
-      "emailLabel": "Email addresses",
-      "placeholder": "Type an email and press Enter...",
-      "send": "Send invitations",
-      "sendFailed": "Failed to send invitation.",
-      "sent": "Sent {count} invitation(s).",
-      "sentSummary": "{count} invitation(s) sent"
     },
     "openstreetmap": {
       "title": "Make the map better, together",
@@ -3479,8 +4347,6 @@
     },
     "add": {
       "trigger": "Add a layer",
-      "title": "Add a layer",
-      "description": "What would you like to put on this canvas?",
       "noLayers": "No layers in your library yet.",
       "noCollections": "No collections yet.",
       "options": {
@@ -3509,7 +4375,7 @@
           "description": "Friends sharing their location with you, live."
         },
         "import": {
-          "title": "Upload a file",
+          "title": "Open a file",
           "description": "GeoJSON, KML, GPX or a CSV with latitude and longitude columns."
         }
       },
@@ -3650,7 +4516,7 @@
       "description": "Pick a dataset to make a layer from, or bring your own.",
       "search": "Search data sources",
       "noResults": "Nothing matches that.",
-      "uploadDirectly": "Upload directly",
+      "uploadDirectly": "From a file or link",
       "connectToSource": "Connect to a source",
       "connectorSoon": "Live database sources aren't available yet.",
       "urlPlaceholder": "https://example.com/data.geojson",
@@ -3733,16 +4599,15 @@
       "reviewAction": "Review sync",
       "failedToast": "Couldn't sync \"{label}\"",
       "failedManyToast": "Couldn't sync {count} changes",
-      "cancel": "Cancel",
       "retryAction": "Retry",
-      "dismiss": "Dismiss",
       "labels": {
         "save": "Save \"{name}\"",
         "update": "Update \"{name}\"",
         "remove": "Remove \"{name}\"",
         "create": "Create \"{name}\"",
         "delete": "Delete \"{name}\""
-      }
+      },
+      "discard": "Discard change"
     },
     "viewUnavailable": {
       "title": "This view needs to load first",
@@ -3761,7 +4626,7 @@
     "dragHint": "Drag the marker to correct the location.",
     "geometryNotice": "The shape of this feature can’t be edited here — only its details.",
     "pendingNotice": "You have an edit pending for this place. It’s live on OpenStreetMap and will appear on the map after the next data update.",
-    "duplicatesTitle": "Already on the map? | Already on the map? | Already on the map?",
+    "duplicatesTitle": "Similar places nearby",
     "duplicatesHint": "Similar places exist nearby. If one of these is what you’re adding, edit it instead of creating a duplicate.",
     "editThisInstead": "Edit",
     "allTags": "All tags",
@@ -3808,7 +4673,7 @@
       "removeInterval": "Remove"
     },
     "brand": {
-      "isThis": "Is this one of these chains?",
+      "isThis": "Matching chains",
       "addsTags": "Fills in {count} detail | Fills in {count} detail | Fills in {count} details",
       "chainsHeading": "Chains"
     },
@@ -3830,10 +4695,251 @@
       "more": "More details"
     },
     "wikiLink": "About {label} on the OpenStreetMap wiki",
-    "viewChangeset": "View"
+    "viewChangeset": "View",
+    "closed": {
+      "action": "Mark as closed",
+      "title": "{name} has closed for good",
+      "description": "It comes off the map after the next data update. The building and address stay.",
+      "replaced": "Something else is here now",
+      "tagChanges": "Tag changes",
+      "submit": "Mark as closed",
+      "defaultComment": "Mark {name} as closed"
+    }
   },
   "myLocation": {
     "title": "My location",
     "accuracy": "Within {distance}"
+  },
+  "ask": {
+    "title": "Ask",
+    "skills": {
+      "findOnWeb": "Find on the web"
+    },
+    "starting": "Reading your question",
+    "searches": "1 search | {count} searches",
+    "followUp": "Ask a follow-up",
+    "empty": {
+      "title": "Nothing fits that yet",
+      "description": "Try a wider area or fewer details"
+    },
+    "error": "Couldn't answer that",
+    "retry": "Try again",
+    "locked": {
+      "description": "Or use your own OpenRouter account on any plan",
+      "addKey": "Paste a key"
+    },
+    "notConfigured": "Ask isn't set up on this server",
+    "connect": {
+      "action": "Connect OpenRouter",
+      "connecting": "Connecting OpenRouter",
+      "failed": "Couldn't connect OpenRouter"
+    },
+    "quota": {
+      "title": "You've used this month's questions",
+      "description": "Ask again on {date}, or add your own key",
+      "upgrade": "More questions every month, or use your own OpenRouter key"
+    },
+    "usage": {
+      "questions": "Questions this month",
+      "resets": "Resets on {date}",
+      "of": "of {limit} questions"
+    },
+    "seeAll": "More nearby: {name}",
+    "aboutPoint": "Ask about this spot",
+    "aboutPlace": {
+      "action": "Ask about this place",
+      "title": "Ask about {name}",
+      "placeholder": "Good for working? Busy on weekends?"
+    },
+    "trip": {
+      "directions": "Directions",
+      "directionsTo": "Directions to {name}",
+      "allWays": "All ways to get there",
+      "open": "Open trip",
+      "via": "Via",
+      "stop": "Stop",
+      "minutes": "{count} min"
+    },
+    "followUps": "Follow-ups",
+    "sources": "Sources",
+    "trace": {
+      "searchedFor": "Searched for {seconds}s",
+      "found": "{count} found | {count} found"
+    },
+    "off": {
+      "title": "Ask is off",
+      "action": "Turn on in settings"
+    },
+    "history": {
+      "remove": "Remove",
+      "empty": "No conversations yet",
+      "off": {
+        "title": "History is off",
+        "action": "Turn on"
+      },
+      "groups": {
+        "today": "Today",
+        "yesterday": "Yesterday",
+        "week": "This week",
+        "month": "This month",
+        "older": "Earlier"
+      }
+    },
+    "placeholder": "Ask a question",
+    "canvas": {
+      "saved": "Canvas in your library",
+      "open": "Open"
+    }
+  },
+  "powerSaver": {
+    "indicator": "Battery saver is on",
+    "autoOn": {
+      "normal": "Battery at {percent}%, so battery saver is on",
+      "extreme": "Battery at {percent}%, so extreme battery saver is on"
+    }
+  },
+  "geoFile": {
+    "export": "Export",
+    "formats": {
+      "geojson": "GeoJSON",
+      "kml": "Google Earth (KML)",
+      "gpx": "GPS device (GPX)",
+      "csv": "Spreadsheet (CSV)"
+    }
+  },
+  "dataExport": {
+    "title": "Export your data",
+    "description": "A copy of everything you've saved, to keep or bring to another app",
+    "download": "Download",
+    "selectAll": "Select all",
+    "selectNone": "Select none",
+    "failed": "Couldn't export your data",
+    "ready": "Your export is ready",
+    "save": "Save",
+    "partial": "{modules} couldn't be exported, so the file is missing them",
+    "unreadable": "1 private item couldn't be opened on this device, so parts of it are missing | {count} private items couldn't be opened on this device, so parts of them are missing",
+    "private": "{count} private",
+    "privateLocked": "You'll need your recovery words to include private items",
+    "modules": {
+      "library": {
+        "title": "Library",
+        "description": "Collections, saved places and canvases"
+      },
+      "routes": {
+        "title": "Saved routes",
+        "description": "Opens in GPS devices and fitness apps too"
+      },
+      "vehicles": {
+        "title": "Vehicles",
+        "description": "Your vehicles and where you parked them"
+      },
+      "preferences": {
+        "title": "Preferences",
+        "description": "Settings that follow your account"
+      },
+      "history": {
+        "title": "Search history",
+        "description": "Searches and places you've looked at"
+      },
+      "friends": {
+        "title": "Friends",
+        "description": "Friends, invitations and who sees your location"
+      },
+      "integrations": {
+        "title": "Connected services",
+        "description": "Settings only, no passwords or keys"
+      },
+      "osmEdits": {
+        "title": "Map edits",
+        "description": "Changes you've made to OpenStreetMap"
+      },
+      "account": {
+        "title": "Profile",
+        "description": "Your name, email and username"
+      }
+    }
+  },
+  "libraryImport": {
+    "title": "Import from other maps",
+    "description": "Bring your saved places over from Google Maps or Apple Maps",
+    "google": {
+      "title": "Google Maps",
+      "steps": "Download your saved places from {takeout}, then choose the zip file here",
+      "takeout": "Google Takeout",
+      "choose": "Choose file"
+    },
+    "apple": {
+      "title": "Apple Maps",
+      "steps": "Share a guide in Apple Maps, copy its link and paste it here",
+      "placeholder": "Guide link",
+      "import": "Import"
+    },
+    "starred": "Starred places",
+    "guide": "Apple Maps guide",
+    "reading": "Reading your places…",
+    "finding": "Finding places on the map… {done} of {total}",
+    "saving": "Saving lists… {done} of {total}",
+    "review": {
+      "places": "1 place | {count} places",
+      "missing": "1 couldn't be found | {count} couldn't be found",
+      "frequents": "Also saves {names} to your frequent places",
+      "guessed": "1 place was found by name only, so check it after importing | {count} places were found by name only, so check them after importing",
+      "save": "Import",
+      "cancel": "Cancel"
+    },
+    "done": {
+      "places": "Imported 1 place | Imported {count} places",
+      "lists": "In 1 list | In {count} lists",
+      "frequents": "1 frequent place | {count} frequent places",
+      "again": "Import more",
+      "alreadySaved": "1 already saved | {count} already saved",
+      "notFound": "1 couldn't be found | {count} couldn't be found",
+      "nothingNew": "Everything here is already saved",
+      "none": "Nothing was imported"
+    },
+    "notes": {
+      "title": "1 place isn't on the map yet | {count} places aren't on the map yet",
+      "description": "Pick up to {max} to leave a note asking mappers to add them. Notes are public and show your OpenStreetMap name.",
+      "connect": "Connect OpenStreetMap to leave notes",
+      "submit": "Leave notes | Leave 1 note | Leave {count} notes",
+      "outcomes": {
+        "noted": "1 note left | {count} notes left",
+        "mapped": "1 already on the map | {count} already on the map",
+        "already-noted": "1 already reported | {count} already reported",
+        "no-account": "Connect OpenStreetMap to leave notes | Connect OpenStreetMap to leave notes",
+        "failed": "1 note failed | {count} notes failed"
+      }
+    },
+    "failures": {
+      "empty": "No saved places in that file. Include Saved and Maps (your places) when you download from Takeout.",
+      "unreadable": "Couldn't read that file",
+      "badLink": "That isn't a shared Apple Maps guide link",
+      "failed": "Something went wrong. Try again"
+    }
+  },
+  "profilePhoto": {
+    "cropTitle": "Adjust your photo",
+    "zoom": "Zoom",
+    "save": "Use photo",
+    "add": "Add a photo",
+    "edit": "Edit photo",
+    "change": "Change photo",
+    "remove": "Remove photo",
+    "unreadable": "Couldn't open that image",
+    "saveFailed": "Couldn't update your photo"
+  },
+  "recents": {
+    "remove": "Remove from recents"
+  },
+  "oauthConsent": {
+    "title": "{name} wants to use your account",
+    "canDo": "It will be able to",
+    "signedInAs": "Signed in as {email}",
+    "returnsTo": "You'll go back to {host}",
+    "allow": "Allow",
+    "cancel": "Cancel",
+    "invalidTitle": "This sign-in link doesn't work",
+    "invalidDescription": "Go back to the app and try connecting again.",
+    "failed": "Couldn't connect the app"
   }
 }

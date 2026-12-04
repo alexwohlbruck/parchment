@@ -12,7 +12,8 @@
  */
 
 import type { LngLat } from '@/types/map.types'
-import { distanceMeters } from '@/lib/measure/measure'
+import { haversineMeters } from '@/lib/geo/geo-line'
+import { clamp } from '@/lib/math'
 
 /** Walking pace assumed when the plan carries no usable distance. */
 const DEFAULT_WALK_SPEED_MPS = 1.35
@@ -61,7 +62,7 @@ export function remainingAccessWalkSec(walk: AccessWalk, nowMs: number): number 
     const planPace = walk.distanceM ? walk.distanceM / planned : DEFAULT_WALK_SPEED_MPS
     const pace = walk.ridden ? planPace : clamp(planPace, MIN_WALK_SPEED_MPS, MAX_WALK_SPEED_MPS)
     const remaining =
-      (distanceMeters(walk.position, walk.stop) * DETOUR_FACTOR) / pace
+      (haversineMeters(walk.position.lat, walk.position.lng, walk.stop.lat, walk.stop.lng) * DETOUR_FACTOR) / pace
     return clamp(remaining, 0, planned)
   }
 
@@ -110,7 +111,7 @@ export function departureReachability(
 }
 
 /** Spare time on the way to a stop under which the rider is told to hurry. */
-const APPROACH_MARGIN_SEC = 120
+export const APPROACH_MARGIN_SEC = 120
 
 /** How a rider walking to a stop is doing against the departure, for guidance. */
 export function approachReach(
@@ -125,16 +126,12 @@ export function approachReach(
 /** The vehicle has gone, or can't be reached even at the rider's fastest pace. */
 export const isOutOfReach = (state: DepartureReachability) => state === 'departed' || state === 'unreachable'
 
-function clamp(v: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, v))
-}
-
 /** Further than this from both the start and the boarding stop, a departed run is probably being ridden. */
 const RIDING_CLEAR_M = 400
 
 /** Whether the rider looks to be on the run rather than to have missed it. */
 export function seemsAboard(here: LngLat | null | undefined, stop: LngLat | undefined, start: LngLat | undefined): boolean {
   if (!here || !stop) return false
-  const away = (p?: LngLat) => !p || distanceMeters(here, p) > RIDING_CLEAR_M
+  const away = (p?: LngLat) => !p || haversineMeters(here.lat, here.lng, p.lat, p.lng) > RIDING_CLEAR_M
   return away(stop) && away(start)
 }

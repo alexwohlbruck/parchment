@@ -23,3 +23,8 @@ dist-ssr
 *.sln
 *.sw?
 public/__style-*.json
+
+package-lock.json
+
+# Vite config temp artefacts
+vite.config.ts.timestamp-*.mjs

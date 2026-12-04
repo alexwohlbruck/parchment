@@ -11,8 +11,8 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { useInlineRename } from '@/composables/useInlineRename'
-import { useResponsive } from '@/lib/utils'
+import { useInlineRename } from '@/composables/library/useInlineRename'
+import { useResponsive } from '@/composables/useResponsive'
 import { Switch } from '@/components/ui/switch'
 import { IconPicker } from '@/components/ui/icon-picker'
 import {
@@ -47,17 +47,19 @@ import {
 import {
   annotationMeasurement,
   annotationMetrics,
+} from '@/lib/canvas/annotation-metrics'
+import {
   DEFAULT_ANNOTATION_COLOR,
   DEFAULT_LABEL_POSITION,
-} from '@/lib/canvas/canvas-annotations'
-import { themeColorToHex } from '@/lib/utils'
+} from '@/lib/canvas/annotation-style'
+import { themeColorToHex } from '@/lib/color/theme-color'
 import {
   ANNOTATION_LABEL_POSITIONS,
   type AnnotationLabelPosition,
   type AnnotationTool,
   type CanvasAnnotation,
 } from '@/types/canvas.types'
-import { useMeasureUnits } from '@/composables/useMeasureUnits'
+import { useMeasureUnits } from '@/composables/map/useMeasureUnits'
 
 const props = defineProps<{
   annotation: CanvasAnnotation

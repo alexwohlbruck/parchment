@@ -3,6 +3,7 @@
 
 import type { LngLat } from '@/types/map.types'
 import { distanceToLine } from '@/lib/geo/geo-line'
+import { canonicalMode } from '@/lib/directions/travel-mode'
 
 export type StartEligibility = 'navigate' | 'preview' | 'unknown'
 
@@ -33,7 +34,7 @@ export const JOIN_MAX_METERS = 5_000
 const JOINABLE_MODES = new Set(['walking', 'cycling', 'biking', 'driving'])
 
 export function corridorMeters(mode: string, accuracy: number): number {
-  const base = START_CORRIDOR_METERS[mode === 'biking' ? 'cycling' : mode] ?? START_CORRIDOR_METERS.driving
+  const base = START_CORRIDOR_METERS[canonicalMode(mode)] ?? START_CORRIDOR_METERS.driving
   return base + Math.min(Math.max(0, accuracy), MAX_ACCURACY_ALLOWANCE)
 }
 

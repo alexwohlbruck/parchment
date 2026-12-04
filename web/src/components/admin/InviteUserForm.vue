@@ -4,7 +4,7 @@ import { useForm } from 'vee-validate'
 import { toTypedSchema } from '@vee-validate/zod'
 import { z } from 'zod'
 import { type Role, PermissionId } from '@/types/auth.types'
-import { useAuthService } from '@/services/auth.service'
+import { useAuthService } from '@/services/auth/auth.service'
 import { useAuthStore } from '@/stores/auth.store'
 
 import { FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form'
@@ -18,6 +18,7 @@ import {
   ComboboxEmpty,
 } from '@/components/ui/combobox'
 import { ComboboxInput } from 'reka-ui'
+import { nameById } from '@/lib/admin/name-by-id'
 
 const props = defineProps<{
   roles: Role[]
@@ -66,9 +67,7 @@ const availableRoles = computed(() =>
   ),
 )
 
-function roleName(value: any) {
-  return props.roles.find(r => r.id === String(value))?.name ?? String(value)
-}
+const roleName = (value: unknown) => nameById(props.roles, value)
 
 defineExpose({
   submit: async () => {

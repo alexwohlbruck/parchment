@@ -3,7 +3,7 @@
  * which MapTiler's spec has no layer for. Hand-authored because `spec.json` is
  * regenerated wholesale. The basemap has them from z14 only.
  */
-import type { FlavorId } from './build'
+import type { FlavorId } from './tokens'
 
 export const MONORAIL_LAYER = 'Monorail'
 export const MONORAIL_CASING_LAYER = 'Monorail casing'

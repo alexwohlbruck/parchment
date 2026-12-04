@@ -1,6 +1,8 @@
 export type Location = {
   type: 'coordinates' // | 'place' | 'address'
   value: [number, number] // | string
+  /** The street the place is addressed on, to snap there rather than to the nearest road. */
+  street?: string
 }
 
 export type Directions = {
@@ -21,7 +23,7 @@ export type Directions = {
     type?: string
     original_index?: number
   }>
-  language: import('../lib/i18n').Language
+  language: import('../lib/i18n/languages').Language
   status: number
   status_message: string
   summary: {
@@ -108,8 +110,4 @@ export type ValhallaRouteRequest = {
   locations: Location[]
   costing: string
   costing_options?: any // TODO
-}
-
-export type ValhallaRouteResponse = {
-  trip: Directions
 }

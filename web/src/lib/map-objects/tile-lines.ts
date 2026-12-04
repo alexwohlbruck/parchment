@@ -5,7 +5,9 @@
  */
 
 /** On the sphere the layer projects onto, so a span ends where its segment does. */
-export const METRES_PER_DEGREE = (2 * Math.PI * 6371008.8) / 360
+import { MEAN_EARTH_CIRCUMFERENCE_M } from '@/lib/geo/earth'
+
+export const METRES_PER_DEGREE = MEAN_EARTH_CIRCUMFERENCE_M / 360
 
 export type Bounds = { minLng: number; maxLng: number; minLat: number; maxLat: number }
 

@@ -205,7 +205,6 @@ describe('useHotkeys', () => {
   })
 })
 
-
 /**
  * Mousetrap drops every key pressed inside a text field. That is right for a
  * single-letter shortcut and wrong for a view-level ⌘Z: the canvas editor

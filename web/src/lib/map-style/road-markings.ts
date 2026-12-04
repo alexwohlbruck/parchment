@@ -7,7 +7,9 @@
  * The basemap's own roads fade to the same asphalt underneath, so against a
  * barrelman without this geometry a street still draws, only unpainted.
  */
-import type { FlavorId } from './build'
+import type { FlavorId } from './tokens'
+import type { MapStyleId } from '@/types/map.types'
+import { themeRoadSurface } from './themes'
 import { DETAIL_SOURCE } from './detail-layers'
 import { metres } from './metres'
 import { CYCLING_SUFFIX } from './cycling.mjs'
@@ -53,6 +55,8 @@ const COLORS: Record<FlavorId, { asphalt: string; kerb: string; island: string; 
     signalHalo: 'hsl(222, 5%, 20%)',
   },
 }
+
+export const roadColors = (flavor: FlavorId, style?: MapStyleId) => ({ ...COLORS[flavor], ...themeRoadSurface(style, flavor) })
 
 const fadeIn = ['interpolate', ['linear'], ['zoom'], FROM, 0, TO, 1]
 /** Over a fill still fading in, an edge would draw darker than it; it waits for the fill. */
@@ -115,8 +119,8 @@ export function cycleTrack(path: any, flavor: FlavorId): any[] {
  * so the true-width carriageways read as the same road; and paint cycle tracks
  * over its paths.
  */
-export function asphaltRoads(layers: any[], flavor: FlavorId): any[] {
-  const asphalt = COLORS[flavor].asphalt
+export function asphaltRoads(layers: any[], flavor: FlavorId, style?: MapStyleId): any[] {
+  const asphalt = roadColors(flavor, style).asphalt
   return layers.flatMap(layer => {
     // Over the basemap's own cycling tints of the path, which would otherwise hide it.
     const path = PATHS.find(id => layer.id === `${id}${CYCLING_SUFFIX}`)
@@ -129,6 +133,13 @@ export function asphaltRoads(layers: any[], flavor: FlavorId): any[] {
       const color = layer.paint['line-color']
       return { ...layer, paint: { ...layer.paint, 'line-color': ['interpolate', ['linear'], ['zoom'], FROM, color, TO, asphalt] } }
     }
+    if (layer.id === ONEWAY && typeof (layer.paint?.['icon-opacity'] ?? 1) === 'number') {
+      const opacity = layer.paint?.['icon-opacity'] ?? 1
+      const fade = (from: number, to: number) => ['interpolate', ['linear'], ['zoom'], FROM, from, TO, to]
+      // Light on the asphalt, where the basemap's colour for light roads would vanish.
+      return [{ ...layer, paint: { ...layer.paint, 'icon-opacity': fade(opacity, 0) } },
+        onewayArrows({ ...layer, paint: { ...layer.paint, 'icon-color': roadColors(flavor, style).white, 'icon-opacity': fade(0, 0.6) } })]
+    }
     if (ROAD_CASINGS.includes(layer.id) && typeof (layer.paint?.['line-opacity'] ?? 1) === 'number') {
       const opacity = layer.paint?.['line-opacity'] ?? 1
       return { ...layer, paint: { ...layer.paint, 'line-opacity': ['interpolate', ['linear'], ['zoom'], FROM, opacity, TO, 0] } }
@@ -137,9 +148,45 @@ export function asphaltRoads(layers: any[], flavor: FlavorId): any[] {
   })
 }
 
+const ONEWAY = 'Oneway'
+
+/** The basemap's one-way arrows moved off the centreline and onto the lanes as drawn. */
+function onewayArrows(basemap: any): any {
+  return {
+    id: `${ONEWAY} lanes`,
+    type: 'symbol',
+    source: DETAIL_SOURCE,
+    'source-layer': ROAD_GLYPH_TILES,
+    minzoom: FROM,
+    filter: ['==', ['get', 'glyph'], 'oneway'],
+    layout: {
+      'icon-image': basemap.layout['icon-image'],
+      'icon-size': basemap.layout['icon-size'],
+      'icon-padding': basemap.layout['icon-padding'],
+      // The sprite points east; a glyph's direction is a bearing.
+      'icon-rotate': ['-', ['get', 'direction'], 90],
+      'icon-rotation-alignment': 'map',
+    },
+    paint: basemap.paint,
+  }
+}
+
+/**
+ * A theme's roads deepening from their map colour into the asphalt as the
+ * zoom climbs, so a street is a light line across a city and a dark
+ * carriageway close up, with or without the lane geometry over it.
+ */
+export function darkenRoads(layers: any[], flavor: FlavorId, mapStyle?: MapStyleId): any[] {
+  const surface = themeRoadSurface(mapStyle, flavor)
+  if (surface?.darkenFrom === undefined) return layers
+  return layers.map(layer => ROAD_FILLS.includes(layer.id) && typeof layer.paint?.['line-color'] === 'string'
+    ? { ...layer, paint: { ...layer.paint, 'line-color': ['interpolate', ['linear'], ['zoom'], surface.darkenFrom, layer.paint['line-color'], TO, surface.asphalt] } }
+    : layer)
+}
+
 /** One band of lane geometry: at grade, or on bridges. */
-export function roadMarkingLayers(flavor: FlavorId, bridge: boolean): any[] {
-  const c = COLORS[flavor]
+export function roadMarkingLayers(flavor: FlavorId, bridge: boolean, mapStyle?: MapStyleId): any[] {
+  const c = roadColors(flavor, mapStyle)
   const band = ['==', ['coalesce', ['get', 'bridge'], false], bridge]
   const suffix = bridge ? ' bridge' : ''
   const paint = ['match', ['get', 'color'], 'yellow', c.yellow, c.white]
@@ -221,7 +268,7 @@ export function roadMarkingLayers(flavor: FlavorId, bridge: boolean): any[] {
 /** Zoom of the glyph size's top stop; its size there must stay under MapLibre's 255. */
 const GLYPH_TOP_ZOOM = 26
 
-/** Glyphs painted on the road; the rest name what stands beside it (see `map-objects/fixtures.ts`). */
+/** Glyphs painted on the road; the rest name what stands beside it (see `map-objects/kinds/fixtures.ts`). */
 const PAINTED_GLYPH = ['==', ['slice', ['to-string', ['get', 'glyph']], 0, 5], 'road-']
 
 /** A traffic signal as a symbol, until its 3D signals stand in for it up close. */

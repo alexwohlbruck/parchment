@@ -3,6 +3,9 @@
  *
  * Kept out of the view so each rule can be read — and tested — on its own.
  */
+
+import type { Translate } from '@/lib/i18n/translate.types'
+
 export const TRIP_MODE_COLORS = {
   walking: 'bg-cobalt-500',
   driving: 'bg-violet-500',
@@ -76,10 +79,6 @@ export function joinStatus(base: string, extra: string | null): string {
   return extra ? `${base} — ${extra}` : base
 }
 
-export function formatCo2(kg: number): string {
-  return kg >= 1 ? `${kg.toFixed(1)} kg` : `${Math.round(kg * 1000)} g`
-}
-
 export function movingDuration(segment: {
   duration?: number
   waitSeconds?: number
@@ -108,13 +107,14 @@ export function entrancePhrase(
       }
     | null
     | undefined,
+  t: Translate,
 ): string {
   if (!entrance) return ''
-  const verb = entrance.role === 'exit' ? 'Exit' : 'Enter'
+  const exit = entrance.role === 'exit'
   const place = entrance.name || entrance.ref || entrance.cornerLabel
-  if (place) return `${verb} at ${place}`
-  if (entrance.role !== 'exit' && entrance.description) {
-    return `${verb} · ${entrance.description}`
+  if (place) return t(exit ? 'directions.entrance.exitAt' : 'directions.entrance.enterAt', { place })
+  if (!exit && entrance.description) {
+    return t('directions.entrance.enterToward', { description: entrance.description })
   }
   return ''
 }

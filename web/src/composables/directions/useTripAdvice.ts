@@ -2,21 +2,23 @@ import { computed, watch } from 'vue'
 import { useDocumentVisibility } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
 import { useTransitClock } from '@/composables/transit/useTransitClock'
-import { useDirectionsService } from '@/services/directions.service'
-import { useDirectionsStore } from '@/stores/directions.store'
+import { useDirectionsService } from '@/services/directions/directions.service'
+import { useDirectionsStore } from '@/stores/directions/directions.store'
 import { useNavigationPreferencesStore } from '@/stores/preferences/navigation-preferences.store'
 import {
   adviceReach,
   adviceStatus,
+  crossoverText,
+  type AdviceStatus,
+} from '@/lib/directions/trip-advice-status'
+import {
   adviceValidUntil,
   boardsAtMs,
   crossover,
-  crossoverText,
   isFuturePlan,
   tripAdvice,
   walksToFirstStop,
   type AdviceKind,
-  type AdviceStatus,
   type Boarding,
   type Race,
 } from '@/lib/directions/trip-advice'

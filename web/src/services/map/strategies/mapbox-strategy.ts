@@ -1,0 +1,691 @@
+import { MapStrategy } from '@/services/map/strategies/map-strategy'
+import { onRotationGestureSettled } from '@/lib/map/camera/rotation-gesture'
+// `IndoorControl` is only reachable through the default export — mapbox-gl's
+// typings don't re-export the experimental indoor API as a named binding.
+import mapboxgl, {
+  Map as MapboxMap,
+  AttributionControl,
+  Marker,
+  LngLatLike,
+  GeoJSONSource,
+} from 'mapbox-gl'
+import 'mapbox-gl/dist/mapbox-gl.css'
+import {
+  Basemap,
+  Layer,
+  MapSettings,
+  MapTheme,
+  MapColorTheme,
+  MapillaryImage,
+  Pegman,
+  MapProjection,
+  LngLat,
+  LayerType,
+} from '@/types/map.types'
+
+import { mapEventBus } from '@/lib/event-bus'
+import { createPegmanLayers, updatePegmanData } from '@/lib/street-view/pegman'
+import { parseMapboxToOsmId } from '@/lib/map/interaction/osm-feature-id'
+import { mapboxSlot } from '@/lib/map/style/layer-slots'
+import { MAX_PITCH } from '@/lib/map-style'
+import { watch } from 'vue'
+import { useThemeStore } from '@/stores/theme.store'
+import { useMapToolsStore } from '@/stores/map/map-tools.store'
+import { getPrimaryThemeHex, cssHslToHex } from '@/lib/color/theme-color'
+import { mapPoiClickPolicy } from '@/lib/map/interaction/map-poi-interaction'
+import { plainClone } from '@/lib/clone'
+import { streetViewPaint, themedStreetViewLayer } from '@/lib/street-view/street-view-paint'
+
+/**
+ * The zoom at which the globe has finished becoming a flat map.
+ *
+ * Mapbox interpolates the two across `globeToMercatorTransition`, a smoothstep
+ * from zoom 5 to zoom 6, rather than drawing a sphere at every zoom. Past this
+ * point a globe map and a Mercator map are the same map.
+ *
+ * MapLibre holds its sphere a good deal longer — see `globeRendersAt` in
+ * lib/map/camera/plan-view — so each engine keeps its own number rather than sharing one.
+ */
+const GLOBE_FLATTENS_AT = 6
+
+const basemapUrls: {
+  [key in Basemap]: string
+} = {
+  standard: 'mapbox://styles/mapbox/standard',
+  hybrid: 'mapbox://styles/mapbox/satellite-streets-v11',
+  satellite: 'mapbox://styles/mapbox/satellite-v9',
+}
+
+declare module 'mapbox-gl' {
+  interface Map {
+    setConfigProperty: (
+      importId: string,
+      configName: string,
+      value: any,
+    ) => this
+  }
+}
+
+// Whether the loaded style imports the Standard `basemap` fragment. Config
+// properties (lightPreset, showIndoor, …) only exist on that import — the
+// satellite styles have none, so setting them there throws.
+function hasBasemapImport(map: MapboxMap): boolean {
+  return !!(map.style as any).fragments?.some((f: any) => f.id === 'basemap')
+}
+
+// Guard decorator to ensure the basemap is loaded
+function ifBasemapLoaded(target, name, descriptor) {
+  const original = descriptor.value
+  descriptor.value = function (...args) {
+    if (hasBasemapImport(this.mapInstance)) {
+      original.apply(this, args)
+    }
+  }
+  return descriptor
+}
+
+export class MapboxStrategy extends MapStrategy {
+  mapInstance: MapboxMap
+  private streetViewLayerIds: Set<string> = new Set()
+  private unwatchTheme?: () => void
+  private currentLanguage?: string
+  private hdRoadsEnabled: boolean = false
+  private indoorControl?: InstanceType<typeof mapboxgl.IndoorControl>
+  private longPressTimer: ReturnType<typeof setTimeout> | null = null
+  private touchStartPoint: { x: number; y: number } | null = null
+
+  constructor(
+    container,
+    options: MapSettings,
+    accessToken?: string,
+    language?: string,
+  ) {
+    super(container, options, accessToken)
+
+    const { center, zoom, bearing, pitch } = options.camera || {}
+    const { projection } = options
+
+    // Store the current language
+    this.currentLanguage = language
+
+    // Detect if running in automated test environment
+    const isTestEnvironment = 
+      import.meta.env.MODE === 'test' || 
+      (typeof navigator !== 'undefined' && navigator.webdriver) ||
+      (typeof window !== 'undefined' && window.__playwright)
+    
+    this.mapInstance = new MapboxMap({
+      accessToken: accessToken || import.meta.env.VITE_MAPBOX_ACCESS_TOKEN,
+      container,
+      style: basemapUrls[options.basemap || 'standard'],
+      language: language, // Set language during initialization for Standard style
+      center: center as LngLatLike,
+      bearing,
+      pitch,
+      zoom,
+      maxPitch: MAX_PITCH,
+      attributionControl: false,
+      // Disable the engine's built-in north snap — we do north + grid snapping
+      // ourselves in map.service (snapRotation) so both settings toggle live.
+      bearingSnap: 0,
+      projection: {
+        name: projection,
+      },
+      // Enable test mode for automated tests (Playwright, etc.)
+      // This prevents API calls and WebGL rendering issues in headless browsers
+      testMode: isTestEnvironment,
+    })
+
+    // Dev only: the map is otherwise unreachable from the console, which
+    // makes every rendering question a guess instead of a check.
+    if (import.meta.env.DEV) window.__parchmentMap = this.mapInstance
+
+    this.setupPoiClickHandling()
+    this.addControls()
+    this.configureEventListeners()
+
+    // Watch theme changes and update street view layers dynamically
+    const theme = useThemeStore()
+    this.unwatchTheme = watch(
+      () => theme.accentColor,
+      () => {
+        this.updateStreetViewColors()
+      },
+    )
+  }
+
+  addControls() {
+    this.mapInstance.addControl(
+      new AttributionControl({
+        compact: true,
+      }),
+      'bottom-left',
+    )
+  }
+
+  configureEventListeners() {
+    this.mapInstance.on('load', () => {
+      mapEventBus.emit('load', this.mapInstance)
+    })
+    this.mapInstance.on('style.load', () => {
+      mapEventBus.emit('style.load', this.mapInstance)
+      this.setMapTheme(this.options.theme)
+      this.updateCameraProjection()
+    })
+    this.mapInstance.on('move', () => {
+      mapEventBus.emit('move', this.camera())
+    })
+    this.mapInstance.on('moveend', () => {
+      mapEventBus.emit('moveend', this.camera())
+    })
+    onRotationGestureSettled(this.mapInstance, () => {
+      mapEventBus.emit('rotateend', this.camera())
+    })
+    this.mapInstance.on('click', e => this.emitDebouncedClick(e))
+    this.mapInstance.on('contextmenu', e => {
+      e.preventDefault()
+      this.emitContextMenu(e.lngLat, e.point)
+    })
+
+    // Touch-and-hold for mobile context menu
+    this.setupLongPressHandler()
+    this.mapInstance.on('click', 'mapillary-image', e => {
+      if (useMapToolsStore().rawClickCapture) return
+      const data = {
+        lngLat: e.lngLat,
+        point: e.point,
+        image: (e.features?.[0]?.properties as MapillaryImage) || undefined,
+      }
+      this.dispatchPoiClick(e, () => {
+        mapEventBus.emit('click:mapillary-image', data)
+      })
+    })
+    // Change pointers on hover
+    // TODO: This is a bad spot for this
+    this.mapInstance.addInteraction('mapillary-mouseenter', {
+      type: 'mouseenter',
+      target: { layerId: 'mapillary-image' },
+      handler: () => {
+        this.setHoverCursor('pointer')
+      },
+    })
+    this.mapInstance.addInteraction('mapillary-mouseleave', {
+      type: 'mouseleave',
+      target: { layerId: 'mapillary-image' },
+      handler: () => {
+        this.setHoverCursor('')
+      },
+    })
+    this.listenPOIClick()
+  }
+
+  /**
+   * Hover cursors, ignored while a tool owns the pointer.
+   *
+   * A drawing tool sets its own cursor for the whole map; letting a POI
+   * hover flip it to a pointer — and letting the matching leave handler
+   * reset it to nothing — meant the crosshair vanished the moment you moved
+   * across a label, which is most of the time in a city.
+   */
+  /**
+   * Mapbox fires no `contextmenu` on a touch long press, so detect one here.
+   */
+  private setupLongPressHandler() {
+    const LONG_PRESS_DURATION = 500 // ms
+    const MOVE_THRESHOLD = 10 // pixels
+
+    const canvas = this.mapInstance.getCanvas()
+
+    const clearLongPress = () => {
+      if (this.longPressTimer) {
+        clearTimeout(this.longPressTimer)
+        this.longPressTimer = null
+      }
+      this.touchStartPoint = null
+    }
+
+    const handleTouchStart = (e: TouchEvent) => {
+      // Only handle single finger touch
+      if (e.touches.length !== 1) {
+        clearLongPress()
+        return
+      }
+
+      const touch = e.touches[0]
+      this.touchStartPoint = { x: touch.clientX, y: touch.clientY }
+
+      this.longPressTimer = setTimeout(() => {
+        if (this.touchStartPoint) {
+          const rect = canvas.getBoundingClientRect()
+          const x = this.touchStartPoint.x - rect.left
+          const y = this.touchStartPoint.y - rect.top
+          this.emitContextMenu(this.mapInstance.unproject([x, y]), { x, y })
+        }
+        this.longPressTimer = null
+      }, LONG_PRESS_DURATION)
+    }
+
+    const handleTouchMove = (e: TouchEvent) => {
+      if (!this.longPressTimer || !this.touchStartPoint) return
+
+      const touch = e.touches[0]
+      const dx = touch.clientX - this.touchStartPoint.x
+      const dy = touch.clientY - this.touchStartPoint.y
+      const distance = Math.sqrt(dx * dx + dy * dy)
+
+      // Cancel if finger moved too much (user is panning)
+      if (distance > MOVE_THRESHOLD) {
+        clearLongPress()
+      }
+    }
+
+    const handleTouchEnd = () => {
+      clearLongPress()
+    }
+
+    // Prevent default browser context menu on long-press
+    canvas.addEventListener('contextmenu', (e: Event) => {
+      e.preventDefault()
+    })
+
+    canvas.addEventListener('touchstart', handleTouchStart)
+    canvas.addEventListener('touchmove', handleTouchMove)
+    canvas.addEventListener('touchend', handleTouchEnd)
+    canvas.addEventListener('touchcancel', handleTouchEnd)
+  }
+
+  private setHoverCursor(cursor: string) {
+    if (
+      cursor
+      && (useMapToolsStore().rawClickCapture || !mapPoiClickPolicy.enabled)
+    ) return
+    this.mapInstance.getCanvas().style.cursor = cursor
+  }
+
+  listenPOIClick() {
+    this.mapInstance.addInteraction('poi-mouseenter', {
+      type: 'mouseenter',
+      target: { featuresetId: 'poi', importId: 'basemap' },
+      handler: () => {
+        this.setHoverCursor('pointer')
+      },
+    })
+
+    this.mapInstance.addInteraction('poi-mouseleave', {
+      type: 'mouseleave',
+      target: { featuresetId: 'poi', importId: 'basemap' },
+      handler: () => {
+        this.setHoverCursor('')
+      },
+    })
+
+    this.mapInstance.addInteraction('poi-click', {
+      type: 'click',
+      target: { featuresetId: 'poi', importId: 'basemap' },
+      handler: e => {
+        // When measure tool is active, ignore POI clicks so the debounced map click
+        // fires and the click is treated as a regular map click (add measure point).
+        // Anything placing geometry needs the raw click, at the coordinates the
+        // user actually clicked — see `rawClickCapture`.
+        const mapTools = useMapToolsStore()
+        if (mapTools.activeTool === 'measure' || mapTools.rawClickCapture) return
+        if (!e.feature?.id) return
+
+        const { osmId, poiType } = parseMapboxToOsmId(e.feature.id)
+        const coordinates = (e.feature.geometry as any).coordinates
+        const center = e.feature.properties?.center
+
+        if (poiType !== 'unknown') {
+          // For ways/relations, use center point if available
+          const lngLat = center
+            ? { lng: center[0], lat: center[1] }
+            : { lng: coordinates[0], lat: coordinates[1] }
+
+          const poiName = e.feature.properties?.name
+          const data = {
+            lngLat,
+            point: e.point,
+            poi: {
+              osmId,
+              poiType,
+              name: typeof poiName === 'string' ? poiName : undefined,
+            },
+          }
+          this.dispatchPoiClick(
+            e,
+            () => mapEventBus.emit('click', data),
+            () => mapEventBus.emit('poi:preview', { poi: data.poi }),
+          )
+        }
+      },
+    })
+  }
+
+  setPegman(pegman: Pegman) {
+    if (!this.mapInstance.getSource('pegman')) {
+      createPegmanLayers(this.mapInstance, true)
+    }
+
+    const source = this.mapInstance.getSource('pegman') as GeoJSONSource
+    if (source) {
+      source.setData(updatePegmanData({ ...pegman, visible: true }))
+    }
+  }
+
+  setPoiLabels(value: boolean) {
+    this.mapInstance.setConfigProperty(
+      'basemap',
+      'showPointOfInterestLabels',
+      value,
+    )
+  }
+
+  setRoadLabels(value: boolean) {
+    this.mapInstance.setConfigProperty('basemap', 'showRoadLabels', value)
+  }
+
+  setTransitLabels(value: boolean) {
+    this.mapInstance.setConfigProperty('basemap', 'showTransitLabels', value)
+  }
+
+  setPlaceLabels(value: boolean) {
+    this.mapInstance.setConfigProperty('basemap', 'showPlaceLabels', value)
+  }
+
+  /**
+   * Mapbox has a real orthographic camera, and decides for itself when to use
+   * it: `camera-projection: orthographic` means "orthographic below 15° of
+   * pitch", falling back to perspective above that. So there is nothing to do
+   * on pitch — but it is a STYLE property rather than a map option, so a
+   * basemap or theme switch drops it and it has to be set again.
+   *
+   * Not supported under the globe projection, where the engine keeps
+   * perspective regardless of this setting.
+   */
+  override updateCameraProjection() {
+    this.mapInstance.setCamera({ 'camera-projection': 'orthographic' })
+  }
+
+  setMapProjection(projection: MapProjection) {
+    this.options.projection = projection
+    this.mapInstance.setProjection(projection)
+  }
+
+  /**
+   * Mapbox eases the globe into Mercator across `GLOBE_FLATTENS_AT`, so past
+   * that zoom a globe map is a flat map and the sphere is only on screen
+   * below it.
+   */
+  override isGlobeRendering(): boolean {
+    return (
+      this.options.projection === MapProjection.GLOBE &&
+      this.mapInstance.getZoom() < GLOBE_FLATTENS_AT
+    )
+  }
+
+  setMap3dBuildings(value: boolean) {
+    this.mapInstance.setConfigProperty('basemap', 'show3dObjects', value)
+  }
+
+  @ifBasemapLoaded
+  setMapTheme(theme: MapTheme) {
+    const themeMap: { [key in MapTheme]: string } = {
+      [MapTheme.LIGHT]: 'day',
+      [MapTheme.DARK]: 'night',
+    }
+    const lightPreset = themeMap[theme]
+    this.mapInstance.setConfigProperty('basemap', 'lightPreset', lightPreset)
+  }
+
+  setMapColorTheme(theme: MapColorTheme) {
+    this.mapInstance.setConfigProperty('basemap', 'theme', theme)
+  }
+
+  setHdRoads(value: boolean) {
+    if (this.hdRoadsEnabled === value) {
+      return // No change needed
+    }
+
+    this.hdRoadsEnabled = value
+
+    if (value) {
+      // Add HD roads import
+      // The addImport method takes an ImportSpecification object
+      this.mapInstance.addImport({
+        id: 'hd-roads',
+        url: 'mapbox://styles/mapbox/high-definition-roads',
+        config: {},
+      })
+    } else {
+      // Remove HD roads import
+      this.mapInstance.removeImport('hd-roads')
+    }
+  }
+
+  /**
+   * Indoor floor plans, plus the floor selector needed to move between them.
+   * Standard style only — on satellite/hybrid there is no `basemap` import to
+   * configure, so the control would render an empty shell. Config properties
+   * reset on every style load, but the control persists across them, so the
+   * two are kept in sync independently.
+   */
+  setIndoorMaps(value: boolean) {
+    // A persisted settings object may predate this key, and setConfigProperty
+    // rejects `undefined` outright — coerce before handing it to the engine.
+    const enabled = !!value
+    const supported = hasBasemapImport(this.mapInstance)
+    if (supported) {
+      this.mapInstance.setConfigProperty('basemap', 'showIndoor', enabled)
+    }
+
+    const shouldShowControl = enabled && supported
+    if (shouldShowControl && !this.indoorControl) {
+      this.indoorControl = new mapboxgl.IndoorControl()
+      this.mapInstance.addControl(this.indoorControl, 'right')
+    } else if (!shouldShowControl && this.indoorControl) {
+      this.mapInstance.removeControl(this.indoorControl)
+      this.indoorControl = undefined
+    }
+  }
+
+  setBasemap(basemap: Basemap) {
+    const url = basemapUrls[basemap]
+    this.mapInstance.setStyle(url)
+  }
+
+  setMapLanguage(locale: string): boolean {
+    // Convert locale to language code for map tiles (e.g., 'en-US' -> 'en', 'es-ES' -> 'es')
+    const languageCode = locale.split('-')[0]
+
+    // Check if language is already set
+    if (this.currentLanguage === languageCode) {
+      return false // No change needed
+    }
+
+    // For Mapbox (both Standard and legacy styles), language must be set during initialization
+    // Return true to indicate that map needs to be reinitialized
+    return true
+  }
+
+  addSource(sourceId: string, source: any) {
+    try {
+      // Remove existing source if it exists to prevent conflicts
+      if (this.mapInstance.getSource(sourceId)) {
+        this.mapInstance.removeSource(sourceId)
+      }
+      this.mapInstance.addSource(sourceId, source)
+    } catch (error) {
+      console.error(`Failed to add source ${sourceId}:`, error)
+      throw error
+    }
+  }
+
+  addLayer(layer: Layer, overwrite: boolean = false) {
+    const themedLayer = themedStreetViewLayer(layer, getPrimaryThemeHex)
+    // Deep clone the configuration before we mutate it. For non-street-view
+    // layers themedStreetViewLayer returns the original layer, so
+    // `themedLayer.configuration` is still a reference into the store.
+    // Mutating `configuration.source` below (object → string) would corrupt
+    // the store's layer, and the next style reload would see a dangling
+    // source string instead of the original inline source spec — causing
+    // the layer to silently disappear. JSON clone (rather than structuredClone)
+    // because Pinia proxies may contain values structuredClone can't copy.
+    const configuration: any = plainClone(themedLayer.configuration)
+
+    // Handle source if it exists in the configuration
+    if (typeof configuration.source === 'object') {
+      const sourceId = configuration.source.id
+      const existingSource = this.mapInstance.getSource(sourceId)
+
+      if (existingSource) {
+        if (overwrite) {
+          this.mapInstance.removeSource(sourceId)
+          this.mapInstance.addSource(sourceId, configuration.source as any)
+        }
+      } else {
+        this.mapInstance.addSource(sourceId, configuration.source as any)
+      }
+
+      // Update configuration to use source ID instead of source object
+      configuration.source = sourceId
+    }
+
+    // Verify source exists before adding layer
+    if (typeof configuration.source === 'string') {
+      const sourceExists = this.mapInstance.getSource(configuration.source)
+      if (!sourceExists) {
+        console.warn(
+          `Cannot add layer ${configuration.id}: source '${configuration.source}' does not exist`,
+        )
+        return
+      }
+    }
+
+    // Handle layer
+    const existingLayer = this.mapInstance.getLayer(configuration.id)
+    if (existingLayer && overwrite) {
+      this.mapInstance.removeLayer(configuration.id)
+    }
+    if (!existingLayer || overwrite) {
+      this.mapInstance.addLayer({
+        ...(configuration as any),
+        ...(configuration.slot ? { slot: mapboxSlot(configuration.slot) } : {}),
+        layout: {
+          ...configuration.layout,
+          visibility: themedLayer.visible ? 'visible' : 'none',
+        },
+      })
+
+      // Track street view layer ids for live theme updates
+      if (themedLayer.type === LayerType.STREET_VIEW) {
+        this.streetViewLayerIds.add(configuration.id)
+      }
+    }
+  }
+
+  removeLayer(layerId: Layer['configuration']['id']) {
+    if (this.mapInstance.getLayer(layerId)) {
+      this.mapInstance.removeLayer(layerId)
+    }
+  }
+
+  toggleLayerVisibility(
+    layerId: Layer['configuration']['id'],
+    visible: boolean,
+  ) {
+    // Check if layer exists before trying to toggle visibility
+    if (!this.mapInstance.getLayer(layerId)) {
+      console.warn(`Cannot toggle visibility: layer '${layerId}' does not exist in map`)
+      return
+    }
+    
+    this.mapInstance.setLayoutProperty(
+      layerId,
+      'visibility',
+      visible ? 'visible' : 'none',
+    )
+  }
+
+  locate() {}
+
+  destroy() {
+    this.destroyPoiClickHandling()
+    if (this.longPressTimer) clearTimeout(this.longPressTimer)
+    this.longPressTimer = null
+    // Clean up theme watcher
+    if (this.unwatchTheme) {
+      this.unwatchTheme()
+      this.unwatchTheme = undefined
+    }
+
+    // Remove the map instance
+    if (this.mapInstance) {
+      const canvas = this.mapInstance.getCanvas()
+      if (canvas && canvas.parentElement) {
+        this.mapInstance.remove()
+      }
+    }
+  }
+
+  selectedMarkerColor() {
+    return cssHslToHex('hsl(var(--primary))')
+  }
+
+  addMarker(id: string, lngLat: LngLat) {
+    super.addMarker(id, lngLat)
+
+    const marker = new Marker({ color: this.selectedMarkerColor() })
+      .setLngLat(lngLat)
+      .addTo(this.mapInstance)
+
+    this.markers.set(id, marker)
+  }
+
+  protected createMarker(element: HTMLElement, draggable: boolean) {
+    return new Marker({
+      element,
+      anchor: 'center',
+      ...(draggable && { draggable: true }),
+    })
+  }
+
+  private updateStreetViewColors() {
+    for (const id of this.streetViewLayerIds) {
+      const layer = this.mapInstance.getLayer(id) as any
+      if (!layer) continue
+      const type = (layer as any).type
+      if (type === 'circle') {
+        const paint = streetViewPaint({ type: 'circle' }, getPrimaryThemeHex())
+        this.mapInstance.setPaintProperty(
+          id,
+          'circle-color',
+          paint['circle-color'],
+        )
+        this.mapInstance.setPaintProperty(
+          id,
+          'circle-stroke-color',
+          paint['circle-stroke-color'],
+        )
+        this.mapInstance.setPaintProperty(
+          id,
+          'circle-stroke-opacity',
+          paint['circle-stroke-opacity'],
+        )
+        this.mapInstance.setPaintProperty(
+          id,
+          'circle-opacity',
+          paint['circle-opacity'],
+        )
+      }
+      if (type === 'line') {
+        const paint = streetViewPaint({ type: 'line' }, getPrimaryThemeHex())
+        this.mapInstance.setPaintProperty(id, 'line-color', paint['line-color'])
+        this.mapInstance.setPaintProperty(
+          id,
+          'line-opacity',
+          paint['line-opacity'],
+        )
+      }
+    }
+  }
+}

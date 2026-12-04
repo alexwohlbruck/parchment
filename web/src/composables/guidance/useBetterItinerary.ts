@@ -1,5 +1,5 @@
 import { onScopeDispose, shallowRef, watch } from 'vue'
-import { useGuidanceStore } from '@/stores/guidance.store'
+import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import { segmentAt } from '@/lib/guidance/nav-route'
 import { chooseItinerary, isTransitOnly, ITINERARY_CHECK_MS, type ItineraryOffer } from '@/lib/guidance/better-itinerary'
 import { requestTransitItineraries } from '@/services/guidance/reroute.service'

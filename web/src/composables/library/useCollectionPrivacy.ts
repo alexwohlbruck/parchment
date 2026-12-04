@@ -2,7 +2,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppService } from '@/services/app.service'
 import { useCollectionsService } from '@/services/library/collections.service'
-import { useIdentityStore } from '@/stores/identity.store'
+import { useIdentityStore } from '@/stores/identity/identity.store'
 import type { Collection, CollectionScheme } from '@/types/library.types'
 
 /** Confirm, then move a collection to the other scheme. */
@@ -31,12 +31,16 @@ export function useCollectionPrivacy() {
 
     switching.value = true
     try {
-      const switched = await collectionsService.changeScheme(collection, target)
-      appService.toast.success(t('library.privacy.switched'))
-      return switched
+      return await appService.toast.promise(
+        collectionsService.changeScheme(collection, target),
+        {
+          loading: t('library.privacy.switching'),
+          success: t('library.privacy.switched'),
+          error: t('library.privacy.switchFailed'),
+        },
+      )
     } catch (err) {
       console.error('[collections] privacy switch failed', err)
-      appService.toast.error(t('library.privacy.switchFailed'), { cause: err })
       return null
     } finally {
       switching.value = false

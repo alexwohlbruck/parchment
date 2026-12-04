@@ -3,9 +3,11 @@
 
 import { pointAt, edgeAt, type NavRoute } from './nav-route'
 import type { PuckState } from './guidance-engine'
-import { bearingDeg } from '@/lib/map/movement-interpolation'
 import { angleDelta, normalizeDeg } from './spring'
 import { modeProfile } from './mode-profiles'
+import { blendAngle } from './facing'
+import { bearingDeg } from '@/lib/geo/geodesy'
+import { EQUATOR_CIRCUMFERENCE_M } from '@/lib/geo/earth'
 
 export type CameraMode = 'north-up' | 'heading-up' | 'follow-3d'
 export type BearingMode = 'straight' | 'look-ahead'
@@ -39,7 +41,6 @@ export const DEFAULT_CAMERA_TUNING: CameraTuning = {
   lookAheadMaxDeg: 45,
 }
 
-
 /** Room kept under the puck for the road-name pill, in CSS pixels. */
 export const PUCK_FOOTROOM = 84
 /** Zoom is sized to this share of the map, so a lower puck shows more road ahead rather than zooming in. */
@@ -53,7 +54,6 @@ export function puckFocal(mode: CameraMode, tuning: CameraTuning, visibleHeight:
 
 const FRAMED_TYPE = /turn|roundabout|destination|arrive/
 
-const EARTH_CIRCUMFERENCE = 40075016.686
 const TILE_SIZE = 512
 
 export function modeRange(mode: string) {
@@ -61,14 +61,14 @@ export function modeRange(mode: string) {
 }
 
 export function metersPerPixel(zoom: number, lat: number): number {
-  return (EARTH_CIRCUMFERENCE * Math.cos((lat * Math.PI) / 180)) / (TILE_SIZE * 2 ** zoom)
+  return (EQUATOR_CIRCUMFERENCE_M * Math.cos((lat * Math.PI) / 180)) / (TILE_SIZE * 2 ** zoom)
 }
 
 /** Zoom at which `meters` of ground spans `pixels` of screen, foreshortened by pitch. */
 export function zoomForGroundSpan(meters: number, pixels: number, lat: number, pitch: number): number {
   const stretch = 1 / Math.max(0.35, Math.cos((pitch * Math.PI) / 180))
   const mpp = (meters / Math.max(1, pixels)) / stretch
-  return Math.log2((EARTH_CIRCUMFERENCE * Math.cos((lat * Math.PI) / 180)) / (TILE_SIZE * mpp))
+  return Math.log2((EQUATOR_CIRCUMFERENCE_M * Math.cos((lat * Math.PI) / 180)) / (TILE_SIZE * mpp))
 }
 
 export interface FramingInput {
@@ -82,6 +82,8 @@ export interface FramingInput {
   /** Speed to size the view for, m/s; defaults to the puck's, floored by `framingSpeed`. */
   speed?: number
   tuning?: CameraTuning
+  /** The compass's pull on the view while the traveller dawdles. */
+  facing?: { bearing: number; weight: number }
 }
 
 export interface CameraTarget {
@@ -162,12 +164,9 @@ export function frameCamera(input: FramingInput): CameraTarget {
     Math.max(range.minZoom, zoomForGroundSpan(ahead, aheadPixels, puck.position.lat, pitch)),
   )
 
+  const course = input.bearingMode === 'look-ahead' ? lookAheadBearing(route, puck, tuning) : puck.bearing
   const bearing =
-    mode === 'north-up'
-      ? 0
-      : input.bearingMode === 'look-ahead'
-        ? lookAheadBearing(route, puck, tuning)
-        : puck.bearing
+    mode === 'north-up' ? 0 : input.facing ? blendAngle(course, input.facing.bearing, input.facing.weight) : course
 
   return {
     zoom,

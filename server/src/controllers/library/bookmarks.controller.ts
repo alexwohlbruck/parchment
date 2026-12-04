@@ -2,10 +2,12 @@ import { Elysia, t } from 'elysia'
 import { permissions } from '../../middleware/auth.middleware'
 import { PermissionId } from '../../types/auth.types'
 import * as bookmarksService from '../../services/library/bookmarks.service'
-import * as sharingService from '../../services/sharing.service'
+import * as collectionAccessService from '../../services/library/collection-access.service'
 import { findPrivateCollectionIds } from '../../services/library/collections.service'
-import { i18nPlugin } from '../../lib/i18n/plugin'
+import { i18nPlugin } from '../../middleware/i18n.middleware'
 import type { TranslateFn } from '../../lib/i18n/i18n.types'
+import { notFound } from './not-found'
+import { bookmarkSchema, bookmarkWithCollectionsSchema, jsonResponse } from './library.schemas'
 
 /**
  * Per-collection write guard. The bookmark controller touches one or more
@@ -15,7 +17,7 @@ import type { TranslateFn } from '../../lib/i18n/i18n.types'
  */
 async function assertCanWriteCollections(userId: string, collectionIds: string[]) {
   for (const cid of collectionIds) {
-    await sharingService.requireWriteAccessToCollection(userId, cid)
+    await collectionAccessService.requireWriteAccessToCollection(userId, cid)
   }
 }
 
@@ -36,11 +38,10 @@ function mapSharingError(
   set: { status?: unknown },
   t: TranslateFn,
 ): { error: string } | null {
-  if (err instanceof sharingService.CollectionAccessDeniedError) {
-    set.status = 404
-    return { error: t('errors.library.collectionNotFound') }
+  if (err instanceof collectionAccessService.CollectionAccessDeniedError) {
+    return notFound(set, t('errors.library.collectionNotFound'))
   }
-  if (err instanceof sharingService.InsufficientRoleError) {
+  if (err instanceof collectionAccessService.InsufficientRoleError) {
     set.status = 403
     return { error: t('errors.library.collectionViewerReadOnly') }
   }
@@ -106,6 +107,7 @@ const bookmarksRouter = new Elysia({ prefix: '/bookmarks' })
       detail: {
         tags: ['Library'],
         summary: 'Create a new bookmark',
+        responses: { 201: jsonResponse(bookmarkWithCollectionsSchema, 'The bookmark, with the collections it was filed in') },
       },
     },
   )
@@ -146,8 +148,7 @@ const bookmarksRouter = new Elysia({ prefix: '/bookmarks' })
         // Service logic remains the same (handles deletion if orphaned)
         if (updated === undefined) {
           // Service error
-          set.status = 404
-          return { error: t('errors.library.bookmarkUpdateFailed') }
+          return notFound(set, t('errors.library.bookmarkUpdateFailed'))
         } else if (updated === null) {
           // Deleted by service
           set.status = 204
@@ -189,6 +190,7 @@ const bookmarksRouter = new Elysia({ prefix: '/bookmarks' })
       detail: {
         tags: ['Library'],
         summary: 'Update a bookmark',
+        responses: { 200: jsonResponse(bookmarkWithCollectionsSchema, 'The updated bookmark'), 204: { description: 'The bookmark was left in no collection and is not a frequent, so it was deleted' } },
       },
     },
   )
@@ -209,8 +211,7 @@ const bookmarksRouter = new Elysia({ prefix: '/bookmarks' })
           user.id,
         )
         if (!success) {
-          set.status = 404
-          return { error: t('errors.library.bookmarkRemoveFailed') }
+          return notFound(set, t('errors.library.bookmarkRemoveFailed'))
         }
         set.status = 204 // Success, no content
       } catch (error) {
@@ -245,6 +246,7 @@ const bookmarksRouter = new Elysia({ prefix: '/bookmarks' })
       detail: {
         tags: ['Library'],
         summary: "Get all of the caller's bookmarks",
+        responses: { 200: jsonResponse(t.Array(bookmarkWithCollectionsSchema), 'Every bookmark the caller owns') },
       },
     },
   )
@@ -260,6 +262,7 @@ const bookmarksRouter = new Elysia({ prefix: '/bookmarks' })
       detail: {
         tags: ['Library'],
         summary: "Get the caller's frequent bookmarks",
+        responses: { 200: jsonResponse(t.Array(bookmarkSchema), 'Home, work, school and custom frequents') },
       },
     },
   )

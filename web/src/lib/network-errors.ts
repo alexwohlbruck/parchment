@@ -135,3 +135,15 @@ export function isChunkLoadError(error: unknown): boolean {
 export function isQuietNetworkError(kind: NetworkErrorKind): boolean {
   return kind === NetworkErrorKind.Offline || kind === NetworkErrorKind.Cancelled
 }
+
+/** The message the server sent with a failed request, or `fallback` when it sent none. */
+export function apiErrorMessage(error: unknown, fallback: string): string {
+  return (error as { response?: { data?: { message?: string } } } | null)?.response?.data?.message || fallback
+}
+
+/** The fields callers read off a failed request without knowing which client threw it. */
+export interface ResponseError {
+  name?: string
+  message?: string
+  response?: { status?: number; data?: { message?: string; [key: string]: unknown } }
+}

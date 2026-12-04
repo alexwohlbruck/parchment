@@ -149,8 +149,8 @@ describe('PUT /me/blobs/:type', () => {
       body: { encryptedBlob: 'ciphertext', nonce: 'n1', kmVersion: 5 },
     })
 
-    expect(res.status).toBe(200)
-    expect(res.body).toEqual({ success: true })
+    expect(res.status).toBe(204)
+    expect(res.body).toBe('')
     expect(putPersonalBlob).toHaveBeenCalledWith(TEST_USER.id, 'settings', {
       encryptedBlob: 'ciphertext',
       nonce: 'n1',
@@ -202,8 +202,8 @@ describe('DELETE /me/blobs/:type', () => {
   test('deletes the blob', async () => {
     const res = await req(app).delete('/me/blobs/settings')
 
-    expect(res.status).toBe(200)
-    expect(res.body).toEqual({ success: true })
+    expect(res.status).toBe(204)
+    expect(res.body).toBe('')
     expect(deletePersonalBlob).toHaveBeenCalledWith(TEST_USER.id, 'settings')
   })
 

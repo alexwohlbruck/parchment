@@ -1,4 +1,4 @@
-import { Elysia, t } from 'elysia'
+import { Elysia, t, status } from 'elysia'
 import { makeClientRateLimit } from '../../middleware/rate-limit.middleware'
 import { getSession, permissions } from '../../middleware/auth.middleware.js'
 import { lookupEnrichedPlaceByCoordinates } from '../../services/place/place-at-coordinates.service'
@@ -407,7 +407,7 @@ app.group('/listings', (listings) =>
         }
         const stored = await correctListing(body.source as Source, body.id, body.provider, body.providerPlaceId)
         if (!stored) return status(400, { message: t('errors.place.listingUnsupported') })
-        return { ok: true }
+        return status(204)
       },
       {
         body: t.Object({

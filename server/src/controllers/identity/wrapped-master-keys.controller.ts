@@ -1,4 +1,4 @@
-import Elysia, { t } from 'elysia'
+import Elysia, { t, status } from 'elysia'
 import { requireAuth } from '../../middleware/auth.middleware'
 import {
   deleteWrappedKeySlot,
@@ -51,7 +51,7 @@ app.use(requireAuth).delete(
   '/me/wrapped-keys/:credentialId',
   async ({ user, params }) => {
     await deleteWrappedKeySlot(user.id, params.credentialId)
-    return { success: true }
+    return status(204)
   },
   {
     params: t.Object({ credentialId: t.String() }),
@@ -66,7 +66,7 @@ app.use(requireAuth).post(
   '/me/wrapped-keys/:credentialId/used',
   async ({ user, params }) => {
     await markWrappedKeySlotUsed(user.id, params.credentialId)
-    return { success: true }
+    return status(204)
   },
   {
     params: t.Object({ credentialId: t.String() }),

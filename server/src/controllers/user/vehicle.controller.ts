@@ -1,6 +1,6 @@
 import type { UserVehicle } from '../../schema/user-vehicles.schema'
 import type { UserVehicleDto } from '../../types/vehicle.types'
-import Elysia, { t } from 'elysia'
+import Elysia, { t, status } from 'elysia'
 import { requireAuth } from '../../middleware/auth.middleware'
 import {
   getUserVehicles,
@@ -87,7 +87,7 @@ app.use(requireAuth).delete(
   async ({ params, user, status, t }) => {
     const deleted = await deleteVehicle(user.id, params.id)
     if (!deleted) return status(404, { message: t('errors.vehicle.notFound') })
-    return { deleted: true }
+    return status(204)
   },
   {
     params: t.Object({ id: t.String() }),

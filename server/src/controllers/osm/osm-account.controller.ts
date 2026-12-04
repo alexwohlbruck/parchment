@@ -1,4 +1,4 @@
-import { Elysia, t } from 'elysia'
+import { Elysia, t, status } from 'elysia'
 import * as arctic from 'arctic'
 import axios from 'axios'
 import { eq, and } from 'drizzle-orm'
@@ -339,7 +339,7 @@ app.use(requireAuth).post(
         return status(404, { message: t('errors.osm.integrationNotFound') })
       }
 
-      return { success: true }
+      return status(204)
     } catch (error: any) {
       logError('OSM disconnect error', error)
       return status(500, { message: 'Failed to disconnect OSM account' })

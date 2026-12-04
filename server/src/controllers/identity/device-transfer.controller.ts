@@ -1,4 +1,4 @@
-import Elysia, { t } from 'elysia'
+import Elysia, { t, status } from 'elysia'
 import { requireAuth } from '../../middleware/auth.middleware'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import {
@@ -55,7 +55,7 @@ app.use(requireAuth).post(
   '/device-transfer/:id/upload',
   async ({ user, params, body, status, t }) => {
     const problem = await uploadSealedSeed(params.id, user.id, body)
-    if (!problem) return { success: true }
+    if (!problem) return status(204)
 
     const { code, key } = PROBLEM_RESPONSES[problem]
     return status(code, { message: t(key) })
@@ -96,7 +96,7 @@ app.use(requireAuth).delete(
   '/device-transfer/:id',
   async ({ user, params }) => {
     await cancelTransferSession(params.id, user.id)
-    return { success: true }
+    return status(204)
   },
   {
     params: t.Object({ id: t.String() }),

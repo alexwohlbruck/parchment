@@ -152,8 +152,8 @@ describe('POST /device-transfer/:id/upload', () => {
       body: uploadBody,
     })
 
-    expect(res.status).toBe(200)
-    expect(res.body).toEqual({ success: true })
+    expect(res.status).toBe(204)
+    expect(res.body).toBe('')
     expect(dbMock.updated[0]).toMatchObject({
       senderEphemeralPub: 'sender-pub',
       sealedSeed: 'sealed',
@@ -317,8 +317,8 @@ describe('DELETE /device-transfer/:id', () => {
   test('empties the session but keeps it counting toward the hourly limit', async () => {
     const res = await req(app).delete('/device-transfer/session-1')
 
-    expect(res.status).toBe(200)
-    expect(res.body).toEqual({ success: true })
+    expect(res.status).toBe(204)
+    expect(res.body).toBe('')
     expect(dbMock.deleteCount).toBe(0)
     expect(dbMock.updated[0]).toMatchObject({
       consumed: true,
@@ -330,6 +330,6 @@ describe('DELETE /device-transfer/:id', () => {
   test('reports success even when nothing matched', async () => {
     const res = await req(app).delete('/device-transfer/never-existed')
 
-    expect(res.status).toBe(200)
+    expect(res.status).toBe(204)
   })
 })

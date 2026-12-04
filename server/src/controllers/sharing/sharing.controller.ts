@@ -1,4 +1,4 @@
-import Elysia, { t } from 'elysia'
+import Elysia, { t, status } from 'elysia'
 import { permissions } from '../../middleware/auth.middleware'
 import { PermissionId } from '../../types/auth.types'
 import * as sharingService from '../../services/sharing/sharing.service'
@@ -155,7 +155,7 @@ app.use(permissions(PermissionId.SHARING_WRITE)).post(
     if (!revoked) {
       return status(404, { message: t('errors.notFound.share') })
     }
-    return { success: true }
+    return status(204)
   },
   {
     params: t.Object({
@@ -251,7 +251,7 @@ app.use(permissions(PermissionId.SHARING_WRITE)).delete(
     if (!deleted) {
       return status(404, { message: t('errors.notFound.share') })
     }
-    return { success: true }
+    return status(204)
   },
   {
     params: t.Object({
@@ -337,7 +337,7 @@ app.use(permissions(PermissionId.SHARING_WRITE)).post(
     if (!rejected) {
       return status(404, { message: t('errors.notFound.share') })
     }
-    return { success: true }
+    return status(204)
   },
   {
     params: t.Object({
@@ -363,7 +363,7 @@ app.use(permissions(PermissionId.SHARING_WRITE)).delete(
     if (!deleted) {
       return status(404, { message: t('errors.notFound.share') })
     }
-    return { success: true }
+    return status(204)
   },
   {
     params: t.Object({

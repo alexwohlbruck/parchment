@@ -1,4 +1,4 @@
-import Elysia, { t } from 'elysia'
+import Elysia, { t, status } from 'elysia'
 import { permissions } from '../../middleware/auth.middleware'
 import { PermissionId } from '../../types/auth.types'
 import { getFriends, removeFriend, syncFriendKeys } from '../../services/friends/friendships.service'
@@ -139,7 +139,7 @@ app.use(permissions(PermissionId.SOCIAL_WRITE)).post(
       })
     }
 
-    return { success: true }
+    return status(204)
   },
   {
     params: t.Object({
@@ -173,7 +173,7 @@ app.use(permissions(PermissionId.SOCIAL_WRITE)).post(
       })
     }
 
-    return { success: true }
+    return status(204)
   },
   {
     params: t.Object({
@@ -207,7 +207,7 @@ app.use(permissions(PermissionId.SOCIAL_WRITE)).delete(
       })
     }
 
-    return { success: true }
+    return status(204)
   },
   {
     params: t.Object({
@@ -238,7 +238,7 @@ app.use(permissions(PermissionId.SOCIAL_WRITE)).delete(
       return status(400, { message: result.error || 'Failed to remove friend' })
     }
 
-    return { success: true }
+    return status(204)
   },
   {
     params: t.Object({

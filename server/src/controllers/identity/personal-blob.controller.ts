@@ -1,4 +1,4 @@
-import Elysia, { t } from 'elysia'
+import Elysia, { t, status } from 'elysia'
 import { permissions } from '../../middleware/auth.middleware'
 import { PermissionId } from '../../types/auth.types'
 import {
@@ -94,7 +94,7 @@ app.use(permissions(PermissionId.LIBRARY_WRITE)).put(
       throw err
     }
     emitIfIntegrationConfig(user.id, type)
-    return { success: true }
+    return status(204)
   },
   {
     params: t.Object({ type: t.String() }),
@@ -121,7 +121,7 @@ app.use(permissions(PermissionId.LIBRARY_WRITE)).delete(
       return status(400, { message: t('errors.personalBlob.invalidType') })
     }
     await deletePersonalBlob(user.id, type)
-    return { success: true }
+    return status(204)
   },
   {
     params: t.Object({ type: t.String() }),

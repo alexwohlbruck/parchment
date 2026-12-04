@@ -1,4 +1,4 @@
-import { Elysia, t } from 'elysia'
+import { Elysia, t, status } from 'elysia'
 import { permissions } from '../../middleware/auth.middleware.js'
 import { PermissionId } from '../../types/auth.types'
 import * as canvasesService from '../../services/library/canvases.service'
@@ -193,7 +193,7 @@ const canvasesRouter = new Elysia({ prefix: '/canvases' })
       if (!revoked) {
         return notFound(set, t('errors.library.canvasNotFound'))
       }
-      return { success: true }
+      return status(204)
     },
     {
       params: t.Object({ id: t.String() }),
@@ -211,7 +211,7 @@ const canvasesRouter = new Elysia({ prefix: '/canvases' })
       if (!deleted) {
         return notFound(set, t('errors.library.canvasNotFound'))
       }
-      return { success: true }
+      return status(204)
     },
     {
       params: t.Object({ id: t.String() }),

@@ -329,7 +329,7 @@ describe('public links', () => {
   test('revokes a link', async () => {
     const res = await req(app).delete('/canvases/canvas-1/public-link')
 
-    expect(res.status).toBe(200)
+    expect(res.status).toBe(204)
     expect(revokePublicLink).toHaveBeenCalledWith('canvas-1', TEST_USER.id)
   })
 })
@@ -338,7 +338,7 @@ describe('DELETE /canvases/:id', () => {
   test('deletes the caller’s canvas', async () => {
     const res = await req(app).delete('/canvases/canvas-1')
 
-    expect(res.status).toBe(200)
+    expect(res.status).toBe(204)
     expect(deleteCanvas).toHaveBeenCalledWith('canvas-1', TEST_USER.id)
   })
 

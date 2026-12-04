@@ -1,4 +1,4 @@
-import Elysia, { t } from 'elysia'
+import Elysia, { t, status } from 'elysia'
 import {
   clearRolePermissions,
   deleteRole,
@@ -276,7 +276,7 @@ app.group('', (admin) =>
           await grantRolePermissions(params.id, body.permissions)
         }
 
-        return { success: true }
+        return status(204)
       },
       {
         params: t.Object({ id: t.String() }),
@@ -529,7 +529,7 @@ app.use(requireAuth).post(
       return status(401, { message: t('errors.user.stepUpFailed') })
     }
     await resetUserIdentity(user.id)
-    return { success: true }
+    return status(204)
   },
   {
     beforeHandle: stepUpRateLimit,
@@ -618,7 +618,7 @@ app.use(requireAuth).delete(
     const decoded = decodeURIComponent(peerHandle)
     const deleted = await discardPendingRevocation(user.id, decoded)
     if (!deleted) return status(404, { message: t('errors.user.noPendingRevocation') })
-    return { success: true }
+    return status(204)
   },
   {
     params: t.Object({ peerHandle: t.String() }),
@@ -730,7 +730,7 @@ app.use(requireAuth).put(
       }
       throw err
     }
-    return { success: true }
+    return status(204)
   },
   {
     body: t.Object({
@@ -759,7 +759,7 @@ app.use(requireAuth).patch(
       picture: body.picture ?? undefined,
     })
     set.status = 200
-    return { success: true }
+    return status(204)
   },
   {
     body: t.Object({

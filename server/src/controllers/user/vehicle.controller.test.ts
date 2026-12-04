@@ -203,8 +203,8 @@ describe('DELETE /vehicles/:id', () => {
   test('deletes the vehicle', async () => {
     const res = await req(app).delete('/vehicles/veh-1')
 
-    expect(res.status).toBe(200)
-    expect(res.body).toEqual({ deleted: true })
+    expect(res.status).toBe(204)
+    expect(res.body).toBe('')
     expect(deleteVehicle).toHaveBeenCalledWith(TEST_USER.id, 'veh-1')
   })
 

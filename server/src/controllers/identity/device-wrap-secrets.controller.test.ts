@@ -94,8 +94,8 @@ describe('POST /users/me/device-wrap-secrets/rotate', () => {
   test('rotates every wrap secret for the caller', async () => {
     const res = await req(app).post('/users/me/device-wrap-secrets/rotate')
 
-    expect(res.status).toBe(200)
-    expect(res.body).toEqual({ ok: true })
+    expect(res.status).toBe(204)
+    expect(res.body).toBe('')
     expect(rotateAllForUser).toHaveBeenCalledWith(TEST_USER.id)
   })
 
@@ -110,7 +110,7 @@ describe('POST /users/me/device-wrap-secrets/rotate', () => {
       statuses.push(res.status)
     }
 
-    expect(statuses.slice(0, 10)).toEqual(Array(10).fill(200))
+    expect(statuses.slice(0, 10)).toEqual(Array(10).fill(204))
     expect(statuses[10]).toBe(429)
   })
 
@@ -135,6 +135,6 @@ describe('POST /users/me/device-wrap-secrets/rotate', () => {
     setAuthUser({ ...TEST_USER, id: 'quiet-user' })
     const res = await req(app).post('/users/me/device-wrap-secrets/rotate')
 
-    expect(res.status).toBe(200)
+    expect(res.status).toBe(204)
   })
 })

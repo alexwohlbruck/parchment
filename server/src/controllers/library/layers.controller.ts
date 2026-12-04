@@ -1,4 +1,4 @@
-import { Elysia, t } from 'elysia'
+import { Elysia, t, status } from 'elysia'
 import { requireAuth } from '../../middleware/auth.middleware'
 import { permissions } from '../../middleware/auth.middleware'
 import { PermissionId } from '../../types/auth.types'
@@ -126,7 +126,7 @@ app.group('', (g) =>
       '/layers/:id',
       async ({ user, params: { id } }) => {
         await layersService.deleteLayer(id, user.id)
-        return { success: true }
+        return status(204)
       },
       {
         params: t.Object({ id: t.String() }),
@@ -224,7 +224,7 @@ app.group('', (g) =>
       '/layers/groups/:id',
       async ({ user, params: { id } }) => {
         await layersService.deleteLayerGroup(id, user.id)
-        return { success: true }
+        return status(204)
       },
       {
         params: t.Object({ id: t.String() }),
@@ -249,7 +249,7 @@ app.group('', (g) =>
           body.targetGroupId ?? null,
           body.targetOrder,
         )
-        return { success: true }
+        return status(204)
       },
       {
         params: t.Object({ id: t.String() }),
@@ -275,7 +275,7 @@ app.group('', (g) =>
           body.targetOrder,
           body.targetParentGroupId,
         )
-        return { success: true }
+        return status(204)
       },
       {
         params: t.Object({ id: t.String() }),
@@ -299,7 +299,7 @@ app.group('', (g) =>
       '/layers/reorder',
       async ({ user, body }) => {
         await layersService.reorderLayers(user.id, body)
-        return { success: true }
+        return status(204)
       },
       {
         body: t.Object({
@@ -417,7 +417,7 @@ app.group('', (g) =>
           body.templateId,
           body.type,
         )
-        return { success: true }
+        return status(204)
       },
       {
         body: t.Object({

@@ -1,4 +1,4 @@
-import Elysia, { t } from 'elysia'
+import Elysia, { t, status } from 'elysia'
 import { requireAuth } from '../../middleware/auth.middleware'
 import { makeUserRateLimit } from '../../middleware/rate-limit.middleware'
 import {
@@ -53,7 +53,7 @@ app
     '/device-wrap-secrets/rotate',
     async ({ user }) => {
       await rotateAllForUser(user.id)
-      return { ok: true }
+      return status(204)
     },
     {
       detail: {

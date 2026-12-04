@@ -32,6 +32,8 @@ mock.module('../../services/auth/access-token.service', () => ({
   tokenRateProfile: async () => null,
 }))
 mock.module('../../middleware/auth.middleware', () => authMockModule())
+const clientFromMetadataUrl = mock(async (_clientId: string) => null as unknown)
+mock.module('../../services/auth/client-metadata.service', () => ({ clientFromMetadataUrl }))
 
 const oauth = (await import('./oauth.controller')).default
 const app = createTestApp(oauth)
@@ -61,6 +63,17 @@ beforeEach(() => {
   refreshOAuthTokens.mockClear()
   refreshOAuthTokens.mockImplementation(async () => issued)
   revokeOAuthSecret.mockClear()
+  clientFromMetadataUrl.mockReset()
+  clientFromMetadataUrl.mockImplementation(async () => null)
+})
+
+describe('GET /.well-known/oauth-authorization-server', () => {
+  test('advertises both dynamic registration and client metadata documents', async () => {
+    const res = await req(app).get('/.well-known/oauth-authorization-server')
+
+    expect(res.body.registration_endpoint).toBe('https://api.parchment.test/oauth/register')
+    expect(res.body.client_id_metadata_document_supported).toBe(true)
+  })
 })
 
 describe('POST /oauth/token', () => {
@@ -281,6 +294,34 @@ describe('authorization', () => {
     expect(deny.searchParams.get('error')).toBe('access_denied')
     expect(deny.searchParams.get('state')).toBe('xyz')
     expect(deny.searchParams.get('iss')).toBe('https://api.parchment.test')
+  })
+
+  test('a client identified by a metadata document is looked up there and shown with its host', async () => {
+    const clientId = 'https://desk.test/oauth/client.json'
+    clientFromMetadataUrl.mockImplementation(async () => ({ ...client, id: clientId }))
+
+    const res = await req(app).get('/oauth/authorize/request', {
+      query: { ...authorization, client_id: clientId },
+    })
+
+    expect(res.status).toBe(200)
+    expect(clientFromMetadataUrl).toHaveBeenCalledWith(clientId)
+    expect(dbMock.selectCount).toBe(0)
+    expect(res.body.client).toEqual({
+      id: clientId,
+      name: 'Desk app',
+      redirectHost: 'desk.test',
+      verifiedHost: 'desk.test',
+    })
+  })
+
+  test('a metadata document that cannot be used is an unknown client', async () => {
+    const res = await req(app).get('/oauth/authorize', {
+      query: { ...authorization, client_id: 'https://desk.test/oauth/client.json' },
+    })
+
+    expect(res.status).toBe(400)
+    expect(res.body.error).toBe('invalid_client')
   })
 
   test('the consent screen learns where to send a redirectable error', async () => {

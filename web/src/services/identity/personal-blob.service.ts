@@ -100,7 +100,7 @@ export async function saveBlob<T>(
   })
   const kmVersion = await kmVersionForSeed(seed)
   try {
-    await api.put(`/me/blobs/${encodeURIComponent(blobType)}`, {
+    await api.put(`/users/me/blobs/${encodeURIComponent(blobType)}`, {
       encryptedBlob: envelope,
       nonce: '',
       kmVersion,
@@ -129,7 +129,7 @@ export async function loadBlob<T>(
 
   let envelope: BlobEnvelope
   try {
-    const res = await api.get(`/me/blobs/${encodeURIComponent(blobType)}`)
+    const res = await api.get(`/users/me/blobs/${encodeURIComponent(blobType)}`)
     // 204 (No Content) — the server has no blob of this type yet. Empty body
     // is the same signal. (404 kept below for back-compat with older servers.)
     if (res.status === 204 || !res.data) return null
@@ -155,7 +155,7 @@ export async function loadBlob<T>(
 
 export async function deleteBlob(blobType: string): Promise<void> {
   try {
-    await api.delete(`/me/blobs/${encodeURIComponent(blobType)}`)
+    await api.delete(`/users/me/blobs/${encodeURIComponent(blobType)}`)
   } catch (caught) {
     const err = caught as ResponseError
     if (err?.response?.status === 404) return

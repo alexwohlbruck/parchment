@@ -111,12 +111,12 @@ surfaces a toast offering rotation.
   `web/src/components/auth/PasskeyList.vue` (post-delete rotation toast).
 - Server: `server/src/services/user/personal-blob.service.ts`
   (`listPersonalBlobTypes`), `server/src/controllers/identity/personal-blob.controller.ts`
-  (`GET /me/blobs`).
+  (`GET /users/me/blobs`).
 
 **Flow:**
 1. Fetch `GET /users/me/km-version` → `currentKmVersion`.
 2. Generate new seed + keys.
-3. `GET /me/blobs` → list types. For each: decrypt under old personal
+3. `GET /users/me/blobs` → list types. For each: decrypt under old personal
    key, re-encrypt under new personal key, PUT back with
    `kmVersion + 1`.
 4. `GET /users/me/wrapped-keys` → list slots. For each: run PRF

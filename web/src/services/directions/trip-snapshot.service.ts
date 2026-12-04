@@ -14,7 +14,7 @@ export function snapshotTrip(request: TripRequestQuery, trip: TripOption): Promi
   const key = savedTripKey(request, trip)
   let pending = snapshots.get(key)
   if (!pending) {
-    pending = api.post<{ id: string }>('/directions/trips', { request, trip }).then(({ data }) => data.id)
+    pending = api.post<{ id: string }>('/directions/snapshots', { request, trip }).then(({ data }) => data.id)
     pending.catch(() => snapshots.delete(key))
     snapshots.set(key, pending)
   }
@@ -23,7 +23,7 @@ export function snapshotTrip(request: TripRequestQuery, trip: TripOption): Promi
 
 /** The trip a `pt` token holds. Rejects when the token is unknown or expired. */
 export async function fetchTripSnapshot(pt: string) {
-  const { data } = await api.get(`/directions/trips/${pt}`)
+  const { data } = await api.get(`/directions/snapshots/${pt}`)
   return data.trip
 }
 

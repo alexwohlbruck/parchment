@@ -79,11 +79,11 @@ app.get(
 )
 
 /**
- * POST /notes/create — Create a new note (requires auth).
- * Uses /create path to avoid conflict with GET /.
+ * POST /notes — Create a new note (requires auth). `POST /notes/create` is its
+ * deprecated alias for older clients.
  */
-app.use(i18nPlugin).use(permissions(PermissionId.NOTES_WRITE)).post(
-  '/create',
+for (const [path, deprecated] of [['/', false], ['/create', true]] as const) app.use(i18nPlugin).use(permissions(PermissionId.NOTES_WRITE)).post(
+  path,
   async ({ body, user, status, t }) => {
     const accessToken = await osmAccountToken(user.id)
     if (!accessToken) {
@@ -108,6 +108,7 @@ app.use(i18nPlugin).use(permissions(PermissionId.NOTES_WRITE)).post(
     detail: {
       tags: ['Notes'],
       summary: 'Create a new OSM note',
+      deprecated,
     },
   },
 )

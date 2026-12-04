@@ -132,4 +132,7 @@ app.use(permissions(PermissionId.LIBRARY_WRITE)).delete(
   },
 )
 
-export default app
+// Served under /users/me/blobs; /me/blobs stays as a deprecated alias for older clients.
+export default new Elysia()
+  .use(new Elysia({ prefix: '/users' }).use(app))
+  .use(new Elysia({ detail: { deprecated: true } }).use(app))

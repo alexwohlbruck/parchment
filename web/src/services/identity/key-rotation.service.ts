@@ -168,7 +168,7 @@ export async function rotateMasterKey(
 
   // 1. Rebuild every personal blob in memory (no uploads yet).
   progress({ kind: 'listing-data' })
-  const listResponse = await api.get<{ blobs: BlobListEntry[] }>('/me/blobs')
+  const listResponse = await api.get<{ blobs: BlobListEntry[] }>('/users/me/blobs')
   const blobs = listResponse.data.blobs ?? []
   const preparedBlobs: PreparedBlob[] = []
   for (let i = 0; i < blobs.length; i++) {
@@ -519,7 +519,7 @@ async function rebuildPersonalBlob(params: {
   const encodedType = encodeURIComponent(params.blobType)
   let envelope: ServerBlobValue
   try {
-    const res = await api.get<ServerBlobValue>(`/me/blobs/${encodedType}`)
+    const res = await api.get<ServerBlobValue>(`/users/me/blobs/${encodedType}`)
     // 204/empty (or legacy 404 below) — blob disappeared between list + fetch.
     if (res.status === 204 || !res.data?.encryptedBlob) return null
     envelope = res.data

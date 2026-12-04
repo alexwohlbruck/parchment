@@ -335,8 +335,11 @@ const PLANNED_TRIP_TTL_MS = 30 * 24 * 3600 * 1000
 const PLANNED_TRIP_MAX_BYTES = 512_000
 const tripSnapshotLimit = rateLimitHandler({ name: 'trip-snapshots', limit: 30, windowMs: 60 * 60_000 }, byClient)
 
-app.post(
-  '/trips',
+// /directions/trips is the deprecated alias of /directions/snapshots, kept for older clients.
+const SNAPSHOT_PATHS = [['/snapshots', false], ['/trips', true]] as const
+
+for (const [path, deprecated] of SNAPSHOT_PATHS) app.post(
+  path,
   async ({ body, set, t }) => {
     if (JSON.stringify(body).length > PLANNED_TRIP_MAX_BYTES) {
       set.status = 413
@@ -366,12 +369,13 @@ app.post(
         'across devices. Snapshots expire after 30 days, are capped at 512 KB, ' +
         'and each client can save 30 an hour.',
       tags: ['Trip Planning'],
+      deprecated,
     },
   },
 )
 
-app.get(
-  '/trips/:id',
+for (const [path, deprecated] of SNAPSHOT_PATHS) app.get(
+  `${path}/:id`,
   async ({ params, set, t }) => {
     const rows = await db
       .select()
@@ -403,6 +407,7 @@ app.get(
         'Returns the trip and planning inputs saved under this token, or ' +
         '404 when unknown or expired.',
       tags: ['Trip Planning'],
+      deprecated,
     },
   },
 )

@@ -168,27 +168,34 @@ describe('POST /directions', () => {
   })
 })
 
-describe('POST /directions/trips — snapshot persistence', () => {
+describe('POST /directions/snapshots — snapshot persistence', () => {
   const snapshot = { request: { waypoints }, trip: { id: 'trip-1' } }
 
   test('stores a snapshot and returns its token', async () => {
-    const res = await req(app).post('/directions/trips', { body: snapshot })
+    const res = await req(app).post('/directions/snapshots', { body: snapshot })
 
     expect(res.status).toBe(200)
     expect(res.body.id).toMatch(/^[0-9a-f]{16}$/)
     expect(dbMock.inserted[0]).toMatchObject({ request: snapshot.request })
   })
 
+  test('still answers at the deprecated /directions/trips', async () => {
+    const res = await req(app).post('/directions/trips', { body: snapshot })
+
+    expect(res.status).toBe(200)
+    expect(res.body.id).toMatch(/^[0-9a-f]{16}$/)
+  })
+
   test('the token is random, not derived from the payload', async () => {
-    const first = await req(app).post('/directions/trips', { body: snapshot })
-    const second = await req(app).post('/directions/trips', { body: snapshot })
+    const first = await req(app).post('/directions/snapshots', { body: snapshot })
+    const second = await req(app).post('/directions/snapshots', { body: snapshot })
 
     // The unguessable token IS the access control for these rows.
     expect(first.body.id).not.toBe(second.body.id)
   })
 
   test('sets a 30-day expiry', async () => {
-    const res = await req(app).post('/directions/trips', { body: snapshot })
+    const res = await req(app).post('/directions/snapshots', { body: snapshot })
 
     const ttl = new Date(res.body.expiresAt).getTime() - Date.now()
     expect(ttl).toBeGreaterThan(29 * 24 * 3600 * 1000)
@@ -198,7 +205,7 @@ describe('POST /directions/trips — snapshot persistence', () => {
   test('413s on an oversized snapshot', async () => {
     const huge = { request: {}, trip: { blob: 'x'.repeat(1_600_000) } }
 
-    const res = await req(app).post('/directions/trips', { body: huge })
+    const res = await req(app).post('/directions/snapshots', { body: huge })
 
     expect(res.status).toBe(413)
     expect(dbMock.insertCount).toBe(0)
@@ -207,7 +214,7 @@ describe('POST /directions/trips — snapshot persistence', () => {
   test('accepts a snapshot with no trip payload', async () => {
     // The snapshot is opaque to the server, so an absent trip is stored
     // as-is rather than rejected.
-    const res = await req(app).post('/directions/trips', {
+    const res = await req(app).post('/directions/snapshots', {
       body: { request: {} },
     })
 
@@ -216,13 +223,13 @@ describe('POST /directions/trips — snapshot persistence', () => {
   })
 
   test('is unauthenticated by design', async () => {
-    const res = await req(app).post('/directions/trips', { body: snapshot })
+    const res = await req(app).post('/directions/snapshots', { body: snapshot })
 
     expect(res.status).toBe(200)
   })
 })
 
-describe('GET /directions/trips/:id', () => {
+describe('GET /directions/snapshots/:id', () => {
   const storedRow = () => ({
     id: 'abc123',
     request: { waypoints },
@@ -234,7 +241,7 @@ describe('GET /directions/trips/:id', () => {
   test('returns the stored snapshot', async () => {
     dbMock.queueSelect([storedRow()])
 
-    const res = await req(app).get('/directions/trips/abc123')
+    const res = await req(app).get('/directions/snapshots/abc123')
 
     expect(res.status).toBe(200)
     expect(res.body.id).toBe('abc123')
@@ -245,7 +252,7 @@ describe('GET /directions/trips/:id', () => {
   test('404s for an unknown token', async () => {
     dbMock.queueSelect([])
 
-    const res = await req(app).get('/directions/trips/nope')
+    const res = await req(app).get('/directions/snapshots/nope')
 
     expect(res.status).toBe(404)
     expect(res.body.message).toBe('Trip snapshot not found')
@@ -256,7 +263,7 @@ describe('GET /directions/trips/:id', () => {
       { ...storedRow(), expiresAt: new Date(Date.now() - 1000) },
     ])
 
-    const res = await req(app).get('/directions/trips/abc123')
+    const res = await req(app).get('/directions/snapshots/abc123')
 
     expect(res.status).toBe(404)
     expect(res.body.message).toBe('Trip snapshot expired')
@@ -266,7 +273,7 @@ describe('GET /directions/trips/:id', () => {
   test('is unauthenticated so a shared trip link works cross-device', async () => {
     dbMock.queueSelect([storedRow()])
 
-    const res = await req(app).get('/directions/trips/abc123')
+    const res = await req(app).get('/directions/snapshots/abc123')
 
     expect(res.status).toBe(200)
   })

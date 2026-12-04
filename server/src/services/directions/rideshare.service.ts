@@ -96,8 +96,13 @@ export class RideshareService {
     const oLng = req.origin.lng.toFixed(4)
     const dLat = req.destination.lat.toFixed(4)
     const dLng = req.destination.lng.toFixed(4)
-    return `${oLat},${oLng}->${dLat},${dLng}`
+    return `${oLat},${oLng}->${dLat},${dLng}@${departureMinute(req.departureTime)}`
   }
+}
+
+function departureMinute(departureTime?: string): string {
+  const ms = departureTime ? Date.parse(departureTime) : NaN
+  return Number.isNaN(ms) ? 'now' : String(Math.floor(ms / 60_000))
 }
 
 export const rideshareService = new RideshareService()

@@ -16,6 +16,7 @@ import {
   type RemoteUserInfo,
 } from '@/services/friends/friends.service'
 import { useIdentityStore } from '@/stores/identity/identity.store'
+import { cacheableFriend } from '@/lib/friends/friend-cache'
 
 export const useFriendsStore = defineStore('friends', () => {
   const identityStore = useIdentityStore()
@@ -23,7 +24,12 @@ export const useFriendsStore = defineStore('friends', () => {
   // State. Persisted so the friends list renders on a cold or offline
   // start instead of appearing empty until the fetch lands; every write
   // below only assigns on success, so the cache survives a failed refresh.
-  const friends = useStorage<Friendship[]>('friends', [])
+  const friends = useStorage<Friendship[]>('friends', [], undefined, {
+    serializer: {
+      read: (raw: string) => JSON.parse(raw) as Friendship[],
+      write: (list: Friendship[]) => JSON.stringify(list.map(cacheableFriend)),
+    },
+  })
   const incomingInvitations = useStorage<FriendInvitation[]>(
     'friend-invitations-incoming',
     [],

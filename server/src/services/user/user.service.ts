@@ -11,6 +11,7 @@ import { SQL, and, count, eq, isNull, or, sql } from 'drizzle-orm'
 import { db, type Tx } from '../../db'
 import { users } from '../../schema/users.schema'
 import { usersToRoles } from '../../schema/users-roles.schema'
+import type { SessionUser } from '../../types/user.types'
 import { AnyPgColumn } from 'drizzle-orm/pg-core'
 import { buildHandle } from '../federation/federation.service'
 import { emit } from '../realtime/emit'
@@ -26,13 +27,30 @@ export async function fetchUser(userId: string) {
   return (await db.select().from(users).where(eq(users.id, userId)))[0]
 }
 
+function emailMatches(email: string) {
+  return eq(lower(users.email), email.toLowerCase())
+}
+
 export async function fetchUserByEmail(email: string) {
-  return (
-    await db
-      .select()
-      .from(users)
-      .where(eq(lower(users.email), email.toLowerCase()))
-  )[0]
+  return (await db.select().from(users).where(emailMatches(email)))[0]
+}
+
+const sessionUserColumns = {
+  id: users.id,
+  email: users.email,
+  firstName: users.firstName,
+  lastName: users.lastName,
+  alias: users.alias,
+  picture: users.picture,
+  onboardingCompletedAt: users.onboardingCompletedAt,
+} satisfies Record<keyof SessionUser, AnyPgColumn>
+
+export async function fetchSessionUser(userId: string) {
+  return (await db.select(sessionUserColumns).from(users).where(eq(users.id, userId)))[0]
+}
+
+export async function fetchSessionUserByEmail(email: string) {
+  return (await db.select(sessionUserColumns).from(users).where(emailMatches(email)))[0]
 }
 
 /**

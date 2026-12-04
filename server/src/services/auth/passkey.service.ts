@@ -15,7 +15,7 @@ import {
   parseTransports,
   serializeTransports,
 } from '../../lib/auth/passkey-transports'
-import { fetchUser } from '../user/user.service'
+import { fetchSessionUser } from '../user/user.service'
 import { rpID } from './webauthn-options.service'
 
 export interface PasskeyRegistration {
@@ -113,7 +113,7 @@ export async function recordPasskeySignIn(passkey: Passkey, newCounter: number) 
     .update(passkeys)
     .set({ counter: newCounter })
     .where(eq(passkeys.id, passkey.id))
-  return fetchUser(passkey.userId)
+  return fetchSessionUser(passkey.userId)
 }
 
 export function listPasskeys(userId: string) {

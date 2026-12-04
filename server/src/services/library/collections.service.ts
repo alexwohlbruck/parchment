@@ -1,4 +1,4 @@
-import { db } from '../../db'
+import { db, type Tx } from '../../db'
 import {
   collections,
   collectionArchives,
@@ -168,8 +168,8 @@ export async function getSharedCollections(
  * from the user-creation hook. The client names it in the user's language
  * the first time it loads a library with an unnamed owner collection.
  */
-export async function createInitialCollection(userId: string) {
-  const [inserted] = await db
+export async function createInitialCollection(tx: Tx, userId: string) {
+  const [inserted] = await tx
     .insert(collections)
     .values({
       id: generateId(),

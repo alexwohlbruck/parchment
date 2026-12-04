@@ -7,7 +7,6 @@ import { sessions } from '../../schema/sessions.schema'
 import { permissions } from '../../schema/permissions.schema'
 import { roleToPermissions } from '../../schema/roles-permissions.schema'
 import { lucia } from '../../lucia'
-import { generateId } from '../../lib/id'
 import { isUniqueViolation } from '../../lib/db/unique-violation'
 import { logger } from '../../lib/logger'
 import { clientOrigin } from '../../config/origins.config'
@@ -16,10 +15,9 @@ import type { Language } from '../../lib/i18n/i18n.types'
 import { hasPermission } from '../auth/auth.service'
 import { getPermissions, getRoles } from '../auth/permissions.service'
 import { sendMail } from '../email/mailer.service'
-import { createInitialCollection } from '../library/collections.service'
 import { purgeHandle } from '../identity/handle-references.service'
 import { closeUserConnections } from '../realtime/registry.service'
-import { getUserHandle } from './user.service'
+import { getUserHandle, insertUserWithRoles } from './user.service'
 
 const DEFAULT_PAGE_SIZE = 25
 const MAX_PAGE_SIZE = 100
@@ -147,30 +145,24 @@ export async function inviteUser(input: InviteUserInput) {
 
   if (!(await roleIdsExist(roleIds))) return { rejected: 'invalid-roles' as const }
 
-  let result
+  let newUser
   try {
-    result = await db
-      .insert(users)
-      .values({
-        id: generateId(),
-        firstName: input.firstName,
-        lastName: input.lastName,
-        email: input.email,
-        picture: input.picture,
-      })
-      .returning()
+    newUser = await db.transaction((tx) =>
+      insertUserWithRoles(
+        tx,
+        {
+          email: input.email,
+          firstName: input.firstName,
+          lastName: input.lastName,
+          picture: input.picture,
+        },
+        roleIds,
+      ),
+    )
   } catch (err) {
     if (isUniqueViolation(err)) return { rejected: 'email-taken' as const }
     throw err
   }
-
-  const newUser = result[0]
-
-  await db
-    .insert(usersToRoles)
-    .values(roleIds.map((roleId) => ({ userId: newUser.id, roleId })))
-
-  await createInitialCollection(newUser.id)
 
   const userRoles = await getRoles(newUser.id)
 

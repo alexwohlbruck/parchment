@@ -18,6 +18,7 @@ const ROUTE_RULES: RouteRule[] = [
   { prefix: '/search', methods: ['GET', 'POST'], scope: 'places:read' },
   { prefix: '/geocoding', methods: ['GET'], scope: 'places:read' },
   { prefix: '/directions', methods: ['GET', 'POST'], scope: 'trips:read' },
+  { prefix: '/directions/snapshots', methods: ['GET'], scope: 'trips:read' },
   { prefix: '/directions/trips', methods: ['GET'], scope: 'trips:read' },
   { prefix: '/transit', methods: ['GET'], scope: 'trips:read' },
   { prefix: '/gbfs', methods: ['GET'], scope: 'trips:read' },

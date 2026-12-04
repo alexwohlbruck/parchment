@@ -436,7 +436,7 @@ export async function createIntegration(
     }
     if (config && Object.keys(config).length > 0) {
       // Server never sees e2ee config. The client posts the metadata row, then
-      // uploads the encrypted blob via PUT /me/blobs/integration-config:<id>.
+      // uploads the encrypted blob via PUT /users/me/blobs/integration-config:<id>.
       throw new IntegrationRequestError(
         'Scheme user-e2ee must be created with no config — post the encrypted blob separately',
       )
@@ -535,11 +535,11 @@ export async function updateIntegration(
   if (updates.config) {
     if (currentIntegration.scheme === 'user-e2ee') {
       // E2EE configs are re-encrypted on the client and uploaded via
-      // PUT /me/blobs/integration-config:<id>. The integrations row holds
+      // PUT /users/me/blobs/integration-config:<id>. The integrations row holds
       // only metadata; config updates through this endpoint would fan out
       // into two writes the server can't keep consistent.
       throw new IntegrationRequestError(
-        'Scheme user-e2ee configs must be updated via PUT /me/blobs',
+        'Scheme user-e2ee configs must be updated via PUT /users/me/blobs',
       )
     }
 

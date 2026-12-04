@@ -174,7 +174,7 @@ app.group('/passkeys', (app) => {
             clientDataJSON: t.String(),
             attestationObject: t.String(),
             authenticatorData: t.Optional(t.String()),
-            transports: t.Optional(t.Any()),
+            transports: t.Optional(t.Array(t.String())),
             publicKeyAlgorithm: t.Optional(t.Any()),
             publicKey: t.Optional(t.String()),
           }),

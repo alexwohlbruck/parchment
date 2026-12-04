@@ -1,10 +1,10 @@
 import { Component } from 'vue'
-import { TransitLineRef, TransitStopRef } from '@/types/place.types'
 
 import type {
   AutocompleteResponse as ServerAutocompleteResponse,
-  BrandSearchMeta,
   QueryIntent,
+  SearchResponse as ServerSearchResponse,
+  SearchResult as ServerSearchResult,
 } from '@server/types/search.types'
 
 export type {
@@ -20,65 +20,19 @@ export type AutocompleteResponse = Omit<ServerAutocompleteResponse, 'intent'> & 
   intent?: QueryIntent
 }
 
-export interface SearchResult {
-  id: string
-  type: 'bookmark' | 'place' | 'current_location' | 'category' | 'brand' | 'transit_route' | 'transit_stop'
-  title: string
-  description?: string
-  icon?: string
-  iconCategory?: string
-  color?: string
-  metadata: {
-    // Brand metadata
-    brand?: BrandSearchMeta
-    // Bookmark metadata
-    bookmark?: {
-      id: string
-      frequentType?: 'home' | 'work' | 'school' | 'custom'
-      iconColor: string
-      address?: string
-      lat: number
-      lng: number
-      externalIds: Record<string, string>
-    }
-    // Place metadata
-    place?: {
-      id: string
-      externalIds: Record<string, string>
-      address?: string
-      lat: number
-      lng: number
-      placeType?: string
-      // Rich metadata for full search results
-      ratings?: {
-        rating?: number
-        reviewCount?: number
-      }
-      openingHours?: any // OpeningHours type
-      contactInfo?: {
-        phone?: string
-        website?: string
-        email?: string
-      }
-      amenities?: Record<string, any>
-    }
-    // Current location metadata
+/** A server result, or the "current location" row the client adds itself. */
+export type SearchResult = Omit<ServerSearchResult, 'metadata'> & {
+  metadata: ServerSearchResult['metadata'] & {
     currentLocation?: {
       lat: number
       lng: number
     }
-    // Transit metadata (metadata.place carries the displayable pseudo-place)
-    transitLine?: TransitLineRef
-    transitStop?: TransitStopRef
   }
 }
 
-export interface SearchResponse {
-  query: string
+/** `intent` is absent from servers older than query intent. */
+export type SearchResponse = Omit<ServerSearchResponse, 'results' | 'intent'> & {
   results: SearchResult[]
-  totalCount: number
-  /** The id of the one result the query clearly means: a place, category, brand or transit line. */
-  match?: string
   intent?: QueryIntent
 }
 

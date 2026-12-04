@@ -1,4 +1,28 @@
-import { LayerType, MapEngine } from '../schema/layers.schema'
+/** Wire values for `layers.type`; several client features branch on them. */
+export const LayerType = {
+  CUSTOM: 'custom',
+  STREET_VIEW: 'street-view',
+  TRANSIT: 'transit',
+  FRIENDS: 'friends',
+  TRACKERS: 'trackers',
+  NOTES: 'notes',
+  /** A raster source the satellite basemap can draw; never an overlay. */
+  IMAGERY: 'imagery',
+} as const
+
+export const MapEngine = {
+  MAPBOX: 'mapbox',
+  MAPLIBRE: 'maplibre',
+} as const
+
+export type LayerType = (typeof LayerType)[keyof typeof LayerType]
+export type MapEngine = (typeof MapEngine)[keyof typeof MapEngine]
+
+export const LAYER_TYPES = Object.values(LayerType) as [LayerType, ...LayerType[]]
+export const MAP_ENGINES = Object.values(MapEngine) as [MapEngine, ...MapEngine[]]
+
+/** The style-spec layer a layer draws. Stored whole; the server never reads into it. */
+export type LayerConfiguration = Record<string, unknown>
 
 export interface CreateLayerParams {
   name: string
@@ -10,7 +34,7 @@ export interface CreateLayerParams {
   icon?: string | null
   order: number
   groupId?: string | null
-  configuration: any
+  configuration: LayerConfiguration
   isSubLayer?: boolean
   enabled?: boolean
   integrationId?: string | null

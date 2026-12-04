@@ -1,6 +1,6 @@
 import { coordAll } from '@turf/turf'
 import type { MultiPolygon, Polygon } from 'geojson'
-import type { CanvasBody, CanvasLayer } from '../../schema/canvases.schema'
+import type { CanvasBody, CanvasLayer } from '../../types/canvas.types'
 import type { LatLng } from '../../types/ask.types'
 
 export interface CanvasPoint extends LatLng {

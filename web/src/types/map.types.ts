@@ -1,5 +1,11 @@
 import type { LngLatLike, Map as MapboxMap } from 'mapbox-gl'
-import type { DefaultLayerUserState } from '@server/schema/layers.schema'
+import type {
+  DefaultLayerUserState,
+  Layer as LayerRow,
+  LayerGroup as LayerGroupRow,
+} from '@server/schema/layers.schema'
+import { LayerType, MapEngine } from '@server/types/layers.types'
+import type { ClientRow } from '@/types/row.types'
 import type { Serialized } from '@server/types/wire.types'
 import { Map as MaplibreMap } from 'maplibre-gl'
 import type { Image } from 'mapillary-js'
@@ -31,10 +37,7 @@ export const MAP_STYLE_NAMES: Record<MapStyleId, string> = {
  */
 export type PoiStyleId = 'badge' | 'glyph'
 
-export enum MapEngine {
-  MAPBOX = 'mapbox',
-  MAPLIBRE = 'maplibre',
-}
+export { MapEngine, LayerType }
 
 export enum MapProjection {
   MERCATOR = 'mercator',
@@ -295,17 +298,6 @@ export enum MaplibreLayerType {
   BACKGROUND = 'background',
 }
 
-export enum LayerType {
-  CUSTOM = 'custom',
-  STREET_VIEW = 'street-view',
-  TRANSIT = 'transit',
-  FRIENDS = 'friends',
-  TRACKERS = 'trackers',
-  NOTES = 'notes',
-  /** A raster source the satellite basemap can draw; never an overlay. */
-  IMAGERY = 'imagery',
-}
-
 /**
  * Layer types never added to the map as overlays. Friends, trackers and notes
  * are Vue markers drawn by their own services; imagery is drawn inside the
@@ -335,60 +327,38 @@ export const NON_OVERLAY_LAYER_TYPES: ReadonlySet<LayerType> = new Set([
  */
 export type LayerOrigin = 'default' | 'custom' | 'core' | 'virtual'
 
-export interface Layer {
+/** The style-spec layer a custom layer draws, with its source inlined or named. */
+export interface LayerConfiguration {
   id: string
-  name: string
-  type: LayerType
-  engine: MapEngine[]
-  showInLayerSelector: boolean
-  visible: boolean
-  fadeBasemap?: boolean
-  icon?: string | null
-  order: number
-  groupId: string | null
-  configuration: {
-    id: string
-    type: MapboxLayerType
-    source:
-      | string
-      | {
-          id: string
-          type: SourceType
-          [key: string]: any
-        }
-    slot?: string
-    [key: string]: any
-  }
-  isSubLayer?: boolean
-  enabled?: boolean
-  integrationId?: string | null
-  // Synthesized on the client when composing default templates + user state.
-  // Never set for core layers or fresh custom layers.
-  origin?: LayerOrigin
-  userId?: string
-  /** Archived items stay in the library but leave the map and the selector. */
-  archivedAt?: string | null
-  createdAt?: string
-  updatedAt?: string
+  type: MapboxLayerType
+  source:
+    | string
+    | {
+        id: string
+        type: SourceType
+        [key: string]: any
+      }
+  slot?: string
+  [key: string]: any
 }
 
-export interface LayerGroup {
-  id: string
-  name: string
-  showInLayerSelector: boolean
-  visible: boolean
-  fadeBasemap?: boolean
+type LocalLayerColumns = 'fadeBasemap' | 'isSubLayer' | 'enabled' | 'userId' | 'createdAt' | 'updatedAt'
+
+/**
+ * A `layers` row, a default template projected onto the same shape, or a
+ * layer the client makes up (`origin`). Only rows carry the owner and dates.
+ */
+export type Layer = Omit<ClientRow<LayerRow, LocalLayerColumns>, 'configuration' | 'groupId'> & {
+  groupId: string | null
+  configuration: LayerConfiguration
+  origin?: LayerOrigin
+}
+
+export type LayerGroup = Omit<ClientRow<LayerGroupRow, 'fadeBasemap'>, 'icon'> & {
+  icon?: string
   /** Basemap layers this group draws with; see `DefaultLayerGroupTemplate`. */
   basemapGroup?: string
-  icon?: string
-  order: number
-  parentGroupId?: string | null
-  integrationId?: string | null
   origin?: LayerOrigin
-  userId: string
-  archivedAt?: string | null
-  createdAt: string
-  updatedAt: string
 }
 
 // Simplified type for groups with their layers

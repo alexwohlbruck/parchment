@@ -1,5 +1,5 @@
 import { DefaultLayerTemplate } from '../../types/layers.types'
-import { LayerType } from '../../schema/layers.schema'
+import { LayerType } from '../../types/layers.types'
 
 /**
  * Environment default layers — split into two real groups: Air Quality and

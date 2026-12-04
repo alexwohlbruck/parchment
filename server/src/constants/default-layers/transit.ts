@@ -1,5 +1,5 @@
 import { DefaultLayerTemplate } from '../../types/layers.types'
-import { LayerType } from '../../schema/layers.schema'
+import { LayerType } from '../../types/layers.types'
 
 // The Transit group's template-backed layers: only OSM-derived station infrastructure.
 // Route ribbons and their class toggles are drawn client-side and are not tile-URL layers.

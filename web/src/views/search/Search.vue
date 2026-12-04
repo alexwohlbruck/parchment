@@ -421,7 +421,7 @@ async function performSearch(opts: { refit?: boolean } = {}) {
           result.type === 'place' ||
           result.type === 'transit_route' ||
           result.type === 'transit_stop')
-        .map(result => result.metadata.place as unknown as Place)
+        .map(result => result.metadata.place as Place)
 
       // No server: list what matches on the device instead.
       if (isOffline.value || searchService.error.value) {

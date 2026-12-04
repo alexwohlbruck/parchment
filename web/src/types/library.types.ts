@@ -1,40 +1,25 @@
 import type { IconPack } from '@/types/icon.types'
 import type { CollectionScheme, ResharingPolicy } from '@server/schema/library.schema'
 import type { ShareRole } from '@server/schema/shares.schema'
-import type { Collection as CollectionRow } from '@server/types/library.types'
+import type {
+  Bookmark as ServerBookmark,
+  Collection as CollectionRow,
+} from '@server/types/library.types'
 import type { Serialized } from '@server/types/wire.types'
+import type { ClientRow } from '@/types/row.types'
 
 export type { CollectionScheme, ResharingPolicy, ShareRole }
 /** Whether a record is readable by the server or end-to-end encrypted. */
 export type EncryptionScheme = CollectionScheme
 
-export interface Bookmark {
-  id: string
-  externalIds: Record<string, string>
-  name: string
-  address?: string
-  lat: number
-  lng: number
+/**
+ * `icon`, `iconPack` and `iconColor` describe the bookmarked place and are
+ * stamped by the server at creation; the update endpoint rejects them.
+ */
+export type Bookmark = ClientRow<ServerBookmark, 'iconPack'> & {
   /**
-   * The bookmarked POI's own icon/colour, stamped by the server at creation.
-   * Not user-editable — there is no picker and the update endpoint rejects
-   * them. Collection lists render from these; the map uses the parent
-   * collection's look instead, and frequents use their type's fixed look.
-   */
-  icon: string
-  iconPack?: IconPack
-  iconColor: string
-  frequentType?: 'home' | 'work' | 'school' | 'custom'
-  userId: string
-  createdAt: string
-  updatedAt: string
-  /**
-   * Collections this bookmark belongs to, most recently added FIRST — the map
-   * styles a bookmark after `collectionIds[0]`, so the order matters.
-   *
-   * Only populated by the list-all fetch (`GET /library/bookmarks`);
-   * single-bookmark responses omit it, so treat absent as "membership
-   * unknown", not "belongs to nothing".
+   * Most recently added first: the map styles a bookmark after `collectionIds[0]`.
+   * Only list-all and create/update responses carry it; absent means unknown.
    */
   collectionIds?: string[]
 }

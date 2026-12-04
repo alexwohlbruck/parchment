@@ -3,9 +3,10 @@ import { requireAuth } from '../../middleware/auth.middleware'
 import { permissions } from '../../middleware/auth.middleware'
 import { PermissionId } from '../../types/auth.types'
 import * as layersService from '../../services/library/layers.service'
-import { LAYER_TYPES, MAP_ENGINES } from '../../schema/layers.schema'
+import { LAYER_TYPES, MAP_ENGINES } from '../../types/layers.types'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { notFound } from './not-found'
+import { jsonResponse, layerGroupSchema, layerSchema } from './library.schemas'
 
 const app = new Elysia().use(i18nPlugin)
 
@@ -36,7 +37,8 @@ app.group('', (g) =>
         })
       },
       {
-        detail: { tags: ['Layers'], summary: 'Get user-owned layers' },
+        detail: { tags: ['Layers'], summary: 'Get user-owned layers',
+        responses: { 200: jsonResponse(t.Array(layerSchema), 'Every layer the caller owns') } },
       },
     ),
 )
@@ -69,7 +71,8 @@ app.group('', (g) =>
           enabled: t.Optional(t.Boolean()),
           integrationId: t.Optional(t.Union([t.String(), t.Null()])),
         }),
-        detail: { tags: ['Layers'], summary: 'Create a custom layer' },
+        detail: { tags: ['Layers'], summary: 'Create a custom layer',
+        responses: { 200: jsonResponse(layerSchema, 'The new layer') } },
       },
     ),
 )
@@ -108,6 +111,7 @@ app.group('', (g) =>
         detail: {
           tags: ['Layers'],
           summary: 'Update a user-owned layer',
+        responses: { 200: jsonResponse(layerSchema, 'The updated layer') },
           description: archivedDescription,
         },
       },
@@ -141,7 +145,8 @@ app.group('', (g) =>
         return await layersService.getLayerGroups(user.id)
       },
       {
-        detail: { tags: ['Layers'], summary: 'Get user-owned layer groups' },
+        detail: { tags: ['Layers'], summary: 'Get user-owned layer groups',
+        responses: { 200: jsonResponse(t.Array(layerGroupSchema), 'Every layer group the caller owns') } },
       },
     ),
 )
@@ -169,7 +174,8 @@ app.group('', (g) =>
           parentGroupId: t.Optional(t.Union([t.String(), t.Null()])),
           integrationId: t.Optional(t.Union([t.String(), t.Null()])),
         }),
-        detail: { tags: ['Layers'], summary: 'Create a custom layer group' },
+        detail: { tags: ['Layers'], summary: 'Create a custom layer group',
+        responses: { 200: jsonResponse(layerGroupSchema, 'The new group') } },
       },
     ),
 )
@@ -203,6 +209,7 @@ app.group('', (g) =>
         detail: {
           tags: ['Layers'],
           summary: 'Update a user-owned layer group',
+        responses: { 200: jsonResponse(layerGroupSchema, 'The updated group') },
           description: archivedDescription,
         },
       },

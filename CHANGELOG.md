@@ -4,6 +4,8 @@
 
 ### Changed
 
+* A sign-in code stops working after 5 wrong tries. Request a new one to sign in.
+
 ### Fixed
 
 * Sign-in codes your phone suggests from Mail now fill all eight boxes instead of just one.

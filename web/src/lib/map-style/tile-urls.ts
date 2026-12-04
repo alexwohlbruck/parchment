@@ -1,4 +1,5 @@
 import { withElevationFormat } from '@/lib/map-elevation/elevated-lines'
+import { basemapMaxzoom } from '@/lib/map-style/basemap-zoom'
 import { DETAIL_TILES } from '@/lib/map-style/detail-layers'
 import { withFixtures } from '@/lib/map-style/fixture-layers'
 import { withCampus } from '@/lib/map-style/campus-labels'
@@ -41,7 +42,7 @@ export function vectorSource(tileServerUrl: string) {
   return {
     type: 'vector' as const,
     tiles: [buildTileUrl(tileServerUrl)],
-    maxzoom: 14,
+    maxzoom: basemapMaxzoom(),
     attribution: OSM_ATTRIBUTION,
   }
 }

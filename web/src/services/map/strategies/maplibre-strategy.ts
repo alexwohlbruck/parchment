@@ -109,6 +109,7 @@ import {
   recallBarrelmanBuildings,
   rememberBarrelmanBuildings,
 } from '@/services/map/barrelman-buildings.service'
+import { probeBasemapMaxzoom, recallBasemapMaxzoom } from '@/services/map/basemap-zoom.service'
 import {
   OBJECT_FLAT_LAYERS,
   GOLF_PIN_LAYER,
@@ -291,7 +292,10 @@ export class MaplibreStrategy extends MapStrategy {
     super(container, options, accessToken)
     this.tileServerUrl = tileServerUrl
     this.imagery = imagery
-    if (tileServerUrl) recallBarrelmanBuildings(tileServerUrl, DETAIL_TILES)
+    if (tileServerUrl) {
+      recallBarrelmanBuildings(tileServerUrl, DETAIL_TILES)
+      recallBasemapMaxzoom(tileServerUrl)
+    }
     // Seed currentBasemap from the persisted map settings so that engine
     // swaps preserve satellite/hybrid mode. Without this, a fresh strategy
     // instance always started on 'standard' and only picked up the real
@@ -370,6 +374,7 @@ export class MaplibreStrategy extends MapStrategy {
     )
 
     void this.adoptBarrelmanBuildings()
+    void this.adoptBasemapMaxzoom()
   }
 
   /**
@@ -404,6 +409,12 @@ export class MaplibreStrategy extends MapStrategy {
     // `recallBarrelmanBuildings`). Rebuilding for the same answer would throw
     // the map's tiles away and fetch them all again, in front of the user.
     if (barrelmanBuildingsTiles() !== builtOn) this.reloadStyle()
+  }
+
+  /** Rebuilds the style only when the tile server turns out shallower than it was built for. */
+  private async adoptBasemapMaxzoom() {
+    if (!this.tileServerUrl) return
+    if (await probeBasemapMaxzoom(this.tileServerUrl)) this.reloadStyle()
   }
 
   addControls() {

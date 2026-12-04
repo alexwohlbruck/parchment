@@ -4,6 +4,8 @@
 
 ### Changed
 
+* The map loads faster and stays sharper when zoomed in close on dense city blocks.
+
 ### Fixed
 
 * Sign-in codes your phone suggests from Mail now fill all eight boxes instead of just one.

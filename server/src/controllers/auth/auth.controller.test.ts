@@ -814,6 +814,14 @@ describe('PRF option endpoints', () => {
 
     expect(last.status).toBe(429)
   })
+
+  test('the assertion limit leaves the other passkey routes alone', async () => {
+    setAuthUser({ ...TEST_USER, id: 'prf-flood-neighbours' })
+    for (let i = 0; i < 31; i++) await req(app).post('/auth/passkeys/prf-assert/options')
+
+    expect((await req(app).post('/auth/passkeys/cred-1/prf-enroll/options')).status).toBe(200)
+    expect((await req(app).delete('/auth/passkeys/pk-1')).status).toBe(204)
+  })
 })
 
 describe('sign-in rate limits', () => {

@@ -15,6 +15,8 @@
 * Trolleybus and monorail lines without a short name are labelled Bus and Train instead of Vehicle.
 * Adding a passkey no longer fails with security keys and browsers that don't say how they connect.
 * Friends' live locations show up even when one of you typed the other's username with different capitals.
+* Taking admin away from the only admin now explains why it can't be done, instead of showing a server error.
+* Changing only a user's roles in admin settings no longer fails with a server error.
 
 ## [0.28.4] - 2026-12-03
 

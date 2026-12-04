@@ -48,9 +48,8 @@ mock.module('../../services/auth/permissions.service', () => ({
 const createSession = mock(async (userId: string, _attrs: unknown) => ({
   id: `session-${userId}`,
 }))
-const invalidateUserSessions = mock(async (_userId: string) => undefined)
 mock.module('../../lucia', () => ({
-  lucia: { createSession, invalidateUserSessions },
+  lucia: { createSession },
 }))
 
 const sendMail = mock(async (_opts: unknown) => undefined)
@@ -192,7 +191,6 @@ beforeEach(() => {
   publish.mockClear()
   getRoles.mockClear()
   createSession.mockClear()
-  invalidateUserSessions.mockClear()
   sendMail.mockClear()
   updateUserAlias.mockClear()
   updateUserAlias.mockImplementation(async () => ({ success: true }))
@@ -1066,7 +1064,7 @@ describe('admin user routes', () => {
   test('updating a user writes the fields sent and replaces their roles', async () => {
     dbMock.queueSelect([{ id: 'u1' }])
     dbMock.queueSelect([{ id: 'user' }, { id: 'alpha' }])
-    dbMock.queueSelect([{ roleId: 'user' }])
+    dbMock.queueSelect([{ userId: 'other-admin' }])
     dbMock.queueSelect([{ id: 'u1', firstName: 'New' }])
     dbMock.queueSelect([{ id: 'user', name: 'User' }])
 
@@ -1111,28 +1109,41 @@ describe('admin user routes', () => {
     expect(dbMock.updateCount).toBe(0)
   })
 
-  test('taking admin from the last admin fails without touching their roles', async () => {
+  test('taking admin from the last admin is refused without changing anything', async () => {
     dbMock.queueSelect([{ id: 'u1' }])
     dbMock.queueSelect([{ id: 'user' }])
-    dbMock.queueSelect([{ roleId: 'admin' }])
-    dbMock.queueSelect([{ count: 0 }])
+    dbMock.queueSelect([{ userId: 'u1' }])
 
-    const res = await req(app).patch('/users/u1', { body: { roles: ['user'] } })
+    const res = await req(app).patch('/users/u1', {
+      body: { firstName: 'New', roles: ['user'] },
+    })
 
-    expect(res.status).toBe(500)
+    expect(res.status).toBe(400)
+    expect(dbMock.updateCount).toBe(0)
     expect(dbMock.deleteCount).toBe(0)
     expect(dbMock.insertCount).toBe(0)
   })
 
+  test('taking admin from one of two admins goes through', async () => {
+    dbMock.queueSelect([{ id: 'u1' }])
+    dbMock.queueSelect([{ id: 'user' }])
+    dbMock.queueSelect([{ userId: 'u1' }, { userId: 'u2' }])
+
+    const res = await req(app).patch('/users/u1', { body: { roles: ['user'] } })
+
+    expect(res.status).toBe(200)
+    expect(dbMock.updateCount).toBe(0)
+    expect(dbMock.inserted).toEqual([[{ userId: 'u1', roleId: 'user' }]])
+  })
+
   test('deleting a user ends their sessions and removes the row', async () => {
     dbMock.queueSelect([{ id: 'u1' }])
-    dbMock.queueSelect([{ count: 0 }])
+    dbMock.queueSelect([{ userId: 'admin-1' }])
 
     const res = await req(app).delete('/users/u1')
 
     expect(res.status).toBe(204)
-    expect(invalidateUserSessions).toHaveBeenCalledWith('u1')
-    expect(dbMock.deleteCount).toBe(1)
+    expect(dbMock.deleteCount).toBe(2)
   })
 
   test('deleting yourself is refused', async () => {
@@ -1148,18 +1159,16 @@ describe('admin user routes', () => {
     const res = await req(app).delete('/users/ghost')
 
     expect(res.status).toBe(404)
-    expect(invalidateUserSessions).not.toHaveBeenCalled()
+    expect(dbMock.deleteCount).toBe(0)
   })
 
   test('deleting the last admin is refused', async () => {
     dbMock.queueSelect([{ id: 'u1' }])
-    dbMock.queueSelect([{ count: 1 }])
-    dbMock.queueSelect([{ count: 0 }])
+    dbMock.queueSelect([{ userId: 'u1' }])
 
     const res = await req(app).delete('/users/u1')
 
     expect(res.status).toBe(400)
-    expect(invalidateUserSessions).not.toHaveBeenCalled()
     expect(dbMock.deleteCount).toBe(0)
   })
 

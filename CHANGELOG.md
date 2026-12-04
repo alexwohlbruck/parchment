@@ -6,6 +6,7 @@
 
 ### Fixed
 
+* Sign-in codes your phone suggests from Mail now fill all eight boxes instead of just one.
 * Changing your encryption keys can no longer overwrite saved places in a collection you don't own.
 * Navigation asks "Which train are you on?" or "Which bus are you on?" for planned trips, instead of "Which vehicle".
 * Trolleybus and monorail lines without a short name are labelled Bus and Train instead of Vehicle.
@@ -436,7 +437,6 @@
 
 ### Fixed
 
-* Sign-in codes your phone suggests from Mail now fill all eight boxes instead of just one.
 * Shortcuts for an open map tool now appear in the keyboard shortcuts list, and the list no longer shows the same shortcut twice.
 
 ## [0.22.2] - 2026-11-17

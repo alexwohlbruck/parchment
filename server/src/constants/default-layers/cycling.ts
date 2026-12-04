@@ -1,5 +1,5 @@
 import { DefaultLayerTemplate } from '../../types/layers.types'
-import { LayerType } from '../../schema/layers.schema'
+import { LayerType } from '../../types/layers.types'
 
 /**
  * Cycling default layer templates.

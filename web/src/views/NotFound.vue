@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { Button } from '@/components/ui/button'
 import { H1, H3, Span } from '@/components/ui/typography'
 import { ArrowLeftIcon } from 'lucide-vue-next'
@@ -45,10 +45,6 @@ const goHome = () => {
   margin-bottom: 1rem;
   animation: rockSideToSide 3.7s ease-in-out infinite;
   transform-origin: center;
-}
-
-.compass {
-  font-size: 1.2rem;
 }
 
 @keyframes rockSideToSide {

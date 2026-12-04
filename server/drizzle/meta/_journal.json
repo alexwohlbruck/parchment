@@ -442,6 +442,69 @@
       "when": 1794441914771,
       "tag": "0062_library_archives",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1794715063527,
+      "tag": "0063_ask_usage",
+      "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1794773115546,
+      "tag": "0064_ask_preferences",
+      "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1795060067114,
+      "tag": "0065_app_preferences",
+      "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1795514081254,
+      "tag": "0066_e2ee_audit",
+      "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1795586409954,
+      "tag": "0067_location_share_expiry",
+      "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1795722074499,
+      "tag": "0068_web_place_listings",
+      "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1795830966593,
+      "tag": "0069_access_tokens",
+      "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "7",
+      "when": 1796096346086,
+      "tag": "0070_unlimited_access_tokens",
+      "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1796241842142,
+      "tag": "0071_saved_trips",
+      "breakpoints": true
     }
   ]
 }

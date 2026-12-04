@@ -1,7 +1,7 @@
 import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import type { Map as MaplibreMap } from 'maplibre-gl'
-import { useMapStore } from '@/stores/map.store'
-import { useGuidanceStore } from '@/stores/guidance.store'
+import { useMapStore } from '@/stores/map/map.store'
+import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import { segmentAt } from '@/lib/guidance/nav-route'
 import { rerouteOrigin } from '@/lib/guidance/reroute'
 import {

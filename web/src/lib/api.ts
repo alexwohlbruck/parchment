@@ -1,12 +1,10 @@
-import { capitalize } from '@/lib/string'
 import axios, { AxiosError } from 'axios'
-import { useI18n } from 'vue-i18n'
 import { toast } from '@/lib/toast'
 import { useStorage } from '@vueuse/core'
-import { watchEffect, ref, computed } from 'vue'
-import { DEFAULT_SERVER_URL, APP_NAME_SHORT } from '@/lib/constants'
-import router, { AppRoute } from '@/router'
-import { i18n, storedLocale } from '@/lib/i18n'
+import { isTauri } from '@/lib/platform/tauri'
+import { watchEffect } from 'vue'
+import { DEFAULT_SERVER_URL, APP_NAME_SHORT } from '@/lib/app-info'
+import { storedLocale, translate } from '@/lib/i18n'
 import {
   configureConnectivityProbe,
   isOffline,
@@ -23,89 +21,7 @@ import {
   INTEGRATION_FAILURE_STATUSES,
   clearIntegrationDegraded,
   markIntegrationDegraded,
-} from '@/lib/integration-health'
-
-// Detect Tauri environment using the Tauri API
-// Try to use @tauri-apps/api/os for reliable detection
-let _isTauriCache: boolean | null = null
-let _isTauriPromise: Promise<boolean> | null = null
-
-async function detectTauriAsync(): Promise<boolean> {
-  try {
-    // Try to use the Tauri OS plugin - if it's available, we're in Tauri
-    const { platform } = await import('@tauri-apps/plugin-os')
-    const osPlatform = await platform() // If this succeeds, we're in Tauri
-    if (import.meta.env.DEV) {
-      console.log('[Tauri Detection] Platform detected:', osPlatform)
-    }
-    return true
-  } catch (e) {
-    // If import fails or API call fails, we're not in Tauri
-    if (import.meta.env.DEV) {
-      console.log('[Tauri Detection] Async detection failed:', e)
-    }
-    return false
-  }
-}
-
-// Synchronous check as fallback
-function checkTauriSync(): boolean {
-  if (typeof window === 'undefined') return false
-
-  const win = window as any
-  // Check multiple possible Tauri indicators
-  return (
-    typeof win.__TAURI__ !== 'undefined' ||
-    typeof win.__TAURI_METADATA__ !== 'undefined' ||
-    typeof win.__TAURI_INTERNALS__ !== 'undefined' ||
-    typeof win.__TAURI_IPC__ !== 'undefined' ||
-    window.location.protocol === 'tauri:'
-  )
-}
-
-// Initialize detection
-if (typeof window !== 'undefined') {
-  // Start async detection immediately
-  _isTauriPromise = detectTauriAsync().then(result => {
-    _isTauriCache = result
-    if (import.meta.env.DEV) {
-      console.log('[Tauri Detection] Async detection result:', result)
-    }
-    return result
-  })
-
-  // Also check sync as fallback
-  _isTauriCache = checkTauriSync()
-
-  // Re-check sync after delays
-  const recheck = () => {
-    const syncResult = checkTauriSync()
-    if (syncResult !== _isTauriCache) {
-      _isTauriCache = syncResult
-      if (import.meta.env.DEV) {
-        console.log('[Tauri Detection] Sync check updated to:', syncResult)
-      }
-    }
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', recheck)
-  }
-  setTimeout(recheck, 100)
-  setTimeout(recheck, 500)
-}
-
-// Export as a value (uses sync check initially, will be updated by async)
-export const isTauri = _isTauriCache ?? false
-
-// Export async function for components that need accurate detection
-export async function getIsTauri(): Promise<boolean> {
-  if (_isTauriPromise) {
-    return _isTauriPromise
-  }
-  _isTauriPromise = detectTauriAsync()
-  return _isTauriPromise
-}
+} from '@/lib/integrations/integration-health'
 
 // Reactive server URL from localStorage, defaults to api.parchment.app
 const serverUrl = useStorage('parchment-selected-server', DEFAULT_SERVER_URL)
@@ -144,6 +60,15 @@ watchEffect(() => {
   api.defaults.baseURL = serverUrl.value
 })
 
+/** The session `api` carries, for a plain `fetch` to our server. */
+export function apiFetchAuth(): { credentials: RequestCredentials; headers: Record<string, string> } {
+  const authorization = api.defaults.headers.common['Authorization']
+  return {
+    credentials: api.defaults.withCredentials ? 'include' : 'omit',
+    headers: typeof authorization === 'string' ? { Authorization: authorization } : {},
+  }
+}
+
 // Send locale to backend for localized responses (e.g. weather, directions, place names)
 api.interceptors.request.use(config => {
   config.headers.set('Accept-Language', storedLocale.value)
@@ -174,9 +99,6 @@ configureConnectivityProbe(async () => {
   }
 })
 
-/**
- * Set the server URL
- */
 export function setServerUrl(url: string): void {
   serverUrl.value = url
 }
@@ -186,6 +108,13 @@ export function setServerUrl(url: string): void {
  */
 export function useServerUrl() {
   return serverUrl
+}
+
+let onUnauthorized: (() => void) | undefined
+
+/** Called on every 401 response. The app registers its sign-in redirect here. */
+export function setUnauthorizedHandler(handler: () => void): void {
+  onUnauthorized = handler
 }
 
 function getErrorMessage(
@@ -200,15 +129,15 @@ function getErrorMessage(
 
   if (kind === NetworkErrorKind.Timeout) {
     return {
-      title: (i18n.global as any).t('messages.error.timeout.title'),
-      description: (i18n.global as any).t('messages.error.timeout.description'),
+      title: translate('messages.error.timeout.title'),
+      description: translate('messages.error.timeout.description'),
     }
   }
 
   if (kind === NetworkErrorKind.Unreachable) {
     return {
-      title: (i18n.global as any).t('messages.error.network.title'),
-      description: (i18n.global as any).t(
+      title: translate('messages.error.network.title'),
+      description: translate(
         'messages.error.network.description',
         {
           appName: APP_NAME_SHORT,
@@ -219,7 +148,7 @@ function getErrorMessage(
 
   if (data?.errors) {
     return {
-      title: (i18n.global as any).t('messages.unknownError'),
+      title: translate('messages.unknownError'),
       description: `${data.message} on ${data.on}: ${data.property}`,
     }
   }
@@ -243,7 +172,7 @@ function getErrorMessage(
   }
 
   return {
-    title: (i18n.global as any).t('messages.unknownError'),
+    title: translate('messages.unknownError'),
   }
 }
 
@@ -304,11 +233,7 @@ api.interceptors.response.use(
 
     const { title, description } = getErrorMessage(error, kind)
 
-    // Read the route off the URL: on a cold load the router hasn't settled yet.
-    const onPublicPage = router.resolve(window.location.pathname).meta.auth === false
-    if (status === 401 && !onPublicPage) {
-      router.push({ name: AppRoute.SIGNIN })
-    }
+    if (status === 401) onUnauthorized?.()
 
     // Callers can suppress error toasts entirely via `silent: true`
     // on the request config, or opt individual statuses out via

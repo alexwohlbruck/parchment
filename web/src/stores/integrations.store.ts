@@ -4,56 +4,20 @@ import { useStorage } from '@vueuse/core'
 import {
   IntegrationId,
   IntegrationCapabilityId,
+  IntegrationScope,
   type IntegrationDefinition,
   type IntegrationRecord,
   type IntegrationScheme,
-} from '@server/types/integration.types'
-import { jsonSerializer } from '@/lib/storage-serializer'
+} from '@/types/integrations.types'
+import { jsonSerializer } from '@/lib/storage/json-serializer'
+import { recordScope } from '@/lib/integrations/integration-permissions'
 import {
   clearAllIntegrationHealth,
   clearIntegrationDegraded,
   degradedIntegrations,
   isIntegrationDegraded,
   markIntegrationDegraded,
-} from '@/lib/integration-health'
-import {
-  siFoursquare,
-  siGooglemaps,
-  siMapillary,
-  siOpenstreetmap,
-  siMapbox,
-  siTripadvisor,
-  siYelp,
-  siWikidata,
-  siWikipedia,
-  siWikimediacommons,
-} from 'simple-icons'
-
-const iconMap: Record<string, any> = {
-  [IntegrationId.GOOGLE_MAPS]: siGooglemaps,
-  [IntegrationId.PELIAS]: siOpenstreetmap,
-  [IntegrationId.GRAPHHOPPER]: siOpenstreetmap,
-  [IntegrationId.OVERPASS]: siOpenstreetmap,
-  [IntegrationId.YELP]: siYelp,
-  [IntegrationId.FOURSQUARE]: siFoursquare,
-  [IntegrationId.MAPILLARY]: siMapillary,
-  [IntegrationId.NOMINATIM]: siOpenstreetmap,
-  [IntegrationId.TRIPADVISOR]: siTripadvisor,
-  [IntegrationId.OPENTABLE]: null,
-  [IntegrationId.GEOAPIFY]: null,
-  [IntegrationId.MAPBOX]: siMapbox,
-  [IntegrationId.VALHALLA]: siOpenstreetmap,
-  [IntegrationId.WIKIDATA]: siWikidata,
-  [IntegrationId.WIKIPEDIA]: siWikipedia,
-  [IntegrationId.WIKIMEDIA]: siWikimediacommons,
-  [IntegrationId.OPENWEATHERMAP]: null, // Uses custom weather icon
-  [IntegrationId.OPENSTREETMAP]: siOpenstreetmap,
-  [IntegrationId.OPENSTREETMAP_ACCOUNT]: siOpenstreetmap,
-}
-
-const getIcon = (integrationId: string) => {
-  return iconMap[integrationId]
-}
+} from '@/lib/integrations/integration-health'
 
 export const useIntegrationsStore = defineStore('integrations', () => {
   // Use null as default to distinguish "never fetched" from "fetched but empty"
@@ -76,6 +40,7 @@ export const useIntegrationsStore = defineStore('integrations', () => {
   // Helper to safely get array value (handles corrupted cache data)
   const safeConfigurationsArray = () =>
     Array.isArray(integrationConfigurations.value) ? integrationConfigurations.value : []
+  const configurations = computed(safeConfigurationsArray)
   const safeAvailableArray = () => 
     Array.isArray(availableIntegrations.value) ? availableIntegrations.value : []
 
@@ -97,29 +62,23 @@ export const useIntegrationsStore = defineStore('integrations', () => {
     }))
   })
 
-  const unconfiguredIntegrations = computed(() => {
-    return safeAvailableArray().filter(
-      integration =>
-        !safeConfigurationsArray().some(
-          config => config.integrationId === integration.id,
-        ),
-    )
-  })
-
-  // Unified list: each entry is { integration, config? }
-  // Configured integrations may appear multiple times (one per config record)
+  /** One entry per stored record, plus an empty one for each scope still unconfigured. */
   const allIntegrations = computed<
-    { integration: IntegrationDefinition; config?: IntegrationRecord }[]
+    {
+      integration: IntegrationDefinition
+      scope: IntegrationScope
+      config?: IntegrationRecord
+    }[]
   >(() => {
     const configs = safeConfigurationsArray()
     return safeAvailableArray().flatMap(integration => {
-      const matchingConfigs = configs.filter(
-        c => c.integrationId === integration.id,
-      )
-      if (matchingConfigs.length > 0) {
-        return matchingConfigs.map(config => ({ integration, config }))
-      }
-      return [{ integration }]
+      const configured = configs
+        .filter(c => c.integrationId === integration.id)
+        .map(config => ({ integration, config, scope: recordScope(integration, config) }))
+      const open = integration.scope
+        .filter(scope => !configured.some(entry => entry.scope === scope))
+        .map(scope => ({ integration, scope }))
+      return [...configured, ...open]
     })
   })
 
@@ -284,6 +243,15 @@ export const useIntegrationsStore = defineStore('integrations', () => {
     ),
   )
 
+  function hasDegradedIntegrationsIn(scope: IntegrationScope) {
+    return allIntegrations.value.some(
+      entry =>
+        entry.scope === scope &&
+        entry.config &&
+        entry.integration.id in degradedIntegrations.value,
+    )
+  }
+
   // Clear all cached data (used on sign out)
   function clearCache() {
     integrationConfigurations.value = null
@@ -292,9 +260,8 @@ export const useIntegrationsStore = defineStore('integrations', () => {
   }
 
   return {
-    getIcon,
     integrationConfigurations,
-    unconfiguredIntegrations,
+    configurations,
     availableIntegrations,
     allIntegrations,
     configuredIntegrations,
@@ -319,6 +286,7 @@ export const useIntegrationsStore = defineStore('integrations', () => {
     clearIntegrationDegraded,
     isIntegrationDegraded,
     hasDegradedIntegrations,
+    hasDegradedIntegrationsIn,
     clearCache,
   }
 })

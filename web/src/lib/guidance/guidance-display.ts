@@ -4,8 +4,8 @@
 import { edgeAt, segmentAt, type NavEdge, type NavRoute, type NavStep } from './nav-route'
 import type { Fix, PuckState } from './guidance-engine'
 import { modeProfile } from './mode-profiles'
-import { distanceMeters } from '@/lib/map/movement-interpolation'
-
+import { distanceMeters } from '@/lib/geo/geodesy'
+import type { LngLat } from '@/types/map.types'
 const FEET_PER_METER = 3.28084
 const METERS_PER_MILE = 1609.344
 
@@ -137,7 +137,6 @@ export function postedLimit(kmh: number, metric: boolean): number {
   return metric ? Math.round(kmh / 5) * 5 : Math.round(kmh / 1.609344 / 5) * 5
 }
 
-
 /** A fix this coarse can't tell arriving from being across the street. */
 const ARRIVAL_MAX_ACCURACY = 30
 const ARRIVAL_FIX_MAX_AGE_SEC = 15
@@ -148,6 +147,13 @@ export function hasArrived(route: NavRoute, puck: PuckState, fix: Fix | null, no
   if (!puck.snapped || puck.estimated || route.length - puck.s > radius) return false
   if (!fix || fix.accuracy > ARRIVAL_MAX_ACCURACY || nowSec - fix.t > ARRIVAL_FIX_MAX_AGE_SEC) return false
   return distanceMeters(fix.position, route.points[route.points.length - 1]) <= radius + fix.accuracy
+}
+
+/** A destination this close to the saved home is home. */
+const HOME_RADIUS_METERS = 75
+
+export function endsAtHome(end: LngLat | null | undefined, home: LngLat | null | undefined): boolean {
+  return !!end && !!home && distanceMeters(end, home) <= HOME_RADIUS_METERS
 }
 
 export function travelModeAt(route: NavRoute, s: number): string {

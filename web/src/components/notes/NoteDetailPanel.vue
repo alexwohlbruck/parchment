@@ -2,7 +2,7 @@
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import DetailPanelLayout from '@/components/sheet/layouts/DetailPanelLayout.vue'
-import { SheetFooter } from '@/components/sheet'
+import SheetFooter from '@/components/sheet/SheetFooter.vue'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -22,7 +22,7 @@ import {
 import type { OsmNote } from '@/types/notes.types'
 import NoteComment from './NoteComment.vue'
 import { useIntegrationsStore } from '@/stores/integrations.store'
-import { IntegrationId } from '@server/types/integration.types'
+import { IntegrationId } from '@/types/integrations.types'
 
 const props = defineProps<{
   note: OsmNote | null
@@ -56,15 +56,6 @@ const osmServerUrl = computed(() => {
 const osmNoteUrl = computed(() => {
   if (!props.note) return ''
   return `${osmServerUrl.value}/note/${props.note.id}`
-})
-
-const createdDate = computed(() => {
-  if (!props.note?.createdAt) return ''
-  return new Date(props.note.createdAt).toLocaleDateString(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  })
 })
 
 function submitComment() {

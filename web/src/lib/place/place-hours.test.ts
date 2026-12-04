@@ -14,6 +14,8 @@ import { describe, it, expect, afterEach, vi } from 'vitest'
 import {
   resolveOpeningStatus,
   isPlaceOpenNow,
+  isPlaceOpenAt,
+  isPlaceOpenUntil,
   getTimezoneDifference,
   formatRawHours,
 } from '@/lib/place/place-hours'
@@ -194,5 +196,102 @@ describe('the raw expression, when nothing can be derived from it', () => {
   it('is empty when there is no original text to fall back on', () => {
     expect(formatRawHours(hours([]))).toBe('')
     expect(formatRawHours(null)).toBe('')
+  })
+})
+
+describe('hours that meet at midnight', () => {
+  it('closes when the last adjoining span ends', () => {
+    const late = hours([
+      { day: MON, open: '18:00', close: '00:00' },
+      { day: TUE, open: '00:00', close: '02:00' },
+    ])
+    freeze('2026-08-17T20:00:00Z') // Monday 20:00 UTC
+    expect(resolveOpeningStatus(late, 'UTC')?.closesAt).toBe('02:00')
+  })
+
+  it('never closes when every day runs midnight to midnight', () => {
+    const always = [0, 1, 2, 3, 4, 5, 6].map(day => ({ day, open: '00:00', close: '00:00' }))
+    freeze('2026-08-17T20:00:00Z')
+    expect(resolveOpeningStatus(hours(always), 'UTC')?.state).toBe('open24_7')
+  })
+})
+
+describe('open at a chosen time', () => {
+  const cafe = hours([{ day: MON, open: '07:00', close: '22:00' }])
+  const bar = hours([{ day: SAT, open: '22:00', close: '02:00' }])
+
+  it('checks the named day', () => {
+    expect(isPlaceOpenAt(cafe, '09:00', MON)).toBe(true)
+    expect(isPlaceOpenAt(cafe, '06:30', MON)).toBe(false)
+    expect(isPlaceOpenAt(cafe, '09:00', TUE)).toBe(false)
+  })
+
+  it('finds the small hours inside the night before', () => {
+    expect(isPlaceOpenAt(bar, '01:00', SUN)).toBe(true)
+    expect(isPlaceOpenAt(bar, '01:00', SAT)).toBe(false)
+  })
+
+  it('reads a time already past as tomorrow\'s when no day is named', () => {
+    freeze('2026-08-16T23:00:00Z') // Sunday 23:00 UTC
+    expect(isPlaceOpenAt(cafe, '09:00', null, 'UTC')).toBe(true)
+    freeze('2026-08-17T23:00:00Z') // Monday 23:00 UTC
+    expect(isPlaceOpenAt(cafe, '09:00', null, 'UTC')).toBe(false)
+  })
+
+  it('uses the place\'s own day when none is named', () => {
+    freeze('2026-08-18T00:30:00Z') // Tuesday in UTC, still Monday in New York
+    expect(isPlaceOpenAt(cafe, '21:30', null, 'America/New_York')).toBe(true)
+    expect(isPlaceOpenAt(cafe, '21:30', null, 'UTC')).toBe(false)
+  })
+})
+
+describe('open until', () => {
+  const cafe = hours([{ day: MON, open: '07:00', close: '22:00' }])
+  const bar = hours([{ day: SAT, open: '22:00', close: '02:00' }])
+  const split = hours([
+    { day: MON, open: '07:00', close: '14:00' },
+    { day: MON, open: '17:00', close: '23:00' },
+  ])
+
+  it('from now, needs the place open all the way to the time', () => {
+    freeze('2026-08-17T15:00:00Z') // Monday 15:00 UTC
+    expect(isPlaceOpenUntil(cafe, '21:00', null, 'UTC')).toBe(true)
+    expect(isPlaceOpenUntil(cafe, '22:00', null, 'UTC')).toBe(true)
+    expect(isPlaceOpenUntil(cafe, '22:30', null, 'UTC')).toBe(false)
+    expect(isPlaceOpenUntil(split, '22:00', null, 'UTC')).toBe(false)
+  })
+
+  it('from now, follows a span past midnight', () => {
+    freeze('2026-08-22T23:00:00Z') // Saturday 23:00 UTC
+    expect(isPlaceOpenUntil(bar, '01:00', null, 'UTC')).toBe(true)
+    expect(isPlaceOpenUntil(bar, '03:00', null, 'UTC')).toBe(false)
+    freeze('2026-08-23T01:00:00Z') // Sunday 01:00 UTC
+    expect(isPlaceOpenUntil(bar, '02:00', null, 'UTC')).toBe(true)
+  })
+
+  it('from now, uses the place\'s clock, not the device\'s', () => {
+    freeze('2026-08-17T23:00:00Z') // Monday 19:00 in New York
+    expect(isPlaceOpenUntil(cafe, '22:00', null, 'America/New_York')).toBe(true)
+    expect(isPlaceOpenUntil(cafe, '22:00', null, 'UTC')).toBe(false)
+  })
+
+  it('on a named day, matches hours that run to the time or later', () => {
+    expect(isPlaceOpenUntil(cafe, '22:00', MON)).toBe(true)
+    expect(isPlaceOpenUntil(cafe, '22:30', MON)).toBe(false)
+    expect(isPlaceOpenUntil(cafe, '06:00', MON)).toBe(false)
+    expect(isPlaceOpenUntil(cafe, '21:00', TUE)).toBe(false)
+    expect(isPlaceOpenUntil(split, '22:00', MON)).toBe(true)
+  })
+
+  it('on a named day, reads a time before opening as past midnight', () => {
+    expect(isPlaceOpenUntil(bar, '01:00', SAT)).toBe(true)
+    expect(isPlaceOpenUntil(bar, '03:00', SAT)).toBe(false)
+    expect(isPlaceOpenUntil(bar, '01:00', SUN)).toBe(false)
+  })
+
+  it('has no answer without a schedule', () => {
+    expect(isPlaceOpenUntil(null, '22:00', null)).toBeNull()
+    expect(isPlaceOpenUntil(hours([], { isOpen24_7: true }), '22:00', null)).toBe(true)
+    expect(isPlaceOpenAt(hours([], { isTemporarilyClosed: true }), '22:00', MON)).toBe(false)
   })
 })

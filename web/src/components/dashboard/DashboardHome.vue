@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RemoveRecentButton from '@/components/recents/RemoveRecentButton.vue'
 import {
   computed,
   inject,
@@ -9,28 +10,31 @@ import {
   onUnmounted,
 } from 'vue'
 import { storeToRefs } from 'pinia'
-import { useDark } from '@vueuse/core'
+import { useThemeStore } from '@/stores/theme.store'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useCollectionsStore } from '@/stores/library/collections.store'
-import { useLayersStore } from '@/stores/layers.store'
+import { useLayersStore } from '@/stores/layers/layers.store'
 import { useCanvasesStore } from '@/stores/library/canvases.store'
 import { useRecentsStore } from '@/stores/recents.store'
-import { useResponsive } from '@/lib/utils'
+import { useAskStore } from '@/stores/ask.store'
+import { useAskService } from '@/services/ask/ask.service'
+import { isAskOffered } from '@/lib/ask/ask-access'
+import { useResponsive } from '@/composables/useResponsive'
 import { Card } from '@/components/ui/card'
 
 import { ItemIcon } from '@/components/ui/item-icon'
-import IntegrationHealthDot from '@/components/integration/IntegrationHealthDot.vue'
-import { AppRoute } from '@/router'
-import type { ThemeColor } from '@/lib/utils'
-import { recentPlaceIdentity, recentSearchIdentity } from '@/lib/recents'
+import IntegrationHealthDot from '@/components/integrations/IntegrationHealthDot.vue'
+import { AppRoute } from '@/router/app-route'
+import type { ThemeColor } from '@/lib/color/theme-color'
+import { recentPlaceIdentity, recentSearchIdentity } from '@/lib/recents/recent-entries'
 import { capitalize } from '@/lib/string'
-import Palette from '@/components/palette/Palette.vue'
+import CommandPalette from '@/components/command/CommandPalette.vue'
 import FrequentPlacesRow from '@/components/library/bookmarks/FrequentPlacesRow.vue'
 import { appEventBus } from '@/lib/event-bus'
-import { findScrollAncestor } from '@/lib/scroll'
-import dayjs from 'dayjs'
-import relativeTime from 'dayjs/plugin/relativeTime'
+import { findScrollAncestor } from '@/lib/scroll-ancestor'
+import { recentSubtitle } from '@/lib/recents/recent-subtitle'
+import { useSheetPeek } from '@/composables/sheet/useSheetPeek'
 import { PlaceCard } from '@/components/place/card'
 import { SectionHeader } from '@/components/ui/section-header'
 import {
@@ -39,34 +43,32 @@ import {
   type PlaceDisplay,
 } from '@/services/place/place-display'
 
-dayjs.extend(relativeTime)
-
 const router = useRouter()
 const { t } = useI18n()
-const isDark = useDark()
+const { isDark } = storeToRefs(useThemeStore())
 const collectionsStore = useCollectionsStore()
 const layersStore = useLayersStore()
 const canvasesStore = useCanvasesStore()
 const recentsStore = useRecentsStore()
 const { places: recentPlaces, searches: recentSearches } = storeToRefs(recentsStore)
-const { isMobileScreen, isDesktopScreen } = useResponsive()
+const { isMobileScreen } = useResponsive()
+const askStore = useAskStore()
+useAskService().loadAccess().catch(() => null)
 
 const minimizeSheet = inject<() => void>('minimizeMobileSheet', () => {})
 const expandSheet = inject<() => void>('expandMobileSheet', () => {})
 const emit = defineEmits<{ 'update:palette-focused': [value: boolean] }>()
 
-const paletteRef = ref<InstanceType<typeof Palette> | null>(null)
+// The home sheet's middle detent rests just below the library.
+const { peekRef: libraryRef } = useSheetPeek()
+const paletteRef = ref<InstanceType<typeof CommandPalette> | null>(null)
 const paletteFocused = ref(false)
 
-function onPaletteInputFocused() {
-  paletteFocused.value = true
-  emit('update:palette-focused', true)
-  expandSheet()
-}
+defineExpose({ exitSearch: () => paletteRef.value?.resetPalette() })
 
-function onPaletteClosed() {
-  paletteFocused.value = false
-  emit('update:palette-focused', false)
+function onPaletteResults(visible: boolean) {
+  paletteFocused.value = visible
+  emit('update:palette-focused', visible)
 }
 
 const handlePaletteFocus = () => {
@@ -215,11 +217,6 @@ function navigateToRoute(routeName: AppRoute) {
   minimizeSheet()
   router.push({ name: routeName })
 }
-
-/** A recent's own subtitle, with how long ago it happened appended. */
-function recentSubtitle(subtitle: string | null | undefined, at: number): string {
-  return [subtitle, at && dayjs(at).fromNow()].filter(Boolean).join(' · ')
-}
 </script>
 
 <template>
@@ -231,18 +228,18 @@ function recentSubtitle(subtitle: string | null | undefined, at: number): string
     <div class="space-y-4 flex-1">
       <!-- Inline command palette -->
       <div class="relative rounded-xl bg-card">
-        <Palette
+        <CommandPalette
           ref="paletteRef"
           search-on-open
           fill
-          @input-focused="onPaletteInputFocused"
-          @update:open="val => { if (!val) onPaletteClosed() }"
+          @input-focused="expandSheet"
+          @update:results="onPaletteResults"
         />
       </div>
 
       <div v-show="!paletteFocused" class="space-y-6">
       <!-- Library Section -->
-      <div>
+      <div ref="libraryRef">
         <SectionHeader size="lg" :title="t('library.title')" class="mb-1.5 px-1" />
 
         <div class="grid grid-cols-2 gap-2">
@@ -282,6 +279,15 @@ function recentSubtitle(subtitle: string | null | undefined, at: number): string
           </Card>
 
           <Card
+            v-if="isAskOffered(askStore.access)"
+            class="p-3 flex items-center gap-3 hover:bg-secondary/40 transition-colors cursor-pointer border"
+            @click="navigateTo('/ask')"
+          >
+            <ItemIcon icon="MessageCircleQuestion" color="teal" size="sm" variant="ghost" />
+            <span class="font-medium text-sm">{{ t('ask.title') }}</span>
+          </Card>
+
+          <Card
             class="p-3 flex items-center gap-3 hover:bg-secondary/40 transition-colors cursor-pointer border"
             @click="navigateTo('/lookout')"
           >
@@ -295,6 +301,14 @@ function recentSubtitle(subtitle: string | null | undefined, at: number): string
           >
             <ItemIcon icon="History" color="amber" size="sm" variant="ghost" />
             <span class="font-medium text-sm">{{ t('timeline.title') }}</span>
+          </Card>
+
+          <Card
+            class="p-3 flex items-center gap-3 hover:bg-secondary/40 transition-colors cursor-pointer border"
+            @click="navigateTo('/offline-maps')"
+          >
+            <ItemIcon icon="CloudDownload" color="cobalt" size="sm" variant="ghost" />
+            <span class="font-medium text-sm">{{ t('offlineMaps.title') }}</span>
           </Card>
 
           <Card
@@ -321,7 +335,11 @@ function recentSubtitle(subtitle: string | null | undefined, at: number): string
             icon-variant="ghost"
             :subtitle="item.subtitle"
             @click="minimizeSheet()"
-          />
+          >
+            <template #trailing>
+              <RemoveRecentButton :identity="item.key" />
+            </template>
+          </PlaceCard>
         </div>
       </div>
       </div>

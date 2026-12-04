@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { SignalLow } from 'lucide-vue-next'
 import { isAboard } from '@/lib/guidance/guidance-layout'
-import { useGuidanceStore } from '@/stores/guidance.store'
+import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 
 const { t } = useI18n()
 const guidance = useGuidanceStore()

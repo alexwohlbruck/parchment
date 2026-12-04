@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import type { RouteEdgeSegment, RouteInstruction } from '@/types/directions.types'
 import { buildNavRoute, type NavRoute } from './nav-route'
-import { polyline, translator } from './test-routes'
+import { polyline, translator } from '@/test/fixtures/guidance/nav-routes'
 import { richInstruction } from './instructions/rich-instruction'
 import { voiceText } from './instructions/instruction-text'
 import en from '@/lib/i18n/en-US.json'

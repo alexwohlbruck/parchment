@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { buildNavRoute, pointAt, smoothedBearingAt, stepIndexAt, type NavRoute } from './nav-route'
 import { DEFAULT_CAMERA_TUNING, PUCK_FOOTROOM, frameCamera, puckFocal, type FramingInput } from './camera-framing'
 import type { PuckState } from './guidance-engine'
-import { cityDrive, polyline } from './test-routes'
+import { cityDrive, polyline } from '@/test/fixtures/guidance/nav-routes'
 import { angleDelta, normalizeDeg } from './spring'
 
 function puckAt(route: NavRoute, s: number, speed: number): PuckState {

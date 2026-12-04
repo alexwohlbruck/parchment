@@ -1,3 +1,4 @@
+import type { ResponseError } from '@/lib/network-errors'
 import { createSharedComposable } from '@vueuse/core'
 import { useArchiveService } from '@/services/library/archive.service'
 import { toast } from '@/lib/toast'
@@ -9,21 +10,21 @@ import {
 } from '@/lib/network-errors'
 import { newOfflineId } from '@/lib/sync/offline-id'
 import { useSyncStore } from '@/stores/sync.store'
-import { i18n } from '@/lib/i18n'
+import { translate } from '@/lib/i18n'
 import type {
   CreateRouteMutation,
   DeleteRouteMutation,
   RouteUpdates,
   UpdateRouteMutation,
-} from '@/services/library/routes.sync'
+} from '@/services/library/route-mutations'
 import { getSeed } from '@/lib/identity/key-storage'
 import { useAuthStore } from '@/stores/auth.store'
 import { useRoutesStore } from '@/stores/library/routes.store'
+import { useHistoryStore } from '@/stores/history.store'
+import { previousValues } from '@/lib/history/previous-values'
 import {
   encryptRouteMetadata,
-  decryptRouteMetadata,
   encryptRouteBody,
-  decryptRouteBody,
   type RouteMetadata,
 } from '@/lib/identity/library-crypto'
 import type {
@@ -31,70 +32,14 @@ import type {
   RouteBody,
   CreateRouteParams,
 } from '@/types/routes.types'
-
-/**
- * Merge decrypted display metadata onto a route in place.
- */
-function stampMetadata(route: Route, metadata: RouteMetadata): void {
-  if (metadata.name !== undefined) route.name = metadata.name
-  if (metadata.description !== undefined) route.description = metadata.description
-  if (metadata.icon !== undefined) route.icon = metadata.icon
-  if (metadata.iconPack !== undefined) route.iconPack = metadata.iconPack
-  if (metadata.iconColor !== undefined) route.iconColor = metadata.iconColor
-}
-
-/**
- * Decrypt a route's metadata envelope (always) and, for user-e2ee routes,
- * its body envelope. Mutates + returns the route. Undecryptable routes still
- * flow into the store; they render with a placeholder title.
- */
-async function hydrateRoute(
-  route: Route,
-  userId: string | undefined,
-): Promise<Route> {
-  if (!userId) return route
-  const seed = await getSeed()
-  if (!seed) return route
-
-  if (route.metadataEncrypted) {
-    try {
-      stampMetadata(
-        route,
-        decryptRouteMetadata({
-          envelope: route.metadataEncrypted,
-          seed,
-          userId,
-          routeId: route.id,
-        }),
-      )
-    } catch {
-      // wrong seed / tampered / no local seed — leave fields undefined
-    }
-  }
-
-  // user-e2ee: the cleartext body column is null; decrypt the envelope into
-  // `body` so the UI has waypoints + geometry + stats to render.
-  if (route.scheme === 'user-e2ee' && route.bodyEncrypted) {
-    try {
-      route.body = decryptRouteBody<RouteBody>({
-        envelope: route.bodyEncrypted,
-        seed,
-        userId,
-        routeId: route.id,
-      })
-    } catch {
-      // leave body null — preview will show "encrypted"
-    }
-  }
-
-  return route
-}
+import { stampMetadata } from '@/lib/library/display-metadata'
+import { hydrateRoute } from '@/services/library/route-envelope'
 
 export const useRoutesService = createSharedComposable(() => {
   const syncStore = useSyncStore()
-  const t = (key: string, named?: Record<string, unknown>) =>
-    (i18n.global as any).t(key, named ?? {})
+  const t = translate
   const routesStore = useRoutesStore()
+  const historyStore = useHistoryStore()
   const authStore = useAuthStore()
   const archiveService = useArchiveService()
 
@@ -114,15 +59,20 @@ export const useRoutesService = createSharedComposable(() => {
     return encryptRouteMetadata({ metadata, seed, userId, routeId })
   }
 
+  /** Saved routes, decrypted. Throws when the server can't be read. */
+  async function loadRoutes(): Promise<Route[]> {
+    const { data } = await api.get('/library/routes')
+    const userId = authStore.me?.id
+    const hydrated = await Promise.all(
+      ((data ?? []) as Route[]).map((r) => hydrateRoute(r, userId)),
+    )
+    routesStore.setRoutes(hydrated)
+    return hydrated
+  }
+
   async function fetchRoutes(): Promise<Route[]> {
     try {
-      const { data } = await api.get('/library/routes')
-      const userId = authStore.me?.id
-      const hydrated = await Promise.all(
-        ((data ?? []) as Route[]).map((r) => hydrateRoute(r, userId)),
-      )
-      routesStore.setRoutes(hydrated)
-      return hydrated
+      return await loadRoutes()
     } catch (error) {
       toast.error('Failed to load routes', { cause: error })
       return []
@@ -254,7 +204,7 @@ export const useRoutesService = createSharedComposable(() => {
 
     try {
       const local = await replayCreate(params)
-      toast.success('Route saved')
+      recordCreate(local.id, params)
       return local
     } catch (error) {
       if (isRetriableNetworkError(getNetworkErrorKind(error))) {
@@ -339,46 +289,14 @@ export const useRoutesService = createSharedComposable(() => {
     if (isOffline.value) return updateOffline()
 
     try {
-      const current = routesStore.getRouteById(id)
-      const scheme = current?.scheme ?? 'server-key'
-
-      const payload: Record<string, unknown> = {}
-      if (updates.mode !== undefined) payload.mode = updates.mode
-      if (updates.isPublic !== undefined) payload.isPublic = updates.isPublic
-
-      const metadataChanged =
-        updates.name !== undefined ||
-        updates.description !== undefined ||
-        updates.icon !== undefined ||
-        updates.iconColor !== undefined
-      if (metadataChanged) {
-        payload.metadataEncrypted = await buildMetadataEnvelope(id, {
-          name: updates.name ?? current?.name,
-          description: updates.description ?? current?.description,
-          icon: updates.icon ?? current?.icon,
-          iconColor: updates.iconColor ?? current?.iconColor,
-        })
-      }
-
-      if (updates.body !== undefined) {
-        Object.assign(
-          payload,
-          await buildContentPayload(id, scheme, updates.body),
-        )
-      }
-
-      const { data } = await api.put(`/library/routes/${id}`, payload)
-      const local = data as Route
-      // Re-apply local plaintext so the store stays decrypted.
-      stampMetadata(local, {
-        name: updates.name ?? current?.name,
-        description: updates.description ?? current?.description,
-        icon: updates.icon ?? current?.icon,
-        iconColor: updates.iconColor ?? current?.iconColor,
+      const previous = previousValues(existing, updates)
+      const local = await replayUpdate(id, updates)
+      historyStore.record({
+        label: t('history.updated', { name: getRouteDisplayName(local) }),
+        undoneLabel: t('history.changedBack', { name: getRouteDisplayName(local) }),
+        undo: () => replayUpdate(id, previous),
+        redo: () => replayUpdate(id, updates),
       })
-      local.body = updates.body ?? current?.body ?? null
-      routesStore.upsertRoute(local)
-      toast.success('Route updated')
       return local
     } catch (error) {
       if (isRetriableNetworkError(getNetworkErrorKind(error))) {
@@ -387,6 +305,47 @@ export const useRoutesService = createSharedComposable(() => {
       toast.error('Failed to update route', { cause: error })
       return null
     }
+  }
+
+  function paramsOf(route: Route): CreateRouteParams {
+    return JSON.parse(
+      JSON.stringify({
+        name: route.name,
+        description: route.description,
+        icon: route.icon,
+        iconColor: route.iconColor,
+        mode: route.mode,
+        scheme: route.scheme,
+        isPublic: route.isPublic,
+        body: route.body,
+      }),
+    )
+  }
+
+  /** Undo a create by deleting; redo it as a new route. */
+  function recordCreate(id: string, params: CreateRouteParams) {
+    let current = id
+    historyStore.record({
+      label: t('history.saved', { name: params.name }),
+      undoneLabel: t('history.deleted', { name: params.name }),
+      undo: () => replayDelete(current),
+      redo: async () => {
+        current = (await replayCreate(params)).id
+      },
+    })
+  }
+
+  /** Undo a delete by saving the route again, under a new id. */
+  function recordDelete(id: string, params: CreateRouteParams) {
+    let current = id
+    historyStore.record({
+      label: t('history.deleted', { name: params.name }),
+      undoneLabel: t('history.restored', { name: params.name }),
+      undo: async () => {
+        current = (await replayCreate(params)).id
+      },
+      redo: () => replayDelete(current),
+    })
   }
 
   /** Server side of a delete; replayed from the queue when offline. */
@@ -415,8 +374,10 @@ export const useRoutesService = createSharedComposable(() => {
     if (isOffline.value) return deleteOffline()
 
     try {
+      const deleted = existing?.body ? existing : await fetchRouteById(id)
       await replayDelete(id)
-      toast.success('Route deleted')
+      if (deleted?.body) recordDelete(id, paramsOf(deleted))
+      else toast.success('Route deleted')
       return true
     } catch (error) {
       if (isRetriableNetworkError(getNetworkErrorKind(error))) {
@@ -453,7 +414,8 @@ export const useRoutesService = createSharedComposable(() => {
         isPublic: true,
       })
       return `${window.location.origin}/r/${token}`
-    } catch (err: any) {
+    } catch (caught) {
+      const err = caught as ResponseError
       if (err?.response?.status === 400) {
         toast.error('Private (end-to-end encrypted) routes can’t be shared by link', { cause: err })
       } else {
@@ -482,6 +444,7 @@ export const useRoutesService = createSharedComposable(() => {
     replayUpdate,
     replayDelete,
     getRouteDisplayName,
+    loadRoutes,
     fetchRoutes,
     fetchRouteById,
     createRoute,

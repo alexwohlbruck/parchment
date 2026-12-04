@@ -4,7 +4,7 @@ import OnboardingHeader from './OnboardingHeader.vue'
 import { inject, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PasskeyOfferContent from '@/components/identity/PasskeyOfferContent.vue'
-import { validateKey } from './types'
+import { validateKey } from './context'
 
 const { t } = useI18n()
 

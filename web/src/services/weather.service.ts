@@ -1,9 +1,10 @@
+import type { ResponseError } from '@/lib/network-errors'
 import { ref, watch, computed } from 'vue'
 import { haversineMeters } from '@/lib/geo/geo-line'
 import { createSharedComposable } from '@vueuse/core'
-import { useMapStore } from '@/stores/map.store'
+import { useMapStore } from '@/stores/map/map.store'
 import { useIntegrationsStore } from '@/stores/integrations.store'
-import type { WeatherData } from '@server/types/integration.types'
+import type { WeatherData } from '@/types/integrations.types'
 import { api } from '@/lib/api'
 import { useI18n } from 'vue-i18n'
 
@@ -29,7 +30,6 @@ function weatherService() {
 
   // Check if weather integration is available and active
   const isWeatherAvailable = computed(() => integrationsStore.isWeatherActive)
-
 
   /**
    * Check if we should update weather based on distance and time
@@ -91,7 +91,8 @@ function weatherService() {
         lng,
         timestamp: Date.now(),
       }
-    } catch (err: any) {
+    } catch (caught) {
+      const err = caught as ResponseError
       console.error('Failed to fetch weather:', err)
       error.value = err.response?.data?.message || 'Failed to fetch weather data'
       weather.value = null

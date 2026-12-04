@@ -8,7 +8,7 @@ import {
   SIDEBAR_MIN_WIDTH,
   SIDEBAR_WIDTH,
   SIDEBAR_WIDTH_ICON,
-} from './scale'
+} from './sidebar-scale'
 
 /**
  * The rail is one control doing two jobs — drag to size, click to collapse —

@@ -7,7 +7,500 @@
 ### Fixed
 
 * The lower level of a double-deck highway, like the Brooklyn-Queens Expressway beneath the Brooklyn Bridge approach, now shows at its own height in 3D, and roads run on from their bridges without steps.
-* Bridges in 3D now have the same asphalt and paint colours as the roads on the ground, so a road keeps one colour where it goes onto a bridge.
+* Changing your encryption keys can no longer overwrite saved places in a collection you don't own.
+* Navigation asks "Which train are you on?" or "Which bus are you on?" for planned trips, instead of "Which vehicle".
+* Trolleybus and monorail lines without a short name are labelled Bus and Train instead of Vehicle.
+
+## [0.28.4] - 2026-12-03
+
+### Added
+
+* Filter search results by hours: open now, open at a time, or open until a time, on any day of the week. Typing it works too: "cafes open until 10pm".
+* Import your saved lists, starred places and Home and Work from Google Maps, or a shared Apple Maps guide, in Account settings.
+* After an import, ask OpenStreetMap mappers to add saved places that aren't on the map yet.
+
+### Changed
+
+* Checking your recovery words after saving them is now optional, and asks for 1 word instead of 3.
+* Navigation loads the map for the road ahead in one go, so it keeps drawing through patchy signal and uses the mobile connection less often.
+* Map tiles you've seen in the last few hours are no longer downloaded again each time they're shown.
+* Place cards say when a place closes or next opens, not just "Open now" or "Closed".
+
+### Fixed
+
+* Search no longer hides a place behind a nearby one with a similar name, such as a restaurant on the Coney Island boardwalk behind Coney Island itself.
+
+## [0.28.3] - 2026-12-03
+
+### Added
+
+* Saved places show which collections they're in as small badges on their icon, in recents, search results, lists and trips.
+* Save trips to your library, under a new Trips tab.
+* Share a trip as a link that opens it exactly as planned, departure included, on any device.
+* Mark a closed business as closed when editing it on OpenStreetMap. It comes off the map, and its building and address stay.
+* Find an integration by name from the settings search or the command palette.
+
+### Changed
+
+* Navigation uses less battery on long straight stretches, and the map does less background work as you drive.
+* Location and compass switch off while the app is in the background, unless you're navigating or sharing your location.
+* Navigation uses less battery: the map redraws only as fast as you're moving, and barely at all while you're stopped.
+* Keeping the map open uses less battery: your location dot stops animating when you're still, and its pulse plays 3 times instead of forever.
+* OSM Notes is back in the map layers menu without adding it from the store first.
+
+### Fixed
+
+* Your location dot glides between GPS updates instead of jumping.
+* Ask answers what you asked instead of looking up your question on the web as if it were a business name.
+* Ask plans cafe crawls and other outings as a walking route on a canvas, and builds a ride "there and back" as a round trip.
+* Navigation no longer says your bus has left while it's still on its way: it follows the bus's live position, and shows how far away it is while you wait.
+* An app update no longer reloads the page mid-trip and ends your navigation; it waits until you finish.
+
+## [0.28.2] - 2026-12-02
+
+### Changed
+
+* The app opens faster: the first download is about 45% smaller.
+* The installed app opens on a dark launch screen that matches its icon, instead of a white one.
+* Names of campuses, parks and other large grounds keep their icon and stay in the same spot at every zoom, in slightly smaller type.
+* The map pans and zooms more smoothly with transit lines shown.
+* Transit lines load faster and draw across the whole map at low zoom, not just near you.
+* Lawns, planting and footbridges on 3D landmarks take the map's own grass, tree and path colours, and change with the theme and seasons.
+
+### Fixed
+
+* Water under long 3D bridges like the Golden Gate and Manhattan Bridge no longer rises in walls up to the deck.
+* Trees and benches in parks built over water or on roofs, such as Little Island, stand on the park instead of at the water line below it.
+* Turning the map near north snaps it back to north on phones again, even when your fingers are still moving as you let go.
+* Route bullets, station dots and indoor floor art show on the map again.
+* Turning, zooming and flying across a city with 3D bridges and landmarks is smooth again; 0.28.1 made it stutter.
+* On detailed streets, one-way arrows sit on the lanes instead of pointing every which way where roads split or merge.
+
+## [0.28.1] - 2026-12-01
+
+### Changed
+
+* 3D bridges have rounded concrete sides that stand out from the road they carry, light in light mode and dark in dark mode.
+
+### Fixed
+
+* 3D bridges meet the road at each end without a step, gap or shaded band, and the road leading onto one sits on a level embankment instead of draping over the slope.
+
+## [0.28.0] - 2026-11-30
+
+### Added
+
+* A Connections page in Settings gathers your API keys, apps you've connected, and the link for connecting Claude, ChatGPT or another assistant.
+* Campuses, parks, hospitals, airports, shopping centres and residential communities are named in large type in the middle of their grounds once you zoom in far enough to see them as an area.
+* Places show open reviews, ratings and photos from Mangrove, and search finds places by what their reviews say. Sign in with Mangrove (OpenStreetMap, Bluesky, Google, GitHub or a passkey) to write your own.
+
+### Changed
+
+* Building entrances and exits show as small dots from closer street zooms, turning into door signs once you zoom right in.
+* On a phone, the menu on your Home and Work tiles opens as a sheet with bigger buttons.
+* Saved places in search keep their own icon, with a badge for each collection they're in (up to 3).
+* Switching between light and dark mode recolours the map in place, almost instantly, instead of reloading it.
+
+### Fixed
+
+* Transit departures, bike share, address lookup, travel-time maps and wildfire and air quality overlays work without signing in.
+* Recent places, search results and saved places on the map show their full-size icon with the name below it again, instead of a tiny icon under the name.
+* Buildings on hills no longer sink into the 3D terrain, and short ones on a slope stand clear of it.
+* Indoor floor plans no longer flicker with patches of ground showing through the floor in 3D terrain.
+* Swiping away a sheet stacked on another no longer drags the one behind it along.
+* On a trip with several stops, directions walk you back to where you parked before driving or riding to the next stop.
+
+## [0.27.4] - 2026-11-28
+
+### Added
+
+* Connect Claude, ChatGPT and other MCP apps by signing in to Parchment, and choose what each one can see and change.
+* Create access tokens in **Settings → Account** that reach only what you allow, and revoke them or disconnect apps anytime.
+* Command palette options mark the one currently in use with a check, like your theme, map style or units.
+* Export your data from **Settings → Account**, all at once or one part at a time. Places also come as GeoJSON and KML, and routes as GPX.
+* Directions to an airport, campus, hospital or zoo now ask where inside it you're headed: its terminals, buildings or attractions, plus parking when you're driving.
+
+## [0.27.3] - 2026-11-27
+
+### Changed
+
+* Zooming, flying to a place and dragging across a city stutter far less.
+* Map tiles appear up to 3× faster, and panning, rotating and zooming stay smoother while they load.
+
+### Fixed
+
+* The map no longer freezes for seconds when zooming out over parks and woods.
+* Subway line bullets sit below a station's name again instead of over its second line.
+
+## [0.27.2] - 2026-11-26
+
+### Added
+
+* Remove a single search or place from Recents with the **×** on its row, in search or on the home screen.
+* When a business isn't on the map, Ask can look it up on its website or social pages straight from search results, fill in its place card, and help you add it to OpenStreetMap or leave a note for mappers.
+* If no one adds a place Ask found on the web within a day, Parchment leaves mappers a note about it from your OpenStreetMap account.
+* Ask now has a shortcut in the home screen's navigation on phones.
+* Attach up to 4 screenshots when you send feedback, or paste one straight into the form.
+* Tap a departure to follow that train or bus along its line, with the time it reaches every stop.
+* Admins can fix which Google or Foursquare listing a place shows, or mark that it has none, from the bottom of the place page.
+* Restaurants link straight to their booking page on OpenTable, Resy, Tock or SevenRooms for your party size and date, with a search as the fallback.
+* Hotels show a Compare prices card with each seller's nightly price, taxes and fees, and free cancellation, linking to that seller for your dates.
+* Places that deliver link to order on Uber Eats, DoorDash and other delivery services.
+
+### Changed
+
+* Unsaved recovery words are now a small reminder above your account instead of a popup, and dismissing it hides it for 4 months on every device.
+* Photos, hours and ratings from business listings load faster when you reopen a place, and the place keeps the same listing each time.
+* Press Enter in search to see all results right away, without waiting for suggestions. When a search clearly means one place or address, it opens straight away, and Back shows the full results.
+* Searching for a kind of place or a chain, like "coffee" or "Starbucks", opens that browse straight away, and a question opens Ask.
+* Trees grow in when you zoom close enough to see them, rippling out from the middle of the map, and shrink away as you zoom back out, rather than popping.
+* Detailed streets, paths, parking and other map layers fade in and out as you zoom or as they load, rather than popping.
+* With Day & Night on, the globe's night side now shows city lights and a deep blue sky on the standard map, with a sunset glow around the Earth's edge and a brighter sun.
+* Trees in fall turn a mix of yellow, gold, orange, red and dusty brown, with a few holding on to green.
+
+### Fixed
+
+* Editing a place offers every detail its type supports, such as wheelchair access, email and payment methods for shops.
+* Places from Foursquare no longer show “Moving Target” or “unknown” as their type.
+* Shallow coastal seas no longer show as a pale band against the deep ocean when zoomed out.
+* NYC subway trains now show on a line's map and follow your own train during navigation.
+* Shadows of lampposts, benches, picnic tables and bins now start at their base, and small objects cast them at all.
+* Fewer stutters when moving the map around parks and bridges.
+* With seasonal colors off, cherry trees show their pink blossom again rather than plain summer green.
+
+## [0.27.1] - 2026-11-25
+
+### Added
+
+* The command palette lists the commands you use most at the top.
+* On a place, the command palette offers directions, call, website, share and edit, and **D** gets directions there.
+* Share your location with a friend for 1 hour, 4 hours, until tomorrow morning or until you turn it off. Your friends list shows how long is left.
+* Switch the app style or the map style from the command palette.
+* Named buildings show their names when you zoom in, like the halls on a school or college campus.
+* Day & Night can show daylight and darkness at any time in the coming week, using the same time control as transit.
+
+### Changed
+
+* The layers time control now sits in its own section and appears whenever transit or Day & Night is on.
+
+### Fixed
+
+* Building roofs keep the same shading when you turn map layers on or off.
+* Sharing a place copies its link when the browser can't open a share sheet.
+* Uploaded profile photos show up instead of a blank square.
+
+## [0.27.0] - 2026-11-24
+
+### Added
+
+* If a friend's encryption keys change, their profile warns you and shows a safety number to compare. Nothing is shared with them until you confirm it matches.
+* Inside a station, step cards follow your steps and level changes without GPS, read each step aloud and show which level it leads to.
+* Where to board now names the exit or line it lines you up with, and navigation says it aloud. With minutes to spare on the platform, it tells you to walk there first.
+* The floor picker switches to the floor of the station step you're looking at, in trip details and while navigating. Tap a step to see that part of the walk on the map.
+
+### Changed
+
+* Rotating your keys shows your new recovery words before it finishes, since the old ones stop working.
+* Resetting your account asks you to confirm it's you with your passkey or an emailed code first.
+* Collections and routes can only be shared with friends.
+* Location sharing with friends on other servers isn't available yet, and the switch says so.
+* Water names are set in italic, in every map style.
+* A menu or dialog opened over a sheet now tucks that sheet behind it and dims the map, so it's clear what you're using. Tap outside to close it.
+* Ferry routes draw as the map's own dashed ferry lanes, so busy harbours no longer turn into a solid band over the water.
+* Your recovery key is now 24 words that are easier to write down and type back in. Anyone with an older recovery key will be asked to save the words instead.
+* Deleting a passkey tells you when it's one that can unlock your encrypted data on a new device, and when it's the only one.
+* Passkeys from more password managers can unlock your encrypted data, since adding one now checks a second time before giving up.
+* On phones, a place's ⋯ menu opens right under the button instead of covering the place with a second sheet.
+
+### Fixed
+
+* Turning off location sharing from a friend's profile now removes your last position from their map.
+* Friends' markers turn grey once their location is old, instead of looking live until the next update.
+* Your location keeps reaching friends while the friends layer is hidden, and stops as soon as you turn sharing off.
+* Making a collection private no longer removes its places from your other collections.
+* Removing someone from a private collection now stops with a message, instead of cutting off others whose keys haven't synced.
+* Changing someone's role on a shared collection takes effect even after you change your username.
+* Rotating your keys no longer leaves saved routes, canvases or shared private collections unreadable, and stops instead of skipping anything it can't carry over.
+* Setting up encryption can no longer replace keys your account already has after a failed connection.
+* A device with outdated keys can no longer overwrite your synced data after you rotate keys elsewhere.
+* A friend's location disappears from your map a day after they last shared it, instead of staying forever.
+* Changes to collections shared with friends on other servers now show up for them right away.
+* Ponds and smaller lakes now show their names, when the name fits inside the water.
+
+## [0.26.0] - 2026-11-24
+
+### Added
+
+* While driving or biking, find parking or a bike rack near your destination and get walking directions from the spot you pick.
+* Group directions by trip type from the view menu, so walk-and-transit trips stand apart from bike-and-transit ones.
+* Settings that follow your account show a cloud next to them; tap it to keep that setting on this device only.
+* Changing a synced setting updates your other signed-in devices right away.
+* Choose which imagery the satellite map uses, add your own, and order them so lower sources fill in where higher ones have no coverage.
+* Add Google's photorealistic 3D imagery to the satellite map with Premium, to see cities as 3D models you can tilt around. In hybrid with 3D terrain, street names follow its bridges.
+* A line's vehicle list shows how far each one is from you and marks the closest.
+
+### Changed
+
+* When your bike share station fills up or runs out of bikes, pick another from a list. If you don't tap one, the closest is chosen after 10 seconds.
+* Places suggested during navigation look like the map's own places, numbered to match the list.
+* The satellite map now shows sharp USGS aerial photos across the contiguous US, with Esri imagery everywhere else.
+* Satellite and hybrid maps no longer draw 3D trees, street furniture, landmarks or raised bridges over the photos, and hybrid shows street names without drawing the streets.
+* The timeline is easier to scan: each trip leads with how you got there and how far, distances follow your unit setting, and one date control replaces the two pickers.
+
+### Fixed
+
+* A bookmarked place now shows once in search, marked as bookmarked, and opening it from search takes you to the place.
+* Bike share station checks no longer stop partway through a ride.
+* Tapping a suggested place on the map during navigation now adds it to your route instead of closing the list.
+* Transit rides in offline directions now show their line colour in the trip timeline.
+* Tapping the basemap that's already selected keeps it, instead of switching to the standard map.
+* Your timeline no longer lists a drive twice when it crosses midnight.
+* In 3D, road names and one-way arrows on bridges sit on the bridge instead of on the water or ground below.
+* Expanding the sheet while saving an offline map no longer shrinks the area you framed.
+* The list of upcoming trains during navigation no longer skips trains that only appear in live data.
+* Walking or cycling in a saved area with no connection, a wrong turn now gets a new route instead of leaving you on the old one.
+
+## [0.25.1-1] - 2026-11-23
+
+### Changed
+
+* On phones, dialogs open just tall enough for their content, and you can drag them up to full height.
+
+### Fixed
+
+* On phones, the feedback form and other sheets opened from the account menu no longer close right after opening.
+
+## [0.25.1] - 2026-11-23
+
+### Fixed
+
+* Tightened security across sharing, sign-in, saved places and profile photos, so your account and shared collections are better protected.
+* Links from map data, transit agencies and search sources only open real web, email and phone addresses, never scripts.
+
+## [0.25.0] - 2026-11-23
+
+### Added
+
+* Save an area of the map, with the layers you choose, and see it with no connection. Find your saved areas under Offline maps.
+* Saved areas also work for search, place details, scheduled departures and walking, cycling and transit directions when you have no connection.
+* Keep a saved area until you delete it, or for a week, a month, a year or until a date you pick.
+* See how much space each layer and feature of a saved area takes before you download it.
+* Pages answered from a saved area say so, since details, live times and closures may be missing.
+* Saved areas show on the map in Offline maps; tap one to change its area, layers or how long it's kept.
+* Walking directions cross plazas in one step, such as "Turn right across Times Square", instead of calling out every corner on the way.
+
+### Fixed
+
+* Opening the app with no connection no longer signs you out.
+* Directions without a connection say you're offline, then plan the trip once you're back online.
+
+## [0.24.4] - 2026-11-22
+
+### Added
+
+* Ask quotes the reviews behind a pick, like "quiet" or "great coffee", under its place card.
+
+## [0.24.3] - 2026-11-22
+
+### Added
+
+* A Parchment style for the whole app: chart paper, sepia ink and old-style serif titles. Pick it in Settings › Appearance.
+
+## [0.24.2] - 2026-11-22
+
+### Changed
+
+* During navigation, the departure list now also shows earlier trains that look too close to catch, so you can switch to one you know you'll make.
+
+### Fixed
+
+* Faster trips offered during navigation now only use the ways you're already traveling, so a transit trip won't switch you onto a bike share or scooter.
+* When two trains leave close together and only one gets you there, navigation now asks which one you boarded, even underground without GPS.
+* Transit lines no longer flicker into broken dashes while you pan or zoom out past the city.
+
+## [0.24.1] - 2026-11-21
+
+### Changed
+
+* 3D landmarks now stand on hills whole instead of bending over them, so small bridges no longer sag into the dips they cross.
+
+## [0.24.0] - 2026-11-21
+
+### Added
+
+* A new Parchment map style drawn like an old engraved sea chart: inked coasts, italic sea names, towns in small capitals and a paper-grained sheet.
+
+### Changed
+
+* The previous default map style is now called Charlotte.
+* Well-known places such as major hospitals, parks and landmarks keep their labels over smaller neighbours, and the biggest now show from further out.
+
+### Fixed
+
+* Trips now show when your train or bus is detoured, so a ride taking an unusual path no longer looks like a wrong plan.
+* Directions to an address now end on that address's street, not whichever street is closest to the building's middle.
+
+## [0.23.3] - 2026-11-21
+
+### Added
+
+* Two new map styles, Cupertino and Mountain View, under Settings → Appearance, plus a refreshed Parchment palette.
+* You can change what kind of place an existing place is when editing it, such as giving a bare address a business or swapping in a new tenant.
+
+## [0.23.2] - 2026-11-20
+
+### Added
+
+* Ask can plan a ride, run or walk for you: it builds a loop through the places you mention, saves it to Routes in your library and puts it on a canvas with the stops marked.
+* Ask can save places to your collections, change or archive routes and canvases, shade how far you can get in a set time on a canvas, and share a canvas by link.
+* Ask can tell you where a transit line goes and whether it's running, what's at a spot on the map, and whether there are wildfires or smoke nearby.
+
+### Changed
+
+* Ask plans trips with your own Directions settings, and "by bike" means your own bike, not bike share.
+* Ask shows only the trip it recommends, not each one it tried along the way.
+
+### Fixed
+
+* Canvases keep their routes, shapes and data on the map after it reloads its style, and opening one from a link draws everything.
+* The zoomed-out globe shows its forests, deserts, ocean depths and place names on the web, where it had shown a plain globe.
+
+## [0.23.1] - 2026-11-20
+
+### Added
+
+* Hills and mountains are shaded by the sun in 3D, so their slopes stand out and turn with the time of day.
+* At night, buildings and landmarks still cast soft shadows: from the moon when it's up, or faintly from the sky's glow.
+* Crop and zoom your profile photo before you save it, and change or remove it any time under Settings → Account.
+* Self-hosted servers keep profile photos on their own disk by default, or in any S3-compatible bucket such as R2.
+* Press ⌘Z to take back changes to your library: saving or removing places, adding them to collections, editing or deleting routes, canvases and layers, and archiving. ⇧⌘Z redoes them, and each change's message has an Undo button.
+* 3D trees and plants change through the year: buds and cherry blossom in spring, gold and rust in fall, bare branches in winter, each tree on its own schedule. Evergreens stay green, and lawns and woods follow the season too. Turn it off under Settings → Appearance.
+* Zoomed out, the globe shows forests, grasslands and deserts, shaded mountains, ocean depths, and the names of continents, oceans, seas and mountain ranges.
+* The map shows Indigenous lands, such as reserves, Inuit Owned Lands and tribal lands, each named in its own language where it has one.
+* Two new map styles under Settings → Appearance: Cupertino, clean and neutral like Apple Maps, and Mountain View, with crisp white streets like Google Maps.
+
+### Changed
+
+* Profile photos are rounded squares everywhere, including friends on the map.
+* The map draws sooner when it first opens, without waiting for 3D models, landmarks and the globe sky to get ready.
+* The Parchment map has a warmer, calmer palette: cream land, softer greens and water, and buildings in one family of stone tones. At night it's a dark ink instead of bright navy.
+
+### Fixed
+
+* Flat top-down views no longer show dark patches flickering across landmark roofs and trees.
+* Scrub and planted beds fill their whole area in 3D instead of a small patch that moves with the camera.
+* 3D landmarks no longer glow among their neighbours on the night map, and keep their own colours while they blend in.
+* Uploaded profile photos now show up, including for friends on other Parchment servers.
+* The zoomed-out map no longer shows patches of dark specks over the ocean and land.
+* ⌘Z in the canvas editor, measure tool or route builder no longer also fires the other tools' undo.
+* The map no longer loads half-empty after an app update: areas you've seen before draw from cache straight away.
+
+## [0.23.0] - 2026-11-19
+
+### Added
+
+* Make the whole app bigger or smaller under Settings → Appearance → Interface size. Each device keeps its own size.
+* At night, street lamps and lit signs throw light on the ground, walls and trees around them, and lit buildings spill a warm glow onto the pavement.
+* Measurements, circles and travel-time areas can be saved to a new canvas or exported as a file.
+* Canvases and measurements export as GeoJSON, KML for Google Earth, GPX for GPS devices, or CSV. A GeoJSON or KML export imports back as the same marks, with their labels, colours and icons.
+* Spreadsheets with a WKT column import as lines and shapes, not just points.
+
+### Changed
+
+* The 3D map finishes loading several times sooner where landmarks and bridges are in view.
+* 3D trees, street furniture and landmark models download in a fraction of the requests and size.
+* Panning the 3D map is much smoother: shadows and shading are drawn once for the ground in view, not again every frame.
+* Trees and street furniture now fall into shadow like the ground around them, and shade each other; the ground darkens under tree crowns and low bridges.
+* The measure, circle and travel-time panels lead with the number you asked for, switch units with km or mi in the header, and say "From here" or "To here" for travel time.
+
+### Fixed
+
+* Landmarks built on sloping ground, like a bridge's approaches, now sit on the terrain instead of floating above it when they first load far from the camera.
+* Road names no longer lie on the ground beneath a bridge drawn in 3D.
+* The measure, circle and travel-time tools draw their lines and areas on the map again, with lines above 3D buildings rather than hidden under them.
+* On phones, the measuring tools open in a bottom sheet you can swipe away, with the map buttons above it, and their export menu opens.
+
+## [0.22.3] - 2026-11-19
+
+### Added
+
+* The command palette and keyboard shortcuts list are grouped under headings: General, Appearance, Map and Tools.
+* Battery saver in Behavior settings turns off 3D and checks your location less often; Extreme shows only roads on black. Either can turn on by itself when your battery is low.
+
+### Changed
+
+* Sign-in sends at most 5 codes to an address every 15 minutes and stops accepting codes after 10 wrong tries.
+* While you're searching, the home sheet opens fully or drops to the search bar, skipping the library position.
+* The bottom of the home sheet fades into your account row instead of cutting off.
+* Recents in the sidebar slide into place as they're added, reordered or removed.
+* Your theme, map style, labels and other look-and-feel settings now follow your account to every device you sign in on.
+
+### Fixed
+
+* Shortcuts for an open map tool now appear in the keyboard shortcuts list, and the list no longer shows the same shortcut twice.
+
+## [0.22.2] - 2026-11-17
+
+### Added
+
+* The desktop sidebar lists your recent places and searches under the main links, with where and when, as icons when collapsed.
+* Choose whether the home sheet opens to the search bar or your library, in Settings → Behavior.
+
+### Changed
+
+* Verification emails include plain text and autofill metadata to help compatible mail apps recognize your sign-in code.
+* Entering a recovery key now opens as a compact card on phones, with clearer wording and a plain error when the key doesn't match.
+* The home sheet's middle position now stops just below your library.
+
+### Fixed
+
+* Every place you open now shows up in your recents, including ones opened offline.
+* Dragging the home sheet by its search bar no longer opens the keyboard.
+* Dragging a sheet no longer presses the button your finger lands on.
+* Search results and your library no longer show at once while you click away from search.
+
+## [0.22.1] - 2026-11-15
+
+### Added
+
+* Right-click or long-press anywhere on the map and choose "Ask about this spot" to ask about that place, address or point.
+
+## [0.22.0] - 2026-11-15
+
+### Added
+
+* Ask for places in your own words, like "quiet cafe with outdoor seating open now". Type it in search and press Tab, and Ask finds real places on the map with a line on why each fits. Free accounts get 5 questions a month, Basic 50 and Premium 1,000; your own OpenRouter key has no limit.
+* Search Parchment's places from MCP clients like Claude Code by connecting them to your server's /mcp endpoint. Included with Premium.
+* Ask and MCP clients can also plan how to get there: transit trips with live delays, travel times by mode, bike share availability and the weather.
+* Ask how to get somewhere, like "home on Citi Bike from here" or "work by transit, Monday 9am", and it plans the trip, draws it on the map and shows it as a card you can open in Directions. It knows where you are and your saved Home and Work.
+* Ask can plan rides with stops along the way, like water fountains or a hot dog cart, and check live departures, service alerts, air quality, your saved places and where you parked.
+* Ask shows each search as it runs, links the places it mentions, and suggests follow-up questions.
+* Ask can search the web for things the map doesn't know, like market days or tonight's events, and links the pages it read. With Premium it also weighs Foursquare and Google ratings, reviews and busy hours.
+* Ask settings let you turn Ask off entirely, keep it from using your location or the web, and choose how long conversations are kept. They show how many questions you've used this month.
+* Ask can save what it finds as a canvas in your library, like "make me a map of pizza and bagel spots near Union Square", with a layer for each kind of place and the trip it planned.
+* Ask keeps your conversations, end-to-end encrypted, so you can pick one up later. Open Ask from the command palette or the side nav to see them; your questions also show up in recent searches.
+* Search for something like "cafes with outdoor seating open now" to jump straight to matching places with those filters already on.
+* Leave navigation running while you look around: tap a place on the map, browse, then tap the bar at the top to jump back in.
+
+### Changed
+
+* Place cards in search results show whether each place is open now.
+* A place's buttons are down to Directions, Save, Share and More, which holds Plan route, Ask about this place and Suggest an edit.
+* During navigation, the time left now leads the bottom card, with your arrival time beside the distance.
+* Admin settings sit under their own heading, and system integrations have their own page, apart from the accounts you connect yourself.
+
+### Fixed
+
+* Fixed an error that could stop the map from showing a trip with stops at searched or saved places.
+* Opening a canvas now moves the map to the view it was saved with.
+* Place details no longer pick up the rating, address or reviews of a different business with a similar name.
+* If navigation thinks you missed your bus or train and then sees you riding it, your arrival time and later connections now follow the vehicle you're actually on.
+* Long-pressing the map during navigation no longer opens the map menu over your route.
+* Long route names like B46-SBS show in full on trip cards and timelines instead of being cut off or overlapping.
+* While you walk to your stop, the departure countdown, time to spare and arrival time follow the vehicle's live position from the start, not just in the last few minutes.
+* Switching tabs on a place no longer reloads its sections, like the places it's inside or contains.
+* Recently viewed places on the map now look exactly like the map's own places.
+* Search results, saved collections and timeline stops now use the same markers and lettering as the map's own places.
 
 ## [0.21.5] - 2026-11-13
 

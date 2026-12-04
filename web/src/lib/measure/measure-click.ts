@@ -5,14 +5,10 @@ import {
   INSERT_THRESHOLD_PX,
   CLOSE_LOOP_THRESHOLD_PX,
   VERTEX_NEAR_PX,
+  type MeasureClick,
   type ProjectFn,
 } from '@/lib/measure/measure'
 import type { LngLat } from '@/types/map.types'
-
-export interface MeasureClick {
-  lngLat: LngLat
-  point: { x: number; y: number }
-}
 
 /**
  * Where a click on an existing measurement should land: inserted into a

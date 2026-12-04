@@ -19,26 +19,26 @@
 
 import { computed, watch, type WatchStopHandle } from 'vue'
 import type { RouteDetail, RouteDetailStop } from '@/types/transit.types'
-import { useRouteDetailStore } from '@/stores/route-detail.store'
+import { useRouteDetailStore } from '@/stores/transit/transit-route.store'
 import { densifyLine } from '@/lib/geo/geo-densify'
 import { projectAlong, sliceAlong } from '@/lib/geo/geo-line'
-import { widthExpr } from '@/services/layers/features/portolan/portolan-expressions'
+import { widthExpr } from '@/lib/transit/portolan/expressions'
 import {
   usePortolanTransitService,
-  type PortolanDrawnRoute,
 } from '@/services/layers/features/portolan/portolan-transit.service'
-import { stopBulletsFor } from '@/services/layers/features/portolan/portolan-bullets'
+import { type PortolanDrawnRoute } from '@/lib/transit/portolan/portolan-transit.types'
+import { stopBulletsFor } from '@/services/transit/portolan/portolan-bullets.service'
 import {
   fadeTransitNetwork,
   networkDimOpacity,
-} from '@/services/layers/features/transit-network-dim'
+} from '@/lib/transit/network-dim'
 import {
   addStopOverlay,
   removeLayerIfExists,
   removeSourceIfExists,
   removeStopOverlay,
   stopOverlayIds,
-} from '@/services/layers/features/transit-stop-overlay'
+} from '@/lib/transit/stop-overlay'
 import type { FitBoundsFn } from '@/types/map.types'
 
 const ROUTE_SOURCE_ID = 'route-detail-shape'
@@ -240,8 +240,6 @@ export function useRouteIsolationService() {
     return portolan.portolanRouteToken(route.routeId, probesAlong(route))
   }
 
-  // ── the three renderers ─────────────────────────────────────────────
-
   function dimNetwork() {
     if (!networkDimmed) {
       networkDimmed = true
@@ -269,10 +267,10 @@ export function useRouteIsolationService() {
       networkDimmed = false
       portolan.setNetworkDim(false)
     }
-    portolan.setIsolatedRoute(token)
-    portolan.setIsolatedRouteGeometry(runningGeometry.value, route.routeColor)
     fadeTransitNetwork(mapInstance, null)
     fadeTransitNetwork(mapInstance, networkDimOpacity(), { skipPortolan: true })
+    portolan.setIsolatedRoute(token)
+    portolan.setIsolatedRouteGeometry(runningGeometry.value, route.routeColor)
   }
 
   /** No pyramid draws this route: portolan draws its own shape and stops. */
@@ -324,8 +322,6 @@ export function useRouteIsolationService() {
     removeLayerIfExists(mapInstance, ROUTE_LAYER_ID)
     removeSourceIfExists(mapInstance, ROUTE_SOURCE_ID)
   }
-
-  // ── deciding who draws ──────────────────────────────────────────────
 
   function applyIsolation(route: RouteDetail) {
     if (!mapInstance) return

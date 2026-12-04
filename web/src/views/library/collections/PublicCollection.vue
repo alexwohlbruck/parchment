@@ -97,6 +97,7 @@ onUnmounted(clearMap)
         v-for="place in places"
         :key="place.id"
         :bookmark="place"
+        :except-collection-id="collection?.id"
         variant="row"
         size="md"
       />

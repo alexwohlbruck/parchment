@@ -1,14 +1,17 @@
+import type { TransitRouteType } from '@/types/trip.types'
 import { onScopeDispose, shallowRef, watch } from 'vue'
-import { useGuidanceStore } from '@/stores/guidance.store'
+import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import { rideStops, secondsToStop } from '@/lib/guidance/transit-progress'
-import { earlierRun, liveRun, rankCandidates, RideObserver, vehicleVerdict, type CandidateSet, type RankedCandidate, type VehicleCandidate } from '@/lib/guidance/vehicle-switch'
+import { earlierRun, liveRun, rankCandidates, RETIME_MS, RideObserver, vehicleVerdict, type CandidateSet, type RankedCandidate, type VehicleCandidate } from '@/lib/guidance/vehicle-switch'
+import { approachOf, closingSpeed, CLOSING_WINDOW_MS, hasLeft, liveDepartureMs, ridePace, retimedRun, type Approach, type BoardingPath } from '@/lib/guidance/vehicle-approach'
+import { pointAt } from '@/lib/guidance/nav-route'
 import { fetchVehicleCandidates } from '@/services/guidance/vehicle-candidates.service'
 import { guidanceClock } from '@/services/guidance/guidance-clock'
+import { guidanceEngine } from '@/services/guidance/guidance-engine.service'
 
-/** Close enough to the stop to look up what leaves it. */
-const LOOKUP_WALK_SEC = 180
-const WAITING_REFRESH_MS = 60_000
-const RIDING_REFRESH_MS = 30_000
+const REFRESH_MS = 30_000
+/** Waiting at the stop, the vehicle's whereabouts are what the rider is watching. */
+const WAITING_REFRESH_MS = 15_000
 /** Soon after a run seems gone, check the feed hasn't just got it running late. */
 const MISSED_REFRESH_MS = 15_000
 /** Long enough into the ride that an unanswered question has nothing left to settle. */
@@ -28,12 +31,17 @@ interface Watch {
   fetchedAt: number
   fetching: boolean
   done: boolean
+  ridingSinceMs: number | null
+  /** The booked run seen gone past the stop; a vehicle only gets further away after that. */
+  left: { tripId: string; atMs: number } | null
+  /** The booked run's recent distances from the stop, to tell how fast it is coming. */
+  track: { tripId: string; atMs: number; meters: number }[]
 }
 
 export interface VehicleQuestion {
   segmentIndex: number
   options: RankedCandidate[]
-  routeType?: number
+  routeType?: number | TransitRouteType
 }
 
 /** Works out which run the rider actually boarded, retargets the ride to it, and asks when it can't tell. */
@@ -60,6 +68,9 @@ export function useVehicleSwitch() {
       fetchedAt: 0,
       fetching: false,
       done: false,
+      ridingSinceMs: null,
+      left: null,
+      track: [],
     }
   }
 
@@ -86,8 +97,50 @@ export function useVehicleSwitch() {
       watched.plannedTripId = earlier.tripId
       return void retarget(watched, earlier)
     }
+    const booked = set.candidates.find(c => c.tripId === segment.tripId)
+    const approach = booked ? approachTo(watched.segmentIndex, booked, nowMs) : null
+    if (booked && approach) retimeFromPosition(watched, booked, approach, set.known, nowMs)
+    const gone = !!booked && watched.left?.tripId === booked.tripId
+    guidance.setBoardingApproach(approach && { segmentIndex: watched.segmentIndex, ...approach, passed: approach.passed || gone })
+    if (booked && approach) return
     const run = liveRun(segment, set, nowMs)
     if (run) void guidance.retimeRide(watched.segmentIndex, run, set.known)
+  }
+
+  /** Where the booked run stands relative to the boarding stop, while it has a recent fix. */
+  function approachTo(segmentIndex: number, run: VehicleCandidate, nowMs: number): Approach | null {
+    const path = boardingPath(segmentIndex)
+    return path && run.position ? approachOf(path, run.position, nowMs) : null
+  }
+
+  function boardingPath(segmentIndex: number): BoardingPath | null {
+    const route = guidance.route
+    const segment = guidance.segments[segmentIndex]
+    if (!route || !segment) return null
+    const stops = rideStops(route, segmentIndex, segment)
+    const board = stops[0], alight = stops.at(-1)
+    if (!board || !alight) return null
+    return { route, boardS: board.s, alightS: alight.s, stop: segment.departureStop?.location ?? pointAt(route, board.s) }
+  }
+
+  function closingOf(watched: Watch, tripId: string, approach: Approach): number | null {
+    const kept = watched.track.filter(f => f.tripId === tripId && approach.atMs - f.atMs <= CLOSING_WINDOW_MS && f.atMs < approach.atMs)
+    watched.track = [...kept, { tripId, atMs: approach.atMs, meters: approach.meters }]
+    return closingSpeed(watched.track)
+  }
+
+  /** The booked run's departure from where its vehicle is, which outlasts a prediction the feed has let lapse. */
+  function retimeFromPosition(watched: Watch, run: VehicleCandidate, approach: Approach, known: string[], nowMs: number) {
+    const segment = guidance.segments[watched.segmentIndex]
+    const path = boardingPath(watched.segmentIndex)
+    if (!segment?.startTime || !segment.endTime || !path) return
+    const plannedMs = new Date(segment.startTime).getTime()
+    const pace = ridePace(path, plannedMs, new Date(segment.endTime).getTime())
+    const left = watched.left?.tripId === run.tripId ? watched.left : null
+    const departureMs = left ? left.atMs : liveDepartureMs(approach, run.departureMs, pace, nowMs, closingOf(watched, run.tripId, approach))
+    if (!left && hasLeft(approach, run.departureMs, nowMs)) watched.left = { tripId: run.tripId, atMs: departureMs }
+    if (Math.abs(departureMs - plannedMs) < RETIME_MS) return
+    void guidance.retimeRide(watched.segmentIndex, retimedRun(run, departureMs), known)
   }
 
   /** When the rider could be at the stop for this ride, or null while not headed for it. */
@@ -136,21 +189,26 @@ export function useVehicleSwitch() {
     if (!watched) return
     const nowMs = guidanceClock.now()
     const riding = stage.kind === 'riding'
-    if (riding) followVehicle(watched)
+    if (riding) {
+      watched.ridingSinceMs ??= nowMs
+      followVehicle(watched)
+    }
     if (watched.done) return
     // An estimated puck follows the plan's timetable, so it says nothing about which run this is.
     const estimated = guidance.rideEstimate != null && !guidance.rideEstimate.fresh
-    if ((puck.snapped || riding) && !estimated) watched.observer.update({ s: puck.s, speed: puck.speed, snapped: puck.snapped, position: puck.position, nowMs })
+    const fix = guidanceEngine.diagnostics?.lastFix
+    const fixMs = fix ? fix.t * 1000 + nowMs - Date.now() : undefined
+    if ((puck.snapped || riding) && !estimated) watched.observer.update({ s: puck.s, speed: puck.speed, snapped: puck.snapped, position: puck.position, nowMs, fixMs })
 
-    const near = stage.kind !== 'to-stop' || secondsToStop(route, stage, puck.s) < LOOKUP_WALK_SEC
-    const due = Date.now() - watched.fetchedAt > (riding ? RIDING_REFRESH_MS : stage.kind === 'missed-vehicle' ? MISSED_REFRESH_MS : WAITING_REFRESH_MS)
-    if (near && due && !watched.fetching) void refresh(watched)
+    const due = Date.now() - watched.fetchedAt > refreshMs(stage.kind)
+    if (due && !watched.fetching) void refresh(watched)
 
-    const boardedAt = watched.observer.boardedAtMs
+    // Underground there is often no fix to time the boarding by, so the runs that could have left between sightings stand.
+    const boardedAt = watched.observer.boardedAtMs ?? watched.ridingSinceMs
     if (!riding || !watched.set || boardedAt == null) return
     if (nowMs - boardedAt > GIVE_UP_AFTER_MS) return settle(watched, null)
     const alightStop = watched.set.known.includes(watched.alightStop ?? '') ? watched.alightStop : null
-    const verdict = vehicleVerdict(rankCandidates(watched.set, watched.observer.evidence(), watched.plannedTripId, nowMs), alightStop)
+    const verdict = vehicleVerdict(rankCandidates(watched.set, watched.observer.evidence(watched.ridingSinceMs), watched.plannedTripId, nowMs), alightStop)
     if (verdict.kind === 'settled') return settle(watched, verdict.candidate)
     if (verdict.kind === 'unknown') return
     const best = verdict.kind === 'guess' ? verdict.candidate : verdict.options[0].candidate
@@ -166,9 +224,14 @@ export function useVehicleSwitch() {
     if (!asked) guidance.askWhichVehicle(watched.segmentIndex)
   }
 
+  function refreshMs(kind: string): number {
+    if (kind === 'missed-vehicle') return MISSED_REFRESH_MS
+    return kind === 'wait' ? WAITING_REFRESH_MS : REFRESH_MS
+  }
+
   /** Keeps the ride estimate told where the rider's own run is, for as long as the feed places it. */
   function followVehicle(watched: Watch) {
-    if (watched.done && Date.now() - watched.fetchedAt > RIDING_REFRESH_MS && !watched.fetching) void refresh(watched)
+    if (watched.done && Date.now() - watched.fetchedAt > REFRESH_MS && !watched.fetching) void refresh(watched)
     const tripId = guidance.segments[watched.segmentIndex]?.tripId
     const position = watched.set?.candidates.find(c => c.tripId === tripId)?.position
     if (position) guidance.observeRideVehicle(watched.segmentIndex, position, position.atMs)

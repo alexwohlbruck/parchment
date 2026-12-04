@@ -4,6 +4,7 @@ import { haversineMeters } from '@/lib/geo/geo-line'
 import { headsUpHazards } from './leg-heads-up'
 import { getEdgeColor, PROFILE_TABS, type RouteProfileType } from './route-profile-colors'
 import type { RouteEdgeSegment, RouteHazard, TravelMode } from '@/types/directions.types'
+import { canonicalMode } from './travel-mode'
 
 /** Less climbing than this across the trip, and the profile is a flat line not worth the room. */
 export const MIN_PROFILE_GAIN_METERS = 10
@@ -82,10 +83,18 @@ function sample(track: { d: number; e: number }[], d: number): number {
   return a.e + ((d - a.d) / (b.d - a.d || 1)) * (b.e - a.e)
 }
 
+/** Earliest start to latest end (epoch ms): live re-timing can leave segments out of clock order. */
+export function stripSpan(segments: Pick<StripSegment, 'startTime' | 'endTime'>[]): { start: number; end: number } {
+  return {
+    start: Math.min(...segments.map(s => new Date(s.startTime).getTime())),
+    end: Math.max(...segments.map(s => new Date(s.endTime).getTime())),
+  }
+}
+
 export function tripStrip(segments: StripSegment[]): TripStripModel {
   if (!segments.length) return { legs: [], profiles: [], markers: [] }
-  const t0 = new Date(segments[0].startTime).getTime()
-  const span = new Date(segments.at(-1)!.endTime).getTime() - t0 || 1
+  const { start: t0, end } = stripSpan(segments)
+  const span = end - t0 || 1
   const at = (date: Date | string) => (new Date(date).getTime() - t0) / span
 
   const legs: StripLeg[] = segments.map((segment, index) => {
@@ -135,7 +144,7 @@ export function stripX(model: TripStripModel, segments: StripSegment[], index: n
 
 /** Whether a leg can be coloured by `profile`: a leg on foot or bike, of a mode the profile covers, with edge data. */
 export function canColorBy(segment: StripSegment, profile: RouteProfileType): boolean {
-  const mode = (segment.mode === 'biking' ? 'cycling' : segment.mode) as TravelMode
+  const mode = canonicalMode(segment.mode) as TravelMode
   return selfPowered(segment.mode) && !!segment.edgeSegments?.length && !!PROFILE_TABS.find(t => t.id === profile)?.modes.includes(mode)
 }
 

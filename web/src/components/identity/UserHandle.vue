@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue'
 import { Code } from '@/components/ui/code'
-import CopyButton from '@/components/CopyButton.vue'
+import CopyButton from '@/components/ui/copy-button/CopyButton.vue'
 import { AtSign } from 'lucide-vue-next'
 
 interface Props {

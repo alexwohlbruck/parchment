@@ -36,8 +36,6 @@ describe('RouteBullet', () => {
     expect(md.attributes('style')).toContain('height: 26px')
   })
 
-  // ── portolan parity ──────────────────────────────────────────────────
-
   it('letters a light bullet dark, the way the baker does', () => {
     // the MTA's yellow: white glyphs on it are unreadable, and the map
     // has always drawn them black

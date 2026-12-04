@@ -13,4 +13,4 @@ export {
   SIDEBAR_MIN_WIDTH,
   SIDEBAR_WIDTH,
   SIDEBAR_WIDTH_ICON,
-} from './scale'
+} from './sidebar-scale'

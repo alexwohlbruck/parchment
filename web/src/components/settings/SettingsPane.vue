@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
-import { useResponsive } from '@/lib/utils'
+import { useResponsive } from '@/composables/useResponsive'
 
 import Button from '@/components/ui/button/Button.vue'
 
@@ -18,7 +18,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="flex-1 flex flex-col">
+  <div class="flex-1 min-w-0 flex flex-col">
     <div v-if="isMobileScreen" class="flex items-center gap-2 px-2 py-2 border-b">
       <Button @click="router.push('/settings')" variant="ghost" size="icon-sm">
         <ChevronLeftIcon class="size-5" />

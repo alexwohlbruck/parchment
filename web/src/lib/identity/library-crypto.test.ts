@@ -10,7 +10,7 @@ import {
   decryptCanvasMetadata,
 } from './library-crypto'
 import { encryptEnvelopeString } from './crypto-envelope'
-import { deriveCollectionKey } from './federation-crypto'
+import { deriveCollectionKey } from './key-derivation'
 
 function seedOf(byte: number): Uint8Array {
   const s = new Uint8Array(32)

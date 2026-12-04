@@ -1,5 +1,7 @@
 // What people look for mid-trip, per way of travelling, as search presets.
 
+import { canonicalMode } from '@/lib/directions/travel-mode'
+
 export type AheadCategoryKey = 'fuel' | 'charging' | 'coffee' | 'food' | 'restrooms' | 'parking' | 'water' | 'bikeRepair'
 
 export const AHEAD_CATEGORIES: Record<AheadCategoryKey, string[]> = {
@@ -20,5 +22,5 @@ const BY_MODE: Record<string, AheadCategoryKey[]> = {
 }
 
 export function aheadCategoriesFor(mode: string): AheadCategoryKey[] {
-  return BY_MODE[mode === 'biking' ? 'cycling' : mode] ?? BY_MODE.driving
+  return BY_MODE[canonicalMode(mode)] ?? BY_MODE.driving
 }

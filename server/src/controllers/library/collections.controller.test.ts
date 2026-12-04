@@ -28,6 +28,7 @@ class InsufficientRoleError extends Error {}
 class SchemeAlreadySetError extends Error {}
 class CollectionVersionConflictError extends Error {}
 class RotationVersionError extends Error {}
+class RotationStaleError extends Error {}
 class PublicLinkNotAllowedOnE2eeError extends Error {}
 class PlaintextMetadataOnE2eeError extends Error {}
 class SchemeChangeMetadataError extends Error {}
@@ -40,7 +41,7 @@ const requireWriteAccessToCollection = mock(
   async (_userId: string, _id: string) => writeRole,
 )
 
-mock.module('../../services/sharing.service', () => ({
+mock.module('../../services/library/collection-access.service', () => ({
   requireWriteAccessToCollection,
   CollectionAccessDeniedError,
   InsufficientRoleError,
@@ -79,13 +80,22 @@ mock.module('../../services/library/collections.service', () => ({
   getBookmarksInCollection,
   updateCollection,
   deleteCollection,
+}))
+mock.module('../../services/library/collection-scheme.service', () => ({
   changeCollectionScheme,
+}))
+mock.module('../../services/library/collection-rotation.service', () => ({
   rotateCollectionKey,
+}))
+mock.module('../../services/library/collection-public-link.service', () => ({
   createPublicLink,
   revokePublicLink,
+}))
+mock.module('../../services/library/collection.errors', () => ({
   SchemeAlreadySetError,
   CollectionVersionConflictError,
   RotationVersionError,
+  RotationStaleError,
   PublicLinkNotAllowedOnE2eeError,
   PlaintextMetadataOnE2eeError,
   SchemeChangeMetadataError,
@@ -426,7 +436,7 @@ describe('DELETE /collections/:id', () => {
     expect(res.status).toBe(404)
   })
 
-  test('400s with the service message when deletion is refused', async () => {
+  test('400s without echoing the internal error when deletion fails', async () => {
     deleteCollection.mockRejectedValueOnce(
       new Error('Cannot delete a collection with active shares'),
     )
@@ -434,7 +444,7 @@ describe('DELETE /collections/:id', () => {
     const res = await req(app).delete('/collections/col-1')
 
     expect(res.status).toBe(400)
-    expect(res.body.error).toContain('active shares')
+    expect(res.body.error).not.toContain('active shares')
   })
 })
 
@@ -565,6 +575,16 @@ describe('POST /collections/:id/rotate-key', () => {
     })
 
     expect(res.status).toBe(400)
+  })
+
+  test('409s when the bundle no longer matches the stored points', async () => {
+    rotateCollectionKey.mockRejectedValueOnce(new RotationStaleError('points'))
+
+    const res = await req(app).post('/collections/col-1/rotate-key', {
+      body: rotateBody,
+    })
+
+    expect(res.status).toBe(409)
   })
 
   test('404s when the collection is not the caller’s', async () => {
@@ -711,7 +731,7 @@ describe('encrypted points', () => {
     })
 
     expect(res.status).toBe(400)
-    expect(res.body.error).toContain('not e2ee')
+    expect(res.body.error).toBe('Failed to save the point')
   })
 
   test('422s without the ciphertext', async () => {
@@ -735,7 +755,7 @@ describe('encrypted points', () => {
     })
 
     expect(res.status).toBe(200)
-    expect(updateEncryptedPoint).toHaveBeenCalledWith('pt-1', OWNER_ID, 'new', 'n2')
+    expect(updateEncryptedPoint).toHaveBeenCalledWith('pt-1', 'col-1', OWNER_ID, 'new', 'n2')
   })
 
   test('update 404s when the point does not exist', async () => {
@@ -765,7 +785,7 @@ describe('encrypted points', () => {
     const res = await req(app).delete('/collections/col-1/encrypted-points/pt-1')
 
     expect(res.status).toBe(204)
-    expect(deleteEncryptedPoint).toHaveBeenCalledWith('pt-1', TEST_USER.id)
+    expect(deleteEncryptedPoint).toHaveBeenCalledWith('pt-1', 'col-1', TEST_USER.id)
   })
 
   test('delete 404s when the point is gone', async () => {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ResponseError } from '@/lib/network-errors'
 import { h, onMounted, onUnmounted, ref, computed } from 'vue'
 import dayjs from 'dayjs'
 import localizedFormat from 'dayjs/plugin/localizedFormat'
@@ -6,16 +7,16 @@ import { ColumnDef } from '@tanstack/vue-table'
 import { PermissionId, User, Role } from '@/types/auth.types'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { AppRoute } from '@/router'
-import { useUserService } from '@/services/user.service'
+import { AppRoute } from '@/router/app-route'
+import { useUserService } from '@/services/auth/user.service'
 import { useAppService } from '@/services/app.service'
-import { useAuthService } from '@/services/auth.service'
+import { useAuthService } from '@/services/auth/auth.service'
 import { useAuthStore } from '@/stores/auth.store'
-import { useResponsive } from '@/lib/utils'
+import { useResponsive } from '@/composables/useResponsive'
 
 import InviteUserForm from './InviteUserForm.vue'
-import DeleteConfirmForm from './DeleteConfirmForm.vue'
-import DataTable from '@/components/table/DataTable.vue'
+import TypeToConfirmForm from '@/components/dialogs/TypeToConfirmForm.vue'
+import DataTable from '@/components/ui/data-table/DataTable.vue'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -39,7 +40,7 @@ import AvatarFallback from '@/components/ui/avatar/AvatarFallback.vue'
 import Badge from '@/components/ui/badge/Badge.vue'
 import { UserIcon, MinusIcon } from 'lucide-vue-next'
 import { SettingsSection } from '@/components/settings'
-import { registerRealtimeHandlers } from '@/lib/realtime/realtime-events'
+import { registerRealtimeHandlers } from '@/services/realtime/realtime-events'
 
 dayjs.extend(localizedFormat)
 
@@ -222,7 +223,7 @@ async function getUsers(page = 1) {
 
 async function deleteUser(user: User) {
   const confirmed = await appService.componentDialog({
-    component: DeleteConfirmForm,
+    component: TypeToConfirmForm,
     props: {
       confirmValue: 'delete-user',
       warning: 'This action cannot be undone.',
@@ -269,7 +270,8 @@ async function impersonateUser(user: User) {
   try {
     await authService.impersonateUser(user.id)
     router.push({ name: AppRoute.MAP })
-  } catch (err: any) {
+  } catch (caught) {
+    const err = caught as ResponseError
     appService.toast.error(err?.response?.data?.message ?? 'Failed to impersonate user', { cause: err })
   }
 }

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { buildNavRoute, pointAt, stepIndexAt } from './nav-route'
 import { rideStops, stageEvent, transitStage, type TransitEvent, type TransitSegmentInput } from './transit-progress'
 import { DWELL_MIN_MS, estimatedPuck, estimatedStage, RideEstimator, VEHICLE_ACCURACY } from './ride-estimator'
-import { polyline } from './test-routes'
+import { polyline } from '@/test/fixtures/guidance/nav-routes'
 
 const walk = polyline([[0, 300]])
 const ride = polyline([[90, 3000]], walk.at(-1))

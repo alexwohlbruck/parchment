@@ -1,13 +1,13 @@
-import { Page, expect } from '@playwright/test'
+import type { Page } from '@playwright/test'
 
 /**
  * Test user credentials.
- * Must match seed user; APP_TESTER_EMAIL in .env.test and docker-compose.test.yml.
- * That user always gets OTP 00000000.
+ * Must match seed user; APP_TESTER_EMAIL and APP_TESTER_CODE in .env.test and
+ * docker-compose.test.yml.
  */
 export const TEST_USER = {
   email: process.env.APP_TESTER_EMAIL || 'test@parchment.local',
-  otp: '00000000', // 8 digits: 0000-0000
+  otp: process.env.APP_TESTER_CODE || '00000000',
 }
 
 /**
@@ -63,11 +63,4 @@ export async function signIn(page: Page) {
   await page.waitForURL(url => !url.pathname.includes('/signin'), {
     timeout: 20000,
   })
-}
-
-/**
- * Check if user is authenticated (not on signin page)
- */
-export async function isAuthenticated(page: Page): Promise<boolean> {
-  return !page.url().includes('/signin')
 }

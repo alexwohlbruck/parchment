@@ -12,6 +12,7 @@ import { sql } from 'drizzle-orm'
 import { users } from './users.schema'
 import type { ShareRole } from './shares.schema'
 import type { CollectionScheme, ResharingPolicy } from './library.schema'
+import type { CanvasBody } from '../types/canvas.types'
 
 /**
  * Canvases — user-built maps. A canvas is an ordered stack of layers the user
@@ -67,14 +68,12 @@ export const canvases = pgTable(
     publicToken: text('public_token'),
     publicRole: text('public_role').$type<ShareRole>(),
 
-    // ── server-key: cleartext metadata + body ───────────────────────────
     name: text('name'),
     description: text('description'),
     icon: text('icon'),
     iconColor: text('icon_color'),
-    body: jsonb('body'),
+    body: jsonb('body').$type<CanvasBody>(),
 
-    // ── user-e2ee: encrypted metadata + body ────────────────────────────
     metadataEncrypted: text('metadata_encrypted'),
     metadataKeyVersion: integer('metadata_key_version').notNull().default(1),
     bodyEncrypted: text('body_encrypted'),
@@ -97,59 +96,7 @@ export const canvases = pgTable(
 export type Canvas = typeof canvases.$inferSelect
 export type NewCanvas = typeof canvases.$inferInsert
 
-// ── Body shape ───────────────────────────────────────────────────────────────
 //
 // One union rather than a table per layer kind: a canvas body is read and
 // written whole, never queried into, and keeping it as a document is what
 // lets a future CRDT wrap it without a schema migration.
-
-/** A style layer authored in the layer editor. Sources are inlined. */
-export interface CanvasStyleLayer {
-  id: string
-  kind: 'style'
-  name: string
-  icon?: string | null
-  visible: boolean
-  /** A Mapbox / MapLibre layer object with its source inlined. */
-  configuration: Record<string, unknown>
-  engine?: ('mapbox' | 'maplibre')[]
-}
-
-/** A layer borrowed from the user's library, by id. */
-export interface CanvasLibraryLayer {
-  id: string
-  kind: 'library'
-  /** A `layers` row id, or a default-template id like `default:hillshade`. */
-  layerId: string
-  visible: boolean
-}
-
-/**
- * A saved place collection, drawn as points. Only the id lives here — the
- * places themselves stay under the collection's own encryption.
- */
-export interface CanvasCollectionLayer {
-  id: string
-  kind: 'collection'
-  collectionId: string
-  visible: boolean
-  /** Overrides for how the collection draws on this canvas. */
-  icon?: string | null
-  iconColor?: string | null
-}
-
-export type CanvasLayer =
-  | CanvasStyleLayer
-  | CanvasLibraryLayer
-  | CanvasCollectionLayer
-
-export interface CanvasBody {
-  layers: CanvasLayer[]
-  /** The view the canvas opens at. */
-  camera?: {
-    center: [number, number]
-    zoom: number
-    bearing?: number
-    pitch?: number
-  }
-}

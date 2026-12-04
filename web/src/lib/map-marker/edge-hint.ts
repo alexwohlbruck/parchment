@@ -1,4 +1,4 @@
-import type { Rect } from '@/lib/map/map-padding'
+import type { Rect } from '@/lib/map/camera/map-padding'
 
 export interface Point {
   x: number

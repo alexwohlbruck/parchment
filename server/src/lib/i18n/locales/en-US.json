@@ -20,7 +20,9 @@
       "challengeNotFound": "Could not find challenge cookie",
       "invalidSession": "Invalid or expired session",
       "otpExpired": "That code has expired. Request a new one to sign in.",
-      "insufficientPermissions": "Insufficient permissions"
+      "insufficientPermissions": "Insufficient permissions",
+      "tokenScope": "This token doesn't allow that",
+      "tokenNotAllowed": "Tokens can't be used here. Sign in instead."
     },
     "notFound": {
       "place": "Place not found",
@@ -35,9 +37,12 @@
     "place": {
       "invalidParams": "Please provide either source+id, name+lat+lng, or lat+lng",
       "invalidOsmType": "Invalid OSM type. Format should be \"type/id\" where type is node, way, or relation.",
+      "listingUnsupported": "Listings can only be changed for OpenStreetMap places.",
+      "listingInvalid": "That link isn't a venue page on this site.",
       "notFoundWithParams": "Place not found with the provided parameters",
       "retrievalError": "Error retrieving place data",
-      "coordinatesRequired": "lat and lng are required"
+      "coordinatesRequired": "lat and lng are required",
+      "invalidStay": "Choose a stay of 1 to 30 nights starting today or later"
     },
     "server": {
       "internal": "An internal server error occurred",
@@ -45,7 +50,7 @@
       "endpointNotFound": "This endpoint does not exist"
     },
     "rateLimit": {
-      "exceeded": "Rate limit exceeded"
+      "exceeded": "Too many tries. Wait a bit and try again"
     },
     "integration": {
       "failed": "External service request failed",
@@ -113,11 +118,17 @@
       "brandSearchFailed": "Failed to execute brand search"
     },
     "friends": {
-      "invalidHandle": "Invalid handle format. Use alias@domain"
+      "invalidHandle": "Invalid handle format. Use alias@domain",
+      "remoteLocationUnsupported": "Location sharing isn't available with friends on other servers yet",
+      "shareExpiryInPast": "Pick a time in the future for sharing to end"
     },
     "sharing": {
+      "alreadyShared": "Already shared with this person",
+      "remoteDeliveryFailed": "Couldn't reach this person's server; nothing was shared",
+      "resourceNotFound": "Not found",
       "collectionNotPermitted": "Not permitted to share this collection",
-      "federationEnvelopeRequired": "Cross-server shares require federationSignature + federationNonce + federationTimestamp"
+      "federationEnvelopeRequired": "Cross-server shares require federationSignature + federationNonce + federationTimestamp",
+      "notFriends": "You can only share with friends"
     },
     "library": {
       "collectionNotFound": "Collection not found",
@@ -125,6 +136,7 @@
       "collectionDeleteFailed": "Collection not found or delete failed",
       "collectionViewerReadOnly": "Viewer role cannot modify this collection",
       "collectionPointsViewerReadOnly": "Viewer role cannot modify encrypted points in this collection",
+      "pointCreateFailed": "Failed to save the point",
       "pointNotFound": "Point not found",
       "bookmarkCreateFailed": "Failed to create bookmark",
       "bookmarkUpdateFailed": "Bookmark not found or update failed",
@@ -141,6 +153,7 @@
       "routeUpdateFailed": "Route not found or update failed",
       "routeDeleteFailed": "Route not found or delete failed",
       "canvasNotFound": "Canvas not found",
+      "tripNotFound": "Trip not found",
       "privateCollectionBookmark": "Private collections store places encrypted; save to them from a device with your key"
     },
     "avatar": {
@@ -179,6 +192,7 @@
       "impersonationNotAllowed": "Impersonation is not available in production",
       "cannotImpersonateSelf": "Cannot impersonate yourself",
       "eraseConfirmationRequired": "Confirmation required. Pass `{ \"confirm\": \"erase-all-my-data\" }`.",
+      "stepUpFailed": "Couldn't confirm it's you. Try again.",
       "invalidAlias": "Invalid alias. Use 3-30 alphanumeric characters or underscores.",
       "noPendingRevocation": "No pending revocation"
     },
@@ -188,7 +202,18 @@
     "feedback": {
       "unavailable": "Feedback is not available on this server",
       "fetchFailed": "Failed to load feedback boards",
-      "submitFailed": "Failed to submit feedback"
+      "submitFailed": "Failed to submit feedback",
+      "tooManyScreenshots": "Attach up to 4 screenshots",
+      "invalidScreenshot": "Screenshots must be JPEG, PNG, or WebP images under 10MB"
+    },
+    "ask": {
+      "notConfigured": "Ask isn't set up on this server",
+      "notPermitted": "Ask needs Premium or your own OpenRouter key",
+      "quotaExceeded": "You've used this month's Ask questions",
+      "turnedOff": "Ask is turned off in your settings"
+    },
+    "libraryImport": {
+      "badGuideLink": "That isn't a shared Apple Maps guide link."
     }
   },
   "chips": {
@@ -375,9 +400,9 @@
   },
   "email": {
     "verificationCode": {
-      "subject": "Parchment Email Verification",
+      "subject": "Your Parchment verification code",
       "heading": "Sign in to Parchment",
-      "body": "Enter this code to verify your identity.",
+      "body": "Your verification code is:",
       "expiry": "This code expires in 15 minutes.",
       "ignore": "If you didn't request this, you can safely ignore this email."
     },
@@ -450,5 +475,18 @@
   },
   "routing": {
     "onto": "{{action}} onto {{road}}"
+  },
+  "webPlace": {
+    "note": {
+      "intro": "{{name}} is missing from the map.",
+      "opensSoon": "Its website says it hasn't opened yet, so it's tagged as under construction.",
+      "replaces": "It takes over {{element}}, which has no business on it now.",
+      "replacesNamed": "It takes over {{element}} ({{former}}), which has closed.",
+      "found": "Found on {{site}} with Parchment.",
+      "tags": "Suggested tags:"
+    }
+  },
+  "libraryImport": {
+    "note": "{{name}} is missing from the map. A Parchment user has it saved at this spot."
   }
 }

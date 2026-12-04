@@ -52,7 +52,8 @@ const allows = (start: number, length = 1) =>
 
 const hours = computed(() =>
   Array.from({ length: 12 }, (_, i) => {
-    const hour = i + 1
+    // 12 leads: on a clock face it is the first hour of each half-day.
+    const hour = i || 12
     const base = (hour % 12) * 60 + (parts.value.period === 'PM' ? 720 : 0)
     return {
       value: hour,

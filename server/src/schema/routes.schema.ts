@@ -50,7 +50,7 @@ export const routes = pgTable(
     // Travel profile the path was snapped for. Drives the list icon and is
     // the default mode when the route is turned into directions.
     mode: text('mode')
-      .$type<'walking' | 'cycling' | 'driving'>()
+      .$type<RouteMode>()
       .notNull()
       .default('walking'),
 
@@ -74,10 +74,9 @@ export const routes = pgTable(
     metadataEncrypted: text('metadata_encrypted'),
     metadataKeyVersion: integer('metadata_key_version').notNull().default(1),
 
-    // ── server-key body (cleartext) ─────────────────────────────────────
     // { waypoints: [{lat,lng,name?}], geometry: [[lng,lat], …],
     //   segments?: [...], pathMode } — null for user-e2ee routes.
-    body: jsonb('body'),
+    body: jsonb('body').$type<RouteBody>(),
     // Cleartext stats for previews / sorting (server-key only; NULL for
     // e2ee — the client renders those from the decrypted body instead).
     distance: doublePrecision('distance'),
@@ -85,7 +84,6 @@ export const routes = pgTable(
     elevationGain: doublePrecision('elevation_gain'),
     elevationLoss: doublePrecision('elevation_loss'),
 
-    // ── user-e2ee body (encrypted) ──────────────────────────────────────
     bodyEncrypted: text('body_encrypted'),
     bodyNonce: text('body_nonce'),
 
@@ -105,26 +103,47 @@ export const routes = pgTable(
 export type Route = typeof routes.$inferSelect
 export type NewRoute = typeof routes.$inferInsert
 
+export type RouteMode = 'walking' | 'cycling' | 'driving'
+export type RoutePathMode = 'snap' | 'straight'
+
+/** A point the user dropped, with an optional reverse-geocoded label. */
+export interface RouteWaypoint {
+  lat: number
+  lng: number
+  name?: string
+}
+
+export interface RouteStats {
+  /** Metres. */
+  distance: number
+  /** Seconds. */
+  duration: number
+  /** Metres. */
+  elevationGain?: number
+  /** Metres. */
+  elevationLoss?: number
+}
+
+/** One routed leg between two consecutive waypoints. */
+export interface RouteSegment {
+  mode: string
+  /** `[lng, lat]` pairs. */
+  geometry: Array<[number, number]>
+  distance: number
+  duration: number
+}
+
 /** Cleartext server-key body shape (also the decrypted shape for e2ee). */
 export interface RouteBody {
-  waypoints: Array<{ lat: number; lng: number; name?: string }>
-  // Routed path as [lng, lat] pairs (GeoJSON order).
+  waypoints: RouteWaypoint[]
+  /** The full path as `[lng, lat]` pairs. */
   geometry: Array<[number, number]>
-  // Per-leg routed segments, kept so the editor can re-open and re-route
-  // individual legs without replanning the whole path.
-  segments?: Array<{
-    mode: string
-    geometry: Array<[number, number]>
-    distance: number
-    duration: number
-  }>
-  pathMode?: 'snap' | 'straight'
-  // Stats embedded so the client can render previews for e2ee routes where
-  // the cleartext stat columns are NULL.
-  stats?: {
-    distance: number
-    duration: number
-    elevationGain?: number
-    elevationLoss?: number
-  }
+  /** Metres, aligned by index to `geometry`. Present only when the engine returned it. */
+  elevation?: number[]
+  /** A name the server gave a route it built (Ask), until one is saved in the encrypted metadata. */
+  name?: string
+  segments?: RouteSegment[]
+  pathMode?: RoutePathMode
+  /** Embedded so e2ee previews work after decrypt. */
+  stats?: RouteStats
 }

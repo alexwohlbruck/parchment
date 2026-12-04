@@ -1,12 +1,33 @@
 import type { DeckPalette, DeckSources, RouteSpan } from '../deck.types'
-import { ghostBlend } from '@/lib/map/ghost-blend'
-import { bindMesh, deleteMesh, eyeOf, programReady, linkMeshProgram, uploadMesh, type MeshBuffers } from '../mesh-program'
+import { styleLight } from '@/lib/map/lighting/style-light'
+import { tileZoomFrame } from '../tile-zoom'
+import { ghostBlend } from '@/lib/map/lighting/ghost-blend'
+import { programReady } from '@/lib/map/rendering/gl-program'
+import {
+  bindMesh,
+  deleteMesh,
+  eyeOf,
+  linkMeshProgram,
+  uploadMesh,
+  useMeshProgram,
+} from '../mesh-program'
 import { MeshShadow } from '../mesh-shadow'
-import { mercator, metresPerUnit, standing, TOUCHDOWN, BOX_MIN, underWay, runsWith, parseLine, boundsOf, meets, holds, deckMeshOut, linesOf, type Mesh, type Point, type Bounds } from '../decks'
-import { translate } from '@/lib/map-objects/object-layer'
+import {
+  mercator,
+  metresPerUnit,
+  boundsOf,
+  meets,
+  holds,
+  linesOf,
+} from '@/lib/map-decks/deck-geometry'
+import { standing, underWay, runsWith } from '@/lib/map-decks/deck-surface'
+import { parseLine } from '@/lib/map-decks/deck-tile-parse'
+import { TOUCHDOWN, BOX_MIN, deckMeshOut } from '@/lib/map-decks/deck-mesh'
+import { type Mesh, type Point, type Bounds } from '@/lib/map-decks/deck.types'
+import { translate } from '@/lib/map/rendering/matrix'
 import { HD_FADE } from '@/lib/map-style/road-markings'
-import { liveBuildingShade } from '@/lib/map/building-shade'
-import type { SunFrame } from '@/lib/map/sun-shadow'
+import { liveBuildingShade } from '@/lib/map/lighting/building-shade'
+import type { GroundOcclusion, SunFrame } from '@/lib/map/lighting/sun-shadow'
 import { queryFeatures } from '../map-query'
 import { routeOverlay } from './route-overlay'
 import { BRIDGE_MESH_FILE, gpuBytes, MATERIALS, type BakedMesh, type MeshGeometry } from './mesh-file'
@@ -15,6 +36,25 @@ import { decodeMesh, decodeTilePieces, DecoderLost } from './mesh-decoder'
 import { deckField, type DeckPiece } from './deck-tile'
 import { deckCover } from './cover'
 import { deckFootprints } from '../footprints'
+import { onViewSettled } from '@/lib/map/camera/view-settled'
+import {
+  DECK_TILE_ZOOMS,
+  deckTileOf,
+  coveredBy,
+  childrenDrawn,
+  tileBounds,
+} from '@/lib/map-decks/baked/deck-tile-cover'
+import {
+  type Stand,
+  type Part,
+  DECK_REACH,
+  extentOf,
+  PART_CELL,
+  PART_ROW,
+  NONE,
+  standBounds,
+  distanceOutside,
+} from '@/lib/map-decks/baked/part-index'
 
 const MIN_LINE_PX = 1
 const RAILS_FROM = 17.5
@@ -34,9 +74,8 @@ const TILE_SYNC_MS = 100
 /** Milliseconds before a tile whose pieces failed is read again. */
 const TILE_RETRY_MS = 10_000
 const REBUILD_MS = 300
-
-type Stand = NonNullable<ReturnType<typeof standing>>
-type Part = { data: Pick<BakedMesh, 'origin' | 'ranges' | 'stands' | 'under' | 'tracks'>; buffers: MeshBuffers; shadow: MeshShadow; bytes: number; bounds: Bounds | null }
+/** A route source's tiles land one by one: lay the route over the decks once they settle. */
+const ROUTE_SYNC_MS = 250
 
 export class BakedBridgeLayer {
   readonly id = 'map-decks'
@@ -61,12 +100,22 @@ export class BakedBridgeLayer {
     this.map?.triggerRepaint?.()
   }
 
+  /** Off, the decks only answer where they stand, for labels laid over a mesh that has its own bridges. */
+  private drawn = true
+  setDrawn(drawn: boolean) {
+    if (drawn === this.drawn) return
+    this.drawn = drawn
+    this.map?.triggerRepaint?.()
+  }
+
   private map: any
   private gl!: WebGL2RenderingContext
   private shadows = new MeshShadow()
   private program!: WebGLProgram
   private colors: Float32Array
   private parts = new Map<string, Part>()
+  /** The parts by the grid cells their stands cover, so a point looks only at the ones near it; rebuilt when a part comes, goes or moves. */
+  private partGrid: { cells: Map<number, Array<[string, Part]>>; anywhere: Array<[string, Part]> } | null = null
   private wanted = new Set<string>()
   /** The wanted meshes inside the view itself rather than its margin: the decks cover once these are drawn. */
   private inView = new Set<string>()
@@ -86,9 +135,12 @@ export class BakedBridgeLayer {
   /** Detail tiles in view at a deck zoom whose pieces are not decoded yet. */
   private waitingTiles = new Set<string>()
   private scheduled?: ReturnType<typeof setTimeout>
+  private stopSettled?: () => void
   private tileSync?: ReturnType<typeof setTimeout>
   private rebuildTimer?: ReturnType<typeof setTimeout>
+  private routeSyncTimer?: ReturnType<typeof setTimeout>
   private sun: SunFrame | null = null
+  private occlusion: GroundOcclusion | null = null
   private bytes = 0
   private bounds = new Map<string, Bounds>()
   private displayed = ''
@@ -135,11 +187,9 @@ export class BakedBridgeLayer {
   }
   get shadowVersion() { return this.version }
   receiveSun(frame: SunFrame) { this.sun = frame }
-  drawShadow(gl: WebGL2RenderingContext, frame: { matrix: ArrayLike<number>; shear: [number, number] }) {
-    if (this.covered) for (const [id, part] of this.parts) if (this.wanted.has(id)) part.shadow.drawShadow(gl, frame, this.exaggeration())
-  }
+  receiveOcclusion(occlusion: GroundOcclusion) { this.occlusion = occlusion }
   drawSunDepth(gl: WebGL2RenderingContext, frame: SunFrame) {
-    if (this.covered) for (const [id, part] of this.parts) if (this.wanted.has(id)) part.shadow.drawSunDepth(gl, frame, this.exaggeration())
+    if (this.covered && this.drawn) for (const [id, part] of this.parts) if (this.wanted.has(id)) part.shadow.drawSunDepth(gl, frame, this.exaggeration())
   }
   /**
    * Whether the decks resident are drawn. Pieces from tiles draw as their tile lands, before the view's decks cover and the
@@ -165,7 +215,7 @@ export class BakedBridgeLayer {
     // The ids as of the last styledata: listing them serialises the whole style, too slow for every tile.
     if (event?.sourceId && this.routeSources.includes(event.sourceId)) {
       this.routeDirty = true
-      this.syncRoute()
+      this.routeSyncTimer ??= setTimeout(() => { this.routeSyncTimer = undefined; this.syncRoute() }, ROUTE_SYNC_MS)
       return
     }
     if (event?.sourceId && event.sourceId !== this.sources.profiles?.source) return
@@ -232,7 +282,7 @@ export class BakedBridgeLayer {
     map.on('sourcedata', this.changed)
     map.on('sourcedataloading', this.loading)
     map.on('sourcedataabort', this.aborted)
-    map.on('moveend', this.changed)
+    this.stopSettled = onViewSettled(map, this.changed)
     map.on('move', this.moving)
     map.on('terrain', this.changed)
     map.on('styledata', this.routesChanged)
@@ -246,7 +296,7 @@ export class BakedBridgeLayer {
     map.off('sourcedata', this.changed)
     map.off('sourcedataloading', this.loading)
     map.off('sourcedataabort', this.aborted)
-    map.off('moveend', this.changed)
+    this.stopSettled?.()
     map.off('move', this.moving)
     map.off('terrain', this.changed)
     map.off('styledata', this.routesChanged)
@@ -255,6 +305,8 @@ export class BakedBridgeLayer {
     this.tileSync = undefined
     clearTimeout(this.rebuildTimer)
     this.rebuildTimer = undefined
+    clearTimeout(this.routeSyncTimer)
+    this.routeSyncTimer = undefined
     for (const request of this.requests.values()) request.abort()
     this.requests.clear()
     for (const index of this.indexes.values()) if (index instanceof AbortController) index.abort()
@@ -293,6 +345,7 @@ export class BakedBridgeLayer {
     part.shadow.delete(this.gl)
     this.bytes -= part.bytes
     this.parts.delete(id)
+    this.partGrid = null
   }
   private sync() {
     if (!this.map || !this.sources.profiles) return
@@ -310,7 +363,9 @@ export class BakedBridgeLayer {
       near.set(file, Math.min(near.get(file) ?? Infinity, distanceOutside(bounds, center)))
       if (meets(bounds, core)) inside.add(file)
     }
-    const features = this.preview ? [] : queryFeatures(this.map, source, layer).filter(f => {
+    // The preview's own decks stand in for the served ones they overlap.
+    const replaced = (this.preview ?? []).filter(p => meets(p.bounds, view)).map(p => p.bounds)
+    const features = queryFeatures(this.map, source, layer).filter(f => {
       const key = `${f.properties?.id}|${f.properties?.mesh ?? f.properties?.line}`
       let bounds = this.bounds.get(key)
       if (!bounds) {
@@ -320,7 +375,7 @@ export class BakedBridgeLayer {
         if (this.bounds.size >= 2000) this.bounds.clear()
         this.bounds.set(key, bounds)
       }
-      if (!meets(bounds, view)) return false
+      if (!meets(bounds, view) || replaced.some(r => meets(bounds, r))) return false
       place(f.properties?.mesh, bounds)
       return true
     })
@@ -337,7 +392,7 @@ export class BakedBridgeLayer {
       place(file, bounds)
     }
     this.missing = [...decks.values()].some(d => !BRIDGE_MESH_FILE.test(d.file))
-    this.settled = !!this.preview || (!!this.map.getSource(source) && !!this.map.isSourceLoaded?.(source))
+    this.settled = !!this.map.getSource(source) && !!this.map.isSourceLoaded?.(source)
     this.lastView = { view, core, center }
     if (this.expectsTiles() && this.tileMode !== false) this.wantTiles(view, core)
     else {
@@ -561,6 +616,7 @@ export class BakedBridgeLayer {
       if (part) {
         Object.assign(part.data, geometry)
         part.bounds = standBounds(geometry.stands)
+        this.partGrid = null
       }
       for (const entry of [this.pending.get(id), this.decoded.get(id)]) if (entry) Object.assign(entry.data, geometry)
       changed ||= this.wanted.has(id)
@@ -825,11 +881,32 @@ export class BakedBridgeLayer {
     this.travelled = metres
     if (this.route) this.map?.triggerRepaint()
   }
+  /** The parts whose stands may hold a point. */
+  private partsNear([x, y]: Point): Array<[string, Part]> {
+    if (!this.partGrid) {
+      const cells = new Map<number, Array<[string, Part]>>()
+      const anywhere: Array<[string, Part]> = []
+      for (const entry of this.parts) {
+        const b = entry[1].bounds
+        if (!b) { anywhere.push(entry); continue }
+        for (let cx = Math.floor(b.minX / PART_CELL); cx <= Math.floor(b.maxX / PART_CELL); cx++)
+          for (let cy = Math.floor(b.minY / PART_CELL); cy <= Math.floor(b.maxY / PART_CELL); cy++) {
+            const key = cx * PART_ROW + cy
+            const list = cells.get(key)
+            if (list) list.push(entry)
+            else cells.set(key, [entry])
+          }
+      }
+      this.partGrid = { cells, anywhere }
+    }
+    const near = this.partGrid.cells.get(Math.floor(x / PART_CELL) * PART_ROW + Math.floor(y / PART_CELL)) ?? NONE
+    return this.partGrid.anywhere.length ? [...near, ...this.partGrid.anywhere] : near
+  }
   surfaceAt(lng: number, lat: number): number | null {
     if (!this.covered) return null
     const point = mercator([lng, lat])
     let best: Stand | null = null
-    for (const [id, part] of this.parts) {
+    for (const [id, part] of this.partsNear(point)) {
       if (!this.wanted.has(id) || (part.bounds && !holds(part.bounds, point))) continue
       const hit = standing(part.data.stands, point)
       if (hit && (!best || hit.z > best.z)) best = hit
@@ -850,7 +927,7 @@ export class BakedBridgeLayer {
     if (!this.covered) return null
     const point = mercator([lng, lat])
     let best: Stand | null = null
-    for (const [id, part] of this.parts) {
+    for (const [id, part] of this.partsNear(point)) {
       if (!this.wanted.has(id) || (part.bounds && !holds(part.bounds, point))) continue
       const hit = standing(part.data.stands, point, along)
       if (!hit) continue
@@ -864,7 +941,7 @@ export class BakedBridgeLayer {
     return hit.z + (this.exaggeration() - 1) * hit.lift
   }
   render(gl: WebGL2RenderingContext, args: any) {
-    if (!programReady(gl, this.program) || !this.shadows.ready(gl)) { this.map.triggerRepaint(); return }
+    if (!programReady(gl, this.program, 'bridge') || !this.shadows.ready(gl)) { this.map.triggerRepaint(); return }
     if (this.pending.size) {
       const started = performance.now()
       for (const [id, { data, bytes }] of this.pending) {
@@ -874,8 +951,9 @@ export class BakedBridgeLayer {
         this.pending.delete(id)
         const buffers = uploadMesh(gl, data)
         const shadow = new MeshShadow()
-        shadow.set(gl, buffers.position, data.ranges.paintFrom, data.ground, data.origin, 1, buffers.indices, buffers.lift)
-        this.parts.set(id, { data: { origin: data.origin, ranges: data.ranges, stands: data.stands, under: data.under, tracks: data.tracks }, buffers, shadow, bytes, bounds: standBounds(data.stands) })
+        shadow.set(gl, buffers.position, data.ranges.paintFrom, data.origin, buffers.indices, buffers.lift)
+        this.parts.set(id, { data: { origin: data.origin, ranges: data.ranges, stands: data.stands, under: data.under, tracks: data.tracks }, buffers, shadow, bytes, bounds: standBounds(data.stands), extent: extentOf(data.position, data.origin) })
+        this.partGrid = null
         this.bytes += bytes
       }
       this.updateCover()
@@ -884,55 +962,79 @@ export class BakedBridgeLayer {
     if (this.routePending) {
       const { mesh, origin } = this.routePending
       this.routePending = null
-      this.route = { data: { origin, ranges: { paintFrom: 0, railsFrom: 0, routesFrom: 0 }, stands: [], under: [], tracks: [] }, buffers: uploadMesh(gl, mesh), shadow: new MeshShadow(), bytes: 0, bounds: null }
+      this.route = { data: { origin, ranges: { paintFrom: 0, railsFrom: 0, routesFrom: 0 }, stands: [], under: [], tracks: [] }, buffers: uploadMesh(gl, mesh), shadow: new MeshShadow(), bytes: 0, bounds: null, extent: null }
     }
-    if (!this.drawing) return
+    if (!this.drawing || !this.drawn) return
     // A coarser tile's piece has no paint: drawn first, so a finer one's paint over the same deck lands on top.
     if (!this.drawOrder || this.drawOrder.parts !== this.parts.size || this.drawOrder.wanted !== this.wanted) {
       const ids = [...this.parts.keys()].filter(id => this.wanted.has(id))
       if (this.tileMode) ids.sort((a, b) => parseInt(a) - parseInt(b))
       this.drawOrder = { parts: this.parts.size, wanted: this.wanted, ids }
     }
-    for (const id of this.drawOrder.ids) {
-      const part = this.parts.get(id)
-      if (part) this.drawPart(gl, args, part)
-    }
-    if (this.route && this.covered) this.drawPart(gl, args, this.route, this.travelled)
-    this.sun = null
-  }
-  private drawPart(gl: WebGL2RenderingContext, args: any, part: Part, travelled = -1) {
     const projection = args?.defaultProjectionData?.mainMatrix ?? args?.modelViewProjectionMatrix ?? args
-    const matrix = translate(projection, [part.data.origin[0], part.data.origin[1], 0])
-    const light = this.map.style?.light?.getCartesianPosition?.() ?? [0.4, -0.6, 0.7]
     const [from, to] = HD_FADE
     const hd = this.sources.hd?.() === false ? 0 : Math.max(0, Math.min(1, (this.map.getZoom() - from) / (to - from)))
-    const eye = eyeOf(projection)
-    const relative: [number, number, number] | null = eye && [eye[0] - part.data.origin[0], eye[1] - part.data.origin[1], eye[2]]
-    const exaggeration = this.map.getTerrain?.()?.exaggeration ?? 1
-    // The sun's map is this frame's only: a frame the buildings skip leaves none.
-    const sun = this.sun
-
+    const terrain = this.map.getTerrain?.()
+    const exaggeration = terrain?.exaggeration ?? 1
     const shade = liveBuildingShade()
-    const mesh = bindMesh(gl, this.program, part.buffers, matrix, light, { hd, palette: this.colors, travelled, elevationScale: exaggeration, eye: relative, perMetre: (part.buffers.lift ? 1 : exaggeration) / metresPerUnit(part.data.origin[1]), minLinePx: MIN_LINE_PX, pixelRatio: this.map.getPixelRatio?.() ?? 1,
-      sun: { frame: sun, origin: part.data.origin, alpha: shade ? shade.shadowAlpha * shade.groundOpacity() : 0, ground: shade?.groundShadow() ?? null, gradeBias: TOUCHDOWN.bias },
+    const light = styleLight(this.map)
+    useMeshProgram(gl, this.program, light.position, {
+      relief: { intensity: light.intensity, strength: terrain?.shading ?? 0 },
+      hd, tiles: this.map.transform?.worldSize ? { frame: tileZoomFrame(this.map.transform), from } : undefined, palette: this.colors, elevationScale: exaggeration, minLinePx: MIN_LINE_PX, pixelRatio: this.map.getPixelRatio?.() ?? 1,
+      // The sun's map is this frame's only: a frame the buildings skip leaves none.
+      sun: { frame: this.sun, alpha: shade ? shade.shadowAlpha * shade.groundOpacity() : 0, color: shade?.shadowColor },
+      occlusion: { map: this.occlusion, gradeBias: TOUCHDOWN.bias },
+    })
+    gl.enable(gl.DEPTH_TEST)
+    gl.depthFunc(gl.LEQUAL)
+    gl.disable(gl.CULL_FACE)
+    const view = { projection, eye: eyeOf(projection), hd, exaggeration, rails: this.map.getZoom() >= RAILS_FROM }
+    const sight = this.sight()
+    for (const id of this.drawOrder.ids) {
+      const part = this.parts.get(id)
+      if (part && (!part.extent || !sight || meets(part.extent, sight))) this.drawPart(gl, view, part)
+    }
+    if (this.route && this.covered) this.drawPart(gl, view, this.route, this.travelled)
+    gl.bindVertexArray(null)
+    this.sun = null
+    this.occlusion = null
+  }
+  /** The ground in view, mercator, with room for what stands on it; null where the map cannot say. */
+  private sight(): Bounds | null {
+    const bounds = this.map.getBounds?.()
+    if (!bounds) return null
+    const [sw, ne] = [mercator([bounds.getWest(), bounds.getSouth()]), mercator([bounds.getEast(), bounds.getNorth()])]
+    // A deck high over ground out of sight leans into view as the map tilts.
+    const pad = (DECK_REACH * Math.tan((Math.min(this.map.getPitch?.() ?? 0, 85) * Math.PI) / 180)) / metresPerUnit(sw[1])
+    return { minX: Math.min(sw[0], ne[0]) - pad, minY: Math.min(sw[1], ne[1]) - pad, maxX: Math.max(sw[0], ne[0]) + pad, maxY: Math.max(sw[1], ne[1]) + pad }
+  }
+  private drawPart(gl: WebGL2RenderingContext, view: { projection: ArrayLike<number>; eye: [number, number, number] | null; hd: number; exaggeration: number; rails: boolean }, part: Part, travelled = -1) {
+    const { origin } = part.data
+    const relative: [number, number, number] | null = view.eye && [view.eye[0] - origin[0], view.eye[1] - origin[1], view.eye[2]]
+    const mesh = bindMesh(gl, this.program, part.buffers, translate(view.projection, [origin[0], origin[1], 0]), {
+      origin, travelled, eye: relative, perMetre: (part.buffers.lift ? 1 : view.exaggeration) / metresPerUnit(origin[1]),
     })
     const { paintFrom, railsFrom, routesFrom } = part.data.ranges
+    const end = part.buffers.count
+    // What lies over the asphalt: paint, then rails from the zoom they show at, then routes. Most pieces have none.
+    const paintTo = view.hd > 0 ? railsFrom : paintFrom
+    const overFrom = view.rails ? railsFrom : routesFrom
     const draw = (writeDepth: boolean) => {
       mesh.draw(0, paintFrom)
+      if (paintTo === paintFrom && overFrom === end) return
       // Paint and routes sit a few centimetres over the asphalt; the offset keeps them in front of it at any distance.
       gl.enable(gl.POLYGON_OFFSET_FILL)
       gl.polygonOffset(-2, -2)
       // Paint is a decal: each mark tested against the deck but not the marks laid before it, so the later one shows where two meet.
       gl.depthMask(false)
-      if (hd > 0) mesh.draw(paintFrom, railsFrom)
-      gl.depthMask(writeDepth)
-      if (this.map.getZoom() >= RAILS_FROM) mesh.draw(railsFrom, routesFrom)
-      mesh.draw(routesFrom)
+      if (!writeDepth && paintTo === overFrom) mesh.draw(paintFrom, end)
+      else {
+        mesh.draw(paintFrom, paintTo)
+        gl.depthMask(writeDepth)
+        mesh.draw(overFrom, end)
+      }
       gl.disable(gl.POLYGON_OFFSET_FILL)
     }
-    gl.enable(gl.DEPTH_TEST)
-    gl.depthFunc(gl.LEQUAL)
-    gl.disable(gl.CULL_FACE)
     const ghost = ghostBlend(gl, this.opacity)
     if (!ghost) {
       gl.disable(gl.BLEND)
@@ -945,19 +1047,8 @@ export class BakedBridgeLayer {
     }
     gl.depthMask(!ghost)
     draw(!ghost)
-    mesh.unbind()
   }
 }
-
-/** The bounds of every surface a mesh's decks stand on, or null where one has none and so cannot be skipped. */
-function standBounds(stands: BakedMesh['stands']): Bounds | null {
-  if (!stands.length || stands.some(s => !s.surface.bounds)) return stands.length ? null : { minX: 1, minY: 1, maxX: 0, maxY: 0 }
-  const all = stands.map(s => s.surface.bounds!)
-  return { minX: Math.min(...all.map(b => b.minX)), minY: Math.min(...all.map(b => b.minY)), maxX: Math.max(...all.map(b => b.maxX)), maxY: Math.max(...all.map(b => b.maxY)) }
-}
-
-/** How far a point lies outside bounds, in mercator units: zero inside. */
-const distanceOutside = (b: Bounds, [x, y]: Point) => Math.hypot(Math.max(b.minX - x, 0, x - b.maxX), Math.max(b.minY - y, 0, y - b.maxY))
 
 /** Detail tile urls that ask barrelman for deck pieces. */
 export const DECK_PIECES_ASKED = /[?&]decks=1(&|$)/
@@ -967,39 +1058,3 @@ type Alongside = { key: string; token: number; controller: AbortController; user
 /** Whether the browser answers two requests for one url at once with one download: true but for WebKit. */
 const sharesFetches = () => typeof navigator === 'undefined' || !/AppleWebKit/.test(navigator.userAgent) || /Chrome|Chromium|Edg/.test(navigator.userAgent)
 
-/** The zooms barrelman cuts deck pieces at. */
-export const DECK_TILE_ZOOMS = { min: 14, max: 16 } as const
-
-/** The deck-zoom tile, as `z/x/y`, that a detail tile's pieces come from: itself, or its ancestor past the deck zooms. */
-function deckTileOf({ z, x, y }: { z: number; x: number; y: number }): string {
-  const up = Math.max(0, z - DECK_TILE_ZOOMS.max)
-  return `${z - up}/${x >> up}/${y >> up}`
-}
-
-/** Whether a `z/x/y` tile's whole area is drawn by tiles `held` says are ready: itself, an ancestor, or all its descendants. */
-function coveredBy(key: string, held: (key: string) => boolean): boolean {
-  if (held(key)) return true
-  let [z, x, y] = key.split('/').map(Number)
-  while (z > DECK_TILE_ZOOMS.min) {
-    ;[z, x, y] = [z - 1, x >> 1, y >> 1]
-    if (held(`${z}/${x}/${y}`)) return true
-  }
-  return childrenDrawn(key, held)
-}
-
-/** Whether all of a `z/x/y` tile's area is covered by descendants that `held` says are ready to draw. */
-function childrenDrawn(key: string, held: (key: string) => boolean): boolean {
-  const [z, x, y] = key.split('/').map(Number)
-  if (z >= DECK_TILE_ZOOMS.max) return false
-  return [0, 1].every(i => [0, 1].every(j => {
-    const child = `${z + 1}/${2 * x + i}/${2 * y + j}`
-    return held(child) || childrenDrawn(child, held)
-  }))
-}
-
-/** A tile's bounds in mercator units, from `z/x/y`. */
-function tileBounds(key: string): Bounds {
-  const [z, x, y] = key.split('/').map(Number)
-  const n = 2 ** z
-  return { minX: x / n, minY: y / n, maxX: (x + 1) / n, maxY: (y + 1) / n }
-}

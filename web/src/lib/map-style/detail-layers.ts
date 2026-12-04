@@ -15,18 +15,13 @@
  * Their colours are declared here for the same reason — the token files are
  * generated too.
  */
-import type { FlavorId } from './build'
+import type { FlavorId } from './tokens'
 import { SDF_BUFFER } from './sdf.mjs'
+import { POINT_SOURCE_MAXZOOM } from '@/lib/map/style/point-source'
 
 /**
- * One source for every detail overlay a client reads at z≤16.
- *
- * These used to be five separate vector sources, which meant five tile
- * requests for every tile of ground — and a map view is thirty to sixty tiles
- * *per source*. Barrelman serves them as a single bundle (`/tiles/detail`),
- * each still arriving as its own layer under its own name, so only the
- * `source` changed here. Measured against the deployment, a six-tile viewport
- * over Manhattan went from 18 requests to 6, and from 2.04 s to 1.14 s warm.
+ * One source for every detail overlay a client reads at z≤16: Barrelman serves
+ * them as a single bundle (`/tiles/detail`), each under its own layer name.
  */
 export const DETAIL_SOURCE = 'detail'
 
@@ -63,7 +58,7 @@ export const FURNITURE_SOURCE = 'furniture'
  * 3D landmark placements: a point per landmark, carrying its model and the
  * buildings it replaces. Its own source rather than a bundle member, because
  * it is not Martin — Barrelman builds these tiles itself — and because it may
- * one day be served from somewhere else entirely. See `map-objects/landmarks.ts`.
+ * one day be served from somewhere else entirely. See `map-objects/landmarks/landmarks.ts`.
  */
 export const LANDMARK_SOURCE = 'landmarks'
 /** Barrelman's path under /tiles, and the tile's layer name. */
@@ -98,6 +93,9 @@ export const GOLF_PIN_SOURCE = 'golf-pins'
 export const BRIDGE_DECK_TILES = 'bridge_decks'
 /** The cut down to each tunnel portal, solved by barrelman; read by the tunnel layer, not styled. */
 export const TUNNEL_CUT_TILES = 'tunnel_cuts'
+/** Campus names; see `campus-labels.ts`. */
+export const CAMPUS_TILES = 'campus_labels'
+export const CAMPUS_AREA_TILES = 'campus_areas'
 
 export const PARKING_LAYER = 'Parking'
 export const PARKING_CASING_LAYER = 'Parking outline'
@@ -140,11 +138,10 @@ export const OBJECT_FLAT_LAYERS = [TREE_LAYER, TREE_ROW_LAYER, FURNITURE_LAYER]
  * Hiding the circles has to be done with paint rather than `visibility`: a
  * layer set to `none` stops being a consumer of its source, MapLibre stops
  * loading the tiles, and the object layer — which reads its instances out of
- * those same tiles — is left with nothing to draw. The building shade layer
- * mutes the extrusion the same way and for the same reason.
+ * those same tiles — is left with nothing to draw.
  */
 export const TREE_OPACITY = [
-  'interpolate', ['linear'], ['zoom'], 16, 0.55, 17.5, 0.85,
+  'interpolate', ['linear'], ['zoom'], 14.5, 0, 15.2, 0.55, 16, 0.55, 17.5, 0.85,
 ] as any
 
 /**
@@ -153,7 +150,7 @@ export const TREE_OPACITY = [
  * Not the pedestrian surface's colour: a car park is not somewhere you walk,
  * and reading as one would be worse than reading as nothing.
  */
-const DETAIL_COLORS: Record<FlavorId, Record<string, string>> = {
+export const DETAIL_COLORS: Record<FlavorId, Record<string, string>> = {
   light: {
     parking: 'hsl(228, 12%, 89%)',
     parkingCasing: 'hsl(228, 11%, 80%)',
@@ -228,6 +225,9 @@ const SURFACE_ONLY = [
   true,
 ] as any
 
+/** The source-layers whose `id` property, an OSM ref, MapLibre takes as the feature id, so a landmark can mark what it replaces by ref. */
+export const PROMOTED_REFS = { [BUILDING_3D_TILES]: 'id', [COASTER_TRACK_TILES]: 'id', [CAMPUS_TILES]: 'poi_id' }
+
 export function detailSources(tileUrl: (source: string) => string) {
   return {
     /**
@@ -251,9 +251,11 @@ export function detailSources(tileUrl: (source: string) => string) {
       tiles: [tileUrl(DETAIL_TILES)],
       minzoom: 9,
       maxzoom: 16,
+      promoteId: PROMOTED_REFS,
     },
     [GOLF_PIN_SOURCE]: {
       type: 'geojson' as const,
+      maxzoom: POINT_SOURCE_MAXZOOM,
       data: { type: 'FeatureCollection' as const, features: [] },
     },
     [FURNITURE_SOURCE]: {
@@ -515,11 +517,6 @@ const FOREST_FLOOR: Record<FlavorId, string> = {
 /** Fades from the wood's own colour to soil as the forest fills in at z15. */
 export function forestFloorColor(wood: unknown, flavor: FlavorId): any {
   return ['interpolate', ['linear'], ['zoom'], 14.5, wood, 15.5, FOREST_FLOOR[flavor]]
-}
-
-/** The colour `forestFloorColor` was built from, or the value unchanged. */
-export function woodColorOf(paint: unknown): any {
-  return Array.isArray(paint) && paint[0] === 'interpolate' ? paint[4] : paint
 }
 
 /** Solar arrays and flower beds as flat ground, under the objects planted on them (see `map-objects/areas.ts`). */

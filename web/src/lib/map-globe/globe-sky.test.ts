@@ -2,13 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CustomRenderMethodInput, Map } from 'maplibre-gl'
 import { GlobeSky } from './globe-sky'
 import { moonPosition } from './moon'
+import { globeSunDirection } from '@/lib/map-daynight/daynight'
 
 function context() {
   const calls = {
     createProgram: vi.fn(() => ({})), createShader: vi.fn(() => ({})),
     shaderSource: vi.fn(), compileShader: vi.fn(), getShaderParameter: vi.fn(() => true),
     deleteShader: vi.fn(), attachShader: vi.fn(), linkProgram: vi.fn(),
-    getProgramParameter: vi.fn(() => true), deleteProgram: vi.fn(),
+    getProgramParameter: vi.fn((_program: unknown, _status: number) => true), deleteProgram: vi.fn(), getExtension: vi.fn((): unknown => null),
     createVertexArray: vi.fn(() => ({})), deleteVertexArray: vi.fn(),
     getUniformLocation: vi.fn((_program, name) => name),
     useProgram: vi.fn(), bindVertexArray: vi.fn(), disable: vi.fn(), enable: vi.fn(),
@@ -46,6 +47,7 @@ describe('GlobeSky', () => {
     sky.render(gl, input(1))
     expect(calls.drawArrays).not.toHaveBeenCalled()
     expect(calls.useProgram).not.toHaveBeenCalled()
+    expect(calls.createProgram).not.toHaveBeenCalled()
     expect(fetch).not.toHaveBeenCalled()
     sky.onRemove(map(), gl)
   })
@@ -94,18 +96,20 @@ describe('GlobeSky', () => {
     const { gl, calls } = context()
     const sky = new GlobeSky()
     sky.onAdd(map(), gl)
+    sky.render(gl, input(1))
     expect(calls.deleteShader).toHaveBeenCalledTimes(2)
     sky.onRemove(map(), gl)
     expect(calls.deleteProgram).toHaveBeenCalledOnce()
     expect(calls.deleteVertexArray).toHaveBeenCalledOnce()
     sky.render(gl, input(1))
-    expect(calls.drawArrays).not.toHaveBeenCalled()
+    expect(calls.drawArrays).toHaveBeenCalledOnce()
     sky.onAdd(map(), gl)
+    sky.render(gl, input(1))
     expect(calls.createProgram).toHaveBeenCalledTimes(2)
     sky.onRemove(map(), gl)
   })
 
-  it('keeps cloud, ocean, and city-light imagery off the standard map', () => {
+  it('keeps cloud and ocean imagery off the standard map but lights its cities', () => {
     const { gl, calls } = context()
     const host = {
       getZoom: () => 2, getPixelRatio: () => 1,
@@ -123,15 +127,16 @@ describe('GlobeSky', () => {
     satellite = false
     sky.render(gl, input(1))
     expect(calls.uniform1f).toHaveBeenCalledWith('u_cloud_blend', 0)
-    expect(calls.uniform1f).toHaveBeenCalledWith('u_lights_blend', 0)
     expect(calls.uniform1f).toHaveBeenCalledWith('u_ocean_blend', 0)
     expect(calls.uniform1f).toHaveBeenCalledWith('u_moon_visible', 0)
+    expect(calls.uniform1f).toHaveBeenCalledWith('u_night_brightness', 0.16)
     expect(fetch).not.toHaveBeenCalled()
     sky.onRemove(host, gl)
     sky.onAdd(host, gl)
     sky.render(gl, input(1))
     const urls = vi.mocked(fetch).mock.calls.map(([url]) => String(url))
-    expect(urls.some(url => /clouds|night-lights|ocean-mask/.test(url))).toBe(false)
+    expect(urls.some(url => /clouds|ocean-mask/.test(url))).toBe(false)
+    expect(urls.some(url => /night-lights/.test(url))).toBe(true)
     sky.onRemove(host, gl)
   })
 
@@ -176,11 +181,35 @@ describe('GlobeSky', () => {
     expect(host.triggerRepaint).toHaveBeenCalledTimes(2)
   })
 
-  it('cleans up both shaders and the program if the fragment shader fails', () => {
+  it('skips drawing until its program has finished compiling', () => {
     const { gl, calls } = context()
-    calls.getShaderParameter.mockReturnValueOnce(true).mockReturnValueOnce(false)
-    expect(() => new GlobeSky().onAdd(map(), gl)).toThrow('compile error')
-    expect(calls.deleteShader).toHaveBeenCalledTimes(2)
-    expect(calls.deleteProgram).toHaveBeenCalledOnce()
+    let complete = false
+    calls.getExtension.mockReturnValue({ COMPLETION_STATUS_KHR: 1 })
+    calls.getProgramParameter.mockImplementation((_program, status) => status !== 1 || complete)
+    const host = { ...map(), triggerRepaint: vi.fn() } as unknown as Map
+    const sky = new GlobeSky()
+    sky.onAdd(host, gl)
+    sky.render(gl, input(1))
+    expect(calls.drawArrays).not.toHaveBeenCalled()
+    expect(host.triggerRepaint).toHaveBeenCalled()
+    complete = true
+    sky.render(gl, input(1))
+    expect(calls.drawArrays).toHaveBeenCalledOnce()
+    sky.onRemove(host, gl)
+  })
+
+  it('places the sun and moon for the time it is given rather than the clock', () => {
+    const { gl, calls } = context()
+    const host = { ...map(), triggerRepaint: vi.fn() } as unknown as Map
+    vi.stubGlobal('DOMMatrix', {
+      fromFloat32Array: () => ({ inverse: () => ({ toFloat32Array: () => new Float32Array(16) }) }),
+    })
+    const chosen = new Date('2026-06-21T03:00:00Z')
+    const sky = new GlobeSky(() => true, () => false, () => chosen)
+    sky.onAdd(host, gl)
+    sky.render(gl, input(1))
+    expect(calls.uniform3fv).toHaveBeenCalledWith('u_sun', globeSunDirection(chosen))
+    expect(calls.uniform3fv).toHaveBeenCalledWith('u_moon', moonPosition(chosen))
+    sky.onRemove(host, gl)
   })
 })

@@ -11,7 +11,7 @@ import { Switch } from '@/components/ui/switch'
 import ItemIcon from '@/components/ui/item-icon/ItemIcon.vue'
 import { ChevronRightIcon } from 'lucide-vue-next'
 import type { SelectorNode } from '@/components/map/layers/layer-selector.types'
-import type { ThemeColor } from '@/lib/utils'
+import type { ThemeColor } from '@/lib/color/theme-color'
 import { useI18n } from 'vue-i18n'
 import LayerAppearancePicker from './LayerAppearancePicker.vue'
 
@@ -142,7 +142,6 @@ function onRowClick() {
           {{ filter.name }}
         </button>
       </div>
-      <slot name="options" />
     </div>
 
     <div

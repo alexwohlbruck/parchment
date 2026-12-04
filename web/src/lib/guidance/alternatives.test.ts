@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { buildNavRoute } from './nav-route'
 import { chooseOffer, overlapShare, shouldCheck, type Candidate, type RouteMetrics } from './alternatives'
-import { polyline } from './test-routes'
+import { polyline } from '@/test/fixtures/guidance/nav-routes'
 
 const metrics = (over: Partial<RouteMetrics>): RouteMetrics => ({
   duration: 1000, distance: 5000, turns: 5, protectedShare: 0.1, majorRoadShare: 0.5, crossings: 40, via: null, ...over,

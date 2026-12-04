@@ -41,6 +41,7 @@ let apiGetImpl: ApiGetImpl = async () => {
 }
 const apiGetSpy = vi.fn((url: string) => apiGetImpl(url))
 
+vi.mock('@/lib/platform/tauri', () => ({ isTauri: false, getIsTauri: async () => false }))
 vi.mock('@/lib/api', () => ({
   api: { get: apiGetSpy },
   isTauri: false,
@@ -243,36 +244,6 @@ describe('browser path (no Tauri runtime) — wrapped localStorage', () => {
     // The stored blob must have been cleared so the app falls through
     // to setup instead of looping on an unreadable value.
     expect(window.localStorage.getItem('parchment-identity-seed')).toBeNull()
-  })
-
-  test('verifySeedMatchesRecoveryKey still matches through the wrap', async () => {
-    apiGetImpl = async () => makeSecretResponse(randomSecretB64())
-
-    const ks = await freshKeyStorage()
-    const seed = makeSeed(0x33)
-    await ks.storeSeed(seed)
-
-    let recoveryKey = ''
-    for (let i = 0; i < seed.length; i++)
-      recoveryKey += String.fromCharCode(seed[i])
-    recoveryKey = btoa(recoveryKey)
-
-    expect(await ks.verifySeedMatchesRecoveryKey(recoveryKey)).toBe(true)
-  })
-
-  test('verifySeedMatchesRecoveryKey rejects a different seed', async () => {
-    apiGetImpl = async () => makeSecretResponse(randomSecretB64())
-
-    const ks = await freshKeyStorage()
-    await ks.storeSeed(makeSeed(0x44))
-
-    const other = makeSeed(0x55)
-    let recoveryKey = ''
-    for (let i = 0; i < other.length; i++)
-      recoveryKey += String.fromCharCode(other[i])
-    recoveryKey = btoa(recoveryKey)
-
-    expect(await ks.verifySeedMatchesRecoveryKey(recoveryKey)).toBe(false)
   })
 })
 

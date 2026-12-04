@@ -11,7 +11,7 @@
  *   2. `extractPrfOutputFromRegistration()` / `extractPrfOutputFromAssertion()`
  *      — pull the raw 32-byte PRF output from a simplewebauthn ceremony
  *      response. Returns null if the extension didn't fire (caller then
- *      knows to prompt a second ceremony or fall back to recovery key).
+ *      knows to prompt a second ceremony or fall back to recovery words).
  *
  * Note: `@simplewebauthn/browser` exposes `clientExtensionResults` on the
  * `RegistrationResponseJSON` / `AuthenticationResponseJSON` as
@@ -101,7 +101,7 @@ interface PrfExtensionResult {
   results?: PrfResults
 }
 
-type ResponseWithExtensions = {
+export type PrfExtensionResponse = {
   clientExtensionResults?: {
     prf?: PrfExtensionResult
   }
@@ -141,22 +141,11 @@ function coercePrfFirstToBytes(
  * it as bytes. Otherwise null — caller should do a follow-up assertion.
  */
 export function extractPrfOutputFromRegistration(
-  response: ResponseWithExtensions,
+  response: PrfExtensionResponse,
 ): Uint8Array | null {
   return coercePrfFirstToBytes(
     response.clientExtensionResults?.prf?.results?.first,
   )
-}
-
-/**
- * Check whether the newly-registered credential at least advertises PRF
- * support (`prf.enabled === true`). If false, the authenticator doesn't
- * support PRF at all — we must not build a slot for it.
- */
-export function registrationHasPrfEnabled(
-  response: ResponseWithExtensions,
-): boolean {
-  return response.clientExtensionResults?.prf?.enabled === true
 }
 
 /**
@@ -164,9 +153,23 @@ export function registrationHasPrfEnabled(
  * but without the `enabled` flag.
  */
 export function extractPrfOutputFromAssertion(
-  response: ResponseWithExtensions,
+  response: PrfExtensionResponse,
 ): Uint8Array | null {
   return coercePrfFirstToBytes(
     response.clientExtensionResults?.prf?.results?.first,
   )
+}
+
+/**
+ * The response as the server should see it: the PRF output unwraps the
+ * seed, so it never leaves the device. `prf.enabled` stays.
+ */
+export function withoutPrfOutput<T extends object>(response: T): T {
+  const extensions = (response as PrfExtensionResponse).clientExtensionResults
+  if (!extensions?.prf?.results) return response
+  const { results: _results, ...prf } = extensions.prf
+  return {
+    ...response,
+    clientExtensionResults: { ...extensions, prf },
+  }
 }

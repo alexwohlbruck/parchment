@@ -18,7 +18,7 @@ import {
   verifyWrappedKmSlot,
   CURRENT_WRAP_ALGO,
 } from './passkey-prf'
-import { deriveSigningKeyPair } from './federation-crypto'
+import { deriveSigningKeyPair } from './key-derivation'
 
 function bytesOf(byte: number, len = 32): Uint8Array {
   const out = new Uint8Array(len)

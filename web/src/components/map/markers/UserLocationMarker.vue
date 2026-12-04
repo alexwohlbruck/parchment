@@ -122,7 +122,7 @@ const ink = computed(() => inkOn(props.color))
   height: 40px;
   border-radius: 50%;
   background: hsl(var(--primary) / 0.2);
-  animation: pulse 2.5s ease-out infinite;
+  animation: pulse 2.5s ease-out 3 both;
   z-index: 1;
 }
 

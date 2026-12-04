@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fadedPaint, scaleOpacity } from './surface-fade'
+import { BASEMENT_SURFACE_OPACITY, fadeAt, fadedPaint, scaleOpacity, surfaceOpacityFor } from './surface-fade'
 
 describe('scaleOpacity', () => {
   it('scales a constant, and an unset one from full', () => {
@@ -26,5 +26,20 @@ describe('fadedPaint', () => {
 
   it('leaves a layer with no opacity alone', () => {
     expect(fadedPaint('background', () => 1, 0.3)).toEqual({})
+  })
+})
+
+describe('basement fade', () => {
+  it('keeps the surface solid with the buildings and faint once they are gone', () => {
+    expect(surfaceOpacityFor(1)).toBe(1)
+    expect(surfaceOpacityFor(0)).toBeCloseTo(BASEMENT_SURFACE_OPACITY)
+    expect(surfaceOpacityFor(0.5)).toBeCloseTo(0.61)
+  })
+
+  it('eases out over 300 ms and then holds the target', () => {
+    expect(fadeAt(1, 0, 0)).toEqual({ opacity: 1, done: false })
+    expect(fadeAt(1, 0, 150).opacity).toBeCloseTo(0.25)
+    expect(fadeAt(1, 0, 300)).toEqual({ opacity: 0, done: true })
+    expect(fadeAt(0, 1, 900)).toEqual({ opacity: 1, done: true })
   })
 })

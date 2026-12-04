@@ -9,7 +9,7 @@ import {
   sealSeedForTransfer,
   openTransferredSeed,
 } from './device-transfer'
-import { deriveSigningKeyPair } from './federation-crypto'
+import { deriveSigningKeyPair } from './key-derivation'
 
 function bytesOf(byte: number): Uint8Array {
   const s = new Uint8Array(32)

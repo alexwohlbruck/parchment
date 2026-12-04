@@ -11,27 +11,14 @@
  */
 
 import { api } from '@/lib/api'
-import type { DefaultStateType, DefaultUserStateRow } from '@/types/map.types'
+import type {
+  DefaultStatePatch,
+  DefaultStateType,
+  DefaultUserStateRow,
+} from '@/types/map.types'
 import type { Layer, LayerGroup } from '@/types/map.types'
 
-
-export interface DefaultStatePatch {
-  hidden?: boolean | null
-  visible?: boolean | null
-  order?: number | null
-  enabled?: boolean | null
-  showInLayerSelector?: boolean | null
-  groupId?: string | null
-  parentGroupId?: string | null
-  /** Sent as a flag; the server stamps `archivedAt`. */
-  archived?: boolean
-}
-
 export function useLayerCrudService() {
-  // ============================================================================
-  // USER-OWNED LAYER CRUD
-  // ============================================================================
-
   async function getLayers() {
     const { data } = await api.get<Layer[]>('/library/layers')
     return data
@@ -52,10 +39,6 @@ export function useLayerCrudService() {
   async function deleteLayer(id: string) {
     await api.delete(`/library/layers/${id}`)
   }
-
-  // ============================================================================
-  // USER-OWNED LAYER GROUP CRUD
-  // ============================================================================
 
   async function getLayerGroups() {
     const { data } = await api.get<LayerGroup[]>('/library/layers/groups')
@@ -83,10 +66,6 @@ export function useLayerCrudService() {
   async function deleteLayerGroup(id: string) {
     await api.delete(`/library/layers/groups/${id}`)
   }
-
-  // ============================================================================
-  // REORDERING
-  // ============================================================================
 
   async function reorderLayers(
     items: { id: string; order: number; groupId?: string | null }[],
@@ -124,10 +103,6 @@ export function useLayerCrudService() {
     return data
   }
 
-  // ============================================================================
-  // DEFAULT TEMPLATES + STATE SIDECAR
-  // ============================================================================
-
   async function getDefaultTemplates() {
     const { data } = await api.get<{
       layers: any[]
@@ -155,15 +130,6 @@ export function useLayerCrudService() {
     return data
   }
 
-  async function clearDefaultUserState(
-    templateId: string,
-    type: DefaultStateType,
-  ) {
-    await api.delete('/library/layers/default-state', {
-      data: { templateId, type },
-    } as any)
-  }
-
   return {
     // Layer CRUD
     getLayers,
@@ -186,6 +152,5 @@ export function useLayerCrudService() {
     getDefaultTemplates,
     getDefaultUserState,
     upsertDefaultUserState,
-    clearDefaultUserState,
   }
 }

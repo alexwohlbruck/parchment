@@ -6,6 +6,7 @@ import svgLoader from 'vite-svg-loader'
 import { VitePWA } from 'vite-plugin-pwa'
 import { readFileSync } from 'fs'
 import { createRequire } from 'module'
+import { SPLASH_BG, appleSplashLinks } from './scripts/splash-screens.mjs'
 
 const pkg = JSON.parse(readFileSync('./package.json', 'utf-8'))
 
@@ -14,7 +15,7 @@ const host = process.env.TAURI_DEV_HOST
 /**
  * Ship the chunk MapLibre's worker imports, under a content-hashed name.
  *
- * `maplibre.strategy.ts` pulls the worker in with `?url`, which copies the file
+ * `maplibre-strategy.ts` pulls the worker in with `?url`, which copies the file
  * verbatim and hands back its URL. Verbatim means its own
  * `import ... from './maplibre-gl-shared.mjs'` is left exactly as written, and
  * Rollup never sees it, so that sibling is never emitted. The dev server gets
@@ -41,6 +42,8 @@ function maplibreWorkerChunk(): Plugin {
     generateBundle(_options, bundle) {
       const require = createRequire(import.meta.url)
       const source = readFileSync(require.resolve('maplibre-gl/dist/maplibre-gl-shared.mjs'), 'utf-8')
+      // Builds from 6.19 on bundle the worker whole and leave the shared chunk empty: nothing to pin.
+      if (!source.trim()) return
       const hash = createHash('sha256').update(source).digest('hex').slice(0, 10)
       const name = `maplibre-gl-shared-${hash}.mjs`
       this.emitFile({ type: 'asset', fileName: `assets/${name}`, source })
@@ -79,8 +82,17 @@ function previewTitle(): Plugin {
   }
 }
 
+/** iOS ignores the manifest's splash, so link a launch image per screen size. */
+function appleLaunchImages(): Plugin {
+  return {
+    name: 'apple-launch-images',
+    transformIndexHtml: (html) => html.replace('<!-- apple-splash -->', appleSplashLinks()),
+  }
+}
+
 const IDENTITY_KEYS = ['parchment-identity-seed', 'parchment-device-id']
 const IDENTITY_PATH = '/__preview-identity'
+const PREVIEW_SLOTS = 8 // scripts/preview.sh MAX_SLOT; slot n is served on the base web port + n
 
 /**
  * Keep one sign-in across every branch preview.
@@ -98,8 +110,11 @@ function previewIdentity(): Plugin {
 
   const sharePage = `<!doctype html><script>
 const keys = ${keys}
+const basePort = Number(location.port)
+const previewOrigins = Array.from({ length: ${PREVIEW_SLOTS} }, (_, i) =>
+  location.protocol + '//' + location.hostname + ':' + (basePort + i + 1))
 addEventListener('message', (e) => {
-  if (new URL(e.origin).hostname !== location.hostname) return
+  if (!basePort || !previewOrigins.includes(e.origin)) return
   if (e.data?.type === 'push') keys.forEach((k) => localStorage.setItem(k, e.data.identity[k]))
   if (e.data?.type === 'pull') {
     const identity = Object.fromEntries(keys.map((k) => [k, localStorage.getItem(k)]))
@@ -153,6 +168,8 @@ addEventListener('message', (e) => {
 export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
+    // Interprets messages instead of compiling them with `new Function`, which the CSP forbids.
+    __INTLIFY_JIT_COMPILATION__: true,
   },
   plugins: [
     vue(),
@@ -161,11 +178,12 @@ export default defineConfig({
     }),
     maplibreWorkerChunk(),
     previewTitle(),
+    appleLaunchImages(),
     previewIdentity(),
     // Offline-capable PWA. Custom worker (src/service-worker.ts) precaches only the app
     // shell — the full dist is ~24MB across 1600+ files, mostly lazy chunks
     // that runtime caching picks up as they're used. Registration happens in
-    // src/lib/pwa.ts (production web only, not Tauri).
+    // src/lib/platform/pwa.ts (production web only, not Tauri).
     VitePWA({
       strategies: 'injectManifest',
       srcDir: 'src',
@@ -180,8 +198,8 @@ export default defineConfig({
         start_url: '/',
         scope: '/',
         display: 'standalone',
-        background_color: '#ffffff',
-        theme_color: '#ffffff',
+        background_color: SPLASH_BG,
+        theme_color: SPLASH_BG,
         icons: [
           { src: '/icons/pwa-192.png', sizes: '192x192', type: 'image/png' },
           { src: '/icons/pwa-512.png', sizes: '512x512', type: 'image/png' },
@@ -204,6 +222,12 @@ export default defineConfig({
           // what3words word list and grid (lib/whatfreewords), so three-word
           // addresses resolve offline from the first launch.
           'assets/whatfreewords-*',
+          // Search and directions in saved areas run here; with no connection
+          // it can only come from the precache.
+          'assets/offline-engine.worker-*.js',
+          // A stop's departures board, which saved areas answer offline.
+          'assets/TransitWidget-*.js',
+          'assets/ServiceAlerts*.js',
         ],
         // The single entry chunk is ~8MB; the default 2MB cap would silently
         // drop it from the precache and break offline startup.
@@ -221,7 +245,13 @@ export default defineConfig({
     },
   },
   optimizeDeps: {
-    include: ['@morev/vue-transitions'],
+    include: [
+      '@morev/vue-transitions',
+      'three',
+      'three/examples/jsm/loaders/DRACOLoader.js',
+      '3d-tiles-renderer/three',
+      '3d-tiles-renderer/plugins',
+    ],
     // MapLibre 6 is ESM-only and loads its worker as a real URL rather than a
     // blob — `new Worker(new URL('./maplibre-gl-worker.mjs', import.meta.url))`.
     // Pre-bundling rewrites that module into `.vite/deps/`, where the worker
@@ -263,11 +293,29 @@ export default defineConfig({
       ignored: ['**/src-tauri/target/**'],
     },
   },
-  // envPrefix: ['VITE_', 'TAURI_ENV_*'],
-  // build: {
-  //   target:
-  //     process.env.TAURI_ENV_PLATFORM === 'windows' ? 'chrome105' : 'safari13',
-  //   minify: !process.env.TAURI_ENV_DEBUG ? 'esbuild' : false,
-  //   sourcemap: !!process.env.TAURI_ENV_DEBUG,
-  // },
+  // `vite preview` of a build, for the landing page's embed frames on
+  // localhost: the API's CORS answers map.parchment.app, not a local port, so
+  // the embed's live showcases plan through this same-origin path instead
+  // (src/embed/showcase/live-plan.ts).
+  preview: {
+    proxy: {
+      '/__api': {
+        target: 'https://api.parchment.app',
+        changeOrigin: true,
+        rewrite: (p: string) => p.replace(/^\/__api/, ''),
+      },
+    },
+  },
+  build: {
+    rollupOptions: {
+      // The chrome-free embeddable map (embed.html, src/embed) is a separate
+      // build into the same dist: vite.embed.config.ts.
+      // Each of these names every importer, one line per chunk; Netlify's build
+      // log fails outright on the volume.
+      onwarn(warning, warn) {
+        if (warning.message.includes('dynamic import will not move module')) return
+        warn(warning)
+      },
+    },
+  },
 })

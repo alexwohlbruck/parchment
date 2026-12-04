@@ -5,7 +5,7 @@ import { createI18n } from 'vue-i18n'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import { createPinia, setActivePinia } from 'pinia'
 import CanvasContextMenu from './CanvasContextMenu.vue'
-import { useMapStore } from '@/stores/map.store'
+import { useMapStore } from '@/stores/map/map.store'
 import { MapEngine } from '@/types/map.types'
 import en from '@/lib/i18n/en-US.json'
 import type { Canvas, CanvasMapSettings } from '@/types/canvas.types'
@@ -83,9 +83,9 @@ function render(mapSettings?: CanvasMapSettings) {
 }
 
 describe('what the menu offers', () => {
-  it('carries appearance, rename, archive and delete', () => {
+  it('carries appearance, rename, export, archive and delete', () => {
     const ids = render().items().map(i => i.id).filter(Boolean)
-    expect(ids).toEqual(['appearance', 'edit', 'archive', 'delete'])
+    expect(ids).toEqual(['appearance', 'edit', 'export', 'archive', 'delete'])
   })
 
   it('marks the appearance submenu when the canvas is dressing the map', () => {

@@ -1,6 +1,5 @@
-import type { RoutingPreferences, SortPreference, TripModeToken } from '@/types/multimodal.types'
-import { TRIP_MODE_TOKENS } from '@/types/multimodal.types'
-import type { NavigationPreferences } from '@server/types/navigation-preferences.types'
+import type { RoutingPreferences, SortPreference, TripModeToken } from '@/types/trip.types'
+import { TRIP_MODE_TOKENS } from '@/types/trip.types'
 import { SORT_PREFERENCES } from '@server/types/navigation-preferences.types'
 import { DEFAULT_GUIDANCE_PREFERENCES, type GuidancePreferences } from '@/lib/guidance/guidance-preferences'
 
@@ -108,19 +107,6 @@ export function withModeEnabled(
   enabled: boolean,
 ): TripModeToken[] {
   return TRIP_MODE_TOKENS.filter(t => (t === token ? !enabled : excluded.includes(t)))
-}
-
-const NAVIGATION_SECTIONS = [
-  'excludedModes',
-  'sortPreference',
-  'routing',
-  'speech',
-  'guidance',
-] as const satisfies ReadonlyArray<keyof NavigationPreferences>
-
-/** Sections the account has never saved, which a device should seed from its own values. */
-export function unsavedSections(remote: NavigationPreferences): Array<keyof NavigationPreferences> {
-  return NAVIGATION_SECTIONS.filter(section => remote[section] === undefined)
 }
 
 export const mergeSpeechPreferences = (stored: unknown): SpeechPreferences => ({

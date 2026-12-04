@@ -9,9 +9,10 @@ import { announcementText, spokenDistance } from '../phrases'
 import { travelModeAt } from '../guidance-display'
 import { blocksTo } from './blocks'
 import { chained, departure, richInstruction, type InstructionContext } from './rich-instruction'
-import { dismountText, inline, voiceText, type TFn } from './instruction-text'
+import { dismountText, inline, voiceText } from './instruction-text'
 import { dismountAt } from './dismount'
 import type { RichInstruction, Side } from './instruction.types'
+import type { Translate } from '@/lib/i18n/translate.types'
 
 export interface RichSource {
   route: NavRoute
@@ -41,7 +42,7 @@ const placed = (instruction: RichInstruction) => !!instruction.anchor || SEEN.ha
 const walking = (source: RichSource, step: NavStep) => travelModeAt(source.route, step.startDistance) === 'walking'
 
 /** One distance per prompt: how far to push the bike is said only where the lead distance isn't. */
-function ahead(source: RichSource, instruction: RichInstruction, step: NavStep, distance: number, metric: boolean, t: TFn): string {
+function ahead(source: RichSource, instruction: RichInstruction, step: NavStep, distance: number, metric: boolean, t: Translate): string {
   if (placed(instruction)) return voiceText(instruction, t, { distance: m => spokenDistance(m, metric, t) })
   const text = inline(voiceText(instruction, t))
   const blocks = walking(source, step) && blocksTo(source.route, step.startDistance - distance, step)
@@ -50,7 +51,7 @@ function ahead(source: RichSource, instruction: RichInstruction, step: NavStep, 
 }
 
 /** On foot, "Continue on Sterling Place for 6 blocks", or the distance where blocks can't be counted. */
-function continueText(source: RichSource, step: NavStep, distance: number, metric: boolean, t: TFn): string | null {
+function continueText(source: RichSource, step: NavStep, distance: number, metric: boolean, t: Translate): string | null {
   if (!walking(source, step)) return null
   const current = source.route.steps[step.index - 1]?.instruction
   const road = current?.streetName || current?.streetRef
@@ -60,7 +61,7 @@ function continueText(source: RichSource, step: NavStep, distance: number, metri
   return road ? t('guidance.voice.continueOn', { road, distance: length }) : t('guidance.voice.continue', { distance: length })
 }
 
-export function richAnnouncementText(announcement: Announcement, source: RichSource, metric: boolean, t: TFn): string | null {
+export function richAnnouncementText(announcement: Announcement, source: RichSource, metric: boolean, t: Translate): string | null {
   switch (announcement.kind) {
     case 'maneuver': {
       const { phase, step, then, distance } = announcement
@@ -97,7 +98,7 @@ export function richAnnouncementText(announcement: Announcement, source: RichSou
 }
 
 /** The standard phrasing, with the lanes to use ahead of a turn. */
-function standardText(announcement: Announcement, lanes: ReadonlyMap<number, LanePlan>, metric: boolean, t: TFn): string {
+function standardText(announcement: Announcement, lanes: ReadonlyMap<number, LanePlan>, metric: boolean, t: Translate): string {
   const text = announcementText(announcement, metric, t)
   const plan = announcement.kind === 'maneuver' && announcement.phase !== 'now' ? lanes.get(announcement.step.index) : undefined
   const hint = plan && laneHint(plan)
@@ -107,6 +108,6 @@ function standardText(announcement: Announcement, lanes: ReadonlyMap<number, Lan
 }
 
 /** What to say: rich guidance for premium travellers where it has more to say, else the standard phrasing. */
-export function speechFor(announcement: Announcement, source: RichSource, premium: boolean, metric: boolean, t: TFn): string {
+export function speechFor(announcement: Announcement, source: RichSource, premium: boolean, metric: boolean, t: Translate): string {
   return (premium && richAnnouncementText(announcement, source, metric, t)) || standardText(announcement, source.lanes, metric, t)
 }

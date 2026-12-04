@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, type Component } from 'vue'
 import { Switch } from '@/components/ui/switch'
-import type { RoutingPreferences } from '@/types/multimodal.types'
+import type { RoutingPreferences } from '@/types/trip.types'
 import { usePreferences } from '@/composables/directions/useRoutingPreferenceControls'
 import PreferenceField from './PreferenceField.vue'
 

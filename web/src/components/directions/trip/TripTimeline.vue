@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { safeHref } from '@/lib/safe-href'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -22,7 +23,15 @@ import {
   waitMinutes,
 } from '@/lib/directions/trip-display'
 import { tightChanges } from '@/lib/directions/trip-advice'
-import { tripPlaceStops, type TripPlaceStop } from '@/lib/directions/trip-stops'
+import {
+  isPastEntry,
+  segmentAfter,
+  tripTimelineEntries,
+  verbOf,
+  type PlaceStopEntry,
+  type SegmentEntry,
+  type TimelineEntry as TripTimelineEntry,
+} from '@/lib/directions/trip-timeline'
 import type { RouteProfileType } from '@/lib/directions/route-profile-colors'
 import type { TransitStage } from '@/lib/guidance/transit-progress'
 import { getSearchResultCategory, getSearchResultIconName, getSearchResultIconPack } from '@/lib/search/search-result'
@@ -30,22 +39,24 @@ import { boardingSign, stationSignText } from '@/lib/transit/station/station-sig
 import { getCategoryColor } from '@/services/place/place-colors'
 import { placeToDisplay, waypointToDisplay } from '@/services/place/place-display'
 import { useThemeStore } from '@/stores/theme.store'
-import type { RouteWaypointDisplay } from '@/composables/directions/useRouteWaypoints'
-import { ItemIcon } from '@/components/ui/item-icon'
+import type { TripWaypointDisplay } from '@/composables/directions/useTripWaypoints'
+import PlaceIcon from '@/components/place/card/PlaceIcon.vue'
 import WaypointNode from './WaypointNode.vue'
 import { PlaceCard } from '@/components/place/card'
 import TransitLegCard from '@/components/transit/trip/TransitLegCard.vue'
 import StationGuidanceRows from '@/components/transit/trip/StationGuidanceRows.vue'
-import type { BoardCard } from '@/components/transit/departures/DepartureBoard.vue'
+import type { BoardCard } from '@/lib/transit/departure-board.types'
 import type { RouteInstruction } from '@/types/directions.types'
 import type { ServiceAlert } from '@/types/transit.types'
 import LegCard from './LegCard.vue'
 import HandoffPill from './HandoffPill.vue'
 
+const RIDESHARE_APP_PROTOCOLS = ['lyft:']
+
 const props = defineProps<{
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   segments: any[]
-  waypoints: RouteWaypointDisplay[]
+  waypoints: TripWaypointDisplay[]
   startTime?: Date | string
   endTime?: Date | string
   alerts?: (segmentIndex: number) => ServiceAlert[]
@@ -87,99 +98,31 @@ function walkArrival(index: number) {
   return next.departureStop?.name ? { text: translate('directions.arriveAtStop', { stop: next.departureStop.name }), sign: false } : null
 }
 
-interface WaypointEntry {
-  kind: 'waypoint'
-  wp: RouteWaypointDisplay
-  waypointIndex: number
-  /** The segment this stop follows; -1 for the start. */
-  after: number
-}
-
-interface SegmentEntry {
-  kind: 'segment'
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  segment: any
-  segmentIndex: number
-}
-
-interface PlaceStopEntry extends TripPlaceStop {
-  kind: 'place-stop'
-}
-
-/** Walking up to your own car or bike, where the next leg starts. */
-interface PickupEntry {
-  kind: 'pickup'
-  segmentIndex: number
-  mode: string
-  vehicle: string
-  label: string | null
-  time: string | null
-}
-
-type TimelineEntry = WaypointEntry | SegmentEntry | PlaceStopEntry | PickupEntry
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function pickupBefore(segments: any[], index: number): PickupEntry | null {
-  const segment = segments[index]
-  const vehicle = segment.ownership === 'personal' && segment.mode !== 'walking' && segment.mode !== 'transit' ? segment.vehicle?.name : null
-  if (!vehicle || segments[index - 1]?.mode !== 'walking') return null
-  const label = segment.start?.label && segment.start.label !== vehicle ? segment.start.label : null
-  return { kind: 'pickup', segmentIndex: index, mode: segment.mode, vehicle, label, time: segment.startTime ? String(segment.startTime) : null }
-}
+type TimelineEntry = TripTimelineEntry<TripWaypointDisplay>
 
 const entries = computed<TimelineEntry[]>(() => {
   const segs = props.segments
   const wps = props.waypoints
-  const placeStops = new Map(tripPlaceStops(segs).map(s => [s.segmentIndex, s]))
-  const display = (place: RouteWaypointDisplay['place'], fallbackTitle: string) =>
+  const display = (place: TripWaypointDisplay['place'], fallbackTitle: string) =>
     waypointToDisplay(place, { isDark: themeStore.isDark, t: translate, fallbackTitle })
 
-  const origin = wps.find(w => w.role === 'origin')
-  const list: TimelineEntry[] = [{
-    kind: 'waypoint',
-    waypointIndex: 0,
-    after: -1,
-    wp: origin ?? {
+  const last = segs.at(-1)
+  return tripTimelineEntries(segs, wps, {
+    origin: () => ({
       id: 'origin',
       role: 'origin',
       displayName: '',
       time: segs[0]?.startTime ?? props.startTime ?? null,
       ...display(null, translate('directions.leg.start')),
-    },
-  }]
-
-  for (let i = 0; i < segs.length; i++) {
-    const pickup = pickupBefore(segs, i)
-    if (pickup) list.push(pickup)
-    list.push({ kind: 'segment', segment: segs[i], segmentIndex: i })
-
-    const stop = placeStops.get(i)
-    if (stop) list.push({ kind: 'place-stop', ...stop })
-
-    // A stop sits at the end of its leg, not after every segment.
-    const nextSeg = segs[i + 1]
-    const viaIndex = nextSeg ? nextSeg.legIndex ?? 0 : null
-    if (viaIndex !== null && viaIndex !== (segs[i].legIndex ?? 0) && viaIndex < wps.length - 1) {
-      const via = wps[viaIndex]
-      if (via?.role === 'via') list.push({ kind: 'waypoint', wp: via, waypointIndex: viaIndex, after: i })
-    }
-  }
-
-  const last = segs.at(-1)
-  const dest = wps.find(w => w.role === 'destination')
-  list.push({
-    kind: 'waypoint',
-    waypointIndex: Math.max(wps.length - 1, 1),
-    after: segs.length - 1,
-    wp: dest ?? {
+    }),
+    destination: () => ({
       id: 'destination',
       role: 'destination',
       displayName: last?.end?.label ?? '',
       time: last?.endTime ?? props.endTime ?? null,
       ...display(last?.end?.place ?? null, last?.end?.label || translate('directions.leg.destination')),
-    },
+    }),
   })
-  return list
 })
 
 const isTransitRide = (entry: TimelineEntry) =>
@@ -188,16 +131,8 @@ const isTransitRide = (entry: TimelineEntry) =>
 /** Every leg is a card that draws its own stretch of the rail, so its row skips the rail column. */
 const isCard = (entry: TimelineEntry) => entry.kind === 'segment'
 
-function segmentAfter(entry: TimelineEntry): number {
-  if (entry.kind === 'waypoint') return entry.after
-  return entry.segmentIndex
-}
-
 function isPast(entry: TimelineEntry): boolean {
-  if (props.current == null) return false
-  const at = segmentAfter(entry)
-  if (entry.kind === 'pickup') return at <= props.current
-  return entry.kind === 'segment' ? at < props.current : at < props.current && at < props.segments.length - 1
+  return isPastEntry(entry, props.current, props.segments.length)
 }
 
 const pastShown = ref(false)
@@ -218,16 +153,6 @@ function node(index: number) {
   return next
     ? { 'data-node-segment': next.segmentIndex, 'data-node-at': 'start' }
     : { 'data-node-segment': segmentAfter(entry), 'data-node-at': 'end' }
-}
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function verbOf(segment: any): 'walking' | 'cycling' | 'scooter' | 'driving' | null {
-  if (segment.mode === 'walking') return 'walking'
-  if (segment.mode === 'driving') return 'driving'
-  if (segment.mode === 'cycling' || segment.mode === 'biking') {
-    return segment.sharedMobilityDetails?.vehicleType === 'scooter' ? 'scooter' : 'cycling'
-  }
-  return null
 }
 
 /** Where a leg takes you: the next stop, ride or vehicle on the timeline. */
@@ -320,8 +245,9 @@ const legKey = (entry: TimelineEntry) => {
             :class="railColorAt(entries, i, 'below')"
             :style="railStyleAt(entries, i, 'below')"
           />
-          <ItemIcon
+          <PlaceIcon
             v-bind="node(i)"
+            :place-id="entry.place.id"
             :icon="getSearchResultIconName(entry.place)"
             :icon-pack="getSearchResultIconPack(entry.place)"
             :custom-color="getCategoryColor(getSearchResultCategory(entry.place), themeStore.isDark)"
@@ -504,8 +430,8 @@ const legKey = (entry: TimelineEntry) => {
                 {{ translate('directions.leg.pickupIn', { minutes: Math.ceil(entry.segment.rideshareDetails.pickupEta / 60) }) }}
               </span>
               <a
-                v-if="entry.segment.rideshareDetails.bookingUrl"
-                :href="entry.segment.rideshareDetails.bookingUrl"
+                v-if="safeHref(entry.segment.rideshareDetails.bookingUrl, RIDESHARE_APP_PROTOCOLS)"
+                :href="safeHref(entry.segment.rideshareDetails.bookingUrl, RIDESHARE_APP_PROTOCOLS)"
                 target="_blank"
                 class="text-primary hover:underline"
               >
@@ -549,8 +475,8 @@ const legKey = (entry: TimelineEntry) => {
                 </span>
               </div>
               <a
-                v-if="entry.segment.sharedMobilityDetails.unlockUri"
-                :href="entry.segment.sharedMobilityDetails.unlockUri"
+                v-if="safeHref(entry.segment.sharedMobilityDetails.unlockUri)"
+                :href="safeHref(entry.segment.sharedMobilityDetails.unlockUri)"
                 target="_blank"
                 rel="noopener"
                 class="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-teal-600 px-3 text-[13px] font-medium text-white transition-colors hover:bg-teal-700"

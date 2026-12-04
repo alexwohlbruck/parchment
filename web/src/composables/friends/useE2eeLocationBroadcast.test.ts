@@ -14,8 +14,7 @@ import {
   generateSeed,
   deriveAllKeys,
   exportPublicKey,
-  importPublicKey,
-} from '@/lib/identity/federation-crypto'
+} from '@/lib/identity/key-derivation'
 
 // Mock the stores and services
 const mockFriends = ref<any[]>([])
@@ -24,7 +23,7 @@ const mockSigningPrivateKey = ref<Uint8Array | null>(null)
 const mockHandle = ref<string | null>(null)
 const mockIsSetupComplete = ref(false)
 
-vi.mock('@/stores/identity.store', () => ({
+vi.mock('@/stores/identity/identity.store', () => ({
   useIdentityStore: () => ({
     encryptionPrivateKey: mockEncryptionPrivateKey,
     signingPrivateKey: mockSigningPrivateKey,
@@ -35,17 +34,26 @@ vi.mock('@/stores/identity.store', () => ({
 
 const mockLoadAllFriends = vi.fn()
 
-vi.mock('@/stores/friends.store', () => ({
+vi.mock('@/stores/friends/friends.store', () => ({
   useFriendsStore: () => ({
     friends: mockFriends,
     loadAll: mockLoadAllFriends,
   }),
 }))
 
+vi.mock('@/stores/friends/friend-key-pins.store', () => ({
+  useFriendKeyPinsStore: () => ({
+    trustedKeys: async (friend: any) => ({
+      signingKey: friend.friendSigningKey,
+      encryptionKey: friend.friendEncryptionKey,
+    }),
+  }),
+}))
+
 const mockGetE2eeConfigs = vi.fn()
 const mockUpdateLocation = vi.fn()
 
-vi.mock('@/services/location.service', () => ({
+vi.mock('@/services/friends/location-share.service', () => ({
   useLocationService: () => ({
     getE2eeConfigs: mockGetE2eeConfigs,
     updateLocation: mockUpdateLocation,
@@ -67,13 +75,15 @@ const mockIsSupported = ref(true)
 const mockResume = vi.fn()
 const mockPause = vi.fn()
 
-vi.mock('@/services/geolocation.service', () => ({
+vi.mock('@/services/device/geolocation.service', () => ({
   useGeolocationService: () => ({
     coords: mockCoords,
+    locatedAt: ref<number | null>(null),
     error: mockGeoError,
     isSupported: mockIsSupported,
     resume: mockResume,
     pause: mockPause,
+    keepInBackground: () => () => {},
     permissionState: ref('granted'),
     hasLocation: computed(() => mockCoords.value.latitude !== Infinity),
     lngLat: computed(() =>
@@ -86,6 +96,10 @@ vi.mock('@/services/geolocation.service', () => ({
     ),
     heading: computed(() => mockCoords.value.heading),
   }),
+}))
+
+vi.mock('@vueuse/core', () => ({
+  createSharedComposable: (fn: () => any) => fn,
 }))
 
 // Import after mocks
@@ -182,15 +196,17 @@ describe('useE2eeLocationBroadcast', () => {
         {
           friendHandle: 'bob@server',
           friendEncryptionKey: exportPublicKey(bobKeys.encryption.publicKey),
+          friendSigningKey: exportPublicKey(bobKeys.signing.publicKey),
         },
         {
           friendHandle: 'charlie@server',
           friendEncryptionKey: exportPublicKey(charlieKeys.encryption.publicKey),
+          friendSigningKey: exportPublicKey(charlieKeys.signing.publicKey),
         },
       ]
 
-      const { start, friendsWithSharing } = useE2eeLocationBroadcast()
-      await start()
+      const { activate, friendsWithSharing } = useE2eeLocationBroadcast()
+      await activate()
 
       // Only Bob should be in the sharing list
       expect(friendsWithSharing.value).toHaveLength(1)
@@ -230,6 +246,34 @@ describe('useE2eeLocationBroadcast', () => {
     })
   })
 
+  describe('lifecycle', () => {
+    test('a stop() during start() leaves broadcasting off', async () => {
+      mockIsSetupComplete.value = true
+      let release!: (v: unknown[]) => void
+      mockGetE2eeConfigs.mockReturnValue(new Promise((r) => (release = r)))
+
+      const { start, stop, isEnabled } = useE2eeLocationBroadcast()
+      const starting = start()
+      stop()
+      release([])
+      await starting
+
+      expect(isEnabled.value).toBe(false)
+    })
+
+    test('starts once sharing is on, and stops when deactivated', async () => {
+      mockIsSetupComplete.value = true
+      mockGetE2eeConfigs.mockResolvedValue([{ friendHandle: 'bob@server', enabled: true }])
+
+      const { activate, deactivate, isEnabled } = useE2eeLocationBroadcast()
+      await activate()
+      await vi.waitFor(() => expect(isEnabled.value).toBe(true))
+
+      deactivate()
+      expect(isEnabled.value).toBe(false)
+    })
+  })
+
   describe('loadFriendsWithSharing', () => {
     test('filters out friends without encryption key', async () => {
       mockGetE2eeConfigs.mockResolvedValue([
@@ -241,6 +285,7 @@ describe('useE2eeLocationBroadcast', () => {
         {
           friendHandle: 'bob@server',
           friendEncryptionKey: exportPublicKey(bobKeys.encryption.publicKey),
+          friendSigningKey: exportPublicKey(bobKeys.signing.publicKey),
         },
         {
           friendHandle: 'nokey@server',
@@ -248,8 +293,8 @@ describe('useE2eeLocationBroadcast', () => {
         },
       ]
 
-      const { loadFriendsWithSharing, friendsWithSharing } = useE2eeLocationBroadcast()
-      await loadFriendsWithSharing()
+      const { activate, friendsWithSharing } = useE2eeLocationBroadcast()
+      await activate()
 
       expect(friendsWithSharing.value).toHaveLength(1)
       expect(friendsWithSharing.value[0].friendHandle).toBe('bob@server')
@@ -258,15 +303,15 @@ describe('useE2eeLocationBroadcast', () => {
     test('returns empty array when no friends have sharing enabled', async () => {
       mockGetE2eeConfigs.mockResolvedValue([])
 
-      const { loadFriendsWithSharing, friendsWithSharing } = useE2eeLocationBroadcast()
-      await loadFriendsWithSharing()
+      const { activate, friendsWithSharing } = useE2eeLocationBroadcast()
+      await activate()
 
       expect(friendsWithSharing.value).toEqual([])
     })
   })
 
   // Encryption integration tests for broadcast live in
-  // federation-crypto-ecies.test.ts, which covers the v2 ECIES path that
+  // friend-encryption-ecies.test.ts, which covers the v2 ECIES path that
   // actually ships.
 
   describe('Geolocation Errors', () => {
@@ -310,6 +355,6 @@ describe('useE2eeLocationBroadcast', () => {
 
 // Location data format is a pure shape type now (no v1 encrypt/decrypt
 // behavior to exercise). Keeping a single round-trip assertion would
-// duplicate the v2 ECIES tests in federation-crypto-ecies.test.ts, so
+// duplicate the v2 ECIES tests in friend-encryption-ecies.test.ts, so
 // this describe block was removed rather than ported.
 

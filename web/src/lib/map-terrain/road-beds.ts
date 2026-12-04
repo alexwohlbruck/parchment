@@ -8,8 +8,10 @@
  * bed `level`ed both ways, where the terrain is not the road's at all, as
  * under the deck of a double-deck road.
  */
-import { mercator, metresPerUnit, parseLine, parseProfile, type Point } from '@/lib/map-decks/decks'
-import { footprint, type Footprint } from './carve'
+import { mercator, metresPerUnit } from '@/lib/map-decks/deck-geometry'
+import { parseLine, parseProfile } from '@/lib/map-decks/deck-tile-parse'
+import { type Point } from '@/lib/map-decks/deck.types'
+import { footprint, type Footprint } from './footprint-carve'
 
 /** A bed as served: its centreline, the height along it in metres, its half width, and whether it lowers the ground too. */
 export type ServedBed = { key: string; points: Point[]; floor: number[]; half: number; level: boolean }

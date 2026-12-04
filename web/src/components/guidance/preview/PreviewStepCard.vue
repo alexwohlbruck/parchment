@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { LngLat } from 'mapbox-gl'
+import { LngLat } from 'maplibre-gl'
 import { ChevronLeftIcon, ChevronRightIcon, MapIcon, XIcon } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import ManeuverIcon from '@/components/directions/ManeuverIcon.vue'
@@ -11,7 +11,7 @@ import { formatDurationLong } from '@/lib/time-format'
 import { mapEventBus } from '@/lib/event-bus'
 import { useDistanceLabel } from '@/composables/guidance/useDistanceLabel'
 import { useStreetImagery } from '@/composables/place/useStreetImagery'
-import { useRoutePreviewStore } from '@/stores/route-preview.store'
+import { useRoutePreviewStore } from '@/stores/guidance/route-preview.store'
 import type { MapillaryImage } from '@/types/map.types'
 
 const props = defineProps<{ metric: boolean }>()

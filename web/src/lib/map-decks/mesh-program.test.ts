@@ -1,5 +1,5 @@
-import { describe, expect, test, vi } from 'vitest'
-import { bindMesh, eyeOf, programReady, uploadMesh } from './mesh-program'
+import { describe, expect, test } from 'vitest'
+import { bindMesh, eyeOf, uploadMesh } from './mesh-program'
 
 /** A perspective camera at `eye` looking down -z, as a column-major matrix. */
 function camera(eye: [number, number, number]): number[] {
@@ -24,20 +24,6 @@ describe('eyeOf', () => {
   })
 })
 
-test('polls parallel compilation without blocking on link status', () => {
-  const program = {} as WebGLProgram
-  let complete = false
-  const getProgramParameter = vi.fn((_program, status) => status === 1 ? complete : true)
-  const gl = { getExtension: () => ({ COMPLETION_STATUS_KHR: 1 }), getProgramParameter, LINK_STATUS: 2 } as unknown as WebGL2RenderingContext
-  expect(programReady(gl, program)).toBe(false)
-  expect(getProgramParameter).not.toHaveBeenCalledWith(program, 2)
-  complete = true
-  expect(programReady(gl, program)).toBe(true)
-  getProgramParameter.mockClear()
-  expect(programReady(gl, program)).toBe(true)
-  expect(getProgramParameter).not.toHaveBeenCalled()
-})
-
 test('reads byte normals normalised and byte palette slots as they are, without widening them to floats', () => {
   const calls: unknown[][] = []
   const gl = new Proxy({ BYTE: 0x1400, UNSIGNED_BYTE: 0x1401, FLOAT: 0x1406, drawingBufferWidth: 1, drawingBufferHeight: 1,
@@ -47,7 +33,7 @@ test('reads byte normals normalised and byte palette slots as they are, without 
   const normal = Int8Array.of(0, 0, 127), color = Uint8Array.of(3, 0, 0)
   const buffers = uploadMesh(gl, { position: new Float32Array(3), normal, color, low: color })
   expect(calls.filter(c => c[0] === 'bufferData').map(c => c[2])).toContain(normal)
-  bindMesh(gl, {} as WebGLProgram, buffers, new Float32Array(16), [0, 0, 1])
+  bindMesh(gl, {} as WebGLProgram, buffers, new Float32Array(16))
   const pointers = calls.filter(c => c[0] === 'pointer')
   expect(pointers.find(c => c[1] === 1)?.slice(3, 5)).toEqual([0x1400, true])
   expect(pointers.find(c => c[1] === 2)?.slice(3, 5)).toEqual([0x1401, false])

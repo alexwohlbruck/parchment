@@ -3,7 +3,7 @@
 
 import type { Vec3 } from '@/lib/guidance/motion'
 import { createRandom } from './fix-model'
-import { simulatorStore } from './simulator-store'
+import { simulatorStore } from './gpx-simulator'
 
 const INTERVAL_MS = 50
 const GRAVITY = 9.81

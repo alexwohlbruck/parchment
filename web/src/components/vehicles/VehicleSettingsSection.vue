@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
 import { useVehiclesStore } from '@/stores/vehicles.store'
 import { getRoutingMode, VEHICLE_TYPE_LABELS } from '@/lib/transit/vehicle-mode-mapping'
-import type { UserVehicle, VehicleType, EnergyType } from '@/types/multimodal.types'
+import type { UserVehicle, VehicleType, EnergyType } from '@/types/trip.types'
 import { SettingsSection, SettingsItem } from '@/components/settings'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -33,7 +33,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { useVehicleLocationPicker } from '@/composables/transit/useVehicleLocationPicker'
+import { useVehicleLocationPicker } from '@/composables/vehicles/useVehicleLocationPicker'
 import {
   CheckIcon,
   CrosshairIcon,
@@ -42,7 +42,7 @@ import {
   PlusIcon,
   TrashIcon,
 } from 'lucide-vue-next'
-import { getVehicleIcon } from '@/lib/directions/travel-mode-icons'
+import { getVehicleIcon } from '@/components/directions/travel-mode-icons'
 
 const { t, te } = useI18n()
 

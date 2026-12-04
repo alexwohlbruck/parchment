@@ -32,7 +32,6 @@ function appService() {
     return appStore.createDialog(DialogType.AutoForm, options)
   }
 
-
   return {
     componentDialog,
     confirm,

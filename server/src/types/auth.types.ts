@@ -24,6 +24,10 @@ export enum PermissionId {
   PREMIUM_CUSTOM_MAPS = 'premium:custom_maps',
   PREMIUM_NAVIGATION = 'premium:navigation',
   PREMIUM_LOCATION_SHARING = 'premium:location_sharing',
+  PREMIUM_ASK = 'premium:ask',
+  PREMIUM_PHOTOREALISTIC_3D = 'premium:photorealistic_3d',
+  ASK_TRIAL = 'ask:trial',
+  ASK_BASIC = 'ask:basic',
   LIBRARY_READ = 'library:read',
   LIBRARY_WRITE = 'library:write',
   SOCIAL_READ = 'social:read',
@@ -32,6 +36,8 @@ export enum PermissionId {
   SHARING_WRITE = 'sharing:write',
   LOCATION_SHARING = 'location:sharing',
   NOTES_WRITE = 'notes:write',
+  PLACES_LISTINGS_WRITE = 'places:listings:write',
+  ACCESS_TOKENS_UNLIMITED = 'access-tokens:unlimited',
 }
 
 export type PermissionRule =
@@ -40,3 +46,12 @@ export type PermissionRule =
       all?: PermissionId | PermissionId[]
       any?: PermissionId[]
     }
+
+export interface SessionSummary {
+  id: string
+  current: boolean
+  createdAt: Date
+  expiresAt: Date
+  ipv4: string | null
+  userAgent: string | null
+}

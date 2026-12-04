@@ -14,7 +14,7 @@
  */
 
 import { onScopeDispose, watch, type Ref } from 'vue'
-import { useMapStore } from '@/stores/map.store'
+import { useMapStore } from '@/stores/map/map.store'
 import {
   CANVAS_MAP_SETTING_KEYS,
   type CanvasMapSettings,

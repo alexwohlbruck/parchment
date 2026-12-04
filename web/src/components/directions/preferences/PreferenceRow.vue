@@ -2,7 +2,7 @@
 import { computed, type Component } from 'vue'
 import { Slider } from '@/components/ui/slider'
 import { Switch } from '@/components/ui/switch'
-import type { RoutingPreferences } from '@/types/multimodal.types'
+import type { RoutingPreferences } from '@/types/trip.types'
 import { usePreferences } from '@/composables/directions/useRoutingPreferenceControls'
 import PreferenceField from './PreferenceField.vue'
 

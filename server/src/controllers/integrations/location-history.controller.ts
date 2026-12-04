@@ -1,0 +1,105 @@
+import { Elysia, t } from 'elysia'
+import { permissions } from '../../middleware/auth.middleware'
+import { PermissionId } from '../../types/auth.types'
+import { requireIntegrationCredentials } from '../../middleware/integration-credentials.middleware'
+import { i18nPlugin } from '../../middleware/i18n.middleware'
+import type { TranslateFn } from '../../lib/i18n/i18n.types'
+import {
+  parseHistoryRange,
+  parsePlaceVisitQuery,
+  parseStatsRange,
+} from '../../lib/location/location-history-query'
+import {
+  fetchLocationHistory,
+  fetchPlaceVisitHistory,
+  LocationHistoryFailed,
+  LocationHistoryUnavailable,
+} from '../../services/location/location-history.service'
+
+const locationHistoryRouter = new Elysia({ prefix: '/location-history' }).use(i18nPlugin).use(
+  permissions(PermissionId.LOCATION_SHARING),
+)
+
+function providerFailure(err: unknown, t: TranslateFn) {
+  if (err instanceof LocationHistoryUnavailable) {
+    return { code: 503 as const, message: t('errors.integration.unavailable') }
+  }
+  if (err instanceof LocationHistoryFailed) {
+    return { code: 502 as const, message: t('errors.integration.failed') }
+  }
+  throw err
+}
+
+/**
+ * The integration is `user-e2ee`: the client decrypts its config and sends the
+ * upstream endpoint and token as `X-Integration-Endpoint` and `X-Integration-Token`
+ * on each request. They are used in memory and scrubbed from request logs.
+ */
+locationHistoryRouter.use(requireIntegrationCredentials).get(
+  '/',
+  async ({ integrationCredentials, query, status, t, user }) => {
+    const range = parseHistoryRange(query.start, query.end)
+    if (range === 'unparseable') {
+      return status(400, { message: t('errors.locationHistory.rangeRequired') })
+    }
+    if (range === 'not-ascending') {
+      return status(400, { message: t('errors.locationHistory.rangeInvalid') })
+    }
+
+    try {
+      return await fetchLocationHistory(user.id, integrationCredentials, {
+        range,
+        statsRange: parseStatsRange(query.statsStart, query.statsEnd),
+        timezone: query.timezone,
+      })
+    } catch (err) {
+      const failure = providerFailure(err, t)
+      return status(failure.code, { message: failure.message })
+    }
+  },
+  {
+    query: t.Object({
+      start: t.String(),
+      end: t.String(),
+      statsStart: t.Optional(t.String()),
+      statsEnd: t.Optional(t.String()),
+      timezone: t.Optional(t.String()),
+    }),
+    detail: { tags: ['Location'], summary: 'Location history for a time range' },
+  },
+)
+
+/** Past visits at a coordinate, shown on the place page. Same credential headers as above. */
+locationHistoryRouter.use(requireIntegrationCredentials).get(
+  '/place',
+  async ({ integrationCredentials, query, status, t, user }) => {
+    const request = parsePlaceVisitQuery(query)
+    if (!request) {
+      return status(400, {
+        message: t('errors.locationHistory.coordinatesRequired'),
+      })
+    }
+
+    try {
+      return await fetchPlaceVisitHistory(user.id, integrationCredentials, request)
+    } catch (err) {
+      const failure = providerFailure(err, t)
+      return status(failure.code, { message: failure.message })
+    }
+  },
+  {
+    query: t.Object({
+      lat: t.String(),
+      lng: t.String(),
+      minLat: t.Optional(t.String()),
+      minLng: t.Optional(t.String()),
+      maxLat: t.Optional(t.String()),
+      maxLng: t.Optional(t.String()),
+      radius: t.Optional(t.String()),
+      recentLimit: t.Optional(t.String()),
+    }),
+    detail: { tags: ['Location'], summary: 'Visit history for a place' },
+  },
+)
+
+export default locationHistoryRouter

@@ -1,0 +1,566 @@
+import Elysia, { t } from 'elysia'
+import {
+  getSession,
+  requireAuth,
+  getSessionId,
+} from '../../middleware/auth.middleware'
+import {
+  generateWebauthnOptions,
+  generatePrfAssertionOptions,
+  generatePrfEnrollOptionsForCredential,
+} from '../../services/auth/webauthn-options.service'
+import {
+  createSession,
+  destroySession,
+  destroyAllSessions,
+  destroyOtherSessions,
+} from '../../services/auth/session.service'
+import {
+  deletePasskey,
+  listPasskeys,
+  recordPasskeySignIn,
+  registerPasskey,
+  verifyPasskeyAssertion,
+} from '../../services/auth/passkey.service'
+import {
+  redeemSignInCode,
+  requestSignInCode,
+} from '../../services/auth/sign-in-code.service'
+import {
+  listSessionSummaries,
+  revokeSession,
+} from '../../services/auth/user-sessions.service'
+import {
+  getCurrentAccount,
+  getSessionAccess,
+} from '../../services/auth/current-account.service'
+import { fetchUser } from '../../services/user/user.service'
+import type {
+  AuthenticationResponseJSON,
+  RegistrationResponseJSON,
+} from '@simplewebauthn/types'
+import {
+  byEmail,
+  byIp,
+  makeUserRateLimit,
+  rateLimitHandler,
+} from '../../middleware/rate-limit.middleware'
+import { i18nPlugin } from '../../middleware/i18n.middleware'
+
+// Rate limits on the PRF-options endpoints. These hand out WebAuthn
+// challenges that an attacker with a valid session cookie could
+// otherwise burn in a loop (either to waste authenticator state or as
+// part of a side-channel probe). Keep both well under the expected
+// per-user ceiling of "one tap every few seconds."
+const prfAssertRateLimit = makeUserRateLimit({
+  name: 'prf-assert-options',
+  limit: 30,
+  windowMs: 60_000,
+})
+const prfEnrollRateLimit = makeUserRateLimit({
+  name: 'prf-enroll-options',
+  limit: 30,
+  windowMs: 60_000,
+})
+
+const FIFTEEN_MINUTES = 15 * 60_000
+
+const signInIpLimit = rateLimitHandler({ name: 'sign-in-ip', limit: 30 }, byIp)
+const codeRequestLimit = rateLimitHandler(
+  { name: 'otp-request', limit: 5, windowMs: FIFTEEN_MINUTES },
+  byEmail,
+)
+// The code is 8 digits; this caps guessing at a handful per code lifetime.
+const codeAttemptLimit = rateLimitHandler(
+  { name: 'otp-attempt', limit: 10, windowMs: FIFTEEN_MINUTES },
+  byEmail,
+)
+
+const app = new Elysia({ prefix: '/auth' }).use(i18nPlugin)
+
+/** Matches the session cookie's attributes; a challenge only lives for one ceremony. */
+const challengeCookie = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === 'production',
+  sameSite: 'lax',
+  path: '/',
+  maxAge: 5 * 60,
+} as const
+
+app.post(
+  '/verify',
+  async ({ body: { email }, set, status, t, language }) => {
+    const result = await requestSignInCode(email, language)
+    if (result === 'user-not-found') {
+      return status(404, { message: t('errors.notFound.user') })
+    }
+    set.status = result === 'sent' ? 201 : 500
+  },
+  {
+    beforeHandle: [signInIpLimit, codeRequestLimit],
+    detail: {
+      tags: ['Auth'],
+      description:
+        'Verify an email address by requesting a one-time password. The code is valid for 15 minutes and is single-use. Limited to 5 codes per address every 15 minutes and 30 sign-in requests per IP address a minute; past that it returns 429 with `Retry-After`.',
+    },
+    body: t.Object({
+      email: t.String({
+        format: 'email',
+      }),
+    }),
+  },
+)
+
+app.group('/passkeys', (app) => {
+  app.group('/register', (app) => {
+    app.use(requireAuth).post(
+      '/options',
+      async ({ user, cookie: { challenge }, set }) => {
+        const { email } = await fetchUser(user.id)
+
+        try {
+          const options = await generateWebauthnOptions(
+            'register',
+            user.id,
+            email,
+          )
+          challenge.set({ value: options.challenge, ...challengeCookie })
+          return options
+        } catch (err) {
+          set.status = 500
+        }
+      },
+      {
+        detail: {
+          tags: ['Auth'],
+          summary: 'Get passkey registration options',
+        },
+      },
+    )
+
+    app.use(requireAuth).post(
+      '/verify',
+      async ({ body, set, user, cookie: { challenge }, status, t, request }) => {
+        if (!user) return (set.status = 401)
+        if (!challenge.value) return (set.status = 400)
+
+        const passkey = await registerPasskey({
+          userId: user.id,
+          response: body as RegistrationResponseJSON & { name?: string },
+          expectedChallenge: (challenge.value as string) ?? '',
+          userAgent: request.headers.get('user-agent') ?? undefined,
+        })
+
+        if (!passkey) {
+          return status(401, {
+            message: t('errors.auth.passkeyVerificationFailed'),
+          })
+        }
+
+        challenge.remove()
+
+        return passkey
+      },
+      {
+        detail: {
+          tags: ['Auth'],
+          description: 'Verify webauthn passkey registration.',
+        },
+        body: t.Object({
+          name: t.Optional(t.String()),
+          id: t.String(),
+          rawId: t.String(),
+          response: t.Object({
+            clientDataJSON: t.String(),
+            attestationObject: t.String(),
+            authenticatorData: t.Optional(t.String()),
+            transports: t.Optional(t.Any()),
+            publicKeyAlgorithm: t.Optional(t.Any()),
+            publicKey: t.Optional(t.String()),
+          }),
+          authenticatorAttachment: t.Any(),
+          clientExtensionResults: t.Optional(t.Any()),
+          type: t.String(),
+        }),
+      },
+    )
+
+    return app
+  })
+
+  app.group('/authenticate', (app) => {
+    app.post(
+      'options',
+      async ({ set, cookie: { challenge } }) => {
+        try {
+          const options = await generateWebauthnOptions('authenticate')
+          challenge.set({ value: options.challenge, ...challengeCookie })
+          return options
+        } catch (err) {
+          set.status = 500
+        }
+      },
+      {
+        beforeHandle: signInIpLimit,
+        detail: {
+          tags: ['Auth'],
+          summary: 'Get passkey authentication options',
+        },
+      },
+    )
+
+    app.post(
+      '/verify',
+      async ({
+        body,
+        cookie: { challenge },
+        set,
+        headers,
+        status,
+        t,
+      }) => {
+        if (!challenge.value) {
+          return status(401, {
+            message: t('errors.auth.challengeNotFound'),
+          })
+        }
+
+        const result = await verifyPasskeyAssertion(
+          body as AuthenticationResponseJSON,
+          (challenge.value as string) ?? '',
+        )
+
+        if (result.rejected === 'passkey-not-found') {
+          return status(401, {
+            message: t('errors.auth.passkeyNotFound'),
+          })
+        }
+
+        challenge.remove()
+
+        if (result.rejected) {
+          return status(401, {
+            message: t('errors.auth.passkeyVerificationFailed'),
+          })
+        }
+
+        const user = await recordPasskeySignIn(result.passkey, result.newCounter)
+        const session = await createSession(user.id, {
+          set,
+          headers,
+        })
+        set.status = 201
+        return {
+          token: session.id,
+          user,
+        }
+      },
+      {
+        body: t.Object({
+          id: t.String(),
+          rawId: t.String(),
+          response: t.Object({
+            authenticatorData: t.String(),
+            clientDataJSON: t.String(),
+            signature: t.String(),
+            userHandle: t.String(),
+          }),
+          type: t.String(),
+          clientExtensionResults: t.Any(),
+          authenticatorAttachment: t.String(),
+        }),
+        beforeHandle: signInIpLimit,
+        detail: {
+          tags: ['Auth'],
+          summary: 'Verify passkey authentication',
+        },
+      },
+    )
+
+    return app
+  })
+
+  app.use(requireAuth).get(
+    '/',
+    async ({ user }) => listPasskeys(user.id),
+    {
+      detail: {
+        tags: ['Auth'],
+        summary: 'List all passkeys for current user',
+      },
+    },
+  )
+
+  app
+    .use(requireAuth)
+    .use(prfAssertRateLimit)
+    .post(
+      '/prf-assert/options',
+      async ({ user }) => {
+        return await generatePrfAssertionOptions(user.id)
+      },
+      {
+        detail: {
+          tags: ['Auth', 'Crypto'],
+          summary:
+            'Return WebAuthn authentication options with the PRF extension ' +
+            "eval'd against the current user's salt, restricted to " +
+            "credentials that have a wrapped-master-key slot. Used to " +
+            'unwrap K_m on a new device after sign-in.',
+        },
+      },
+    )
+
+  app
+    .use(requireAuth)
+    .use(prfEnrollRateLimit)
+    .post(
+      '/:credentialId/prf-enroll/options',
+      async ({ user, params, status, t }) => {
+        const options = await generatePrfEnrollOptionsForCredential(
+          user.id,
+          params.credentialId,
+        )
+        if (!options) {
+          return status(404, { message: t('errors.auth.passkeyNotFound') })
+        }
+        return options
+      },
+      {
+        params: t.Object({ credentialId: t.String() }),
+        detail: {
+          tags: ['Auth', 'Crypto'],
+          summary:
+            'Return WebAuthn authentication options to enable recovery on ' +
+            'an already-registered passkey. Scoped to one credential; if ' +
+            "the authenticator emits a PRF output, the client POSTs a new " +
+            'wrapped-K_m slot for it.',
+        },
+      },
+    )
+
+  app.use(requireAuth).delete(
+    '/:passkeyId',
+    async ({ user, set, params: { passkeyId } }) => {
+      await deletePasskey(user.id, passkeyId)
+      set.status = 204
+    },
+    {
+      detail: {
+        tags: ['Auth'],
+        summary: 'Delete a passkey',
+      },
+    },
+  )
+
+  return app
+})
+
+app.group('/sessions', (app) => {
+  app.post(
+    '/',
+    async (context) => {
+      const {
+        body: { email, token },
+        status,
+        t,
+      } = context
+      const result = await redeemSignInCode(email, token)
+
+      if (result.rejected === 'user-not-found') {
+        return status(404, { message: t('errors.notFound.user') })
+      }
+      if (result.rejected) {
+        return status(401, {
+          message:
+            result.rejected === 'expired'
+              ? t('errors.auth.otpExpired')
+              : t('errors.auth.invalidSession'),
+        })
+      }
+
+      const session = await createSession(result.user.id, context)
+
+      return {
+        token: session.id,
+        user: result.user,
+      }
+    },
+    {
+      beforeHandle: [signInIpLimit, codeAttemptLimit],
+      detail: {
+        tags: ['Auth'],
+        description:
+          'Sign in a user. Exchanges a passkey or one-time password for an authentication token. Limited to 10 attempts per address every 15 minutes and 30 sign-in requests per IP address a minute; past that it returns 429 with `Retry-After`.',
+      },
+      body: t.Union([
+        t.Object({
+          method: t.Union([t.Literal('passkey'), t.Literal('otp')]),
+          email: t.String({
+            format: 'email',
+          }),
+          // TODO: Accept 8 digit otp or server token
+          token: t.String(),
+        }),
+      ]),
+    },
+  )
+
+  app.delete(
+    '/',
+    async ({ cookie, set }) => {
+      destroySession(cookie)
+      set.status = 204
+    },
+    {
+      detail: {
+        tags: ['Auth'],
+        description: 'Sign out a user.',
+      },
+    },
+  )
+
+  // Every session-guarded route lives in this one `.group('')` scope, and the
+  // public routes stay outside it. `.use()` applies to the whole instance it is
+  // called on regardless of declaration order, so a bare `.use(requireAuth)`
+  // here would also guard `current` below — which must answer 204 rather than
+  // 401 when signed out, since the client polls it to decide if it is signed
+  // in. `.group('')` is what contains the guard; ordering alone does not.
+  // Keep `/all` and `/others` ahead of `/:sessionId` so the literal paths win.
+  app.group('', (app) => {
+    // `.use()` mutates and returns the same instance, but only the returned
+    // reference carries the derived `user` / `session` types — bind it.
+    const guarded = app.use(requireAuth)
+
+    guarded.delete(
+      '/all',
+      async ({ user, cookie, set }) => {
+        await destroyAllSessions(user.id)
+        // Drop the current cookie too so the caller doesn't keep a stale
+        // session id locally after the DB rows are gone.
+        const sessionCookie = cookie['auth_session']
+        if (sessionCookie) {
+          sessionCookie.path = '/'
+          sessionCookie.remove()
+        }
+        set.status = 204
+      },
+      {
+        detail: {
+          tags: ['Auth'],
+          description:
+            'Sign out of every device. Destroys all session rows and rotates ' +
+            'every per-device wrap secret so any cached seed envelope on any ' +
+            'device is immediately unusable.',
+        },
+      },
+    )
+
+    guarded.delete(
+      '/others',
+      async ({ user, session, body, set }) => {
+        await destroyOtherSessions(user.id, session.id, body.deviceId)
+        set.status = 204
+      },
+      {
+        body: t.Object({
+          deviceId: t.String({
+            minLength: 8,
+            maxLength: 64,
+            pattern: '^[a-zA-Z0-9-]+$',
+          }),
+        }),
+        detail: {
+          tags: ['Auth'],
+          description:
+            "Sign out of every OTHER device. Keeps the caller's session " +
+            "and wrap secret intact; rotates every other device's wrap " +
+            'secret and deletes every other session row.',
+        },
+      },
+    )
+
+    guarded.get(
+      'current/permissions',
+      async ({ user }) => getSessionAccess(user.id),
+      {
+        detail: {
+          tags: ['Auth'],
+          summary: 'Get current session permissions',
+        },
+      },
+    )
+
+    guarded.get(
+      '/',
+      async ({ user, request }) =>
+        listSessionSummaries(user.id, getSessionId(request)),
+      {
+        response: t.Array(
+          t.Object({
+            id: t.String(),
+            current: t.Boolean(),
+            createdAt: t.Date(),
+            expiresAt: t.Date(),
+            ipv4: t.Nullable(t.String()),
+            userAgent: t.Nullable(t.String()),
+          }),
+        ),
+        detail: {
+          tags: ['Auth'],
+          summary: 'Get all sessions for current user',
+          description:
+            'Each `id` is a hash of the session, never the session token itself.',
+        },
+      },
+    )
+
+    guarded.delete(
+      '/:sessionId',
+      async ({ set, user, params: { sessionId } }) => {
+        await revokeSession(user.id, sessionId)
+        return (set.status = 204)
+      },
+      {
+        params: t.Object({ sessionId: t.String() }),
+        detail: {
+          tags: ['Auth'],
+          summary: 'Delete a session',
+          description: 'Takes the `id` returned by `GET /auth/sessions`.',
+        },
+      },
+    )
+
+    return app
+  })
+
+  app.use(getSession).get(
+    'current',
+    async ({ user, set, request }) => {
+      if (!user) {
+        set.status = 204
+        return null
+      }
+
+      const bearer = request.headers.get('Authorization')?.startsWith('Bearer ')
+      const { user: me, subscription } = await getCurrentAccount(user.id)
+
+      return {
+        user: me,
+        ...(bearer && { token: getSessionId(request) }),
+        subscription,
+      }
+    },
+    {
+      detail: {
+        tags: ['Auth', 'Users'],
+        description:
+          'The current user. `token` is echoed only to bearer-authenticated clients.',
+      },
+    },
+  )
+
+  return app
+})
+
+export default app

@@ -1,23 +1,25 @@
 <script setup lang="ts">
+import type { TripSegmentView } from '@/lib/directions/trip-response'
 import { computed, ref, watch, type HTMLAttributes } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AlertTriangleIcon, ArrowRight, ChevronDownIcon } from 'lucide-vue-next'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import RouteBullet from '@/components/transit/bullets/RouteBullet.vue'
 import RealtimeIndicator from '@/components/transit/departures/RealtimeIndicator.vue'
-import DepartureBoard, { type BoardCard } from '@/components/transit/departures/DepartureBoard.vue'
+import DepartureBoard from '@/components/transit/departures/DepartureBoard.vue'
+import type { BoardCard } from '@/lib/transit/departure-board.types'
 import ServiceAlertRow from '@/components/transit/alerts/ServiceAlertRow.vue'
 import ServiceAlertCard from '@/components/transit/alerts/ServiceAlertCard.vue'
 import BoardingHint from './BoardingHint.vue'
 import LegCardSurface from '@/components/directions/trip/LegCardSurface.vue'
 import { TRIP_MODE_COLORS, formatClock, rideDirection, segmentRail } from '@/lib/directions/trip-display'
-import { getSegmentIcon } from '@/lib/directions/travel-mode-icons'
+import { getSegmentIcon } from '@/components/directions/travel-mode-icons'
 import { formatDurationLong } from '@/lib/time-format'
 import type { ServiceAlert } from '@/types/transit.types'
 
 const props = defineProps<{
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  segment: any
+  segment: TripSegmentView
   /** Colour of the timeline rail arriving above the card. */
   railAbove?: { class?: HTMLAttributes['class']; style?: HTMLAttributes['style'] }
   alerts?: ServiceAlert[]
@@ -38,6 +40,11 @@ const emit = defineEmits<{
 const { t } = useI18n()
 
 const direction = computed(() => rideDirection(props.segment))
+
+/** The rail is one bullet wide: longer names get the line's mode icon there and their bullet in the title. */
+const RAIL_GLYPHS = 3
+const bulletOnRail = computed(() => !!props.segment.lineName && props.segment.lineName.length <= RAIL_GLYPHS)
+const bulletInTitle = computed(() => !!props.segment.lineName && !bulletOnRail.value && (props.segment.routeOptions?.length ?? 0) <= 1)
 
 const stopsOpen = ref(props.passed != null)
 watch(() => props.passed != null, live => {
@@ -65,9 +72,9 @@ function stopClass(index: number) {
           v-bind="segmentRail(segment)"
         />
         <RouteBullet
-          v-if="segment.lineName"
+          v-if="bulletOnRail"
           size="md"
-          class="relative z-10 max-w-[44px]"
+          class="relative z-10"
           :label="segment.lineName"
           :color="segment.lineColor"
           :text-color="segment.lineTextColor"
@@ -105,8 +112,16 @@ function stopClass(index: number) {
         v-if="(segment.routeOptions?.length ?? 0) > 1"
         class="size-3.5 text-muted-foreground shrink-0"
       />
+      <RouteBullet
+        v-if="bulletInTitle"
+        size="md"
+        class="shrink-0"
+        :label="segment.lineName"
+        :color="segment.lineColor"
+        :text-color="segment.lineTextColor"
+      />
       <span class="min-w-0 flex flex-col leading-tight">
-        <span class="text-sm font-semibold text-foreground truncate">{{ direction.label }}</span>
+        <span class="text-sm font-semibold text-foreground line-clamp-2">{{ direction.label }}</span>
         <span v-if="direction.toward" class="text-[11px] text-muted-foreground truncate">
           {{ t('directions.toward', { headsign: direction.toward }) }}
         </span>
@@ -160,7 +175,7 @@ function stopClass(index: number) {
           </div>
         </div>
       </div>
-      <div v-if="alerts ?? [].length" class="relative flex">
+      <div v-if="alerts?.length" class="relative flex">
         <div class="w-7 shrink-0" />
         <div class="flex-1 min-w-0 pl-6 space-y-1.5">
           <template

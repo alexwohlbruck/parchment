@@ -67,7 +67,6 @@ watch(open, (v) => emit('update:open', v))
 const role = computed(() => waypointRole(props.index, props.waypointCount))
 const isStop = computed(() => role.value === 'stop')
 
-// ── Draft state ─────────────────────────────────────────────────
 // Held locally and only handed over on Done. Editing in place would re-plan
 // the trip on every keystroke, and a plan takes seconds.
 
@@ -214,8 +213,6 @@ function remove() {
   emit('update:modelValue', null)
   open.value = false
 }
-
-// ── Trigger ─────────────────────────────────────────────────────
 
 const summary = computed(() => constraintSummary(props.modelValue, props.arrivesAt))
 const isSet = computed(() => summary.value?.tone === 'set')

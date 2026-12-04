@@ -9,7 +9,7 @@ import {
 } from '@/components/ui/card'
 import { Settings } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { IntegrationCapabilityId } from '@/types/integrations.types'
 import { useI18n } from 'vue-i18n'
 

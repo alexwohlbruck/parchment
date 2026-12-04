@@ -14,6 +14,4 @@
  * cannot live there.
  */
 
-export const MARKER_SHAPES = ['disc', 'square', 'glyph'] as const
-
-export type MarkerShape = (typeof MARKER_SHAPES)[number]
+export { MARKER_SHAPES, type MarkerShape } from '@server/types/canvas.types'

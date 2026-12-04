@@ -1,5 +1,13 @@
-import { describe, expect, it } from 'bun:test'
-import { FoursquareIntegration } from './foursquare-integration'
+import { describe, expect, it, mock } from 'bun:test'
+
+const budgetedFetch = mock(async (_id: string, _url: string, init: any) =>
+  Response.json({
+    results: [{ fsq_place_id: 'p1', name: `Café ${init.headers['Accept-Language']}` }],
+  }),
+)
+mock.module('../core/upstream-budget', () => ({ budgetedFetch }))
+
+const { FoursquareIntegration } = await import('./foursquare-integration')
 import {
   IntegrationCapabilityId,
   IntegrationId,
@@ -45,5 +53,18 @@ describe('FoursquareIntegration', () => {
     const fsq = new FoursquareIntegration()
     const result = await fsq.testConnection({ apiKey: '' })
     expect(result.success).toBe(false)
+  })
+
+  it('caches search results per language', async () => {
+    const fsq = new FoursquareIntegration()
+    fsq.initialize({ apiKey: 'fsq-key' })
+    const search = fsq.capabilities.search!.searchPlaces
+
+    const english = await search('cafe', 40, -74, { language: 'en-US' } as any)
+    const spanish = await search('cafe', 40, -74, { language: 'es-ES' } as any)
+    await search('cafe', 40, -74, { language: 'es-ES' } as any)
+
+    expect(budgetedFetch).toHaveBeenCalledTimes(2)
+    expect(english[0].name?.value).not.toEqual(spanish[0].name?.value)
   })
 })

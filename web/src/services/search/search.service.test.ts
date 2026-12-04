@@ -102,12 +102,7 @@ describe('useSearchService', () => {
           title: 'Coffee Shop',
           type: 'place',
           metadata: {
-            place: {
-              id: '1',
-              externalIds: {},
-              lat: 37.7749,
-              lng: -122.4194,
-            },
+            place: { id: '1', externalIds: {} } as Place,
           },
         },
       ]

@@ -1,10 +1,10 @@
 import { api } from '@/lib/api'
 import type { AxiosRequestConfig } from 'axios'
-import type { User } from '@/types/auth.types'
+import type { Role, RoleDetail, User, UserDetail, UserSummary } from '@/types/auth.types'
 import { createSharedComposable } from '@vueuse/core'
 
 export type PaginatedUsers = {
-  data: User[]
+  data: UserSummary[]
   total: number
   page: number
   limit: number
@@ -16,7 +16,7 @@ function userService() {
     return data
   }
 
-  async function getRoles() {
+  async function getRoles(): Promise<Role[]> {
     const { data: roles } = await api.get('/users/roles')
     return roles
   }
@@ -63,7 +63,7 @@ function userService() {
     await api.delete('/users/me/avatar')
   }
 
-  async function getUser(id: string) {
+  async function getUser(id: string): Promise<UserDetail> {
     const { data } = await api.get(`/users/${id}`)
     return data
   }
@@ -85,7 +85,7 @@ function userService() {
     await api.delete(`/users/${id}`)
   }
 
-  async function getRole(id: string) {
+  async function getRole(id: string): Promise<RoleDetail> {
     const { data } = await api.get(`/users/roles/${id}`)
     return data
   }

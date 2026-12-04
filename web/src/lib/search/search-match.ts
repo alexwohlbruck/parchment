@@ -40,6 +40,6 @@ export function searchMatchRoute(
     const brand = result.metadata.brand
     return createBrandResultsRoute(brand?.brandKey ?? result.id, brand?.name ?? result.title)
   }
-  const place = result.metadata.place as unknown as Place | undefined
+  const place = result.metadata.place
   return place ? getResultPlaceRoute(place, result.title) : null
 }

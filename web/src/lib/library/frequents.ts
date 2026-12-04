@@ -1,5 +1,6 @@
 import type { ThemeColor } from '@/lib/color/theme-color'
 import type { IconPack } from '@/types/icon.types'
+import type { FrequentType } from '@server/schema/library.schema'
 
 /**
  * "Frequents" — bookmarks the app treats as fixed, always-available places,
@@ -22,8 +23,7 @@ export const FREQUENT_TYPES = ['home', 'work', 'school'] as const
 /** Canonical (fixed icon/label) frequent types. */
 export type CanonicalFrequentType = (typeof FREQUENT_TYPES)[number]
 
-/** Every frequent type, including the user-named `custom`. */
-export type FrequentType = CanonicalFrequentType | 'custom'
+export type { FrequentType }
 
 interface FrequentMeta {
   /** Lucide icon name. Fixed by type, so a Home always looks like a Home. */

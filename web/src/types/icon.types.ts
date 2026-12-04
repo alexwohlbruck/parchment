@@ -1,1 +1,1 @@
-export type IconPack = 'lucide' | 'maki'
+export type { IconPack } from '@server/schema/library.schema'

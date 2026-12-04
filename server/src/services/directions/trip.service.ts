@@ -60,6 +60,7 @@ import {
 import { expectedMissPenaltySec } from '../../lib/directions/connection-risk'
 import { waypointLocation } from '../../lib/directions/street-hint'
 import { isPublicParking } from '../../lib/directions/parking-access'
+import { isRiddenVehicle } from '../../lib/directions/vehicle-routing-mode'
 import {
   CO2_PER_METER,
   FUEL_COST_PER_METER,
@@ -1171,9 +1172,7 @@ export class TripService {
 
     // Determine ride origin (may need to walk to bike first)
     const availableVehicles = request.availableVehicles || []
-    const bike = availableVehicles.find((v) =>
-      v.type === 'bike' || v.type === 'e-bike' || v.type === 'scooter' || v.type === 'e-scooter',
-    )
+    const bike = availableVehicles.find(isRiddenVehicle)
     const useKnownLocations = preferences.useKnownVehicleLocations !== false
     const bikeLocation =
       useKnownLocations && bike?.location
@@ -1435,7 +1434,7 @@ export class TripService {
     state: SegmentState
     multimodalSegments?: TripSegment[]
   } | null> {
-    const bike = availableVehicles.find((v) => v.type === 'bike')
+    const bike = availableVehicles.find(isRiddenVehicle)
     const useKnownLocations = preferences.useKnownVehicleLocations !== false
 
     // Direct biking (assume bike at origin)
@@ -1871,9 +1870,7 @@ export class TripService {
         ),
       )
 
-      const bike = availableVehicles.find(v =>
-        ['bike', 'e-bike', 'scooter', 'e-scooter'].includes(v.type),
-      ) ?? null
+      const bike = availableVehicles.find(isRiddenVehicle) ?? null
 
       // Carrying the bike through, rather than leaving it at the station.
       // MOTIS answers this from GTFS bikes_allowed and treats "no information"

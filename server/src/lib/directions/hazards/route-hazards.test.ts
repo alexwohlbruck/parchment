@@ -37,6 +37,14 @@ describe('routeHazards', () => {
     expect(routeHazards(straight([{ crossing: 'railway', roadClass: 'residential' }], 'walking'))[0].kind).toBe('rail_crossing')
   })
 
+  test('rough surfaces warn riders by category', () => {
+    const kinds = (surface: RouteEdgeSegment['surface']) => routeHazards(straight([{ surface }], 'cycling')).map((h) => h.kind)
+    expect(kinds('gravel')).toEqual(['rough_surface'])
+    expect(kinds('paved_rough')).toEqual(['rough_surface'])
+    expect(kinds('paved_smooth')).toEqual([])
+    expect(routeHazards(straight([{ surface: 'dirt' }], 'walking'))).toEqual([])
+  })
+
   test('rail crossings warn every mode', () => {
     for (const mode of ['walking', 'biking', 'driving']) {
       expect(routeHazards(straight([{ crossing: 'railway' }], mode))[0]).toMatchObject({ kind: 'rail_crossing', severity: 'high' })

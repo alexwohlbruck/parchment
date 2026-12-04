@@ -28,9 +28,10 @@ const collectionMetadata = {
   iconColor: t.Optional(t.String()),
 }
 
-const collectionsRouter = new Elysia({ prefix: '/collections' })
+// Reads and writes need different permissions, so each gets its own instance.
+const reads = new Elysia()
   .use(i18nPlugin)
-  .use(permissions(PermissionId.LIBRARY_WRITE))
+  .use(permissions(PermissionId.LIBRARY_READ))
 
   // Get all collections for the authenticated user
   .get(
@@ -42,41 +43,6 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
       detail: {
         tags: ['Library'],
         summary: 'Get all collections',
-      },
-    },
-  )
-
-  .post(
-    '/',
-    async ({ body, user, set }) => {
-      try {
-        return await collectionsService.createCollection({
-          ...body,
-          userId: user.id,
-        })
-      } catch (err) {
-        if (err instanceof collectionErrors.PlaintextMetadataOnE2eeError) {
-          set.status = 400
-          return { error: err.message }
-        }
-        throw err
-      }
-    },
-    {
-      body: t.Object({
-        ...collectionMetadata,
-        scheme: t.Optional(
-          t.Union([t.Literal('server-key'), t.Literal('user-e2ee')]),
-        ),
-        metadataEncrypted: t.Optional(ENVELOPE),
-        metadataKeyVersion: t.Optional(KEY_VERSION),
-        isPublic: t.Optional(t.Boolean()),
-      }),
-      detail: {
-        tags: ['Library'],
-        summary: 'Create a new collection',
-        description:
-          'Creates a collection, `server-key` unless `scheme` says otherwise. A server-key collection takes cleartext metadata. A user-e2ee collection takes none: the client seals it with `PUT /:id` once the id exists, and cleartext fields are rejected with 400.',
       },
     },
   )
@@ -133,6 +99,74 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
       detail: {
         tags: ['Library'],
         summary: 'Get a collection by ID',
+      },
+    },
+  )
+
+  // Encrypted points of a collection the caller owns or has been shared.
+  // Rows live under the owner's id; readers decrypt with the shared key.
+  .get(
+    '/:id/encrypted-points',
+    async ({ params: { id }, user, set, t }) => {
+      const collection = await collectionsService.getAccessibleCollection(
+        id,
+        user.id,
+      )
+      if (!collection) {
+        return notFound(set, t('errors.library.collectionNotFound'))
+      }
+      const points = await encryptedPointsService.getEncryptedPointsInCollection(
+        id,
+        collection.userId,
+      )
+      return { points }
+    },
+    {
+      params: t.Object({
+        id: t.String(),
+      }),
+      detail: {
+        tags: ['Library'],
+        summary: 'Get encrypted points in a collection',
+      },
+    },
+  )
+
+const writes = new Elysia()
+  .use(i18nPlugin)
+  .use(permissions(PermissionId.LIBRARY_WRITE))
+
+  .post(
+    '/',
+    async ({ body, user, set }) => {
+      try {
+        return await collectionsService.createCollection({
+          ...body,
+          userId: user.id,
+        })
+      } catch (err) {
+        if (err instanceof collectionErrors.PlaintextMetadataOnE2eeError) {
+          set.status = 400
+          return { error: err.message }
+        }
+        throw err
+      }
+    },
+    {
+      body: t.Object({
+        ...collectionMetadata,
+        scheme: t.Optional(
+          t.Union([t.Literal('server-key'), t.Literal('user-e2ee')]),
+        ),
+        metadataEncrypted: t.Optional(ENVELOPE),
+        metadataKeyVersion: t.Optional(KEY_VERSION),
+        isPublic: t.Optional(t.Boolean()),
+      }),
+      detail: {
+        tags: ['Library'],
+        summary: 'Create a new collection',
+        description:
+          'Creates a collection, `server-key` unless `scheme` says otherwise. A server-key collection takes cleartext metadata. A user-e2ee collection takes none: the client seals it with `PUT /:id` once the id exists, and cleartext fields are rejected with 400.',
       },
     },
   )
@@ -452,35 +486,6 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
     },
   )
 
-  // Encrypted points of a collection the caller owns or has been shared.
-  // Rows live under the owner's id; readers decrypt with the shared key.
-  .get(
-    '/:id/encrypted-points',
-    async ({ params: { id }, user, set, t }) => {
-      const collection = await collectionsService.getAccessibleCollection(
-        id,
-        user.id,
-      )
-      if (!collection) {
-        return notFound(set, t('errors.library.collectionNotFound'))
-      }
-      const points = await encryptedPointsService.getEncryptedPointsInCollection(
-        id,
-        collection.userId,
-      )
-      return { points }
-    },
-    {
-      params: t.Object({
-        id: t.String(),
-      }),
-      detail: {
-        tags: ['Library'],
-        summary: 'Get encrypted points in a collection',
-      },
-    },
-  )
-
   // Create encrypted point in a collection. Editor or owner only.
   .post(
     '/:id/encrypted-points',
@@ -621,5 +626,7 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
       },
     },
   )
+
+const collectionsRouter = new Elysia({ prefix: '/collections' }).use(reads).use(writes)
 
 export default collectionsRouter

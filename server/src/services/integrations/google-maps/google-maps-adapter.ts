@@ -6,7 +6,8 @@ import type {
   OpeningHours,
 } from '../../../types/place.types'
 import { SOURCE } from '../../../constants/sources'
-import { GOOGLE_MAPS_PHOTO_URL, BUSINESS_STATUS } from './google-maps-constants'
+import { BUSINESS_STATUS } from './google-maps-constants'
+import { serverOrigin } from '../../../config/origins.config'
 import { parseGoogleHours } from '../../../lib/place/google-hours'
 import { logError } from '../../../lib/logger'
 
@@ -82,15 +83,6 @@ export interface GooglePlaceDetails {
  * Adapter for transforming Google Maps API data to unified formats
  */
 export class GoogleAdapter {
-  private apiKey: string = ''
-
-  /**
-   * Set the API key for this adapter instance
-   */
-  setApiKey(apiKey: string): void {
-    this.apiKey = apiKey
-  }
-
   placeInfo = {
     adaptPlaceDetails: (data: GooglePlaceDetails, id?: string): Place => {
         // Use the new ID format: source/providerId
@@ -178,7 +170,7 @@ export class GoogleAdapter {
         const photoId = p.name.split('/').pop()
         if (!photoId) return
 
-        const url = `${GOOGLE_MAPS_PHOTO_URL}?maxwidth=200&photo_reference=${photoId}&key=${this.apiKey}`
+        const url = `${serverOrigin}/places/photos/google/${encodeURIComponent(photoId)}`
         photos.push({
           value: {
             url,

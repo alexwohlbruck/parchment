@@ -108,9 +108,6 @@ export class GoogleMapsIntegration implements Integration<GoogleMapsConfig> {
   initialize(config: GoogleMapsConfig): void {
     // Never log `config` — it contains the user's third-party API key.
     this.config = config
-    if (config.apiKey) {
-      this.adapter.setApiKey(config.apiKey)
-    }
   }
 
   validateConfig(config: GoogleMapsConfig): boolean {

@@ -13,6 +13,8 @@
 * Changing your encryption keys can no longer overwrite saved places in a collection you don't own.
 * Navigation asks "Which train are you on?" or "Which bus are you on?" for planned trips, instead of "Which vehicle".
 * Trolleybus and monorail lines without a short name are labelled Bus and Train instead of Vehicle.
+* A failed invite no longer leaves behind a half-made account that blocks inviting the same email again.
+* New accounts made by signing up start with a collection to save places to, like invited accounts do.
 * Adding a passkey no longer fails with security keys and browsers that don't say how they connect.
 * Friends' live locations show up even when one of you typed the other's username with different capitals.
 * Taking admin away from the only admin now explains why it can't be done, instead of showing a server error.

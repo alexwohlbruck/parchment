@@ -11,3 +11,5 @@ export const dbUrl = process.env.DATABASE_URL || `postgresql://${dbUser}:${dbPas
 
 export const connection = postgres(dbUrl)
 export const db = drizzle(connection)
+
+export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]

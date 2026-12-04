@@ -30,7 +30,7 @@
 
 import { DEFAULT_WRAP_ALGO } from './wrapped-master-keys.service'
 import { and, eq, inArray, isNotNull, notInArray, or } from 'drizzle-orm'
-import { db } from '../../db'
+import { db, type Tx } from '../../db'
 import { users } from '../../schema/users.schema'
 import { encryptedUserBlobs } from '../../schema/personal-blobs.schema'
 import { collections, encryptedPoints } from '../../schema/library.schema'
@@ -44,8 +44,6 @@ import {
   CommitRotationParams,
   RotationRecord,
 } from '../../types/key-rotation.types'
-
-type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
 
 const LIVE_SHARE_STATUSES = ['pending', 'accepted']
 

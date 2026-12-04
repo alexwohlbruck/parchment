@@ -2,6 +2,8 @@
 
 ### Added
 
+* Choosing a different train now also lists other lines that let you off a stop early, when the walk from there gets you to your door sooner. Each one shows when you'll get there.
+
 ### Changed
 
 ### Fixed
@@ -11,6 +13,7 @@
 * Changing your encryption keys can no longer overwrite saved places in a collection you don't own.
 * Navigation asks "Which train are you on?" or "Which bus are you on?" for planned trips, instead of "Which vehicle".
 * Trolleybus and monorail lines without a short name are labelled Bus and Train instead of Vehicle.
+* Friends' live locations show up even when one of you typed the other's username with different capitals.
 * Taking admin away from the only admin now explains why it can't be done, instead of showing a server error.
 * Changing only a user's roles in admin settings no longer fails with a server error.
 

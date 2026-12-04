@@ -68,10 +68,11 @@ export function deriveSAS(
     compareBytes(receiverPub, senderPub) <= 0
       ? [receiverPub, senderPub]
       : [senderPub, receiverPub]
-  const ikm = new Uint8Array(a.length + b.length + sessionId.length)
+  const session = new TextEncoder().encode(sessionId)
+  const ikm = new Uint8Array(a.length + b.length + session.length)
   ikm.set(a, 0)
   ikm.set(b, a.length)
-  ikm.set(new TextEncoder().encode(sessionId), a.length + b.length)
+  ikm.set(session, a.length + b.length)
   const digest = hkdf(
     sha256,
     ikm,

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { followingRuns, runChoices, type RunChoiceInput } from './run-choices'
+import { exitStops, followingRuns, MAX_EXIT_WALK_SEC, runChoices, type RunChoiceInput } from './run-choices'
 import type { VehicleCandidate } from './vehicle-switch'
 
 const T = Date.parse('2026-11-08T20:00:00Z')
@@ -65,6 +65,52 @@ describe('runChoices', () => {
   test('without a trip id, the run leaving at the booked time is the booked one', () => {
     const choices = runChoices(input([run('a', 9.5), run('b', 14)], { bookedTripId: undefined }))
     expect(choices.map(c => c.booked)).toEqual([true, false])
+  })
+})
+
+describe('runs that let the rider off early', () => {
+  // A 4 to the planned stop, a 2 that leaves the route at 'split' a stop before it.
+  const four = (tripId: string, departs: number) => ({ ...run(tripId, departs, departs + 12), calls: [{ stop: 'split', timeMs: min(departs + 9) }, { stop: 'alight', timeMs: min(departs + 12) }] })
+  const two = (tripId: string, departs: number) => ({ ...run(tripId, departs, null), line: '2', calls: [{ stop: 'split', timeMs: min(departs + 9) }] })
+  const early = (candidates: VehicleCandidate[], over: Partial<RunChoiceInput> = {}) =>
+    runChoices(input(candidates, { set: { candidates, known: ['split', 'alight'] }, walkSec: 3 * 60, walks: new Map([['split', 7 * 60]]), ...over }))
+
+  test('lists a run off a stop early when it reaches the door no later than the next run to the stop', () => {
+    const choices = early([four('booked', 9), two('two', 12), four('next', 36)])
+    expect(ids(choices)).toEqual(['booked', 'two', 'next'])
+    expect(choices[1].exit).toEqual({ stop: 'split', timeMs: min(21), walkSec: 7 * 60 })
+    expect(choices[1].doorMs).toBe(min(28))
+    expect(choices[0].doorMs).toBe(min(24))
+  })
+
+  test('marks the run in reach that gets to the door first', () => {
+    const choices = early([four('gone', 2), two('two', 10), four('booked', 14)])
+    expect(choices.find(c => c.soonest)?.candidate.tripId).toBe('two')
+    expect(choices[0].reach).toBe('unreachable')
+  })
+
+  test('leaves out one slower to the door than the next run to the stop', () => {
+    expect(ids(early([four('booked', 9), two('two', 11), four('next', 11.5)]))).toEqual(['booked', 'next'])
+  })
+
+  test('leaves them out when the walk is too long, not yet known, or a ride follows', () => {
+    const candidates = [four('booked', 9), two('two', 12)]
+    expect(ids(early(candidates, { walks: new Map([['split', MAX_EXIT_WALK_SEC + 60]]) }))).toEqual(['booked'])
+    expect(ids(early(candidates, { walks: new Map() }))).toEqual(['booked'])
+    expect(ids(early(candidates, { walkSec: null }))).toEqual(['booked'])
+  })
+
+  test('marks nothing soonest when every run gets off at the planned stop', () => {
+    expect(early([four('booked', 9), four('next', 20)]).some(c => c.soonest)).toBe(false)
+  })
+
+  test('names only runs to the planned stop as the ones that follow', () => {
+    const choices = early([four('booked', 9), two('two', 12), four('next', 36)])
+    expect(ids(followingRuns(choices, min(9)))).toEqual(['next'])
+  })
+
+  test('asks for the walk from each stop where a run leaves the route', () => {
+    expect(exitStops({ candidates: [four('a', 9), two('b', 12), two('c', 20)], known: ['split', 'alight'] }, 'alight')).toEqual(['split'])
   })
 })
 

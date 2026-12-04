@@ -20,6 +20,7 @@ import {
   decryptForFriendV2,
   encryptLocationForFriendV2,
   decryptLocationFromFriendV2,
+  buildRelationshipId,
   type FriendShareBinding,
 } from '@/lib/identity/friend-encryption'
 import { type LocationData } from '@/lib/friends/location-data'
@@ -253,6 +254,30 @@ describe('encryptForFriendV2 / decryptForFriendV2', () => {
         binding: { ...binding, senderId: 'mallory@m.example' },
       }),
     ).toThrow()
+  })
+
+  test('opens when each side holds the other handle in a different case', async () => {
+    const blob = await encryptForFriendV2({
+      plaintext: 'x',
+      mySigningPrivateKey: aliceKeys.signing.privateKey,
+      friendEncryptionPublicKey: bobKeys.encryption.publicKey,
+      binding: {
+        ...binding,
+        senderId: 'Alice@a.example',
+        relationshipId: buildRelationshipId('Alice@a.example', 'bob@b.example'),
+      },
+    })
+    const out = decryptForFriendV2({
+      blob,
+      myEncryptionPrivateKey: bobKeys.encryption.privateKey,
+      senderSigningPublicKey: aliceKeys.signing.publicKey,
+      binding: {
+        ...binding,
+        recipientId: 'Bob@B.example',
+        relationshipId: buildRelationshipId('Bob@B.example', 'alice@a.example'),
+      },
+    })
+    expect(out).toBe('x')
   })
 
   test('rejects a truncated blob', () => {

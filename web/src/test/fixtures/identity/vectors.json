@@ -746,6 +746,18 @@
       }
     },
     {
+      "name": "relationship id ignores handle case",
+      "kind": "relationship-id",
+      "input": {
+        "a": "Bob@B.example",
+        "b": "alice@a.example"
+      },
+      "expected": {
+        "id": "alice@a.example::bob@b.example",
+        "swapped": "alice@a.example::bob@b.example"
+      }
+    },
+    {
       "name": "forward-secret friend share (location)",
       "kind": "friend-share-v2",
       "input": {
@@ -856,6 +868,66 @@
       },
       "expected": {
         "sign": 1
+      }
+    },
+    {
+      "name": "canonical JSON sorts keys by UTF-16 code units",
+      "kind": "canonical-json",
+      "input": {
+        "value": {
+          "": 1,
+          "😀": 2,
+          "b": 3,
+          "a": {
+            "z": true,
+            "y": null
+          }
+        }
+      },
+      "expected": {
+        "json": "{\"a\":{\"y\":null,\"z\":true},\"b\":3,\"😀\":2,\"\":1}"
+      }
+    },
+    {
+      "name": "canonical JSON formats numbers as ECMAScript does",
+      "kind": "canonical-json",
+      "input": {
+        "value": [
+          0.1,
+          1e+21,
+          1.5e-7,
+          0,
+          100,
+          123456789012345680000
+        ]
+      },
+      "expected": {
+        "json": "[0.1,1e+21,1.5e-7,0,100,123456789012345680000]"
+      }
+    },
+    {
+      "name": "canonical JSON rejects integer-like keys",
+      "kind": "canonical-json",
+      "input": {
+        "value": {
+          "9": "b",
+          "10": "a"
+        }
+      },
+      "expected": {
+        "error": "NonCanonicalJsonError"
+      }
+    },
+    {
+      "name": "canonical JSON rejects lone surrogates",
+      "kind": "canonical-json",
+      "input": {
+        "value": {
+          "a": "\ud800"
+        }
+      },
+      "expected": {
+        "error": "NonCanonicalJsonError"
       }
     },
     {

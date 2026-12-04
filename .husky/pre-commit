@@ -1,6 +1,14 @@
 #!/bin/sh
-# Runs the web tests that import a staged web source file, so a commit is held up only by what it touches.
 cd "$(dirname -- "$0")/.." || exit 1
+
+# A tailnet hostname in a public repo leaks a private address.
+if git diff --cached -U0 --diff-filter=ACMR | grep -E '^\+[^+]' | grep -qE '[[:alnum:]-]\.ts\.net\b'; then
+  echo "pre-commit: staged changes contain a Tailscale hostname (*.ts.net):" >&2
+  git diff --cached -U0 --diff-filter=ACMR | grep -nE '^\+[^+].*[[:alnum:]-]\.ts\.net\b' >&2
+  exit 1
+fi
+
+# Runs the web tests that import a staged web source file, so a commit is held up only by what it touches.
 git diff --cached --name-only --diff-filter=ACMR -z -- web/src \
   | sed -z 's#^web/##' \
   | (cd web && xargs -0 -r bunx vitest related --run --passWithNoTests)

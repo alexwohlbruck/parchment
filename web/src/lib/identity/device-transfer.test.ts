@@ -42,6 +42,12 @@ describe('deriveSAS', () => {
     expect(s1).not.toBe(s2)
   })
 
+  test('accepts a non-ASCII session id', () => {
+    const a = generateEphemeralKeypair()
+    const b = generateEphemeralKeypair()
+    expect(deriveSAS(a.publicKey, b.publicKey, 'séssion')).toMatch(/^\d{6}$/)
+  })
+
   test('different keypairs → different SAS', () => {
     const a = generateEphemeralKeypair()
     const b = generateEphemeralKeypair()

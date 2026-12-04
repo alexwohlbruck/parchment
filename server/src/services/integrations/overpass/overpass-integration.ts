@@ -18,6 +18,7 @@ import { APP_USER_AGENT } from '../../../constants/user-agent'
 import { calculateOSMCenter } from './osm-element-center'
 import { logError, logger } from '../../../lib/logger'
 import type { Language } from '../../../lib/i18n/languages'
+import { overpassTagFilter } from '../../../lib/osm/overpass-ql'
 
 // TODO: Remove overpass integration
 // TODO: Overpass is designed for OSM editors to edit the map, not for backend search
@@ -246,9 +247,7 @@ export class OverpassIntegration implements Integration<OverpassConfig> {
   ): string {
     const locationFilter = `(${bounds.south},${bounds.west},${bounds.north},${bounds.east})`
     const unionLines = tagSets.flatMap((tags) => {
-      const tagFilters = Object.entries(tags)
-        .map(([key, value]) => `["${key}"="${value}"]`)
-        .join('')
+      const tagFilters = overpassTagFilter(tags)
       return ['node', 'way', 'relation'].map((type) => `${type}${tagFilters}${locationFilter};`)
     })
 
@@ -324,9 +323,7 @@ export class OverpassIntegration implements Integration<OverpassConfig> {
       : 2400000000 + numericId
 
     const unionLines = tagSets.flatMap((tags) => {
-      const tagFilters = Object.entries(tags)
-        .map(([key, value]) => `["${key}"="${value}"]`)
-        .join('')
+      const tagFilters = overpassTagFilter(tags)
       return [
         `node${tagFilters}(area.searchArea);`,
         `way${tagFilters}(area.searchArea);`,
@@ -369,9 +366,7 @@ export class OverpassIntegration implements Integration<OverpassConfig> {
     const bboxStr = `${bbox.south},${bbox.west},${bbox.north},${bbox.east}`
 
     const unionLines = tagSets.flatMap((tags) => {
-      const tagFilters = Object.entries(tags)
-        .map(([key, value]) => `["${key}"="${value}"]`)
-        .join('')
+      const tagFilters = overpassTagFilter(tags)
       return [
         `node${tagFilters}(${bboxStr});`,
         `way${tagFilters}(${bboxStr});`,

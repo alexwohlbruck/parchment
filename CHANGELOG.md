@@ -11,6 +11,8 @@
 * Changing your encryption keys can no longer overwrite saved places in a collection you don't own.
 * Navigation asks "Which train are you on?" or "Which bus are you on?" for planned trips, instead of "Which vehicle".
 * Trolleybus and monorail lines without a short name are labelled Bus and Train instead of Vehicle.
+* A failed invite no longer leaves behind a half-made account that blocks inviting the same email again.
+* New accounts made by signing up start with a collection to save places to, like invited accounts do.
 
 ## [0.28.4] - 2026-12-03
 

@@ -91,7 +91,7 @@ describe('registry invariants', () => {
       (id) => registry.getIntegration(id)!.capabilityIds.length === 0,
     )
 
-    expect(capabilityFree.sort()).toEqual([IntegrationId.OPENSTREETMAP, IntegrationId.OPENSTREETMAP_ACCOUNT].sort())
+    expect(capabilityFree.map(String).sort()).toEqual([IntegrationId.OPENSTREETMAP, IntegrationId.OPENSTREETMAP_ACCOUNT].map(String).sort())
   })
 
   test('every declared capability id has a matching capability entry', () => {

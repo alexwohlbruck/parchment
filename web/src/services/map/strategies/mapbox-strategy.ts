@@ -43,8 +43,8 @@ import { streetViewPaint, themedStreetViewLayer } from '@/lib/street-view/street
  * from zoom 5 to zoom 6, rather than drawing a sphere at every zoom. Past this
  * point a globe map and a Mercator map are the same map.
  *
- * MapLibre holds its sphere a good deal longer — see `GLOBE_FLATTENS_AT` in
- * its strategy — so each engine keeps its own number rather than sharing one.
+ * MapLibre holds its sphere a good deal longer — see `globeRendersAt` in
+ * lib/map/camera/plan-view — so each engine keeps its own number rather than sharing one.
  */
 const GLOBE_FLATTENS_AT = 6
 

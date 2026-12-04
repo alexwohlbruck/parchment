@@ -45,7 +45,7 @@ mock.module('../../config', () => ({
 const createSession = mock(async (userId: string, _ctx: unknown) => ({
   id: `session-for-${userId}`,
 }))
-const destroySession = mock((_cookie: unknown) => undefined)
+const destroySession = mock(async (_cookie: unknown) => undefined)
 const destroyAllSessions = mock(async (_userId: string) => undefined)
 const destroyOtherSessions = mock(
   async (_userId: string, _sessionId: string, _deviceId: string) => undefined,
@@ -356,6 +356,16 @@ describe('session teardown', () => {
 
     expect(res.status).toBe(204)
     expect(destroySession).toHaveBeenCalled()
+  })
+
+  test('DELETE /auth/sessions waits for the session to be destroyed', async () => {
+    destroySession.mockImplementationOnce(async () => {
+      throw new Error('db down')
+    })
+
+    const res = await req(app).delete('/auth/sessions')
+
+    expect(res.status).not.toBe(204)
   })
 
   test('DELETE /auth/sessions/all destroys every session for the caller', async () => {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { LayerType, type Layer } from '@/types/map.types'
 import { PHOTOREALISTIC_MIN_ZOOM, availableImagery, imageryStyle, photorealisticSource, resolveImageryStack } from './imagery-stack'
 
-function layer(id: string, type = LayerType.IMAGERY, sourceType = 'raster'): Layer {
+function layer(id: string, type: LayerType = LayerType.IMAGERY, sourceType = 'raster'): Layer {
   return {
     id,
     type,

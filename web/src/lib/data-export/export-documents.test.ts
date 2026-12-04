@@ -18,7 +18,7 @@ import {
 
 const stamp = { createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-02T00:00:00Z' }
 
-const collection: Collection = {
+const collection = {
   id: 'c1',
   userId: 'u1',
   isPublic: true,
@@ -32,7 +32,7 @@ const collection: Collection = {
   icon: 'Coffee',
   role: 'owner',
   ...stamp,
-}
+} as Collection
 
 describe('exportCollection', () => {
   it('keeps what the user made and drops share tokens and ciphertext', () => {

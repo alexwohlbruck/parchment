@@ -16,19 +16,18 @@ import { validateStyleMin, featureFilter, expression, latest } from '@maplibre/m
 import { FIXTURE_DOTS_LAYER, FIXTURE_LAYER, FIXTURE_ZOOMS, fixtureLayers } from './fixture-layers'
 import {
   buildMapStyle,
-  buildRoadsOnlyStyle,
   buildSatelliteStyle,
   buildLayers,
-  layerGroups,
   MAX_PITCH,
   SOURCE,
-  BUILDING_ROOF_EDGE_LAYER,
   maplibreProjection,
-  poiBadgeColors,
-  poiBadgeTint,
 } from './build'
+import { buildRoadsOnlyStyle } from './roads-only'
+import { BUILDING_ROOF_EDGE_LAYER } from './building-paint'
+import { layerGroups } from './layer-groups'
+import { poiBadgeColors, poiBadgeTint } from './tokens'
 import { INDOOR_SOURCE } from './indoor-layers'
-import { hidingReplaced } from '@/lib/map-objects/landmarks'
+import { hidingReplaced } from '@/lib/map-objects/landmarks/landmarks'
 import {
   DETAIL_SOURCE, DETAIL_TILES, BUILDING_3D_TILES, COASTER_TRACK_TILES, READ_ONLY_DETAIL_TILES,
   GOLF_SURFACE_LAYER, GOLF_HOLE_LAYER, GOLF_HOLE_LABEL_LAYER, GOLF_PIN_LAYER, DISC_GOLF_BASKET_LAYER,
@@ -44,7 +43,7 @@ import { setBarrelmanBuildingsReady } from './barrelman-buildings'
 import spec from './spec.json'
 import { TRANSIT_POI_CLASSES } from './transit-poi.mjs'
 import { CYCLING_SUFFIX } from './cycling.mjs'
-import { slotBeforeId } from '@/lib/map/layer-slots'
+import { slotBeforeId } from '@/lib/map/style/layer-slots'
 import {
   CYCLING_WAYS_LAYER_IDS,
   CYCLING_WAYS_SUFFIX,
@@ -53,7 +52,7 @@ import {
 import { BUILDING_PASTELS, BUILDING_TINT } from './building-color.mjs'
 import { terrainSource } from './terrain'
 import { TREE_OPACITY } from './detail-layers'
-import { getCustomColorTint } from '@/lib/color-tint'
+import { getCustomColorTint } from '@/lib/color/color-tint'
 import { ROAD_SURFACE_TILES, ROAD_MARKING_TILES, ROAD_GLYPH_TILES } from './road-markings'
 import { ENGINE_PROJECTIONS, MapEngine, MapProjection } from '@/types/map.types'
 import lightTokens from './tokens.light.json'
@@ -1333,7 +1332,6 @@ describe('assembled styles', () => {
     expect(json).toContain(getCustomColorTint('#123456', 'solid', false)!.foreground)
     expect(json).toContain(getCustomColorTint('#123456', 'solid', false)!.background)
   })
-
 
   /**
    * The camera can now tilt to 85, where the horizon comes into view. Left
@@ -2728,6 +2726,19 @@ describe('HD roads and railways', () => {
     const glyphs = style.layers.find(l => l.id === 'Road glyph') as any
     expect(JSON.stringify(glyphs.filter)).toContain('road-')
     expect(style.layers.find(l => l.id === 'Traffic signal')).toMatchObject({ layout: { 'icon-image': 'traffic-signals' } })
+  })
+
+  test('hands the one-way arrows over from the centreline to the lanes as drawn', () => {
+    const layers = buildMapStyle({ ...opts, theme: 'light', hdRoads: true }).layers as any[]
+    const centreline = layers.find(l => l.id === 'Oneway')
+    const lanes = layers.find(l => l.id === 'Oneway lanes')
+    const opacity = (layer: any, zoom: number) =>
+      (expression.createExpression(layer.paint['icon-opacity'], latest.paint_symbol['icon-opacity'] as any) as any).value.evaluate({ zoom })
+    expect(lanes).toMatchObject({ 'source-layer': ROAD_GLYPH_TILES, filter: ['==', ['get', 'glyph'], 'oneway'] })
+    expect(opacity(centreline, 17)).toBe(0)
+    expect(opacity(lanes, 15)).toBe(0)
+    expect(opacity(lanes, 17)).toBeGreaterThan(0)
+    expect(layers.indexOf(lanes)).toBe(layers.indexOf(centreline) + 1)
   })
 })
 

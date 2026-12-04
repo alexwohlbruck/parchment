@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { expression } from '@maplibre/maplibre-gl-style-spec'
 import { buildingFacadeSeed, buildingFacadeStyle } from './building-facade'
-import { FACADE_STYLE, FACADE_UNKNOWN } from '@/lib/map/facade-shader'
+import { FACADE_STYLE, FACADE_UNKNOWN } from '@/lib/map/lighting/facade-shader'
 
 const evaluate = (source: unknown, properties: Record<string, unknown>, id?: number) => {
   const e = expression.createExpression(source, {

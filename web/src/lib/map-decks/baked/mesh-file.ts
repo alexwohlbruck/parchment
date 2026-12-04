@@ -1,4 +1,9 @@
-import type { Chain, DeckSurface, Point, UnderWay } from '../decks'
+import type {
+  Chain,
+  DeckSurface,
+  Point,
+  UnderWay,
+} from '@/lib/map-decks/deck.types'
 
 export const BRIDGE_MESH_FILE = /^[0-9a-f]{64}\.brm$/
 export const MATERIALS = ['surface', 'concrete', 'parapet', 'track', 'deck', 'lowRoad', 'lowMajor', 'lowHighway', 'lowPath', 'walkway', 'rail', 'white', 'yellow', 'green', 'red', 'route', 'routeCasing', 'travelled', 'travelledCasing'] as const

@@ -1,17 +1,20 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useResponsive } from '@/lib/utils'
+import { useResponsive } from '@/composables/useResponsive'
 import { H3, Caption } from '@/components/ui/typography'
 import Button from '@/components/ui/button/Button.vue'
 import { Input } from '@/components/ui/input'
 import { useI18n } from 'vue-i18n'
 
 import { SearchIcon, XIcon, CornerDownLeftIcon } from 'lucide-vue-next'
-import { useSettingsIndex } from '@/composables/settings/useSettingsIndex'
+import {
+  useSettingsIndex,
+  type SettingsSearchEntry,
+} from '@/composables/settings/useSettingsIndex'
 import { useSettingsScrollTarget } from '@/composables/settings/useSettingsScrollTarget'
-import { getThemeColorGhostClasses } from '@/lib/utils'
-import IntegrationHealthDot from '@/components/integration/IntegrationHealthDot.vue'
+import { getThemeColorGhostClasses } from '@/lib/color/theme-color'
+import IntegrationHealthDot from '@/components/integrations/IntegrationHealthDot.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -22,7 +25,6 @@ const { activeSectionId, navigateToSection } = useSettingsScrollTarget()
 
 const SUBNAV_EXPAND_DURATION_MS = 180
 
-// --- Search state -----------------------------------------------------------
 const searchQuery = ref('')
 const isSearching = computed(() => searchQuery.value.trim().length > 0)
 const searchResults = computed(() => search(searchQuery.value))
@@ -53,7 +55,7 @@ function onSearchKeydown(event: KeyboardEvent) {
   } else if (event.key === 'Enter') {
     event.preventDefault()
     const result = searchResults.value[highlightedIndex.value]
-    if (result) selectResult(result.to, result.sectionId)
+    if (result) selectResult(result)
   } else if (event.key === 'Escape') {
     if (searchQuery.value) {
       event.preventDefault()
@@ -62,18 +64,17 @@ function onSearchKeydown(event: KeyboardEvent) {
   }
 }
 
-function selectResult(to: string, sectionId: string) {
+function selectResult(result: SettingsSearchEntry) {
   const sections = allowedPages.value.flatMap(p => p.sections)
-  const section = sections.find(s => s.id === sectionId)
+  const section = sections.find(s => s.id === result.sectionId)
   if (section?.to) {
     router.push(section.to)
   } else {
-    navigateToSection(to, sectionId)
+    navigateToSection(result.to, result.sectionId, result.query)
   }
   clearSearch()
 }
 
-// --- Sub-nav active section -------------------------------------------------
 function isActivePage(to: string) {
   if (route.path === to) return true
   const sections = sectionsByPage.value.get(
@@ -113,7 +114,6 @@ function subtitleFor(pageId: string): string {
     .join(' · ')
 }
 
-// --- Cmd+K / Ctrl+K shortcut to focus the settings search -------------------
 function onGlobalKeydown(event: KeyboardEvent) {
   const target = event.target as HTMLElement | null
   const isModifier = event.metaKey || event.ctrlKey
@@ -190,17 +190,14 @@ onBeforeUnmount(() => {
             ? 'bg-primary/5 text-primary'
             : 'text-foreground'
         "
-        @click="selectResult(result.to, result.sectionId)"
+        @click="selectResult(result)"
         @mouseenter="highlightedIndex = i"
       >
         <span class="text-sm font-medium leading-tight">
           {{ result.title }}
         </span>
         <span class="text-xs text-muted-foreground leading-tight">
-          {{ result.pageTitle }}
-          <template v-if="result.level === 'item'">
-            · {{ result.sectionTitle }}
-          </template>
+          {{ result.subtitle }}
         </span>
         <CornerDownLeftIcon
           v-if="i === highlightedIndex"

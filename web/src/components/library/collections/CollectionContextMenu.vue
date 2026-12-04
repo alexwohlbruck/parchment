@@ -14,9 +14,8 @@ import { useCollectionsService } from '@/services/library/collections.service'
 import { useAppService } from '@/services/app.service'
 import { openCollectionDialog } from './collection-dialog'
 import ShareDialog from '@/components/sharing/ShareDialog.vue'
-import ResponsiveDropdown, {
-  type MenuItemDefinition,
-} from '@/components/responsive/ResponsiveDropdown.vue'
+import ResponsiveDropdown from '@/components/responsive/ResponsiveDropdown.vue'
+import type { MenuItemDefinition } from '@/components/responsive/menu.types'
 import type { Collection } from '@/types/library.types'
 
 const props = defineProps<{

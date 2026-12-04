@@ -1,0 +1,507 @@
+/**
+ * Route Detail Store
+ *
+ * Manages the active transit route detail view: route data, vehicle
+ * tracking, direction selection, and vehicle selection state.
+ */
+
+import {
+  pathLeavesOwnTrack,
+  servedRouteStops,
+  stopShapeDistances,
+} from '@/lib/transit/served-stops'
+import { ref, shallowRef, computed, watch } from 'vue'
+import { defineStore } from 'pinia'
+import {
+  fetchRouteDetail,
+  fetchServiceAtStops,
+  fetchTripStops,
+  type TripStopTime,
+} from '@/services/transit/transit-routes.service'
+import { useRecentsStore } from '@/stores/recents.store'
+import { fetchVehiclesOnRoutes, VEHICLE_POLL_MS } from '@/services/transit/transit-vehicles.service'
+import { usePowerStore } from '@/stores/power.store'
+import { createPoller } from '@/lib/power/poller'
+import { pollInterval } from '@/lib/power/power-saver'
+import type { TransitVehiclePosition } from '@/types/trip.types'
+import { projectVehicleOnRoute } from '@/lib/transit/route-projection'
+import { localTripId } from '@/lib/transit/transit-focus'
+import type {
+  RouteDetail,
+  DepartureContext,
+  VehicleOnRoute,
+} from '@/types/transit.types'
+import type { AlertServiceOverrides } from '@/lib/transit/alert-service-overrides'
+
+export const useRouteDetailStore = defineStore('route-detail', () => {
+  const activeRoute = shallowRef<RouteDetail | null>(null)
+  const departureContext = ref<DepartureContext | null>(null)
+  const isLoading = ref(false)
+  const vehicles = shallowRef<Map<string, TransitVehiclePosition>>(new Map())
+  const selectedVehicleId = ref<string | null>(null)
+  /** The run being followed, feed-local. Outlives its vehicle: most runs report times long before (or without) a position. */
+  const selectedTripId = ref<string | null>(null)
+  const selectedDirection = ref<string | null>(null)
+
+  const stopRunningRoutes = ref(new Map<string, Set<string>>())
+  const stopServiceKnown = ref(new Set<string>())
+
+  /** Per-stop serve/skip pairs off the agency's in-effect alerts — the page
+   *  computes them from the alerts it already fetches for display, so path
+   *  and alert cards can never disagree about what the agency said. */
+  const alertOverrides = ref<AlertServiceOverrides>({ serves: new Set(), skips: new Set() })
+  function setAlertOverrides(overrides: AlertServiceOverrides) {
+    alertOverrides.value = overrides
+  }
+
+  /** (stop → routes) pairs the alerts skip, across EVERY line — the page
+   *  computes them from the same fetch as the overrides. Alerts name
+   *  stations; matching is by a stop's own id or its parent's. */
+  const stopSkips = ref(new Map<string, Set<string>>())
+  function setStopSkips(skips: Map<string, Set<string>>) {
+    stopSkips.value = skips
+  }
+
+  /**
+   * The boards' answers with the agency's skips subtracted.
+   *
+   * The boards read MOTIS, which reads the schedule plus whatever realtime
+   * reached it — and a planned skip often never does. On parade day the
+   * board at Eastern Pkwy went on listing 2s and 3s at a station all three
+   * lines were skipping. The alert is the agency saying so in as many
+   * words, and it outranks a scheduled departure. Everything that judges
+   * "is this line running here" — the panel's bullets, the running path,
+   * the map — reads this, so no view can disagree with another.
+   */
+  const runningAtStops = computed(() => {
+    const skips = stopSkips.value
+    const raw = stopRunningRoutes.value
+    if (!skips.size || !raw.size) return raw
+    const parents = new Map(
+      routeStops.value.map((s) => [s.stopId, s.parentStation] as const),
+    )
+    const out = new Map<string, Set<string>>()
+    for (const [stopId, routes] of raw) {
+      const skipped = new Set([
+        ...(skips.get(stopId) ?? []),
+        ...(skips.get(parents.get(stopId) ?? '') ?? []),
+      ])
+      out.set(
+        stopId,
+        skipped.size ? new Set([...routes].filter((r) => !skipped.has(r))) : routes,
+      )
+    }
+    return out
+  })
+
+  /** Stop times for the selected vehicle's trip (from TripUpdate data). */
+  const tripStopTimes = ref<TripStopTime[]>([])
+
+  /**
+   * stopId → time for the selected vehicle's trip.
+   *
+   * Filed under the platform AND its station: the MTA predicts against
+   * `250N`, while this route's stop list — like every station-level view —
+   * carries `250`, so keying on one id alone showed no times at all.
+   */
+  const stopTimeMap = computed(() => {
+    const map = new Map<string, string>()
+    for (const st of tripStopTimes.value) {
+      const time = st.departureTime || st.arrivalTime
+      if (!time) continue
+      if (st.stopId) map.set(st.stopId, time)
+      if (st.parentStation) map.set(st.parentStation, time)
+    }
+    return map
+  })
+
+  const isActive = computed(() => activeRoute.value !== null)
+  const routeColor = computed(() =>
+    activeRoute.value?.routeColor
+      ? `#${activeRoute.value.routeColor}`
+      : null,
+  )
+
+  const activeRouteIds = computed(() => {
+    if (!activeRoute.value) return []
+    return [activeRoute.value.routeId, ...activeRoute.value.relatedRouteIds]
+  })
+
+  const vehicleList = computed(() => Array.from(vehicles.value.values()))
+
+  /** Vehicle IDs that should show on the map (filtered to active direction). */
+  const directionFilteredVehicleIds = computed(() => {
+    return new Set(vehiclesOnRoute.value.map(vr => vr.vehicleId))
+  })
+
+  const selectedVehicle = computed(() =>
+    selectedVehicleId.value ? vehicles.value.get(selectedVehicleId.value) ?? null : null,
+  )
+
+  /** All vehicles projected onto the original (non-reversed) stop list. */
+  const allVehiclesOnRoute = computed((): VehicleOnRoute[] => {
+    const route = activeRoute.value
+    if (!route || !route.stops.length) return []
+
+    const result: VehicleOnRoute[] = []
+    for (const v of vehicles.value.values()) {
+      const projected = projectVehicleOnRoute(v, route.stops, route.coordinates)
+      if (projected) result.push(projected)
+    }
+    return result
+  })
+
+  /** Vehicles filtered to the selected direction and mapped to display-order indices. */
+  const vehiclesOnRoute = computed((): VehicleOnRoute[] => {
+    const reversed = isReversed.value
+    // Show forward vehicles when viewing original direction,
+    // reverse vehicles when viewing reversed direction
+    const filtered = allVehiclesOnRoute.value.filter(
+      vr => reversed ? !vr.isForwardDirection : vr.isForwardDirection,
+    )
+
+    // Remap routeFraction for reversed display
+    if (reversed) {
+      return filtered
+        .map(vr => ({ ...vr, routeFraction: 1 - vr.routeFraction }))
+        .sort((a, b) => a.routeFraction - b.routeFraction)
+    }
+    return filtered.sort((a, b) => a.routeFraction - b.routeFraction)
+  })
+
+  /** Directions available. Prefers departure headsigns if available,
+   *  otherwise derives from first/last stop names on the route. */
+  const directions = computed(() => {
+    // From departure context (when opened from a stop page)
+    if (departureContext.value) {
+      const headsigns = new Set<string>()
+      for (const dep of departureContext.value.departures) {
+        const h = dep.headsign || dep.direction
+        if (h) headsigns.add(h)
+      }
+      if (headsigns.size >= 2) return [...headsigns]
+    }
+
+    // Derive from route stops (first → last, last → first)
+    const stops = activeRoute.value?.stops
+    if (!stops || stops.length < 2) return []
+    const first = stops[0].stopName
+    const last = stops[stops.length - 1].stopName
+    return [`To ${last}`, `To ${first}`]
+  })
+
+  /** Whether the current direction reverses the stop list. */
+  const isReversed = computed(() => {
+    if (directions.value.length < 2 || !activeDirection.value) return false
+    return directions.value.indexOf(activeDirection.value) === 1
+  })
+
+  const shapeDistance = computed(() =>
+    stopShapeDistances(activeRoute.value?.stops ?? [], activeRoute.value?.coordinates),
+  )
+
+  /** Every stop the line calls at on its full timetable, in route order.
+   *  What the service boards are asked about — never the filtered list, or
+   *  narrowing it would narrow the next answer, and so on down to nothing. */
+  const routeStops = computed(() => activeRoute.value?.stops ?? [])
+
+  const servedStops = computed(() =>
+    servedRouteStops({
+      stops: routeStops.value,
+      routeId: activeRoute.value?.routeId,
+      overrides: alertOverrides.value,
+      boardsRead: stopServiceKnown.value,
+      runningAt: runningAtStops.value,
+      shapeDistance: shapeDistance.value,
+    }),
+  )
+
+  const pathLeavesTrack = computed(() =>
+    pathLeavesOwnTrack(routeStops.value, servedStops.value, shapeDistance.value),
+  )
+
+  /** Stops in display order (reversed for the second direction). */
+  const displayStops = computed(() =>
+    isReversed.value ? [...servedStops.value].reverse() : servedStops.value,
+  )
+
+  /** Active direction (auto-selects first if not set). */
+  const activeDirection = computed(() => {
+    if (selectedDirection.value && directions.value.includes(selectedDirection.value)) {
+      return selectedDirection.value
+    }
+    return directions.value[0] ?? null
+  })
+
+  /** Upcoming departures filtered to the active direction. */
+  const upcomingDepartures = computed(() => {
+    if (!departureContext.value) return []
+    const now = Date.now()
+    const dir = activeDirection.value
+    return departureContext.value.departures
+      .filter(d => {
+        if (dir) {
+          const h = d.headsign || d.direction
+          if (h !== dir) return false
+        }
+        const depAt = d.departureAt || d.arrivalAt
+        if (!depAt) return true
+        return new Date(depAt).getTime() >= now - 60_000
+      })
+      .slice(0, 5)
+  })
+
+  const headwayMinutes = computed(() => {
+    const deps = upcomingDepartures.value
+    if (deps.length < 2) return null
+    const times = deps
+      .map(d => {
+        const at = d.departureAt || d.arrivalAt
+        return at ? new Date(at).getTime() : null
+      })
+      .filter((t): t is number => t !== null)
+      .sort((a, b) => a - b)
+
+    if (times.length < 2) return null
+    const intervals: number[] = []
+    for (let i = 1; i < times.length; i++) {
+      intervals.push((times[i] - times[i - 1]) / 60_000)
+    }
+    return Math.round(intervals.reduce((a, b) => a + b, 0) / intervals.length)
+  })
+
+  /** Generation counter to guard against concurrent openRoute races. */
+  let openGeneration = 0
+
+  async function openRoute(
+    feedId: string,
+    routeId: string,
+    context?: DepartureContext,
+  ) {
+    const gen = ++openGeneration
+    isLoading.value = true
+    departureContext.value = context ?? null
+    selectedVehicleId.value = null
+    selectedTripId.value = null
+    vehiclePoller.stop()
+    try {
+      const data = await fetchRouteDetail(feedId, routeId)
+      // Guard: if another openRoute was called while we awaited, bail
+      if (gen !== openGeneration) return
+      activeRoute.value = data
+      useRecentsStore().recordTransitRoute(data)
+      vehiclePoller.start()
+    } catch (err) {
+      if (gen !== openGeneration) return
+      console.error('[RouteDetail] Failed to load route:', err)
+    } finally {
+      if (gen === openGeneration) isLoading.value = false
+    }
+  }
+
+  function closeRoute() {
+    serviceFetchId++
+    stopRunningRoutes.value = new Map()
+    stopServiceKnown.value = new Set()
+    alertOverrides.value = { serves: new Set(), skips: new Set() }
+    feedOnestopId.value = null
+    vehiclePoller.stop()
+    activeRoute.value = null
+    departureContext.value = null
+    selectedVehicleId.value = null
+    selectedTripId.value = null
+    selectedDirection.value = null
+    tripStopTimes.value = []
+    vehicles.value = new Map()
+  }
+
+  let tripStopFetchId = 0
+
+  function selectVehicle(vehicleId: string | null) {
+    const vehicle = vehicleId ? vehicles.value.get(vehicleId) : undefined
+    followTrip(vehicle ? localTripId(vehicle) : null, vehicleId)
+  }
+
+  /** Follow one run — a tapped departure — and its vehicle once one reports in. */
+  function selectTrip(tripId: string | null) {
+    followTrip(tripId, tripId ? vehicleOnTrip(tripId) : null, true)
+  }
+
+  function followTrip(tripId: string | null, vehicleId: string | null, orient = false) {
+    selectedVehicleId.value = vehicleId
+    selectedTripId.value = tripId
+    tripStopTimes.value = []
+    tripStopFetchId++
+    orientToTrip = orient && !!tripId
+    if (tripId) void fetchTripStopTimes(tripId)
+  }
+
+  function vehicleOnTrip(tripId: string): string | null {
+    for (const v of vehicles.value.values()) {
+      if (localTripId(v) === tripId) return v.vehicleId
+    }
+    return null
+  }
+
+  /** Set when a run is opened directly, so its first stop times can turn the timeline to face its way. */
+  let orientToTrip = false
+
+  /** The direction a run travels, read off where its first and last calls sit on the line. */
+  function tripDirection(times: TripStopTime[]): string | null {
+    const stops = routeStops.value
+    const indexOf = (st: TripStopTime) =>
+      stops.findIndex(
+        (s) =>
+          s.stopId === st.stopId ||
+          (st.parentStation != null && (s.stopId === st.parentStation || s.parentStation === st.parentStation)),
+      )
+    const first = times.map(indexOf).find((i) => i >= 0)
+    const last = [...times].reverse().map(indexOf).find((i) => i >= 0)
+    if (first === undefined || last === undefined || first === last) return null
+    return directions.value[last < first ? 1 : 0] ?? null
+  }
+
+  /**
+   * Which lines are actually running at each stop, keyed by stop id.
+   *
+   * The same judgement the station header makes, from the same evidence: a
+   * stop's departure board names the routes with a run inside its window,
+   * and a line that calls here but is absent from it is not running now
+   * (the 3 at Eastern Pkwy after the evening).
+   *
+   * ONE request for the whole line. Per-stop boards were one request each,
+   * fired as the rider scrolled, so the bullets faded in a ragged cascade
+   * down the list; the server fans out instead and answers once, and the
+   * whole list settles together.
+   *
+   * A stop PRESENT with an empty set is known: upstream answered and named
+   * nothing departing, which is what a station looks like once the lines
+   * stop calling at it. A stop ABSENT could not be reached, and nothing is
+   * claimed about it.
+   */
+  /** The feed's onestop id as the boards report it — the key portolan's
+   *  stop index needs, which route detail itself does not carry. */
+  const feedOnestopId = ref<string | null>(null)
+  let serviceFetchId = 0
+
+  async function loadStopService(feedId: string, stopIds: string[]) {
+    if (!feedId || !stopIds.length) return
+    const fetchId = ++serviceFetchId
+    try {
+      const data = await fetchServiceAtStops(feedId, stopIds)
+      // A route the rider has already navigated away from must not land.
+      if (fetchId !== serviceFetchId) return
+      const running = new Map<string, Set<string>>()
+      const known = new Set<string>()
+      for (const [stopId, ids] of Object.entries(data?.running ?? {})) {
+        running.set(stopId, new Set(ids))
+        known.add(stopId)
+      }
+      stopRunningRoutes.value = running
+      stopServiceKnown.value = known
+      if (data?.feedOnestopId) feedOnestopId.value = data.feedOnestopId
+    } catch {
+      // No answer — every stop stays unknown and nothing is dimmed.
+    }
+  }
+
+  async function fetchTripStopTimes(tripId: string) {
+    const feedId = activeRoute.value?.feedId
+    if (!feedId) return
+    const fetchId = tripStopFetchId
+    try {
+      const data = await fetchTripStops(feedId, tripId)
+      if (fetchId !== tripStopFetchId || selectedTripId.value !== tripId) return
+      if (!data?.stops?.length) return
+      tripStopTimes.value = data.stops
+      if (orientToTrip) {
+        orientToTrip = false
+        const direction = tripDirection(data.stops)
+        if (direction) setDirection(direction)
+      }
+    } catch {
+      // Trip stop times unavailable — fine, we just won't show them
+    }
+  }
+
+  function setDirection(headsign: string) {
+    selectedDirection.value = headsign
+  }
+
+  // Polls the route-specific endpoint which returns ALL vehicles on
+  // the route — no bounding box, no WebSocket subscription needed.
+
+  const power = usePowerStore()
+  const vehiclePoller = createPoller(fetchRouteVehicles, () => pollInterval(VEHICLE_POLL_MS, power.saver))
+  watch(() => power.saver, vehiclePoller.retime)
+
+  async function fetchRouteVehicles() {
+    if (!activeRoute.value) return
+    const routeIds = activeRouteIds.value
+    if (routeIds.length === 0) return
+
+    try {
+      const vehicleData = await fetchVehiclesOnRoutes(
+        activeRoute.value.feedId,
+        routeIds,
+      )
+
+      const updated = new Map<string, TransitVehiclePosition>()
+      for (const v of vehicleData) {
+        updated.set(v.vehicleId, v)
+      }
+      vehicles.value = updated
+
+      const tripId = selectedTripId.value
+      if (selectedVehicleId.value && !updated.has(selectedVehicleId.value)) {
+        selectedVehicleId.value = null
+      }
+      if (tripId) {
+        selectedVehicleId.value ??= vehicleOnTrip(tripId)
+        void fetchTripStopTimes(tripId)
+      }
+    } catch {
+      // Will retry on next poll
+    }
+  }
+
+  return {
+    activeRoute,
+    departureContext,
+    isLoading,
+    isActive,
+    routeColor,
+    activeRouteIds,
+    vehicles,
+    vehicleList,
+    vehiclesOnRoute,
+    selectedVehicleId,
+    selectedVehicle,
+    selectedTripId,
+    directions,
+    upcomingDepartures,
+    headwayMinutes,
+    isReversed,
+    routeStops,
+    servedStops,
+    pathLeavesTrack,
+    displayStops,
+    directionFilteredVehicleIds,
+    selectedDirection,
+    activeDirection,
+    tripStopTimes,
+    stopTimeMap,
+    openRoute,
+    closeRoute,
+    stopRunningRoutes,
+    stopServiceKnown,
+    feedOnestopId,
+    loadStopService,
+    setAlertOverrides,
+    setStopSkips,
+    runningAtStops,
+    selectVehicle,
+    selectTrip,
+    setDirection,
+  }
+})

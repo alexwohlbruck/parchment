@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { LegSegment } from '@/lib/guidance/leg-navigation'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ArrowRight, ChevronDown, SignalLow, SignalZero } from 'lucide-vue-next'
@@ -14,11 +15,12 @@ import AfterRide from './AfterRide.vue'
 import RealtimeIndicator from '@/components/transit/departures/RealtimeIndicator.vue'
 import BoardingHint from '@/components/transit/trip/BoardingHint.vue'
 import { waitWalkSeconds } from '@/lib/transit/station/boarding'
+import { STALE_POSITION_MS, type Approach } from '@/lib/guidance/vehicle-approach'
+import { useDistanceLabel } from '@/composables/guidance/useDistanceLabel'
 
 const props = defineProps<{
   stage: TransitStage
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  segments: any[]
+  segments: LegSegment[]
   nowMs: number
   certainty?: RideCertainty
   busy?: boolean
@@ -29,6 +31,9 @@ const props = defineProps<{
   compact?: boolean
   /** The other runs are listed below. */
   picking?: boolean
+  /** Where the awaited vehicle is, when the feed places it. */
+  approach?: (Approach & { segmentIndex: number }) | null
+  metric?: boolean
 }>()
 defineEmits<{ nextRun: []; anotherWay: []; alight: []; pickRun: [] }>()
 const { t } = useI18n()
@@ -41,6 +46,17 @@ const toward = computed(() => segment.value?.directionLabel || segment.value?.he
 const waitSeconds = computed(() => {
   const stage = props.stage, position = segment.value?.boardingPosition
   return stage.kind === 'wait' && position ? waitWalkSeconds(position, stage.departureMs, props.nowMs) : null
+})
+
+const distanceLabel = useDistanceLabel(() => !!props.metric)
+const AT_STOP_METERS = 60
+
+const whereabouts = computed(() => {
+  const { stage, approach } = props
+  if (stage.kind !== 'wait' || !approach || approach.passed || approach.segmentIndex !== stage.segmentIndex) return null
+  if (props.nowMs - approach.atMs > STALE_POSITION_MS) return null
+  if (approach.meters < AT_STOP_METERS) return t('guidance.transit.vehicleAtStop')
+  return t('guidance.transit.vehicleAway', { distance: distanceLabel(approach.meters) })
 })
 
 const countdown = computed(() => {
@@ -80,6 +96,9 @@ const ride = computed(() => {
       </template>
       <span v-if="compact && countdown" class="ml-auto shrink-0 text-base font-semibold tabular-nums">
         {{ countdown }}
+      </span>
+      <span v-else-if="whereabouts" class="ml-auto shrink-0 text-sm text-muted-foreground tabular-nums">
+        {{ whereabouts }}
       </span>
     </div>
 

@@ -299,7 +299,9 @@
           "defibrillators": "Defibrillators"
         },
         "browse": {
-          "openNow": "Open now"
+          "openNow": "Open now",
+          "openUntil": "Open until {time}",
+          "openAt": "Open at {time}"
         },
         "brand": {
           "seeAll": "See all locations",
@@ -324,7 +326,8 @@
           "canvases": "Canvases",
           "lookout": "Lookout",
           "timeline": "Timeline",
-          "settings": "Settings"
+          "settings": "Settings",
+          "trips": "Trips"
         }
       },
       "toggleTheme": {
@@ -1216,7 +1219,8 @@
       "gone": "This trip is no longer available",
       "goneBody": "Departures have moved on since it was planned.",
       "planAgain": "Plan again",
-      "retry": "Try again"
+      "retry": "Try again",
+      "shareFailed": "Couldn't create a link to this trip"
     },
     "leg": {
       "to": {
@@ -1318,7 +1322,8 @@
     "search": {
       "bookmarks": "Search bookmarks...",
       "collections": "Search collections...",
-      "routes": "Search routes…"
+      "routes": "Search routes…",
+      "trips": "Search trips…"
     },
     "sort": {
       "distance": "Distance"
@@ -1402,6 +1407,13 @@
           "singular": "canvas",
           "plural": "canvases"
         }
+      },
+      "trips": {
+        "title": {
+          "singular": "trip",
+          "plural": "trips"
+        },
+        "untitled": "Untitled trip"
       }
     },
     "dialog": {
@@ -1492,9 +1504,23 @@
         "collections": "Archived collections",
         "routes": "Archived routes",
         "layers": "Archived layers",
-        "canvases": "Archived canvases"
+        "canvases": "Archived canvases",
+        "trips": "Archived trips"
       },
       "empty": "Nothing archived"
+    },
+    "trips": {
+      "fromTo": "{from} to {to}",
+      "to": "To {place}",
+      "rename": "Rename",
+      "unreadable": "Can't open this trip on this device",
+      "loadFailed": "Couldn't load your trips",
+      "saveFailed": "Couldn't save this trip",
+      "deleteFailed": "Couldn't remove this trip",
+      "empty": {
+        "title": "No saved trips yet",
+        "description": "Save a trip from its details to find it here"
+      }
     }
   },
   "services": {
@@ -2450,6 +2476,8 @@
         "missed-stop": "You passed {stop}. Get off at the next stop"
       },
       "departsIn": "Departs in {duration}",
+      "vehicleAway": "{distance} away",
+      "vehicleAtStop": "At the stop",
       "departingNow": "Departing now",
       "from": "From {stop}",
       "stopsLeft": "{n} stop | {n} stops",
@@ -3248,9 +3276,9 @@
           "descriptionUnsaved": "These 24 words replace your old recovery key. Write them down and keep them somewhere safe."
         },
         "check": {
-          "prompt": "Type these 3 words from your saved copy",
+          "prompt": "Type this word from your saved copy",
           "wordLabel": "Word {number}",
-          "start": "I've saved them",
+          "start": "Check my copy",
           "showAgain": "Show my words again",
           "savedToast": "Recovery words saved"
         },
@@ -4667,7 +4695,16 @@
       "more": "More details"
     },
     "wikiLink": "About {label} on the OpenStreetMap wiki",
-    "viewChangeset": "View"
+    "viewChangeset": "View",
+    "closed": {
+      "action": "Mark as closed",
+      "title": "{name} has closed for good",
+      "description": "It comes off the map after the next data update. The building and address stay.",
+      "replaced": "Something else is here now",
+      "tagChanges": "Tag changes",
+      "submit": "Mark as closed",
+      "defaultComment": "Mark {name} as closed"
+    }
   },
   "myLocation": {
     "title": "My location",
@@ -4820,6 +4857,64 @@
         "title": "Profile",
         "description": "Your name, email and username"
       }
+    }
+  },
+  "libraryImport": {
+    "title": "Import from other maps",
+    "description": "Bring your saved places over from Google Maps or Apple Maps",
+    "google": {
+      "title": "Google Maps",
+      "steps": "Download your saved places from {takeout}, then choose the zip file here",
+      "takeout": "Google Takeout",
+      "choose": "Choose file"
+    },
+    "apple": {
+      "title": "Apple Maps",
+      "steps": "Share a guide in Apple Maps, copy its link and paste it here",
+      "placeholder": "Guide link",
+      "import": "Import"
+    },
+    "starred": "Starred places",
+    "guide": "Apple Maps guide",
+    "reading": "Reading your places…",
+    "finding": "Finding places on the map… {done} of {total}",
+    "saving": "Saving lists… {done} of {total}",
+    "review": {
+      "places": "1 place | {count} places",
+      "missing": "1 couldn't be found | {count} couldn't be found",
+      "frequents": "Also saves {names} to your frequent places",
+      "guessed": "1 place was found by name only, so check it after importing | {count} places were found by name only, so check them after importing",
+      "save": "Import",
+      "cancel": "Cancel"
+    },
+    "done": {
+      "places": "Imported 1 place | Imported {count} places",
+      "lists": "In 1 list | In {count} lists",
+      "frequents": "1 frequent place | {count} frequent places",
+      "again": "Import more",
+      "alreadySaved": "1 already saved | {count} already saved",
+      "notFound": "1 couldn't be found | {count} couldn't be found",
+      "nothingNew": "Everything here is already saved",
+      "none": "Nothing was imported"
+    },
+    "notes": {
+      "title": "1 place isn't on the map yet | {count} places aren't on the map yet",
+      "description": "Pick up to {max} to leave a note asking mappers to add them. Notes are public and show your OpenStreetMap name.",
+      "connect": "Connect OpenStreetMap to leave notes",
+      "submit": "Leave notes | Leave 1 note | Leave {count} notes",
+      "outcomes": {
+        "noted": "1 note left | {count} notes left",
+        "mapped": "1 already on the map | {count} already on the map",
+        "already-noted": "1 already reported | {count} already reported",
+        "no-account": "Connect OpenStreetMap to leave notes | Connect OpenStreetMap to leave notes",
+        "failed": "1 note failed | {count} notes failed"
+      }
+    },
+    "failures": {
+      "empty": "No saved places in that file. Include Saved and Maps (your places) when you download from Takeout.",
+      "unreadable": "Couldn't read that file",
+      "badLink": "That isn't a shared Apple Maps guide link",
+      "failed": "Something went wrong. Try again"
     }
   },
   "profilePhoto": {

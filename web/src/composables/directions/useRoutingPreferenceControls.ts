@@ -1,6 +1,6 @@
 import { computed, inject, provide, type ComputedRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { PreferenceSupportLevel, RoutingPreferences } from '@/types/multimodal.types'
+import type { PreferenceSupportLevel, RoutingPreferences } from '@/types/trip.types'
 import { useIntegrationsStore } from '@/stores/integrations.store'
 import { useNavigationPreferencesStore } from '@/stores/preferences/navigation-preferences.store'
 import { GENERAL_KEY_SET, type ModeKey } from '@/lib/preferences/navigation-preferences'

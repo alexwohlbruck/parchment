@@ -4,11 +4,7 @@ import { useMapPoiClickSuppression } from '@/composables/map/useMapPoiClickSuppr
 import { whenMapReady } from '@/composables/map/whenMapReady'
 import { useMapService } from '@/services/map/map.service'
 import { useOfflineStore } from '@/stores/offline.store'
-import {
-  OFFLINE_REGIONS_FILL_LAYER_ID,
-  OFFLINE_REGIONS_LINE_LAYER_ID,
-  OFFLINE_REGIONS_SOURCE_ID,
-} from '@/constants/layers'
+import { OFFLINE_REGIONS_FILL_LAYER_ID, OFFLINE_REGIONS_LINE_LAYER_ID, OFFLINE_REGIONS_SOURCE_ID } from '@/lib/layers/tool-layers'
 import type { Bounds } from '@/types/offline.types'
 
 const OPACITY = 0.1
@@ -41,6 +37,9 @@ export function useOfflineRegionLayer(highlighted: Ref<string | null>, onPick: (
 
   const regionAt = (e: { features?: { properties?: { id?: string } }[] }) => e.features?.[0]?.properties?.id ?? null
 
+  let detach: (() => void) | null = null
+  onScopeDispose(() => detach?.())
+
   whenMapReady(() => {
     const map = mapService.mapStrategy?.mapInstance
     if (!map) return
@@ -60,12 +59,12 @@ export function useOfflineRegionLayer(highlighted: Ref<string | null>, onPick: (
     map.on('mousemove', OFFLINE_REGIONS_FILL_LAYER_ID, onMove)
     map.on('mouseleave', OFFLINE_REGIONS_FILL_LAYER_ID, onLeave)
     map.on('click', OFFLINE_REGIONS_FILL_LAYER_ID, onClick)
-    onScopeDispose(() => {
+    detach = () => {
       map.off('mousemove', OFFLINE_REGIONS_FILL_LAYER_ID, onMove)
       map.off('mouseleave', OFFLINE_REGIONS_FILL_LAYER_ID, onLeave)
       map.off('click', OFFLINE_REGIONS_FILL_LAYER_ID, onClick)
       canvas.style.cursor = ''
-    })
+    }
   })
 
   /** Frame every saved area, for a first look at what's on the device. */

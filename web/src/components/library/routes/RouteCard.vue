@@ -22,10 +22,10 @@ import {
   ArchiveRestoreIcon,
 } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { useUnits } from '@/composables/useUnits'
 import { useRoutesService } from '@/services/library/routes.service'
-import { type ThemeColor } from '@/lib/utils'
+import { type ThemeColor } from '@/lib/color/theme-color'
 import type { Route, RouteMode } from '@/types/routes.types'
 
 const props = defineProps<{ route: Route }>()

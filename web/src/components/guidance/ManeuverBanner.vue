@@ -8,7 +8,7 @@ import { bannerHeadline, bannerRoad } from '@/lib/guidance/instructions/instruct
 import type { RichInstruction } from '@/lib/guidance/instructions/instruction.types'
 import type { LanePlan } from '@/lib/guidance/lanes'
 import LaneStrip from './LaneStrip.vue'
-import type { GuidanceProgress, GuidanceStatus } from '@/stores/guidance.store'
+import type { GuidanceProgress, GuidanceStatus } from '@/stores/guidance/guidance.store'
 
 const props = defineProps<{
   progress: GuidanceProgress | null

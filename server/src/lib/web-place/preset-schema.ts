@@ -1,5 +1,5 @@
 import oh from 'opening_hours'
-import { getPresetById, getPresetFields, listPresets, type FieldDefinition } from '../osm-presets'
+import { getPresetById, getPresetFields, listPresets, type FieldDefinition } from '../osm/osm-presets'
 
 export const BUSINESS_KEYS = new Set(['amenity', 'shop', 'craft', 'office', 'tourism', 'leisure', 'healthcare', 'club'])
 

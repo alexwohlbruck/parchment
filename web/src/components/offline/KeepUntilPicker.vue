@@ -6,7 +6,7 @@ import { getLocalTimeZone, parseDate, today, type DateValue } from '@internation
 import { CalendarIcon, CheckIcon, ChevronLeftIcon } from 'lucide-vue-next'
 import { Calendar } from '@/components/ui/calendar'
 import { Popover, PopoverContent } from '@/components/ui/popover'
-import { addDays, dayAsDate, localDay } from '@/lib/offline/expiry'
+import { addDays, dayAsDate, localDay } from '@/lib/offline/keep-until'
 
 /** `null` keeps the area until it's deleted; a day keeps it through that day. */
 const keepUntil = defineModel<string | null>({ required: true })

@@ -1,5 +1,6 @@
-import type { MapStrategy } from '@/services/map/providers/map.strategy'
+import type { MapStrategy } from '@/services/map/strategies/map-strategy'
 import { api } from '@/lib/api'
+import { onViewSettled } from '@/lib/map/camera/view-settled'
 
 /**
  * Feeds the Environment vector layers (declared as default-layer templates that
@@ -112,7 +113,7 @@ export function useEnvironmentDataService() {
       refreshWholeDatasets()
       refreshFire(true)
     }, REFRESH_MS)
-    map.on('moveend', onMoveEnd)
+    onViewSettled(map, onMoveEnd)
   }
 
   return { initializeEnvironmentData }

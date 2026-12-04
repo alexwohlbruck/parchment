@@ -3,7 +3,7 @@
  *
  * Tests cover:
  * - CRUD operations (add, update, remove, set)
- * - Queries (getBookmarkById, getBookmarkByExternalId, isPlaceSaved)
+ * - Queries (getBookmarkById)
  * - Navigation helper
  */
 
@@ -237,72 +237,6 @@ describe('useBookmarksStore', () => {
       const found = store.getBookmarkById('non-existent')
 
       expect(found).toBeUndefined()
-    })
-  })
-
-  describe('getBookmarkByExternalId', () => {
-    test('finds bookmark by external id', () => {
-      const store = useBookmarksStore()
-      const bookmark: Bookmark = {
-        id: 'bm-1',
-        name: 'Coffee Shop',
-        externalIds: { osm: '123', osmType: 'node' },
-      } as unknown as Bookmark
-      store.addBookmark(bookmark)
-
-      const found = store.getBookmarkByExternalId('osm', '123')
-
-      expect(found).toEqual(bookmark)
-    })
-
-    test('returns undefined if not found', () => {
-      const store = useBookmarksStore()
-
-      const found = store.getBookmarkByExternalId('osm', '999')
-
-      expect(found).toBeUndefined()
-    })
-  })
-
-  describe('isPlaceSaved', () => {
-    test('returns true if place is saved', () => {
-      const store = useBookmarksStore()
-      const bookmark: Bookmark = {
-        id: 'bm-1',
-        name: 'Coffee Shop',
-        externalIds: { osm: '123', osmType: 'node' },
-      } as unknown as Bookmark
-      store.addBookmark(bookmark)
-
-      const saved = store.isPlaceSaved({ osm: '123' })
-
-      expect(saved).toBe(true)
-    })
-
-    test('returns false if place is not saved', () => {
-      const store = useBookmarksStore()
-
-      const saved = store.isPlaceSaved({ osm: '999' })
-
-      expect(saved).toBe(false)
-    })
-
-    test('matches any external id provider', () => {
-      const store = useBookmarksStore()
-      const bookmark: Bookmark = {
-        id: 'bm-1',
-        name: 'Coffee Shop',
-        externalIds: { osm: '123', google: 'abc' },
-      } as unknown as Bookmark
-      store.addBookmark(bookmark)
-
-      const savedByOsm = store.isPlaceSaved({ osm: '123' })
-      const savedByGoogle = store.isPlaceSaved({ google: 'abc' })
-      const savedByBoth = store.isPlaceSaved({ osm: '123', google: 'abc' })
-
-      expect(savedByOsm).toBe(true)
-      expect(savedByGoogle).toBe(true)
-      expect(savedByBoth).toBe(true)
     })
   })
 })

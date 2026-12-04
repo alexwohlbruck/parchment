@@ -5,7 +5,7 @@ import BottomSheet from '@/components/sheet/BottomSheet.vue'
 import GuidanceNotices from './GuidanceNotices.vue'
 import GuidanceSummary from './GuidanceSummary.vue'
 import GuidancePanel from './panels/GuidancePanel.vue'
-import { MAP_PANELS, useGuidanceContext, type GuidancePanelKind } from './context'
+import { MAP_PANELS, useGuidanceContext, type GuidancePanelKind } from './guidance-context'
 
 /** `ceiling` is the y the open sheet stops short of, below the instruction card. */
 const props = defineProps<{ ceiling: number; class?: string }>()

@@ -4,6 +4,7 @@
 import { segmentAt, type NavRoute } from './nav-route'
 import type { PuckState } from './guidance-engine'
 import { modeProfile } from './mode-profiles'
+import { canonicalMode } from '@/lib/directions/travel-mode'
 
 export interface HandoffSegment {
   mode: string
@@ -34,8 +35,8 @@ const STOPPED_SPEED = 2
 const STOPPED_WITHIN_METERS = 300
 
 function kindFor(from: HandoffSegment, to: HandoffSegment): HandoffKind {
-  const fromMode = from.mode === 'biking' ? 'cycling' : from.mode
-  const toMode = to.mode === 'biking' ? 'cycling' : to.mode
+  const fromMode = canonicalMode(from.mode)
+  const toMode = canonicalMode(to.mode)
   if (fromMode === 'driving') return 'park'
   if (fromMode === 'cycling') return from.ownership === 'shared' ? 'dock-bike' : 'lock-bike'
   if (toMode === 'cycling') return to.ownership === 'shared' ? 'unlock-bike' : 'get-on-bike'
@@ -85,4 +86,19 @@ export function dueHandoff(
 /** Tracks how long the traveller has been at walking pace. */
 export function slowDuration(previous: number, speed: number, dtSec: number): number {
   return speed < STOPPED_SPEED ? previous + dtSec : 0
+}
+
+/**
+ * What becomes of the handoff card this tick. A card that is no longer due was answered by
+ * moving on (`settle` its segment); a due one not yet settled is shown and read out.
+ */
+export function handoffTransition(
+  shown: Handoff | null,
+  due: Handoff | null,
+  settled: ReadonlySet<number>,
+): { settle: number | null; show: Handoff | null } {
+  const settle = shown && (!due || due.from !== shown.from) ? shown.from : null
+  const stillShown = settle == null ? shown : null
+  const show = due && !stillShown && !settled.has(due.from) ? due : null
+  return { settle, show }
 }

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Button } from '@/components/ui/button'
 import { ArrowLeftIcon } from 'lucide-vue-next'
-import { SheetHeader } from '@/components/sheet'
+import SheetHeader from '@/components/sheet/SheetHeader.vue'
 
 /**
  * Sheet layout with a sticky header containing back button, title, and optional
@@ -9,7 +9,7 @@ import { SheetHeader } from '@/components/sheet'
  *
  * Like every panel layout this is a plain column that grows with its content —
  * the host sheet owns the scroll surface. See the layout contract in
- * `components/BottomSheet.vue`.
+ * `components/sheet/BottomSheet.vue`.
  */
 defineProps<{
   title?: string

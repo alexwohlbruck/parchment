@@ -76,9 +76,9 @@ encrypted under an ephemeral key becomes unreadable after restart.
 
 ## Implementation pointers
 
-- `web/src/lib/federation-crypto.ts` — primary key derivation (client)
-- `web/src/lib/metadata-crypto.ts`, `library-crypto.ts` — typed wrappers
-- `web/src/lib/passkey-prf.ts` — PRF salt + wrap-key derivation
-- `web/src/lib/device-transfer.ts` — transfer ECDH + SAS
-- `server/src/lib/server-identity.ts` — server Ed25519 identity
-- `server/src/lib/integration-encryption.ts` — server AES master key wrapper
+- `web/src/lib/identity/key-derivation.ts` — primary key derivation (client)
+- `web/src/lib/identity/metadata-crypto.ts`, `library-crypto.ts` — typed wrappers
+- `web/src/lib/identity/passkey-prf.ts` — PRF salt + wrap-key derivation
+- `web/src/lib/identity/device-transfer.ts` — transfer ECDH + SAS
+- `server/src/lib/federation/server-identity.ts` — server Ed25519 identity
+- `server/src/services/integrations/core/integration-encryption.ts` — server AES master key wrapper

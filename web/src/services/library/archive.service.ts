@@ -1,8 +1,8 @@
 import { createSharedComposable } from '@vueuse/core'
-import { i18n } from '@/lib/i18n'
+import { translate } from '@/lib/i18n'
 import { toast } from '@/lib/toast'
 import { api } from '@/lib/api'
-import { useLayersStore } from '@/stores/layers.store'
+import { useLayersStore } from '@/stores/layers/layers.store'
 import { useHistoryStore } from '@/stores/history.store'
 import type { Layer, LayerGroup } from '@/types/map.types'
 
@@ -16,7 +16,7 @@ interface ArchivableResource {
 
 export const useArchiveService = createSharedComposable(() => {
   // Not `useI18n`: services here are also reached outside component setup.
-  const t = (key: string) => (i18n.global as any).t(key)
+  const t = translate
 
   /** Runs `apply`, and records it so it can be taken back. */
   async function withUndo(

@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import {
   CalendarClockIcon,
   FrameIcon,
@@ -25,8 +25,8 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useAppService } from '@/services/app.service'
 import { useOfflineStore } from '@/stores/offline.store'
-import { formatBytes } from '@/lib/offline/format'
-import { dayAsDate } from '@/lib/offline/expiry'
+import { formatBytes } from '@/lib/offline/format-bytes'
+import { dayAsDate } from '@/lib/offline/keep-until'
 import KeepUntilPicker from '@/components/offline/KeepUntilPicker.vue'
 import type { OfflineRegion } from '@/types/offline.types'
 
@@ -74,7 +74,6 @@ function keepAfterMenu(event: Event) {
   event.preventDefault()
   keepOpen.value = true
 }
-
 
 async function rename() {
   const name = await appService.prompt({

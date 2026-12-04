@@ -7,20 +7,6 @@ const getBaseUrl = () =>
   process.env.SERVER_ORIGIN || process.env.VITE_SERVER_ORIGIN || 'http://localhost:5001'
 
 /**
- * Fetch JSON fixture from the e2e fixtures directory.
- * In Node/Playwright we resolve relative to project.
- */
-export async function loadFixture<T = unknown>(name: string): Promise<T> {
-  const path = await import('path')
-  const { fileURLToPath } = await import('url')
-  const __dirname = path.dirname(fileURLToPath(import.meta.url))
-  const fixturePath = path.resolve(__dirname, '../fixtures', `${name}.json`)
-  const fs = await import('fs/promises')
-  const raw = await fs.readFile(fixturePath, 'utf-8')
-  return JSON.parse(raw) as T
-}
-
-/**
  * Health check for the test server.
  */
 export async function waitForServer(url?: string, maxAttempts = 60): Promise<boolean> {

@@ -1,5 +1,7 @@
 // Which puck each travel mode draws during navigation, and how big it is drawn.
 
+import { EQUATOR_CIRCUMFERENCE_M } from '@/lib/geo/earth'
+
 export type VehicleModel = 'hatchback' | 'suv' | 'pickup' | 'bike'
 export type VehicleIndicator = 'arrow' | VehicleModel
 export type PuckMode = 'walking' | 'cycling' | 'driving'
@@ -56,6 +58,21 @@ export function vehicleChoice(preferences: Partial<VehiclePreferences> | undefin
 /** Below this speed an unsnapped puck's heading is a guess, so the arrow gives way to a dot. */
 const HEADING_MIN_SPEED = 1
 
+/** `preferences` with `mode`'s vehicle changed, filling in defaults for modes never set. */
+export function withVehicle(
+  preferences: Partial<VehiclePreferences> | undefined,
+  mode: PuckMode,
+  choice: Partial<VehicleChoice>,
+): VehiclePreferences {
+  const current = vehicleChoice(preferences, mode)
+  return { ...DEFAULT_VEHICLE_PREFERENCES, ...preferences, [mode]: { ...current, ...choice } }
+}
+
+/** The vehicle to draw: a flat arrow when 3D models aren't allowed. */
+export function drawnVehicle(choice: VehicleChoice, allow3d: boolean): VehicleChoice {
+  return allow3d ? choice : { ...choice, indicator: 'arrow' }
+}
+
 export function headingKnown(puck: { snapped: boolean; speed: number }): boolean {
   return puck.snapped || puck.speed >= HEADING_MIN_SPEED
 }
@@ -76,7 +93,6 @@ export function hexToLinear(hex: string): [number, number, number] {
   return [channel((n >> 16) & 255), channel((n >> 8) & 255), channel(n & 255)]
 }
 
-const EARTH_CIRCUMFERENCE = 40075016.686
 /** On-screen length a model aims for, in CSS pixels. */
 const TARGET_PIXELS: Record<VehicleModel, number> = { hatchback: 64, suv: 68, pickup: 72, bike: 56 }
 /** The most a model is enlarged past life size, so zoomed-out views do not draw a city block of car. */
@@ -87,7 +103,7 @@ const MAX_EXAGGERATION = 10
  * on screen, never smaller than life and never past the cap.
  */
 export function vehicleScale(model: VehicleModel, length: number, zoom: number, lat: number): number {
-  const metresPerPixel = (EARTH_CIRCUMFERENCE * Math.cos((lat * Math.PI) / 180)) / (512 * 2 ** zoom)
+  const metresPerPixel = (EQUATOR_CIRCUMFERENCE_M * Math.cos((lat * Math.PI) / 180)) / (512 * 2 ** zoom)
   const wanted = (TARGET_PIXELS[model] * metresPerPixel) / length
   return Math.min(MAX_EXAGGERATION, Math.max(1, wanted))
 }

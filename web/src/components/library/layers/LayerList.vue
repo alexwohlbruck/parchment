@@ -2,11 +2,11 @@
 import { computed, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
-import { useLayersStore } from '@/stores/layers.store'
+import { useLayersStore } from '@/stores/layers/layers.store'
 import { useDragAndDrop } from '@/composables/map/useDragAndDrop'
 import { useDragState } from '@/composables/map/useDragState'
 import type { Layer, LayerGroup } from '@/types/map.types'
-import { groupSubtreeMatches, matchesQuery } from '@/lib/map/layer-search'
+import { groupSubtreeMatches, matchesQuery } from '@/lib/layers/layer-search'
 import LayerItemComponent from './LayerItem.vue'
 import LayerGroupItem from './LayerGroupItem.vue'
 import { FolderIcon } from 'lucide-vue-next'
@@ -58,7 +58,6 @@ watch(
 
 // Drag and drop composable
 const {
-  isDragging,
   mainDragOptions,
   onDragStart,
   onDragEnd,

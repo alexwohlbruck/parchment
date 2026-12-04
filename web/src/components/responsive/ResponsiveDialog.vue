@@ -4,7 +4,7 @@ import {
   useResponsiveOverlay,
   type ResponsiveOverlayBaseProps,
   type ResponsiveOverlayTitleProps,
-} from '@/composables/sheet/useResponsiveOverlay'
+} from '@/composables/responsive/useResponsiveOverlay'
 import BottomSheet from '@/components/sheet/BottomSheet.vue'
 import SheetPeek from '@/components/sheet/SheetPeek.vue'
 import {

@@ -3,7 +3,7 @@ import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import { Building2 } from 'lucide-vue-next'
 import { useMapService } from '@/services/map/map.service'
-import { useMapStore } from '@/stores/map.store'
+import { useMapStore } from '@/stores/map/map.store'
 
 const { t } = useI18n()
 const mapService = useMapService()

@@ -1,24 +1,26 @@
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
-import { useFriendsStore } from '@/stores/friends.store'
+import { useFriendsStore } from '@/stores/friends/friends.store'
 import { useFriendKeyPinsStore } from '@/stores/friends/friend-key-pins.store'
 import { deriveSafetyNumber } from '@/lib/identity/key-pinning'
-import { exportPublicKey } from '@/lib/identity/federation-crypto'
+import { exportPublicKey } from '@/lib/identity/key-derivation'
 import { useLocationClock } from '@/composables/friends/useLocationClock'
 import { isLocationStale } from '@/lib/friends/friend-location'
-import { useIdentityStore } from '@/stores/identity.store'
+import { useIdentityStore } from '@/stores/identity/identity.store'
 import { handleDomain, isRemoteHandle } from '@/lib/identity/handle'
 import { useFriendLocations } from '@/composables/friends/useFriendLocations'
-import { useE2eeLocationBroadcast } from '@/composables/friends/useE2eeLocationBroadcast'
+import {
+  useE2eeLocationBroadcast,
+} from '@/composables/friends/useE2eeLocationBroadcast'
 import { useRemoveFriend } from '@/composables/friends/useRemoveFriend'
 import { useSyncFriendKeys } from '@/composables/friends/useSyncFriendKeys'
 import { useAppService } from '@/services/app.service'
-import { useLocationService } from '@/services/location.service'
+import { useLocationService } from '@/services/friends/location-share.service'
 import { useLocationShare } from '@/composables/friends/useLocationShare'
-import { isShareActive } from '@server/lib/location-share'
+import { isShareActive } from '@server/lib/location/location-share'
 import {
   formatShareStatus,
   type LocationShareState,
@@ -26,13 +28,11 @@ import {
 } from '@/lib/friends/share-duration'
 import { formatClock } from '@/lib/directions/trip-display'
 import ShareDurationMenu from '@/components/friends/ShareDurationMenu.vue'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
-import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
-import { Alert } from '@/components/ui/alert'
 import {
   MapPinIcon,
   ShieldIcon,
@@ -40,7 +40,6 @@ import {
   MoreHorizontalIcon,
   RefreshCwIcon,
   TrashIcon,
-  NavigationIcon,
   BatteryIcon,
   BatteryChargingIcon,
   ArrowRightIcon,
@@ -48,7 +47,7 @@ import {
   ShieldCheckIcon,
   ChevronDownIcon,
 } from 'lucide-vue-next'
-import CopyButton from '@/components/CopyButton.vue'
+import CopyButton from '@/components/ui/copy-button/CopyButton.vue'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -61,9 +60,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
-import UserHandle from '@/components/identity/UserHandle.vue'
 import { useMapService } from '@/services/map/map.service'
-import { useDirectionsService } from '@/services/directions.service'
+import { useDirectionsService } from '@/services/directions/directions.service'
 import { useUnits } from '@/composables/useUnits'
 import { formatTimeAgo as sharedTimeAgo } from '@/lib/time-format'
 
@@ -108,7 +106,6 @@ const friendLocation = computed(() => {
   return friendLocations.getLocationForFriend(friendHandle.value)
 })
 
-// Format time ago
 const formatTimeAgo = (input: Date | string | number) =>
   sharedTimeAgo(input, t, { absoluteAfterDays: Infinity })
 
@@ -227,7 +224,6 @@ function getDirections() {
   router.push({ name: AppRoute.DIRECTIONS })
 }
 
-// Load location config
 async function loadLocationConfig() {
   try {
     const configs = await locationService.getE2eeConfigs()
@@ -267,7 +263,6 @@ function centerMapOnFriend() {
   })
 }
 
-// Remove friend
 async function handleRemoveFriend() {
   if (!friend.value) return
 

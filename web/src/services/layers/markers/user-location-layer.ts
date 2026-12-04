@@ -1,13 +1,6 @@
 /**
- * User Location Marker Layer
- *
- * The blue dot showing the user's own position. Uses the same
- * receiver-side dead-reckoning pipeline as the friend-locations layer
- * (same `Track`/`predict` helpers in `@/lib/movement-interpolation`)
- * so the dot glides smoothly between geolocation samples instead of
- * teleporting on every `watchPosition` callback.
- *
- * Single-marker variant — one `Track`, not a Map.
+ * The blue dot for the user's own position, gliding between geolocation samples
+ * on the same dead-reckoning `Track` the friend markers use.
  */
 
 import { watch, type WatchStopHandle } from 'vue'
@@ -16,29 +9,28 @@ import {
   type MapMarkerAPI,
   type MarkerData,
 } from './base-marker-layer'
-import { useGeolocationService } from '@/services/geolocation.service'
-import { useOrientationService } from '@/services/orientation.service'
+import { useGeolocationService } from '@/services/device/geolocation.service'
+import { useOrientationService } from '@/services/device/orientation.service'
 import {
   buildTrack,
   predict,
   type Track,
-} from '@/lib/map/movement-interpolation'
+} from '@/lib/map/motion/movement-interpolation'
+import { markerStep } from '@/lib/map/motion/marker-pace'
 import {
   register as registerTick,
   requestTick,
   type Tick,
-} from '@/lib/map/animation-scheduler'
-import UserLocationMarker from '@/components/map/markers/UserLocationMarker.vue'
+} from '@/lib/map/motion/animation-scheduler'
+import { markerComponent } from '@/services/map/marker-components'
 import { deckLiftAt } from '@/services/guidance/deck-lift.service'
 import { guidanceEngine } from '@/services/guidance/guidance-engine.service'
-import router, { AppRoute } from '@/router'
-import { useGuidanceStore } from '@/stores/guidance.store'
+import router from '@/router'
+import { AppRoute } from '@/router/app-route'
+import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import { sampleFacing } from '@/services/guidance/facing.service'
 
 const MARKER_ID = 'self'
-
-// See friend-locations-layer.ts for the rationale on this threshold.
-const POSITION_EPSILON_DEG = 0.0000005
 
 // Beam cone horizontal scale by heading confidence. 1 is the SVG's native
 // ~53° cone; tighter when the compass is confident, wider when it's unsure.
@@ -103,7 +95,7 @@ export class UserLocationLayer extends BaseMarkerLayer {
   constructor() {
     super({
       idPrefix: 'user-location-',
-      component: UserLocationMarker,
+      component: markerComponent('userLocation'),
       zIndex: 0, // Below friend markers
     })
   }
@@ -253,28 +245,26 @@ export class UserLocationLayer extends BaseMarkerLayer {
    * `this` reference.
    */
   private tick: Tick = (now) => {
-    if (!this.mapAPI) return 'idle'
+    if (!this.mapAPI) return 'done'
     const fullId = `${this.idPrefix}${MARKER_ID}`
-    if (!this.mapAPI.hasMarker(fullId)) return 'idle'
+    if (!this.mapAPI.hasMarker(fullId)) return 'done'
     if (guidanceEngine.active.value) return this.tickNavigation(fullId, now)
-    if (!this.track) return 'idle'
+    if (!this.track) return 'done'
 
-    const pos = predict(this.track, now)
-    if (
-      this.lastRendered &&
-      Math.abs(pos.lat - this.lastRendered.lat) < POSITION_EPSILON_DEG &&
-      Math.abs(pos.lng - this.lastRendered.lng) < POSITION_EPSILON_DEG
-    ) {
-      return 'idle'
+    const track = this.track
+    const lat = this.lastRendered?.lat ?? track.to.lat
+    // Tracks are stamped with the wall clock; the scheduler's `now` is page time.
+    const step = markerStep(time => predict(track, time), Date.now(), this.lastRendered, this.mapAPI.metersPerPixel?.(lat) ?? 0)
+    if (step.move) {
+      this.mapAPI.setMarkerLngLat(fullId, step.position)
+      this.lastRendered = step.position
     }
-    this.mapAPI.setMarkerLngLat(fullId, pos)
-    this.lastRendered = { lat: pos.lat, lng: pos.lng }
-    return 'active'
+    return step.next
   }
 
   /** While navigating the puck follows the engine; it is always animating. */
-  private tickNavigation(fullId: string, now: number): 'active' {
-    if (!guidanceEngine.frameDue(now)) return 'active'
+  private tickNavigation(fullId: string, now: number): 'active' | number {
+    if (!guidanceEngine.frameDue(now)) return guidanceEngine.untilFrame(now)
     const puck = guidanceEngine.sample()
     if (!puck || !this.mapAPI) return 'active'
     this.mapAPI.setMarkerLngLat(fullId, puck.position)

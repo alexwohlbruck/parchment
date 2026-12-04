@@ -14,25 +14,25 @@ import { useThemeStore } from '@/stores/theme.store'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useCollectionsStore } from '@/stores/library/collections.store'
-import { useLayersStore } from '@/stores/layers.store'
+import { useLayersStore } from '@/stores/layers/layers.store'
 import { useCanvasesStore } from '@/stores/library/canvases.store'
 import { useRecentsStore } from '@/stores/recents.store'
 import { useAskStore } from '@/stores/ask.store'
 import { useAskService } from '@/services/ask/ask.service'
 import { isAskOffered } from '@/lib/ask/ask-access'
-import { useResponsive } from '@/lib/utils'
+import { useResponsive } from '@/composables/useResponsive'
 import { Card } from '@/components/ui/card'
 
 import { ItemIcon } from '@/components/ui/item-icon'
-import IntegrationHealthDot from '@/components/integration/IntegrationHealthDot.vue'
-import { AppRoute } from '@/router'
-import type { ThemeColor } from '@/lib/utils'
-import { recentPlaceIdentity, recentSearchIdentity } from '@/lib/recents'
+import IntegrationHealthDot from '@/components/integrations/IntegrationHealthDot.vue'
+import { AppRoute } from '@/router/app-route'
+import type { ThemeColor } from '@/lib/color/theme-color'
+import { recentPlaceIdentity, recentSearchIdentity } from '@/lib/recents/recent-entries'
 import { capitalize } from '@/lib/string'
-import Palette from '@/components/palette/Palette.vue'
+import CommandPalette from '@/components/command/CommandPalette.vue'
 import FrequentPlacesRow from '@/components/library/bookmarks/FrequentPlacesRow.vue'
 import { appEventBus } from '@/lib/event-bus'
-import { findScrollAncestor } from '@/lib/scroll'
+import { findScrollAncestor } from '@/lib/scroll-ancestor'
 import { recentSubtitle } from '@/lib/recents/recent-subtitle'
 import { useSheetPeek } from '@/composables/sheet/useSheetPeek'
 import { PlaceCard } from '@/components/place/card'
@@ -51,7 +51,7 @@ const layersStore = useLayersStore()
 const canvasesStore = useCanvasesStore()
 const recentsStore = useRecentsStore()
 const { places: recentPlaces, searches: recentSearches } = storeToRefs(recentsStore)
-const { isMobileScreen, isDesktopScreen } = useResponsive()
+const { isMobileScreen } = useResponsive()
 const askStore = useAskStore()
 useAskService().loadAccess().catch(() => null)
 
@@ -61,7 +61,7 @@ const emit = defineEmits<{ 'update:palette-focused': [value: boolean] }>()
 
 // The home sheet's middle detent rests just below the library.
 const { peekRef: libraryRef } = useSheetPeek()
-const paletteRef = ref<InstanceType<typeof Palette> | null>(null)
+const paletteRef = ref<InstanceType<typeof CommandPalette> | null>(null)
 const paletteFocused = ref(false)
 
 defineExpose({ exitSearch: () => paletteRef.value?.resetPalette() })
@@ -228,7 +228,7 @@ function navigateToRoute(routeName: AppRoute) {
     <div class="space-y-4 flex-1">
       <!-- Inline command palette -->
       <div class="relative rounded-xl bg-card">
-        <Palette
+        <CommandPalette
           ref="paletteRef"
           search-on-open
           fill

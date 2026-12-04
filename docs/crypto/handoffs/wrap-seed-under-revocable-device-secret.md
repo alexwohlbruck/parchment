@@ -75,7 +75,7 @@ each device forces a re-unlock through the existing setup flow.
    switch to an iframe-isolated secret origin. If you think one of those
    is worth doing, file a follow-up — not part of this PR.
 2. **Desktop Tauri OS-keychain path stays unchanged.** Detection happens
-   via the existing `buildTauriBackend()` in `web/src/lib/key-storage.ts`.
+   via the existing `buildTauriBackend()` in `web/src/lib/identity/key-storage.ts`.
    Only the browser/mobile fallback branch gets the wrap.
 3. **Server holds the device secret.** We considered client-derived
    schemes (PBKDF2 off a password, cookie-bound keys) — rejected because
@@ -110,7 +110,7 @@ each device forces a re-unlock through the existing setup flow.
    ```
    Index on `user_id` alone so "rotate all for this user" is efficient.
 
-2. **New service** `server/src/services/device-wrap-secrets.service.ts`
+2. **New service** `server/src/services/identity/device-wrap-secrets.service.ts`
    with:
    - `getOrCreateDeviceWrapSecret(userId, deviceId): Promise<string>`
      — upsert; if row exists return its secret, otherwise create with a
@@ -120,7 +120,7 @@ each device forces a re-unlock through the existing setup flow.
    - `deleteForDevice(userId, deviceId): Promise<void>` — per-device
      revocation helper (not used this PR but small enough to include).
 
-3. **New controller** `server/src/controllers/device-wrap-secrets.controller.ts`:
+3. **New controller** `server/src/controllers/identity/device-wrap-secrets.controller.ts`:
    - `GET /users/me/devices/:deviceId/wrap-secret` — authenticated;
      idempotent upsert via the service; returns `{ secret }`.
    - `POST /users/me/device-wrap-secrets/rotate` — authenticated;
@@ -132,7 +132,7 @@ each device forces a re-unlock through the existing setup flow.
    - Validate `deviceId` shape (alphanumeric + dashes, ≤64 chars).
 
 4. **Hook into sign-out-all.** Find the existing "sign out all sessions"
-   logic (check `server/src/controllers/auth.controller.ts` and the
+   logic (check `server/src/controllers/auth/auth.controller.ts` and the
    sessions service). After invalidating sessions, call
    `rotateAllForUser(userId)`. Note in a comment that this is what
    renders every cached seed on the user's other devices unreadable.
@@ -145,13 +145,13 @@ each device forces a re-unlock through the existing setup flow.
 
 ### Client side
 
-1. **Device ID helper** `web/src/lib/device-id.ts`:
+1. **Device ID helper** `web/src/lib/identity/device-id.ts`:
    - `getOrCreateDeviceId(): string` — read from `localStorage` key
      `parchment-device-id`. If missing, generate `crypto.randomUUID()`,
      persist, return. Non-sensitive; a leaked `deviceId` alone is
      useless without the session cookie.
 
-2. **Modify** `web/src/lib/key-storage.ts`:
+2. **Modify** `web/src/lib/identity/key-storage.ts`:
    - In the browser/mobile backend path (NOT the Tauri keychain path):
      - Wrap flow on `storeSeed(seed)`:
        1. `deviceId = getOrCreateDeviceId()`
@@ -207,7 +207,7 @@ each device forces a re-unlock through the existing setup flow.
 
 ### Tests
 
-Expand `web/src/lib/key-storage.test.ts`:
+Expand `web/src/lib/identity/key-storage.test.ts`:
 - New tests exercising the wrap path with a mocked `@tauri-apps/api/core`
   absent (browser path) and a mocked axios/fetch for the wrap-secret
   endpoint.
@@ -261,19 +261,19 @@ If you find yourself reaching into any of those, STOP and scope it out.
 
 **Server:**
 - `server/src/schema/device-wrap-secrets.schema.ts` (new)
-- `server/src/services/device-wrap-secrets.service.ts` (new)
-- `server/src/services/device-wrap-secrets.service.test.ts` (new)
-- `server/src/controllers/device-wrap-secrets.controller.ts` (new)
+- `server/src/services/identity/device-wrap-secrets.service.ts` (new)
+- `server/src/services/identity/device-wrap-secrets.service.test.ts` (new)
+- `server/src/controllers/identity/device-wrap-secrets.controller.ts` (new)
 - `server/src/controllers/index.ts` (add export)
 - `server/src/index.ts` (register controller)
-- `server/src/controllers/auth.controller.ts` and/or whatever sessions
+- `server/src/controllers/auth/auth.controller.ts` and/or whatever sessions
   service owns sign-out-all (wire the rotation call)
 - `server/drizzle/004X_device_wrap_secrets.sql` (generated)
 
 **Web:**
-- `web/src/lib/device-id.ts` (new)
-- `web/src/lib/key-storage.ts` (modify browser/mobile backend)
-- `web/src/lib/key-storage.test.ts` (expand)
+- `web/src/lib/identity/device-id.ts` (new)
+- `web/src/lib/identity/key-storage.ts` (modify browser/mobile backend)
+- `web/src/lib/identity/key-storage.test.ts` (expand)
 
 **Docs:**
 - `SECURITY.md` — update §recovery-key-storage-by-platform to mark this

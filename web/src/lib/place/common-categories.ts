@@ -39,7 +39,6 @@ export interface CommonCategory {
 const key = (name: string) => `palette.commands.search.commonCategories.${name}`
 
 export const COMMON_CATEGORIES: CommonCategory[] = [
-  // ── Daily ───────────────────────────────────────────
   { id: 'amenity/restaurant', labelKey: key('restaurants'), icon: 'Utensils', category: 'food_and_drink' },
   { id: 'amenity/cafe', labelKey: key('coffee'), icon: 'Coffee', category: 'food_and_drink' },
   { id: 'amenity/fuel', labelKey: key('gas'), icon: 'Fuel', category: 'commercial_services' },
@@ -51,7 +50,6 @@ export const COMMON_CATEGORIES: CommonCategory[] = [
   { id: 'amenity/atm', labelKey: key('atms'), icon: 'Banknote', category: 'commercial_services' },
   { id: 'amenity/bar', labelKey: key('bars'), icon: 'Beer', category: 'food_and_drink' },
 
-  // ── Weekly ──────────────────────────────────────────
   { id: 'group/restrooms', labelKey: key('restrooms'), icon: 'Toilet', category: 'commercial_services' },
   { id: 'amenity/bank', labelKey: key('banks'), icon: 'Landmark', category: 'commercial_services' },
   { id: 'leisure/park', labelKey: key('parks'), icon: 'Trees', category: 'park' },
@@ -73,7 +71,6 @@ export const COMMON_CATEGORIES: CommonCategory[] = [
   { id: 'amenity/school', labelKey: key('schools'), icon: 'GraduationCap', category: 'education' },
   { id: 'amenity/ice_cream', labelKey: key('iceCream'), icon: 'IceCreamCone', category: 'food_and_drink' },
 
-  // ── Occasional ──────────────────────────────────────
   { id: 'shop/clothes', labelKey: key('clothing'), icon: 'Shirt', category: 'store' },
   { id: 'amenity/post_office', labelKey: key('postOffices'), icon: 'Mail', category: 'commercial_services' },
   { id: 'amenity/doctors', labelKey: key('doctors'), icon: 'Stethoscope', category: 'medical' },
@@ -100,7 +97,6 @@ export const COMMON_CATEGORIES: CommonCategory[] = [
   // chip browses everywhere with WiFi (see derivePresetFilter).
   { id: 'internet_access/wlan', labelKey: key('wifi'), icon: 'Wifi', category: 'commercial_services' },
 
-  // ── Situational ─────────────────────────────────────
   { id: 'tourism/museum', labelKey: key('museums'), icon: 'Amphora', category: 'arts_and_entertainment' },
   { id: 'shop/hairdresser', labelKey: key('hairSalons'), icon: 'Scissors', category: 'commercial_services' },
   { id: 'leisure/playground', labelKey: key('playgrounds'), icon: 'ToyBrick', category: 'park' },

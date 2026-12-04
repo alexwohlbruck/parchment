@@ -5,13 +5,14 @@ import { Chip } from '@/components/ui/chip'
 import { getCategoryColor } from '@/services/place/place-colors'
 import { useThemeStore } from '@/stores/theme.store'
 import { computed } from 'vue'
+import type { IconPack } from '@/types/icon.types'
 
 const props = withDefaults(
   defineProps<{
     presetId: string
     name: string
     icon?: string
-    iconPack?: 'lucide' | 'maki'
+    iconPack?: IconPack
     iconCategory?: PlaceCategory | string
   }>(),
   {

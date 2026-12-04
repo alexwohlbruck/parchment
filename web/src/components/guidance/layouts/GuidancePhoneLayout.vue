@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useElementBounding } from '@vueuse/core'
 import { useAppStore } from '@/stores/app.store'
-import { useGuidanceStore } from '@/stores/guidance.store'
+import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import { useObstructingComponent } from '@/composables/sheet/useObstructingComponent'
 import InstructionCard from '../InstructionCard.vue'
 import HazardChip from '../HazardChip.vue'
@@ -11,7 +11,7 @@ import RoadNameLabel from '../RoadNameLabel.vue'
 import SpeedPanel from '../SpeedPanel.vue'
 import GuidanceMapButtons from '../GuidanceMapButtons.vue'
 import GuidanceSheet from '../GuidanceSheet.vue'
-import { MAP_PANELS, useGuidanceContext } from '../context'
+import { MAP_PANELS, useGuidanceContext } from '@/components/guidance/guidance-context'
 
 const appStore = useAppStore()
 const guidance = useGuidanceStore()

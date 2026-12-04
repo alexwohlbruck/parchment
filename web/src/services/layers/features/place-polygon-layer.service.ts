@@ -1,13 +1,8 @@
-/**
- * Place Polygon Layer Service
- *
- * Manages layers for displaying place geometries (polygons, multipolygons, linestrings).
- * Used to highlight selected places on the map with fill and stroke layers.
- */
+/** Fill and stroke layers that highlight the selected place's geometry. */
 
 import type { Layer } from '@/types/map.types'
 import type { Place } from '@/types/place.types'
-import { MapStrategy } from '@/services/map/providers/map.strategy'
+import { MapStrategy } from '@/services/map/strategies/map-strategy'
 import {
   PLACE_POLYGON_SOURCE_ID,
   PLACE_POLYGON_FILL_LAYER_ID,
@@ -15,18 +10,14 @@ import {
   PLACE_POLYGON_FILL_LAYER_CONFIG,
   PLACE_POLYGON_STROKE_LAYER_CONFIG,
   EMPTY_PLACE_POLYGON_GEOJSON,
-  getPlacePolygonFillColor,
-  getPlacePolygonStrokeColor,
-} from '@/constants/layers'
+} from '@/lib/layers/core-layers'
+import { createGeometryGeoJSON } from '@/lib/place/place-geometry-geojson'
+import { getPlacePolygonFillColor, getPlacePolygonStrokeColor } from '@/lib/layers/layer-colors'
 
 export function usePlacePolygonLayerService() {
   // Store the last place so we can re-apply after layer (re-)initialization
   // (race condition on first load, or style-change resetting layers to empty)
   let pendingPlace: Partial<Place> | null = null
-
-  // ============================================================================
-  // INITIALIZATION
-  // ============================================================================
 
   function initializePlacePolygonLayers(mapStrategy: MapStrategy) {
     if (!mapStrategy) return
@@ -68,10 +59,6 @@ export function usePlacePolygonLayerService() {
       updatePlacePolygon(mapStrategy, pendingPlace)
     }
   }
-
-  // ============================================================================
-  // DATA UPDATES
-  // ============================================================================
 
   function updatePlacePolygon(
     mapStrategy: MapStrategy,
@@ -121,10 +108,6 @@ export function usePlacePolygonLayerService() {
     }
   }
 
-  // ============================================================================
-  // THEME UPDATES
-  // ============================================================================
-
   function updatePlacePolygonColors(mapStrategy: MapStrategy) {
     if (!mapStrategy) return
 
@@ -151,137 +134,9 @@ export function usePlacePolygonLayerService() {
     )
   }
 
-  // ============================================================================
-  // CLEANUP
-  // ============================================================================
-
-  function removePlacePolygonLayers(mapStrategy: MapStrategy) {
-    if (!mapStrategy) return
-
-    // Remove layers and source
-    mapStrategy.removeLayer(PLACE_POLYGON_STROKE_LAYER_ID)
-    mapStrategy.removeLayer(PLACE_POLYGON_FILL_LAYER_ID)
-    mapStrategy.removeSource(PLACE_POLYGON_SOURCE_ID)
-  }
-
-  // ============================================================================
-  // HELPER FUNCTIONS
-  // ============================================================================
-
-  /** Ensure a coordinate ring is closed (first point == last point) */
-  function closeRing(coords: number[][]): number[][] {
-    if (coords.length < 2) return coords
-    const first = coords[0]
-    const last = coords[coords.length - 1]
-    if (first[0] !== last[0] || first[1] !== last[1]) {
-      coords.push([...first])
-    }
-    return coords
-  }
-
-  function createGeometryGeoJSON(place: Partial<Place>) {
-    const geometry = place.geometry?.value
-    if (!geometry) {
-      return EMPTY_PLACE_POLYGON_GEOJSON
-    }
-
-    let geoJSONGeometry: any = null
-
-    switch (geometry.type) {
-      case 'linestring':
-        if (geometry.nodes && geometry.nodes.length > 0) {
-          const coordinates = geometry.nodes.map(node => [node.lng, node.lat])
-          geoJSONGeometry = {
-            type: 'LineString',
-            coordinates,
-          }
-        }
-        break
-
-      case 'polygon':
-        if (geometry.rings && geometry.rings.length > 0) {
-          // Use rings (supports holes): first ring is exterior, subsequent are holes
-          geoJSONGeometry = {
-            type: 'Polygon',
-            coordinates: geometry.rings.map(ring =>
-              closeRing(ring.map(node => [node.lng, node.lat])),
-            ),
-          }
-        } else if (geometry.nodes && geometry.nodes.length > 0) {
-          // Fallback to nodes (exterior ring only, for backwards compat)
-          geoJSONGeometry = {
-            type: 'Polygon',
-            coordinates: [
-              closeRing(geometry.nodes.map(node => [node.lng, node.lat])),
-            ],
-          }
-        }
-        break
-
-      case 'multipolygon':
-        if (geometry.polygons && geometry.polygons.length > 0) {
-          // Each polygon is an array of rings (first is exterior, subsequent are holes)
-          const allPolygons = geometry.polygons.map(polygonRings => {
-            if (
-              Array.isArray(polygonRings[0]) &&
-              polygonRings[0].length > 0 &&
-              typeof polygonRings[0][0] === 'object' &&
-              'lat' in polygonRings[0][0]
-            ) {
-              // New format: array of rings, each ring is Coordinates[]
-              return (polygonRings as any[]).map((ring: any[]) =>
-                closeRing(ring.map((node: any) => [node.lng, node.lat])),
-              )
-            } else {
-              // Legacy flat format: single ring of Coordinates
-              return [
-                closeRing(
-                  (polygonRings as any[]).map((node: any) => [
-                    node.lng,
-                    node.lat,
-                  ]),
-                ),
-              ]
-            }
-          })
-
-          geoJSONGeometry = {
-            type: 'MultiPolygon',
-            coordinates: allPolygons,
-          }
-        }
-        break
-
-      default:
-        // Point or unsupported geometry - return empty
-        return EMPTY_PLACE_POLYGON_GEOJSON
-    }
-
-    if (!geoJSONGeometry) {
-      return EMPTY_PLACE_POLYGON_GEOJSON
-    }
-
-    return {
-      type: 'FeatureCollection' as const,
-      features: [
-        {
-          type: 'Feature' as const,
-          properties: {
-            id: place.id,
-            name: place.name?.value || '',
-            placeType: place.placeType?.value || '',
-            geometryType: geometry.type,
-          },
-          geometry: geoJSONGeometry,
-        },
-      ],
-    }
-  }
-
   return {
     initializePlacePolygonLayers,
     updatePlacePolygon,
     updatePlacePolygonColors,
-    removePlacePolygonLayers,
   }
 }

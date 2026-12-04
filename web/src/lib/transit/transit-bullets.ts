@@ -171,8 +171,6 @@ export function orderBullets<T>(
   })
 }
 
-// ── stylization ────────────────────────────────────────────────────────
-
 /** Perceived luminance, 0-255, of a 6-digit hex — the same weights the
  *  bullet baker uses to decide dark or light glyphs. */
 export function bulletLuma(color?: string | null): number {
@@ -256,4 +254,9 @@ export function bulletGeometry(
       // pill (roundRect r=3.5 on the baker's 14px box) beyond that
       return { ...base, borderRadius: opts.compact ? '9999px' : R(3.5) }
   }
+}
+
+/** A GTFS colour as CSS hex, whether or not the feed wrote the '#'. */
+export function routeHex(color: string): string {
+  return color.startsWith('#') ? color : `#${color}`
 }

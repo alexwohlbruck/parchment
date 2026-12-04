@@ -31,9 +31,9 @@ afterAll(() => {
   globalThis.fetch = realFetch
 })
 
-const { OpenAqIntegration } = await import('./openaq-integration')
-const { FirmsIntegration } = await import('./firms-integration')
-const { EsriIntegration } = await import('./esri-integration')
+const { OpenAqIntegration } = await import('./openaq/openaq-integration')
+const { FirmsIntegration } = await import('./firms/firms-integration')
+const { EsriIntegration } = await import('./esri/esri-integration')
 
 beforeEach(() => {
   fetchCalls.length = 0

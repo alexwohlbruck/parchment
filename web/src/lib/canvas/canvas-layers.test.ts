@@ -5,7 +5,7 @@ import {
   canvasLayerId,
   CANVASES_GROUP_ID,
 } from './canvas-layers'
-import { isVirtualLayerId } from '@/lib/map/saved-places-layers'
+import { isVirtualLayerId } from '@/lib/layers/saved-places-layers'
 import type { Canvas } from '@/types/canvas.types'
 
 /**

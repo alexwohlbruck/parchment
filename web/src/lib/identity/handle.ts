@@ -9,3 +9,13 @@ export function isRemoteHandle(handle: string, ourDomain: string): boolean {
   if (!domain || !ourDomain) return false
   return domain !== ourDomain.toLowerCase()
 }
+
+/** The part of a handle before the `@`. */
+export function handleAlias(handle: string): string {
+  return handle.split('@')[0]
+}
+
+/** Two letters to stand in for a missing avatar. */
+export function handleInitials(handle: string): string {
+  return handleAlias(handle).slice(0, 2).toUpperCase()
+}

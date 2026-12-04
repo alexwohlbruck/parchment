@@ -9,13 +9,13 @@ import {
 } from '@/lib/network-errors'
 import { newOfflineId } from '@/lib/sync/offline-id'
 import { useSyncStore } from '@/stores/sync.store'
-import { i18n } from '@/lib/i18n'
+import { translate } from '@/lib/i18n'
 import type {
   CreateCanvasMutation,
   DeleteCanvasMutation,
   SaveCanvasBodyMutation,
   UpdateCanvasMutation,
-} from '@/services/library/canvases.sync'
+} from '@/services/library/canvas-mutations'
 import { getSeed } from '@/lib/identity/key-storage'
 import { useAuthStore } from '@/stores/auth.store'
 import { useCanvasesStore } from '@/stores/library/canvases.store'
@@ -23,18 +23,18 @@ import { useHistoryStore } from '@/stores/history.store'
 import { previousValues } from '@/lib/history/previous-values'
 import {
   encryptCanvasMetadata,
-  decryptCanvasMetadata,
   encryptCanvasBody,
-  decryptCanvasBody,
   type CanvasMetadata,
 } from '@/lib/identity/library-crypto'
+import { emptyCanvasBody } from '@/lib/canvas/canvas-body'
 import {
-  emptyCanvasBody,
   type Canvas,
   type CanvasBody,
   type CanvasScheme,
   type CreateCanvasParams,
 } from '@/types/canvas.types'
+import { canvasShareUrl } from '@/lib/canvas/canvas-share'
+import { hydrateCanvas } from '@/services/library/canvas-envelope'
 
 /**
  * Canvases service — fetch, decrypt, and persist user-built maps.
@@ -53,73 +53,9 @@ import {
 const IDENTITY_REQUIRED =
   'This device has no identity key yet — enter your recovery words first.'
 
-function stampMetadata(canvas: Canvas, metadata: CanvasMetadata): void {
-  if (metadata.name !== undefined) canvas.name = metadata.name
-  if (metadata.description !== undefined) canvas.description = metadata.description
-  if (metadata.icon !== undefined) canvas.icon = metadata.icon
-  if (metadata.iconPack !== undefined) canvas.iconPack = metadata.iconPack
-  if (metadata.iconColor !== undefined) canvas.iconColor = metadata.iconColor
-}
-
-/**
- * Fill in a canvas's display fields and body.
- *
- * A server-key canvas already carries them, so this is a no-op; a user-e2ee
- * one has to be decrypted. One that won't decrypt still flows into the store,
- * flagged, so it renders with a placeholder rather than vanishing.
- */
-async function hydrateCanvas(
-  canvas: Canvas,
-  userId: string | undefined,
-): Promise<Canvas> {
-  if (canvas.scheme === 'server-key') {
-    if (!canvas.body) canvas.body = emptyCanvasBody()
-    return canvas
-  }
-  if (!userId) return canvas
-  const seed = await getSeed()
-  if (!seed) {
-    canvas.undecryptable = true
-    return canvas
-  }
-
-  if (canvas.metadataEncrypted) {
-    try {
-      stampMetadata(
-        canvas,
-        decryptCanvasMetadata({
-          envelope: canvas.metadataEncrypted,
-          seed,
-          userId,
-          canvasId: canvas.id,
-        }),
-      )
-    } catch {
-      canvas.undecryptable = true
-    }
-  }
-
-  if (canvas.bodyEncrypted) {
-    try {
-      canvas.body = decryptCanvasBody<CanvasBody>({
-        envelope: canvas.bodyEncrypted,
-        seed,
-        userId,
-        canvasId: canvas.id,
-      })
-    } catch {
-      canvas.undecryptable = true
-    }
-  }
-
-  if (!canvas.body) canvas.body = emptyCanvasBody()
-  return canvas
-}
-
 export const useCanvasesService = createSharedComposable(() => {
   const syncStore = useSyncStore()
-  const t = (key: string, named?: Record<string, unknown>) =>
-    (i18n.global as any).t(key, named ?? {})
+  const t = translate
   const canvasesStore = useCanvasesStore()
   const historyStore = useHistoryStore()
   const authStore = useAuthStore()
@@ -506,7 +442,7 @@ export const useCanvasesService = createSharedComposable(() => {
       )
       const token = data.publicToken as string
       canvasesStore.upsertCanvas({ ...canvas, publicToken: token, isPublic: true })
-      return `${window.location.origin}/c/${token}`
+      return canvasShareUrl(token)
     } catch (error) {
       const status = (error as { response?: { status?: number } })?.response?.status
       toast.error(

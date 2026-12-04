@@ -1,18 +1,18 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { storeToRefs } from 'pinia'
-import { useFriendsStore } from '@/stores/friends.store'
-import { useIdentityStore } from '@/stores/identity.store'
-import FriendsList from '@/components/friends/FriendsList.vue'
+import { useFriendsStore } from '@/stores/friends/friends.store'
+import { useIdentityStore } from '@/stores/identity/identity.store'
+import FriendList from '@/components/friends/FriendList.vue'
 import FriendInvitations from '@/components/friends/FriendInvitations.vue'
 import AddFriendDialog from '@/components/friends/AddFriendDialog.vue'
 import RecoveryWordsDialog from '@/components/identity/RecoveryWordsDialog.vue'
-import TrackersList from '@/components/trackers/TrackersList.vue'
+import VehicleList from '@/components/vehicles/VehicleList.vue'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Button } from '@/components/ui/button'
 import { UserPlusIcon } from 'lucide-vue-next'
 import PanelLayout from '@/components/sheet/layouts/PanelLayout.vue'
-import { useAuthService } from '@/services/auth.service'
+import { useAuthService } from '@/services/auth/auth.service'
 import { PermissionId } from '@/types/auth.types'
 import UpgradeBanner from '@/components/subscription/UpgradeBanner.vue'
 
@@ -93,7 +93,7 @@ function handleSetupIdentity() {
 
       <TabsContent value="friends" class="flex-1 pt-1.5">
         <template v-if="canAccessFriends">
-          <FriendsList
+          <FriendList
             @add-friend="handleAddFriend"
             @setup-identity="handleSetupIdentity"
           />
@@ -102,7 +102,7 @@ function handleSetupIdentity() {
       </TabsContent>
 
       <TabsContent value="trackers" class="flex-1 pt-1.5">
-        <TrackersList />
+        <VehicleList />
       </TabsContent>
 
       <TabsContent value="invitations" class="flex-1 pt-3">

@@ -1,7 +1,7 @@
 import { useI18n } from 'vue-i18n'
 import { useAppService } from '@/services/app.service'
-import { useFriendsStore } from '@/stores/friends.store'
-import type { Friendship } from '@/services/friends.service'
+import { useFriendsStore } from '@/stores/friends/friends.store'
+import type { Friendship } from '@/services/friends/friends.service'
 
 /** Confirm, then remove a friend. Resolves true once they are removed. */
 export function useRemoveFriend() {

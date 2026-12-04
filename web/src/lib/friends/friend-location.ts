@@ -1,4 +1,4 @@
-import type { LocationData } from '@/lib/identity/federation-crypto'
+import type { LocationData } from '@/lib/friends/location-data'
 
 export const MIN_BROADCAST_INTERVAL_MS = 2_000
 export const MIN_BROADCAST_DISTANCE_M = 3

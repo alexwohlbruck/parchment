@@ -1,4 +1,3 @@
-import { relations } from 'drizzle-orm'
 import { pgTable, text, timestamp, boolean, doublePrecision, index } from 'drizzle-orm/pg-core'
 import { users } from './users.schema'
 
@@ -21,13 +20,6 @@ export const userVehicles = pgTable('user_vehicles', {
 }, (table) => [
   index('user_vehicles_user_id_idx').on(table.userId),
 ])
-
-export const userVehiclesRelations = relations(userVehicles, ({ one }) => ({
-  user: one(users, {
-    fields: [userVehicles.userId],
-    references: [users.id],
-  }),
-}))
 
 export type UserVehicle = typeof userVehicles.$inferSelect
 export type NewUserVehicle = typeof userVehicles.$inferInsert

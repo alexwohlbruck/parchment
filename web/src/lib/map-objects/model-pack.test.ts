@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { packModels, unpackModels } from './model-pack.mjs'
-import { OBJECT_MODELS, OBJECT_MODEL_PACK } from './index'
+import { OBJECT_MODELS, OBJECT_MODEL_PACK } from './object-catalogue'
 
 const bytesOf = (path: string) => new Uint8Array(readFileSync(resolve(__dirname, '../../../public', `.${path}`)))
 

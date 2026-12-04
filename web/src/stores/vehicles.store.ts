@@ -1,13 +1,28 @@
-import { ref, computed } from 'vue'
+import type { ResponseError } from '@/lib/network-errors'
+import { ref, computed, markRaw } from 'vue'
 import { defineStore } from 'pinia'
 import { useStorage } from '@vueuse/core'
-import { api } from '@/lib/api'
+import * as vehiclesService from '@/services/vehicles/vehicles.service'
+import type {
+  VehicleChanges,
+  VehicleDraft,
+  VehicleLocationSource,
+} from '@/services/vehicles/vehicles.service'
 import {
   getNetworkErrorKind,
   isQuietNetworkError,
 } from '@/lib/network-errors'
-import type { UserVehicle, LocationStaleness } from '@/types/multimodal.types'
+import type { UserVehicle, LocationStaleness } from '@/types/trip.types'
+import type { MapEvents } from '@/types/map.types'
 import { getRoutingMode } from '@/lib/transit/vehicle-mode-mapping'
+
+export interface VehiclePickSession {
+  handler: ((data: MapEvents['click']) => void) | null
+  /** Whether the panel was collapsed instead of navigating away. */
+  panelWasHidden: boolean
+  /** Where to navigate after pick or cancel for dialog routes. */
+  returnTo: string | null
+}
 
 export const useVehiclesStore = defineStore('vehicles', () => {
   // Persisted: trip planning reads these, and a cold or offline start
@@ -19,24 +34,21 @@ export const useVehiclesStore = defineStore('vehicles', () => {
   /** When set, the map is in "pick location" mode for this vehicle */
   const pickingLocationForVehicleId = ref<string | null>(null)
 
+  /** The pick-on-map session in progress, kept out of reactive state. */
+  const pickSession: VehiclePickSession = markRaw({
+    handler: null,
+    panelWasHidden: false,
+    returnTo: null,
+  })
+
   const pickingVehicle = computed(() =>
     pickingLocationForVehicleId.value
       ? vehicles.value.find((v) => v.id === pickingLocationForVehicleId.value) ?? null
       : null,
   )
 
-  // ── Getters ──────────────────────────────────────────────────────────
-
   const activeVehicles = computed(() =>
     vehicles.value.filter((v) => v.isActive),
-  )
-
-  const activeDrivingVehicle = computed(() =>
-    activeVehicles.value.find((v) => getRoutingMode(v.type) === 'driving'),
-  )
-
-  const activeBikingVehicle = computed(() =>
-    activeVehicles.value.find((v) => getRoutingMode(v.type) === 'biking'),
   )
 
   function getLocationStaleness(vehicle: UserVehicle): LocationStaleness {
@@ -49,15 +61,13 @@ export const useVehiclesStore = defineStore('vehicles', () => {
     return 'very-stale'
   }
 
-  // ── Actions ──────────────────────────────────────────────────────────
-
   async function fetchVehicles() {
     loading.value = true
     error.value = null
     try {
-      const { data } = await api.get<{ vehicles: UserVehicle[] }>('/vehicles/')
-      vehicles.value = data.vehicles ?? []
-    } catch (e: any) {
+      vehicles.value = await vehiclesService.fetchVehicles()
+    } catch (caught) {
+      const e = caught as ResponseError
       // Offline isn't an error to show — the cached list stands.
       if (isQuietNetworkError(getNetworkErrorKind(e))) return
       error.value = e.message || 'Failed to fetch vehicles'
@@ -66,23 +76,16 @@ export const useVehiclesStore = defineStore('vehicles', () => {
     }
   }
 
-  async function createVehicle(data: {
-    type: string
-    energyType?: string
-    name?: string
-  }) {
-    const { data: result } = await api.post<{ vehicle: UserVehicle }>(
-      '/vehicles/',
-      data,
-    )
-    vehicles.value.push(result.vehicle)
+  async function createVehicle(data: VehicleDraft) {
+    const vehicle = await vehiclesService.createVehicle(data)
+    vehicles.value.push(vehicle)
 
     // If the new vehicle was auto-activated, deactivate other same-mode vehicles locally
-    if (result.vehicle.isActive) {
-      const mode = getRoutingMode(result.vehicle.type)
+    if (vehicle.isActive) {
+      const mode = getRoutingMode(vehicle.type)
       vehicles.value.forEach((v) => {
         if (
-          v.id !== result.vehicle.id &&
+          v.id !== vehicle.id &&
           getRoutingMode(v.type) === mode &&
           v.isActive
         ) {
@@ -91,65 +94,54 @@ export const useVehiclesStore = defineStore('vehicles', () => {
       })
     }
 
-    return result.vehicle
+    return vehicle
   }
 
-  async function updateVehicle(
-    vehicleId: string,
-    data: { type?: string; energyType?: string | null; name?: string | null },
-  ) {
-    const { data: result } = await api.patch<{ vehicle: UserVehicle }>(
-      `/vehicles/${vehicleId}`,
-      data,
-    )
+  async function updateVehicle(vehicleId: string, data: VehicleChanges) {
+    const vehicle = await vehiclesService.updateVehicle(vehicleId, data)
     const idx = vehicles.value.findIndex((v) => v.id === vehicleId)
-    if (idx !== -1) vehicles.value[idx] = result.vehicle
-    return result.vehicle
+    if (idx !== -1) vehicles.value[idx] = vehicle
+    return vehicle
   }
 
   async function deleteVehicle(vehicleId: string) {
-    await api.delete(`/vehicles/${vehicleId}`)
+    await vehiclesService.deleteVehicle(vehicleId)
     vehicles.value = vehicles.value.filter((v) => v.id !== vehicleId)
     // Refresh to pick up any auto-promoted active vehicle
     await fetchVehicles()
   }
 
   async function setActiveVehicle(vehicleId: string) {
-    const { data: result } = await api.post<{ vehicle: UserVehicle }>(
-      `/vehicles/${vehicleId}/activate`,
-    )
+    const vehicle = await vehiclesService.activateVehicle(vehicleId)
     // Refresh all vehicles to get updated isActive states
     await fetchVehicles()
-    return result.vehicle
+    return vehicle
   }
 
   async function updateVehicleLocation(
     vehicleId: string,
     location: { lat: number; lng: number },
-    source: 'manual' | 'inferred' | 'tracker' = 'manual',
+    source: VehicleLocationSource = 'manual',
   ) {
-    const { data: result } = await api.put<{ vehicle: UserVehicle }>(
-      `/vehicles/${vehicleId}/location`,
-      { lat: location.lat, lng: location.lng, source },
+    const vehicle = await vehiclesService.putVehicleLocation(
+      vehicleId,
+      location,
+      source,
     )
     const idx = vehicles.value.findIndex((v) => v.id === vehicleId)
-    if (idx !== -1) vehicles.value[idx] = result.vehicle
-    return result.vehicle
+    if (idx !== -1) vehicles.value[idx] = vehicle
+    return vehicle
   }
 
   return {
-    // State
     vehicles,
     loading,
     error,
     pickingLocationForVehicleId,
     pickingVehicle,
-    // Getters
+    pickSession,
     activeVehicles,
-    activeDrivingVehicle,
-    activeBikingVehicle,
     getLocationStaleness,
-    // Actions
     fetchVehicles,
     createVehicle,
     updateVehicle,

@@ -102,7 +102,18 @@ export function resolveOpeningStatus(
   // matches.
   for (const span of spans) {
     if (forwardDistance(span.start, nowMinutes) < span.duration) {
-      const closes = (span.start + span.duration) % MINUTES_PER_WEEK
+      // Hours written day by day meet at midnight; the place closes when the
+      // last span touching this one ends.
+      let open = span.duration
+      let next: typeof span | undefined = span
+      while (next && open < MINUTES_PER_WEEK) {
+        const closes = (span.start + open) % MINUTES_PER_WEEK
+        next = spans.find(other => other.start === closes)
+        if (next) open += next.duration
+      }
+      if (open >= MINUTES_PER_WEEK) return { isOpen: true, state: 'open24_7' }
+
+      const closes = (span.start + open) % MINUTES_PER_WEEK
       return {
         isOpen: true,
         state: 'open',
@@ -149,6 +160,78 @@ export function isPlaceOpenNow(
 ): boolean | null {
   const status = resolveOpeningStatus(hours, timezone)
   return status ? status.isOpen : null
+}
+
+/** The day a place's clock next reads `time`: today, or tomorrow once it has passed. */
+function nextDayAt(time: string, timezone?: string): number {
+  const now = getLocalDayAndTime(timezone)
+  return toMinutes(time) >= toMinutes(now.time) ? now.day : (now.day + 1) % 7
+}
+
+/** null for either answer means there is no schedule to check. */
+function fixedStatus(hours: OpeningHours | null | undefined): boolean | null | undefined {
+  if (!hours) return null
+  if (hours.isPermanentlyClosed || hours.isTemporarilyClosed) return false
+  if (hours.isOpen24_7) return true
+  if (!hours.regularHours?.length) return null
+  return undefined
+}
+
+/**
+ * Whether a place is open when its own clock reads `time` ("HH:mm") on `day`
+ * (0 = Sunday), or the next time it reads that when `day` is null.
+ */
+export function isPlaceOpenAt(
+  hours: OpeningHours | null | undefined,
+  time: string,
+  day: number | null,
+  timezone?: string,
+): boolean | null {
+  const fixed = fixedStatus(hours)
+  if (fixed !== undefined) return fixed
+
+  const at = ((day ?? nextDayAt(time, timezone)) * MINUTES_PER_DAY + toMinutes(time)) % MINUTES_PER_WEEK
+  return hours!.regularHours
+    .map(toWeekSpan)
+    .some(span => forwardDistance(span.start, at) < span.duration)
+}
+
+/**
+ * Whether a place stays open until `time` ("HH:mm").
+ *
+ * With no `day` that means from now: it is open and stays open until the clock
+ * next reads `time`. With a `day` (0 = Sunday) it means hours starting that day
+ * run to `time` or later, counting a time before opening as past midnight.
+ */
+export function isPlaceOpenUntil(
+  hours: OpeningHours | null | undefined,
+  time: string,
+  day: number | null,
+  timezone?: string,
+): boolean | null {
+  const fixed = fixedStatus(hours)
+  if (fixed !== undefined) return fixed
+
+  const spans = hours!.regularHours.map(toWeekSpan)
+  const until = toMinutes(time)
+
+  if (day === null) {
+    const now = getLocalDayAndTime(timezone)
+    const nowMinutes = toMinutes(now.time)
+    const wait = (until - nowMinutes + MINUTES_PER_DAY) % MINUTES_PER_DAY
+    const nowInWeek = now.day * MINUTES_PER_DAY + nowMinutes
+    return spans.some(span => {
+      const elapsed = forwardDistance(span.start, nowInWeek)
+      return elapsed < span.duration && wait <= span.duration - elapsed
+    })
+  }
+
+  return spans.some(span => {
+    if (Math.floor(span.start / MINUTES_PER_DAY) !== day) return false
+    const opens = span.start % MINUTES_PER_DAY
+    const sinceOpening = (until - opens + MINUTES_PER_DAY) % MINUTES_PER_DAY || MINUTES_PER_DAY
+    return sinceOpening <= span.duration
+  })
 }
 
 /**

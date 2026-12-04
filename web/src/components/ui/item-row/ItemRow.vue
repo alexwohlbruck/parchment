@@ -6,7 +6,7 @@ import {
   ITEM_ROW_SURFACES,
   type ItemRowSize,
   type ItemRowVariant,
-} from './scale'
+} from './item-row-scale'
 
 /**
  * The app's icon + title + details row: one surface, one scale, one set of

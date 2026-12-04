@@ -7,7 +7,7 @@ import {
 } from './canvas-geo'
 import { parseGeoData } from '@/lib/geo-file/geo-read'
 import { toKml } from '@/lib/geo-file/geo-write'
-import { createAnnotation } from './canvas-annotations'
+import { createAnnotation } from './annotation-tools'
 import type { CanvasAnnotation, CanvasDataLayer } from '@/types/canvas.types'
 
 function roundTrip(annotations: CanvasAnnotation[]) {

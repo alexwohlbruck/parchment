@@ -16,7 +16,7 @@ export type {
   InformedEntity,
 }
 
-import type { TransitVehiclePosition } from '@/types/multimodal.types'
+import type { TransitVehiclePosition } from '@/types/trip.types'
 import type { TransitDeparture } from '@server/types/place.types'
 
 /** Another line available at a stop on this route. `station` calls there;

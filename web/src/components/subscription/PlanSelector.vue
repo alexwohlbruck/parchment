@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useSubscriptionService, type Tier } from '@/services/subscription.service'
+import { useSubscriptionService, type Tier } from '@/services/subscription/subscription.service'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { ExternalLink, ArrowRight, Check } from 'lucide-vue-next'
+import { billingIntervalKey, formatPrice } from '@/lib/subscription/price-format'
 
 const props = withDefaults(defineProps<{
   showManageButton?: boolean
@@ -16,17 +17,7 @@ const props = withDefaults(defineProps<{
 const { t } = useI18n()
 const sub = useSubscriptionService()
 
-function formatPrice(amount: number, currency: string) {
-  const formatted = (amount / 100).toFixed(2).replace(/\.00$/, '')
-  const symbol = currency === 'usd' ? '$' : currency.toUpperCase() + ' '
-  return `${symbol}${formatted}`
-}
-
-function formatInterval(interval: string) {
-  return interval === 'year'
-    ? t('settings.billing.perYear')
-    : t('settings.billing.perMonth')
-}
+const formatInterval = (interval: string) => t(billingIntervalKey(interval))
 
 function formatTrialDays(days: number) {
   if (days % 30 === 0 && days >= 30) {

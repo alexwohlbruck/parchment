@@ -12,9 +12,11 @@ import {
   INDOOR_MAP_TILES,
 } from '@/lib/map-style/indoor-layers'
 import { BUILDING_3D_TILES } from '@/lib/map-style/detail-layers'
-import type { FlavorId } from '@/lib/map-style/build'
+import type { FlavorId } from '@/lib/map-style/tokens'
+import { addImageDrawer } from '@/lib/map/images/missing-images'
 import { clearedBuildings, focusedVenue, replacedFixtures, replacedPlaces, shownInside, unitedIds, venueLevel, type FloorRequest, type IndoorFocus } from '@/lib/indoor/indoor-venue'
 import { INDOOR_FIXTURES_STATE } from '@/lib/map-style/fixture-layers'
+import { followPaced, onViewSettled } from '@/lib/map/camera/view-settled'
 
 export function attachIndoor(
   map: any,
@@ -118,8 +120,9 @@ export function attachIndoor(
   const schedule = () => {
     if (!queued) queued = window.setTimeout(update, 120)
   }
+  const tilesChanged = followPaced(map, schedule)
   const onSourceData = (e: any) => {
-    if (e.sourceId === INDOOR_SOURCE && e.tile) schedule()
+    if (e.sourceId === INDOOR_SOURCE && e.tile) tilesChanged()
   }
   const onStyleLoad = () => {
     focus = null
@@ -128,19 +131,18 @@ export function attachIndoor(
     schedule()
   }
 
-  const onImageMissing = (e: { id: string }) => {
-    if (map.hasImage(e.id)) return
+  const drawImage = (id: string) => {
     const ratio = window.devicePixelRatio || 1
-    const drawn = e.id === INDOOR_GATE_PLATE ? gatePlate(ratio)
-      : e.id.startsWith(INDOOR_HATCH_PREFIX) ? securityHatch(e.id.slice(INDOOR_HATCH_PREFIX.length) as FlavorId, ratio)
+    const drawn = id === INDOOR_GATE_PLATE ? gatePlate(ratio)
+      : id.startsWith(INDOOR_HATCH_PREFIX) ? securityHatch(id.slice(INDOOR_HATCH_PREFIX.length) as FlavorId, ratio)
       : null
-    if (drawn) map.addImage(e.id, drawn.image, drawn.options)
+    if (drawn) map.addImage(id, drawn.image, drawn.options)
   }
 
   map.on('sourcedata', onSourceData)
   map.on('style.load', onStyleLoad)
-  map.on('moveend', schedule)
-  map.on('styleimagemissing', onImageMissing)
+  const stopSettled = onViewSettled(map, schedule)
+  const removeImageDrawer = addImageDrawer(map, drawImage)
   map.on('click', onClick)
 
   return {
@@ -169,8 +171,8 @@ export function attachIndoor(
     detach() {
       map.off('sourcedata', onSourceData)
       map.off('style.load', onStyleLoad)
-      map.off('moveend', schedule)
-      map.off('styleimagemissing', onImageMissing)
+      stopSettled()
+      removeImageDrawer()
       map.off('click', onClick)
       if (queued) clearTimeout(queued)
     },

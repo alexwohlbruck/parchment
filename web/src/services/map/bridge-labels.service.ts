@@ -5,7 +5,8 @@
  * the deck's height.
  */
 import { frameTask } from '@/lib/map/rendering/frame-task'
-import { sourceTileFeatureSteps } from '@/lib/map/source-features'
+import { FOLLOW_SETTLE_MS, isFollowing } from '@/lib/map/camera/view-settled'
+import { sourceTileFeatureSteps } from '@/lib/map/rendering/source-features'
 import { SOURCE } from '@/lib/map-style'
 import { RAISED_SOURCE_LAYERS, deckReach, raisedLabelLayer, raisedLayerId, raisedSource, raisedTileLabels, stretchFootprints, type DeckReach, type RaisedLabels, type SurfaceAt } from '@/lib/map-decks/bridge-labels'
 import { isFlatBridgeLabel } from '@/lib/map-decks/flat-bridges'
@@ -86,9 +87,11 @@ export function attachBridgeLabels(map: any, decks: () => LabelDecks | null) {
       }
       labels.push(tile)
     }
-    if (labels.length === written?.size && labels.every(tile => written!.has(tile))) return
+    // Most tiles raise nothing, and one of those coming or going leaves the sources as they are.
+    const raisedTiles = labels.filter(tile => RAISED_SOURCE_LAYERS.some(sourceLayer => tile[sourceLayer].length))
+    if (raisedTiles.length === written?.size && raisedTiles.every(tile => written!.has(tile))) return
     yield
-    written = new Set(labels)
+    written = new Set(raisedTiles)
     for (const sourceLayer of RAISED_SOURCE_LAYERS)
       map.getSource(raisedSource(sourceLayer))?.setData({ type: 'FeatureCollection', features: labels.flatMap(tile => tile[sourceLayer]) })
     clip({ type: 'MultiPolygon', coordinates: [...footprints.coordinates, ...stretchFootprints(labels.flatMap(tile => [...tile.transportation, ...tile.transportation_name])).coordinates] })
@@ -103,7 +106,7 @@ export function attachBridgeLabels(map: any, decks: () => LabelDecks | null) {
 
   const onSourceData = (e: any) => {
     if (e.sourceId !== SOURCE || !e.tile || timer) return
-    timer = window.setTimeout(update, TILE_SETTLE_MS)
+    timer = window.setTimeout(update, isFollowing(map) ? FOLLOW_SETTLE_MS : TILE_SETTLE_MS)
   }
   const onStyle = () => {
     written = null

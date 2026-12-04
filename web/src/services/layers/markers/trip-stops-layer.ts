@@ -8,7 +8,7 @@
 
 import { ref, type Ref } from 'vue'
 import { BaseMarkerLayer, type MarkerData } from './base-marker-layer'
-import WaypointMarker from '@/components/map/markers/WaypointMarker.vue'
+import { markerComponent } from '@/services/map/marker-components'
 import { tripPlaceStops, type TripStopSegment } from '@/lib/directions/trip-stops'
 
 interface TripWithStops {
@@ -21,7 +21,7 @@ export class TripStopsLayer extends BaseMarkerLayer {
   constructor() {
     super({
       idPrefix: 'trip-stop-',
-      component: WaypointMarker,
+      component: markerComponent('waypoint'),
       // Below the waypoints the user asked for, above the instruction points.
       zIndex: 2,
     })

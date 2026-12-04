@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { useOsmConnection } from '@/composables/integrations/useOsmConnection'
 import { useIntegrationsStore } from '@/stores/integrations.store'
-import { useIntegrationService } from '@/services/integration.service'
+import { useIntegrationService } from '@/services/integrations/integrations.service'
 
 const emit = defineEmits<{ complete: [] }>()
 

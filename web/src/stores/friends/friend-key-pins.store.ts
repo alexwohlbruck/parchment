@@ -7,7 +7,7 @@ import {
   rotatePin,
   type PinDecision,
 } from '@/lib/identity/key-pinning'
-import type { Friendship } from '@/services/friends.service'
+import type { Friendship } from '@/services/friends/friends.service'
 
 export type PinStatus = PinDecision | 'unavailable'
 

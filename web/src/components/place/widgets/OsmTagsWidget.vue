@@ -2,11 +2,18 @@
 import { safeHref } from '@/lib/safe-href'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import dayjs from 'dayjs'
 import type { WidgetResponse, WidgetDescriptor, Place } from '@/types/place.types'
 import PlaceSection from '@/components/place/details/PlaceSection.vue'
 import { formatWord } from '@/lib/string'
 import { getOsmTagLabel, osmKeyToI18nKey } from '@/lib/place/osm-tag-labels'
+import {
+  DATE_KEYS,
+  LENGTH_KEYS,
+  METRES_RE,
+  formatOsmDate,
+  groupOsmTags,
+  type TagGroup,
+} from '@/lib/place/osm-tag-display'
 import { useAppStore } from '@/stores/app.store'
 import { useClipboard } from '@/composables/useClipboard'
 import { useUnits } from '@/composables/useUnits'
@@ -27,48 +34,6 @@ const { formatElevation } = useUnits()
 function tagLabel(key: string): string {
   const i18nKey = `place.osmTags.labels.${osmKeyToI18nKey(key)}`
   return t(i18nKey, getOsmTagLabel(key))
-}
-
-// ── Value formatting ──────────────────────────────────────────────────────────
-
-/** OSM tag keys whose values represent dates */
-const DATE_KEYS = new Set([
-  'start_date', 'end_date', 'opening_date', 'construction:date',
-  'demolished:date', 'check_date', 'survey:date',
-])
-
-/** OSM tag keys whose bare numeric values are metres */
-const LENGTH_KEYS = new Set([
-  'height', 'min_height', 'ele', 'width', 'length', 'depth', 'diameter',
-  'maxheight', 'maxwidth', 'maxlength',
-])
-
-const METRES_RE = /^(-?\d+(?:\.\d+)?)\s*m?$/
-
-/**
- * Parse an OSM date value which may be:
- *   YYYY           → year only
- *   YYYY-MM        → month + year
- *   YYYY-MM-DD     → full date
- * Returns a formatted human-friendly string, or null if unparseable.
- */
-function formatOsmDate(value: string): string | null {
-  const yearOnly = /^\d{4}$/.exec(value)
-  if (yearOnly) return value // e.g. "1985"
-
-  const yearMonth = /^(\d{4})-(\d{2})$/.exec(value)
-  if (yearMonth) {
-    const d = dayjs(`${value}-01`)
-    return d.isValid() ? d.format('MMMM YYYY') : null // "June 1985"
-  }
-
-  const fullDate = /^\d{4}-\d{2}-\d{2}$/.exec(value)
-  if (fullDate) {
-    const d = dayjs(value)
-    return d.isValid() ? d.format('MMMM D, YYYY') : null // "June 15, 1985"
-  }
-
-  return null
 }
 
 function formatValue(key: string, value: string): { text: string; href?: string } {
@@ -113,31 +78,6 @@ function formatValue(key: string, value: string): { text: string; href?: string 
   return { text: formatWord(value) }
 }
 
-// ── Sort order ────────────────────────────────────────────────────────────────
-
-const KEY_PRIORITY: string[] = [
-  'capacity', 'seats', 'rooms', 'beds',
-  'access', 'fee', 'charge', 'toll', 'maxstay',
-  'wheelchair',
-  'indoor', 'covered', 'lit', 'surface', 'level', 'building:levels',
-  'bicycle_parking', 'parking', 'cargo_bike',
-  'drinking_water', 'bottle', 'seasonal',
-  'internet_access',
-  'toilets', 'shower', 'changing_table',
-  'smoking',
-  'operator', 'brand', 'network', 'ref',
-  'delivery', 'takeaway', 'outdoor_seating', 'drive_through',
-  'cuisine',
-]
-
-// ── Tag grouping ──────────────────────────────────────────────────────────────
-
-interface TagGroup {
-  rootKey: string
-  rootValue?: string
-  subtags: Array<{ subKey: string; fullKey: string; value: string }>
-}
-
 interface TagValueRow {
   id: string
   label: string
@@ -155,36 +95,7 @@ interface TagGroupDisplay {
 
 const tags = computed(() => props.data.data.value as Record<string, string>)
 
-const groupedTags = computed((): TagGroup[] => {
-  const groups = new Map<string, TagGroup>()
-
-  for (const [key, value] of Object.entries(tags.value)) {
-    const colonIdx = key.indexOf(':')
-    if (colonIdx === -1) {
-      // Root-level key (no colon)
-      const g = groups.get(key) || { rootKey: key, subtags: [] }
-      g.rootValue = value
-      groups.set(key, g)
-    } else {
-      // Sub-key: group under the root prefix
-      const rootKey = key.substring(0, colonIdx)
-      const subKey = key.substring(colonIdx + 1)
-      const g = groups.get(rootKey) || { rootKey, subtags: [] }
-      g.subtags.push({ subKey, fullKey: key, value })
-      groups.set(rootKey, g)
-    }
-  }
-
-  // Sort by priority list, then alphabetically
-  return [...groups.values()].sort((a, b) => {
-    const ai = KEY_PRIORITY.indexOf(a.rootKey)
-    const bi = KEY_PRIORITY.indexOf(b.rootKey)
-    if (ai !== -1 && bi !== -1) return ai - bi
-    if (ai !== -1) return -1
-    if (bi !== -1) return 1
-    return a.rootKey.localeCompare(b.rootKey)
-  })
-})
+const groupedTags = computed(() => groupOsmTags(tags.value))
 
 function valueRow(key: string, label: string, value: string, nested = false): TagValueRow {
   return { id: key, label, rawValue: value, nested, ...formatValue(key, value) }

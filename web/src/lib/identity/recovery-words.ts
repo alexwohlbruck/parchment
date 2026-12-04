@@ -38,11 +38,8 @@ export function parseRecoveryWords(input: string): Uint8Array {
   }
 }
 
-/** Positions (from 0) of the words a user retypes to show they kept a copy, in reading order. */
-export function pickCheckPositions(count = 3, random: () => number = Math.random): number[] {
-  const positions = new Set<number>()
-  while (positions.size < count) positions.add(Math.floor(random() * RECOVERY_WORD_COUNT))
-  return [...positions].sort((a, b) => a - b)
-}
+/** Position (from 0) of the word a user retypes to show they kept a copy. */
+export const pickCheckPosition = (random: () => number = Math.random) =>
+  Math.floor(random() * RECOVERY_WORD_COUNT)
 
 export const sameRecoveryWord = (typed: string, word: string) => typed.trim().toLowerCase() === word

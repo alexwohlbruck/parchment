@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useIdentityStore } from '@/stores/identity.store'
-import type { RotationPhase } from '@/lib/identity/km-rotation'
+import { useIdentityStore } from '@/stores/identity/identity.store'
+import type { KeyRotationPhase } from '@/lib/identity/rotation/rotation-errors'
 import {
   Dialog,
   DialogContent,
@@ -31,15 +31,15 @@ const identityStore = useIdentityStore()
 type UiStep = 'confirm' | 'running' | 'recovery-words' | 'done' | 'error'
 
 const step = ref<UiStep>('confirm')
-const phase = ref<RotationPhase | null>(null)
+const phase = ref<KeyRotationPhase | null>(null)
 const error = ref<string | null>(null)
 const slotWarnings = ref<string[]>([])
 const newRecoveryWords = ref<string[] | null>(null)
 const checkingWords = ref(false)
 const wordsChecked = ref(false)
-let resolveRecoveryWords: ((saved: boolean) => void) | null = null
+let resolveRecoveryWords: ((confirmation: { checked: boolean } | null) => void) | null = null
 
-function confirmRecoveryWords(words: string[]): Promise<boolean> {
+function confirmRecoveryWords(words: string[]): Promise<{ checked: boolean } | null> {
   newRecoveryWords.value = words
   checkingWords.value = false
   wordsChecked.value = false
@@ -49,11 +49,11 @@ function confirmRecoveryWords(words: string[]): Promise<boolean> {
   })
 }
 
-function settleRecoveryWords(saved: boolean) {
-  resolveRecoveryWords?.(saved)
+function settleRecoveryWords(confirmation: { checked: boolean } | null) {
+  resolveRecoveryWords?.(confirmation)
   resolveRecoveryWords = null
   newRecoveryWords.value = null
-  if (saved) step.value = 'running'
+  if (confirmation) step.value = 'running'
 }
 
 const isOpen = computed({
@@ -65,7 +65,7 @@ watch(
   () => props.open,
   (open) => {
     if (!open) {
-      settleRecoveryWords(false)
+      settleRecoveryWords(null)
     } else {
       step.value = 'confirm'
       phase.value = null
@@ -231,16 +231,16 @@ function handleClose() {
             {{ t('settings.identity.recoveryKey.check.showAgain') }}
           </button>
         </div>
-        <div v-else class="py-2">
+        <div v-else class="flex flex-col gap-4 py-2">
           <RecoveryWordsDisplay :recovery-words="newRecoveryWords" />
+          <button type="button" class="self-start text-sm text-muted-foreground hover:text-foreground" @click="checkingWords = true">
+            {{ t('settings.identity.recoveryKey.check.start') }}
+          </button>
         </div>
 
         <DialogFooter>
-          <Button v-if="checkingWords" :disabled="!wordsChecked" @click="settleRecoveryWords(true)">
+          <Button :disabled="checkingWords && !wordsChecked" @click="settleRecoveryWords({ checked: checkingWords })">
             {{ t('general.continue') }}
-          </Button>
-          <Button v-else @click="checkingWords = true">
-            {{ t('settings.identity.recoveryKey.check.start') }}
           </Button>
         </DialogFooter>
       </template>

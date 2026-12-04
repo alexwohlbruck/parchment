@@ -4,10 +4,10 @@ import { InfoIcon } from 'lucide-vue-next'
 import { onBeforeUnmount, ref } from 'vue'
 import mapboxLogo from '@/assets/img/mapbox-logo.svg'
 import googleMapsLogo from '@/assets/img/google-maps-logo.svg'
-import { useMapStore } from '@/stores/map.store'
+import { useMapStore } from '@/stores/map/map.store'
 import { MapEngine } from '@/types/map.types'
 import { mapEventBus } from '@/lib/event-bus'
-import AboutDialog from '@/components/dialogs/AboutDialog.vue'
+import AboutDialog from '@/components/about/AboutDialog.vue'
 
 const mapStore = useMapStore()
 const showDialog = ref(false)

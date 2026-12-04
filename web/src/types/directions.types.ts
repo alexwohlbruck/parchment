@@ -6,8 +6,6 @@ export type {
 
 export type {
   TripsRequest,
-  TripsResponse,
-  TripOption,
   TimelineSegment,
   RouteWaypoint,
   RoutingPreferences,
@@ -21,3 +19,14 @@ export type {
 } from '@server/types/unified-routing.types'
 
 export { WaypointType, TravelMode } from '@server/types/unified-routing.types'
+
+import type {
+  TripOption as ServerTripOption,
+  TripsResponse as ServerTripsResponse,
+} from '@server/types/unified-routing.types'
+import type { TripSegmentView } from '@/lib/directions/trip-response'
+
+/** A planned trip as the client holds it: the server's option with the mapped segments. */
+export type TripOption = Omit<ServerTripOption, 'segments'> & { segments: TripSegmentView[] }
+
+export type TripsResponse = Omit<ServerTripsResponse, 'trips'> & { trips: TripOption[] }

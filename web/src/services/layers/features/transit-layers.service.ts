@@ -5,23 +5,17 @@
  * and transit stop click handlers for navigation.
  */
 
-import type { Layer } from '@/types/map.types'
-import { LayerType, MapColorTheme } from '@/types/map.types'
-import { MapStrategy } from '@/services/map/providers/map.strategy'
+import { MapStrategy } from '@/services/map/strategies/map-strategy'
 import { useRouter } from 'vue-router'
-import { AppRoute } from '@/router'
-import { isTransitStopLayer } from '@/lib/transit/transitland-layers'
-import { useThemeStore } from '@/stores/theme.store'
-import { mapPoiClickPolicy } from '@/lib/map/map-poi-interaction'
-import { useMapToolsStore } from '@/stores/map-tools.store'
+import { AppRoute } from '@/router/app-route'
+import { mapPoiClickPolicy } from '@/lib/map/interaction/map-poi-interaction'
+import { useMapToolsStore } from '@/stores/map/map-tools.store'
+
+/** Layers are initialised more than once per map; each binding replaces the last. */
+const boundHandlers = new WeakMap<object, Map<string, () => void>>()
 
 export function useTransitLayersService() {
   const router = useRouter()
-  const themeStore = useThemeStore()
-
-  // ============================================================================
-  // TRANSIT STOP CLICK HANDLERS
-  // ============================================================================
 
   /**
    * Add click handlers for transit stops to open place detail view
@@ -64,70 +58,22 @@ export function useTransitLayersService() {
       }
     }
 
-    // Add all handlers
-    mapStrategy.mapInstance.on('click', layerId, handleClick)
-    mapStrategy.mapInstance.on('mouseenter', layerId, handleMouseEnter)
-    mapStrategy.mapInstance.on('mouseleave', layerId, handleMouseLeave)
-  }
+    const map = mapStrategy.mapInstance
+    const bound = boundHandlers.get(map) ?? new Map<string, () => void>()
+    boundHandlers.set(map, bound)
+    bound.get(layerId)?.()
 
-  // ============================================================================
-  // BULK VISIBILITY OPERATIONS
-  // ============================================================================
-
-  /**
-   * Toggle visibility for all transit layers
-   *
-   * Also updates the visibility of any parent groups so that the layer
-   * selector UI (which reads `group.visible`) stays in sync when transit
-   * layers are toggled externally.
-   */
-  async function toggleTransitLayers(
-    layers: Layer[],
-    layersStore: any,
-    mapStrategy?: MapStrategy,
-    visible?: boolean,
-  ) {
-    const newState = visible ?? false
-
-    const transitLayers = layers.filter(
-      layer => layer.type === LayerType.TRANSIT,
-    )
-
-    const affectedGroupIds = new Set<string>()
-
-    for (const layer of transitLayers) {
-      // Visibility is ephemeral UI state — always route through the store's
-      // local override map (localStorage-backed) rather than the server CRUD
-      // path. This keeps toggles cheap and cross-device sync is intentionally
-      // not a goal for visibility.
-      layersStore.updateLayerVisibility(layer.id, newState)
-
-      if (layer.groupId) {
-        affectedGroupIds.add(layer.groupId)
-      }
-
-      if (mapStrategy) {
-        mapStrategy.toggleLayerVisibility(layer.configuration.id, newState)
-      }
-    }
-
-    // Keep parent groups in sync so the layer selector reflects the change.
-    for (const groupId of affectedGroupIds) {
-      layersStore.toggleLayerGroupVisibility(groupId, newState)
-    }
-
-    // Apply basemap fade and transit label visibility
-    if (mapStrategy) {
-      const shouldUseFaded = newState && !themeStore.isDark
-      mapStrategy.setMapColorTheme(
-        shouldUseFaded ? MapColorTheme.FADED : MapColorTheme.DEFAULT,
-      )
-      mapStrategy.setTransitLabels(!newState)
-    }
+    map.on('click', layerId, handleClick)
+    map.on('mouseenter', layerId, handleMouseEnter)
+    map.on('mouseleave', layerId, handleMouseLeave)
+    bound.set(layerId, () => {
+      map.off('click', layerId, handleClick)
+      map.off('mouseenter', layerId, handleMouseEnter)
+      map.off('mouseleave', layerId, handleMouseLeave)
+    })
   }
 
   return {
     addTransitStopClickHandlers,
-    toggleTransitLayers,
   }
 }

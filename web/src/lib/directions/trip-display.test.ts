@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'vitest'
 import en from '@/lib/i18n/en-US.json'
-import { translator } from '@/lib/guidance/test-routes'
+import { translator } from '@/test/fixtures/guidance/nav-routes'
 import {
   depCountdown,
   entrancePhrase,

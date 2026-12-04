@@ -17,7 +17,7 @@
  */
 
 import { Elysia } from 'elysia'
-import { i18nPlugin } from '../lib/i18n/plugin'
+import { i18nPlugin } from '../middleware/i18n.middleware'
 
 /** Anything Elysia accepts in `.use()` — a controller module's default export. */
 type Plugin = Parameters<Elysia['use']>[0]

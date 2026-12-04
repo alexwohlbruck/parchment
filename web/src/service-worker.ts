@@ -33,8 +33,8 @@ import { CacheFirst, NetworkOnly, StaleWhileRevalidate } from 'workbox-strategie
 import { ExpirationPlugin } from 'workbox-expiration'
 import { CacheableResponsePlugin } from 'workbox-cacheable-response'
 import type { RouteHandlerCallbackOptions } from 'workbox-core/types'
-import type { Strategy } from 'workbox-strategies'
-import { OFFLINE_CACHE, offlineCacheKey, toSavedResponse } from './lib/offline/offline-cache'
+import { OFFLINE_CACHE, offlineCacheKey, toSavedResponse } from './lib/offline/offline-cache-key'
+import { CACHED_AT_HEADER, isFreshTile, stampCachedAt } from './lib/offline/tile-freshness'
 
 declare let self: ServiceWorkerGlobalScope
 
@@ -46,10 +46,12 @@ precacheAndRoute(self.__WB_MANIFEST)
 // Every navigation serves the app shell — this is what makes a cold offline
 // launch render at all. Except `/oauth/`: those are real static pages that
 // close themselves, and serving the shell there boots a second copy of the app
-// inside the OAuth popup.
+// inside the OAuth popup. And except `/embed`, its own page (src/embed): a
+// visitor who had opened the app would otherwise get the whole app, sign-in
+// screen and all, inside somebody else's iframe.
 registerRoute(
   new NavigationRoute(createHandlerBoundToURL('index.html'), {
-    denylist: [/^\/oauth\//],
+    denylist: [/^\/oauth\//, /^\/embed/],
   }),
 )
 
@@ -83,7 +85,9 @@ async function refreshSaved(key: string, request: Request) {
 }
 
 /** Saved regions answer first. A proxy tile refreshes its saved copy behind it. */
-function savedFirst(strategy: Strategy, revalidate = false) {
+type TileRequest = Pick<RouteHandlerCallbackOptions, 'request' | 'event'>
+
+function savedFirst(strategy: { handle: (options: TileRequest) => Promise<Response> }, revalidate = false) {
   return async ({ request, event }: RouteHandlerCallbackOptions) => {
     const key = offlineCacheKey(request.url)
     const saved = await (await offlineCache).match(key)
@@ -93,9 +97,16 @@ function savedFirst(strategy: Strategy, revalidate = false) {
   }
 }
 
+const stampFetchTime = {
+  cacheWillUpdate: async ({ response }: { response: Response }) => (response.status === 200 ? stampCachedAt(response, Date.now()) : response),
+}
+
+const TILE_CACHE = 'map-tiles'
+
 const tileCachePlugins = [
   stripAuthParams,
   new CacheableResponsePlugin({ statuses: [200] }),
+  stampFetchTime,
   new ExpirationPlugin({
     maxEntries: 2500,
     maxAgeSeconds: 30 * DAY,
@@ -103,16 +114,27 @@ const tileCachePlugins = [
   }),
 ]
 
+const refreshedTiles = new StaleWhileRevalidate({ cacheName: TILE_CACHE, plugins: tileCachePlugins })
+
+/** A tile fetched in the last few hours is drawn as it is: refreshing every tile on every view keeps the radio awake. */
+async function recentOrRefreshed({ request, event }: TileRequest): Promise<Response> {
+  const url = new URL(request.url)
+  url.searchParams.delete('token')
+  const cached = await (await caches.open(TILE_CACHE)).match(url.href)
+  if (cached && isFreshTile(cached.headers.get(CACHED_AT_HEADER), Date.now())) return cached
+  return refreshedTiles.handle({ request, event })
+}
+
 // Our tile URLs stay the same across releases, so a cached tile is drawn at
-// once and refreshed behind it; an import shows up on the next visit.
+// once and, once it is a few hours old, refreshed behind it; an import shows up on a later visit.
 registerRoute(
   ({ url }) => TILE_PROXY_PATH.test(url.pathname) && !UNCACHED_PROXY_PATH.test(url.pathname),
-  savedFirst(new StaleWhileRevalidate({ cacheName: 'map-tiles', plugins: tileCachePlugins }), true),
+  savedFirst({ handle: recentOrRefreshed }, true),
 )
 
 registerRoute(
   ({ url }) => TILE_HOSTS.test(url.hostname),
-  savedFirst(new CacheFirst({ cacheName: 'map-tiles', plugins: tileCachePlugins })),
+  savedFirst(new CacheFirst({ cacheName: TILE_CACHE, plugins: tileCachePlugins })),
 )
 
 registerRoute(

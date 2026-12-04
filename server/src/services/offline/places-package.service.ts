@@ -1,5 +1,5 @@
-import { getPresetById, getPresetName } from '../../lib/osm-presets'
-import { resolvePresetIcon } from '../../lib/place-categories'
+import { getPresetById, getPresetName } from '../../lib/osm/osm-presets'
+import { resolvePresetIcon } from '../../lib/place/place-icon'
 import type { Language } from '../../lib/i18n/i18n.types'
 import type { PackagePlace, PlacesPackage } from '../../types/offline-package.types'
 

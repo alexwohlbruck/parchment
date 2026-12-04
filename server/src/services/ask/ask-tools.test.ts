@@ -26,11 +26,13 @@ const mockBarrelman = mock(async () =>
   }),
 )
 
-mock.module('../place.service', () => ({
+mock.module('../place/place-lookup.service', () => ({
   lookupPlacesByNameAndLocation: mockLookupPlaces,
+}))
+mock.module('../place/place-enrichment.service', () => ({
   lookupEnrichedPlaceById: mockLookupPlace,
 }))
-mock.module('../search.service', () => ({
+mock.module('../search/search.service', () => ({
   searchByCategory: mockSearchByCategory,
   searchAlongRoute: mock(async () => []),
 }))
@@ -45,14 +47,14 @@ const mockGetRoute = mock(async (_locations: unknown, _costing: string) => ({
     },
   ],
 }))
-mock.module('../routing.service', () => ({
+mock.module('../directions/routing.service', () => ({
   routingService: { getRoute: mockGetRoute },
 }))
 const mockAlongRoute = mock(async (_request: any) => [] as any[])
-mock.module('../route-search.service', () => ({
+mock.module('../directions/route-search.service', () => ({
   searchAlongNavRoute: mockAlongRoute,
 }))
-mock.module('../category.service', () => ({
+mock.module('../search/category.service', () => ({
   categoryService: { searchCategories: () => [] },
 }))
 const corner = {
@@ -62,15 +64,17 @@ const corner = {
   geometry: { value: { center: { lat: 40.7308, lng: -73.9973 } } },
 } as any
 const mockReverse = mock(async (_lat: number, _lng: number) => ({ results: [corner] }))
-mock.module('../geocoding.service', () => ({
+mock.module('../search/geocoding.service', () => ({
   forwardGeocode: mock(async () => ({ results: [] })),
   reverseGeocode: mockReverse,
 }))
-mock.module('../barrelman.service', () => ({ requestBarrelman: mockBarrelman }))
+mock.module('../integrations/barrelman/barrelman.service', () => ({ requestBarrelman: mockBarrelman }))
 let permissions: string[] = []
-mock.module('../auth.service', () => ({
-  getPermissions: async () => permissions,
+mock.module('../auth/auth.service', () => ({
   hasPermission: (held: string[], rule: string) => held.includes(rule),
+}))
+mock.module('../auth/permissions.service', () => ({
+  getPermissions: async () => permissions,
 }))
 const mockCreateCanvas = mock(async (_params: unknown) => ({ id: 'canvas-1' }))
 const mockUpdateCanvas = mock(async (_id: string, _userId: string, _updates: any) => ({}))

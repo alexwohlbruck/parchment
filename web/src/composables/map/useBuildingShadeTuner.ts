@@ -5,7 +5,7 @@
  * Every value writes straight onto the live layer, whose options are plain
  * fields read once per frame, so the map updates as a slider moves.
  */
-import { computed, onMounted, reactive, ref, watch, onUnmounted} from 'vue'
+import { computed, onMounted, reactive, ref, shallowRef, watch, onUnmounted} from 'vue'
 import {
   liveBuildingShade,
   buildingShadeDefaults,
@@ -13,13 +13,13 @@ import {
   setSunOverride,
   shadeLight,
   castShadow,
-} from '@/lib/map/building-shade'
-import { sunPosition } from '@/lib/map/sun-position'
+} from '@/lib/map/lighting/building-shade'
+import { sunPosition } from '@/lib/map/lighting/sun-position'
 import { buildingColor } from '@/lib/map-style/building-color.mjs'
 import { layerGroups } from '@/lib/map-style'
 import { mapEventBus } from '@/lib/event-bus'
 import { useThemeStore } from '@/stores/theme.store'
-import { useMapStore } from '@/stores/map.store'
+import { useMapStore } from '@/stores/map/map.store'
 import { MapEngine } from '@/types/map.types'
 
 /** Session flag: the popover is open over the map. Dev only. */
@@ -101,7 +101,7 @@ export function useBuildingShadeTuner() {
   const isMaplibre = computed(() => mapStore.settings.engine === MapEngine.MAPLIBRE)
 
   const copied = ref(false)
-  const map = ref<any>(null)
+  const map = shallowRef<any>(null)
   const state = reactive<Record<string, number>>({})
   const toggles = reactive<Record<string, boolean>>({
     enabled: true, groundFx: true, followSun: true,
@@ -232,7 +232,7 @@ export function useBuildingShadeTuner() {
     const f = flavor.value
     const n = (v: number) => Number(v.toFixed(3))
     const snippet = [
-      `// ${f} flavor — paste into TUNING in src/lib/map/building-shade.ts`,
+      `// ${f} flavor — paste into TUNING in src/lib/map/lighting/building-shade.ts`,
       `${f}: { shadowAlpha: ${n(state.shadowAlpha)}, aoIntensity: ${n(state.aoIntensity)}, `
         + `strength: ${n(state.strength)}, edge: ${n(state.edge)} },`,
       '',

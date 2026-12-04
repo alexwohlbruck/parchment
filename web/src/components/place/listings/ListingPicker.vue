@@ -10,7 +10,7 @@ import { toast } from '@/lib/toast'
 import { useUnits } from '@/composables/useUnits'
 import { listingProviderName } from '@/lib/place/listing-providers'
 import { Button } from '@/components/ui/button'
-import { isVenueProvider, parseVenueUrl } from '@server/lib/place/booking-venues'
+import { isVenueProvider, parseVenueUrl } from '@server/lib/place/booking/booking-venues'
 import {
   correctListing,
   fetchListingCandidates,

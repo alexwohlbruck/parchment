@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { ref, shallowRef, computed, provide, watch, useTemplateRef } from 'vue'
 import { useMediaQuery, useResizeObserver } from '@vueuse/core'
-import { domToCanvas } from 'modern-screenshot'
 import { useI18n } from 'vue-i18n'
 import { useIntegrationsStore } from '@/stores/integrations.store'
 import { useAuthStore } from '@/stores/auth.store'
-import { fetchIdentityFromServer } from '@/services/identity.service'
-import { useSubscriptionService } from '@/services/subscription.service'
+import { fetchIdentityFromServer } from '@/services/identity/identity.service'
+import { useSubscriptionService } from '@/services/subscription/subscription.service'
 import {
   Dialog,
   DialogContent,
@@ -22,7 +21,7 @@ import IntegrationsSetupStep from './IntegrationsSetupStep.vue'
 import OpenStreetMapStep from './OpenStreetMapStep.vue'
 import ThemeStep from './ThemeStep.vue'
 import WelcomeStep from './WelcomeStep.vue'
-import { stepIndexKey, validateKey, type StepValidateFn } from './types'
+import { stepIndexKey, validateKey, type StepValidateFn } from './context'
 
 type StepId = 'welcome' | 'profile' | 'theme' | 'recovery-key' | 'passkey' | 'integrations' | 'openstreetmap'
 
@@ -181,7 +180,7 @@ function prepareFace() {
   }
   const idle = window.requestIdleCallback ?? ((run: () => void) => setTimeout(run, 50))
   pendingFace = new Promise(resolve => {
-    idle(() => domToCanvas(card, { scale: Math.min(window.devicePixelRatio || 1, 2) }).then(resolve, () => resolve(null)))
+    idle(() => import('modern-screenshot').then(({ domToCanvas }) => domToCanvas(card, { scale: Math.min(window.devicePixelRatio || 1, 2) })).then(resolve, () => resolve(null)))
   })
 }
 

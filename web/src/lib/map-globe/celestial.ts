@@ -1,4 +1,4 @@
-import { siderealAngle } from '@/lib/map/sun-position'
+import { siderealAngle } from '@/lib/map/lighting/sun-position'
 
 const EQUATORIAL_TO_GALACTIC = [
   [-0.0548755604, -0.8734370902, -0.4838350155],

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { MapStrategy } from '@/services/map/providers/map.strategy'
+import type { MapStrategy } from '@/services/map/strategies/map-strategy'
 import { MapEngine, MapProjection, type Layer } from '@/types/map.types'
 import { setMapTime } from '@/services/map/map-time.service'
 import { useDayNightLayerService } from './daynight-layer.service'
@@ -9,9 +9,9 @@ const { renderDayNightCanvas } = vi.hoisted(() => ({
     toDataURL: () => 'data:image/png;base64,test',
   })),
 }))
-vi.mock('@/lib/daynight/daynight-canvas', () => ({ renderDayNightCanvas }))
+vi.mock('@/lib/map-daynight/daynight-canvas', () => ({ renderDayNightCanvas }))
 
-function host(engine = MapEngine.MAPLIBRE) {
+function host(engine: MapEngine = MapEngine.MAPLIBRE) {
   const layers = new Map<string, any>()
   const sources = new Map<string, any>()
   const listeners = new Map<string, Set<() => void>>()
@@ -96,6 +96,25 @@ describe('day/night layer lifecycle', () => {
     expect(h.sources.get('daynight').updateImage).toHaveBeenCalledOnce()
     expect(renderDayNightCanvas.mock.lastCall?.[2]?.toISOString()).toBe('2026-06-21T03:00:00.000Z')
     expect(h.map.triggerRepaint).toHaveBeenCalledOnce()
+    service.cleanup()
+  })
+
+  it('does not redraw for a chosen time that went away and came back', () => {
+    vi.useFakeTimers()
+    const pinned = new Date('2026-06-21T03:00:00Z')
+    setMapTime(pinned)
+    const h = host()
+    const service = useDayNightLayerService()
+    service.initializeDayNightLayer(h.strategy, h.layer)
+    setMapTime(null)
+    setMapTime(pinned)
+    vi.advanceTimersByTime(100)
+    expect(renderDayNightCanvas).toHaveBeenCalledOnce()
+    expect(h.sources.get('daynight').updateImage).not.toHaveBeenCalled()
+    // A different time still redraws.
+    setMapTime(new Date('2026-06-21T04:00:00Z'))
+    vi.advanceTimersByTime(100)
+    expect(h.sources.get('daynight').updateImage).toHaveBeenCalledOnce()
     service.cleanup()
   })
 

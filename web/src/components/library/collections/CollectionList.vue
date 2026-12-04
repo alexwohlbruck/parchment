@@ -20,7 +20,7 @@ import {
 import CollectionCard from '@/components/library/collections/CollectionCard.vue'
 import { createCollectionFromDialog } from './collection-dialog'
 import FrequentPlacesRow from '@/components/library/bookmarks/FrequentPlacesRow.vue'
-import { fuzzyFilter } from '@/lib/utils'
+import { fuzzyFilter } from '@/lib/fuzzy-filter'
 import type { Collection } from '@/types/library.types'
 
 const props = defineProps<{
@@ -78,7 +78,6 @@ const filteredCollections = computed(() => {
 
   return result
 })
-
 
 function toggleSortOrder() {
   sortOrder.value = sortOrder.value === 'asc' ? 'desc' : 'asc'

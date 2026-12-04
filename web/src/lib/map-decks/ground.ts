@@ -4,7 +4,7 @@
  * coarser terrain farther from the eye); one zoom gives a point the same height
  * however the map looks at it. Heights are true metres, before exaggeration.
  */
-import type { Point } from './decks'
+import type { Point } from './deck.types'
 import { rawTerrainTiles } from '@/lib/map-style/terrain'
 
 export type Heights = { size: number; data: Float32Array }

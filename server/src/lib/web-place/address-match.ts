@@ -1,6 +1,6 @@
-import { normalizeStreetName } from '../address-text'
+import { normalizeStreetName } from '../place/address-text'
 import { BUSINESS_KEYS } from './preset-schema'
-import { splitStreet } from './osm-tags'
+import { splitStreet } from './business-tags'
 
 const VACANT = new Set(['vacant', 'no'])
 /** A former tenant's tags, which go once a new business takes the address. */

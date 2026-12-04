@@ -13,7 +13,7 @@
  * `simulatorStore.play()` / `pause()` / `stop()`.
  */
 
-import { simulatorStore } from './simulator-store'
+import { simulatorStore } from './gpx-simulator'
 import type { GpxPoint } from './gpx-parser'
 import { FixNoise, type NoisyFix } from './fix-model'
 

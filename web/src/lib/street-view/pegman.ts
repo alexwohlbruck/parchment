@@ -1,4 +1,4 @@
-import { LngLat, Pegman } from '@/types/map.types'
+import { Pegman } from '@/types/map.types'
 import { FeatureCollection, Feature, Point, Polygon } from 'geojson'
 
 export function getDestinationPoint(

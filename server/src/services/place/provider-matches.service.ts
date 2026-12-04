@@ -1,12 +1,12 @@
-import type { Source } from '../../lib/constants'
+import type { Source } from '../../constants/sources'
 import {
   matchStoreRef,
   type MatchStoreRef,
   type MatchUpdate,
   type ProviderMatch,
   type ProviderMatches,
-} from '../../lib/place/provider-matches'
-import { BarrelmanError, sendBarrelman } from '../barrelman.service'
+} from '../../lib/place/booking/provider-matches'
+import { BarrelmanError, sendBarrelman } from '../integrations/barrelman/barrelman.service'
 
 const matchesPath = ({ osmType, osmId }: MatchStoreRef, provider?: string) =>
   `/place/${osmType}/${osmId}/matches${provider ? `/${encodeURIComponent(provider)}` : ''}`

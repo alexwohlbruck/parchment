@@ -3,7 +3,7 @@
 import type { Position } from 'geojson'
 import type { IsochroneMode } from '@server/types/isochrone.types'
 import type { IsochroneBand } from '@/lib/directions/isochrone'
-import { createAnnotation } from '@/lib/canvas/canvas-annotations'
+import { createAnnotation } from '@/lib/canvas/annotation-tools'
 import type { CanvasAnnotation } from '@/types/canvas.types'
 import type { LngLat } from '@/types/map.types'
 

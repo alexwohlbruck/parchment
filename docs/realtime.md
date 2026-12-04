@@ -89,9 +89,9 @@ The WS route lives on a separate Elysia instance from the HTTP endpoints
 because `.use(requireAuth)` mutates the instance globally; attaching it
 before the WS route would 401 every upgrade.
 
-### Client (all under `web/src/lib/` and `web/src/stores/*/`)
+### Client (under `web/src/services/realtime/`, with sidecars in `web/src/stores/*/` and `web/src/services/*/`)
 
-- **`realtime.ts`** — socket manager. Connect on auth, disconnect on
+- **`realtime.service.ts`** — socket manager. Connect on auth, disconnect on
   signout, reconnect with exponential backoff (cap 30s) on drop. A
   reconnect after any successful open fires a synthetic
   `realtime:reconnected` event so stores can refetch.
@@ -99,9 +99,9 @@ before the WS route would 401 every upgrade.
   `ownerKey` (one per store) so HMR can replace a store's handler set
   atomically.
 - **`realtime-bootstrap.ts`** — side-effect import that pulls in each
-  store's `.realtime.ts` sidecar, making sure handlers are registered
+  store's `-realtime.ts` sidecar, making sure handlers are registered
   before the socket opens.
-- **`stores/*/*.realtime.ts`** — one sidecar file per Pinia store.
+- **`*-realtime.ts`** — one sidecar file per Pinia store, beside the store or in the module's `services/` folder.
   Registers handlers via `registerRealtimeHandlers`; each handler calls
   a store method to apply the mutation locally.
 
@@ -153,7 +153,7 @@ Three steps.
    ```
    Emit AFTER the transaction commits so a rollback doesn't leak an
    event for state that didn't actually change.
-3. **Handle on the client** in the relevant store's `.realtime.ts`:
+3. **Handle on the client** in the relevant store's `-realtime.ts` sidecar:
    ```ts
    registerRealtimeHandlers('collections', {
      'collection:foo-happened': (payload) => {

@@ -1,4 +1,4 @@
-import { FACADE_STYLE, FACADE_UNKNOWN } from '@/lib/map/facade-shader'
+import { FACADE_STYLE, FACADE_UNKNOWN } from '@/lib/map/lighting/facade-shader'
 
 /** OSM `building` / `building:use` values, by the facade they wear. Anything else is guessed from height. */
 const KINDS: Record<keyof typeof FACADE_STYLE, string[]> = {

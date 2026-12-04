@@ -2,13 +2,13 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatDurationCompact } from '@/lib/time-format'
-import { useGuidanceStore } from '@/stores/guidance.store'
+import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import AlternativeOffer from './AlternativeOffer.vue'
 import SegmentHandoff from './SegmentHandoff.vue'
 import DockWatchCard from './DockWatchCard.vue'
 import ParkingOffer from './ParkingOffer.vue'
 import VehicleQuestion from './transit/VehicleQuestion.vue'
-import { useGuidanceContext } from './context'
+import { useGuidanceContext } from './guidance-context'
 import { lineSequence } from '@/lib/guidance/line-sequence'
 
 const { t } = useI18n()

@@ -1,12 +1,12 @@
 /// <reference lib="webworker" />
-import { OFFLINE_CACHE, offlineCacheKey } from '@/lib/offline/offline-cache'
+import { OFFLINE_CACHE, offlineCacheKey } from '@/lib/offline/offline-cache-key'
 import { buildPlaceIndex, searchPlaceIndex, type PlaceIndex } from '@/lib/offline/search/place-index'
 import { decodeStreetGraph } from '@/lib/offline/streets/street-graph'
 import { decodeTimetable } from '@/lib/offline/transit/timetable'
 import { findStop, stopBoard } from '@/lib/offline/transit/stop-board'
 import { planOfflineTrips, stopNodesFor, type OfflineRegionData } from '@/lib/offline/offline-trips'
 import type { PlacesPackage, StreetsPackage, TimetablePackage } from '@/types/offline-package.types'
-import type { EngineRegion, EngineRequest, EngineResponse } from '@/types/offline-engine.types'
+import type { EngineRegion, EngineRequest, EngineResponse } from '@/services/offline/offline-engine.types'
 
 interface Loaded extends OfflineRegionData {
   key: string

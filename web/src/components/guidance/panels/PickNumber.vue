@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { usePoiBadgeColors } from '@/composables/guidance/usePoiBadgeColors'
+import { usePoiBadgeColors } from '@/composables/map/usePoiBadgeColors'
 
 const props = defineProps<{ n: number; category: string }>()
 const badgeColors = usePoiBadgeColors()

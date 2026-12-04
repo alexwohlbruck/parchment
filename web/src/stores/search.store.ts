@@ -2,11 +2,12 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import type { Place } from '@/types/place.types'
 import type { MapBounds } from '@/types/map.types'
-import type { ChipOption } from '@/components/ui/chip'
-import { useMapStore } from '@/stores/map.store'
-import { useGeolocationService } from '@/services/geolocation.service'
+import type { FilterOption } from '@/types/search.types'
+import { useMapStore } from '@/stores/map/map.store'
+import { useGeolocationService } from '@/services/device/geolocation.service'
 import {
   FILTER_DEFINITIONS,
+  HOURS_FILTER_ID,
   SORT_DEFINITIONS,
   generateFiltersFromFields,
   type FilterDef,
@@ -14,7 +15,8 @@ import {
   type SortContext,
   type FieldDefinition,
 } from '@/lib/search/search-filters'
-import { resolveMapCenter } from '@/lib/map/map-camera'
+import { resolveMapCenter } from '@/lib/map/camera/map-camera'
+import { matchesHoursFilter, parseHoursFilter, type HoursFilter } from '@/lib/search/hours-filter'
 
 export const useSearchStore = defineStore('search', () => {
   // Core search state
@@ -36,7 +38,6 @@ export const useSearchStore = defineStore('search', () => {
   const lastMaxResults = ref<number | null>(null)
   const lastResultCount = ref<number>(0)
 
-  // ── Filter / Sort / Search context state ────────────────────────────────
   const filters = ref<Record<string, any>>({})
   const sortBy = ref<string>('relevance')
   const categoryFields = ref<FieldDefinition[]>([])
@@ -50,13 +51,11 @@ export const useSearchStore = defineStore('search', () => {
            lastResultCount.value >= lastMaxResults.value
   })
 
-  // ── All filter defs (hardcoded + auto-generated from category fields) ──
   const allFilterDefs = computed<FilterDef[]>(() => [
     ...FILTER_DEFINITIONS,
     ...generateFiltersFromFields(categoryFields.value),
   ])
 
-  // ── Available filters & sorts based on current result set ──────────────
   const activeFilterDefs = computed<FilterDef[]>(() =>
     allFilterDefs.value.filter(def => def.isAvailable(searchResults.value)),
   )
@@ -77,8 +76,8 @@ export const useSearchStore = defineStore('search', () => {
     return SORT_DEFINITIONS.filter(def => def.isAvailable(searchResults.value, ctx))
   })
 
-  const dynamicFilterOptions = computed<Record<string, ChipOption[]>>(() => {
-    const options: Record<string, ChipOption[]> = {}
+  const dynamicFilterOptions = computed<Record<string, FilterOption[]>>(() => {
+    const options: Record<string, FilterOption[]> = {}
     for (const def of activeFilterDefs.value) {
       if (def.getOptions) {
         options[def.id] = def.getOptions(searchResults.value)
@@ -87,7 +86,10 @@ export const useSearchStore = defineStore('search', () => {
     return options
   })
 
-  // ── Filtered & sorted results ──────────────────────────────────────────
+  const hoursFilter = computed(() => parseHoursFilter(filters.value[HOURS_FILTER_ID]))
+  const hoursMatch = (place: Place, hours: HoursFilter) =>
+    matchesHoursFilter(place.openingHours?.value, hours, place.timezone)
+
   const filteredSearchResults = computed<Place[]>(() => {
     const defs = allFilterDefs.value
     let results = searchResults.value.filter(place =>
@@ -107,8 +109,39 @@ export const useSearchStore = defineStore('search', () => {
       results = [...results].sort((a, b) => sortDef.compare(a, b, ctx))
     }
 
+    const hours = hoursFilter.value
+    if (hours) {
+      const listed = results.filter(place => hoursMatch(place, hours) === true)
+      const unlisted = results.filter(place => hoursMatch(place, hours) !== true)
+      results = [...listed, ...unlisted]
+    }
+
     return results
   })
+
+  /** Where results that list no hours begin, while filtering by hours. */
+  const unlistedHoursStart = computed<number | null>(() => {
+    const hours = hoursFilter.value
+    if (!hours) return null
+    const index = filteredSearchResults.value.findIndex(place => hoursMatch(place, hours) === null)
+    return index === -1 ? null : index
+  })
+
+  /** What an hours filter would leave of the current results, before it is applied. */
+  function previewHoursFilter(value: string): { matches: number; unlisted: number } {
+    const hours = parseHoursFilter(value)
+    const others = allFilterDefs.value.filter(def => def.id !== HOURS_FILTER_ID)
+    let matches = 0
+    let unlisted = 0
+    if (!hours) return { matches, unlisted }
+    for (const place of searchResults.value) {
+      if (!others.every(def => def.match(place, filters.value[def.id] ?? def.defaultValue))) continue
+      const match = hoursMatch(place, hours)
+      if (match === true) matches++
+      else if (match === null) unlisted++
+    }
+    return { matches, unlisted }
+  }
 
   const hasActiveFilters = computed(() =>
     allFilterDefs.value.some(def => {
@@ -143,7 +176,6 @@ export const useSearchStore = defineStore('search', () => {
     }
   })
 
-  // ── Actions ────────────────────────────────────────────────────────────
   function setSearchResults(places: Place[]) {
     searchResults.value = places
     lastResultCount.value = places.length
@@ -245,7 +277,6 @@ export const useSearchStore = defineStore('search', () => {
   }
 
   return {
-    // State
     searchResults,
     isSearching,
     isMapRefreshing,
@@ -263,7 +294,6 @@ export const useSearchStore = defineStore('search', () => {
     pendingAreaSearch,
     areaSearchRequestId,
 
-    // Computed
     hasResults,
     isLoading,
     hitMaxResults,
@@ -271,10 +301,10 @@ export const useSearchStore = defineStore('search', () => {
     activeSortDefs,
     dynamicFilterOptions,
     filteredSearchResults,
+    unlistedHoursStart,
     hasActiveFilters,
     serverFilterParams,
 
-    // Actions
     setSearchResults,
     appendSearchResults,
     setCategoryFields,
@@ -290,6 +320,7 @@ export const useSearchStore = defineStore('search', () => {
     addSearchResult,
     removeSearchResult,
     setFilter,
+    previewHoursFilter,
     setSortBy,
     setSearchContext,
     resetFilters,

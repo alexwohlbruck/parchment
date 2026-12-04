@@ -5,7 +5,7 @@
  * missing, and the map draws its parent.
  */
 import { fetchHeights, sampleHeights, type Heights } from '@/lib/map-decks/ground'
-import type { Bounds } from '@/lib/map-decks/decks'
+import type { Bounds } from '@/lib/map-decks/deck.types'
 import { FINE_TERRAIN_PROTOCOL, TERRAIN_TILES } from './terrain'
 
 const SOURCE_MAXZOOM = 15

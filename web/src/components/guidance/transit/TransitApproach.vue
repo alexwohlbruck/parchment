@@ -1,19 +1,20 @@
 <script setup lang="ts">
+import type { LegSegment } from '@/lib/guidance/leg-navigation'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ChevronDown } from 'lucide-vue-next'
 import RouteBullet from '@/components/transit/bullets/RouteBullet.vue'
 import { formatDurationCompact } from '@/lib/time-format'
 import { approachReach } from '@/lib/transit/transit-reachability'
-import { approachRace, arrivalZone, reachWord } from '@/lib/directions/trip-advice'
+import { approachRace, arrivalZone } from '@/lib/directions/trip-advice'
+import { reachWord } from '@/lib/directions/trip-advice-status'
 import { useNavigationPreferencesStore } from '@/stores/preferences/navigation-preferences.store'
 import type { RunChoice } from '@/lib/guidance/run-choices'
 import ApproachRace from './ApproachRace.vue'
 
 const props = defineProps<{
   departureMs: number
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  segment: any
+  segment: Pick<LegSegment, 'lineName' | 'lineColor' | 'lineTextColor'> | undefined
   nowMs: number
   toStopSec: number
   /** Walking to the stop, so running for it is an option. */

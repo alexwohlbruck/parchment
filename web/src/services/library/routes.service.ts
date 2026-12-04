@@ -1,3 +1,4 @@
+import type { ResponseError } from '@/lib/network-errors'
 import { createSharedComposable } from '@vueuse/core'
 import { useArchiveService } from '@/services/library/archive.service'
 import { toast } from '@/lib/toast'
@@ -9,13 +10,13 @@ import {
 } from '@/lib/network-errors'
 import { newOfflineId } from '@/lib/sync/offline-id'
 import { useSyncStore } from '@/stores/sync.store'
-import { i18n } from '@/lib/i18n'
+import { translate } from '@/lib/i18n'
 import type {
   CreateRouteMutation,
   DeleteRouteMutation,
   RouteUpdates,
   UpdateRouteMutation,
-} from '@/services/library/routes.sync'
+} from '@/services/library/route-mutations'
 import { getSeed } from '@/lib/identity/key-storage'
 import { useAuthStore } from '@/stores/auth.store'
 import { useRoutesStore } from '@/stores/library/routes.store'
@@ -23,9 +24,7 @@ import { useHistoryStore } from '@/stores/history.store'
 import { previousValues } from '@/lib/history/previous-values'
 import {
   encryptRouteMetadata,
-  decryptRouteMetadata,
   encryptRouteBody,
-  decryptRouteBody,
   type RouteMetadata,
 } from '@/lib/identity/library-crypto'
 import type {
@@ -33,72 +32,12 @@ import type {
   RouteBody,
   CreateRouteParams,
 } from '@/types/routes.types'
-
-/**
- * Merge decrypted display metadata onto a route in place.
- */
-function stampMetadata(route: Route, metadata: RouteMetadata): void {
-  if (metadata.name !== undefined) route.name = metadata.name
-  if (metadata.description !== undefined) route.description = metadata.description
-  if (metadata.icon !== undefined) route.icon = metadata.icon
-  if (metadata.iconPack !== undefined) route.iconPack = metadata.iconPack
-  if (metadata.iconColor !== undefined) route.iconColor = metadata.iconColor
-}
-
-/**
- * Decrypt a route's metadata envelope (always) and, for user-e2ee routes,
- * its body envelope. Mutates + returns the route. Undecryptable routes still
- * flow into the store; they render with a placeholder title.
- */
-async function hydrateRoute(
-  route: Route,
-  userId: string | undefined,
-): Promise<Route> {
-  if (userId) await decryptRoute(route, userId)
-  if (!route.name && route.body?.name) route.name = route.body.name
-  return route
-}
-
-async function decryptRoute(route: Route, userId: string): Promise<void> {
-  const seed = await getSeed()
-  if (!seed) return
-
-  if (route.metadataEncrypted) {
-    try {
-      stampMetadata(
-        route,
-        decryptRouteMetadata({
-          envelope: route.metadataEncrypted,
-          seed,
-          userId,
-          routeId: route.id,
-        }),
-      )
-    } catch {
-      // wrong seed / tampered / no local seed — leave fields undefined
-    }
-  }
-
-  // user-e2ee: the cleartext body column is null; decrypt the envelope into
-  // `body` so the UI has waypoints + geometry + stats to render.
-  if (route.scheme === 'user-e2ee' && route.bodyEncrypted) {
-    try {
-      route.body = decryptRouteBody<RouteBody>({
-        envelope: route.bodyEncrypted,
-        seed,
-        userId,
-        routeId: route.id,
-      })
-    } catch {
-      // leave body null — preview will show "encrypted"
-    }
-  }
-}
+import { stampMetadata } from '@/lib/library/display-metadata'
+import { hydrateRoute } from '@/services/library/route-envelope'
 
 export const useRoutesService = createSharedComposable(() => {
   const syncStore = useSyncStore()
-  const t = (key: string, named?: Record<string, unknown>) =>
-    (i18n.global as any).t(key, named ?? {})
+  const t = translate
   const routesStore = useRoutesStore()
   const historyStore = useHistoryStore()
   const authStore = useAuthStore()
@@ -475,7 +414,8 @@ export const useRoutesService = createSharedComposable(() => {
         isPublic: true,
       })
       return `${window.location.origin}/r/${token}`
-    } catch (err: any) {
+    } catch (caught) {
+      const err = caught as ResponseError
       if (err?.response?.status === 400) {
         toast.error('Private (end-to-end encrypted) routes can’t be shared by link', { cause: err })
       } else {

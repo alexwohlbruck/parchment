@@ -3,12 +3,12 @@ import type {
   FeedbackBoardsResponse,
   FeedbackPortalLogin,
   SubmittedFeedback,
-} from '@server/types/integration.types'
+} from '@/types/integrations.types'
 
 export type {
   FeedbackBoard,
   SubmittedFeedback,
-} from '@server/types/integration.types'
+} from '@/types/integrations.types'
 
 export async function fetchFeedbackBoards(): Promise<FeedbackBoardsResponse> {
   const { data } = await api.get<FeedbackBoardsResponse>('/feedback/boards')

@@ -1,4 +1,5 @@
-import { stationWalksAt, type GuidedSegment, type PlacedWalk, type TFn } from './station-walks'
+import { stationWalksAt, type GuidedSegment, type PlacedWalk } from './station-walks'
+import type { Translate } from '@/lib/i18n/translate.types'
 
 export interface SignedSegment extends GuidedSegment {
   lineName?: string
@@ -27,7 +28,7 @@ export function boardingSign(segments: SignedSegment[], index: number): StationS
   return access ? stationSign(segments, access) : null
 }
 
-export function stationSignText(sign: StationSign, t: TFn): string {
+export function stationSignText(sign: StationSign, t: Translate): string {
   if (sign.kind === 'exit') return t('directions.station.signs.exit')
   return sign.toward
     ? t('directions.station.signs.platform', { line: sign.line, toward: sign.toward })

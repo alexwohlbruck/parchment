@@ -22,7 +22,7 @@ import {
   installGeolocationOverride,
 } from './geolocation-override'
 import type { GpxPoint } from './gpx-parser'
-import { simulatorStore } from './simulator-store'
+import { simulatorStore } from './gpx-simulator'
 
 interface FakeRealGeo {
   watchers: Map<

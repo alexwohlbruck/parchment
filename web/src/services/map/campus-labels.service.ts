@@ -2,6 +2,7 @@
 import { CAMPUS_TILES, DETAIL_SOURCE } from '@/lib/map-style/detail-layers'
 import { CAMPUS_STATE, campusTakeovers, firstVisibleZoom } from '@/lib/map-style/campus-labels'
 import { BASEMAP_POI_LAYER, SOURCE as BASEMAP_SOURCE } from '@/lib/map-style/build'
+import { followPaced, isFollowing, onViewSettled } from '@/lib/map/camera/view-settled'
 
 type Feature = { id?: string | number; properties?: Record<string, unknown> }
 
@@ -40,8 +41,9 @@ export function attachCampusLabels(map: any) {
   const schedule = () => {
     if (!queued) queued = window.setTimeout(update, 150)
   }
+  const tilesChanged = followPaced(map, schedule)
   const onSourceData = (e: any) => {
-    if (e.tile && (e.sourceId === DETAIL_SOURCE || e.sourceId === BASEMAP_SOURCE)) schedule()
+    if (e.tile && (e.sourceId === DETAIL_SOURCE || e.sourceId === BASEMAP_SOURCE)) tilesChanged()
   }
   const onStyleLoad = () => {
     known = {}
@@ -51,13 +53,14 @@ export function attachCampusLabels(map: any) {
 
   map.on('sourcedata', onSourceData)
   map.on('style.load', onStyleLoad)
-  map.on('moveend', schedule)
+  // Following, only a new tile can change the answer, and those arrive through `tilesChanged`.
+  const stopSettled = onViewSettled(map, () => isFollowing(map) || schedule())
 
   return {
     detach() {
       map.off('sourcedata', onSourceData)
       map.off('style.load', onStyleLoad)
-      map.off('moveend', schedule)
+      stopSettled()
       if (queued) clearTimeout(queued)
     },
   }

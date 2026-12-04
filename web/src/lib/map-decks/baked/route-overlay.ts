@@ -1,4 +1,18 @@
-import { atHit, boundsOf, clip, densify, metresPerUnit, onOwnDeck, unmercator, vertex, type DeckSurface, type Hit, type Mesh, type Point } from '../decks'
+import { atHit, onOwnDeck } from '@/lib/map-decks/deck-surface'
+import { vertex } from '@/lib/map-decks/deck-mesh'
+import {
+  boundsOf,
+  clip,
+  densify,
+  metresPerUnit,
+  unmercator,
+} from '@/lib/map-decks/deck-geometry'
+import {
+  type DeckSurface,
+  type Hit,
+  type Mesh,
+  type Point,
+} from '@/lib/map-decks/deck.types'
 import type { RouteMeasure, RouteSpan } from '../deck.types'
 
 export interface RouteLine {

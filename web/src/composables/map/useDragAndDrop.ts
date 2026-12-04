@@ -1,4 +1,4 @@
-import { ref, computed } from 'vue'
+import { computed } from 'vue'
 import { useDragRegistration } from './useDragState'
 import type { Layer } from '@/types/map.types'
 
@@ -27,28 +27,7 @@ export function useDragAndDrop() {
     emptyInsertThreshold: 5,
   }))
 
-  // Get draggable options for group lists
-  const groupDragOptions = computed(() => ({
-    animation: 200,
-    group: {
-      name: 'layers',
-      pull: true,
-      put: true,
-    },
-    ghostClass: 'drag-ghost',
-    chosenClass: 'drag-chosen',
-    dragClass: 'drag-active',
-    disabled: false,
-    delay: 0,
-    delayOnTouchStart: true,
-    touchStartThreshold: 5,
-    forceFallback: true,
-    fallbackTolerance: 3,
-    fallbackOnBody: true,
-    swapThreshold: 0.65,
-    emptyInsertThreshold: 5,
-    sort: true,
-  }))
+  const groupDragOptions = computed(() => ({ ...mainDragOptions.value, sort: true }))
 
   // Handle drag start
   function onDragStart() {

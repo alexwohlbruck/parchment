@@ -9,7 +9,7 @@ import PrivacySection from '@/components/library/privacy/PrivacySection.vue'
 import { useCollectionPrivacy } from '@/composables/library/useCollectionPrivacy'
 import { useCollectionsStore } from '@/stores/library/collections.store'
 import type { Collection, CollectionScheme } from '@/types/library.types'
-import type { ThemeColor } from '@/lib/utils'
+import type { ThemeColor } from '@/lib/color/theme-color'
 import { useForm } from 'vee-validate'
 import { toTypedSchema } from '@vee-validate/zod'
 import * as z from 'zod'
@@ -20,6 +20,7 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form'
+import type { IconPack } from '@/types/icon.types'
 
 const { t } = useI18n()
 const emit = defineEmits(['update:valid'])
@@ -44,7 +45,7 @@ interface CollectionFormValues {
   name: string
   description: string
   icon: string
-  iconPack: 'lucide' | 'maki'
+  iconPack: IconPack
   iconColor: string
   isPublic: boolean
   scheme: CollectionScheme

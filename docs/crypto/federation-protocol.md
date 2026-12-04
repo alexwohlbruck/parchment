@@ -36,7 +36,7 @@ silent acceptance. An operator must delete the pinned row out of band
 after verifying the change (e.g., the peer operator rotated their
 identity and the change was announced on a mutually trusted channel).
 
-Implementation: `server/src/services/federation-auth.service.ts`.
+Implementation: `server/src/services/federation/federation-auth.service.ts`.
 
 ## Inbound request format
 
@@ -51,7 +51,7 @@ Every S2S request carries these headers:
 | `X-Parchment-Server-Signature` | base64 Ed25519 over the canonical wrapper |
 
 The canonical wrapper (what the server signature covers) is produced by
-`buildServerSignableWrapper` in `server/src/lib/federation-canonical.ts`:
+`buildServerSignableWrapper` in `server/src/lib/federation/canonical-message.ts`:
 
 ```
 JSON.stringify(sortKeys({
@@ -130,7 +130,7 @@ encrypted exchanges with that friend until the user explicitly
 re-verifies. Verification typically uses a 12-digit safety number
 derived from both users' long-term signing pubs (commutative).
 
-Implementation: `web/src/lib/key-pinning.ts`.
+Implementation: `web/src/lib/identity/key-pinning.ts`.
 
 ## Revocation
 

@@ -11,7 +11,6 @@ import {
   ToiletIcon,
   MailIcon,
   LinkIcon,
-  MapIcon,
   PlusIcon,
   Grid3x3Icon,
   ClockIcon,
@@ -20,24 +19,37 @@ import DetailItem from './DetailItem.vue'
 import type { Place, DisplayChip, OpeningHours } from '@/types/place.types'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { getWifiStatus, parseCuisines, placeWebsites } from '@/lib/place/place-details'
+import {
+  getWifiStatus,
+  parseCuisines,
+  placeWebsites,
+} from '@/lib/place/place-details'
 import {
   getLocalDayAndTime,
   resolveOpeningStatus,
   getTimezoneDifference,
   formatRawHours,
 } from '@/lib/place/place-hours'
-import { resolveIconByName } from '@/lib/place/osm-tag-icons'
-import { SOURCE } from '@/lib/constants'
+import { resolveIconByName } from '@/components/place/display-chip-icons'
+import { SOURCE } from '@/lib/place/sources'
 import { encode } from 'pluscodes'
 import { loadWhatFreeWords } from '@server/lib/whatfreewords'
 import PlaceSection from './PlaceSection.vue'
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@/components/ui/collapsible'
 import { ChevronDownIcon, ExternalLinkIcon } from 'lucide-vue-next'
-import CopyButton from '@/components/CopyButton.vue'
+import CopyButton from '@/components/ui/copy-button/CopyButton.vue'
 import { Button } from '@/components/ui/button'
 import { formatClockTime } from '@/lib/time-format'
 import { getOsmTagLabel } from '@/lib/place/osm-tag-labels'
+import {
+  getAddressDisplay,
+  getAddressSecondary,
+  getFullAddress,
+} from '@/lib/place/address-lines'
 
 const props = defineProps<{
   place: Partial<Place>
@@ -259,54 +271,6 @@ const hoursTimezoneNotice = computed(() =>
   getTimezoneDifference(props.place.timezone, locale.value),
 )
 
-function getAddressDisplay(address: any) {
-  if (!address) return ''
-  
-  // If we have a formatted address (from Google, etc), use it directly
-  if (address.formatted && !address.street1) {
-    return address.formatted
-  }
-  
-  // Otherwise use structured address
-  return address.street1 || ''
-}
-
-function getAddressSecondary(address: any) {
-  if (!address) return ''
-  
-  // If we have a formatted address (from Google, etc), don't show secondary
-  if (address.formatted && !address.street1) {
-    return ''
-  }
-  
-  // Otherwise build from structured components
-  if (address.locality) {
-    return `${address.locality}${
-      address.region ? `, ${address.region}` : ''
-    } ${address.postalCode || ''}`.trim()
-  }
-  
-  return ''
-}
-
-function getFullAddress(address: any) {
-  if (!address) return ''
-  
-  // If we have formatted, use it
-  if (address.formatted) {
-    return address.formatted
-  }
-  
-  // Otherwise build from components
-  const parts = [
-    address.street1,
-    address.locality,
-    address.region,
-    address.postalCode
-  ].filter(Boolean)
-  
-  return parts.join(', ')
-}
 </script>
 
 <template>

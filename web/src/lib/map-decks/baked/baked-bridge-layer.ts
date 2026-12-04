@@ -1,15 +1,33 @@
 import type { DeckPalette, DeckSources, RouteSpan } from '../deck.types'
-import { styleLight } from '@/lib/map/style-light'
+import { styleLight } from '@/lib/map/lighting/style-light'
 import { tileZoomFrame } from '../tile-zoom'
-import { ghostBlend } from '@/lib/map/ghost-blend'
+import { ghostBlend } from '@/lib/map/lighting/ghost-blend'
 import { programReady } from '@/lib/map/rendering/gl-program'
-import { bindMesh, deleteMesh, eyeOf, linkMeshProgram, uploadMesh, useMeshProgram, type MeshBuffers } from '../mesh-program'
+import {
+  bindMesh,
+  deleteMesh,
+  eyeOf,
+  linkMeshProgram,
+  uploadMesh,
+  useMeshProgram,
+} from '../mesh-program'
 import { MeshShadow } from '../mesh-shadow'
-import { mercator, metresPerUnit, standing, TOUCHDOWN, BOX_MIN, underWay, runsWith, parseLine, boundsOf, meets, holds, deckMeshOut, linesOf, type Mesh, type Point, type Bounds } from '../decks'
-import { translate } from '@/lib/map-objects/object-layer'
+import {
+  mercator,
+  metresPerUnit,
+  boundsOf,
+  meets,
+  holds,
+  linesOf,
+} from '@/lib/map-decks/deck-geometry'
+import { standing, underWay, runsWith } from '@/lib/map-decks/deck-surface'
+import { parseLine } from '@/lib/map-decks/deck-tile-parse'
+import { TOUCHDOWN, BOX_MIN, deckMeshOut } from '@/lib/map-decks/deck-mesh'
+import { type Mesh, type Point, type Bounds } from '@/lib/map-decks/deck.types'
+import { translate } from '@/lib/map/rendering/matrix'
 import { HD_FADE } from '@/lib/map-style/road-markings'
-import { liveBuildingShade } from '@/lib/map/building-shade'
-import type { GroundOcclusion, SunFrame } from '@/lib/map/sun-shadow'
+import { liveBuildingShade } from '@/lib/map/lighting/building-shade'
+import type { GroundOcclusion, SunFrame } from '@/lib/map/lighting/sun-shadow'
 import { queryFeatures } from '../map-query'
 import { routeOverlay } from './route-overlay'
 import { BRIDGE_MESH_FILE, gpuBytes, MATERIALS, type BakedMesh, type MeshGeometry } from './mesh-file'
@@ -18,6 +36,25 @@ import { decodeMesh, decodeTilePieces, DecoderLost } from './mesh-decoder'
 import { deckField, type DeckPiece } from './deck-tile'
 import { deckCover } from './cover'
 import { deckFootprints } from '../footprints'
+import { onViewSettled } from '@/lib/map/camera/view-settled'
+import {
+  DECK_TILE_ZOOMS,
+  deckTileOf,
+  coveredBy,
+  childrenDrawn,
+  tileBounds,
+} from '@/lib/map-decks/baked/deck-tile-cover'
+import {
+  type Stand,
+  type Part,
+  DECK_REACH,
+  extentOf,
+  PART_CELL,
+  PART_ROW,
+  NONE,
+  standBounds,
+  distanceOutside,
+} from '@/lib/map-decks/baked/part-index'
 
 const MIN_LINE_PX = 1
 const RAILS_FROM = 17.5
@@ -37,9 +74,8 @@ const TILE_SYNC_MS = 100
 /** Milliseconds before a tile whose pieces failed is read again. */
 const TILE_RETRY_MS = 10_000
 const REBUILD_MS = 300
-
-type Stand = NonNullable<ReturnType<typeof standing>>
-type Part = { data: Pick<BakedMesh, 'origin' | 'ranges' | 'stands' | 'under' | 'tracks'>; buffers: MeshBuffers; shadow: MeshShadow; bytes: number; bounds: Bounds | null; /** Where its vertices lie, for leaving it undrawn out of sight; null draws it always. */ extent: Bounds | null }
+/** A route source's tiles land one by one: lay the route over the decks once they settle. */
+const ROUTE_SYNC_MS = 250
 
 export class BakedBridgeLayer {
   readonly id = 'map-decks'
@@ -99,8 +135,10 @@ export class BakedBridgeLayer {
   /** Detail tiles in view at a deck zoom whose pieces are not decoded yet. */
   private waitingTiles = new Set<string>()
   private scheduled?: ReturnType<typeof setTimeout>
+  private stopSettled?: () => void
   private tileSync?: ReturnType<typeof setTimeout>
   private rebuildTimer?: ReturnType<typeof setTimeout>
+  private routeSyncTimer?: ReturnType<typeof setTimeout>
   private sun: SunFrame | null = null
   private occlusion: GroundOcclusion | null = null
   private bytes = 0
@@ -177,7 +215,7 @@ export class BakedBridgeLayer {
     // The ids as of the last styledata: listing them serialises the whole style, too slow for every tile.
     if (event?.sourceId && this.routeSources.includes(event.sourceId)) {
       this.routeDirty = true
-      this.syncRoute()
+      this.routeSyncTimer ??= setTimeout(() => { this.routeSyncTimer = undefined; this.syncRoute() }, ROUTE_SYNC_MS)
       return
     }
     if (event?.sourceId && event.sourceId !== this.sources.profiles?.source) return
@@ -244,7 +282,7 @@ export class BakedBridgeLayer {
     map.on('sourcedata', this.changed)
     map.on('sourcedataloading', this.loading)
     map.on('sourcedataabort', this.aborted)
-    map.on('moveend', this.changed)
+    this.stopSettled = onViewSettled(map, this.changed)
     map.on('move', this.moving)
     map.on('terrain', this.changed)
     map.on('styledata', this.routesChanged)
@@ -258,7 +296,7 @@ export class BakedBridgeLayer {
     map.off('sourcedata', this.changed)
     map.off('sourcedataloading', this.loading)
     map.off('sourcedataabort', this.aborted)
-    map.off('moveend', this.changed)
+    this.stopSettled?.()
     map.off('move', this.moving)
     map.off('terrain', this.changed)
     map.off('styledata', this.routesChanged)
@@ -267,6 +305,8 @@ export class BakedBridgeLayer {
     this.tileSync = undefined
     clearTimeout(this.rebuildTimer)
     this.rebuildTimer = undefined
+    clearTimeout(this.routeSyncTimer)
+    this.routeSyncTimer = undefined
     for (const request of this.requests.values()) request.abort()
     this.requests.clear()
     for (const index of this.indexes.values()) if (index instanceof AbortController) index.abort()
@@ -1008,37 +1048,6 @@ export class BakedBridgeLayer {
   }
 }
 
-/** Metres a deck may stand over the ground. */
-const DECK_REACH = 150
-
-/** Where a mesh's vertices lie on the map, from positions about its origin. */
-export function extentOf(position: ArrayLike<number>, origin: Point): Bounds {
-  let [minX, minY, maxX, maxY] = [Infinity, Infinity, -Infinity, -Infinity]
-  for (let i = 0; i < position.length; i += 3) {
-    const [x, y] = [position[i], position[i + 1]]
-    if (x < minX) minX = x
-    if (x > maxX) maxX = x
-    if (y < minY) minY = y
-    if (y > maxY) maxY = y
-  }
-  return { minX: origin[0] + minX, minY: origin[1] + minY, maxX: origin[0] + maxX, maxY: origin[1] + maxY }
-}
-
-/** The bounds of every surface a mesh's decks stand on, or null where one has none and so cannot be skipped. */
-/** Mercator units per cell of the parts' grid, about 300 m; `PART_ROW` cells to a row, more than the world holds. */
-const PART_CELL = 2 ** -17
-const PART_ROW = 2 ** 18
-const NONE: Array<[string, Part]> = []
-
-function standBounds(stands: BakedMesh['stands']): Bounds | null {
-  if (!stands.length || stands.some(s => !s.surface.bounds)) return stands.length ? null : { minX: 1, minY: 1, maxX: 0, maxY: 0 }
-  const all = stands.map(s => s.surface.bounds!)
-  return { minX: Math.min(...all.map(b => b.minX)), minY: Math.min(...all.map(b => b.minY)), maxX: Math.max(...all.map(b => b.maxX)), maxY: Math.max(...all.map(b => b.maxY)) }
-}
-
-/** How far a point lies outside bounds, in mercator units: zero inside. */
-const distanceOutside = (b: Bounds, [x, y]: Point) => Math.hypot(Math.max(b.minX - x, 0, x - b.maxX), Math.max(b.minY - y, 0, y - b.maxY))
-
 /** Detail tile urls that ask barrelman for deck pieces. */
 export const DECK_PIECES_ASKED = /[?&]decks=1(&|$)/
 /** A read of a deck-zoom tile started alongside MapLibre's load of it, and how many loading tiles hold it. */
@@ -1047,39 +1056,3 @@ type Alongside = { key: string; token: number; controller: AbortController; user
 /** Whether the browser answers two requests for one url at once with one download: true but for WebKit. */
 const sharesFetches = () => typeof navigator === 'undefined' || !/AppleWebKit/.test(navigator.userAgent) || /Chrome|Chromium|Edg/.test(navigator.userAgent)
 
-/** The zooms barrelman cuts deck pieces at. */
-export const DECK_TILE_ZOOMS = { min: 14, max: 16 } as const
-
-/** The deck-zoom tile, as `z/x/y`, that a detail tile's pieces come from: itself, or its ancestor past the deck zooms. */
-function deckTileOf({ z, x, y }: { z: number; x: number; y: number }): string {
-  const up = Math.max(0, z - DECK_TILE_ZOOMS.max)
-  return `${z - up}/${x >> up}/${y >> up}`
-}
-
-/** Whether a `z/x/y` tile's whole area is drawn by tiles `held` says are ready: itself, an ancestor, or all its descendants. */
-function coveredBy(key: string, held: (key: string) => boolean): boolean {
-  if (held(key)) return true
-  let [z, x, y] = key.split('/').map(Number)
-  while (z > DECK_TILE_ZOOMS.min) {
-    ;[z, x, y] = [z - 1, x >> 1, y >> 1]
-    if (held(`${z}/${x}/${y}`)) return true
-  }
-  return childrenDrawn(key, held)
-}
-
-/** Whether all of a `z/x/y` tile's area is covered by descendants that `held` says are ready to draw. */
-function childrenDrawn(key: string, held: (key: string) => boolean): boolean {
-  const [z, x, y] = key.split('/').map(Number)
-  if (z >= DECK_TILE_ZOOMS.max) return false
-  return [0, 1].every(i => [0, 1].every(j => {
-    const child = `${z + 1}/${2 * x + i}/${2 * y + j}`
-    return held(child) || childrenDrawn(child, held)
-  }))
-}
-
-/** A tile's bounds in mercator units, from `z/x/y`. */
-function tileBounds(key: string): Bounds {
-  const [z, x, y] = key.split('/').map(Number)
-  const n = 2 ** z
-  return { minX: x / n, minY: y / n, maxX: (x + 1) / n, maxY: (y + 1) / n }
-}

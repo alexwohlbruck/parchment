@@ -17,9 +17,8 @@ import type { Bookmark } from '@/types/library.types'
 import { useAppService } from '@/services/app.service'
 import BookmarkForm from '@/components/library/bookmarks/BookmarkForm.vue'
 import CollectionPicker from '@/components/library/collections/CollectionPicker.vue'
-import ResponsiveDropdown, {
-  type MenuItemDefinition,
-} from '@/components/responsive/ResponsiveDropdown.vue'
+import ResponsiveDropdown from '@/components/responsive/ResponsiveDropdown.vue'
+import type { MenuItemDefinition } from '@/components/responsive/menu.types'
 import { canWriteCollection } from '@/lib/library/collection-access'
 
 const props = defineProps<{
@@ -119,7 +118,7 @@ const menuItems = computed<MenuItemDefinition[]>(() => {
 <template>
   <!-- A frequent shows the look fixed by its type; everything else shows the
        bookmarked POI's own icon and colour. Neither is user-chosen. -->
-  <PlaceCard :bookmark="bookmark" variant="row" size="md">
+  <PlaceCard :bookmark="bookmark" :except-collection-id="collectionId" variant="row" size="md">
     <template #trailing>
       <ResponsiveDropdown
         align="end"

@@ -1,10 +1,10 @@
 import { onMounted, onUnmounted, getCurrentInstance } from 'vue'
 import mousetrap from 'mousetrap'
 import type { Hotkey, CommandCategory } from '@/types/command.types'
-import { useHotkeyStore, type AllowInInput } from '@/stores/hotkey.store'
+import { useHotkeyStore, type AllowInInput } from '@/stores/command/hotkey.store'
 
 // Re-export for convenience
-export type { EphemeralHotkey } from '@/stores/hotkey.store'
+export type { EphemeralHotkey } from '@/stores/command/hotkey.store'
 
 interface HotkeyBinding {
   key: string | Hotkey // Accept both string (for mousetrap) or array (compatible with command store)

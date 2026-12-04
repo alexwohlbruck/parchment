@@ -1,6 +1,5 @@
 import { Matrix4, Vector3 } from 'three'
-
-const EARTH_CIRCUMFERENCE = 40_075_016.686
+import { EQUATOR_CIRCUMFERENCE_M } from '@/lib/geo/earth'
 
 /**
  * East-north-up metres around (lng, lat) into MapLibre's Mercator world, where
@@ -8,7 +7,7 @@ const EARTH_CIRCUMFERENCE = 40_075_016.686
  * Column-major, as MapLibre and three hand matrices around.
  */
 export function enuToMercator(lng: number, lat: number, groundOffset: number): number[] {
-  const perMetre = 1 / (EARTH_CIRCUMFERENCE * Math.cos((lat * Math.PI) / 180))
+  const perMetre = 1 / (EQUATOR_CIRCUMFERENCE_M * Math.cos((lat * Math.PI) / 180))
   const x = (180 + lng) / 360
   const y = (180 - (180 / Math.PI) * Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360))) / 360
   return [perMetre, 0, 0, 0, 0, -perMetre, 0, 0, 0, 0, perMetre, 0, x, y, perMetre * groundOffset, 1]

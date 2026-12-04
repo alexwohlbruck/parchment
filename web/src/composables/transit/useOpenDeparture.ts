@@ -1,5 +1,5 @@
 import { useRouter } from 'vue-router'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { boardRunTripId } from '@/lib/transit/transit-focus'
 import type { TransitDeparture } from '@/types/place.types'
 

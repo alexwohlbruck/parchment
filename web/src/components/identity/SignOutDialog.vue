@@ -2,7 +2,7 @@
 import { onMounted, ref } from 'vue'
 import ConfirmDialog from '@/components/dialogs/ConfirmDialog.vue'
 import RecoveryWordsDisplay from './RecoveryWordsDisplay.vue'
-import { useIdentityStore } from '@/stores/identity.store'
+import { useIdentityStore } from '@/stores/identity/identity.store'
 import type { ConfirmDialogOptions } from '@/types/app.types'
 
 defineProps<ConfirmDialogOptions & { loading?: boolean }>()

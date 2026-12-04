@@ -1,3 +1,4 @@
+import type { LatLng } from '../../types/geo.types'
 import { distance, point } from '@turf/turf'
 import type { SearchResult } from '../../types/search.types'
 
@@ -9,11 +10,6 @@ export function normalizeName(s: string): string {
 export interface ScoredResult {
   result: SearchResult
   relevance: number
-}
-
-interface LatLng {
-  lat: number
-  lng: number
 }
 
 const MIN_QUERY_LENGTH = 3

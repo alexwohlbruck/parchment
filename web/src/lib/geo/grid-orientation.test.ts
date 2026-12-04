@@ -3,17 +3,14 @@
  *
  * Tests cover:
  * - angularDistanceDeg wrap-around
- * - nearestGridBearing 4-fold symmetry + closest pick
  * - findGriddedCity radius matching (NYC in/out)
  */
 
 import { describe, test, expect } from 'vitest'
 import {
   angularDistanceDeg,
-  nearestGridBearing,
   gridOrientations,
   findGriddedCity,
-  GRID_SNAP_THRESHOLD_DEG,
 } from './grid-orientation'
 import { GridSnapMode } from '@/types/map.types'
 
@@ -57,49 +54,6 @@ describe('gridOrientations', () => {
 
   test('OFF yields no targets', () => {
     expect(gridOrientations(29, GridSnapMode.OFF)).toEqual([])
-  })
-})
-
-describe('nearestGridBearing', () => {
-  test('snaps to the grid axis when nearby (ALL)', () => {
-    expect(nearestGridBearing(27, 29, GridSnapMode.ALL)).toBe(29)
-  })
-
-  test('ALL picks the closest of the four 90°-symmetric orientations', () => {
-    // Manhattan grid (29°) → {29, 119, 209, 299}
-    expect(nearestGridBearing(116, 29, GridSnapMode.ALL)).toBe(119)
-    expect(nearestGridBearing(205, 29, GridSnapMode.ALL)).toBe(209)
-    expect(nearestGridBearing(300, 29, GridSnapMode.ALL)).toBe(299)
-  })
-
-  test('NORTH_UP only ever returns the upright orientation', () => {
-    // Even released near a sideways orientation, the only target is 29°.
-    expect(nearestGridBearing(116, 29, GridSnapMode.NORTH_UP)).toBe(29)
-    expect(angularDistanceDeg(116, nearestGridBearing(116, 29, GridSnapMode.NORTH_UP))).toBeGreaterThan(
-      GRID_SNAP_THRESHOLD_DEG,
-    ) // → caller won't snap a sideways release in north-up mode
-  })
-
-  test('NORTH_UP snaps to a CCW-tilted grid expressed as ~315°', () => {
-    // Regression: Boston's 315° grid must snap when released near 315°, not
-    // get collapsed to 45° (which would be 90° away and never snap).
-    expect(nearestGridBearing(312, 315, GridSnapMode.NORTH_UP)).toBe(315)
-    expect(nearestGridBearing(47, 315, GridSnapMode.NORTH_UP)).toBe(45)
-  })
-
-  test('OFF leaves the bearing unchanged (no snap target)', () => {
-    expect(nearestGridBearing(123, 29, GridSnapMode.OFF)).toBe(123)
-  })
-
-  test('folds the grid bearing into 0–90 before expanding', () => {
-    // 119 is the same grid as 29; results must match.
-    expect(nearestGridBearing(27, 119, GridSnapMode.ALL)).toBe(29)
-  })
-
-  test('a near-north release stays far from the NYC grid (no false snap)', () => {
-    // Mapbox handles north snap; our grid target must be > threshold from 0.
-    const target = nearestGridBearing(0, 29, GridSnapMode.ALL)
-    expect(angularDistanceDeg(0, target)).toBeGreaterThan(GRID_SNAP_THRESHOLD_DEG)
   })
 })
 

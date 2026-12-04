@@ -74,8 +74,6 @@ function parseXml(text: string, error: string): Document {
   return document
 }
 
-// ── CSV ──────────────────────────────────────────────────────────────────────
-
 /** Column names that mean latitude / longitude, in the order we prefer them. */
 const LAT_KEYS = ['latitude', 'lat', 'y']
 const LNG_KEYS = ['longitude', 'lng', 'lon', 'long', 'x']
@@ -180,8 +178,6 @@ function csvToCollection(text: string, delimiter: string): FeatureCollection {
   if (!features.length) throw new GeoImportError('csvNoRows')
   return { type: 'FeatureCollection', features }
 }
-
-// ── Entry point ──────────────────────────────────────────────────────────────
 
 /** Every property name that appears on any feature, in first-seen order. */
 export function collectPropertyNames(collection: FeatureCollection): string[] {

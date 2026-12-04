@@ -16,6 +16,7 @@ import {
   ComboboxEmpty,
 } from '@/components/ui/combobox'
 import { ComboboxInput } from 'reka-ui'
+import { nameById } from '@/lib/admin/name-by-id'
 
 const props = defineProps<{
   initialValues?: {
@@ -55,9 +56,7 @@ const availableRoles = computed(() =>
   ),
 )
 
-function roleName(value: any) {
-  return props.roles.find(r => r.id === String(value))?.name ?? String(value)
-}
+const roleName = (value: unknown) => nameById(props.roles, value)
 
 defineExpose({
   submit: async () => {

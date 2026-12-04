@@ -1,5 +1,5 @@
 import { openUrl } from '@tauri-apps/plugin-opener'
-import { getIsTauri } from '@/lib/api'
+import { getIsTauri } from '@/lib/platform/tauri'
 import { safeHref } from '@/lib/safe-href'
 
 /**

@@ -1,10 +1,8 @@
 import type { LayerSpecification, StyleSpecification } from 'maplibre-gl'
 import { imageryStyle, type ImagerySource } from '@/lib/imagery/imagery-stack'
-import { withElevationFormat } from '@/lib/map-elevation/elevated-lines'
-import type { MapStyleId } from '@/types/map.types'
+import type { MapStyleId, PoiStyleId } from '@/types/map.types'
 import { MapProjection } from '@/types/map.types'
-import { getCustomColorTint } from '@/lib/color-tint'
-import { hidingReplaced } from '@/lib/map-objects/landmarks'
+import { hidingReplaced } from '@/lib/map-objects/landmarks/landmarks'
 import { withEntrance } from './layer-entrance'
 import spec from './spec.json'
 import {
@@ -20,15 +18,11 @@ import {
   golfHoleLayers,
   golfLabelLayers,
   type DetailLabelStyle,
-  GOLF_HOLE_LABEL_LAYER,
-  GOLF_PIN_LAYER,
-  DISC_GOLF_BASKET_LAYER,
   plantedAreaLayers,
   BUILDINGS_SOURCE,
   DETAIL_SOURCE,
   BUILDING_3D_TILES,
   PROMOTED_REFS,
-  DETAIL_TILES,
   BRIDGE_DECK_TILES,
 } from './detail-layers'
 import { monorailLayers } from './monorail-layers'
@@ -39,9 +33,6 @@ import {
   liftLayers,
   skiLabelLayers,
   BASEMAP_AERIALWAY_LAYERS,
-  PISTE_SYMBOL_LAYER,
-  PISTE_LABEL_LAYER,
-  LIFT_LABEL_LAYER,
 } from './ski-layers'
 import {
   INDOOR_SOURCE,
@@ -54,30 +45,52 @@ import {
   withoutIndoorPlaces,
 } from './indoor-layers'
 import { trackLayers, racewayLayer } from './track-layers'
-import { fixtureLayers, withFixtures } from './fixture-layers'
+import { fixtureLayers } from './fixture-layers'
 import { stepsLayers } from './steps-layers'
 import { ROAD_GLYPH_TILES, asphaltRoads, darkenRoads, roadMarkingLayers, signalLayer } from './road-markings'
 import { withTypography } from './typography'
 import { BELOW_LANES, aboveBridgesIndex, bridgeBandIndex } from './brunnel'
-import { buildingColor, BUILDING_TINT, unpaintedBuildingColor } from './building-color.mjs'
-import { TRANSIT_POI_CLASSES } from './transit-poi.mjs'
-import { CYCLING_SUFFIX } from './cycling.mjs'
-import {
-  CYCLING_WAYS_LAYER_IDS,
-  cyclingStrokeLayers,
-  cyclingWaysLayers,
-} from './cycling-layers'
+import { BUILDING_TINT } from './building-color.mjs'
+import { cyclingStrokeLayers, cyclingWaysLayers } from './cycling-layers'
 import { barrelmanBuildingsReady, barrelmanBuildingsTiles } from './barrelman-buildings'
-import { poiDotLayer, POI_DOTS_LAYER } from './poi-dots'
-import { BUILDING_LABELS_LAYER, withBuildingLabels } from './building-labels'
-import { CAMPUS_LABELS_LAYER, CAMPUS_PLACE_TILES, campusState, withCampus, withCampusAreas, withCampusLabels, withoutCampusPlaces } from './campus-labels'
-import { BASEMAP_CONTINENT_LABELS, GLOBE_CONTINENT_LABELS, GLOBE_NAMES, GLOBE_SOURCE, globeSources, withGlobeLayers } from './globe-layers'
+import { poiDotLayer } from './poi-dots'
+import { withBuildingLabels } from './building-labels'
+import {
+  CAMPUS_PLACE_TILES,
+  campusState,
+  withCampusAreas,
+  withCampusLabels,
+  withoutCampusPlaces,
+} from './campus-labels'
+import { GLOBE_NAMES, GLOBE_SOURCE, globeSources, withGlobeLayers } from './globe-layers'
 import { NEIGHBOURHOOD_SOURCE, NEIGHBOURHOOD_TILES, neighbourhoodSource, withNeighbourhoodLabels } from './neighbourhood-labels'
 import { ABORIGINAL_LANDS_SOURCE, ABORIGINAL_LANDS_TILES, aboriginalLandsSource, withAboriginalLands } from './aboriginal-lands'
-import { buildingFacadeSeed, buildingFacadeStyle } from './building-facade'
-import { FACADE_UNKNOWN } from '@/lib/map/facade-shader'
-import { themeBuildingPastels, themeBuildingTint, themeEngraved, themeGlobe, themeSky, themeTokens, themeTypography } from './themes'
+import { buildingFacadeStyle } from './building-facade'
+import {
+  themeBuildingPastels,
+  themeBuildingTint,
+  themeEngraved,
+  themeGlobe,
+  themeSky,
+  themeTypography,
+} from './themes'
 import { withChartEngraving } from './chart-engraving'
+import {
+  type FlavorId,
+  type PlaceCategoryId,
+  FALLBACK_CATEGORY_COLORS,
+  tokenMap,
+  resolve,
+} from '@/lib/map-style/tokens'
+import { specLayers } from '@/lib/map-style/layer-groups'
+import { buildTileUrl, detailTileUrl, origin, vectorSource } from '@/lib/map-style/tile-urls'
+import {
+  BUILDING_ROOF_EDGE_LAYER,
+  withRoundedRoofEdge,
+  type BuildingPaint,
+  paintedBuildingColor,
+  withBuildingColor,
+} from '@/lib/map-style/building-paint'
 
 /**
  * Assembles the basemap style from the converted layer spec and a flavor's
@@ -91,8 +104,6 @@ import { withChartEngraving } from './chart-engraving'
  * with `bun run build:style`.
  */
 
-export type FlavorId = 'light' | 'dark'
-
 /**
  * How POIs are drawn.
  *
@@ -102,51 +113,8 @@ export type FlavorId = 'light' | 'dark'
  * Streets v4. Colours come from their family palette rather than Parchment's
  * categories, so it reads as their map does.
  */
-export type PoiStyleId = 'badge' | 'glyph'
 
 export const POI_STYLES: PoiStyleId[] = ['badge', 'glyph']
-
-/** Place categories, matching `server/src/lib/place-categories.ts`. */
-export type PlaceCategoryId =
-  | 'food_and_drink' | 'education' | 'medical' | 'sport_and_leisure'
-  | 'store' | 'arts_and_entertainment' | 'commercial_services' | 'park'
-  | 'default'
-
-/**
- * Fallback POI tints, used until the category palette loads. Mirrors the
- * fallback in `category-palette.store.ts`; callers should pass the live
- * palette so the basemap tracks whatever the server serves.
- */
-const FALLBACK_CATEGORY_COLORS: Record<FlavorId, Record<PlaceCategoryId, string>> = {
-  light: {
-    food_and_drink: '#FF9933',
-    education: 'hsl(30, 50%, 38%)',
-    medical: 'hsl(0, 90%, 60%)',
-    sport_and_leisure: 'hsl(190, 75%, 38%)',
-    store: 'hsl(210, 75%, 53%)',
-    arts_and_entertainment: 'hsl(320, 85%, 60%)',
-    commercial_services: 'hsl(250, 75%, 60%)',
-    park: 'hsl(110, 70%, 28%)',
-    default: 'hsl(210, 20%, 43%)',
-  },
-  dark: {
-    food_and_drink: '#FBCB6A',
-    education: 'hsl(30, 50%, 70%)',
-    medical: 'hsl(0, 70%, 70%)',
-    sport_and_leisure: 'hsl(190, 60%, 70%)',
-    store: 'hsl(210, 70%, 75%)',
-    arts_and_entertainment: 'hsl(320, 70%, 75%)',
-    commercial_services: 'hsl(260, 70%, 75%)',
-    park: 'hsl(110, 55%, 65%)',
-    default: 'hsl(210, 20%, 70%)',
-  },
-}
-
-/**
- * Bump only when the app starts reading a tile field older cached tiles lack.
- * Every bump empties the CDN, browser and offline tile caches for every user.
- */
-const TILE_FORMAT = 1
 
 export const SOURCE = 'openmaptiles'
 
@@ -188,17 +156,8 @@ export function maplibreProjection(
 }
 
 /** Self-hosted; see `scripts/build-glyphs.mjs` and `scripts/build-sprite.mjs`. */
-const GLYPHS_PATH = '/fonts/{fontstack}/{range}.pbf'
+export const GLYPHS_PATH = '/fonts/{fontstack}/{range}.pbf'
 export const SPRITE_PATH = '/sprites/parchment'
-
-/**
- * OpenStreetMap for the data, MapTiler for the cartography: the layer spec is
- * derived from their Streets v2, and the glyph-only POI treatment from their
- * Streets v4. Both are credited whichever POI style is showing.
- */
-const OSM_ATTRIBUTION =
-  '<a href="https://www.openstreetmap.org/copyright" target="_blank">&copy; OpenStreetMap</a> ' +
-  '<a href="https://www.maptiler.com/copyright/" target="_blank">&copy; MapTiler</a>'
 
 export interface BasemapStyleOptions {
   /** Base URL of the tile server (e.g. "http://localhost:5001") */
@@ -219,236 +178,12 @@ export interface BasemapStyleOptions {
   decks?: boolean
 }
 
-// ---------------------------------------------------------------------------
-// Token resolution
-// ---------------------------------------------------------------------------
-
-const CATEGORY_PREFIX = '@@category:'
-/** A palette colour run through the icon-tile treatment; see `tintOf`. */
-const CATEGORY_TINT_PREFIX = /^@@category-(plate|ink|ring|dot-fill|dot-edge):/
-/** A literal colour run through the same treatment. */
-const TINT_PREFIX = /^@@tint-(plate|ink|ring):/
-
-function tokenMap(flavor: FlavorId, mapStyle?: MapStyleId): Record<string, string> {
-  return themeTokens(mapStyle, flavor)
-}
-
-/**
- * The plate, the glyph and the ring a colour tints to — the same three the
- * place header's icon tile wears, from the same function, so the two cannot
- * drift. `poi-badge.ts` composites the badge from them.
- *
- * Falls back to the colour itself if it will not parse, which draws a flat
- * badge rather than none at all.
- */
-function tintOf(color: string, kind: string, flavor: FlavorId): string {
-  const dot = kind.startsWith('dot-')
-  const tint = getCustomColorTint(color, dot ? 'dot' : 'solid', flavor === 'dark')
-  if (!tint) return color
-  if (kind === 'dot-fill') return tint.foreground
-  if (kind === 'dot-edge') return tint.background ?? color
-  if (kind === 'ink') return tint.foreground
-  if (kind === 'ring') return tint.ring ?? tint.foreground
-  return tint.background ?? color
-}
-
-/**
- * Replace every `"@token"` in a value with the flavor's colour.
- *
- * Category tokens resolve one step further, to the live palette, so a POI on
- * the basemap is the same colour as the same place in search results.
- */
-function resolve(
-  value: unknown,
-  tokens: Record<string, string>,
-  categories: Record<string, string>,
-  flavor: FlavorId,
-): any {
-  if (typeof value === 'string') {
-    if (!value.startsWith('@')) return value
-    const resolved = value.startsWith('@@') ? value : tokens[value.slice(1)]
-    if (resolved === undefined) return value
-    if (resolved.startsWith(CATEGORY_PREFIX)) {
-      const category = resolved.slice(CATEGORY_PREFIX.length)
-      return categories[category] ?? categories.default
-    }
-    const tinted = CATEGORY_TINT_PREFIX.exec(resolved)
-    if (tinted) {
-      const category = resolved.slice(tinted[0].length)
-      return tintOf(categories[category] ?? categories.default, tinted[1], flavor)
-    }
-    const literal = TINT_PREFIX.exec(resolved)
-    if (literal) return tintOf(resolved.slice(literal[0].length), literal[1], flavor)
-    return resolved
-  }
-  if (Array.isArray(value)) return value.map(v => resolve(v, tokens, categories, flavor))
-  if (value && typeof value === 'object') {
-    const out: Record<string, unknown> = {}
-    for (const [k, v] of Object.entries(value)) out[k] = resolve(v, tokens, categories, flavor)
-    return out
-  }
-  return value
-}
-
-export interface PoiBadgeColors {
-  plate: string
-  ink: string
-  ring: string
-  lift: string
-}
-
-/** The badge colours the basemap would give a POI tinted `color`. */
-export function poiBadgeTint(color: string, flavor: FlavorId): PoiBadgeColors {
-  return {
-    plate: tintOf(color, 'plate', flavor),
-    ink: tintOf(color, 'ink', flavor),
-    ring: tintOf(color, 'ring', flavor),
-    lift: tokenMap(flavor).poi_lift,
-  }
-}
-
-/** The badge colours a basemap POI of `category` wears; its lettering takes the ink. */
-export function poiBadgeColors(
-  category: string,
-  flavor: FlavorId,
-  categoryColors?: Partial<Record<PlaceCategoryId, string>>,
-): PoiBadgeColors {
-  const tokens = tokenMap(flavor)
-  const categories = { ...FALLBACK_CATEGORY_COLORS[flavor], ...categoryColors }
-  const id = tokens[`poi_plate_${category}`] ? category : 'default'
-  const color = (token: string) => resolve(`@${token}`, tokens, categories, flavor) as string
-  return {
-    plate: color(`poi_plate_${id}`),
-    ink: color(`poi_ink_${id}`),
-    ring: color(`poi_ring_${id}`),
-    lift: color('poi_lift'),
-  }
-}
-
-const specLayers = (spec as { layers: any[] }).layers
 type LayerOverrides = Record<
   string,
   { layout?: Record<string, unknown>; paint?: Record<string, unknown> }
 >
 const poiStyles = (spec as any).poiStyles as Record<'glyph', LayerOverrides>
 const flavorStyles = (spec as any).flavorStyles as Record<FlavorId, LayerOverrides>
-
-/**
- * Layer groups the map strategy toggles, derived from the spec rather than
- * hand-listed, so a regenerated spec cannot silently drop one out of a toggle.
- */
-function idsWhere(pred: (l: any) => boolean): string[] {
-  return specLayers.filter(pred).map(l => l.id)
-}
-
-/** Every `class` value a layer's filter tests for, however deeply nested. */
-function filterClasses(filter: any, found = new Set<string>()): Set<string> {
-  if (!Array.isArray(filter)) return found
-  const [op, subject, values] = filter
-  if (op === 'match' && Array.isArray(subject) && subject[0] === 'get' && subject[1] === 'class' && Array.isArray(values)) {
-    for (const v of values) found.add(v)
-  }
-  for (const part of filter) filterClasses(part, found)
-  return found
-}
-
-/** A POI layer that draws transit stops and nothing else. */
-function isTransitStopLayer(l: any): boolean {
-  if (l.type !== 'symbol' || l['source-layer'] !== 'poi') return false
-  const classes = filterClasses(l.filter)
-  return classes.size > 0 && [...classes].every(c => TRANSIT_POI_CLASSES.includes(c))
-}
-
-export const layerGroups = {
-  poi: [
-    POI_DOTS_LAYER,
-    BUILDING_LABELS_LAYER,
-    CAMPUS_LABELS_LAYER,
-    ...idsWhere(
-      l => l.type === 'symbol' && ['poi', 'housenumber', 'aerodrome_label', 'mountain_peak'].includes(l['source-layer']),
-    ),
-  ],
-  /** Hidden with the POI labels, but not clickable: a hole, pin or run is not a place the sheet can open. */
-  detailLabels: [GOLF_HOLE_LABEL_LAYER, GOLF_PIN_LAYER, DISC_GOLF_BASKET_LAYER, PISTE_SYMBOL_LAYER, PISTE_LABEL_LAYER],
-  roadLabels: [
-    ...idsWhere(l => l.type === 'symbol' && l['source-layer'] === 'transportation_name' && !BASEMAP_AERIALWAY_LAYERS.includes(l.id)),
-    LIFT_LABEL_LAYER,
-  ],
-  /**
-   * Transit stop labels, not the rails under them. The transit overlay redraws
-   * these stops itself, so the basemap's copies hide while it is on — but the
-   * railway network is basemap cartography and stays either way. Matching on
-   * layer *id* instead caught only the `Railway` / `rail` line layers, so
-   * turning transit on erased the rails and left every stop label doubled.
-   */
-  transit: idsWhere(isTransitStopLayer),
-  placeLabels: idsWhere(l => l.type === 'symbol' && l['source-layer'] === 'place')
-    .map(id => (id === BASEMAP_CONTINENT_LABELS ? GLOBE_CONTINENT_LABELS : id)),
-  /**
-   * The green twins of the road layers; see `addCyclingSurface` in
-   * `convert-basemap-style.mjs`. They ship hidden, so nothing switches them on
-   * but the cycling layer group.
-   */
-  /**
-   * Everything green: the twins the spec carries for ways our own tiles know
-   * are cycling infrastructure, and the tint drawn from Barrelman for the
-   * on-street network they cannot see. One toggle, because to a rider they are
-   * one network.
-   */
-  cycling: [
-    ...idsWhere(l => l.id.endsWith(CYCLING_SUFFIX)),
-    ...CYCLING_WAYS_LAYER_IDS,
-  ],
-  building3d: specLayers.find(l => l.type === 'fill-extrusion')?.id ?? 'Building 3D',
-}
-
-/**
- * The building layer's height and base as the spec defines them, zoom ramp and
- * all — so anything that switches 3D buildings back on restores exactly what
- * the style had rather than a hand-rolled copy that can drift from it.
- */
-const buildingLayer = specLayers.find(l => l.type === 'fill-extrusion')
-export const BUILDING_HEIGHT_EXPRESSION = buildingLayer?.paint?.['fill-extrusion-height']
-export const BUILDING_BASE_EXPRESSION = buildingLayer?.paint?.['fill-extrusion-base']
-
-/** The footprint outline that stands in for the roofline looking straight down. */
-export const BUILDING_ROOF_EDGE_LAYER = 'Building roof edge'
-
-/** OpenMapTiles property names for building extrusion height. */
-export const BUILDING_HEIGHT_PROPERTY = 'render_height'
-export const BUILDING_MIN_HEIGHT_PROPERTY = 'render_min_height'
-
-// ---------------------------------------------------------------------------
-// Assembly
-// ---------------------------------------------------------------------------
-
-/** A detail tile url asking for the deck pieces drawn over the tile, or not. */
-export function withDeckPieces(url: string, on: boolean): string {
-  const plain = url.replace(/&decks=1(?=&|$)/, '')
-  return on ? `${plain}&decks=1` : plain
-}
-
-export function buildTileUrl(tileServerUrl: string, source = 'basemap'): string {
-  return `${tileServerUrl}/${source}/{z}/{x}/{y}?v=${TILE_FORMAT}`
-}
-
-function detailTileUrl(tileServerUrl: string, source: string, decks: boolean): string {
-  const url = buildTileUrl(tileServerUrl, source)
-  return source === DETAIL_TILES ? withDeckPieces(withCampus(withFixtures(withElevationFormat(url))), decks) : url
-}
-
-function origin(): string {
-  return typeof window !== 'undefined' ? window.location.origin : ''
-}
-
-function vectorSource(tileServerUrl: string) {
-  return {
-    type: 'vector' as const,
-    tiles: [buildTileUrl(tileServerUrl)],
-    maxzoom: 14,
-    attribution: OSM_ATTRIBUTION,
-  }
-}
 
 /**
  * Rewrite the label field to a language preference, leaving the spec's own
@@ -733,7 +468,6 @@ function spliceDetailLayers(layers: any[], flavor: FlavorId, hdRoads: boolean, d
     if (last >= 0) out.splice(last + 1, 0, layer)
   }
 
-
   // Lane geometry goes on each band of the road network: the ground's under the
   // first bridge and under the track crossing it, the bridges' over the last.
   const bridges = bridgeBandIndex(out)
@@ -771,42 +505,6 @@ function tunnelledTrack(layers: any[]): any[] {
 /** The track layers lifted over the lane geometry, tunnels left to their copies under it. */
 function liftedTrack(layers: any[]): any[] {
   return layers.map(l => (RAIL_WITH_TUNNELS.includes(l.id) ? { ...l, filter: ['all', l.filter, ['!', IN_TUNNEL]] } : l))
-}
-
-/** The plan-view outline, rounded exactly as far as the extrusion it traces. */
-function withRoundedRoofEdge(layers: any[]): any[] {
-  const radius = layers.find(l => l.type === 'fill-extrusion')?.layout?.['fill-extrusion-rounded-corner-distance']
-  if (!radius) return layers
-  return layers.map(l => l.id !== BUILDING_ROOF_EDGE_LAYER ? l : {
-    ...l,
-    layout: { ...l.layout, 'line-rounded-corner-distance': radius },
-  })
-}
-
-interface BuildingPaint {
-  tint: number
-  pastels?: string[]
-}
-
-/** A building's colour from its tagged paint, or its cast when it has none or the theme draws buildings plain. */
-function paintedBuildingColor(flavor: FlavorId, { tint, pastels }: BuildingPaint, properties: string[]): unknown {
-  const unpainted = unpaintedBuildingColor(flavor, undefined, pastels)
-  return tint ? buildingColor(tint, '@building_3d_fill_extrusion_color', properties, unpainted) : unpainted
-}
-
-/** The extruded buildings' colour, with the flavor's casts for unpainted ones. */
-function withBuildingColor(layers: any[], flavor: FlavorId, paint: BuildingPaint): any[] {
-  return layers.map(l => l.type !== 'fill-extrusion' ? l : {
-    ...l,
-    paint: {
-      ...l.paint,
-      'fill-extrusion-color': paintedBuildingColor(flavor, paint, ['colour']),
-      // Lit, and casting, once the map's shading is on; see `building-shade.ts`.
-      'fill-extrusion-cast-shadows': true,
-      'fill-extrusion-facade-style': FACADE_UNKNOWN,
-      'fill-extrusion-facade-seed': buildingFacadeSeed(),
-    },
-  })
 }
 
 /** The full street basemap. */
@@ -902,53 +600,3 @@ export function buildSatelliteStyle(
   } as StyleSpecification
 }
 
-/** Grey for each kind of road kept by the roads-only style, brightest first. */
-const ROADS_ONLY_LINES: [RegExp, string][] = [
-  [/^Highway( bridge)?$/, 'hsl(0, 0%, 85%)'],
-  [/^Major road( bridge)?$/, 'hsl(0, 0%, 65%)'],
-  [/^(Minor road( bridge)?|Tunnel|Pier road|Road under construction)$/, 'hsl(0, 0%, 45%)'],
-  [/^(Path( bridge)?|Footway tunnel)$/, 'hsl(0, 0%, 32%)'],
-]
-const ROADS_ONLY_LABELS = new Set(['Road labels', 'Place labels', 'Town labels', 'City labels', 'Capital city labels'])
-const ROADS_ONLY_INK = 'hsl(0, 0%, 80%)'
-const ROADS_ONLY_GROUND = 'hsl(0, 0%, 0%)'
-
-/**
- * Extreme battery saver's basemap: grey roads and paths on pure black, so an
- * OLED screen lights almost nothing, and one vector source to fetch.
- */
-export function buildRoadsOnlyStyle(options: BasemapStyleOptions): StyleSpecification {
-  const { tileServerUrl, lang } = options
-  const layers = buildLayers({ flavor: 'dark', lang }).flatMap((l): LayerSpecification[] => {
-    if ((l as any).source !== SOURCE) return []
-    if (l.type === 'line') {
-      const grey = ROADS_ONLY_LINES.find(([id]) => id.test(l.id))?.[1]
-      return grey ? [{ ...l, paint: { ...l.paint, 'line-color': grey, 'line-opacity': 1 } }] : []
-    }
-    if (l.type === 'symbol' && ROADS_ONLY_LABELS.has(l.id)) {
-      return [{
-        ...l,
-        paint: {
-          ...l.paint,
-          'text-color': ROADS_ONLY_INK,
-          'text-halo-color': ROADS_ONLY_GROUND,
-          'icon-color': ROADS_ONLY_INK,
-          'icon-halo-color': ROADS_ONLY_GROUND,
-        },
-      } as LayerSpecification]
-    }
-    return []
-  })
-
-  return {
-    version: 8,
-    name: 'Parchment roads only',
-    glyphs: `${origin()}${GLYPHS_PATH}`,
-    sprite: `${origin()}${SPRITE_PATH}`,
-    sources: { [SOURCE]: vectorSource(tileServerUrl) },
-    layers: [
-      { id: 'Background', type: 'background', paint: { 'background-color': ROADS_ONLY_GROUND } },
-      ...layers,
-    ],
-  } as StyleSpecification
-}

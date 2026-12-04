@@ -1,13 +1,12 @@
 <script setup lang="ts">
-import { ref, onMounted, nextTick, watch, computed, type CSSProperties } from 'vue'
+import { ref, onMounted, nextTick, watch, computed, defineAsyncComponent, type CSSProperties } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { AppRoute } from '@/router'
-import { useResponsive } from '@/lib/utils'
+import { AppRoute } from '@/router/app-route'
+import { useResponsive } from '@/composables/useResponsive'
 
 import { TransitionSlide } from '@morev/vue-transitions'
 import { useAppStore } from '@/stores/app.store'
-import Map from '@/components/map/MapCanvas.vue'
-import StreetView from '@/components/map/street-view/StreetView.vue'
+import MapCanvas from '@/components/map/MapCanvas.vue'
 import LayerControl from '@/components/map/controls/LayerControl.vue'
 import StreetViewControl from '@/components/map/street-view/StreetViewControl.vue'
 import ZoomControl from '@/components/map/controls/ZoomControl.vue'
@@ -23,7 +22,7 @@ import SheetActionButtons from '@/components/sheet/SheetActionButtons.vue'
 import StreetViewPip from '@/components/map/street-view/StreetViewPip.vue'
 import StreetImageryPeek from '@/components/map/street-view/StreetImageryPeek.vue'
 import { useMapService } from '@/services/map/map.service'
-import { useLayersStore } from '@/stores/layers.store'
+import { useLayersStore } from '@/stores/layers/layers.store'
 import { storeToRefs } from 'pinia'
 import { useStreetViewLayersService } from '@/services/layers/features/street-view-layers.service'
 
@@ -32,23 +31,28 @@ import BatterySaverControl from '@/components/power/BatterySaverControl.vue'
 import MeasureTool from '@/components/map/tools/MeasureTool.vue'
 import RadiusTool from '@/components/map/tools/RadiusTool.vue'
 import IsochroneTool from '@/components/map/tools/IsochroneTool.vue'
-import { useMapToolsStore } from '@/stores/map-tools.store'
+import { useMapToolsStore } from '@/stores/map/map-tools.store'
 import { useSearchStore } from '@/stores/search.store'
 import { useVehiclesStore } from '@/stores/vehicles.store'
-import { useDirectionsStore } from '@/stores/directions.store'
+import { useDirectionsStore } from '@/stores/directions/directions.store'
 import { useCanvasesStore } from '@/stores/library/canvases.store'
 import { useCanvasRendering } from '@/composables/canvas/useCanvasRendering'
-import { emptyCanvasBody, type Canvas } from '@/types/canvas.types'
+import { emptyCanvasBody } from '@/lib/canvas/canvas-body'
+import { type Canvas } from '@/types/canvas.types'
 import { LayerType } from '@/types/map.types'
 import { usePlaceService } from '@/services/place/place.service'
 import { SearchIcon } from 'lucide-vue-next'
 import GuidanceReturnBar from '@/components/guidance/GuidanceReturnBar.vue'
-import { useGuidanceStore } from '@/stores/guidance.store'
+import { useGuidanceStore } from '@/stores/guidance/guidance.store'
+import { sleep } from '@/lib/async'
+
+const StreetView = defineAsyncComponent(() => import('@/components/map/street-view/StreetView.vue'))
 
 const route = useRoute()
 const router = useRouter()
 const { isMobileScreen } = useResponsive()
 const appStore = useAppStore()
+const isDev = import.meta.env.DEV
 const mapService = useMapService()
 const layersStore = useLayersStore()
 const { layers } = storeToRefs(layersStore)
@@ -168,7 +172,6 @@ const immersive = computed(() => !!route.meta?.immersive)
 const guidance = useGuidanceStore()
 const guidingInBackground = computed(() => guidance.isActive && !immersive.value)
 
-// ── Floating street imagery peek (Apple "Look Around" style) ──────────────────
 // Tracks whether entering street view auto-enabled the street view layer group,
 // so we only switch it back off on exit if the user didn't have it on already.
 let autoEnabledStreetView = false
@@ -275,8 +278,8 @@ function navTransitioning(value: boolean) {
 watch(isBottomSheetView, async (isOpen, wasOpen) => {
   if (isOpen) {
     // Small delay to allow other drawers to start their close animation
-    // This works in conjunction with useDrawerCoordination to prevent race conditions
-    await new Promise(resolve => setTimeout(resolve, 10))
+    // This works in conjunction with the sheet stack's dismissal tracking to prevent race conditions
+    await sleep(10)
     bottomSheetOpen.value = isOpen
   } else {
     bottomSheetOpen.value = isOpen
@@ -300,11 +303,6 @@ function onOpenChange(value: boolean) {
     router.push({ name: AppRoute.MAP })
   }
 }
-
-// Detect if left sidebar is visible
-const isDrawerOpen = computed(() => {
-  return appStore.obstructingComponentsMap.has('left-sheet')
-})
 
 // When the left drawer is collapsed, its floating buttons peek out over the
 // top-left of the map. Reserve matching horizontal space so widgets like the
@@ -398,7 +396,7 @@ defineExpose({
 <template>
   <!-- Debug overlay for obstructing components -->
   <div
-    v-if="appStore.debugObstructingComponents"
+    v-if="isDev && appStore.debugObstructingComponents"
     class="fixed inset-0 pointer-events-none z-[100]"
   >
     <!-- Show map UI area -->
@@ -681,7 +679,7 @@ defineExpose({
         <Teleport
           :to="pipSwapped && streetView ? '#pipContent' : '#mainContent'"
         >
-          <Map :pip-swapped="pipSwapped" />
+          <MapCanvas :pip-swapped="pipSwapped" />
         </Teleport>
       </template>
     </div>

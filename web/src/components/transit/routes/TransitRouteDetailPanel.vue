@@ -1,24 +1,25 @@
 <script setup lang="ts">
+import { interpolateAlongStops, timetablePosition } from '@/lib/transit/stop-spine'
 import { computed, onMounted, onUnmounted, onUpdated, ref, watch } from 'vue'
 import type { DepartureContext, VehicleOnRoute, RouteDetailStop, StopTransferRoute } from '@/types/transit.types'
-import { useRouteDetailStore } from '@/stores/route-detail.store'
+import { useRouteDetailStore } from '@/stores/transit/transit-route.store'
 import RouteBullet from '@/components/transit/bullets/RouteBullet.vue'
 import {
   bulletFor,
   ensureBulletsAt,
   stopBulletsFor,
-} from '@/services/layers/features/portolan/portolan-bullets'
+} from '@/services/transit/portolan/portolan-bullets.service'
 import PanelLayout from '@/components/sheet/layouts/PanelLayout.vue'
 import {
   ensureStopIndexAt,
   osmForStop,
-} from '@/services/layers/features/portolan/portolan-stops'
+} from '@/services/transit/portolan/portolan-stops.service'
 import RealtimeIndicator from '@/components/transit/departures/RealtimeIndicator.vue'
 import ServiceAlerts from '@/components/transit/alerts/ServiceAlerts.vue'
 import { useTransitAlerts } from '@/composables/transit/useTransitAlerts'
 import { alertServiceOverrides, alertStopSkips } from '@/lib/transit/alert-service-overrides'
 import { Separator } from '@/components/ui/separator'
-import { SheetHeader } from '@/components/sheet'
+import SheetHeader from '@/components/sheet/SheetHeader.vue'
 import {
   Select,
   SelectContent,
@@ -29,8 +30,8 @@ import {
 import { useTransitClock } from '@/composables/transit/useTransitClock'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { AppRoute } from '@/router'
-import { formatDepartureTime, getMinutesUntil } from '@/lib/transit/transit'
+import { AppRoute } from '@/router/app-route'
+import { formatDepartureTime, getMinutesUntil } from '@/lib/transit/departure-time'
 import {
   TrainFrontIcon,
   BusIcon,
@@ -41,9 +42,10 @@ import {
 } from 'lucide-vue-next'
 import type { TransitDeparture } from '@/types/place.types'
 import { Spinner } from '@/components/ui/spinner'
-import { useGeolocationService } from '@/services/geolocation.service'
+import { useGeolocationService } from '@/services/device/geolocation.service'
 import { useUnits } from '@/composables/useUnits'
 import { vehicleProximity } from '@/lib/transit/vehicle-proximity'
+import { getStationRoute } from '@/lib/place/place-route'
 
 const props = defineProps<{
   feedId: string
@@ -96,8 +98,6 @@ const headerBullet = computed(() => {
   return bulletFor(r.routeId, first.lat, first.lng, r.routeType, r.routeShortName || r.routeLongName)
 })
 
-// ── stop service + links ─────────────────────────────────────
-
 const runningAt = computed(() => store.runningAtStops)
 const serviceKnown = computed(() => store.stopServiceKnown)
 
@@ -115,13 +115,8 @@ function isRouteRunningAt(stop: RouteDetailStop, r: StopTransferRoute): boolean 
   return runningAt.value.get(stop.stopId)?.has(r.routeId) ?? true
 }
 
-// One request for the line, as soon as its stops are known — see the store.
-//
-// Asked of the FULL list, and of every stop on it. The answer decides which
-// stops the timeline draws, so asking only about the drawn ones would let the
-// path narrow itself a step at a time. And it used to skip stops with no
-// connections to judge, which left a stop with no other line at it permanently
-// unanswered — and so permanently drawn, however little was running there.
+// One request for the line, asked of every stop on the full list: the answer
+// decides which stops are drawn, so asking only about drawn ones would narrow it.
 watch(
   () => store.routeStops,
   stops => {
@@ -151,16 +146,8 @@ function openStop(stop: RouteDetailStop) {
     stop.lat,
     stop.lng,
   )
-  const [type, id] = (osm ?? '').split('/')
-  if (type && id) {
-    router.push({ name: AppRoute.PLACE, params: { type, id }, query: { complex: '1' } })
-    return
-  }
-  router.push({
-    name: AppRoute.PLACE_LOCATION,
-    params: { name: stop.stopName, lat: String(stop.lat), lng: String(stop.lng) },
-    query: { complex: '1' },
-  })
+  const to = getStationRoute({ osm, name: stop.stopName, lat: stop.lat, lng: stop.lng })
+  if (to) router.push(to)
 }
 
 /**
@@ -243,8 +230,6 @@ const nextIsNow = computed(() => {
   return m !== null && m <= 0
 })
 
-// ── Selected vehicle → grey-out stops behind it ─────────────
-
 const selectedVehicleOnRoute = computed(() =>
   vehiclesOnRoute.value.find(vr => vr.vehicleId === selectedId.value) ?? null,
 )
@@ -267,8 +252,6 @@ function isStopPassedBySelected(displayIndex: number): boolean {
     : stop.distanceAlongRoute < sv.distanceAlongRoute
 }
 
-// ── Vehicle helpers ──────────────────────────────────────────
-
 function vehicleLabel(vr: VehicleOnRoute): string {
   // Indexed against the full stop list, which is what the vehicle was
   // projected onto — the drawn list may be a short working of it.
@@ -276,12 +259,6 @@ function vehicleLabel(vr: VehicleOnRoute): string {
   if (!stops.length) return displayName.value
   const stop = stops[vr.nearestStopIndex]
   return stop ? `Near ${stop.stopName}` : displayName.value
-}
-
-function timeAgo(timestamp: string): string {
-  const sec = Math.floor((Date.now() - new Date(timestamp).getTime()) / 1000)
-  if (sec < 60) return `${sec}s ago`
-  return `${Math.floor(sec / 60)}m ago`
 }
 
 function onSelectVehicle(value: string) {
@@ -318,17 +295,7 @@ const tripMarkerTop = computed((): number | null => {
   const centers = dotCenters.value
   const stops = displayStops.value
   if (centers.length !== stops.length) return null
-  const now = markerClock.value.valueOf()
-  const timed = stops
-    .map((stop, i) => ({ i, ms: stopTimeMs(stop) }))
-    .filter((x): x is { i: number; ms: number } => x.ms !== null)
-  if (!timed.length || now >= timed[timed.length - 1].ms) return null
-  const next = timed.findIndex(x => x.ms > now)
-  if (next <= 0) return centers[timed[0].i]
-  const a = timed[next - 1]
-  const b = timed[next]
-  const t = (now - a.ms) / (b.ms - a.ms)
-  return centers[a.i] + (centers[b.i] - centers[a.i]) * t
+  return timetablePosition(centers, stops.map(stopTimeMs), markerClock.value.valueOf())
 })
 
 /** The followed run's last call, which is what a rider calls it. */
@@ -434,9 +401,6 @@ onUnmounted(() => rowObserver?.disconnect())
 
 /** Where the spine starts and ends: the first and last dot centres. */
 const spineTop = computed(() => dotCenters.value[0] ?? STOP_DOT_CENTER_Y)
-const spineBottom = computed(
-  () => dotCenters.value[dotCenters.value.length - 1] ?? STOP_DOT_CENTER_Y,
-)
 
 /**
  * The spine, cut into one segment per gap between stops.
@@ -473,19 +437,8 @@ function vehicleTopPx(vr: VehicleOnRoute): number {
   const stops = displayStops.value
   if (centers.length < 2 || centers.length !== stops.length) return spineTop.value
 
-  const along = stops.map(s => s.distanceAlongRoute)
-  const d = Math.min(Math.max(vr.distanceAlongRoute, Math.min(...along)), Math.max(...along))
-  for (let i = 0; i < along.length - 1; i++) {
-    const lo = Math.min(along[i], along[i + 1])
-    const hi = Math.max(along[i], along[i + 1])
-    if (d < lo || d > hi) continue
-    const t = hi === lo ? 0 : (d - lo) / (hi - lo)
-    return centers[i] + (centers[i + 1] - centers[i]) * (along[i] <= along[i + 1] ? t : 1 - t)
-  }
-  return centers[centers.length - 1]
+  return interpolateAlongStops(centers, stops.map(s => s.distanceAlongRoute), vr.distanceAlongRoute)
 }
-
-// ── Lifecycle ────────────────────────────────────────────────
 
 onMounted(() => {
   const context: DepartureContext | undefined = props.originStopName
@@ -761,13 +714,8 @@ onUnmounted(() => {
                 {{ stop.stopName }}
               </button>
 
-              <!-- Every line a rider can reach here. Dimming means one
-                   thing only: this line calls here and has no run on the
-                   stop's board right now. It used to mean `via: 'transfer'`
-                   — a SPATIAL fact about which platform — which read as
-                   "switched off" for lines that were running fine one
-                   passage away. The station header made and dropped the
-                   same mistake; the two now agree. -->
+              <!-- Every line a rider can reach here. Dimmed means the line
+                   calls here and has no run on the stop's board right now. -->
               <div v-if="stop.routes?.length" class="flex items-center gap-1 flex-wrap">
                 <button
                   v-for="b in stopRoutes(stop)"

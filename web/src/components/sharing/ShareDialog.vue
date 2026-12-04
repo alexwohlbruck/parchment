@@ -21,13 +21,15 @@ import PeopleWithAccessList, {
 } from './PeopleWithAccessList.vue'
 import GeneralAccessSection from './GeneralAccessSection.vue'
 import PrivacySection from '@/components/library/privacy/PrivacySection.vue'
-import { useCollectionPrivacy } from '@/composables/library/useCollectionPrivacy'
+import {
+  useCollectionPrivacy,
+} from '@/composables/library/useCollectionPrivacy'
 import { useCollectionsService } from '@/services/library/collections.service'
 import { sealCollectionShare } from '@/lib/identity/collection-share'
 
-import { useFriendsStore } from '@/stores/friends.store'
+import { useFriendsStore } from '@/stores/friends/friends.store'
 import { useFriendKeyPinsStore } from '@/stores/friends/friend-key-pins.store'
-import { useIdentityStore } from '@/stores/identity.store'
+import { useIdentityStore } from '@/stores/identity/identity.store'
 import { useAuthStore } from '@/stores/auth.store'
 import { useServerUrl, api } from '@/lib/api'
 import {
@@ -39,14 +41,16 @@ import {
   revokePublicLink as dropPublicLink,
   buildPublicLinkUrl,
   type OutgoingShare,
-} from '@/services/sharing.service'
+} from '@/services/library/sharing.service'
+import { importPublicKey } from '@/lib/identity/key-derivation'
 import {
-  importPublicKey,
   buildSignableMessageV2,
   generateNonce as generateFederationNonce,
   sign as signEd25519,
-} from '@/lib/identity/federation-crypto'
-import { rotateCollectionKey } from '@/lib/identity/collection-rotation'
+} from '@/lib/identity/signing'
+import {
+  rotateCollectionKey,
+} from '@/services/identity/collection-rotation.service'
 import { isRemoteHandle } from '@/lib/identity/handle'
 import type { Collection, ShareRole } from '@/types/library.types'
 

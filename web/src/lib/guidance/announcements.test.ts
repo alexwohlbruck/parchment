@@ -3,10 +3,10 @@ import { buildNavRoute, pointAt, smoothedBearingAt, stepIndexAt, type NavRoute }
 import { Announcer, destinationSide, leadDistances, type Announcement } from './announcements'
 import { announcementText } from './phrases'
 import type { PuckState } from './guidance-engine'
-import { cityDrive, gridWalk, polyline, translator } from './test-routes'
-import { projectLatLng } from '@/lib/map/movement-interpolation'
+import { cityDrive, gridWalk, polyline, translator } from '@/test/fixtures/guidance/nav-routes'
 import { speechDuration } from './speech-rate'
 import en from '@/lib/i18n/en-US.json'
+import { projectLatLng } from '@/lib/geo/geodesy'
 
 function puckAt(route: NavRoute, s: number, speed: number): PuckState {
   return { position: pointAt(route, s), bearing: smoothedBearingAt(route, s, 5), s, speed, snapped: true, stepIndex: stepIndexAt(route, s), estimated: false }
@@ -112,7 +112,6 @@ describe('announcementText', () => {
   })
 })
 
-
 describe('initial navigation instruction', () => {
   test('gives the route heading immediately without a position update, once per route', () => {
     const input = cityDrive()
@@ -157,7 +156,6 @@ describe('initial navigation instruction', () => {
     expect(new Announcer(buildNavRoute([]), null).start()).toBeNull()
   })
 })
-
 
 describe('speech timing', () => {
   test('combines turns at a slow chosen rate and spends their separate prompts', () => {

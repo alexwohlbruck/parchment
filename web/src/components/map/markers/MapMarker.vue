@@ -3,13 +3,6 @@
  * A marker in the DOM: the plate, what sits on it, and the states a live one
  * takes — all drawn from `lib/map-marker`.
  *
- * Vue markers each used to draw their own circle in a `<style scoped>` block:
- * the tracker a 28px `--foreground` disc under a 2.5px white ring, the friend a
- * 36px avatar under a 3px one, the parked-vehicle one a 32px outline with a
- * stem, each with its own copy of the same pulse keyframes. They are the same
- * mark, and how big it is and what colour it takes belong to `map-marker`
- * rather than to a copy per feature.
- *
  * Wrap this rather than extend it: a marker still owns its own tooltip, its
  * click handling and what it puts on the plate.
  */

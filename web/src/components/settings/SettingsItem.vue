@@ -4,7 +4,7 @@ import Caption from '@/components/ui/typography/Caption.vue'
 import Badge from '@/components/ui/badge/Badge.vue'
 import Kbd from '@/components/ui/kbd/Kbd.vue'
 import SyncScopeToggle from './SyncScopeToggle.vue'
-import type { CommandName } from '@/stores/command.store'
+import type { CommandName } from '@/lib/command/command-name'
 import type { Component } from 'vue'
 
 interface Props {

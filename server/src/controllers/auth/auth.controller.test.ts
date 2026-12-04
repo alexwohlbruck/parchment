@@ -449,6 +449,20 @@ describe('GET /auth/sessions/current', () => {
     expect(res.body.subscription.tier).toBe('basic')
   })
 
+  test('sends only the session fields, whatever the lookup returns', async () => {
+    fetchSessionUser.mockResolvedValueOnce({
+      ...sessionUser(TEST_USER.id),
+      polarCustomerId: 'cus_1',
+      kmVersion: 1,
+    })
+
+    const res = await req(app).get('/auth/sessions/current')
+
+    expect(Object.keys(res.body.user).sort()).toEqual(
+      Object.keys(sessionUser(TEST_USER.id)).sort(),
+    )
+  })
+
   test('echoes the token only to a bearer-authenticated caller', async () => {
     const cookie = await req(app).get('/auth/sessions/current')
     expect(cookie.body.token).toBeUndefined()

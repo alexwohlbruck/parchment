@@ -4,11 +4,10 @@ import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { AppRoute } from '@/router/app-route'
 import { serializeDirectionsQuery } from '@/lib/directions/directions-url'
-import { secondsToStop, walksToStop } from '@/lib/guidance/transit-progress'
+import { secondsToStop, stopKey, walksToStop } from '@/lib/guidance/transit-progress'
 import { rideCertainty } from '@/lib/guidance/ride-estimator'
 import { isAboard } from '@/lib/guidance/guidance-layout'
-import type { VehicleCandidate } from '@/lib/guidance/vehicle-switch'
-import { followingRuns } from '@/lib/guidance/run-choices'
+import { followingRuns, type RunChoice } from '@/lib/guidance/run-choices'
 import { bannerCue } from '@/lib/guidance/instructions/instruction-text'
 import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import { useRoutePreviewStore } from '@/stores/guidance/route-preview.store'
@@ -51,10 +50,17 @@ const runs = useRunChoices(
   picking,
 )
 
-async function chooseRun(candidate: VehicleCandidate, known: string[]) {
+const stopNames = computed(() => {
+  const segment = pickable.value ? guidance.segments[pickable.value.segmentIndex] : null
+  return new Map((segment?.intermediateStops ?? []).map(stop => [stopKey(stop), stop.name]))
+})
+
+async function chooseRun({ candidate, exit }: RunChoice) {
   const ride = pickable.value
   picking.value = false
-  if (ride) await vehicleSwitch.choose(ride.segmentIndex, candidate, known)
+  if (!ride) return
+  const walk = exit && runs.walks.value.get(exit.stop)
+  await vehicleSwitch.choose(ride.segmentIndex, candidate, runs.known.value, exit && walk ? { exit, walk } : undefined)
 }
 
 const LANES_SHOW_METERS = 500
@@ -181,7 +187,7 @@ function previewRoute() {
         v-if="picking && pickable"
         class="nav-card absolute inset-x-0 top-full z-10 mt-2 max-h-[50vh] overflow-y-auto px-5 py-2"
         :choices="runs.choices.value"
-        :known="runs.known.value"
+        :stop-names="stopNames"
         :loading="runs.loading.value"
         :now-ms="guidance.clockMs"
         @choose="chooseRun"

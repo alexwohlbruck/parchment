@@ -2,6 +2,8 @@
 
 ### Added
 
+* Choosing a different train now also lists other lines that let you off a stop early, when the walk from there gets you to your door sooner. Each one shows when you'll get there.
+
 ### Changed
 
 ### Fixed
@@ -13,7 +15,10 @@
 * Trolleybus and monorail lines without a short name are labelled Bus and Train instead of Vehicle.
 * A failed invite no longer leaves behind a half-made account that blocks inviting the same email again.
 * New accounts made by signing up start with a collection to save places to, like invited accounts do.
+* Adding a passkey no longer fails with security keys and browsers that don't say how they connect.
 * Friends' live locations show up even when one of you typed the other's username with different capitals.
+* Taking admin away from the only admin now explains why it can't be done, instead of showing a server error.
+* Changing only a user's roles in admin settings no longer fails with a server error.
 
 ## [0.28.4] - 2026-12-03
 

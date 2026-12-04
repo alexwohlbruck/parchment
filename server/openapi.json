@@ -2534,7 +2534,12 @@
                       "authenticatorData": {
                         "type": "string"
                       },
-                      "transports": {},
+                      "transports": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
                       "publicKeyAlgorithm": {},
                       "publicKey": {
                         "type": "string"
@@ -2585,7 +2590,12 @@
                       "authenticatorData": {
                         "type": "string"
                       },
-                      "transports": {},
+                      "transports": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
                       "publicKeyAlgorithm": {},
                       "publicKey": {
                         "type": "string"
@@ -2636,7 +2646,12 @@
                       "authenticatorData": {
                         "type": "string"
                       },
-                      "transports": {},
+                      "transports": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
                       "publicKeyAlgorithm": {},
                       "publicKey": {
                         "type": "string"
@@ -8770,7 +8785,7 @@
         "tags": [
           "Federation"
         ],
-        "description": "Receive a v2 federation message from another server. The request must carry a valid server signature, the `from` handle must live on the sending server, and the transport nonce must equal the message nonce so each user-signed message is accepted once.",
+        "description": "Receive a v2 federation message from another server. The request must carry a valid server signature, the `from` handle must live on the sending server, and the transport nonce must equal the message nonce so each user-signed message is accepted once. A body that is not valid RFC 8785 canonical JSON (integer-like keys, non-finite numbers, lone surrogates) is rejected with 400.",
         "requestBody": {
           "required": true,
           "content": {
@@ -28346,6 +28361,8 @@
         "tags": [
           "Users"
         ],
+        "summary": "Update a user",
+        "description": "Replaces the user's roles when `roles` is sent. Returns 400 without changing anything if it would leave no admin.",
         "requestBody": {
           "required": true,
           "content": {
@@ -28439,6 +28456,8 @@
         "tags": [
           "Users"
         ],
+        "summary": "Delete a user",
+        "description": "Ends their sessions too. Returns 400 for yourself or the last admin.",
         "responses": {
           "200": {}
         }

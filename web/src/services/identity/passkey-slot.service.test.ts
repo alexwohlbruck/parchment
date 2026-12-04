@@ -84,7 +84,6 @@ import {
   enrollExistingPasskeyAsSlot,
   unlockSeedWithPasskey,
   fetchWrappedKeySlots,
-  hasAnyWrappedKeySlot,
 } from '@/services/identity/passkey-slot.service'
 
 // ---------------------------------------------------------------------------
@@ -611,12 +610,25 @@ describe('unlockSeedWithPasskey', () => {
 // slot listing helpers
 // ---------------------------------------------------------------------------
 
-describe('fetchWrappedKeySlots + hasAnyWrappedKeySlot', () => {
-  test('returns [] when the server errors (no slots)', async () => {
-    // No handler → api throws → service catches → returns []
-    const slots = await fetchWrappedKeySlots()
-    expect(slots).toEqual([])
-    expect(await hasAnyWrappedKeySlot()).toBe(false)
+describe('fetchWrappedKeySlots', () => {
+  test('returns [] when the server has none', async () => {
+    getHandlers.set('/users/me/wrapped-keys', () => {
+      throw Object.assign(new Error('Not found'), { response: { status: 404 } })
+    })
+    expect(await fetchWrappedKeySlots()).toEqual([])
+
+    getHandlers.set('/users/me/wrapped-keys', () => ({ data: { slots: [] } }))
+    expect(await fetchWrappedKeySlots()).toEqual([])
+  })
+
+  test('throws when the server errors or cannot be reached', async () => {
+    // No handler → the api mock answers 500.
+    await expect(fetchWrappedKeySlots()).rejects.toThrow()
+
+    getHandlers.set('/users/me/wrapped-keys', () => {
+      throw new Error('Network Error')
+    })
+    await expect(fetchWrappedKeySlots()).rejects.toThrow('Network Error')
   })
 
   test('returns the slots array when present', async () => {
@@ -636,6 +648,5 @@ describe('fetchWrappedKeySlots + hasAnyWrappedKeySlot', () => {
     const slots = await fetchWrappedKeySlots()
     expect(slots).toHaveLength(1)
     expect(slots[0].credentialId).toBe('c')
-    expect(await hasAnyWrappedKeySlot()).toBe(true)
   })
 })

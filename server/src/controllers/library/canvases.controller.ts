@@ -5,7 +5,7 @@ import * as canvasesService from '../../services/library/canvases.service'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { archiveEndpoints } from './archive-endpoints'
 import { notFound } from './not-found'
-import { canvasBodySchema, canvasSchema, canvasSummarySchema, jsonResponse } from './library.schemas'
+import { canvasBodySchema, canvasSchema, canvasSummarySchema, jsonResponse, publicLinkSchema } from './library.schemas'
 import { apiError } from '../../lib/api/api-error'
 import { NO_CONTENT } from '../../types/api-response.types'
 
@@ -183,6 +183,7 @@ const canvasesRouter = new Elysia({ prefix: '/canvases' })
       detail: {
         tags: ['Library'],
         summary: 'Create a public link for a canvas',
+        responses: { 200: jsonResponse(publicLinkSchema, 'The public link, or the existing one if already minted') },
       },
     },
   )

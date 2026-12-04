@@ -4,25 +4,30 @@
  * service's type at compile time, so the two cannot drift.
  */
 
-import { t, type TSchema } from 'elysia'
+import { t } from 'elysia'
 import type { TUnsafe } from '@sinclair/typebox'
-import type { Serialized } from '../../types/wire.types'
-import type { Bookmark, BookmarkWithCollections } from '../../types/library.types'
+import { inSync, literals, nullable, timestamp, type InSync } from '../api-docs.schemas'
+import type {
+  Bookmark,
+  BookmarkWithCollections,
+  Collection,
+  CollectionForUser,
+  CollectionWithAccess,
+  PublicLink,
+  SharedCollection,
+} from '../../types/library.types'
+import type { EncryptedPoint } from '../../schema/library.schema'
+import type { SavedTrip } from '../../schema/saved-trips.schema'
 import type { Route } from '../../schema/routes.schema'
 import type { Canvas } from '../../schema/canvases.schema'
 import type { CanvasBody } from '../../types/canvas.types'
 import type { CanvasSummary } from '../../services/library/canvases.service'
-import type { Layer, LayerGroup } from '../../schema/layers.schema'
+import type { setCollectionArchived } from '../../services/library/collections.service'
+import type { ImportNoteOutcome } from '../../services/library/import.service'
+import type { DefaultLayerUserState, Layer, LayerGroup } from '../../schema/layers.schema'
+import type { DefaultLayerGroupTemplate, DefaultLayerTemplate } from '../../types/layers.types'
 import { LAYER_TYPES, MAP_ENGINES } from '../../types/layers.types'
 
-type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false
-type InSync<Schema extends TSchema, Wire> = Same<Schema['static'], Serialized<Wire>>
-const inSync = <_ extends true>() => undefined
-
-const nullable = <S extends TSchema>(schema: S) => t.Union([schema, t.Null()])
-const literals = <const V extends readonly string[]>(values: V) =>
-  t.Unsafe<V[number]>(t.Union(values.map((value) => t.Literal(value))))
-const timestamp = () => t.String({ format: 'date-time' })
 const lngLat = () => t.Tuple([t.Number(), t.Number()], { description: '`[lng, lat]`' })
 
 const scheme = literals(['server-key', 'user-e2ee'])
@@ -187,5 +192,149 @@ export const layerGroupSchema = t.Object({
   updatedAt: timestamp(),
 })
 inSync<InSync<typeof layerGroupSchema, LayerGroup>>()
+
+const collectionFields = {
+  id: t.String(),
+  userId: t.String(),
+  isPublic: t.Boolean(),
+  isSensitive: t.Boolean({ description: 'Deprecated: read `scheme`.', deprecated: true }),
+  scheme,
+  resharingPolicy,
+  publicToken: nullable(t.String()),
+  publicRole: nullable(shareRole),
+  name: nullable(t.String()),
+  description: nullable(t.String()),
+  icon: nullable(t.String()),
+  iconPack: nullable(iconPack),
+  iconColor: nullable(t.String()),
+  metadataEncrypted: nullable(t.String({ description: 'Name, description and icon, encrypted on the client.' })),
+  metadataKeyVersion: t.Number(),
+  createdAt: timestamp(),
+  updatedAt: timestamp(),
+}
+
+const collectionForUserFields = {
+  ...collectionFields,
+  archivedAt: nullable(timestamp()),
+}
+
+const shareEnvelopeFields = {
+  shareEnvelope: t.Object(
+    { encryptedData: t.String(), nonce: t.String() },
+    { description: "The collection's metadata, sealed to the caller by the sender." },
+  ),
+  senderHandle: t.String(),
+}
+
+export const collectionSchema = t.Object(collectionFields)
+inSync<InSync<typeof collectionSchema, Collection>>()
+
+export const collectionForUserSchema = t.Object(collectionForUserFields)
+inSync<InSync<typeof collectionForUserSchema, CollectionForUser>>()
+
+export const sharedCollectionSchema = t.Object({
+  ...collectionForUserFields,
+  role: shareRole,
+  ...shareEnvelopeFields,
+})
+inSync<InSync<typeof sharedCollectionSchema, SharedCollection>>()
+
+export const collectionWithBookmarksSchema = t.Object({
+  ...collectionForUserFields,
+  role: literals(['owner', 'viewer', 'editor']),
+  shareEnvelope: t.Optional(shareEnvelopeFields.shareEnvelope),
+  senderHandle: t.Optional(shareEnvelopeFields.senderHandle),
+  bookmarks: t.Array(bookmarkSchema, { description: 'Empty for a `user-e2ee` collection: read its encrypted points.' }),
+})
+inSync<InSync<typeof collectionWithBookmarksSchema, CollectionWithAccess & { bookmarks: Bookmark[] }>>()
+
+export const collectionArchiveSchema = t.Object({
+  id: t.String(),
+  archivedAt: nullable(timestamp()),
+})
+inSync<InSync<typeof collectionArchiveSchema, NonNullable<Awaited<ReturnType<typeof setCollectionArchived>>>>>()
+
+export const publicLinkSchema = t.Object({
+  publicToken: t.String(),
+  publicRole: literals(['viewer']),
+})
+inSync<InSync<typeof publicLinkSchema, PublicLink>>()
+
+export const encryptedPointSchema = t.Object({
+  id: t.String(),
+  collectionId: t.String(),
+  userId: t.String({ description: "The collection owner's id." }),
+  encryptedData: t.String({ description: 'The point, encrypted on the client.' }),
+  nonce: t.String(),
+  createdAt: timestamp(),
+  updatedAt: timestamp(),
+})
+inSync<InSync<typeof encryptedPointSchema, EncryptedPoint>>()
+
+export const savedTripSchema = t.Object({
+  id: t.String(),
+  userId: t.String(),
+  metadataEncrypted: nullable(t.String({ description: 'Name and other display fields, encrypted on the client.' })),
+  metadataKeyVersion: t.Number(),
+  bodyEncrypted: nullable(t.String({ description: 'The trip and its planning inputs, encrypted on the client.' })),
+  archivedAt: nullable(timestamp()),
+  createdAt: timestamp(),
+  updatedAt: timestamp(),
+})
+inSync<InSync<typeof savedTripSchema, SavedTrip>>()
+
+export const importNotesSchema = t.Object({
+  outcomes: t.Array(literals(['noted', 'mapped', 'already-noted', 'no-account', 'failed']), {
+    description: 'One per place, in request order.',
+  }),
+})
+inSync<InSync<typeof importNotesSchema, { outcomes: ImportNoteOutcome[] }>>()
+
+export const defaultLayerUserStateSchema = t.Object({
+  userId: t.String(),
+  templateId: t.String(),
+  type: literals(['layer', 'group']),
+  hidden: nullable(t.Boolean()),
+  visible: nullable(t.Boolean()),
+  order: nullable(t.Number()),
+  enabled: nullable(t.Boolean()),
+  showInLayerSelector: nullable(t.Boolean()),
+  groupId: nullable(t.String()),
+  parentGroupId: nullable(t.String()),
+  archivedAt: nullable(timestamp()),
+  createdAt: timestamp(),
+  updatedAt: timestamp(),
+}, { description: "The caller's overrides on one default template; null keeps the template's value." })
+inSync<InSync<typeof defaultLayerUserStateSchema, DefaultLayerUserState>>()
+
+const templateFields = {
+  templateId: t.String(),
+  name: t.String(),
+  description: t.Optional(t.String()),
+  installedByDefault: t.Optional(t.Boolean({ description: 'Whether a fresh library includes it. Absent means true.' })),
+  showInLayerSelector: t.Boolean(),
+  visible: t.Boolean(),
+  fadeBasemap: t.Optional(t.Boolean()),
+  icon: t.Optional(nullable(t.String())),
+  order: t.Number(),
+  integrationId: t.Optional(nullable(t.String())),
+}
+
+export const defaultLayerTemplateSchema = t.Object({
+  ...templateFields,
+  type: literals(LAYER_TYPES),
+  engine: t.Optional(t.Array(literals(MAP_ENGINES))),
+  groupId: nullable(t.String()),
+  configuration: t.Unknown({ description: 'A map style layer with its source inlined, proxy urls resolved.' }),
+  isSubLayer: t.Boolean(),
+})
+inSync<InSync<typeof defaultLayerTemplateSchema, DefaultLayerTemplate>>()
+
+export const defaultLayerGroupTemplateSchema = t.Object({
+  ...templateFields,
+  basemapGroup: t.Optional(t.String({ description: 'A group of basemap layers this group switches on with itself.' })),
+  parentGroupId: t.Optional(nullable(t.String())),
+})
+inSync<InSync<typeof defaultLayerGroupTemplateSchema, DefaultLayerGroupTemplate>>()
 
 export { jsonResponse } from '../../types/api-response.types'

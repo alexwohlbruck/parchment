@@ -47,6 +47,16 @@ import {
 } from '../../middleware/rate-limit.middleware'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { NO_CONTENT, jsonObject } from '../../types/api-response.types'
+import {
+  currentAccountSchema,
+  jsonResponse,
+  passkeySchema,
+  registeredPasskeySchema,
+  sessionAccessSchema,
+  signInSchema,
+  webauthnCreationOptionsSchema,
+  webauthnPrfRequestOptionsSchema,
+} from './auth.schemas'
 
 // Rate limits on the PRF-options endpoints. These hand out WebAuthn
 // challenges that an attacker with a valid session cookie could
@@ -103,6 +113,7 @@ app.post(
       tags: ['Auth'],
       description:
         'Verify an email address by requesting a one-time password. The code is valid for 15 minutes and is single-use. Limited to 5 codes per address every 15 minutes and 30 sign-in requests per IP address a minute; past that it returns 429 with `Retry-After`.',
+      responses: { 201: { description: 'The code was emailed; no body' } },
     },
     body: t.Object({
       email: t.String({
@@ -135,6 +146,7 @@ app.group('/passkeys', (app) => {
         detail: {
           tags: ['Auth'],
           summary: 'Get passkey registration options',
+          responses: { 200: jsonResponse(webauthnCreationOptionsSchema, 'Registration options; the challenge is also set as a cookie') },
         },
       },
     )
@@ -166,6 +178,7 @@ app.group('/passkeys', (app) => {
         detail: {
           tags: ['Auth'],
           description: 'Verify webauthn passkey registration.',
+          responses: { 200: jsonResponse(registeredPasskeySchema, 'The new passkey') },
         },
         body: t.Object({
           name: t.Optional(t.String()),
@@ -206,6 +219,7 @@ app.group('/passkeys', (app) => {
         detail: {
           tags: ['Auth'],
           summary: 'Get passkey authentication options',
+          responses: { 200: jsonResponse(webauthnPrfRequestOptionsSchema, 'Authentication options; the challenge is also set as a cookie') },
         },
       },
     )
@@ -274,6 +288,7 @@ app.group('/passkeys', (app) => {
         detail: {
           tags: ['Auth'],
           summary: 'Verify passkey authentication',
+          responses: { 201: jsonResponse(signInSchema, 'Signed in') },
         },
       },
     )
@@ -288,6 +303,7 @@ app.group('/passkeys', (app) => {
       detail: {
         tags: ['Auth'],
         summary: 'List all passkeys for current user',
+        responses: { 200: jsonResponse(t.Array(passkeySchema), "The caller's passkeys") },
       },
     },
   )
@@ -308,6 +324,7 @@ app.group('/passkeys', (app) => {
             "eval'd against the current user's salt, restricted to " +
             "credentials that have a wrapped-master-key slot. Used to " +
             'unwrap K_m on a new device after sign-in.',
+          responses: { 200: jsonResponse(webauthnPrfRequestOptionsSchema, 'Authentication options') },
         },
       },
     )
@@ -336,6 +353,7 @@ app.group('/passkeys', (app) => {
             'an already-registered passkey. Scoped to one credential; if ' +
             "the authenticator emits a PRF output, the client POSTs a new " +
             'wrapped-K_m slot for it.',
+          responses: { 200: jsonResponse(webauthnPrfRequestOptionsSchema, 'Authentication options for that passkey') },
         },
       },
     )
@@ -394,6 +412,7 @@ app.group('/sessions', (app) => {
         tags: ['Auth'],
         description:
           'Sign in a user. Exchanges a passkey or one-time password for an authentication token. Limited to 10 attempts per address every 15 minutes and 30 sign-in requests per IP address a minute; past that it returns 429 with `Retry-After`.',
+        responses: { 200: jsonResponse(signInSchema, 'Signed in') },
       },
       body: t.Union([
         t.Object({
@@ -492,6 +511,7 @@ app.group('/sessions', (app) => {
         detail: {
           tags: ['Auth'],
           summary: 'Get current session permissions',
+          responses: { 200: jsonResponse(sessionAccessSchema, "The caller's permissions, roles and subscription") },
         },
       },
     )
@@ -562,6 +582,7 @@ app.group('/sessions', (app) => {
         tags: ['Auth', 'Users'],
         description:
           'The current user. `token` is echoed only to bearer-authenticated clients.',
+        responses: { 200: jsonResponse(currentAccountSchema, 'Signed in'), 204: { description: 'Not signed in; no body' } },
       },
     },
   )

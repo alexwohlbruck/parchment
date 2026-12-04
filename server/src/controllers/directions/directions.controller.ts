@@ -23,6 +23,14 @@ import { logError } from '../../lib/logger'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { apiError } from '../../lib/api/api-error'
 import { jsonObject } from '../../types/api-response.types'
+import {
+  alternativesResponseSchema,
+  jsonResponse,
+  rerouteResponseSchema,
+  snapshotCreatedSchema,
+  snapshotSchema,
+  tripPlanResponseSchema,
+} from './directions.schemas'
 
 // Validation schemas for multimodal trip planning
 
@@ -224,6 +232,7 @@ app.post(
         + 'when it arrives through the connections on the stop boards, and the tightest '
         + 'transfer. Runs stop where the boards end; `validUntil` is the last leave time covered.',
       tags: ['Trip Planning'],
+      responses: { 200: jsonResponse(tripPlanResponseSchema, 'Trip options, best first') },
     },
   },
 )
@@ -292,6 +301,7 @@ app.post(
         + 'does not open with a U-turn. Send a position projected a few seconds ahead of the '
         + 'last fix. Returns one segment in the same shape as a `/directions` trip segment.',
       tags: ['Trip Planning'],
+      responses: { 200: jsonResponse(rerouteResponseSchema, 'The new route for the rest of the segment') },
     },
   },
 )
@@ -319,6 +329,7 @@ app.post(
         + '`duration`, `distance`, `turns`, `protectedShare` and `majorRoadShare` (fractions of '
         + 'distance), `crossings`, and `via`, the street carrying most of the route.',
       tags: ['Trip Planning'],
+      responses: { 200: jsonResponse(alternativesResponseSchema, 'Up to three routes') },
     },
   },
 )
@@ -369,6 +380,7 @@ for (const [path, deprecated] of SNAPSHOT_PATHS) app.post(
         'across devices. Snapshots expire after 30 days, are capped at 512 KB, ' +
         'and each client can save 30 an hour.',
       tags: ['Trip Planning'],
+      responses: { 200: jsonResponse(snapshotCreatedSchema, 'The token the snapshot is saved under') },
       deprecated,
     },
   },
@@ -407,6 +419,7 @@ for (const [path, deprecated] of SNAPSHOT_PATHS) app.get(
         'Returns the trip and planning inputs saved under this token, or ' +
         '404 when unknown or expired.',
       tags: ['Trip Planning'],
+      responses: { 200: jsonResponse(snapshotSchema, 'The saved trip') },
       deprecated,
     },
   },

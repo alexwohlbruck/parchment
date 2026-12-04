@@ -11,6 +11,7 @@ import {
   resolveCandidates,
 } from '../../services/library/import.service'
 import { apiError } from '../../lib/api/api-error'
+import { importNotesSchema, jsonResponse } from './library.schemas'
 
 const MAX_BATCH = 25
 const MAX_NOTES = 20
@@ -84,6 +85,12 @@ const app = new Elysia({ prefix: '/import' })
         tags: ['Library'],
         summary: 'Read a shared Apple Maps guide',
         description: `Reads a shared Apple Maps guide from its public web page and matches its first ${MAX_GUIDE_PLACES} places to OpenStreetMap places. Nothing is saved.`,
+        responses: {
+          200: jsonResponse(
+            t.Object({ name: t.Nullable(t.String()), places: t.Array(resolvedCandidate) }),
+            "The guide's name and its places, matched",
+          ),
+        },
       },
     },
   )
@@ -103,6 +110,7 @@ const app = new Elysia({ prefix: '/import' })
         tags: ['Library'],
         summary: 'Ask mappers to add imported places',
         description: `Leaves an OpenStreetMap note, as the user's linked OSM account, for each of up to ${MAX_NOTES} places. A place already on the map, or with an open note naming it, is skipped. Outcomes are in request order: noted, mapped, already-noted, no-account or failed.`,
+        responses: { 200: jsonResponse(importNotesSchema, 'What happened to each place') },
       },
     },
   )

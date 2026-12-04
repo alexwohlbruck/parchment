@@ -5,7 +5,7 @@ import * as routesService from '../../services/library/routes.service'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { archiveEndpoints } from './archive-endpoints'
 import { notFound } from './not-found'
-import { jsonResponse, routeBodySchema, routeSchema } from './library.schemas'
+import { jsonResponse, publicLinkSchema, routeBodySchema, routeSchema } from './library.schemas'
 import { apiError } from '../../lib/api/api-error'
 import { NO_CONTENT } from '../../types/api-response.types'
 
@@ -153,7 +153,8 @@ const routesRouter = new Elysia({ prefix: '/routes' })
     },
     {
       params: t.Object({ id: t.String() }),
-      detail: { tags: ['Library'], summary: 'Mint a public link for a route' },
+      detail: { tags: ['Library'], summary: 'Mint a public link for a route',
+        responses: { 200: jsonResponse(publicLinkSchema, 'The public link, or the existing one if already minted') } },
     },
   )
 

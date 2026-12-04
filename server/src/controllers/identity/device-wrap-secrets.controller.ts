@@ -6,6 +6,7 @@ import {
   rotateAllForUser,
 } from '../../services/identity/device-wrap-secrets.service'
 import { NO_CONTENT } from '../../types/api-response.types'
+import { jsonResponse, wrapSecretSchema } from './identity.schemas'
 
 const wrapSecretReadLimit = makeUserRateLimit({
   name: 'device-wrap-secret-read',
@@ -43,6 +44,7 @@ app
         summary:
           'Get (or lazily create) the per-device wrap secret used by the ' +
           'client to derive the localStorage-seed wrap key. Idempotent.',
+        responses: { 200: jsonResponse(wrapSecretSchema, "This device's wrap secret") },
       },
     },
   )

@@ -15,6 +15,17 @@ import { categoryPalette } from '../../lib/category/category-palette'
 import { getPresetById, getPresetFields } from '../../lib/osm/osm-presets'
 import { logError } from '../../lib/logger'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
+import {
+  alongRouteResponseSchema,
+  brandSearchResponseSchema,
+  categoriesResponseSchema,
+  categoryPaletteResponseSchema,
+  categorySchema,
+  categorySearchResponseSchema,
+  jsonResponse,
+  placeTypeLabelsResponseSchema,
+  searchResponseSchema,
+} from './search.schemas'
 
 const searchRouter = new Elysia({ prefix: '/search' })
   .use(i18nPlugin)
@@ -67,6 +78,7 @@ const searchRouter = new Elysia({ prefix: '/search' })
           'Place matches are ranked by text relevance decayed with distance from lat/lng, so nearby matches lead and a distant match surfaces only when nothing closer matches. Exact-name cities and towns are listed first.\n\n' +
           'A full search (`autocomplete=false`) carries `match` when the query clearly means one result: a typed coordinate, the category it names (a category scoring 0.8 or more), a brand named exactly what was typed, the nearest address with the typed house number and street, or a top-ranked place or transit line whose name holds every typed word and that no other place nearby shares. Clients open it directly instead of listing results.\n\n' +
           'Every response also carries `intent`: `lookup` for a name or address, `browse` for a category with filters category search can apply exactly (`category`, `attributes`, `tags`, `openNow`, `openUntil` and `openAt`, e.g. "cafes with outdoor seating open now", "cafes open until 10pm" or "bakeries open at 6am"), or `ask` for a query that needs judgement, such as "quiet cafe for a date" or a question.',
+        responses: { 200: jsonResponse(searchResponseSchema, 'Results, with lightweight ones when `autocomplete` is set') },
       },
     },
   )
@@ -208,6 +220,7 @@ const searchRouter = new Elysia({ prefix: '/search' })
           + 'and `detourSeconds`: the extra time stopping there adds over staying on the route, or null '
           + 'when the detour could not be routed. Send the remaining route from the current position, '
           + 'simplified to at most 500 points.',
+        responses: { 200: jsonResponse(alongRouteResponseSchema, 'Places ahead, ordered by distance along the route') },
       },
     },
   )
@@ -282,6 +295,7 @@ const searchRouter = new Elysia({ prefix: '/search' })
           + 'those match any kind of place whose OSM tags fit one of the preset\'s `tagSets`, and leave out '
           + 'roads, transit platforms and unnamed features. Group ids (`group/seating`, `group/restrooms`, …) '
           + 'browse several kinds of place at once, merged nearest-first.',
+        responses: { 200: jsonResponse(categorySearchResponseSchema, 'A page of places, nearest first') },
       },
     },
   )
@@ -336,6 +350,7 @@ const searchRouter = new Elysia({ prefix: '/search' })
       detail: {
         tags: ['Search'],
         summary: 'Search all locations of a brand',
+        responses: { 200: jsonResponse(brandSearchResponseSchema, 'The brand and its locations') },
       },
     },
   )
@@ -349,6 +364,7 @@ const searchRouter = new Elysia({ prefix: '/search' })
       detail: {
         tags: ['Search'],
         summary: 'Get PlaceCategory definitions (labels + colors)',
+        responses: { 200: jsonResponse(categoryPaletteResponseSchema, 'Every place category') },
       },
     },
   )
@@ -362,6 +378,7 @@ const searchRouter = new Elysia({ prefix: '/search' })
         summary: 'Get place type names by map icon',
         description:
           'Maps each place icon name to the place type it stands for, in the request language. Lets clients name a saved place\'s type from its stored icon alone.',
+        responses: { 200: jsonResponse(placeTypeLabelsResponseSchema, 'Place type names by icon') },
       },
     },
   )
@@ -400,6 +417,7 @@ const searchRouter = new Elysia({ prefix: '/search' })
         description:
           'Schema presets, plus place attributes (`wheelchair/yes`) and groups (`group/seating`) that '
           + 'gather several kinds of place under one need. Browse any of them with `/search/category`.',
+        responses: { 200: jsonResponse(categoriesResponseSchema, 'Categories, up to `maxResults`') },
       },
     },
   )
@@ -432,6 +450,7 @@ const searchRouter = new Elysia({ prefix: '/search' })
       detail: {
         tags: ['Search'],
         summary: 'Get a specific category by ID',
+        responses: { 200: jsonResponse(categorySchema, 'The category') },
       },
     },
   )

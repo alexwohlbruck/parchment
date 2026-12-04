@@ -13,6 +13,7 @@ import { publish } from '../../services/realtime/event-bus.service'
 import { INTEGRATION_CONFIG_BLOB_PREFIX } from '../../services/integrations/integrations.service'
 import { BLOB, KEY_VERSION, NONCE } from '../../types/payload-limits.types'
 import { NO_CONTENT } from '../../types/api-response.types'
+import { jsonResponse, personalBlobSchema, personalBlobTypesSchema } from './identity.schemas'
 
 // A blob write under integration-config:* IS an integration edit (user-e2ee
 // configs live here, not in the integrations table) — notify the user's
@@ -48,6 +49,7 @@ app.use(permissions(PermissionId.LIBRARY_READ)).get(
       description:
         'List every personal-blob type the caller has stored, plus its ' +
         'current kmVersion. Used by the client-side rotation orchestrator.',
+      responses: { 200: jsonResponse(personalBlobTypesSchema, 'Every blob type the caller has stored') },
     },
   },
 )
@@ -72,6 +74,10 @@ app.use(permissions(PermissionId.LIBRARY_READ)).get(
       description:
         'Get a client-encrypted personal blob by type. Returns 204 (No ' +
         'Content) when the caller has no blob of that type yet.',
+      responses: {
+        200: jsonResponse(personalBlobSchema, 'The blob'),
+        204: { description: 'No blob of this type is stored yet; no body' },
+      },
     },
   },
 )

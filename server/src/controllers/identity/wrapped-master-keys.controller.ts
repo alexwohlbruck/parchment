@@ -7,6 +7,7 @@ import {
   upsertWrappedKeySlot,
 } from '../../services/identity/wrapped-master-keys.service'
 import { NO_CONTENT } from '../../types/api-response.types'
+import { jsonResponse, successSchema, wrappedKeySlotsSchema } from './identity.schemas'
 
 // The rows are opaque to the server: clients verify `slotSignature` with the
 // user's Ed25519 public key before trusting `wrappedKm`.
@@ -23,6 +24,7 @@ app.use(requireAuth).get(
     detail: {
       tags: ['WrappedKeys'],
       description: 'List passkey-PRF slots for the current user',
+      responses: { 200: jsonResponse(wrappedKeySlotsSchema, "The caller's slots") },
     },
   },
 )
@@ -44,6 +46,7 @@ app.use(requireAuth).post(
     detail: {
       tags: ['WrappedKeys'],
       description: 'Upsert a passkey-PRF slot for the current user',
+      responses: { 201: jsonResponse(successSchema, 'The slot was stored') },
     },
   },
 )

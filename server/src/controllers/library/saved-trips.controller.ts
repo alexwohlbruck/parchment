@@ -6,6 +6,7 @@ import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { archiveEndpoints } from './archive-endpoints'
 import { notFound } from './not-found'
 import { NO_CONTENT } from '../../types/api-response.types'
+import { jsonResponse, savedTripSchema } from './library.schemas'
 
 // A trip body is a planned-trip snapshot (capped at 512 KB) once sealed.
 const MAX_ENVELOPE_LENGTH = 1_000_000
@@ -21,6 +22,7 @@ const tripsRouter = new Elysia({ prefix: '/trips' })
         'Takes the trip out of the main list without deleting it. Archived ones still come back from the list endpoint, with `archivedAt` set.',
       notFound: 'errors.library.tripNotFound',
       setArchived: savedTripsService.setSavedTripArchived,
+      response: savedTripSchema,
     }),
   )
 
@@ -30,6 +32,7 @@ const tripsRouter = new Elysia({ prefix: '/trips' })
       summary: 'Get saved trips',
       description:
         "The user's saved trips, newest first. Name and trip are end-to-end encrypted; the client decrypts them.",
+      responses: { 200: jsonResponse(t.Array(savedTripSchema), 'Every trip the caller saved') },
     },
   })
 
@@ -39,6 +42,7 @@ const tripsRouter = new Elysia({ prefix: '/trips' })
       summary: 'Create a saved trip',
       description:
         'Mints an empty row. The client derives the per-trip keys from its id, then fills it with PUT /:id.',
+      responses: { 200: jsonResponse(savedTripSchema, 'The new, empty trip') },
     },
   })
 
@@ -53,7 +57,8 @@ const tripsRouter = new Elysia({ prefix: '/trips' })
     },
     {
       params: t.Object({ id: t.String() }),
-      detail: { tags: ['Library'], summary: 'Get a saved trip by ID' },
+      detail: { tags: ['Library'], summary: 'Get a saved trip by ID',
+        responses: { 200: jsonResponse(savedTripSchema, 'The trip') } },
     },
   )
 
@@ -77,6 +82,7 @@ const tripsRouter = new Elysia({ prefix: '/trips' })
         tags: ['Library'],
         summary: 'Update a saved trip',
         description: 'Replaces the encrypted metadata and/or body. Owner-only.',
+        responses: { 200: jsonResponse(savedTripSchema, 'The updated trip') },
       },
     },
   )

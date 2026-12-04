@@ -7,7 +7,7 @@ import { findPrivateCollectionIds } from '../../services/library/collections.ser
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import type { TranslateFn } from '../../lib/i18n/i18n.types'
 import { notFound } from './not-found'
-import { bookmarkSchema, bookmarkWithCollectionsSchema, jsonResponse } from './library.schemas'
+import { bookmarkSchema, bookmarkWithCollectionsSchema, collectionSchema, jsonResponse } from './library.schemas'
 import { apiError } from '../../lib/api/api-error'
 import type { ErrorResponse } from '../../types/api-response.types'
 import { NO_CONTENT } from '../../types/api-response.types'
@@ -287,6 +287,7 @@ const bookmarksRouter = new Elysia({ prefix: '/bookmarks' })
       detail: {
         tags: ['Library'],
         summary: 'Get collections for a bookmark',
+        responses: { 200: jsonResponse(t.Array(collectionSchema), 'The collections holding the bookmark that the caller can see') },
       },
     },
   )

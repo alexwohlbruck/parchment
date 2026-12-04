@@ -21,6 +21,16 @@ import {
 import { notFound } from './not-found'
 import { apiError } from '../../lib/api/api-error'
 import { NO_CONTENT } from '../../types/api-response.types'
+import {
+  collectionArchiveSchema,
+  collectionForUserSchema,
+  collectionSchema,
+  collectionWithBookmarksSchema,
+  encryptedPointSchema,
+  jsonResponse,
+  publicLinkSchema,
+  sharedCollectionSchema,
+} from './library.schemas'
 
 const collectionMetadata = {
   name: t.Optional(t.String()),
@@ -44,6 +54,7 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
       detail: {
         tags: ['Library'],
         summary: 'Get all collections',
+        responses: { 200: jsonResponse(t.Array(collectionForUserSchema), 'Every collection the caller owns') },
       },
     },
   )
@@ -77,6 +88,7 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
       detail: {
         tags: ['Library'],
         summary: 'Create a new collection',
+        responses: { 200: jsonResponse(collectionSchema, 'The new collection') },
         description:
           'Creates a collection, `server-key` unless `scheme` says otherwise. A server-key collection takes cleartext metadata. A user-e2ee collection takes none: the client seals it with `PUT /:id` once the id exists, and cleartext fields are rejected with 400.',
       },
@@ -96,6 +108,7 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
       detail: {
         tags: ['Library'],
         summary: 'List collections shared to the caller',
+        responses: { 200: jsonResponse(t.Array(sharedCollectionSchema), 'Collections others have shared with the caller') },
       },
     },
   )
@@ -135,6 +148,7 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
       detail: {
         tags: ['Library'],
         summary: 'Get a collection by ID',
+        responses: { 200: jsonResponse(collectionWithBookmarksSchema, "The collection, the caller's role on it and its bookmarks") },
       },
     },
   )
@@ -196,6 +210,7 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
       detail: {
         tags: ['Library'],
         summary: 'Update a collection',
+        responses: { 200: jsonResponse(collectionSchema, 'The updated collection') },
         description:
           'Server-key collections take cleartext metadata, which also clears any legacy envelope. User-e2ee collections take only `metadataEncrypted`; cleartext fields are rejected with 400.',
       },
@@ -237,6 +252,7 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
         'Files the collection away for the caller only: owners and share recipients each keep their own archive. Archived collections still come back from the list endpoints, with `archivedAt` set.',
       notFound: 'errors.library.collectionNotFound',
       setArchived: collectionsService.setCollectionArchived,
+      response: collectionArchiveSchema,
     }),
   )
 
@@ -331,6 +347,7 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
       detail: {
         tags: ['Library'],
         summary: 'Change a collection\'s encryption scheme',
+        responses: { 200: jsonResponse(collectionSchema, 'The collection under its new scheme') },
         description:
           'Metadata moves with the scheme: upgrading to user-e2ee requires `newMetadataEncrypted` and clears the cleartext fields; downgrading to server-key requires `metadata` and clears the envelope.',
       },
@@ -402,6 +419,7 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
           'Rotate the collection key: re-encrypt content, rewrap remaining shares, drop revoked',
         description:
           'The bundle must carry every stored point by id and an envelope for every recipient not being revoked; otherwise nothing changes and the response is 409.',
+        responses: { 200: jsonResponse(collectionSchema, 'The collection under its new key') },
       },
     },
   )
@@ -431,6 +449,7 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
       detail: {
         tags: ['Library'],
         summary: 'Mint a public-link token for this collection',
+        responses: { 200: jsonResponse(publicLinkSchema, 'The public link, or the existing one if already minted') },
       },
     },
   )
@@ -481,6 +500,7 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
       detail: {
         tags: ['Library'],
         summary: 'Get encrypted points in a collection',
+        responses: { 200: jsonResponse(t.Object({ points: t.Array(encryptedPointSchema) }), "The collection's encrypted points") },
       },
     },
   )
@@ -532,6 +552,7 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
         summary: 'Create an encrypted point',
         description:
           'Pass `id` when the envelope was sealed with it: the point AAD binds the point id, so the client mints it before encrypting.',
+        responses: { 200: jsonResponse(encryptedPointSchema, 'The new point') },
       },
     },
   )
@@ -580,6 +601,7 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
       detail: {
         tags: ['Library'],
         summary: 'Update an encrypted point',
+        responses: { 200: jsonResponse(encryptedPointSchema, 'The updated point') },
       },
     },
   )

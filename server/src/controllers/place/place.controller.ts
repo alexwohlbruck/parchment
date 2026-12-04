@@ -25,6 +25,17 @@ import {
   searchListingCandidates,
 } from '../../services/place/listing-matches.service'
 import { NO_CONTENT } from '../../types/api-response.types'
+import {
+  arrivalPointsSchema,
+  bookingVenuesSchema,
+  jsonResponse,
+  listingCandidatesResponseSchema,
+  listingsResponseSchema,
+  placeSchema,
+  stayOffersResponseSchema,
+  streetImageryResponseSchema,
+  widgetResponseSchema,
+} from './place.schemas'
 
 const app = new Elysia({ prefix: '/places' })
   .use(i18nPlugin)
@@ -205,6 +216,7 @@ app.get(
       summary: 'Get place details by ID, name/location, or coordinates',
       description:
         'Lookup and enrich place data. Supports ID-based lookup (source+id; source `web` is a business Ask found on its own website, kept for a day), name-based lookup (name+lat+lng), or coordinate-based lookup (lat+lng). Coordinate-based lookups reverse geocode; when the coordinate lands on a named place, that place is returned fully enriched with its center pinned to the coordinate, otherwise the coordinate itself with its address.',
+      responses: { 200: jsonResponse(placeSchema, 'The place') },
     },
   },
 )
@@ -243,6 +255,7 @@ app.get(
       summary: 'Get widget data for a place',
       description:
         'Fetch additional widget data (transit departures, etc.) separately from the base place lookup. Query parameters vary by widget type.',
+      responses: { 200: jsonResponse(widgetResponseSchema, "The widget's data") },
     },
   },
 )
@@ -275,6 +288,7 @@ app.get(
       summary: 'Get precise destinations in or around a large place',
       description:
         "Named, public places a trip can end at instead of a large place's centre: an airport's terminals in any mode, and with `mode` set to `driving` or `multi`, parking at airports, campuses, hospitals, stadiums, malls, theme parks and zoos. Garages come before surface lots. Pass the place's `id`, or `lat`/`lng` for a point. When the place is not itself one of these (a terminal, a pin on a runway), the smallest such area containing it is used. Returns that area as `parent`, or `parent: null` and no places when there is none.",
+      responses: { 200: jsonResponse(arrivalPointsSchema, 'The containing area and the places to arrive at in it') },
     },
   },
 )
@@ -310,6 +324,7 @@ app.get(
     detail: {
       tags: ['Places'],
       summary: 'Get nearest street-level image to a coordinate',
+      responses: { 200: jsonResponse(streetImageryResponseSchema, 'The nearest image, or `preview: null` when there is none') },
     },
   },
 )
@@ -351,6 +366,7 @@ app.get(
       summary: "Compare sellers' prices for a hotel",
       description:
         'One offer per seller from Google Hotels (SerpApi) and from our booking partner (LiteAPI, `bookHere`), each with its nightly price before taxes, the stay total with taxes and fees, free cancellation, and a link to that seller\'s page for these dates. The hotel is matched to each source once, by name within 250 m, and stored in the match store (`google_hotels`, `liteapi`), a miss included. `offers` is null when no source is configured or none lists the hotel. Stays run 1 to 30 nights. Cached for 30 minutes.',
+      responses: { 200: jsonResponse(stayOffersResponseSchema, "Each seller's offer") },
     },
   },
 )
@@ -380,6 +396,7 @@ app.group('/listings', (listings) =>
           summary: 'Get the business listings a place is matched to',
           description:
             'One entry per provider the place can be matched at: the matched listing (null for none), whether a person confirmed it, and whether candidates can be searched.',
+          responses: { 200: jsonResponse(listingsResponseSchema, 'One entry per provider') },
         },
       },
     )
@@ -397,6 +414,7 @@ app.group('/listings', (listings) =>
           tags: ['Places'],
           summary: 'Search nearby listings at one provider',
           description: 'Listings within 500 m of the place, nearest first. `q` defaults to the place name.',
+          responses: { 200: jsonResponse(listingCandidatesResponseSchema, 'Nearby listings, nearest first') },
         },
       },
     )
@@ -445,6 +463,7 @@ app.get(
       summary: "Get a place's venues on booking sites",
       description:
         'Venue ids on OpenTable, Resy, Booking.com and Expedia from the match store, keyed by provider, plus `unlisted`: sites a person marked as not listing the place. A booking page tagged on the place (`reservation:website`, `website:booking`, …) fills its site in on first request, unconfirmed.',
+      responses: { 200: jsonResponse(bookingVenuesSchema, 'Venue ids by booking site, and the sites not listing the place') },
     },
   },
 )

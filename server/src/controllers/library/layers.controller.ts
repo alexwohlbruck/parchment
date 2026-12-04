@@ -6,7 +6,14 @@ import * as layersService from '../../services/library/layers.service'
 import { LAYER_TYPES, MAP_ENGINES } from '../../types/layers.types'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { notFound } from './not-found'
-import { jsonResponse, layerGroupSchema, layerSchema } from './library.schemas'
+import {
+  defaultLayerGroupTemplateSchema,
+  defaultLayerTemplateSchema,
+  defaultLayerUserStateSchema,
+  jsonResponse,
+  layerGroupSchema,
+  layerSchema,
+} from './library.schemas'
 import { NO_CONTENT, jsonObject } from '../../types/api-response.types'
 
 const app = new Elysia().use(i18nPlugin)
@@ -349,7 +356,13 @@ app.group('', (g) =>
         }
       },
       {
-        detail: { tags: ['Layers'], summary: 'Get default layer templates' },
+        detail: { tags: ['Layers'], summary: 'Get default layer templates',
+        responses: {
+          200: jsonResponse(
+            t.Object({ layers: t.Array(defaultLayerTemplateSchema), groups: t.Array(defaultLayerGroupTemplateSchema) }),
+            'Every default layer and group template',
+          ),
+        } },
       },
     ),
 )
@@ -367,6 +380,7 @@ app.group('', (g) =>
         detail: {
           tags: ['Layers'],
           summary: 'Get user state for default layers/groups',
+          responses: { 200: jsonResponse(t.Array(defaultLayerUserStateSchema), "The caller's overrides on default templates") },
         },
       },
     ),
@@ -403,6 +417,7 @@ app.group('', (g) =>
         detail: {
           tags: ['Layers'],
           summary: 'Upsert user state for a default template',
+          responses: { 200: jsonResponse(defaultLayerUserStateSchema, 'The saved state') },
           description: archivedDescription,
         },
       },

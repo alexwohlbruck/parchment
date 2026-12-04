@@ -46,9 +46,12 @@ mock.module('../../lib/federation/signature', () => ({
 let timestampFresh = true
 const buildClientSignableV2 = mock((envelope: any) => `v2:${JSON.stringify(envelope)}`)
 
-mock.module('../../lib/federation/canonical-message', () => ({
+mock.module('../../lib/federation/canonical-json', () => ({
   buildClientSignableV2,
-  canonicalJsonStringify: (value: unknown) => JSON.stringify(value),
+  canonicalJson: (value: unknown) => JSON.stringify(value),
+}))
+
+mock.module('../../lib/federation/canonical-message', () => ({
   generateNonce: () => 'generated-nonce',
   isTimestampFresh: (_ts: string, _skew: number) => timestampFresh,
 }))

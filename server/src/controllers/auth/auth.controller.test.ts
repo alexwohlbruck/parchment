@@ -86,8 +86,22 @@ mock.module('../../services/auth/permissions.service', () => ({
 let existingUser: any = { id: 'user-1', email: 'user@parchment.test' }
 let anyUsersExist = true
 
+const sessionUser = (id: string, email = 'user@parchment.test') => ({
+  id,
+  email,
+  firstName: null,
+  lastName: null,
+  alias: null,
+  picture: null,
+  onboardingCompletedAt: null,
+})
+
 const fetchUserByEmail = mock(async (_email: string) => existingUser)
 const fetchUser = mock(async (id: string) => ({ id, email: 'user@parchment.test' }))
+const fetchSessionUser = mock(async (id: string): Promise<object> => sessionUser(id))
+const fetchSessionUserByEmail = mock(
+  async (_email: string) => existingUser && sessionUser(existingUser.id, existingUser.email),
+)
 const createOpenRegistrationUser = mock(async (email: string) => ({
   id: 'new-user',
   email,
@@ -97,6 +111,8 @@ const hasUsers = mock(async () => anyUsersExist)
 mock.module('../../services/user/user.service', () => ({
   fetchUser,
   fetchUserByEmail,
+  fetchSessionUser,
+  fetchSessionUserByEmail,
   createOpenRegistrationUser,
   hasUsers,
 }))
@@ -426,8 +442,6 @@ describe('session teardown', () => {
 
 describe('GET /auth/sessions/current', () => {
   test('returns the user, token and subscription when signed in', async () => {
-    dbMock.queueSelect([{ id: TEST_USER.id, email: TEST_USER.email }])
-
     const res = await req(app).get('/auth/sessions/current')
 
     expect(res.status).toBe(200)
@@ -435,12 +449,24 @@ describe('GET /auth/sessions/current', () => {
     expect(res.body.subscription.tier).toBe('basic')
   })
 
+  test('sends only the session fields, whatever the lookup returns', async () => {
+    fetchSessionUser.mockResolvedValueOnce({
+      ...sessionUser(TEST_USER.id),
+      polarCustomerId: 'cus_1',
+      kmVersion: 1,
+    })
+
+    const res = await req(app).get('/auth/sessions/current')
+
+    expect(Object.keys(res.body.user).sort()).toEqual(
+      Object.keys(sessionUser(TEST_USER.id)).sort(),
+    )
+  })
+
   test('echoes the token only to a bearer-authenticated caller', async () => {
-    dbMock.queueSelect([{ id: TEST_USER.id }])
     const cookie = await req(app).get('/auth/sessions/current')
     expect(cookie.body.token).toBeUndefined()
 
-    dbMock.queueSelect([{ id: TEST_USER.id }])
     const bearer = await req(app).get('/auth/sessions/current', {
       headers: { Authorization: 'Bearer session-for-test-user-1' },
     })
@@ -622,7 +648,7 @@ describe('passkey sign-in', () => {
 
     expect(res.body).toEqual({
       token: 'session-for-user-1',
-      user: { id: 'user-1', email: 'user@parchment.test' },
+      user: sessionUser('user-1'),
     })
     expect(verifyAuthenticationResponse.mock.calls[0][0]).toMatchObject({
       expectedChallenge: 'chal',
@@ -734,7 +760,7 @@ describe('passkey registration', () => {
         counter: 0,
         deviceType: 'multiDevice',
         backedUp: true,
-        transports: ['internal'],
+        transports: 'internal',
       },
     ])
     expect(verifyRegistrationResponse.mock.calls[0][0]).toMatchObject({
@@ -744,6 +770,20 @@ describe('passkey registration', () => {
       requireUserVerification: true,
     })
     expect(res.headers.get('set-cookie') ?? '').toMatch(/challenge=;|Max-Age=0|Expires=Thu, 01 Jan 1970/)
+  })
+
+  test('stores a passkey whose client sent no transports', async () => {
+    verifyRegistrationResponse.mockImplementation(async () => ({ verified: true, registrationInfo }))
+    dbMock.queueReturning([{ id: 'cred-9' }])
+    const { transports: _, ...response } = attestation.response
+
+    const res = await req(app).post('/auth/passkeys/register/verify', {
+      body: { ...attestation, response },
+      headers: { cookie: 'challenge=chal' },
+    })
+
+    expect(res.status).toBe(200)
+    expect((dbMock.inserted[0] as { transports: string }).transports).toBe('')
   })
 
   test('a name sent by the client wins', async () => {

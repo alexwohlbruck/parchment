@@ -17,7 +17,7 @@ import {
   type BrandHeader,
 } from '@/services/search/search.service'
 import type { Place } from '@/types/place.types'
-import type { QueryIntent, SearchResult } from '@/types/search.types'
+import type { QueryIntent } from '@/types/search.types'
 import PlaceList from '@/components/place/card/PlaceList.vue'
 import FindOnWebRow from '@/components/place/FindOnWebRow.vue'
 import SearchFilterChips from '@/components/search/SearchFilterChips.vue'
@@ -31,6 +31,7 @@ import {
   useAskPreferencesStore,
 } from '@/stores/preferences/ask-preferences.store'
 import { localResultAsPlace } from '@/lib/search/local-search'
+import { isPlaceSearchResult } from '@/lib/search/search-result'
 import { usePlaceService } from '@/services/place/place.service'
 import { useRecentsStore } from '@/stores/recents.store'
 import { useCategoryStore } from '@/stores/place/category.store'
@@ -409,19 +410,16 @@ async function performSearch(opts: { refit?: boolean } = {}) {
         ? searchMatchRoute(response, { offerAsk: await askOnEnter(response.intent) })
         : null
       if (matchRoute) {
-        const place = searchResults.find(result => result.id === response.match)?.metadata.place
-        if (place) setPartialPlace(place as unknown as Place)
+        const match = searchResults.find(result => result.id === response.match)
+        if (match && isPlaceSearchResult(match)) setPartialPlace(match.metadata.place)
         router.push(matchRoute)
         return
       }
       // Transit lines and GTFS-only stops ride along as pseudo-places; their
       // cards route to the transit views via placeToDisplay.
-      places = (searchResults as SearchResult[])
-        .filter(result =>
-          result.type === 'place' ||
-          result.type === 'transit_route' ||
-          result.type === 'transit_stop')
-        .map(result => result.metadata.place as Place)
+      places = searchResults
+        .filter(isPlaceSearchResult)
+        .map(result => result.metadata.place)
 
       // No server: list what matches on the device instead.
       if (isOffline.value || searchService.error.value) {

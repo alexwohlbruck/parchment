@@ -26,6 +26,9 @@ mock.module('../realtime/emit', () => ({
   emit: { userProfile: emitUserProfile },
 }))
 
+const createInitialCollection = mock(async (..._args: unknown[]) => undefined)
+mock.module('../library/collections.service', () => ({ createInitialCollection }))
+
 const {
   fetchUser,
   fetchUserByEmail,
@@ -38,11 +41,13 @@ const {
   getLocalUserIdByAlias,
   hasUsers,
   createOpenRegistrationUser,
+  insertUserWithRoles,
 } = await import('./user.service')
 
 beforeEach(() => {
   dbMock.reset()
   emitUserProfile.mockClear()
+  createInitialCollection.mockClear()
 })
 
 describe('lookup', () => {
@@ -275,10 +280,7 @@ describe('createOpenRegistrationUser', () => {
 
     await createOpenRegistrationUser('founder@test')
 
-    expect(dbMock.inserted[1]).toEqual({
-      userId: 'new-user-id',
-      roleId: 'admin',
-    })
+    expect(dbMock.inserted[1]).toEqual([{ userId: 'new-user-id', roleId: 'admin' }])
   })
 
   test('gives every later account the plain user role', async () => {
@@ -287,10 +289,7 @@ describe('createOpenRegistrationUser', () => {
 
     await createOpenRegistrationUser('newcomer@test')
 
-    expect(dbMock.inserted[1]).toEqual({
-      userId: 'new-user-id',
-      roleId: 'user',
-    })
+    expect(dbMock.inserted[1]).toEqual([{ userId: 'new-user-id', roleId: 'user' }])
   })
 
   test('inserts the user row with the supplied email', async () => {
@@ -302,8 +301,7 @@ describe('createOpenRegistrationUser', () => {
     expect(dbMock.inserted[0]).toEqual({ id: 'new-user-id', email: 'a@b.test' })
   })
 
-  test('creates the user and role assignment in one transaction', async () => {
-    // A user row with no role would be unusable and invisible to the admin UI.
+  test('creates the user, role and first collection in one transaction', async () => {
     let usedTransaction = false
     const realTransaction = dbMock.db.transaction
     dbMock.db.transaction = async (fn: any) => {
@@ -320,5 +318,28 @@ describe('createOpenRegistrationUser', () => {
     }
 
     expect(usedTransaction).toBe(true)
+    expect(createInitialCollection).toHaveBeenCalledWith(dbMock.db, 'new-user-id')
+  })
+})
+
+describe('insertUserWithRoles', () => {
+  test('writes the user, every role and a first collection through the given transaction', async () => {
+    dbMock.setReturningRows([{ id: 'new-user-id', email: 'a@b.test' }])
+
+    const user = await insertUserWithRoles(
+      dbMock.db,
+      { email: 'a@b.test', firstName: 'Ada' },
+      ['user', 'alpha'],
+    )
+
+    expect(user.id).toBe('new-user-id')
+    expect(dbMock.inserted).toEqual([
+      { id: 'new-user-id', email: 'a@b.test', firstName: 'Ada' },
+      [
+        { userId: 'new-user-id', roleId: 'user' },
+        { userId: 'new-user-id', roleId: 'alpha' },
+      ],
+    ])
+    expect(createInitialCollection).toHaveBeenCalledWith(dbMock.db, 'new-user-id')
   })
 })

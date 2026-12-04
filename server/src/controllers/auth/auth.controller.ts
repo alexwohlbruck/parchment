@@ -63,6 +63,19 @@ const prfEnrollRateLimit = rateLimitHandler(
 
 const FIFTEEN_MINUTES = 15 * 60_000
 
+const sessionUserSchema = t.Object({
+  id: t.String(),
+  email: t.String(),
+  firstName: t.Nullable(t.String()),
+  lastName: t.Nullable(t.String()),
+  alias: t.Nullable(t.String()),
+  picture: t.Nullable(t.String()),
+  onboardingCompletedAt: t.Nullable(t.Date()),
+})
+
+const signedInSchema = t.Object({ token: t.String(), user: sessionUserSchema })
+const messageSchema = t.Object({ message: t.String() })
+
 const signInIpLimit = rateLimitHandler({ name: 'sign-in-ip', limit: 30 }, byIp)
 const codeRequestLimit = rateLimitHandler(
   { name: 'otp-request', limit: 5, windowMs: FIFTEEN_MINUTES },
@@ -172,7 +185,7 @@ app.group('/passkeys', (app) => {
             clientDataJSON: t.String(),
             attestationObject: t.String(),
             authenticatorData: t.Optional(t.String()),
-            transports: t.Optional(t.Any()),
+            transports: t.Optional(t.Array(t.String())),
             publicKeyAlgorithm: t.Optional(t.Any()),
             publicKey: t.Optional(t.String()),
           }),
@@ -267,6 +280,7 @@ app.group('/passkeys', (app) => {
           clientExtensionResults: t.Any(),
           authenticatorAttachment: t.String(),
         }),
+        response: { 201: signedInSchema, 401: messageSchema, 429: messageSchema },
         beforeHandle: signInIpLimit,
         detail: {
           tags: ['Auth'],
@@ -385,6 +399,12 @@ app.group('/sessions', (app) => {
       }
     },
     {
+      response: {
+        200: signedInSchema,
+        401: messageSchema,
+        404: messageSchema,
+        429: messageSchema,
+      },
       beforeHandle: [signInIpLimit, codeAttemptLimit],
       detail: {
         tags: ['Auth'],
@@ -550,6 +570,19 @@ app.group('/sessions', (app) => {
       }
     },
     {
+      response: {
+        200: t.Object({
+          user: sessionUserSchema,
+          token: t.Optional(t.Nullable(t.String())),
+          subscription: t.Object({
+            isPremium: t.Boolean(),
+            isBasic: t.Boolean(),
+            hasSubscription: t.Boolean(),
+            tier: t.Union([t.Literal('free'), t.Literal('basic'), t.Literal('premium')]),
+          }),
+        }),
+        204: t.Null(),
+      },
       detail: {
         tags: ['Auth', 'Users'],
         description:

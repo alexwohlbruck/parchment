@@ -1,4 +1,4 @@
-import { and, count, eq, inArray, ne, sql } from 'drizzle-orm'
+import { count, eq, inArray, sql } from 'drizzle-orm'
 import { db } from '../../db'
 import { users } from '../../schema/users.schema'
 import { usersToRoles } from '../../schema/users-roles.schema'
@@ -7,7 +7,6 @@ import { sessions } from '../../schema/sessions.schema'
 import { permissions } from '../../schema/permissions.schema'
 import { roleToPermissions } from '../../schema/roles-permissions.schema'
 import { lucia } from '../../lucia'
-import { generateId } from '../../lib/id'
 import { isUniqueViolation } from '../../lib/db/unique-violation'
 import { logger } from '../../lib/logger'
 import { clientOrigin } from '../../config/origins.config'
@@ -16,10 +15,9 @@ import type { Language } from '../../lib/i18n/i18n.types'
 import { hasPermission } from '../auth/auth.service'
 import { getPermissions, getRoles } from '../auth/permissions.service'
 import { sendMail } from '../email/mailer.service'
-import { createInitialCollection } from '../library/collections.service'
 import { purgeHandle } from '../identity/handle-references.service'
 import { closeUserConnections } from '../realtime/registry.service'
-import { getUserHandle } from './user.service'
+import { getUserHandle, insertUserWithRoles } from './user.service'
 
 const DEFAULT_PAGE_SIZE = 25
 const MAX_PAGE_SIZE = 100
@@ -47,15 +45,20 @@ async function userExists(id: string): Promise<boolean> {
   return !!existing
 }
 
-async function otherAdminCount(
-  executor: Pick<typeof db, 'select'>,
+/**
+ * Locks every admin assignment, so concurrent demotions or deletions of two
+ * admins can't each count the other as the one who remains.
+ */
+async function isOnlyAdmin(
+  tx: Pick<typeof db, 'select'>,
   userId: string,
-): Promise<number> {
-  const [row] = await executor
-    .select({ count: count() })
+): Promise<boolean> {
+  const admins = await tx
+    .select({ userId: usersToRoles.userId })
     .from(usersToRoles)
-    .where(and(eq(usersToRoles.roleId, 'admin'), ne(usersToRoles.userId, userId)))
-  return row.count
+    .where(eq(usersToRoles.roleId, 'admin'))
+    .for('update')
+  return admins.length > 0 && admins.every((a) => a.userId === userId)
 }
 
 export async function listUsersPage(query: { page?: number; limit?: number }) {
@@ -147,30 +150,24 @@ export async function inviteUser(input: InviteUserInput) {
 
   if (!(await roleIdsExist(roleIds))) return { rejected: 'invalid-roles' as const }
 
-  let result
+  let newUser
   try {
-    result = await db
-      .insert(users)
-      .values({
-        id: generateId(),
-        firstName: input.firstName,
-        lastName: input.lastName,
-        email: input.email,
-        picture: input.picture,
-      })
-      .returning()
+    newUser = await db.transaction((tx) =>
+      insertUserWithRoles(
+        tx,
+        {
+          email: input.email,
+          firstName: input.firstName,
+          lastName: input.lastName,
+          picture: input.picture,
+        },
+        roleIds,
+      ),
+    )
   } catch (err) {
     if (isUniqueViolation(err)) return { rejected: 'email-taken' as const }
     throw err
   }
-
-  const newUser = result[0]
-
-  await db
-    .insert(usersToRoles)
-    .values(roleIds.map((roleId) => ({ userId: newUser.id, roleId })))
-
-  await createInitialCollection(newUser.id)
 
   const userRoles = await getRoles(newUser.id)
 
@@ -234,46 +231,40 @@ export interface AdminUserPatch {
   roles?: string[]
 }
 
-/** Field and role changes land in one transaction; removing the last admin throws. */
+/** Field and role changes land in one transaction, refused whole if it would leave no admin. */
 export async function updateUserAsAdmin(id: string, patch: AdminUserPatch) {
   if (!(await userExists(id))) return { rejected: 'not-found' as const }
 
-  if (patch.roles && !(await roleIdsExist(patch.roles))) {
+  const newRoles = patch.roles
+  if (newRoles && !(await roleIdsExist(newRoles))) {
     return { rejected: 'invalid-roles' as const }
   }
 
-  const newRoles = patch.roles
-  await db.transaction(async (tx) => {
-    await tx
-      .update(users)
-      .set({
-        ...(patch.firstName !== undefined && { firstName: patch.firstName }),
-        ...(patch.lastName !== undefined && { lastName: patch.lastName }),
-        ...(patch.email !== undefined && { email: patch.email }),
-      })
-      .where(eq(users.id, id))
+  const fields = {
+    ...(patch.firstName !== undefined && { firstName: patch.firstName }),
+    ...(patch.lastName !== undefined && { lastName: patch.lastName }),
+    ...(patch.email !== undefined && { email: patch.email }),
+  }
+  const committed = await db.transaction(async (tx) => {
+    if (newRoles && !newRoles.includes('admin') && (await isOnlyAdmin(tx, id))) {
+      return false
+    }
 
-    if (!newRoles) return
+    if (Object.keys(fields).length > 0) {
+      await tx.update(users).set(fields).where(eq(users.id, id))
+    }
 
-    const currentRoles = await tx
-      .select({ roleId: usersToRoles.roleId })
-      .from(usersToRoles)
-      .where(eq(usersToRoles.userId, id))
-
-    const hadAdmin = currentRoles.some((r) => r.roleId === 'admin')
-    if (hadAdmin && !newRoles.includes('admin')) {
-      if ((await otherAdminCount(tx, id)) === 0) {
-        throw new Error('Cannot remove the last admin')
+    if (newRoles) {
+      await tx.delete(usersToRoles).where(eq(usersToRoles.userId, id))
+      if (newRoles.length > 0) {
+        await tx
+          .insert(usersToRoles)
+          .values(newRoles.map((roleId) => ({ userId: id, roleId })))
       }
     }
-
-    await tx.delete(usersToRoles).where(eq(usersToRoles.userId, id))
-    if (newRoles.length > 0) {
-      await tx
-        .insert(usersToRoles)
-        .values(newRoles.map((roleId) => ({ userId: id, roleId })))
-    }
+    return true
   })
+  if (!committed) return { rejected: 'last-admin' as const }
 
   const [updated] = await db.select().from(users).where(eq(users.id, id)).limit(1)
 
@@ -291,21 +282,16 @@ export type DeleteUserResult = 'deleted' | 'not-found' | 'last-admin'
 export async function deleteUser(id: string): Promise<DeleteUserResult> {
   if (!(await userExists(id))) return 'not-found'
 
-  const [isAdmin] = await db
-    .select({ count: count() })
-    .from(usersToRoles)
-    .where(and(eq(usersToRoles.userId, id), eq(usersToRoles.roleId, 'admin')))
-
-  if (isAdmin.count > 0 && (await otherAdminCount(db, id)) === 0) {
-    return 'last-admin'
-  }
-
-  await lucia.invalidateUserSessions(id)
   const handle = await getUserHandle(id)
-  await db.transaction(async (tx) => {
+  const deleted = await db.transaction(async (tx) => {
+    if (await isOnlyAdmin(tx, id)) return false
+    await tx.delete(sessions).where(eq(sessions.userId, id))
     if (handle) await purgeHandle(tx, handle)
     await tx.delete(users).where(eq(users.id, id))
+    return true
   })
+  if (!deleted) return 'last-admin'
+
   closeUserConnections(id)
 
   return 'deleted'

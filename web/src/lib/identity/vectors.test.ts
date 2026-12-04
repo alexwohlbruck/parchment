@@ -25,12 +25,15 @@ import {
 } from './crypto-envelope'
 import {
   buildSignableMessage,
-  buildSignableMessageV2,
   compareBytes,
   sign,
   verify,
-  type SignableEnvelopeV2,
 } from './signing'
+import {
+  buildClientSignableV2,
+  canonicalJson,
+  type SignableEnvelopeV2,
+} from '@server/lib/federation/canonical-json'
 import { parseRecoveryWords, seedToRecoveryWords } from './recovery-words'
 import { decryptMetadataField, encryptMetadataField } from './metadata-crypto'
 import {
@@ -392,6 +395,13 @@ const kinds: Record<string, (i: Json) => Json | Promise<Json>> = {
     return { number: deriveSafetyNumber(a, b), swapped: deriveSafetyNumber(b, a) }
   },
   'compare-bytes': (i) => ({ sign: Math.sign(compareBytes(unhex(i.a), unhex(i.b))) }),
+  'canonical-json': (i) => {
+    try {
+      return { json: canonicalJson(i.value) }
+    } catch (err) {
+      return { error: (err as Error).name }
+    }
+  },
   'signable-v1': async (i) => {
     const keys = deriveAllKeys(unhex(i.seed)).signing
     const message = buildSignableMessage(i.type, i.payload)
@@ -400,7 +410,7 @@ const kinds: Record<string, (i: Json) => Json | Promise<Json>> = {
   },
   'signable-v2': async (i) => {
     const keys = deriveAllKeys(unhex(i.seed)).signing
-    const message = buildSignableMessageV2(i.envelope as SignableEnvelopeV2)
+    const message = buildClientSignableV2(i.envelope as SignableEnvelopeV2)
     const signature = await sign(message, keys.privateKey)
     return { message, signature, verified: verify(message, signature, keys.publicKey) }
   },

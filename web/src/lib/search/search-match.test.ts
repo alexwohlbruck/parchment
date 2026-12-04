@@ -1,13 +1,14 @@
 import { describe, it, expect } from 'vitest'
+import type { Place } from '@/types/place.types'
 import type { SearchResult } from '@/types/search.types'
 
 const { searchMatchRoute } = await import('./search-match')
 
-const result = (fields: Partial<SearchResult> & Pick<SearchResult, 'id' | 'type'>): SearchResult => ({
+const result = (fields: Partial<SearchResult> & Pick<SearchResult, 'id' | 'type'>) => ({
   title: '',
-  metadata: {},
+  metadata: { place: { id: fields.id } as Place },
   ...fields,
-})
+}) as SearchResult
 
 describe('searchMatchRoute', () => {
   it('browses the category a query names', () => {
@@ -46,7 +47,7 @@ describe('searchMatchRoute', () => {
   it('opens a place', () => {
     expect(searchMatchRoute({
       match: 'osm/node/1',
-      results: [result({ id: 'osm/node/1', type: 'place', metadata: { place: { id: 'osm/node/1' } as any } })],
+      results: [result({ id: 'osm/node/1', type: 'place' })],
     })).toEqual({ name: 'place', params: { type: 'node', id: '1' } })
   })
 

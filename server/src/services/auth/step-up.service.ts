@@ -3,9 +3,6 @@ import {
   generateAuthenticationOptions,
   verifyAuthenticationResponse,
 } from '@simplewebauthn/server'
-import type {
-  AuthenticatorTransportFuture,
-} from '@simplewebauthn/types'
 import { db } from '../../db'
 import { origins } from '../../config'
 import { passkeys } from '../../schema/passkeys.schema'
@@ -13,12 +10,9 @@ import { users } from '../../schema/users.schema'
 import type { Language } from '../../lib/i18n/i18n.types'
 import { sendEmailVerificationCode } from './auth.service'
 import { rpID } from './webauthn-options.service'
+import { parseTransports } from '../../lib/auth/passkey-transports'
 import { createServerToken, validateServerToken } from './token.service'
 import { StepUpChallenge, StepUpProof } from '../../types/step-up.types'
-
-function transportsOf(raw: string): AuthenticatorTransportFuture[] {
-  return raw.split(',').filter(Boolean) as AuthenticatorTransportFuture[]
-}
 
 /**
  * Ask the signed-in user to prove it's them again: a passkey assertion when
@@ -38,7 +32,7 @@ export async function beginStepUp(
       rpID,
       allowCredentials: owned.map((p) => ({
         id: p.id,
-        transports: transportsOf(p.transports),
+        transports: parseTransports(p.transports),
       })),
       userVerification: 'required',
     })
@@ -83,7 +77,7 @@ export async function verifyStepUp(
         credentialID: passkey.id,
         credentialPublicKey: Buffer.from(passkey.publicKey, 'base64'),
         counter: passkey.counter,
-        transports: transportsOf(passkey.transports),
+        transports: parseTransports(passkey.transports),
       },
     })
     if (!verification.verified) return false

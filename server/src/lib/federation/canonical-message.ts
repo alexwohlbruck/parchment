@@ -9,57 +9,7 @@
 
 import { sha256 } from '@noble/hashes/sha2.js'
 import { bytesToBase64 } from '../encoding/base64'
-
-function sortObjectKeys(obj: unknown): unknown {
-  if (typeof obj !== 'object' || obj === null) return obj
-  if (Array.isArray(obj)) return obj.map(sortObjectKeys)
-  return Object.keys(obj as Record<string, unknown>)
-    .sort()
-    .reduce((sorted: Record<string, unknown>, key) => {
-      sorted[key] = sortObjectKeys((obj as Record<string, unknown>)[key])
-      return sorted
-    }, {})
-}
-
-export interface SignableEnvelopeV2 {
-  protocol_version: number
-  message_type: string
-  message_version: number
-  from: string
-  to: string
-  nonce: string
-  timestamp: string
-  payload: Record<string, unknown>
-}
-
-/**
- * Canonical string for the client-level federation message signature (v2).
- * Covers every field a recipient needs to trust before it executes the message.
- */
-export function buildClientSignableV2(env: SignableEnvelopeV2): string {
-  return JSON.stringify(
-    sortObjectKeys({
-      protocol_version: env.protocol_version,
-      message_type: env.message_type,
-      message_version: env.message_version,
-      from: env.from,
-      to: env.to,
-      nonce: env.nonce,
-      timestamp: env.timestamp,
-      payload: env.payload,
-    }),
-  )
-}
-
-/**
- * Canonical JSON serializer used for body hashing in the server-to-server
- * wrapper signature. Both sender and receiver must serialize the message with
- * the SAME function so the `body_hash` binding is byte-stable regardless of
- * JSON parser key-order behavior.
- */
-export function canonicalJsonStringify(value: unknown): string {
-  return JSON.stringify(sortObjectKeys(value))
-}
+import { canonicalJson } from './canonical-json'
 
 export interface ServerWrapperSignable {
   method: string
@@ -77,18 +27,16 @@ export interface ServerWrapperSignable {
  * Binds the server signature to the exact HTTP request line it authenticates.
  */
 export function buildServerSignableWrapper(w: ServerWrapperSignable): string {
-  return JSON.stringify(
-    sortObjectKeys({
-      method: w.method.toUpperCase(),
-      path: w.path,
-      body_hash: w.body_hash,
-      nonce: w.nonce,
-      timestamp: w.timestamp,
-      peer_server_id: w.peer_server_id,
-      sender_server_id: w.sender_server_id,
-      protocol_version: w.protocol_version,
-    }),
-  )
+  return canonicalJson({
+    method: w.method.toUpperCase(),
+    path: w.path,
+    body_hash: w.body_hash,
+    nonce: w.nonce,
+    timestamp: w.timestamp,
+    peer_server_id: w.peer_server_id,
+    sender_server_id: w.sender_server_id,
+    protocol_version: w.protocol_version,
+  })
 }
 
 export function hashBody(body: string): string {

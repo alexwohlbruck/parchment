@@ -24,8 +24,8 @@ export type UserDetail = Serialized<ServerUserDetail>
 
 /**
  * A user from any endpoint. Every one sends the profile fields; the rest
- * depends on which: the session user is the whole row, admin lists and the
- * admin detail add roles and a session count.
+ * depends on which: the session user adds onboarding state, admin lists and
+ * the admin detail add roles and a session count.
  */
 export type User = ClientRow<UserProfile> &
   Partial<Serialized<SessionUser>> & {

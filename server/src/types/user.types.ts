@@ -10,8 +10,8 @@ export type UserProfile = Pick<
   'id' | 'email' | 'firstName' | 'lastName' | 'alias' | 'picture'
 >
 
-/** The signed-in user, as sign-in and the current-session lookup send it: the whole row. */
-export type SessionUser = UserRow
+/** The signed-in user, as sign-in and the current-session lookup send it. */
+export type SessionUser = UserProfile & Pick<UserRow, 'onboardingCompletedAt'>
 
 export type RoleSummary = Pick<Role, 'id' | 'name'>
 

@@ -6,6 +6,8 @@
 
 ### Changed
 
+* Connecting Claude or VS Code to Parchment now shows which site the app comes from, so you know it's the real one.
+
 ### Fixed
 
 * Sign-in codes your phone suggests from Mail now fill all eight boxes instead of just one.

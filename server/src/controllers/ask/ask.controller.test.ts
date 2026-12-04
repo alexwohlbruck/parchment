@@ -55,11 +55,11 @@ beforeEach(() => {
 })
 
 describe('POST /ask', () => {
-  test('hands a plain question to the model as asked, without the web place lookup', async () => {
+  test('hands a plain question to the model as asked', async () => {
     const { question, tools } = await asked({ question: 'cafes open late' })
 
     expect(question).toBe('cafes open late')
-    expect(tools).not.toContain('find_place_on_web')
+    expect(tools).toContain('find_place_on_web')
   })
 
   test('turns a Find on web question into the lookup task', async () => {

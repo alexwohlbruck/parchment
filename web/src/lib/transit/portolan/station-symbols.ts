@@ -60,11 +60,13 @@ export function tripLegFor(f: any, legs: PortolanTripLeg[] | null): { routes: st
 /** Routes running per bare stop id, as departure boards report them. */
 export type StopService = Map<string, Set<string>>
 
-/** One answer from every publisher's boards; a later publisher's word on a stop replaces an earlier one's. */
+/** One answer from every publisher's boards; a route any of them saw running at a stop is running there. */
 export function mergeStopService(bySource: Iterable<StopService>): StopService | null {
   const merged: StopService = new Map()
   for (const entries of bySource) {
-    for (const [stopId, routes] of entries) merged.set(stopId, routes)
+    for (const [stopId, routes] of entries) {
+      merged.set(stopId, new Set([...(merged.get(stopId) ?? []), ...routes]))
+    }
   }
   return merged.size ? merged : null
 }

@@ -46,3 +46,31 @@ describe('app preference sections against the real table', () => {
     expect(app.theme).toEqual({ accentColor: 'teal' })
   })
 })
+
+describe('the first write for a new user', () => {
+  let freshId = ''
+
+  beforeAll(async () => {
+    freshId = generateId()
+    await db.insert(users).values({ id: freshId, email: `prefs-new-${RUN_SUFFIX}@parchment.test` })
+  })
+
+  afterAll(async () => {
+    if (freshId) await db.delete(users).where(eq(users.id, freshId))
+  })
+
+  test('concurrent first reads and writes all succeed and keep every section', async () => {
+    await Promise.all([
+      updateUserPreferences(freshId, { app: { theme: { accentColor: 'teal' } } }),
+      updateUserPreferences(freshId, { app: { security: { recoveryWordsSavedFor: 'sign-1' } } }),
+      getOrCreateUserPreferences(freshId),
+      getOrCreateUserPreferences(freshId),
+    ])
+
+    const { app } = toPreferencesResponse(await getOrCreateUserPreferences(freshId))
+    expect(app).toEqual({
+      security: { recoveryWordsSavedFor: 'sign-1' },
+      theme: { accentColor: 'teal' },
+    })
+  })
+})

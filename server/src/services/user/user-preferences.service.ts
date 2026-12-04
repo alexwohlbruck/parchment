@@ -57,9 +57,11 @@ export async function getOrCreateUserPreferences(
       language: DEFAULT_LANGUAGE,
       unitSystem: DEFAULT_UNIT_SYSTEM,
     })
+    .onConflictDoNothing({ target: userPreferences.userId })
     .returning()
-  if (!inserted) throw new Error('Failed to create user preferences')
-  return inserted
+  const row = inserted ?? (await getUserPreferences(userId))
+  if (!row) throw new Error('Failed to create user preferences')
+  return row
 }
 
 type PreferenceUpdates = Partial<Pick<NewUserPreferences, 'language' | 'unitSystem'>> & {
@@ -94,9 +96,10 @@ export async function updateUserPreferences(
     ]),
   )
 
+  const changes = { ...allowed, ...merges, updatedAt: new Date() }
   const [updated] = await db
     .update(userPreferences)
-    .set({ ...allowed, ...merges, updatedAt: new Date() })
+    .set(changes)
     .where(eq(userPreferences.userId, userId))
     .returning()
 
@@ -110,6 +113,7 @@ export async function updateUserPreferences(
       unitSystem: allowed.unitSystem ?? DEFAULT_UNIT_SYSTEM,
       ...blobs,
     })
+    .onConflictDoUpdate({ target: userPreferences.userId, set: changes })
     .returning()
   if (!inserted) throw new Error('Failed to create user preferences')
   return inserted

@@ -11,8 +11,11 @@ import { generateSecret, hashSecret } from '../../lib/auth/secret-hash'
 import { isValidCodeChallenge, verifyPkce } from '../../lib/auth/pkce'
 import { isAllowedRedirectUri, redirectUriMatches, withQuery } from '../../lib/auth/redirect-uri'
 import { isTokenScope, parseScopes } from '../../lib/auth/token-scopes'
-import { issueOAuthTokens } from './access-token.service'
-import { type IssuedOAuthTokens } from '../../types/access-token.types'
+import { issueOAuthTokens, refreshOAuthTokens } from './access-token.service'
+import type {
+  AuthorizationRequestDetails,
+  IssuedOAuthTokens,
+} from '../../types/access-token.types'
 import { TOKEN_SCOPES, type TokenScope } from '../../types/access-token.types'
 
 const CODE_TTL_MS = 5 * 60 * 1000
@@ -228,4 +231,80 @@ export async function exchangeAuthorizationCode(input: {
   const client = await getClient(stored.clientId)
   if (!client) throw invalid
   return issueOAuthTokens(stored.userId, client, stored.scopes.filter(isTokenScope))
+}
+
+/** What the consent screen shows for a request. */
+export async function describeAuthorizationRequest(
+  params: AuthorizationParams,
+): Promise<AuthorizationRequestDetails> {
+  const request = await resolveAuthorizationRequest(params)
+  return {
+    client: {
+      id: request.client.id,
+      name: request.client.name,
+      redirectHost: new URL(request.redirectUri).host || request.redirectUri,
+    },
+    scopes: request.scopes,
+    denyUrl: authorizationRedirect(request, { error: 'access_denied' }),
+  }
+}
+
+/** Records the user's approval of the scopes in `params.scope` and returns the client redirect carrying the code. */
+export async function approveAuthorizationRequest(
+  params: AuthorizationParams,
+  userId: string,
+): Promise<string> {
+  const scopes = parseScopes(params.scope)
+  if (!scopes.length) throw new OAuthError('invalid_scope', 'Approve at least one scope')
+  const request = await resolveAuthorizationRequest(params)
+  const code = await createAuthorizationCode({
+    clientId: request.client.id,
+    userId,
+    redirectUri: request.redirectUri,
+    codeChallenge: request.codeChallenge,
+    scopes,
+    resource: request.resource,
+  })
+  return authorizationRedirect(request, { code })
+}
+
+const required = (value: string | undefined, name: string) => {
+  if (!value) throw new OAuthError('invalid_request', `${name} is required`)
+  return value
+}
+
+export interface TokenGrantParams {
+  grant_type?: string
+  client_id?: string
+  code?: string
+  redirect_uri?: string
+  code_verifier?: string
+  refresh_token?: string
+  resource?: string
+}
+
+/** The token endpoint: redeems an authorization code or a refresh token for a known client. */
+export async function grantOAuthTokens(params: TokenGrantParams): Promise<IssuedOAuthTokens> {
+  const clientId = required(params.client_id, 'client_id')
+  if (!(await getClient(clientId))) throw new OAuthError('invalid_client', 'Unknown client', 401)
+  if (params.resource && !isOwnResource(params.resource)) {
+    throw new OAuthError('invalid_target', 'Tokens can only be issued for this server')
+  }
+
+  switch (params.grant_type) {
+    case 'authorization_code':
+      return exchangeAuthorizationCode({
+        code: required(params.code, 'code'),
+        clientId,
+        redirectUri: required(params.redirect_uri, 'redirect_uri'),
+        codeVerifier: required(params.code_verifier, 'code_verifier'),
+      })
+    case 'refresh_token': {
+      const tokens = await refreshOAuthTokens(required(params.refresh_token, 'refresh_token'), clientId)
+      if (!tokens) throw new OAuthError('invalid_grant', 'The refresh token is invalid or expired')
+      return tokens
+    }
+    default:
+      throw new OAuthError('unsupported_grant_type', 'Use authorization_code or refresh_token')
+  }
 }

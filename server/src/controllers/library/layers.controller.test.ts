@@ -267,7 +267,7 @@ describe('PUT and DELETE /layers/:id', () => {
     const res = await req(app).put('/layers/someone-elses', { body: { name: 'x' } })
 
     expect(res.status).toBe(404)
-    expect(res.body).toEqual({ error: 'Layer not found' })
+    expect(res.body).toEqual({ message: 'Layer not found', error: 'Layer not found' })
   })
 
   test('deletes scoped to the caller', async () => {
@@ -322,7 +322,7 @@ describe('layer groups', () => {
     const res = await req(app).put('/layers/groups/other', { body: { name: 'x' } })
 
     expect(res.status).toBe(404)
-    expect(res.body).toEqual({ error: 'Layer group not found' })
+    expect(res.body).toEqual({ message: 'Layer group not found', error: 'Layer group not found' })
   })
 
   test('deletes a group', async () => {

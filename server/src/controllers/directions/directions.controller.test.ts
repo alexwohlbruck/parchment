@@ -377,7 +377,7 @@ describe('GET /directions/trips/:id', () => {
     const res = await req(app).get('/directions/trips/nope')
 
     expect(res.status).toBe(404)
-    expect(res.body.error).toBe('Trip snapshot not found')
+    expect(res.body.message).toBe('Trip snapshot not found')
   })
 
   test('404s and deletes an expired snapshot', async () => {
@@ -388,7 +388,7 @@ describe('GET /directions/trips/:id', () => {
     const res = await req(app).get('/directions/trips/abc123')
 
     expect(res.status).toBe(404)
-    expect(res.body.error).toBe('Trip snapshot expired')
+    expect(res.body.message).toBe('Trip snapshot expired')
     expect(dbMock.deleteCount).toBe(1)
   })
 

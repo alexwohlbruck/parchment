@@ -6,6 +6,7 @@ import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { archiveEndpoints } from './archive-endpoints'
 import { notFound } from './not-found'
 import { canvasSchema, canvasSummarySchema, jsonResponse } from './library.schemas'
+import { apiError } from '../../lib/api/api-error'
 
 /**
  * Canvases — user-built maps made of stacked layers.
@@ -132,7 +133,7 @@ const canvasesRouter = new Elysia({ prefix: '/canvases' })
       } catch (err) {
         if (err instanceof canvasesService.SchemeAlreadySetError) {
           set.status = 400
-          return { error: err.message }
+          return apiError(err.message)
         }
         throw err
       }
@@ -171,7 +172,7 @@ const canvasesRouter = new Elysia({ prefix: '/canvases' })
       } catch (err) {
         if (err instanceof canvasesService.PublicLinkNotAllowedOnE2eeError) {
           set.status = 400
-          return { error: err.message }
+          return apiError(err.message)
         }
         throw err
       }

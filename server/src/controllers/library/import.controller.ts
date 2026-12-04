@@ -10,6 +10,7 @@ import {
   resolveAppleGuide,
   resolveCandidates,
 } from '../../services/library/import.service'
+import { apiError } from '../../lib/api/api-error'
 
 const MAX_BATCH = 25
 const MAX_NOTES = 20
@@ -73,7 +74,7 @@ const app = new Elysia({ prefix: '/import' })
       try {
         return await resolveAppleGuide(body.url, { language })
       } catch (error) {
-        if (error instanceof GuideLinkError) return status(400, { error: t('errors.libraryImport.badGuideLink') })
+        if (error instanceof GuideLinkError) return status(400, apiError(t('errors.libraryImport.badGuideLink')))
         throw error
       }
     },

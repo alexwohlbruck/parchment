@@ -290,7 +290,7 @@ describe('GET /collections/:id', () => {
     const res = await req(app).get('/collections/someone-elses')
 
     expect(res.status).toBe(404)
-    expect(res.body).toEqual({ error: 'Collection not found' })
+    expect(res.body).toEqual({ message: 'Collection not found', error: 'Collection not found' })
   })
 
   test('reads bookmarks under the OWNER’s id, not the caller’s', async () => {
@@ -406,7 +406,7 @@ describe('PUT /collections/:id — role-scoped updates', () => {
     })
 
     expect(res.status).toBe(403)
-    expect(res.body.error).toContain('Viewer role cannot modify')
+    expect(res.body.message).toContain('Viewer role cannot modify')
   })
 
   test('404s when the update matched no row', async () => {
@@ -444,7 +444,7 @@ describe('DELETE /collections/:id', () => {
     const res = await req(app).delete('/collections/col-1')
 
     expect(res.status).toBe(400)
-    expect(res.body.error).not.toContain('active shares')
+    expect(res.body.message).not.toContain('active shares')
   })
 })
 
@@ -731,7 +731,7 @@ describe('encrypted points', () => {
     })
 
     expect(res.status).toBe(400)
-    expect(res.body.error).toBe('Failed to save the point')
+    expect(res.body.message).toBe('Failed to save the point')
   })
 
   test('422s without the ciphertext', async () => {

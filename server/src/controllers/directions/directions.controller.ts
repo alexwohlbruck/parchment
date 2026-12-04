@@ -21,6 +21,7 @@ import {
 } from '../../types/trip.types'
 import { logError } from '../../lib/logger'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
+import { apiError } from '../../lib/api/api-error'
 
 // Validation schemas for multimodal trip planning
 
@@ -270,14 +271,14 @@ app.post(
       const segment = await rerouteSegment({ ...body, language })
       if (!segment) {
         set.status = 404
-        return { error: 'No route found' }
+        return apiError('No route found')
       }
       await Promise.all([attachHazards([segment], { premium: await hasPremiumNavigation(user?.id) }), attachLanes([segment])])
       return { segment }
     } catch (error) {
       logError('Reroute failed', error)
       set.status = 502
-      return { error: error instanceof Error ? error.message : 'Reroute failed' }
+      return apiError(error instanceof Error ? error.message : 'Reroute failed')
     }
   },
   {
@@ -304,7 +305,7 @@ app.post(
     } catch (error) {
       logError('Route alternatives failed', error)
       set.status = 502
-      return { error: error instanceof Error ? error.message : 'Route alternatives failed' }
+      return apiError(error instanceof Error ? error.message : 'Route alternatives failed')
     }
   },
   {
@@ -574,7 +575,7 @@ app.post(
   async ({ body, set, t }) => {
     if (JSON.stringify(body).length > PLANNED_TRIP_MAX_BYTES) {
       set.status = 413
-      return { error: t('errors.trip.snapshotTooLarge') }
+      return apiError(t('errors.trip.snapshotTooLarge'))
     }
     const id = randomBytes(8).toString('hex')
     const expiresAt = new Date(Date.now() + PLANNED_TRIP_TTL_MS)
@@ -615,12 +616,12 @@ app.get(
     const row = rows[0]
     if (!row) {
       set.status = 404
-      return { error: t('errors.trip.snapshotNotFound') }
+      return apiError(t('errors.trip.snapshotNotFound'))
     }
     if (row.expiresAt.getTime() < Date.now()) {
       await db.delete(plannedTrips).where(eq(plannedTrips.id, params.id))
       set.status = 404
-      return { error: t('errors.trip.snapshotExpired') }
+      return apiError(t('errors.trip.snapshotExpired'))
     }
     return {
       id: row.id,

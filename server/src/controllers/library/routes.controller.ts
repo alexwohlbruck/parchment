@@ -6,6 +6,7 @@ import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { archiveEndpoints } from './archive-endpoints'
 import { notFound } from './not-found'
 import { jsonResponse, routeSchema } from './library.schemas'
+import { apiError } from '../../lib/api/api-error'
 
 const routesRouter = new Elysia({ prefix: '/routes' })
   .use(i18nPlugin)
@@ -144,7 +145,7 @@ const routesRouter = new Elysia({ prefix: '/routes' })
       } catch (err) {
         if (err instanceof routesService.PublicLinkNotAllowedOnE2eeError) {
           set.status = 400
-          return { error: err.message }
+          return apiError(err.message)
         }
         throw err
       }

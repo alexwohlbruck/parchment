@@ -16,6 +16,7 @@ import {
   maxDurationForMode,
   type IsochroneMode,
 } from '../../types/isochrone.types'
+import { apiError } from '../../lib/api/api-error'
 
 /**
  * Isochrones are far slower than the rest of Barrelman: a transit contour
@@ -73,7 +74,7 @@ export function validateIsochroneQuery(
 }
 
 function badRequest(message: string): Response {
-  return new Response(JSON.stringify({ error: message }), {
+  return new Response(JSON.stringify(apiError(message)), {
     status: 400,
     headers: { 'Content-Type': 'application/json' },
   })

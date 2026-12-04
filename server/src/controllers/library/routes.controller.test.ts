@@ -184,7 +184,7 @@ describe('GET /routes/:id', () => {
 
     // 404, not 403 — a 403 would confirm the id exists.
     expect(res.status).toBe(404)
-    expect(res.body).toEqual({ error: 'Route not found' })
+    expect(res.body).toEqual({ message: 'Route not found', error: 'Route not found' })
   })
 })
 
@@ -292,7 +292,7 @@ describe('POST /routes/:id/public-link', () => {
     const res = await req(app).post('/routes/route-1/public-link')
 
     expect(res.status).toBe(400)
-    expect(res.body.error).toContain('end-to-end encrypted')
+    expect(res.body.message).toContain('end-to-end encrypted')
   })
 
   test('an unexpected service error is not swallowed as a 400', async () => {

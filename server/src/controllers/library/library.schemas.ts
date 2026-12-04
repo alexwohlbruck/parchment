@@ -185,7 +185,4 @@ export const layerGroupSchema = t.Object({
 })
 inSync<InSync<typeof layerGroupSchema, LayerGroup>>()
 
-/** A documented JSON response for a route's `detail.responses`. */
-export function jsonResponse(schema: TSchema, description: string) {
-  return { description, content: { 'application/json': { schema } } }
-}
+export { jsonResponse } from '../../types/api-response.types'

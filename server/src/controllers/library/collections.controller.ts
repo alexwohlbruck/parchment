@@ -19,6 +19,7 @@ import {
   NONCE,
 } from '../../types/payload-limits.types'
 import { notFound } from './not-found'
+import { apiError } from '../../lib/api/api-error'
 
 const collectionMetadata = {
   name: t.Optional(t.String()),
@@ -57,7 +58,7 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
       } catch (err) {
         if (err instanceof collectionErrors.PlaintextMetadataOnE2eeError) {
           set.status = 400
-          return { error: err.message }
+          return apiError(err.message)
         }
         throw err
       }
@@ -173,11 +174,11 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
         }
         if (err instanceof collectionAccessService.InsufficientRoleError) {
           set.status = 403
-          return { error: t('errors.library.collectionViewerReadOnly') }
+          return apiError(t('errors.library.collectionViewerReadOnly'))
         }
         if (err instanceof collectionErrors.PlaintextMetadataOnE2eeError) {
           set.status = 400
-          return { error: err.message }
+          return apiError(err.message)
         }
         throw err
       }
@@ -213,7 +214,7 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
       } catch (err) {
         logError('Collection delete failed', err, { id })
         set.status = 400
-        return { error: t('errors.library.collectionDeleteFailed') }
+        return apiError(t('errors.library.collectionDeleteFailed'))
       }
     },
     {
@@ -267,11 +268,11 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
           err instanceof collectionErrors.SchemeChangeMetadataError
         ) {
           set.status = 400
-          return { error: err.message }
+          return apiError(err.message)
         }
         if (err instanceof collectionErrors.CollectionVersionConflictError) {
           set.status = 409
-          return { error: err.message }
+          return apiError(err.message)
         }
         throw err
       }
@@ -361,11 +362,11 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
       } catch (err) {
         if (err instanceof collectionErrors.RotationVersionError) {
           set.status = 400
-          return { error: err.message }
+          return apiError(err.message)
         }
         if (err instanceof collectionErrors.RotationStaleError) {
           set.status = 409
-          return { error: err.message }
+          return apiError(err.message)
         }
         throw err
       }
@@ -418,7 +419,7 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
       } catch (err) {
         if (err instanceof collectionErrors.PublicLinkNotAllowedOnE2eeError) {
           set.status = 400
-          return { error: err.message }
+          return apiError(err.message)
         }
         throw err
       }
@@ -507,11 +508,11 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
         }
         if (err instanceof collectionAccessService.InsufficientRoleError) {
           set.status = 403
-          return { error: t('errors.library.collectionPointsViewerReadOnly') }
+          return apiError(t('errors.library.collectionPointsViewerReadOnly'))
         }
         logError('Encrypted point create failed', err, { id })
         set.status = 400
-        return { error: t('errors.library.pointCreateFailed') }
+        return apiError(t('errors.library.pointCreateFailed'))
       }
     },
     {
@@ -559,7 +560,7 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
         }
         if (err instanceof collectionAccessService.InsufficientRoleError) {
           set.status = 403
-          return { error: t('errors.library.collectionPointsViewerReadOnly') }
+          return apiError(t('errors.library.collectionPointsViewerReadOnly'))
         }
         throw err
       }
@@ -605,7 +606,7 @@ const collectionsRouter = new Elysia({ prefix: '/collections' })
         }
         if (err instanceof collectionAccessService.InsufficientRoleError) {
           set.status = 403
-          return { error: t('errors.library.collectionPointsViewerReadOnly') }
+          return apiError(t('errors.library.collectionPointsViewerReadOnly'))
         }
         throw err
       }

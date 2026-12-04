@@ -11,6 +11,8 @@
 * Changing your encryption keys can no longer overwrite saved places in a collection you don't own.
 * Navigation asks "Which train are you on?" or "Which bus are you on?" for planned trips, instead of "Which vehicle".
 * Trolleybus and monorail lines without a short name are labelled Bus and Train instead of Vehicle.
+* You can revoke an access token, delete a passkey or open the feedback portal even after hitting the limit for creating tokens, passkey checks or feedback posts.
+* Friends on other servers can no longer send live updates about collections they didn't share with you.
 
 ## [0.28.4] - 2026-12-03
 

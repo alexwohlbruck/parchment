@@ -25,9 +25,14 @@ export function travelTimesKey(
   return `${coords}|${departureTime ?? ''}|${JSON.stringify(preferences)}`
 }
 
-/** The duration the list leads with: its recommended trip, else its first. */
+/** The trip a list leads with: its recommended one, else its first. */
+export function leadTrip<T extends Pick<TripOption, 'isRecommended'>>(trips: readonly T[]): T | undefined {
+  return trips.find(trip => trip.isRecommended) ?? trips[0]
+}
+
+/** The duration the list leads with. */
 export function plannedSeconds(trips: readonly Pick<TripOption, 'isRecommended' | 'summary'>[]): number | null {
-  const lead = trips.find(trip => trip.isRecommended) ?? trips[0]
+  const lead = leadTrip(trips)
   return lead ? lead.summary.totalDuration : null
 }
 

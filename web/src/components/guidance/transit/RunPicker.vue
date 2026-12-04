@@ -6,44 +6,54 @@ import RouteBullet from '@/components/transit/bullets/RouteBullet.vue'
 import { formatClock } from '@/lib/directions/trip-display'
 import { formatDurationCompact } from '@/lib/time-format'
 import { reachWord } from '@/lib/directions/trip-advice-status'
-import type { VehicleCandidate } from '@/lib/guidance/vehicle-switch'
 import type { RunChoice } from '@/lib/guidance/run-choices'
 
-const props = defineProps<{ choices: RunChoice[]; known: string[]; loading: boolean; nowMs: number }>()
-const emit = defineEmits<{ choose: [candidate: VehicleCandidate, known: string[]] }>()
+const props = defineProps<{ choices: RunChoice[]; loading: boolean; nowMs: number; stopNames: ReadonlyMap<string, string> }>()
+const emit = defineEmits<{ choose: [choice: RunChoice] }>()
 const { t } = useI18n()
 
-const rows = computed(() => props.choices.map(choice => ({ ...choice, hint: reachWord(choice.reach, t) ?? spareWord(choice.spareSec) })))
+/** Some runs let the rider off elsewhere, so the time at the door is what tells the rows apart. */
+const byDoor = computed(() => props.choices.some(c => c.exit))
+const rows = computed(() => props.choices.map(choice => ({ choice, hint: reachWord(choice.reach, t) ?? spareWord(choice.spareSec) })))
 
 function spareWord(sec: number) {
   return { word: t('directions.advice.status.spare', { minutes: Math.floor(sec / 60) }), tone: 'text-muted-foreground' }
 }
 const lead = (ms: number) => formatDurationCompact(Math.max(0, (ms - props.nowMs) / 1000))
+const clock = (ms: number) => formatClock(new Date(ms))
 
-function pick(candidate: VehicleCandidate, booked: boolean) {
-  if (!booked) emit('choose', candidate, props.known)
+function title({ candidate, doorMs }: RunChoice) {
+  return byDoor.value && doorMs != null ? t('guidance.transit.getThere', { time: clock(doorMs) }) : lead(candidate.departureMs)
+}
+
+function detail({ candidate, arrivalMs, exit }: RunChoice) {
+  const parts = [clock(candidate.departureMs)]
+  if (exit) parts.push(t('guidance.transit.offAtWalk', { stop: props.stopNames.get(exit.stop) ?? '', minutes: Math.round(exit.walkSec / 60) }))
+  else if (arrivalMs && !byDoor.value) parts.push(t('guidance.transit.arrivesAt', { time: clock(arrivalMs) }))
+  return parts.join(' · ')
+}
+
+function pick(choice: RunChoice) {
+  if (!choice.booked) emit('choose', choice)
 }
 </script>
 
 <template>
   <div class="flex flex-col">
     <button
-      v-for="{ candidate, hint, arrivalMs, booked } in rows"
-      :key="candidate.tripId"
+      v-for="{ choice, hint } in rows"
+      :key="choice.candidate.tripId"
       class="-mx-2 flex h-14 items-center gap-3 rounded-xl px-2 text-left transition-colors hover:bg-accent active:bg-accent"
-      :aria-current="booked || undefined"
-      @click="pick(candidate, booked)"
+      :aria-current="choice.booked || undefined"
+      @click="pick(choice)"
     >
-      <RouteBullet size="md" class="shrink-0" :label="candidate.line" :color="candidate.color" :text-color="candidate.textColor" />
+      <RouteBullet size="md" class="shrink-0" :label="choice.candidate.line" :color="choice.candidate.color" :text-color="choice.candidate.textColor" />
       <div class="min-w-0 flex-1">
-        <div class="text-sm font-medium tabular-nums">{{ lead(candidate.departureMs) }}</div>
-        <div class="truncate text-xs text-muted-foreground tabular-nums">
-          {{ formatClock(new Date(candidate.departureMs)) }}
-          <template v-if="arrivalMs"> · {{ t('guidance.transit.arrivesAt', { time: formatClock(new Date(arrivalMs)) }) }}</template>
-        </div>
+        <div class="text-sm font-medium tabular-nums" :class="{ 'text-primary': choice.soonest }">{{ title(choice) }}</div>
+        <div class="truncate text-xs text-muted-foreground tabular-nums">{{ detail(choice) }}</div>
       </div>
       <span v-if="hint" class="shrink-0 text-sm font-medium" :class="hint.tone">{{ hint.word }}</span>
-      <Check v-if="booked" class="size-4 shrink-0 text-primary" />
+      <Check v-if="choice.booked" class="size-4 shrink-0 text-primary" />
     </button>
     <div v-if="!rows.length" class="py-3 text-sm text-muted-foreground">
       {{ loading ? t('guidance.transit.loadingRuns') : t('guidance.transit.noOtherRuns') }}

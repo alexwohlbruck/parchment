@@ -6,6 +6,7 @@
 
 ### Fixed
 
+* Sign-in codes your phone suggests from Mail now fill all eight boxes instead of just one.
 * Phones and tablets without a mouse no longer show keyboard shortcut hints like Ctrl K.
 * Changing your encryption keys can no longer overwrite saved places in a collection you don't own.
 * Navigation asks "Which train are you on?" or "Which bus are you on?" for planned trips, instead of "Which vehicle".

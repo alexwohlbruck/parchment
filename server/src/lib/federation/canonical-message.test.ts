@@ -3,8 +3,8 @@
  */
 
 import { describe, test, expect } from 'bun:test'
+import { buildClientSignableV2 } from './canonical-json'
 import {
-  buildClientSignableV2,
   buildServerSignableWrapper,
   hashBody,
   generateNonce,

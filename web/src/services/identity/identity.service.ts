@@ -17,9 +17,9 @@ import {
 } from '@/lib/identity/key-derivation'
 import {
   sign,
-  buildSignableMessageV2,
   generateNonce,
 } from '@/lib/identity/signing'
+import { buildClientSignableV2 } from '@server/lib/federation/canonical-json'
 import {
   parseRecoveryWords,
   RecoveryWordsError,
@@ -190,7 +190,7 @@ export async function signFederationEnvelope(
 
   const nonce = generateNonce()
   const timestamp = new Date().toISOString()
-  const message = buildSignableMessageV2({
+  const message = buildClientSignableV2({
     protocol_version: 2,
     message_type: messageType,
     message_version: 1,

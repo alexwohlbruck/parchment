@@ -9,7 +9,7 @@ import {
   verifyInboundRequest,
   getOurServerId,
 } from '../../services/federation/federation-auth.service'
-import { canonicalJsonStringify } from '../../lib/federation/canonical-message'
+import { canonicalJson, NonCanonicalJsonError } from '../../lib/federation/canonical-json'
 import { parseHandle } from '../../lib/federation/handle'
 import { logger } from '../../lib/logger'
 import { federationRateLimit } from '../../middleware/rate-limit.middleware'
@@ -74,11 +74,13 @@ app.get(
 app.post(
   '/federation/inbox',
   async ({ body, request, status, set }) => {
-    // S2S authentication: verify the server-level signature over a
-    // canonicalized body hash. Sender uses canonicalJsonStringify too, so
-    // the hash is stable regardless of how each side's JSON parser orders
-    // keys.
-    const bodyJson = canonicalJsonStringify(body)
+    let bodyJson: string
+    try {
+      bodyJson = canonicalJson(body)
+    } catch (err) {
+      if (!(err instanceof NonCanonicalJsonError)) throw err
+      return status(400, { message: err.message })
+    }
     let auth: Awaited<ReturnType<typeof verifyInboundRequest>>
     try {
       auth = await verifyInboundRequest({
@@ -142,7 +144,7 @@ app.post(
     detail: {
       tags: ['Federation'],
       description:
-        'Receive a v2 federation message from another server. The request must carry a valid server signature, the `from` handle must live on the sending server, and the transport nonce must equal the message nonce so each user-signed message is accepted once.',
+        'Receive a v2 federation message from another server. The request must carry a valid server signature, the `from` handle must live on the sending server, and the transport nonce must equal the message nonce so each user-signed message is accepted once. A body that is not valid RFC 8785 canonical JSON (integer-like keys, non-finite numbers, lone surrogates) is rejected with 400.',
     },
   },
 )

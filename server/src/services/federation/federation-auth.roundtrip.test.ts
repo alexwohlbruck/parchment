@@ -19,11 +19,10 @@ ed.hashes.sha512 = (...m) => sha512(ed.etc.concatBytes(...m))
 import {
   buildServerSignableWrapper,
   hashBody,
-  canonicalJsonStringify,
   generateNonce,
   nowIso,
-  buildClientSignableV2,
 } from '../../lib/federation/canonical-message'
+import { buildClientSignableV2, canonicalJson } from '../../lib/federation/canonical-json'
 import { verifySignature } from '../../lib/federation/signature'
 
 function bytesToBase64(bytes: Uint8Array): string {
@@ -54,7 +53,7 @@ describe('server wrapper signature round-trip', () => {
     }
 
     // Sender side: canonicalize body, sign wrapper
-    const bodyJsonSender = canonicalJsonStringify(message)
+    const bodyJsonSender = canonicalJson(message)
     const transportNonce = generateNonce()
     const timestamp = nowIso()
 
@@ -78,7 +77,7 @@ describe('server wrapper signature round-trip', () => {
     // Receiver side: after JSON parse (which may re-order keys), canonicalize
     // again, compute the same wrapper, verify.
     const parsed = JSON.parse(JSON.stringify(message)) // simulates roundtrip
-    const bodyJsonRecv = canonicalJsonStringify(parsed)
+    const bodyJsonRecv = canonicalJson(parsed)
 
     const canonicalRecv = buildServerSignableWrapper({
       method: 'POST',
@@ -102,7 +101,7 @@ describe('server wrapper signature round-trip', () => {
     const canonical = buildServerSignableWrapper({
       method: 'POST',
       path: '/p',
-      body_hash: hashBody(canonicalJsonStringify(original)),
+      body_hash: hashBody(canonicalJson(original)),
       nonce: 'n',
       timestamp: nowIso(),
       peer_server_id: 'p',
@@ -116,7 +115,7 @@ describe('server wrapper signature round-trip', () => {
     const canonicalTampered = buildServerSignableWrapper({
       method: 'POST',
       path: '/p',
-      body_hash: hashBody(canonicalJsonStringify(tampered)),
+      body_hash: hashBody(canonicalJson(tampered)),
       nonce: 'n',
       timestamp: canonical.includes('timestamp') ? JSON.parse(canonical).timestamp : nowIso(),
       peer_server_id: 'p',

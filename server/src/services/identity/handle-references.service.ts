@@ -6,7 +6,7 @@
  */
 
 import { eq } from 'drizzle-orm'
-import { db } from '../../db'
+import type { Tx } from '../../db'
 import { friendships } from '../../schema/friendships.schema'
 import { friendInvitations } from '../../schema/friend-invitations.schema'
 import {
@@ -15,8 +15,6 @@ import {
 } from '../../schema/location.schema'
 import { incomingShares, shares } from '../../schema/shares.schema'
 import { pendingRevocations } from '../../schema/pending-revocations.schema'
-
-type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
 
 export async function repointHandle(
   tx: Tx,

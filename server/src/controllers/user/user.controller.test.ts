@@ -26,7 +26,6 @@ import { createTestApp, req } from '../../test/app'
 import { PermissionId } from '../../types/auth.types'
 
 const dbMock = createDbMock()
-const originalInsert = dbMock.db.insert
 mock.module('../../db', () => ({ db: dbMock.db }))
 
 let permissions: string[] = []
@@ -48,9 +47,8 @@ mock.module('../../services/auth/permissions.service', () => ({
 const createSession = mock(async (userId: string, _attrs: unknown) => ({
   id: `session-${userId}`,
 }))
-const invalidateUserSessions = mock(async (_userId: string) => undefined)
 mock.module('../../lucia', () => ({
-  lucia: { createSession, invalidateUserSessions },
+  lucia: { createSession },
 }))
 
 const sendMail = mock(async (_opts: unknown) => undefined)
@@ -75,7 +73,14 @@ const updateUserDisplayProfile = mock(async (_userId: string, _patch: any) => ({
   firstName: 'New',
 }))
 class KeysAlreadyRegistered extends Error {}
+const insertUserWithRoles = mock(
+  async (_tx: unknown, fields: { email: string }, _roleIds: string[]) => ({
+    id: 'new-user-id',
+    email: fields.email,
+  }),
+)
 mock.module('../../services/user/user.service', () => ({
+  insertUserWithRoles,
   updateUserAlias,
   isAliasAvailable,
   getUserHandle: mock(async () => null),
@@ -138,11 +143,6 @@ mock.module('../../services/user/user-preferences.service', () => ({
   updateUserPreferences,
 }))
 
-const createInitialCollection = mock(async (_userId: string) => undefined)
-mock.module('../../services/library/collections.service', () => ({
-  createInitialCollection,
-}))
-
 const listPendingRevocations = mock(async (_userId: string) => ['peer@other.test'])
 const flushPendingRevocations = mock(
   async (_userId: string, _items: unknown[]) => ({ sent: 1 }),
@@ -185,14 +185,12 @@ const app = createTestApp(userController)
 beforeEach(() => {
   resetAuth()
   dbMock.reset()
-  dbMock.db.insert = originalInsert
   permissions = [PermissionId.USERS_UPDATE]
   callerRoles = [{ id: 'user' }]
   getPermissions.mockClear()
   publish.mockClear()
   getRoles.mockClear()
   createSession.mockClear()
-  invalidateUserSessions.mockClear()
   sendMail.mockClear()
   updateUserAlias.mockClear()
   updateUserAlias.mockImplementation(async () => ({ success: true }))
@@ -207,7 +205,7 @@ beforeEach(() => {
   commitRotation.mockImplementation(async () => 4)
   getOrCreateUserPreferences.mockClear()
   updateUserPreferences.mockClear()
-  createInitialCollection.mockClear()
+  insertUserWithRoles.mockClear()
   listPendingRevocations.mockClear()
   flushPendingRevocations.mockClear()
   discardPendingRevocation.mockClear()
@@ -219,21 +217,19 @@ describe('POST /users — invite privilege escalation guard', () => {
   test('an admin with USERS_UPDATE may grant any role', async () => {
     permissions = [PermissionId.USERS_UPDATE]
     dbMock.queueSelect([{ id: 'admin' }])
-    dbMock.setReturningRows([{ id: 'new-user-id', email: invite.email }])
 
     const res = await req(app).post('/users', {
       body: { ...invite, roles: ['admin'] },
     })
 
     expect(res.status).toBe(200)
-    expect(dbMock.inserted[0]).toMatchObject({ email: invite.email })
+    expect(insertUserWithRoles.mock.calls[0][2]).toEqual(['admin'])
   })
 
   test('a caller without USERS_UPDATE may grant a role they hold', async () => {
     permissions = []
     callerRoles = [{ id: 'alpha' }]
     dbMock.queueSelect([{ id: 'alpha' }])
-    dbMock.setReturningRows([{ id: 'new-user-id', email: invite.email }])
 
     const res = await req(app).post('/users', {
       body: { ...invite, roles: ['alpha'] },
@@ -252,14 +248,13 @@ describe('POST /users — invite privilege escalation guard', () => {
 
     expect(res.status).toBe(403)
     expect(res.body.message).toContain('your own roles')
-    expect(dbMock.insertCount).toBe(0)
+    expect(insertUserWithRoles).not.toHaveBeenCalled()
   })
 
   test('the default user role is always grantable', async () => {
     permissions = []
     callerRoles = []
     dbMock.queueSelect([{ id: 'user' }])
-    dbMock.setReturningRows([{ id: 'new-user-id', email: invite.email }])
 
     const res = await req(app).post('/users', { body: invite })
 
@@ -276,7 +271,7 @@ describe('POST /users — invite privilege escalation guard', () => {
 
     expect(res.status).toBe(400)
     expect(res.body.message).toContain('invalid')
-    expect(dbMock.insertCount).toBe(0)
+    expect(insertUserWithRoles).not.toHaveBeenCalled()
   })
 
   test('422s on a malformed email', async () => {
@@ -305,12 +300,8 @@ describe('POST /users — invite privilege escalation guard', () => {
 describe('POST /users — duplicate email', () => {
   test('409s on a unique violation rather than surfacing a 500', async () => {
     dbMock.queueSelect([{ id: 'user' }])
-    dbMock.db.insert = () => ({
-      values: () => ({
-        returning: () => {
-          throw Object.assign(new Error('duplicate key'), { code: '23505' })
-        },
-      }),
+    insertUserWithRoles.mockImplementationOnce(async () => {
+      throw Object.assign(new Error('duplicate key'), { code: '23505' })
     })
 
     const res = await req(app).post('/users', {
@@ -323,14 +314,8 @@ describe('POST /users — duplicate email', () => {
 
   test('409s when the driver wraps the code under cause', async () => {
     dbMock.queueSelect([{ id: 'user' }])
-    dbMock.db.insert = () => ({
-      values: () => ({
-        returning: () => {
-          throw Object.assign(new Error('duplicate key'), {
-            cause: { code: '23505' },
-          })
-        },
-      }),
+    insertUserWithRoles.mockImplementationOnce(async () => {
+      throw Object.assign(new Error('duplicate key'), { cause: { code: '23505' } })
     })
 
     const res = await req(app).post('/users', {
@@ -1066,7 +1051,7 @@ describe('admin user routes', () => {
   test('updating a user writes the fields sent and replaces their roles', async () => {
     dbMock.queueSelect([{ id: 'u1' }])
     dbMock.queueSelect([{ id: 'user' }, { id: 'alpha' }])
-    dbMock.queueSelect([{ roleId: 'user' }])
+    dbMock.queueSelect([{ userId: 'other-admin' }])
     dbMock.queueSelect([{ id: 'u1', firstName: 'New' }])
     dbMock.queueSelect([{ id: 'user', name: 'User' }])
 
@@ -1111,28 +1096,41 @@ describe('admin user routes', () => {
     expect(dbMock.updateCount).toBe(0)
   })
 
-  test('taking admin from the last admin fails without touching their roles', async () => {
+  test('taking admin from the last admin is refused without changing anything', async () => {
     dbMock.queueSelect([{ id: 'u1' }])
     dbMock.queueSelect([{ id: 'user' }])
-    dbMock.queueSelect([{ roleId: 'admin' }])
-    dbMock.queueSelect([{ count: 0 }])
+    dbMock.queueSelect([{ userId: 'u1' }])
 
-    const res = await req(app).patch('/users/u1', { body: { roles: ['user'] } })
+    const res = await req(app).patch('/users/u1', {
+      body: { firstName: 'New', roles: ['user'] },
+    })
 
-    expect(res.status).toBe(500)
+    expect(res.status).toBe(400)
+    expect(dbMock.updateCount).toBe(0)
     expect(dbMock.deleteCount).toBe(0)
     expect(dbMock.insertCount).toBe(0)
   })
 
+  test('taking admin from one of two admins goes through', async () => {
+    dbMock.queueSelect([{ id: 'u1' }])
+    dbMock.queueSelect([{ id: 'user' }])
+    dbMock.queueSelect([{ userId: 'u1' }, { userId: 'u2' }])
+
+    const res = await req(app).patch('/users/u1', { body: { roles: ['user'] } })
+
+    expect(res.status).toBe(200)
+    expect(dbMock.updateCount).toBe(0)
+    expect(dbMock.inserted).toEqual([[{ userId: 'u1', roleId: 'user' }]])
+  })
+
   test('deleting a user ends their sessions and removes the row', async () => {
     dbMock.queueSelect([{ id: 'u1' }])
-    dbMock.queueSelect([{ count: 0 }])
+    dbMock.queueSelect([{ userId: 'admin-1' }])
 
     const res = await req(app).delete('/users/u1')
 
     expect(res.status).toBe(204)
-    expect(invalidateUserSessions).toHaveBeenCalledWith('u1')
-    expect(dbMock.deleteCount).toBe(1)
+    expect(dbMock.deleteCount).toBe(2)
   })
 
   test('deleting yourself is refused', async () => {
@@ -1148,24 +1146,21 @@ describe('admin user routes', () => {
     const res = await req(app).delete('/users/ghost')
 
     expect(res.status).toBe(404)
-    expect(invalidateUserSessions).not.toHaveBeenCalled()
+    expect(dbMock.deleteCount).toBe(0)
   })
 
   test('deleting the last admin is refused', async () => {
     dbMock.queueSelect([{ id: 'u1' }])
-    dbMock.queueSelect([{ count: 1 }])
-    dbMock.queueSelect([{ count: 0 }])
+    dbMock.queueSelect([{ userId: 'u1' }])
 
     const res = await req(app).delete('/users/u1')
 
     expect(res.status).toBe(400)
-    expect(invalidateUserSessions).not.toHaveBeenCalled()
     expect(dbMock.deleteCount).toBe(0)
   })
 
-  test('inviting a user creates the account, its roles and first collection, and emails them', async () => {
+  test('inviting a user creates the account in one transaction, then emails them', async () => {
     dbMock.queueSelect([{ id: 'user' }])
-    dbMock.queueReturning([{ id: 'new-user-id', email: 'new@parchment.test' }])
     callerRoles = [{ id: 'user' }]
 
     const res = await req(app).post('/users', {
@@ -1178,15 +1173,27 @@ describe('admin user routes', () => {
       email: 'new@parchment.test',
       roles: [{ id: 'user' }],
     })
-    expect(dbMock.inserted).toEqual([
-      { id: 'new-user-id', firstName: 'New', email: 'new@parchment.test' },
-      [{ userId: 'new-user-id', roleId: 'user' }],
-    ])
-    expect(createInitialCollection).toHaveBeenCalledWith('new-user-id')
+    expect(insertUserWithRoles).toHaveBeenCalledWith(
+      dbMock.db,
+      { email: 'new@parchment.test', firstName: 'New' },
+      ['user'],
+    )
     expect(sendMail.mock.calls[0][0]).toMatchObject({
       to: 'new@parchment.test',
       template: 'invitation',
       data: { appUrl: 'https://app.parchment.test/signin?email=new%40parchment.test' },
     })
+  })
+
+  test('sends no invitation when creating the account fails', async () => {
+    dbMock.queueSelect([{ id: 'user' }])
+    insertUserWithRoles.mockImplementationOnce(async () => {
+      throw new Error('collection insert failed')
+    })
+
+    const res = await req(app).post('/users', { body: { email: 'new@parchment.test' } })
+
+    expect(res.status).toBe(500)
+    expect(sendMail).not.toHaveBeenCalled()
   })
 })

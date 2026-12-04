@@ -5,13 +5,16 @@ import {
 } from '@simplewebauthn/server'
 import type {
   AuthenticationResponseJSON,
-  AuthenticatorTransportFuture,
   RegistrationResponseJSON,
 } from '@simplewebauthn/types'
 import { db } from '../../db'
 import { origins } from '../../config'
 import { type Passkey, passkeys } from '../../schema/passkeys.schema'
 import { passkeyNameFromAAGUID } from '../../lib/auth/passkey-aaguid'
+import {
+  parseTransports,
+  serializeTransports,
+} from '../../lib/auth/passkey-transports'
 import { fetchSessionUser } from '../user/user.service'
 import { rpID } from './webauthn-options.service'
 
@@ -62,8 +65,7 @@ export async function registerPasskey({
         counter,
         deviceType: credentialDeviceType,
         backedUp: credentialBackedUp,
-        // Stored exactly as the client sent it.
-        transports: response.response.transports as unknown as string,
+        transports: serializeTransports(response.response.transports),
       })
       .returning()
   )[0]
@@ -97,7 +99,7 @@ export async function verifyPasskeyAssertion(
       credentialID: passkey.id,
       credentialPublicKey: Buffer.from(passkey.publicKey, 'base64'),
       counter: passkey.counter,
-      transports: passkey.transports.split(',') as AuthenticatorTransportFuture[],
+      transports: parseTransports(passkey.transports),
     },
   })
 

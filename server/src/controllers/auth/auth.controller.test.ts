@@ -760,7 +760,7 @@ describe('passkey registration', () => {
         counter: 0,
         deviceType: 'multiDevice',
         backedUp: true,
-        transports: ['internal'],
+        transports: 'internal',
       },
     ])
     expect(verifyRegistrationResponse.mock.calls[0][0]).toMatchObject({
@@ -770,6 +770,20 @@ describe('passkey registration', () => {
       requireUserVerification: true,
     })
     expect(res.headers.get('set-cookie') ?? '').toMatch(/challenge=;|Max-Age=0|Expires=Thu, 01 Jan 1970/)
+  })
+
+  test('stores a passkey whose client sent no transports', async () => {
+    verifyRegistrationResponse.mockImplementation(async () => ({ verified: true, registrationInfo }))
+    dbMock.queueReturning([{ id: 'cred-9' }])
+    const { transports: _, ...response } = attestation.response
+
+    const res = await req(app).post('/auth/passkeys/register/verify', {
+      body: { ...attestation, response },
+      headers: { cookie: 'challenge=chal' },
+    })
+
+    expect(res.status).toBe(200)
+    expect((dbMock.inserted[0] as { transports: string }).transports).toBe('')
   })
 
   test('a name sent by the client wins', async () => {

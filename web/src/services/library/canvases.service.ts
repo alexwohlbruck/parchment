@@ -1,4 +1,5 @@
 import { createSharedComposable } from '@vueuse/core'
+import { useArchiveService } from '@/services/library/archive.service'
 import { toast } from '@/lib/toast'
 import { api } from '@/lib/api'
 import { isOffline } from '@/lib/connectivity'
@@ -8,30 +9,32 @@ import {
 } from '@/lib/network-errors'
 import { newOfflineId } from '@/lib/sync/offline-id'
 import { useSyncStore } from '@/stores/sync.store'
-import { i18n } from '@/lib/i18n'
+import { translate } from '@/lib/i18n'
 import type {
   CreateCanvasMutation,
   DeleteCanvasMutation,
   SaveCanvasBodyMutation,
   UpdateCanvasMutation,
-} from '@/services/library/canvases.sync'
+} from '@/services/library/canvas-mutations'
 import { getSeed } from '@/lib/identity/key-storage'
 import { useAuthStore } from '@/stores/auth.store'
 import { useCanvasesStore } from '@/stores/library/canvases.store'
+import { useHistoryStore } from '@/stores/history.store'
+import { previousValues } from '@/lib/history/previous-values'
 import {
   encryptCanvasMetadata,
-  decryptCanvasMetadata,
   encryptCanvasBody,
-  decryptCanvasBody,
   type CanvasMetadata,
 } from '@/lib/identity/library-crypto'
+import { emptyCanvasBody } from '@/lib/canvas/canvas-body'
 import {
-  emptyCanvasBody,
   type Canvas,
   type CanvasBody,
   type CanvasScheme,
   type CreateCanvasParams,
 } from '@/types/canvas.types'
+import { canvasShareUrl } from '@/lib/canvas/canvas-share'
+import { hydrateCanvas } from '@/services/library/canvas-envelope'
 
 /**
  * Canvases service — fetch, decrypt, and persist user-built maps.
@@ -48,77 +51,15 @@ import {
 
 /** Shown when an e2ee action is attempted on a device with no identity key. */
 const IDENTITY_REQUIRED =
-  'This device has no identity key yet — import your recovery key first.'
-
-function stampMetadata(canvas: Canvas, metadata: CanvasMetadata): void {
-  if (metadata.name !== undefined) canvas.name = metadata.name
-  if (metadata.description !== undefined) canvas.description = metadata.description
-  if (metadata.icon !== undefined) canvas.icon = metadata.icon
-  if (metadata.iconPack !== undefined) canvas.iconPack = metadata.iconPack
-  if (metadata.iconColor !== undefined) canvas.iconColor = metadata.iconColor
-}
-
-/**
- * Fill in a canvas's display fields and body.
- *
- * A server-key canvas already carries them, so this is a no-op; a user-e2ee
- * one has to be decrypted. One that won't decrypt still flows into the store,
- * flagged, so it renders with a placeholder rather than vanishing.
- */
-async function hydrateCanvas(
-  canvas: Canvas,
-  userId: string | undefined,
-): Promise<Canvas> {
-  if (canvas.scheme === 'server-key') {
-    if (!canvas.body) canvas.body = emptyCanvasBody()
-    return canvas
-  }
-  if (!userId) return canvas
-  const seed = await getSeed()
-  if (!seed) {
-    canvas.undecryptable = true
-    return canvas
-  }
-
-  if (canvas.metadataEncrypted) {
-    try {
-      stampMetadata(
-        canvas,
-        decryptCanvasMetadata({
-          envelope: canvas.metadataEncrypted,
-          seed,
-          userId,
-          canvasId: canvas.id,
-        }),
-      )
-    } catch {
-      canvas.undecryptable = true
-    }
-  }
-
-  if (canvas.bodyEncrypted) {
-    try {
-      canvas.body = decryptCanvasBody<CanvasBody>({
-        envelope: canvas.bodyEncrypted,
-        seed,
-        userId,
-        canvasId: canvas.id,
-      })
-    } catch {
-      canvas.undecryptable = true
-    }
-  }
-
-  if (!canvas.body) canvas.body = emptyCanvasBody()
-  return canvas
-}
+  'This device has no identity key yet — enter your recovery words first.'
 
 export const useCanvasesService = createSharedComposable(() => {
   const syncStore = useSyncStore()
-  const t = (key: string, named?: Record<string, unknown>) =>
-    (i18n.global as any).t(key, named ?? {})
+  const t = translate
   const canvasesStore = useCanvasesStore()
+  const historyStore = useHistoryStore()
   const authStore = useAuthStore()
+  const archiveService = useArchiveService()
 
   function displayName(canvas: Canvas | null | undefined): string {
     if (!canvas) return ''
@@ -182,15 +123,20 @@ export const useCanvasesService = createSharedComposable(() => {
     return { body, bodyEncrypted: null }
   }
 
+  /** Canvases, decrypted. Throws when the server can't be read. */
+  async function loadCanvases(): Promise<Canvas[]> {
+    const { data } = await api.get('/library/canvases')
+    const userId = authStore.me?.id
+    const hydrated = await Promise.all(
+      ((data ?? []) as Canvas[]).map(c => hydrateCanvas(c, userId)),
+    )
+    canvasesStore.setCanvases(hydrated)
+    return hydrated
+  }
+
   async function fetchCanvases(): Promise<Canvas[]> {
     try {
-      const { data } = await api.get('/library/canvases')
-      const userId = authStore.me?.id
-      const hydrated = await Promise.all(
-        ((data ?? []) as Canvas[]).map(c => hydrateCanvas(c, userId)),
-      )
-      canvasesStore.setCanvases(hydrated)
-      return hydrated
+      return await loadCanvases()
     } catch (error) {
       toast.error('Failed to load canvases', { cause: error })
       return []
@@ -352,24 +298,22 @@ export const useCanvasesService = createSharedComposable(() => {
     if (isOffline.value) return updateOffline()
 
     try {
-      const merged: CanvasMetadata = {
-        name: canvas.name,
-        description: canvas.description,
-        icon: canvas.icon ?? undefined,
-        iconColor: canvas.iconColor ?? undefined,
-        ...metadata,
-      }
-      const payload = await buildMetadataPayload(
-        canvas.id,
-        canvas.scheme,
-        merged,
+      const previous = previousValues<CanvasMetadata>(
+        {
+          name: canvas.name,
+          description: canvas.description,
+          icon: canvas.icon ?? undefined,
+          iconColor: canvas.iconColor ?? undefined,
+        },
+        metadata,
       )
-      const { data } = await api.put(`/library/canvases/${canvas.id}`, payload)
-      const hydrated = await hydrateCanvas(data as Canvas, authStore.me?.id)
-      // The server sends back only what it stores, so the decrypted body we
-      // already hold has to be carried across.
-      hydrated.body = canvas.body
-      canvasesStore.upsertCanvas(hydrated)
+      const hydrated = await replayUpdateMetadata(canvas.id, metadata)
+      historyStore.record({
+        label: t('history.updated', { name: displayName(hydrated) }),
+        undoneLabel: t('history.changedBack', { name: displayName(hydrated) }),
+        undo: () => replayUpdateMetadata(canvas.id, previous),
+        redo: () => replayUpdateMetadata(canvas.id, metadata),
+      })
       return hydrated
     } catch (error) {
       if (isRetriableNetworkError(getNetworkErrorKind(error))) {
@@ -498,7 +442,7 @@ export const useCanvasesService = createSharedComposable(() => {
       )
       const token = data.publicToken as string
       canvasesStore.upsertCanvas({ ...canvas, publicToken: token, isPublic: true })
-      return `${window.location.origin}/c/${token}`
+      return canvasShareUrl(token)
     } catch (error) {
       const status = (error as { response?: { status?: number } })?.response?.status
       toast.error(
@@ -537,6 +481,28 @@ export const useCanvasesService = createSharedComposable(() => {
     }
   }
 
+  /** Undo a delete by making the canvas again, under a new id. */
+  function recordDelete(id: string, canvas: Canvas) {
+    const params: CreateCanvasParams = {
+      name: canvas.name ?? '',
+      description: canvas.description ?? undefined,
+      icon: canvas.icon ?? undefined,
+      iconColor: canvas.iconColor ?? undefined,
+      scheme: canvas.scheme,
+    }
+    const body = canvas.body!
+    let current = id
+    historyStore.record({
+      label: t('history.deleted', { name: displayName(canvas) }),
+      undoneLabel: t('history.restored', { name: displayName(canvas) }),
+      undo: async () => {
+        current = (await replayCreate(params)).id
+        await replaySaveBody(current, body)
+      },
+      redo: () => replayDelete(current),
+    })
+  }
+
   /** Server side of a delete; replayed from the queue when offline. */
   async function replayDelete(id: string): Promise<void> {
     await api.delete(`/library/canvases/${id}`)
@@ -563,7 +529,9 @@ export const useCanvasesService = createSharedComposable(() => {
     if (isOffline.value) return deleteOffline()
 
     try {
+      const deleted = existing?.body ? existing : await fetchCanvasById(id)
       await replayDelete(id)
+      if (deleted?.body) recordDelete(id, deleted)
       return true
     } catch (error) {
       if (isRetriableNetworkError(getNetworkErrorKind(error))) {
@@ -574,11 +542,37 @@ export const useCanvasesService = createSharedComposable(() => {
     }
   }
 
+  /** A new canvas that starts out holding `body` — a measurement kept, say. */
+  async function createCanvasWith(
+    params: CreateCanvasParams,
+    body: CanvasBody,
+  ): Promise<Canvas | null> {
+    const canvas = await createCanvas(params)
+    return canvas && saveBody(canvas, body)
+  }
+
+  function setArchived(id: string, archived: boolean) {
+    return archiveService.setArchived(
+      {
+        id,
+        path: `/library/canvases/${id}`,
+        read: () => canvasesStore.getCanvasById(id)?.archivedAt,
+        write: archivedAt => {
+          const canvas = canvasesStore.getCanvasById(id)
+          if (canvas) canvasesStore.upsertCanvas({ ...canvas, archivedAt })
+        },
+      },
+      archived,
+    )
+  }
+
   return {
     displayName,
+    loadCanvases,
     fetchCanvases,
     fetchCanvasById,
     createCanvas,
+    createCanvasWith,
     replayCreate,
     replayUpdateMetadata,
     replaySaveBody,
@@ -590,5 +584,6 @@ export const useCanvasesService = createSharedComposable(() => {
     revokeShareLink,
     fetchPublicCanvas,
     deleteCanvas,
+    setArchived,
   }
 })

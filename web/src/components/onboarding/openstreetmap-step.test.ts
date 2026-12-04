@@ -6,7 +6,7 @@ import OpenStreetMapStep from './OpenStreetMapStep.vue'
 const mocks = vi.hoisted(() => ({ connect: vi.fn(), fetch: vi.fn() }))
 const profile = reactive<{ osmProfile: null | { osmDisplayName: string } }>({ osmProfile: null })
 vi.mock('@/stores/integrations.store', () => ({ useIntegrationsStore: () => profile }))
-vi.mock('@/services/integration.service', () => ({ useIntegrationService: () => ({ fetchConfiguredIntegrations: mocks.fetch }) }))
+vi.mock('@/services/integrations/integrations.service', () => ({ useIntegrationService: () => ({ fetchConfiguredIntegrations: mocks.fetch }) }))
 vi.mock('@/composables/integrations/useOsmConnection', () => ({ useOsmConnection: () => ({ connect: mocks.connect, connecting: ref(false) }) }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 

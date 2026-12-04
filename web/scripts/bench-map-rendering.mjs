@@ -32,8 +32,8 @@ try {
     await dialog.getByRole('button', { name: /cancel|close|not now/i }).first().click({ timeout: 1500 }).catch(() => {})
   }
   await page.evaluate(async () => {
-    const { useMapStore } = await import('/src/stores/map.store.ts')
-    const { useLayersStore } = await import('/src/stores/layers.store.ts')
+    const { useMapStore } = await import('/src/stores/map/map.store.ts')
+    const { useLayersStore } = await import('/src/stores/layers/layers.store.ts')
     const { useLayerVisibilityService } = await import('/src/services/layers/core/layer-visibility.service.ts')
     const mapStore = useMapStore(), layers = useLayersStore(), service = useLayerVisibilityService()
     window.__benchConfig = config => {

@@ -21,7 +21,7 @@ Relock follows the OS login. First access on macOS pops the standard
 
 If the OS keychain is unavailable (misconfigured build, mobile Tauri
 webview, pure browser) the client falls through to localStorage. See
-`web/src/lib/key-storage.ts`.
+`web/src/lib/identity/key-storage.ts`.
 
 ## Tier 2: Passkey-PRF wrapped K_m slots
 
@@ -48,7 +48,7 @@ out. Removing a passkey removes its slot AND should trigger K_m
 rotation (Part C.7) in case the passkey-holder device leaks its
 wrapped slot elsewhere.
 
-Implementation: `web/src/lib/passkey-prf.ts`,
+Implementation: `web/src/lib/identity/passkey-prf.ts`,
 `server/src/schema/wrapped-master-keys.schema.ts`.
 
 ## Tier 3: Device-to-device transfer
@@ -83,8 +83,8 @@ The server never sees plaintext — the payload is ECIES-sealed to the
 receiver's ephemeral. The sender signature catches any server attempt
 to swap ephemeral pubkeys (which would otherwise be a classic MITM).
 
-Implementation: `web/src/lib/device-transfer.ts`,
-`server/src/controllers/device-transfer.controller.ts`.
+Implementation: `web/src/lib/identity/device-transfer.ts`,
+`server/src/controllers/identity/device-transfer.controller.ts`.
 
 ## Tier 4: Typed base64 recovery key
 

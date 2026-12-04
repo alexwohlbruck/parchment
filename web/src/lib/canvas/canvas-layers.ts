@@ -30,6 +30,7 @@ import {
   type LayerGroup,
 } from '@/types/map.types'
 import type { Canvas } from '@/types/canvas.types'
+import type { IconPack } from '@/types/icon.types'
 
 export const CANVASES_GROUP_ID = 'virtual:canvases'
 export const CANVAS_LAYER_PREFIX = 'virtual:canvas:'
@@ -59,7 +60,7 @@ export function canvasIdFromLayerId(id: string): string | null {
  * canvas's own icon pack and colour, and how much sits behind the toggle.
  */
 export interface CanvasLayerMeta {
-  iconPack: 'lucide' | 'maki'
+  iconPack: IconPack
   iconColor?: string
   count: number
 }
@@ -155,14 +156,9 @@ function canvasSize(canvas: Canvas): number {
 export function buildCanvasesProjection(
   params: BuildParams,
 ): CanvasesProjection {
-  const {
-    canvases,
-    activeCanvasIds,
-    activeCanvases,
-    groupOverrides,
-    groupLabel,
-    lockedLabel,
-  } = params
+  const { activeCanvasIds, groupOverrides, groupLabel, lockedLabel } = params
+  const canvases = params.canvases.filter(c => !c.archivedAt)
+  const activeCanvases = params.activeCanvases.filter(c => !c.archivedAt)
 
   if (!canvases.length) return EMPTY_CANVASES_PROJECTION
 

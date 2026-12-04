@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Button } from '@/components/ui/button'
 import { Layers3Icon } from 'lucide-vue-next'
-import LayersSelector from '@/components/map/layers/LayersSelector.vue'
+import LayerSelector from '@/components/map/layers/LayerSelector.vue'
 import ResponsiveHoverCard from '@/components/responsive/ResponsiveHoverCard.vue'
 </script>
 
@@ -24,7 +24,7 @@ import ResponsiveHoverCard from '@/components/responsive/ResponsiveHoverCard.vue
     </template>
 
     <template #content>
-      <LayersSelector />
+      <LayerSelector />
     </template>
   </ResponsiveHoverCard>
 </template>

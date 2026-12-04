@@ -9,18 +9,13 @@
  * what units anyone else measured the line in.
  */
 
+import { distance } from '@turf/turf'
+import { EARTH_RADIUS_M, METERS_PER_DEGREE } from './earth'
+
 export function haversineMeters(
   lat1: number, lng1: number, lat2: number, lng2: number,
 ): number {
-  const R = 6371000
-  const dLat = ((lat2 - lat1) * Math.PI) / 180
-  const dLng = ((lng2 - lng1) * Math.PI) / 180
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos((lat1 * Math.PI) / 180) *
-      Math.cos((lat2 * Math.PI) / 180) *
-      Math.sin(dLng / 2) ** 2
-  return 2 * R * Math.asin(Math.sqrt(a))
+  return distance([lng1, lat1], [lng2, lat2], { units: 'radians' }) * EARTH_RADIUS_M
 }
 
 /**
@@ -39,7 +34,7 @@ export function projectAlong(
     const [alng, alat] = coords[i - 1]
     const [blng, blat] = coords[i]
     const segLen = haversineMeters(alat, alng, blat, blng)
-    const kx = 111_320 * Math.cos((alat * Math.PI) / 180)
+    const kx = METERS_PER_DEGREE * Math.cos((alat * Math.PI) / 180)
     const ky = 110_540
     const dx = (blng - alng) * kx
     const dy = (blat - alat) * ky
@@ -72,7 +67,7 @@ export function distanceToLine(
   for (let i = 1; i < coords.length; i++) {
     const [alng, alat] = coords[i - 1]
     const [blng, blat] = coords[i]
-    const kx = 111_320 * Math.cos((alat * Math.PI) / 180)
+    const kx = METERS_PER_DEGREE * Math.cos((alat * Math.PI) / 180)
     const ky = 110_540
     const dx = (blng - alng) * kx
     const dy = (blat - alat) * ky

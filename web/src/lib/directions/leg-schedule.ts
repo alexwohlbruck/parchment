@@ -61,7 +61,6 @@ export function stopWindows(
   const legs = legDurations(trip)
   const start = new Date(trip.startTime).getTime()
 
-  // ── Forward: the earliest each stop can be reached and left ──────
   const arrival: number[] = new Array(count).fill(NaN)
   const earliest: number[] = new Array(count).fill(NaN)
   let cursor = start

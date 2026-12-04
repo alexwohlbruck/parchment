@@ -1,43 +1,13 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
+import { useResizeObserver } from '@vueuse/core'
+import { useI18n } from 'vue-i18n'
+import { reachWord } from '@/lib/directions/trip-advice-status'
 import RouteBullet from '@/components/transit/bullets/RouteBullet.vue'
 import RealtimeIndicator from '@/components/transit/departures/RealtimeIndicator.vue'
 import ServiceAlertBadge from '@/components/transit/alerts/ServiceAlertBadge.vue'
-import type { ServiceAlert } from '@/types/transit.types'
-
-/**
- * One card on the board: the run, plus the plain facts about it. The caller
- * describes *what is true*; this component decides how that looks. Nothing
- * here is a gate — every run stays selectable, because the rider knows their
- * own situation better than a walking estimate does.
- */
-export interface BoardCard {
-  ms: number
-  route?: { shortName?: string; color?: string; textColor?: string }
-  card: {
-    /** Countdown, e.g. "5 min" / "now" / "3m ago". */
-    lead: string
-    /** Clock time of the run. */
-    sub?: string
-    /** Timetabled time, when a live prediction has superseded it. */
-    scheduledSub?: string
-    /** Signed seconds off the timetable (+late / -early). */
-    delaySec?: number
-    title?: string
-    planned?: boolean
-    departed?: boolean
-    unreachable?: boolean
-    hurry?: boolean
-    cancelled?: boolean
-    live?: boolean
-    arriving?: boolean
-    clickable?: boolean
-    /** The agency has published something about this specific run — a
-     *  cancellation note, a detour it's caught in. Leg-wide alerts belong on
-     *  the leg, not on twelve identical chips. */
-    alert?: ServiceAlert
-  }
-}
+import type { BoardCard } from '@/lib/transit/departure-board.types'
+import { DELAY_NOTICE_SEC } from '@/lib/transit/transit-departures'
 
 /**
  * Glanceable countdown cards for the runs around the planned departure —
@@ -71,7 +41,7 @@ export interface BoardCard {
  * past already-departed runs), and the view was carrying a map of element
  * refs keyed by segment index to manage it from the outside.
  */
-defineProps<{
+const props = defineProps<{
   cards: BoardCard[]
   /** Line colour, used to tint the planned run. Hex without the leading '#'. */
   lineColor?: string
@@ -83,10 +53,11 @@ defineProps<{
 
 const emit = defineEmits<{ choose: [ms: number] }>()
 
+const { t } = useI18n()
+
 type Card = BoardCard['card']
 
 /** Minutes off schedule worth colouring. Under a minute is timetable noise. */
-const DELAY_NOTICE_SEC = 60
 
 /**
  * The single status a run carries, worst news first — a cancelled run has
@@ -95,10 +66,10 @@ const DELAY_NOTICE_SEC = 60
  * resolved together and can never disagree.
  */
 function status(card: Card): { word: string | null; tone: string } {
-  if (card.cancelled) return { word: 'cancelled', tone: 'text-red-600 dark:text-red-400' }
+  if (card.cancelled) return { word: t('directions.advice.short.cancelled'), tone: 'text-red-600 dark:text-red-400' }
   if (card.departed) return { word: null, tone: 'text-muted-foreground/70' }
-  if (card.unreachable) return { word: 'may miss', tone: 'text-orange-600 dark:text-orange-400' }
-  if (card.hurry) return { word: 'hurry', tone: 'text-amber-600 dark:text-amber-400' }
+  const reach = card.unreachable ? 'unreachable' : card.run ? 'run' : card.hurry ? 'hurry' : null
+  if (reach) return reachWord(reach, t)!
   if (card.arriving) return { word: null, tone: 'text-parchment-600 dark:text-parchment-400' }
   return { word: null, tone: '' }
 }
@@ -130,13 +101,14 @@ function clockClass(card: Card): string {
 const scroller = ref<HTMLElement | null>(null)
 const edges = ref({ start: false, end: false })
 /** The scroll-past-departed nudge is one-shot; refreshes must not re-yank. */
-const didInitialScroll = ref(false)
+let didInitialScroll = false
 
-function updateEdges(el: HTMLElement) {
-  edges.value = {
-    start: el.scrollLeft > 4,
-    end: el.scrollLeft + el.clientWidth < el.scrollWidth - 4,
-  }
+function updateEdges() {
+  const el = scroller.value
+  if (!el) return
+  const start = el.scrollLeft > 4
+  const end = el.scrollLeft + el.clientWidth < el.scrollWidth - 4
+  if (start !== edges.value.start || end !== edges.value.end) edges.value = { start, end }
 }
 
 /**
@@ -157,37 +129,27 @@ function scrollToFirstAvailable(el: HTMLElement, cards: BoardCard[]) {
   el.scrollLeft += delta - 16
 }
 
-function onScrollerMount(el: unknown, cards: BoardCard[]) {
-  if (!(el instanceof HTMLElement)) {
-    scroller.value = null
-    return
-  }
-  scroller.value = el
-  requestAnimationFrame(() => {
-    if (!didInitialScroll.value) {
-      didInitialScroll.value = true
+watch(
+  [scroller, () => props.cards],
+  ([el, cards]) => {
+    if (!el) return
+    if (!didInitialScroll && cards.length) {
+      didInitialScroll = true
       scrollToFirstAvailable(el, cards)
     }
-    updateEdges(el)
-  })
-}
-
-function onScroll(e: Event) {
-  if (e.target instanceof HTMLElement) updateEdges(e.target)
-}
-
-defineExpose({
-  /** Re-measure after a resize; the view owns the window listener. */
-  remeasure: () => scroller.value && updateEdges(scroller.value),
-})
+    updateEdges()
+  },
+  { flush: 'post' },
+)
+useResizeObserver(scroller, updateEdges)
 </script>
 
 <template>
   <div class="relative -mx-3">
     <div
-      :ref="el => onScrollerMount(el, cards)"
+      ref="scroller"
       class="dep-scroll px-3 flex items-stretch gap-1.5 overflow-x-auto"
-      @scroll="onScroll"
+      @scroll="updateEdges"
     >
       <!-- Every chip is the same fixed width and the same three rows —
            identity, time, footnote — so the board reads as a rhythm and the

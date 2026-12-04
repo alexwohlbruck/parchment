@@ -1,4 +1,4 @@
-import { verifyLicense, type LicensePayload } from '../lib/license'
+import { verifyLicense, type LicensePayload } from '../lib/billing/license'
 import { logger } from '../lib/logger'
 
 let licensePayload: LicensePayload | null = null

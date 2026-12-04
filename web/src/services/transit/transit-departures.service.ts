@@ -1,5 +1,28 @@
 import { api } from '@/lib/api'
-import type { Run } from '@/lib/transit/later-runs'
+import type { Run } from '@/lib/transit/transit-run'
+
+export interface DeparturesNearQuery {
+  lat: number
+  lng: number
+  /** How many departures to return. */
+  n: number
+  /** Earliest departure, as epoch ms. */
+  fromMs: number
+}
+
+/** Stop boards within 50 m of a point, as the server sends them. */
+export async function fetchDeparturesNear(query: DeparturesNearQuery): Promise<unknown> {
+  const { data } = await api.get('/transit/departures', {
+    params: {
+      lat: query.lat,
+      lng: query.lng,
+      radius: 50,
+      n: query.n,
+      time: new Date(query.fromMs).toISOString(),
+    },
+  })
+  return data
+}
 
 export interface LineRun {
   departureStop: { location: { lat: number; lng: number } }
@@ -11,14 +34,11 @@ export interface LineRun {
 /** Runs of this segment's line (or an interchangeable one) from its boarding stop at or after `minMs`, soonest first. */
 export async function runsAfter(segment: LineRun, minMs: number): Promise<Run[]> {
   try {
-    const { data } = await api.get('/transit/departures', {
-      params: {
-        lat: segment.departureStop.location.lat,
-        lng: segment.departureStop.location.lng,
-        radius: 50,
-        n: 20,
-        time: new Date(minMs).toISOString(),
-      },
+    const data = await fetchDeparturesNear({
+      lat: segment.departureStop.location.lat,
+      lng: segment.departureStop.location.lng,
+      n: 20,
+      fromMs: minMs,
     })
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const all: any[] = (Array.isArray(data) ? data : []).flatMap(

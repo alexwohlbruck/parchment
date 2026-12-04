@@ -12,9 +12,11 @@ import {
   INDOOR_MAP_TILES,
 } from '@/lib/map-style/indoor-layers'
 import { BUILDING_3D_TILES } from '@/lib/map-style/detail-layers'
-import type { FlavorId } from '@/lib/map-style/build'
-import { clearedBuildings, focusedVenue, openingLevel, replacedFixtures, replacedPlaces, shownInside, unitedIds, type IndoorFocus } from '@/lib/indoor/indoor-venue'
+import type { FlavorId } from '@/lib/map-style/tokens'
+import { addImageDrawer } from '@/lib/map/images/missing-images'
+import { clearedBuildings, focusedVenue, replacedFixtures, replacedPlaces, shownInside, unitedIds, venueLevel, type FloorRequest, type IndoorFocus } from '@/lib/indoor/indoor-venue'
 import { INDOOR_FIXTURES_STATE } from '@/lib/map-style/fixture-layers'
+import { followPaced, onViewSettled } from '@/lib/map/camera/view-settled'
 
 export function attachIndoor(
   map: any,
@@ -35,6 +37,8 @@ export function attachIndoor(
   let places: any[] = []
   /** The floor last picked in each venue, or null for its outside, so panning away and back keeps it. */
   const picked = new Map<number, number | null>()
+  let request: FloorRequest | null = null
+  let pickedSinceRequest = false
 
   /** The focus the replaced ids were gathered under; they only grow while it holds, as each change reloads the basemap. */
   let gathered: string | null = null
@@ -50,7 +54,6 @@ export function attachIndoor(
     const nextBuildings = growing ? unitedIds(buildings, clearedBuildings(venues, next)) : clearedBuildings(venues, next)
     if (nextBuildings !== buildings) {
       buildings = nextBuildings
-      setState(INDOOR_STATE.buildings, buildings)
       on.buildings(buildings.split(';').filter(Boolean))
     }
     setState(INDOOR_STATE.venue, next?.venue.id ?? 0)
@@ -65,6 +68,8 @@ export function attachIndoor(
   function update() {
     queued = 0
     if (!map.getSource(INDOOR_SOURCE)) return
+    // A change of focus lays out the indoor and basemap tiles again: once the camera rests, never mid-gesture.
+    if (map.isMoving?.()) return
     if (!enabled || map.getZoom() < INDOOR_MINZOOM) {
       venues = []
       places = []
@@ -74,7 +79,10 @@ export function attachIndoor(
     places = map.querySourceFeatures(INDOOR_SOURCE, { sourceLayer: INDOOR_MAP_TILES, filter: ['==', ['get', 'kind'], 'poi'] })
     const { lng, lat } = map.getCenter()
     const venue = focusedVenue(venues, [lng, lat], focusArea())
-    apply(venue ? { venue, level: picked.has(venue.id) ? picked.get(venue.id)! : openingLevel(venue) } : null)
+    if (!venue) return apply(null)
+    const level = venueLevel(venue, picked, request, pickedSinceRequest)
+    if (level === request?.level) picked.set(venue.id, level)
+    apply({ venue, level })
   }
 
   /** The middle half of the screen, as a ring on the ground. */
@@ -112,8 +120,9 @@ export function attachIndoor(
   const schedule = () => {
     if (!queued) queued = window.setTimeout(update, 120)
   }
+  const tilesChanged = followPaced(map, schedule)
   const onSourceData = (e: any) => {
-    if (e.sourceId === INDOOR_SOURCE && e.tile) schedule()
+    if (e.sourceId === INDOOR_SOURCE && e.tile) tilesChanged()
   }
   const onStyleLoad = () => {
     focus = null
@@ -122,19 +131,18 @@ export function attachIndoor(
     schedule()
   }
 
-  const onImageMissing = (e: { id: string }) => {
-    if (map.hasImage(e.id)) return
+  const drawImage = (id: string) => {
     const ratio = window.devicePixelRatio || 1
-    const drawn = e.id === INDOOR_GATE_PLATE ? gatePlate(ratio)
-      : e.id.startsWith(INDOOR_HATCH_PREFIX) ? securityHatch(e.id.slice(INDOOR_HATCH_PREFIX.length) as FlavorId, ratio)
+    const drawn = id === INDOOR_GATE_PLATE ? gatePlate(ratio)
+      : id.startsWith(INDOOR_HATCH_PREFIX) ? securityHatch(id.slice(INDOOR_HATCH_PREFIX.length) as FlavorId, ratio)
       : null
-    if (drawn) map.addImage(e.id, drawn.image, drawn.options)
+    if (drawn) map.addImage(id, drawn.image, drawn.options)
   }
 
   map.on('sourcedata', onSourceData)
   map.on('style.load', onStyleLoad)
-  map.on('moveend', schedule)
-  map.on('styleimagemissing', onImageMissing)
+  const stopSettled = onViewSettled(map, schedule)
+  const removeImageDrawer = addImageDrawer(map, drawImage)
   map.on('click', onClick)
 
   return {
@@ -146,13 +154,25 @@ export function attachIndoor(
     setLevel(level: number | null) {
       if (!focus) return
       picked.set(focus.venue.id, level)
+      pickedSinceRequest = true
+      apply({ venue: focus.venue, level })
+    },
+    /** Shows a guided step's floor, now and whenever its venue comes into view, until the rider picks another. */
+    requestLevel(next: FloorRequest | null) {
+      if (next?.key === request?.key) return
+      request = next
+      pickedSinceRequest = false
+      if (!focus) return
+      const level = venueLevel(focus.venue, picked, request, false)
+      if (level === focus.level) return
+      picked.set(focus.venue.id, level)
       apply({ venue: focus.venue, level })
     },
     detach() {
       map.off('sourcedata', onSourceData)
       map.off('style.load', onStyleLoad)
-      map.off('moveend', schedule)
-      map.off('styleimagemissing', onImageMissing)
+      stopSettled()
+      removeImageDrawer()
       map.off('click', onClick)
       if (queued) clearTimeout(queued)
     },

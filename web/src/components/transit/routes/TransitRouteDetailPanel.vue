@@ -1,24 +1,25 @@
 <script setup lang="ts">
+import { interpolateAlongStops, timetablePosition } from '@/lib/transit/stop-spine'
 import { computed, onMounted, onUnmounted, onUpdated, ref, watch } from 'vue'
 import type { DepartureContext, VehicleOnRoute, RouteDetailStop, StopTransferRoute } from '@/types/transit.types'
-import { useRouteDetailStore } from '@/stores/route-detail.store'
+import { useRouteDetailStore } from '@/stores/transit/transit-route.store'
 import RouteBullet from '@/components/transit/bullets/RouteBullet.vue'
-import { orderBullets } from '@/lib/transit/transit-bullets'
 import {
   bulletFor,
   ensureBulletsAt,
-} from '@/services/layers/features/portolan/portolan-bullets'
+  stopBulletsFor,
+} from '@/services/transit/portolan/portolan-bullets.service'
 import PanelLayout from '@/components/sheet/layouts/PanelLayout.vue'
 import {
   ensureStopIndexAt,
   osmForStop,
-} from '@/services/layers/features/portolan/portolan-stops'
+} from '@/services/transit/portolan/portolan-stops.service'
 import RealtimeIndicator from '@/components/transit/departures/RealtimeIndicator.vue'
 import ServiceAlerts from '@/components/transit/alerts/ServiceAlerts.vue'
 import { useTransitAlerts } from '@/composables/transit/useTransitAlerts'
 import { alertServiceOverrides, alertStopSkips } from '@/lib/transit/alert-service-overrides'
 import { Separator } from '@/components/ui/separator'
-import { SheetHeader } from '@/components/sheet'
+import SheetHeader from '@/components/sheet/SheetHeader.vue'
 import {
   Select,
   SelectContent,
@@ -29,17 +30,22 @@ import {
 import { useTransitClock } from '@/composables/transit/useTransitClock'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { AppRoute } from '@/router'
-import { formatDepartureTime, getMinutesUntil } from '@/lib/transit/transit'
+import { AppRoute } from '@/router/app-route'
+import { formatDepartureTime, getMinutesUntil } from '@/lib/transit/departure-time'
 import {
   TrainFrontIcon,
   BusIcon,
   ShipIcon,
   TramFrontIcon,
   MapPinIcon,
+  XIcon,
 } from 'lucide-vue-next'
 import type { TransitDeparture } from '@/types/place.types'
 import { Spinner } from '@/components/ui/spinner'
+import { useGeolocationService } from '@/services/device/geolocation.service'
+import { useUnits } from '@/composables/useUnits'
+import { vehicleProximity } from '@/lib/transit/vehicle-proximity'
+import { getStationRoute } from '@/lib/place/place-route'
 
 const props = defineProps<{
   feedId: string
@@ -53,11 +59,16 @@ const store = useRouteDetailStore()
 const { t } = useI18n()
 const router = useRouter()
 const currentTime = useTransitClock()
+const markerClock = useTransitClock(10_000)
 
 const route = computed(() => store.activeRoute)
 const isLoading = computed(() => store.isLoading)
 const vehiclesOnRoute = computed(() => store.vehiclesOnRoute)
 const selectedId = computed(() => store.selectedVehicleId)
+const followedTrip = computed(() => store.selectedTripId)
+const geo = useGeolocationService()
+const { formatDistance } = useUnits()
+const proximity = computed(() => vehicleProximity(vehiclesOnRoute.value, geo.lngLat.value))
 const stopTimeMap = computed(() => store.stopTimeMap)
 const directions = computed(() => store.directions)
 const activeDirection = computed(() => store.activeDirection)
@@ -87,8 +98,6 @@ const headerBullet = computed(() => {
   return bulletFor(r.routeId, first.lat, first.lng, r.routeType, r.routeShortName || r.routeLongName)
 })
 
-// ── stop service + links ─────────────────────────────────────
-
 const runningAt = computed(() => store.runningAtStops)
 const serviceKnown = computed(() => store.stopServiceKnown)
 
@@ -106,13 +115,8 @@ function isRouteRunningAt(stop: RouteDetailStop, r: StopTransferRoute): boolean 
   return runningAt.value.get(stop.stopId)?.has(r.routeId) ?? true
 }
 
-// One request for the line, as soon as its stops are known — see the store.
-//
-// Asked of the FULL list, and of every stop on it. The answer decides which
-// stops the timeline draws, so asking only about the drawn ones would let the
-// path narrow itself a step at a time. And it used to skip stops with no
-// connections to judge, which left a stop with no other line at it permanently
-// unanswered — and so permanently drawn, however little was running there.
+// One request for the line, asked of every stop on the full list: the answer
+// decides which stops are drawn, so asking only about drawn ones would narrow it.
 watch(
   () => store.routeStops,
   stops => {
@@ -142,16 +146,8 @@ function openStop(stop: RouteDetailStop) {
     stop.lat,
     stop.lng,
   )
-  const [type, id] = (osm ?? '').split('/')
-  if (type && id) {
-    router.push({ name: AppRoute.PLACE, params: { type, id }, query: { complex: '1' } })
-    return
-  }
-  router.push({
-    name: AppRoute.PLACE_LOCATION,
-    params: { name: stop.stopName, lat: String(stop.lat), lng: String(stop.lng) },
-    query: { complex: '1' },
-  })
+  const to = getStationRoute({ osm, name: stop.stopName, lat: stop.lat, lng: stop.lng })
+  if (to) router.push(to)
 }
 
 /**
@@ -234,8 +230,6 @@ const nextIsNow = computed(() => {
   return m !== null && m <= 0
 })
 
-// ── Selected vehicle → grey-out stops behind it ─────────────
-
 const selectedVehicleOnRoute = computed(() =>
   vehiclesOnRoute.value.find(vr => vr.vehicleId === selectedId.value) ?? null,
 )
@@ -251,13 +245,12 @@ const selectedVehicleOnRoute = computed(() =>
 function isStopPassedBySelected(displayIndex: number): boolean {
   const sv = selectedVehicleOnRoute.value
   const stop = displayStops.value[displayIndex]
-  if (!sv || !stop) return false
+  if (!stop) return false
+  if (!sv) return displayIndex < firstTimedIndex.value || isStopInPast(stop)
   return store.isReversed
     ? stop.distanceAlongRoute > sv.distanceAlongRoute
     : stop.distanceAlongRoute < sv.distanceAlongRoute
 }
-
-// ── Vehicle helpers ──────────────────────────────────────────
 
 function vehicleLabel(vr: VehicleOnRoute): string {
   // Indexed against the full stop list, which is what the vehicle was
@@ -268,60 +261,57 @@ function vehicleLabel(vr: VehicleOnRoute): string {
   return stop ? `Near ${stop.stopName}` : displayName.value
 }
 
-function timeAgo(timestamp: string): string {
-  const sec = Math.floor((Date.now() - new Date(timestamp).getTime()) / 1000)
-  if (sec < 60) return `${sec}s ago`
-  return `${Math.floor(sec / 60)}m ago`
-}
-
 function onSelectVehicle(value: string) {
   store.selectVehicle(value === selectedId.value ? null : value)
 }
 
-/** Look up the departure/arrival time for a stop from the selected vehicle's trip. */
-function stopTime(stop: { stopId: string }): string | null {
-  if (!selectedId.value) return null
+/** When the followed run calls here. A line's stop list names one direction's platforms, so the other direction meets it at the station. */
+function stopTimeMs(stop: RouteDetailStop): number | null {
+  if (!followedTrip.value) return null
   const time = stopTimeMap.value.get(stop.stopId)
-  if (!time) return null
-  const d = new Date(time)
-  return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+    ?? (stop.parentStation ? stopTimeMap.value.get(stop.parentStation) : undefined)
+  return time ? new Date(time).getTime() : null
 }
 
-function isStopInPast(stop: { stopId: string }): boolean {
-  if (!selectedId.value) return false
-  const time = stopTimeMap.value.get(stop.stopId)
-  if (!time) return false
-  return new Date(time).getTime() < Date.now()
+function stopTime(stop: RouteDetailStop): string | null {
+  const ms = stopTimeMs(stop)
+  return ms === null ? null : new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 }
 
-/**
- * Portolan's curated bullet for a line at a stop, or null.
- *
- * The map is usually open beside this panel drawing the same lines, so the
- * glyphs have to agree — a notched square here and a plain circle there for
- * the same route reads as two different routes. Passing the stop's own point
- * picks the pyramid covering it, and the route type keeps a metro 4 from
- * matching a commuter-rail one.
- */
-const stopBullet = (route: StopTransferRoute, stop: RouteDetailStop) =>
-  bulletFor(route.routeId, stop.lat, stop.lng, route.routeType, route.routeShortName || route.routeLongName)
+function isStopInPast(stop: RouteDetailStop): boolean {
+  const ms = stopTimeMs(stop)
+  return ms !== null && ms < currentTime.value.valueOf()
+}
 
-/**
- * A stop's connections in the same order the station header puts them.
- *
- * The server returns them by its own SQL sort (station-before-transfer,
- * then route type and short name), which reads as a different system from
- * the one the header shows for the same station. `orderBullets` is that
- * shared rule — it sorts by the bullet's own glyph and colour, which is
- * what a rider is actually scanning.
- */
-const stopRoutes = (stop: RouteDetailStop): StopTransferRoute[] =>
-  orderBullets(stop.routes ?? [], r => ({
-    label:
-      stopBullet(r, stop)?.label || r.routeShortName || r.routeLongName || '',
-    color: stopBullet(r, stop)?.color || r.routeColor,
-    id: r.routeId,
-  }))
+/** A live run lists only the calls still ahead of it, so an untimed stop before its first time is behind it. */
+const firstTimedIndex = computed(() => {
+  if (!store.tripStopTimes.length) return -1
+  return displayStops.value.findIndex(stop => stopTimeMs(stop) !== null)
+})
+
+/** Where the followed run is by its timetable, for a run with no position to show: between the last call it has made and the next. */
+const tripMarkerTop = computed((): number | null => {
+  if (selectedVehicleOnRoute.value) return null
+  const centers = dotCenters.value
+  const stops = displayStops.value
+  if (centers.length !== stops.length) return null
+  return timetablePosition(centers, stops.map(stopTimeMs), markerClock.value.valueOf())
+})
+
+/** The followed run's last call, which is what a rider calls it. */
+const followedDestination = computed(() => {
+  const times = store.tripStopTimes
+  const last = times[times.length - 1]
+  if (!last) return null
+  const stop = store.routeStops.find(
+    s => s.stopId === last.stopId || (last.parentStation != null && s.parentStation === last.parentStation),
+  )
+  return stop?.stopName ?? null
+})
+
+/** A stop's connections as bullets, resolved and ordered by the same code
+ *  the map's station labels use, so the two agree glyph for glyph. */
+const stopRoutes = (stop: RouteDetailStop) => stopBulletsFor(stop.routes ?? [], stop)
 
 // Curated styles are fetched per feed and per session. Ask once the stops
 // land, using the first one as the point — a route stays inside one city.
@@ -411,9 +401,6 @@ onUnmounted(() => rowObserver?.disconnect())
 
 /** Where the spine starts and ends: the first and last dot centres. */
 const spineTop = computed(() => dotCenters.value[0] ?? STOP_DOT_CENTER_Y)
-const spineBottom = computed(
-  () => dotCenters.value[dotCenters.value.length - 1] ?? STOP_DOT_CENTER_Y,
-)
 
 /**
  * The spine, cut into one segment per gap between stops.
@@ -450,19 +437,8 @@ function vehicleTopPx(vr: VehicleOnRoute): number {
   const stops = displayStops.value
   if (centers.length < 2 || centers.length !== stops.length) return spineTop.value
 
-  const along = stops.map(s => s.distanceAlongRoute)
-  const d = Math.min(Math.max(vr.distanceAlongRoute, Math.min(...along)), Math.max(...along))
-  for (let i = 0; i < along.length - 1; i++) {
-    const lo = Math.min(along[i], along[i + 1])
-    const hi = Math.max(along[i], along[i + 1])
-    if (d < lo || d > hi) continue
-    const t = hi === lo ? 0 : (d - lo) / (hi - lo)
-    return centers[i] + (centers[i + 1] - centers[i]) * (along[i] <= along[i + 1] ? t : 1 - t)
-  }
-  return centers[centers.length - 1]
+  return interpolateAlongStops(centers, stops.map(s => s.distanceAlongRoute), vr.distanceAlongRoute)
 }
-
-// ── Lifecycle ────────────────────────────────────────────────
 
 onMounted(() => {
   const context: DepartureContext | undefined = props.originStopName
@@ -548,10 +524,35 @@ onUnmounted(() => {
             </Select>
           </div>
 
+          <div
+            v-if="followedTrip && !selectedVehicleOnRoute"
+            class="mt-2 flex h-9 items-center gap-2 rounded-md border px-3"
+          >
+            <div
+              class="w-5 h-5 rounded-full flex items-center justify-center shrink-0"
+              :style="{ background: bgColor }"
+            >
+              <component :is="routeTypeIcon" class="h-3 w-3" :style="{ color: textColor }" />
+            </div>
+            <span class="text-sm truncate">
+              {{ followedDestination
+                ? t('place.transit.followedRun', { destination: followedDestination })
+                : t('place.transit.followedRunUnknown', { type: t(`place.transit.vehicleType.${vehicleTypeKey}`, 1) }) }}
+            </span>
+            <button
+              type="button"
+              class="ml-auto -mr-1 rounded p-1 text-muted-foreground hover:text-foreground"
+              :aria-label="t('place.transit.stopFollowing')"
+              @click="store.selectTrip(null)"
+            >
+              <XIcon class="h-4 w-4" />
+            </button>
+          </div>
+
           <!-- Unpicked, the trigger reads as the count of what the list below
                holds — the viewed direction only. A train the other way is one
                the direction picker reveals, not a value this one owes. -->
-          <div v-if="vehiclesOnRoute.length > 0" class="mt-2">
+          <div v-else-if="vehiclesOnRoute.length > 0" class="mt-2">
             <Select
               :modelValue="selectedId || undefined"
               @update:modelValue="(v) => onSelectVehicle(v as string)"
@@ -578,7 +579,19 @@ onUnmounted(() => {
                   :key="vr.vehicleId"
                   :value="vr.vehicleId"
                 >
-                  <span class="truncate">{{ vehicleLabel(vr) }}</span>
+                  <span class="flex w-full items-center gap-2 min-w-0">
+                    <span class="truncate">{{ vehicleLabel(vr) }}</span>
+                    <span
+                      v-if="proximity.distances.has(vr.vehicleId)"
+                      class="ml-auto shrink-0 tabular-nums text-xs"
+                      :class="vr.vehicleId === proximity.closestId ? 'text-primary font-medium' : 'text-muted-foreground'"
+                    >
+                      <template v-if="vr.vehicleId === proximity.closestId">
+                        {{ t('place.transit.closestVehicle') }} ·
+                      </template>
+                      {{ formatDistance(proximity.distances.get(vr.vehicleId)!) }}
+                    </span>
+                  </span>
                 </SelectItem>
               </SelectContent>
             </Select>
@@ -657,6 +670,14 @@ onUnmounted(() => {
             </div>
           </div>
 
+          <div
+            v-if="tripMarkerTop !== null"
+            class="absolute z-20 left-[2px] w-[22px] h-[22px] rounded-full flex items-center justify-center border-2 border-white ring-2 ring-offset-1 ring-offset-background"
+            :style="{ top: `${tripMarkerTop - 11}px`, background: bgColor, boxShadow: '0 1px 4px rgba(0,0,0,0.3)' }"
+          >
+            <component :is="routeTypeIcon" class="h-3 w-3" :style="{ color: textColor }" />
+          </div>
+
           <!-- Stop rows -->
           <!-- Rows size to their content. `min-h` keeps a bare stop from
                collapsing tighter than the timeline reads well at; a stop
@@ -693,28 +714,23 @@ onUnmounted(() => {
                 {{ stop.stopName }}
               </button>
 
-              <!-- Every line a rider can reach here. Dimming means one
-                   thing only: this line calls here and has no run on the
-                   stop's board right now. It used to mean `via: 'transfer'`
-                   — a SPATIAL fact about which platform — which read as
-                   "switched off" for lines that were running fine one
-                   passage away. The station header made and dropped the
-                   same mistake; the two now agree. -->
+              <!-- Every line a rider can reach here. Dimmed means the line
+                   calls here and has no run on the stop's board right now. -->
               <div v-if="stop.routes?.length" class="flex items-center gap-1 flex-wrap">
                 <button
-                  v-for="r in stopRoutes(stop)"
-                  :key="r.routeId"
+                  v-for="b in stopRoutes(stop)"
+                  :key="b.route.routeId"
                   type="button"
                   class="cursor-pointer transition-transform hover:scale-110"
-                  :title="bulletTitle(stop, r)"
-                  @click="openRouteDetail(r)"
+                  :title="bulletTitle(stop, b.route)"
+                  @click="openRouteDetail(b.route)"
                 >
                   <RouteBullet
-                    :label="stopBullet(r, stop)?.label || r.routeShortName || r.routeLongName || ''"
-                    :color="stopBullet(r, stop)?.color || r.routeColor"
-                    :shape="stopBullet(r, stop)?.shape"
-                    :text-color="stopBullet(r, stop)?.color ? null : r.routeTextColor"
-                    :class="!isRouteRunningAt(stop, r) && 'opacity-40 saturate-50'"
+                    :label="b.label"
+                    :color="b.color"
+                    :shape="b.shape"
+                    :text-color="b.textColor"
+                    :class="!isRouteRunningAt(stop, b.route) && 'opacity-40 saturate-50'"
                   />
                 </button>
               </div>

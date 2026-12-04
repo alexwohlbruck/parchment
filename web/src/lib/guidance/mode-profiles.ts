@@ -1,5 +1,7 @@
 // Everything guidance tunes per way of travelling, in one place.
 
+import { canonicalMode } from '@/lib/directions/travel-mode'
+
 export interface ModeProfile {
   /** Speed prompts and framing are sized for when the traveller is slower. */
   baseSpeed: number
@@ -81,6 +83,6 @@ export const MODE_PROFILES: Record<string, ModeProfile> = {
 
 /** Server and client spell modes a few ways; bike-share rides are cycling. */
 export function modeProfile(mode: string): ModeProfile {
-  const key = mode === 'biking' ? 'cycling' : mode
+  const key = canonicalMode(mode)
   return MODE_PROFILES[key] ?? MODE_PROFILES.driving
 }

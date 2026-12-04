@@ -3,10 +3,9 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { TransitionExpand } from '@morev/vue-transitions'
 
-import Otp from '@/components/auth/forms/Otp.vue'
+import OtpForm from '@/components/auth/forms/OtpForm.vue'
 import SigninForm from '@/components/auth/forms/SigninForm.vue'
-import parchmentMapBg from '@/assets/img/parchment-map.png'
-import { APP_NAME } from '@/lib/constants'
+import { APP_NAME } from '@/lib/app-info'
 
 const { t } = useI18n()
 
@@ -95,7 +94,7 @@ function beginOtp({
       <div class="w-full max-w-sm space-y-6">
         <!-- Form Card -->
         <div
-          class="form-card bg-white/90 dark:bg-parchment-900/90 rounded-xl p-8 space-y-6"
+          class="form-card bg-card/90 dark:bg-parchment-900/90 rounded-xl p-8 space-y-6"
         >
           <!-- Title -->
           <div class="text-center space-y-1">
@@ -120,7 +119,7 @@ function beginOtp({
           <TransitionExpand :duration="300">
             <div :key="step">
               <SigninForm v-if="step === SigninStep.email" @submit="beginOtp" />
-              <Otp
+              <OtpForm
                 v-else
                 :email="email"
                 :server-url="serverUrl"

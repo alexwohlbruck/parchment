@@ -4,8 +4,9 @@ import {
   routeIdsByFeed,
   localTripId,
   yourVehicleIds,
+  boardRunTripId,
 } from './transit-focus'
-import type { TransitVehiclePosition } from '@/types/multimodal.types'
+import type { TransitVehiclePosition } from '@/types/trip.types'
 
 /**
  * Reducing an itinerary to what the map has to know about it.
@@ -144,6 +145,37 @@ describe('yourVehicleIds', () => {
     expect(ids).toEqual(new Set(['mine-a', 'mine-c']))
   })
 
+  it('matches a planner run id, which leads with its date and time', () => {
+    const legs = focusedLegs({
+      segments: [transitSegment({ route: { id: '34_Q70+' }, trip: { id: '20261108_16:20_34_4737-LG' } })],
+    })
+    const ids = yourVehicleIds(legs, [
+      vehicle({ vehicleId: 'mine', feedId: '34', tripId: '34_4737-LG' }),
+      vehicle({ vehicleId: 'other', feedId: '34', tripId: '34_4738-LG' }),
+    ])
+    expect(ids).toEqual(new Set(['mine']))
+  })
+
+  it('matches a subway train, whose live trip drops the shape suffix', () => {
+    const legs = focusedLegs({
+      segments: [transitSegment({ route: { id: '5_A' }, trip: { id: '20261126_09:05_5_054550_A..S57R' } })],
+    })
+    const ids = yourVehicleIds(legs, [
+      vehicle({ vehicleId: 'mine', feedId: '5', tripId: '5_054550_A..S' }),
+      vehicle({ vehicleId: 'other', feedId: '5', tripId: '5_055900_A..S' }),
+    ])
+    expect(ids).toEqual(new Set(['mine']))
+  })
+
+  it('follows the run guidance moved the leg to', () => {
+    const moved = { ...transitSegment({ trip: { id: 'f1_trip-7' } }), tripId: 'f1_trip-9' }
+    const ids = yourVehicleIds(focusedLegs({ segments: [moved] }), [
+      vehicle({ vehicleId: 'planned', tripId: 'f1_trip-7' }),
+      vehicle({ vehicleId: 'boarded', tripId: 'f1_trip-9' }),
+    ])
+    expect(ids).toEqual(new Set(['boarded']))
+  })
+
   // The caller reads empty as "dim nothing" — every train at full strength
   // beats three of them faded behind a fourth that is not the rider's.
   it('is empty when no leg can name its run', () => {
@@ -154,5 +186,19 @@ describe('yourVehicleIds', () => {
   it('is empty when the run is named but no vehicle is reporting it', () => {
     const legs = focusedLegs({ segments: [transitSegment()] })
     expect(yourVehicleIds(legs, [vehicle({ tripId: 'f1_trip-99' })]).size).toBe(0)
+  })
+})
+
+describe('boardRunTripId', () => {
+  it('reduces a board run id to the feed trip id', () => {
+    expect(boardRunTripId('20261125_17:42_5_106200_2..N14R', '5')).toBe('106200_2..N14R')
+  })
+
+  it('keeps underscores inside the trip id itself', () => {
+    expect(boardRunTripId('20261125_9:05_886_A_1_wk', '886')).toBe('A_1_wk')
+  })
+
+  it('leaves a bare trip id alone', () => {
+    expect(boardRunTripId('106200_2..N14R', '5')).toBe('106200_2..N14R')
   })
 })

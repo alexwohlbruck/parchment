@@ -2,7 +2,6 @@
 // epoch seconds; framework-free so native clients can port it unchanged.
 
 import type { LngLat } from '@/types/map.types'
-import { projectLatLng, distanceMeters } from '@/lib/map/movement-interpolation'
 import {
   segmentAt,
   smoothedBearingAt,
@@ -20,6 +19,7 @@ import { StillnessDetector, YawRateEstimator, type MotionSample } from './motion
 import { Pedometer } from './pedometer'
 import { coastSpeed, maneuverLimit, plausibleSpeed, reachAhead } from './dead-reckoning'
 import { RelocationVote } from './relocation'
+import { projectLatLng, distanceMeters } from '@/lib/geo/geodesy'
 
 export interface Fix {
   t: number
@@ -54,6 +54,10 @@ export interface EngineDiagnostics {
   /** Steps per second; null without a steady walk. */
   cadence: number | null
   stride: number
+  /** When the last motion sample came in; null before any. */
+  motionAt: number | null
+  /** The latest barometer reading, hPa; null without one. */
+  pressure: { t: number; hPa: number } | null
 }
 
 export interface EngineOptions {
@@ -114,6 +118,8 @@ export class GuidanceEngine {
   private fixIntervalSec = 1
   private clock = -Infinity
   private estimated = false
+  private motionAt: number | null = null
+  private pressure: { t: number; hPa: number } | null = null
 
   constructor(route: NavRoute, options: EngineOptions = {}) {
     this.route = route
@@ -145,7 +151,14 @@ export class GuidanceEngine {
       estimated: this.estimated,
       cadence: this.pedometer.cadence(this.clock),
       stride: this.pedometer.stride,
+      motionAt: this.motionAt,
+      pressure: this.pressure,
     }
+  }
+
+  /** Steps counted after `from` up to `to`, seconds. */
+  stepsBetween(from: number, to: number): number {
+    return this.pedometer.stepsBetween(from, to)
   }
 
   /** How often fixes were asked for; a gap is only a loss once several are overdue. */
@@ -154,6 +167,8 @@ export class GuidanceEngine {
   }
 
   pushMotion(sample: MotionSample): void {
+    this.motionAt = sample.t
+    if (sample.pressure != null) this.pressure = { t: sample.t, hPa: sample.pressure }
     this.stillness.push(sample)
     this.pedometer.push(sample)
     this.heading.integrate(sample.t, this.yaw.push(sample))
@@ -174,6 +189,7 @@ export class GuidanceEngine {
     this.lastFix = fix
     this.lastMatch = match
     this.estimated = false
+    this.lastAccepted = true
 
     const step = this.route.steps[stepIndexAt(this.route, match.s) + 1]
     this.offRoute.configure(offRouteOptionsFor(segmentAt(this.route, match.s)?.mode ?? 'driving'))
@@ -217,6 +233,8 @@ export class GuidanceEngine {
   private settle(fix: Fix): void {
     this.lastGood = { t: fix.t, s: this.filter?.state.s ?? this.lastGood?.s ?? 0, v: this.filter?.state.v ?? fix.speed ?? 0 }
     this.estimated = false
+    // A fix the filter gated out can't anchor reach, or later fixes are searched for around the stale estimate.
+    if (!this.lastAccepted) return
     if (fix.accuracy > TRUSTED_ACCURACY && this.trustedFix) return
     this.trustedFix = fix
     if (!this.filter || this.offRoute.isOffRoute) return
@@ -327,13 +345,14 @@ export class GuidanceEngine {
     this.stillSpeed = this.options.stillSpeedOverride ?? profile.stillSpeed
 
     const still = this.isStill(fix)
+    const sigma = Math.max(3, fix.accuracy)
     if (!this.filter) {
       this.filter = new AlongRouteFilter(
         { s: match.s, v: fix.speed ?? 0, t: fix.t, sigma: fix.accuracy },
         this.options.filter,
       )
       this.renderedS = match.s
-    } else if (still) {
+    } else if (still && this.filter.agrees({ t: fix.t, s: match.s, sigma })) {
       this.filter.hold(fix.t)
       this.lastAccepted = true
     } else {
@@ -341,7 +360,7 @@ export class GuidanceEngine {
       this.lastAccepted = this.filter.update({
         t: fix.t,
         s: match.s,
-        sigma: Math.max(3, fix.accuracy),
+        sigma,
         speed: stepSpeed ?? fix.speed,
       }).accepted
     }
@@ -411,6 +430,22 @@ export class GuidanceEngine {
 
   get holding(): boolean {
     return this.heldS != null
+  }
+
+  /** Puts the puck at `s` at `t`, as when the traveller says where they are; fixes refine it from there. */
+  relocate(s: number, t: number): void {
+    const sigma = TRUSTED_ACCURACY
+    this.heldS = null
+    this.offRoute.reset()
+    this.offRoutePosition = null
+    this.relocation.reset()
+    this.filter = new AlongRouteFilter({ s, v: 0, t, sigma }, this.options.filter)
+    this.anchor = { t, s, sigma }
+    this.trustedFix = null
+    this.lastGood = { t, s, v: 0 }
+    this.correction = 0
+    this.renderedS = s
+    this.renderedAt = null
   }
 
   /** The puck for the frame rendered at `t`. */

@@ -2,11 +2,25 @@ import { Elysia, t } from 'elysia'
 import { permissions } from '../../middleware/auth.middleware.js'
 import { PermissionId } from '../../types/auth.types'
 import * as routesService from '../../services/library/routes.service'
-import { i18nPlugin } from '../../lib/i18n/plugin'
+import { i18nPlugin } from '../../middleware/i18n.middleware'
+import { archiveEndpoints } from './archive-endpoints'
+import { notFound } from './not-found'
+import { jsonResponse, routeSchema } from './library.schemas'
 
 const routesRouter = new Elysia({ prefix: '/routes' })
   .use(i18nPlugin)
   .use(permissions(PermissionId.LIBRARY_WRITE))
+
+  .use(
+    archiveEndpoints({
+      noun: 'route',
+      description:
+        'Takes the route off the map and out of the main list without deleting it. Archived ones still come back from the list endpoint, with `archivedAt` set.',
+      notFound: 'errors.library.routeNotFound',
+      setArchived: routesService.setRouteArchived,
+      response: routeSchema,
+    }),
+  )
 
   // All custom routes owned by the authenticated user.
   .get(
@@ -15,7 +29,8 @@ const routesRouter = new Elysia({ prefix: '/routes' })
       return await routesService.getRoutes(user.id)
     },
     {
-      detail: { tags: ['Library'], summary: 'Get all custom routes' },
+      detail: { tags: ['Library'], summary: 'Get all custom routes',
+        responses: { 200: jsonResponse(t.Array(routeSchema), 'Every route the caller owns') } },
     },
   )
 
@@ -41,7 +56,8 @@ const routesRouter = new Elysia({ prefix: '/routes' })
         ),
         isPublic: t.Optional(t.Boolean()),
       }),
-      detail: { tags: ['Library'], summary: 'Create a custom route' },
+      detail: { tags: ['Library'], summary: 'Create a custom route',
+        responses: { 200: jsonResponse(routeSchema, 'The new route') } },
     },
   )
 
@@ -50,14 +66,14 @@ const routesRouter = new Elysia({ prefix: '/routes' })
     async ({ params: { id }, user, set, t }) => {
       const route = await routesService.getRouteById(id, user.id)
       if (!route) {
-        set.status = 404
-        return { error: t('errors.library.routeNotFound') }
+        return notFound(set, t('errors.library.routeNotFound'))
       }
       return route
     },
     {
       params: t.Object({ id: t.String() }),
-      detail: { tags: ['Library'], summary: 'Get a custom route by ID' },
+      detail: { tags: ['Library'], summary: 'Get a custom route by ID',
+        responses: { 200: jsonResponse(routeSchema, 'The route') } },
     },
   )
 
@@ -68,8 +84,7 @@ const routesRouter = new Elysia({ prefix: '/routes' })
     async ({ params: { id }, body, user, set, t }) => {
       const updated = await routesService.updateRoute(id, user.id, body)
       if (!updated) {
-        set.status = 404
-        return { error: t('errors.library.routeUpdateFailed') }
+        return notFound(set, t('errors.library.routeUpdateFailed'))
       }
       return updated
     },
@@ -96,7 +111,8 @@ const routesRouter = new Elysia({ prefix: '/routes' })
         bodyEncrypted: t.Optional(t.Nullable(t.String())),
         bodyNonce: t.Optional(t.Nullable(t.String())),
       }),
-      detail: { tags: ['Library'], summary: 'Update a custom route' },
+      detail: { tags: ['Library'], summary: 'Update a custom route',
+        responses: { 200: jsonResponse(routeSchema, 'The updated route') } },
     },
   )
 
@@ -105,8 +121,7 @@ const routesRouter = new Elysia({ prefix: '/routes' })
     async ({ params: { id }, user, set, t }) => {
       const deleted = await routesService.deleteRoute(id, user.id)
       if (!deleted) {
-        set.status = 404
-        return { error: t('errors.library.routeDeleteFailed') }
+        return notFound(set, t('errors.library.routeDeleteFailed'))
       }
       set.status = 204
     },
@@ -123,8 +138,7 @@ const routesRouter = new Elysia({ prefix: '/routes' })
       try {
         const result = await routesService.createPublicLink(id, user.id)
         if (!result) {
-          set.status = 404
-          return { error: t('errors.library.routeNotFound') }
+          return notFound(set, t('errors.library.routeNotFound'))
         }
         return result
       } catch (err) {
@@ -146,8 +160,7 @@ const routesRouter = new Elysia({ prefix: '/routes' })
     async ({ params: { id }, user, set, t }) => {
       const revoked = await routesService.revokePublicLink(id, user.id)
       if (!revoked) {
-        set.status = 404
-        return { error: t('errors.library.routeNotFound') }
+        return notFound(set, t('errors.library.routeNotFound'))
       }
       set.status = 204
     },

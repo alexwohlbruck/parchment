@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import { mapCandidate } from './trip-response'
+import type { TripCandidate } from '@server/types/trip.types'
 
 const segment = (extra: object) => ({
   mode: 'driving',
@@ -15,7 +16,7 @@ const segment = (extra: object) => ({
 const candidate = (segments: object[]) => ({
   rank: 1,
   trip: { requestId: 'r', segments, tripStats: { totalDuration: 600, totalDistance: 5000 }, earliestStartTime: '2026-10-25T12:00:00Z', latestEndTime: '2026-10-25T12:10:00Z' },
-})
+}) as unknown as TripCandidate
 
 test('keeps the lanes a driven segment was planned with', () => {
   const laneGeometry = { coordinates: [[0, 0], [1, 0]], measures: [0, 5000] }
@@ -32,10 +33,19 @@ test('flattens multimodal segments and reads transit details', () => {
 })
 
 test("ends each leg at its waypoint's place", () => {
+  const cafe = { id: 'osm/node/1' }
   const trip = mapCandidate(candidate([
     segment({ segmentIndex: 0, legIndex: 0, end: { label: 'Parking' } }),
     segment({ segmentIndex: 1, legIndex: 0, end: { label: 'Cafe' } }),
     segment({ segmentIndex: 2, legIndex: 1, end: { label: 'Home', place: { id: 'osm/way/9' } } }),
-  ]), 0, [undefined, 'osm/node/1', 'osm/node/2'])
+  ]), 0, [undefined, cafe, { id: 'osm/node/2' }])
   expect(trip.segments.map((s: any) => s.end.place?.id)).toEqual([undefined, 'osm/node/1', 'osm/way/9'])
+  expect(trip.segments[1].end.place).toBe(cafe)
+})
+
+test('carries the departure profile through', () => {
+  const departureProfile = { runs: [], plannedRunIndex: 0, validUntil: '2026-10-25T12:30:00Z' }
+  const c = candidate([segment({})])
+  const trip = mapCandidate({ ...c, trip: { ...c.trip, departureProfile } } as TripCandidate, 0)
+  expect(trip.departureProfile).toBe(departureProfile)
 })

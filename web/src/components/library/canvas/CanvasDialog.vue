@@ -17,11 +17,12 @@ import { IconPicker } from '@/components/ui/icon-picker'
 import { Spinner } from '@/components/ui/spinner'
 import { useCanvasesService } from '@/services/library/canvases.service'
 import { useAppService } from '@/services/app.service'
-import { useIdentityStore } from '@/stores/identity.store'
+import { useIdentityStore } from '@/stores/identity/identity.store'
 import CanvasPrivacySection from './CanvasPrivacySection.vue'
 import PrivacyPicker from '@/components/library/privacy/PrivacyPicker.vue'
-import type { ThemeColor } from '@/lib/utils'
+import type { ThemeColor } from '@/lib/color/theme-color'
 import type { Canvas, CanvasScheme } from '@/types/canvas.types'
+import { canvasShareUrl } from '@/lib/canvas/canvas-share'
 
 const open = defineModel<boolean>('open', { required: true })
 
@@ -77,21 +78,22 @@ async function switchScheme(target: CanvasScheme) {
 
   saving.value = true
   try {
-    const updated = await canvasesService.changeScheme(props.canvas, target)
-    if (updated) {
-      appService.toast.success(t('library.privacy.switched'))
-      open.value = false
-    }
+    const updated = await appService.toast.promise(
+      canvasesService.changeScheme(props.canvas, target),
+      {
+        loading: t('library.privacy.switching'),
+        success: canvas => (canvas ? t('library.privacy.switched') : undefined),
+      },
+    )
+    if (updated) open.value = false
   } finally {
     saving.value = false
   }
 }
 
-// ── Link sharing ─────────────────────────────────────────────────────────────
-
 const shareUrl = computed(() =>
   props.canvas?.publicToken
-    ? `${window.location.origin}/c/${props.canvas.publicToken}`
+    ? canvasShareUrl(props.canvas.publicToken)
     : null,
 )
 

@@ -8,79 +8,27 @@
  */
 
 import type { EncryptionScheme } from '@/types/library.types'
+import type { IconPack } from '@/types/icon.types'
+import type { Route as RouteRow, RouteBody, RouteMode } from '@server/schema/routes.schema'
+import type { ClientRow } from '@/types/row.types'
 
-export type RouteMode = 'walking' | 'cycling' | 'driving'
+export type {
+  RouteBody,
+  RouteMode,
+  RoutePathMode,
+  RouteSegment,
+  RouteStats,
+  RouteWaypoint,
+} from '@server/schema/routes.schema'
+
 export type RouteScheme = EncryptionScheme
-export type RoutePathMode = 'snap' | 'straight'
 
-/** A point the user dropped, with an optional reverse-geocoded label. */
-export interface RouteWaypoint {
-  lat: number
-  lng: number
-  name?: string
-}
-
-export interface RouteStats {
-  distance: number // meters
-  duration: number // seconds
-  elevationGain?: number // meters
-  elevationLoss?: number // meters
-}
-
-/** One routed leg between two consecutive waypoints. */
-export interface RouteSegment {
-  mode: string
-  geometry: Array<[number, number]> // [lng, lat]
-  distance: number
-  duration: number
-}
-
-/**
- * The route's geometric content. Stored cleartext (server-key) or encrypted
- * (user-e2ee). `stats` is embedded so e2ee previews work after decrypt.
- */
-export interface RouteBody {
-  waypoints: RouteWaypoint[]
-  geometry: Array<[number, number]> // [lng, lat] full path
-  // Elevation (meters) aligned by index to `geometry`. Present only when the
-  // routing engine returned per-vertex elevation. Powers the profile chart.
-  elevation?: number[]
-  segments?: RouteSegment[]
-  pathMode?: RoutePathMode
-  stats?: RouteStats
-}
-
-export interface Route {
-  id: string
-  userId: string
-  mode: RouteMode
-  scheme: RouteScheme
-  isPublic: boolean
-  publicToken?: string | null
-  publicRole?: 'viewer' | null
-
-  metadataEncrypted?: string | null
-  metadataKeyVersion?: number
-
-  // Cleartext server-key fields (NULL for e2ee on the wire).
-  body?: RouteBody | null
-  distance?: number | null
-  duration?: number | null
-  elevationGain?: number | null
-  elevationLoss?: number | null
-
-  // Encrypted e2ee body envelope.
-  bodyEncrypted?: string | null
-  bodyNonce?: string | null
-
-  createdAt: string
-  updatedAt: string
-
-  // ── Client-only decrypted fields (never serialized to server cleartext) ──
+/** A route row, plus the display fields the client decrypts from `metadataEncrypted`. */
+export type Route = ClientRow<RouteRow, 'metadataKeyVersion' | 'resharingPolicy'> & {
   name?: string
   description?: string
   icon?: string
-  iconPack?: 'lucide' | 'maki'
+  iconPack?: IconPack
   iconColor?: string
 }
 

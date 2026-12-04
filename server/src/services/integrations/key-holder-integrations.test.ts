@@ -14,6 +14,7 @@
  */
 
 import { describe, test, expect, mock, beforeEach, afterAll } from 'bun:test'
+import { IntegrationCapabilityId } from '../../types/integration.enums'
 
 const realFetch = globalThis.fetch
 let fetchResponse: Response | null = null
@@ -30,8 +31,9 @@ afterAll(() => {
   globalThis.fetch = realFetch
 })
 
-const { OpenAqIntegration } = await import('./openaq-integration')
-const { FirmsIntegration } = await import('./firms-integration')
+const { OpenAqIntegration } = await import('./openaq/openaq-integration')
+const { FirmsIntegration } = await import('./firms/firms-integration')
+const { EsriIntegration } = await import('./esri/esri-integration')
 
 beforeEach(() => {
   fetchCalls.length = 0
@@ -43,7 +45,7 @@ describe('OpenAqIntegration', () => {
   const integration = () => new OpenAqIntegration()
 
   test('declares the map-layer capability only', () => {
-    expect(integration().capabilityIds).toEqual(['mapLayer'])
+    expect(integration().capabilityIds).toEqual([IntegrationCapabilityId.MAP_LAYER])
     expect(integration().capabilities).toEqual({})
   })
 
@@ -125,7 +127,7 @@ describe('FirmsIntegration', () => {
   const integration = () => new FirmsIntegration()
 
   test('declares the map-layer capability only', () => {
-    expect(integration().capabilityIds).toEqual(['mapLayer'])
+    expect(integration().capabilityIds).toEqual([IntegrationCapabilityId.MAP_LAYER])
   })
 
   test('validates that a MAP_KEY is present', () => {
@@ -193,5 +195,25 @@ describe('FirmsIntegration', () => {
     const result = await integration().testConnection({ apiKey: 'key' })
 
     expect(result.message).toContain('ETIMEDOUT')
+  })
+})
+
+describe('EsriIntegration', () => {
+  const integration = () => new EsriIntegration()
+
+  test('refuses an empty key', () => {
+    expect(integration().validateConfig({ apiKey: '' })).toBe(false)
+    expect(() => integration().initialize({ apiKey: '' })).toThrow('API key is required')
+  })
+
+  test('accepts a key that returns an image tile', async () => {
+    fetchResponse = new Response(new Uint8Array([1]), { headers: { 'content-type': 'image/jpeg' } })
+    expect(await integration().testConnection({ apiKey: 'good' })).toEqual({ success: true })
+    expect(fetchCalls[0][0]).toContain('token=good')
+  })
+
+  test('rejects a key Esri answers with a JSON error at 200', async () => {
+    fetchResponse = new Response('{"error":{"code":498}}', { headers: { 'content-type': 'application/json' } })
+    expect((await integration().testConnection({ apiKey: 'bad' })).success).toBe(false)
   })
 })

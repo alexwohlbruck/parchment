@@ -13,20 +13,21 @@ import * as LucideIcons from 'lucide-vue-next'
 import type { LucideIcon } from 'lucide-vue-next'
 import lucideTags from 'lucide-static/tags.json'
 import { useVirtualizer } from '@tanstack/vue-virtual'
+import { fuzzyFilter } from '@/lib/fuzzy-filter'
 import {
-  fuzzyFilter,
   getThemeColorClasses,
   themeColorToHex,
   type ThemeColor,
   THEME_COLORS,
-} from '@/lib/utils'
+} from '@/lib/color/theme-color'
 import { ItemIcon } from '@/components/ui/item-icon'
 import MakiIcon from '@/components/ui/item-icon/MakiIcon.vue'
 import { useI18n } from 'vue-i18n'
+import type { IconPack } from '@/types/icon.types'
 
 interface ModelValue {
   icon: string
-  iconPack?: 'lucide' | 'maki'
+  iconPack?: IconPack
   /** One of the app's colours, or a CSS colour where custom ones are allowed. */
   color: ThemeColor | string
 }
@@ -80,7 +81,7 @@ const { t } = useI18n()
 const emit = defineEmits(['update:modelValue'])
 
 const showPopover = ref(false)
-const activeTab = ref<'lucide' | 'maki' | 'color'>(
+const activeTab = ref<IconPack | 'color'>(
   props.colorOnly
     ? 'color'
     : props.modelValue.iconPack === 'maki'
@@ -182,7 +183,7 @@ const filteredMakiIcons = computed(() => {
 
 // Ordered to roughly walk the spectrum (warm → cool → magenta) and
 // keep the two retained neutrals at the end. Default is `blue`; see
-// `ThemeColor` in lib/utils.ts for the rationale on the trimmed set.
+// `ThemeColor` in lib/color/theme-color.ts for the rationale on the trimmed set.
 // One palette for the whole app — see THEME_COLORS.
 const themeColors = THEME_COLORS
 

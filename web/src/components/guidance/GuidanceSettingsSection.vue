@@ -1,28 +1,26 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia'
-import { computed } from 'vue'
-import { BikeIcon, CameraIcon, GaugeIcon, NavigationIcon, ScanEyeIcon } from 'lucide-vue-next'
+import { usePremiumNavigation } from '@/composables/guidance/usePremiumNavigation'
+import { BikeIcon, CameraIcon, FastForwardIcon, GaugeIcon, ScanEyeIcon } from 'lucide-vue-next'
 import { Switch } from '@/components/ui/switch'
-import { useAuthService } from '@/services/auth.service'
-import { PermissionId } from '@/types/auth.types'
 import { SettingsSection, SettingsItem } from '@/components/settings'
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { useGuidanceStore } from '@/stores/guidance.store'
+import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import { CAMERA_MODES } from '@/lib/guidance/camera-framing'
 import { PUCK_MODES } from '@/lib/guidance/vehicle-indicator'
-import VehiclePicker from './VehiclePicker.vue'
-import SpeechSettings from '@/components/speech/SpeechSettings.vue'
 import { SPEED_DISPLAYS } from '@/lib/guidance/speed-display'
+import SpeechSettings from '@/components/speech/SpeechSettings.vue'
+import MarkerSetting from './MarkerSetting.vue'
 
 const { preferences } = storeToRefs(useGuidanceStore())
-const premium = computed(() => useAuthService().hasPermission(PermissionId.PREMIUM_NAVIGATION))
+const premium = usePremiumNavigation()
 </script>
 
 <template>
-  <SettingsSection id="navigation" :title="$t('guidance.settings.title')">
+  <SettingsSection id="guidance" :title="$t('guidance.settings.title')">
     <SettingsItem
       :title="$t('guidance.settings.cameraMode')"
-      :description="$t('guidance.settings.cameraModeDescription')"
+      sync-key="navigation.guidance.cameraMode"
       :icon="CameraIcon"
     >
       <Select v-model="preferences.cameraMode">
@@ -38,7 +36,7 @@ const premium = computed(() => useAuthService().hasPermission(PermissionId.PREMI
     </SettingsItem>
     <SettingsItem
       :title="$t('guidance.settings.bearingMode')"
-      :description="$t('guidance.settings.bearingModeDescription')"
+      sync-key="navigation.guidance.bearingMode"
       :icon="ScanEyeIcon"
     >
       <Select v-model="preferences.bearingMode">
@@ -53,6 +51,7 @@ const premium = computed(() => useAuthService().hasPermission(PermissionId.PREMI
     </SettingsItem>
     <SettingsItem
       :title="$t('guidance.settings.speedDisplay')"
+      sync-key="navigation.guidance.speedDisplay"
       :description="$t('guidance.settings.speedDisplayDescription')"
       :icon="GaugeIcon"
     >
@@ -67,28 +66,35 @@ const premium = computed(() => useAuthService().hasPermission(PermissionId.PREMI
         </SelectContent>
       </Select>
     </SettingsItem>
-    <SpeechSettings />
-    <SettingsItem :title="$t('guidance.settings.adaptiveSpeech')" :description="$t('guidance.settings.adaptiveSpeechDescription')">
-      <Switch v-model="preferences.adaptiveSpeech" />
-    </SettingsItem>
     <SettingsItem
       v-if="premium"
       :title="$t('guidance.settings.autoSwitchDocks')"
+      sync-key="navigation.guidance.autoSwitchDocks"
       :description="$t('guidance.settings.autoSwitchDocksDescription')"
       :icon="BikeIcon"
     >
       <Switch v-model="preferences.autoSwitchDocks" />
     </SettingsItem>
+  </SettingsSection>
+
+  <SettingsSection id="voice" :title="$t('guidance.settings.voiceTitle')">
+    <SpeechSettings />
     <SettingsItem
-      :title="$t('guidance.vehicle.title')"
-      :description="$t('guidance.vehicle.description')"
-      :icon="NavigationIcon"
-    />
-    <div class="-mt-1 space-y-4 pl-8">
-      <div v-for="mode in PUCK_MODES" :key="mode" class="space-y-1.5">
-        <div class="text-sm text-muted-foreground">{{ $t(`guidance.vehicle.modes.${mode}`) }}</div>
-        <VehiclePicker :mode="mode" />
-      </div>
-    </div>
+      :title="$t('guidance.settings.adaptiveSpeech')"
+      sync-key="navigation.guidance.adaptiveSpeech"
+      :description="$t('guidance.settings.adaptiveSpeechDescription')"
+      :icon="FastForwardIcon"
+    >
+      <Switch v-model="preferences.adaptiveSpeech" />
+    </SettingsItem>
+  </SettingsSection>
+
+  <SettingsSection
+    id="location-marker"
+    :title="$t('guidance.vehicle.title')"
+    sync-key="navigation.guidance.vehicle"
+    :description="$t('guidance.vehicle.description')"
+  >
+    <MarkerSetting v-for="mode in PUCK_MODES" :key="mode" :mode="mode" />
   </SettingsSection>
 </template>

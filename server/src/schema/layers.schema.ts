@@ -8,35 +8,15 @@ import {
   primaryKey,
 } from 'drizzle-orm/pg-core'
 import { users } from './users.schema'
-
-// Keep these values in lock-step with `LayerType` in
-// `web/src/types/map.types.ts`. They are the wire values for the `layers.type`
-// column and for default-layer template JSON, and several client features
-// (street view control, transit basemap fade, etc.) branch on them.
-export const LayerType = {
-  CUSTOM: 'custom',
-  STREET_VIEW: 'street-view',
-  TRANSIT: 'transit',
-  FRIENDS: 'friends',
-  TRACKERS: 'trackers',
-  NOTES: 'notes',
-} as const
-
-export const MapEngine = {
-  MAPBOX: 'mapbox',
-  MAPLIBRE: 'maplibre',
-} as const
-
-export type LayerType = (typeof LayerType)[keyof typeof LayerType]
-export type MapEngine = (typeof MapEngine)[keyof typeof MapEngine]
+import { LayerType, MapEngine, LAYER_TYPES, MAP_ENGINES } from '../types/layers.types'
 
 export const layers = pgTable('layers', {
   id: text('id').primaryKey().notNull(),
   name: text('name').notNull(),
-  type: text('type', { enum: Object.values(LayerType) })
+  type: text('type', { enum: LAYER_TYPES })
     .notNull()
     .default(LayerType.CUSTOM),
-  engine: text('engine', { enum: Object.values(MapEngine) })
+  engine: text('engine', { enum: MAP_ENGINES })
     .array()
     .notNull()
     .default([MapEngine.MAPBOX, MapEngine.MAPLIBRE]),
@@ -55,6 +35,7 @@ export const layers = pgTable('layers', {
   userId: text('user_id')
     .notNull()
     .references(() => users.id, { onDelete: 'cascade' }),
+  archivedAt: timestamp('archived_at'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 })
@@ -74,6 +55,7 @@ export const layerGroups = pgTable('layer_groups', {
   userId: text('user_id')
     .notNull()
     .references(() => users.id, { onDelete: 'cascade' }),
+  archivedAt: timestamp('archived_at'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 })
@@ -109,6 +91,7 @@ export const defaultLayerUserState = pgTable(
     showInLayerSelector: boolean('show_in_layer_selector'),
     groupId: text('group_id'),
     parentGroupId: text('parent_group_id'),
+    archivedAt: timestamp('archived_at'),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at').defaultNow().notNull(),
   },

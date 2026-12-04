@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
-import * as turf from '@turf/turf'
 import { useUnits } from '@/composables/useUnits'
 import {
   DropdownMenu,
@@ -19,9 +18,16 @@ import type { RouteEdgeSegment, TravelMode } from '@/types/directions.types'
 import {
   type RouteProfileType,
   PROFILE_TABS,
-  CATEGORY_MAPS,
   getEdgeCategory,
 } from '@/lib/directions/route-profile-colors'
+import { profileStats, profileSummary } from '@/lib/directions/route-profile-stats'
+import {
+  coloredProfilePaths,
+  elevationDomain,
+  elevationProfile,
+  type ChartDataPoint,
+  type ColoredPath,
+} from '@/lib/directions/elevation-profile'
 
 interface Props {
   /** Index of this segment within the trip — used to scope map updates */
@@ -43,14 +49,10 @@ const emit = defineEmits<{
 }>()
 const { formatDistance, formatElevation } = useUnits()
 
-// ── Available tabs for the current mode ─────────────────────────────
-
 const visibleTabs = computed(() => {
   const m = props.mode || 'driving'
   return PROFILE_TABS.filter(tab => tab.modes.includes(m as TravelMode))
 })
-
-// ── Toggle state ────────────────────────────────────────────────────
 
 /** Pick the best default tab for the current mode */
 function defaultProfileForMode(mode?: string): RouteProfileType {
@@ -81,37 +83,7 @@ const activeLabel = computed(
   () => visibleTabs.value.find(t => t.id === activeProfile.value)?.label ?? '',
 )
 
-// ── Chart data ──────────────────────────────────────────────────────
-
-interface ChartDataPoint {
-  distance: number
-  elevation: number
-}
-
-const chartData = computed<ChartDataPoint[]>(() => {
-  if (!props.geometry || props.geometry.length === 0) return []
-
-  let cumulativeDistance = 0
-  const data: ChartDataPoint[] = []
-
-  for (let i = 0; i < props.geometry.length; i++) {
-    const point = props.geometry[i]
-    if (i > 0) {
-      const prev = props.geometry[i - 1]
-      cumulativeDistance += calculateDistance(prev.lat, prev.lng, point.lat, point.lng)
-    }
-    if (point.elevation !== undefined) {
-      data.push({ distance: cumulativeDistance, elevation: point.elevation })
-    }
-  }
-  return data
-})
-
-function calculateDistance(lat1: number, lng1: number, lat2: number, lng2: number): number {
-  const from = turf.point([lng1, lat1])
-  const to = turf.point([lng2, lat2])
-  return turf.distance(from, to, { units: 'meters' })
-}
+const chartData = computed<ChartDataPoint[]>(() => elevationProfile(props.geometry))
 
 const hasElevationData = computed(() =>
   chartData.value.length > 0 && chartData.value.some(d => d.elevation !== undefined),
@@ -128,23 +100,9 @@ const totalDistance = computed(() => {
   return chartData.value[chartData.value.length - 1].distance
 })
 
-// ── Coordinate mapping ──────────────────────────────────────────────
-
 const CHART_HEIGHT = 120
 
-const yDomain = computed(() => {
-  if (chartData.value.length === 0) return [0, 100]
-  const elevations = chartData.value.map(d => d.elevation).filter((e): e is number => e !== undefined)
-  if (elevations.length === 0) return [0, 100]
-  let min = Infinity
-  let max = -Infinity
-  for (const e of elevations) {
-    if (e < min) min = e
-    if (e > max) max = e
-  }
-  const range = max - min || 20
-  return [min - range * 0.12, max + range * 0.12]
-})
+const yDomain = computed(() => elevationDomain(chartData.value))
 
 const chartContainerRef = ref<HTMLElement | null>(null)
 const containerWidth = ref(300)
@@ -181,27 +139,6 @@ function yScale(e: number): number {
   return CHART_HEIGHT - ((e - yMin) / range) * CHART_HEIGHT
 }
 
-// ── Colored paths ───────────────────────────────────────────────────
-
-interface ColoredPath {
-  d: string      // SVG line path
-  fillD: string  // SVG area fill path
-  color: string
-}
-
-function findEdgeIndex(distance: number): number {
-  const segs = props.edgeSegments
-  if (!segs || segs.length === 0) return -1
-  let lo = 0, hi = segs.length - 1
-  while (lo <= hi) {
-    const mid = (lo + hi) >> 1
-    if (distance < segs[mid].startDistance) hi = mid - 1
-    else if (distance >= segs[mid].endDistance) lo = mid + 1
-    else return mid
-  }
-  return -1
-}
-
 const PRIMARY_COLOR = 'hsl(var(--primary))'
 
 function getEdgeColorByIndex(idx: number): string {
@@ -212,58 +149,14 @@ function getEdgeColorByIndex(idx: number): string {
   return cat.color
 }
 
-const coloredPaths = computed<ColoredPath[]>(() => {
-  const data = chartData.value
-  if (data.length < 2) return []
-
-  // No edge data → single primary-color path
-  if (!props.edgeSegments || props.edgeSegments.length === 0) {
-    const lineParts = data.map((p, i) =>
-      `${i === 0 ? 'M' : 'L'}${xScale(p.distance).toFixed(1)},${yScale(p.elevation).toFixed(1)}`,
-    ).join(' ')
-    const firstX = xScale(data[0].distance).toFixed(1)
-    const lastX = xScale(data[data.length - 1].distance).toFixed(1)
-    return [{
-      d: lineParts,
-      fillD: `${lineParts} L${lastX},${CHART_HEIGHT} L${firstX},${CHART_HEIGHT} Z`,
-      color: 'hsl(var(--primary))',
-    }]
-  }
-
-  // Group consecutive points by their edge segment index
-  interface PointGroup { edgeIdx: number; points: ChartDataPoint[] }
-  const groups: PointGroup[] = []
-
-  for (const point of data) {
-    const edgeIdx = findEdgeIndex(point.distance)
-    const last = groups[groups.length - 1]
-
-    if (last && last.edgeIdx === edgeIdx) {
-      last.points.push(point)
-    } else {
-      // Overlap last point of previous group for line continuity
-      const overlap = last?.points.length ? [last.points[last.points.length - 1]] : []
-      groups.push({ edgeIdx, points: [...overlap, point] })
-    }
-  }
-
-  return groups.filter(g => g.points.length >= 2).map(g => {
-    const color = getEdgeColorByIndex(g.edgeIdx)
-    const pts = g.points
-    const lineParts = pts.map((p, i) =>
-      `${i === 0 ? 'M' : 'L'}${xScale(p.distance).toFixed(1)},${yScale(p.elevation).toFixed(1)}`,
-    ).join(' ')
-    const firstX = xScale(pts[0].distance).toFixed(1)
-    const lastX = xScale(pts[pts.length - 1].distance).toFixed(1)
-    return {
-      d: lineParts,
-      fillD: `${lineParts} L${lastX},${CHART_HEIGHT} L${firstX},${CHART_HEIGHT} Z`,
-      color,
-    }
-  })
-})
-
-// ── Custom hover ────────────────────────────────────────────────────
+const coloredPaths = computed<ColoredPath[]>(() =>
+  coloredProfilePaths(chartData.value, props.edgeSegments, {
+    x: xScale,
+    y: yScale,
+    height: CHART_HEIGHT,
+    colorOf: getEdgeColorByIndex,
+  }),
+)
 
 const mouseX = ref<number | null>(null)
 
@@ -356,65 +249,8 @@ const tooltipStyle = computed(() => {
   }
 })
 
-// ── Summary stats ───────────────────────────────────────────────────
-
-interface StatItem { key: string; label: string; color: string; percentage: number }
-
-function computeProfileStats(
-  segments: RouteEdgeSegment[],
-  profile: RouteProfileType,
-): StatItem[] {
-  const categoryMap = CATEGORY_MAPS[profile]
-  if (!categoryMap) return []
-
-  const groupTotals = new Map<string, { distance: number; label: string; color: string }>()
-  let totalDist = 0
-
-  for (const seg of segments) {
-    const cat = getEdgeCategory(profile, seg)
-    const dist = seg.endDistance - seg.startDistance
-    totalDist += dist
-    const existing = groupTotals.get(cat.group)
-    if (existing) existing.distance += dist
-    else groupTotals.set(cat.group, { distance: dist, label: cat.label, color: cat.color })
-  }
-
-  if (totalDist === 0) return []
-
-  return Array.from(groupTotals.values())
-    .map(g => ({
-      key: g.label,
-      label: g.label,
-      color: g.color,
-      percentage: Math.round((g.distance / totalDist) * 100),
-    }))
-    .filter(g => g.percentage > 0)
-    .sort((a, b) => b.percentage - a.percentage)
-}
-
-const activeStats = computed(() => {
-  if (!props.edgeSegments) return []
-  return computeProfileStats(props.edgeSegments, activeProfile.value)
-})
-
-function summarize(stats: StatItem[], mixedLabel: string): string {
-  if (stats.length === 0) return ''
-  const top = stats[0]
-  if (top.percentage >= 90) return `${top.label}`
-  if (top.percentage >= 65) return `Mostly ${top.label.toLowerCase()}`
-  if (stats.length === 2 && stats[1].percentage >= 25) return `${top.label} & ${stats[1].label.toLowerCase()}`
-  return mixedLabel
-}
-
-const MIXED_LABELS: Record<RouteProfileType, string> = {
-  surface: 'Mixed surfaces',
-  incline: 'Varied terrain',
-  stress: 'Mixed friendliness',
-}
-
-const activeSummary = computed(() =>
-  summarize(activeStats.value, MIXED_LABELS[activeProfile.value] || 'Mixed'),
-)
+const activeStats = computed(() => (props.edgeSegments ? profileStats(props.edgeSegments, activeProfile.value) : []))
+const activeSummary = computed(() => profileSummary(activeStats.value, activeProfile.value))
 </script>
 
 <template>

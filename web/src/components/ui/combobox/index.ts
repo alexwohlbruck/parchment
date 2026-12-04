@@ -6,7 +6,4 @@ export { default as ComboboxInput } from './ComboboxInput.vue'
 export { default as ComboboxItem } from './ComboboxItem.vue'
 export { default as ComboboxItemIndicator } from './ComboboxItemIndicator.vue'
 export { default as ComboboxList } from './ComboboxList.vue'
-export { default as ComboboxSeparator } from './ComboboxSeparator.vue'
 export { default as ComboboxViewport } from './ComboboxViewport.vue'
-
-export { ComboboxCancel, ComboboxTrigger } from 'reka-ui'

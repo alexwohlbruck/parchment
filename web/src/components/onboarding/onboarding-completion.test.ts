@@ -9,7 +9,7 @@ const isMapReady = ref(false)
 const frame = { image: 'data:image/webp;base64,bWFw', left: 24, top: 10, width: 390, height: 844 }
 vi.mock('@vueuse/core', () => ({ useMediaQuery: () => reducedMotion }))
 vi.mock('@/services/map/map.service', () => ({ useMapService: () => ({ isMapReady, captureSnapshot: mocks.capture }) }))
-vi.mock('./paper-map-renderer', () => ({ PaperMapRenderer: { create: mocks.create } }))
+vi.mock('@/lib/onboarding/paper-map-renderer', () => ({ PaperMapRenderer: { create: mocks.create } }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 enableAutoUnmount(afterEach)
 beforeEach(() => {

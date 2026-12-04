@@ -5,7 +5,7 @@ import {
   hasStyleOption,
   TOOL_STYLE_OPTIONS,
 } from './canvas-draw-style'
-import { createAnnotation } from './canvas-annotations'
+import { createAnnotation } from './annotation-tools'
 import type { CanvasAnnotation } from '@/types/canvas.types'
 
 /**

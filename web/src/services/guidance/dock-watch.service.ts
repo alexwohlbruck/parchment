@@ -1,20 +1,15 @@
 import { api } from '@/lib/api'
 import type { LngLat } from '@/types/map.types'
 import type { DockNeed } from '@/lib/guidance/dock-watch'
+import type { DockAlternative } from '@server/lib/transit/dock-alternatives'
+
+export type { DockAlternative }
 
 export interface StationStatus {
   stationId: string
   name: string
   bikes: number
   docks: number
-}
-
-export interface DockAlternative {
-  stationId: string
-  name: string
-  location: LngLat
-  available: number
-  fromOriginal: number
 }
 
 const STATION_RADIUS_METERS = 60

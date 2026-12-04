@@ -3,17 +3,18 @@
 
 import { maneuverKind } from '@/lib/directions/maneuver'
 import type { RouteInstruction } from '@/types/directions.types'
-import type { Announcement } from './announcements'
+import type { Announcement, BoardingCue } from './announcements'
+import { waitMinutes } from '@/lib/transit/station/boarding'
 import { bannerDistance } from './guidance-display'
 import type { Handoff } from './handoff'
 import { formatDurationLong } from '@/lib/time-format'
 import { inline } from './instructions/instruction-text'
 import { STATION_STEP_TYPES } from './station-steps'
-
-type TFn = (key: string, named?: Record<string, unknown>) => string
+import { canonicalMode } from '@/lib/directions/travel-mode'
+import type { Translate } from '@/lib/i18n/translate.types'
 
 /** Miles or kilometres as said aloud: quarters under one, halves under ten, whole beyond. */
-function longDistance(value: number, unit: 'mile' | 'kilometer', t: TFn): string {
+function longDistance(value: number, unit: 'mile' | 'kilometer', t: Translate): string {
   const u = (key: string, named?: Record<string, unknown>) => t(`guidance.voice.units.${key}`, named)
   if (value < 0.9) {
     const quarters = Math.min(3, Math.max(1, Math.round(value * 4)))
@@ -27,14 +28,14 @@ function longDistance(value: number, unit: 'mile' | 'kilometer', t: TFn): string
 }
 
 /** A distance as a person would say it: feet and metres as the banner shows them, "half a mile" beyond. */
-export function spokenDistance(meters: number, metric: boolean, t: TFn): string {
+export function spokenDistance(meters: number, metric: boolean, t: Translate): string {
   const { value, unit } = bannerDistance(meters, metric)
   if (unit === 'mi') return longDistance(Number(value), 'mile', t)
   if (unit === 'km') return longDistance(Number(value), 'kilometer', t)
   return t(`guidance.voice.units.${unit === 'ft' ? 'feet' : 'meters'}`, { value })
 }
 
-function maneuverPhrase(instruction: RouteInstruction, t: TFn): string {
+function maneuverPhrase(instruction: RouteInstruction, t: Translate): string {
   const kind = maneuverKind(instruction)
   if (kind === 'board') return t('guidance.voice.maneuvers.boardAt', { stop: instruction.streetName ?? '' })
   if (STATION_STEP_TYPES.has(instruction.type)) return t(`guidance.voice.maneuvers.${instruction.type}`)
@@ -46,9 +47,9 @@ function maneuverPhrase(instruction: RouteInstruction, t: TFn): string {
 }
 
 /** The words on the handoff card, which are also what's spoken. */
-export function handoffText(handoff: Handoff, t: TFn): string {
+export function handoffText(handoff: Handoff, t: Translate): string {
   const duration = formatDurationLong(handoff.nextDuration)
-  const mode = t(`guidance.handoff.modes.${handoff.nextMode === 'biking' ? 'cycling' : handoff.nextMode}`)
+  const mode = t(`guidance.handoff.modes.${canonicalMode(handoff.nextMode)}`)
   const place = handoff.nextEnd
   const base = t(`guidance.handoff.${handoff.kind}`, { station: handoff.station ?? '', mode })
   const then = place
@@ -57,7 +58,20 @@ export function handoffText(handoff: Handoff, t: TFn): string {
   return `${base}, ${then}`
 }
 
-export function announcementText(announcement: Announcement, metric: boolean, t: TFn): string {
+/** "Board near the front for the Canal St exit", or the walk there while the train is a few minutes off. */
+export function boardingCueText(cue: BoardingCue, t: Translate): string {
+  const section = t(`directions.station.section.${cue.section}`)
+  const target = cue.target && t(`guidance.transit.voice.target.${cue.target.kind}`, { name: cue.target.name })
+  if (cue.waitSeconds != null) {
+    const duration = formatDurationLong(waitMinutes(cue.waitSeconds) * 60)
+    return target
+      ? t('guidance.transit.voice.waitWalkFor', { duration, section, target })
+      : t('guidance.transit.voice.waitWalk', { duration, section })
+  }
+  return target ? t('guidance.transit.voice.boardNearFor', { section, target }) : t('guidance.transit.voice.boardNear', { section })
+}
+
+export function announcementText(announcement: Announcement, metric: boolean, t: Translate): string {
   switch (announcement.kind) {
     case 'start': {
       const heading = t(`guidance.voice.headings.${announcement.heading}`)
@@ -88,14 +102,19 @@ export function announcementText(announcement: Announcement, metric: boolean, t:
     case 'handoff':
       return handoffText(announcement.handoff, t)
     case 'transit': {
-      const { event, line, headsign, stop } = announcement
+      const { event, line, headsign, direction, stop } = announcement
       if (event === 'wait') {
-        return headsign ? t('guidance.transit.voice.boardToward', { line, headsign }) : t('guidance.transit.voice.board', { line })
+        const board = direction
+          ? t('guidance.transit.voice.boardSigned', { line, direction })
+          : headsign ? t('guidance.transit.voice.boardToward', { line, headsign }) : t('guidance.transit.voice.board', { line })
+        return announcement.boarding ? `${board}. ${boardingCueText(announcement.boarding, t)}` : board
       }
       return t(`guidance.transit.voice.${event}`, { line, stop })
     }
     case 'border':
       return t('guidance.voice.welcome', { region: announcement.region })
+    case 'station-step':
+      return announcement.text
     case 'vehicle-question':
       return t(`guidance.transit.whichVehicle.${announcement.vehicle}`)
     case 'arrived':

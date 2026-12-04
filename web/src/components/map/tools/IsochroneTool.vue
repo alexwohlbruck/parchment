@@ -31,13 +31,12 @@ import {
 } from 'lucide-vue-next'
 import type { IsochroneMode } from '@server/types/isochrone.types'
 import { useMapService } from '@/services/map/map.service'
-import { useMapToolsStore } from '@/stores/map-tools.store'
-import { useIsochroneStore } from '@/stores/isochrone.store'
+import { useMapToolsStore } from '@/stores/map/map-tools.store'
+import { useIsochroneStore } from '@/stores/directions/isochrone.store'
 import { useAppStore } from '@/stores/app.store'
-import { useThemeStore } from '@/stores/theme.store'
 import { mapEventBus } from '@/lib/event-bus'
 import { useHotkeys } from '@/composables/useHotkeys'
-import { themeHslToHex, getThemeColorHex } from '@/lib/utils'
+import { useAreaLayer } from '@/composables/map/useAreaLayer'
 import { formatMeasureArea } from '@/lib/measure/measure'
 import type { UnitSystem as MeasureUnitSystem } from '@/lib/measure/measure'
 import { UnitSystem } from '@/types/map.types'
@@ -49,22 +48,22 @@ import {
   bandsToGeoJson,
   maxMinutesForMode,
 } from '@/lib/directions/isochrone'
+import { isochroneAnnotations } from '@/lib/canvas/measurement-annotations'
 import {
   EMPTY_ISOCHRONE_GEOJSON,
   ISOCHRONE_FILL_LAYER_ID,
-  ISOCHRONE_FILL_LAYER_SPEC,
   ISOCHRONE_LINE_LAYER_ID,
-  ISOCHRONE_LINE_LAYER_SPEC,
   ISOCHRONE_SOURCE_ID,
-} from '@/constants/layers'
+} from '@/lib/layers/tool-layers'
 import MeasureDot from './MeasureDot.vue'
+import MeasureExportActions from './MeasureExportActions.vue'
 import MeasureToolPanel from './MeasureToolPanel.vue'
+import UnitSystemToggle from './UnitSystemToggle.vue'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
 import { Slider } from '@/components/ui/slider'
 import { Spinner } from '@/components/ui/spinner'
-import { Switch } from '@/components/ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
 const ORIGIN_MARKER_ID = 'isochrone-origin-dot'
@@ -80,7 +79,6 @@ const mapService = useMapService()
 const mapToolsStore = useMapToolsStore()
 const isochroneStore = useIsochroneStore()
 const appStore = useAppStore()
-const themeStore = useThemeStore()
 const { t, locale } = useI18n()
 
 const { unitSystem } = storeToRefs(appStore)
@@ -112,6 +110,12 @@ watch(isActive, active => {
   }
 })
 
+const reachMarks = computed(() =>
+  isochroneAnnotations(origin.value, bands.value, mode.value, minutes =>
+    t('isochrone.minutes', { count: minutes }),
+  ),
+)
+
 const sliderMax = computed(() => maxMinutesForMode(mode.value))
 
 function formatArea(squareMeters: number): string {
@@ -130,76 +134,15 @@ const errorMessage = computed(() => {
     : (error.value ?? t('isochrone.errorGeneric'))
 })
 
-// ── Map layers ──────────────────────────────────────────────────────
-
-/** Theme primary as hex, the same source the sibling measure tools draw from. */
-function getBandColor(): string {
-  return (
-    themeHslToHex(themeStore.themePrimary) ?? getThemeColorHex('text-primary')
-  )
-}
-
-/** Same hex the map paints with, so the legend swatches match the bands exactly. */
-const bandColor = computed(() => getBandColor())
-
-function getMapInstance() {
-  const map = mapService.mapStrategy?.mapInstance
-  return map && map.getStyle() ? map : null
-}
-
-function addIsochroneLayers() {
-  const map = getMapInstance()
-  if (!map || map.getSource(ISOCHRONE_SOURCE_ID)) return
-  map.addSource(ISOCHRONE_SOURCE_ID, {
-    type: 'geojson',
-    data: EMPTY_ISOCHRONE_GEOJSON,
-  })
-  map.addLayer({
-    id: ISOCHRONE_FILL_LAYER_ID,
-    ...ISOCHRONE_FILL_LAYER_SPEC,
-    paint: { ...ISOCHRONE_FILL_LAYER_SPEC.paint, 'fill-color': getBandColor() },
-  })
-  map.addLayer({
-    id: ISOCHRONE_LINE_LAYER_ID,
-    ...ISOCHRONE_LINE_LAYER_SPEC,
-    paint: { ...ISOCHRONE_LINE_LAYER_SPEC.paint, 'line-color': getBandColor() },
-  })
-}
-
-function removeIsochroneLayers() {
-  const map = getMapInstance()
-  if (!map) return
-  if (map.getLayer(ISOCHRONE_LINE_LAYER_ID))
-    map.removeLayer(ISOCHRONE_LINE_LAYER_ID)
-  if (map.getLayer(ISOCHRONE_FILL_LAYER_ID))
-    map.removeLayer(ISOCHRONE_FILL_LAYER_ID)
-  if (map.getSource(ISOCHRONE_SOURCE_ID)) map.removeSource(ISOCHRONE_SOURCE_ID)
-}
-
-function setIsochroneLayerColors() {
-  const map = getMapInstance()
-  if (!map) return
-  const color = getBandColor()
-  if (map.getLayer(ISOCHRONE_FILL_LAYER_ID)) {
-    map.setPaintProperty(ISOCHRONE_FILL_LAYER_ID, 'fill-color', color)
-  }
-  if (map.getLayer(ISOCHRONE_LINE_LAYER_ID)) {
-    map.setPaintProperty(ISOCHRONE_LINE_LAYER_ID, 'line-color', color)
-  }
-}
-
-function updateIsochroneSource() {
-  const map = getMapInstance()
-  const source = map?.getSource(ISOCHRONE_SOURCE_ID) as
-    | { setData: (data: unknown) => void }
-    | undefined
-  if (!source) return
-  source.setData(
-    bands.value.length ? bandsToGeoJson(bands.value) : EMPTY_ISOCHRONE_GEOJSON,
-  )
-}
-
-// ── Origin marker ───────────────────────────────────────────────────
+const { color: bandColor } = useAreaLayer(
+  {
+    source: ISOCHRONE_SOURCE_ID,
+    fill: ISOCHRONE_FILL_LAYER_ID,
+    line: ISOCHRONE_LINE_LAYER_ID,
+  },
+  () => isActive.value,
+  () => (bands.value.length ? bandsToGeoJson(bands.value) : EMPTY_ISOCHRONE_GEOJSON),
+)
 
 function removeOriginMarker() {
   mapService.removeMarker?.(ORIGIN_MARKER_ID)
@@ -229,8 +172,6 @@ function syncOriginMarker() {
   )
 }
 
-// ── Map click ───────────────────────────────────────────────────────
-
 let clickHandler: ((data: { lngLat: LngLat }) => void) | null = null
 
 function setupClickOverride() {
@@ -246,18 +187,13 @@ function teardownClickOverride() {
   clickHandler = null
 }
 
-// ── Lifecycle ───────────────────────────────────────────────────────
-
 function activate() {
   setupClickOverride()
-  addIsochroneLayers()
-  updateIsochroneSource()
   syncOriginMarker()
 }
 
 function deactivate() {
   teardownClickOverride()
-  removeIsochroneLayers()
   removeOriginMarker()
 }
 
@@ -268,6 +204,7 @@ useHotkeys([
       if (isActive.value) closeTool()
     },
     id: 'isochrone-close',
+    category: 'tools',
     name: 'Close isochrone tool',
     description: 'Close the isochrone tool',
   },
@@ -277,32 +214,17 @@ watch(isActive, active => (active ? activate() : deactivate()), {
   immediate: true,
 })
 
-watch(bands, () => {
-  if (isActive.value) updateIsochroneSource()
-})
-
 watch(origin, () => {
   // Re-placing the marker mid-drag would yank it out from under the cursor.
   if (isActive.value && !isDraggingOrigin.value) syncOriginMarker()
 })
 
-/** A basemap swap drops every layer we added, so put them back. */
+/** A basemap swap drops the origin marker too, so put it back. */
 function handleStyleLoad() {
-  if (!isActive.value) return
-  addIsochroneLayers()
-  updateIsochroneSource()
-  setIsochroneLayerColors()
-  syncOriginMarker()
+  if (isActive.value) syncOriginMarker()
 }
 
 mapEventBus.on('style.load', handleStyleLoad)
-
-watch(
-  () => themeStore.themePrimary,
-  () => {
-    if (isActive.value) setIsochroneLayerColors()
-  },
-)
 
 onMounted(() => {
   if (isActive.value) activate()
@@ -328,6 +250,9 @@ function closeTool() {
     width-class="w-[19rem]"
     @close="closeTool"
   >
+    <template #header-actions>
+      <UnitSystemToggle v-model="areaUnitSystem" />
+    </template>
     <template #title-adornment>
       <Spinner
         v-if="status === 'loading'"
@@ -351,9 +276,29 @@ function closeTool() {
             :value="option.id"
             variant="outline"
             :aria-label="t(option.labelKey)"
-            class="h-8 w-full data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
+            class="h-8 w-full max-md:h-10 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
           >
             <component :is="option.icon" class="size-4 shrink-0" />
+          </ToggleGroupItem>
+        </ToggleGroup>
+
+        <!-- Direction -->
+        <ToggleGroup
+          type="single"
+          :model-value="arriveBy ? 'to' : 'from'"
+          class="grid grid-cols-2 gap-1"
+          @update:model-value="
+            value => value && isochroneStore.setArriveBy(value === 'to')
+          "
+        >
+          <ToggleGroupItem
+            v-for="direction in ['from', 'to'] as const"
+            :key="direction"
+            :value="direction"
+            variant="outline"
+            class="h-7 w-full text-[12px] max-md:h-9 max-md:text-[13px] data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
+          >
+            {{ t(direction === 'from' ? 'isochrone.fromHere' : 'isochrone.toHere') }}
           </ToggleGroupItem>
         </ToggleGroup>
 
@@ -403,28 +348,13 @@ function closeTool() {
               :value="String(count)"
               variant="outline"
               :aria-label="t('isochrone.bandsCount', { count })"
-              class="h-7 w-8 text-[12px] tabular-nums data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
+              class="h-7 w-8 text-[12px] tabular-nums max-md:h-9 max-md:w-10 max-md:text-[13px] data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
             >
               {{ count }}
             </ToggleGroupItem>
           </ToggleGroup>
         </div>
 
-        <!-- Direction -->
-        <div class="flex items-center justify-between gap-4">
-          <Label
-            for="isochrone-arrive-by"
-            class="shrink-0 text-[11px] font-medium text-muted-foreground"
-          >
-            {{ t('isochrone.arriveBy') }}
-          </Label>
-          <Switch
-            id="isochrone-arrive-by"
-            :model-value="arriveBy"
-            :aria-label="t('isochrone.arriveByHint')"
-            @update:model-value="value => isochroneStore.setArriveBy(value)"
-          />
-        </div>
 
         <Separator />
 
@@ -433,13 +363,13 @@ function closeTool() {
              slider nudge is more disorienting than a moment of staleness. -->
         <template v-if="bands.length">
           <div
-            class="flex flex-col gap-1.5 transition-opacity"
+            class="grid grid-cols-3 gap-x-3 gap-y-2.5 transition-opacity"
             :class="{ 'opacity-50': status === 'loading' }"
           >
             <div
               v-for="band in bands"
               :key="band.bucket"
-              class="flex items-baseline justify-between gap-4"
+              class="flex min-w-0 flex-col gap-0.5"
             >
               <span class="flex min-w-0 items-center gap-2">
                 <span
@@ -456,7 +386,7 @@ function closeTool() {
                 </Label>
               </span>
               <span
-                class="text-[13px] font-medium tracking-[-0.02em] text-foreground tabular-nums"
+                class="truncate text-[13px] font-medium tracking-[-0.02em] text-foreground tabular-nums"
               >
                 {{ formatArea(band.reachableAreaSquareMeters) }}
               </span>
@@ -470,25 +400,10 @@ function closeTool() {
             {{ t('isochrone.stopsReachable', { count: reachableStops }) }}
           </p>
 
-          <div class="mt-1 flex items-center justify-between gap-3">
-            <Label class="text-[11px] font-medium text-muted-foreground">
-              {{ t('measure.unitsMetric') }}
-            </Label>
-            <div class="flex flex-1 justify-center">
-              <Switch
-                :model-value="areaUnitSystem === 'imperial'"
-                aria-label="Metric or Imperial units"
-                @update:model-value="
-                  v => (areaUnitSystem = v ? 'imperial' : 'metric')
-                "
-              />
-            </div>
-            <Label
-              class="shrink-0 text-[11px] font-medium text-muted-foreground"
-            >
-              {{ t('measure.unitsImperial') }}
-            </Label>
-          </div>
+          <MeasureExportActions
+            :annotations="reachMarks"
+            :name="t('isochrone.title')"
+          />
         </template>
 
         <!-- Error -->

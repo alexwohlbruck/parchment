@@ -5,7 +5,7 @@ import PhotoSwipeLightbox from 'photoswipe/lightbox'
 import type PhotoSwipe from 'photoswipe'
 import type { SlideData } from 'photoswipe'
 import 'photoswipe/style.css'
-import { getCachedImageSize, measureImage } from './imageSize'
+import { getCachedImageSize, measureImage } from './image-size'
 
 export interface LightboxImage {
   /** Full-size source. The thumbnail may point at the same URL. */
@@ -60,7 +60,6 @@ const ICON_NEXT = lucideIcon('<path d="m9 18 6-6-6-6"/>')
 
 /** Breathing room for the chrome above and below the photo. */
 const CHROME_PADDING = 56
-
 
 /**
  * PhotoSwipe takes its slide padding in pixels, so the notch and home
@@ -132,10 +131,8 @@ function resolveNeighbourSizes(index: number) {
 }
 
 /**
- * Escape is ours alone while the lightbox is open. PhotoSwipe binds keydown on
- * document and so does Mousetrap, which the bottom sheet uses to close the
- * place — so one press used to dismiss both. Claiming it in the capture phase
- * on window stops it before either sees it.
+ * PhotoSwipe and Mousetrap (which closes the place sheet) both bind keydown on
+ * document, so Escape is claimed in the capture phase on window first.
  */
 function onKeydown(event: KeyboardEvent) {
   if (event.key !== 'Escape' || !pswp) return

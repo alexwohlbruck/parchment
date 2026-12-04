@@ -30,6 +30,7 @@ export const TAG_LABELS: Record<string, string> = {
   colour: 'Color',
   color: 'Color',
   height: 'Height',
+  ele: 'Elevation',
   width: 'Width',
   length: 'Length',
   depth: 'Depth',
@@ -63,6 +64,7 @@ export const TAG_LABELS: Record<string, string> = {
   'diet:gluten_free': 'Gluten Free',
   toilets: 'Restrooms',
   'toilets:access': 'Access',
+  'toilets:unisex': 'Unisex Restroom',
   'toilets:disposal': 'Toilet Type',
   'toilets:position': 'Position',
   changing_table: 'Baby Changing',
@@ -147,7 +149,6 @@ export const TAG_LABELS: Record<string, string> = {
   // Accessibility
   handrail: 'Handrail',
   step_count: 'Steps',
-  // Services
   dispensing: 'Dispensing',
   parcel_pickup: 'Parcel Pickup',
   parcel_mail_in: 'Parcel Drop-Off',

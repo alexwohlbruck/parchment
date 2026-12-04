@@ -73,8 +73,8 @@ lives depends on where you are:
 | Browser / regular web | `localStorage`, wrapped under a server-held device secret | ✓ Ciphertext at rest; passive filesystem read yields no usable seed. Server-side revocation via sign-out-all. XSS still a concern (see below). |
 | Tauri on iOS / Android | Webview `localStorage`, same wrap as browser | ✓ Same ciphertext-at-rest protection. Future native Keystore/Keychain plugin (tracked in Reserved below) would add biometric gating on top. |
 
-**How the wrap works** (shipped — see `web/src/lib/key-storage.ts`,
-`server/src/services/device-wrap-secrets.service.ts`):
+**How the wrap works** (shipped — see `web/src/lib/identity/key-storage.ts`,
+`server/src/services/identity/device-wrap-secrets.service.ts`):
 
 - On first use, the client generates a random `deviceId` (UUID, stored
   alongside the seed in `localStorage` — not sensitive) and GETs
@@ -156,7 +156,7 @@ Crypto + orchestration + user-facing UI all in place.
 |---|---|
 | Passkey-PRF recovery | Enroll (new passkey or promote existing), list, delete slots in Settings → Passkeys. PRF support detected per-passkey; unsupported passkeys show a clear "can't be used for recovery" hint |
 | Device-to-device transfer | QR send/receive pair in Settings → Identity. Ed25519-signed handshake, SAS digit comparison, ≤60s server relay TTL, one-shot sealed-seed consumption |
-| Master-key rotation | Client orchestrator (`web/src/lib/km-rotation.ts`) builds the full post-rotation state (new keys, re-encrypted blobs + collections, re-sealed slots) and commits atomically via `POST /users/me/km-version/commit`. Server runs a single DB transaction gated by CAS on `kmVersion` — if another device rotated first, the commit 409s and nothing is written |
+| Master-key rotation | Client orchestrator (`web/src/services/identity/key-rotation.service.ts`) builds the full post-rotation state (new keys, re-encrypted blobs + collections, re-sealed slots) and commits atomically via `POST /users/me/km-version/commit`. Server runs a single DB transaction gated by CAS on `kmVersion` — if another device rotated first, the commit 409s and nothing is written |
 | Sign out of all / other devices | `DELETE /auth/sessions/all` and `DELETE /auth/sessions/others`. Sign-out-all also rotates every `device_wrap_secrets` row, atomically revoking every browser/mobile cached seed |
 | Identity reset (last resort) | `POST /users/me/identity/reset` with typed confirmation. Single DB transaction wipes every user-encrypted data row and nulls the federation identity; user can re-run setup |
 
@@ -301,7 +301,7 @@ long-term Ed25519 identity key, and discards the ephemeral private.
   and the `sentAt` RFC 3339 timestamp.
 - Server sees ciphertext only. One row per `(userId, forFriendHandle)`,
   overwritten per broadcast. No history.
-- See `web/src/lib/federation-crypto.ts` `encryptForFriendV2` /
+- See `web/src/lib/identity/friend-encryption.ts` `encryptForFriendV2` /
   `decryptForFriendV2`.
 
 Forward secrecy trade-off: compromise of the RECEIVER's long-term
@@ -366,7 +366,7 @@ debounced flush encrypts the whole list and PUTs it to
 - Dedupe against the last entry.
 - No server-side query path; typeahead runs locally against the decrypted
   in-memory list.
-- See `web/src/lib/search-history.ts`.
+- See `web/src/services/recents/recents-blob.service.ts`.
 
 ### Frequently visited places / automatic favorites (feature 3)
 Deferred. When built, will use an on-device encrypted index over
@@ -402,7 +402,7 @@ for `server-key` collections: 32 random bytes stored in
 keys to unwrap the content with) — the UI disables the button with an
 explainer. Revoking a `user-e2ee` share should be followed by a
 `rotate-key` call (client orchestrator
-[`web/src/lib/collection-rotation.ts`](web/src/lib/collection-rotation.ts))
+[`web/src/services/identity/collection-rotation.service.ts`](web/src/services/identity/collection-rotation.service.ts))
 so the revoked recipient's cached key can no longer decrypt new
 content.
 
@@ -507,8 +507,8 @@ The user's master key (seed) can be rotated for any of:
 - Compromise-response playbook.
 
 Rotation is client-orchestrated, atomically committed server-side. The
-full flow lives in `web/src/lib/km-rotation.ts` and
-`server/src/services/km-rotation.service.ts`:
+full flow lives in `web/src/services/identity/key-rotation.service.ts` and
+`server/src/services/identity/km-rotation.service.ts`:
 
 1. Client reads `kmVersion` (server's view).
 2. Client generates a new seed + new Ed25519/X25519 public keys.
@@ -551,8 +551,9 @@ Five tiers, in order of fallback:
 4. **Device-to-device transfer** — existing-device-assisted pairing
    with SAS digit comparison + sender-signed handshake + ≤60s server
    relay + one-shot sealed-seed delivery, via `/device-transfer/*`.
-5. **Typed base64 recovery key** (last resort) — the user prints or
-   password-manager-saves the 32-byte seed as base64.
+5. **Typed recovery words** (last resort) — the user writes down or
+   password-manager-saves the 32-byte seed as 24 BIP-39 words. The
+   base64 form used before is no longer accepted.
 6. **Identity reset** (nuclear) — `POST /users/me/identity/reset` with
    typed confirmation. Deletes every user-encrypted row and nulls the
    federation identity. All previously-encrypted data is gone forever;

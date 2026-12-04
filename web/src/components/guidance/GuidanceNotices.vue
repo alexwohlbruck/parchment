@@ -2,16 +2,18 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatDurationCompact } from '@/lib/time-format'
-import { useGuidanceStore } from '@/stores/guidance.store'
+import { useGuidanceStore } from '@/stores/guidance/guidance.store'
 import AlternativeOffer from './AlternativeOffer.vue'
 import SegmentHandoff from './SegmentHandoff.vue'
 import DockWatchCard from './DockWatchCard.vue'
+import ParkingOffer from './ParkingOffer.vue'
 import VehicleQuestion from './transit/VehicleQuestion.vue'
-import { useGuidanceContext } from './context'
+import { useGuidanceContext } from './guidance-context'
+import { lineSequence } from '@/lib/guidance/line-sequence'
 
 const { t } = useI18n()
 const guidance = useGuidanceStore()
-const { alternatives, itinerary, docks, vehicleSwitch } = useGuidanceContext()
+const { alternatives, itinerary, docks, vehicleSwitch, parking, openPanel } = useGuidanceContext()
 const vehicleQuestion = vehicleSwitch.question
 
 const offer = computed(() => {
@@ -20,7 +22,7 @@ const offer = computed(() => {
     return {
       key: `itinerary:${better.from}:${better.gainMs}`,
       headline: t('guidance.itinerary.sooner', { duration: formatDurationCompact(better.gainMs / 1000) }),
-      detail: better.lines.length ? t('guidance.itinerary.take', { lines: better.lines.join(' → ') }) : null,
+      detail: better.lines.length ? t('guidance.itinerary.take', { lines: lineSequence(better.lines, t) }) : null,
       seconds: itinerary.offerSeconds,
       accept: () => itinerary.accept(),
       dismiss: () => itinerary.dismiss(),
@@ -78,6 +80,13 @@ const showDocks = computed(() => !!docks.watched.value && guidance.status !== 'a
         :switching="docks.switching.value"
         @accept="docks.accept()"
         @dismiss="docks.dismiss()"
+      />
+    </div>
+    <div v-if="parking.offered.value && parking.destination.value && !offer" key="parking" class="nav-card p-4">
+      <ParkingOffer
+        :destination="parking.destination.value"
+        @find="openPanel('parking')"
+        @dismiss="parking.dismiss()"
       />
     </div>
   </TransitionGroup>

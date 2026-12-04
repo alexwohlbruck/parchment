@@ -2,9 +2,9 @@
 import { cva } from 'class-variance-authority'
 import { computed } from 'vue'
 import { type Hotkey } from '@/types/command.types'
-import { useCommandService } from '@/services/command.service'
-import { useHotkeyStore } from '@/stores/hotkey.store'
-import { isApplePlatform } from '@/lib/platform'
+import { useCommandService } from '@/services/command/command.service'
+import { useHotkeyStore } from '@/stores/command/hotkey.store'
+import { isApplePlatform } from '@/lib/platform/platform'
 
 const commandService = useCommandService()
 const hotkeyStore = useHotkeyStore()
@@ -25,7 +25,7 @@ const props = withDefaults(defineProps<KbdProps>(), {
 
 const kbdClass = computed(() => {
   return cva(
-    'inline-flex items-center whitespace-nowrap pointer-events-none h-5 select-none items-center gap-1 rounded border border-foreground/15 bg-muted text-nowrap font-sans font-medium',
+    'touch-only:hidden inline-flex items-center whitespace-nowrap pointer-events-none h-5 select-none items-center gap-1 rounded border border-foreground/15 bg-muted text-nowrap font-sans font-medium',
     {
       variants: {
         size: {

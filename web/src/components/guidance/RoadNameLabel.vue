@@ -5,12 +5,12 @@ import type { Map as MaplibreMap } from 'maplibre-gl'
 import { roadLabel } from '@/lib/guidance/guidance-display'
 import { puckFocal } from '@/lib/guidance/camera-framing'
 import { isAboard } from '@/lib/guidance/guidance-layout'
-import { toContainerRect } from '@/lib/map/map-padding'
+import { toContainerRect } from '@/lib/map/camera/map-padding'
 import { boxesCrowd } from '@/lib/guidance/declutter'
 import { useAppStore } from '@/stores/app.store'
-import { useMapStore } from '@/stores/map.store'
-import { useGuidanceStore } from '@/stores/guidance.store'
-import { useGuidanceContext } from './context'
+import { useMapStore } from '@/stores/map/map.store'
+import { useGuidanceStore } from '@/stores/guidance/guidance.store'
+import { useGuidanceContext } from './guidance-context'
 
 const { t } = useI18n()
 const appStore = useAppStore()

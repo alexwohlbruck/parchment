@@ -69,6 +69,8 @@ export interface MapMarkerAPI {
   ): void
   /** Raise a mounted marker this many metres, as onto a bridge deck. */
   setMarkerLift?(id: string, metres: number): void
+  /** Ground distance one screen pixel covers at this latitude and the current zoom. */
+  metersPerPixel?(lat: number): number
 }
 
 /**
@@ -95,20 +97,6 @@ export abstract class BaseMarkerLayer {
    * Subclasses must implement this to provide reactive marker data
    */
   protected abstract getData(): MarkerData[]
-
-  /**
-   * Get the ID prefix for this layer
-   */
-  getIdPrefix(): string {
-    return this.idPrefix
-  }
-
-  /**
-   * Get the z-index for this layer's markers
-   */
-  getZIndex(): number | undefined {
-    return this.zIndex
-  }
 
   /**
    * Initialize the layer with map API

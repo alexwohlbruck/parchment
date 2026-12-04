@@ -4,13 +4,10 @@ import { computed, inject, onMounted } from 'vue'
 import { Blocks } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import { useIntegrationsStore } from '@/stores/integrations.store'
-import { useIntegrationService } from '@/services/integration.service'
-import {
-  IntegrationId,
-  type IntegrationDefinition,
-} from '@server/types/integration.types'
-import IntegrationTile from '@/components/integration/IntegrationTile.vue'
-import { validateKey } from './types'
+import { useIntegrationService } from '@/services/integrations/integrations.service'
+import { IntegrationId } from '@/types/integrations.types'
+import IntegrationTile from '@/components/integrations/IntegrationTile.vue'
+import { validateKey } from './context'
 
 const FREE_IDS: string[] = [
   IntegrationId.NOMINATIM,
@@ -100,7 +97,7 @@ async function autoConfigureFree() {
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
       <div
         v-for="item in sortedIntegrations"
-        :key="item.config?.id || item.integration.id"
+        :key="item.config?.id || `${item.integration.id}:${item.scope}`"
         :class="[
           'rounded-xl transition-shadow',
           isFree(item.integration.id) ? 'ring-1 ring-primary/30' : '',
@@ -108,6 +105,7 @@ async function autoConfigureFree() {
       >
         <IntegrationTile
           :integration="item.integration"
+          :scope="item.scope"
           :configuration="item.config"
         />
       </div>

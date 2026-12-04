@@ -16,7 +16,7 @@ export type {
   InformedEntity,
 }
 
-import type { TransitVehiclePosition } from '@/types/multimodal.types'
+import type { TransitVehiclePosition } from '@/types/trip.types'
 import type { TransitDeparture } from '@server/types/place.types'
 
 /** Another line available at a stop on this route. `station` calls there;
@@ -43,6 +43,13 @@ export interface RouteDetailStop {
   distanceAlongRoute: number
   /** Lines other than this one available here. Absent from older instances. */
   routes?: StopTransferRoute[]
+}
+
+/** A route bullet: the line's short name on its GTFS colours. */
+export interface RouteBulletStyle {
+  label: string
+  color?: string | null
+  textColor?: string | null
 }
 
 export interface RouteDetail {

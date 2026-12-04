@@ -7,25 +7,25 @@ import {
   ChevronUpIcon,
 } from 'lucide-vue-next'
 import type { Place } from '@/types/place.types'
-import { getLogoPhoto } from '@/types/place.types'
+import { getLogoPhoto } from '@/lib/place/place-photos'
 import PlaceCategoryIcon from '@/components/place/card/PlaceCategoryIcon.vue'
-import { getSearchResultCategory } from '@/lib/search/search-result'
+import { createSearchResultsRoute, getSearchResultCategory } from '@/lib/search/search-result'
 import { haversineMeters } from '@/lib/geo/geo-line'
 import { getCategoryColor } from '@/services/place/place-colors'
 import { useThemeStore } from '@/stores/theme.store'
 import { useRouter } from 'vue-router'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { resolveOpeningStatus, getTimezoneDifference } from '@/lib/place/place-hours'
-import { useGeolocationService } from '@/services/geolocation.service'
+import { useGeolocationService } from '@/services/device/geolocation.service'
 import { useUnits } from '@/composables/useUnits'
 import {
   usePlaceTransitLines,
   usePlaceTransitLinesContext,
-  type StationLine,
 } from '@/composables/transit/usePlaceTransitLines'
+import type { StationLine } from '@/lib/transit/station-lines'
 import RouteBullet from '@/components/transit/bullets/RouteBullet.vue'
-import { getRouteBulletLabel } from '@/lib/transit/transit'
-import { bulletFor, ensureBulletsAt } from '@/services/layers/features/portolan/portolan-bullets'
+import { getRouteBulletLabel } from '@/lib/transit/route-type'
+import { bulletFor, ensureBulletsAt } from '@/services/transit/portolan/portolan-bullets.service'
 import {
   Tooltip,
   TooltipContent,
@@ -147,16 +147,11 @@ function openCategorySearch() {
   const typeName = placeType.value
   if (!presetId || !typeName) return
 
-  router.push({
-    name: AppRoute.SEARCH_RESULTS,
-    query: {
-      categoryId: presetId,
-      categoryName: typeName,
-      ...(props.place?.icon?.category
-        ? { categoryIconCategory: props.place.icon.category }
-        : {}),
-    },
-  })
+  router.push(createSearchResultsRoute({
+    categoryId: presetId,
+    categoryName: typeName,
+    categoryIconCategory: props.place?.icon?.category,
+  }))
 }
 
 const rating = computed(() => props.place?.ratings?.rating?.value || null)
@@ -174,7 +169,6 @@ const descriptionRef = ref<HTMLElement>()
 const showToggleButton = ref(false)
 
 const emit = defineEmits<{
-  (e: 'close'): void
   (e: 'logoLoaded'): void
   (e: 'logoError'): void
 }>()
@@ -216,7 +210,6 @@ watch(
 
 const formatTime = (time: string) =>
   formatClockTime(time, { omitZeroMinutes: true })
-
 
 const distanceText = computed(() => {
   const userLoc = geo.lngLat.value

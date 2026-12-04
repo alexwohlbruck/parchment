@@ -1,14 +1,14 @@
 import { describe, expect, test } from 'vitest'
-import { distanceMeters, projectLatLng } from '@/lib/map/movement-interpolation'
 import { synthesizeDrive } from '@/dev/gpx-simulator/route-drive'
 import { FixNoise, REALISTIC_FIX_MODEL } from '@/dev/gpx-simulator/fix-model'
 import { pointAtTime } from '@/dev/gpx-simulator/gpx-parser'
 import { buildNavRoute, pointAt } from './nav-route'
 import { GuidanceEngine } from './guidance-engine'
 import { drawnPoint } from './route-line'
-import { cityDrive, polyline } from './test-routes'
+import { cityDrive, polyline } from '@/test/fixtures/guidance/nav-routes'
 import { createRandom } from '@/dev/gpx-simulator/fix-model'
 import { syntheticAcceleration } from '@/dev/gpx-simulator/motion-synth'
+import { distanceMeters, projectLatLng } from '@/lib/geo/geodesy'
 
 function replay(seed: number) {
   const route = buildNavRoute([cityDrive()])
@@ -192,6 +192,18 @@ describe('GuidanceEngine when the GPS signal degrades', () => {
     expect(engine.sample(40)!.s).toBeGreaterThan(900)
   })
 
+  test('a relocation moves the puck at once, held or not, and later fixes carry on from there', () => {
+    const route = walkingRoute()
+    const engine = new GuidanceEngine(route)
+    walkTo(engine, route, 30)
+    engine.hold(20)
+    engine.relocate(600, 31)
+    expect(engine.holding).toBe(false)
+    expect(engine.sample(31)!.s).toBeCloseTo(600, 0)
+    for (let t = 32; t <= 40; t++) engine.pushFix({ t, position: pointAt(route, 600 + WALK * (t - 31)), accuracy: 8, speed: WALK, heading: null })
+    expect(Math.abs(engine.sample(40)!.s - (600 + WALK * 9))).toBeLessThan(10)
+  })
+
   test('marks the puck estimated while lost, with uncertainty that grows', () => {
     const route = buildNavRoute([cityDrive()])
     const engine = new GuidanceEngine(route)
@@ -256,5 +268,30 @@ describe('GuidanceEngine when the GPS signal degrades', () => {
     const engine = new GuidanceEngine(route)
     for (let t = 1; t <= 30; t++) engine.pushFix({ t, position: pointAt(route, 15 * t), accuracy: 5, speed: 15, heading: 0 })
     for (let t = 30; t <= 150; t += 5) expect(engine.sample(t)!.s).toBeLessThanOrEqual(600 + 15)
+  })
+})
+
+describe('GuidanceEngine after a signal gap on a ride', () => {
+  const walk = polyline([[0, 300]])
+  const route = buildNavRoute([
+    { mode: 'walking', geometry: walk },
+    { mode: 'transit', geometry: polyline([[90, 6000]], walk.at(-1)) },
+  ])
+
+  function waitThenVanish(): GuidanceEngine {
+    const engine = new GuidanceEngine(route)
+    for (let t = 0; t < 60; t++) engine.pushFix({ t, position: pointAt(route, 300), accuracy: 8, speed: 0, heading: null })
+    for (let t = 60; t < 300; t++) engine.sample(t)
+    return engine
+  }
+
+  test.each([
+    ['moving', 10],
+    ['dwelling at a station', 0],
+  ])('good fixes far down the line move the puck there when %s', (_, speed) => {
+    const engine = waitThenVanish()
+    for (let t = 300; t < 310; t++) engine.pushFix({ t, position: pointAt(route, 2000), accuracy: 10, speed, heading: null })
+    expect(engine.isOffRoute).toBe(false)
+    expect(engine.sample(310)!.s).toBeGreaterThan(1950)
   })
 })

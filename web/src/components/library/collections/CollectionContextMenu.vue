@@ -7,14 +7,15 @@ import {
   Pencil,
   Trash,
   Share2Icon,
+  ArchiveIcon,
+  ArchiveRestoreIcon,
 } from 'lucide-vue-next'
 import { useCollectionsService } from '@/services/library/collections.service'
 import { useAppService } from '@/services/app.service'
 import { openCollectionDialog } from './collection-dialog'
 import ShareDialog from '@/components/sharing/ShareDialog.vue'
-import ResponsiveDropdown, {
-  type MenuItemDefinition,
-} from '@/components/responsive/ResponsiveDropdown.vue'
+import ResponsiveDropdown from '@/components/responsive/ResponsiveDropdown.vue'
+import type { MenuItemDefinition } from '@/components/responsive/menu.types'
 import type { Collection } from '@/types/library.types'
 
 const props = defineProps<{
@@ -58,10 +59,10 @@ async function editCollection() {
 
 async function deleteCollection() {
   const confirmed = await appService.confirm({
-    title: t('library.dialog.deleteCollection.title'),
-    description: t('library.dialog.deleteCollection.description', {
+    title: t('library.dialog.deleteCollection.title', {
       name: collectionsService.getCollectionDisplayName(props.collection),
     }),
+    description: t('library.dialog.deleteCollection.description'),
     continueText: t('general.delete'),
     cancelText: t('general.cancel'),
     destructive: true,
@@ -95,6 +96,15 @@ const menuItems = computed<MenuItemDefinition[]>(() => {
           },
         },
       ]
+
+  const archived = !!props.collection.archivedAt
+  items.push({
+    type: 'item',
+    id: 'archive',
+    label: t(archived ? 'general.unarchive' : 'general.archive'),
+    icon: markRaw(archived ? ArchiveRestoreIcon : ArchiveIcon),
+    onSelect: () => collectionsService.setArchived(props.collection.id, !archived),
+  })
 
   items.push({
     type: 'item',

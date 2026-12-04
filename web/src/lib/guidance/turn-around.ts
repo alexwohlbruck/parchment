@@ -1,7 +1,7 @@
 // Walkers and slow cyclists are routed without regard to which way they face,
 // so guidance tells them to turn round when they start off facing away.
 
-import { holdsStartHeading } from '@server/lib/start-heading'
+import { holdsStartHeading } from '@server/lib/directions/start-heading'
 import { angleDelta, normalizeDeg } from './spring'
 
 export const TURN_AROUND_DEGREES = 110

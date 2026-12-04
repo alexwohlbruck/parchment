@@ -1,4 +1,4 @@
-import { ref } from 'vue'
+import { storeToRefs } from 'pinia'
 import { createSharedComposable } from '@vueuse/core'
 import axios from 'axios'
 import { useAppService } from '@/services/app.service'
@@ -6,32 +6,26 @@ import { api } from '@/lib/api'
 import type { Place } from '@/types/place.types'
 import type { Bookmark } from '@/types/library.types'
 import type { SourceId } from '@/types/place.types'
-import { SOURCE } from '@/lib/constants'
+import { SOURCE } from '@/lib/place/sources'
 import { useSearchStore } from '@/stores/search.store'
+import { usePlaceStore } from '@/stores/place/place.store'
 import { useBookmarksStore } from '@/stores/library/bookmarks.store'
-import { usePlaceCacheStore, buildPlaceCacheKey } from '@/stores/place-cache.store'
+import { placeCache, buildPlaceCacheKey } from '@/services/place/place-cache'
 import { useRecentsStore } from '@/stores/recents.store'
 import { isSamePlace } from '@/lib/library/external-ids'
+import { localPlace, placeIdExternalIds } from '@/lib/search/local-search'
+import { packageIdFromPlaceId, packagePlaceAsPlace } from '@/lib/offline/search/package-place'
+import { offlinePlace, searchOffline } from '@/services/offline/offline-engine.service'
+import { haversineMeters } from '@/lib/geo/geo-line'
+import { CURRENT_LOCATION_ID } from '@/lib/directions/current-location'
+import type { IconPack } from '@/types/icon.types'
+
+const SAME_STOP_METRES = 150
 
 function placeService() {
-  const currentPlace = ref<Partial<Place> | null>(null)
-  const loading = ref(false)
+  const { currentPlace, loading } = storeToRefs(usePlaceStore())
   const { toast } = useAppService()
-  const placeCache = usePlaceCacheStore()
   const inFlightPlaceRequests = new Map<string, Promise<Place | null>>()
-
-  /**
-   * Log a foreground place resolve into the user's (encrypted) recents.
-   * Best-effort: recents must never block or break place loading.
-   */
-  function recordPlaceView(place: Partial<Place> | null) {
-    if (!place) return
-    try {
-      useRecentsStore().recordPlace(place)
-    } catch (e) {
-      console.warn('Failed to record recently-viewed place:', e)
-    }
-  }
 
   /**
    * Look up a place in the local search results store by ID
@@ -115,7 +109,7 @@ function placeService() {
    * Returns null for ids nothing can be fetched for (current location,
    * bookmarks, locally-minted stubs).
    */
-  const UNFETCHABLE_ID_PREFIXES = ['current-location', 'shared-wp-', 'coords/']
+  const UNFETCHABLE_ID_PREFIXES = [CURRENT_LOCATION_ID, 'shared-wp-', 'coords/']
 
   async function lookupPlaceById(
     placeId: string,
@@ -155,7 +149,6 @@ function placeService() {
     if (cached) {
       currentPlace.value = cached.data
       loading.value = false
-      recordPlaceView(cached.data)
       if (placeCache.isStale(cached)) {
         // Background revalidate — don't await. UI keeps cached render until
         // the fresh response lands. Errors are swallowed (no toast) since
@@ -177,7 +170,6 @@ function placeService() {
     try {
       const data = await fetchPlaceFromApi(cacheKey, queryParams, signal)
       currentPlace.value = data ?? null
-      recordPlaceView(data)
       return data
     } catch (e) {
       if (axios.isCancel(e)) return null
@@ -230,6 +222,14 @@ function placeService() {
     return fetchPlaceWithCache(queryParams, signal)
   }
 
+  /** Refetch the open place, skipping the cache, after something changed it server-side. */
+  async function refreshPlaceDetails(id: string, source: SourceId = SOURCE.OSM) {
+    const queryParams = { source, id }
+    const fresh = await fetchPlaceFromApi(buildPlaceCacheKey(queryParams), queryParams)
+    if (fresh) currentPlace.value = fresh
+    return fresh
+  }
+
   /**
    * Find a bookmark matching the place's external IDs
    */
@@ -276,6 +276,85 @@ function placeService() {
 
     const enriched = findBookmarkPlace(partialPlace)
     currentPlace.value = enriched ?? partialPlace
+  }
+
+  /**
+   * Paint what the device already knows about `placeId` — a search result,
+   * a saved place, a recent place, or the point a coordinate id names — so
+   * the page has something to show before, or without, the server. Returns
+   * the seeded place, or null when nothing local matched and the current
+   * place was left alone.
+   */
+  function seedPlaceFromLocal(placeId: string): Partial<Place> | null {
+    if (currentPlace.value?.id === placeId && currentPlace.value.geometry) {
+      return currentPlace.value
+    }
+
+    const cached = findCachedPlace(placeId)
+    if (cached) return (currentPlace.value = cached)
+
+    const externalIds = placeIdExternalIds(placeId)
+    const bookmark = useBookmarksStore().bookmarks.find(b =>
+      isSamePlace(externalIds, b.externalIds),
+    )
+    if (bookmark) {
+      return (currentPlace.value = localPlace({
+        id: placeId,
+        name: bookmark.name,
+        lat: bookmark.lat,
+        lng: bookmark.lng,
+        address: bookmark.address,
+        icon: bookmark.icon,
+        iconPack: bookmark.iconPack,
+        externalIds: { ...bookmark.externalIds, ...externalIds },
+      }))
+    }
+
+    const recent = useRecentsStore().places.find(r => r.id === placeId)
+    if (recent?.lat != null && recent.lng != null) {
+      return (currentPlace.value = localPlace({
+        id: placeId,
+        name: recent.title,
+        lat: recent.lat,
+        lng: recent.lng,
+        icon: recent.icon,
+        iconPack: recent.iconPack as IconPack | undefined,
+        externalIds,
+      }))
+    }
+
+    if (placeId.startsWith('coords/')) {
+      const [lat, lng] = placeId.slice('coords/'.length).split('/').map(Number)
+      if (Number.isFinite(lat) && Number.isFinite(lng)) {
+        return (currentPlace.value = localPlace({
+          id: placeId,
+          name: `${lat}, ${lng}`,
+          lat,
+          lng,
+          placeType: 'Coordinates',
+          externalIds,
+        }))
+      }
+    }
+
+    return null
+  }
+
+  /**
+   * The place as a saved area holds it, for opening a page with no connection.
+   * A station the map or a recent names by its OSM id is matched to the saved
+   * stop of the same name beside it, which carries the departures.
+   */
+  async function seedPlaceFromOffline(placeId: string, known?: Partial<Place> | null): Promise<Partial<Place> | null> {
+    const id = packageIdFromPlaceId(placeId)
+    const row = id ? await offlinePlace(id).catch(() => null) : null
+    if (row) return (currentPlace.value = packagePlaceAsPlace(row))
+    const name = known?.name?.value
+    const center = known?.geometry?.value?.center
+    if (!known || !name || !center) return null
+    const nearby = await searchOffline(name, center, 5).catch(() => [])
+    const stop = nearby.find(p => p.transit && haversineMeters(center.lat, center.lng, p.lat, p.lng) < SAME_STOP_METRES)
+    return stop ? (currentPlace.value = { ...known, widgets: packagePlaceAsPlace(stop).widgets }) : null
   }
 
   /**
@@ -356,11 +435,14 @@ function placeService() {
     loading,
     prefetchPlaceDetails,
     fetchPlaceDetails,
+    refreshPlaceDetails,
     lookupPlace,
     lookupPlaceById,
     fetchPlaceDetailsByName,
     fetchPlaceDetailsByCoordinates,
     setPartialPlace,
+    seedPlaceFromLocal,
+    seedPlaceFromOffline,
     findCachedPlace,
     clearPlace,
     setBookmarkStatus,

@@ -11,7 +11,8 @@ import {
 } from '@/services/place/place-display'
 import { usePlaceService } from '@/services/place/place.service'
 import { useThemeStore } from '@/stores/theme.store'
-import { ItemIcon } from '@/components/ui/item-icon'
+import PlaceIcon from './PlaceIcon.vue'
+import RouteBullet from '@/components/transit/bullets/RouteBullet.vue'
 import { ItemRow, ITEM_ROW_SIZES } from '@/components/ui/item-row'
 
 /**
@@ -66,6 +67,8 @@ const props = withDefaults(
      * rather than falling back to the derived lines.
      */
     subtitle?: string
+    /** The collection on screen, so the icon doesn't repeat its badge. */
+    exceptCollectionId?: string
   }>(),
   {
     variant: 'row',
@@ -97,11 +100,15 @@ const item = computed<PlaceDisplay>(() => {
   return props.title ? { ...base, title: props.title } : base
 })
 
-// ── Scale ─────────────────────────────────────────────────────────────────
-
 const scale = computed(() => ITEM_ROW_SIZES[props.size])
 
-// ── Which lines render ────────────────────────────────────────────────────
+/** A bullet sits in the icon's column at roughly the icon's height. */
+const BULLET_SLOT = {
+  xs: { size: 'sm', width: 'min-w-5' },
+  sm: { size: 'md', width: 'min-w-8' },
+  md: { size: 'lg', width: 'min-w-10' },
+  lg: { size: 'lg', width: 'min-w-12' },
+} as const
 
 const isChip = computed(() => props.variant === 'chip')
 
@@ -151,10 +158,6 @@ const isTitleOnly = computed(() =>
     : !detailLines.value.some(Boolean),
 )
 
-const iconSize = computed(() =>
-  isTitleOnly.value ? scale.value.icon : scale.value.iconWithDetails,
-)
-
 /**
  * Several lines push the block well past the icon, so the icon top-aligns
  * rather than centring against a tall stack. A `subtitle` override collapses
@@ -188,8 +191,23 @@ function onClick() {
     @click="onClick"
   >
     <template #icon="{ size: iconScale }">
-      <ItemIcon
-        v-if="showIcon"
+      <span
+        v-if="showIcon && item.bullet"
+        class="flex items-center justify-center shrink-0"
+        :class="[BULLET_SLOT[iconScale].width, isMultiline ? 'mt-0.5' : '']"
+      >
+        <RouteBullet
+          :label="item.bullet.label"
+          :color="item.bullet.color"
+          :text-color="item.bullet.textColor"
+          :size="BULLET_SLOT[iconScale].size"
+        />
+      </span>
+      <PlaceIcon
+        v-else-if="showIcon"
+        :place-id="item.id"
+        :bookmark="bookmark"
+        :except-collection-id="exceptCollectionId"
         :icon="item.icon"
         :icon-pack="item.iconPack"
         :color="item.color"
@@ -258,9 +276,9 @@ function onClick() {
               "
             >
               <ClockIcon :class="scale.detailIcon" class="shrink-0" />
-              <span v-if="item.openState === 'open'">{{ t('place.listItem.openNow') }}</span>
-              <span v-else-if="item.openState === 'closed'">{{ t('place.hours.closed') }}</span>
               <span v-if="item.hoursText">{{ item.hoursText }}</span>
+              <span v-else-if="item.openState === 'open'">{{ t('place.listItem.openNow') }}</span>
+              <span v-else-if="item.openState === 'closed'">{{ t('place.hours.closed') }}</span>
             </span>
           </div>
 

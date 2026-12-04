@@ -18,7 +18,7 @@
 
 import { logger } from '../../lib/logger'
 import { type Connection } from '../realtime/registry.service'
-import { resolveBarrelmanConfig } from '../barrelman.service'
+import { resolveBarrelmanConfig } from '../integrations/barrelman/barrelman.service'
 
 /** How often we poll Barrelman (ms). */
 const MAX_SUBSCRIBERS = 100
@@ -40,13 +40,9 @@ interface Subscriber {
   bounds: Bounds
 }
 
-// ── State ──────────────────────────────────────────────────────
-
 const subscribers = new Map<string, Subscriber>()
 let pollTimer: ReturnType<typeof setInterval> | null = null
 let integrationManager: any = null
-
-// ── Public API ─────────────────────────────────────────────────
 
 /**
  * Provide the integration manager so we can look up the Barrelman
@@ -112,8 +108,6 @@ export function onConnectionClosed(connectionId: string): void {
     unsubscribe(connectionId)
   }
 }
-
-// ── Internals ──────────────────────────────────────────────────
 
 function startPolling(): void {
   if (pollTimer) return

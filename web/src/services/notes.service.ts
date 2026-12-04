@@ -1,5 +1,6 @@
 import { api } from '@/lib/api'
-import { useNotesStore, parseBbox } from '@/stores/notes.store'
+import { useNotesStore } from '@/stores/notes.store'
+import { parseBbox } from '@/lib/notes/note-tiles'
 import type { OsmNote } from '@/types/notes.types'
 
 export function useNotesService() {
@@ -64,8 +65,9 @@ export function useNotesService() {
     return response.data
   }
 
-  async function createNote(lat: number, lng: number, text: string) {
-    const response = await api.post<OsmNote>('/notes/create', { lat, lng, text })
+  /** Posts a note; a place found on the web it's about then gets no automatic note. */
+  async function createNote(lat: number, lng: number, text: string, webPlaceId?: string) {
+    const response = await api.post<OsmNote>('/notes/create', { lat, lng, text, webPlaceId })
     store.updateNote(response.data)
     return response.data
   }

@@ -1,5 +1,5 @@
 import { DefaultLayerTemplate } from '../../types/layers.types'
-import { LayerType } from '../../schema/layers.schema'
+import { LayerType } from '../../types/layers.types'
 
 /**
  * OSM notes. There is no map layer behind this one — the client draws notes
@@ -11,7 +11,7 @@ export const NOTES_LAYER_TEMPLATES: DefaultLayerTemplate[] = [
   {
     templateId: 'default:osm-notes',
     description: 'Open map issues reported by the OpenStreetMap community.',
-    installedByDefault: false,
+    installedByDefault: true,
     name: 'OSM Notes',
     type: LayerType.NOTES,
     engine: ['mapbox', 'maplibre'],

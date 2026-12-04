@@ -1,18 +1,22 @@
 // Which vehicle a rider actually boarded: an earlier or later run than
 // planned, or an interchangeable line serving the same stops.
 
-import { distanceMeters } from '@/lib/map/movement-interpolation'
+import type { TransitRouteType } from '@/types/trip.types'
 import type { LngLat } from '@/types/map.types'
 import { stopKey, type RideStop, type TransitStopInput } from './transit-progress'
+import { distanceMeters } from '@/lib/geo/geodesy'
 
 export interface VehicleCandidate {
   tripId: string
   line: string
   color?: string
   textColor?: string
-  routeType?: number
+  routeType?: number | TransitRouteType
   headsign?: string
   departureMs: number
+  /** The timetable's departure, where the feed predicts its own. */
+  scheduledMs?: number
+  realTime?: boolean
   /** The leg's later stops this run calls at, by stop key. */
   calls: { stop: string; timeMs: number }[]
   position?: LngLat & { atMs: number }
@@ -33,6 +37,10 @@ export interface StopObservation {
 export interface RideEvidence {
   /** When the rider left the boarding stop at vehicle speed. */
   boardedAtMs: number | null
+  /** The last fix placing the rider at the boarding stop: no run that left before it was boarded. */
+  seenAtBoardMs: number | null
+  /** When guidance took the rider as aboard, GPS or not: no run that left after it was boarded. */
+  ridingSinceMs: number | null
   stops: StopObservation[]
   /** The next planned stop when the rider left the planned path for good. */
   divergedBefore: string | null
@@ -46,6 +54,8 @@ export interface RideSample {
   snapped: boolean
   position: LngLat
   nowMs: number
+  /** When the fix behind this sample was taken; the sample may repeat a stale one. */
+  fixMs?: number
 }
 
 const AT_STOP_METERS = 30
@@ -81,7 +91,7 @@ export class RideObserver {
     const board = this.stops[0]
     if (!board) return
     if (this.boardedAtMs == null) {
-      if (sample.s <= board.s + AT_STOP_METERS) this.lastAtBoardMs = sample.nowMs
+      if (sample.s <= board.s + AT_STOP_METERS) this.lastAtBoardMs = sample.fixMs ?? sample.nowMs
       if (sample.snapped && sample.s > board.s + BOARDED_METERS && sample.speed >= VEHICLE_SPEED) {
         this.boardedAtMs = this.lastAtBoardMs ?? sample.nowMs
       }
@@ -117,9 +127,11 @@ export class RideObserver {
     if (!this.closest || gap <= this.closest.gap) this.closest = { gap, atMs: sample.nowMs }
   }
 
-  evidence(): RideEvidence {
+  evidence(ridingSinceMs: number | null = null): RideEvidence {
     return {
       boardedAtMs: this.boardedAtMs,
+      seenAtBoardMs: this.lastAtBoardMs,
+      ridingSinceMs,
       stops: [...this.observed],
       divergedBefore: this.divergedBefore,
       position: this.position,
@@ -137,6 +149,8 @@ const DEPARTURE_SIGMA_MS = 75_000
 /** A vehicle can't have been boarded this long before it left, or this long after. */
 const BOARDED_BEFORE_MS = 3 * 60_000
 const BOARDED_AFTER_MS = 6 * 60_000
+/** Slack on a boarding bracketed by sightings rather than timed, for feed times that run off the clock. */
+const BRACKET_SLACK_MS = 60_000
 const CALL_SIGMA_MS = 120_000
 const CALL_OFF_MS = 8 * 60_000
 const POSITION_SIGMA_M = 600
@@ -155,6 +169,10 @@ function logScore(candidate: VehicleCandidate, evidence: RideEvidence, known: Se
     const late = evidence.boardedAtMs - candidate.departureMs
     if (late < -BOARDED_BEFORE_MS || late > BOARDED_AFTER_MS) return null
     score += gauss(late, DEPARTURE_SIGMA_MS)
+  } else {
+    const { seenAtBoardMs: after, ridingSinceMs: before } = evidence
+    if (after != null && candidate.departureMs < after - BRACKET_SLACK_MS) return null
+    if (before != null && candidate.departureMs > before + BRACKET_SLACK_MS) return null
   }
   for (const seen of evidence.stops) {
     if (!known.has(seen.stop)) continue
@@ -223,12 +241,18 @@ export interface RideSegment {
   lineName?: string
   lineColor?: string | null
   lineTextColor?: string
-  routeType?: number
+  routeType?: number | TransitRouteType
   headsign?: string
+  realTimeData?: boolean
+  /** Seconds behind the timetable at departure. */
+  delay?: number
   departureStop?: TransitStopInput
   arrivalStop?: TransitStopInput
   intermediateStops?: TransitStopInput[]
 }
+
+/** A departure moved by less than this has not moved. */
+export const RETIME_MS = 30_000
 
 const toMs = (v?: string | Date) => (v ? new Date(v).getTime() : NaN)
 const shifted = (v: string | Date | undefined, deltaMs: number) => (v ? new Date(toMs(v) + deltaMs).toISOString() : undefined)
@@ -253,6 +277,10 @@ export function retargetedRide(segment: RideSegment, candidate: VehicleCandidate
     lineTextColor: candidate.textColor,
     routeType: candidate.routeType ?? segment.routeType,
     headsign: candidate.headsign ?? segment.headsign,
+    ...(candidate.realTime != null && {
+      realTimeData: candidate.realTime,
+      delay: candidate.scheduledMs != null ? Math.round((candidate.departureMs - candidate.scheduledMs) / 1000) : undefined,
+    }),
     startTime: new Date(candidate.departureMs),
     endTime: new Date(endMs),
     duration: Math.max(0, (endMs - candidate.departureMs) / 1000),
@@ -260,4 +288,43 @@ export function retargetedRide(segment: RideSegment, candidate: VehicleCandidate
     arrivalStop: arrival && { ...arrival, arrivalTime: new Date(endMs).toISOString() },
     intermediateStops,
   }
+}
+
+/** The booked run as the feed now times it, when that moves its departure and it is still to come. */
+export function liveRun(segment: RideSegment, set: CandidateSet, nowMs: number): VehicleCandidate | null {
+  const run = set.candidates.find(c => c.tripId === segment.tripId)
+  if (!run || run.departureMs <= nowMs) return null
+  return Math.abs(run.departureMs - toMs(segment.startTime)) >= RETIME_MS ? run : null
+}
+
+/** A run reaching `alightStop` sooner than the booked one and leaving no earlier than `readyMs`, the soonest there first. */
+export function earlierRun(segment: RideSegment, set: CandidateSet, readyMs: number, alightStop: string | null): VehicleCandidate | null {
+  const booked = set.candidates.find(c => c.tripId === segment.tripId)
+  const bookedDeparture = booked?.departureMs ?? toMs(segment.startTime)
+  const alightKnown = alightStop != null && set.known.includes(alightStop)
+  const arrival = (run: VehicleCandidate) => (alightKnown ? run.calls.find(c => c.stop === alightStop)?.timeMs : undefined)
+  const bookedArrival = (booked && arrival(booked)) ?? toMs(segment.endTime)
+  const reaches = (run: VehicleCandidate) => {
+    if (!alightKnown) return run.line === segment.lineName
+    const at = arrival(run)
+    return at != null && at < bookedArrival
+  }
+  const catchable = set.candidates.filter(
+    c => c.tripId !== segment.tripId && c.departureMs >= readyMs && c.departureMs <= bookedDeparture - RETIME_MS && reaches(c),
+  )
+  const soonest = (run: VehicleCandidate) => arrival(run) ?? run.departureMs
+  return catchable.sort((a, b) => soonest(a) - soonest(b))[0] ?? null
+}
+
+/** Aboard this long before the plan's run leaves: it is an earlier run. */
+const BOARDED_EARLY_MS = 2 * 60_000
+
+/**
+ * How a boarding at `nowMs` squares with a ride planned to leave at `plannedMs`: an earlier run than
+ * the plan's, a run caught after the plan's was given up as missed, or null when it is the plan's.
+ */
+export function boardedRun(plannedMs: number, nowMs: number, wasMissed: boolean): 'earlier' | 'later' | null {
+  if (!Number.isFinite(plannedMs)) return null
+  if (plannedMs - nowMs > BOARDED_EARLY_MS) return 'earlier'
+  return wasMissed ? 'later' : null
 }

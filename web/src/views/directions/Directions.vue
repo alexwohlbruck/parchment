@@ -1,70 +1,101 @@
 <script setup lang="ts">
+import { SHEET_CHROME_BAR } from '@/lib/sheet/sheet-context'
 import dayjs from 'dayjs'
-import duration from 'dayjs/plugin/duration'
-import { computed, onUnmounted, onMounted, inject, type Ref } from 'vue'
+import { computed, onUnmounted, onMounted, inject, type Component } from 'vue'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { useDirectionsService } from '@/services/directions.service'
+import { useDirectionsService } from '@/services/directions/directions.service'
 import { useMapListener } from '@/composables/map/useMapListener'
 import {
-  BikeIcon,
-  BusFrontIcon,
-  CarFrontIcon,
-  CarTaxiFrontIcon,
   ChartNoAxesGanttIcon,
   ClockIcon,
   ListIcon,
-  FootprintsIcon,
-  ShuffleIcon,
+  ListFilterIcon,
   SlidersHorizontalIcon,
-  TrainFrontIcon,
-  TrainIcon,
+  RefreshCwIcon,
   XIcon,
 } from 'lucide-vue-next'
-import { useDirectionsStore, RIDESHARE_ENABLED } from '@/stores/directions.store'
+import {
+  useDirectionsStore,
+  RIDESHARE_ENABLED,
+} from '@/stores/directions/directions.store'
 import { storeToRefs } from 'pinia'
 import WaypointInput from '@/components/directions/WaypointInput.vue'
-import TripsList from '@/components/directions/TripsList.vue'
+import TripScheduleList from '@/components/directions/TripScheduleList.vue'
+import OfflineDataNotice from '@/components/offline/OfflineDataNotice.vue'
 import TripList from '@/components/directions/TripList.vue'
 import RoutingPreferences from '@/components/directions/preferences/RoutingPreferences.vue'
+import TripModeToggles from '@/components/directions/preferences/TripModeToggles.vue'
+import TripSortSelect from '@/components/directions/preferences/TripSortSelect.vue'
+import {
+  useNavigationPreferencesStore,
+} from '@/stores/preferences/navigation-preferences.store'
+import type { TripSort } from '@/lib/preferences/navigation-preferences'
 import DirectionsLoading from '@/components/directions/DirectionsLoading.vue'
+import TravelTimeLabel from '@/components/directions/TravelTimeLabel.vue'
+import { MODE_ICONS } from '@/components/directions/mode-icons'
+import {
+  usePremiumNavigation,
+} from '@/composables/guidance/usePremiumNavigation'
+import { useModeTravelTimes } from '@/composables/directions/useModeTravelTimes'
 import { useElementSize } from '@vueuse/core'
 import { useSheetPeek } from '@/composables/sheet/useSheetPeek'
 import { Waypoint } from '@/types/map.types'
-import { SelectedMode, SortPreference } from '@/types/multimodal.types'
+import { SelectedMode, type TripView } from '@/types/trip.types'
 import PanelLayout from '@/components/sheet/layouts/PanelLayout.vue'
 import { Button } from '@/components/ui/button'
-import ResponsivePopover from '@/components/responsive/ResponsivePopover.vue'
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { EmptyState } from '@/components/ui/empty-state'
+import { useConnectivity } from '@/composables/useConnectivity'
+import ResponsivePopover from '@/components/responsive/ResponsivePopover.vue'
 import { ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { AppRoute } from '@/router'
+import { AppRoute } from '@/router/app-route'
 import { freeModeFor } from '@/lib/guidance/free-roam'
 import { useStartFreeRoam } from '@/composables/guidance/useStartFreeRoam'
-import { FREE_MODE_ICONS } from '@/components/guidance/free-mode-icons'
-
-dayjs.extend(duration)
+import { getModeIcon } from '@/components/directions/travel-mode-icons'
+import { CURRENT_LOCATION_ID } from '@/lib/directions/current-location'
 
 const route = useRoute()
 const { t } = useI18n()
 const startFreeRoam = useStartFreeRoam()
 const directionsService = useDirectionsService()
+const { isOffline, onReconnected } = useConnectivity()
+onReconnected(() => {
+  if (!trips.value) void directionsService.getDirections()
+})
 const directionsStore = useDirectionsStore()
 
-const { waypoints, trips, selectedMode, departureTime, sortPreference, tripView, isLoading, timezoneWarning } =
+const { waypoints, trips, plannedOffline, selectedMode, departureTime, sortPreference, effectiveSort, tripView, groupTrips, isLoading, timezoneWarning } =
   storeToRefs(directionsStore)
+const navigationPreferences = useNavigationPreferencesStore()
 
-function toggleTripView() {
-  tripView.value = tripView.value === 'timeline' ? 'list' : 'timeline'
+const travelTimes = useModeTravelTimes()
+const premiumNavigation = usePremiumNavigation()
+const showTravelTimes = computed(() => premiumNavigation.value && waypoints.value.filter(wp => wp.lngLat).length >= 2)
+
+const refreshing = ref(false)
+
+async function refresh() {
+  refreshing.value = true
+  try {
+    await directionsService.replan()
+  } finally {
+    refreshing.value = false
+  }
 }
 
 const showPreferences = ref(false)
+const showModeFilter = ref(false)
+const modesFiltered = computed(() => navigationPreferences.excludedModes.length > 0)
 
 // The waypoint/options/sort controls stay pinned while results scroll under
 // them. This element is also the dynamic-peek anchor: on mobile the sheet
@@ -83,33 +114,23 @@ const { height: controlsHeight } = useElementSize(peekRef, undefined, {
 // On mobile, opt the host sheet into its opaque chrome bar — the pinned
 // inputs need to clear the drag handle / close button, and the suggestions
 // must scroll cleanly beneath them. No-op on desktop (no sheet provider).
-const sheetChromeBar = inject<Ref<boolean> | null>('sheetChromeBar', null)
+const sheetChromeBar = inject(SHEET_CHROME_BAR, null)
 onMounted(() => {
   if (sheetChromeBar) sheetChromeBar.value = true
+  directionsService.refreshCurrentLocation()
 })
 onUnmounted(() => {
   if (sheetChromeBar) sheetChromeBar.value = false
 })
 
-// ── Sort preference ──────────────────────────────────────────────
-const sortOptions: Array<{ value: SortPreference | 'recommended'; label: string }> = [
-  { value: 'recommended', label: 'Balanced' },
-  { value: 'shortest', label: 'Shortest' },
-  { value: 'earliest_arrival', label: 'Earliest arrival' },
-  { value: 'cheapest', label: 'Cheapest' },
-  { value: 'fewest_transfers', label: 'Fewest transfers' },
-  { value: 'least_walking', label: 'Least walking' },
-  { value: 'greenest', label: 'Greenest' },
-]
-
 const selectedSort = computed({
-  get: () => sortPreference.value || 'recommended',
-  set: (val: string) => {
-    sortPreference.value = val === 'recommended' ? null : val as SortPreference
+  get: () => effectiveSort.value,
+  set: (sort: TripSort) => {
+    const fallback = navigationPreferences.sortPreference ?? 'balanced'
+    sortPreference.value = sort === fallback ? null : sort
   },
 })
 
-// ── Departure time controls ───────────────────────────────────────
 const showTimePicker = ref(false)
 
 /** Format the departure time for the datetime-local input */
@@ -153,35 +174,35 @@ onUnmounted(() => {
   directionsService.clearTrip()
 })
 
-const allModes: Array<{ type: SelectedMode; icon: any; label: string }> = [
+const allModes: Array<{ type: SelectedMode; icon: Component; label: string }> = [
   {
     type: 'multi',
-    icon: ShuffleIcon,
+    icon: MODE_ICONS.multi,
     label: 'All modes',
   },
   {
     type: 'walking',
-    icon: FootprintsIcon,
+    icon: MODE_ICONS.walking,
     label: 'Walking',
   },
   {
     type: 'biking',
-    icon: BikeIcon,
+    icon: MODE_ICONS.biking,
     label: 'Cycling',
   },
   {
     type: 'transit',
-    icon: TrainIcon,
+    icon: MODE_ICONS.transit,
     label: 'Transit',
   },
   {
     type: 'driving',
-    icon: CarFrontIcon,
+    icon: MODE_ICONS.driving,
     label: 'Driving',
   },
   {
     type: 'rideshare',
-    icon: CarTaxiFrontIcon,
+    icon: MODE_ICONS.rideshare,
     label: 'Rideshare',
   },
 ]
@@ -193,7 +214,7 @@ const modes = allModes.filter(
 // From here with nowhere chosen yet, navigation can start without a destination.
 const freeRoamMode = computed(() => {
   const [origin, ...rest] = waypoints.value
-  if (origin?.place?.id !== 'current-location' || rest.some(wp => wp.lngLat)) return null
+  if (origin?.place?.id !== CURRENT_LOCATION_ID || rest.some(wp => wp.lngLat)) return null
   return freeModeFor(selectedMode.value === 'multi' ? 'driving' : selectedMode.value)
 })
 
@@ -243,15 +264,20 @@ useMapListener(
     <div class="space-y-3">
       <h1 class="text-2xl font-semibold">Directions</h1>
       <Tabs v-model="selectedMode">
-        <TabsList class="w-full flex">
+        <TabsList class="w-full flex" :class="showTravelTimes && 'h-auto'">
           <TabsTrigger
             v-for="(mode, i) in modes"
             :key="i"
             :value="mode.type"
-            class="grow"
+            class="grow basis-0 min-w-0"
+            :class="[
+              showTravelTimes && 'flex-col gap-1 px-1 py-1.5',
+              travelTimes[mode.type]?.state === 'none' && 'opacity-40',
+            ]"
             :title="mode.label"
           >
             <component :is="mode.icon" class="size-5" />
+            <TravelTimeLabel v-if="showTravelTimes" :time="travelTimes[mode.type] ?? { state: 'unknown' }" />
           </TabsTrigger>
         </TabsList>
       </Tabs>
@@ -293,31 +319,84 @@ useMapListener(
 
         <div class="flex-1" />
 
-        <Select v-model="selectedSort">
-          <SelectTrigger class="h-7 w-[150px] text-xs">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem
-              v-for="opt in sortOptions"
-              :key="opt.value"
-              :value="opt.value"
-              class="text-xs"
+        <ResponsivePopover
+          v-if="selectedMode === 'multi'"
+          v-model:open="showModeFilter"
+          side="bottom"
+          :side-offset="6"
+          align="end"
+          desktop-content-class="w-60 p-4"
+          mobile-content-class="px-4 pb-4"
+          fit-content
+        >
+          <template #trigger>
+            <Button
+              variant="outline"
+              size="sm"
+              class="relative h-7 w-7 p-0 shrink-0"
+              :class="showModeFilter && 'bg-accent'"
+              :title="t('directions.tripModes.filter')"
             >
-              {{ opt.label }}
-            </SelectItem>
-          </SelectContent>
-        </Select>
+              <ListFilterIcon class="size-3.5" />
+              <span
+                v-if="modesFiltered"
+                class="absolute top-1 right-1 size-1.5 rounded-full bg-primary"
+              />
+            </Button>
+          </template>
+
+          <template #content>
+            <TripModeToggles />
+          </template>
+        </ResponsivePopover>
+
+        <TripSortSelect
+          v-model="selectedSort"
+          trigger-class="h-7 w-[150px] text-xs"
+          item-class="text-xs"
+        />
+
+        <DropdownMenu>
+          <DropdownMenuTrigger as-child>
+            <Button
+              variant="outline"
+              size="sm"
+              class="h-7 w-7 p-0 shrink-0"
+              :title="t('directions.view.title')"
+            >
+              <ChartNoAxesGanttIcon v-if="tripView === 'timeline'" class="size-3.5" />
+              <ListIcon v-else class="size-3.5" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" class="w-48">
+            <DropdownMenuRadioGroup
+              :model-value="tripView"
+              @update:model-value="(v) => (tripView = v as TripView)"
+            >
+              <DropdownMenuRadioItem value="timeline">
+                {{ t('directions.view.timeline') }}
+              </DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value="list">
+                {{ t('directions.view.list') }}
+              </DropdownMenuRadioItem>
+            </DropdownMenuRadioGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuCheckboxItem v-model="groupTrips" @select.prevent>
+              {{ t('directions.view.group') }}
+            </DropdownMenuCheckboxItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
 
         <Button
+          v-if="trips"
           variant="outline"
           size="sm"
           class="h-7 w-7 p-0 shrink-0"
-          :title="tripView === 'timeline' ? 'Show as a list' : 'Show as a timeline'"
-          @click="toggleTripView"
+          :title="t('directions.refresh')"
+          :disabled="refreshing"
+          @click="refresh"
         >
-          <ListIcon v-if="tripView === 'timeline'" class="size-3.5" />
-          <ChartNoAxesGanttIcon v-else class="size-3.5" />
+          <RefreshCwIcon class="size-3.5" :class="refreshing && 'animate-spin'" />
         </Button>
 
         <ResponsivePopover
@@ -341,10 +420,12 @@ useMapListener(
           </template>
 
           <template #content="{ close }">
-            <RoutingPreferences
-              :selected-mode="selectedMode"
-              @close="close"
-            />
+            <RoutingPreferences :selected-mode="selectedMode" />
+            <div class="hidden md:flex justify-end px-4 py-3 border-t">
+              <Button size="sm" @click="close">
+                {{ t('general.done') }}
+              </Button>
+            </div>
           </template>
         </ResponsivePopover>
       </div>
@@ -366,7 +447,7 @@ useMapListener(
     >
       <ClockIcon class="size-4 text-amber-600 dark:text-amber-400 shrink-0" />
       <span class="text-amber-800 dark:text-amber-200">
-        Your destination is in a different time zone ({{ timezoneWarning.offsetDifferenceText }})
+        {{ t('directions.timezoneOffset', { offset: timezoneWarning.offsetDifferenceText }) }}
       </span>
     </div>
 
@@ -380,21 +461,31 @@ useMapListener(
 
     <!-- Trips results — the time-scaled timeline, or a plain list -->
     <template v-else-if="trips">
-      <TripsList
+      <OfflineDataNotice v-if="plannedOffline" :text="t('offlineMaps.notice.directions')" class="mb-2" />
+      <TripScheduleList
         v-if="tripView === 'timeline'"
         :trips="trips"
         :sticky-top="controlsHeight"
+        :grouped="groupTrips"
         class="-mx-3"
       />
-      <TripList v-else :trips="trips" class="-mx-3" />
+      <TripList v-else :trips="trips" :grouped="groupTrips" class="-mx-3" />
     </template>
 
     <div v-else-if="freeRoamMode" class="flex min-h-[30dvh] items-center justify-center">
       <Button variant="secondary" class="rounded-full" @click="startFreeRoam(freeRoamMode)">
-        <component :is="FREE_MODE_ICONS[freeRoamMode]" class="mr-2 size-4" />
+        <component :is="getModeIcon(freeRoamMode)" class="mr-2 size-4" />
         {{ t(`guidance.free.withoutDestination.${freeRoamMode}`) }}
       </Button>
     </div>
+
+    <EmptyState
+      v-else-if="isOffline && waypoints.some(wp => wp.lngLat)"
+      :title="t('offline.emptyState.title')"
+      offline
+      class="mt-16"
+      @retry="directionsService.getDirections()"
+    />
 
     <!-- No results -->
     <div

@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vitest'
-import { deriveEncryptionKeyPair, generateSeed } from './federation-crypto'
+import { deriveEncryptionKeyPair, generateSeed } from './key-derivation'
 import { openCollectionShare, sealCollectionShare } from './collection-share'
 
 const owner = deriveEncryptionKeyPair(generateSeed())

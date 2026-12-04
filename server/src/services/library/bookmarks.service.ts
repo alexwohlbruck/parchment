@@ -4,26 +4,23 @@ import {
   collections,
   bookmarksCollections,
 } from '../../schema/library.schema'
-import { and, eq, desc, inArray, count, sql, isNotNull } from 'drizzle-orm'
+import { and, eq, desc, inArray, count, isNotNull } from 'drizzle-orm'
 import {
   CreateBookmarkParams,
-  NewBookmark,
   Bookmark,
+  BookmarkWithCollections,
   BookmarkCollection,
   NewBookmarkCollection,
 } from '../../types/library.types'
-import { generateId } from '../../util'
-import {
-  createSelectFieldsWithGeometry,
-  createPointFromCoordinates,
-} from '../../util/geometry-conversion'
-import { createBookmarkSearchCondition } from '../../util/text-search.util'
+import { generateId } from '../../lib/id'
+import { createSelectFieldsWithGeometry, createPointFromCoordinates } from './geometry-sql'
+import { createBookmarkSearchCondition } from './text-search'
 import { emit } from '../realtime/emit'
 import { logWarn } from '../../lib/logger'
+import { grantsLocalAccess, writableCollectionIds } from './collection-access.service'
 
 // Automatically generate select fields with geometry conversion - no manual field listing needed!
 const bookmarkSelectFields = createSelectFieldsWithGeometry(bookmarks)
-const bookmarkReturningFields = bookmarkSelectFields
 
 export async function getBookmarkById(id: string, userId: string) {
   const result = await db
@@ -54,7 +51,7 @@ async function createBookmarkInternal(
       frequentType: params.frequentType,
       userId: params.userId,
     })
-    .returning(bookmarkReturningFields)
+    .returning(bookmarkSelectFields)
 
   return inserted as Bookmark
 }
@@ -67,7 +64,7 @@ async function createBookmarkInternal(
 export async function createBookmark(
   params: CreateBookmarkParams,
   collectionIds: string[],
-): Promise<Bookmark> {
+): Promise<BookmarkWithCollections> {
   const bookmark = await createBookmarkInternal(params)
 
   // Standalone bookmarks (e.g. frequents) carry no collection links.
@@ -81,10 +78,7 @@ export async function createBookmark(
     )
 
     await db.insert(bookmarksCollections).values(relations)
-    await db
-      .update(collections)
-      .set({ updatedAt: new Date() })
-      .where(inArray(collections.id, collectionIds))
+    await touchCollections(collectionIds)
   }
 
   // Fan out to everyone who can see any of the target collections. The
@@ -137,65 +131,106 @@ async function updateBookmarkInternal(
     .update(bookmarks)
     .set(updateData)
     .where(and(eq(bookmarks.id, id), eq(bookmarks.userId, userId)))
-    .returning(bookmarkReturningFields)
+    .returning(bookmarkSelectFields)
 
   return updated as Bookmark
 }
 
+/** The owners of `collectionIds`, deduplicated. */
+async function collectionOwnerIds(collectionIds: string[]): Promise<Set<string>> {
+  if (collectionIds.length === 0) return new Set()
+  const rows = await db
+    .select({ userId: collections.userId })
+    .from(collections)
+    .where(inArray(collections.id, collectionIds))
+  return new Set(rows.map((r) => r.userId))
+}
+
+async function touchCollections(collectionIds: string[]): Promise<void> {
+  await db
+    .update(collections)
+    .set({ updatedAt: new Date() })
+    .where(inArray(collections.id, collectionIds))
+}
+
+async function remainingLinkCount(bookmarkId: string): Promise<number> {
+  const [row] = await db
+    .select({ value: count() })
+    .from(bookmarksCollections)
+    .where(eq(bookmarksCollections.bookmarkId, bookmarkId))
+  return row.value
+}
+
+async function linkedCollectionIds(bookmarkId: string): Promise<string[]> {
+  return (
+    await db
+      .select({ collectionId: bookmarksCollections.collectionId })
+      .from(bookmarksCollections)
+      .where(eq(bookmarksCollections.bookmarkId, bookmarkId))
+  ).map((link) => link.collectionId)
+}
+
 /**
  * Updates a bookmark and optionally re-assigns its collections.
+ *
+ * Bookmark fields are editable by the bookmark's author, and only while they
+ * can still write every collection holding it. Membership may be changed by
+ * the author or by anyone who can write a collection that holds the bookmark;
+ * a non-author may only link it into collections of the owners they reach it
+ * through, and only links to collections the caller can write are removed.
+ * Returns undefined when the caller may not touch the bookmark at all.
  */
 export async function updateBookmark(
   bookmarkId: string,
   userId: string,
   updates: Partial<Bookmark> & { collectionIds?: string[] },
-  _collectionIdsFromController?: string[] | undefined,
-): Promise<Bookmark | null> {
+): Promise<BookmarkWithCollections | null | undefined> {
   const { collectionIds, ...bookmarkUpdates } = updates
-
-  // Separate the two paths:
-  //   - If any bookmark-row fields changed (name, icon, lat/lng, etc.),
-  //     only the bookmark's owner may update those. `updateBookmarkInternal`
-  //     enforces that via its `userId` filter.
-  //   - If ONLY `collectionIds` changed, we're really just editing pivot
-  //     rows. A collection owner or editor should be able to add/remove
-  //     a bookmark from their collection even when someone else created
-  //     it (e.g. Alice removing a bookmark Bob added as editor to her
-  //     shared collection). Skip the bookmark-row update in that case
-  //     and fall through to the membership diff. The controller's
-  //     `assertCanWriteCollections` already gated on collection access.
   const hasBookmarkFieldChanges = Object.keys(bookmarkUpdates).length > 0
 
   let updatedBookmark: Bookmark | undefined
+  let membership: { linkedIds: string[]; writableIds: string[]; owns: boolean } | null = null
+
+  const [row] = await db
+    .select(bookmarkSelectFields)
+    .from(bookmarks)
+    .where(eq(bookmarks.id, bookmarkId))
+    .limit(1)
+  if (!row) return undefined
+  const owns = row.userId === userId
+  const linkedIds = await linkedCollectionIds(bookmarkId)
+  const writableIds = await writableCollectionIds(userId, linkedIds)
+
+  if (hasBookmarkFieldChanges) {
+    if (!owns || writableIds.length !== linkedIds.length) return undefined
+  }
+
+  if (collectionIds !== undefined) {
+    if (!owns && writableIds.length === 0) return undefined
+    const additions = collectionIds.filter((id) => !linkedIds.includes(id))
+    if (!owns && additions.length > 0) {
+      const reachableOwners = await collectionOwnerIds(writableIds)
+      const additionOwners = await collectionOwnerIds(additions)
+      for (const owner of additionOwners) {
+        if (!reachableOwners.has(owner)) return undefined
+      }
+    }
+    membership = { linkedIds, writableIds, owns }
+    updatedBookmark = row as Bookmark
+  }
+
   if (hasBookmarkFieldChanges) {
     updatedBookmark = await updateBookmarkInternal(
       bookmarkId,
       userId,
       bookmarkUpdates,
     )
-    if (!updatedBookmark) return null
-  } else {
-    // Collection-only update. Look up the row as it stands (no userId
-    // filter — access control has already happened one level up). If
-    // the bookmark doesn't exist at all, null out as before.
-    const [row] = await db
-      .select(bookmarkSelectFields)
-      .from(bookmarks)
-      .where(eq(bookmarks.id, bookmarkId))
-      .limit(1)
-    if (!row) return null
-    updatedBookmark = row as Bookmark
   }
+  if (!updatedBookmark) return undefined
 
-  if (collectionIds !== undefined) {
-    const currentCollectionIds = (
-      await db
-        .select({ collectionId: bookmarksCollections.collectionId })
-        .from(bookmarksCollections)
-        .where(eq(bookmarksCollections.bookmarkId, bookmarkId))
-    ).map((row) => row.collectionId)
-
-    const collectionsToRemove = currentCollectionIds.filter(
+  if (collectionIds !== undefined && membership) {
+    const currentCollectionIds = membership.linkedIds
+    const collectionsToRemove = membership.writableIds.filter(
       (id) => !collectionIds.includes(id),
     )
     const collectionsToAdd = collectionIds.filter(
@@ -212,10 +247,7 @@ export async function updateBookmark(
             inArray(bookmarksCollections.collectionId, collectionsToRemove),
           ),
         )
-      await db
-        .update(collections)
-        .set({ updatedAt: new Date() })
-        .where(inArray(collections.id, collectionsToRemove))
+      await touchCollections(collectionsToRemove)
     }
 
     if (collectionsToAdd.length > 0) {
@@ -227,28 +259,13 @@ export async function updateBookmark(
         }),
       )
       await db.insert(bookmarksCollections).values(newRelations)
-      await db
-        .update(collections)
-        .set({ updatedAt: new Date() })
-        .where(inArray(collections.id, collectionsToAdd))
+      await touchCollections(collectionsToAdd)
     }
 
-    if (collectionsToRemove.length > 0) {
-      const remainingCollectionsCount = await db
-        .select({ value: count() })
-        .from(bookmarksCollections)
-        .where(eq(bookmarksCollections.bookmarkId, bookmarkId))
-
-      if (remainingCollectionsCount[0].value === 0) {
-        // Bookmark is orphaned — delete the row directly and emit
-        // `bookmark:deleted` with the pre-delete collection set.
-        //
-        // We can't route through `unbookmark(...)` here because its
-        // internal "snapshot former collections" query would come back
-        // empty — the pivot rows were already deleted above. Doing the
-        // delete inline with the captured `currentCollectionIds` is the
-        // straightforward fix (previously this path silently fired no
-        // events, so shared recipients never saw the removal).
+    if (collectionsToRemove.length > 0 && membership.owns) {
+      if ((await remainingLinkCount(bookmarkId)) === 0) {
+        // Orphaned: the pivot rows are already gone, so the delete event carries
+        // the collection set captured before they were removed.
         await db.delete(bookmarks).where(eq(bookmarks.id, bookmarkId))
         await emit.bookmarkAcrossCollections(
           'bookmark:deleted',
@@ -292,39 +309,6 @@ export async function updateBookmark(
 }
 
 /**
- * Deletes a bookmark entirely and removes it from all collections.
- */
-export async function unbookmark(id: string, userId: string) {
-  // Snapshot the collection ids before we drop the pivot rows — we need
-  // them to resolve recipients for the delete event.
-  const formerCollectionIds = (
-    await db
-      .select({ collectionId: bookmarksCollections.collectionId })
-      .from(bookmarksCollections)
-      .where(eq(bookmarksCollections.bookmarkId, id))
-  ).map((row) => row.collectionId)
-
-  await db
-    .delete(bookmarksCollections)
-    .where(eq(bookmarksCollections.bookmarkId, id))
-
-  const [deleted] = await db
-    .delete(bookmarks)
-    .where(and(eq(bookmarks.id, id), eq(bookmarks.userId, userId)))
-    .returning()
-
-  if (deleted && formerCollectionIds.length > 0) {
-    await emit.bookmarkAcrossCollections(
-      'bookmark:deleted',
-      { id, collectionIds: formerCollectionIds },
-      formerCollectionIds,
-    )
-  }
-
-  return deleted
-}
-
-/**
  * Removes a bookmark from specific collections.
  * If the bookmark becomes orphaned (no collections left), it is deleted.
  */
@@ -360,10 +344,7 @@ export async function removeBookmarkFromCollections(
 
   if (deletedCount > 0) {
     // Update `updatedAt` for collections from which bookmark was removed
-    await db
-      .update(collections)
-      .set({ updatedAt: new Date() })
-      .where(inArray(collections.id, collectionIds))
+    await touchCollections(collectionIds)
 
     // Notify removed-collection recipients so their view drops the row.
     await emit.bookmarkAcrossCollections(
@@ -373,12 +354,7 @@ export async function removeBookmarkFromCollections(
     )
 
     // Check if the bookmark is now orphaned
-    const remainingCollectionsCount = await db
-      .select({ value: count() })
-      .from(bookmarksCollections)
-      .where(eq(bookmarksCollections.bookmarkId, bookmarkId))
-
-    if (remainingCollectionsCount[0].value === 0) {
+    if ((await remainingLinkCount(bookmarkId)) === 0) {
       // Bookmark is orphaned. Delete the row directly and emit
       // `bookmark:deleted` with the collection set it *was* in (just
       // deleted above). Going through `unbookmark(...)` would snapshot
@@ -420,7 +396,6 @@ export async function getCollectionsForBookmark(
   // Split into owned + shared. Owned: straight lookup. Shared: via
   // incoming_shares. Union of the two is what the caller can see.
   const { incomingShares } = await import('../../schema/shares.schema')
-  const { or } = await import('drizzle-orm')
 
   const owned = await db
     .select()
@@ -440,10 +415,7 @@ export async function getCollectionsForBookmark(
         eq(incomingShares.userId, userId),
         eq(incomingShares.resourceType, 'collection'),
         inArray(incomingShares.resourceId, collectionIds),
-        or(
-          eq(incomingShares.status, 'accepted'),
-          eq(incomingShares.status, 'pending'),
-        ),
+        grantsLocalAccess(),
       ),
     )
 
@@ -480,7 +452,7 @@ export async function findBookmarkByExternalIds(
     .where(eq(bookmarks.userId, userId))
 
   const foundBookmark = userBookmarks.find((bm) => {
-    const bmExternalIds = bm.externalIds as Record<string, string>
+    const bmExternalIds = bm.externalIds
     return Object.entries(externalIds).some(([provider, id]) => {
       return bmExternalIds && bmExternalIds[provider] === id
     })
@@ -491,12 +463,7 @@ export async function findBookmarkByExternalIds(
   }
 
   // Find associated collection IDs
-  const collectionLinks = await db
-    .select({ collectionId: bookmarksCollections.collectionId })
-    .from(bookmarksCollections)
-    .where(eq(bookmarksCollections.bookmarkId, foundBookmark.id))
-
-  const collectionIds = collectionLinks.map((link) => link.collectionId)
+  const collectionIds = await linkedCollectionIds(foundBookmark.id)
 
   return {
     bookmark: foundBookmark as Bookmark,

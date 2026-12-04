@@ -31,8 +31,18 @@ export enum IntegrationId {
   OPENAQ = 'openaq',
   /** NASA FIRMS — active-fire satellite detections (Environment wildfire overlay). */
   FIRMS = 'firms',
+  /** Esri — World Imagery for the satellite map, through ArcGIS Location Platform. */
+  ESRI = 'esri',
   /** Quackback — backend for the in-app feedback form. System-only, config-only. */
   QUACKBACK = 'quackback',
+  /** Mangrove — open, signed place reviews (mangrove.reviews). */
+  MANGROVE = 'mangrove',
+  /** OpenRouter — the language model behind Ask. System key or a user's own. */
+  OPENROUTER = 'openrouter',
+  /** LiteAPI (Nuitée) — live hotel room rates and a white-label booking site. */
+  LITEAPI = 'liteapi',
+  /** SerpApi — Google Hotels prices from every seller of a hotel. */
+  SERPAPI = 'serpapi',
 }
 
 export enum IntegrationCapabilityId {
@@ -58,5 +68,9 @@ export enum IntegrationCapabilityId {
   TRANSIT_ROUTING = 'transitRouting',
   RIDESHARE_ESTIMATE = 'rideshareEstimate',
   FEEDBACK = 'feedback',
+  REVIEWS = 'reviews',
   TTS = 'tts',
+  LANGUAGE_MODEL = 'languageModel',
+  HOTEL_RATES = 'hotelRates',
+  HOTEL_PRICES = 'hotelPrices',
 }

@@ -52,3 +52,55 @@ export type DeckSources = {
   hd?: () => boolean
 }
 
+export type Point = [number, number]
+
+export type Piece = {
+  points: Point[]
+  /** OSM `layer`, at least 1 for a bridge. */
+  layer: number
+  /** Carriageway width in metres. */
+  width: number
+  kind: 'road' | 'rail' | 'path'
+  /** Zoom and bounds of the tile the piece came from. */
+  zoom?: number
+  tile?: Bounds
+  /** A road's class, `_link` for a slip road. */
+  road?: string
+}
+
+export type Chain = Piece & {
+  /** Whether each end meets a way on the ground. */
+  grounded: [boolean, boolean]
+  /** Metres from the centreline to the deck's left and right edges: the widest, where they vary. */
+  edges: [number, number]
+  /** Metres from the centreline to the left and right edges at each vertex, for a deck following its outline. */
+  sides?: [number[], number[]]
+  /** Metres each side stops short of the start and end: [start left, start right, end left, end right], negative running on past. */
+  caps?: [number, number, number, number]
+}
+
+export type Bounds = { minX: number; minY: number; maxX: number; maxY: number }
+
+/**
+ * Triangles for the GPU. Where `low`, `bias` and `spread` are kept, every
+ * vertex has them: its colour below street zoom, metres it is drawn toward the
+ * eye, and for a painted line's vertex the way out from the line's middle
+ * (mercator units a metre) with its half width in metres.
+ */
+/** `lift`: metres per unit of terrain exaggeration past 1 a vertex rises, where it stands its true height over the exaggerated ground. */
+export type Mesh = { position: number[]; normal: number[]; color: number[]; low?: number[]; bias?: number[]; spread?: number[]; lift?: number[] }
+
+/** A drawn segment of a deck's top: its four corners, as mercator x, y and metres up. */
+export type Top = [number[], number[], number[], number[]]
+
+/**
+ * A solved deck as things are laid on it; `bias` per point and `low` as in `Mesh`, `ground` beneath each point,
+ * `sidewalks` where its top beside its carriageway is already drawn as walkway.
+ */
+export type DeckSurface = { points: Point[]; z: number[]; d: number[]; width: number; bounds?: Bounds; bias?: number[]; low?: number[]; ground?: number[]; lift?: number[]; kind?: Piece['kind']; edges?: [Point[], Point[]]; tops?: Top[]; sidewalks?: boolean; roofed?: boolean }
+
+/** A point over a deck: which deck, how far off its centreline, its height there, and the segment beneath. */
+export type Hit = { deck: number; distance: number; z: number; segment: number; t: number }
+
+/** A way near a deck, and its half width in metres. */
+export type UnderWay = { points: Point[]; half: number; bounds: Bounds }

@@ -1,15 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import {
-  getThemeColorClasses,
-  getThemeColorGhostClasses,
-  getCustomColorTint,
-  type ThemeColor,
-} from '@/lib/utils'
+import { getThemeColorClasses, getThemeColorGhostClasses, type ThemeColor } from '@/lib/color/theme-color'
+import { getCustomColorTint } from '@/lib/color/color-tint'
 import * as LucideIcons from 'lucide-vue-next'
 import { FolderIcon } from 'lucide-vue-next'
 import MakiIcon from './MakiIcon.vue'
 import { useThemeStore } from '@/stores/theme.store'
+import type { IconPack } from '@/types/icon.types'
 
 const themeStore = useThemeStore()
 
@@ -17,10 +14,10 @@ const props = withDefaults(
   defineProps<{
     icon?: string
     color?: ThemeColor
-    size?: 'xs' | 'sm' | 'md' | 'lg'
+    size?: '2xs' | 'xs' | 'sm' | 'md' | 'lg'
     variant?: 'solid' | 'ghost'
     plain?: boolean
-    iconPack?: 'lucide' | 'maki'
+    iconPack?: IconPack
     customColor?: string // Direct CSS color value (overrides ThemeColor)
     shape?: 'square' | 'circle' // Shape of the container
     imageUrl?: string // When set, renders this image instead of an icon glyph (e.g. a brand logo)
@@ -70,11 +67,8 @@ const colorClasses = computed(() => {
 })
 
 /**
- * A custom colour is tinted the same way a themed one is: a light background
- * with a dark glyph of the same hue, inverted in dark mode. Previously the
- * solid variant painted the raw colour behind a flat white or black glyph,
- * which read as a different design language from the themed (bookmark) tiles
- * sitting beside it in the same lists.
+ * A custom colour is tinted like a themed one: a light background with a dark
+ * glyph of the same hue, inverted in dark mode.
  */
 const customColorStyle = computed(() => {
   if (hasImage.value) return {}
@@ -104,6 +98,8 @@ const shapeClass = computed(() => {
 
 const containerSizeClass = computed(() => {
   switch (props.size) {
+    case '2xs':
+      return 'size-4'
     case 'xs':
       return 'size-5'
     case 'sm':
@@ -118,6 +114,8 @@ const containerSizeClass = computed(() => {
 
 const iconSizeClass = computed(() => {
   switch (props.size) {
+    case '2xs':
+      return 'size-2.5'
     case 'xs':
       return 'size-3'
     case 'sm':

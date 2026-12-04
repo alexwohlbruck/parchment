@@ -20,6 +20,8 @@ export interface TransitSegmentInput {
   endTime?: string | Date
   lineName?: string
   headsign?: string
+  /** What the boarding platform's signs call the direction. */
+  directionLabel?: string
   /** Stop times carry live delays. */
   realTimeData?: boolean
   departureStop?: TransitStopInput
@@ -53,6 +55,8 @@ export type TransitStage = StageBase &
         alight: string
         arrivalMs: number | null
         remaining: number
+        /** At or pulling into the alighting stop: get off now. */
+        alighting: boolean
       }
     | { kind: 'missed-stop'; alight: string }
   )
@@ -64,6 +68,8 @@ export const MISSED_GRACE_MS = 90_000
 /** Closer than this to the alighting stop: get off now. */
 export const ALIGHT_NOW_METERS = 150
 const BOARDED_METERS = 60
+/** Further along than the longest platform: no rider waiting on it reaches this. */
+const PAST_PLATFORM_METERS = 250
 const VEHICLE_SPEED = 4
 export const STOP_PASSED_METERS = 25
 const MISSED_STOP_SEARCH = 1500
@@ -107,10 +113,13 @@ export function transitStage(
     const board = stops[0]
     const alight = stops.at(-1)
     if (!board || !alight) return null
-    const boarded = puck.s > board.s + BOARDED_METERS
+    const along = puck.s - board.s
+    const boarded = along > PAST_PLATFORM_METERS || (along > BOARDED_METERS && puck.speed >= VEHICLE_SPEED)
     if (!boarded) return waiting(span.index, segment, puck.s >= span.startDistance - AT_STOP_METERS, nowMs)
     const passed = stops.filter(stop => stop.s <= puck.s + STOP_PASSED_METERS).length
-    if (!puck.snapped && alight.s - puck.s < MISSED_STOP_SEARCH) return { segmentIndex: span.index, kind: 'missed-stop', alight: alight.name }
+    const remaining = Math.max(0, alight.s - puck.s)
+    const offAtStop = remaining < ALIGHT_NOW_METERS && puck.speed < VEHICLE_SPEED
+    if (!puck.snapped && remaining < MISSED_STOP_SEARCH && !offAtStop) return { segmentIndex: span.index, kind: 'missed-stop', alight: alight.name }
     return {
       segmentIndex: span.index,
       kind: 'riding',
@@ -119,7 +128,8 @@ export function transitStage(
       nextStop: stops[Math.min(passed, stops.length - 1)].name,
       alight: alight.name,
       arrivalMs: alight.timeMs,
-      remaining: Math.max(0, alight.s - puck.s),
+      remaining,
+      alighting: remaining < ALIGHT_NOW_METERS,
     }
   }
 
@@ -153,11 +163,18 @@ export function stageEvent(stage: TransitStage): TransitEvent | null {
     case 'missed-stop':
       return stage.kind
     case 'riding':
-      if (stage.remaining < ALIGHT_NOW_METERS) return 'alight-now'
+      if (stage.alighting) return 'alight-now'
       return stage.stopsLeft === 1 ? 'alight-next' : null
     default:
       return null
   }
+}
+
+/** Whole minutes until `arrivalMs`, rounded up; null once it is under half a minute away or unknown. */
+export function minutesUntil(arrivalMs: number | null, nowMs: number): number | null {
+  if (arrivalMs == null) return null
+  const sec = (arrivalMs - nowMs) / 1000
+  return sec < 30 ? null : Math.ceil(sec / 60)
 }
 
 /**
@@ -182,12 +199,26 @@ export function timetabledRemaining(
   return Math.max(0, (arrival - nowMs) / 1000) + after
 }
 
-const WALK_PACE = 1.3
+/** Metres a second on each way of reaching a stop, where the plan doesn't time the segment. */
+const MODE_PACE: Record<string, number> = { walking: 1.3, cycling: 4.5, driving: 9 }
 
-/** Seconds of walking left to the boarding stop of `stage`. */
-export function walkToStopSec(route: NavRoute, stage: TransitStage, s: number): number {
-  const board = route.segments[stage.segmentIndex]?.startDistance ?? s
-  return Math.max(0, board - s) / WALK_PACE
+/** Seconds of travel left to the boarding stop of `stage`, at each segment's planned pace. */
+export function secondsToStop(route: NavRoute, stage: TransitStage, s: number): number {
+  let sec = 0
+  for (const segment of route.segments) {
+    if (segment.index >= stage.segmentIndex) break
+    const left = segment.endDistance - Math.max(s, segment.startDistance)
+    if (left <= 0) continue
+    const length = segment.endDistance - segment.startDistance
+    const pace = segment.movingSec ? length / segment.movingSec : MODE_PACE[segment.mode] ?? MODE_PACE.walking
+    sec += left / pace
+  }
+  return sec
+}
+
+/** Whether the rider reaches ride `segmentIndex` on foot, so running for it is an option. */
+export function walksToStop(route: NavRoute, segmentIndex: number): boolean {
+  return route.segments[segmentIndex - 1]?.mode === 'walking'
 }
 
 /** A ride has no turns; give it a boarding step so the banner names the stop rather than skipping past. */

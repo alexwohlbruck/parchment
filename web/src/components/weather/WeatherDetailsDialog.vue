@@ -1,12 +1,18 @@
 <script setup lang="ts">
+import {
+  compassPoint,
+  displayTemperature,
+  displayVisibility,
+  displayWindSpeed,
+} from '@/lib/weather/weather-units'
 import { computed } from 'vue'
 import { useAppStore } from '@/stores/app.store'
 import { UnitSystem } from '@/types/map.types'
 import { storeToRefs } from 'pinia'
-import type { WeatherData } from '@server/types/integration.types'
+import type { WeatherData } from '@/types/integrations.types'
 import ResponsiveDialog from '@/components/responsive/ResponsiveDialog.vue'
 import { useI18n } from 'vue-i18n'
-import { aqiSeverityClass, aqiCategoryLabel } from '@/lib/weather/aqi-colors'
+import { aqiSeverityClass, aqiCategoryLabel } from '@/lib/weather/aqi'
 import {
   Sun,
   Moon,
@@ -129,44 +135,28 @@ const temperature = computed(() => {
   const temp = props.weather.temperature
   if (temp === null || temp === undefined || isNaN(temp)) return '–'
 
-  if (unitSystem.value === UnitSystem.IMPERIAL) {
-    return Math.round((temp * 9 / 5) + 32)
-  }
-
-  return Math.round(temp)
+  return displayTemperature(temp, unitSystem.value === UnitSystem.IMPERIAL)
 })
 
 const feelsLike = computed(() => {
   if (!props.weather?.temperatureFeelsLike) return null
   const temp = props.weather.temperatureFeelsLike
 
-  if (unitSystem.value === UnitSystem.IMPERIAL) {
-    return Math.round((temp * 9 / 5) + 32)
-  }
-
-  return Math.round(temp)
+  return displayTemperature(temp, unitSystem.value === UnitSystem.IMPERIAL)
 })
 
 const temperatureMin = computed(() => {
   if (!props.weather?.temperatureMin) return null
   const temp = props.weather.temperatureMin
 
-  if (unitSystem.value === UnitSystem.IMPERIAL) {
-    return Math.round((temp * 9 / 5) + 32)
-  }
-
-  return Math.round(temp)
+  return displayTemperature(temp, unitSystem.value === UnitSystem.IMPERIAL)
 })
 
 const temperatureMax = computed(() => {
   if (!props.weather?.temperatureMax) return null
   const temp = props.weather.temperatureMax
 
-  if (unitSystem.value === UnitSystem.IMPERIAL) {
-    return Math.round((temp * 9 / 5) + 32)
-  }
-
-  return Math.round(temp)
+  return displayTemperature(temp, unitSystem.value === UnitSystem.IMPERIAL)
 })
 
 const temperatureUnit = computed(() => {
@@ -178,27 +168,17 @@ const windSpeed = computed(() => {
   if (!props.weather?.windSpeed) return null
   const speed = props.weather.windSpeed // m/s from API
 
-  if (unitSystem.value === UnitSystem.IMPERIAL) {
-    // Convert m/s to mph
-    return Math.round(speed * 2.237)
-  }
-
-  // Convert m/s to km/h for metric
-  return Math.round(speed * 3.6)
+  return displayWindSpeed(speed, unitSystem.value === UnitSystem.IMPERIAL)
 })
 
 const windSpeedUnit = computed(() => {
   return unitSystem.value === UnitSystem.IMPERIAL ? 'mph' : 'km/h'
 })
 
-// Wind direction
 const windDirection = computed(() => {
   if (!props.weather?.windDirection) return null
   const deg = props.weather.windDirection
-
-  const directions = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW']
-  const index = Math.round(deg / 22.5) % 16
-  return directions[index]
+  return compassPoint(deg)
 })
 
 // Visibility conversion
@@ -206,15 +186,7 @@ const visibility = computed(() => {
   if (!props.weather?.visibility) return null
   const vis = props.weather.visibility // meters from API
 
-  if (unitSystem.value === UnitSystem.IMPERIAL) {
-    // Convert meters to miles
-    const miles = vis / 1609.34
-    return miles >= 10 ? Math.round(miles) : miles.toFixed(1)
-  }
-
-  // Convert meters to km for metric
-  const km = vis / 1000
-  return km >= 10 ? Math.round(km) : km.toFixed(1)
+  return displayVisibility(vis, unitSystem.value === UnitSystem.IMPERIAL)
 })
 
 const visibilityUnit = computed(() => {
@@ -235,7 +207,6 @@ const aqiColor = computed(() =>
     : 'bg-muted-foreground',
 )
 
-// Format time
 const formatTime = (isoString: string | undefined) => {
   if (!isoString) return null
   const date = new Date(isoString)

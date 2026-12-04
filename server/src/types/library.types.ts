@@ -1,3 +1,4 @@
+import type { ShareRole } from '../schema/shares.schema'
 import {
   bookmarks,
   collections,
@@ -11,9 +12,11 @@ export type Bookmark = Omit<typeof bookmarks.$inferSelect, 'geometry'> & {
   lng: number
 }
 
-export type NewBookmark = typeof bookmarks.$inferInsert
+export type BookmarkWithCollections = Bookmark & { collectionIds: string[] }
 export type Collection = typeof collections.$inferSelect
 export type NewCollection = typeof collections.$inferInsert
+/** A collection as one user sees it: with when they archived it, if they did. */
+export type CollectionForUser = Collection & { archivedAt: Date | null }
 export type BookmarkCollection = typeof bookmarksCollections.$inferSelect
 export type NewBookmarkCollection = typeof bookmarksCollections.$inferInsert
 
@@ -37,7 +40,6 @@ export type CollectionMetadata = Pick<
 
 export type CollectionUpdate = CollectionMetadata & {
   metadataEncrypted?: string
-  metadataKeyVersion?: number
   isPublic?: boolean
 }
 
@@ -47,4 +49,36 @@ export type CreateCollectionParams = CollectionMetadata & {
   metadataKeyVersion?: number
   isPublic?: boolean
   userId: string
+}
+
+/**
+ * Fields the recipient needs to decrypt a shared collection's metadata.
+ * For shared rows, the owner encrypted the display metadata (name, icon,
+ * etc.) into the ECIES friend-share envelope alongside the collection
+ * identifier. The client uses `senderHandle` to look up the sender's
+ * long-term X25519 pubkey (from its friends store) and then decrypts
+ * `{encryptedData, nonce}`.
+ *
+ * Absent on owner rows — owners already have their own K_m to decrypt
+ * the authoritative `metadataEncrypted` envelope.
+ */
+export interface ShareEnvelopeAttachment {
+  shareEnvelope: {
+    encryptedData: string
+    nonce: string
+  }
+  senderHandle: string
+}
+
+export type CollectionWithAccess = CollectionForUser & {
+  role: 'owner' | ShareRole
+} & Partial<ShareEnvelopeAttachment>
+
+export type SharedCollection = CollectionForUser & {
+  role: ShareRole
+} & ShareEnvelopeAttachment
+
+export interface PublicLink {
+  publicToken: string
+  publicRole: 'viewer'
 }

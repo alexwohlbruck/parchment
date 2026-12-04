@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import TransitRouteDetailPanel from './TransitRouteDetailPanel.vue'
-import { useRouteDetailStore } from '@/stores/route-detail.store'
+import { useRouteDetailStore } from '@/stores/transit/transit-route.store'
 
 vi.mock('vue-i18n', async importOriginal => ({
   ...(await importOriginal<typeof import('vue-i18n')>()),
@@ -15,8 +15,16 @@ vi.mock('@/lib/api', () => ({
   api: { get: vi.fn(() => new Promise(() => {})) },
 }))
 
-vi.mock('@/services/layers/features/portolan/portolan-bullets', () => ({
+vi.mock('@/services/transit/portolan/portolan-bullets.service', () => ({
   bulletFor: () => null,
+  // no curated styles: every bullet is the feed's own name and colours
+  stopBulletsFor: (routes: any[]) =>
+    routes.map(route => ({
+      route,
+      label: route.routeShortName || route.routeLongName || '',
+      color: route.routeColor,
+      textColor: route.routeTextColor ?? null,
+    })),
   ensureBulletsAt: () => Promise.resolve(),
   // portolan-stops reads this one; without it the page's stop-index
   // lookup throws into an unhandled rejection that CI counts as a failure.

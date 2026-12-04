@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { moonPosition, MOON_RADIUS } from './moon'
-import { globeSunDirection } from '@/lib/daynight/daynight'
+import { globeSunDirection } from '@/lib/map-daynight/daynight'
 
 // USNO primary phases: https://aa.usno.navy.mil/calculated/moon/phases?date=2026-10-01&format=p&nump=6
 const phases = [

@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { ref, shallowRef, computed, provide, watch, useTemplateRef } from 'vue'
 import { useMediaQuery, useResizeObserver } from '@vueuse/core'
-import { domToCanvas } from 'modern-screenshot'
 import { useI18n } from 'vue-i18n'
 import { useIntegrationsStore } from '@/stores/integrations.store'
 import { useAuthStore } from '@/stores/auth.store'
-import { fetchIdentityFromServer } from '@/services/identity.service'
-import { useSubscriptionService } from '@/services/subscription.service'
+import { fetchIdentityFromServer } from '@/services/identity/identity.service'
+import { useSubscriptionService } from '@/services/subscription/subscription.service'
 import {
   Dialog,
   DialogContent,
@@ -16,13 +15,13 @@ import { Spinner } from '@/components/ui/spinner'
 import { ArrowRight, ArrowLeft, Check } from 'lucide-vue-next'
 import OnboardingCompletion from './OnboardingCompletion.vue'
 import ProfileSetupStep from './ProfileSetupStep.vue'
-import RecoveryKeyStep from './RecoveryKeyStep.vue'
+import RecoveryWordsStep from './RecoveryWordsStep.vue'
 import PasskeyStep from './PasskeyStep.vue'
 import IntegrationsSetupStep from './IntegrationsSetupStep.vue'
 import OpenStreetMapStep from './OpenStreetMapStep.vue'
 import ThemeStep from './ThemeStep.vue'
 import WelcomeStep from './WelcomeStep.vue'
-import { stepIndexKey, validateKey, type StepValidateFn } from './types'
+import { stepIndexKey, validateKey, type StepValidateFn } from './context'
 
 type StepId = 'welcome' | 'profile' | 'theme' | 'recovery-key' | 'passkey' | 'integrations' | 'openstreetmap'
 
@@ -43,11 +42,13 @@ const integrations = useIntegrationsStore()
 const skippingOsm = computed(() => currentStep.value.id === 'openstreetmap' && !integrations.osmProfile)
 const skippingPasskey = computed(() => currentStep.value.id === 'passkey')
 
-// Setting up a recovery key replaces existing keys, so only offer it once the server confirms there are none.
+// Setting up recovery words replaces existing keys, so only offer it once the server confirms there are none.
 const needsKeys = ref(false)
-fetchIdentityFromServer().then(identity => {
-  needsKeys.value = !!identity && !identity.signingKey
-})
+fetchIdentityFromServer()
+  .then(identity => {
+    needsKeys.value = !identity.signingKey
+  })
+  .catch(() => {})
 
 const currentIndex = ref(0)
 const completing = ref(false)
@@ -89,7 +90,7 @@ const steps = computed<StepDef[]>(() => {
     { id: 'theme', component: ThemeStep },
     ...(needsKeys.value
       ? [
-          { id: 'recovery-key', component: RecoveryKeyStep },
+          { id: 'recovery-key', component: RecoveryWordsStep },
           { id: 'passkey', component: PasskeyStep },
         ] satisfies StepDef[]
       : []),
@@ -179,7 +180,7 @@ function prepareFace() {
   }
   const idle = window.requestIdleCallback ?? ((run: () => void) => setTimeout(run, 50))
   pendingFace = new Promise(resolve => {
-    idle(() => domToCanvas(card, { scale: Math.min(window.devicePixelRatio || 1, 2) }).then(resolve, () => resolve(null)))
+    idle(() => import('modern-screenshot').then(({ domToCanvas }) => domToCanvas(card, { scale: Math.min(window.devicePixelRatio || 1, 2) })).then(resolve, () => resolve(null)))
   })
 }
 

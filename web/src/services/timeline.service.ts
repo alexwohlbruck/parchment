@@ -1,6 +1,6 @@
 import { api } from '@/lib/api'
 import { useIntegrationsStore } from '@/stores/integrations.store'
-import { IntegrationId } from '@server/types/integration.types'
+import { IntegrationId } from '@/types/integrations.types'
 import type {
   LocationHistory,
   PlaceVisitHistory,

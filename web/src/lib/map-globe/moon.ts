@@ -1,4 +1,4 @@
-import { siderealAngle } from '@/lib/map/sun-position'
+import { siderealAngle } from '@/lib/map/lighting/sun-position'
 
 const RAD = Math.PI / 180
 const OBLIQUITY = 23.4397 * RAD

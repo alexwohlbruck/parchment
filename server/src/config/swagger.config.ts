@@ -1,18 +1,23 @@
+import pkg from '../../package.json'
+
 export default {
   path: '/docs',
   documentation: {
     info: {
       title: 'Parchment API Docs',
-      version: '0.1', // TODO
+      version: pkg.version,
     },
     tags: [
       { name: 'Auth', description: 'Authentication and session endpoints' },
+      { name: 'OAuth', description: 'Sign-in for MCP clients and other apps: discovery, client registration, authorization and tokens' },
       { name: 'Users', description: 'User and profile management' },
+      { name: 'Files', description: 'Public uploaded files such as avatars' },
       { name: 'Health', description: 'Health check' },
       { name: 'Library', description: 'Libraries, collections, and bookmarks' },
       { name: 'Layers', description: 'Map layers and style management' },
       { name: 'Places', description: 'Places and points of interest' },
       { name: 'Search', description: 'Search endpoints' },
+      { name: 'Ask', description: 'Questions about places, answered by a language model over search' },
       { name: 'Geocoding', description: 'Geocoding and reverse geocoding' },
       { name: 'Trip Planning', description: 'Directions and trip planning' },
       { name: 'Location', description: 'User location and history' },
@@ -27,9 +32,23 @@ export default {
           'CORS for tile sources MapLibre fetches directly',
       },
       { name: 'Transit', description: 'Transit vehicles, routes, and stops' },
+      { name: 'Offline', description: 'Region packages for search and directions without a connection' },
       { name: 'GBFS', description: 'Shared mobility docks and availability' },
       { name: 'Isochrone', description: 'Travel-time reachability polygons' },
       { name: 'Weather', description: 'Weather data' },
+      { name: 'Environment', description: 'Air quality and wildfire map overlays' },
+      { name: 'OSM', description: 'OpenStreetMap account, presets and edits' },
+      { name: 'Notes', description: 'OpenStreetMap notes' },
+      { name: 'Vehicles', description: "The user's own cars and bikes" },
+      { name: 'Subscriptions', description: 'Plans, checkout and billing' },
+      { name: 'Speech', description: 'Spoken guidance voices and synthesis' },
+      { name: 'Realtime', description: 'Live event connection and tickets' },
+      { name: 'Public', description: 'Collections, routes and canvases shared by public link' },
+      { name: 'Crypto', description: 'Per-device secrets that wrap the identity seed' },
+      { name: 'WrappedKeys', description: 'Passkey-wrapped copies of the master key' },
+      { name: 'PersonalBlob', description: 'End-to-end encrypted personal data blobs' },
+      { name: 'DeviceTransfer', description: 'Moving an identity to another device' },
+      { name: 'KmRotation', description: 'Master key rotation' },
       { name: 'Feedback', description: 'User feedback and feature requests' },
     ],
   },

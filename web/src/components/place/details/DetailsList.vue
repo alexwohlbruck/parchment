@@ -11,31 +11,45 @@ import {
   ToiletIcon,
   MailIcon,
   LinkIcon,
-  MapIcon,
   PlusIcon,
+  Grid3x3Icon,
   ClockIcon,
 } from 'lucide-vue-next'
 import DetailItem from './DetailItem.vue'
 import type { Place, DisplayChip, OpeningHours } from '@/types/place.types'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { getWifiStatus, parseCuisines } from '@/lib/place/place-details'
+import {
+  getWifiStatus,
+  parseCuisines,
+  placeWebsites,
+} from '@/lib/place/place-details'
 import {
   getLocalDayAndTime,
   resolveOpeningStatus,
   getTimezoneDifference,
   formatRawHours,
 } from '@/lib/place/place-hours'
-import { resolveIconByName } from '@/lib/place/osm-tag-icons'
-import { SOURCE } from '@/lib/constants'
+import { resolveIconByName } from '@/components/place/display-chip-icons'
+import { SOURCE } from '@/lib/place/sources'
 import { encode } from 'pluscodes'
+import { loadWhatFreeWords } from '@server/lib/whatfreewords'
 import PlaceSection from './PlaceSection.vue'
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@/components/ui/collapsible'
 import { ChevronDownIcon, ExternalLinkIcon } from 'lucide-vue-next'
-import CopyButton from '@/components/CopyButton.vue'
+import CopyButton from '@/components/ui/copy-button/CopyButton.vue'
 import { Button } from '@/components/ui/button'
 import { formatClockTime } from '@/lib/time-format'
 import { getOsmTagLabel } from '@/lib/place/osm-tag-labels'
+import {
+  getAddressDisplay,
+  getAddressSecondary,
+  getFullAddress,
+} from '@/lib/place/address-lines'
 
 const props = defineProps<{
   place: Partial<Place>
@@ -72,17 +86,7 @@ const coordinates = computed(() => {
 const phoneValue = computed(() => props.place?.contactInfo?.phone?.value)
 const emailValue = computed(() => props.place?.contactInfo?.email?.value)
 
-/**
- * All website URLs for the place: the typed websites[] array is preferred
- * (populated by integrations with primary + sub-key URLs). Falls back to the
- * single contactInfo.website field for backward compatibility.
- */
-const websiteUrls = computed((): string[] => {
-  const all = props.place?.contactInfo?.websites?.value
-  if (all?.length) return all
-  const single = props.place?.contactInfo?.website?.value
-  return single ? [single] : []
-})
+const websiteUrls = computed(() => placeWebsites(props.place))
 
 /** Keep a single value accessor for old callers */
 const websiteValue = computed(() => websiteUrls.value[0] ?? null)
@@ -167,6 +171,24 @@ const plusCode = computed(() => {
   )
 })
 
+/** The point's what3words address, worked out on the device once the word data loads. */
+const what3words = ref<string | null>(null)
+watch(
+  coordinates,
+  async point => {
+    what3words.value = null
+    if (!point) return
+    try {
+      const words = (await loadWhatFreeWords()).latLngToWords(point.lat, point.lng)
+      // The place may have changed while the data loaded.
+      if (coordinates.value === point) what3words.value = words && `///${words}`
+    } catch {
+      // Leave the row out; coordinates and the plus code still show.
+    }
+  },
+  { immediate: true },
+)
+
 const isAddressExpanded = ref(false)
 const isHoursExpanded = ref(false)
 
@@ -249,54 +271,6 @@ const hoursTimezoneNotice = computed(() =>
   getTimezoneDifference(props.place.timezone, locale.value),
 )
 
-function getAddressDisplay(address: any) {
-  if (!address) return ''
-  
-  // If we have a formatted address (from Google, etc), use it directly
-  if (address.formatted && !address.street1) {
-    return address.formatted
-  }
-  
-  // Otherwise use structured address
-  return address.street1 || ''
-}
-
-function getAddressSecondary(address: any) {
-  if (!address) return ''
-  
-  // If we have a formatted address (from Google, etc), don't show secondary
-  if (address.formatted && !address.street1) {
-    return ''
-  }
-  
-  // Otherwise build from structured components
-  if (address.locality) {
-    return `${address.locality}${
-      address.region ? `, ${address.region}` : ''
-    } ${address.postalCode || ''}`.trim()
-  }
-  
-  return ''
-}
-
-function getFullAddress(address: any) {
-  if (!address) return ''
-  
-  // If we have formatted, use it
-  if (address.formatted) {
-    return address.formatted
-  }
-  
-  // Otherwise build from components
-  const parts = [
-    address.street1,
-    address.locality,
-    address.region,
-    address.postalCode
-  ].filter(Boolean)
-  
-  return parts.join(', ')
-}
 </script>
 
 <template>
@@ -375,6 +349,15 @@ function getFullAddress(address: any) {
                   :osmUrl="osmUrl"
                   :coordinates="coordinates"
                   :label="t('place.details.plusCode')"
+                />
+                <DetailItem
+                  v-if="what3words"
+                  :icon="Grid3x3Icon"
+                  :value="what3words"
+                  :copyValue="what3words"
+                  :osmUrl="osmUrl"
+                  :coordinates="coordinates"
+                  :label="t('place.details.what3words')"
                 />
               </div>
             </CollapsibleContent>

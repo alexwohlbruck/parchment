@@ -2,17 +2,26 @@ import { Elysia, t } from 'elysia'
 import { requireAuth } from '../../middleware/auth.middleware'
 import { permissions } from '../../middleware/auth.middleware'
 import { PermissionId } from '../../types/auth.types'
-import * as layersService from '../../services/layers.service'
-import { i18nPlugin } from '../../lib/i18n/plugin'
+import * as layersService from '../../services/library/layers.service'
+import { LAYER_TYPES, MAP_ENGINES } from '../../types/layers.types'
+import { i18nPlugin } from '../../middleware/i18n.middleware'
+import { notFound } from './not-found'
+import { jsonResponse, layerGroupSchema, layerSchema } from './library.schemas'
 
 const app = new Elysia().use(i18nPlugin)
 
+const archivedDescription =
+  '`archived: true` takes the item, and anything nested under it, off the map and the layer selector until `archived: false`.'
+
+/** The server stamps the archive time; clients only say whether. */
+function withArchivedAt<T extends { archived?: boolean }>({ archived, ...rest }: T) {
+  return archived === undefined
+    ? rest
+    : { ...rest, archivedAt: archived ? new Date() : null }
+}
+
 // Each route is wrapped in .group('') to isolate the permissions()
 // middleware — Elysia's .use() leaks to all subsequent routes otherwise.
-
-// ============================================================================
-// USER-OWNED LAYERS (the user's own custom layers)
-// ============================================================================
 
 app.group('', (g) =>
   g
@@ -28,7 +37,8 @@ app.group('', (g) =>
         })
       },
       {
-        detail: { tags: ['Layers'], summary: 'Get user-owned layers' },
+        detail: { tags: ['Layers'], summary: 'Get user-owned layers',
+        responses: { 200: jsonResponse(t.Array(layerSchema), 'Every layer the caller owns') } },
       },
     ),
 )
@@ -48,8 +58,8 @@ app.group('', (g) =>
       {
         body: t.Object({
           name: t.String(),
-          type: t.Optional(t.String()),
-          engine: t.Optional(t.Array(t.String())),
+          type: t.Optional(t.Union(LAYER_TYPES.map((type) => t.Literal(type)))),
+          engine: t.Optional(t.Array(t.Union(MAP_ENGINES.map((engine) => t.Literal(engine))))),
           showInLayerSelector: t.Optional(t.Boolean()),
           visible: t.Optional(t.Boolean()),
           fadeBasemap: t.Optional(t.Boolean()),
@@ -61,7 +71,8 @@ app.group('', (g) =>
           enabled: t.Optional(t.Boolean()),
           integrationId: t.Optional(t.Union([t.String(), t.Null()])),
         }),
-        detail: { tags: ['Layers'], summary: 'Create a custom layer' },
+        detail: { tags: ['Layers'], summary: 'Create a custom layer',
+        responses: { 200: jsonResponse(layerSchema, 'The new layer') } },
       },
     ),
 )
@@ -73,10 +84,9 @@ app.group('', (g) =>
     .put(
       '/layers/:id',
       async ({ user, params: { id }, body, set, t }) => {
-        const layer = await layersService.updateLayer(id, user.id, body)
+        const layer = await layersService.updateLayer(id, user.id, withArchivedAt(body))
         if (!layer) {
-          set.status = 404
-          return { error: t('errors.library.layerNotFound') }
+          return notFound(set, t('errors.library.layerNotFound'))
         }
         return layer
       },
@@ -84,8 +94,8 @@ app.group('', (g) =>
         params: t.Object({ id: t.String() }),
         body: t.Object({
           name: t.Optional(t.String()),
-          type: t.Optional(t.String()),
-          engine: t.Optional(t.Array(t.String())),
+          type: t.Optional(t.Union(LAYER_TYPES.map((type) => t.Literal(type)))),
+          engine: t.Optional(t.Array(t.Union(MAP_ENGINES.map((engine) => t.Literal(engine))))),
           showInLayerSelector: t.Optional(t.Boolean()),
           visible: t.Optional(t.Boolean()),
           fadeBasemap: t.Optional(t.Boolean()),
@@ -96,8 +106,14 @@ app.group('', (g) =>
           isSubLayer: t.Optional(t.Boolean()),
           enabled: t.Optional(t.Boolean()),
           integrationId: t.Optional(t.Union([t.String(), t.Null()])),
+          archived: t.Optional(t.Boolean()),
         }),
-        detail: { tags: ['Layers'], summary: 'Update a user-owned layer' },
+        detail: {
+          tags: ['Layers'],
+          summary: 'Update a user-owned layer',
+        responses: { 200: jsonResponse(layerSchema, 'The updated layer') },
+          description: archivedDescription,
+        },
       },
     ),
 )
@@ -119,10 +135,6 @@ app.group('', (g) =>
     ),
 )
 
-// ============================================================================
-// LAYER GROUPS (the user's own custom groups)
-// ============================================================================
-
 app.group('', (g) =>
   g
     .use(requireAuth)
@@ -133,7 +145,8 @@ app.group('', (g) =>
         return await layersService.getLayerGroups(user.id)
       },
       {
-        detail: { tags: ['Layers'], summary: 'Get user-owned layer groups' },
+        detail: { tags: ['Layers'], summary: 'Get user-owned layer groups',
+        responses: { 200: jsonResponse(t.Array(layerGroupSchema), 'Every layer group the caller owns') } },
       },
     ),
 )
@@ -161,7 +174,8 @@ app.group('', (g) =>
           parentGroupId: t.Optional(t.Union([t.String(), t.Null()])),
           integrationId: t.Optional(t.Union([t.String(), t.Null()])),
         }),
-        detail: { tags: ['Layers'], summary: 'Create a custom layer group' },
+        detail: { tags: ['Layers'], summary: 'Create a custom layer group',
+        responses: { 200: jsonResponse(layerGroupSchema, 'The new group') } },
       },
     ),
 )
@@ -173,10 +187,9 @@ app.group('', (g) =>
     .put(
       '/layers/groups/:id',
       async ({ user, params: { id }, body, set, t }) => {
-        const group = await layersService.updateLayerGroup(id, user.id, body)
+        const group = await layersService.updateLayerGroup(id, user.id, withArchivedAt(body))
         if (!group) {
-          set.status = 404
-          return { error: t('errors.library.layerGroupNotFound') }
+          return notFound(set, t('errors.library.layerGroupNotFound'))
         }
         return group
       },
@@ -191,10 +204,13 @@ app.group('', (g) =>
           order: t.Optional(t.Number()),
           parentGroupId: t.Optional(t.Union([t.String(), t.Null()])),
           integrationId: t.Optional(t.Union([t.String(), t.Null()])),
+          archived: t.Optional(t.Boolean()),
         }),
         detail: {
           tags: ['Layers'],
           summary: 'Update a user-owned layer group',
+        responses: { 200: jsonResponse(layerGroupSchema, 'The updated group') },
+          description: archivedDescription,
         },
       },
     ),
@@ -219,10 +235,6 @@ app.group('', (g) =>
       },
     ),
 )
-
-// ============================================================================
-// MOVE / REORDER (user-owned rows only)
-// ============================================================================
 
 app.group('', (g) =>
   g
@@ -307,10 +319,6 @@ app.group('', (g) =>
     ),
 )
 
-// ============================================================================
-// DEFAULT TEMPLATES + USER STATE
-// ============================================================================
-
 app.group('', (g) =>
   g
     .use(requireAuth)
@@ -372,7 +380,7 @@ app.group('', (g) =>
           user.id,
           templateId,
           type,
-          patch,
+          withArchivedAt(patch),
         )
       },
       {
@@ -386,10 +394,12 @@ app.group('', (g) =>
           showInLayerSelector: t.Optional(t.Union([t.Boolean(), t.Null()])),
           groupId: t.Optional(t.Union([t.String(), t.Null()])),
           parentGroupId: t.Optional(t.Union([t.String(), t.Null()])),
+          archived: t.Optional(t.Boolean()),
         }),
         detail: {
           tags: ['Layers'],
           summary: 'Upsert user state for a default template',
+          description: archivedDescription,
         },
       },
     ),

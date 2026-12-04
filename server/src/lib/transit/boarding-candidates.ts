@@ -1,8 +1,11 @@
 /**
  * The runs a rider could have boarded instead of the planned one: any run of
  * the leg's interchangeable routes leaving the boarding stop around the
- * planned time, and runs of other routes that also reach the alighting stop.
+ * planned time, and runs of other routes that also reach the alighting stop
+ * or share the leg's next stop, so a rider on one that ends early can be told apart.
  */
+
+import { sameRun } from './same-run'
 
 export interface BoardDeparture {
   tripId: string
@@ -65,10 +68,17 @@ export interface LiveVehicle {
 }
 
 export const EARLY_MINUTES = 10
+/** The furthest before the planned run a rider running early is looked for. */
+export const MAX_EARLY_MINUTES = 30
 export const LATE_MINUTES = 20
+/** The furthest after the planned run a rider choosing a later one is looked for. */
+export const MAX_LATE_MINUTES = 60
 export const MAX_CANDIDATES = 8
 
 const departuresOf = (boards: Board[]) => boards.flatMap((b) => b.departures ?? [])
+
+/** A run's id without its `{date}_{time}_` prefix, which a realtime-only run stamps with each stop's own time. */
+export const runKey = (tripId: string) => tripId.replace(/^\d{8}_\d{2}:\d{2}_/, '')
 const timeOf = (d: BoardDeparture) => Date.parse(d.arrivalTime || d.departureTime)
 
 export function boardingCandidates(input: {
@@ -76,21 +86,29 @@ export function boardingCandidates(input: {
   /** The leg's stops after boarding, in ride order; the last is where the rider gets off. */
   later: { stopId: string; boards: Board[] }[]
   plannedMs: number
+  /** How early a run may leave; defaults to `EARLY_MINUTES` before the planned run. */
+  fromMs?: number
+  /** How late a run may leave; defaults to `LATE_MINUTES` after the planned run. */
+  toMs?: number
+  /** How many runs to keep, the nearest the planned one first. */
+  limit?: number
   /** Short names of the leg's interchangeable routes, its own included. */
   routes: string[]
   directionId?: string
 }): BoardingCandidate[] {
-  const from = input.plannedMs - EARLY_MINUTES * 60_000
-  const to = input.plannedMs + LATE_MINUTES * 60_000
+  const from = input.fromMs ?? input.plannedMs - EARLY_MINUTES * 60_000
+  const to = input.toMs ?? input.plannedMs + LATE_MINUTES * 60_000
   const routes = new Set(input.routes)
   const alightId = input.later.at(-1)?.stopId
+  const nextId = input.later[0]?.stopId
   const callsByTrip = new Map<string, Map<string, number>>()
   for (const stop of input.later) {
     for (const d of departuresOf(stop.boards)) {
       if (d.cancelled) continue
-      const calls = callsByTrip.get(d.tripId) ?? new Map<string, number>()
+      const key = runKey(d.tripId)
+      const calls = callsByTrip.get(key) ?? new Map<string, number>()
       if (!calls.has(stop.stopId)) calls.set(stop.stopId, timeOf(d))
-      callsByTrip.set(d.tripId, calls)
+      callsByTrip.set(key, calls)
     }
   }
 
@@ -98,9 +116,10 @@ export function boardingCandidates(input: {
   const out: BoardingCandidate[] = []
   for (const d of departuresOf(input.board)) {
     const at = Date.parse(d.departureTime)
-    if (d.cancelled || seen.has(d.tripId) || Number.isNaN(at) || at < from || at > to) continue
-    seen.add(d.tripId)
-    const known = callsByTrip.get(d.tripId)
+    const key = runKey(d.tripId)
+    if (d.cancelled || seen.has(key) || Number.isNaN(at) || at < from || at > to) continue
+    seen.add(key)
+    const known = callsByTrip.get(key)
     const calls = input.later.flatMap((stop) => {
       const time = known?.get(stop.stopId)
       return time != null && time > at ? [{ stopId: stop.stopId, time: new Date(time).toISOString() }] : []
@@ -108,7 +127,8 @@ export function boardingCandidates(input: {
     const sameDirection = input.directionId == null || d.directionId == null || String(d.directionId) === String(input.directionId)
     const interchangeable = !!d.route.shortName && routes.has(d.route.shortName) && sameDirection
     const reachesAlight = calls.some((c) => c.stopId === alightId)
-    if (!interchangeable && !reachesAlight) continue
+    const sharesNextStop = !!nextId && calls[0]?.stopId === nextId
+    if (!interchangeable && !reachesAlight && !sharesNextStop) continue
     out.push({
       tripId: d.tripId,
       route: d.route,
@@ -122,13 +142,22 @@ export function boardingCandidates(input: {
   }
   return out
     .sort((a, b) => Math.abs(Date.parse(a.departureTime) - input.plannedMs) - Math.abs(Date.parse(b.departureTime) - input.plannedMs))
-    .slice(0, MAX_CANDIDATES)
+    .slice(0, input.limit ?? MAX_CANDIDATES)
     .sort((a, b) => Date.parse(a.departureTime) - Date.parse(b.departureTime))
 }
 
-/** A timetable run id (`{date}_{time}_{feed}_{trip}`) and a realtime vehicle's (`{feed}_{trip}`) name the same run. */
-export function sameRun(timetableTripId: string, vehicleTripId: string): boolean {
-  return timetableTripId === vehicleTripId || timetableTripId.endsWith(`_${vehicleTripId}`)
+/** The earliest departure to look at: `EARLY_MINUTES` before the planned run, or back to `earliestMs` when the rider can make one sooner. */
+export function earliestDeparture(plannedMs: number, earliestMs?: number): number {
+  const usual = plannedMs - EARLY_MINUTES * 60_000
+  if (earliestMs == null || Number.isNaN(earliestMs)) return usual
+  return Math.min(usual, Math.max(earliestMs, plannedMs - MAX_EARLY_MINUTES * 60_000))
+}
+
+/** The latest departure to look at: `LATE_MINUTES` after the planned run, or on to `latestMs` when the rider is choosing a later one. */
+export function latestDeparture(plannedMs: number, latestMs?: number): number {
+  const usual = plannedMs + LATE_MINUTES * 60_000
+  if (latestMs == null || Number.isNaN(latestMs)) return usual
+  return Math.max(usual, Math.min(latestMs, plannedMs + MAX_LATE_MINUTES * 60_000))
 }
 
 export function withPositions(candidates: BoardingCandidate[], vehicles: LiveVehicle[]): BoardingCandidate[] {

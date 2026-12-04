@@ -1,9 +1,9 @@
 /** Draws each venue's escalators and stairs as models, on their own layer so they never fade with the 3D objects. */
 import { loadGlb, type GlbModel } from '@/lib/map-objects/glb.mjs'
 import { ObjectLayer } from '@/lib/map-objects/object-layer'
-import { INDOOR_FLIGHT_MODELS, INDOOR_FLIGHT_OBJECTS, INDOOR_FLIGHT_PALETTE } from '@/lib/map-objects/indoor-flights'
+import { INDOOR_FLIGHT_MODELS, INDOOR_FLIGHT_OBJECTS, INDOOR_FLIGHT_PALETTE } from '@/lib/map-objects/kinds/indoor-flights'
 import { INDOOR_FIXTURE_LAYER } from '@/lib/map-style/indoor-layers'
-import type { FlavorId } from '@/lib/map-style/build'
+import type { FlavorId } from '@/lib/map-style/tokens'
 
 const LAYER_ID = 'indoor-flights'
 
@@ -47,6 +47,7 @@ export function attachIndoorFlights(map: any, flavor: () => FlavorId) {
   add()
 
   return {
+    restyle: () => layer?.setFlavor(INDOOR_FLIGHT_PALETTE[flavor()]),
     /** Places the flights again for the floors now showing. */
     refresh: () => layer?.refresh(),
     setEnabled(value: boolean) {

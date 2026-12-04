@@ -1,10 +1,10 @@
 import { defineStore } from 'pinia'
-import { computed, ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { useStorage } from '@vueuse/core'
 import type { Collection, Bookmark } from '@/types/library.types'
 import { isOfflineId } from '@/lib/sync/offline-id'
 import { useBookmarksStore } from '@/stores/library/bookmarks.store'
-import { useEncryptedPointsStore } from '@/stores/library/encrypted-points.store'
+import { useEncryptedPointsStore } from '@/stores/library/private-points.store'
 import { pointAsBookmark } from '@/lib/library/collection-points'
 import { persistableCollection } from '@/lib/library/collection-persistence'
 
@@ -38,6 +38,12 @@ export const useCollectionsStore = defineStore('collections', () => {
 
   /** The collection whose page is open, which the map draws in full. */
   const openCollectionId = ref<string | null>(null)
+
+  /** Place types the open collection is narrowed to, by `placeTypeKey`. */
+  const placeTypeFilter = ref<string[]>([])
+  watch(openCollectionId, () => {
+    placeTypeFilter.value = []
+  })
 
   const getCollectionById = computed(() => {
     return (id: string) => {
@@ -148,9 +154,20 @@ export const useCollectionsStore = defineStore('collections', () => {
     const index = collections.value.findIndex(c => c.id === collection.id)
 
     if (index !== -1) {
+      if (!('archivedAt' in collection)) {
+        normalizedCollection.archivedAt = collections.value[index].archivedAt
+      }
       collections.value[index] = normalizedCollection
     } else {
       collections.value.push(normalizedCollection)
+    }
+  }
+
+  function setArchivedAt(id: string, archivedAt: string | null) {
+    const collection = collections.value.find(c => c.id === id)
+    if (collection) collection.archivedAt = archivedAt
+    if (archivedAt && lastSavedCollectionId.value === id) {
+      lastSavedCollectionId.value = null
     }
   }
 
@@ -193,6 +210,16 @@ export const useCollectionsStore = defineStore('collections', () => {
     }
   }
 
+  /** File `bookmark` under exactly `collectionIds`, and nowhere else. */
+  function setBookmarkCollections(bookmark: Bookmark, collectionIds: string[]) {
+    collections.value.forEach(collection => {
+      const filed = collection.bookmarkIds?.includes(bookmark.id) ?? false
+      const wanted = collectionIds.includes(collection.id)
+      if (wanted && !filed) addBookmarkToCollection(collection.id, bookmark)
+      if (!wanted && filed) removeBookmarkFromSingleCollection(collection.id, bookmark.id)
+    })
+  }
+
   function removeBookmarkFromSingleCollection(
     collectionId: string,
     bookmarkId: string,
@@ -229,17 +256,7 @@ export const useCollectionsStore = defineStore('collections', () => {
     )
   }
 
-  /**
-   * Set a bookmark's collection membership, syncing both sides of the
-   * relation.
-   *
-   * This used to find the first collection containing the bookmark and
-   * assign `bookmarkIds = newCollectionIds` — writing collection ids into a
-   * list of bookmark ids, so one membership change corrupted a collection's
-   * contents. It went unnoticed while the picker asked the server for
-   * membership; offline it has to be right, because local state is the only
-   * source there is.
-   */
+  /** Set a bookmark's collection membership, syncing both sides of the relation. */
   function updateBookmarkCollections(
     bookmarkId: string,
     newCollectionIds: string[],
@@ -284,13 +301,16 @@ export const useCollectionsStore = defineStore('collections', () => {
     publicCollection,
     setLastSavedCollectionId,
     openCollectionId,
+    placeTypeFilter,
     getCollectionById,
     setCollections,
     updateCollection,
+    setArchivedAt,
     remapBookmarkId,
     getCollectionIdsForBookmark,
     removeCollection,
     removeBookmarkFromCollections,
+    setBookmarkCollections,
     addBookmarkToCollection,
     removeBookmarkFromSingleCollection,
     updateBookmarkCollections,

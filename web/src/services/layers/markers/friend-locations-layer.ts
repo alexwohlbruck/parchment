@@ -1,25 +1,6 @@
 /**
- * Friend Locations Marker Layer
- *
- * Renders friend markers and ANIMATES them between server pushes via
- * receiver-side dead reckoning. The base class still handles marker
- * create/destroy on friend list changes; this subclass adds:
- *
- *   - a `Track` per friend, holding the latest sample plus the
- *     position we're currently rendering (see `lib/movement-interpolation`)
- *   - a per-frame `tick` registered with the shared
- *     `lib/animation-scheduler` — recomputes each rendered position
- *     and pushes it via `mapAPI.setMarkerLngLat` (a direct
- *     CSS-transform on the maplibre marker, ~free per frame). The
- *     scheduler sleeps when no marker is moving, so an idle page
- *     costs nothing.
- *   - a sample-arrival watcher that builds a fresh `Track` (with a
- *     short tween from the currently-rendered position to the new
- *     sample) whenever a friend's `updatedAt` changes
- *
- * The layer doesn't need to know anything about decryption or realtime —
- * it just watches `useFriendLocations.locations`, which already reflects
- * the latest decrypted state from both fetch and push paths.
+ * Friend markers, animated between server pushes by dead reckoning: a `Track`
+ * per friend, advanced each frame by a tick on the shared animation scheduler.
  */
 
 import { computed, watch, type WatchStopHandle } from 'vue'
@@ -28,25 +9,21 @@ import {
   type MapMarkerAPI,
   type MarkerData,
 } from './base-marker-layer'
-import { useLayersStore } from '@/stores/layers.store'
+import { useLayersStore } from '@/stores/layers/layers.store'
 import { useFriendLocations } from '@/composables/friends/useFriendLocations'
 import {
   buildTrack,
   predict,
+  STALENESS_CAP_SEC,
   type Track,
-} from '@/lib/map/movement-interpolation'
+} from '@/lib/map/motion/movement-interpolation'
+import { markerStep } from '@/lib/map/motion/marker-pace'
 import {
   register as registerTick,
   requestTick,
   type Tick,
-} from '@/lib/map/animation-scheduler'
-import FriendLocationMarker from '@/components/map/markers/FriendLocationMarker.vue'
-
-// Skip `setMarkerLngLat` when the predicted position hasn't moved by
-// more than this. ~5 cm at the equator — well below visible
-// resolution at any reasonable zoom, so we save the maplibre internal
-// recompute on idle frames without ever showing a stale marker.
-const POSITION_EPSILON_DEG = 0.0000005
+} from '@/lib/map/motion/animation-scheduler'
+import { markerComponent } from '@/services/map/marker-components'
 
 export class FriendLocationsLayer extends BaseMarkerLayer {
   private layersStore = useLayersStore()
@@ -83,7 +60,7 @@ export class FriendLocationsLayer extends BaseMarkerLayer {
 
     super({
       idPrefix: 'friend-location-',
-      component: FriendLocationMarker,
+      component: markerComponent('friendLocation'),
       enabled: isEnabled,
       zIndex: 2, // Medium priority - between waypoints and instructions
     })
@@ -152,6 +129,8 @@ export class FriendLocationsLayer extends BaseMarkerLayer {
           if (existing && existing.toSampleTimestamp === row.updatedAt) continue
 
           const currentRendered = existing ? predict(existing, now) : null
+          // An old sample's velocity says nothing about where they are now.
+          const isOld = now - row.updatedAt > STALENESS_CAP_SEC * 1000
           this.tracks.set(
             row.handle,
             buildTrack({
@@ -159,8 +138,8 @@ export class FriendLocationsLayer extends BaseMarkerLayer {
               previousTrack: existing ?? null,
               sample: {
                 lngLat: { lat: row.lat, lng: row.lng },
-                speed: row.speed,
-                heading: row.heading,
+                speed: isOld ? null : row.speed,
+                heading: isOld ? null : row.heading,
                 timestampMs: row.updatedAt,
               },
               now,
@@ -216,14 +195,19 @@ export class FriendLocationsLayer extends BaseMarkerLayer {
       if (this.mapAPI.hasMarker(fullId)) {
         this.mapAPI.removeMarker(fullId)
       }
-      this.mapAPI.addVueMarker(
-        fullId,
-        markerData.lngLat,
-        this.component,
-        markerData.props,
-        this.zIndex,
-        markerData.dragOptions,
-      )
+      try {
+        this.mapAPI.addVueMarker(
+          fullId,
+          markerData.lngLat,
+          this.component,
+          markerData.props,
+          this.zIndex,
+          markerData.dragOptions,
+        )
+      } catch (err) {
+        console.warn('[friend-locations] could not place marker', markerData.id, err)
+        continue
+      }
       this.currentMarkerSnapshots.set(fullId, snapshot)
       // Recreate puts the marker at the raw sample position. Drop the
       // last-rendered cache for this handle so the next scheduler
@@ -280,32 +264,28 @@ export class FriendLocationsLayer extends BaseMarkerLayer {
    * `this` reference.
    */
   private tick: Tick = (_rafTime) => {
-    if (!this.mapAPI) return 'idle'
-    if (this.enabled && !this.enabled.value) return 'idle'
-    if (this.tracks.size === 0) return 'idle'
+    if (!this.mapAPI) return 'done'
+    if (this.enabled && !this.enabled.value) return 'done'
+    if (this.tracks.size === 0) return 'done'
 
     // Track timestamps use Date.now() (epoch ms) but the scheduler
     // passes performance.now() (ms since page load). Use Date.now().
     const now = Date.now()
 
-    let anyMoved = false
+    let next: 'done' | number = 'done'
     for (const [handle, track] of this.tracks) {
       const fullId = `${this.idPrefix}${handle}`
       if (!this.mapAPI.hasMarker(fullId)) continue
-      const pos = predict(track, now)
-      const prev = this.lastRendered.get(handle)
-      if (
-        prev &&
-        Math.abs(pos.lat - prev.lat) < POSITION_EPSILON_DEG &&
-        Math.abs(pos.lng - prev.lng) < POSITION_EPSILON_DEG
-      ) {
-        continue
+      const drawn = this.lastRendered.get(handle) ?? null
+      const mpp = this.mapAPI.metersPerPixel?.(drawn?.lat ?? track.to.lat) ?? 0
+      const step = markerStep(time => predict(track, time), now, drawn, mpp)
+      if (step.move) {
+        this.mapAPI.setMarkerLngLat(fullId, step.position)
+        this.lastRendered.set(handle, step.position)
       }
-      this.mapAPI.setMarkerLngLat(fullId, pos)
-      this.lastRendered.set(handle, { lat: pos.lat, lng: pos.lng })
-      anyMoved = true
+      if (step.next !== 'done') next = next === 'done' ? step.next : Math.min(next, step.next)
     }
-    return anyMoved ? 'active' : 'idle'
+    return next
   }
 
   destroy() {

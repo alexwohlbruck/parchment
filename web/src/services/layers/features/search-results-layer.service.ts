@@ -7,12 +7,12 @@
 
 import type { Layer } from '@/types/map.types'
 import type { Place } from '@/types/place.types'
-import { MapStrategy } from '@/services/map/providers/map.strategy'
+import { MapStrategy } from '@/services/map/strategies/map-strategy'
 import { watch } from 'vue'
 import { useSearchStore } from '@/stores/search.store'
 import { useThemeStore } from '@/stores/theme.store'
-import { useCategoryPaletteStore } from '@/stores/category-palette.store'
-import SearchResultMarker from '@/components/map/markers/SearchResultMarker.vue'
+import { useCategoryPaletteStore } from '@/stores/place/category-palette.store'
+import { markerComponent } from '@/services/map/marker-components'
 import {
   SEARCH_RESULTS_LAYER_ID,
   SEARCH_RESULTS_SOURCE_ID,
@@ -20,7 +20,10 @@ import {
   SEARCH_RESULTS_LAYER_CONFIG,
   EMPTY_SEARCH_RESULTS_GEOJSON,
   searchResultLabelPaint,
-} from '@/constants/layers'
+  poiLabelLayout,
+} from '@/lib/layers/core-layers'
+import { basemapPoiLook, type BasemapPoiLook } from '@/lib/map/style/basemap-poi-look'
+import { POINT_SOURCE_MAXZOOM } from '@/lib/map/style/point-source'
 
 export function useSearchResultsLayerService() {
   // State tracking
@@ -28,25 +31,25 @@ export function useSearchResultsLayerService() {
   let searchResultsReactivityInitialized = false
   let searchResultsSourceInitialized = false
 
-  // ============================================================================
-  // LAYER CREATION
-  // ============================================================================
-
-  function createSearchResultsLayer(): Layer {
+  function createSearchResultsLayer(look: BasemapPoiLook | null = null): Layer {
     const theme = useThemeStore()
     const palette = useCategoryPaletteStore()
     return {
       ...SEARCH_RESULTS_LAYER_CONFIG,
       configuration: {
         ...SEARCH_RESULTS_LAYER_CONFIG.configuration,
+        layout: poiLabelLayout(look),
         // Resolved here rather than in the config, since it follows the theme
         // and the live palette. Both are read fresh on every style.load, which
         // is what a theme switch triggers.
-        paint: searchResultLabelPaint({
-          isDark: theme.isDark,
-          categories: palette.palette.map(c => c.id),
-          categoryColor: category => palette.getCategoryColor(category, theme.isDark),
-        }),
+        paint: {
+          ...searchResultLabelPaint({
+            isDark: theme.isDark,
+            categories: palette.palette.map(c => c.id),
+            categoryColor: category => palette.getCategoryColor(category, theme.isDark),
+          }),
+          ...look?.paint,
+        },
       },
       id: SEARCH_RESULTS_LAYER_ID,
       userId: '',
@@ -54,10 +57,6 @@ export function useSearchResultsLayerService() {
       updatedAt: new Date().toISOString(),
     }
   }
-
-  // ============================================================================
-  // INITIALIZATION
-  // ============================================================================
 
   function initializeSearchResultsLayer(mapStrategy: MapStrategy) {
     // Skip if already initialized — but ask the map, not just the flag.
@@ -88,6 +87,7 @@ export function useSearchResultsLayerService() {
     if (!mapInstance.getSource(SEARCH_RESULTS_SOURCE_ID)) {
       mapInstance.addSource(SEARCH_RESULTS_SOURCE_ID, {
         type: 'geojson',
+        maxzoom: POINT_SOURCE_MAXZOOM,
         data: currentGeoJSON,
       })
     } else {
@@ -98,7 +98,7 @@ export function useSearchResultsLayerService() {
     // (e.g. Mapbox → MapLibre font translation) are applied automatically.
     // Source is already present so the strategy's source-existence check passes.
     if (!mapInstance.getLayer(SEARCH_RESULTS_LABELS_LAYER_ID)) {
-      const layer = createSearchResultsLayer()
+      const layer = createSearchResultsLayer(basemapPoiLook(mapInstance.getStyle()?.layers ?? []))
       layer.visible = currentResults.length > 0
       mapStrategy.addLayer(layer)
     }
@@ -116,6 +116,13 @@ export function useSearchResultsLayerService() {
         searchStore.hoveredPlaceId,
       )
     }
+  }
+
+  /** Follows a basemap repainted in place, whose look the labels borrow. */
+  function restyleSearchResultsLayer(mapStrategy: MapStrategy) {
+    const map = mapStrategy.mapInstance
+    if (!map.getLayer(SEARCH_RESULTS_LABELS_LAYER_ID)) return
+    mapStrategy.restyleLayer(createSearchResultsLayer(basemapPoiLook(map.getStyle()?.layers ?? [])))
   }
 
   function initializeSearchResultsReactivity(mapStrategy: MapStrategy) {
@@ -150,10 +157,6 @@ export function useSearchResultsLayerService() {
     searchResultsReactivityInitialized = true
   }
 
-  // ============================================================================
-  // DATA UPDATES
-  // ============================================================================
-
   function updateSearchResultsData(
     mapStrategy: MapStrategy,
     places: Place[],
@@ -177,7 +180,6 @@ export function useSearchResultsLayerService() {
       )
     }
 
-    // Update Vue markers
     updateSearchResultsVueMarkers(mapStrategy, places, hoveredPlaceId)
   }
 
@@ -189,10 +191,6 @@ export function useSearchResultsLayerService() {
     if (!mapStrategy) return
     updateSearchResultsVueMarkers(mapStrategy, places, hoveredPlaceId)
   }
-
-  // ============================================================================
-  // VUE MARKERS
-  // ============================================================================
 
   function updateSearchResultsVueMarkers(
     mapStrategy: MapStrategy,
@@ -216,7 +214,7 @@ export function useSearchResultsLayerService() {
       const marker = mapStrategy.addVueMarker(
         markerId,
         { lat, lng },
-        SearchResultMarker,
+        markerComponent('searchResult'),
         {
           place,
           isHovered: hoveredPlaceId === place.id,
@@ -245,10 +243,6 @@ export function useSearchResultsLayerService() {
     })
   }
 
-  // ============================================================================
-  // CLEANUP
-  // ============================================================================
-
   function removeSearchResultsLayer(mapStrategy: MapStrategy) {
     if (!mapStrategy) return
 
@@ -267,17 +261,6 @@ export function useSearchResultsLayerService() {
     searchResultsReactivityInitialized = false
     searchResultsSourceInitialized = false
   }
-
-  function resetLayerState() {
-    // Reset all layer initialization flags when map changes
-    searchResultsReactivityInitialized = false
-    searchResultsSourceInitialized = false
-    searchResultsVueMarkers.clear()
-  }
-
-  // ============================================================================
-  // HELPER FUNCTIONS
-  // ============================================================================
 
   function createResultsGeoJSON(places: Place[]) {
     const features = places
@@ -319,9 +302,9 @@ export function useSearchResultsLayerService() {
   return {
     createSearchResultsLayer,
     initializeSearchResultsLayer,
+    restyleSearchResultsLayer,
     updateSearchResultsData,
     updateSearchResultsHoverState,
     removeSearchResultsLayer,
-    resetLayerState,
   }
 }

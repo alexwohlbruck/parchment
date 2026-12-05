@@ -53,12 +53,16 @@ export async function createSession(
  * @param set Elysia set object
  * @returns Newly created session
  */
-export async function destroySession(cookie: Context['cookie']) {
-  const sessionCookie = cookie['auth_session']
-  if (typeof sessionCookie.value === 'string') {
-    await db.delete(sessions).where(eq(sessions.id, sessionCookie.value))
-    closeSessions([sessionCookie.value])
+/** Ends the session the request signed in with, whether it came as a cookie or a bearer token. */
+export async function destroySession(
+  sessionId: string | null,
+  cookie: Context['cookie'],
+) {
+  if (sessionId) {
+    await db.delete(sessions).where(eq(sessions.id, sessionId))
+    closeSessions([sessionId])
   }
+  const sessionCookie = cookie['auth_session']
   sessionCookie.path = '/'
   sessionCookie.remove()
 }

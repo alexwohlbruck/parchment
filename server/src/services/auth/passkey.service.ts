@@ -37,7 +37,7 @@ export async function registerPasskey({
   const verification = await verifyRegistrationResponse({
     response,
     expectedChallenge,
-    expectedOrigin: (origins.clientOrigin as string) ?? '',
+    expectedOrigin: origins.passkeyOrigins,
     expectedRPID: rpID,
     requireUserVerification: true,
   })
@@ -94,7 +94,7 @@ export async function verifyPasskeyAssertion(
   const verification = await verifyAuthenticationResponse({
     response,
     expectedChallenge,
-    expectedOrigin: origins.clientOrigin ?? '',
+    expectedOrigin: origins.passkeyOrigins,
     expectedRPID: rpID,
     authenticator: {
       credentialID: passkey.id,

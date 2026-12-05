@@ -10,11 +10,11 @@ import { Passkey } from '@/types/auth.types'
 import { useAuthService } from '@/services/auth/auth.service'
 import { useAppService } from '@/services/app.service'
 import { useIdentityStore } from '@/stores/identity/identity.store'
-import { useResponsive } from '@/composables/useResponsive'
 import { toast } from '@/lib/toast'
 import { passkeyDeleteRisk, type PasskeyDeleteRisk } from '@/lib/identity/passkey-delete-risk'
 
 import DataTable from '@/components/ui/data-table/DataTable.vue'
+import { quietAction } from '@/components/ui/data-table/cells'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Spinner } from '@/components/ui/spinner'
@@ -41,7 +41,6 @@ const identityStore = useIdentityStore()
 const { passkeySlotCredentialIds, hasLocalIdentity, passkeyListVersion } =
   storeToRefs(identityStore)
 const { t } = useI18n()
-const { isTabletScreen } = useResponsive()
 const passkeys = ref<Passkey[]>([])
 
 const DELETE_DESCRIPTIONS: Record<PasskeyDeleteRisk, string> = {
@@ -97,6 +96,7 @@ const columns = computed<ColumnDef<Passkey>[]>(() => {
     {
       header: t('settings.auth.passkeys.columns.name'),
       accessorKey: 'name',
+      meta: { compact: 'title' },
     },
     {
       id: 'synced',
@@ -105,16 +105,24 @@ const columns = computed<ColumnDef<Passkey>[]>(() => {
         t('settings.auth.passkeys.columns.syncedHint'),
       ),
       accessorFn: info => (info.backedUp ? t('general.yes') : t('general.no')),
+      meta: {
+        compact: 'inline',
+        compactCell: ({ row }) =>
+          row.original.backedUp
+            ? t('settings.auth.passkeys.columns.synced')
+            : t('settings.auth.passkeys.notSynced'),
+      },
     },
   ]
 
-  // Only include created column on non-mobile devices
-  if (!isTabletScreen.value) {
-    baseColumns.push({
-      header: t('settings.auth.passkeys.columns.added'),
-      accessorFn: info => dayjs(info.createdAt as string).format('ll'),
-    })
-  }
+  baseColumns.push({
+    header: t('settings.auth.passkeys.columns.added'),
+    accessorFn: info => dayjs(info.createdAt as string).format('ll'),
+    meta: {
+      compact: 'inline',
+      compactCell: ({ getValue }) => `${t('settings.auth.passkeys.columns.added')} ${getValue()}`,
+    },
+  })
 
   // Recovery column. Shown only when the user has a local identity —
   // without it, slot enrollment would have nothing to wrap. Rows with an
@@ -124,6 +132,24 @@ const columns = computed<ColumnDef<Passkey>[]>(() => {
   baseColumns.push({
     id: 'recovery',
     header: t('settings.auth.passkeys.columns.recovery'),
+    meta: {
+      compact: 'aside',
+      compactCell: ({ row }) => {
+        if (!hasLocalIdentity.value) return null
+        if (passkeySlotCredentialIds.value.has(row.original.id)) {
+          return t('settings.auth.passkeys.recoveryOn')
+        }
+        return h(
+          'button',
+          {
+            class: 'font-medium text-primary disabled:opacity-50',
+            disabled: busyCredentialId.value !== null,
+            onClick: () => enableRecovery(row.original.id),
+          },
+          t('settings.auth.passkeys.turnOnRecovery'),
+        )
+      },
+    },
     cell: ({ row }) => {
       if (!hasLocalIdentity.value) {
         return h(
@@ -167,6 +193,13 @@ const columns = computed<ColumnDef<Passkey>[]>(() => {
   // reducing the risk of a mis-click that blows away a working passkey.
   baseColumns.push({
     id: 'delete',
+    meta: {
+      compact: 'trailing',
+      compactCell: ({ row }) =>
+        quietAction(Trash2Icon, t('settings.auth.passkeys.deleteAction'), () =>
+          deletePasskey(row.original.id),
+        ),
+    },
     cell: ({ row }) =>
       h(
         'div',

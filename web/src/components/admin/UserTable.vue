@@ -12,7 +12,6 @@ import { useUserService } from '@/services/auth/user.service'
 import { useAppService } from '@/services/app.service'
 import { useAuthService } from '@/services/auth/auth.service'
 import { useAuthStore } from '@/stores/auth.store'
-import { useResponsive } from '@/composables/useResponsive'
 
 import InviteUserForm from './InviteUserForm.vue'
 import TypeToConfirmForm from '@/components/dialogs/TypeToConfirmForm.vue'
@@ -50,7 +49,6 @@ const appService = useAppService()
 const authService = useAuthService()
 const authStore = useAuthStore()
 const userService = useUserService()
-const { isTabletScreen } = useResponsive()
 const PAGE_SIZE = 25
 const users = ref<User[]>([])
 const allRoles = ref<Role[]>([])
@@ -65,28 +63,34 @@ const canDelete = computed(() =>
 )
 const isDev = import.meta.env.DEV
 
+const fullName = (user: User) => [user.firstName, user.lastName].filter(Boolean).join(' ')
+const statusLabel = (user: User) => (user.onboardingCompletedAt ? 'Active' : 'Invited')
+
 const columns = computed<ColumnDef<User>[]>(() => {
   const baseColumns: ColumnDef<User>[] = []
 
-  if (!isTabletScreen.value) {
-    baseColumns.push({
-      id: 'avatar',
-      cell: ({ row }) =>
-        h(Avatar, {}, () => [
-          row.original.picture
-            ? h(AvatarImage, { src: row.original.picture })
-            : h(AvatarFallback, {}, () => [
-                h(UserIcon, { class: 'size-4 text-muted-foreground' }),
-              ]),
-        ]),
-    })
-  }
+  baseColumns.push({
+    id: 'avatar',
+    meta: { compact: 'leading' },
+    cell: ({ row }) =>
+      h(Avatar, {}, () => [
+        row.original.picture
+          ? h(AvatarImage, { src: row.original.picture })
+          : h(AvatarFallback, {}, () => [
+              h(UserIcon, { class: 'size-4 text-muted-foreground' }),
+            ]),
+      ]),
+  })
 
   baseColumns.push({
     id: 'name',
     header: 'Name',
+    meta: {
+      compact: 'title',
+      compactCell: ({ row }) => fullName(row.original) || row.original.email,
+    },
     cell: ({ row }) => {
-      const name = [row.original.firstName, row.original.lastName].filter(Boolean).join(' ')
+      const name = fullName(row.original)
       if (name) return name
       return h(
         'span',
@@ -96,20 +100,26 @@ const columns = computed<ColumnDef<User>[]>(() => {
     },
   })
 
-  if (!isTabletScreen.value) {
-    baseColumns.push({
-      header: 'Email',
-      accessorKey: 'email',
-    })
-  }
+  baseColumns.push({
+    header: 'Email',
+    accessorKey: 'email',
+    meta: {
+      compact: 'subtitle',
+      compactCell: ({ row }) => (fullName(row.original) ? row.original.email : null),
+    },
+  })
 
   baseColumns.push({
     id: 'roles',
     header: 'Roles',
+    meta: {
+      compact: 'inline',
+      compactCell: ({ row }) => row.original.roles?.map(role => role.name).join(', '),
+    },
     cell: ({ row }) =>
       h(
         'div',
-        { class: 'flex gap-2' },
+        { class: 'flex flex-wrap gap-1.5' },
         [
           row.original.roles?.map(role =>
             h(Badge, { variant: 'outline' }, [role.name]),
@@ -118,27 +128,28 @@ const columns = computed<ColumnDef<User>[]>(() => {
       ),
   })
 
-  if (!isTabletScreen.value) {
-    baseColumns.push({
-      id: 'status',
-      header: 'Status',
-      cell: ({ row }) => {
-        const completed = row.original.onboardingCompletedAt
-        if (completed) return h(Badge, { variant: 'outline' }, () => 'Active')
-        return h(Badge, { variant: 'outline' }, () => 'Invited')
-      },
-    })
+  baseColumns.push({
+    id: 'status',
+    header: 'Status',
+    meta: {
+      compact: 'aside',
+      compactCell: ({ row }) => (row.original.onboardingCompletedAt ? null : statusLabel(row.original)),
+    },
+    cell: ({ row }) => h(Badge, { variant: 'outline' }, () => statusLabel(row.original)),
+  })
 
-    baseColumns.push({
-      id: 'sessions',
-      header: 'Sessions',
-      accessorKey: 'sessionCount',
-      meta: {
-        headerClass: 'text-right',
-        cellClass: 'text-right',
-      },
-    })
-  }
+  baseColumns.push({
+    id: 'sessions',
+    header: 'Sessions',
+    accessorKey: 'sessionCount',
+    meta: {
+      headerClass: 'text-right',
+      cellClass: 'text-right',
+      compact: 'inline',
+      compactCell: ({ row }) =>
+        `${row.original.sessionCount ?? 0} ${row.original.sessionCount === 1 ? 'session' : 'sessions'}`,
+    },
+  })
 
   if (canUpdate.value || canDelete.value) {
     baseColumns.push({
@@ -146,6 +157,7 @@ const columns = computed<ColumnDef<User>[]>(() => {
       meta: {
         headerClass: 'w-10',
         cellClass: 'text-center',
+        compact: 'trailing',
       },
       cell: ({ row }) => {
         const isMe = row.original.id === authStore.me?.id
@@ -228,7 +240,7 @@ async function deleteUser(user: User) {
       confirmValue: 'delete-user',
       warning: 'This action cannot be undone.',
     },
-    title: `Delete ${[user.firstName, user.lastName].filter(Boolean).join(' ') || 'this user'}?`,
+    title: `Delete ${fullName(user) || 'this user'}?`,
     description:
       'This will permanently remove the user and invalidate all their sessions.',
     destructive: true,
@@ -261,7 +273,7 @@ async function inviteUser() {
 
 async function impersonateUser(user: User) {
   const confirmed = await appService.confirm({
-    title: `Impersonate ${[user.firstName, user.lastName].filter(Boolean).join(' ') || 'this user'}?`,
+    title: `Impersonate ${fullName(user) || 'this user'}?`,
     description:
       'You will be logged in as this user. A banner will appear at the bottom of the screen to return to your admin session.',
   })

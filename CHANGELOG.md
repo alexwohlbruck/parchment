@@ -19,6 +19,7 @@
 
 * Connecting Claude or VS Code to Parchment now shows which site the app comes from, so you know it's the real one.
 * A sign-in code stops working after 5 wrong tries. Request a new one to sign in.
+* Lists of your sessions and passkeys turn into cards on narrow screens, so they show every detail instead of hiding some.
 
 ### Fixed
 

@@ -5,7 +5,6 @@ import { ColumnDef } from '@tanstack/vue-table'
 import { Role, Permission, PermissionId } from '@/types/auth.types'
 import { useRouter } from 'vue-router'
 import { AppRoute } from '@/router/app-route'
-import { useResponsive } from '@/composables/useResponsive'
 import { useUserService } from '@/services/auth/user.service'
 import { useAppService } from '@/services/app.service'
 import { useAuthService } from '@/services/auth/auth.service'
@@ -13,6 +12,7 @@ import { useAuthService } from '@/services/auth/auth.service'
 import RoleForm from '@/components/admin/RoleForm.vue'
 import TypeToConfirmForm from '@/components/dialogs/TypeToConfirmForm.vue'
 import DataTable from '@/components/ui/data-table/DataTable.vue'
+import { plainCode } from '@/components/ui/data-table/cells'
 import { Button } from '@/components/ui/button'
 import { Code } from '@/components/ui/code'
 import Badge from '@/components/ui/badge/Badge.vue'
@@ -29,7 +29,6 @@ const router = useRouter()
 const userService = useUserService()
 const appService = useAppService()
 const authService = useAuthService()
-const { isTabletScreen } = useResponsive()
 const roles = ref<Role[]>([])
 
 const canWrite = computed(() =>
@@ -44,24 +43,32 @@ const columns = computed<ColumnDef<Role>[]>(() => {
 
   baseColumns.push({
     header: 'ID',
+    meta: {
+      compact: 'inline',
+      compactCell: ({ row }) => plainCode(row.original.id),
+    },
     cell: ({ row }) => h(Code, {}, row.original.id),
   })
 
   baseColumns.push({
     header: 'Name',
     accessorKey: 'name',
+    meta: { compact: 'title' },
   })
 
-  if (!isTabletScreen.value) {
-    baseColumns.push({
-      header: 'Description',
-      accessorKey: 'description',
-    })
-  }
+  baseColumns.push({
+    header: 'Description',
+    accessorKey: 'description',
+    meta: { compact: 'subtitle', cellClass: 'min-w-48' },
+  })
 
   baseColumns.push({
     id: 'type',
     header: 'Type',
+    meta: {
+      compact: 'aside',
+      compactCell: ({ row }) => ((row.original as any).isDefault ? 'System' : 'Custom'),
+    },
     cell: ({ row }) =>
       h(
         Badge,
@@ -76,6 +83,7 @@ const columns = computed<ColumnDef<Role>[]>(() => {
       meta: {
         headerClass: 'w-10',
         cellClass: 'text-center',
+        compact: 'trailing',
       },
       cell: ({ row }) => {
         const isDefault = (row.original as any).isDefault

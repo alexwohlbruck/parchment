@@ -10,7 +10,6 @@ import { ColumnDef } from '@tanstack/vue-table'
 import { useAppService } from '@/services/app.service'
 import { useAuthService } from '@/services/auth/auth.service'
 import { useAuthStore } from '@/stores/auth.store'
-import { useResponsive } from '@/composables/useResponsive'
 import { toast } from '@/lib/toast'
 
 import { Session as OriginalSession } from '@/types/session.types'
@@ -18,6 +17,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Trash2Icon, LogOutIcon } from 'lucide-vue-next'
 import DataTable from '@/components/ui/data-table/DataTable.vue'
+import { quietAction } from '@/components/ui/data-table/cells'
 import { SettingsSection } from '@/components/settings'
 dayjs.extend(localizedFormat)
 
@@ -25,7 +25,6 @@ const { t } = useI18n()
 const authService = useAuthService()
 const authStore = useAuthStore()
 const appService = useAppService()
-const { isTabletScreen } = useResponsive()
 
 onMounted(authService.getSessions)
 
@@ -49,6 +48,7 @@ const columns = computed<ColumnDef<Session>[]>(() => {
     {
       id: 'device',
       header: t('settings.auth.sessions.columns.device'),
+      meta: { compact: 'title' },
       cell: ({ row }) => {
         const parsed = row.original.userAgentParsed
         const osName = parsed?.getOS().name
@@ -68,19 +68,25 @@ const columns = computed<ColumnDef<Session>[]>(() => {
     },
   ]
 
-  // Only include "signed in" column on non-mobile devices. Date-only
-  // (`ll` → "Apr 22, 2026") is enough — the seconds-granular timestamp
-  // was meaningless for users and clustered everything on the same day.
-  if (!isTabletScreen.value) {
-    baseColumns.push({
-      id: 'signedInAt',
-      header: t('settings.auth.sessions.columns.signedIn'),
-      accessorFn: info => dayjs(info.createdAt as string).format('ll'),
-    })
-  }
+  baseColumns.push({
+    id: 'signedInAt',
+    header: t('settings.auth.sessions.columns.signedIn'),
+    accessorFn: info => dayjs(info.createdAt as string).format('ll'),
+    meta: {
+      compact: 'inline',
+      compactCell: ({ getValue }) => `${t('settings.auth.sessions.columns.signedIn')} ${getValue()}`,
+    },
+  })
 
   baseColumns.push({
     id: 'delete',
+    meta: {
+      compact: 'trailing',
+      compactCell: ({ row }) =>
+        quietAction(Trash2Icon, t('settings.auth.sessions.signOutThisSession'), () =>
+          deleteSession(row.original.id),
+        ),
+    },
     cell: ({ row }) =>
       h(
         'div',

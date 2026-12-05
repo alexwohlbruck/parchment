@@ -1,4 +1,4 @@
-export { default as Command } from './Command.vue'
+export { default as CommandRoot } from './CommandRoot.vue'
 export { default as CommandDialog } from './CommandDialog.vue'
 export { default as CommandEmpty } from './CommandEmpty.vue'
 export { default as CommandGroup } from './CommandGroup.vue'

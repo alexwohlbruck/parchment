@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { GLYPH_SIZE_CLASS, type ItemIconSize } from './icon-size'
 
 const props = withDefaults(
   defineProps<{
     name: string
-    size?: '2xs' | 'xs' | 'sm' | 'md' | 'lg'
+    size?: ItemIconSize
   }>(),
   {
     size: 'md',
@@ -27,27 +28,11 @@ for (const [path, svg] of Object.entries(svgModules)) {
 const svgContent = computed(() => {
   return svgMap[props.name] || svgMap['marker'] || ''
 })
-
-const sizeClass = computed(() => {
-  switch (props.size) {
-    case '2xs':
-      return 'size-2.5'
-    case 'xs':
-      return 'size-3'
-    case 'sm':
-      return 'size-4'
-    case 'lg':
-      return 'size-6'
-    case 'md':
-    default:
-      return 'size-5'
-  }
-})
 </script>
 
 <template>
   <div
-    :class="sizeClass"
+    :class="GLYPH_SIZE_CLASS[size]"
     class="inline-flex items-center justify-center shrink-0 [&>svg]:w-full [&>svg]:h-full [&>svg]:fill-current"
     v-html="svgContent"
   />

@@ -1,15 +1,14 @@
-import { h } from 'vue'
-import type { LucideIcon } from 'lucide-vue-next'
+import { h, type Component } from 'vue'
 import { Button } from '@/components/ui/button'
 
 export const plainCode = (text: string) => h('span', { class: 'font-mono text-xs' }, text)
 
-export const quietAction = (icon: LucideIcon, description: string, onClick: () => void) =>
+export const quietAction = (icon: Component, label: string, onClick: () => void) =>
   h(Button, {
     variant: 'ghost',
     size: 'icon-sm',
     icon,
-    description,
+    label,
     class: 'text-muted-foreground',
     onClick,
   })

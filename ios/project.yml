@@ -34,7 +34,7 @@ targets:
       path: Parchment/Parchment.entitlements
       properties:
         com.apple.developer.associated-domains:
-          - webcredentials:parchment.app
+          - webcredentials:map.parchment.app
     info:
       path: Parchment/Info.plist
       properties:

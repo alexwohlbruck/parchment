@@ -31,7 +31,7 @@ Server endpoints are in `server/src/controllers/auth/auth.controller.ts`.
   - Email field with placeholder `magellan@parchment.app`.
   - "Send verification code" button, disabled until the email is valid. An invalid email shows "Enter a valid email address".
   - Sends `POST auth/verify {email}`.
-  - An "Or" divider, then "Sign in with passkey". Show the passkey button only when the selected server's passkey domain is one the app is linked to (`parchment.app`, through the production server). It is hidden for localhost/dev.
+  - An "Or" divider, then "Sign in with passkey". Show the passkey button only when the selected server's passkey domain is one the app is linked to (`map.parchment.app`, the web app's domain, through the production server). It is hidden for localhost/dev.
 - **Code step:**
   - "Verification code" with "Code sent to {email}".
   - An 8-digit numeric code. Pasting fills every box, and the platform's one-time-code autofill works.
@@ -43,7 +43,7 @@ Server endpoints are in `server/src/controllers/auth/auth.controller.ts`.
 
 - Request options with `POST auth/passkeys/authenticate/options`.
 - Run the platform passkey assertion:
-  - iOS: `ASAuthorizationPlatformPublicKeyCredentialProvider`, with relying party `parchment.app`.
+  - iOS: `ASAuthorizationPlatformPublicKeyCredentialProvider`, with relying party `map.parchment.app`.
   - Android: Credential Manager `GetPublicKeyCredentialOption` with the options JSON.
 - Send the result to `POST auth/passkeys/authenticate/verify`.
 - If the user cancels, do nothing. On failure, show "Couldn't sign in with your passkey".
@@ -80,7 +80,7 @@ Signed out, the account button is never shown, because the sign-in screen covers
 
 ## Server and domain work (done outside the apps)
 
-- **Domain files.** `parchment.app` serves:
+- **Domain files.** `map.parchment.app` (the web app, which is the passkey relying party) serves:
   - `/.well-known/apple-app-site-association`, with `webcredentials` for `QPNGAD5BD2.app.parchment`
   - `/.well-known/assetlinks.json`, with `get_login_creds` for package `app.parchment` and the signing-certificate fingerprints
 - **Server.** Passkey verification also accepts the Android origin `android:apk-key-hash:<base64url sha256 of cert>`.

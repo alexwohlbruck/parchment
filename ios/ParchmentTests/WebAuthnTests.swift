@@ -18,7 +18,7 @@ struct WebAuthnTests {
     }
 
     @Test func passkeysOnlyOnLinkedServers() {
-        #expect(PasskeyDomain.relyingParty(for: URL(string: "https://api.parchment.app")!) == "parchment.app")
+        #expect(PasskeyDomain.relyingParty(for: URL(string: "https://api.parchment.app")!) == "map.parchment.app")
         #expect(PasskeyDomain.relyingParty(for: URL(string: "http://localhost:5000")!) == nil)
     }
 }

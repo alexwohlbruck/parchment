@@ -357,6 +357,7 @@ const activeSummary = computed(() => profileSummary(activeStats.value, activePro
       v-if="hasElevationData"
       ref="chartContainerRef"
       class="relative isolate cursor-crosshair select-none touch-pan-y rounded-lg bg-muted/30 overflow-hidden"
+      data-vaul-no-drag
       @pointerdown="handlePointer"
       @pointermove="onPointerMove"
       @pointerleave="onPointerLeave"

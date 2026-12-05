@@ -346,11 +346,20 @@ function mapService() {
     })
 
     bindMapEvent('restyle', () => {
-      placePolygonLayerService.updatePlacePolygonColors(mapStrategy)
-      searchResultsLayerService.restyleSearchResultsLayer(mapStrategy)
-      recentPlacesLayerService.restyleRecentPlacesLayer(mapStrategy)
-      collectionMarkersLayerService.restyleCollectionMarkersLayer(mapStrategy)
-      portolanTransitService.restylePortolanTransit(mapStrategy)
+      const restylers = [
+        placePolygonLayerService.updatePlacePolygonColors,
+        searchResultsLayerService.restyleSearchResultsLayer,
+        recentPlacesLayerService.restyleRecentPlacesLayer,
+        collectionMarkersLayerService.restyleCollectionMarkersLayer,
+        portolanTransitService.restylePortolanTransit,
+      ]
+      for (const restyle of restylers) {
+        try {
+          restyle(mapStrategy)
+        } catch (error) {
+          console.error('[map] overlay restyle failed', error)
+        }
+      }
     })
 
     bindMapEvent('move', data => {

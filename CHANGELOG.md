@@ -19,6 +19,8 @@
 * Friends' live locations show up even when one of you typed the other's username with different capitals.
 * Taking admin away from the only admin now explains why it can't be done, instead of showing a server error.
 * Changing only a user's roles in admin settings no longer fails with a server error.
+* When walking, the navigation arrow points the way your phone faces, not just along the route.
+* Navigation tells you to turn around whenever you head the wrong way on foot or by bike, not only at the start.
 
 ## [0.28.4] - 2026-12-03
 

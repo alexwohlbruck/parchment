@@ -1,11 +1,12 @@
-// Which way the traveller faces: the route's direction while they move, the
-// phone's compass while they dawdle on foot or bike.
+// Which way the traveller faces. On foot the phone's compass leads; on a bike it
+// leads only while they dawdle; anyone heading against the route shows their course.
 
 import { compassReliable } from '@/lib/directions/start-motion'
+import { facesAway } from './turn-around'
 import { angleDelta, createSpring, normalizeDeg, stepAngleSpring, stepSpring } from './spring'
 
 /** Modes where the phone is in hand or on the bars, so it points the way the traveller does. */
-const COMPASS_MODES = new Set(['walking', 'cycling'])
+const COMPASS_MODES = new Set(['walking', 'cycling', 'biking'])
 /** At or below this the compass alone sets the facing; at `COURSE_SPEED` the route does. */
 const COMPASS_SPEED = 0.5
 const COURSE_SPEED = 1.2
@@ -26,16 +27,18 @@ export interface CompassReading {
 }
 
 export interface Facing {
-  /** Null when neither the route nor the compass says. */
+  /** The puck's bearing. Null when neither the route, the course nor the compass says. */
   bearing: number | null
   compass: number | null
-  /** 0 the route sets the facing … 1 the compass does. */
+  /** How far the camera turns from the route towards the compass: 0 … 1. */
   weight: number
 }
 
 export interface FacingInput {
   /** Null when the puck's course is unknown. */
   routeBearing: number | null
+  /** GPS course, only while it is trustworthy. */
+  course: number | null
   speed: number
   mode: string
   compass: CompassReading
@@ -51,10 +54,25 @@ export function compassUsable({ heading, accuracy, tilt }: CompassReading): bool
   return tilt == null || (tilt >= MIN_TILT && tilt <= MAX_TILT)
 }
 
-export function compassWeight({ speed, mode, compass }: Omit<FacingInput, 'routeBearing'>): number {
+type WeightInput = Pick<FacingInput, 'speed' | 'mode' | 'compass'>
+
+/** How far the camera turns towards the compass. */
+export function compassWeight({ speed, mode, compass }: WeightInput): number {
   if (!COMPASS_MODES.has(mode) || !compassUsable(compass)) return 0
   const t = (speed - COMPASS_SPEED) / (COURSE_SPEED - COMPASS_SPEED)
   return 1 - Math.min(1, Math.max(0, t))
+}
+
+/** How far the puck turns towards the compass: a walker's phone points their way at any pace. */
+export function puckCompassWeight(input: WeightInput): number {
+  if (input.mode === 'walking' && compassUsable(input.compass)) return 1
+  return compassWeight(input)
+}
+
+/** The route's bearing, unless the traveller is plainly moving against it. */
+export function travelBearing(routeBearing: number | null, course: number | null): number | null {
+  if (!finite(course)) return routeBearing
+  return routeBearing == null || facesAway(course, routeBearing) ? course : routeBearing
 }
 
 export function blendAngle(from: number, to: number, weight: number): number {
@@ -69,31 +87,37 @@ export function holdBearing(held: number | null, target: number, band = CAMERA_D
 export class FacingFilter {
   private compass = createSpring(0)
   private hasCompass = false
-  private weight = createSpring(0)
+  private cameraWeight = createSpring(0)
+  private puckWeight = createSpring(0)
   private lastT: number | null = null
 
   update(input: FacingInput, t: number): Facing {
     const dt = this.lastT == null ? 0 : Math.min(0.2, Math.max(0, t - this.lastT))
     this.lastT = t
 
-    const target = compassWeight(input)
+    const cameraTarget = compassWeight(input)
+    const puckTarget = puckCompassWeight(input)
     const heading = input.compass.heading
-    if (target > 0 && finite(heading)) {
+    if (puckTarget > 0 && finite(heading)) {
       if (this.hasCompass) stepAngleSpring(this.compass, heading, COMPASS_SMOOTH_SEC, dt)
       else this.compass = createSpring(normalizeDeg(heading))
       this.hasCompass = true
     }
-    const weight = this.hasCompass ? Math.min(1, Math.max(0, stepSpring(this.weight, target, WEIGHT_SMOOTH_SEC, dt))) : 0
+    const step = (spring: ReturnType<typeof createSpring>, target: number) =>
+      this.hasCompass ? Math.min(1, Math.max(0, stepSpring(spring, target, WEIGHT_SMOOTH_SEC, dt))) : 0
+    const weight = step(this.cameraWeight, cameraTarget)
+    const puckWeight = step(this.puckWeight, puckTarget)
     const compass = this.hasCompass ? this.compass.value : null
 
-    let bearing: number | null = input.routeBearing
-    if (compass != null && weight > 0) bearing = bearing == null ? compass : blendAngle(bearing, compass, weight)
+    let bearing = travelBearing(input.routeBearing, input.course)
+    if (compass != null && puckWeight > 0) bearing = bearing == null ? compass : blendAngle(bearing, compass, puckWeight)
     return { bearing, compass, weight }
   }
 
   reset(): void {
     this.hasCompass = false
-    this.weight = createSpring(0)
+    this.cameraWeight = createSpring(0)
+    this.puckWeight = createSpring(0)
     this.lastT = null
   }
 }

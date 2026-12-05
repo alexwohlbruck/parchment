@@ -7,11 +7,22 @@ struct DashboardHome: View {
     @State private var query = ""
     @FocusState private var searchFocused: Bool
 
-    private let libraryTiles: [LibraryTile] = [
-        LibraryTile(title: "palette.commands.goto.pages.collections", systemImage: "folder", color: .cobalt),
-        LibraryTile(title: "palette.commands.goto.pages.routes", systemImage: "point.topleft.down.to.point.bottomright.curvepath", color: .forest),
-        LibraryTile(title: "palette.commands.goto.pages.layers", systemImage: "square.3.layers.3d", color: .coral),
-        LibraryTile(title: "palette.commands.goto.pages.canvases", systemImage: "map", color: .iris),
+    private let router = Router.shared
+
+    private let libraryTiles: [DashboardTile] = [
+        DashboardTile(title: "palette.commands.goto.pages.collections", systemImage: "folder", color: .cobalt, route: .library(tab: .collections)),
+        DashboardTile(title: "palette.commands.goto.pages.routes", systemImage: "point.topleft.down.to.point.bottomright.curvepath", color: .forest, route: .library(tab: .routes)),
+        DashboardTile(title: "palette.commands.goto.pages.layers", systemImage: "square.3.layers.3d", color: .coral, route: .library(tab: .layers)),
+        DashboardTile(title: "palette.commands.goto.pages.canvases", systemImage: "map", color: .iris, route: .library(tab: .canvases)),
+    ]
+
+    /// Ask joins these once its feature can check the user's access.
+    private let navigationTiles: [DashboardTile] = [
+        DashboardTile(title: "directions.title", systemImage: "location.north", color: .forest, route: .directions),
+        DashboardTile(title: "palette.commands.goto.pages.lookout", systemImage: "binoculars", color: .violet, route: .lookout),
+        DashboardTile(title: "timeline.title", systemImage: "clock.arrow.circlepath", color: .amber, route: .timeline),
+        DashboardTile(title: "offlineMaps.title", systemImage: "icloud.and.arrow.down", color: .cobalt, route: .offlineMaps),
+        DashboardTile(title: "settings.title", systemImage: "gearshape", color: .parchment, route: .settings),
     ]
 
     var body: some View {
@@ -24,7 +35,8 @@ struct DashboardHome: View {
                 if !isCollapsed {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 24) {
-                            library
+                            section("library.title", tiles: libraryTiles)
+                            section("navigation.title", tiles: navigationTiles)
                             recents
                         }
                         .padding(.horizontal, edge)
@@ -67,19 +79,24 @@ struct DashboardHome: View {
         }
     }
 
-    private var library: some View {
+    private func section(_ title: LocalizedStringKey, tiles: [DashboardTile]) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            SectionHeader(title: "library.title")
+            SectionHeader(title: title)
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
-                ForEach(libraryTiles) { tile in
-                    HStack(spacing: 12) {
-                        ItemIcon(systemImage: tile.systemImage, color: tile.color)
-                        Text(tile.title)
-                            .font(.subheadline.weight(.medium))
-                        Spacer(minLength: 0)
+                ForEach(tiles) { tile in
+                    Button { router.push(tile.route) } label: {
+                        HStack(spacing: 12) {
+                            ItemIcon(systemImage: tile.systemImage, color: tile.color)
+                            Text(tile.title)
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(.primary)
+                            Spacer(minLength: 0)
+                        }
+                        .padding(12)
+                        .background(.fill.quaternary, in: .rect(cornerRadius: 16, style: .continuous))
+                        .contentShape(.rect(cornerRadius: 16, style: .continuous))
                     }
-                    .padding(12)
-                    .background(.fill.quaternary, in: .rect(cornerRadius: 16, style: .continuous))
+                    .buttonStyle(.plain)
                 }
             }
         }
@@ -95,10 +112,11 @@ struct DashboardHome: View {
     }
 }
 
-private struct LibraryTile: Identifiable {
+private struct DashboardTile: Identifiable {
     let title: LocalizedStringKey
     let systemImage: String
     let color: ThemeColor
+    let route: AppRoute
 
-    var id: String { systemImage }
+    var id: AppRoute { route }
 }

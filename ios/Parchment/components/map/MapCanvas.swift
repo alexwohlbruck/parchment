@@ -35,6 +35,13 @@ struct MapCanvas: UIViewRepresentable {
             mapView?.resetNorth()
         }
 
+        func setBottomPadding(_ padding: CGFloat) {
+            guard let mapView, mapView.contentInset.bottom != padding else { return }
+            var inset = mapView.contentInset
+            inset.bottom = padding
+            mapView.setContentInset(inset, animated: false, completionHandler: nil)
+        }
+
         func locate() {
             guard let mapView else { return }
             mapView.showsUserLocation = true

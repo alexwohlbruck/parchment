@@ -3,36 +3,32 @@ import SwiftUI
 struct SettingsView: View {
     @Bindable private var router = Router.shared
     @Environment(\.dismiss) private var dismiss
-    @State private var confirmingSignOut = false
 
-    private let theme = ThemeStore.shared
     private let auth = AuthStore.shared
 
     var body: some View {
         NavigationStack(path: $router.settingsPath) {
             Form {
-                Section("settings.account.title") {
-                    profile
-
-                    NavigationLink(value: AppRoute.passkeys) {
-                        SettingsItem(title: "settings.account.passkeys.title", systemImage: "person.badge.key", color: .cobalt) {
-                            EmptyView()
-                        }
-                    }
-
-                    Button("palette.commands.signOut.name", role: .destructive) {
-                        confirmingSignOut = true
-                    }
+                Section {
+                    NavigationLink(value: AppRoute.account) { profile }
                 }
 
-                Section {
-                    NavigationLink(value: AppRoute.appearance) {
-                        SettingsItem(title: "settings.appearance.title", systemImage: "paintbrush", color: .magenta) {
-                            Text(theme.colorScheme.label)
+                let groups = SettingsIndex.groups(granted: auth.permissions)
+                ForEach(groups, id: \.titleKey) { group in
+                    Section {
+                        ForEach(group.pages.filter { $0.route != .account }, id: \.route) { page in
+                            NavigationLink(value: page.route) {
+                                SettingsItem(title: LocalizedStringKey(page.titleKey), subtitle: subtitle(of: page),
+                                             systemImage: page.systemImage, color: page.color) {
+                                    EmptyView()
+                                }
+                            }
                         }
+                    } header: {
+                        if let titleKey = group.titleKey { Text(LocalizedStringKey(titleKey)) }
+                    } footer: {
+                        if group == groups.last { Text(verbatim: "\(AppInfo.name) \(AppInfo.version)") }
                     }
-                } footer: {
-                    Text(verbatim: "\(AppInfo.name) \(AppInfo.version)")
                 }
             }
             .navigationTitle("settings.title")
@@ -42,14 +38,16 @@ struct SettingsView: View {
                 }
             }
             .navigationDestination(for: AppRoute.self) { route in
-                switch route {
-                case .appearance: AppearancePage()
-                case .passkeys: PasskeysPage()
-                default: EmptyView()
-                }
+                SettingsRouteView(route: route)
             }
         }
-        .signOutConfirmation(isPresented: $confirmingSignOut)
+    }
+
+    private func subtitle(of page: SettingsPageDef) -> String? {
+        SettingsIndex.subtitle(
+            sections: page.sectionKeys.map { String(localized: String.LocalizationValue($0)) },
+            pageTitle: String(localized: String.LocalizationValue(page.titleKey))
+        )
     }
 
     /// Read-only for now. Shows a placeholder until the profile loads.

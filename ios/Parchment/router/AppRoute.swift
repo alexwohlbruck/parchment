@@ -1,42 +1,233 @@
-/// Route names, matching the web's `AppRoute` values.
-enum AppRoute: String, Hashable {
+/// A route and its typed params. `name` is its web route name.
+enum AppRoute: Hashable {
+    case offline(from: String? = nil)
     case signin
+    case oauthConsent(query: [String: String] = [:])
     case map
-    case place
-    case placeCoords = "place-coords"
-    case myLocation = "my-location"
-    case searchResults = "search-results"
+    case place(type: String, id: String)
+    case placeProvider(provider: String, placeId: String)
+    case placeLocation(name: String, lat: Double, lng: Double)
+    case placeCoords(lat: Double, lng: Double)
+    case myLocation
+    case street(id: String)
     case directions
-    case trip
+    case trip(id: String)
     case guidance
-    case ask
-    case library
-    case libraryCollections = "library-collections"
-    case libraryRoutes = "library-routes"
-    case libraryLayers = "library-layers"
-    case libraryCanvases = "library-canvases"
-    case collection
-    case timeline
-    case offlineMaps = "offline-maps"
+    case routePreview
+    case searchResults(SearchQuery = SearchQuery())
+    case ask(AskQuery = AskQuery())
+    case connectOpenrouter
+    /// `/library` itself redirects to its first tab, so every library route is a tab.
+    case library(tab: LibraryKind)
+    case libraryArchive(kind: LibraryKind)
+    case layerEditorNew
+    case layerEditor(id: String)
+    case canvasEditor(id: String)
+    case canvasPublic(token: String)
+    case collectionPublic(token: String)
+    case collection(id: String)
+    case routeBuilder
+    case routeBuilderEdit(id: String)
+    case routeDetail(id: String)
     case settings
     case account
+    /// The account page's passkeys section, a page of its own here.
     case passkeys
     case behavior
-    case navigationSettings = "navigation"
     case appearance
-    case server
+    case users
+    case userDetail(id: String)
+    case roles
+    case roleDetail(id: String)
+    case permissionsPage
+    case permissionDetail(id: String)
+    /// `section` is the page's scroll target, e.g. `vehicles` from the old `/settings/vehicles`.
+    case navigationSettings(section: String? = nil)
+    case askSettings
     case connections
     case integrations
+    case systemIntegrations
     case developer
+    case note(id: String)
+    case noteCreate
+    case quickEditNew
+    case quickEditElement(type: OsmElementType, id: Int)
+    case lookout
+    case friendDetail(handle: String)
+    case trackerDetail(id: String)
+    case transitRoute(feedId: String, routeId: String)
+    case dashboard
+    case timeline
+    case offlineMaps
+    case offlineMapsNew
+    case offlineMapsEdit(id: String)
+    case notFound(path: String)
 
-    /// Pages that open inside Settings.
-    var isSettingsPage: Bool {
+    /// The route names, matching the web's `AppRoute` enum case for case.
+    enum Name: String, CaseIterable {
+        case offline
+        case signin
+        case oauthConsent = "oauth-consent"
+        case map
+        case place
+        case placeProvider = "place-provider"
+        case placeLocation = "place-location"
+        case placeCoords = "place-coords"
+        case myLocation = "my-location"
+        case street
+        case directions
+        case trip
+        case guidance
+        case routePreview = "route-preview"
+        case searchResults = "search-results"
+        case ask
+        case connectOpenrouter = "connect-openrouter"
+        case library
+        case libraryCollections = "library-collections"
+        case libraryRoutes = "library-routes"
+        case libraryLayers = "library-layers"
+        case libraryCanvases = "library-canvases"
+        case libraryTrips = "library-trips"
+        case libraryArchive = "library-archive"
+        case layerEditorNew = "layer-editor-new"
+        case layerEditor = "layer-editor"
+        case canvasEditor = "canvas-editor"
+        case canvasPublic = "canvas-public"
+        case collectionPublic = "collection-public"
+        case collection
+        case routeBuilder = "route-builder"
+        case routeBuilderEdit = "route-builder-edit"
+        case routeDetail = "route-detail"
+        case settings
+        case account
+        case behavior
+        case appearance
+        case users
+        case userDetail = "user-detail"
+        case roles
+        case roleDetail = "role-detail"
+        case permissionsPage = "permissions"
+        case permissionDetail = "permission-detail"
+        case navigationSettings = "navigation"
+        case askSettings = "ask-settings"
+        case connections
+        case integrations
+        case systemIntegrations = "system-integrations"
+        case developer
+        case note
+        case noteCreate = "note-create"
+        case quickEditNew = "quick-edit-new"
+        case quickEditElement = "quick-edit-element"
+        case lookout
+        case friendDetail = "friend-detail"
+        case trackerDetail = "tracker-detail"
+        case transitRoute = "transit-route"
+        case dashboard
+        case timeline
+        case offlineMaps = "offline-maps"
+        case offlineMapsNew = "offline-maps-new"
+        case offlineMapsEdit = "offline-maps-edit"
+        case notFound = "not-found"
+    }
+
+    var name: Name {
         switch self {
-        case .account, .passkeys, .behavior, .navigationSettings, .appearance,
-             .connections, .integrations, .developer:
-            true
-        default:
-            false
+        case .offline: .offline
+        case .signin: .signin
+        case .oauthConsent: .oauthConsent
+        case .map: .map
+        case .place: .place
+        case .placeProvider: .placeProvider
+        case .placeLocation: .placeLocation
+        case .placeCoords: .placeCoords
+        case .myLocation: .myLocation
+        case .street: .street
+        case .directions: .directions
+        case .trip: .trip
+        case .guidance: .guidance
+        case .routePreview: .routePreview
+        case .searchResults: .searchResults
+        case .ask: .ask
+        case .connectOpenrouter: .connectOpenrouter
+        case .library(let tab): tab.tabName
+        case .libraryArchive: .libraryArchive
+        case .layerEditorNew: .layerEditorNew
+        case .layerEditor: .layerEditor
+        case .canvasEditor: .canvasEditor
+        case .canvasPublic: .canvasPublic
+        case .collectionPublic: .collectionPublic
+        case .collection: .collection
+        case .routeBuilder: .routeBuilder
+        case .routeBuilderEdit: .routeBuilderEdit
+        case .routeDetail: .routeDetail
+        case .settings: .settings
+        case .account, .passkeys: .account
+        case .behavior: .behavior
+        case .appearance: .appearance
+        case .users: .users
+        case .userDetail: .userDetail
+        case .roles: .roles
+        case .roleDetail: .roleDetail
+        case .permissionsPage: .permissionsPage
+        case .permissionDetail: .permissionDetail
+        case .navigationSettings: .navigationSettings
+        case .askSettings: .askSettings
+        case .connections: .connections
+        case .integrations: .integrations
+        case .systemIntegrations: .systemIntegrations
+        case .developer: .developer
+        case .note: .note
+        case .noteCreate: .noteCreate
+        case .quickEditNew: .quickEditNew
+        case .quickEditElement: .quickEditElement
+        case .lookout: .lookout
+        case .friendDetail: .friendDetail
+        case .trackerDetail: .trackerDetail
+        case .transitRoute: .transitRoute
+        case .dashboard: .dashboard
+        case .timeline: .timeline
+        case .offlineMaps: .offlineMaps
+        case .offlineMapsNew: .offlineMapsNew
+        case .offlineMapsEdit: .offlineMapsEdit
+        case .notFound: .notFound
         }
     }
+}
+
+/// The library's entity kinds, which name both its tabs and its archives.
+enum LibraryKind: String, CaseIterable, Hashable {
+    case collections, routes, trips, layers, canvases
+
+    var tabName: AppRoute.Name {
+        switch self {
+        case .collections: .libraryCollections
+        case .routes: .libraryRoutes
+        case .trips: .libraryTrips
+        case .layers: .libraryLayers
+        case .canvases: .libraryCanvases
+        }
+    }
+}
+
+enum OsmElementType: String, Hashable {
+    case node, way, relation
+}
+
+/// The search view's query params.
+struct SearchQuery: Hashable {
+    var query: String?
+    var categoryId: String?
+    var categoryName: String?
+    var overpassQuery: String?
+}
+
+/// The Ask view's query params.
+struct AskQuery: Hashable {
+    var question: String?
+    var skill: String?
+    var placeId: String?
+    var placeName: String?
+    var lat: String?
+    var lng: String?
+    var thread: String?
 }

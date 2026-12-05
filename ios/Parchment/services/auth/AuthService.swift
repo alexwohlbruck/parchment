@@ -18,6 +18,11 @@ struct AuthService {
         return current?.user
     }
 
+    func permissions() async throws -> [String] {
+        let access: SessionAccess = try await api.get("auth/sessions/current/permissions")
+        return access.permissions
+    }
+
     func signOut() async throws {
         try await api.delete("auth/sessions")
     }

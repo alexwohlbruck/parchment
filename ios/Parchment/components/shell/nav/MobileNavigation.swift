@@ -4,7 +4,7 @@ extension PresentationDetent {
     static let peek = Self.height(MobileNavigation.peekHeight)
 }
 
-/// The persistent sheet over the map, hosting the dashboard.
+/// The persistent sheet over the map, hosting the dashboard. Content views and Settings stack above it.
 struct MobileNavigation: View {
     static let inset: CGFloat = 12
     static let searchHeight: CGFloat = 48
@@ -13,6 +13,8 @@ struct MobileNavigation: View {
     static let peekContentDrop: CGFloat = 3
 
     @Binding var detent: PresentationDetent
+    /// Where the dashboard was before a content view sent it down to peek.
+    @State private var restingDetent: PresentationDetent?
 
     private let router = Router.shared
 
@@ -25,15 +27,34 @@ struct MobileNavigation: View {
         .presentationDragIndicator(.hidden)
         .presentationBackgroundInteraction(.enabled(upThrough: .medium))
         .interactiveDismissDisabled()
+        .sheet(isPresented: contentPresented) {
+            ContentSheet()
+        }
         .sheet(isPresented: settingsPresented) {
             SettingsView()
         }
+        .onChange(of: router.isContentOpen, initial: true) { _, open in
+            if open {
+                if restingDetent == nil { restingDetent = detent }
+                detent = .peek
+            } else if let restingDetent {
+                detent = restingDetent
+                self.restingDetent = nil
+            }
+        }
+    }
+
+    private var contentPresented: Binding<Bool> {
+        Binding(
+            get: { router.isContentOpen },
+            set: { if !$0 { router.home() } }
+        )
     }
 
     private var settingsPresented: Binding<Bool> {
         Binding(
-            get: { router.route == .settings },
-            set: { if !$0 { router.dismiss() } }
+            get: { router.isSettingsOpen },
+            set: { if !$0 { router.home() } }
         )
     }
 }

@@ -1,19 +1,38 @@
 import SwiftUI
 
-/// The floating controls over the map, laid out like the web's right-hand column.
+/// The floating controls over the map, laid out like the web's mobile corners.
 struct MapControls: View {
+    /// The safe area's bottom edge in screen points.
+    @State private var safeBottom: CGFloat = 0
+
+    private let map = MapStore.shared
+
     var body: some View {
         GlassEffectContainer {
-            VStack(alignment: .trailing) {
-                CompassControl()
+            HStack(alignment: .top) {
+                // Top left: weather and the battery saver will sit here.
+                HStack {}
                 Spacer()
-                LocateControl()
+                VStack(alignment: .trailing) {
+                    CompassControl()
+                    Spacer()
+                    VStack(spacing: 8) {
+                        LayerControl()
+                        LocateControl()
+                    }
+                }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .trailing)
         .padding(.horizontal, 16)
         .padding(.top, 8)
-        .padding(.bottom, MobileNavigation.peekHeight)
-        .animation(.smooth, value: MapStore.shared.isRotated)
+        .padding(.bottom, bottomInset)
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { safeBottom = $0 }
+        .animation(.smooth, value: map.isRotated)
+    }
+
+    /// Clears the dashboard's peek, or rides just above the content sheet.
+    private var bottomInset: CGFloat {
+        let aboveSheet = map.contentSheetCover - (map.screenHeight - safeBottom) + 8
+        return max(MobileNavigation.peekHeight, aboveSheet)
     }
 }

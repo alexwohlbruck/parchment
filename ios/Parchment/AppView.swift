@@ -10,8 +10,9 @@ struct AppView: View {
     var body: some View {
         Group {
             if auth.isSignedIn {
-                MapView(chromeVisible: sheetDetent == .peek)
-                    .sheet(isPresented: .constant(true)) {
+                MapView(controlsVisible: controlsVisible)
+                    .overlay { fullScreenRoute }
+                    .sheet(isPresented: .constant(showsSheets)) {
                         MobileNavigation(detent: $sheetDetent)
                     }
                     .task { await auth.refresh() }
@@ -23,7 +24,31 @@ struct AppView: View {
         .onAppear { ThemeStore.shared.apply() }
         .onChange(of: servers.selected) { _, server in auth.restore(for: server) }
         .onChange(of: auth.isSignedIn) { _, signedIn in
-            if !signedIn { router.dismiss() }
+            if !signedIn { router.home() }
+        }
+    }
+
+    private var container: RouteContainer { router.route.container }
+
+    private var showsSheets: Bool {
+        switch container {
+        case .dashboard, .contentSheet, .settingsDialog: true
+        case .immersive, .hiddenUI, .page: false
+        }
+    }
+
+    private var controlsVisible: Bool {
+        switch container {
+        case .dashboard, .contentSheet: sheetDetent == .peek
+        case .settingsDialog, .immersive, .hiddenUI, .page: false
+        }
+    }
+
+    @ViewBuilder
+    private var fullScreenRoute: some View {
+        switch container {
+        case .immersive, .page: MapRouteView(route: router.route)
+        case .dashboard, .contentSheet, .settingsDialog, .hiddenUI: EmptyView()
         }
     }
 

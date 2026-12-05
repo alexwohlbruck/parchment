@@ -9,13 +9,14 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew i
 ```sh
 scripts/preview.sh                                   # build, install, launch in the iPhone 17 Pro simulator
 scripts/preview.sh --appearance dark --screenshot /tmp/map.png
-scripts/preview.sh --route settings --sheet half     # open at a route or sheet height (Debug only)
+scripts/preview.sh --url /place/node/1               # open any web path (Debug only)
+scripts/preview.sh --route passkeys --sheet half     # open a debug route or sheet height (Debug only)
 scripts/preview.sh --server http://localhost:5000 --session-token <token> --route passkeys
 ```
 
 The script regenerates the project only when `project.yml` or the file list changes, builds incrementally into `build/DerivedData`, then installs and launches. Other flags: `--device <name>`, `--wait <seconds>` before a screenshot.
 
-Debug routes: `signin`, `signin-code`, `signin-servers`, `settings`, `appearance`, `passkeys`. `--session-token` signs in for that launch without storing the token; a server that rejects it signs you straight out, so point `--server` at one that isn't running to render signed-in screens.
+`--url` takes any web path, parsed by `lib/router/RouteParser`, and opens it in its container: the content sheet, Settings, full screen, or Not found for anything else. Debug routes: `signin`, `signin-code`, `signin-servers`, `settings`, `appearance`, `passkeys`. `--session-token` signs in for that launch without storing the token; a server that rejects it signs you straight out, so point `--server` at one that isn't running to render signed-in screens.
 
 Run the unit tests with `xcodebuild test -project Parchment.xcodeproj -scheme Parchment -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -only-testing:ParchmentTests`, or ⌘U in Xcode. SwiftUI menus can't be opened from code, so the account menu screenshot comes from a UI test: add `-only-testing:ParchmentUITests` and set `TEST_RUNNER_SCREENSHOT_PATH=/tmp/light-account-menu.png`.
 
@@ -30,7 +31,7 @@ Strings live in `Parchment/Localizable.xcstrings` (English and Spanish), keyed b
 | Web (`web/src`) | iOS (`ios/Parchment`) | Notes |
 |---|---|---|
 | `main.ts`, `App.vue` | `ParchmentApp.swift`, `AppView.swift` | Entry point and shell |
-| `router/` | `router/` | `AppRoute` keeps the web's route names; `Router` is the navigation state |
+| `router/` | `router/` | `AppRoute` keeps the web's route names with typed params; `RouteMeta` says which container a route opens in; `routes/` maps routes to views; `Router` is the navigation state |
 | `views/<module>/` | `views/<module>/` | Screens a route renders |
 | `components/<module>/` | `components/<module>/` | SwiftUI views and their small helpers |
 | `components/ui/` | `components/ui/` | Design-system primitives, no domain knowledge |
@@ -39,6 +40,8 @@ Strings live in `Parchment/Localizable.xcstrings` (English and Spanish), keyed b
 | `lib/<module>/` | `lib/<module>/` | Pure helpers; `lib/api` holds the HTTP client |
 | `types/` | `types/` | API and domain types |
 | `composables/` | — | No Swift analogue; caller-scoped state is `@State` in the view |
+
+Every map content view opens in `components/sheet/ContentSheet`, a second sheet presented from the dashboard sheet, with its own `NavigationStack` for back. Settings is a sheet presented from the same place. Guidance and Not found cover the map, and hide both sheets.
 
 Dependencies point one way: `views → components → stores → services → lib`.
 

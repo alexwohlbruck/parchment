@@ -1,33 +1,91 @@
 import Foundation
 import Observation
 
+/// The navigation state: which route is open, and in which container.
 @Observable
 final class Router {
     static let shared = Router()
 
-    private(set) var route: AppRoute = .map
+    /// What sits under the sheets: the map, or a full-screen route.
+    private(set) var base: AppRoute = .map
+    /// The content sheet's views, its root first. Empty when the sheet is closed.
+    var contentStack: [AppRoute] = []
+    /// Settings' pages past its root, while Settings is open.
     var settingsPath: [AppRoute] = []
+    private(set) var isSettingsOpen = false
+
+    var route: AppRoute {
+        if isSettingsOpen { return settingsPath.last ?? .settings }
+        return contentStack.last ?? base
+    }
+
+    var isContentOpen: Bool { !contentStack.isEmpty }
+
+    /// Whether going back lands on another content view, rather than closing the sheet.
+    var canGoBack: Bool { contentStack.count > 1 }
 
     init() {
         #if DEBUG
-        if let launchRoute = LaunchOptions.route.flatMap(AppRoute.init) {
-            push(launchRoute)
+        if let url = LaunchOptions.url {
+            open(url)
+        } else if let path = LaunchOptions.route.flatMap({ Self.debugRoutes[$0] }) {
+            open(path)
         }
         #endif
     }
 
+    func open(_ path: String) {
+        push(RouteParser.route(from: path))
+    }
+
+    /// Like the web's `router.push`: a content view opened from another stacks on it.
     func push(_ next: AppRoute) {
-        if next.isSettingsPage {
-            route = .settings
-            settingsPath = [next]
-        } else {
-            route = next
-            settingsPath = []
+        switch next.container {
+        case .contentSheet:
+            closeSettings()
+            base = .map
+            if contentStack.last != next { contentStack.append(next) }
+        case .settingsDialog:
+            contentStack = []
+            base = .map
+            settingsPath = next.settingsPath
+            isSettingsOpen = true
+        case .dashboard, .immersive, .hiddenUI, .page:
+            contentStack = []
+            closeSettings()
+            base = next == .signin ? .map : next
         }
     }
 
-    func dismiss() {
-        route = .map
+    /// Swaps the current content view, as switching a tab does.
+    func replace(with next: AppRoute) {
+        guard isContentOpen else { return push(next) }
+        contentStack[contentStack.count - 1] = next
+    }
+
+    func back() {
+        guard canGoBack else { return home() }
+        contentStack.removeLast()
+    }
+
+    func home() {
+        push(.map)
+    }
+
+    private func closeSettings() {
+        isSettingsOpen = false
         settingsPath = []
     }
 }
+
+#if DEBUG
+private extension Router {
+    /// `--route` names from the shell and auth specs.
+    static let debugRoutes = [
+        "settings": "/settings",
+        "appearance": "/settings/appearance",
+        "account": "/settings/account",
+        "passkeys": "/settings/account#passkeys",
+    ]
+}
+#endif

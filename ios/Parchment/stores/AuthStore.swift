@@ -11,6 +11,8 @@ final class AuthStore {
     /// Nil while signed in means the profile hasn't loaded yet.
     private(set) var me: User?
     private(set) var picture: UIImage?
+    /// The session's permission ids, cached so admin pages don't flicker in on launch.
+    private(set) var permissions: Set<String> = []
 
     @ObservationIgnored private let storage: SessionStorage
     @ObservationIgnored private let api: ApiClient
@@ -36,6 +38,7 @@ final class AuthStore {
             api.setSessionToken(token, for: server)
             isSignedIn = true
             me = cachedUser
+            permissions = cachedPermissions
         }
         #endif
     }
@@ -46,6 +49,7 @@ final class AuthStore {
         api.setSessionToken(token, for: server)
         isSignedIn = token != nil
         me = token == nil ? nil : cachedUser
+        permissions = token == nil ? [] : cachedPermissions
         picture = nil
         if let me { loadPicture(of: me) }
     }
@@ -56,9 +60,14 @@ final class AuthStore {
         do {
             guard let user = try await service.currentUser() else { return end() }
             setUser(user)
+            setPermissions(try await service.permissions())
         } catch {
             // A 401 already ended the session through `unauthorized(by:)`.
         }
+    }
+
+    func hasPermission(_ rule: PermissionRule) -> Bool {
+        rule.allows(permissions)
     }
 
     func requestCode(for email: String) async throws {
@@ -83,12 +92,15 @@ final class AuthStore {
         api.setSessionToken(session.token, for: server)
         isSignedIn = true
         setUser(session.user)
+        Task { if let ids = try? await service.permissions() { setPermissions(ids) } }
     }
 
     private func end() {
         storage.setToken(nil, for: server)
         api.setSessionToken(nil, for: server)
         cachedUser = nil
+        cachedPermissions = []
+        permissions = []
         me = nil
         picture = nil
         isSignedIn = false
@@ -106,6 +118,11 @@ final class AuthStore {
         if pictureChanged { loadPicture(of: user) }
     }
 
+    private func setPermissions(_ ids: [String]) {
+        permissions = Set(ids)
+        cachedPermissions = permissions
+    }
+
     private func loadPicture(of user: User) {
         guard let url = user.pictureURL else { return picture = nil }
         Task {
@@ -115,6 +132,13 @@ final class AuthStore {
     }
 
     private var cachedUserKey: String { "parchment-user:\(server.absoluteString)" }
+
+    private var cachedPermissionsKey: String { "parchment-permissions:\(server.absoluteString)" }
+
+    private var cachedPermissions: Set<String> {
+        get { Set(defaults.stringArray(forKey: cachedPermissionsKey) ?? []) }
+        set { defaults.set(newValue.isEmpty ? nil : newValue.sorted(), forKey: cachedPermissionsKey) }
+    }
 
     private var cachedUser: User? {
         get { defaults.data(forKey: cachedUserKey).flatMap { try? JSONDecoder().decode(User.self, from: $0) } }

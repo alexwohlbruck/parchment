@@ -86,7 +86,7 @@ describe('fetchWikidataBrandMeta', () => {
 
     await fetchWikidataBrandMeta('Q38076')
 
-    expect(http.get.mock.calls[0][0]).toContain('languages=en')
+    expect(http.get.mock.calls[0][1].params.languages).toBe('en')
   })
 
   test('requests the locale with an English fallback', async () => {
@@ -94,7 +94,12 @@ describe('fetchWikidataBrandMeta', () => {
 
     await fetchWikidataBrandMeta('Q38076', 'es')
 
-    expect(http.get.mock.calls[0][0]).toContain('languages=es|en')
+    expect(http.get.mock.calls[0][1].params.languages).toBe('es|en')
+  })
+
+  test('makes no request for an id that is not a Wikidata item', async () => {
+    expect(await fetchWikidataBrandMeta('Q1&action=purge')).toEqual({ logoUrl: null, description: null })
+    expect(http.get).not.toHaveBeenCalled()
   })
 
   test('prefers the requested language description', async () => {

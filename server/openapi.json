@@ -9834,7 +9834,7 @@
         "parameters": [],
         "operationId": "postDirectionsTrips",
         "summary": "Persist a planned trip snapshot",
-        "description": "Saves the chosen trip and its planning inputs under a random capability token so trip URLs survive refresh and can be shared across devices. Snapshots expire after 30 days, are capped at 512 KB, and each client can save 30 an hour.",
+        "description": "Saves the chosen trip and its planning inputs under a random capability token so trip URLs survive refresh and can be shared across devices. Snapshots expire after 30 days and are capped at 384 KB. Each signed-in user can save 30 an hour; signed-out callers 10 per IP.",
         "tags": [
           "Trip Planning"
         ],
@@ -9845,8 +9845,193 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "request": {},
-                  "trip": {}
+                  "request": {
+                    "maxProperties": 12,
+                    "description": "The trip URL query: `wp`, `wpid`, `mode`, `sort`, `depart` and `sig`.",
+                    "type": "object",
+                    "patternProperties": {
+                      "^(.*)$": {
+                        "anyOf": [
+                          {
+                            "maxLength": 2048,
+                            "type": "string"
+                          },
+                          {
+                            "maxItems": 27,
+                            "type": "array",
+                            "items": {
+                              "maxLength": 2048,
+                              "type": "string"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "trip": {
+                    "description": "The trip as the client rendered it.",
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "minLength": 1,
+                        "maxLength": 200,
+                        "type": "string"
+                      },
+                      "mode": {
+                        "maxLength": 32,
+                        "type": "string"
+                      },
+                      "vehicleType": {
+                        "maxLength": 32,
+                        "type": "string"
+                      },
+                      "vehicleId": {
+                        "maxLength": 200,
+                        "type": "string"
+                      },
+                      "summary": {
+                        "additionalProperties": true,
+                        "type": "object",
+                        "properties": {
+                          "totalDuration": {
+                            "type": "number"
+                          },
+                          "totalDistance": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "totalDuration",
+                          "totalDistance"
+                        ]
+                      },
+                      "segments": {
+                        "minItems": 1,
+                        "maxItems": 64,
+                        "type": "array",
+                        "items": {
+                          "additionalProperties": true,
+                          "type": "object",
+                          "properties": {
+                            "mode": {
+                              "maxLength": 32,
+                              "type": "string"
+                            },
+                            "duration": {
+                              "type": "number"
+                            },
+                            "distance": {
+                              "type": "number"
+                            },
+                            "legIndex": {
+                              "minimum": 0,
+                              "anyOf": [
+                                {
+                                  "format": "integer",
+                                  "default": 0,
+                                  "type": "string"
+                                },
+                                {
+                                  "minimum": 0,
+                                  "type": "integer"
+                                }
+                              ]
+                            },
+                            "startTime": {
+                              "maxLength": 40,
+                              "type": "string"
+                            },
+                            "endTime": {
+                              "maxLength": 40,
+                              "type": "string"
+                            },
+                            "geometry": {
+                              "nullable": true,
+                              "anyOf": [
+                                {
+                                  "maxItems": 20000,
+                                  "type": "array",
+                                  "items": {
+                                    "additionalProperties": true,
+                                    "type": "object",
+                                    "properties": {
+                                      "lat": {
+                                        "type": "number"
+                                      },
+                                      "lng": {
+                                        "type": "number"
+                                      }
+                                    },
+                                    "required": [
+                                      "lat",
+                                      "lng"
+                                    ]
+                                  }
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "instructions": {
+                              "maxItems": 2000,
+                              "type": "array",
+                              "items": {
+                                "additionalProperties": true,
+                                "type": "object",
+                                "properties": {}
+                              }
+                            }
+                          },
+                          "required": [
+                            "mode",
+                            "duration"
+                          ]
+                        }
+                      },
+                      "startTime": {
+                        "maxLength": 40,
+                        "type": "string"
+                      },
+                      "endTime": {
+                        "maxLength": 40,
+                        "type": "string"
+                      },
+                      "isRecommended": {
+                        "type": "boolean"
+                      },
+                      "rank": {
+                        "type": "number"
+                      },
+                      "provider": {
+                        "maxLength": 64,
+                        "type": "string"
+                      },
+                      "cost": {
+                        "additionalProperties": true,
+                        "type": "object",
+                        "properties": {}
+                      },
+                      "co2Emissions": {
+                        "type": "number"
+                      },
+                      "departureProfile": {
+                        "additionalProperties": true,
+                        "type": "object",
+                        "properties": {}
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "mode",
+                      "summary",
+                      "segments",
+                      "startTime",
+                      "endTime",
+                      "rank",
+                      "provider"
+                    ]
+                  }
                 },
                 "required": [
                   "request",
@@ -9858,8 +10043,193 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "request": {},
-                  "trip": {}
+                  "request": {
+                    "maxProperties": 12,
+                    "description": "The trip URL query: `wp`, `wpid`, `mode`, `sort`, `depart` and `sig`.",
+                    "type": "object",
+                    "patternProperties": {
+                      "^(.*)$": {
+                        "anyOf": [
+                          {
+                            "maxLength": 2048,
+                            "type": "string"
+                          },
+                          {
+                            "maxItems": 27,
+                            "type": "array",
+                            "items": {
+                              "maxLength": 2048,
+                              "type": "string"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "trip": {
+                    "description": "The trip as the client rendered it.",
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "minLength": 1,
+                        "maxLength": 200,
+                        "type": "string"
+                      },
+                      "mode": {
+                        "maxLength": 32,
+                        "type": "string"
+                      },
+                      "vehicleType": {
+                        "maxLength": 32,
+                        "type": "string"
+                      },
+                      "vehicleId": {
+                        "maxLength": 200,
+                        "type": "string"
+                      },
+                      "summary": {
+                        "additionalProperties": true,
+                        "type": "object",
+                        "properties": {
+                          "totalDuration": {
+                            "type": "number"
+                          },
+                          "totalDistance": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "totalDuration",
+                          "totalDistance"
+                        ]
+                      },
+                      "segments": {
+                        "minItems": 1,
+                        "maxItems": 64,
+                        "type": "array",
+                        "items": {
+                          "additionalProperties": true,
+                          "type": "object",
+                          "properties": {
+                            "mode": {
+                              "maxLength": 32,
+                              "type": "string"
+                            },
+                            "duration": {
+                              "type": "number"
+                            },
+                            "distance": {
+                              "type": "number"
+                            },
+                            "legIndex": {
+                              "minimum": 0,
+                              "anyOf": [
+                                {
+                                  "format": "integer",
+                                  "default": 0,
+                                  "type": "string"
+                                },
+                                {
+                                  "minimum": 0,
+                                  "type": "integer"
+                                }
+                              ]
+                            },
+                            "startTime": {
+                              "maxLength": 40,
+                              "type": "string"
+                            },
+                            "endTime": {
+                              "maxLength": 40,
+                              "type": "string"
+                            },
+                            "geometry": {
+                              "nullable": true,
+                              "anyOf": [
+                                {
+                                  "maxItems": 20000,
+                                  "type": "array",
+                                  "items": {
+                                    "additionalProperties": true,
+                                    "type": "object",
+                                    "properties": {
+                                      "lat": {
+                                        "type": "number"
+                                      },
+                                      "lng": {
+                                        "type": "number"
+                                      }
+                                    },
+                                    "required": [
+                                      "lat",
+                                      "lng"
+                                    ]
+                                  }
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "instructions": {
+                              "maxItems": 2000,
+                              "type": "array",
+                              "items": {
+                                "additionalProperties": true,
+                                "type": "object",
+                                "properties": {}
+                              }
+                            }
+                          },
+                          "required": [
+                            "mode",
+                            "duration"
+                          ]
+                        }
+                      },
+                      "startTime": {
+                        "maxLength": 40,
+                        "type": "string"
+                      },
+                      "endTime": {
+                        "maxLength": 40,
+                        "type": "string"
+                      },
+                      "isRecommended": {
+                        "type": "boolean"
+                      },
+                      "rank": {
+                        "type": "number"
+                      },
+                      "provider": {
+                        "maxLength": 64,
+                        "type": "string"
+                      },
+                      "cost": {
+                        "additionalProperties": true,
+                        "type": "object",
+                        "properties": {}
+                      },
+                      "co2Emissions": {
+                        "type": "number"
+                      },
+                      "departureProfile": {
+                        "additionalProperties": true,
+                        "type": "object",
+                        "properties": {}
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "mode",
+                      "summary",
+                      "segments",
+                      "startTime",
+                      "endTime",
+                      "rank",
+                      "provider"
+                    ]
+                  }
                 },
                 "required": [
                   "request",
@@ -9871,8 +10241,193 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "request": {},
-                  "trip": {}
+                  "request": {
+                    "maxProperties": 12,
+                    "description": "The trip URL query: `wp`, `wpid`, `mode`, `sort`, `depart` and `sig`.",
+                    "type": "object",
+                    "patternProperties": {
+                      "^(.*)$": {
+                        "anyOf": [
+                          {
+                            "maxLength": 2048,
+                            "type": "string"
+                          },
+                          {
+                            "maxItems": 27,
+                            "type": "array",
+                            "items": {
+                              "maxLength": 2048,
+                              "type": "string"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "trip": {
+                    "description": "The trip as the client rendered it.",
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "minLength": 1,
+                        "maxLength": 200,
+                        "type": "string"
+                      },
+                      "mode": {
+                        "maxLength": 32,
+                        "type": "string"
+                      },
+                      "vehicleType": {
+                        "maxLength": 32,
+                        "type": "string"
+                      },
+                      "vehicleId": {
+                        "maxLength": 200,
+                        "type": "string"
+                      },
+                      "summary": {
+                        "additionalProperties": true,
+                        "type": "object",
+                        "properties": {
+                          "totalDuration": {
+                            "type": "number"
+                          },
+                          "totalDistance": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "totalDuration",
+                          "totalDistance"
+                        ]
+                      },
+                      "segments": {
+                        "minItems": 1,
+                        "maxItems": 64,
+                        "type": "array",
+                        "items": {
+                          "additionalProperties": true,
+                          "type": "object",
+                          "properties": {
+                            "mode": {
+                              "maxLength": 32,
+                              "type": "string"
+                            },
+                            "duration": {
+                              "type": "number"
+                            },
+                            "distance": {
+                              "type": "number"
+                            },
+                            "legIndex": {
+                              "minimum": 0,
+                              "anyOf": [
+                                {
+                                  "format": "integer",
+                                  "default": 0,
+                                  "type": "string"
+                                },
+                                {
+                                  "minimum": 0,
+                                  "type": "integer"
+                                }
+                              ]
+                            },
+                            "startTime": {
+                              "maxLength": 40,
+                              "type": "string"
+                            },
+                            "endTime": {
+                              "maxLength": 40,
+                              "type": "string"
+                            },
+                            "geometry": {
+                              "nullable": true,
+                              "anyOf": [
+                                {
+                                  "maxItems": 20000,
+                                  "type": "array",
+                                  "items": {
+                                    "additionalProperties": true,
+                                    "type": "object",
+                                    "properties": {
+                                      "lat": {
+                                        "type": "number"
+                                      },
+                                      "lng": {
+                                        "type": "number"
+                                      }
+                                    },
+                                    "required": [
+                                      "lat",
+                                      "lng"
+                                    ]
+                                  }
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "instructions": {
+                              "maxItems": 2000,
+                              "type": "array",
+                              "items": {
+                                "additionalProperties": true,
+                                "type": "object",
+                                "properties": {}
+                              }
+                            }
+                          },
+                          "required": [
+                            "mode",
+                            "duration"
+                          ]
+                        }
+                      },
+                      "startTime": {
+                        "maxLength": 40,
+                        "type": "string"
+                      },
+                      "endTime": {
+                        "maxLength": 40,
+                        "type": "string"
+                      },
+                      "isRecommended": {
+                        "type": "boolean"
+                      },
+                      "rank": {
+                        "type": "number"
+                      },
+                      "provider": {
+                        "maxLength": 64,
+                        "type": "string"
+                      },
+                      "cost": {
+                        "additionalProperties": true,
+                        "type": "object",
+                        "properties": {}
+                      },
+                      "co2Emissions": {
+                        "type": "number"
+                      },
+                      "departureProfile": {
+                        "additionalProperties": true,
+                        "type": "object",
+                        "properties": {}
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "mode",
+                      "summary",
+                      "segments",
+                      "startTime",
+                      "endTime",
+                      "rank",
+                      "provider"
+                    ]
+                  }
                 },
                 "required": [
                   "request",
@@ -10657,6 +11212,254 @@
         }
       }
     },
+    "/friends/resolve/{handle}": {
+      "get": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 960
+            },
+            "in": "path",
+            "name": "handle",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "handle": {
+                      "type": "string"
+                    },
+                    "signingKey": {
+                      "type": "string"
+                    },
+                    "encryptionKey": {
+                      "type": "string"
+                    },
+                    "inbox": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "picture": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "handle",
+                    "signingKey",
+                    "encryptionKey",
+                    "inbox"
+                  ]
+                }
+              },
+              "multipart/form-data": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "handle": {
+                      "type": "string"
+                    },
+                    "signingKey": {
+                      "type": "string"
+                    },
+                    "encryptionKey": {
+                      "type": "string"
+                    },
+                    "inbox": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "picture": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "handle",
+                    "signingKey",
+                    "encryptionKey",
+                    "inbox"
+                  ]
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "handle": {
+                      "type": "string"
+                    },
+                    "signingKey": {
+                      "type": "string"
+                    },
+                    "encryptionKey": {
+                      "type": "string"
+                    },
+                    "inbox": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "picture": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "handle",
+                    "signingKey",
+                    "encryptionKey",
+                    "inbox"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              },
+              "multipart/form-data": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              },
+              "multipart/form-data": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              },
+              "multipart/form-data": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getFriendsResolveByHandle",
+        "tags": [
+          "Friends"
+        ],
+        "description": "Resolve a handle to user info (local or remote)"
+      }
+    },
     "/friends/invite": {
       "post": {
         "parameters": [],
@@ -11031,254 +11834,6 @@
         }
       }
     },
-    "/friends/resolve/{handle}": {
-      "get": {
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "maxLength": 960
-            },
-            "in": "path",
-            "name": "handle",
-            "required": true
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "handle": {
-                      "type": "string"
-                    },
-                    "signingKey": {
-                      "type": "string"
-                    },
-                    "encryptionKey": {
-                      "type": "string"
-                    },
-                    "inbox": {
-                      "type": "string"
-                    },
-                    "name": {
-                      "type": "string"
-                    },
-                    "picture": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "handle",
-                    "signingKey",
-                    "encryptionKey",
-                    "inbox"
-                  ]
-                }
-              },
-              "multipart/form-data": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "handle": {
-                      "type": "string"
-                    },
-                    "signingKey": {
-                      "type": "string"
-                    },
-                    "encryptionKey": {
-                      "type": "string"
-                    },
-                    "inbox": {
-                      "type": "string"
-                    },
-                    "name": {
-                      "type": "string"
-                    },
-                    "picture": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "handle",
-                    "signingKey",
-                    "encryptionKey",
-                    "inbox"
-                  ]
-                }
-              },
-              "text/plain": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "handle": {
-                      "type": "string"
-                    },
-                    "signingKey": {
-                      "type": "string"
-                    },
-                    "encryptionKey": {
-                      "type": "string"
-                    },
-                    "inbox": {
-                      "type": "string"
-                    },
-                    "name": {
-                      "type": "string"
-                    },
-                    "picture": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "handle",
-                    "signingKey",
-                    "encryptionKey",
-                    "inbox"
-                  ]
-                }
-              }
-            }
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ]
-                }
-              },
-              "multipart/form-data": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ]
-                }
-              },
-              "text/plain": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ]
-                }
-              }
-            }
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ]
-                }
-              },
-              "multipart/form-data": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ]
-                }
-              },
-              "text/plain": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ]
-                }
-              }
-            }
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ]
-                }
-              },
-              "multipart/form-data": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ]
-                }
-              },
-              "text/plain": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ]
-                }
-              }
-            }
-          }
-        },
-        "operationId": "getFriendsResolveByHandle",
-        "tags": [
-          "Friends"
-        ],
-        "description": "Resolve a handle to user info (local or remote)"
-      }
-    },
     "/friends/sync-keys": {
       "post": {
         "operationId": "postFriendsSync-keys",
@@ -11504,53 +12059,84 @@
     },
     "/": {
       "get": {
-        "operationId": "getIndex",
-        "tags": [
-          "Health"
-        ],
-        "summary": "Health Check",
-        "description": "Check the health status of the application and its dependencies",
         "responses": {
           "200": {
-            "description": "All services are healthy",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "properties": {
                     "status": {
-                      "type": "string",
-                      "enum": [
-                        "healthy"
-                      ]
+                      "const": "ok",
+                      "type": "string"
                     },
                     "version": {
                       "type": "string"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "version"
+                  ]
+                }
+              },
+              "multipart/form-data": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "const": "ok",
+                      "type": "string"
                     },
-                    "timestamp": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "uptime": {
-                      "type": "number"
-                    },
-                    "memory": {
-                      "type": "object"
-                    },
-                    "environment": {
+                    "version": {
                       "type": "string"
                     }
-                  }
+                  },
+                  "required": [
+                    "status",
+                    "version"
+                  ]
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "const": "ok",
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "version"
+                  ]
                 }
               }
             }
-          },
-          "207": {
-            "description": "Some services are degraded but application is functional"
-          },
-          "503": {
-            "description": "Critical services are unhealthy"
           }
+        },
+        "operationId": "getIndex",
+        "tags": [
+          "Health"
+        ],
+        "summary": "Liveness check",
+        "description": "Answers as long as the server is running. Checks no dependencies; see `/health` for those."
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "getHealth",
+        "tags": [
+          "Health"
+        ],
+        "summary": "Dependency health",
+        "description": "The database, geocoding and routing, each probed at most every 30 seconds, plus process uptime and memory. Answers 200 when all are healthy, 207 when one is degraded and 503 when one is down. Requires `system:read`.",
+        "responses": {
+          "200": {}
         }
       }
     },
@@ -12044,6 +12630,142 @@
       }
     },
     "/library/bookmarks/": {
+      "get": {
+        "operationId": "getLibraryBookmarks",
+        "tags": [
+          "Library"
+        ],
+        "summary": "Get all of the caller's bookmarks",
+        "responses": {
+          "200": {
+            "description": "Every bookmark the caller owns",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "externalIds": {
+                        "description": "Provider ids for the place, keyed by provider. Always has `osm`.",
+                        "type": "object",
+                        "patternProperties": {
+                          "^(.*)$": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "address": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "lat": {
+                        "type": "number"
+                      },
+                      "lng": {
+                        "type": "number"
+                      },
+                      "icon": {
+                        "description": "The place's icon, set when the bookmark is created.",
+                        "type": "string"
+                      },
+                      "iconPack": {
+                        "anyOf": [
+                          {
+                            "const": "lucide",
+                            "type": "string"
+                          },
+                          {
+                            "const": "maki",
+                            "type": "string"
+                          }
+                        ]
+                      },
+                      "iconColor": {
+                        "description": "A theme colour name, or a hex colour on older bookmarks.",
+                        "type": "string"
+                      },
+                      "frequentType": {
+                        "anyOf": [
+                          {
+                            "anyOf": [
+                              {
+                                "const": "home",
+                                "type": "string"
+                              },
+                              {
+                                "const": "work",
+                                "type": "string"
+                              },
+                              {
+                                "const": "school",
+                                "type": "string"
+                              },
+                              {
+                                "const": "custom",
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "userId": {
+                        "type": "string"
+                      },
+                      "createdAt": {
+                        "format": "date-time",
+                        "type": "string"
+                      },
+                      "updatedAt": {
+                        "format": "date-time",
+                        "type": "string"
+                      },
+                      "collectionIds": {
+                        "description": "Most recently added first.",
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "externalIds",
+                      "name",
+                      "address",
+                      "lat",
+                      "lng",
+                      "icon",
+                      "iconPack",
+                      "iconColor",
+                      "frequentType",
+                      "userId",
+                      "createdAt",
+                      "updatedAt",
+                      "collectionIds"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
       "post": {
         "parameters": [],
         "operationId": "postLibraryBookmarks",
@@ -12416,16 +13138,18 @@
             }
           }
         }
-      },
+      }
+    },
+    "/library/bookmarks/frequents": {
       "get": {
-        "operationId": "getLibraryBookmarks",
+        "operationId": "getLibraryBookmarksFrequents",
         "tags": [
           "Library"
         ],
-        "summary": "Get all of the caller's bookmarks",
+        "summary": "Get the caller's frequent bookmarks",
         "responses": {
           "200": {
-            "description": "Every bookmark the caller owns",
+            "description": "Home, work, school and custom frequents",
             "content": {
               "application/json": {
                 "schema": {
@@ -12521,13 +13245,6 @@
                       "updatedAt": {
                         "format": "date-time",
                         "type": "string"
-                      },
-                      "collectionIds": {
-                        "description": "Most recently added first.",
-                        "type": "array",
-                        "items": {
-                          "type": "string"
-                        }
                       }
                     },
                     "required": [
@@ -12543,14 +13260,35 @@
                       "frequentType",
                       "userId",
                       "createdAt",
-                      "updatedAt",
-                      "collectionIds"
+                      "updatedAt"
                     ]
                   }
                 }
               }
             }
           }
+        }
+      }
+    },
+    "/library/bookmarks/{id}/collections": {
+      "get": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "operationId": "getLibraryBookmarksByIdCollections",
+        "tags": [
+          "Library"
+        ],
+        "summary": "Get collections for a bookmark",
+        "responses": {
+          "200": {}
         }
       }
     },
@@ -12921,549 +13659,6 @@
         },
         "responses": {
           "200": {}
-        }
-      }
-    },
-    "/library/bookmarks/frequents": {
-      "get": {
-        "operationId": "getLibraryBookmarksFrequents",
-        "tags": [
-          "Library"
-        ],
-        "summary": "Get the caller's frequent bookmarks",
-        "responses": {
-          "200": {
-            "description": "Home, work, school and custom frequents",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "id": {
-                        "type": "string"
-                      },
-                      "externalIds": {
-                        "description": "Provider ids for the place, keyed by provider. Always has `osm`.",
-                        "type": "object",
-                        "patternProperties": {
-                          "^(.*)$": {
-                            "type": "string"
-                          }
-                        }
-                      },
-                      "name": {
-                        "type": "string"
-                      },
-                      "address": {
-                        "anyOf": [
-                          {
-                            "type": "string"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "lat": {
-                        "type": "number"
-                      },
-                      "lng": {
-                        "type": "number"
-                      },
-                      "icon": {
-                        "description": "The place's icon, set when the bookmark is created.",
-                        "type": "string"
-                      },
-                      "iconPack": {
-                        "anyOf": [
-                          {
-                            "const": "lucide",
-                            "type": "string"
-                          },
-                          {
-                            "const": "maki",
-                            "type": "string"
-                          }
-                        ]
-                      },
-                      "iconColor": {
-                        "description": "A theme colour name, or a hex colour on older bookmarks.",
-                        "type": "string"
-                      },
-                      "frequentType": {
-                        "anyOf": [
-                          {
-                            "anyOf": [
-                              {
-                                "const": "home",
-                                "type": "string"
-                              },
-                              {
-                                "const": "work",
-                                "type": "string"
-                              },
-                              {
-                                "const": "school",
-                                "type": "string"
-                              },
-                              {
-                                "const": "custom",
-                                "type": "string"
-                              }
-                            ]
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "userId": {
-                        "type": "string"
-                      },
-                      "createdAt": {
-                        "format": "date-time",
-                        "type": "string"
-                      },
-                      "updatedAt": {
-                        "format": "date-time",
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "id",
-                      "externalIds",
-                      "name",
-                      "address",
-                      "lat",
-                      "lng",
-                      "icon",
-                      "iconPack",
-                      "iconColor",
-                      "frequentType",
-                      "userId",
-                      "createdAt",
-                      "updatedAt"
-                    ]
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/library/bookmarks/{id}/collections": {
-      "get": {
-        "parameters": [
-          {
-            "schema": {
-              "type": "string"
-            },
-            "in": "path",
-            "name": "id",
-            "required": true
-          }
-        ],
-        "operationId": "getLibraryBookmarksByIdCollections",
-        "tags": [
-          "Library"
-        ],
-        "summary": "Get collections for a bookmark",
-        "responses": {
-          "200": {}
-        }
-      }
-    },
-    "/library/canvases/{id}/archive": {
-      "put": {
-        "parameters": [
-          {
-            "schema": {
-              "type": "string"
-            },
-            "in": "path",
-            "name": "id",
-            "required": true
-          }
-        ],
-        "operationId": "putLibraryCanvasesByIdArchive",
-        "tags": [
-          "Library"
-        ],
-        "summary": "Archive a canvas",
-        "description": "Takes the canvas off the map and out of the main list without deleting it. Archived ones still come back from the list endpoint, with `archivedAt` set.",
-        "responses": {
-          "200": {
-            "description": "The canvas, with `archivedAt` updated",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string"
-                    },
-                    "userId": {
-                      "type": "string"
-                    },
-                    "scheme": {
-                      "anyOf": [
-                        {
-                          "const": "server-key",
-                          "type": "string"
-                        },
-                        {
-                          "const": "user-e2ee",
-                          "type": "string"
-                        }
-                      ]
-                    },
-                    "resharingPolicy": {
-                      "anyOf": [
-                        {
-                          "const": "owner-only",
-                          "type": "string"
-                        },
-                        {
-                          "const": "editors-can-share",
-                          "type": "string"
-                        }
-                      ]
-                    },
-                    "isPublic": {
-                      "type": "boolean"
-                    },
-                    "publicToken": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "publicRole": {
-                      "anyOf": [
-                        {
-                          "anyOf": [
-                            {
-                              "const": "viewer",
-                              "type": "string"
-                            },
-                            {
-                              "const": "editor",
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "name": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "description": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "icon": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "iconColor": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "metadataEncrypted": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "metadataKeyVersion": {
-                      "type": "number"
-                    },
-                    "futureCrdtFormatVersion": {
-                      "anyOf": [
-                        {
-                          "type": "number"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "archivedAt": {
-                      "anyOf": [
-                        {
-                          "format": "date-time",
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "createdAt": {
-                      "format": "date-time",
-                      "type": "string"
-                    },
-                    "updatedAt": {
-                      "format": "date-time",
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "userId",
-                    "scheme",
-                    "resharingPolicy",
-                    "isPublic",
-                    "publicToken",
-                    "publicRole",
-                    "name",
-                    "description",
-                    "icon",
-                    "iconColor",
-                    "metadataEncrypted",
-                    "metadataKeyVersion",
-                    "futureCrdtFormatVersion",
-                    "archivedAt",
-                    "createdAt",
-                    "updatedAt"
-                  ]
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "parameters": [
-          {
-            "schema": {
-              "type": "string"
-            },
-            "in": "path",
-            "name": "id",
-            "required": true
-          }
-        ],
-        "operationId": "deleteLibraryCanvasesByIdArchive",
-        "tags": [
-          "Library"
-        ],
-        "summary": "Unarchive a canvas",
-        "responses": {
-          "200": {
-            "description": "The canvas, with `archivedAt` updated",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string"
-                    },
-                    "userId": {
-                      "type": "string"
-                    },
-                    "scheme": {
-                      "anyOf": [
-                        {
-                          "const": "server-key",
-                          "type": "string"
-                        },
-                        {
-                          "const": "user-e2ee",
-                          "type": "string"
-                        }
-                      ]
-                    },
-                    "resharingPolicy": {
-                      "anyOf": [
-                        {
-                          "const": "owner-only",
-                          "type": "string"
-                        },
-                        {
-                          "const": "editors-can-share",
-                          "type": "string"
-                        }
-                      ]
-                    },
-                    "isPublic": {
-                      "type": "boolean"
-                    },
-                    "publicToken": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "publicRole": {
-                      "anyOf": [
-                        {
-                          "anyOf": [
-                            {
-                              "const": "viewer",
-                              "type": "string"
-                            },
-                            {
-                              "const": "editor",
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "name": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "description": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "icon": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "iconColor": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "metadataEncrypted": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "metadataKeyVersion": {
-                      "type": "number"
-                    },
-                    "futureCrdtFormatVersion": {
-                      "anyOf": [
-                        {
-                          "type": "number"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "archivedAt": {
-                      "anyOf": [
-                        {
-                          "format": "date-time",
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "createdAt": {
-                      "format": "date-time",
-                      "type": "string"
-                    },
-                    "updatedAt": {
-                      "format": "date-time",
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "userId",
-                    "scheme",
-                    "resharingPolicy",
-                    "isPublic",
-                    "publicToken",
-                    "publicRole",
-                    "name",
-                    "description",
-                    "icon",
-                    "iconColor",
-                    "metadataEncrypted",
-                    "metadataKeyVersion",
-                    "futureCrdtFormatVersion",
-                    "archivedAt",
-                    "createdAt",
-                    "updatedAt"
-                  ]
-                }
-              }
-            }
-          }
         }
       }
     },
@@ -14688,6 +14883,397 @@
         }
       }
     },
+    "/library/canvases/{id}/archive": {
+      "put": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "operationId": "putLibraryCanvasesByIdArchive",
+        "tags": [
+          "Library"
+        ],
+        "summary": "Archive a canvas",
+        "description": "Takes the canvas off the map and out of the main list without deleting it. Archived ones still come back from the list endpoint, with `archivedAt` set.",
+        "responses": {
+          "200": {
+            "description": "The canvas, with `archivedAt` updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "userId": {
+                      "type": "string"
+                    },
+                    "scheme": {
+                      "anyOf": [
+                        {
+                          "const": "server-key",
+                          "type": "string"
+                        },
+                        {
+                          "const": "user-e2ee",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "resharingPolicy": {
+                      "anyOf": [
+                        {
+                          "const": "owner-only",
+                          "type": "string"
+                        },
+                        {
+                          "const": "editors-can-share",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "isPublic": {
+                      "type": "boolean"
+                    },
+                    "publicToken": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "publicRole": {
+                      "anyOf": [
+                        {
+                          "anyOf": [
+                            {
+                              "const": "viewer",
+                              "type": "string"
+                            },
+                            {
+                              "const": "editor",
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "name": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "description": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "icon": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "iconColor": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "metadataEncrypted": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "metadataKeyVersion": {
+                      "type": "number"
+                    },
+                    "futureCrdtFormatVersion": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "archivedAt": {
+                      "anyOf": [
+                        {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "updatedAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "userId",
+                    "scheme",
+                    "resharingPolicy",
+                    "isPublic",
+                    "publicToken",
+                    "publicRole",
+                    "name",
+                    "description",
+                    "icon",
+                    "iconColor",
+                    "metadataEncrypted",
+                    "metadataKeyVersion",
+                    "futureCrdtFormatVersion",
+                    "archivedAt",
+                    "createdAt",
+                    "updatedAt"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "operationId": "deleteLibraryCanvasesByIdArchive",
+        "tags": [
+          "Library"
+        ],
+        "summary": "Unarchive a canvas",
+        "responses": {
+          "200": {
+            "description": "The canvas, with `archivedAt` updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "userId": {
+                      "type": "string"
+                    },
+                    "scheme": {
+                      "anyOf": [
+                        {
+                          "const": "server-key",
+                          "type": "string"
+                        },
+                        {
+                          "const": "user-e2ee",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "resharingPolicy": {
+                      "anyOf": [
+                        {
+                          "const": "owner-only",
+                          "type": "string"
+                        },
+                        {
+                          "const": "editors-can-share",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "isPublic": {
+                      "type": "boolean"
+                    },
+                    "publicToken": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "publicRole": {
+                      "anyOf": [
+                        {
+                          "anyOf": [
+                            {
+                              "const": "viewer",
+                              "type": "string"
+                            },
+                            {
+                              "const": "editor",
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "name": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "description": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "icon": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "iconColor": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "metadataEncrypted": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "metadataKeyVersion": {
+                      "type": "number"
+                    },
+                    "futureCrdtFormatVersion": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "archivedAt": {
+                      "anyOf": [
+                        {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "updatedAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "userId",
+                    "scheme",
+                    "resharingPolicy",
+                    "isPublic",
+                    "publicToken",
+                    "publicRole",
+                    "name",
+                    "description",
+                    "icon",
+                    "iconColor",
+                    "metadataEncrypted",
+                    "metadataKeyVersion",
+                    "futureCrdtFormatVersion",
+                    "archivedAt",
+                    "createdAt",
+                    "updatedAt"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/library/canvases/{id}/change-scheme": {
       "post": {
         "parameters": [
@@ -15665,6 +16251,126 @@
           "Library"
         ],
         "summary": "Delete a collection",
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/library/collections/{id}/encrypted-points": {
+      "get": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "operationId": "getLibraryCollectionsByIdEncrypted-points",
+        "tags": [
+          "Library"
+        ],
+        "summary": "Get encrypted points in a collection",
+        "responses": {
+          "200": {}
+        }
+      },
+      "post": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "operationId": "postLibraryCollectionsByIdEncrypted-points",
+        "tags": [
+          "Library"
+        ],
+        "summary": "Create an encrypted point",
+        "description": "Pass `id` when the envelope was sealed with it: the point AAD binds the point id, so the client mints it before encrypting.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "minLength": 8,
+                    "maxLength": 64,
+                    "type": "string"
+                  },
+                  "encryptedData": {
+                    "maxLength": 65536,
+                    "type": "string"
+                  },
+                  "nonce": {
+                    "maxLength": 256,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "encryptedData",
+                  "nonce"
+                ]
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "minLength": 8,
+                    "maxLength": 64,
+                    "type": "string"
+                  },
+                  "encryptedData": {
+                    "maxLength": 65536,
+                    "type": "string"
+                  },
+                  "nonce": {
+                    "maxLength": 256,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "encryptedData",
+                  "nonce"
+                ]
+              }
+            },
+            "text/plain": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "minLength": 8,
+                    "maxLength": 64,
+                    "type": "string"
+                  },
+                  "encryptedData": {
+                    "maxLength": 65536,
+                    "type": "string"
+                  },
+                  "nonce": {
+                    "maxLength": 256,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "encryptedData",
+                  "nonce"
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "200": {}
         }
@@ -16688,126 +17394,6 @@
           "Library"
         ],
         "summary": "Revoke the public-link token for this collection",
-        "responses": {
-          "200": {}
-        }
-      }
-    },
-    "/library/collections/{id}/encrypted-points": {
-      "get": {
-        "parameters": [
-          {
-            "schema": {
-              "type": "string"
-            },
-            "in": "path",
-            "name": "id",
-            "required": true
-          }
-        ],
-        "operationId": "getLibraryCollectionsByIdEncrypted-points",
-        "tags": [
-          "Library"
-        ],
-        "summary": "Get encrypted points in a collection",
-        "responses": {
-          "200": {}
-        }
-      },
-      "post": {
-        "parameters": [
-          {
-            "schema": {
-              "type": "string"
-            },
-            "in": "path",
-            "name": "id",
-            "required": true
-          }
-        ],
-        "operationId": "postLibraryCollectionsByIdEncrypted-points",
-        "tags": [
-          "Library"
-        ],
-        "summary": "Create an encrypted point",
-        "description": "Pass `id` when the envelope was sealed with it: the point AAD binds the point id, so the client mints it before encrypting.",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "id": {
-                    "minLength": 8,
-                    "maxLength": 64,
-                    "type": "string"
-                  },
-                  "encryptedData": {
-                    "maxLength": 65536,
-                    "type": "string"
-                  },
-                  "nonce": {
-                    "maxLength": 256,
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "encryptedData",
-                  "nonce"
-                ]
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "id": {
-                    "minLength": 8,
-                    "maxLength": 64,
-                    "type": "string"
-                  },
-                  "encryptedData": {
-                    "maxLength": 65536,
-                    "type": "string"
-                  },
-                  "nonce": {
-                    "maxLength": 256,
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "encryptedData",
-                  "nonce"
-                ]
-              }
-            },
-            "text/plain": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "id": {
-                    "minLength": 8,
-                    "maxLength": 64,
-                    "type": "string"
-                  },
-                  "encryptedData": {
-                    "maxLength": 65536,
-                    "type": "string"
-                  },
-                  "nonce": {
-                    "maxLength": 256,
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "encryptedData",
-                  "nonce"
-                ]
-              }
-            }
-          }
-        },
         "responses": {
           "200": {}
         }
@@ -20418,739 +21004,6 @@
         }
       }
     },
-    "/library/routes/{id}/archive": {
-      "put": {
-        "parameters": [
-          {
-            "schema": {
-              "type": "string"
-            },
-            "in": "path",
-            "name": "id",
-            "required": true
-          }
-        ],
-        "operationId": "putLibraryRoutesByIdArchive",
-        "tags": [
-          "Library"
-        ],
-        "summary": "Archive a route",
-        "description": "Takes the route off the map and out of the main list without deleting it. Archived ones still come back from the list endpoint, with `archivedAt` set.",
-        "responses": {
-          "200": {
-            "description": "The route, with `archivedAt` updated",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string"
-                    },
-                    "userId": {
-                      "type": "string"
-                    },
-                    "mode": {
-                      "anyOf": [
-                        {
-                          "const": "walking",
-                          "type": "string"
-                        },
-                        {
-                          "const": "cycling",
-                          "type": "string"
-                        },
-                        {
-                          "const": "driving",
-                          "type": "string"
-                        }
-                      ]
-                    },
-                    "scheme": {
-                      "anyOf": [
-                        {
-                          "const": "server-key",
-                          "type": "string"
-                        },
-                        {
-                          "const": "user-e2ee",
-                          "type": "string"
-                        }
-                      ]
-                    },
-                    "resharingPolicy": {
-                      "anyOf": [
-                        {
-                          "const": "owner-only",
-                          "type": "string"
-                        },
-                        {
-                          "const": "editors-can-share",
-                          "type": "string"
-                        }
-                      ]
-                    },
-                    "isPublic": {
-                      "type": "boolean"
-                    },
-                    "publicToken": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "publicRole": {
-                      "anyOf": [
-                        {
-                          "anyOf": [
-                            {
-                              "const": "viewer",
-                              "type": "string"
-                            },
-                            {
-                              "const": "editor",
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "metadataEncrypted": {
-                      "anyOf": [
-                        {
-                          "description": "Name, description and icon, encrypted on the client.",
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "metadataKeyVersion": {
-                      "type": "number"
-                    },
-                    "body": {
-                      "anyOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "waypoints": {
-                              "type": "array",
-                              "items": {
-                                "type": "object",
-                                "properties": {
-                                  "lat": {
-                                    "type": "number"
-                                  },
-                                  "lng": {
-                                    "type": "number"
-                                  },
-                                  "name": {
-                                    "type": "string"
-                                  }
-                                },
-                                "required": [
-                                  "lat",
-                                  "lng"
-                                ]
-                              }
-                            },
-                            "geometry": {
-                              "type": "array",
-                              "items": {
-                                "description": "`[lng, lat]`",
-                                "type": "array",
-                                "items": [
-                                  {
-                                    "type": "number"
-                                  },
-                                  {
-                                    "type": "number"
-                                  }
-                                ],
-                                "additionalItems": false,
-                                "minItems": 2,
-                                "maxItems": 2
-                              }
-                            },
-                            "elevation": {
-                              "description": "Metres, one per `geometry` vertex.",
-                              "type": "array",
-                              "items": {
-                                "type": "number"
-                              }
-                            },
-                            "name": {
-                              "type": "string"
-                            },
-                            "segments": {
-                              "type": "array",
-                              "items": {
-                                "type": "object",
-                                "properties": {
-                                  "mode": {
-                                    "type": "string"
-                                  },
-                                  "geometry": {
-                                    "type": "array",
-                                    "items": {
-                                      "description": "`[lng, lat]`",
-                                      "type": "array",
-                                      "items": [
-                                        {
-                                          "type": "number"
-                                        },
-                                        {
-                                          "type": "number"
-                                        }
-                                      ],
-                                      "additionalItems": false,
-                                      "minItems": 2,
-                                      "maxItems": 2
-                                    }
-                                  },
-                                  "distance": {
-                                    "type": "number"
-                                  },
-                                  "duration": {
-                                    "type": "number"
-                                  }
-                                },
-                                "required": [
-                                  "mode",
-                                  "geometry",
-                                  "distance",
-                                  "duration"
-                                ]
-                              }
-                            },
-                            "pathMode": {
-                              "anyOf": [
-                                {
-                                  "const": "snap",
-                                  "type": "string"
-                                },
-                                {
-                                  "const": "straight",
-                                  "type": "string"
-                                }
-                              ]
-                            },
-                            "stats": {
-                              "type": "object",
-                              "properties": {
-                                "distance": {
-                                  "description": "Metres.",
-                                  "type": "number"
-                                },
-                                "duration": {
-                                  "description": "Seconds.",
-                                  "type": "number"
-                                },
-                                "elevationGain": {
-                                  "type": "number"
-                                },
-                                "elevationLoss": {
-                                  "type": "number"
-                                }
-                              },
-                              "required": [
-                                "distance",
-                                "duration"
-                              ]
-                            }
-                          },
-                          "required": [
-                            "waypoints",
-                            "geometry"
-                          ]
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "distance": {
-                      "anyOf": [
-                        {
-                          "type": "number"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "duration": {
-                      "anyOf": [
-                        {
-                          "type": "number"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "elevationGain": {
-                      "anyOf": [
-                        {
-                          "type": "number"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "elevationLoss": {
-                      "anyOf": [
-                        {
-                          "type": "number"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "bodyEncrypted": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "bodyNonce": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "archivedAt": {
-                      "anyOf": [
-                        {
-                          "format": "date-time",
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "createdAt": {
-                      "format": "date-time",
-                      "type": "string"
-                    },
-                    "updatedAt": {
-                      "format": "date-time",
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "userId",
-                    "mode",
-                    "scheme",
-                    "resharingPolicy",
-                    "isPublic",
-                    "publicToken",
-                    "publicRole",
-                    "metadataEncrypted",
-                    "metadataKeyVersion",
-                    "body",
-                    "distance",
-                    "duration",
-                    "elevationGain",
-                    "elevationLoss",
-                    "bodyEncrypted",
-                    "bodyNonce",
-                    "archivedAt",
-                    "createdAt",
-                    "updatedAt"
-                  ]
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "parameters": [
-          {
-            "schema": {
-              "type": "string"
-            },
-            "in": "path",
-            "name": "id",
-            "required": true
-          }
-        ],
-        "operationId": "deleteLibraryRoutesByIdArchive",
-        "tags": [
-          "Library"
-        ],
-        "summary": "Unarchive a route",
-        "responses": {
-          "200": {
-            "description": "The route, with `archivedAt` updated",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string"
-                    },
-                    "userId": {
-                      "type": "string"
-                    },
-                    "mode": {
-                      "anyOf": [
-                        {
-                          "const": "walking",
-                          "type": "string"
-                        },
-                        {
-                          "const": "cycling",
-                          "type": "string"
-                        },
-                        {
-                          "const": "driving",
-                          "type": "string"
-                        }
-                      ]
-                    },
-                    "scheme": {
-                      "anyOf": [
-                        {
-                          "const": "server-key",
-                          "type": "string"
-                        },
-                        {
-                          "const": "user-e2ee",
-                          "type": "string"
-                        }
-                      ]
-                    },
-                    "resharingPolicy": {
-                      "anyOf": [
-                        {
-                          "const": "owner-only",
-                          "type": "string"
-                        },
-                        {
-                          "const": "editors-can-share",
-                          "type": "string"
-                        }
-                      ]
-                    },
-                    "isPublic": {
-                      "type": "boolean"
-                    },
-                    "publicToken": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "publicRole": {
-                      "anyOf": [
-                        {
-                          "anyOf": [
-                            {
-                              "const": "viewer",
-                              "type": "string"
-                            },
-                            {
-                              "const": "editor",
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "metadataEncrypted": {
-                      "anyOf": [
-                        {
-                          "description": "Name, description and icon, encrypted on the client.",
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "metadataKeyVersion": {
-                      "type": "number"
-                    },
-                    "body": {
-                      "anyOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "waypoints": {
-                              "type": "array",
-                              "items": {
-                                "type": "object",
-                                "properties": {
-                                  "lat": {
-                                    "type": "number"
-                                  },
-                                  "lng": {
-                                    "type": "number"
-                                  },
-                                  "name": {
-                                    "type": "string"
-                                  }
-                                },
-                                "required": [
-                                  "lat",
-                                  "lng"
-                                ]
-                              }
-                            },
-                            "geometry": {
-                              "type": "array",
-                              "items": {
-                                "description": "`[lng, lat]`",
-                                "type": "array",
-                                "items": [
-                                  {
-                                    "type": "number"
-                                  },
-                                  {
-                                    "type": "number"
-                                  }
-                                ],
-                                "additionalItems": false,
-                                "minItems": 2,
-                                "maxItems": 2
-                              }
-                            },
-                            "elevation": {
-                              "description": "Metres, one per `geometry` vertex.",
-                              "type": "array",
-                              "items": {
-                                "type": "number"
-                              }
-                            },
-                            "name": {
-                              "type": "string"
-                            },
-                            "segments": {
-                              "type": "array",
-                              "items": {
-                                "type": "object",
-                                "properties": {
-                                  "mode": {
-                                    "type": "string"
-                                  },
-                                  "geometry": {
-                                    "type": "array",
-                                    "items": {
-                                      "description": "`[lng, lat]`",
-                                      "type": "array",
-                                      "items": [
-                                        {
-                                          "type": "number"
-                                        },
-                                        {
-                                          "type": "number"
-                                        }
-                                      ],
-                                      "additionalItems": false,
-                                      "minItems": 2,
-                                      "maxItems": 2
-                                    }
-                                  },
-                                  "distance": {
-                                    "type": "number"
-                                  },
-                                  "duration": {
-                                    "type": "number"
-                                  }
-                                },
-                                "required": [
-                                  "mode",
-                                  "geometry",
-                                  "distance",
-                                  "duration"
-                                ]
-                              }
-                            },
-                            "pathMode": {
-                              "anyOf": [
-                                {
-                                  "const": "snap",
-                                  "type": "string"
-                                },
-                                {
-                                  "const": "straight",
-                                  "type": "string"
-                                }
-                              ]
-                            },
-                            "stats": {
-                              "type": "object",
-                              "properties": {
-                                "distance": {
-                                  "description": "Metres.",
-                                  "type": "number"
-                                },
-                                "duration": {
-                                  "description": "Seconds.",
-                                  "type": "number"
-                                },
-                                "elevationGain": {
-                                  "type": "number"
-                                },
-                                "elevationLoss": {
-                                  "type": "number"
-                                }
-                              },
-                              "required": [
-                                "distance",
-                                "duration"
-                              ]
-                            }
-                          },
-                          "required": [
-                            "waypoints",
-                            "geometry"
-                          ]
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "distance": {
-                      "anyOf": [
-                        {
-                          "type": "number"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "duration": {
-                      "anyOf": [
-                        {
-                          "type": "number"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "elevationGain": {
-                      "anyOf": [
-                        {
-                          "type": "number"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "elevationLoss": {
-                      "anyOf": [
-                        {
-                          "type": "number"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "bodyEncrypted": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "bodyNonce": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "archivedAt": {
-                      "anyOf": [
-                        {
-                          "format": "date-time",
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "createdAt": {
-                      "format": "date-time",
-                      "type": "string"
-                    },
-                    "updatedAt": {
-                      "format": "date-time",
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "userId",
-                    "mode",
-                    "scheme",
-                    "resharingPolicy",
-                    "isPublic",
-                    "publicToken",
-                    "publicRole",
-                    "metadataEncrypted",
-                    "metadataKeyVersion",
-                    "body",
-                    "distance",
-                    "duration",
-                    "elevationGain",
-                    "elevationLoss",
-                    "bodyEncrypted",
-                    "bodyNonce",
-                    "archivedAt",
-                    "createdAt",
-                    "updatedAt"
-                  ]
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/library/routes/": {
       "get": {
         "operationId": "getLibraryRoutes",
@@ -23064,6 +22917,739 @@
         }
       }
     },
+    "/library/routes/{id}/archive": {
+      "put": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "operationId": "putLibraryRoutesByIdArchive",
+        "tags": [
+          "Library"
+        ],
+        "summary": "Archive a route",
+        "description": "Takes the route off the map and out of the main list without deleting it. Archived ones still come back from the list endpoint, with `archivedAt` set.",
+        "responses": {
+          "200": {
+            "description": "The route, with `archivedAt` updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "userId": {
+                      "type": "string"
+                    },
+                    "mode": {
+                      "anyOf": [
+                        {
+                          "const": "walking",
+                          "type": "string"
+                        },
+                        {
+                          "const": "cycling",
+                          "type": "string"
+                        },
+                        {
+                          "const": "driving",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "scheme": {
+                      "anyOf": [
+                        {
+                          "const": "server-key",
+                          "type": "string"
+                        },
+                        {
+                          "const": "user-e2ee",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "resharingPolicy": {
+                      "anyOf": [
+                        {
+                          "const": "owner-only",
+                          "type": "string"
+                        },
+                        {
+                          "const": "editors-can-share",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "isPublic": {
+                      "type": "boolean"
+                    },
+                    "publicToken": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "publicRole": {
+                      "anyOf": [
+                        {
+                          "anyOf": [
+                            {
+                              "const": "viewer",
+                              "type": "string"
+                            },
+                            {
+                              "const": "editor",
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "metadataEncrypted": {
+                      "anyOf": [
+                        {
+                          "description": "Name, description and icon, encrypted on the client.",
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "metadataKeyVersion": {
+                      "type": "number"
+                    },
+                    "body": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "waypoints": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "lat": {
+                                    "type": "number"
+                                  },
+                                  "lng": {
+                                    "type": "number"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "lat",
+                                  "lng"
+                                ]
+                              }
+                            },
+                            "geometry": {
+                              "type": "array",
+                              "items": {
+                                "description": "`[lng, lat]`",
+                                "type": "array",
+                                "items": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "number"
+                                  }
+                                ],
+                                "additionalItems": false,
+                                "minItems": 2,
+                                "maxItems": 2
+                              }
+                            },
+                            "elevation": {
+                              "description": "Metres, one per `geometry` vertex.",
+                              "type": "array",
+                              "items": {
+                                "type": "number"
+                              }
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "segments": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "mode": {
+                                    "type": "string"
+                                  },
+                                  "geometry": {
+                                    "type": "array",
+                                    "items": {
+                                      "description": "`[lng, lat]`",
+                                      "type": "array",
+                                      "items": [
+                                        {
+                                          "type": "number"
+                                        },
+                                        {
+                                          "type": "number"
+                                        }
+                                      ],
+                                      "additionalItems": false,
+                                      "minItems": 2,
+                                      "maxItems": 2
+                                    }
+                                  },
+                                  "distance": {
+                                    "type": "number"
+                                  },
+                                  "duration": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "mode",
+                                  "geometry",
+                                  "distance",
+                                  "duration"
+                                ]
+                              }
+                            },
+                            "pathMode": {
+                              "anyOf": [
+                                {
+                                  "const": "snap",
+                                  "type": "string"
+                                },
+                                {
+                                  "const": "straight",
+                                  "type": "string"
+                                }
+                              ]
+                            },
+                            "stats": {
+                              "type": "object",
+                              "properties": {
+                                "distance": {
+                                  "description": "Metres.",
+                                  "type": "number"
+                                },
+                                "duration": {
+                                  "description": "Seconds.",
+                                  "type": "number"
+                                },
+                                "elevationGain": {
+                                  "type": "number"
+                                },
+                                "elevationLoss": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "distance",
+                                "duration"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "waypoints",
+                            "geometry"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "distance": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "duration": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "elevationGain": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "elevationLoss": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "bodyEncrypted": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "bodyNonce": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "archivedAt": {
+                      "anyOf": [
+                        {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "updatedAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "userId",
+                    "mode",
+                    "scheme",
+                    "resharingPolicy",
+                    "isPublic",
+                    "publicToken",
+                    "publicRole",
+                    "metadataEncrypted",
+                    "metadataKeyVersion",
+                    "body",
+                    "distance",
+                    "duration",
+                    "elevationGain",
+                    "elevationLoss",
+                    "bodyEncrypted",
+                    "bodyNonce",
+                    "archivedAt",
+                    "createdAt",
+                    "updatedAt"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "operationId": "deleteLibraryRoutesByIdArchive",
+        "tags": [
+          "Library"
+        ],
+        "summary": "Unarchive a route",
+        "responses": {
+          "200": {
+            "description": "The route, with `archivedAt` updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "userId": {
+                      "type": "string"
+                    },
+                    "mode": {
+                      "anyOf": [
+                        {
+                          "const": "walking",
+                          "type": "string"
+                        },
+                        {
+                          "const": "cycling",
+                          "type": "string"
+                        },
+                        {
+                          "const": "driving",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "scheme": {
+                      "anyOf": [
+                        {
+                          "const": "server-key",
+                          "type": "string"
+                        },
+                        {
+                          "const": "user-e2ee",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "resharingPolicy": {
+                      "anyOf": [
+                        {
+                          "const": "owner-only",
+                          "type": "string"
+                        },
+                        {
+                          "const": "editors-can-share",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "isPublic": {
+                      "type": "boolean"
+                    },
+                    "publicToken": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "publicRole": {
+                      "anyOf": [
+                        {
+                          "anyOf": [
+                            {
+                              "const": "viewer",
+                              "type": "string"
+                            },
+                            {
+                              "const": "editor",
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "metadataEncrypted": {
+                      "anyOf": [
+                        {
+                          "description": "Name, description and icon, encrypted on the client.",
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "metadataKeyVersion": {
+                      "type": "number"
+                    },
+                    "body": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "waypoints": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "lat": {
+                                    "type": "number"
+                                  },
+                                  "lng": {
+                                    "type": "number"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "lat",
+                                  "lng"
+                                ]
+                              }
+                            },
+                            "geometry": {
+                              "type": "array",
+                              "items": {
+                                "description": "`[lng, lat]`",
+                                "type": "array",
+                                "items": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "number"
+                                  }
+                                ],
+                                "additionalItems": false,
+                                "minItems": 2,
+                                "maxItems": 2
+                              }
+                            },
+                            "elevation": {
+                              "description": "Metres, one per `geometry` vertex.",
+                              "type": "array",
+                              "items": {
+                                "type": "number"
+                              }
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "segments": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "mode": {
+                                    "type": "string"
+                                  },
+                                  "geometry": {
+                                    "type": "array",
+                                    "items": {
+                                      "description": "`[lng, lat]`",
+                                      "type": "array",
+                                      "items": [
+                                        {
+                                          "type": "number"
+                                        },
+                                        {
+                                          "type": "number"
+                                        }
+                                      ],
+                                      "additionalItems": false,
+                                      "minItems": 2,
+                                      "maxItems": 2
+                                    }
+                                  },
+                                  "distance": {
+                                    "type": "number"
+                                  },
+                                  "duration": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "mode",
+                                  "geometry",
+                                  "distance",
+                                  "duration"
+                                ]
+                              }
+                            },
+                            "pathMode": {
+                              "anyOf": [
+                                {
+                                  "const": "snap",
+                                  "type": "string"
+                                },
+                                {
+                                  "const": "straight",
+                                  "type": "string"
+                                }
+                              ]
+                            },
+                            "stats": {
+                              "type": "object",
+                              "properties": {
+                                "distance": {
+                                  "description": "Metres.",
+                                  "type": "number"
+                                },
+                                "duration": {
+                                  "description": "Seconds.",
+                                  "type": "number"
+                                },
+                                "elevationGain": {
+                                  "type": "number"
+                                },
+                                "elevationLoss": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "distance",
+                                "duration"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "waypoints",
+                            "geometry"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "distance": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "duration": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "elevationGain": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "elevationLoss": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "bodyEncrypted": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "bodyNonce": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "archivedAt": {
+                      "anyOf": [
+                        {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "updatedAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "userId",
+                    "mode",
+                    "scheme",
+                    "resharingPolicy",
+                    "isPublic",
+                    "publicToken",
+                    "publicRole",
+                    "metadataEncrypted",
+                    "metadataKeyVersion",
+                    "body",
+                    "distance",
+                    "duration",
+                    "elevationGain",
+                    "elevationLoss",
+                    "bodyEncrypted",
+                    "bodyNonce",
+                    "archivedAt",
+                    "createdAt",
+                    "updatedAt"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/library/routes/{id}/public-link": {
       "post": {
         "parameters": [
@@ -23101,49 +23687,6 @@
           "Library"
         ],
         "summary": "Revoke a route public link",
-        "responses": {
-          "200": {}
-        }
-      }
-    },
-    "/library/trips/{id}/archive": {
-      "put": {
-        "parameters": [
-          {
-            "schema": {
-              "type": "string"
-            },
-            "in": "path",
-            "name": "id",
-            "required": true
-          }
-        ],
-        "operationId": "putLibraryTripsByIdArchive",
-        "tags": [
-          "Library"
-        ],
-        "summary": "Archive a trip",
-        "description": "Takes the trip out of the main list without deleting it. Archived ones still come back from the list endpoint, with `archivedAt` set.",
-        "responses": {
-          "200": {}
-        }
-      },
-      "delete": {
-        "parameters": [
-          {
-            "schema": {
-              "type": "string"
-            },
-            "in": "path",
-            "name": "id",
-            "required": true
-          }
-        ],
-        "operationId": "deleteLibraryTripsByIdArchive",
-        "tags": [
-          "Library"
-        ],
-        "summary": "Unarchive a trip",
         "responses": {
           "200": {}
         }
@@ -23290,6 +23833,49 @@
           "Library"
         ],
         "summary": "Delete a saved trip",
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/library/trips/{id}/archive": {
+      "put": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "operationId": "putLibraryTripsByIdArchive",
+        "tags": [
+          "Library"
+        ],
+        "summary": "Archive a trip",
+        "description": "Takes the trip out of the main list without deleting it. Archived ones still come back from the list endpoint, with `archivedAt` set.",
+        "responses": {
+          "200": {}
+        }
+      },
+      "delete": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "operationId": "deleteLibraryTripsByIdArchive",
+        "tags": [
+          "Library"
+        ],
+        "summary": "Unarchive a trip",
         "responses": {
           "200": {}
         }
@@ -24204,7 +24790,7 @@
           "OAuth"
         ],
         "summary": "Register a client",
-        "description": "RFC 7591 dynamic client registration. Clients are registered as public (`token_endpoint_auth_method: none`) whatever they ask for. Redirect URIs must be HTTPS, loopback HTTP, or an app scheme.",
+        "description": "RFC 7591 dynamic client registration, for clients without a metadata document URL. Clients are registered as public (`token_endpoint_auth_method: none`) whatever they ask for. Redirect URIs must be HTTPS, loopback HTTP, or an app scheme.",
         "requestBody": {
           "required": true,
           "content": {
@@ -24345,7 +24931,7 @@
           "OAuth"
         ],
         "summary": "Start authorization",
-        "description": "Checks the request and sends the user to the consent screen in the web app. A bad client or redirect URI answers 400 here; any other problem is reported to the redirect URI.",
+        "description": "Checks the request and sends the user to the consent screen in the web app. A `client_id` that is an HTTPS URL is fetched as the client's metadata document, re-read at most hourly, and the redirect URI must be one it lists. A bad client or redirect URI answers 400 here; any other problem is reported to the redirect URI.",
         "responses": {
           "200": {}
         }
@@ -25943,7 +26529,7 @@
           "Places"
         ],
         "summary": "Get place details by ID, name/location, or coordinates",
-        "description": "Lookup and enrich place data. Supports ID-based lookup (source+id; source `web` is a business Ask found on its own website, kept for a day), name-based lookup (name+lat+lng), or coordinate-based lookup (lat+lng). Coordinate-based lookups reverse geocode; when the coordinate lands on a named place, that place is returned fully enriched with its center pinned to the coordinate, otherwise the coordinate itself with its address.",
+        "description": "Lookup and enrich place data. Supports ID-based lookup (source+id; source `web` is a business Ask found on its own website, kept for a day), name-based lookup (name+lat+lng), or coordinate-based lookup (lat+lng). Coordinate-based lookups reverse geocode; when the coordinate lands on a named place, that place is returned fully enriched with its center pinned to the coordinate, otherwise the coordinate itself with its address. Users with premium data get premium providers for up to 200 lookups an hour, then free providers only.",
         "responses": {
           "200": {}
         }
@@ -26052,6 +26638,7 @@
           "Places"
         ],
         "summary": "Get nearest street-level image to a coordinate",
+        "description": "Each signed-in user can make 60 requests a minute; signed-out callers 20 per IP.",
         "responses": {
           "200": {}
         }
@@ -26149,7 +26736,7 @@
           "Places"
         ],
         "summary": "Compare sellers' prices for a hotel",
-        "description": "One offer per seller from Google Hotels (SerpApi) and from our booking partner (LiteAPI, `bookHere`), each with its nightly price before taxes, the stay total with taxes and fees, free cancellation, and a link to that seller's page for these dates. The hotel is matched to each source once, by name within 250 m, and stored in the match store (`google_hotels`, `liteapi`), a miss included. `offers` is null when no source is configured or none lists the hotel. Stays run 1 to 30 nights. Cached for 30 minutes.",
+        "description": "One offer per seller from Google Hotels (SerpApi) and from our booking partner (LiteAPI, `bookHere`), each with its nightly price before taxes, the stay total with taxes and fees, free cancellation, and a link to that seller's page for these dates. The hotel is matched to each source once, by name within 250 m, and stored in the match store (`google_hotels`, `liteapi`), a miss included. `offers` is null when no source is configured or none lists the hotel. Stays run 1 to 30 nights. Cached for 30 minutes. Each signed-in user can make 30 requests a minute; signed-out callers 6 per IP.",
         "responses": {
           "200": {}
         }
@@ -27004,81 +27591,6 @@
         ],
         "summary": "Search for places",
         "description": "Place matches are ranked by text relevance decayed with distance from lat/lng, so nearby matches lead and a distant match surfaces only when nothing closer matches. Exact-name cities and towns are listed first.\n\nA full search (`autocomplete=false`) carries `match` when the query clearly means one result: a typed coordinate, the category it names (a category scoring 0.8 or more), a brand named exactly what was typed, the nearest address with the typed house number and street, or a top-ranked place or transit line whose name holds every typed word and that no other place nearby shares. Clients open it directly instead of listing results.\n\nEvery response also carries `intent`: `lookup` for a name or address, `browse` for a category with filters category search can apply exactly (`category`, `attributes`, `tags`, `openNow`, `openUntil` and `openAt`, e.g. \"cafes with outdoor seating open now\", \"cafes open until 10pm\" or \"bakeries open at 6am\"), or `ask` for a query that needs judgement, such as \"quiet cafe for a date\" or a question.",
-        "responses": {
-          "200": {}
-        }
-      }
-    },
-    "/search/advanced": {
-      "post": {
-        "parameters": [],
-        "operationId": "postSearchAdvanced",
-        "tags": [
-          "Search"
-        ],
-        "summary": "Execute advanced Overpass query",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "query": {
-                    "minLength": 1,
-                    "type": "string"
-                  },
-                  "maxResults": {
-                    "minimum": 1,
-                    "maximum": 1000,
-                    "type": "number"
-                  }
-                },
-                "required": [
-                  "query"
-                ]
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "query": {
-                    "minLength": 1,
-                    "type": "string"
-                  },
-                  "maxResults": {
-                    "minimum": 1,
-                    "maximum": 1000,
-                    "type": "number"
-                  }
-                },
-                "required": [
-                  "query"
-                ]
-              }
-            },
-            "text/plain": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "query": {
-                    "minLength": 1,
-                    "type": "string"
-                  },
-                  "maxResults": {
-                    "minimum": 1,
-                    "maximum": 1000,
-                    "type": "number"
-                  }
-                },
-                "required": [
-                  "query"
-                ]
-              }
-            }
-          }
-        },
         "responses": {
           "200": {}
         }
@@ -28078,6 +28590,85 @@
         }
       }
     },
+    "/search/advanced": {
+      "post": {
+        "parameters": [],
+        "operationId": "postSearchAdvanced",
+        "tags": [
+          "Search"
+        ],
+        "summary": "Execute advanced Overpass query",
+        "description": "Runs raw Overpass QL. Requires signing in; each user can run 10 queries a minute.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "minLength": 1,
+                    "maxLength": 10000,
+                    "type": "string"
+                  },
+                  "maxResults": {
+                    "minimum": 1,
+                    "maximum": 1000,
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "query"
+                ]
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "minLength": 1,
+                    "maxLength": 10000,
+                    "type": "string"
+                  },
+                  "maxResults": {
+                    "minimum": 1,
+                    "maximum": 1000,
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "query"
+                ]
+              }
+            },
+            "text/plain": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "minLength": 1,
+                    "maxLength": 10000,
+                    "type": "string"
+                  },
+                  "maxResults": {
+                    "minimum": 1,
+                    "maximum": 1000,
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "query"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {}
+        }
+      }
+    },
     "/sharing/outgoing": {
       "get": {
         "operationId": "getSharingOutgoing",
@@ -28117,6 +28708,30 @@
           "Sharing"
         ],
         "summary": "Get shares for a resource",
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/sharing/incoming": {
+      "get": {
+        "operationId": "getSharingIncoming",
+        "tags": [
+          "Sharing"
+        ],
+        "summary": "Get all incoming shares",
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/sharing/incoming/pending": {
+      "get": {
+        "operationId": "getSharingIncomingPending",
+        "tags": [
+          "Sharing"
+        ],
+        "summary": "Get pending incoming shares",
         "responses": {
           "200": {}
         }
@@ -28661,30 +29276,6 @@
           "Sharing"
         ],
         "summary": "Delete a share",
-        "responses": {
-          "200": {}
-        }
-      }
-    },
-    "/sharing/incoming": {
-      "get": {
-        "operationId": "getSharingIncoming",
-        "tags": [
-          "Sharing"
-        ],
-        "summary": "Get all incoming shares",
-        "responses": {
-          "200": {}
-        }
-      }
-    },
-    "/sharing/incoming/pending": {
-      "get": {
-        "operationId": "getSharingIncomingPending",
-        "tags": [
-          "Sharing"
-        ],
-        "summary": "Get pending incoming shares",
         "responses": {
           "200": {}
         }
@@ -29793,6 +30384,7 @@
         "tags": [
           "Users"
         ],
+        "description": "Sign in as another user. Only available when the server runs with `NODE_ENV` set to `development`.",
         "responses": {
           "200": {}
         }
@@ -33514,8 +34106,10 @@
             "required": true
           },
           {
+            "description": "Language for weather descriptions, e.g. `es` or `pt-BR`. Unsupported languages fall back to English.",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 10
             },
             "in": "query",
             "name": "lang",
@@ -33527,6 +34121,7 @@
           "Weather"
         ],
         "summary": "Current weather and air quality at a point",
+        "description": "Each signed-in user can make 30 requests a minute; signed-out callers 10 per IP.",
         "responses": {
           "200": {}
         }

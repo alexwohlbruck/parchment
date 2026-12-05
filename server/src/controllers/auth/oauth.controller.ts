@@ -122,7 +122,7 @@ const app = new Elysia()
     detail: {
       tags: ['OAuth'],
       summary: 'Authorization server metadata',
-      description: 'RFC 8414 metadata. Authorization code with PKCE (S256) and refresh tokens; every client is public and registers itself.',
+      description: 'RFC 8414 metadata. Authorization code with PKCE (S256) and refresh tokens. Every client is public and identifies itself either with a Client ID Metadata Document (an HTTPS `client_id` URL serving its metadata) or by registering at `/oauth/register`.',
     },
   })
 
@@ -162,7 +162,7 @@ const app = new Elysia()
         tags: ['OAuth'],
         summary: 'Register a client',
         description:
-          'RFC 7591 dynamic client registration. Clients are registered as public (`token_endpoint_auth_method: none`) whatever they ask for. Redirect URIs must be HTTPS, loopback HTTP, or an app scheme.',
+          'RFC 7591 dynamic client registration, for clients without a metadata document URL. Clients are registered as public (`token_endpoint_auth_method: none`) whatever they ask for. Redirect URIs must be HTTPS, loopback HTTP, or an app scheme.',
       },
     },
   )
@@ -184,7 +184,7 @@ const app = new Elysia()
         tags: ['OAuth'],
         summary: 'Start authorization',
         description:
-          'Checks the request and sends the user to the consent screen in the web app. A bad client or redirect URI answers 400 here; any other problem is reported to the redirect URI.',
+          'Checks the request and sends the user to the consent screen in the web app. A `client_id` that is an HTTPS URL is fetched as the client\'s metadata document, re-read at most hourly, and the redirect URI must be one it lists. A bad client or redirect URI answers 400 here; any other problem is reported to the redirect URI.',
       },
     },
   )

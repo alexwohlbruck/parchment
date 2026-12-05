@@ -1,170 +1,51 @@
-import Elysia from 'elysia'
-import { db } from '../../db'
-import { users } from '../../schema/users.schema'
-import { integrationManager } from '../../services/integrations'
-import { IntegrationCapabilityId } from '../../types/integration.types'
-import { logger } from '../../lib/logger'
+import Elysia, { t } from 'elysia'
+import { permissions } from '../../middleware/auth.middleware'
+import { PermissionId } from '../../types/auth.types'
+import { checkDependencies } from '../../services/system/health.service'
+import { overallStatus } from '../../lib/system/health-status'
 
 const packageJson = require('../../../package.json')
 
-type HealthStatus = 'healthy' | 'degraded' | 'unhealthy'
+const STATUS_CODES = { healthy: 200, degraded: 207, unhealthy: 503 } as const
 
-interface CriticalServices {
-  database: HealthStatus
-  geocoding: HealthStatus
-  routing: HealthStatus
-}
+const liveness = new Elysia().get(
+  '/',
+  () => ({ status: 'ok' as const, version: packageJson.version as string }),
+  {
+    response: t.Object({ status: t.Literal('ok'), version: t.String() }),
+    detail: {
+      tags: ['Health'],
+      summary: 'Liveness check',
+      description: 'Answers as long as the server is running. Checks no dependencies; see `/health` for those.',
+    },
+  },
+)
 
-interface HealthResponse {
-  status: 'healthy' | 'degraded' | 'unhealthy'
-  version: string
-  timestamp: string
-  uptime: number
-  memory: NodeJS.MemoryUsage
-  environment: string
-}
-
-const app = new Elysia()
-
-app.get('/', async ({ set }) => {
-  const response: HealthResponse = {
-    status: 'healthy',
-    version: packageJson.version,
-    timestamp: new Date().toISOString(),
-    uptime: process.uptime(),
-    memory: process.memoryUsage(),
-    environment: process.env.NODE_ENV || 'unknown'
-  }
-
-  let overallHealthy = true
-  let hasDegraded = false
-
-  try {
-    // Check database connectivity
-    try {
-      await db.select().from(users).limit(1)
-      // Database is healthy
-    } catch (error) {
-      overallHealthy = false
+const dependencyHealth = new Elysia().use(permissions(PermissionId.SYSTEM_READ)).get(
+  '/health',
+  async ({ set }) => {
+    const services = await checkDependencies()
+    const status = overallStatus(services)
+    set.status = STATUS_CODES[status]
+    return {
+      status,
+      services,
+      version: packageJson.version as string,
+      timestamp: new Date().toISOString(),
+      uptime: process.uptime(),
+      memory: process.memoryUsage(),
+      environment: process.env.NODE_ENV || 'unknown',
     }
+  },
+  {
+    detail: {
+      tags: ['Health'],
+      summary: 'Dependency health',
+      description:
+        'The database, geocoding and routing, each probed at most every 30 seconds, plus process uptime and memory. ' +
+        'Answers 200 when all are healthy, 207 when one is degraded and 503 when one is down. Requires `system:read`.',
+    },
+  },
+)
 
-    // Check critical external services
-    const serviceHealth = await checkCriticalServices()
-
-    // Determine overall status based on service health
-    if (serviceHealth.database === 'unhealthy' || serviceHealth.geocoding === 'unhealthy' || serviceHealth.routing === 'unhealthy') {
-      overallHealthy = false
-    } else if (serviceHealth.database === 'degraded' || serviceHealth.geocoding === 'degraded' || serviceHealth.routing === 'degraded') {
-      hasDegraded = true
-    }
-
-    if (!overallHealthy) {
-      response.status = 'unhealthy'
-      set.status = 503 // Service Unavailable
-    } else if (hasDegraded) {
-      response.status = 'degraded'
-      set.status = 207 // Multi-Status
-    } else {
-      response.status = 'healthy'
-      set.status = 200 // OK
-    }
-
-  } catch (error) {
-    response.status = 'unhealthy'
-    set.status = 503
-    logger.error({ err: error }, 'Health check error')
-  }
-
-  return response
-}, {
-  detail: {
-    tags: ['Health'],
-    summary: 'Health Check',
-    description: 'Check the health status of the application and its dependencies',
-    responses: {
-      200: {
-        description: 'All services are healthy',
-        content: {
-          'application/json': {
-            schema: {
-              type: 'object',
-              properties: {
-                status: { type: 'string', enum: ['healthy'] },
-                version: { type: 'string' },
-                timestamp: { type: 'string', format: 'date-time' },
-                uptime: { type: 'number' },
-                memory: { type: 'object' },
-                environment: { type: 'string' }
-              }
-            }
-          }
-        }
-      },
-      207: {
-        description: 'Some services are degraded but application is functional'
-      },
-      503: {
-        description: 'Critical services are unhealthy'
-      }
-    }
-  }
-})
-
-/**
- * Check the health of critical external services
- */
-async function checkCriticalServices(): Promise<CriticalServices> {
-  const result: CriticalServices = {
-    database: 'healthy',
-    geocoding: 'healthy',
-    routing: 'healthy',
-  }
-
-  // Check geocoding service (try Pelias first, fallback to Nominatim)
-  try {
-    const geocodingIntegrations = integrationManager.getConfiguredIntegrationsByCapability(
-      IntegrationCapabilityId.GEOCODING,
-    )
-    
-    if (geocodingIntegrations.length > 0) {
-      // Test the first available geocoding integration
-      const integration = geocodingIntegrations[0]
-      const testResult = await integrationManager.testIntegration(
-        integration.integrationId,
-        integration.config
-      )
-      
-      result.geocoding = testResult.success ? 'healthy' : 'degraded'
-    } else {
-      result.geocoding = 'degraded'
-    }
-  } catch (error) {
-    result.geocoding = 'degraded'
-  }
-
-  // Check routing service (Valhalla)
-  try {
-    const routingIntegrations = integrationManager.getConfiguredIntegrationsByCapability(
-      IntegrationCapabilityId.ROUTING,
-    )
-    
-    if (routingIntegrations.length > 0) {
-      // Test the first available routing integration
-      const integration = routingIntegrations[0]
-      const testResult = await integrationManager.testIntegration(
-        integration.integrationId,
-        integration.config
-      )
-      
-      result.routing = testResult.success ? 'healthy' : 'degraded'
-    } else {
-      result.routing = 'degraded'
-    }
-  } catch (error) {
-    result.routing = 'degraded'
-  }
-
-  return result
-}
-
-export default app
+export default new Elysia().use(liveness).use(dependencyHealth)

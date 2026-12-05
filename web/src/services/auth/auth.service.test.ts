@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { OfflineRequestError } from '@/lib/network-errors'
 
-const state = vi.hoisted(() => ({ get: vi.fn() }))
+const state = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }))
 const authStore = vi.hoisted(() => ({
   me: undefined as any,
   isImpersonating: false,
@@ -18,7 +18,7 @@ const authStore = vi.hoisted(() => ({
 const userService = vi.hoisted(() => ({ impersonateUser: vi.fn() }))
 
 vi.mock('@/lib/platform/tauri', () => ({ isTauri: false, getIsTauri: async () => false }))
-vi.mock('@/lib/api', () => ({ api: { get: state.get, defaults: { headers: { common: {} } } }, isTauri: false }))
+vi.mock('@/lib/api', () => ({ api: { get: state.get, post: state.post, defaults: { baseURL: 'https://home.test', headers: { common: {} } } }, isTauri: false }))
 vi.mock('@/router', () => ({ default: {} }))
 vi.mock('@/stores/auth.store', () => ({ useAuthStore: () => authStore }))
 vi.mock('@/stores/identity/identity.store', () => ({ useIdentityStore: () => ({}) }))
@@ -102,5 +102,20 @@ describe('impersonation', () => {
 
     expect(authStore.stopImpersonation).not.toHaveBeenCalled()
     expect(api.defaults.headers.common['Authorization']).toBe('Bearer admin-token')
+  })
+})
+
+describe('signIn', () => {
+  it('sends only the sign-in request to the chosen server', async () => {
+    state.post.mockRejectedValue(new Error('bad code'))
+
+    await expect(useAuthService().signIn('someone@example.com', '12345678', 'https://other.test')).rejects.toThrow()
+
+    expect(state.post).toHaveBeenCalledWith(
+      'auth/sessions',
+      { method: 'otp', email: 'someone@example.com', token: '12345678' },
+      { baseURL: 'https://other.test' },
+    )
+    expect(api.defaults.baseURL).toBe('https://home.test')
   })
 })

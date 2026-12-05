@@ -1,5 +1,6 @@
 import { Elysia, t } from 'elysia'
-import { makeIpRateLimit } from '../../middleware/rate-limit.middleware'
+import { makeIpRateLimit, tieredRateLimitHandler } from '../../middleware/rate-limit.middleware'
+import { optionalAuth } from '../../middleware/auth.middleware'
 import { integrationManager } from '../../services/integrations'
 import { IntegrationCapabilityId } from '../../types/integration.types'
 import { getLanguageCode } from '../../lib/i18n/languages'
@@ -9,6 +10,7 @@ import { i18nPlugin } from '../../middleware/i18n.middleware'
 
 const weatherRouter = new Elysia({ prefix: '/weather' })
   .use(i18nPlugin)
+  .use(optionalAuth)
   .use(makeIpRateLimit({ name: 'weather', limit: 60 }))
   /**
    * Get current weather data for a location
@@ -86,9 +88,14 @@ const weatherRouter = new Elysia({ prefix: '/weather' })
       query: t.Object({
         lat: t.Numeric(),
         lng: t.Numeric(),
-        lang: t.Optional(t.String()),
+        lang: t.Optional(t.String({ maxLength: 10, description: 'Language for weather descriptions, e.g. `es` or `pt-BR`. Unsupported languages fall back to English.' })),
       }),
-      detail: { tags: ['Weather'], summary: 'Current weather and air quality at a point' },
+      beforeHandle: tieredRateLimitHandler({ name: 'weather-client', signedIn: 30, anonymous: 10 }),
+      detail: {
+        tags: ['Weather'],
+        summary: 'Current weather and air quality at a point',
+        description: 'Each signed-in user can make 30 requests a minute; signed-out callers 10 per IP.',
+      },
     },
   )
 

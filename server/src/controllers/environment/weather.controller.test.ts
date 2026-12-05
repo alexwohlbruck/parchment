@@ -10,6 +10,9 @@
 
 import { describe, test, expect, mock, beforeEach } from 'bun:test'
 import { createTestApp, req } from '../../test/app'
+import { authMockModule, resetAuth, setAuthUser } from '../../test/auth-mock'
+
+mock.module('../../middleware/auth.middleware', () => authMockModule())
 
 const forecast = () => ({
   temperature: 21,
@@ -50,6 +53,7 @@ const weather = (await import('./weather.controller')).default
 const app = createTestApp(weather)
 
 beforeEach(() => {
+  resetAuth()
   configuredIntegrations = [{ id: 'openweathermap' }]
   cachedInstance = weatherIntegration
   getWeather.mockClear()
@@ -192,5 +196,17 @@ describe('GET /weather — integration availability', () => {
 
     expect(res.status).toBe(500)
     expect(res.body.message).toBe('upstream exploded')
+  })
+})
+
+describe('GET /weather — limits', () => {
+  test('signed-out callers get a small budget per IP', async () => {
+    setAuthUser(null)
+    const from = (ip: string) =>
+      req(app).get('/weather', { query: { lat: 1, lng: 2 }, headers: { 'x-forwarded-for': ip } })
+
+    for (let i = 0; i < 10; i++) expect((await from('9.9.9.9')).status).toBe(200)
+    expect((await from('9.9.9.9')).status).toBe(429)
+    expect((await from('8.8.8.8')).status).toBe(200)
   })
 })

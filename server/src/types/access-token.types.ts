@@ -46,7 +46,13 @@ export interface TokenGrant {
 
 /** What the consent screen shows for an authorization request. */
 export interface AuthorizationRequestDetails {
-  client: { id: string; name: string; redirectHost: string }
+  client: {
+    id: string
+    name: string
+    redirectHost: string
+    /** The host that published the client's metadata document, when it identified itself with one. */
+    verifiedHost?: string
+  }
   scopes: TokenScope[]
   /** Where to send the user if they decline. */
   denyUrl: string

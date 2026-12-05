@@ -33,9 +33,14 @@ function emitIfIntegrationConfig(userId: string, blobType: string): void {
  */
 const app = new Elysia().use(i18nPlugin)
 
+// One instance per permission: a guard .use()d on `app` would also gate the
+// routes registered before it.
+const reader = new Elysia().use(permissions(PermissionId.LIBRARY_READ))
+const writer = new Elysia().use(permissions(PermissionId.LIBRARY_WRITE))
+
 const ALLOWED_TYPE_PATTERN = /^[a-zA-Z0-9._:-]{1,64}$/
 
-app.use(permissions(PermissionId.LIBRARY_READ)).get(
+reader.get(
   '/me/blobs',
   async ({ user }) => {
     const rows = await listPersonalBlobTypes(user.id)
@@ -51,7 +56,7 @@ app.use(permissions(PermissionId.LIBRARY_READ)).get(
   },
 )
 
-app.use(permissions(PermissionId.LIBRARY_READ)).get(
+reader.get(
   '/me/blobs/:type',
   async ({ user, params: { type }, status, t }) => {
     if (!ALLOWED_TYPE_PATTERN.test(type)) {
@@ -75,7 +80,7 @@ app.use(permissions(PermissionId.LIBRARY_READ)).get(
   },
 )
 
-app.use(permissions(PermissionId.LIBRARY_WRITE)).put(
+writer.put(
   '/me/blobs/:type',
   async ({ user, params: { type }, body, status, t }) => {
     if (!ALLOWED_TYPE_PATTERN.test(type)) {
@@ -114,7 +119,7 @@ app.use(permissions(PermissionId.LIBRARY_WRITE)).put(
   },
 )
 
-app.use(permissions(PermissionId.LIBRARY_WRITE)).delete(
+writer.delete(
   '/me/blobs/:type',
   async ({ user, params: { type }, status, t }) => {
     if (!ALLOWED_TYPE_PATTERN.test(type)) {
@@ -132,4 +137,4 @@ app.use(permissions(PermissionId.LIBRARY_WRITE)).delete(
   },
 )
 
-export default app
+export default app.use(reader).use(writer)

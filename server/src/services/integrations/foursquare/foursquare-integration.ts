@@ -138,13 +138,17 @@ export class FoursquareIntegration
     return !!config.apiKey
   }
 
+  private lang(language?: Language): string {
+    return getLanguageCode(language ?? DEFAULT_LANGUAGE)
+  }
+
   private headers(apiKey: string, language?: Language): Record<string, string> {
     return {
       Authorization: `Bearer ${apiKey}`,
       'X-Places-Api-Version': PLACES_API_VERSION,
       Accept: 'application/json',
       // Foursquare localizes place names and category labels off this header.
-      'Accept-Language': getLanguageCode(language ?? DEFAULT_LANGUAGE),
+      'Accept-Language': this.lang(language),
     }
   }
 
@@ -167,7 +171,7 @@ export class FoursquareIntegration
 
     const radius = options?.radius ?? 22000
     const limit = Math.min(options?.limit ?? 20, 50)
-    const cacheKey = `search:${query}:${lat ?? ''},${lng ?? ''}:${radius}:${limit}`
+    const cacheKey = `search:${this.lang(options?.language)}:${query}:${lat ?? ''},${lng ?? ''}:${radius}:${limit}`
     const cached = this.readCache(cacheKey)
     if (cached !== undefined) return (cached as Place[]) ?? []
 
@@ -219,7 +223,7 @@ export class FoursquareIntegration
       ? id.slice(SOURCE.FOURSQUARE.length + 1)
       : id
 
-    const cacheKey = `details:${fsqId}`
+    const cacheKey = `details:${this.lang(options?.language)}:${fsqId}`
     const cached = this.readCache(cacheKey)
     if (cached !== undefined) return (cached as Place) ?? null
 

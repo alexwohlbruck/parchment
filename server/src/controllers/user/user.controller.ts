@@ -82,6 +82,8 @@ const errorSchema = t.Object({ message: t.String() })
 
 const app = new Elysia({ prefix: '/users' }).use(i18nPlugin)
 
+const IMPERSONATION_ENVS = ['development', 'test']
+
 // Admin routes — scoped inside a group so the permissions() middleware
 // does not leak into the /me/* routes below.
 app.group('', (admin) =>
@@ -457,7 +459,7 @@ app.group('', (admin) =>
     .post(
       '/:id/impersonate',
       async ({ params, user, status, t }) => {
-        if (process.env.NODE_ENV === 'production') {
+        if (!IMPERSONATION_ENVS.includes(process.env.NODE_ENV ?? '')) {
           return status(403, { message: t('errors.user.impersonationNotAllowed') })
         }
 
@@ -472,7 +474,10 @@ app.group('', (admin) =>
       },
       {
         params: t.Object({ id: t.String() }),
-        detail: { tags: ['Users'] },
+        detail: {
+          tags: ['Users'],
+          description: 'Sign in as another user. Only available when the server runs with `NODE_ENV` set to `development`.',
+        },
       },
     ),
 )

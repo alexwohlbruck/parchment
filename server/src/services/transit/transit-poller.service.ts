@@ -20,8 +20,10 @@ import { logger } from '../../lib/logger'
 import { type Connection } from '../realtime/registry.service'
 import { resolveBarrelmanConfig } from '../integrations/barrelman/barrelman.service'
 
-/** How often we poll Barrelman (ms). */
 const MAX_SUBSCRIBERS = 100
+/** One account's share of the pool, so a burst of sockets can't lock everyone else out. */
+const MAX_SUBSCRIBERS_PER_USER = 5
+/** How often we poll Barrelman (ms). */
 const POLL_INTERVAL_MS = 10_000
 
 /** Expand viewport bounds by this fraction to prefetch nearby vehicles. */
@@ -36,6 +38,7 @@ interface Bounds {
 
 interface Subscriber {
   connectionId: string
+  userId: string
   connection: Connection
   bounds: Bounds
 }
@@ -52,19 +55,33 @@ export function setIntegrationManager(mgr: any): void {
   integrationManager = mgr
 }
 
+function subscriptionCount(userId: string): number {
+  let count = 0
+  for (const sub of subscribers.values()) if (sub.userId === userId) count++
+  return count
+}
+
 /**
- * Subscribe a WebSocket connection to transit vehicle updates.
+ * Subscribe a WebSocket connection to transit vehicle updates. Returns false
+ * when the global pool or the user's share of it is full.
  */
 export function subscribe(
   connectionId: string,
+  userId: string,
   connection: Connection,
   bounds: Bounds,
-): void {
-  if (subscribers.size >= MAX_SUBSCRIBERS && !subscribers.has(connectionId)) {
-    logger.warn({ connectionId }, 'Transit: subscriber cap reached, rejecting')
-    return
+): boolean {
+  if (!subscribers.has(connectionId)) {
+    if (subscribers.size >= MAX_SUBSCRIBERS) {
+      logger.warn({ connectionId }, 'Transit: subscriber cap reached, rejecting')
+      return false
+    }
+    if (subscriptionCount(userId) >= MAX_SUBSCRIBERS_PER_USER) {
+      logger.warn({ connectionId, userId }, 'Transit: per-user subscriber cap reached, rejecting')
+      return false
+    }
   }
-  subscribers.set(connectionId, { connectionId, connection, bounds })
+  subscribers.set(connectionId, { connectionId, userId, connection, bounds })
   logger.debug({ connectionId, bounds }, 'Transit: subscribed')
 
   // Start polling if this is the first subscriber
@@ -74,6 +91,7 @@ export function subscribe(
 
   // Immediate first push so the client doesn't wait a full interval
   void pollOnce()
+  return true
 }
 
 /**

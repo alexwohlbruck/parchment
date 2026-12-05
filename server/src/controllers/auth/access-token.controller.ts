@@ -1,6 +1,6 @@
 import Elysia, { t } from 'elysia'
 import { requireAuth } from '../../middleware/auth.middleware'
-import { makeUserRateLimit } from '../../middleware/rate-limit.middleware'
+import { byUser, rateLimitHandler } from '../../middleware/rate-limit.middleware'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import {
   createPersonalToken,
@@ -30,7 +30,7 @@ const summaryFields = {
   expiresAt: t.Nullable(t.Date()),
 }
 
-const createLimit = makeUserRateLimit({ name: 'access-token-create', limit: 20 })
+const createLimit = rateLimitHandler({ name: 'access-token-create', limit: 20 }, byUser)
 
 const app = new Elysia({ prefix: '/auth/tokens' })
   .use(i18nPlugin)
@@ -46,7 +46,6 @@ const app = new Elysia({ prefix: '/auth/tokens' })
     },
   })
 
-  .use(createLimit)
   .post(
     '/',
     async ({ user, body, set, status, t }) => {
@@ -57,6 +56,7 @@ const app = new Elysia({ prefix: '/auth/tokens' })
       return createPersonalToken(user.id, body.name.trim(), body.scopes, body.expiresInDays, body.unlimited)
     },
     {
+      beforeHandle: createLimit,
       body: t.Object({
         name: t.String({ minLength: 1, maxLength: 60 }),
         scopes: t.Array(scopeSchema, { minItems: 1, uniqueItems: true }),

@@ -11,6 +11,8 @@ import { generateSecret, hashSecret } from '../../lib/auth/secret-hash'
 import { isValidCodeChallenge, verifyPkce } from '../../lib/auth/pkce'
 import { isAllowedRedirectUri, redirectUriMatches, withQuery } from '../../lib/auth/redirect-uri'
 import { isTokenScope, parseScopes } from '../../lib/auth/token-scopes'
+import { isClientMetadataUrl } from '../../lib/auth/client-metadata'
+import { clientFromMetadataUrl } from './client-metadata.service'
 import { issueOAuthTokens, refreshOAuthTokens } from './access-token.service'
 import type {
   AuthorizationRequestDetails,
@@ -51,6 +53,7 @@ export function authorizationServerMetadata() {
     code_challenge_methods_supported: ['S256'],
     token_endpoint_auth_methods_supported: ['none'],
     revocation_endpoint_auth_methods_supported: ['none'],
+    client_id_metadata_document_supported: true,
   }
 }
 
@@ -175,7 +178,9 @@ export async function registerClient(input: {
   return client
 }
 
+/** A registered client, or one described by its Client ID Metadata Document. */
 export async function getClient(clientId: string): Promise<OAuthClient | null> {
+  if (isClientMetadataUrl(clientId)) return clientFromMetadataUrl(clientId)
   const [client] = await db.select().from(oauthClients).where(eq(oauthClients.id, clientId))
   return client ?? null
 }
@@ -243,6 +248,7 @@ export async function describeAuthorizationRequest(
       id: request.client.id,
       name: request.client.name,
       redirectHost: new URL(request.redirectUri).host || request.redirectUri,
+      ...(isClientMetadataUrl(request.client.id) && { verifiedHost: new URL(request.client.id).host }),
     },
     scopes: request.scopes,
     denyUrl: authorizationRedirect(request, { error: 'access_denied' }),

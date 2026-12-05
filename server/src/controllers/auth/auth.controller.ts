@@ -42,7 +42,7 @@ import type {
 import {
   byEmail,
   byIp,
-  makeUserRateLimit,
+  byUser,
   rateLimitHandler,
 } from '../../middleware/rate-limit.middleware'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
@@ -60,16 +60,14 @@ const passkeySummarySchema = t.Object({
 // otherwise burn in a loop (either to waste authenticator state or as
 // part of a side-channel probe). Keep both well under the expected
 // per-user ceiling of "one tap every few seconds."
-const prfAssertRateLimit = makeUserRateLimit({
-  name: 'prf-assert-options',
-  limit: 30,
-  windowMs: 60_000,
-})
-const prfEnrollRateLimit = makeUserRateLimit({
-  name: 'prf-enroll-options',
-  limit: 30,
-  windowMs: 60_000,
-})
+const prfAssertRateLimit = rateLimitHandler(
+  { name: 'prf-assert-options', limit: 30 },
+  byUser,
+)
+const prfEnrollRateLimit = rateLimitHandler(
+  { name: 'prf-enroll-options', limit: 30 },
+  byUser,
+)
 
 const FIFTEEN_MINUTES = 15 * 60_000
 
@@ -316,13 +314,13 @@ app.group('/passkeys', (app) => {
 
   app
     .use(requireAuth)
-    .use(prfAssertRateLimit)
     .post(
       '/prf-assert/options',
       async ({ user }) => {
         return await generatePrfAssertionOptions(user.id)
       },
       {
+        beforeHandle: prfAssertRateLimit,
         detail: {
           tags: ['Auth', 'Crypto'],
           summary:
@@ -336,7 +334,6 @@ app.group('/passkeys', (app) => {
 
   app
     .use(requireAuth)
-    .use(prfEnrollRateLimit)
     .post(
       '/:credentialId/prf-enroll/options',
       async ({ user, params, status, t }) => {
@@ -351,6 +348,7 @@ app.group('/passkeys', (app) => {
       },
       {
         params: t.Object({ credentialId: t.String() }),
+        beforeHandle: prfEnrollRateLimit,
         detail: {
           tags: ['Auth', 'Crypto'],
           summary:
@@ -438,7 +436,7 @@ app.group('/sessions', (app) => {
   app.delete(
     '/',
     async ({ cookie, set }) => {
-      destroySession(cookie)
+      await destroySession(cookie)
       set.status = 204
     },
     {

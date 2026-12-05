@@ -119,6 +119,27 @@ export function rateLimitHandler(
   }
 }
 
+export interface TieredRateLimitOptions {
+  name: string
+  signedIn: number
+  anonymous: number
+  windowMs?: number
+}
+
+/**
+ * A `beforeHandle` for routes that spend paid upstream quota: `signedIn` per
+ * user, and the smaller `anonymous` budget per IP for everyone else.
+ */
+export function tieredRateLimitHandler({ name, signedIn, anonymous, windowMs = 60_000 }: TieredRateLimitOptions) {
+  const users = new RateLimiter(signedIn, windowMs)
+  const ips = new RateLimiter(anonymous, windowMs)
+  return (ctx: unknown) => {
+    const limitCtx = ctx as LimitContext
+    const userId = limitCtx.user?.id
+    return enforce(limitCtx, userId ? users : ips, name, userId ?? requestIp(limitCtx))
+  }
+}
+
 export const byUser: KeyFn = ({ user }) => user?.id
 
 export const byIp: KeyFn = requestIp

@@ -10,6 +10,7 @@ import {
   WeatherOutlook,
 } from '../../../types/integration.types'
 import { logError } from '../../../lib/logger'
+import { openWeatherMapLanguage } from '../../../lib/environment/weather-language'
 
 export interface OpenWeatherMapConfig extends IntegrationConfig {
   apiKey: string
@@ -122,11 +123,15 @@ export class OpenWeatherMapIntegration implements Integration<OpenWeatherMapConf
     this.ensureInitialized()
 
     try {
-      // Map common language codes to OpenWeatherMap format
-      const languageCode = lang || 'en'
-      
-      // Fetch weather data using Current Weather API 2.5 (free tier)
-      const weatherUrl = `${this.WEATHER_URL}?lat=${lat}&lon=${lng}&appid=${this.config.apiKey}&units=metric&lang=${languageCode}`
+      const params = new URLSearchParams({
+        lat: String(lat),
+        lon: String(lng),
+        appid: this.config.apiKey,
+        units: 'metric',
+        lang: openWeatherMapLanguage(lang),
+      })
+      // Current Weather API 2.5 (free tier)
+      const weatherUrl = `${this.WEATHER_URL}?${params}`
       const weatherResponse = await budgetedFetch(IntegrationId.OPENWEATHERMAP, weatherUrl)
 
       if (!weatherResponse.ok) {

@@ -1,5 +1,5 @@
 import { Elysia, t } from 'elysia'
-import { makeClientRateLimit } from '../../middleware/rate-limit.middleware'
+import { makeClientRateLimit, RateLimiter, tieredRateLimitHandler } from '../../middleware/rate-limit.middleware'
 import { getSession, permissions } from '../../middleware/auth.middleware.js'
 import { lookupEnrichedPlaceByCoordinates } from '../../services/place/place-at-coordinates.service'
 import { lookupEnrichedPlaceById } from '../../services/place/place-enrichment.service'
@@ -34,6 +34,12 @@ const app = new Elysia({ prefix: '/places' })
   .use(getSession)
   .use(makeClientRateLimit({ name: 'places', limit: 300 }))
 
+// Routes below spend paid upstream quota, so they carry tighter budgets of their own.
+const streetImageryLimit = tieredRateLimitHandler({ name: 'street-imagery', signedIn: 60, anonymous: 20 })
+const stayOffersLimit = tieredRateLimitHandler({ name: 'stay-offers', signedIn: 30, anonymous: 6 })
+// Past this, details are served from the free providers only.
+const premiumDetailsLimiter = new RateLimiter(200, 60 * 60_000)
+
 // Get place by looking up source+id or name+lat+lng
 app.get(
   '/details',
@@ -57,7 +63,9 @@ app.get(
 
     // Check if user has premium data provider access
     const userPerms = user ? await getPermissions(user.id) : []
-    const premiumData = hasPermission(userPerms, PermissionId.PREMIUM_DATA_PROVIDERS)
+    const premiumData =
+      hasPermission(userPerms, PermissionId.PREMIUM_DATA_PROVIDERS) &&
+      premiumDetailsLimiter.hit(user!.id) === 0
 
     let place = null
 
@@ -207,7 +215,7 @@ app.get(
       tags: ['Places'],
       summary: 'Get place details by ID, name/location, or coordinates',
       description:
-        'Lookup and enrich place data. Supports ID-based lookup (source+id; source `web` is a business Ask found on its own website, kept for a day), name-based lookup (name+lat+lng), or coordinate-based lookup (lat+lng). Coordinate-based lookups reverse geocode; when the coordinate lands on a named place, that place is returned fully enriched with its center pinned to the coordinate, otherwise the coordinate itself with its address.',
+        'Lookup and enrich place data. Supports ID-based lookup (source+id; source `web` is a business Ask found on its own website, kept for a day), name-based lookup (name+lat+lng), or coordinate-based lookup (lat+lng). Coordinate-based lookups reverse geocode; when the coordinate lands on a named place, that place is returned fully enriched with its center pinned to the coordinate, otherwise the coordinate itself with its address. Users with premium data get premium providers for up to 200 lookups an hour, then free providers only.',
     },
   },
 )
@@ -306,6 +314,7 @@ app.get(
     }
   },
   {
+    beforeHandle: streetImageryLimit,
     query: t.Object({
       lat: t.String(),
       lng: t.String(),
@@ -313,6 +322,7 @@ app.get(
     detail: {
       tags: ['Places'],
       summary: 'Get nearest street-level image to a coordinate',
+      description: 'Each signed-in user can make 60 requests a minute; signed-out callers 20 per IP.',
     },
   },
 )
@@ -361,6 +371,7 @@ app.get(
     }
   },
   {
+    beforeHandle: stayOffersLimit,
     query: t.Object({
       source: t.String({ minLength: 1, description: 'Place source, e.g. osm' }),
       id: t.String({ minLength: 1, description: 'Place id within its source, e.g. node/4176535246' }),
@@ -374,7 +385,7 @@ app.get(
       tags: ['Places'],
       summary: "Compare sellers' prices for a hotel",
       description:
-        'One offer per seller from Google Hotels (SerpApi) and from our booking partner (LiteAPI, `bookHere`), each with its nightly price before taxes, the stay total with taxes and fees, free cancellation, and a link to that seller\'s page for these dates. The hotel is matched to each source once, by name within 250 m, and stored in the match store (`google_hotels`, `liteapi`), a miss included. `offers` is null when no source is configured or none lists the hotel. Stays run 1 to 30 nights. Cached for 30 minutes.',
+        'One offer per seller from Google Hotels (SerpApi) and from our booking partner (LiteAPI, `bookHere`), each with its nightly price before taxes, the stay total with taxes and fees, free cancellation, and a link to that seller\'s page for these dates. The hotel is matched to each source once, by name within 250 m, and stored in the match store (`google_hotels`, `liteapi`), a miss included. `offers` is null when no source is configured or none lists the hotel. Stays run 1 to 30 nights. Cached for 30 minutes. Each signed-in user can make 30 requests a minute; signed-out callers 6 per IP.',
     },
   },
 )

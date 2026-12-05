@@ -14,6 +14,7 @@ import { WikidataAdapter } from './wikidata-adapter'
 import { SOURCE } from '../../../constants/sources'
 import { logError, logger } from '../../../lib/logger'
 import { openDataHeaders } from '../core/open-data-headers'
+import { isWikidataId } from '../../../lib/wikidata/wikidata-id'
 
 
 
@@ -118,7 +119,7 @@ export class WikidataIntegration implements Integration<WikidataConfig> {
       }
 
       // Validate that this looks like a Wikidata Q ID
-      if (!wikidataId.match(/^Q\d+$/)) {
+      if (!isWikidataId(wikidataId)) {
         logError(`Invalid Wikidata ID format: ${wikidataId}`)
         return null
       }
@@ -160,6 +161,7 @@ export class WikidataIntegration implements Integration<WikidataConfig> {
    */
   async getEntityData(wikidataId: string, language: string = 'en'): Promise<any | null> {
     this.ensureInitialized()
+    if (!isWikidataId(wikidataId)) return null
 
     try {
       const response = await axios.get(

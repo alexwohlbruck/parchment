@@ -144,7 +144,8 @@ wsApi.ws('/', {
   message(ws, message) {
     const carrier = ws.data.query as unknown as WsQueryCarrier | undefined
     const connectionId = carrier?._connectionId
-    if (!connectionId) return
+    const userId = carrier?._userId
+    if (!connectionId || !userId) return
 
     let parsed: { type?: string; bounds?: { north: number; south: number; east: number; west: number } }
     try {
@@ -165,7 +166,7 @@ wsApi.ws('/', {
     switch (parsed.type) {
       case 'transit:subscribe':
         if (validBounds) {
-          transitSubscribe(connectionId, conn, validBounds)
+          transitSubscribe(connectionId, userId, conn, validBounds)
         }
         break
       case 'transit:unsubscribe':

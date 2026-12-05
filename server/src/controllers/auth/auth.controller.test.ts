@@ -45,7 +45,7 @@ mock.module('../../config', () => ({
 const createSession = mock(async (userId: string, _ctx: unknown) => ({
   id: `session-for-${userId}`,
 }))
-const destroySession = mock((_cookie: unknown) => undefined)
+const destroySession = mock(async (_cookie: unknown) => undefined)
 const destroyAllSessions = mock(async (_userId: string) => undefined)
 const destroyOtherSessions = mock(
   async (_userId: string, _sessionId: string, _deviceId: string) => undefined,
@@ -372,6 +372,16 @@ describe('session teardown', () => {
 
     expect(res.status).toBe(204)
     expect(destroySession).toHaveBeenCalled()
+  })
+
+  test('DELETE /auth/sessions waits for the session to be destroyed', async () => {
+    destroySession.mockImplementationOnce(async () => {
+      throw new Error('db down')
+    })
+
+    const res = await req(app).delete('/auth/sessions')
+
+    expect(res.status).not.toBe(204)
   })
 
   test('DELETE /auth/sessions/all destroys every session for the caller', async () => {
@@ -873,6 +883,14 @@ describe('PRF option endpoints', () => {
     }
 
     expect(last.status).toBe(429)
+  })
+
+  test('the assertion limit leaves the other passkey routes alone', async () => {
+    setAuthUser({ ...TEST_USER, id: 'prf-flood-neighbours' })
+    for (let i = 0; i < 31; i++) await req(app).post('/auth/passkeys/prf-assert/options')
+
+    expect((await req(app).post('/auth/passkeys/cred-1/prf-enroll/options')).status).toBe(200)
+    expect((await req(app).delete('/auth/passkeys/pk-1')).status).toBe(204)
   })
 })
 

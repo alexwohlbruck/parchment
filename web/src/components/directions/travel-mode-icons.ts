@@ -1,5 +1,7 @@
 import { longestTransitSegment, tripType, type TripTypeSegment } from '@/lib/directions/trip-type'
+import type { SelectedMode } from '@/types/trip.types'
 import {
+  BusIcon,
   FootprintsIcon,
   TrainFrontIcon,
   TramFrontIcon,
@@ -12,8 +14,20 @@ import {
   SquareParkingIcon,
   TruckIcon,
   TrainFrontTunnelIcon,
+  ShuffleIcon,
+  TrainIcon,
   type LucideIcon,
 } from 'lucide-vue-next'
+
+/** The mode picker's icons, one per mode a rider can ask for. */
+export const MODE_ICONS: Record<SelectedMode, LucideIcon> = {
+  multi: ShuffleIcon,
+  walking: FootprintsIcon,
+  biking: BikeIcon,
+  transit: TrainIcon,
+  driving: CarFrontIcon,
+  rideshare: CarTaxiFrontIcon,
+}
 
 /**
  * Map GTFS TransitRouteType values to Lucide icons.
@@ -34,7 +48,7 @@ const transitRouteTypeIcons: Record<string, LucideIcon> = {
 
 /**
  * Map travel modes to default icons.
- * For transit, use `getTransitIcon()` for route-type-specific icons.
+ * For transit, use `getSegmentIcon()` for route-type-specific icons.
  */
 const modeIcons: Record<string, LucideIcon> = {
   walking: FootprintsIcon,
@@ -73,11 +87,7 @@ export function getVehicleIcon(vehicleType: string): LucideIcon {
   return vehicleTypeIcons[vehicleType] ?? CarFrontIcon
 }
 
-/**
- * Get the icon for a transit segment based on its GTFS route type.
- * Falls back to the generic transit icon (train) if unknown.
- */
-export function getTransitIcon(routeType?: string): LucideIcon {
+function transitIcon(routeType?: string): LucideIcon {
   if (routeType && transitRouteTypeIcons[routeType]) {
     return transitRouteTypeIcons[routeType]
   }
@@ -91,7 +101,7 @@ export function getTransitIcon(routeType?: string): LucideIcon {
  */
 export function getSegmentIcon(mode: string, routeType?: string): LucideIcon {
   if (mode === 'transit') {
-    return getTransitIcon(routeType)
+    return transitIcon(routeType)
   }
   return modeIcons[mode] || FootprintsIcon
 }
@@ -110,4 +120,13 @@ export function getTripTypeIcon(
   const { iconMode } = tripType(segments)
   if (iconMode !== 'transit') return getModeIcon(iconMode)
   return getSegmentIcon('transit', longestTransitSegment(segments)?.routeType)
+}
+
+/** A live vehicle's icon from its feed's numeric GTFS route_type. */
+export function getGtfsVehicleIcon(routeType?: number | string | null): LucideIcon {
+  const type = typeof routeType === 'string' ? parseInt(routeType, 10) : routeType
+  if (type === 0) return TramFrontIcon
+  if (type === 1 || type === 2) return TrainFrontIcon
+  if (type === 4) return ShipIcon
+  return BusIcon
 }

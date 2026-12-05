@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { AppRoute } from '@/router/app-route'
-import type { Place } from '@/types/place.types'
+import type { Place, PlaceBrand } from '@/types/place.types'
 import { ItemIcon } from '@/components/ui/item-icon'
 import { Chip } from '@/components/ui/chip'
 
@@ -16,7 +16,7 @@ const router = useRouter()
 
 // Prefer the server-resolved brand; fall back to reading the OSM tags directly
 // (mirrors server/src/lib/place/brand.ts so the chip works even before enrichment).
-const brand = computed(() => {
+const brand = computed((): PlaceBrand | null => {
   if (props.place.brand) return props.place.brand
   const tags = props.place.tags
   if (!tags) return null
@@ -57,7 +57,7 @@ function handleClick() {
       <ItemIcon
         icon="Store"
         icon-pack="lucide"
-        :image-url="(brand as any).logoUrl"
+        :image-url="brand.logoUrl"
         size="xs"
         shape="circle"
         variant="solid"

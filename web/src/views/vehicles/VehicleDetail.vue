@@ -6,8 +6,7 @@ import { useVehiclesStore } from '@/stores/vehicles.store'
 import { useMapService } from '@/services/map/map.service'
 import { useDirectionsService } from '@/services/directions/directions.service'
 import { useVehicleLocationPicker } from '@/composables/vehicles/useVehicleLocationPicker'
-import { VEHICLE_TYPE_LABELS } from '@/lib/transit/vehicle-mode-mapping'
-import type { VehicleType } from '@/types/trip.types'
+import { VEHICLE_TYPE_LABELS, vehicleDisplayName } from '@/lib/transit/vehicle-mode-mapping'
 import { AppRoute } from '@/router/app-route'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -40,7 +39,7 @@ const vehicle = computed(() =>
 
 const displayName = computed(() => {
   if (!vehicle.value) return 'Unknown'
-  return vehicle.value.name || VEHICLE_TYPE_LABELS[vehicle.value.type as VehicleType] || vehicle.value.type
+  return vehicleDisplayName(vehicle.value)
 })
 
 const IconComponent = computed(() =>
@@ -79,11 +78,11 @@ function getDirections() {
     lngLat: { lng, lat },
     place: {
       id: `vehicle-${vehicle.value.id}`,
-      name: { value: displayName.value } as any,
-      geometry: { value: { type: 'point', center: { lat, lng } } } as any,
+      name: { value: displayName.value, sourceId: '' },
+      geometry: { value: { type: 'point', center: { lat, lng } }, sourceId: '' },
       externalIds: {},
       address: null,
-      placeType: { value: 'vehicle' } as any,
+      placeType: { value: 'vehicle', sourceId: '' },
     },
   })
   router.push({ name: AppRoute.DIRECTIONS })
@@ -135,7 +134,7 @@ watch(vehicle, (v) => {
           <p class="text-xl font-semibold mt-3">{{ displayName }}</p>
 
           <p v-if="vehicle.name" class="text-sm text-muted-foreground">
-            {{ VEHICLE_TYPE_LABELS[vehicle.type as VehicleType] || vehicle.type }}
+            {{ VEHICLE_TYPE_LABELS[vehicle.type] || vehicle.type }}
           </p>
 
           <!-- Status pill -->
@@ -192,7 +191,7 @@ watch(vehicle, (v) => {
           <div class="flex items-center justify-between">
             <span class="text-sm text-muted-foreground">Type</span>
             <span class="text-sm font-medium">
-              {{ VEHICLE_TYPE_LABELS[vehicle.type as VehicleType] || vehicle.type }}
+              {{ VEHICLE_TYPE_LABELS[vehicle.type] || vehicle.type }}
             </span>
           </div>
 

@@ -103,11 +103,15 @@ const socialLinks = [
 </script>
 
 <template>
-  <ResponsiveDialog v-model:open="internalOpen" content-class="p-0 overflow-hidden" no-padding :show-drag-handle="false" fit-content>
-    <template #trigger>
-      <!-- Hidden trigger for programmatic control -->
-      <div style="display: none" />
-    </template>
+  <ResponsiveDialog
+    v-model:open="internalOpen"
+    :title="t('about.title')"
+    hide-title
+    content-class="p-0 overflow-hidden"
+    no-padding
+    :show-drag-handle="false"
+    fit-content
+  >
     <template #content>
       <div class="about-dialog relative overflow-hidden pt-6 sm:pt-0">
         <!-- Background map image with gradient fade -->
@@ -154,15 +158,16 @@ const socialLinks = [
               {{ t('attribution.poweredBy') }}
             </span>
             <div class="flex flex-wrap gap-2">
-              <template v-for="(link, index) in attributionLinks" :key="index">
-                <a
-                  :href="link.url"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <Chip :label="link.text" size="sm" />
-                </a>
-              </template>
+              <Chip
+                v-for="(link, index) in attributionLinks"
+                :key="index"
+                as="a"
+                :href="link.url"
+                target="_blank"
+                rel="noopener noreferrer"
+                :label="link.text"
+                size="sm"
+              />
             </div>
           </div>
 
@@ -202,63 +207,60 @@ const socialLinks = [
 
           <!-- Action buttons -->
           <div class="flex gap-2">
-            <a
+            <Button
+              as="a"
               href="https://wiki.openstreetmap.org/wiki/How_to_contribute"
               target="_blank"
               rel="noopener noreferrer"
-              class="flex-1"
+              variant="outline"
+              class="flex-1 w-full h-11 bg-background/60 backdrop-blur-sm hover:bg-teal-500/10 hover:border-teal-500/30 hover:text-teal-600 dark:hover:text-teal-400 transition-colors"
             >
-              <Button variant="outline" class="w-full h-11 bg-background/60 backdrop-blur-sm hover:bg-teal-500/10 hover:border-teal-500/30 hover:text-teal-600 dark:hover:text-teal-400 transition-colors">
-                <BrandIcon
-                  :icon="siOpenstreetmap"
-                  class="size-4 mr-2"
-                  use-theme-color
-                />
-                {{ t('attribution.contribute') }}
-              </Button>
-            </a>
+              <BrandIcon
+                :icon="siOpenstreetmap"
+                class="size-4 mr-2"
+                use-theme-color
+              />
+              {{ t('attribution.contribute') }}
+            </Button>
 
-            <a
+            <Button
               v-if="mapStore.settings.engine === MapEngine.MAPBOX"
+              as="a"
               :href="feedbackUrl"
               target="_blank"
               rel="noopener noreferrer"
-              class="flex-1"
+              variant="outline"
+              class="flex-1 w-full h-11 bg-background/60 backdrop-blur-sm hover:bg-cobalt-500/10 hover:border-cobalt-500/30 hover:text-cobalt-600 dark:hover:text-cobalt-400 transition-colors"
             >
-              <Button variant="outline" class="w-full h-11 bg-background/60 backdrop-blur-sm hover:bg-cobalt-500/10 hover:border-cobalt-500/30 hover:text-cobalt-600 dark:hover:text-cobalt-400 transition-colors">
-                <BrandIcon
-                  :icon="siMapbox"
-                  class="size-4 mr-2"
-                  use-theme-color
-                />
-                {{ t('attribution.improveThisMap') }}
-              </Button>
-            </a>
+              <BrandIcon
+                :icon="siMapbox"
+                class="size-4 mr-2"
+                use-theme-color
+              />
+              {{ t('attribution.improveThisMap') }}
+            </Button>
           </div>
 
           <!-- Social links -->
           <div class="grid grid-cols-4 gap-2">
-            <a
+            <Button
               v-for="(link, index) in socialLinks"
               :key="index"
+              as="a"
               :href="link.url"
               target="_blank"
-              class="group"
+              variant="outline"
+              class="group w-full h-12 flex-col gap-1 bg-background/40 backdrop-blur-sm transition-all"
             >
-              <Button
-                variant="outline"
-                class="w-full h-12 flex-col gap-1 bg-background/40 backdrop-blur-sm transition-all"
-              >
-                <BrandIcon
-                  :icon="link.icon"
-                  class="size-4 transition-transform"
-                  use-theme-color
-                />
-                <span class="text-[10px] font-medium text-muted-foreground group-hover:text-foreground transition-colors">
-                  {{ link.text }}
-                </span>
-              </Button>
-            </a>
+              <BrandIcon
+                :icon="link.icon"
+                class="size-4 transition-transform"
+                use-theme-color
+              />
+              <span class="text-[10px] font-medium text-muted-foreground group-hover:text-foreground transition-colors">
+                {{ link.text }}
+              </span>
+            </Button>
           </div>
 
           <!-- Footer -->

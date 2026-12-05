@@ -53,7 +53,7 @@ async function parseFileAsString(file: File | undefined): Promise<string> {
               :size="'icon'"
               :variant="'ghost'"
               class="h-[26px] w-[26px]"
-              aria-label="Remove file"
+              :aria-label="$t('general.remove')"
               type="button"
               @click="() => {
                 inputFile = undefined

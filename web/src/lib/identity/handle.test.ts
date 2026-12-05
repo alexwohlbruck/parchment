@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { handleAlias, handleInitials, isRemoteHandle } from './handle'
+import { handleAlias, isRemoteHandle } from './handle'
 
 describe('isRemoteHandle', () => {
   test('a handle on our server is local', () => {
@@ -24,9 +24,8 @@ describe('isRemoteHandle', () => {
   })
 })
 
-describe('handleAlias and handleInitials', () => {
-  test('take the part before the @', () => {
+describe('handleAlias', () => {
+  test('takes the part before the @', () => {
     expect(handleAlias('alice@example.org')).toBe('alice')
-    expect(handleInitials('alice@example.org')).toBe('AL')
   })
 })

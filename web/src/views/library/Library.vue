@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
+import { useRouter, useRoute, type RouteLocationNormalizedLoaded } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { AppRoute } from '@/router/app-route'
@@ -59,7 +59,7 @@ const route = useRoute()
 
 const tabValue = ref('collections')
 
-function getTabIdFromRouteName(routeName: any) {
+function getTabIdFromRouteName(routeName: RouteLocationNormalizedLoaded['name']) {
   const tab = tabs.find(tab => tab.route === routeName)
   return tab ? tab.id : 'collections'
 }

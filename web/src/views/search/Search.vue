@@ -21,7 +21,8 @@ import type { QueryIntent } from '@/types/search.types'
 import PlaceList from '@/components/place/card/PlaceList.vue'
 import FindOnWebRow from '@/components/place/FindOnWebRow.vue'
 import SearchFilterChips from '@/components/search/SearchFilterChips.vue'
-import StatusMessage from '@/components/ui/status-message/StatusMessage.vue'
+import { EmptyState } from '@/components/ui/empty-state'
+import { Button } from '@/components/ui/button'
 import { useRouter } from 'vue-router'
 import { getPlaceRoute } from '@/lib/place/place-route'
 import { searchMatchRoute } from '@/lib/search/search-match'
@@ -674,18 +675,18 @@ watch(
     </div>
 
     <!-- Error state (only show if no existing places to display) -->
-    <StatusMessage
+    <EmptyState
       v-if="
         searchStore.searchError &&
         !searchStore.isLoading &&
         !searchStore.hasResults
       "
-      type="error"
+      tone="error"
       title="Search Error"
-      :message="searchStore.searchError"
-      button-text="Try Again"
-      @action="performSearch"
-    />
+      :description="searchStore.searchError"
+    >
+      <Button size="sm" variant="outline" @click="performSearch">Try Again</Button>
+    </EmptyState>
 
     <FindOnWebRow
       v-if="searchType === 'text' && !searchStore.isSearching && !searchStore.hasResults && !isOffline"

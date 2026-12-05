@@ -11,7 +11,6 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { useCommandStore } from '@/stores/command/command.store'
-import Span from '@/components/ui/typography/Span.vue'
 import Kbd from '@/components/ui/kbd/Kbd.vue'
 import { useHotkeyStore } from '@/stores/command/hotkey.store'
 import type { Command, CommandCategory, Hotkey } from '@/types/command.types'
@@ -122,9 +121,9 @@ watch(open, value => {
           :key="group.key"
           class="flex flex-col gap-3"
         >
-          <Span class="text-xs font-medium text-muted-foreground">
+          <span class="text-xs font-medium text-muted-foreground">
             {{ group.heading }}
-          </Span>
+          </span>
 
           <div
             v-for="hotkey in group.items"
@@ -132,10 +131,10 @@ watch(open, value => {
             class="flex justify-between items-center gap-4"
           >
             <div class="flex flex-col">
-              <Span class="font-medium text-sm">{{ hotkey.name }}</Span>
-              <Span class="text-sm text-muted-foreground">
+              <span class="font-medium text-sm">{{ hotkey.name }}</span>
+              <span class="text-sm text-muted-foreground">
                 {{ hotkey.description }}
-              </Span>
+              </span>
             </div>
 
             <Kbd :hotkey="hotkey.hotkey" />

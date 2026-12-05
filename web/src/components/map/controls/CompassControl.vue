@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { storeToRefs } from 'pinia'
-import { Button } from '@/components/ui/button'
+import { useI18n } from 'vue-i18n'
+import MapControlButton from './MapControlButton.vue'
 import { useMapService } from '@/services/map/map.service'
 import { useMapCamera } from '@/composables/map/useMapCamera'
 import { useMapStore } from '@/stores/map/map.store'
@@ -9,6 +10,7 @@ import { ControlVisibility, MapEngine } from '@/types/map.types'
 import CompassIcon from './CompassIcon.vue'
 import CompassRoseIcon from './CompassRoseIcon.vue'
 
+const { t } = useI18n()
 const mapService = useMapService()
 const mapStore = useMapStore()
 const { controlSettings, settings } = storeToRefs(mapStore)
@@ -91,29 +93,16 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <transition name="fade">
-    <Button
-      v-if="isVisible"
-      variant="outline"
-      size="icon-md"
-      class="rounded-md"
-      @click="mapService.resetNorth()"
-      @mousedown.prevent="onDragStart"
-      :class="{ 'cursor-grab': !isDragging, 'cursor-grabbing': isDragging }"
-    >
-      <CompassRoseIcon v-if="onChart" class="size-7" :style="{ transform: compassTransform }" />
-      <CompassIcon v-else class="size-5" :style="{ transform: compassTransform }" />
-    </Button>
-  </transition>
+  <MapControlButton
+    :visible="isVisible"
+    :label="t('map.controls.resetNorth')"
+    size="icon-md"
+    class="rounded-md"
+    :class="{ 'cursor-grab': !isDragging, 'cursor-grabbing': isDragging }"
+    @click="mapService.resetNorth()"
+    @mousedown.prevent="onDragStart"
+  >
+    <CompassRoseIcon v-if="onChart" class="size-7" :style="{ transform: compassTransform }" />
+    <CompassIcon v-else class="size-5" :style="{ transform: compassTransform }" />
+  </MapControlButton>
 </template>
-
-<style scoped>
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.2s ease;
-}
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-}
-</style>

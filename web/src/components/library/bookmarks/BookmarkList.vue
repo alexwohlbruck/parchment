@@ -1,19 +1,14 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { useI18n } from 'vue-i18n'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
 import { Spinner } from '@/components/ui/spinner'
-import { SearchIcon, ArrowUpDownIcon } from 'lucide-vue-next'
+import { EmptyState } from '@/components/ui/empty-state'
+import { SearchIcon } from 'lucide-vue-next'
 import BookmarkCard from '@/components/library/bookmarks/BookmarkCard.vue'
+import LibraryListToolbar from '@/components/library/LibraryListToolbar.vue'
+import { useLibrarySort } from '@/composables/library/useLibrarySort'
 import { fuzzyFilter } from '@/lib/fuzzy-filter'
-import { useCollectionsService } from '@/services/library/collections.service'
 import { useBookmarksService } from '@/services/library/bookmarks.service'
 import type { Bookmark } from '@/types/library.types'
 
@@ -28,61 +23,36 @@ const props = defineProps<{
 const emit = defineEmits<{ remove: [bookmark: Bookmark] }>()
 
 const { t } = useI18n()
-const collectionsService = useCollectionsService()
 const bookmarksService = useBookmarksService()
-const localBookmarks = ref<Bookmark[]>([...props.bookmarks])
 
 const searchQuery = ref('')
-const sortBy = ref<'name' | 'createdAt' | 'updatedAt'>('updatedAt')
-const sortOrder = ref<'asc' | 'desc'>('desc')
 
+/** Removed here ahead of the store catching up; cleared whenever the list arrives anew. */
+const removedIds = ref(new Set<string>())
 watch(
   () => props.bookmarks,
-  newBookmarks => {
-    localBookmarks.value = [...newBookmarks]
+  () => {
+    removedIds.value = new Set()
   },
-  { deep: true },
 )
 
-const filteredBookmarks = computed(() => {
-  let result = searchQuery.value
-    ? fuzzyFilter(localBookmarks.value, searchQuery.value, {
+const searchedBookmarks = computed(() => {
+  const visible = props.bookmarks.filter(b => !removedIds.value.has(b.id))
+  return searchQuery.value
+    ? fuzzyFilter(visible, searchQuery.value, {
         keys: ['name', 'frequentType', 'address'],
         preserveOrder: true,
       })
-    : localBookmarks.value
-
-  result = [...result].sort((a, b) => {
-    let comparison = 0
-
-    if (sortBy.value === 'name') {
-      comparison = a.name.localeCompare(b.name)
-    } else if (sortBy.value === 'updatedAt') {
-      comparison =
-        new Date(a.updatedAt).getTime() - new Date(b.updatedAt).getTime()
-    } else if (sortBy.value === 'createdAt') {
-      comparison =
-        new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
-    }
-
-    return sortOrder.value === 'asc' ? comparison : -comparison
-  })
-
-  return result
+    : visible
 })
 
-function toggleSortOrder() {
-  sortOrder.value = sortOrder.value === 'asc' ? 'desc' : 'asc'
-}
+const { sortBy, sortOrder, setSortBy, sorted: filteredBookmarks } = useLibrarySort(searchedBookmarks)
 
-function setSortBy(field: 'name' | 'createdAt' | 'updatedAt') {
-  if (sortBy.value === field) {
-    toggleSortOrder()
-  } else {
-    sortBy.value = field
-    sortOrder.value = field === 'name' ? 'asc' : 'desc'
-  }
-}
+const sortOptions = computed(() => [
+  { value: 'name' as const, label: t('general.name') },
+  { value: 'updatedAt' as const, label: t('general.lastModified') },
+  { value: 'createdAt' as const, label: t('general.dateAdded') },
+])
 
 // Handle bookmark removed from the *current* collection context
 async function handleRemoveFromCollection(bookmark: Bookmark) {
@@ -95,10 +65,7 @@ async function handleRemoveFromCollection(bookmark: Bookmark) {
       bookmark.name, // Pass name for potential toast message
     )
     if (success) {
-      // Optimistically remove from the local list for this view
-      localBookmarks.value = localBookmarks.value.filter(
-        b => b.id !== bookmark.id,
-      )
+      removedIds.value = new Set(removedIds.value).add(bookmark.id)
     }
   } else {
     console.warn(
@@ -110,86 +77,41 @@ async function handleRemoveFromCollection(bookmark: Bookmark) {
 
 <template>
   <div class="h-full flex flex-col gap-2">
-    <!-- Header -->
-    <div>
-      <div class="relative flex items-center gap-2">
-        <div class="relative flex-1">
-          <SearchIcon
-            class="absolute left-2.5 top-3 size-4 text-muted-foreground"
-          />
-          <Input
-            v-model="searchQuery"
-            class="w-full pl-8"
-            :placeholder="t('library.search.bookmarks')"
-          />
-        </div>
-
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="icon" class="h-10 w-10">
-              <ArrowUpDownIcon class="h-4 w-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem
-              :class="{ 'font-medium': sortBy === 'name' }"
-              @click="setSortBy('name')"
-            >
-              {{ t('general.name') }}
-              {{ sortBy === 'name' ? (sortOrder === 'asc' ? '↑' : '↓') : '' }}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              :class="{ 'font-medium': sortBy === 'updatedAt' }"
-              @click="setSortBy('updatedAt')"
-            >
-              {{ t('general.lastModified') }}
-              {{
-                sortBy === 'updatedAt' ? (sortOrder === 'asc' ? '↑' : '↓') : ''
-              }}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              :class="{ 'font-medium': sortBy === 'createdAt' }"
-              @click="setSortBy('createdAt')"
-            >
-              {{ t('general.dateAdded') }}
-              {{
-                sortBy === 'createdAt' ? (sortOrder === 'asc' ? '↑' : '↓') : ''
-              }}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-    </div>
+    <LibraryListToolbar
+      v-model:search="searchQuery"
+      :placeholder="t('library.search.bookmarks')"
+      :sort-options="sortOptions"
+      :sort-by="sortBy"
+      :sort-order="sortOrder"
+      @sort="setSortBy"
+    />
 
     <slot name="filters" />
 
-    <!-- Loading State -->
     <div v-if="loading" class="flex-1 flex items-center justify-center">
       <Spinner />
     </div>
 
-    <!-- Empty State -->
     <div
       v-else-if="filteredBookmarks.length === 0"
       class="flex-1 flex items-center justify-center"
     >
-      <div class="text-center">
-        <p class="text-muted-foreground mb-2">
-          {{
-            searchQuery
-              ? t('library.empty.searchResults', {
-                  entityPlural: t('library.entities.bookmarks.title.plural'),
-                })
-              : t('library.empty.collectionBookmarks')
-          }}
-        </p>
-        <Button v-if="searchQuery" @click="searchQuery = ''">
+      <EmptyState
+        :icon="searchQuery ? SearchIcon : undefined"
+        :title="
+          searchQuery
+            ? t('library.empty.searchResults', {
+                entityPlural: t('library.entities.bookmarks.title.plural'),
+              })
+            : t('library.empty.collectionBookmarks')
+        "
+      >
+        <Button v-if="searchQuery" size="sm" variant="outline" @click="searchQuery = ''">
           {{ t('general.clearSearch') }}
         </Button>
-      </div>
+      </EmptyState>
     </div>
 
-    <!-- Places List -->
     <div v-else class="flex flex-col gap-2 pb-4 flex-1">
       <BookmarkCard
         v-for="bookmark in filteredBookmarks"

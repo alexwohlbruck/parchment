@@ -85,7 +85,7 @@ function handleSetupIdentity() {
           </TabsTrigger>
         </TabsList>
         <div v-if="activeTab === 'friends' && canAccessFriends" class="flex items-center ml-auto pb-1">
-          <Button variant="ghost" size="icon" class="size-7" @click="handleAddFriend">
+          <Button variant="ghost" size="icon" class="size-7" :aria-label="$t('friends.addFriend')" @click="handleAddFriend">
             <UserPlusIcon class="size-4" />
           </Button>
         </div>

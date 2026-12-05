@@ -5,7 +5,9 @@ import { AppRoute } from '@/router/app-route'
 import { useI18n } from 'vue-i18n'
 import { toast } from '@/lib/toast'
 import { useCommandStore } from '@/stores/command/command.store'
-import { useAppStore } from '@/stores/app.store'
+import { useAppStore, type ManualBounds } from '@/stores/app.store'
+import { useObstructingComponent } from '@/composables/sheet/useObstructingComponent'
+import { rectToBounds } from '@/lib/sheet/rect-to-bounds'
 import { capitalize } from '@/lib/string'
 import { isTauri, getIsTauri } from '@/lib/platform/tauri'
 import { useEventListener, useWindowSize } from '@vueuse/core'
@@ -129,16 +131,13 @@ useHotkeys([
 // of a collapse or expand; republishing bounds and resizing there keeps the
 // map in lockstep with the animation instead of snapping at the end of it.
 
+const navBounds = ref<ManualBounds | null>(null)
+useObstructingComponent(undefined, 'desktopNav', navBounds)
+
 function publishBounds() {
   const el = sidebarRef.value?.$el as HTMLElement | undefined
   if (!el) return
-  const rect = el.getBoundingClientRect()
-  appStore.updateManualBounds('desktopNav', {
-    x: rect.left,
-    y: rect.top,
-    width: rect.width,
-    height: rect.height,
-  })
+  navBounds.value = rectToBounds(el.getBoundingClientRect())
 }
 
 function handleSidebarResize() {
@@ -154,12 +153,6 @@ watch([windowWidth, windowHeight], () => nextTick(publishBounds), {
 useEventListener(() => sidebarRef.value?.$el as HTMLElement | undefined, 'transitionend', publishBounds)
 
 onMounted(async () => {
-  // The obstructing-components map is keyed by name; we publish bounds
-  // manually rather than letting it track the component, so the entry only
-  // needs to exist.
-  if (!appStore.getObstructingComponent('desktopNav')) {
-    appStore.trackObstructingComponentWithKey('desktopNav', {} as any)
-  }
   await nextTick()
   publishBounds()
 

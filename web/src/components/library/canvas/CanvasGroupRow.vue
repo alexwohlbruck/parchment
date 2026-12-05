@@ -153,7 +153,7 @@ const collapsed = () => props.group.collapsed === true
 
       <DropdownMenu>
         <DropdownMenuTrigger as-child @click.stop>
-          <Button variant="ghost" size="icon" class="size-7 shrink-0">
+          <Button variant="ghost" size="icon" :aria-label="t('general.more')" class="size-7 shrink-0">
             <MoreHorizontalIcon class="size-3.5" />
           </Button>
         </DropdownMenuTrigger>

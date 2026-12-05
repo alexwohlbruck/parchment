@@ -64,7 +64,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
           variant="secondary"
           size="icon-sm"
           class="rounded-full absolute top-2 right-2 z-50"
-          aria-label="Close"
+          :aria-label="$t('general.close')"
         >
           <X class="size-4" />
         </Button>
@@ -76,7 +76,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
           variant="outline"
           size="icon-sm"
           class="rounded-full shadow-md bg-background absolute top-2 -right-10 z-50"
-          aria-label="Close"
+          :aria-label="$t('general.close')"
         >
           <X class="size-4" />
         </Button>

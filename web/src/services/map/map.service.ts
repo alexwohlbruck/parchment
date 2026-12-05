@@ -1561,7 +1561,7 @@ function mapService() {
       mapStrategy?.setMarkerLngLat(id, lngLat),
     removeMarkersByPrefix: (prefix: string) =>
       mapStrategy?.removeMarkersByPrefix(prefix),
-    updatePlacePolygon: (place: Place | null) =>
+    updatePlacePolygon: (place: Partial<Place> | null) =>
       placePolygonLayerService.updatePlacePolygon(mapStrategy, place),
     zoomIn,
     zoomOut,

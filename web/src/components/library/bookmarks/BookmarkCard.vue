@@ -129,7 +129,7 @@ const menuItems = computed<MenuItemDefinition[]>(() => {
         <template #trigger="{ open }">
           <Button
             variant="ghost"
-            size="icon"
+            size="icon" :aria-label="t('general.more')"
             class="size-8 shrink-0"
             @click.stop.prevent="open"
           >

@@ -9,6 +9,8 @@ import { RoutingPreferences, SelectedMode, TripView } from '@/types/trip.types'
 import { getTimezoneWarning, type TimezoneWarning } from '@/lib/directions/timezone-warning'
 import type { ModeKey, TripSort } from '@/lib/preferences/navigation-preferences'
 import { useNavigationPreferencesStore } from '@/stores/preferences/navigation-preferences.store'
+import { chosenJourney, type LegPlan } from '@/lib/directions/leg-plan'
+import { PICKABLE_MODES, plannedMode, type ModeSelection, type PickableMode } from '@/lib/directions/mode-selection'
 
 // Modes a user can actually select. A stored value outside this list — a mode
 // since removed, or one currently hidden — falls back to 'multi' rather than
@@ -42,6 +44,30 @@ export const useDirectionsStore = defineStore('directions', () => {
 
   const selectedMode = ref<SelectedMode>(loadSelectedMode())
 
+  const loadModeMix = (): ModeSelection => {
+    try {
+      const stored = JSON.parse(localStorage.getItem('modeMix') ?? '[]')
+      return Array.isArray(stored) ? PICKABLE_MODES.filter(mode => stored.includes(mode)) : []
+    } catch {
+      return []
+    }
+  }
+
+  /** Two or more modes picked together. One mode, or every mode, is `selectedMode` alone. */
+  const modeMix = ref<ModeSelection>(selectedMode.value === 'multi' ? loadModeMix() : [])
+
+  /** The modes the rider picked; none means every mode. */
+  const modeSelection = computed<ModeSelection>(() => {
+    if (modeMix.value.length > 1) return modeMix.value
+    const mode = selectedMode.value as PickableMode
+    return PICKABLE_MODES.includes(mode) ? [mode] : []
+  })
+
+  function setModeSelection(selection: ModeSelection) {
+    modeMix.value = selection.length > 1 ? selection : []
+    selectedMode.value = plannedMode(selection)
+  }
+
   const loadTripView = (): TripView =>
     localStorage.getItem('tripView') === 'list' ? 'list' : 'timeline'
 
@@ -59,6 +85,32 @@ export const useDirectionsStore = defineStore('directions', () => {
   const departureTime = ref<string | null>(null) // ISO 8601 or null for "now"
   const isLoading = ref(false)
   const selectedTripId = ref<string | null>(null) // Track which trip is currently shown on map
+
+  /** A trip with stops in between is planned a leg at a time: one entry per leg. */
+  const legPlans = shallowRef<LegPlan[]>([])
+  /** The leg whose options are listed. */
+  const activeLeg = ref(0)
+  /** Stops the rider has set off from with no time set, so the leg after is planned leaving now. */
+  const leavingNow = ref<number[]>([])
+
+  /** The trip as the rider will take it, so far as it has been chosen. */
+  const journey = computed(() => {
+    if (legPlans.value.length) return chosenJourney(legPlans.value)
+    const options = trips.value?.trips
+    return options?.find(trip => trip.id === selectedTripId.value)
+      ?? options?.find(trip => trip.isRecommended)
+      ?? options?.[0]
+  })
+
+  function setLegPlans(plans: LegPlan[]) {
+    legPlans.value = plans
+  }
+
+  function clearLegs() {
+    if (legPlans.value.length) legPlans.value = []
+    activeLeg.value = 0
+    if (leavingNow.value.length) leavingNow.value = []
+  }
 
   /** Per-mode durations by `travelTimesKey`: from full plans, and from the cheaper estimates. */
   const plannedTimes = shallowRef(new Map<string, TravelTimes>())
@@ -97,6 +149,12 @@ export const useDirectionsStore = defineStore('directions', () => {
   // Watch and save selected mode to localStorage
   watch(selectedMode, newVal => {
     localStorage.setItem('selectedMode', newVal)
+    // Set elsewhere to a single mode, which no mix contains.
+    if (newVal !== 'multi') modeMix.value = []
+  })
+
+  watch(modeMix, mix => {
+    localStorage.setItem('modeMix', JSON.stringify(mix))
   })
 
   watch(tripView, newVal => {
@@ -181,6 +239,15 @@ export const useDirectionsStore = defineStore('directions', () => {
     selectedTripId,
     timezoneWarning,
     routingPreferences,
+    modeMix,
+    modeSelection,
+    setModeSelection,
+    legPlans,
+    activeLeg,
+    leavingNow,
+    journey,
+    setLegPlans,
+    clearLegs,
     plannedTimes,
     estimatedTimes,
     recordPlannedTimes,

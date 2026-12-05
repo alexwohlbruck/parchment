@@ -11,26 +11,39 @@ import type { MenuItemDefinition } from '@/components/responsive/menu.types'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import HoursFilter from '@/components/search/HoursFilter.vue'
-import { HOURS_FILTER_ID, type FilterDef, type SortDef } from '@/lib/search/search-filters'
+import {
+  HOURS_FILTER_ID,
+  type FilterDef,
+  type FilterValue,
+  type SearchContext,
+  type SortDef,
+} from '@/lib/search/search-filters'
 import type { ChipOption } from '@/components/ui/chip'
 import { computed, ref } from 'vue'
 
 const props = defineProps<{
   filterDefs: FilterDef[]
-  filterValues: Record<string, any>
+  filterValues: Record<string, FilterValue>
   filterOptions: Record<string, ChipOption[]>
   sortOptions: SortDef[]
   sortBy: string
-  searchContext: 'map' | 'nearby'
+  searchContext: SearchContext
   hasGeolocation: boolean
   previewHours: (value: string) => { matches: number; unlisted: number }
 }>()
 
 const emit = defineEmits<{
-  'update:filter': [id: string, value: any]
+  'update:filter': [id: string, value: FilterValue]
   'update:sortBy': [value: string]
-  'update:searchContext': [value: 'map' | 'nearby']
+  'update:searchContext': [value: SearchContext]
 }>()
+
+interface FilterChip {
+  id: string
+  label: string
+  value: FilterValue
+  def: FilterDef
+}
 
 const sortOpen = ref(false)
 const filterOpen = ref(false)
@@ -52,6 +65,10 @@ const sortLabel = computed(() => {
 
 const menuFilterDefs = computed(() => props.filterDefs.filter(def => def.type !== 'custom'))
 const hasHoursFilter = computed(() => props.filterDefs.some(def => def.id === HOURS_FILTER_ID))
+const hoursValue = computed(() => {
+  const value = props.filterValues[HOURS_FILTER_ID]
+  return typeof value === 'string' ? value : null
+})
 
 const activeFilterCount = computed(() =>
   menuFilterDefs.value.filter(def => {
@@ -96,7 +113,7 @@ const filterMenuItems = computed<MenuItemDefinition[]>(() =>
 )
 
 const activeFilterChips = computed(() => {
-  const chips: { id: string; label: string; value: any; def: FilterDef }[] = []
+  const chips: FilterChip[] = []
   for (const def of menuFilterDefs.value) {
     const value = props.filterValues[def.id] ?? def.defaultValue
     if (value === null || value === undefined) continue
@@ -130,7 +147,7 @@ const activeFilterChips = computed(() => {
   return chips
 })
 
-function getFilterValue(def: FilterDef): any {
+function getFilterValue(def: FilterDef): FilterValue {
   return props.filterValues[def.id] ?? def.defaultValue
 }
 
@@ -138,14 +155,15 @@ function getFilterOptions(def: FilterDef): ChipOption[] {
   return props.filterOptions[def.id] ?? def.getOptions?.([]) ?? []
 }
 
-function handleDropdownSelect(def: FilterDef, value: any) {
+function handleDropdownSelect(def: FilterDef, value: ChipOption['value']) {
   if (def.type === 'multi-select') {
-    const current = Array.isArray(getFilterValue(def)) ? [...getFilterValue(def)] : []
-    const idx = current.indexOf(value)
+    const selected = getFilterValue(def)
+    const current = Array.isArray(selected) ? [...selected] : []
+    const idx = current.indexOf(String(value))
     if (idx >= 0) {
       current.splice(idx, 1)
     } else {
-      current.push(value)
+      current.push(String(value))
     }
     emit('update:filter', def.id, current)
   } else {
@@ -154,12 +172,13 @@ function handleDropdownSelect(def: FilterDef, value: any) {
   }
 }
 
-function removeFilterChip(chip: { id: string; value: any; def: FilterDef }) {
+function removeFilterChip(chip: FilterChip) {
   if (chip.def.type === 'toggle') {
     emit('update:filter', chip.id, false)
   } else if (chip.def.type === 'multi-select') {
-    const current = Array.isArray(getFilterValue(chip.def)) ? [...getFilterValue(chip.def)] : []
-    emit('update:filter', chip.id, current.filter((v: any) => v !== chip.value))
+    const selected = getFilterValue(chip.def)
+    const current = Array.isArray(selected) ? selected : []
+    emit('update:filter', chip.id, current.filter(v => v !== chip.value))
   } else {
     emit('update:filter', chip.id, null)
   }
@@ -179,10 +198,10 @@ function isFilterActive(def: FilterDef): boolean {
   return true
 }
 
-function isOptionSelected(def: FilterDef, optionValue: any): boolean {
+function isOptionSelected(def: FilterDef, optionValue: ChipOption['value']): boolean {
   const value = getFilterValue(def)
   if (def.type === 'multi-select') {
-    return Array.isArray(value) && value.includes(optionValue)
+    return Array.isArray(value) && value.includes(String(optionValue))
   }
   return String(value) === String(optionValue)
 }
@@ -228,7 +247,7 @@ function isOptionSelected(def: FilterDef, optionValue: any): boolean {
 
       <HoursFilter
         v-if="hasHoursFilter"
-        :model-value="filterValues[HOURS_FILTER_ID] ?? null"
+        :model-value="hoursValue"
         :preview="previewHours"
         @update:model-value="emit('update:filter', HOURS_FILTER_ID, $event)"
       />

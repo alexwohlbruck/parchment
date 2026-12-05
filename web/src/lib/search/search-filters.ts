@@ -15,16 +15,21 @@ import {
 /** A `custom` filter has its own control instead of a row in the filters menu. */
 export type FilterType = 'toggle' | 'select' | 'multi-select' | 'custom'
 
+export type FilterValue = string | number | boolean | string[] | null
+
+export type SearchContext = 'map' | 'nearby'
+
 export interface FilterDef {
   id: string
   type: FilterType
   label: string
   icon: Component
-  defaultValue: any
+  defaultValue: FilterValue
   isAvailable: (places: Place[]) => boolean
   getOptions?: (places: Place[]) => FilterOption[]
-  match: (place: Place, value: any) => boolean
-  toServerFilter?: (value: any) => Record<string, any> | null
+  // Method syntax so each definition can narrow `value` to the shape its type stores.
+  match(place: Place, value: FilterValue): boolean
+  toServerFilter?(value: FilterValue): Record<string, string | string[] | boolean> | null
 }
 
 export interface SortContext {

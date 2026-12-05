@@ -227,9 +227,6 @@ const weatherIcon = computed(() => getWeatherIcon(props.weather))
     :no-padding="true"
     :fit-content="true"
   >
-    <template #trigger>
-      <div style="display: none" />
-    </template>
     <template #content>
       <div v-if="weather" class="flex flex-col">
         <!-- Title Section -->

@@ -2,7 +2,7 @@
 import { useRouter } from 'vue-router'
 import { AppRoute } from '@/router/app-route'
 import { Button } from '@/components/ui/button'
-import { H1, H3, Span } from '@/components/ui/typography'
+import { H1, H3 } from '@/components/ui/typography'
 import { ArrowLeftIcon } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 
@@ -23,9 +23,9 @@ const goHome = () => {
       <div class="flex flex-col gap-1">
         <H1 class="font-bold">{{ t('notFound.title') }}</H1>
         <H3 class="font-semibold">{{ t('notFound.subtitle') }}</H3>
-        <Span class="text-muted-foreground mt-0!">
+        <span class="leading-7 text-muted-foreground mt-0!">
           {{ t('notFound.message') }}
-        </Span>
+        </span>
       </div>
       <Button variant="outline" @click="goHome" class="gap-2">
         <ArrowLeftIcon class="h-4 w-4" />

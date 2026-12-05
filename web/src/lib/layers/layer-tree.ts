@@ -38,6 +38,18 @@ export function buildGroupTree(
     .map(node)
 }
 
+export function findGroupNode(
+  id: string,
+  tree: GroupTreeNode[],
+): GroupTreeNode | null {
+  for (const node of tree) {
+    if (node.id === id) return node
+    const found = findGroupNode(id, node.children)
+    if (found) return found
+  }
+  return null
+}
+
 /**
  * Total layers per group including descendants, in one pass — walking the tree
  * per lookup was O(groups² · layers) on every render. Cyclic parentage

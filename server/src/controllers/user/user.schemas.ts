@@ -17,7 +17,8 @@ import type {
 } from '../../services/user/user-admin.service'
 import type { listRolePermissions, listRoleUsers } from '../../services/user/role.service'
 import type { getUserIdentity } from '../../services/user/user.service'
-import type { Tier } from '../../types/subscription.types'
+import type { Tier, UserBilling } from '../../types/subscription.types'
+import type { PermissionDetail } from '../../types/user.types'
 
 type Result<F extends (...args: never[]) => unknown> = Awaited<ReturnType<F>>
 
@@ -125,6 +126,7 @@ export const permissionDetailSchema = t.Object({
   ...permissionSchema.properties,
   roles: t.Array(roleSchema, { description: 'Roles that grant the permission.' }),
 })
+inSync<InSync<typeof permissionDetailSchema, PermissionDetail>>()
 
 /** Polar data for an admin; every field is empty when the user has never subscribed. */
 export const userBillingSchema = t.Object({
@@ -160,6 +162,7 @@ export const userBillingSchema = t.Object({
   ),
   portalUrl: nullable(t.String({ description: "The user's Polar customer portal." })),
 })
+inSync<InSync<typeof userBillingSchema, UserBilling>>()
 
 export const impersonationSchema = t.Object({
   sessionId: t.String({ description: 'A session token for the target user.' }),

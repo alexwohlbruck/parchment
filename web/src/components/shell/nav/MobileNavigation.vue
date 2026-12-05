@@ -10,6 +10,7 @@ import AccountDropdown from '@/components/shell/nav/AccountDropdown.vue'
 import SyncStatus from '@/components/sync/SyncStatus.vue'
 import RecoveryWordsHint from '@/components/identity/RecoveryWordsHint.vue'
 import SheetFooter from '@/components/sheet/SheetFooter.vue'
+import { HOME_SHEET_EXPAND, HOME_SHEET_MINIMIZE } from '@/lib/sheet/sheet-context'
 
 const route = useRoute()
 const appStore = useAppStore()
@@ -27,15 +28,15 @@ function minimizeSheet() {
   activeSnapPoint.value = PEEK_HEIGHT
 }
 
-provide('minimizeMobileSheet', minimizeSheet)
+provide(HOME_SHEET_MINIMIZE, minimizeSheet)
 
-provide('expandMobileSheet', () => {
+provide(HOME_SHEET_EXPAND, () => {
   activeSnapPoint.value = 1
 })
 
 watch(activeSnapPointIndex, index => {
   if (index === 0) dashboardRef.value?.exitSearch()
-  const el = (cardRef.value as any)?.$el as HTMLElement | undefined
+  const el = cardRef.value?.$el as HTMLElement | undefined
   const scrollParent = el?.parentElement
   if (scrollParent) {
     scrollParent.scrollTop = 0

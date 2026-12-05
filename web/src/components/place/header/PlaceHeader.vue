@@ -15,7 +15,11 @@ import { getCategoryColor } from '@/services/place/place-colors'
 import { useThemeStore } from '@/stores/theme.store'
 import { useRouter } from 'vue-router'
 import { AppRoute } from '@/router/app-route'
-import { resolveOpeningStatus, getTimezoneDifference } from '@/lib/place/place-hours'
+import {
+  describeOpeningStatus,
+  getTimezoneDifference,
+  resolveOpeningStatus,
+} from '@/lib/place/place-hours'
 import { useGeolocationService } from '@/services/device/geolocation.service'
 import { useUnits } from '@/composables/useUnits'
 import {
@@ -23,16 +27,14 @@ import {
   usePlaceTransitLinesContext,
 } from '@/composables/transit/usePlaceTransitLines'
 import type { StationLine } from '@/lib/transit/station-lines'
-import RouteBullet from '@/components/transit/bullets/RouteBullet.vue'
-import { getRouteBulletLabel } from '@/lib/transit/route-type'
-import { bulletFor, ensureBulletsAt } from '@/services/transit/portolan/portolan-bullets.service'
+import StationRouteBullet from '@/components/transit/bullets/StationRouteBullet.vue'
+import { ensureBulletsAt } from '@/services/transit/portolan/portolan-bullets.service'
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
-import { formatClockTime } from '@/lib/time-format'
 
 const props = defineProps<{
   place: Partial<Place>
@@ -73,12 +75,7 @@ watch(
   { immediate: true },
 )
 
-function styleOf(line: StationLine) {
-  const center = props.place?.geometry?.value?.center
-  // The route type goes with the id: a bare "4" is the Lexington Avenue
-  // express here and the Ronkonkoma Branch in the commuter-rail pyramid.
-  return bulletFor(line.id, center?.lat, center?.lng, line.type, line.shortName || line.longName)
-}
+const stationCenter = computed(() => props.place?.geometry?.value?.center)
 
 /** Why a bullet is dimmed, in words — a dimmed chip with no explanation
  *  reads as a rendering bug.
@@ -208,9 +205,6 @@ watch(
   { immediate: true },
 )
 
-const formatTime = (time: string) =>
-  formatClockTime(time, { omitZeroMinutes: true })
-
 const distanceText = computed(() => {
   const userLoc = geo.lngLat.value
   const placeCenter = props.place?.geometry?.value?.center
@@ -220,50 +214,13 @@ const distanceText = computed(() => {
 })
 
 const openingStatus = computed(() => {
-  const hours = props.place?.openingHours?.value
-  if (!hours) return null
-
-  // Permanently closed is a property of the place, not of the current moment,
-  // so it drops the live open/closed dot rather than reusing the "closed now" one.
-  if (hours.isPermanentlyClosed) {
-    return {
-      statusText: t('place.hours.permanentlyClosed'),
-      detail: null,
-      isOpen: false,
-      isPermanentlyClosed: true,
-    }
-  }
-  if (hours.isTemporarilyClosed) {
-    return { statusText: t('place.hours.temporarilyClosed'), detail: null, isOpen: false }
-  }
-  if (hours.isOpen24_7) {
-    return { statusText: t('place.hours.open247'), detail: null, isOpen: true }
-  }
-
-  const status = resolveOpeningStatus(hours, props.place.timezone)
+  const status = resolveOpeningStatus(props.place?.openingHours?.value, props.place?.timezone)
   if (!status) return null
-
-  if (status.state === 'open') {
-    return {
-      statusText: t('place.hours.openNow'),
-      detail: t('place.hours.closesAt', { time: formatTime(status.closesAt!) }),
-      isOpen: true,
-    }
+  return {
+    ...describeOpeningStatus(status, t),
+    isOpen: status.isOpen,
+    isPermanentlyClosed: status.state === 'permanentlyClosed',
   }
-  if (status.state === 'opensLater') {
-    return {
-      statusText:
-        status.opensDay === undefined
-          ? t('place.hours.opensAt', { time: formatTime(status.opensAt!) })
-          : t('place.hours.opensDay', {
-              day: t(`place.hours.days.${status.opensDay}`),
-              time: formatTime(status.opensAt!),
-            }),
-      detail: null,
-      isOpen: false,
-    }
-  }
-  return { statusText: t('place.hours.closed'), detail: null, isOpen: false }
 })
 
 // Someone reading about a place across the world sees "Open now" against their
@@ -389,11 +346,10 @@ watch(
               :class="stationLinesContext.feedId && line.id ? 'cursor-pointer' : ''"
               @click="openLine(line)"
             >
-              <RouteBullet
-                :label="styleOf(line)?.label || getRouteBulletLabel(line, t)"
-                :color="styleOf(line)?.color || line.color"
-                :shape="styleOf(line)?.shape"
-                :text-color="styleOf(line)?.color ? null : line.textColor"
+              <StationRouteBullet
+                :route="line"
+                :lat="stationCenter?.lat"
+                :lng="stationCenter?.lng"
                 :title="lineTitle(line)"
                 class="transition-opacity"
                 :class="[
@@ -422,7 +378,7 @@ watch(
         :class="openingStatus.isPermanentlyClosed
           ? 'text-muted-foreground'
           : openingStatus.isOpen ? 'text-forest-600' : 'text-coral-500'"
-      >{{ openingStatus.statusText }}</span>
+      >{{ openingStatus.text }}</span>
       <template v-if="openingStatus.detail">
         <span class="text-muted-foreground font-normal">· {{ openingStatus.detail }}</span>
       </template>

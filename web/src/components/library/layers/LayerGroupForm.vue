@@ -15,7 +15,7 @@ import {
   FormItem,
   FormMessage,
 } from '@/components/ui/form'
-import { type ThemeColor } from '@/lib/color/theme-color'
+import type { ThemeColor } from '@/lib/color/theme-color'
 
 const { t } = useI18n()
 const layersStore = useLayersStore()
@@ -26,7 +26,6 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   'update:valid': [valid: boolean]
-  submit: [values: any]
 }>()
 
 const editing = computed(() => !!props.groupId)
@@ -44,7 +43,7 @@ const layerGroupSchema = computed(() => {
       fadeBasemap: z.boolean().default(false),
       visible: z.boolean().default(true),
       icon: z.string().default('FolderIcon'),
-      iconColor: z.string().default('cobalt'),
+      iconColor: z.custom<ThemeColor>().default('cobalt'),
     }),
   )
 })
@@ -55,7 +54,7 @@ interface LayerGroupFormValues {
   fadeBasemap: boolean
   visible: boolean
   icon: string
-  iconColor: string
+  iconColor: ThemeColor
 }
 
 const { handleSubmit, values, meta, setFieldValue, resetForm } =
@@ -189,7 +188,7 @@ defineExpose({
               <IconPicker
                 :model-value="{ 
                   icon: value, 
-                  color: values.iconColor as ThemeColor 
+                  color: values.iconColor
                 }"
                 @update:model-value="
                   newValue => {

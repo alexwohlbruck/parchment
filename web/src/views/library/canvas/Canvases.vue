@@ -2,6 +2,7 @@
 /**
  * The Canvases tab: the user's own maps, each toggleable onto the main map.
  */
+import { SearchInput } from '@/components/ui/search-input'
 import { computed, onMounted, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
@@ -14,7 +15,6 @@ import CanvasDialog from '@/components/library/canvas/CanvasDialog.vue'
 import { EmptyState } from '@/components/ui/empty-state'
 import { useConnectivity } from '@/composables/useConnectivity'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
 import { MapIcon, PlusIcon, SearchIcon } from 'lucide-vue-next'
 import type { Canvas } from '@/types/canvas.types'
@@ -107,16 +107,7 @@ function openCreated(canvas: Canvas) {
 
   <div v-else class="min-h-full flex flex-col gap-2">
     <div class="flex items-center gap-2">
-      <div class="relative flex-1">
-        <SearchIcon
-          class="absolute left-2.5 top-3 size-4 text-muted-foreground"
-        />
-        <Input
-          v-model="searchQuery"
-          class="w-full pl-8"
-          :placeholder="t('canvases.search.placeholder')"
-        />
-      </div>
+      <SearchInput class="flex-1" v-model="searchQuery" :placeholder="t('canvases.search.placeholder')" />
       <Button
         variant="outline"
         size="icon"
@@ -139,8 +130,11 @@ function openCreated(canvas: Canvas) {
       />
     </div>
 
-    <div v-else class="text-center py-8 text-muted-foreground">
-      <p class="text-sm">{{ t('canvases.search.noResults') }}</p>
-    </div>
+    <EmptyState
+      v-else
+      :icon="SearchIcon"
+      :title="t('canvases.search.noResults')"
+      variant="inline"
+    />
   </div>
 </template>

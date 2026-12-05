@@ -5,28 +5,11 @@ import { storeToRefs } from 'pinia'
 import { useVehiclesStore } from '@/stores/vehicles.store'
 import { useVehicleLocationPicker } from '@/composables/vehicles/useVehicleLocationPicker'
 import { useMapService } from '@/services/map/map.service'
-import { VEHICLE_TYPE_LABELS } from '@/lib/transit/vehicle-mode-mapping'
-import type { UserVehicle, VehicleType } from '@/types/trip.types'
+import type { UserVehicle } from '@/types/trip.types'
 import { AppRoute } from '@/router/app-route'
-import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
-import {
-  MapPinIcon,
-  MapPinOffIcon,
-  MoreVerticalIcon,
-  CrosshairIcon,
-  NavigationIcon,
-  CheckIcon,
-  SettingsIcon,
-} from 'lucide-vue-next'
-import { getVehicleIcon } from '@/components/directions/travel-mode-icons'
+import { MapPinIcon, SettingsIcon } from 'lucide-vue-next'
+import VehicleListRow from './VehicleListRow.vue'
 
 const router = useRouter()
 const vehiclesStore = useVehiclesStore()
@@ -107,126 +90,30 @@ function goToSettings() {
 
   <!-- Tracker list -->
   <div v-else class="space-y-1">
-    <template v-if="trackedVehicles.length">
-      <Card
-        v-for="vehicle in trackedVehicles"
-        :key="vehicle.id"
-        class="overflow-hidden"
-      >
-        <div
-          class="px-3 py-2.5 flex items-center gap-3 cursor-pointer hover:bg-muted/50 transition-colors"
-          @click="openDetail(vehicle)"
-        >
-          <div class="flex size-10 shrink-0 items-center justify-center rounded-full bg-foreground">
-            <component :is="getVehicleIcon(vehicle.type)" class="size-5 text-background" />
-          </div>
-          <div class="flex-1 min-w-0">
-            <p class="text-sm font-semibold truncate leading-tight">
-              {{ vehicle.name || VEHICLE_TYPE_LABELS[vehicle.type as VehicleType] || vehicle.type }}
-            </p>
-            <p class="text-xs text-muted-foreground truncate leading-tight">
-              {{ VEHICLE_TYPE_LABELS[vehicle.type as VehicleType] || vehicle.type }}
-              <template v-if="vehicle.energyType"> &middot; {{ vehicle.energyType }}</template>
-            </p>
-            <div class="flex items-center gap-1.5 mt-0.5">
-              <div
-                class="size-1.5 rounded-full shrink-0"
-                :class="isLocationFresh(vehicle) ? 'bg-forest-500' : 'bg-muted-foreground/50'"
-              />
-              <span class="text-[11px] text-muted-foreground truncate">
-                {{ getLocationLabel(vehicle) }}
-              </span>
-            </div>
-          </div>
-
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                class="size-7 shrink-0"
-                @click.stop
-              >
-                <MoreVerticalIcon class="size-3.5" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem @click="handleCenterOnMap(vehicle)" :disabled="!vehicle.lastKnownLocation">
-                <NavigationIcon class="size-4" />
-                Show on map
-              </DropdownMenuItem>
-              <DropdownMenuItem @click="handleSetLocation(vehicle)">
-                <CrosshairIcon class="size-4" />
-                Set location
-              </DropdownMenuItem>
-              <DropdownMenuItem v-if="!vehicle.isActive" @click="handleActivate(vehicle)">
-                <CheckIcon class="size-4" />
-                Set as active
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem @click="goToSettings">
-                <SettingsIcon class="size-4" />
-                Manage vehicles
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      </Card>
-    </template>
+    <VehicleListRow
+      v-for="vehicle in trackedVehicles"
+      :key="vehicle.id"
+      :vehicle="vehicle"
+      :location-label="getLocationLabel(vehicle)"
+      :location-fresh="isLocationFresh(vehicle)"
+      @open="openDetail(vehicle)"
+      @center-on-map="handleCenterOnMap(vehicle)"
+      @set-location="handleSetLocation(vehicle)"
+      @activate="handleActivate(vehicle)"
+      @manage="goToSettings"
+    />
 
     <template v-if="untrackedVehicles.length">
       <p v-if="trackedVehicles.length" class="text-xs font-medium text-muted-foreground mt-4 mb-1.5 px-1">No location</p>
-      <Card
+      <VehicleListRow
         v-for="vehicle in untrackedVehicles"
         :key="vehicle.id"
-        class="overflow-hidden"
-      >
-        <div
-          class="px-3 py-2.5 flex items-center gap-3 cursor-pointer hover:bg-muted/50 transition-colors"
-          @click="openDetail(vehicle)"
-        >
-          <div class="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted">
-            <component :is="getVehicleIcon(vehicle.type)" class="size-5 text-muted-foreground" />
-          </div>
-          <div class="flex-1 min-w-0">
-            <p class="text-sm font-semibold truncate leading-tight text-muted-foreground">
-              {{ vehicle.name || VEHICLE_TYPE_LABELS[vehicle.type as VehicleType] || vehicle.type }}
-            </p>
-            <div class="flex items-center gap-1.5 mt-0.5">
-              <MapPinOffIcon class="size-3 text-muted-foreground/60" />
-              <span class="text-[11px] text-muted-foreground/60">No location set</span>
-            </div>
-          </div>
-
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                class="size-7 shrink-0"
-                @click.stop
-              >
-                <MoreVerticalIcon class="size-3.5" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem @click="handleSetLocation(vehicle)">
-                <CrosshairIcon class="size-4" />
-                Set location
-              </DropdownMenuItem>
-              <DropdownMenuItem v-if="!vehicle.isActive" @click="handleActivate(vehicle)">
-                <CheckIcon class="size-4" />
-                Set as active
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem @click="goToSettings">
-                <SettingsIcon class="size-4" />
-                Manage vehicles
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      </Card>
+        :vehicle="vehicle"
+        @open="openDetail(vehicle)"
+        @set-location="handleSetLocation(vehicle)"
+        @activate="handleActivate(vehicle)"
+        @manage="goToSettings"
+      />
     </template>
   </div>
 </template>

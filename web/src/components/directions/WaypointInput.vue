@@ -286,6 +286,7 @@ function timeProps(index: number) {
     earliest: windows.value[index]?.earliest ?? null,
     latest: windows.value[index]?.latest ?? null,
     label: inputTexts.value[index] || undefined,
+    quiet: !!legInto.value[index],
   }
 }
 
@@ -723,9 +724,9 @@ defineExpose({
               <button
                 v-if="legInto[index]"
                 type="button"
-                class="-mt-px flex h-8 w-full items-center gap-2 rounded-b-md border border-input px-3 pl-10 text-xs tabular-nums transition-colors"
+                class="relative -mt-px flex h-8 w-full items-center gap-2 rounded-b-md border border-input px-3 pl-10 text-xs tabular-nums transition-colors"
                 :class="directionsStore.activeLeg === legInto[index]!.index
-                  ? 'bg-accent text-foreground'
+                  ? 'bg-accent font-medium text-foreground before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-primary'
                   : 'bg-muted/40 text-muted-foreground hover:bg-muted'"
                 :aria-pressed="directionsStore.activeLeg === legInto[index]!.index"
                 @click="directionsStore.activeLeg = legInto[index]!.index"

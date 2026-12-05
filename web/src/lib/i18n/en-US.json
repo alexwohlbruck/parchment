@@ -1047,6 +1047,9 @@
     "moreArrivalPoints": "{count} more",
     "tripModes": {
       "filter": "Modes",
+      "all": "All modes",
+      "walking": "Walking",
+      "cycling": "Cycling",
       "transit": "Transit",
       "biking": "My bike",
       "bikeshare": "Bike & scooter share",

@@ -1,21 +1,20 @@
 <script setup lang="ts">
 import { SHEET_CHROME_BAR } from '@/lib/sheet/sheet-context'
 import dayjs from 'dayjs'
-import { computed, onUnmounted, onMounted, inject, type Component } from 'vue'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { computed, onUnmounted, onMounted, inject } from 'vue'
 import { useDirectionsService } from '@/services/directions/directions.service'
 import { useMapListener } from '@/composables/map/useMapListener'
 import {
   ChartNoAxesGanttIcon,
   ClockIcon,
   ListIcon,
-  ListFilterIcon,
   SlidersHorizontalIcon,
   RefreshCwIcon,
 } from 'lucide-vue-next'
 import { useDirectionsStore } from '@/stores/directions/directions.store'
 import { storeToRefs } from 'pinia'
 import WaypointInput from '@/components/directions/WaypointInput.vue'
+import ModeToggles from '@/components/directions/ModeToggles.vue'
 import WaypointTimePopover from '@/components/directions/WaypointTimePopover.vue'
 import { waypointLabel } from '@/lib/directions/waypoint-label'
 import { legPick } from '@/lib/directions/leg-plan'
@@ -23,15 +22,12 @@ import TripScheduleList from '@/components/directions/TripScheduleList.vue'
 import OfflineDataNotice from '@/components/offline/OfflineDataNotice.vue'
 import TripList from '@/components/directions/TripList.vue'
 import RoutingPreferences from '@/components/directions/preferences/RoutingPreferences.vue'
-import TripModeToggles from '@/components/directions/preferences/TripModeToggles.vue'
 import TripSortSelect from '@/components/directions/preferences/TripSortSelect.vue'
 import {
   useNavigationPreferencesStore,
 } from '@/stores/preferences/navigation-preferences.store'
 import type { TripSort } from '@/lib/preferences/navigation-preferences'
 import DirectionsLoading from '@/components/directions/DirectionsLoading.vue'
-import TravelTimeLabel from '@/components/directions/TravelTimeLabel.vue'
-import { MODE_ICONS } from '@/components/directions/mode-icons'
 import {
   usePremiumNavigation,
 } from '@/composables/guidance/usePremiumNavigation'
@@ -39,7 +35,7 @@ import { useModeTravelTimes } from '@/composables/directions/useModeTravelTimes'
 import { useElementSize } from '@vueuse/core'
 import { useSheetPeek } from '@/composables/sheet/useSheetPeek'
 import { Waypoint, type WaypointTimeConstraint } from '@/types/map.types'
-import { SelectedMode, type TripView } from '@/types/trip.types'
+import { type TripView } from '@/types/trip.types'
 import PanelLayout from '@/components/sheet/layouts/PanelLayout.vue'
 import { Button } from '@/components/ui/button'
 import {
@@ -108,8 +104,6 @@ async function refresh() {
 }
 
 const showPreferences = ref(false)
-const showModeFilter = ref(false)
-const modesFiltered = computed(() => navigationPreferences.excludedModes.length > 0)
 
 // The waypoint/options/sort controls stay pinned while results scroll under
 // them. This element is also the dynamic-peek anchor: on mobile the sheet
@@ -188,34 +182,6 @@ onUnmounted(() => {
   directionsService.clearTrip()
 })
 
-const modes: Array<{ type: SelectedMode; icon: Component; label: string }> = [
-  {
-    type: 'multi',
-    icon: MODE_ICONS.multi,
-    label: 'All modes',
-  },
-  {
-    type: 'walking',
-    icon: MODE_ICONS.walking,
-    label: 'Walking',
-  },
-  {
-    type: 'biking',
-    icon: MODE_ICONS.biking,
-    label: 'Cycling',
-  },
-  {
-    type: 'transit',
-    icon: MODE_ICONS.transit,
-    label: 'Transit',
-  },
-  {
-    type: 'driving',
-    icon: MODE_ICONS.driving,
-    label: 'Driving',
-  },
-]
-
 // From here with nowhere chosen yet, navigation can start without a destination.
 const freeRoamMode = computed(() => {
   const [origin, ...rest] = waypoints.value
@@ -268,24 +234,7 @@ useMapListener(
     <!-- Collapsing header — title + tabs scroll up and out of view. -->
     <div class="space-y-3">
       <h1 class="text-2xl font-semibold">Directions</h1>
-      <Tabs v-model="selectedMode">
-        <TabsList class="w-full flex" :class="showTravelTimes && 'h-auto'">
-          <TabsTrigger
-            v-for="(mode, i) in modes"
-            :key="i"
-            :value="mode.type"
-            class="grow basis-0 min-w-0"
-            :class="[
-              showTravelTimes && 'flex-col gap-1 px-1 py-1.5',
-              travelTimes[mode.type]?.state === 'none' && 'opacity-40',
-            ]"
-            :title="mode.label"
-          >
-            <component :is="mode.icon" class="size-5" />
-            <TravelTimeLabel v-if="showTravelTimes" :time="travelTimes[mode.type] ?? { state: 'unknown' }" />
-          </TabsTrigger>
-        </TabsList>
-      </Tabs>
+      <ModeToggles :travel-times="showTravelTimes ? travelTimes : null" />
     </div>
 
     <!-- Pinned controls — pin to the top of the host scroll surface (which on
@@ -328,37 +277,6 @@ useMapListener(
         </WaypointTimePopover>
 
         <div class="flex-1" />
-
-        <ResponsivePopover
-          v-if="selectedMode === 'multi'"
-          v-model:open="showModeFilter"
-          side="bottom"
-          :side-offset="6"
-          align="end"
-          desktop-content-class="w-60 p-4"
-          mobile-content-class="px-4 pb-4"
-          fit-content
-        >
-          <template #trigger>
-            <Button
-              variant="outline"
-              size="sm"
-              class="relative h-7 w-7 p-0 shrink-0"
-              :class="showModeFilter && 'bg-accent'"
-              :title="t('directions.tripModes.filter')"
-            >
-              <ListFilterIcon class="size-3.5" />
-              <span
-                v-if="modesFiltered"
-                class="absolute top-1 right-1 size-1.5 rounded-full bg-primary"
-              />
-            </Button>
-          </template>
-
-          <template #content>
-            <TripModeToggles />
-          </template>
-        </ResponsivePopover>
 
         <TripSortSelect
           v-model="selectedSort"

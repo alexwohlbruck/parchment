@@ -8,6 +8,7 @@
 ### Changed
 
 * Trips with stops are planned one leg at a time. A leg starts once you set a time or a stay at its stop, or when you tap Leaving now, so transit is planned for when you actually go.
+* The mode tabs in Directions now toggle: pick one or more modes, like transit and cycling, to see only those trips, or All for everything.
 * The departure button and every stop share one time picker, with Leave at and Arrive by, and times that can't work are greyed out.
 * Connecting Claude or VS Code to Parchment now shows which site the app comes from, so you know it's the real one.
 * A sign-in code stops working after 5 wrong tries. Request a new one to sign in.

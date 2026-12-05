@@ -53,6 +53,8 @@ const props = defineProps<{
   latest?: Date | null
   /** For the whole trip rather than one stop: leave at or arrive by, nothing else. */
   trip?: boolean
+  /** Show only a time the rider set, when the arrival is already shown beside it. */
+  quiet?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -218,7 +220,7 @@ function remove() {
   open.value = false
 }
 
-const summary = computed(() => constraintSummary(props.modelValue, props.arrivesAt))
+const summary = computed(() => constraintSummary(props.modelValue, props.quiet ? null : props.arrivesAt))
 const isSet = computed(() => summary.value?.tone === 'set')
 
 const heading = computed(() => {

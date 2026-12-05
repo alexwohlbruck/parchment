@@ -1,4 +1,4 @@
-import { watch, ref, toRaw } from 'vue'
+import { computed, watch, ref, toRaw } from 'vue'
 import axios from 'axios'
 import { storeToRefs } from 'pinia'
 import { useRoute, useRouter } from 'vue-router'
@@ -42,6 +42,7 @@ import {
   tripRequestKey,
 } from '@/lib/directions/trip-request'
 import { tripsResponse } from '@/lib/directions/trips-response'
+import { excludedFor, fitsSelection } from '@/lib/directions/mode-selection'
 import { createLegPlanner, type LegRequest } from '@/services/directions/leg-planner'
 import { sharedLinkWaypoints } from '@/lib/directions/shared-link-waypoints'
 import {
@@ -57,7 +58,9 @@ const MIN_WAYPOINTS = 2
 function directionsService() {
   const store = useDirectionsStore()
   const { waypoints, selectedMode, sortPreference, effectiveSort, departureTime, routingPreferences } = storeToRefs(store)
-  const { excludedModes } = storeToRefs(useNavigationPreferencesStore())
+  const navigationPreferences = useNavigationPreferencesStore()
+  /** The standing exclusions, adjusted for the modes picked for this search. */
+  const excludedModes = computed(() => excludedFor(store.modeSelection, navigationPreferences.excludedModes))
 
   const lastRequestKey = ref('')
   // Tracks the in-flight directions request so a newer one can abort it.
@@ -87,7 +90,7 @@ function directionsService() {
 
   function getRequestKey(wps: Waypoint[], mode: string, prefs: unknown): string {
     return tripRequestKey(wps, {
-      mode,
+      mode: [mode, ...store.modeSelection].join('+'),
       sort: effectiveSort.value,
       excludedModes: excludedModes.value,
       departureTime: departureTime.value,
@@ -118,7 +121,7 @@ function directionsService() {
   async function fetchPlan(request: PlanRequest, wps: Waypoint[], signal: AbortSignal, { fresh = false } = {}) {
     const planKey = planCacheKey(request)
     const cached = fresh ? null : readPlanCache(planKey, request.preferredDepartureTime ? PLAN_CACHE_TTL_MS : LEAVE_NOW_CACHE_TTL_MS)
-    if (cached) return cached
+    if (cached) return withSelectedModes(cached)
 
     const data = isOffline.value
       ? await planFromSavedAreas(request)
@@ -133,7 +136,13 @@ function directionsService() {
 
     const response = await toTripsResponse(data, wps, request)
     writePlanCache(planKey, response)
-    return response
+    return withSelectedModes(response)
+  }
+
+  /** Only the trips that use the modes picked for this search. */
+  function withSelectedModes(response: TripsResponse): TripsResponse {
+    const trips = response.trips.filter(trip => fitsSelection(store.modeSelection, trip.segments))
+    return trips.length === response.trips.length ? response : { ...response, trips }
   }
 
   const legs = createLegPlanner({

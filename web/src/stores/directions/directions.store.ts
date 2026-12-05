@@ -10,6 +10,7 @@ import { getTimezoneWarning, type TimezoneWarning } from '@/lib/directions/timez
 import type { ModeKey, TripSort } from '@/lib/preferences/navigation-preferences'
 import { useNavigationPreferencesStore } from '@/stores/preferences/navigation-preferences.store'
 import { chosenJourney, type LegPlan } from '@/lib/directions/leg-plan'
+import { PICKABLE_MODES, plannedMode, type ModeSelection, type PickableMode } from '@/lib/directions/mode-selection'
 
 // Modes a user can actually select. A stored value outside this list — a mode
 // since removed, or one currently hidden — falls back to 'multi' rather than
@@ -42,6 +43,30 @@ export const useDirectionsStore = defineStore('directions', () => {
   }
 
   const selectedMode = ref<SelectedMode>(loadSelectedMode())
+
+  const loadModeMix = (): ModeSelection => {
+    try {
+      const stored = JSON.parse(localStorage.getItem('modeMix') ?? '[]')
+      return Array.isArray(stored) ? PICKABLE_MODES.filter(mode => stored.includes(mode)) : []
+    } catch {
+      return []
+    }
+  }
+
+  /** Two or more modes picked together. One mode, or every mode, is `selectedMode` alone. */
+  const modeMix = ref<ModeSelection>(selectedMode.value === 'multi' ? loadModeMix() : [])
+
+  /** The modes the rider picked; none means every mode. */
+  const modeSelection = computed<ModeSelection>(() => {
+    if (modeMix.value.length > 1) return modeMix.value
+    const mode = selectedMode.value as PickableMode
+    return PICKABLE_MODES.includes(mode) ? [mode] : []
+  })
+
+  function setModeSelection(selection: ModeSelection) {
+    modeMix.value = selection.length > 1 ? selection : []
+    selectedMode.value = plannedMode(selection)
+  }
 
   const loadTripView = (): TripView =>
     localStorage.getItem('tripView') === 'list' ? 'list' : 'timeline'
@@ -124,6 +149,12 @@ export const useDirectionsStore = defineStore('directions', () => {
   // Watch and save selected mode to localStorage
   watch(selectedMode, newVal => {
     localStorage.setItem('selectedMode', newVal)
+    // Set elsewhere to a single mode, which no mix contains.
+    if (newVal !== 'multi') modeMix.value = []
+  })
+
+  watch(modeMix, mix => {
+    localStorage.setItem('modeMix', JSON.stringify(mix))
   })
 
   watch(tripView, newVal => {
@@ -208,6 +239,9 @@ export const useDirectionsStore = defineStore('directions', () => {
     selectedTripId,
     timezoneWarning,
     routingPreferences,
+    modeMix,
+    modeSelection,
+    setModeSelection,
     legPlans,
     activeLeg,
     leavingNow,

@@ -64,7 +64,7 @@ function fillElevation(values: Array<number | undefined>): number[] | undefined 
   return values.map((v, i) => {
     if (v !== undefined) return v
     const next = known.find(k => k > i)
-    const prev = known.findLast(k => k < i)
+    const prev = [...known].reverse().find(k => k < i)
     if (prev === undefined) return values[next!]!
     if (next === undefined) return values[prev]!
     const t = (i - prev) / (next - prev)

@@ -7,7 +7,7 @@ import type { RouteBody, RouteMode } from '@/types/routes.types'
  * point to point, and its full path as a `<trk>`, for those that follow lines.
  */
 export function routeGpx(route: { name: string; description?: string; mode: RouteMode; body: RouteBody }): string {
-  const track = routeTrack(route)
+  const track = routeTrack({ ...route, description: route.description ?? null })
   const points = route.body.waypoints.map(w => ({ position: [w.lng, w.lat], name: w.name }))
   return toGpx(
     { type: 'FeatureCollection', features: route.body.geometry.length > 1 ? [track] : [] },

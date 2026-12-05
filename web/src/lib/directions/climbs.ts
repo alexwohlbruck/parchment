@@ -1,4 +1,4 @@
-import { smoothedProfile, type ChartDataPoint } from './elevation-profile'
+import { GRADE_SMOOTHING, smoothedProfile, type ChartDataPoint } from './elevation-profile'
 
 export type ClimbCategory = 'HC' | '1' | '2' | '3' | '4'
 
@@ -63,7 +63,7 @@ export function detectClimbs(data: ChartDataPoint[]): Climb[] {
   if (data.length < 2) return []
   const total = data[data.length - 1].distance - data[0].distance
   const step = Math.min(50, Math.max(10, total / 3000))
-  const samples = smoothedProfile(data, step, 100)
+  const samples = smoothedProfile(data, step, GRADE_SMOOTHING)
   const climbs: Climb[] = []
 
   let i = 0

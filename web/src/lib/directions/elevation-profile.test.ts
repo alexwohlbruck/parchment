@@ -3,6 +3,7 @@ import {
   coloredProfilePaths,
   elevationDomain,
   elevationProfile,
+  edgesForProfile,
   elevationRange,
   findEdgeIndex,
   gradeStretches,
@@ -93,5 +94,21 @@ describe('gradeStretches', () => {
   test('elevationRange spans the lowest and highest points', () => {
     expect(elevationRange(ramp)).toEqual({ min: 0, max: 25 })
     expect(elevationRange([])).toBeNull()
+  })
+})
+
+describe('edgesForProfile', () => {
+  const ramp = Array.from({ length: 51 }, (_, i) => ({ distance: i * 10, elevation: i * 0.5 }))
+  const edges = [{ startDistance: 0, endDistance: 500, surface: 'gravel' as const, averageSlope: 31 }]
+
+  test('colours incline by the elevation rather than the engine slope', () => {
+    const stretches = edgesForProfile('incline', edges, ramp)
+    expect(stretches.length).toBeGreaterThan(1)
+    expect(stretches[1].averageSlope).toBeCloseTo(5, 0)
+  })
+
+  test('passes the route edges through for other profiles', () => {
+    expect(edgesForProfile('surface', edges, ramp)).toEqual(edges)
+    expect(edgesForProfile('surface', undefined, ramp)).toEqual([])
   })
 })

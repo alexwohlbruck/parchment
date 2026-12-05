@@ -1,4 +1,6 @@
 import * as turf from '@turf/turf'
+import type { RouteEdgeSegment } from '@/types/directions.types'
+import type { RouteProfileType } from './route-profile-colors'
 
 export interface ChartDataPoint {
   distance: number
@@ -180,7 +182,8 @@ export interface GradeStretch {
 }
 
 const GRADE_STEP = 10
-const GRADE_SMOOTHING = 60
+/** Metres of road each elevation is averaged over, so climbs, the steepest grade and the colours agree. */
+export const GRADE_SMOOTHING = 150
 
 /** The profile cut into runs of at least `length` metres, each with its grade. */
 export function gradeStretches(data: ChartDataPoint[], length?: number): GradeStretch[] {
@@ -226,4 +229,16 @@ export function elevationRange(data: ChartDataPoint[]): { min: number; max: numb
     if (elevation > max) max = elevation
   }
   return { min, max }
+}
+
+/** The stretches a profile is coloured by. Incline reads the elevation itself, which is steadier than the engine's per-edge slope. */
+export function edgesForProfile(
+  profile: RouteProfileType,
+  edges: readonly RouteEdgeSegment[] | undefined,
+  data: ChartDataPoint[],
+): RouteEdgeSegment[] {
+  if (profile === 'incline' && data.length > 1) {
+    return gradeStretches(data).map(({ startDistance, endDistance, grade }) => ({ startDistance, endDistance, averageSlope: grade }))
+  }
+  return edges ? [...edges] : []
 }

@@ -62,6 +62,8 @@ import { fetchTripSnapshot, rememberSnapshot } from '@/services/directions/trip-
 import { savedTripKey, tripEndpoints, tripRequestQuery } from '@/lib/directions/saved-trip'
 import { useTransitAlertsStore } from '@/stores/transit/transit-alerts.store'
 import { splitFeedId, isInEffect, sortByRelevance, withRouteDetours } from '@/lib/transit/transit-alerts'
+import { mayNotRun } from '@/lib/transit/run-tracking'
+import { DOUBT_TONE } from '@/lib/directions/trip-advice-status'
 import type { ServiceAlert } from '@/types/transit.types'
 import PanelLayout from '@/components/sheet/layouts/PanelLayout.vue'
 import SheetHeader from '@/components/sheet/SheetHeader.vue'
@@ -309,6 +311,10 @@ function departuresFor(segmentIndex: number): DepartureOption[] {
   return segmentDepartures.value[segmentIndex] ?? []
 }
 
+function runMayNotRun(segmentIndex: number, dep: DepartureOption): boolean {
+  return mayNotRun(dep, segmentSchedule.value[segmentIndex] ?? departuresFor(segmentIndex))
+}
+
 // Choosing a later run is pure schedule math on the existing plan — no
 // re-planning. The chosen leg moves to the chosen run; legs before it
 // either shift later (first boarding: leave home later) or keep their
@@ -437,6 +443,7 @@ function depCard(segment: TripSegmentView, segmentIndex: number, dep: DepartureO
     state,
     nowMs.value,
     runAlert(segmentAlerts.value[segmentIndex] ?? [], dep.tripId),
+    runMayNotRun(segmentIndex, dep),
   )
 }
 
@@ -582,13 +589,14 @@ const boarding = computed(() => {
 })
 const advice = computed(() => (trip.value ? adviceFor(trip.value, nowMs.value, boarding.value) : null))
 
-/** No live prediction for the run the trip boards: its times are the timetable's. */
-const scheduledOnly = computed(() => {
-  if (!advice.value) return false
+/** Where the boarded run's times come from: a tracked vehicle, the timetable, or a timetable the feed doubts. */
+const boardingTracking = computed<'live' | 'scheduled' | 'mayNotRun' | null>(() => {
+  if (!advice.value) return null
   const segs = trip.value?.segments ?? []
   const i = boardingIndex(segs)
   const current = i >= 0 ? departuresFor(i).find(d => isCurrentDeparture(segs[i], d.ms)) : undefined
-  return !(current?.realTime ?? advice.value.live)
+  if (current?.realTime ?? advice.value.live) return 'live'
+  return current && runMayNotRun(i, current) ? 'mayNotRun' : 'scheduled'
 })
 
 watch(
@@ -806,7 +814,7 @@ const routeWaypoints = useTripWaypoints(() => ({
 
           <!-- Leave – arrive -->
           <div class="mt-1 text-sm text-muted-foreground tabular-nums">
-            {{ formatTime(trip.startTime) }} – {{ formatTime(trip.endTime) }}<template v-if="scheduledOnly"> · {{ translate('directions.advice.status.scheduled') }}</template><template v-if="trip.cost?.total"> · {{ formatCurrency(trip.cost.total) }}</template>
+            {{ formatTime(trip.startTime) }} – {{ formatTime(trip.endTime) }}<template v-if="boardingTracking === 'scheduled'"> · {{ translate('directions.advice.status.scheduled') }}</template><template v-else-if="boardingTracking === 'mayNotRun'"> · <span :class="DOUBT_TONE">{{ translate('directions.advice.status.mayNotRun') }}</span></template><template v-if="trip.cost?.total"> · {{ formatCurrency(trip.cost.total) }}</template>
           </div>
 
           <AdviceStatusLine v-if="advice?.status" :status="advice.status" class="mt-2 text-sm" />

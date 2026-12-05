@@ -88,3 +88,31 @@ Use the `--url` launch argument to open each one: `/place/node/1`, `/directions`
 ## Platform differences
 
 - **Content sheet:** iOS presents it as a second native sheet with detents. Android uses its custom three-height sheet over the dashboard sheet.
+- **Content sheet (iOS):** presented from the dashboard sheet, so the map stays usable behind both up to the sheet's half height (`presentationBackgroundInteraction`). The HIG's [Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets) page advises one sheet at a time, but the dashboard is a nonmodal panel rather than a task, and the same page endorses nonmodal sheets for content that affects the parent view, as Maps does.
+- **Header (iOS):** the content sheet holds a `NavigationStack`, so back is the system back button (and edge swipe) and close is the system close button. Titles use `inlineLarge`. HIG: [Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets) says Back moves through a flow and never dismisses, so close is always shown beside it.
+- **Library tabs (iOS):** five tabs don't fit a segmented control on a phone, so they are a scrolling row of capsule buttons, like the web's tab strip. Switching tab replaces the view rather than stacking it, so back doesn't step through tabs.
+- **Immersive and Not found (iOS):** both cover the map, and hide the dashboard sheet rather than present over it, so nothing slides in behind them. Guidance and Route preview placeholders float a glass card with a close button over the map.
+- **Settings account (iOS):** Account is the profile row at the top of Settings, as in iOS Settings; Passkeys and Sign out move onto the Account page.
+- **Content sheet (Android):** it's a second standard (non-modal) bottom sheet, so the map stays usable above it at every height ([Bottom sheets](https://github.com/material-components/material-components-android/blob/master/docs/components/BottomSheet.md)). Its pages are a Navigation 3 `NavDisplay`, so back between them is predictive. Back on the last page shrinks the sheet the way Material's predictive back does for sheets, then closes it.
+- **Back and close (Android):** both buttons are small tonal icon buttons, and the system back gesture does the same as the back button. Closing clears the history back to the map, because Android's back would otherwise reopen a view the user just closed.
+- **Settings (Android):** a [full-screen dialog](https://github.com/material-components/material-components-android/blob/master/docs/components/Dialog.md). The root page has a close icon and subpages have a back arrow. Back on the root dismisses it.
+- **Lookout icon:** Material Symbols has no telescope, so Android uses `radar`.
+
+## Parity decisions (from the first review)
+
+Both apps must follow these.
+
+1. **Settings root mirrors `web/src/lib/settings/settings-index.ts` exactly.**
+   - Pages, in order: Account, Behavior, Navigation, Ask, Connections, Appearance, Integrations (needs `INTEGRATIONS_READ_USER`), then the admin pages: System integrations, Users, and Developer in debug builds only.
+   - Permission checks are the ones that file uses.
+   - Show the "Personal" and "Administration" group headings only when at least one admin page is visible; otherwise it's one unlabelled list. This is `pageGroups` in `useSettingsIndex.ts`.
+   - Each row has the web's mobile subtitle: the first few section names, from `subtitleFor`.
+   - There are no separate Roles or Permissions rows. The Users page ("Users & Roles") links to Roles and Permissions, as the web's sections do.
+   - iOS may show the Account row in the system Settings style, with avatar, name and email, as long as it opens the same Account page.
+2. **Sheet opening height.** A content sheet opens at the second of its heights, like the web's `MOBILE_DEFAULT_SNAP_INDEX = 1`:
+   - Directions opens at full.
+   - The canvas editor opens at 40%.
+   - Everything else opens at half.
+3. **Offline map areas:** use the default sheet. The web caps only the map padding, which is capped at half everywhere anyway.
+4. **Library tabs:** Collections, Routes, Layers, Canvases and Trips, in the web's order. Switching tab replaces the route instead of adding to history.
+5. **Sheet header:** close is always shown, and back is added when there is a content view to go back to. This is the web's `SheetActionButtons`.

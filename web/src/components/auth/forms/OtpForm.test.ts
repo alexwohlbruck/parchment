@@ -7,7 +7,6 @@ const { signIn, verifyEmail } = vi.hoisted(() => ({
   verifyEmail: vi.fn().mockResolvedValue(undefined),
 }))
 vi.mock('@/services/auth/auth.service', () => ({ useAuthService: () => ({ signIn, verifyEmail }) }))
-vi.mock('@/lib/api', () => ({ api: { defaults: {} } }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 
 const wrappers: ReturnType<typeof mount>[] = []
@@ -19,8 +18,8 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-function mountOtp() {
-  const wrapper = mount(OtpForm, { props: { email: 'test@example.com' }, attachTo: document.body })
+function mountOtp(serverUrl?: string) {
+  const wrapper = mount(OtpForm, { props: { email: 'test@example.com', serverUrl }, attachTo: document.body })
   wrappers.push(wrapper)
   return wrapper
 }
@@ -36,7 +35,12 @@ describe('OTP entry', () => {
   it.each([' 01234567', '\u00a001234567\n', ' 0123 4567 ', '01-23-45-67'])('pastes %j as eight digits without losing leading zeroes', async text => {
     const wrapper = mountOtp()
     expect(await paste(wrapper, text)).toBe('01234567')
-    expect(signIn).toHaveBeenCalledExactlyOnceWith('test@example.com', '01234567')
+    expect(signIn).toHaveBeenCalledExactlyOnceWith('test@example.com', '01234567', undefined)
+  })
+
+  it('signs in on the server the user chose', async () => {
+    await paste(mountOtp('https://other.test'), '01234567')
+    expect(signIn).toHaveBeenCalledExactlyOnceWith('test@example.com', '01234567', 'https://other.test')
   })
 
   it('requests a numeric keyboard while retaining one-time-code autofill', () => {
@@ -54,14 +58,14 @@ describe('OTP entry', () => {
     expect(await paste(wrapper, '01')).toBe('01')
     expect(signIn).not.toHaveBeenCalled()
     expect(await paste(wrapper, ' 234 567 ', 2)).toBe('01234567')
-    expect(signIn).toHaveBeenCalledExactlyOnceWith('test@example.com', '01234567')
+    expect(signIn).toHaveBeenCalledExactlyOnceWith('test@example.com', '01234567', undefined)
   })
 
   it('replaces the whole code when pasted into a later box', async () => {
     const wrapper = mountOtp()
     await paste(wrapper, '12')
     expect(await paste(wrapper, ' 00123456 ', 2)).toBe('00123456')
-    expect(signIn).toHaveBeenCalledExactlyOnceWith('test@example.com', '00123456')
+    expect(signIn).toHaveBeenCalledExactlyOnceWith('test@example.com', '00123456', undefined)
   })
 
   it.each([null, '01234567'])('fills every box when autofill drops the code into one (data %j)', async data => {
@@ -72,7 +76,7 @@ describe('OTP entry', () => {
     first.dispatchEvent(new InputEvent('input', { data, inputType: data ? 'insertText' : 'insertReplacementText' }))
     await flushPromises()
     expect(inputs.map(input => (input.element as HTMLInputElement).value).join('')).toBe('01234567')
-    expect(signIn).toHaveBeenCalledExactlyOnceWith('test@example.com', '01234567')
+    expect(signIn).toHaveBeenCalledExactlyOnceWith('test@example.com', '01234567', undefined)
   })
 
   it('still types one digit per box', async () => {
@@ -85,7 +89,7 @@ describe('OTP entry', () => {
       await flushPromises()
     }
     expect(inputs.map(input => (input.element as HTMLInputElement).value).join('')).toBe('01234567')
-    expect(signIn).toHaveBeenCalledExactlyOnceWith('test@example.com', '01234567')
+    expect(signIn).toHaveBeenCalledExactlyOnceWith('test@example.com', '01234567', undefined)
   })
 
   it('ignores a paste with no digits and never submits it', async () => {

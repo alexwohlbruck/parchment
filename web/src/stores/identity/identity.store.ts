@@ -382,8 +382,9 @@ export const useIdentityStore = defineStore('identity', () => {
       passkeySlotCredentialIds.value = new Set(
         slots.map((s) => s.credentialId),
       )
-    } catch {
-      passkeySlotCredentialIds.value = new Set()
+    } catch (err) {
+      // Keep what we last knew: an outage is not "no passkeys".
+      console.warn('[identity] could not refresh passkey slots', err)
     }
   }
 

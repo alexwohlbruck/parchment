@@ -7,7 +7,7 @@ import { friendInvitations } from '../../schema/friend-invitations.schema'
 import { parseHandle } from '../../lib/federation/handle'
 import { generateId } from '../../lib/id'
 import { shares, incomingShares } from '../../schema/shares.schema'
-import { invitationExpiry } from './friend-invitations.service'
+import { dropExpiredInvitations, invitationExpiry } from './friend-invitations.service'
 import {
   cleanupLocationSharingForFriend,
   isFriend,
@@ -119,7 +119,8 @@ export async function handleIncomingFriendInvite(
     return { success: false, error: 'Recipient not found' }
   }
 
-  // Check for existing invitation from this sender to this recipient
+  await dropExpiredInvitations(fromHandle, toHandle)
+
   const existing = await db
     .select()
     .from(friendInvitations)
@@ -127,11 +128,12 @@ export async function handleIncomingFriendInvite(
       and(
         eq(friendInvitations.fromHandle, fromHandle),
         eq(friendInvitations.toHandle, toHandle),
+        eq(friendInvitations.status, 'pending'),
       ),
     )
     .limit(1)
 
-  if (existing[0] && existing[0].status === 'pending') {
+  if (existing[0]) {
     return { success: false, error: 'Invitation already exists' }
   }
 

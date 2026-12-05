@@ -172,6 +172,17 @@ describe('caching', () => {
     expect(estimators.uber).toHaveBeenCalledTimes(2)
   })
 
+  test('a different departure time is a separate cache entry', async () => {
+    configuredIntegrations = [provider('uber', { provider: 'uber', price: 12 })]
+
+    await service.getEstimates(request as any)
+    await service.getEstimates({ ...request, departureTime: '2026-12-05T08:00:00Z' } as any)
+    await service.getEstimates({ ...request, departureTime: '2026-12-05T08:00:30Z' } as any)
+    await service.getEstimates({ ...request, departureTime: '2026-12-05T18:00:00Z' } as any)
+
+    expect(estimators.uber).toHaveBeenCalledTimes(3)
+  })
+
   test('an empty result is not cached, so the next call retries', async () => {
     configuredIntegrations = [provider('uber', null)]
 

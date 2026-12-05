@@ -28,6 +28,15 @@
 * Navigation tells you to turn around whenever you head the wrong way on foot or by bike, not only at the start.
 * You can revoke an access token, delete a passkey or open the feedback portal even after hitting the limit for creating tokens, passkey checks or feedback posts.
 * Friends on other servers can no longer send live updates about collections they didn't share with you.
+* A friend whose earlier invitation expired can invite you again.
+* Rideshare prices match the departure time you picked instead of an earlier search's.
+* Biking directions start from your e-bike or scooter, not just a bike.
+* Station entrances show again on the next search after a lookup briefly fails.
+* Foursquare place details and search results come in your app language.
+* Taking a bike on board is offered again once the transit data supports it, without a server restart.
+* Station bullets on the map stay lit for every line a board saw running, when a line and a station are both open.
+* An unknown "fly to my location" speed setting uses Normal instead of Slow.
+* Passkey recovery says when it can't reach the server instead of reporting you have no passkeys.
 
 ## [0.28.4] - 2026-12-03
 

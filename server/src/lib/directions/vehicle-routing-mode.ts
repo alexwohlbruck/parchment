@@ -20,3 +20,8 @@ export const VEHICLE_ROUTING_MODE: Record<VehicleType, 'driving' | 'biking'> = {
 export function getRoutingMode(vehicleType: string): 'driving' | 'biking' {
   return VEHICLE_ROUTING_MODE[vehicleType as VehicleType] ?? 'driving'
 }
+
+/** Bikes, e-bikes and scooters all ride as bicycles. */
+export function isRiddenVehicle(vehicle: { type: string }): boolean {
+  return VEHICLE_ROUTING_MODE[vehicle.type as VehicleType] === 'biking'
+}

@@ -427,7 +427,7 @@ app.group('/sessions', (app) => {
   app.delete(
     '/',
     async ({ cookie, set }) => {
-      destroySession(cookie)
+      await destroySession(cookie)
       set.status = 204
     },
     {

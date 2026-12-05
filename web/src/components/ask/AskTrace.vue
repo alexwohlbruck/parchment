@@ -48,6 +48,7 @@ const TOOL_ICONS: Record<string, Component> = {
   weather: CloudSunIcon,
   bikeshare_nearby: BikeIcon,
   saved_places: BookmarkIcon,
+  collection_places: BookmarkIcon,
   my_vehicles: CarIcon,
   web_search: GlobeIcon,
   find_place_on_web: GlobeIcon,

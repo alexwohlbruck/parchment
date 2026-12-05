@@ -14,6 +14,13 @@
  */
 
 import type { CanvasDataRender, CanvasDataStyle } from '@/types/canvas.types'
+import { heatmapColorExpression } from './data-style/color-ramps'
+import {
+  colorExpression,
+  combineFilters,
+  filterExpression,
+  radiusExpression,
+} from './data-style/style-expressions'
 
 /** One style layer, with its source already resolved to an id. */
 export interface PresetLayer {
@@ -29,7 +36,7 @@ export const DATA_RENDERS: readonly CanvasDataRender[] = [
   'heatmap',
 ]
 
-const DEFAULTS: Record<CanvasDataRender, Required<Omit<CanvasDataStyle, 'labelProperty'>>> = {
+const DEFAULTS: Record<CanvasDataRender, { color: string; size: number; opacity: number }> = {
   points: { color: '#2563eb', size: 6, opacity: 0.9 },
   lines: { color: '#2563eb', size: 3, opacity: 0.9 },
   shapes: { color: '#2563eb', size: 2, opacity: 0.35 },
@@ -56,139 +63,207 @@ const POLYGONS_ONLY = [
   true,
   false,
 ]
+const UNCLUSTERED = ['!', ['has', 'point_count']]
+const CLUSTERS = ['has', 'point_count']
+
+const LABEL_PAINT = {
+  'text-color': '#111827',
+  'text-halo-color': '#ffffff',
+  'text-halo-width': 1.2,
+}
+
+/** Clustering only means something for dots. */
+function clusters(render: CanvasDataRender, style: CanvasDataStyle | undefined) {
+  return render === 'points' && !!style?.cluster
+}
+
+/**
+ * Options the layer's GeoJSON source needs beyond its data. A clustered
+ * source takes the filter itself, so the counts only include what is shown.
+ */
+export function presetSource(
+  render: CanvasDataRender,
+  style: CanvasDataStyle | undefined,
+): Record<string, unknown> {
+  if (!clusters(render, style)) return {}
+  const filter = filterExpression(style?.filter)
+  return {
+    cluster: true,
+    clusterRadius: 50,
+    clusterMaxZoom: 14,
+    ...(filter ? { filter } : {}),
+  }
+}
 
 export function presetLayers(
   render: CanvasDataRender,
   sourceId: string,
   style: CanvasDataStyle | undefined,
+  resolveColor: (color: string) => string = c => c,
 ): PresetLayer[] {
   const resolved = { ...DEFAULTS[render], ...style }
-  const color = resolved.color
+  const color = resolveColor(resolved.color)
   const size = resolved.size
   const opacity = resolved.opacity
+  const fill = style?.colorBy ? colorExpression(style.colorBy, resolveColor) : color
+  const clustered = clusters(render, style)
+  const userFilter = clustered ? null : filterExpression(style?.filter)
+  const zoomRange = {
+    ...(style?.minZoom != null ? { minzoom: style.minZoom } : {}),
+    ...(style?.maxZoom != null ? { maxzoom: style.maxZoom } : {}),
+  }
+  const layer = (
+    suffix: string,
+    geometry: unknown[],
+    configuration: Record<string, unknown>,
+  ): PresetLayer => ({
+    suffix,
+    configuration: {
+      ...configuration,
+      source: sourceId,
+      filter: combineFilters(geometry, userFilter),
+      ...zoomRange,
+    },
+  })
 
   if (render === 'points') {
-    const layers: PresetLayer[] = [
-      {
-        suffix: '-points',
-        configuration: {
+    const radius = style?.sizeBy ? radiusExpression(style.sizeBy) : size
+    const dots = clustered ? ['all', POINTS_ONLY, UNCLUSTERED] : POINTS_ONLY
+    const layers: PresetLayer[] = []
+    if (clustered) {
+      layers.push(
+        layer('-clusters', CLUSTERS, {
           type: 'circle',
-          source: sourceId,
-          filter: POINTS_ONLY,
           paint: {
             'circle-color': color,
-            'circle-radius': size,
+            'circle-radius': ['step', ['get', 'point_count'], 14, 10, 18, 50, 24],
             'circle-opacity': opacity,
-            'circle-stroke-width': 1.5,
+            'circle-stroke-width': 2,
             'circle-stroke-color': '#ffffff',
-            'circle-stroke-opacity': Math.min(1, opacity + 0.1),
           },
+        }),
+        layer('-cluster-count', CLUSTERS, {
+          type: 'symbol',
+          layout: {
+            'text-field': ['get', 'point_count_abbreviated'],
+            'text-size': 11,
+            'text-allow-overlap': true,
+          },
+          paint: { 'text-color': '#ffffff' },
+        }),
+      )
+    }
+    layers.push(
+      layer('-points', dots, {
+        type: 'circle',
+        paint: {
+          'circle-color': fill,
+          'circle-radius': radius,
+          'circle-opacity': opacity,
+          'circle-stroke-width': 1.5,
+          'circle-stroke-color': '#ffffff',
+          'circle-stroke-opacity': Math.min(1, opacity + 0.1),
         },
-      },
-    ]
+      }),
+    )
 
     if (style?.labelProperty) {
-      layers.push({
-        suffix: '-labels',
-        configuration: {
+      // Clear the dot, whatever radius it was given.
+      const offset = style.sizeBy
+        ? {
+            'text-variable-anchor': ['top'],
+            'text-radial-offset': ['+', ['/', radius, 12], 0.6],
+          }
+        : { 'text-anchor': 'top', 'text-offset': [0, size / 12 + 0.6] }
+      layers.push(
+        layer('-labels', dots, {
           type: 'symbol',
-          source: sourceId,
-          filter: POINTS_ONLY,
           layout: {
             'text-field': ['coalesce', ['get', style.labelProperty], ''],
             'text-size': 12,
-            'text-anchor': 'top',
-            // Clear the dot, whatever radius it was given.
-            'text-offset': [0, size / 12 + 0.6],
+            ...offset,
             'text-allow-overlap': false,
             'text-optional': true,
           },
-          paint: {
-            'text-color': '#111827',
-            'text-halo-color': '#ffffff',
-            'text-halo-width': 1.2,
-          },
-        },
-      })
+          paint: LABEL_PAINT,
+        }),
+      )
     }
     return layers
   }
 
   if (render === 'lines') {
-    return [
-      {
-        suffix: '-lines',
-        configuration: {
-          type: 'line',
-          source: sourceId,
-          filter: LINES_ONLY,
-          layout: { 'line-cap': 'round', 'line-join': 'round' },
-          paint: {
-            'line-color': color,
-            'line-width': size,
-            'line-opacity': opacity,
-          },
+    const layers = [
+      layer('-lines', LINES_ONLY, {
+        type: 'line',
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': fill,
+          'line-width': size,
+          'line-opacity': opacity,
         },
-      },
+      }),
     ]
+    if (style?.labelProperty) {
+      layers.push(
+        layer('-labels', LINES_ONLY, {
+          type: 'symbol',
+          layout: {
+            'symbol-placement': 'line',
+            'text-field': ['coalesce', ['get', style.labelProperty], ''],
+            'text-size': 12,
+            'text-offset': [0, -(size / 24 + 0.6)],
+            'symbol-spacing': 300,
+          },
+          paint: LABEL_PAINT,
+        }),
+      )
+    }
+    return layers
   }
 
   if (render === 'shapes') {
-    return [
-      {
-        suffix: '-fill',
-        configuration: {
-          type: 'fill',
-          source: sourceId,
-          filter: POLYGONS_ONLY,
-          paint: { 'fill-color': color, 'fill-opacity': opacity },
-        },
-      },
-      {
-        suffix: '-outline',
-        configuration: {
-          type: 'line',
-          source: sourceId,
-          filter: POLYGONS_ONLY,
-          layout: { 'line-join': 'round' },
-          paint: { 'line-color': color, 'line-width': size, 'line-opacity': 1 },
-        },
-      },
+    const layers = [
+      layer('-fill', POLYGONS_ONLY, {
+        type: 'fill',
+        paint: { 'fill-color': fill, 'fill-opacity': opacity },
+      }),
+      layer('-outline', POLYGONS_ONLY, {
+        type: 'line',
+        layout: { 'line-join': 'round' },
+        // Graduated fills are told apart by their own colour; the borders
+        // between them only need to separate.
+        paint: style?.colorBy
+          ? { 'line-color': '#ffffff', 'line-width': size, 'line-opacity': 0.8 }
+          : { 'line-color': color, 'line-width': size, 'line-opacity': 1 },
+      }),
     ]
+    if (style?.labelProperty) {
+      layers.push(
+        layer('-labels', POLYGONS_ONLY, {
+          type: 'symbol',
+          layout: {
+            'text-field': ['coalesce', ['get', style.labelProperty], ''],
+            'text-size': 12,
+            'text-max-width': 8,
+            'text-allow-overlap': false,
+          },
+          paint: LABEL_PAINT,
+        }),
+      )
+    }
+    return layers
   }
 
   return [
-    {
-      suffix: '-heatmap',
-      configuration: {
-        type: 'heatmap',
-        source: sourceId,
-        filter: POINTS_ONLY,
-        paint: {
-          'heatmap-radius': size,
-          'heatmap-opacity': opacity,
-          // Transparent at zero so the layer doesn't wash the whole viewport;
-          // the ramp itself is the engine default otherwise.
-          'heatmap-color': [
-            'interpolate',
-            ['linear'],
-            ['heatmap-density'],
-            0,
-            'rgba(0,0,0,0)',
-            0.2,
-            'rgba(59,130,246,0.5)',
-            0.4,
-            'rgba(16,185,129,0.6)',
-            0.6,
-            'rgba(250,204,21,0.7)',
-            0.8,
-            'rgba(249,115,22,0.8)',
-            1,
-            'rgba(239,68,68,0.9)',
-          ],
-        },
+    layer('-heatmap', POINTS_ONLY, {
+      type: 'heatmap',
+      paint: {
+        'heatmap-radius': size,
+        'heatmap-opacity': opacity,
+        'heatmap-color': heatmapColorExpression(style?.heatmapRamp),
       },
-    },
+    }),
   ]
 }
 

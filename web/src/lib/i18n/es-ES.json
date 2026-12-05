@@ -3245,6 +3245,7 @@
         "setupIdentityFirst": "Configura primero tu identidad",
         "recoveryOn": "Recuperación activada",
         "turnOn": "Activar",
+        "turnOnRecovery": "Activar recuperación",
         "deleteAction": "Eliminar clave de acceso",
         "secondTapToast": "Un toque más para terminar la configuración.",
         "addErrorFallback": "No se pudo añadir la clave de acceso",

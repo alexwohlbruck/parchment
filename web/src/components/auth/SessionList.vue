@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Trash2Icon, LogOutIcon } from 'lucide-vue-next'
 import DataTable from '@/components/ui/data-table/DataTable.vue'
+import { quietAction } from '@/components/ui/data-table/cells'
 import { SettingsSection } from '@/components/settings'
 dayjs.extend(localizedFormat)
 
@@ -79,7 +80,13 @@ const columns = computed<ColumnDef<Session>[]>(() => {
 
   baseColumns.push({
     id: 'delete',
-    meta: { compact: 'trailing' },
+    meta: {
+      compact: 'trailing',
+      compactCell: ({ row }) =>
+        quietAction(Trash2Icon, t('settings.auth.sessions.signOutThisSession'), () =>
+          deleteSession(row.original.id),
+        ),
+    },
     cell: ({ row }) =>
       h(
         'div',

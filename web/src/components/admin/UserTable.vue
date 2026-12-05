@@ -113,7 +113,7 @@ const columns = computed<ColumnDef<User>[]>(() => {
     id: 'roles',
     header: 'Roles',
     meta: {
-      compact: 'subtitle',
+      compact: 'inline',
       compactCell: ({ row }) => row.original.roles?.map(role => role.name).join(', '),
     },
     cell: ({ row }) =>
@@ -132,8 +132,8 @@ const columns = computed<ColumnDef<User>[]>(() => {
     id: 'status',
     header: 'Status',
     meta: {
-      compact: 'inline',
-      compactCell: ({ row }) => statusLabel(row.original),
+      compact: 'aside',
+      compactCell: ({ row }) => (row.original.onboardingCompletedAt ? null : statusLabel(row.original)),
     },
     cell: ({ row }) => h(Badge, { variant: 'outline' }, () => statusLabel(row.original)),
   })

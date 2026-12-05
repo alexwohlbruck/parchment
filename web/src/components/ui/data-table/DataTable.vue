@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="TData, TValue">
 import { computed, nextTick, ref, watch } from 'vue'
 import { useElementSize, useResizeObserver } from '@vueuse/core'
-import type { Cell, ColumnDef, ColumnMeta } from '@tanstack/vue-table'
+import type { Cell, CellContext, ColumnDef, ColumnMeta } from '@tanstack/vue-table'
 import {
   FlexRender,
   getCoreRowModel,
@@ -136,6 +136,13 @@ const slotOf = (cell: RowCell): CompactSlot => cell.column.columnDef.meta?.compa
 const compactRenderer = (cell: RowCell) =>
   cell.column.columnDef.meta?.compactCell ?? cell.column.columnDef.cell
 
+const isBlank = (cell: RowCell) => {
+  const { compactCell } = cell.column.columnDef.meta ?? {}
+  if (!compactCell) return false
+  const value = compactCell(cell.getContext() as CellContext<TData, TValue>)
+  return value === null || value === undefined || value === ''
+}
+
 const headersByColumn = computed(
   () => new Map(table.getFlatHeaders().map(header => [header.column.id, header])),
 )
@@ -147,12 +154,13 @@ function fieldLabel(cell: RowCell) {
 
 const compactRows = computed(() =>
   table.getRowModel().rows.map(row => {
-    const cells = row.getVisibleCells()
+    const cells = row.getVisibleCells().filter(cell => !isBlank(cell))
     const inSlot = (...slots: CompactSlot[]) => cells.filter(cell => slots.includes(slotOf(cell)))
     return {
       row,
       leading: inSlot('leading'),
       title: inSlot('title'),
+      aside: inSlot('aside'),
       subtitle: inSlot('subtitle'),
       details: inSlot('field', 'inline'),
       trailing: inSlot('trailing'),
@@ -163,29 +171,49 @@ const compactRows = computed(() =>
 
 <template>
   <div ref="root" class="flex flex-col gap-2">
-    <ul v-if="compact" class="divide-y rounded-md border">
+    <ul v-if="compact" class="divide-y rounded-lg border">
       <li
         v-for="item in compactRows"
         :key="item.row.id"
-        class="flex items-start gap-3 px-3 py-3 text-sm"
+        class="flex items-center gap-3 px-3 py-2.5"
         :class="{ 'cursor-pointer transition-colors hover:bg-muted/50 active:bg-muted/50': onRowClick }"
         @click="handleRowClick(item.row.original)"
       >
-        <div v-for="cell in item.leading" :key="cell.id" class="shrink-0">
+        <div v-for="cell in item.leading" :key="cell.id" class="shrink-0 *:size-8">
           <FlexRender :render="compactRenderer(cell)" :props="cell.getContext()" />
         </div>
-        <div class="flex min-w-0 flex-1 flex-col gap-0.5 [overflow-wrap:anywhere]">
-          <div v-for="cell in item.title" :key="cell.id" class="font-medium">
+
+        <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+          <div class="flex items-baseline gap-2">
+            <div
+              v-for="cell in item.title"
+              :key="cell.id"
+              class="min-w-0 flex-1 truncate text-sm font-semibold leading-snug"
+            >
+              <FlexRender :render="compactRenderer(cell)" :props="cell.getContext()" />
+            </div>
+            <div
+              v-for="cell in item.aside"
+              :key="cell.id"
+              class="shrink-0 text-xs text-muted-foreground"
+            >
+              <FlexRender :render="compactRenderer(cell)" :props="cell.getContext()" />
+            </div>
+          </div>
+
+          <div
+            v-for="cell in item.subtitle"
+            :key="cell.id"
+            class="text-xs leading-snug text-muted-foreground [overflow-wrap:anywhere]"
+          >
             <FlexRender :render="compactRenderer(cell)" :props="cell.getContext()" />
           </div>
-          <div v-for="cell in item.subtitle" :key="cell.id" class="text-muted-foreground empty:hidden">
-            <FlexRender :render="compactRenderer(cell)" :props="cell.getContext()" />
-          </div>
-          <!-- Each item leads with a dot; the -ml-4 clips it off whichever item starts a line -->
-          <div v-if="item.details.length" class="overflow-hidden text-muted-foreground">
-            <div class="-ml-4 flex flex-wrap items-center gap-y-1">
+
+          <!-- Each item leads with a dot; the -ml-3 clips it off whichever item starts a line -->
+          <div v-if="item.details.length" class="overflow-hidden text-xs leading-snug text-muted-foreground">
+            <div class="-ml-3 flex flex-wrap items-center">
               <span v-for="cell in item.details" :key="cell.id" class="inline-flex items-center">
-                <span aria-hidden="true" class="w-4 text-center">·</span>
+                <span aria-hidden="true" class="w-3 text-center">·</span>
                 <span v-if="fieldLabel(cell)" class="mr-1">
                   <FlexRender
                     :render="fieldLabel(cell)!.column.columnDef.header"
@@ -197,11 +225,12 @@ const compactRows = computed(() =>
             </div>
           </div>
         </div>
-        <div v-for="cell in item.trailing" :key="cell.id" class="-my-1.5 -mr-1 shrink-0">
+
+        <div v-for="cell in item.trailing" :key="cell.id" class="-mr-1.5 shrink-0" @click.stop>
           <FlexRender :render="compactRenderer(cell)" :props="cell.getContext()" />
         </div>
       </li>
-      <li v-if="!compactRows.length" class="flex h-24 items-center justify-center text-sm">
+      <li v-if="!compactRows.length" class="flex h-24 items-center justify-center text-sm text-muted-foreground">
         No items.
       </li>
     </ul>

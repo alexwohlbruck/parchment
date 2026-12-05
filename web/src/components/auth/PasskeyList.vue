@@ -14,6 +14,7 @@ import { toast } from '@/lib/toast'
 import { passkeyDeleteRisk, type PasskeyDeleteRisk } from '@/lib/identity/passkey-delete-risk'
 
 import DataTable from '@/components/ui/data-table/DataTable.vue'
+import { quietAction } from '@/components/ui/data-table/cells'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Spinner } from '@/components/ui/spinner'
@@ -131,7 +132,24 @@ const columns = computed<ColumnDef<Passkey>[]>(() => {
   baseColumns.push({
     id: 'recovery',
     header: t('settings.auth.passkeys.columns.recovery'),
-    meta: { compact: 'inline' },
+    meta: {
+      compact: 'aside',
+      compactCell: ({ row }) => {
+        if (!hasLocalIdentity.value) return null
+        if (passkeySlotCredentialIds.value.has(row.original.id)) {
+          return t('settings.auth.passkeys.recoveryOn')
+        }
+        return h(
+          'button',
+          {
+            class: 'font-medium text-primary disabled:opacity-50',
+            disabled: busyCredentialId.value !== null,
+            onClick: () => enableRecovery(row.original.id),
+          },
+          t('settings.auth.passkeys.turnOnRecovery'),
+        )
+      },
+    },
     cell: ({ row }) => {
       if (!hasLocalIdentity.value) {
         return h(
@@ -175,7 +193,13 @@ const columns = computed<ColumnDef<Passkey>[]>(() => {
   // reducing the risk of a mis-click that blows away a working passkey.
   baseColumns.push({
     id: 'delete',
-    meta: { compact: 'trailing' },
+    meta: {
+      compact: 'trailing',
+      compactCell: ({ row }) =>
+        quietAction(Trash2Icon, t('settings.auth.passkeys.deleteAction'), () =>
+          deletePasskey(row.original.id),
+        ),
+    },
     cell: ({ row }) =>
       h(
         'div',

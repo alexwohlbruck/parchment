@@ -66,7 +66,7 @@ const columns = computed<ColumnDef<Role>[]>(() => {
     id: 'type',
     header: 'Type',
     meta: {
-      compact: 'inline',
+      compact: 'aside',
       compactCell: ({ row }) => ((row.original as any).isDefault ? 'System' : 'Custom'),
     },
     cell: ({ row }) =>

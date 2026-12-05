@@ -3349,6 +3349,7 @@
         "setupIdentityFirst": "Set up identity first",
         "recoveryOn": "Recovery on",
         "turnOn": "Turn on",
+        "turnOnRecovery": "Turn on recovery",
         "deleteAction": "Delete passkey",
         "secondTapToast": "One more tap to finish setup.",
         "addErrorFallback": "Couldn't add passkey",

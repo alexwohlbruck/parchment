@@ -8,11 +8,11 @@ declare module '@tanstack/vue-table' {
     headerClass?: string
     cellClass?: string
     /**
-     * Where the column goes when the table is too narrow and rows become cards.
-     * Unset columns become labelled fields; `inline` ones sit beside them unlabelled.
+     * Where the column goes when the table is too narrow and rows become a list.
+     * Unset columns become labelled details; `inline` ones sit beside them unlabelled.
      */
-    compact?: 'leading' | 'title' | 'subtitle' | 'trailing' | 'inline' | 'hidden'
-    /** Plainer rendering for card layout, e.g. text in place of a badge. */
+    compact?: 'leading' | 'title' | 'aside' | 'subtitle' | 'trailing' | 'inline' | 'hidden'
+    /** Plainer rendering for the list, e.g. text in place of a badge. Blank values are left out. */
     compactCell?: (context: CellContext<TData, TValue>) => unknown
   }
 }

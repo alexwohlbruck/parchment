@@ -3,32 +3,39 @@ import SwiftUI
 struct SettingsView: View {
     @Bindable private var router = Router.shared
     @Environment(\.dismiss) private var dismiss
+    @State private var confirmingSignOut = false
 
     private let theme = ThemeStore.shared
-    private let server = ServerStore.shared
+    private let auth = AuthStore.shared
 
     var body: some View {
         NavigationStack(path: $router.settingsPath) {
             Form {
-                Section {
-                    NavigationLink(value: AppRoute.appearance) {
-                        SettingsItem(title: "Appearance", systemImage: "paintbrush", color: .magenta) {
-                            Text(theme.colorScheme.label)
+                Section("settings.account.title") {
+                    profile
+
+                    NavigationLink(value: AppRoute.passkeys) {
+                        SettingsItem(title: "settings.account.passkeys.title", systemImage: "person.badge.key", color: .cobalt) {
+                            EmptyView()
                         }
+                    }
+
+                    Button("palette.commands.signOut.name", role: .destructive) {
+                        confirmingSignOut = true
                     }
                 }
 
                 Section {
-                    NavigationLink(value: AppRoute.server) {
-                        SettingsItem(title: "Server", systemImage: "server.rack", color: .amber) {
-                            ServerStatusLabel(status: server.status)
+                    NavigationLink(value: AppRoute.appearance) {
+                        SettingsItem(title: "settings.appearance.title", systemImage: "paintbrush", color: .magenta) {
+                            Text(theme.colorScheme.label)
                         }
                     }
                 } footer: {
-                    Text("\(AppInfo.name) \(AppInfo.version)")
+                    Text(verbatim: "\(AppInfo.name) \(AppInfo.version)")
                 }
             }
-            .navigationTitle("Settings")
+            .navigationTitle("settings.title")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(role: .close) { dismiss() }
@@ -37,11 +44,28 @@ struct SettingsView: View {
             .navigationDestination(for: AppRoute.self) { route in
                 switch route {
                 case .appearance: AppearancePage()
-                case .server: ServerPage()
+                case .passkeys: PasskeysPage()
                 default: EmptyView()
                 }
             }
         }
-        .task { server.checkStatus() }
+        .signOutConfirmation(isPresented: $confirmingSignOut)
+    }
+
+    /// Read-only for now. Shows a placeholder until the profile loads.
+    private var profile: some View {
+        let me = auth.me
+        return HStack(spacing: 14) {
+            Avatar(image: auth.picture, initials: me?.initials ?? "", size: 48)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: me?.name ?? "Ferdinand Magellan")
+                    .font(.headline)
+                Text(verbatim: me?.email ?? "magellan@parchment.app")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            .redacted(reason: me == nil ? .placeholder : [])
+        }
+        .padding(.vertical, 4)
     }
 }

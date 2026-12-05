@@ -10,7 +10,7 @@ final class Router {
 
     init() {
         #if DEBUG
-        if let launchRoute = UserDefaults.standard.string(forKey: "route").flatMap(AppRoute.init) {
+        if let launchRoute = LaunchOptions.route.flatMap(AppRoute.init) {
             push(launchRoute)
         }
         #endif

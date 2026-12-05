@@ -5,8 +5,8 @@ struct AppearancePage: View {
 
     var body: some View {
         Form {
-            Section("Theme") {
-                Picker("Theme", selection: $theme.colorScheme) {
+            Section("settings.appearance.appTheme.theme.title") {
+                Picker("settings.appearance.appTheme.theme.title", selection: $theme.colorScheme) {
                     ForEach(ColorSchemePreference.allCases) { scheme in
                         Label(scheme.label, systemImage: scheme.systemImage).tag(scheme)
                     }
@@ -15,7 +15,7 @@ struct AppearancePage: View {
                 .labelsHidden()
             }
         }
-        .navigationTitle("Appearance")
+        .navigationTitle("settings.appearance.title")
     }
 }
 

@@ -1,17 +1,34 @@
 import Foundation
 
+enum ServerURLError: Error, Equatable {
+    case invalid
+    case unsupportedProtocol
+
+    var message: LocalizedStringResource {
+        switch self {
+        case .invalid: "auth.server.invalidUrl"
+        case .unsupportedProtocol: "auth.server.invalidProtocol"
+        }
+    }
+}
+
 enum ServerURL {
     /// A server address as typed, or nil when it isn't an http(s) URL with a host.
     nonisolated static func parse(_ text: String) -> URL? {
+        try? validate(text).get()
+    }
+
+    nonisolated static func validate(_ text: String) -> Result<URL, ServerURLError> {
         var trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         while trimmed.hasSuffix("/") { trimmed.removeLast() }
-        guard
-            let components = URLComponents(string: trimmed),
-            let scheme = components.scheme?.lowercased(),
-            ["http", "https"].contains(scheme),
-            let host = components.host, !host.isEmpty
-        else { return nil }
-        return components.url
+        guard let components = URLComponents(string: trimmed), let scheme = components.scheme?.lowercased() else {
+            return .failure(.invalid)
+        }
+        guard ["http", "https"].contains(scheme) else { return .failure(.unsupportedProtocol) }
+        guard let host = components.host, !host.isEmpty, let url = components.url else {
+            return .failure(.invalid)
+        }
+        return .success(url)
     }
 
     /// The address without its scheme, for labels.

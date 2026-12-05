@@ -3,11 +3,13 @@
 #
 #   scripts/preview.sh [--screenshot <path>] [--appearance dark|light]
 #                      [--route <app-route>] [--sheet peek|half|full]
+#                      [--session-token <token>] [--server <url>]
 #                      [--device <name>] [--wait <seconds>]
 #
-# --route and --sheet open the app at a route (e.g. settings, appearance, server)
-# or sheet height, for screenshots. --wait is how long to let the map load before
-# a screenshot (default 4).
+# --route and --sheet open the app at a route (e.g. signin-code, settings, passkeys)
+# or sheet height, for screenshots. --session-token signs in with that session
+# without storing it. --server selects a server. --wait is how long to let the
+# map load before a screenshot (default 4).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -26,9 +28,11 @@ while [[ $# -gt 0 ]]; do
     --appearance) APPEARANCE="$2"; shift 2 ;;
     --route) LAUNCH_ARGS+=(-route "$2"); shift 2 ;;
     --sheet) LAUNCH_ARGS+=(-sheet "$2"); shift 2 ;;
+    --session-token) LAUNCH_ARGS+=(-session-token "$2"); shift 2 ;;
+    --server) LAUNCH_ARGS+=(-parchment-selected-server "$2"); shift 2 ;;
     --device) DEVICE_NAME="$2"; shift 2 ;;
     --wait) WAIT="$2"; shift 2 ;;
-    -h|--help) sed -n '2,10p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 1 ;;
   esac
 done

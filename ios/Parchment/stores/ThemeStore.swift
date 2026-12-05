@@ -1,16 +1,16 @@
 import Observation
-import UIKit
+import SwiftUI
 
 enum ColorSchemePreference: String, CaseIterable, Identifiable {
     case auto, light, dark
 
     var id: Self { self }
 
-    var label: String {
+    var label: LocalizedStringKey {
         switch self {
-        case .auto: "Match device"
-        case .light: "Light"
-        case .dark: "Dark"
+        case .auto: "settings.appearance.appTheme.theme.values.auto"
+        case .light: "settings.appearance.appTheme.theme.values.light"
+        case .dark: "settings.appearance.appTheme.theme.values.dark"
         }
     }
 

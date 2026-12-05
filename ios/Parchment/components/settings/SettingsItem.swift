@@ -2,7 +2,7 @@ import SwiftUI
 
 /// A settings row: coloured icon tile, title, and the current value trailing.
 struct SettingsItem<Value: View>: View {
-    let title: String
+    let title: LocalizedStringKey
     let systemImage: String
     let color: ThemeColor
     @ViewBuilder let value: Value

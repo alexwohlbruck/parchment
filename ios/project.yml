@@ -57,6 +57,7 @@ targets:
         PRODUCT_NAME: Parchment
         TARGETED_DEVICE_FAMILY: "1,2"
         CODE_SIGN_STYLE: Automatic
+        ASSETCATALOG_COMPILER_APPICON_NAME: ""
 
   ParchmentTests:
     type: bundle.unit-test
@@ -71,11 +72,24 @@ targets:
         BUNDLE_LOADER: $(TEST_HOST)
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/Parchment.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Parchment
 
+  ParchmentUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [ParchmentUITests]
+    dependencies:
+      - target: Parchment
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: app.parchment.uitests
+        TEST_TARGET_NAME: Parchment
+
 schemes:
   Parchment:
     build:
       targets:
         Parchment: all
         ParchmentTests: [test]
+        ParchmentUITests: [test]
     test:
-      targets: [ParchmentTests]
+      targets: [ParchmentTests, ParchmentUITests]

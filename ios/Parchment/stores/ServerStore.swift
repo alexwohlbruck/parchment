@@ -13,21 +13,24 @@ final class ServerStore {
 
     private enum Key {
         static let selected = "parchment-selected-server"
-        static let custom = "parchment-custom-server"
+        static let saved = "parchment-servers"
         static let defaultServer = "parchment-default-server"
     }
 
+    /// The build's presets, which can't be removed. The first is the default.
+    let presets: [URL]
+    var defaultServer: URL { presets[0] }
     private(set) var selected: URL
-    private(set) var custom: URL?
-    private(set) var status: ServerStatus?
+    private(set) var saved: [URL]
+    private(set) var statuses: [URL: ServerStatus] = [:]
 
     @ObservationIgnored private let defaults: UserDefaults
-    @ObservationIgnored private var statusTask: Task<Void, Never>?
+    @ObservationIgnored private var statusTasks: [URL: Task<Void, Never>] = [:]
 
-    var preset: ServerPreset? { ServerPreset(url: selected) }
-
-    init(defaults: UserDefaults = .standard, defaultServer: URL = AppInfo.defaultServer.url) {
+    init(defaults: UserDefaults = .standard, presets: [URL] = AppInfo.serverPresets.map(\.url)) {
         self.defaults = defaults
+        self.presets = presets
+        let defaultServer = presets[0]
         var stored = defaults.string(forKey: Key.selected).flatMap(ServerURL.parse) ?? defaultServer
 
         // A changed build default replaces the old one, but never a server the user picked.
@@ -37,35 +40,55 @@ final class ServerStore {
         }
         defaults.set(defaultServer.absoluteString, forKey: Key.defaultServer)
 
+        let custom = (defaults.stringArray(forKey: Key.saved)?.compactMap(ServerURL.parse) ?? [])
+            .filter { !presets.contains($0) }
+        var saved = presets + custom
+        if !saved.contains(stored) { saved.append(stored) }
+        self.saved = saved
         selected = stored
-        custom = defaults.string(forKey: Key.custom).flatMap(ServerURL.parse)
         ApiClient.shared.baseURL = stored
+        persist()
     }
 
     func select(_ url: URL) {
-        if ServerPreset(url: url) == nil {
-            custom = url
-            defaults.set(url.absoluteString, forKey: Key.custom)
-        }
-        guard url != selected else { return }
+        if !saved.contains(url) { saved.append(url) }
         selected = url
-        defaults.set(url.absoluteString, forKey: Key.selected)
         ApiClient.shared.baseURL = url
-        checkStatus()
+        persist()
+    }
+
+    func canRemove(_ url: URL) -> Bool {
+        !presets.contains(url)
+    }
+
+    func remove(_ url: URL) {
+        guard canRemove(url) else { return }
+        saved.removeAll { $0 == url }
+        statuses[url] = nil
+        if selected == url { select(defaultServer) } else { persist() }
     }
 
     func checkStatus() {
-        statusTask?.cancel()
-        status = .checking
-        statusTask = Task {
+        saved.forEach(checkStatus(of:))
+    }
+
+    func checkStatus(of server: URL) {
+        statusTasks[server]?.cancel()
+        statuses[server] = .checking
+        statusTasks[server] = Task {
             let next: ServerStatus
             do {
-                next = .reachable(version: try await HealthService.liveness().version)
+                next = .reachable(version: try await HealthService.liveness(of: server).version)
             } catch {
                 next = .unreachable
             }
             guard !Task.isCancelled else { return }
-            status = next
+            statuses[server] = next
         }
+    }
+
+    private func persist() {
+        defaults.set(selected.absoluteString, forKey: Key.selected)
+        defaults.set(saved.map(\.absoluteString), forKey: Key.saved)
     }
 }

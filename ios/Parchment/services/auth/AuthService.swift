@@ -1,0 +1,117 @@
+import AuthenticationServices
+import UIKit
+
+/// The server's `auth` endpoints, and the passkey ceremonies that feed them.
+struct AuthService {
+    var api: ApiClient = .shared
+
+    func verifyEmail(_ email: String) async throws {
+        try await api.post("auth/verify", body: ["email": email])
+    }
+
+    func signIn(email: String, code: String) async throws -> SignedIn {
+        try await api.post("auth/sessions", body: ["method": "otp", "email": email, "token": code])
+    }
+
+    func currentUser() async throws -> User? {
+        let current: CurrentSession? = try await api.getIfPresent("auth/sessions/current")
+        return current?.user
+    }
+
+    func signOut() async throws {
+        try await api.delete("auth/sessions")
+    }
+
+    func passkeys() async throws -> [Passkey] {
+        try await api.get("auth/passkeys")
+    }
+
+    func deletePasskey(id: String) async throws {
+        try await api.delete("auth/passkeys/\(id)")
+    }
+
+    func picture(from url: URL) async throws -> UIImage? {
+        let (data, _) = try await URLSession.shared.data(from: url)
+        return UIImage(data: data)
+    }
+
+    /// The PRF extension rides along when the server asks for it; its output stays on the device.
+    func signInWithPasskey(using authorization: PasskeyAuthorization, autoFill: Bool = false) async throws -> SignedIn {
+        let provider = try provider()
+        let options: WebAuthn.RequestOptions = try await api.post("auth/passkeys/authenticate/options")
+        guard let challenge = Base64URL.decode(options.challenge) else { throw PasskeyError.invalidOptions }
+
+        let request = provider.createCredentialAssertionRequest(challenge: challenge)
+        request.allowedCredentials = descriptors(options.allowCredentials)
+        if let preference = options.userVerification {
+            request.userVerificationPreference = .init(rawValue: preference)
+        }
+        if let salts = prfSalts(options.extensions) {
+            request.prf = .inputValues(.init(saltInput1: salts.first, saltInput2: salts.second))
+        }
+
+        let result = try await authorization.perform(request, autoFill: autoFill)
+        guard let assertion = result.credential as? ASAuthorizationPlatformPublicKeyCredentialAssertion else {
+            throw PasskeyError.unsupportedCredential
+        }
+        let credential = WebAuthn.AuthenticationCredential(
+            credentialID: assertion.credentialID,
+            response: .init(
+                clientDataJSON: Base64URL.encode(assertion.rawClientDataJSON),
+                authenticatorData: Base64URL.encode(assertion.rawAuthenticatorData),
+                signature: Base64URL.encode(assertion.signature),
+                userHandle: Base64URL.encode(assertion.userID)
+            )
+        )
+        return try await api.post("auth/passkeys/authenticate/verify", body: credential)
+    }
+
+    func registerPasskey(using authorization: PasskeyAuthorization) async throws -> Passkey {
+        let provider = try provider()
+        let options: WebAuthn.CreationOptions = try await api.post("auth/passkeys/register/options")
+        guard let challenge = Base64URL.decode(options.challenge),
+              let userID = Base64URL.decode(options.user.id)
+        else { throw PasskeyError.invalidOptions }
+
+        let request = provider.createCredentialRegistrationRequest(challenge: challenge, name: options.user.name, userID: userID)
+        request.displayName = options.user.displayName
+        request.excludedCredentials = descriptors(options.excludeCredentials)
+        if let preference = options.authenticatorSelection?.userVerification {
+            request.userVerificationPreference = .init(rawValue: preference)
+        }
+        if let salts = prfSalts(options.extensions) {
+            request.prf = .inputValues(.init(saltInput1: salts.first, saltInput2: salts.second))
+        }
+
+        let result = try await authorization.perform(request)
+        guard let registration = result.credential as? ASAuthorizationPlatformPublicKeyCredentialRegistration,
+              let attestation = registration.rawAttestationObject
+        else { throw PasskeyError.unsupportedCredential }
+        let credential = WebAuthn.RegistrationCredential(
+            credentialID: registration.credentialID,
+            response: .init(
+                clientDataJSON: Base64URL.encode(registration.rawClientDataJSON),
+                attestationObject: Base64URL.encode(attestation),
+                transports: ["internal", "hybrid"]
+            ),
+            name: ""
+        )
+        return try await api.post("auth/passkeys/register/verify", body: credential)
+    }
+
+    private func provider() throws -> ASAuthorizationPlatformPublicKeyCredentialProvider {
+        guard let relyingParty = PasskeyDomain.relyingParty(for: api.baseURL) else { throw PasskeyError.invalidOptions }
+        return ASAuthorizationPlatformPublicKeyCredentialProvider(relyingPartyIdentifier: relyingParty)
+    }
+
+    private func descriptors(_ credentials: [WebAuthn.CredentialDescriptor]?) -> [ASAuthorizationPlatformPublicKeyCredentialDescriptor] {
+        (credentials ?? []).compactMap { Base64URL.decode($0.id) }.map {
+            ASAuthorizationPlatformPublicKeyCredentialDescriptor(credentialID: $0)
+        }
+    }
+
+    private func prfSalts(_ extensions: WebAuthn.Extensions?) -> (first: Data, second: Data?)? {
+        guard let eval = extensions?.prf?.eval, let first = Base64URL.decode(eval.first) else { return nil }
+        return (first, eval.second.flatMap(Base64URL.decode))
+    }
+}

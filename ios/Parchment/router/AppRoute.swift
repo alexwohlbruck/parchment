@@ -1,5 +1,6 @@
 /// Route names, matching the web's `AppRoute` values.
 enum AppRoute: String, Hashable {
+    case signin
     case map
     case place
     case placeCoords = "place-coords"
@@ -19,6 +20,7 @@ enum AppRoute: String, Hashable {
     case offlineMaps = "offline-maps"
     case settings
     case account
+    case passkeys
     case behavior
     case navigationSettings = "navigation"
     case appearance
@@ -30,7 +32,7 @@ enum AppRoute: String, Hashable {
     /// Pages that open inside Settings.
     var isSettingsPage: Bool {
         switch self {
-        case .account, .behavior, .navigationSettings, .appearance, .server,
+        case .account, .passkeys, .behavior, .navigationSettings, .appearance,
              .connections, .integrations, .developer:
             true
         default:

@@ -10,13 +10,18 @@ Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew i
 scripts/preview.sh                                   # build, install, launch in the iPhone 17 Pro simulator
 scripts/preview.sh --appearance dark --screenshot /tmp/map.png
 scripts/preview.sh --route settings --sheet half     # open at a route or sheet height (Debug only)
+scripts/preview.sh --server http://localhost:5000 --session-token <token> --route passkeys
 ```
 
 The script regenerates the project only when `project.yml` or the file list changes, builds incrementally into `build/DerivedData`, then installs and launches. Other flags: `--device <name>`, `--wait <seconds>` before a screenshot.
 
-Run the tests with `xcodebuild test -project Parchment.xcodeproj -scheme Parchment -destination 'platform=iOS Simulator,name=iPhone 17 Pro'`, or ⌘U in Xcode.
+Debug routes: `signin`, `signin-code`, `signin-servers`, `settings`, `appearance`, `passkeys`. `--session-token` signs in for that launch without storing the token; a server that rejects it signs you straight out, so point `--server` at one that isn't running to render signed-in screens.
 
-Debug builds talk to `http://localhost:5000` by default and release builds to `https://api.parchment.app`. Switch servers in Settings → Server.
+Run the unit tests with `xcodebuild test -project Parchment.xcodeproj -scheme Parchment -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -only-testing:ParchmentTests`, or ⌘U in Xcode. SwiftUI menus can't be opened from code, so the account menu screenshot comes from a UI test: add `-only-testing:ParchmentUITests` and set `TEST_RUNNER_SCREENSHOT_PATH=/tmp/light-account-menu.png`.
+
+Debug builds talk to `http://localhost:5000` by default and release builds to `https://api.parchment.app`. Switch servers on the sign-in screen. Each server keeps its own session in the Keychain.
+
+Strings live in `Parchment/Localizable.xcstrings` (English and Spanish), keyed by the web's `lib/i18n` keys.
 
 ## Layout
 

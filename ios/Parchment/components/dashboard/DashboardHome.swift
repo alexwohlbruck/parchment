@@ -7,13 +7,11 @@ struct DashboardHome: View {
     @State private var query = ""
     @FocusState private var searchFocused: Bool
 
-    private let router = Router.shared
-
     private let libraryTiles: [LibraryTile] = [
-        LibraryTile(title: "Collections", systemImage: "folder", color: .cobalt),
-        LibraryTile(title: "Routes", systemImage: "point.topleft.down.to.point.bottomright.curvepath", color: .forest),
-        LibraryTile(title: "Layers", systemImage: "square.3.layers.3d", color: .coral),
-        LibraryTile(title: "Canvases", systemImage: "map", color: .iris),
+        LibraryTile(title: "palette.commands.goto.pages.collections", systemImage: "folder", color: .cobalt),
+        LibraryTile(title: "palette.commands.goto.pages.routes", systemImage: "point.topleft.down.to.point.bottomright.curvepath", color: .forest),
+        LibraryTile(title: "palette.commands.goto.pages.layers", systemImage: "square.3.layers.3d", color: .coral),
+        LibraryTile(title: "palette.commands.goto.pages.canvases", systemImage: "map", color: .iris),
     ]
 
     var body: some View {
@@ -56,7 +54,7 @@ struct DashboardHome: View {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass")
                     .foregroundStyle(.secondary)
-                TextField("Search nearby", text: $query)
+                TextField("dashboard.searchPlaceholder", text: $query)
                     .focused($searchFocused)
                     .submitLabel(.search)
                     .autocorrectionDisabled()
@@ -65,23 +63,13 @@ struct DashboardHome: View {
             .frame(height: MobileNavigation.searchHeight)
             .background(.fill.tertiary, in: .capsule)
 
-            Button {
-                router.push(.settings)
-            } label: {
-                Image(systemName: "person.crop.circle.fill")
-                    .resizable()
-                    .frame(width: MobileNavigation.searchHeight, height: MobileNavigation.searchHeight)
-                    .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(.secondary)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Account and settings")
+            AccountMenu(size: MobileNavigation.searchHeight)
         }
     }
 
     private var library: some View {
         VStack(alignment: .leading, spacing: 8) {
-            SectionHeader(title: "Library")
+            SectionHeader(title: "library.title")
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
                 ForEach(libraryTiles) { tile in
                     HStack(spacing: 12) {
@@ -99,8 +87,8 @@ struct DashboardHome: View {
 
     private var recents: some View {
         VStack(alignment: .leading, spacing: 8) {
-            SectionHeader(title: "Recents")
-            Text("Places and searches you open show up here")
+            SectionHeader(title: "general.recents")
+            Text("dashboard.recentsEmpty")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         }
@@ -108,9 +96,9 @@ struct DashboardHome: View {
 }
 
 private struct LibraryTile: Identifiable {
-    let title: String
+    let title: LocalizedStringKey
     let systemImage: String
     let color: ThemeColor
 
-    var id: String { title }
+    var id: String { systemImage }
 }

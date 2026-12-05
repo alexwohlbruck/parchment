@@ -42,7 +42,7 @@ mock.module('../library/routes.service', () => ({
   createRoute: mock(async () => ({ id: 'route-1' })),
   updateRoute: mockUpdateRoute,
   getRoutes: mock(async () => [
-    { id: 'mine', mode: 'walking', archivedAt: null, body: { waypoints: [{ name: 'Pier 25' }, { name: 'Battery Park' }], geometry: [], stats: { distance: 2000, duration: 1500 } } },
+    { id: 'mine', mode: 'walking', archivedAt: null, body: { waypoints: [{ name: 'Pier 25', lat: 40.72, lng: -74.01 }, { name: 'Battery Park', lat: 40.7, lng: -74.02 }], geometry: [], stats: { distance: 2000, duration: 1500 } } },
     { id: 'old', mode: 'cycling', archivedAt: new Date(), body: { waypoints: [], geometry: [] } },
   ]),
 }))
@@ -171,9 +171,24 @@ describe('edit_route', () => {
 })
 
 describe('my_routes', () => {
-  test('lists live routes, named by their ends when the name is encrypted', async () => {
-    expect(await tool('my_routes').run({}, context())).toEqual([
-      { id: 'mine', name: 'Pier 25 to Battery Park', mode: 'walking', distance: '2.0 km', minutes: 25, stops: 2 },
-    ])
+  const mine = {
+    id: 'mine',
+    name: 'Pier 25 to Battery Park',
+    mode: 'walking',
+    distance: '2.0 km',
+    minutes: 25,
+    stops: [
+      { name: 'Pier 25', lat: 40.72, lng: -74.01 },
+      { name: 'Battery Park', lat: 40.7, lng: -74.02 },
+    ],
+  }
+
+  test('lists live routes with their stops, named by their ends when the name is encrypted', async () => {
+    expect(await tool('my_routes').run({}, context())).toEqual([mine])
+  })
+
+  test('includes archived routes when asked', async () => {
+    const routes = await tool('my_routes').run({ archived: true }, context())
+    expect(routes).toEqual([mine, expect.objectContaining({ id: 'old', archived: true, stops: [] })])
   })
 })

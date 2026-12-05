@@ -111,10 +111,10 @@ export function useDrawingSurface() {
    * same click at one zoom and far apart at another.
    */
   function screenDistance(a: Position, b: Position): number | null {
-    const project = map()?.project
-    if (!project) return null
-    const from = project(a)
-    const to = project(b)
+    const instance = map()
+    if (!instance?.project) return null
+    const from = instance.project(a)
+    const to = instance.project(b)
     return Math.hypot(from.x - to.x, from.y - to.y)
   }
 

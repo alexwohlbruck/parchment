@@ -5,7 +5,7 @@
  * is on it, so a shared canvas never opens on wherever the reader last was.
  */
 
-import { watch } from 'vue'
+import { onScopeDispose, watch } from 'vue'
 import { useMapService } from '@/services/map/map.service'
 import { useMapStore } from '@/stores/map/map.store'
 import { canvasContentBounds, savedCamera } from '@/lib/canvas/canvas-view'
@@ -60,16 +60,30 @@ export function useCanvasCamera() {
     if (bounds) frameBounds(bounds)
   }
 
-  /** Frame a canvas being opened, once the map can be moved. */
+  /**
+   * Frame a canvas being opened, once the map has settled. A cold load opens
+   * the canvas while the map is still setting itself up, and a fit made then
+   * is lost.
+   */
   function open(body: CanvasBody) {
+    let cancelled = false
+    onScopeDispose(() => (cancelled = true))
+
+    const settled = () => {
+      const map = mapStore.getMapStrategy()?.mapInstance
+      if (cancelled || !map) return
+      if (map.loaded?.()) frame(body)
+      else map.once?.('idle', () => !cancelled && frame(body))
+    }
+
     if (mapService.isMapReady.value) {
-      frame(body)
+      settled()
       return
     }
     const stop = watch(mapService.isMapReady, ready => {
       if (!ready) return
       stop()
-      frame(body)
+      settled()
     })
   }
 

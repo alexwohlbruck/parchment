@@ -19,6 +19,20 @@ import { isTextTool } from '@/lib/canvas/annotation-tools'
 
 const TEXT_TOOLS = ['literal', ['text', 'note']]
 
+/** The mark's own colour at a third strength. */
+const SELECTED_GLOW = [
+  'let',
+  'rgba',
+  ['to-rgba', ['to-color', ['get', 'color']]],
+  [
+    'rgba',
+    ['at', 0, ['var', 'rgba']],
+    ['at', 1, ['var', 'rgba']],
+    ['at', 2, ['var', 'rgba']],
+    0.35,
+  ],
+]
+
 /** Room between a plate's edge and its words, in pixels: top, right, bottom, left. */
 const TEXT_PLATE_PADDING = [3, 7, 3, 7]
 const NOTE_PADDING = [8, 10, 8, 10]
@@ -426,21 +440,21 @@ function textLayer(
       },
       paint: {
         'text-color': ['get', 'textColor'],
-        // A selected text mark glows in its own colour, since it has no
-        // joints to put handles on.
+        // A selected text mark glows with a wash of its own colour, since it
+        // has no joints to put handles on.
         'text-halo-color': [
           'case',
           ['to-boolean', ['get', 'selected']],
-          ['get', 'color'],
+          SELECTED_GLOW,
           ['get', 'haloColor'],
         ],
         'text-halo-width': [
           'case',
           ['to-boolean', ['get', 'selected']],
-          kind === 'bare' ? 2.5 : 1,
+          4,
           ['get', 'haloWidth'],
         ],
-        'text-halo-blur': ['case', ['to-boolean', ['get', 'selected']], 1, 0],
+        'text-halo-blur': ['case', ['to-boolean', ['get', 'selected']], 2, 0],
       },
     },
     true,

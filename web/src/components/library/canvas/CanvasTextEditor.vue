@@ -6,7 +6,7 @@
  * several lines by nature, so Enter breaks a line and ⌘⏎ or a click away
  * finishes it.
  */
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useMapAnchor } from '@/composables/canvas/useMapAnchor'
 import { annotationStyle } from '@/lib/canvas/annotation-style'
@@ -46,10 +46,10 @@ function onKeydown(event: KeyboardEvent) {
   commit()
 }
 
-onMounted(async () => {
-  await nextTick()
-  field.value?.focus()
-  field.value?.select()
+// The field only exists once the map can place it, which may be after mount.
+watch(field, el => {
+  el?.focus()
+  el?.select()
 })
 </script>
 
@@ -69,7 +69,7 @@ onMounted(async () => {
         class="block resize-none rounded-md border border-primary bg-popover text-popover-foreground shadow-lg outline-none ring-2 ring-primary/20 placeholder:text-muted-foreground"
         :class="
           isNote
-            ? 'w-56 -translate-y-full -mt-3 px-2.5 py-2 leading-snug'
+            ? ['w-56 px-2.5 py-2 leading-snug', point.y < 140 ? 'mt-3' : '-translate-y-full -mt-3']
             : 'w-48 -translate-x-1/2 -translate-y-1/2 px-2 py-1 text-center font-semibold leading-tight'
         "
         :style="{ fontSize: `${fontSize}px` }"

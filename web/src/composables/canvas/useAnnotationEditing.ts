@@ -186,9 +186,10 @@ export function useAnnotationEditing(options: {
    * Vertices are tried before midpoints, since a midpoint is only an offer.
    */
   function hitTest(at: { x: number; y: number }): Hit | null {
-    const project = surface.map()?.project
-    if (!project) return null
-    const distance = (position: Position) => distancePx(project(position), at)
+    const map = surface.map()
+    if (!map?.project) return null
+    // Called on the map, not detached: the engine reads its own state off `this`.
+    const distance = (position: Position) => distancePx(map.project!(position), at)
 
     let closest: { index: number; away: number } | null = null
     nodes.value.forEach((node, index) => {

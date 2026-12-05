@@ -203,6 +203,24 @@ describe('GET /notes/:id', () => {
   })
 })
 
+describe('read routes stay public', () => {
+  for (const path of ['/notes?bbox=-81,35,-80,36', '/notes/4242']) {
+    test(`GET ${path} needs no sign-in`, async () => {
+      setAuthUser(null)
+      http.get.mockResolvedValueOnce({ data: { ...noteFeature, features: [noteFeature] } })
+
+      expect((await req(app).get(path)).status).toBe(200)
+    })
+
+    test(`GET ${path} needs no notes permission`, async () => {
+      setHasPermission(false)
+      http.get.mockResolvedValueOnce({ data: { ...noteFeature, features: [noteFeature] } })
+
+      expect((await req(app).get(path)).status).toBe(200)
+    })
+  }
+})
+
 describe('write routes — permission and OSM token gating', () => {
   const writes = [
     ['/notes', { lat: 35.2, lng: -80.8, text: 'Pothole' }],

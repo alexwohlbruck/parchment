@@ -2,7 +2,6 @@ import { permissions } from '../../schema/permissions.schema'
 import { sendMail } from '../email/mailer.service'
 import { resolveEmailLanguage } from '../user/user-preferences.service'
 import type { Language } from '../../lib/i18n/i18n.types'
-import { isEmailConfigured } from '../../config/mailer.config'
 import { logger } from '../../lib/logger'
 
 export { hasPermission } from '../../lib/auth/permissions'
@@ -21,7 +20,8 @@ export async function sendEmailVerificationCode(
   userId: string | null = null,
   requestLanguage?: Language,
 ) {
-  if (process.env.NODE_ENV === 'development' || !isEmailConfigured) {
+  const isLocal = process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test'
+  if (isLocal) {
     logger.debug(`One time verification code: ${code}`)
   }
   await sendMail({

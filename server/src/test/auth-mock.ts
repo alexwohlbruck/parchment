@@ -17,6 +17,7 @@
  *
  *   setAuthUser(null)                    // guarded routes now 401
  *   setHasPermission(false)              // permission-gated routes now 403
+ *   setPermissions(['library:read'])     // only routes that rule allows pass
  *   resetAuth()                          // back to the default TEST_USER
  *
  * Because an unguarded route would keep returning 200 with no user, the
@@ -24,6 +25,8 @@
  */
 
 import { Elysia } from 'elysia'
+import { hasPermission } from '../lib/auth/permissions'
+import type { PermissionId, PermissionRule } from '../types/auth.types'
 
 export interface TestUser {
   id: string
@@ -49,6 +52,7 @@ export const TEST_SESSION = {
 let currentUser: TestUser | null = TEST_USER
 let currentHasPermission = true
 let currentScopes: string[] | null = null
+let currentPermissions: PermissionId[] | null = null
 
 /** Set the identity seen by subsequent requests; `null` makes guards 401. */
 export function setAuthUser(user: TestUser | null): void {
@@ -58,6 +62,11 @@ export function setAuthUser(user: TestUser | null): void {
 /** When false, `permissions(...)`-guarded routes reject with 403. */
 export function setHasPermission(allowed: boolean): void {
   currentHasPermission = allowed
+}
+
+/** Grant exactly these permissions; `null` grants whatever a guard asks for. */
+export function setPermissions(granted: PermissionId[] | null): void {
+  currentPermissions = granted
 }
 
 /** Authenticate as a scoped token holding `scopes`; `null` is a full session. */
@@ -70,6 +79,12 @@ export function resetAuth(): void {
   currentUser = TEST_USER
   currentHasPermission = true
   currentScopes = null
+  currentPermissions = null
+}
+
+function permitted(rule: PermissionRule): boolean {
+  if (!currentHasPermission) return false
+  return currentPermissions ? hasPermission(currentPermissions, rule) : true
 }
 
 function currentSession() {
@@ -100,12 +115,12 @@ export function authMockModule() {
     optionalAuth: optional,
     requireAuth: guard,
     getUser: guard,
-    permissions: () => (app: Elysia) =>
+    permissions: (rule: PermissionRule) => (app: Elysia) =>
       app.derive(({ status }: any) => {
         const user = currentUser
         const session = currentSession()
         if (!user || !session) return status(401, { message: 'Unauthorized' })
-        if (!currentHasPermission) return status(403, { message: 'Forbidden' })
+        if (!permitted(rule)) return status(403, { message: 'Forbidden' })
         return { user, session }
       }),
   }

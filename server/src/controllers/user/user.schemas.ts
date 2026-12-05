@@ -13,16 +13,13 @@ import type { PendingRevocationRow, FlushResultItem } from '../../types/revocati
 import type {
   getUserDetail,
   impersonateUser,
-  inviteUser,
   listUsersPage,
-  updateUserAsAdmin,
 } from '../../services/user/user-admin.service'
 import type { listRolePermissions, listRoleUsers } from '../../services/user/role.service'
 import type { getUserIdentity } from '../../services/user/user.service'
 import type { Tier } from '../../types/subscription.types'
 
 type Result<F extends (...args: never[]) => unknown> = Awaited<ReturnType<F>>
-type Accepted<R> = Exclude<R, { rejected: string }>
 
 
 const TIERS = ['free', 'basic', 'premium'] as const satisfies readonly Tier[]
@@ -96,11 +93,7 @@ export const userPageSchema = t.Object({
   limit: t.Number(),
 })
 
-export const userWithRolesSchema = t.Object({ ...userFields, roles: t.Array(roleSchema) })
-inSync<InSync<typeof userWithRolesSchema, Accepted<Result<typeof inviteUser>>['user']>>()
 
-export const userWithRoleRefsSchema = t.Object({ ...userFields, roles: t.Array(roleRef) })
-inSync<InSync<typeof userWithRoleRefsSchema, Accepted<Result<typeof updateUserAsAdmin>>['user']>>()
 
 export const userDetailSchema = t.Object({
   id: t.String(),

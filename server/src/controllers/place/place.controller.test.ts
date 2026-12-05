@@ -54,6 +54,15 @@ const fetchNearestStreetImage = mock(async (_lat: number, _lng: number) => ({
 }))
 mock.module('../../services/place/street-imagery.service', () => ({ fetchNearestStreetImage }))
 
+type GooglePhotoResult = { location: string } | 'not-configured' | 'not-found'
+const resolveGooglePhoto = mock(
+  async (_ref: string): Promise<GooglePhotoResult> => ({ location: 'https://lh3.googleusercontent.com/p/abc' }),
+)
+mock.module('../../services/integrations/google-maps/google-photo.service', () => ({
+  isGooglePhotoRef: (ref: string) => /^[A-Za-z0-9_-]+$/.test(ref),
+  resolveGooglePhoto,
+}))
+
 /** Geoapify place returned by the redirect path; may carry an OSM id. */
 let geoapifyPlace: any = { id: 'geoapify-1', externalIds: { osm: 'node/99' } }
 let geoapifyRecords: any[] = [{ integrationId: 'geoapify' }]
@@ -267,6 +276,22 @@ describe('GET /places/details — premium data gating', () => {
   })
 })
 
+describe('GET /places/details — premium budget', () => {
+  test('falls back to free providers once a user spends the hourly premium budget', async () => {
+    setAuthUser({ ...TEST_USER, id: 'premium-heavy-user' })
+    hasPermission.mockImplementation(() => true)
+    const lookup = () => req(app).get('/places/details', { query: { source: 'osm', id: 'node/1' } })
+
+    for (let i = 0; i < 200; i++) await lookup()
+    lookupEnrichedPlaceById.mockClear()
+    const res = await lookup()
+
+    expect(res.status).toBe(200)
+    expect(lookupEnrichedPlaceById.mock.calls[0][2].premiumData).toBe(false)
+    hasPermission.mockImplementation((perms: string[], required: string) => perms.includes(required))
+  })
+})
+
 describe('GET /places/details — Geoapify redirect', () => {
   test('redirects to the OSM lookup when the Geoapify place carries an OSM id', async () => {
     const res = await req(app).get('/places/details', {
@@ -354,6 +379,33 @@ describe('GET /places/widgets/:type', () => {
   })
 })
 
+describe('GET /places/photos/google/:ref', () => {
+  test('redirects to the keyless image', async () => {
+    const res = await req(app).get('/places/photos/google/ref-1')
+
+    expect(res.status).toBe(302)
+    expect(res.headers.get('location')).toBe('https://lh3.googleusercontent.com/p/abc')
+    expect(resolveGooglePhoto).toHaveBeenCalledWith('ref-1')
+  })
+
+  test('404s for a reference Google does not know', async () => {
+    resolveGooglePhoto.mockResolvedValueOnce('not-found')
+
+    const res = await req(app).get('/places/photos/google/ref-2')
+
+    expect(res.status).toBe(404)
+  })
+
+  test('404s a malformed reference without asking Google', async () => {
+    resolveGooglePhoto.mockClear()
+
+    const res = await req(app).get('/places/photos/google/a.b')
+
+    expect(res.status).toBe(404)
+    expect(resolveGooglePhoto).not.toHaveBeenCalled()
+  })
+})
+
 describe('GET /places/street-imagery', () => {
   test('returns the nearest image preview', async () => {
     const res = await req(app).get('/places/street-imagery', {
@@ -401,5 +453,22 @@ describe('GET /places/street-imagery', () => {
     })
 
     expect(res.status).toBe(200)
+  })
+})
+
+describe('GET /places/street-imagery — limits', () => {
+  test('signed-out callers get a smaller budget per IP than signed-in users', async () => {
+    setAuthUser(null)
+    const from = (ip: string) =>
+      req(app).get('/places/street-imagery', {
+        query: { lat: '35.2', lng: '-80.8' },
+        headers: { 'x-forwarded-for': ip },
+      })
+
+    for (let i = 0; i < 20; i++) expect((await from('7.7.7.7')).status).toBe(200)
+    expect((await from('7.7.7.7')).status).toBe(429)
+
+    setAuthUser({ ...TEST_USER, id: 'imagery-user' })
+    expect((await from('7.7.7.7')).status).toBe(200)
   })
 })

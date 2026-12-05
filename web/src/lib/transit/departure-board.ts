@@ -178,6 +178,7 @@ export function departureCard(
   state: DepartureReachability,
   nowMs: number,
   alert: ServiceAlert | undefined,
+  doubtful = false,
 ): DepCard {
   const planned = isCurrentDeparture(segment, dep.ms)
   const departed = state === 'departed'
@@ -187,6 +188,7 @@ export function departureCard(
   const run = state === 'run'
   const hurry = state === 'hurry'
   const cancelled = dep.cancelled === true
+  const mayNotRun = doubtful && !departed && !cancelled
   const { lead, sub } = depCountdown(dep.ms, nowMs)
   const arriving = !departed && !cancelled && lead === 'now'
   const name = dep.route?.shortName ?? segment.lineName
@@ -216,6 +218,7 @@ export function departureCard(
     hurry,
     arriving,
     cancelled,
+    mayNotRun,
     alert,
     live: dep.realTime,
     clickable: !planned,
@@ -229,6 +232,8 @@ export function departureCard(
     // are a read on your chances, not a refusal.
     title: cancelled
       ? `Cancelled — the ${name} at ${dep.label} isn't running`
+      : mayNotRun
+        ? `May not run — a later ${name} is being tracked but this one isn't`
       : planned
         ? joinStatus('Planned departure', delayPhrase)
         : departed

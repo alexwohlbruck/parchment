@@ -42,37 +42,39 @@ import type {
 import {
   byEmail,
   byIp,
-  makeUserRateLimit,
+  byUser,
   rateLimitHandler,
 } from '../../middleware/rate-limit.middleware'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { NO_CONTENT, jsonObject } from '../../types/api-response.types'
 import {
-  currentAccountSchema,
   jsonResponse,
-  passkeySchema,
-  registeredPasskeySchema,
   sessionAccessSchema,
-  signInSchema,
   webauthnCreationOptionsSchema,
   webauthnPrfRequestOptionsSchema,
 } from './auth.schemas'
+
+const passkeySummarySchema = t.Object({
+  id: t.String(),
+  name: t.String(),
+  deviceType: t.String(),
+  backedUp: t.Boolean(),
+  createdAt: t.Date(),
+})
 
 // Rate limits on the PRF-options endpoints. These hand out WebAuthn
 // challenges that an attacker with a valid session cookie could
 // otherwise burn in a loop (either to waste authenticator state or as
 // part of a side-channel probe). Keep both well under the expected
 // per-user ceiling of "one tap every few seconds."
-const prfAssertRateLimit = makeUserRateLimit({
-  name: 'prf-assert-options',
-  limit: 30,
-  windowMs: 60_000,
-})
-const prfEnrollRateLimit = makeUserRateLimit({
-  name: 'prf-enroll-options',
-  limit: 30,
-  windowMs: 60_000,
-})
+const prfAssertRateLimit = rateLimitHandler(
+  { name: 'prf-assert-options', limit: 30 },
+  byUser,
+)
+const prfEnrollRateLimit = rateLimitHandler(
+  { name: 'prf-enroll-options', limit: 30 },
+  byUser,
+)
 
 const FIFTEEN_MINUTES = 15 * 60_000
 
@@ -191,7 +193,6 @@ app.group('/passkeys', (app) => {
         detail: {
           tags: ['Auth'],
           description: 'Verify webauthn passkey registration.',
-          responses: { 200: jsonResponse(registeredPasskeySchema, 'The new passkey') },
         },
         body: t.Object({
           name: t.Optional(t.String()),
@@ -302,7 +303,6 @@ app.group('/passkeys', (app) => {
         detail: {
           tags: ['Auth'],
           summary: 'Verify passkey authentication',
-          responses: { 201: jsonResponse(signInSchema, 'Signed in') },
         },
       },
     )
@@ -314,23 +314,23 @@ app.group('/passkeys', (app) => {
     '/',
     async ({ user }) => listPasskeys(user.id),
     {
+      response: t.Array(passkeySummarySchema),
       detail: {
         tags: ['Auth'],
         summary: 'List all passkeys for current user',
-        responses: { 200: jsonResponse(t.Array(passkeySchema), "The caller's passkeys") },
       },
     },
   )
 
   app
     .use(requireAuth)
-    .use(prfAssertRateLimit)
     .post(
       '/prf-assert/options',
       async ({ user }) => {
         return await generatePrfAssertionOptions(user.id)
       },
       {
+        beforeHandle: prfAssertRateLimit,
         detail: {
           tags: ['Auth', 'Crypto'],
           summary:
@@ -345,7 +345,6 @@ app.group('/passkeys', (app) => {
 
   app
     .use(requireAuth)
-    .use(prfEnrollRateLimit)
     .post(
       '/:credentialId/prf-enroll/options',
       async ({ user, params, status, t }) => {
@@ -360,6 +359,7 @@ app.group('/passkeys', (app) => {
       },
       {
         params: t.Object({ credentialId: t.String() }),
+        beforeHandle: prfEnrollRateLimit,
         detail: {
           tags: ['Auth', 'Crypto'],
           summary:
@@ -432,7 +432,6 @@ app.group('/sessions', (app) => {
         tags: ['Auth'],
         description:
           'Sign in a user. Exchanges a passkey or one-time password for an authentication token. Limited to 10 attempts per address every 15 minutes and 30 sign-in requests per IP address a minute; past that it returns 429 with `Retry-After`.',
-        responses: { 200: jsonResponse(signInSchema, 'Signed in') },
       },
       body: t.Union([
         t.Object({
@@ -450,7 +449,7 @@ app.group('/sessions', (app) => {
   app.delete(
     '/',
     async ({ cookie, set }) => {
-      destroySession(cookie)
+      await destroySession(cookie)
       set.status = 204
     },
     {
@@ -615,7 +614,6 @@ app.group('/sessions', (app) => {
         tags: ['Auth', 'Users'],
         description:
           'The current user. `token` is echoed only to bearer-authenticated clients.',
-        responses: { 200: jsonResponse(currentAccountSchema, 'Signed in'), 204: { description: 'Not signed in; no body' } },
       },
     },
   )

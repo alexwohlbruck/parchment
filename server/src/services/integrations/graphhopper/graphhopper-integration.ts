@@ -28,6 +28,7 @@ import type {
   GraphHopperErrorResponse,
 } from '../../../types/graphhopper.types'
 import { logError, logWarn, logger } from '../../../lib/logger'
+import { redactUrl } from '../../../lib/logging/redact'
 import { graphHopperSigns } from '../../../lib/directions/engines/graphhopper-signs'
 import { metersBetween } from '../../../lib/geo/distance'
 import { streetHints } from '../../../lib/directions/street-hint'
@@ -306,7 +307,7 @@ export class GraphHopperIntegration implements Integration<GraphHopperConfig> {
 
       const requestUrl = `${url}${queryParams.toString() ? '?' + queryParams.toString() : ''}`
 
-      logger.debug({ url: requestUrl }, 'GraphHopper request URL')
+      logger.debug({ url: redactUrl(requestUrl) }, 'GraphHopper request URL')
       logger.debug({ requestBody }, 'GraphHopper request body')
 
       const response = await fetch(requestUrl, {

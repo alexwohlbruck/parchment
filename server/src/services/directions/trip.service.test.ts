@@ -1636,6 +1636,19 @@ describe('TripService — scoring', () => {
       expect(carried).toBeUndefined()
     })
 
+    test('is offered again once the provider starts confirming carriage', async () => {
+      mockGetIntermodalRoute.mockImplementation(async () => ({
+        itineraries: [makeTransitItinerary()],
+        metadata: { searchWindow: 3600 },
+      }))
+      mockSearchByCategory.mockImplementation(async () => [destRack])
+      mockGetRoute.mockImplementation(async () => makeBasicWalkRoute(300, 240))
+      await plan()
+
+      mockCarryOn({ carriageAllowed: true })
+      expect(carryOnTrip(await plan())).toBeDefined()
+    })
+
     test('asks MOTIS to require carriage rather than assuming it', async () => {
       mockCarryOn({ carriageAllowed: true })
       mockSearchByCategory.mockImplementation(async () => [destRack])
@@ -2177,11 +2190,7 @@ describe('TripService — entry- and exit-only entrances', () => {
     lat: 35.2251, lon: -80.8451, distanceM, cornerLabel: `${name} · NE corner`, ...flags,
   })
 
-  test('never leaves a station by an entry-only entrance', async () => {
-    mockFindEntrances.mockImplementation(async () => [
-      entrance('n1', 'Entry Only', 5, { entryAllowed: true, exitAllowed: false }),
-      entrance('n2', 'Both Ways', 40, { entryAllowed: null, exitAllowed: null }),
-    ] as any)
+  function mockExitRide() {
     mockGetIntermodalRoute.mockImplementation(async () => ({
       itineraries: [makeTransitItinerary({
         legs: [
@@ -2205,16 +2214,41 @@ describe('TripService — entry- and exit-only entrances', () => {
       })],
       metadata: { searchWindow: 7200 },
     }) as any)
+  }
+
+  async function rideSegments() {
+    mockExitRide()
+    const response = await tripService.planTrip({
+      waypoints: [{ location: { lat: 35.21, lng: -80.85 }, type: 'origin' }, CHARLOTTE_DEST],
+      selectedMode: 'transit',
+      preferredDepartureTime: '2026-01-15T07:55:00Z',
+    })
+    return response.trips.find((t: any) => t.trip.segments.some((x: any) => x.mode === 'transit'))!.trip.segments
+  }
+
+  const bothWays = () => [
+    entrance('n1', 'Entry Only', 5, { entryAllowed: true, exitAllowed: false }),
+    entrance('n2', 'Both Ways', 40, { entryAllowed: null, exitAllowed: null }),
+  ] as any
+
+  test('never leaves a station by an entry-only entrance', async () => {
+    mockFindEntrances.mockImplementation(async () => bothWays())
     try {
-      const response = await tripService.planTrip({
-        waypoints: [{ location: { lat: 35.21, lng: -80.85 }, type: 'origin' }, CHARLOTTE_DEST],
-        selectedMode: 'transit',
-        preferredDepartureTime: '2026-01-15T07:55:00Z',
-      })
-      const ride = response.trips.find((t: any) => t.trip.segments.some((x: any) => x.mode === 'transit'))
-      const segments = ride!.trip.segments
+      const segments = await rideSegments()
       expect(segments.at(-1)?.stationEntrance).toMatchObject({ role: 'exit', name: 'Both Ways', cornerLabel: 'Both Ways · NE corner' })
       expect(segments.find((x: any) => x.mode === 'transit')?.details?.transitDetails?.directionLabel).toBe('Uptown')
+    } finally {
+      mockFindEntrances.mockImplementation(async () => null)
+    }
+  })
+
+  test('retries an entrance listing that failed on an earlier plan', async () => {
+    mockFindEntrances.mockImplementation(async () => null)
+    await rideSegments()
+
+    mockFindEntrances.mockImplementation(async () => bothWays())
+    try {
+      expect((await rideSegments()).at(-1)?.stationEntrance).toMatchObject({ name: 'Both Ways' })
     } finally {
       mockFindEntrances.mockImplementation(async () => null)
     }

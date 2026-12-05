@@ -55,7 +55,65 @@ function mapSharingError(
   return null
 }
 
-const bookmarksRouter = new Elysia({ prefix: '/bookmarks' })
+// Reads and writes need different permissions, so each gets its own instance.
+const reads = new Elysia()
+  .use(i18nPlugin)
+  .use(permissions(PermissionId.LIBRARY_READ))
+
+  // Every bookmark the caller owns, each with its `collectionIds`. Hydrates
+  // the client's bookmark store on boot and feeds the saved-places map layer.
+  .get(
+    '/',
+    async ({ user }) => {
+      return await bookmarksService.getBookmarks(user.id)
+    },
+    {
+      detail: {
+        tags: ['Library'],
+        summary: "Get all of the caller's bookmarks",
+        responses: { 200: jsonResponse(t.Array(bookmarkWithCollectionsSchema), 'Every bookmark the caller owns') },
+      },
+    },
+  )
+
+  // Get collections for a bookmark
+  // List the caller's frequents (standalone, not in any collection).
+  .get(
+    '/frequents',
+    async ({ user }) => {
+      return await bookmarksService.getFrequentBookmarks(user.id)
+    },
+    {
+      detail: {
+        tags: ['Library'],
+        summary: "Get the caller's frequent bookmarks",
+        responses: { 200: jsonResponse(t.Array(bookmarkSchema), 'Home, work, school and custom frequents') },
+      },
+    },
+  )
+
+  .get(
+    '/:id/collections',
+    async ({ params: { id }, user }) => {
+      const collections = await bookmarksService.getCollectionsForBookmark(
+        id,
+        user.id,
+      )
+      return collections
+    },
+    {
+      params: t.Object({
+        id: t.String(),
+      }),
+      detail: {
+        tags: ['Library'],
+        summary: 'Get collections for a bookmark',
+        responses: { 200: jsonResponse(t.Array(collectionSchema), 'The collections holding the bookmark that the caller can see') },
+      },
+    },
+  )
+
+const writes = new Elysia()
   .use(i18nPlugin)
   .use(permissions(PermissionId.LIBRARY_WRITE))
 
@@ -239,57 +297,6 @@ const bookmarksRouter = new Elysia({ prefix: '/bookmarks' })
     },
   )
 
-  // Every bookmark the caller owns, each with its `collectionIds`. Hydrates
-  // the client's bookmark store on boot and feeds the saved-places map layer.
-  .get(
-    '/',
-    async ({ user }) => {
-      return await bookmarksService.getBookmarks(user.id)
-    },
-    {
-      detail: {
-        tags: ['Library'],
-        summary: "Get all of the caller's bookmarks",
-        responses: { 200: jsonResponse(t.Array(bookmarkWithCollectionsSchema), 'Every bookmark the caller owns') },
-      },
-    },
-  )
-
-  // Get collections for a bookmark
-  // List the caller's frequents (standalone, not in any collection).
-  .get(
-    '/frequents',
-    async ({ user }) => {
-      return await bookmarksService.getFrequentBookmarks(user.id)
-    },
-    {
-      detail: {
-        tags: ['Library'],
-        summary: "Get the caller's frequent bookmarks",
-        responses: { 200: jsonResponse(t.Array(bookmarkSchema), 'Home, work, school and custom frequents') },
-      },
-    },
-  )
-
-  .get(
-    '/:id/collections',
-    async ({ params: { id }, user }) => {
-      const collections = await bookmarksService.getCollectionsForBookmark(
-        id,
-        user.id,
-      )
-      return collections
-    },
-    {
-      params: t.Object({
-        id: t.String(),
-      }),
-      detail: {
-        tags: ['Library'],
-        summary: 'Get collections for a bookmark',
-        responses: { 200: jsonResponse(t.Array(collectionSchema), 'The collections holding the bookmark that the caller can see') },
-      },
-    },
-  )
+const bookmarksRouter = new Elysia({ prefix: '/bookmarks' }).use(reads).use(writes)
 
 export default bookmarksRouter

@@ -144,6 +144,15 @@ describe('departureCard', () => {
     expect(at('ok', { cancelled: true })).toMatchObject({ cancelled: true, arriving: false })
     expect(at('ok', { delaySec: 30, scheduledMs: T0 }).scheduledSub).toBeUndefined()
   })
+
+  test('a doubted run says so, unless it has already left or been cancelled', () => {
+    const at = (state: Parameters<typeof departureCard>[2], extra = {}) =>
+      departureCard(seg, run(9, { label: '12:09', ...extra }), state, T0, undefined, true)
+    expect(at('hurry')).toMatchObject({ mayNotRun: true })
+    expect(at('ok').title).toMatch(/^May not run/)
+    expect(at('departed').mayNotRun).toBe(false)
+    expect(at('ok', { cancelled: true }).mayNotRun).toBe(false)
+  })
 })
 
 describe('alertQueryForSegment', () => {

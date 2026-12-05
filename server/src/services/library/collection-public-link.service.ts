@@ -2,7 +2,8 @@ import { db } from '../../db'
 import { collections, bookmarksCollections } from '../../schema/library.schema'
 import { and, eq } from 'drizzle-orm'
 import { emit } from '../realtime/emit'
-import { PublicLink } from '../../types/library.types'
+import type { Bookmark, PublicCollectionView, PublicLink } from '../../types/library.types'
+import { toPublicBookmark, toPublicCollection } from '../../lib/library/public-collection'
 import { bookmarks as bookmarksSchema } from '../../schema/library.schema'
 import { inArray } from 'drizzle-orm'
 import { newPublicLinkToken } from './public-link-token'
@@ -93,7 +94,9 @@ export async function revokePublicLink(
  * the collection switched to user-e2ee and had its token cleared). Caller
  * translates null to 404.
  */
-export async function getPublicCollectionByToken(token: string) {
+export async function getPublicCollectionByToken(
+  token: string,
+): Promise<PublicCollectionView | null> {
   const [collection] = await db
     .select()
     .from(collections)
@@ -120,7 +123,7 @@ export async function getPublicCollectionByToken(token: string) {
     : []
 
   return {
-    collection,
-    bookmarks,
+    collection: toPublicCollection(collection),
+    bookmarks: (bookmarks as Bookmark[]).map(toPublicBookmark),
   }
 }

@@ -9,10 +9,15 @@ import { NO_CONTENT } from '../../types/api-response.types'
 
 const app = new Elysia({ prefix: '/sharing' }).use(i18nPlugin)
 
+// One instance per permission: a guard .use()d on `app` would also gate the
+// routes registered before it.
+const reader = new Elysia().use(permissions(PermissionId.SHARING_READ))
+const writer = new Elysia().use(permissions(PermissionId.SHARING_WRITE))
+
 /**
  * Get all outgoing shares
  */
-app.use(permissions(PermissionId.SHARING_READ)).get(
+reader.get(
   '/outgoing',
   async ({ user }) => {
     const shares = await sharingService.getOutgoingShares(user.id)
@@ -29,7 +34,7 @@ app.use(permissions(PermissionId.SHARING_READ)).get(
 /**
  * Get shares for a specific resource
  */
-app.use(permissions(PermissionId.SHARING_READ)).get(
+reader.get(
   '/outgoing/:resourceType/:resourceId',
   async ({ params, user }) => {
     const shares = await sharingService.getSharesForResource(
@@ -54,7 +59,7 @@ app.use(permissions(PermissionId.SHARING_READ)).get(
 /**
  * Create a new share
  */
-app.use(permissions(PermissionId.SHARING_WRITE)).post(
+writer.post(
   '/',
   async ({ body, user, status, t }) => {
     const role = body.role ?? 'viewer'
@@ -149,7 +154,7 @@ app.use(permissions(PermissionId.SHARING_WRITE)).post(
 /**
  * Revoke a share
  */
-app.use(permissions(PermissionId.SHARING_WRITE)).post(
+writer.post(
   '/:shareId/revoke',
   async ({ params, user, status, t }) => {
     const revoked = await sharingService.revokeShare(user.id, params.shareId)
@@ -175,7 +180,7 @@ app.use(permissions(PermissionId.SHARING_WRITE)).post(
  * Called by the owner after updating collection metadata so recipients
  * see the new name/icon on their next refetch.
  */
-app.use(permissions(PermissionId.SHARING_WRITE)).put(
+writer.put(
   '/envelope',
   async ({ body, user, status, t }) => {
     const updated = await sharingService.updateShareEnvelope(
@@ -216,7 +221,7 @@ app.use(permissions(PermissionId.SHARING_WRITE)).put(
  * the revoke+recreate pattern since the unique index on the outgoing row
  * would otherwise collide on re-insert.
  */
-app.use(permissions(PermissionId.SHARING_WRITE)).patch(
+writer.patch(
   '/:shareId',
   async ({ params, body, user, status, t }) => {
     const updated = await sharingService.updateShareRole(
@@ -246,7 +251,7 @@ app.use(permissions(PermissionId.SHARING_WRITE)).patch(
 /**
  * Delete a share
  */
-app.use(permissions(PermissionId.SHARING_WRITE)).delete(
+writer.delete(
   '/:shareId',
   async ({ params, user, status, t }) => {
     const deleted = await sharingService.deleteShare(user.id, params.shareId)
@@ -270,7 +275,7 @@ app.use(permissions(PermissionId.SHARING_WRITE)).delete(
 /**
  * Get all incoming shares
  */
-app.use(permissions(PermissionId.SHARING_READ)).get(
+reader.get(
   '/incoming',
   async ({ user }) => {
     const shares = await sharingService.getIncomingShares(user.id)
@@ -287,7 +292,7 @@ app.use(permissions(PermissionId.SHARING_READ)).get(
 /**
  * Get pending incoming shares
  */
-app.use(permissions(PermissionId.SHARING_READ)).get(
+reader.get(
   '/incoming/pending',
   async ({ user }) => {
     const shares = await sharingService.getPendingIncomingShares(user.id)
@@ -304,7 +309,7 @@ app.use(permissions(PermissionId.SHARING_READ)).get(
 /**
  * Accept an incoming share
  */
-app.use(permissions(PermissionId.SHARING_WRITE)).post(
+writer.post(
   '/incoming/:shareId/accept',
   async ({ params, user, status, t }) => {
     const share = await sharingService.acceptIncomingShare(
@@ -330,7 +335,7 @@ app.use(permissions(PermissionId.SHARING_WRITE)).post(
 /**
  * Reject an incoming share
  */
-app.use(permissions(PermissionId.SHARING_WRITE)).post(
+writer.post(
   '/incoming/:shareId/reject',
   async ({ params, user, status, t }) => {
     const rejected = await sharingService.rejectIncomingShare(
@@ -357,7 +362,7 @@ app.use(permissions(PermissionId.SHARING_WRITE)).post(
 /**
  * Delete an incoming share
  */
-app.use(permissions(PermissionId.SHARING_WRITE)).delete(
+writer.delete(
   '/incoming/:shareId',
   async ({ params, user, status, t }) => {
     const deleted = await sharingService.deleteIncomingShare(
@@ -381,6 +386,4 @@ app.use(permissions(PermissionId.SHARING_WRITE)).delete(
   },
 )
 
-export default app
-
-
+export default app.use(reader).use(writer)

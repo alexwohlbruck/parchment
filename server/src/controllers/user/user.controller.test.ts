@@ -7,7 +7,7 @@
  * an account above their own level.
  *
  * Also pinned: duplicate emails surface as 409 rather than a 500 from the
- * Postgres unique violation, impersonation is refused outright in production,
+ * Postgres unique violation, impersonation is refused outside development,
  * key rotation reports a lost CAS race as 409 (nothing written), and the
  * identity reset needs its literal confirmation string.
  */
@@ -31,8 +31,20 @@ mock.module('../../db', () => ({ db: dbMock.db }))
 let permissions: string[] = []
 let callerRoles: { id: string }[] = [{ id: 'user' }]
 
+const userRow = (over: Record<string, unknown>) => ({
+  firstName: null,
+  lastName: null,
+  alias: null,
+  picture: null,
+  signingKey: 'signing-public-key',
+  polarCustomerId: 'polar-customer',
+  createdAt: null,
+  onboardingCompletedAt: null,
+  ...over,
+})
+
 const getPermissions = mock(async (_userId: string) => permissions)
-const getRoles = mock(async (_userId: string) => callerRoles)
+const getRoles = mock(async (_userId: string) => callerRoles.map((role) => ({ ...role, name: role.id })))
 const hasPermission = mock((perms: string[], required: string) =>
   perms.includes(required),
 )
@@ -74,10 +86,7 @@ const updateUserDisplayProfile = mock(async (_userId: string, _patch: any) => ({
 }))
 class KeysAlreadyRegistered extends Error {}
 const insertUserWithRoles = mock(
-  async (_tx: unknown, fields: { email: string }, _roleIds: string[]) => ({
-    id: 'new-user-id',
-    email: fields.email,
-  }),
+  async (_tx: unknown, fields: { email: string }, _roleIds: string[]) => userRow({ id: 'new-user-id', email: fields.email }),
 )
 mock.module('../../services/user/user.service', () => ({
   insertUserWithRoles,
@@ -336,16 +345,22 @@ describe('POST /users/:id/impersonate', () => {
     expect(createSession).not.toHaveBeenCalled()
   })
 
-  test('is refused outright in production', async () => {
-    const previous = process.env.NODE_ENV
-    process.env.NODE_ENV = 'production'
+  for (const env of ['production', 'staging', undefined]) {
+    test(`is refused outright when NODE_ENV is ${env ?? 'unset'}`, async () => {
+      const previous = process.env.NODE_ENV
+      if (env) process.env.NODE_ENV = env
+      else delete process.env.NODE_ENV
 
-    const res = await req(app).post('/users/other-user/impersonate')
+      try {
+        const res = await req(app).post('/users/other-user/impersonate')
 
-    expect(res.status).toBe(403)
-    expect(createSession).not.toHaveBeenCalled()
-    process.env.NODE_ENV = previous
-  })
+        expect(res.status).toBe(403)
+        expect(createSession).not.toHaveBeenCalled()
+      } finally {
+        process.env.NODE_ENV = previous
+      }
+    })
+  }
 
   test('refuses self-impersonation', async () => {
     const res = await req(app).post(`/users/${TEST_USER.id}/impersonate`)
@@ -1052,7 +1067,7 @@ describe('admin user routes', () => {
     dbMock.queueSelect([{ id: 'u1' }])
     dbMock.queueSelect([{ id: 'user' }, { id: 'alpha' }])
     dbMock.queueSelect([{ userId: 'other-admin' }])
-    dbMock.queueSelect([{ id: 'u1', firstName: 'New' }])
+    dbMock.queueSelect([userRow({ id: 'u1', email: 'u1@parchment.test', firstName: 'New' })])
     dbMock.queueSelect([{ id: 'user', name: 'User' }])
 
     const res = await req(app).patch('/users/u1', {
@@ -1062,7 +1077,13 @@ describe('admin user routes', () => {
     expect(res.status).toBe(200)
     expect(res.body).toEqual({
       id: 'u1',
+      email: 'u1@parchment.test',
       firstName: 'New',
+      lastName: null,
+      alias: null,
+      picture: null,
+      createdAt: null,
+      onboardingCompletedAt: null,
       roles: [{ id: 'user', name: 'User' }],
     })
     expect(dbMock.updated).toEqual([{ firstName: 'New' }])
@@ -1115,6 +1136,8 @@ describe('admin user routes', () => {
     dbMock.queueSelect([{ id: 'u1' }])
     dbMock.queueSelect([{ id: 'user' }])
     dbMock.queueSelect([{ userId: 'u1' }, { userId: 'u2' }])
+    dbMock.queueSelect([userRow({ id: 'u1', email: 'u1@parchment.test' })])
+    dbMock.queueSelect([{ id: 'user', name: 'User' }])
 
     const res = await req(app).patch('/users/u1', { body: { roles: ['user'] } })
 
@@ -1171,7 +1194,13 @@ describe('admin user routes', () => {
     expect(res.body).toEqual({
       id: 'new-user-id',
       email: 'new@parchment.test',
-      roles: [{ id: 'user' }],
+      firstName: null,
+      lastName: null,
+      alias: null,
+      picture: null,
+      createdAt: null,
+      onboardingCompletedAt: null,
+      roles: [{ id: 'user', name: 'user' }],
     })
     expect(insertUserWithRoles).toHaveBeenCalledWith(
       dbMock.db,

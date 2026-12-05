@@ -18,20 +18,10 @@ import { NO_CONTENT } from '../../types/api-response.types'
  * `server-key`, envelopes for `user-e2ee` — and `change-scheme` moves a canvas
  * between the two atomically.
  */
-const canvasesRouter = new Elysia({ prefix: '/canvases' })
+// Reads and writes need different permissions, so each gets its own instance.
+const reads = new Elysia()
   .use(i18nPlugin)
-  .use(permissions(PermissionId.LIBRARY_WRITE))
-
-  .use(
-    archiveEndpoints({
-      noun: 'canvas',
-      description:
-        'Takes the canvas off the map and out of the main list without deleting it. Archived ones still come back from the list endpoint, with `archivedAt` set.',
-      notFound: 'errors.library.canvasNotFound',
-      setArchived: canvasesService.setCanvasArchived,
-      response: canvasSummarySchema,
-    }),
-  )
+  .use(permissions(PermissionId.LIBRARY_READ))
 
   .get(
     '/',
@@ -41,23 +31,6 @@ const canvasesRouter = new Elysia({ prefix: '/canvases' })
     {
       detail: { tags: ['Library'], summary: 'Get all canvases',
         responses: { 200: jsonResponse(t.Array(canvasSchema), 'Every canvas the caller owns') } },
-    },
-  )
-
-  .post(
-    '/',
-    async ({ body, user }) => {
-      return await canvasesService.createCanvas({ ...body, userId: user.id })
-    },
-    {
-      body: t.Object({
-        scheme: t.Optional(
-          t.Union([t.Literal('server-key'), t.Literal('user-e2ee')]),
-        ),
-        isPublic: t.Optional(t.Boolean()),
-      }),
-      detail: { tags: ['Library'], summary: 'Create a canvas',
-        responses: { 200: jsonResponse(canvasSchema, 'The new canvas') } },
     },
   )
 
@@ -74,6 +47,38 @@ const canvasesRouter = new Elysia({ prefix: '/canvases' })
       params: t.Object({ id: t.String() }),
       detail: { tags: ['Library'], summary: 'Get a canvas by ID',
         responses: { 200: jsonResponse(canvasSchema, 'The canvas') } },
+    },
+  )
+
+const writes = new Elysia()
+  .use(i18nPlugin)
+  .use(permissions(PermissionId.LIBRARY_WRITE))
+
+  .use(
+    archiveEndpoints({
+      noun: 'canvas',
+      description:
+        'Takes the canvas off the map and out of the main list without deleting it. Archived ones still come back from the list endpoint, with `archivedAt` set.',
+      notFound: 'errors.library.canvasNotFound',
+      setArchived: canvasesService.setCanvasArchived,
+      response: canvasSummarySchema,
+    }),
+  )
+
+  .post(
+    '/',
+    async ({ body, user }) => {
+      return await canvasesService.createCanvas({ ...body, userId: user.id })
+    },
+    {
+      body: t.Object({
+        scheme: t.Optional(
+          t.Union([t.Literal('server-key'), t.Literal('user-e2ee')]),
+        ),
+        isPublic: t.Optional(t.Boolean()),
+      }),
+      detail: { tags: ['Library'], summary: 'Create a canvas',
+        responses: { 200: jsonResponse(canvasSchema, 'The new canvas') } },
     },
   )
 
@@ -221,5 +226,7 @@ const canvasesRouter = new Elysia({ prefix: '/canvases' })
       detail: { tags: ['Library'], summary: 'Delete a canvas', responses: { 204: NO_CONTENT } },
     },
   )
+
+const canvasesRouter = new Elysia({ prefix: '/canvases' }).use(reads).use(writes)
 
 export default canvasesRouter

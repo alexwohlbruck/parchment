@@ -85,11 +85,25 @@ import {
   userBillingSchema,
   userDetailSchema,
   userPageSchema,
-  userWithRoleRefsSchema,
-  userWithRolesSchema,
 } from './user.schemas'
+import { toAdminUser } from '../../lib/user/admin-user'
+
+const adminUserSchema = t.Object({
+  id: t.String(),
+  email: t.String(),
+  firstName: t.Nullable(t.String()),
+  lastName: t.Nullable(t.String()),
+  alias: t.Nullable(t.String()),
+  picture: t.Nullable(t.String()),
+  createdAt: t.Nullable(t.Date()),
+  onboardingCompletedAt: t.Nullable(t.Date()),
+  roles: t.Array(t.Object({ id: t.String(), name: t.String() })),
+})
+const errorSchema = t.Object({ message: t.String() })
 
 const app = new Elysia({ prefix: '/users' }).use(i18nPlugin)
+
+const IMPERSONATION_ENVS = ['development', 'test']
 
 // Admin routes — scoped inside a group so the permissions() middleware
 // does not leak into the /me/* routes below.
@@ -129,9 +143,10 @@ app.group('', (admin) =>
           return status(409, { message: t('errors.user.emailAlreadyExists') })
         }
 
-        return result.user
+        return toAdminUser(result.user)
       },
       {
+        response: { 200: adminUserSchema, 400: errorSchema, 403: errorSchema, 409: errorSchema },
         body: t.Object({
           firstName: t.Optional(t.String()),
           lastName: t.Optional(t.String()),
@@ -144,7 +159,6 @@ app.group('', (admin) =>
         detail: {
           tags: ['Users'],
           summary: 'Create a new user',
-          responses: { 200: jsonResponse(userWithRolesSchema, 'The new user, who is emailed an invitation') },
         },
       },
     ),
@@ -411,9 +425,10 @@ app.group('', (admin) =>
           return status(400, { message: t('errors.user.cannotRemoveLastAdmin') })
         }
 
-        return result.user
+        return toAdminUser(result.user)
       },
       {
+        response: { 200: adminUserSchema, 400: errorSchema, 404: errorSchema },
         params: t.Object({ id: t.String() }),
         body: t.Object({
           firstName: t.Optional(t.String()),
@@ -426,7 +441,6 @@ app.group('', (admin) =>
           summary: 'Update a user',
           description:
             'Replaces the user\'s roles when `roles` is sent. Returns 400 without changing anything if it would leave no admin.',
-          responses: { 200: jsonResponse(userWithRoleRefsSchema, 'The updated user') },
         },
       },
     ),
@@ -470,7 +484,7 @@ app.group('', (admin) =>
     .post(
       '/:id/impersonate',
       async ({ params, user, status, t }) => {
-        if (process.env.NODE_ENV === 'production') {
+        if (!IMPERSONATION_ENVS.includes(process.env.NODE_ENV ?? '')) {
           return status(403, { message: t('errors.user.impersonationNotAllowed') })
         }
 
@@ -485,7 +499,11 @@ app.group('', (admin) =>
       },
       {
         params: t.Object({ id: t.String() }),
-        detail: { tags: ['Users'], responses: { 200: jsonResponse(impersonationSchema, 'A session signed in as the user') } },
+        detail: {
+          tags: ['Users'],
+          description: 'Sign in as another user. Only available when the server runs with `NODE_ENV` set to `development`.',
+          responses: { 200: jsonResponse(impersonationSchema, 'A session signed in as the user') },
+        },
       },
     ),
 )

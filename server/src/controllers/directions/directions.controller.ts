@@ -1,5 +1,5 @@
 import { Elysia, t } from 'elysia'
-import { byClient, makeClientRateLimit, rateLimitHandler } from '../../middleware/rate-limit.middleware'
+import { makeClientRateLimit, tieredRateLimitHandler } from '../../middleware/rate-limit.middleware'
 import { CoordinateSchema, RoutingPreferencesSchema, TripModeTokenSchema, VehicleSchema } from '../../types/directions-api.types'
 import { randomBytes } from 'node:crypto'
 import { eq } from 'drizzle-orm'
@@ -22,7 +22,6 @@ import {
 import { logError } from '../../lib/logger'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { apiError } from '../../lib/api/api-error'
-import { jsonObject } from '../../types/api-response.types'
 import {
   alternativesResponseSchema,
   jsonResponse,
@@ -343,15 +342,68 @@ app.post(
 // access control, like an unlisted link. Rows expire after 30 days.
 
 const PLANNED_TRIP_TTL_MS = 30 * 24 * 3600 * 1000
-const PLANNED_TRIP_MAX_BYTES = 512_000
-const tripSnapshotLimit = rateLimitHandler({ name: 'trip-snapshots', limit: 30, windowMs: 60 * 60_000 }, byClient)
+const PLANNED_TRIP_MAX_BYTES = 384_000
+const tripSnapshotLimit = tieredRateLimitHandler({
+  name: 'trip-snapshots',
+  signedIn: 30,
+  anonymous: 10,
+  windowMs: 60 * 60_000,
+})
+
+const SnapshotPointSchema = t.Object({ lat: t.Number(), lng: t.Number() }, { additionalProperties: true })
+
+// The web client's TripOption, with segments as its TripSegmentView. Only the
+// fields the trip view needs to render are checked; the rest pass through.
+const SnapshotSegmentSchema = t.Object(
+  {
+    mode: t.String({ maxLength: 32 }),
+    duration: t.Number(),
+    distance: t.Optional(t.Number()),
+    legIndex: t.Optional(t.Integer({ minimum: 0 })),
+    startTime: t.Optional(t.String({ maxLength: 40 })),
+    endTime: t.Optional(t.String({ maxLength: 40 })),
+    geometry: t.Optional(t.Nullable(t.Array(SnapshotPointSchema, { maxItems: 20_000 }))),
+    instructions: t.Optional(t.Array(t.Object({}, { additionalProperties: true }), { maxItems: 2_000 })),
+  },
+  { additionalProperties: true },
+)
+
+const TripSnapshotSchema = t.Object({
+  request: t.Record(
+    t.String({ maxLength: 16 }),
+    t.Union([t.String({ maxLength: 2_048 }), t.Array(t.String({ maxLength: 2_048 }), { maxItems: 27 })]),
+    { maxProperties: 12, description: 'The trip URL query: `wp`, `wpid`, `mode`, `sort`, `depart` and `sig`.' },
+  ),
+  trip: t.Object(
+    {
+      id: t.String({ minLength: 1, maxLength: 200 }),
+      mode: t.String({ maxLength: 32 }),
+      vehicleType: t.Optional(t.String({ maxLength: 32 })),
+      vehicleId: t.Optional(t.String({ maxLength: 200 })),
+      summary: t.Object(
+        { totalDuration: t.Number(), totalDistance: t.Number() },
+        { additionalProperties: true },
+      ),
+      segments: t.Array(SnapshotSegmentSchema, { minItems: 1, maxItems: 64 }),
+      startTime: t.String({ maxLength: 40 }),
+      endTime: t.String({ maxLength: 40 }),
+      isRecommended: t.Optional(t.Boolean()),
+      rank: t.Number(),
+      provider: t.String({ maxLength: 64 }),
+      cost: t.Optional(t.Object({}, { additionalProperties: true })),
+      co2Emissions: t.Optional(t.Number()),
+      departureProfile: t.Optional(t.Object({}, { additionalProperties: true })),
+    },
+    { description: 'The trip as the client rendered it.' },
+  ),
+})
 
 // /directions/trips is the deprecated alias of /directions/snapshots, kept for older clients.
 const SNAPSHOT_PATHS = [['/snapshots', false], ['/trips', true]] as const
 
 for (const [path, deprecated] of SNAPSHOT_PATHS) app.post(
   path,
-  async ({ body, set, t }) => {
+  async ({ body, set, t, user }) => {
     if (JSON.stringify(body).length > PLANNED_TRIP_MAX_BYTES) {
       set.status = 413
       return apiError(t('errors.trip.snapshotTooLarge'))
@@ -360,6 +412,7 @@ for (const [path, deprecated] of SNAPSHOT_PATHS) app.post(
     const expiresAt = new Date(Date.now() + PLANNED_TRIP_TTL_MS)
     await db.insert(plannedTrips).values({
       id,
+      userId: user?.id ?? null,
       request: body.request,
       trip: body.trip,
       expiresAt,
@@ -368,17 +421,15 @@ for (const [path, deprecated] of SNAPSHOT_PATHS) app.post(
   },
   {
     beforeHandle: tripSnapshotLimit,
-    body: t.Object({
-      request: t.Optional(jsonObject('The trip request the trip was planned from.')),
-      trip: t.Optional(jsonObject('The chosen trip, as `POST /directions` returned it.')),
-    }),
+    body: TripSnapshotSchema,
     detail: {
       summary: 'Persist a planned trip snapshot',
       description:
         'Saves the chosen trip and its planning inputs under a random ' +
         'capability token so trip URLs survive refresh and can be shared ' +
-        'across devices. Snapshots expire after 30 days, are capped at 512 KB, ' +
-        'and each client can save 30 an hour.',
+        'across devices. Snapshots expire after 30 days and are capped at ' +
+        '384 KB. Each signed-in user can save 30 an hour; signed-out callers ' +
+        '10 per IP.',
       tags: ['Trip Planning'],
       responses: { 200: jsonResponse(snapshotCreatedSchema, 'The token the snapshot is saved under') },
       deprecated,

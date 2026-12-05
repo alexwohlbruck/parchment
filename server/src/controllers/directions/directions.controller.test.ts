@@ -169,33 +169,68 @@ describe('POST /directions', () => {
 })
 
 describe('POST /directions/snapshots — snapshot persistence', () => {
-  const snapshot = { request: { waypoints }, trip: { id: 'trip-1' } }
+  const segment = {
+    mode: 'walking',
+    duration: 600,
+    distance: 800,
+    legIndex: 0,
+    startTime: '2026-12-04T12:00:00.000Z',
+    endTime: '2026-12-04T12:10:00.000Z',
+    geometry: [{ lat: 35.2, lng: -80.8 }, { lat: 35.3, lng: -80.9 }],
+    instructions: [{ text: 'Head north' }],
+    lineName: 'Blue',
+  }
+  const trip = {
+    id: 'trip-1',
+    mode: 'walking',
+    vehicleType: 'walking',
+    summary: { totalDuration: 600, totalDistance: 800, hasTolls: false },
+    segments: [segment],
+    startTime: '2026-12-04T12:00:00.000Z',
+    endTime: '2026-12-04T12:10:00.000Z',
+    isRecommended: true,
+    rank: 1,
+    provider: 'multimodal',
+  }
+  const snapshot = {
+    request: { wp: ['35.2,-80.8', '35.3,-80.9'], mode: 'walking', sig: 'abc' },
+    trip,
+  }
+  let ip = 0
+  const post = (body: unknown) =>
+    req(app).post('/directions/snapshots', { body, headers: { 'x-forwarded-for': `10.0.0.${++ip}` } })
 
   test('stores a snapshot and returns its token', async () => {
-    const res = await req(app).post('/directions/snapshots', { body: snapshot })
+    const res = await post(snapshot)
 
     expect(res.status).toBe(200)
     expect(res.body.id).toMatch(/^[0-9a-f]{16}$/)
-    expect(dbMock.inserted[0]).toMatchObject({ request: snapshot.request })
+    expect(dbMock.inserted[0]).toMatchObject({ request: snapshot.request, userId: null })
+  })
+
+  test('keeps segment fields the schema does not name', async () => {
+    await post(snapshot)
+
+    expect((dbMock.inserted[0] as any).trip.segments[0].lineName).toBe('Blue')
   })
 
   test('still answers at the deprecated /directions/trips', async () => {
-    const res = await req(app).post('/directions/trips', { body: snapshot })
+    const res = await req(app).post('/directions/trips', { body: snapshot, headers: { 'x-forwarded-for': '10.8.8.8' } })
 
     expect(res.status).toBe(200)
     expect(res.body.id).toMatch(/^[0-9a-f]{16}$/)
   })
 
   test('the token is random, not derived from the payload', async () => {
-    const first = await req(app).post('/directions/snapshots', { body: snapshot })
-    const second = await req(app).post('/directions/snapshots', { body: snapshot })
+    const first = await post(snapshot)
+    const second = await post(snapshot)
 
     // The unguessable token IS the access control for these rows.
     expect(first.body.id).not.toBe(second.body.id)
   })
 
   test('sets a 30-day expiry', async () => {
-    const res = await req(app).post('/directions/snapshots', { body: snapshot })
+    const res = await post(snapshot)
 
     const ttl = new Date(res.body.expiresAt).getTime() - Date.now()
     expect(ttl).toBeGreaterThan(29 * 24 * 3600 * 1000)
@@ -203,29 +238,38 @@ describe('POST /directions/snapshots — snapshot persistence', () => {
   })
 
   test('413s on an oversized snapshot', async () => {
-    const huge = { request: {}, trip: { blob: 'x'.repeat(1_600_000) } }
+    const huge = { ...snapshot, trip: { ...trip, summary: { ...trip.summary, blob: 'x'.repeat(400_000) } } }
 
-    const res = await req(app).post('/directions/snapshots', { body: huge })
+    const res = await post(huge)
 
     expect(res.status).toBe(413)
     expect(dbMock.insertCount).toBe(0)
   })
 
-  test('accepts a snapshot with no trip payload', async () => {
-    // The snapshot is opaque to the server, so an absent trip is stored
-    // as-is rather than rejected.
-    const res = await req(app).post('/directions/snapshots', {
-      body: { request: {} },
-    })
+  test('rejects a payload that is not a trip', async () => {
+    for (const body of [{ request: {} }, { request: {}, trip: { blob: 'x' } }, { ...snapshot, trip: { ...trip, segments: [] } }]) {
+      expect((await post(body)).status).toBe(422)
+    }
+    expect(dbMock.insertCount).toBe(0)
+  })
 
-    expect(res.status).toBe(200)
-    expect(dbMock.insertCount).toBe(1)
+  test('rejects request params that are not strings', async () => {
+    const res = await post({ ...snapshot, request: { wp: { nested: true } } })
+
+    expect(res.status).toBe(422)
   })
 
   test('is unauthenticated by design', async () => {
-    const res = await req(app).post('/directions/snapshots', { body: snapshot })
+    const res = await post(snapshot)
 
     expect(res.status).toBe(200)
+  })
+
+  test('limits signed-out callers to 10 an hour per IP, across both paths', async () => {
+    const from = (path = '/directions/snapshots') => req(app).post(path, { body: snapshot, headers: { 'x-forwarded-for': '10.9.9.9' } })
+    for (let i = 0; i < 10; i++) expect((await from(i % 2 ? '/directions/trips' : undefined)).status).toBe(200)
+
+    expect((await from()).status).toBe(429)
   })
 })
 

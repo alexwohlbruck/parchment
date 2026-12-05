@@ -1,8 +1,9 @@
 export * from '@server/types/auth.types'
-import type { Passkey as PasskeyRow } from '@server/schema/passkeys.schema'
+import type { PasskeySummary } from '@server/types/passkey.types'
 import type { Serialized } from '@server/types/wire.types'
 import type { ClientRow } from '@/types/row.types'
 import type {
+  AdminUser as ServerAdminUser,
   Role as ServerRole,
   RoleDetail as ServerRoleDetail,
   RoleSummary as ServerRoleSummary,
@@ -12,11 +13,12 @@ import type {
   UserSummary as ServerUserSummary,
 } from '@server/types/user.types'
 
-export type Passkey = Serialized<PasskeyRow>
+export type Passkey = Serialized<PasskeySummary>
 
 export type Role = ServerRole
 export type RoleSummary = ServerRoleSummary
 export type RoleDetail = Serialized<ServerRoleDetail>
+export type AdminUser = Serialized<ServerAdminUser>
 export type UserSummary = Serialized<ServerUserSummary>
 export type UserDetail = Serialized<ServerUserDetail>
 

@@ -58,7 +58,7 @@ async function openShareEnvelope(collection: Collection) {
     f => f.friendHandle === collection.senderHandle,
   )
   const recipientPrivateKey = useIdentityStore().encryptionPrivateKey
-  if (!sender?.friendEncryptionKey || !recipientPrivateKey) return
+  if (!sender || !recipientPrivateKey) return
   const trusted = await useFriendKeyPinsStore().trustedKeys(sender)
   if (!trusted) return
   try {

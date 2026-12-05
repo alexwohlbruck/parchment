@@ -1,6 +1,6 @@
 import { timingSafeEqual } from 'node:crypto'
 import { alphabet, generateRandomString } from 'oslo/crypto'
-import { eq, and } from 'drizzle-orm'
+import { eq, and, sql } from 'drizzle-orm'
 import { db } from '../../db'
 import { generateId } from '../../lib/id'
 import { NewToken, Token, tokens } from '../../schema/tokens.schema'
@@ -13,6 +13,9 @@ import { hashSecret } from '../../lib/auth/secret-hash'
  * enforces it. Callers with different needs (OAuth state) set their own.
  */
 export const TOKEN_TTL_MS = 15 * 60 * 1000
+
+/** Wrong guesses an OTP survives; the next correct entry is refused as expired. */
+export const MAX_OTP_ATTEMPTS = 5
 
 export async function createServerToken(
   type: Token['type'],
@@ -90,7 +93,8 @@ export async function validateServerToken(
     if (existing.hash && hashesMatch(existing.hash, hash)) {
       // A code past its expiry is refused and cleared, so an OTP that surfaces
       // later — an old email, a synced inbox — never buys a session.
-      if (existing.expires && new Date(existing.expires) <= now) {
+      const expired = existing.expires && new Date(existing.expires) <= now
+      if (expired || (type === 'otp' && (existing.attempts ?? 0) >= MAX_OTP_ATTEMPTS)) {
         await db.delete(tokens).where(eq(tokens.id, existing.id))
         return 'expired'
       }
@@ -99,6 +103,13 @@ export async function validateServerToken(
       }
       return 'valid'
     }
+  }
+
+  if (type === 'otp' && matchingTokens.length > 0) {
+    await db
+      .update(tokens)
+      .set({ attempts: sql`${tokens.attempts} + 1` })
+      .where(and(eq(tokens.type, type), eq(tokens.userId, userId)))
   }
 
   return 'invalid'

@@ -15,6 +15,12 @@ export type SessionUser = UserProfile & Pick<UserRow, 'onboardingCompletedAt'>
 
 export type RoleSummary = Pick<Role, 'id' | 'name'>
 
+/** A user as the admin create and update routes return it. */
+export type AdminUser = UserProfile &
+  Pick<UserRow, 'createdAt' | 'onboardingCompletedAt'> & {
+    roles: RoleSummary[]
+  }
+
 /** A row of the admin user list. */
 export type UserSummary = UserProfile &
   Pick<UserRow, 'createdAt' | 'onboardingCompletedAt'> & {

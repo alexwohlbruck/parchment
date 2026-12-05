@@ -11,6 +11,11 @@ import { NO_CONTENT } from '../../types/api-response.types'
 
 const app = new Elysia({ prefix: '/friends' }).use(i18nPlugin)
 
+// One instance per permission: a guard .use()d on `app` would also gate the
+// routes registered before it.
+const reader = new Elysia().use(permissions(PermissionId.SOCIAL_READ))
+const writer = new Elysia().use(permissions(PermissionId.SOCIAL_WRITE))
+
 const signedEnvelope = {
   signature: t.String({
     maxLength: 256,
@@ -42,7 +47,7 @@ const resolveRateLimit = rateLimitHandler(
 /**
  * Get all friends
  */
-app.use(permissions(PermissionId.SOCIAL_READ)).get(
+reader.get(
   '/',
   async ({ user }) => {
     const friends = await getFriends(user.id)
@@ -59,7 +64,7 @@ app.use(permissions(PermissionId.SOCIAL_READ)).get(
 /**
  * Get pending invitations
  */
-app.use(permissions(PermissionId.SOCIAL_READ)).get(
+reader.get(
   '/invitations',
   async ({ user, query }) => {
     const direction = query.direction as 'incoming' | 'outgoing' | undefined
@@ -82,7 +87,7 @@ app.use(permissions(PermissionId.SOCIAL_READ)).get(
 /**
  * Send a friend invitation
  */
-app.use(permissions(PermissionId.SOCIAL_WRITE)).post(
+writer.post(
   '/invite',
   async ({ user, body, status, t }) => {
     const { handle, signature } = body
@@ -124,7 +129,7 @@ app.use(permissions(PermissionId.SOCIAL_WRITE)).post(
 /**
  * Accept a friend invitation
  */
-app.use(permissions(PermissionId.SOCIAL_WRITE)).post(
+writer.post(
   '/invitations/:id/accept',
   async ({ user, params: { id }, body, status }) => {
     const result = await acceptFriendInvitation(
@@ -159,7 +164,7 @@ app.use(permissions(PermissionId.SOCIAL_WRITE)).post(
 /**
  * Reject a friend invitation
  */
-app.use(permissions(PermissionId.SOCIAL_WRITE)).post(
+writer.post(
   '/invitations/:id/reject',
   async ({ user, params: { id }, body, status }) => {
     const result = await rejectFriendInvitation(
@@ -199,7 +204,7 @@ app.use(permissions(PermissionId.SOCIAL_WRITE)).post(
 /**
  * Cancel an outgoing invitation
  */
-app.use(permissions(PermissionId.SOCIAL_WRITE)).delete(
+writer.delete(
   '/invitations/:id',
   async ({ user, params: { id }, status }) => {
     const result = await cancelFriendInvitation(user.id, id)
@@ -227,7 +232,7 @@ app.use(permissions(PermissionId.SOCIAL_WRITE)).delete(
 /**
  * Remove a friend
  */
-app.use(permissions(PermissionId.SOCIAL_WRITE)).delete(
+writer.delete(
   '/:handle',
   async ({ user, params: { handle }, query, status }) => {
     const decodedHandle = decodeURIComponent(handle)
@@ -265,7 +270,7 @@ app.use(permissions(PermissionId.SOCIAL_WRITE)).delete(
 /**
  * Resolve a handle to user info
  */
-app.use(permissions(PermissionId.SOCIAL_READ)).get(
+reader.get(
   '/resolve/:handle',
   async ({ params: { handle }, status, t }) => {
     const decodedHandle = decodeURIComponent(handle)
@@ -322,7 +327,7 @@ app.use(permissions(PermissionId.SOCIAL_READ)).get(
  * Sync friend keys and profile - refresh public keys and profile info from the server
  * This fixes key drift issues when keys are regenerated and keeps profile info up to date
  */
-app.use(permissions(PermissionId.SOCIAL_WRITE)).post(
+writer.post(
   '/sync-keys',
   async ({ user }) => {
     const results = await syncFriendKeys(user.id)
@@ -336,4 +341,4 @@ app.use(permissions(PermissionId.SOCIAL_WRITE)).post(
   },
 )
 
-export default app
+export default app.use(reader).use(writer)

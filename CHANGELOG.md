@@ -3,11 +3,16 @@
 ### Added
 
 * Choosing a different train now also lists other lines that let you off a stop early, when the walk from there gets you to your door sooner. Each one shows when you'll get there.
+* Buses and trains are marked "May not run" when a later one on the same line is being tracked live but yours isn't.
 
 ### Changed
 
+* Connecting Claude or VS Code to Parchment now shows which site the app comes from, so you know it's the real one.
+* A sign-in code stops working after 5 wrong tries. Request a new one to sign in.
+
 ### Fixed
 
+* Ask looks up a bar, club or shop you name when the map doesn't have it yet, instead of telling you to search the web.
 * Sign-in codes your phone suggests from Mail now fill all eight boxes instead of just one.
 * Phones and tablets without a mouse no longer show keyboard shortcut hints like Ctrl K.
 * Changing your encryption keys can no longer overwrite saved places in a collection you don't own.
@@ -21,6 +26,19 @@
 * Changing only a user's roles in admin settings no longer fails with a server error.
 * Errors when saving to your library now say what went wrong instead of showing a bare status code.
 * Bike routes warn about cobblestones, sand and grass, not just gravel and dirt, and weigh surface when ranking safer routes.
+* When walking, the navigation arrow points the way your phone faces, not just along the route.
+* Navigation tells you to turn around whenever you head the wrong way on foot or by bike, not only at the start.
+* You can revoke an access token, delete a passkey or open the feedback portal even after hitting the limit for creating tokens, passkey checks or feedback posts.
+* Friends on other servers can no longer send live updates about collections they didn't share with you.
+* A friend whose earlier invitation expired can invite you again.
+* Biking directions start from your e-bike or scooter, not just a bike.
+* Station entrances show again on the next search after a lookup briefly fails.
+* Foursquare place details and search results come in your app language.
+* Taking a bike on board is offered again once the transit data supports it, without a server restart.
+* Station bullets on the map stay lit for every line a board saw running, when a line and a station are both open.
+* An unknown "fly to my location" speed setting uses Normal instead of Slow.
+* Passkey recovery says when it can't reach the server instead of reporting you have no passkeys.
+* A collection shared by link no longer shows which of its places are your Home or Work.
 
 ## [0.28.4] - 2026-12-03
 

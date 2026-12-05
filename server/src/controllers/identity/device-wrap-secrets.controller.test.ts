@@ -137,4 +137,12 @@ describe('POST /users/me/device-wrap-secrets/rotate', () => {
 
     expect(res.status).toBe(204)
   })
+
+  test('reading wrap secrets does not spend the rotation budget', async () => {
+    setAuthUser({ ...TEST_USER, id: 'busy-reader' })
+    for (let i = 0; i < 60; i++) await req(app).get('/users/me/devices/device-0001/wrap-secret')
+
+    expect((await req(app).get('/users/me/devices/device-0001/wrap-secret')).status).toBe(429)
+    expect((await req(app).post('/users/me/device-wrap-secrets/rotate')).status).toBe(204)
+  })
 })

@@ -1,6 +1,6 @@
 import Elysia, { t, status } from 'elysia'
 import { requireAuth } from '../../middleware/auth.middleware'
-import { makeUserRateLimit } from '../../middleware/rate-limit.middleware'
+import { byUser, rateLimitHandler } from '../../middleware/rate-limit.middleware'
 import {
   getOrCreateDeviceWrapSecret,
   rotateAllForUser,
@@ -8,23 +8,20 @@ import {
 import { NO_CONTENT } from '../../types/api-response.types'
 import { jsonResponse, wrapSecretSchema } from './identity.schemas'
 
-const wrapSecretReadLimit = makeUserRateLimit({
-  name: 'device-wrap-secret-read',
-  limit: 60,
-  windowMs: 60_000,
-})
+const wrapSecretReadLimit = rateLimitHandler(
+  { name: 'device-wrap-secret-read', limit: 60 },
+  byUser,
+)
 
-const rotateLimit = makeUserRateLimit({
-  name: 'device-wrap-secret-rotate',
-  limit: 10,
-  windowMs: 60_000,
-})
+const rotateLimit = rateLimitHandler(
+  { name: 'device-wrap-secret-rotate', limit: 10 },
+  byUser,
+)
 
 const app = new Elysia({ prefix: '/users/me' })
 
 app
   .use(requireAuth)
-  .use(wrapSecretReadLimit)
   .get(
     '/devices/:deviceId/wrap-secret',
     async ({ user, params }) => {
@@ -32,6 +29,7 @@ app
       return { secret }
     },
     {
+      beforeHandle: wrapSecretReadLimit,
       params: t.Object({
         deviceId: t.String({
           minLength: 8,
@@ -51,7 +49,6 @@ app
 
 app
   .use(requireAuth)
-  .use(rotateLimit)
   .post(
     '/device-wrap-secrets/rotate',
     async ({ user }) => {
@@ -59,6 +56,7 @@ app
       return status(204)
     },
     {
+      beforeHandle: rotateLimit,
       detail: {
         tags: ['Users', 'Crypto'],
         summary:

@@ -22,7 +22,8 @@ import { fetchIdentityFromServer } from '@/services/identity/identity.service'
 /**
  * List the user's existing passkey-PRF wrapped K_m slots on the server.
  * Each slot corresponds to one passkey that can unwrap the seed on this
- * (or any) device. Requires an authenticated session.
+ * (or any) device. Requires an authenticated session. Throws when the
+ * server can't be asked, so an outage never reads as "no passkeys".
  */
 export async function fetchWrappedKeySlots(): Promise<WrappedKmSlot[]> {
   try {
@@ -30,14 +31,10 @@ export async function fetchWrappedKeySlots(): Promise<WrappedKmSlot[]> {
       '/users/me/wrapped-keys',
     )
     return response.data.slots ?? []
-  } catch {
-    return []
+  } catch (err: any) {
+    if (err?.response?.status === 404) return []
+    throw err
   }
-}
-
-export async function hasAnyWrappedKeySlot(): Promise<boolean> {
-  const slots = await fetchWrappedKeySlots()
-  return slots.length > 0
 }
 
 /**

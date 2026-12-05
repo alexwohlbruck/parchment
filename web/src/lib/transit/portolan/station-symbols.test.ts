@@ -91,9 +91,9 @@ describe('tripLegFor', () => {
 })
 
 describe('stop service', () => {
-  test('a later publisher\'s answer for a stop replaces an earlier one\'s', () => {
-    const merged = mergeStopService([new Map([['250', new Set(['2'])]]), new Map([['250', new Set(['3'])], ['251', new Set(['4'])]])])
-    expect(merged).toEqual(new Map([['250', new Set(['3'])], ['251', new Set(['4'])]]))
+  test('combines every publisher\'s routes for a stop', () => {
+    const merged = mergeStopService([new Map([['250', new Set(['2', '3'])]]), new Map([['250', new Set(['3'])], ['251', new Set(['4'])]])])
+    expect(merged).toEqual(new Map([['250', new Set(['2', '3'])], ['251', new Set(['4'])]]))
     expect(mergeStopService([])).toBeNull()
   })
 

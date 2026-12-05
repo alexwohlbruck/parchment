@@ -11,10 +11,12 @@ import {
   authMockModule,
   setAuthUser,
   setHasPermission,
+  setPermissions,
   resetAuth,
   TEST_USER,
 } from '../../test/auth-mock'
 import { createTestApp, req } from '../../test/app'
+import { PermissionId } from '../../types/auth.types'
 
 const blobRow = {
   encryptedBlob: 'ciphertext',
@@ -89,6 +91,26 @@ describe('permission gating', () => {
       expect(res.status).toBe(403)
     })
   }
+
+  describe('a read-only caller', () => {
+    beforeEach(() => setPermissions([PermissionId.LIBRARY_READ]))
+
+    for (const [method, path] of routes.filter(([m]) => m === 'get')) {
+      test(`can ${method.toUpperCase()} ${path}`, async () => {
+        const res = await req(app)[method](path)
+
+        expect(res.status).not.toBe(403)
+      })
+    }
+
+    for (const [method, path] of routes.filter(([m]) => m !== 'get')) {
+      test(`cannot ${method.toUpperCase()} ${path}`, async () => {
+        const res = await req(app)[method](path, { body: { encryptedBlob: 'x' } })
+
+        expect(res.status).toBe(403)
+      })
+    }
+  })
 })
 
 describe('GET /users/me/blobs', () => {

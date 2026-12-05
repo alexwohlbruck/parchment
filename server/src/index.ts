@@ -54,6 +54,7 @@ import {
 import { initializeIntegrations } from './services/integrations/integrations.service'
 import { migrateLegacyAvatars } from './services/user/avatar.service'
 import { startLocationRetentionSweep } from './services/location/location-sweep.service'
+import { startInvitationSweep } from './services/friends/friend-invitations.service'
 import { clearProductCache } from './services/billing/polar.service'
 import { bootstrapRealtime } from './services/realtime/bootstrap'
 import { startSessionWatchdog } from './services/realtime/session-watchdog.service'
@@ -189,6 +190,7 @@ async function main() {
   startSessionWatchdog()
   startListingSweeper()
   startDeviceTransferSweep()
+  startInvitationSweep()
 
   try {
     clearProductCache()

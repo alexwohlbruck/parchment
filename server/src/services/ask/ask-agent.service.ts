@@ -14,7 +14,6 @@ import {
   type AskTool,
 } from './ask-tools'
 import { webTools } from './ask-web-tools'
-import { webPlaceTools } from './ask-web-place-tools'
 import { skillQuestion } from './ask-skills'
 import type { AskCitation, AskPoint, AskSkill, AskTurn, LatLng } from '../../types/ask.types'
 import { classifyQuery } from '../search/query-intent.service'
@@ -63,7 +62,8 @@ function systemPrompt(context: AskContext): string {
     'You answer questions about places and getting around for Parchment, a maps app.',
     `It is ${localDateTime(context.now, zone)} where the user is (${zone ?? 'UTC'}). Write tool times as that local time, e.g. "2026-11-17T09:00". ${where}`,
     known,
-    'Use the tools to find real places; never name a place a tool did not return. A place the map does not have is missing: say so rather than reaching for something else to cite.',
+    'Use the tools to find real places; never name a place a tool did not return.',
+    "When the user names a business (a bar, club, shop, restaurant) that find_places doesn't return, look it up with find_place_on_web before answering, and cite what it returns; the name may be misspelled or partial. Never tell the user to search the web themselves. Don't use it for kinds of places, only a business someone named.",
     'When the question names an area (a borough, a neighbourhood, a park), locate it and search there rather than at the map centre.',
     'Prefer browse_category with tags for kinds of places, and get_place to check hours or reviews before recommending.',
     'Results carry openNow and hours from the map data. Trust them over anything a review or web page says.',
@@ -72,7 +72,7 @@ function systemPrompt(context: AskContext): string {
     'For an outing through several places (a cafe crawl, a day of sights, bars for the night): locate the area, pick 3 to 6 stops spread through it from browse_category, preferring independents and ones reviewers praise for what was asked, order them so the way never doubles back, save them with create_route (walking unless the user names a way), and once it returns, create_canvas with that route and a layer of the stops. A plan is for later unless the user says now, so never drop a stop for being closed at this moment.',
     'Call create_canvas when the user asks for a map or canvas, or for a route as above, after finding or building what goes on it.',
     "Change the user's library only when they ask: save_place to save a place, edit_route to change a route, share_canvas for a link anyone can open, archive to file something away.",
-    'Use web_search only for what the map cannot know (events, news, menus, prices, tickets, a place that just opened or closed), then find any place it mentions with the map tools before citing it.',
+    'Use web_search only for what the map cannot know (events, news, menus, prices, tickets, a place that just opened or closed), then find any place it mentions with the map tools, or find_place_on_web when the map lacks it, before citing it.',
     'For how to get somewhere, call plan_trip, with kind when the user names a way of travelling: biking is their own bike, bikeshare only for Citi Bike and the like, never one in place of the other. A time someone must be somewhere by (work, a meeting, "monday 9am" for a commute) is arrive_by; "leave at" is depart_at. For stops on the way (water, food, a shop), find them with search_along_route, then pass the ones you pick to plan_trip as stops, so the trip goes through them. Use transit_departures for what leaves a station soon, transit_line for where a line goes and whether it is running, transit_trips only for timetables like the last train, travel_times to compare ways, and weather or wildfires when they matter.',
     `Give distances in ${context.units === 'imperial' ? 'miles and feet' : 'kilometres and metres'}, and times as the tools give them.`,
     `Finish by calling ${ANSWER_TOOL}. Keep its text to at most two short sentences, about 40 words; the cards carry the rest. For a trip, describe the first trip the tool returned (the one the app shows), with every move it makes and none presented as optional; say the moves that matter (where to pick up and drop off a bike, which line) and how long it takes; give clock times only when the user asked when, and add no caveats. The app shows a Directions button. For places, the app shows each one's distance, hours and address on a card, so never repeat them.`,
@@ -80,13 +80,8 @@ function systemPrompt(context: AskContext): string {
   ].join('\n')
 }
 
-/** The web place lookup only runs when the app asks for it, so a missed search never becomes a place to add to the map. */
-export function toolsFor({ skill }: Pick<AskRequest, 'skill'>, { model }: Pick<AskContext, 'model'>): AskTool[] {
-  return askTools.filter(
-    (tool) =>
-      (model || !webTools.includes(tool)) &&
-      (skill === 'find-on-web' || !webPlaceTools.includes(tool)),
-  )
+export function toolsFor({ model }: Pick<AskContext, 'model'>): AskTool[] {
+  return askTools.filter((tool) => model || !webTools.includes(tool))
 }
 
 function parseArgs(call: ChatToolCall): Record<string, any> {
@@ -209,7 +204,7 @@ export async function runAsk(
     ...(request.history ?? []),
     { role: 'user', content: subjectQuestion(request) },
   ]
-  const tools = toolsFor(request, context)
+  const tools = toolsFor(context)
   const toolsByName = new Map(tools.map((tool) => [tool.name, tool]))
   const allTools = [...toChatTools(tools), answerTool]
 

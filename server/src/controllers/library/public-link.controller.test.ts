@@ -10,24 +10,34 @@
 import { describe, test, expect, mock, beforeEach } from 'bun:test'
 import { createTestApp, req } from '../../test/app'
 
-const collectionRow = {
+const publicCollection = {
   id: 'col-1',
-  userId: 'owner-1',
   scheme: 'server-key',
   name: 'Coffee',
   description: 'Weekend spots',
   icon: 'Coffee',
   iconPack: 'lucide',
   iconColor: 'cobalt',
-  metadataEncrypted: null,
-  metadataKeyVersion: 2,
+  publicRole: 'viewer',
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-02T00:00:00.000Z',
-  publicRole: 'viewer',
-  // Fields the resolver must NOT pass through.
-  publicLinkToken: 'secret-token',
-  internalNotes: 'server-private',
 }
+
+const publicBookmark = {
+  id: 'bm-1',
+  externalIds: { osm: 'node/1' },
+  name: 'Mugs',
+  address: null,
+  lat: 35.2,
+  lng: -80.8,
+  icon: 'coffee',
+  iconPack: 'lucide',
+  iconColor: 'cobalt',
+  createdAt: '2026-01-01T00:00:00.000Z',
+  updatedAt: '2026-01-02T00:00:00.000Z',
+}
+
+const publicView = () => ({ collection: publicCollection, bookmarks: [publicBookmark] })
 
 const routeRow = {
   id: 'route-1',
@@ -47,10 +57,7 @@ const routeRow = {
   publicLinkToken: 'secret-token',
 }
 
-const getPublicCollectionByToken = mock(async (_token: string) => ({
-  collection: collectionRow,
-  bookmarks: [{ id: 'bm-1' }],
-}) as unknown)
+const getPublicCollectionByToken = mock(async (_token: string) => publicView() as unknown)
 
 const getPublicRouteByToken = mock(async (_token: string) => routeRow as unknown)
 
@@ -66,10 +73,7 @@ const app = createTestApp(publicController)
 
 beforeEach(() => {
   getPublicCollectionByToken.mockClear()
-  getPublicCollectionByToken.mockImplementation(async () => ({
-    collection: collectionRow,
-    bookmarks: [{ id: 'bm-1' }],
-  }))
+  getPublicCollectionByToken.mockImplementation(async () => publicView())
   getPublicRouteByToken.mockClear()
   getPublicRouteByToken.mockImplementation(async () => routeRow)
 })
@@ -81,36 +85,18 @@ describe('GET /public/collections/:token', () => {
     expect(res.status).toBe(200)
     expect(getPublicCollectionByToken).toHaveBeenCalledWith('tok-1')
     expect(res.body.collection.id).toBe('col-1')
-    expect(res.body.bookmarks).toEqual([{ id: 'bm-1' }])
+    expect(res.body.bookmarks).toEqual([publicBookmark])
   })
 
-  test('does not reveal who added each place', async () => {
+  test('drops anything the service returns beyond the public shape', async () => {
     getPublicCollectionByToken.mockImplementationOnce(async () => ({
-      collection: collectionRow,
-      bookmarks: [{ id: 'bm-1', userId: 'contributor' }],
+      collection: { ...publicCollection, userId: 'owner-1', publicToken: 'secret-token' },
+      bookmarks: [{ ...publicBookmark, userId: 'contributor', frequentType: 'home' }],
     }))
 
     const res = await req(app).get('/public/collections/tok-1')
 
-    expect(res.body.bookmarks).toEqual([{ id: 'bm-1' }])
-  })
-
-  test('exposes exactly the allowlisted collection fields', async () => {
-    const res = await req(app).get('/public/collections/tok-1')
-
-    expect(Object.keys(res.body.collection).sort()).toEqual([
-      'createdAt',
-      'description',
-      'icon',
-      'iconColor',
-      'iconPack',
-      'id',
-      'name',
-      'publicRole',
-      'scheme',
-      'updatedAt',
-      'userId',
-    ])
+    expect(res.body).toEqual(publicView())
   })
 
   test('never echoes the public-link token back', async () => {

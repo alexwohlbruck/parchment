@@ -10,7 +10,9 @@ export interface CollectionIcon {
 }
 
 /** `ItemIcon` props for a collection; a locked one shows a lock, not its own icon. */
-export function collectionIcon(collection: Collection): CollectionIcon {
+export function collectionIcon(
+  collection: Pick<Collection, 'icon' | 'iconPack' | 'iconColor' | 'locked'>,
+): CollectionIcon {
   if (collection.locked) {
     return { icon: 'Lock', iconPack: 'lucide', color: 'parchment' }
   }

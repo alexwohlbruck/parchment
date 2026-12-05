@@ -1,6 +1,6 @@
 import Elysia, { t } from 'elysia'
 import { requireAuth, getUser } from '../../middleware/auth.middleware'
-import { makeUserRateLimit } from '../../middleware/rate-limit.middleware'
+import { byUser, rateLimitHandler } from '../../middleware/rate-limit.middleware'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import {
   isFeedbackConfigured,
@@ -32,11 +32,10 @@ function isScreenshotType(bytes: Uint8Array) {
 }
 
 /** Posting is cheap to abuse and creates real records upstream. */
-const submitRateLimit = makeUserRateLimit({
-  name: 'feedback-submit',
-  limit: 5,
-  windowMs: 60_000,
-})
+const submitRateLimit = rateLimitHandler(
+  { name: 'feedback-submit', limit: 5 },
+  byUser,
+)
 
 /**
  * List the boards feedback can be filed against
@@ -75,7 +74,6 @@ app.use(requireAuth).get(
  */
 app
   .use(getUser)
-  .use(submitRateLimit)
   .post(
     '/',
     async ({ body, user, status, t }) => {
@@ -113,6 +111,7 @@ app
       }
     },
     {
+      beforeHandle: submitRateLimit,
       body: t.Object({
         boardId: t.String({ minLength: 1 }),
         title: t.String({ minLength: 1, maxLength: 200 }),

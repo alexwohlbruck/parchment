@@ -29,6 +29,7 @@ import { logError } from '../../lib/logger'
 import { metersBetween } from '../../lib/geo/distance'
 import { resolveWebPlace } from '../../services/web-place/web-place-listings.service'
 import { makeIpRateLimit } from '../../middleware/rate-limit.middleware'
+import { overpassString, overpassTagFilter } from '../../lib/osm/overpass-ql'
 
 const OSM_ELEMENT_TYPE = t.Union([
   t.Literal('node'),
@@ -207,7 +208,7 @@ publicApi.get(
     if (!primary) return { results: [] }
 
     const { key, value } = primary
-    const selector = value === '*' ? `["${key}"]` : `["${key}"="${value}"]`
+    const selector = value === '*' ? `[${overpassString(key)}]` : overpassTagFilter({ [key]: value })
     const radius = query.radius ?? 100
     const overpassQuery = `[out:json][timeout:10];(node${selector}(around:${radius},${query.lat},${query.lng});way${selector}(around:${radius},${query.lat},${query.lng}););out tags center 10;`
 

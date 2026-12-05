@@ -86,6 +86,12 @@ describe('locateMove', () => {
   it('leaves the pace to the engine when slow', () => {
     expect(locateMove(LocateFlySpeed.SLOW, at)).toEqual({ fly: true, camera })
   })
+
+  it('flies at normal speed for an unknown setting', () => {
+    for (const speed of ['warp', 'toString']) {
+      expect(locateMove(speed as LocateFlySpeed, at)).toEqual({ fly: true, camera: { ...camera, duration: 1500 } })
+    }
+  })
 })
 
 describe('resolveMapEngine', () => {

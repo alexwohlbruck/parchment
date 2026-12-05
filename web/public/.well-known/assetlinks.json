@@ -1,0 +1,15 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls",
+      "delegate_permission/common.get_login_creds"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.parchment",
+      "sha256_cert_fingerprints": [
+        "FA:CA:9A:44:14:C0:E6:A4:9A:3D:50:C9:9E:20:55:94:85:07:8B:41:B9:C9:BB:BE:4C:88:6E:2C:3D:25:71:42"
+      ]
+    }
+  }
+]

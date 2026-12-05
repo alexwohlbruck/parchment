@@ -30,6 +30,7 @@ import {
   type FrequentType,
 } from '@/lib/library/frequents'
 import { getPlaceRoute } from '@/lib/place/place-route'
+import { HOME_SHEET_MINIMIZE } from '@/lib/sheet/sheet-context'
 
 // Colored icon chips for the "Set as frequent" menu. ResponsiveDropdown renders
 // an item's `icon` as a bare component, so wrap ItemIcon (which needs props) in
@@ -60,7 +61,7 @@ const directionsService = useDirectionsService()
 // On the dashboard the row lives inside the mobile sheet — minimize it before
 // navigating away. Elsewhere (e.g. the collections panel) this injects the
 // no-op default.
-const minimizeSheet = inject<() => void>('minimizeMobileSheet', () => {})
+const minimizeSheet = inject(HOME_SHEET_MINIMIZE, () => {})
 
 // Every frequent bookmark, with the title/subtitle overrides its row needs:
 // canonical types show their fixed label ("Home") over the address; a custom

@@ -6,7 +6,7 @@
 
 import type { Translate } from '@/lib/i18n/translate.types'
 
-export const TRIP_MODE_COLORS = {
+const TRIP_MODE_COLORS = {
   walking: 'bg-cobalt-500',
   driving: 'bg-violet-500',
   cycling: 'bg-forest-500',

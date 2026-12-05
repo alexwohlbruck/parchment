@@ -84,11 +84,15 @@ function caption(voice: SpeechVoice) {
 
 const previewing = ref<string | null>(null)
 
+const translateIn = (i18n.global as unknown as {
+  t: (key: string, named: Record<string, unknown>, options: { locale: Locale }) => string
+}).t
+
 function preview(id: string) {
   clearTimeout(hoverTimer)
   unlockSpeech()
   previewing.value = id
-  const sample = (i18n.global as any).t('guidance.settings.speechSample', {}, { locale: targetLocale.value })
+  const sample = translateIn('guidance.settings.speechSample', {}, { locale: targetLocale.value })
   speak(sample, { lang: targetLocale.value, voice: id || undefined, rate: preferences.value.rate, urgent: true })
 }
 

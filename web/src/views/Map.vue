@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, nextTick, watch, computed, defineAsyncComponent, type CSSProperties } from 'vue'
+import { ref, onMounted, nextTick, watch, computed, defineAsyncComponent, type CSSProperties, type Component } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { AppRoute } from '@/router/app-route'
 import { useResponsive } from '@/composables/useResponsive'
@@ -31,7 +31,7 @@ import BatterySaverControl from '@/components/power/BatterySaverControl.vue'
 import MeasureTool from '@/components/map/tools/MeasureTool.vue'
 import RadiusTool from '@/components/map/tools/RadiusTool.vue'
 import IsochroneTool from '@/components/map/tools/IsochroneTool.vue'
-import { useMapToolsStore } from '@/stores/map/map-tools.store'
+import { useMapToolsStore, type MapToolId } from '@/stores/map/map-tools.store'
 import { useSearchStore } from '@/stores/search.store'
 import { useVehiclesStore } from '@/stores/vehicles.store'
 import { useDirectionsStore } from '@/stores/directions/directions.store'
@@ -58,6 +58,14 @@ const layersStore = useLayersStore()
 const { layers } = storeToRefs(layersStore)
 const streetViewLayersService = useStreetViewLayersService()
 const mapToolsStore = useMapToolsStore()
+const TOOL_COMPONENTS: Record<Exclude<MapToolId, 'none'>, Component> = {
+  measure: MeasureTool,
+  radius: RadiusTool,
+  isochrone: IsochroneTool,
+}
+const activeToolComponent = computed(() =>
+  mapToolsStore.activeTool === 'none' ? null : TOOL_COMPONENTS[mapToolsStore.activeTool],
+)
 const searchStore = useSearchStore()
 const vehiclesStore = useVehiclesStore()
 const directionsStore = useDirectionsStore()
@@ -502,19 +510,6 @@ defineExpose({
         <div
           class="absolute z-50 p-2 flex justify-between gap-2 pointer-events-none inset-0 safe-area-inset"
         >
-          <!-- Left section -->
-          <div class="flex min-w-0 flex-col items-start gap-2">
-            <!-- Left top -->
-            <transition-slide appear no-opacity :offset="[0, '-130%']">
-              <div
-                v-if="isNavTransitioning && !isMobileScreen"
-                class="pointer-events-auto flex gap-2"
-              >
-              </div>
-            </transition-slide>
-          </div>
-          <!-- Right section (top) -->
-          <div class="flex flex-col items-end gap-2" />
           <!-- Center (top): centered within visible (unobstructed) map area -->
           <div
             class="absolute inset-0 flex flex-col items-center gap-2 pointer-events-none safe-area-inset"
@@ -561,14 +556,6 @@ defineExpose({
                 <BatterySaverControl />
                 <ScaleControl />
               </div>
-            </transition-slide>
-
-            <!-- Left middle -->
-            <transition-slide appear no-opacity :offset="['-130%', 0]">
-              <div
-                v-if="isNavTransitioning"
-                class="pointer-events-auto flex flex-col"
-              ></div>
             </transition-slide>
 
             <!-- Left bottom -->
@@ -627,25 +614,12 @@ defineExpose({
               :duration="350"
             >
               <div
-                v-if="mapToolsStore.activeTool === 'measure'"
+                v-if="activeToolComponent"
+                :key="mapToolsStore.activeTool"
                 class="pointer-events-auto flex flex-col gap-2"
                 :class="{ 'mb-16': isMobileScreen }"
               >
-                <MeasureTool />
-              </div>
-              <div
-                v-else-if="mapToolsStore.activeTool === 'radius'"
-                class="pointer-events-auto flex flex-col gap-2"
-                :class="{ 'mb-16': isMobileScreen }"
-              >
-                <RadiusTool />
-              </div>
-              <div
-                v-else-if="mapToolsStore.activeTool === 'isochrone'"
-                class="pointer-events-auto flex flex-col gap-2"
-                :class="{ 'mb-16': isMobileScreen }"
-              >
-                <IsochroneTool />
+                <component :is="activeToolComponent" />
               </div>
             </TransitionSlide>
           </div>

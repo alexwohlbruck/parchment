@@ -669,6 +669,7 @@ defineExpose({
                         variant="ghost"
                         size="icon"
                         class="size-7 opacity-0 group-hover:opacity-100 transition-opacity"
+                        :aria-label="$t('general.clear')"
                       >
                         <XIcon class="size-4" />
                       </Button>
@@ -690,6 +691,7 @@ defineExpose({
                             variant="ghost"
                             size="icon"
                             class="size-7"
+                            :aria-label="$t('general.more')"
                           >
                             <EllipsisVerticalIcon class="size-4" />
                           </Button>

@@ -82,7 +82,7 @@ describe('placeToDisplay', () => {
       opts,
     )
     expect(open.openState).toBe('open')
-    expect(open.hoursText).toBe('place.hours.open24hours')
+    expect(open.hoursText).toBe('place.hours.open247')
   })
 
   it('says when an open place closes', () => {
@@ -92,7 +92,7 @@ describe('placeToDisplay', () => {
       opts,
     )
     expect(open.openState).toBe('open')
-    expect(open.hoursText).toBe('place.hours.openUntil')
+    expect(open.hoursText).toBe('place.hours.openNow · place.hours.closesAt')
   })
 
   it('reports open/closed only where the hours data states it', () => {
@@ -103,7 +103,7 @@ describe('placeToDisplay', () => {
       opts,
     )
     expect(open.openState).toBe('open')
-    expect(open.hoursText).toBe('place.hours.open24hours')
+    expect(open.hoursText).toBe('place.hours.open247')
 
     const shut = placeToDisplay(
       place({ openingHours: { value: { isPermanentlyClosed: true } } }),

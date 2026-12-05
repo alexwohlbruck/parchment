@@ -8,6 +8,7 @@ import { useMapService } from '@/services/map/map.service'
 import { useMapStore } from '@/stores/map/map.store'
 import { useAppStore } from '@/stores/app.store'
 import { useResponsive } from '@/composables/useResponsive'
+import MapControlFade from './MapControlFade.vue'
 
 const mapService = useMapService()
 const mapStore = useMapStore()
@@ -205,7 +206,7 @@ const isLowZoom = computed(() => {
 </script>
 
 <template>
-  <transition name="fade">
+  <MapControlFade>
     <div v-if="isVisible" class="flex flex-col items-start gap-1 pt-4">
       <!-- Scale bar with alternating segments -->
       <div class="relative">
@@ -268,16 +269,5 @@ const isLowZoom = computed(() => {
         </div>
       </div>
     </div>
-  </transition>
+  </MapControlFade>
 </template>
-
-<style scoped>
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.2s ease;
-}
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-}
-</style>

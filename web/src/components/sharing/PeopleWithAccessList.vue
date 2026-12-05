@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import UserAvatar from '@/components/identity/UserAvatar.vue'
 import { Button } from '@/components/ui/button'
 import {
   Select,
@@ -52,19 +52,6 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 
-function initials(name: string): string {
-  // Pull up to two initials from whatever we were given — the caller
-  // already picked the best display name, so "Alex Wohlbruck" yields AW
-  // and "alice@server" yields AL. Falls back to "?" for empty input.
-  const trimmed = name.trim()
-  if (!trimmed) return '?'
-  const parts = trimmed.split(/\s+/)
-  if (parts.length >= 2) {
-    return (parts[0][0] + parts[1][0]).toUpperCase()
-  }
-  return trimmed.slice(0, 2).toUpperCase()
-}
-
 const roleOptions = computed(() => [
   { value: 'viewer' as const, label: t('sharing.role.viewer') },
   { value: 'editor' as const, label: t('sharing.role.editor') },
@@ -78,10 +65,7 @@ const roleOptions = computed(() => [
       :key="row.key"
       class="flex items-center gap-3 py-2"
     >
-      <Avatar class="size-9">
-        <AvatarImage v-if="row.picture" :src="row.picture" />
-        <AvatarFallback>{{ initials(row.name) }}</AvatarFallback>
-      </Avatar>
+      <UserAvatar :name="row.name" :picture="row.picture" class="size-9" />
       <div class="flex-1 min-w-0">
         <p class="text-sm font-medium truncate">{{ row.name }}</p>
         <p class="text-xs text-muted-foreground truncate">{{ row.subtitle }}</p>

@@ -21,3 +21,7 @@ export const SHEET_CHROME_BAR_CLAIM: InjectionKey<SheetChromeBarClaim> = Symbol(
 )
 export const SHEET_PEEK_REGISTER: InjectionKey<SheetPeekRegister> =
   Symbol('sheetPeekRegister')
+export const HOME_SHEET_MINIMIZE: InjectionKey<() => void> =
+  Symbol('homeSheetMinimize')
+export const HOME_SHEET_EXPAND: InjectionKey<() => void> =
+  Symbol('homeSheetExpand')

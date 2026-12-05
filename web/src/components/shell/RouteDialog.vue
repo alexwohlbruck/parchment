@@ -1,8 +1,11 @@
 <script lang="ts" setup>
 import { onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { AppRoute } from '@/router/app-route'
-import { Dialog, DialogContent } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+
+const { t } = useI18n()
 
 const router = useRouter()
 
@@ -51,6 +54,7 @@ function keepOpenForToast(event: Event) {
       @pointer-down-outside="keepOpenForToast"
       @focus-outside="keepOpenForToast"
     >
+      <DialogTitle class="sr-only">{{ t('settings.title') }}</DialogTitle>
       <div class="overflow-y-auto overflow-x-hidden h-full rounded-[inherit]">
         <router-view name="dialogContent"></router-view>
       </div>

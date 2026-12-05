@@ -23,6 +23,20 @@
     "view": "Ver",
     "unsave": "Desguardar",
     "clearSearch": "Limpiar búsqueda",
+    "clear": "Borrar",
+    "copy": "Copiar",
+    "showPassword": "Mostrar contraseña",
+    "hidePassword": "Ocultar contraseña",
+    "hour": "Hora",
+    "minute": "Minuto",
+    "pagination": {
+      "page": "Página {page} de {total}",
+      "first": "Primera página",
+      "previous": "Página anterior",
+      "next": "Página siguiente",
+      "last": "Última página"
+    },
+    "sort": "Ordenar",
     "search": "Buscar",
     "create": "Crear",
     "add": "Añadir",
@@ -610,6 +624,13 @@
     "title": "Mapa",
     "searchThisArea": "Buscar en esta zona",
     "returnToPlace": "Volver al lugar",
+    "controls": {
+      "zoomIn": "Acercar",
+      "zoomOut": "Alejar",
+      "resetNorth": "Orientar al norte",
+      "mapInfo": "Información del mapa",
+      "swapViews": "Intercambiar vistas"
+    },
     "contextMenu": {
       "edit": "Editar mapa",
       "viewIn": "Ver en",
@@ -1243,6 +1264,14 @@
     }
   },
   "library": {
+    "routeBuilder": {
+      "reverse": "Invertir",
+      "outAndBack": "Ida y vuelta",
+      "closeLoop": "Cerrar circuito",
+      "alreadyLoop": "Ya es un circuito",
+      "removeLastPoint": "Quitar el último punto",
+      "clearAll": "Borrar todo"
+    },
     "title": "Biblioteca",
     "search": {
       "bookmarks": "Buscar marcadores...",
@@ -1268,7 +1297,8 @@
       "addedToCollection": "Añadido a {collection}",
       "failedToAddToCollection": "Error al añadir a la colección",
       "saveToCollection": "Guardar en {collection}",
-      "newCollection": "Nueva colección"
+      "newCollection": "Nueva colección",
+      "newRoute": "Nueva ruta"
     },
     "empty": {
       "message": "no hay {entityPlural} todavía",
@@ -1595,6 +1625,7 @@
     "removeFriend": "Eliminar amigo",
     "sendInvite": "Enviar invitación",
     "accept": "Aceptar",
+    "decline": "Rechazar",
     "cancel": "Cancelar",
     "done": "Listo",
     "locationSharing": "Compartir ubicación",
@@ -1711,11 +1742,7 @@
     "map": {
       "lastSeen": "Visto por última vez",
       "updated": "Actualizado",
-      "accuracy": "±{meters}m",
-      "justNow": "ahora",
-      "minutesAgo": "hace {n}m",
-      "hoursAgo": "hace {n}h",
-      "daysAgo": "hace {n}d"
+      "accuracy": "±{meters}m"
     },
     "locationSettings": {
       "title": "Compartir ubicación",
@@ -1795,10 +1822,15 @@
       "noResults": "No se encontraron lugares."
     }
   },
+  "about": {
+    "title": "Acerca de"
+  },
   "navigation": {
     "title": "Navegación",
     "minimize": "Minimizar",
     "maximize": "Maximizar",
+    "showPanel": "Mostrar panel",
+    "hidePanel": "Ocultar panel",
     "toggle": "Alternar navegación",
     "toggleDescription": "Alternar la barra lateral de navegación entre minimizada y expandida"
   },
@@ -2834,8 +2866,6 @@
       "temporarilyClosed": "Cerrado temporalmente",
       "temporarilyClosedUntil": "Cerrado temporalmente hasta {date}",
       "open247": "Abierto 24/7",
-      "open24hours": "Abierto 24 horas",
-      "openUntil": "Abierto hasta {time}",
       "opensAt": "Abre a las {time}",
       "opensDay": "Abre el {day} a las {time}",
       "closedToday": "Cerrado hoy",
@@ -3241,9 +3271,11 @@
           "recovery": "Recuperación",
           "aboutLabel": "Acerca de {label}"
         },
+        "notSynced": "No sincronizada",
         "setupIdentityFirst": "Configura primero tu identidad",
         "recoveryOn": "Recuperación activada",
         "turnOn": "Activar",
+        "turnOnRecovery": "Activar recuperación",
         "deleteAction": "Eliminar clave de acceso",
         "secondTapToast": "Un toque más para terminar la configuración.",
         "addErrorFallback": "No se pudo añadir la clave de acceso",

@@ -9,7 +9,7 @@ import { useMapService } from '@/services/map/map.service'
 import { useLayerDelete } from '@/composables/library/useLayerDelete'
 import { useArchiveService } from '@/services/library/archive.service'
 import type { Layer } from '@/types/map.types'
-import * as LucideIcons from 'lucide-vue-next'
+import { resolveLucideIcon } from '@/lib/icons/lucide-icon'
 import { Switch } from '@/components/ui/switch'
 import { Button } from '@/components/ui/button'
 import {
@@ -71,18 +71,6 @@ const isUserOwned = computed(() => props.layer.origin === 'custom')
  */
 const isVirtual = computed(() => props.layer.origin === 'virtual')
 
-// Helper function to convert icon string name to Vue component
-function getIconComponent(iconName?: string | null) {
-  if (!iconName) return null
-
-  const fullName = iconName.endsWith('Icon') ? iconName : `${iconName}Icon`
-
-  const icon = LucideIcons[fullName as keyof typeof LucideIcons]
-  const isValidIcon = fullName !== 'icons' && typeof icon === 'function'
-
-  return isValidIcon ? (icon as any) : null
-}
-
 function openLayerEditor() {
   if (!isUserOwned.value) return
   router.push({ name: AppRoute.LAYER_EDITOR, params: { id: props.layer.id } })
@@ -114,14 +102,16 @@ async function toggleLayer(enabled: boolean) {
     }"
   >
     <!-- Layer Icon & Name -->
-    <div
-      class="flex items-center gap-2 flex-1 min-w-0"
+    <component
+      :is="isUserOwned ? 'button' : 'div'"
+      :type="isUserOwned ? 'button' : undefined"
+      class="flex items-center gap-2 flex-1 min-w-0 text-left"
       :class="{ 'cursor-pointer': isUserOwned }"
       @click="openLayerEditor"
     >
       <component
-        v-if="getIconComponent(layer.icon)"
-        :is="getIconComponent(layer.icon)"
+        v-if="resolveLucideIcon(layer.icon)"
+        :is="resolveLucideIcon(layer.icon)"
         :class="compact ? 'size-3' : 'size-4'"
       />
       <span
@@ -130,16 +120,7 @@ async function toggleLayer(enabled: boolean) {
       >
         {{ layer.name }}
       </span>
-    </div>
-
-    <!-- Layer Type -->
-    <!-- <span class="text-xs text-muted-foreground mr-3">
-      {{
-        layer?.configuration?.type
-          ? t(`layers.meta.fields.type.values.${layer.configuration.type}`)
-          : ''
-      }}
-    </span> -->
+    </component>
 
     <!-- Marks the layer as the user's own, rather than a system default -->
     <Tooltip v-if="isUserOwned">
@@ -167,7 +148,7 @@ async function toggleLayer(enabled: boolean) {
       <DropdownMenuTrigger as-child>
         <Button
           variant="ghost"
-          size="icon"
+          size="icon" :aria-label="t('general.more')"
           :class="compact ? 'size-6 p-0' : 'h-6 w-6 p-0'"
           @click.stop
           @mousedown.stop

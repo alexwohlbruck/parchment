@@ -12,7 +12,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { TriangleAlertIcon, ChevronDownIcon } from 'lucide-vue-next'
-import { alertTone, alertEffectKey } from '@/lib/transit/transit-alerts'
+import { alertLabel, alertTone, alertToneText } from '@/lib/transit/transit-alerts'
 import type { ServiceAlert } from '@/types/transit.types'
 
 const props = defineProps<{
@@ -38,16 +38,9 @@ const surfaceClass = computed(() => ({
   info: 'border-border bg-card',
 }[tone.value]))
 
-const toneClass = computed(() => ({
-  severe: 'text-red-700 dark:text-red-400',
-  warning: 'text-amber-700 dark:text-amber-400',
-  info: 'text-muted-foreground',
-}[tone.value]))
+const toneClass = computed(() => alertToneText(props.alert, 700))
 
-const label = computed(() => {
-  const key = alertEffectKey(props.alert)
-  return key ? t(`place.transit.alerts.effect.${key}`) : t('place.transit.alerts.title')
-})
+const label = computed(() => alertLabel(props.alert, t))
 </script>
 
 <template>

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { ExternalLink, AlertCircle } from 'lucide-vue-next'
 import { useSubscriptionService } from '@/services/subscription/subscription.service'
+import { useAuthStore } from '@/stores/auth.store'
 import { toast } from '@/lib/toast'
 import PlanSelector from '@/components/subscription/PlanSelector.vue'
 import { billingIntervalKey, formatPrice } from '@/lib/subscription/price-format'
@@ -15,6 +16,9 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const sub = useSubscriptionService()
+const authStore = useAuthStore()
+
+const isAlphaTester = computed(() => authStore.roles.includes('alpha'))
 
 const formatInterval = (interval: string) => t(billingIntervalKey(interval))
 
@@ -113,6 +117,6 @@ onMounted(async () => {
       </Button>
     </div>
 
-    <PlanSelector show-manage-button />
+    <PlanSelector v-if="!isAlphaTester" show-manage-button />
   </SettingsSection>
 </template>

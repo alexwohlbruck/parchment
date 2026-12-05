@@ -31,11 +31,9 @@ import {
 } from 'lucide-vue-next'
 import type { IsochroneMode } from '@server/types/isochrone.types'
 import { useMapService } from '@/services/map/map.service'
-import { useMapToolsStore } from '@/stores/map/map-tools.store'
 import { useIsochroneStore } from '@/stores/directions/isochrone.store'
 import { useAppStore } from '@/stores/app.store'
-import { mapEventBus } from '@/lib/event-bus'
-import { useHotkeys } from '@/composables/useHotkeys'
+import { useMapTool } from '@/composables/map/useMapTool'
 import { useAreaLayer } from '@/composables/map/useAreaLayer'
 import { formatMeasureArea } from '@/lib/measure/measure'
 import type { UnitSystem as MeasureUnitSystem } from '@/lib/measure/measure'
@@ -76,7 +74,6 @@ const MODES: Array<{ id: IsochroneMode; icon: Component; labelKey: string }> = [
 ]
 
 const mapService = useMapService()
-const mapToolsStore = useMapToolsStore()
 const isochroneStore = useIsochroneStore()
 const appStore = useAppStore()
 const { t, locale } = useI18n()
@@ -94,7 +91,11 @@ const {
   error,
 } = storeToRefs(isochroneStore)
 
-const isActive = computed(() => mapToolsStore.activeTool === 'isochrone')
+const { isActive, close: closeTool, captureClicks, releaseClicks } = useMapTool({
+  id: 'isochrone',
+  onClick: data => isochroneStore.setOrigin(data.lngLat),
+  onStyleLoad: () => syncOriginMarker(),
+})
 
 /** Skip marker re-sync mid-drag so we don't remove the marker being dragged. */
 const isDraggingOrigin = ref(false)
@@ -172,43 +173,15 @@ function syncOriginMarker() {
   )
 }
 
-let clickHandler: ((data: { lngLat: LngLat }) => void) | null = null
-
-function setupClickOverride() {
-  if (clickHandler) return
-  clickHandler = (data: { lngLat: LngLat }) =>
-    isochroneStore.setOrigin(data.lngLat)
-  mapEventBus.setOverride('click', clickHandler)
-}
-
-function teardownClickOverride() {
-  if (!clickHandler) return
-  mapEventBus.removeOverride('click', clickHandler)
-  clickHandler = null
-}
-
 function activate() {
-  setupClickOverride()
+  captureClicks()
   syncOriginMarker()
 }
 
 function deactivate() {
-  teardownClickOverride()
+  releaseClicks()
   removeOriginMarker()
 }
-
-useHotkeys([
-  {
-    key: ['escape'],
-    handler: () => {
-      if (isActive.value) closeTool()
-    },
-    id: 'isochrone-close',
-    category: 'tools',
-    name: 'Close isochrone tool',
-    description: 'Close the isochrone tool',
-  },
-])
 
 watch(isActive, active => (active ? activate() : deactivate()), {
   immediate: true,
@@ -219,27 +192,11 @@ watch(origin, () => {
   if (isActive.value && !isDraggingOrigin.value) syncOriginMarker()
 })
 
-/** A basemap swap drops the origin marker too, so put it back. */
-function handleStyleLoad() {
-  if (isActive.value) syncOriginMarker()
-}
-
-mapEventBus.on('style.load', handleStyleLoad)
-
 onMounted(() => {
   if (isActive.value) activate()
 })
 
-onUnmounted(() => {
-  // The tool is unmounted whenever another one takes over, so the style
-  // listener has to come off with it or it stacks up across switches.
-  mapEventBus.off('style.load', handleStyleLoad)
-  deactivate()
-})
-
-function closeTool() {
-  mapToolsStore.setActiveTool('none')
-}
+onUnmounted(deactivate)
 </script>
 
 <template>

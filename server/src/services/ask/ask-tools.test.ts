@@ -88,6 +88,26 @@ mock.module('../library/canvases.service', () => ({
     { id: 'private', scheme: 'user-e2ee', name: null, body: null, updatedAt: new Date('2026-11-18') },
     { id: 'old', scheme: 'server-key', name: 'Old', archivedAt: new Date(), updatedAt: new Date('2026-01-01') },
   ]),
+  getCanvasById: mock(async (id: string) =>
+    ({
+      'canvas-1': {
+        id: 'canvas-1',
+        scheme: 'server-key',
+        name: 'Pizza',
+        archivedAt: null,
+        body: {
+          layers: [
+            { id: 'l1', kind: 'collection', collectionId: 'c1', name: 'Slices', visible: true },
+            { id: 'l2', kind: 'route', routeId: 'r1', visible: true },
+          ],
+          annotations: [
+            { id: 'a1', tool: 'pin', label: 'Meet here', positions: [[-73.99, 40.73]] },
+            { id: 'a2', tool: 'route', positions: [[-73.99, 40.73], [-73.98, 40.74]], routed: { geometry: [], mode: 'walking', distance: 1500 } },
+          ],
+        },
+      },
+      private: { id: 'private', scheme: 'user-e2ee', name: null, body: null },
+    })[id]),
   createPublicLink: mock(async (id: string) => {
     if (id === 'private') throw new PublicLinkNotAllowedOnE2eeError()
     return id === 'canvas-1' ? { publicToken: 'tok', publicRole: 'viewer' } : null
@@ -339,6 +359,27 @@ describe('library canvases', () => {
     expect(await tool('my_canvases').run({}, context())).toEqual([
       { id: 'canvas-1', name: 'Pizza', layers: 2, shared: false, updated: '2026-11-19' },
     ])
+  })
+
+  test('lists archived canvases when asked', async () => {
+    const canvases = (await tool('my_canvases').run({ archived: true }, context())) as { id: string; archived?: boolean }[]
+    expect(canvases.map(({ id, archived }) => [id, !!archived])).toEqual([['canvas-1', false], ['old', true]])
+  })
+
+  test("reads a canvas's layers and drawings, never a private one", async () => {
+    expect(await tool('get_canvas').run({ id: 'canvas-1' }, context())).toEqual({
+      id: 'canvas-1',
+      name: 'Pizza',
+      layers: [
+        { kind: 'collection', name: 'Slices', collection_id: 'c1' },
+        { kind: 'route', route_id: 'r1' },
+      ],
+      drawings: [
+        { kind: 'pin', label: 'Meet here', at: { lat: 40.73, lng: -73.99 } },
+        { kind: 'route', at: { lat: 40.73, lng: -73.99 }, points: 2, distance: '1.5 km' },
+      ],
+    })
+    await expect(tool('get_canvas').run({ id: 'private' }, context())).rejects.toThrow('Unknown canvas')
   })
 
   test('shares a canvas by link, but never a private one', async () => {

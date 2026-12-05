@@ -15,15 +15,14 @@
  */
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import RouteBullet from '@/components/transit/bullets/RouteBullet.vue'
-import { bulletFor } from '@/services/transit/portolan/portolan-bullets.service'
-import { getRouteBulletLabel } from '@/lib/transit/route-type'
+import RouteHeading from '@/components/transit/departures/RouteHeading.vue'
+import DepartureTimes from '@/components/transit/departures/DepartureTimes.vue'
 import type { StationLine } from '@/lib/transit/station-lines'
 import type { Dayjs } from 'dayjs'
-import RealtimeIndicator from '@/components/transit/departures/RealtimeIndicator.vue'
 import { ChevronRightIcon } from 'lucide-vue-next'
 import { useOpenDeparture } from '@/composables/transit/useOpenDeparture'
-import { formatCountdown, type RouteGroup } from '@/lib/transit/transit-departures'
+import type { TransferStationTarget } from '@/composables/transit/useStopBoard'
+import { formatCountdown, type BoardDeparture, type RouteGroup } from '@/lib/transit/transit-departures'
 
 const props = defineProps<{
   lines: StationLine[]
@@ -36,13 +35,7 @@ const props = defineProps<{
   /** The connecting stations, each with its name and its own grouped board.
    *  A connection is a place: "the R in 6 minutes" only helps once you know it
    *  leaves from Court St, and the name is also what you tap to go there. */
-  stations?: Array<{
-    name: string
-    lat?: number
-    lng?: number
-    osm?: string
-    groups: RouteGroup[]
-  }>
+  stations?: Array<TransferStationTarget & { groups: RouteGroup[] }>
   /** Clock the countdowns are measured against. */
   now?: Date | Dayjs
 }>()
@@ -50,24 +43,11 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'open', line: StationLine): void
   (e: 'openRoute', routeId: string): void
-  (e: 'openStation', station: {
-    name: string
-    lat?: number
-    lng?: number
-    osm?: string
-  }): void
+  (e: 'openStation', station: TransferStationTarget): void
 }>()
 
 const { t } = useI18n()
 const openDeparture = useOpenDeparture()
-
-const styleOf = (line: StationLine) =>
-  bulletFor(line.id, props.lat, props.lng, line.type, line.shortName || line.longName)
-
-/** The same lookup for a departure group's route, which carries `type`
- *  under a different name than a StationLine does. */
-const bulletForRoute = (route: RouteGroup['route']) =>
-  bulletFor(route.id, props.lat, props.lng, route.type, route.shortName || route.longName)
 
 /**
  * Two lists, because they are two different promises.
@@ -99,15 +79,10 @@ const hasTransfers = computed(
   () => (props.stations?.length ?? 0) > 0 || uncoveredTransfers.value.length > 0,
 )
 
-const countdown = (dep: any) => (props.now ? formatCountdown(dep, props.now) : '')
+const countdown = (dep: BoardDeparture) => (props.now ? formatCountdown(dep, props.now) : '')
 
 /** A station is only a link when we know where it is. */
-function openStation(station: {
-  name: string
-  lat?: number
-  lng?: number
-  osm?: string
-}) {
+function openStation(station: TransferStationTarget) {
   if (!station.osm && (station.lat == null || station.lng == null)) return
   emit('openStation', station)
 }
@@ -144,49 +119,31 @@ function openStation(station: {
 
           <div class="space-y-3">
             <div v-for="group in station.groups" :key="group.routeKey">
-              <button
-                class="flex items-center gap-2 mb-1.5 group/route cursor-pointer text-left"
+              <RouteHeading
+                :route="group.route"
+                :lat="lat"
+                :lng="lng"
+                class="mb-1.5"
                 @click="emit('openRoute', group.route.id)"
-              >
-                <RouteBullet
-                  :label="bulletForRoute(group.route)?.label || group.route.shortName || ''"
-                  :color="bulletForRoute(group.route)?.color || group.route.color"
-                  :shape="bulletForRoute(group.route)?.shape"
-                  :text-color="bulletForRoute(group.route)?.color ? null : group.route.textColor"
-                  class="group-hover/route:ring-2 ring-offset-1 ring-foreground/20 transition-shadow"
-                />
-                <span
-                  class="text-sm text-muted-foreground truncate group-hover/route:text-foreground transition-colors"
-                >
-                  {{ group.route.longName || group.route.shortName }}
-                </span>
-              </button>
+              />
 
               <div class="space-y-1.5 ml-1">
                 <div
                   v-for="dir in group.directions"
                   :key="dir.headsign"
-                  class="flex items-center justify-between gap-3 cursor-pointer"
-                  @click="dir.departures[0] && openDeparture(feedId, dir.departures[0])"
+                  class="flex items-center justify-between gap-3"
                 >
-                  <span class="text-sm truncate min-w-0">{{ dir.headsign }}</span>
-                  <div class="flex items-center gap-0.5 shrink-0">
-                    <template v-for="(dep, i) in dir.departures" :key="i">
-                      <span v-if="i > 0" class="text-muted-foreground text-xs">,</span>
-                      <button
-                        type="button"
-                        class="text-sm tabular-nums rounded-sm underline-offset-2 hover:underline"
-                        :title="t('place.transit.followRun')"
-                        @click.stop="openDeparture(feedId, dep)"
-                      >{{ countdown(dep) }}</button>
-                      <RealtimeIndicator
-                        v-if="dep.realTime"
-                        :real-time="true"
-                        :delay="dep.delay"
-                        class="shrink-0"
-                      />
-                    </template>
-                  </div>
+                  <button
+                    type="button"
+                    class="text-sm truncate min-w-0 text-left"
+                    @click="dir.departures[0] && openDeparture(feedId, dir.departures[0])"
+                  >{{ dir.headsign }}</button>
+                  <DepartureTimes
+                    :departures="dir.departures"
+                    :format="countdown"
+                    :feed-id="feedId"
+                    class="gap-0.5 shrink-0"
+                  />
                 </div>
               </div>
             </div>
@@ -196,25 +153,14 @@ function openStation(station: {
         <!-- A transfer no board covered: still worth saying it exists. -->
         <ul v-if="uncoveredTransfers.length" class="space-y-1.5">
           <li v-for="line in uncoveredTransfers" :key="line.id">
-            <component
-              :is="feedId ? 'button' : 'div'"
-              class="flex items-center gap-2 w-full text-left"
-              :class="feedId && 'group/transfer cursor-pointer'"
+            <RouteHeading
+              :route="line"
+              :lat="lat"
+              :lng="lng"
+              :interactive="!!feedId"
+              class="w-full"
               @click="feedId && emit('open', line)"
-            >
-              <RouteBullet
-                :label="styleOf(line)?.label || getRouteBulletLabel(line, t)"
-                :color="styleOf(line)?.color || line.color"
-                :shape="styleOf(line)?.shape"
-                :text-color="styleOf(line)?.color ? null : line.textColor"
-                class="group-hover/transfer:ring-2 ring-offset-1 ring-foreground/20 transition-shadow"
-              />
-              <span
-                class="text-sm text-muted-foreground truncate group-hover/transfer:text-foreground transition-colors"
-              >
-                {{ line.longName || line.shortName }}
-              </span>
-            </component>
+            />
           </li>
         </ul>
       </div>
@@ -226,31 +172,21 @@ function openStation(station: {
 
       <ul class="space-y-1.5">
         <li v-for="line in nearbyLines" :key="line.id">
-          <component
-            :is="feedId ? 'button' : 'div'"
-            class="flex items-center gap-2 w-full text-left"
-            :class="feedId && 'group/transfer cursor-pointer'"
+          <RouteHeading
+            :route="line"
+            :lat="lat"
+            :lng="lng"
+            :interactive="!!feedId"
+            class="w-full"
             @click="feedId && emit('open', line)"
           >
-            <RouteBullet
-              :label="styleOf(line)?.label || getRouteBulletLabel(line, t)"
-              :color="styleOf(line)?.color || line.color"
-              :shape="styleOf(line)?.shape"
-              :text-color="styleOf(line)?.color ? null : line.textColor"
-              class="group-hover/transfer:ring-2 ring-offset-1 ring-foreground/20 transition-shadow"
-            />
-            <span
-              class="text-sm text-muted-foreground truncate group-hover/transfer:text-foreground transition-colors"
-            >
-              {{ line.longName || line.shortName }}
-            </span>
             <span
               v-if="line.distanceM != null"
               class="text-xs text-muted-foreground/70 shrink-0 ml-auto tabular-nums"
             >
               {{ line.distanceM }} m
             </span>
-          </component>
+          </RouteHeading>
         </li>
       </ul>
     </div>

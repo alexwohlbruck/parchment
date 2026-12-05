@@ -5,7 +5,7 @@ import { useDirectionsStore } from '@/stores/directions/directions.store'
 import { toggleMode, type PickableMode } from '@/lib/directions/mode-selection'
 import type { SelectedMode } from '@/types/trip.types'
 import type { TravelTime } from '@/lib/directions/mode-estimates'
-import { MODE_ICONS } from './mode-icons'
+import { MODE_ICONS } from './travel-mode-icons'
 import TravelTimeLabel from './TravelTimeLabel.vue'
 
 const props = defineProps<{
@@ -42,6 +42,7 @@ const on = 'bg-background text-foreground depth'
       :class="[option, everyMode && on, travelTimes ? 'flex-col gap-1 py-1.5' : 'h-8']"
       :aria-pressed="everyMode"
       :title="t('directions.tripModes.all')"
+      :aria-label="t('directions.tripModes.all')"
       @click="store.setModeSelection([])"
     >
       <component :is="MODE_ICONS.multi" class="size-5" />
@@ -62,6 +63,7 @@ const on = 'bg-background text-foreground depth'
       ]"
       :aria-pressed="store.modeSelection.includes(mode)"
       :title="t(label)"
+      :aria-label="t(label)"
       @click="toggle(mode)"
     >
       <component :is="icon" class="size-5" />

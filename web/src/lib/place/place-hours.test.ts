@@ -18,6 +18,8 @@ import {
   isPlaceOpenUntil,
   getTimezoneDifference,
   formatRawHours,
+  describeOpeningStatus,
+  openingStatusLine,
 } from '@/lib/place/place-hours'
 import type { OpeningHours, OpeningTime } from '@/types/place.types'
 
@@ -293,5 +295,35 @@ describe('open until', () => {
     expect(isPlaceOpenUntil(null, '22:00', null)).toBeNull()
     expect(isPlaceOpenUntil(hours([], { isOpen24_7: true }), '22:00', null)).toBe(true)
     expect(isPlaceOpenAt(hours([], { isTemporarilyClosed: true }), '22:00', MON)).toBe(false)
+  })
+})
+
+describe('describeOpeningStatus', () => {
+  const t = (key: string, named?: Record<string, unknown>) =>
+    named ? `${key} ${JSON.stringify(named)}` : key
+
+  it('says an open place is open and when it closes', () => {
+    expect(describeOpeningStatus({ isOpen: true, state: 'open', closesAt: '17:00' }, t)).toEqual({
+      text: 'place.hours.openNow',
+      detail: 'place.hours.closesAt {"time":"5 PM"}',
+    })
+  })
+
+  it('names the day only when the next opening is not today', () => {
+    expect(describeOpeningStatus({ isOpen: false, state: 'opensLater', opensAt: '09:30' }, t).text)
+      .toBe('place.hours.opensAt {"time":"9:30 AM"}')
+    expect(describeOpeningStatus({ isOpen: false, state: 'opensLater', opensAt: '09:00', opensDay: 1 }, t).text)
+      .toBe('place.hours.opensDay {"day":"place.hours.days.1","time":"9 AM"}')
+  })
+
+  it('phrases the states that need no clock', () => {
+    expect(describeOpeningStatus({ isOpen: true, state: 'open24_7' }, t).text).toBe('place.hours.open247')
+    expect(describeOpeningStatus({ isOpen: false, state: 'permanentlyClosed' }, t).text)
+      .toBe('place.hours.permanentlyClosed')
+  })
+
+  it('joins text and detail into one line', () => {
+    expect(openingStatusLine({ text: 'Open now', detail: 'Closes 5 PM' })).toBe('Open now · Closes 5 PM')
+    expect(openingStatusLine({ text: 'Closed', detail: null })).toBe('Closed')
   })
 })

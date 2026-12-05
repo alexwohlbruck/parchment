@@ -5,47 +5,88 @@ import {
   searchBookmarks,
   updateBookmark,
 } from '../library/bookmarks.service'
-import { getBookmarksInCollection, getCollections } from '../library/collections.service'
+import {
+  getBookmarksInCollection,
+  getCollections,
+  getSharedCollections,
+} from '../library/collections.service'
+import type { Bookmark } from '../../types/library.types'
 import { getUserVehicles } from '../user/vehicle.service'
 import { hasPermission } from '../auth/auth.service'
 import { getPermissions } from '../auth/permissions.service'
 import { PermissionId } from '../../types/auth.types'
 import { distanceText } from '../../lib/ask/distance-text'
 import { distance } from '@turf/turf'
-import { AskToolError, endpoint, pointSchema, type AskTool, type PointArg } from './ask-tool-base'
+import { AskToolError, endpoint, pointSchema, type AskContext, type AskTool, type PointArg } from './ask-tool-base'
 
-const MAX_SAVED = 25
+const PAGE = 100
 
-const savedPlaces: AskTool<{ query?: string }> = {
+/** One page of `items`, and where the next one starts if there is more. */
+function page<T>(items: T[], offset = 0) {
+  const start = Math.max(0, Math.floor(offset))
+  const next = start + PAGE
+  return {
+    total: items.length,
+    items: items.slice(start, next),
+    ...(next < items.length && { next_offset: next }),
+  }
+}
+
+function placeSummary(
+  bookmark: Pick<Bookmark, 'name' | 'address' | 'frequentType' | 'lat' | 'lng'>,
+  context: AskContext,
+) {
+  const origin = context.places.get('here') ?? context.origin
+  return {
+    name: bookmark.name,
+    ...(bookmark.address && { address: bookmark.address }),
+    ...(bookmark.frequentType && { kind: bookmark.frequentType }),
+    lat: bookmark.lat,
+    lng: bookmark.lng,
+    ...(origin && {
+      distance: distanceText(
+        distance([origin.lng, origin.lat], [bookmark.lng, bookmark.lat], { units: 'meters' }),
+        context.units,
+      ),
+    }),
+  }
+}
+
+const savedPlaces: AskTool<{ query?: string; offset?: number }> = {
   name: 'saved_places',
-  description:
-    "The user's saved places (not in private collections), with coordinates to plan trips or search near. Filter by name with query.",
+  description: `Every place the user has saved, with the ids of the collections each is in (as my_collections lists them) and coordinates to plan trips or search near. Filter by name or address with query. Pages of ${PAGE}: pass next_offset for more. Places in private collections are end-to-end encrypted and not included.`,
   parameters: {
     type: 'object',
-    properties: { query: { type: 'string' } },
+    properties: {
+      query: { type: 'string' },
+      offset: { type: 'number', description: 'next_offset from the previous page' },
+    },
   },
   label: () => 'Checking your saved places',
   detail: ({ query }) => query,
-  async run({ query }, context) {
-    const bookmarks = query?.trim()
-      ? await searchBookmarks(context.userId, query.trim())
-      : await getBookmarks(context.userId)
-    const origin = context.places.get('here') ?? context.origin
-    return bookmarks.slice(0, MAX_SAVED).map((bookmark) => ({
-      name: bookmark.name,
-      ...(bookmark.address && { address: bookmark.address }),
-      ...(bookmark.frequentType && { kind: bookmark.frequentType }),
-      lat: bookmark.lat,
-      lng: bookmark.lng,
-      ...(origin && {
-        distance: distanceText(
-          distance([origin.lng, origin.lat], [bookmark.lng, bookmark.lat], {
-            units: 'meters',
-          }),
-          context.units,
-        ),
+  async run({ query, offset }, context) {
+    const [bookmarks, collections] = await Promise.all([
+      getBookmarks(context.userId),
+      readableCollections(context.userId),
+    ])
+    const matches = query?.trim()
+      ? new Set((await searchBookmarks(context.userId, query.trim())).map(({ id }) => id))
+      : undefined
+    const readable = new Set(collections.map(({ id }) => id))
+    const { items, ...rest } = page(
+      matches ? bookmarks.filter(({ id }) => matches.has(id)) : bookmarks,
+      offset,
+    )
+    return {
+      ...rest,
+      places: items.map((bookmark) => {
+        const collectionIds = bookmark.collectionIds.filter((id) => readable.has(id))
+        return {
+          ...placeSummary(bookmark, context),
+          ...(collectionIds.length && { collection_ids: collectionIds }),
+        }
       }),
-    }))
+    }
   },
 }
 
@@ -86,25 +127,75 @@ async function writableCollections(userId: string) {
     .map((collection) => ({ id: collection.id, name: collection.name }))
 }
 
+/** Every collection whose places the server can read: the user's own and those shared with them, archived or not. */
+async function readableCollections(userId: string) {
+  const [owned, shared] = await Promise.all([getCollections(userId), getSharedCollections(userId)])
+  return [
+    ...owned.map((collection) => ({ ...collection, sharedBy: undefined })),
+    ...shared.map((collection) => ({ ...collection, sharedBy: collection.senderHandle })),
+  ]
+    .filter((collection) => collection.scheme !== 'user-e2ee')
+    .map((collection) => ({
+      id: collection.id,
+      name: collection.name,
+      ownerId: collection.userId,
+      archived: !!collection.archivedAt,
+      sharedBy: collection.sharedBy,
+    }))
+}
+
 const myCollections: AskTool<Record<string, never>> = {
   name: 'my_collections',
   description:
-    "The user's collections of saved places that save_place can add to, with a few places in each. Some names are encrypted: tell those apart by their places. Private collections are not listed.",
+    "Every collection of saved places the user can read: their own, archived ones, and ones friends shared with them, with how many places each holds and a few of them. collection_places lists all of a collection's places. Some names are encrypted: tell those apart by their places. Private collections are end-to-end encrypted, so Parchment cannot read or list them.",
   parameters: { type: 'object', properties: {} },
   label: () => 'Checking your collections',
   async run(_args, context) {
-    const collections = await writableCollections(context.userId)
+    const [collections, writable] = await Promise.all([
+      readableCollections(context.userId),
+      writableCollections(context.userId),
+    ])
+    const canSave = new Set(writable.map(({ id }) => id))
     return Promise.all(
-      collections.map(async ({ id, name }) => {
-        const places = await getBookmarksInCollection(id, context.userId)
+      collections.map(async ({ id, name, ownerId, archived, sharedBy }) => {
+        const places = await getBookmarksInCollection(id, ownerId)
         return {
           id,
           ...(name ? { name } : { name_hidden: true }),
           places: places.length,
           ...(places.length && { for_example: places.slice(0, SAMPLE).map((place) => place.name) }),
+          ...(archived && { archived }),
+          ...(sharedBy && { shared_by: sharedBy }),
+          ...(!canSave.has(id) && { save_place: false }),
         }
       }),
     )
+  },
+}
+
+const collectionPlaces: AskTool<{ collection_id: string; offset?: number }> = {
+  name: 'collection_places',
+  description: `Every place in one of the user's collections, with addresses and coordinates. Pages of ${PAGE}: pass next_offset for more.`,
+  parameters: {
+    type: 'object',
+    properties: {
+      collection_id: { type: 'string', description: 'From my_collections' },
+      offset: { type: 'number', description: 'next_offset from the previous page' },
+    },
+    required: ['collection_id'],
+  },
+  label: () => 'Opening your collection',
+  async run({ collection_id, offset }, context) {
+    const collection = (await readableCollections(context.userId)).find(({ id }) => id === collection_id)
+    if (!collection) {
+      throw new AskToolError(`Unknown collection ${collection_id}. Use an id my_collections returned.`)
+    }
+    const { items, ...rest } = page(await getBookmarksInCollection(collection.id, collection.ownerId), offset)
+    return {
+      ...(collection.name && { collection: collection.name }),
+      ...rest,
+      places: items.map((bookmark) => placeSummary(bookmark as Bookmark, context)),
+    }
   },
 }
 
@@ -164,4 +255,4 @@ const savePlace: AskTool<{ place: PointArg; collection_id?: string; name?: strin
   },
 }
 
-export const libraryTools: AskTool[] = [savedPlaces, myVehicles, myCollections, savePlace]
+export const libraryTools: AskTool[] = [savedPlaces, myVehicles, myCollections, collectionPlaces, savePlace]

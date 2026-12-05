@@ -23,6 +23,8 @@ export interface PresetDefinition {
 export interface FieldDefinition {
   id: string
   key: string
+  /** Alternative keys the value may sit under, such as `contact:phone` for `phone`. */
+  keys?: string[]
   type: string
   label: string
   placeholder?: string

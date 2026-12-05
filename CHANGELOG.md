@@ -2,16 +2,32 @@
 
 ### Added
 
-* Choosing a different train now also lists other lines that let you off a stop early, when the walk from there gets you to your door sooner. Each one shows when you'll get there.
-* Buses and trains are marked "May not run" when a later one on the same line is being tracked live but yours isn't.
-
 ### Changed
 
 * Trips with stops are planned one leg at a time. A leg starts once you set a time or a stay at its stop, or when you tap Leaving now, so transit is planned for when you actually go.
 * The mode tabs in Directions now toggle: pick one or more modes, like transit and cycling, to see only those trips, or All for everything.
 * The departure button and every stop share one time picker, with Leave at and Arrive by, and times that can't work are greyed out.
+* A place's opening hours read the same everywhere: "Open now · Closes 5 PM" in the header, the details and on cards.
+* Ask and connected assistants like Claude can now read every place in a collection, all your saved places, collections shared with you, archived routes and canvases, and what's on a canvas.
+
+### Fixed
+
+* Buttons can no longer be pressed a second time while they are still working, so checkout, reporting a place closed and saving your profile can't run twice.
+* Screen readers now name the icon-only buttons across the app, including map controls, sheet close buttons and "more" menus, and announce each settings switch by its setting.
+* The map no longer keeps empty space for the sidebar after a screen that hides it.
+
+## [0.28.5] - 2026-12-05
+
+### Added
+
+* Choosing a different train now also lists other lines that let you off a stop early, when the walk from there gets you to your door sooner. Each one shows when you'll get there.
+* Buses and trains are marked "May not run" when a later one on the same line is being tracked live but yours isn't.
+
+### Changed
+
 * Connecting Claude or VS Code to Parchment now shows which site the app comes from, so you know it's the real one.
 * A sign-in code stops working after 5 wrong tries. Request a new one to sign in.
+* Lists of your sessions and passkeys turn into cards on narrow screens, so they show every detail instead of hiding some.
 
 ### Fixed
 

@@ -14,6 +14,8 @@ import {
   type SortDef,
   type SortContext,
   type FieldDefinition,
+  type FilterValue,
+  type SearchContext,
 } from '@/lib/search/search-filters'
 import { resolveMapCenter } from '@/lib/map/camera/map-camera'
 import { matchesHoursFilter, parseHoursFilter, type HoursFilter } from '@/lib/search/hours-filter'
@@ -38,10 +40,10 @@ export const useSearchStore = defineStore('search', () => {
   const lastMaxResults = ref<number | null>(null)
   const lastResultCount = ref<number>(0)
 
-  const filters = ref<Record<string, any>>({})
+  const filters = ref<Record<string, FilterValue>>({})
   const sortBy = ref<string>('relevance')
   const categoryFields = ref<FieldDefinition[]>([])
-  const searchContext = ref<'map' | 'nearby'>('map')
+  const searchContext = ref<SearchContext>('map')
 
   // Computed values
   const hasResults = computed(() => searchResults.value.length > 0)
@@ -251,7 +253,7 @@ export const useSearchStore = defineStore('search', () => {
     }
   }
 
-  function setFilter(id: string, value: any) {
+  function setFilter(id: string, value: FilterValue) {
     filters.value = { ...filters.value, [id]: value }
   }
 
@@ -259,7 +261,7 @@ export const useSearchStore = defineStore('search', () => {
     sortBy.value = id
   }
 
-  function setSearchContext(ctx: 'map' | 'nearby') {
+  function setSearchContext(ctx: SearchContext) {
     searchContext.value = ctx
   }
 

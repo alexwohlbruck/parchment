@@ -286,15 +286,14 @@ describe('runAsk', () => {
 
 describe('toolsFor', () => {
   const model = {} as LanguageModelCapability
-  const names = (skill?: 'find-on-web') => toolsFor({ skill }, { model }).map((tool) => tool.name)
+  const names = () => toolsFor({ model }).map((tool) => tool.name)
 
-  test('offers the web place lookup only when the app starts that skill', () => {
-    expect(names()).not.toContain('find_place_on_web')
-    expect(names('find-on-web')).toContain('find_place_on_web')
+  test('offers the web place lookup to every question', () => {
+    expect(names()).toContain('find_place_on_web')
   })
 
   test('drops web search without a model to run it', () => {
-    expect(toolsFor({}, {}).map((tool) => tool.name)).not.toContain('web_search')
+    expect(toolsFor({}).map((tool) => tool.name)).not.toContain('web_search')
     expect(names()).toContain('web_search')
   })
 })

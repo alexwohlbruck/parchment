@@ -11,7 +11,7 @@ import { segmentAt, smoothedBearingAt } from '@/lib/guidance/nav-route'
 import { cardinal, TurnAroundWatch, type Cardinal } from '@/lib/guidance/turn-around'
 import { travellerHeading } from '@/lib/directions/start-motion'
 import { useOrientationService } from '@/services/device/orientation.service'
-import { adoptItinerary, parkAndWalk, puckOrigin, spliceReroute, splitAtStop, type AddedStop } from '@/lib/guidance/reroute'
+import { adoptItinerary, alightEarly, parkAndWalk, puckOrigin, spliceReroute, splitAtStop, type AddedStop } from '@/lib/guidance/reroute'
 import { PARKING, parkingDestination } from '@/lib/guidance/parking'
 import { switchStation, type StationSwitch } from '@/lib/guidance/dock-watch'
 import { joinPlan, type JoinPlan } from '@/lib/guidance/start-eligibility'
@@ -38,7 +38,8 @@ import {
 import { estimatedPuck, estimatedStage, RideEstimator, rideFix, VEHICLE_ACCURACY, type RideEstimate } from '@/lib/guidance/ride-estimator'
 import { AlightWatch, offLineNear } from '@/lib/guidance/alight-watch'
 import { applyDepartureChange, cascadeAfter, moveBoarding, rollupTrip, withLeg, type RebookableSegment, type RebookableTrip } from '@/lib/directions/trip-rebooking'
-import { boardedRun, retargetedRide, type VehicleCandidate } from '@/lib/guidance/vehicle-switch'
+import { boardedRun, endedAt, retargetedRide, type VehicleCandidate } from '@/lib/guidance/vehicle-switch'
+import type { EarlyExit } from '@/lib/guidance/run-choices'
 import type { Approach } from '@/lib/guidance/vehicle-approach'
 import { earliestItinerary } from '@/lib/guidance/better-itinerary'
 import { getRouteTypeKey } from '@/lib/transit/route-type'
@@ -287,7 +288,7 @@ export const useGuidanceStore = defineStore('guidance', () => {
       compassAccuracy: orientation.headingAccuracy.value,
     })
     const routeBearing = smoothedBearingAt(navRoute, puck.s, START_BEARING_WINDOW)
-    const raised = turnAroundWatch.update({ mode: travelModeAt(navRoute, puck.s), speed, heading, routeBearing, s: puck.s })
+    const raised = turnAroundWatch.update({ mode: travelModeAt(navRoute, puck.s), speed, heading, routeBearing, s: puck.s, t: Date.now() / 1000 })
     if (!turnAroundWatch.active) return null
     const road = roadLabel(navRoute, puck.s)
     const cue = { heading: cardinal(routeBearing), road: road.kind === 'named' ? road.name : null }
@@ -501,6 +502,17 @@ export const useGuidanceStore = defineStore('guidance', () => {
     const segment = segments.value[index]
     if (!segment || segment.tripId === candidate.tripId) return
     await rideRun(index, segment, candidate, known)
+  }
+
+  /** Rides `candidate` on segment `index` only as far as `exit`, then walks the rest of the way along `walk`. */
+  function rideToExit(index: number, candidate: VehicleCandidate, known: string[], exit: EarlyExit, walk: Partial<LegSegment>): boolean {
+    const segment = segments.value[index]
+    const ride = segment && endedAt({ ...segment, ...retargetedRide(segment, candidate, known) } as LegSegment, exit.stop, exit.timeMs)
+    const leg = ride && alightEarly(segments.value, index, ride, walk)
+    if (!leg) return false
+    reshape(leg)
+    spokenTransit = new Set()
+    return true
   }
 
   /** Moves the booked run on segment `index` to the times the feed now predicts for it. */
@@ -974,6 +986,7 @@ export const useGuidanceStore = defineStore('guidance', () => {
     rebooking,
     catchNextRun,
     retargetRide,
+    rideToExit,
     retimeRide,
     askWhichVehicle,
     clockMs,

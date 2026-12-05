@@ -31,12 +31,11 @@ ed.hashes.sha512 = (...m) => sha512(ed.etc.concatBytes(...m))
 
 import {
   buildServerSignableWrapper,
-  buildClientSignableV2,
-  canonicalJsonStringify,
   generateNonce,
   hashBody,
   nowIso,
 } from '../../lib/federation/canonical-message'
+import { buildClientSignableV2, canonicalJson } from '../../lib/federation/canonical-json'
 import { db } from '../../db'
 import { eq, inArray, and } from 'drizzle-orm'
 import { users } from '../../schema/users.schema'
@@ -291,7 +290,7 @@ async function sendFriendInvite(opts: SendOpts = {}): Promise<{
 
   const message = { ...envelope, signature: clientSig }
 
-  const bodyJson = canonicalJsonStringify(message)
+  const bodyJson = canonicalJson(message)
 
   // Server A signs the transport wrapper.
   const wrapperCanonical = buildServerSignableWrapper({
@@ -488,7 +487,7 @@ describe('federation two-server integration', () => {
       signature: clientSig,
       payload,
     }
-    const bodyJson = canonicalJsonStringify(message)
+    const bodyJson = canonicalJson(message)
 
     // Server A wraps it in the transport-level signed envelope.
     const transportNonce = envelopeNonce
@@ -554,7 +553,7 @@ describe('federation two-server integration', () => {
         recipientAliases: [BOB_ALIAS],
       },
     }
-    const bodyJson = canonicalJsonStringify(message)
+    const bodyJson = canonicalJson(message)
     const serverSig = await sign(
       buildServerSignableWrapper({
         method: 'POST',
@@ -629,7 +628,7 @@ describe('federation two-server integration', () => {
         role: 'editor',
       },
     }
-    const bodyJson = canonicalJsonStringify(tamperedMessage)
+    const bodyJson = canonicalJson(tamperedMessage)
 
     const transportNonce = envelopeNonce
     const wrapperSignable = buildServerSignableWrapper({

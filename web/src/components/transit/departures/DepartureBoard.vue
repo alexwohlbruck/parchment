@@ -2,7 +2,7 @@
 import { ref, watch } from 'vue'
 import { useResizeObserver } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
-import { reachWord } from '@/lib/directions/trip-advice-status'
+import { DOUBT_TONE, reachWord } from '@/lib/directions/trip-advice-status'
 import RouteBullet from '@/components/transit/bullets/RouteBullet.vue'
 import RealtimeIndicator from '@/components/transit/departures/RealtimeIndicator.vue'
 import ServiceAlertBadge from '@/components/transit/alerts/ServiceAlertBadge.vue'
@@ -68,6 +68,7 @@ type Card = BoardCard['card']
 function status(card: Card): { word: string | null; tone: string } {
   if (card.cancelled) return { word: t('directions.advice.short.cancelled'), tone: 'text-red-600 dark:text-red-400' }
   if (card.departed) return { word: null, tone: 'text-muted-foreground/70' }
+  if (card.mayNotRun) return { word: t('directions.advice.short.mayNotRun'), tone: DOUBT_TONE }
   const reach = card.unreachable ? 'unreachable' : card.run ? 'run' : card.hurry ? 'hurry' : null
   if (reach) return reachWord(reach, t)!
   if (card.arriving) return { word: null, tone: 'text-parchment-600 dark:text-parchment-400' }

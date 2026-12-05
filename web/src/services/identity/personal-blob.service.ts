@@ -18,15 +18,14 @@ import { api } from '@/lib/api'
 import {
   encryptEnvelopeString,
   decryptEnvelopeString,
-  type AAD,
 } from '@/lib/identity/crypto-envelope'
 import {
   deriveAllKeys,
   derivePersonalKey,
   exportPublicKey,
-  PERSONAL_KEY_CONTEXT,
 } from '@/lib/identity/key-derivation'
 import { getSeed } from '@/lib/identity/key-storage'
+import { personalBlobAad } from '@/lib/identity/rotation/rebuild-records'
 
 /** This device's seed is older than the account's keys, so writing would strand data. */
 export class StaleKeysError extends Error {
@@ -63,18 +62,6 @@ async function kmVersionForSeed(seed: Uint8Array): Promise<number> {
   return seedKmVersion
 }
 
-function buildBlobAAD(params: {
-  userId: string
-  blobType: string
-}): AAD {
-  return {
-    userId: params.userId,
-    recordType: 'personal-blob',
-    recordId: params.blobType,
-    keyContext: PERSONAL_KEY_CONTEXT,
-  }
-}
-
 export interface BlobEnvelope {
   encryptedBlob: string
   nonce: string
@@ -96,7 +83,7 @@ export async function saveBlob<T>(
   const envelope = encryptEnvelopeString({
     plaintext: JSON.stringify(value),
     key,
-    aad: buildBlobAAD({ userId, blobType }),
+    aad: personalBlobAad(userId, blobType),
   })
   const kmVersion = await kmVersionForSeed(seed)
   try {
@@ -145,7 +132,7 @@ export async function loadBlob<T>(
     const plaintext = decryptEnvelopeString({
       envelope: envelope.encryptedBlob,
       key,
-      aad: buildBlobAAD({ userId, blobType }),
+      aad: personalBlobAad(userId, blobType),
     })
     return JSON.parse(plaintext) as T
   } catch {
@@ -184,7 +171,7 @@ export async function decryptBlobEnvelope<T>(
     const plaintext = decryptEnvelopeString({
       envelope,
       key,
-      aad: buildBlobAAD({ userId, blobType }),
+      aad: personalBlobAad(userId, blobType),
     })
     return JSON.parse(plaintext) as T
   } catch {

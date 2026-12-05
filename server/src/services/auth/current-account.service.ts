@@ -1,7 +1,5 @@
-import { eq } from 'drizzle-orm'
-import { db } from '../../db'
 import { billing } from '../../config'
-import { users } from '../../schema/users.schema'
+import { fetchSessionUser } from '../user/user.service'
 import { getSubscriptionStatus } from '../billing/subscription.service'
 import { getPermissions, getRoles } from './permissions.service'
 
@@ -18,7 +16,7 @@ function subscriptionFor(userId: string) {
 }
 
 export async function getCurrentAccount(userId: string) {
-  const user = (await db.select().from(users).where(eq(users.id, userId)))[0]
+  const user = await fetchSessionUser(userId)
   const subscription = await subscriptionFor(userId)
   return { user, subscription }
 }

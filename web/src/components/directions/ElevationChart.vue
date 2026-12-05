@@ -314,7 +314,7 @@ const activeSummary = computed(() => profileSummary(activeStats.value, activePro
         </div>
         <div v-if="hasEdgeData" class="mt-1 flex flex-wrap gap-x-3 gap-y-1">
           <div
-            v-for="stat in activeStats"
+            v-for="stat in activeStats.slice(0, 4)"
             :key="stat.key"
             class="flex items-center gap-1.5"
           >

@@ -1,6 +1,7 @@
 import {
   createCanvas,
   createPublicLink,
+  getCanvasById,
   getCanvases,
   PublicLinkNotAllowedOnE2eeError,
   setCanvasArchived,
@@ -9,6 +10,9 @@ import {
 import { getRouteById, setRouteArchived } from '../library/routes.service'
 import { clientOrigin } from '../../config/origins.config'
 import { askCanvasBody, type CanvasArea, type CanvasPlaceGroup, type CanvasRoute } from '../../lib/ask/canvas-body'
+import type { CanvasAnnotation, CanvasLayer } from '../../types/canvas.types'
+import type { AskUnits } from '../../types/ask.types'
+import { distanceText } from '../../lib/ask/distance-text'
 import { ISOCHRONE_MODES, type IsochroneMode } from '../../types/isochrone.types'
 import { requireLibrary } from './ask-library-tools'
 import { reachPolygon } from './ask-reach'
@@ -162,15 +166,19 @@ const createCanvasTool: AskTool<{
   },
 }
 
-const myCanvases: AskTool<Record<string, never>> = {
+const myCanvases: AskTool<{ archived?: boolean }> = {
   name: 'my_canvases',
-  description: "The canvases saved in the user's library, newest first. Private ones are encrypted and have no name here.",
-  parameters: { type: 'object', properties: {} },
+  description:
+    "The canvases saved in the user's library, newest first. get_canvas shows what is on one. Private ones are end-to-end encrypted and not listed.",
+  parameters: {
+    type: 'object',
+    properties: { archived: { type: 'boolean', description: 'Also list archived canvases' } },
+  },
   label: () => 'Checking your canvases',
-  async run(_args, context) {
+  async run({ archived }, context) {
     const canvases = await getCanvases(context.userId)
     return canvases
-      .filter((canvas) => !canvas.archivedAt && canvas.scheme === 'server-key')
+      .filter((canvas) => canvas.scheme === 'server-key' && (archived || !canvas.archivedAt))
       .map((canvas) => ({
         id: canvas.id,
         name: canvas.name ?? 'Untitled canvas',
@@ -178,7 +186,61 @@ const myCanvases: AskTool<Record<string, never>> = {
         layers: canvas.body?.layers?.length ?? 0,
         shared: !!canvas.publicToken,
         updated: canvas.updatedAt.toISOString().slice(0, 10),
+        ...(canvas.archivedAt && { archived: true }),
       }))
+  },
+}
+
+function layerSummary(layer: CanvasLayer) {
+  const name = 'name' in layer && layer.name ? { name: layer.name } : {}
+  switch (layer.kind) {
+    case 'collection':
+      return { kind: layer.kind, ...name, collection_id: layer.collectionId }
+    case 'route':
+      return { kind: layer.kind, ...name, route_id: layer.routeId }
+    case 'data':
+      return { kind: layer.kind, ...name, features: layer.data?.features?.length ?? 0 }
+    case 'people':
+      return { kind: layer.kind, ...name, people: layer.friendHandles?.length ?? 0 }
+    default:
+      return { kind: layer.kind, ...name }
+  }
+}
+
+function annotationSummary(annotation: CanvasAnnotation, units: AskUnits) {
+  const [lng, lat] = annotation.positions[0] ?? []
+  return {
+    kind: annotation.tool,
+    ...(annotation.label && { label: annotation.label }),
+    ...(lat !== undefined && lng !== undefined && { at: { lat, lng } }),
+    ...(annotation.positions.length > 1 && { points: annotation.positions.length }),
+    ...(annotation.routed?.distance && { distance: distanceText(annotation.routed.distance, units) }),
+  }
+}
+
+const getCanvas: AskTool<{ id: string }> = {
+  name: 'get_canvas',
+  description:
+    'What is on one of the user\'s canvases: its layers (collections, routes, imported data) and what they drew on it (pins, lines, shapes, travel-time areas).',
+  parameters: {
+    type: 'object',
+    properties: { id: { type: 'string', description: 'From my_canvases' } },
+    required: ['id'],
+  },
+  label: () => 'Opening your canvas',
+  async run({ id }, context) {
+    const canvas = await getCanvasById(id, context.userId)
+    if (!canvas || canvas.scheme !== 'server-key') {
+      throw new AskToolError(`Unknown canvas ${id}. Use an id my_canvases returned.`)
+    }
+    return {
+      id: canvas.id,
+      name: canvas.name ?? 'Untitled canvas',
+      ...(canvas.description && { description: canvas.description }),
+      layers: (canvas.body?.layers ?? []).map(layerSummary),
+      drawings: (canvas.body?.annotations ?? []).map((annotation) => annotationSummary(annotation, context.units)),
+      ...(canvas.archivedAt && { archived: true }),
+    }
   },
 }
 
@@ -232,4 +294,4 @@ const archiveTool: AskTool<{ kind: 'route' | 'canvas'; id: string; restore?: boo
   },
 }
 
-export const canvasTools: AskTool[] = [createCanvasTool, myCanvases, shareCanvas, archiveTool]
+export const canvasTools: AskTool[] = [createCanvasTool, myCanvases, getCanvas, shareCanvas, archiveTool]

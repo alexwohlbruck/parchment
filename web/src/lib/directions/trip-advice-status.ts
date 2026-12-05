@@ -119,6 +119,9 @@ export function adviceTone(kind: AdviceKind): string {
   return ADVICE_TONES[kind] ?? ''
 }
 
+/** A run whose timetable the live feed contradicts. */
+export const DOUBT_TONE = 'text-amber-700 dark:text-amber-400'
+
 /** The board never mutes a run we only estimate you'll miss: the rider is often closer than we think. */
 const MISS_TONE = 'text-orange-600 dark:text-orange-400'
 

@@ -62,14 +62,81 @@ export interface CanvasCollectionLayer {
  */
 export type CanvasDataRender = 'points' | 'lines' | 'shapes' | 'heatmap'
 
+export const CANVAS_CLASS_METHODS = ['quantile', 'equal', 'jenks'] as const
+
+/** How a graduated layer splits its values into classes. */
+export type CanvasClassMethod = (typeof CANVAS_CLASS_METHODS)[number]
+
+export interface CanvasCategoryColor {
+  value: string
+  color: string
+}
+
+/**
+ * Colour driven by a property. Breaks and colours are resolved when the style
+ * is chosen, so drawing and the legend never need the data itself.
+ */
+export type CanvasColorBy =
+  | {
+      kind: 'category'
+      property: string
+      palette: string
+      categories: CanvasCategoryColor[]
+      /** Everything not listed above. */
+      otherColor: string
+    }
+  | {
+      kind: 'value'
+      property: string
+      ramp: string
+      method: CanvasClassMethod
+      /** Class edges from minimum to maximum: one more than `colors`. */
+      breaks: number[]
+      colors: string[]
+    }
+
+/** Point radius from a numeric property, scaled by area. */
+export interface CanvasSizeBy {
+  property: string
+  /** The data's range, so the scale is fixed when the style is chosen. */
+  domain: [number, number]
+  /** Radius in pixels at either end of the domain. */
+  range: [number, number]
+}
+
+export type CanvasDataFilter =
+  | {
+      kind: 'range'
+      property: string
+      min?: number | null
+      max?: number | null
+    }
+  | {
+      kind: 'category'
+      property: string
+      mode: 'include' | 'exclude'
+      values: string[]
+    }
+
 export interface CanvasDataStyle {
   /** A CSS colour. Applied to fills, strokes and dots alike. */
   color?: string
   /** Circle radius / line width / heatmap radius, depending on `render`. */
   size?: number
   opacity?: number
-  /** Feature property to label each feature with. Points only. */
+  /** Feature property to label each feature with. */
   labelProperty?: string | null
+  /** Absent or null draws every feature in `color`. */
+  colorBy?: CanvasColorBy | null
+  /** Points only. */
+  sizeBy?: CanvasSizeBy | null
+  filter?: CanvasDataFilter | null
+  /** Group dense points into counted clusters. Points only. */
+  cluster?: boolean
+  /** Heatmap colour ramp id; the default ramp when absent. */
+  heatmapRamp?: string
+  minZoom?: number | null
+  maxZoom?: number | null
 }
 
 /** Where a data layer's features came from, for the row's subtitle. */

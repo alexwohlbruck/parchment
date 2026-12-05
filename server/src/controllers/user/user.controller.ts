@@ -65,6 +65,20 @@ import { billing } from '../../config'
 import { getAdminUserSubscriptionInfo } from '../../services/billing/subscription.service'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { LANGUAGES } from '../../lib/i18n/i18n.types'
+import { toAdminUser } from '../../lib/user/admin-user'
+
+const adminUserSchema = t.Object({
+  id: t.String(),
+  email: t.String(),
+  firstName: t.Nullable(t.String()),
+  lastName: t.Nullable(t.String()),
+  alias: t.Nullable(t.String()),
+  picture: t.Nullable(t.String()),
+  createdAt: t.Nullable(t.Date()),
+  onboardingCompletedAt: t.Nullable(t.Date()),
+  roles: t.Array(t.Object({ id: t.String(), name: t.String() })),
+})
+const errorSchema = t.Object({ message: t.String() })
 
 const app = new Elysia({ prefix: '/users' }).use(i18nPlugin)
 
@@ -107,9 +121,10 @@ app.group('', (admin) =>
           return status(409, { message: t('errors.user.emailAlreadyExists') })
         }
 
-        return result.user
+        return toAdminUser(result.user)
       },
       {
+        response: { 200: adminUserSchema, 400: errorSchema, 403: errorSchema, 409: errorSchema },
         body: t.Object({
           firstName: t.Optional(t.String()),
           lastName: t.Optional(t.String()),
@@ -386,9 +401,10 @@ app.group('', (admin) =>
           return status(400, { message: t('errors.user.cannotRemoveLastAdmin') })
         }
 
-        return result.user
+        return toAdminUser(result.user)
       },
       {
+        response: { 200: adminUserSchema, 400: errorSchema, 404: errorSchema },
         params: t.Object({ id: t.String() }),
         body: t.Object({
           firstName: t.Optional(t.String()),

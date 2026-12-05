@@ -6,9 +6,9 @@
  * to two places. Skipping it would show every Google place as a perfect score
  * next to sources that already normalize.
  *
- * Photo URLs embed the API key, which is why the adapter takes one via
- * `setApiKey` — the tests confirm a photo without a usable `name` is dropped
- * rather than emitting a URL with `undefined` in the path.
+ * Photo URLs point at the server's photo route, never at Google with the key;
+ * a photo without a usable `name` is dropped rather than emitting a URL with
+ * `undefined` in the path.
  */
 
 import { describe, test, expect, mock } from 'bun:test'
@@ -23,10 +23,8 @@ mock.module('../../../lib/logger', () => ({
 
 const { GoogleAdapter } = await import('./google-maps-adapter')
 
-function adapter(apiKey = 'google-key') {
-  const instance = new GoogleAdapter()
-  instance.setApiKey(apiKey)
-  return instance
+function adapter() {
+  return new GoogleAdapter()
 }
 
 function details(over: Partial<any> = {}): any {
@@ -143,13 +141,13 @@ describe('photos', () => {
     ...over,
   })
 
-  test('builds a photo URL carrying the API key', () => {
+  test('points photos at the server route, without the API key', () => {
     const place = adaptDetails(
       details({ photos: [photo('places/ChIJ123/photos/PHOTOREF')] }),
     )
 
-    expect(place.photos[0].value.url).toContain('photo_reference=PHOTOREF')
-    expect(place.photos[0].value.url).toContain('key=google-key')
+    expect(place.photos[0].value.url).toEndWith('/places/photos/google/PHOTOREF')
+    expect(place.photos[0].value.url).not.toContain('key=')
   })
 
   test('carries the photo dimensions', () => {

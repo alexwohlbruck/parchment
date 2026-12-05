@@ -54,6 +54,15 @@ const fetchNearestStreetImage = mock(async (_lat: number, _lng: number) => ({
 }))
 mock.module('../../services/place/street-imagery.service', () => ({ fetchNearestStreetImage }))
 
+type GooglePhotoResult = { location: string } | 'not-configured' | 'not-found'
+const resolveGooglePhoto = mock(
+  async (_ref: string): Promise<GooglePhotoResult> => ({ location: 'https://lh3.googleusercontent.com/p/abc' }),
+)
+mock.module('../../services/integrations/google-maps/google-photo.service', () => ({
+  isGooglePhotoRef: (ref: string) => /^[A-Za-z0-9_-]+$/.test(ref),
+  resolveGooglePhoto,
+}))
+
 /** Geoapify place returned by the redirect path; may carry an OSM id. */
 let geoapifyPlace: any = { id: 'geoapify-1', externalIds: { osm: 'node/99' } }
 let geoapifyRecords: any[] = [{ integrationId: 'geoapify' }]
@@ -367,6 +376,33 @@ describe('GET /places/widgets/:type', () => {
 
     expect(res.status).toBe(500)
     expect(res.body.message).toBe('motis unreachable')
+  })
+})
+
+describe('GET /places/photos/google/:ref', () => {
+  test('redirects to the keyless image', async () => {
+    const res = await req(app).get('/places/photos/google/ref-1')
+
+    expect(res.status).toBe(302)
+    expect(res.headers.get('location')).toBe('https://lh3.googleusercontent.com/p/abc')
+    expect(resolveGooglePhoto).toHaveBeenCalledWith('ref-1')
+  })
+
+  test('404s for a reference Google does not know', async () => {
+    resolveGooglePhoto.mockResolvedValueOnce('not-found')
+
+    const res = await req(app).get('/places/photos/google/ref-2')
+
+    expect(res.status).toBe(404)
+  })
+
+  test('404s a malformed reference without asking Google', async () => {
+    resolveGooglePhoto.mockClear()
+
+    const res = await req(app).get('/places/photos/google/a.b')
+
+    expect(res.status).toBe(404)
+    expect(resolveGooglePhoto).not.toHaveBeenCalled()
   })
 })
 

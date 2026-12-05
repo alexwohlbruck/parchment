@@ -37,6 +37,7 @@
 * Station bullets on the map stay lit for every line a board saw running, when a line and a station are both open.
 * An unknown "fly to my location" speed setting uses Normal instead of Slow.
 * Passkey recovery says when it can't reach the server instead of reporting you have no passkeys.
+* A collection shared by link no longer shows which of its places are your Home or Work.
 
 ## [0.28.4] - 2026-12-03
 

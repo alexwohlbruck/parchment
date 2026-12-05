@@ -563,13 +563,33 @@ describe('GET /auth/sessions', () => {
 })
 
 describe('passkey management', () => {
-  test('lists the caller’s passkeys', async () => {
-    dbMock.queueSelect([{ id: 'pk-1', name: 'iCloud Keychain' }])
+  test('lists the caller’s passkeys without their key material', async () => {
+    dbMock.queueSelect([
+      {
+        id: 'pk-1',
+        name: 'iCloud Keychain',
+        publicKey: 'pQECAyYgASFYIA',
+        userId: 'user-1',
+        counter: 7,
+        deviceType: 'multiDevice',
+        backedUp: true,
+        transports: 'internal',
+        createdAt: new Date('2026-01-01'),
+      },
+    ])
 
     const res = await req(app).get('/auth/passkeys')
 
     expect(res.status).toBe(200)
-    expect(res.body).toHaveLength(1)
+    expect(res.body).toEqual([
+      {
+        id: 'pk-1',
+        name: 'iCloud Keychain',
+        deviceType: 'multiDevice',
+        backedUp: true,
+        createdAt: '2026-01-01T00:00:00.000Z',
+      },
+    ])
   })
 
   test('deleting a passkey is scoped to the caller', async () => {

@@ -4,6 +4,7 @@ import type { ShareRole } from '@server/schema/shares.schema'
 import type {
   Bookmark as ServerBookmark,
   Collection as CollectionRow,
+  PublicCollectionView as ServerPublicCollectionView,
 } from '@server/types/library.types'
 import type { Serialized } from '@server/types/wire.types'
 import type { ClientRow } from '@/types/row.types'
@@ -45,6 +46,10 @@ export interface DecryptedPoint {
   createdAt?: string
   updatedAt?: string
 }
+
+export type PublicCollectionView = Serialized<ServerPublicCollectionView>
+export type PublicCollection = PublicCollectionView['collection']
+export type PublicBookmark = PublicCollectionView['bookmarks'][number]
 
 export type Collection = Serialized<CollectionRow> & {
   // Client-only: the metadata is encrypted and this device can't open it.

@@ -24,8 +24,16 @@
 import { describe, test, expect, mock, beforeEach, afterEach } from 'bun:test'
 import { IntegrationCapabilityId } from '../../../types/integration.enums'
 
+/** Everything the integration logged at debug level, so key redaction can be asserted. */
+const debugged: string[] = []
+
 mock.module('../../../lib/logger', () => ({
-  logger: { info: () => {}, warn: () => {}, debug: () => {}, error: () => {} },
+  logger: {
+    info: () => {},
+    warn: () => {},
+    debug: (...args: unknown[]) => debugged.push(JSON.stringify(args)),
+    error: () => {},
+  },
   logError: () => {},
   logWarn: () => {},
 }))
@@ -370,6 +378,14 @@ describe('request assembly', () => {
     await getRoute(configured(hostedApi))(routeRequest() as any)
 
     expect(calls[0][0]).toBe('https://graphhopper.com/api/1/route?key=gh-key')
+  })
+
+  test('keeps the API key out of the debug log', async () => {
+    debugged.length = 0
+    await getRoute(configured(hostedApi))(routeRequest() as any)
+
+    expect(debugged.some((line) => line.includes('graphhopper.com'))).toBe(true)
+    expect(debugged.some((line) => line.includes('gh-key'))).toBe(false)
   })
 
   test('surfaces the API error message from the body', async () => {

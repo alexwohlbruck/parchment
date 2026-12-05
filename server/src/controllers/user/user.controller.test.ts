@@ -31,8 +31,20 @@ mock.module('../../db', () => ({ db: dbMock.db }))
 let permissions: string[] = []
 let callerRoles: { id: string }[] = [{ id: 'user' }]
 
+const userRow = (over: Record<string, unknown>) => ({
+  firstName: null,
+  lastName: null,
+  alias: null,
+  picture: null,
+  signingKey: 'signing-public-key',
+  polarCustomerId: 'polar-customer',
+  createdAt: null,
+  onboardingCompletedAt: null,
+  ...over,
+})
+
 const getPermissions = mock(async (_userId: string) => permissions)
-const getRoles = mock(async (_userId: string) => callerRoles)
+const getRoles = mock(async (_userId: string) => callerRoles.map((role) => ({ ...role, name: role.id })))
 const hasPermission = mock((perms: string[], required: string) =>
   perms.includes(required),
 )
@@ -74,10 +86,7 @@ const updateUserDisplayProfile = mock(async (_userId: string, _patch: any) => ({
 }))
 class KeysAlreadyRegistered extends Error {}
 const insertUserWithRoles = mock(
-  async (_tx: unknown, fields: { email: string }, _roleIds: string[]) => ({
-    id: 'new-user-id',
-    email: fields.email,
-  }),
+  async (_tx: unknown, fields: { email: string }, _roleIds: string[]) => userRow({ id: 'new-user-id', email: fields.email }),
 )
 mock.module('../../services/user/user.service', () => ({
   insertUserWithRoles,
@@ -1058,7 +1067,7 @@ describe('admin user routes', () => {
     dbMock.queueSelect([{ id: 'u1' }])
     dbMock.queueSelect([{ id: 'user' }, { id: 'alpha' }])
     dbMock.queueSelect([{ userId: 'other-admin' }])
-    dbMock.queueSelect([{ id: 'u1', firstName: 'New' }])
+    dbMock.queueSelect([userRow({ id: 'u1', email: 'u1@parchment.test', firstName: 'New' })])
     dbMock.queueSelect([{ id: 'user', name: 'User' }])
 
     const res = await req(app).patch('/users/u1', {
@@ -1068,7 +1077,13 @@ describe('admin user routes', () => {
     expect(res.status).toBe(200)
     expect(res.body).toEqual({
       id: 'u1',
+      email: 'u1@parchment.test',
       firstName: 'New',
+      lastName: null,
+      alias: null,
+      picture: null,
+      createdAt: null,
+      onboardingCompletedAt: null,
       roles: [{ id: 'user', name: 'User' }],
     })
     expect(dbMock.updated).toEqual([{ firstName: 'New' }])
@@ -1121,6 +1136,8 @@ describe('admin user routes', () => {
     dbMock.queueSelect([{ id: 'u1' }])
     dbMock.queueSelect([{ id: 'user' }])
     dbMock.queueSelect([{ userId: 'u1' }, { userId: 'u2' }])
+    dbMock.queueSelect([userRow({ id: 'u1', email: 'u1@parchment.test' })])
+    dbMock.queueSelect([{ id: 'user', name: 'User' }])
 
     const res = await req(app).patch('/users/u1', { body: { roles: ['user'] } })
 
@@ -1177,7 +1194,13 @@ describe('admin user routes', () => {
     expect(res.body).toEqual({
       id: 'new-user-id',
       email: 'new@parchment.test',
-      roles: [{ id: 'user' }],
+      firstName: null,
+      lastName: null,
+      alias: null,
+      picture: null,
+      createdAt: null,
+      onboardingCompletedAt: null,
+      roles: [{ id: 'user', name: 'user' }],
     })
     expect(insertUserWithRoles).toHaveBeenCalledWith(
       dbMock.db,

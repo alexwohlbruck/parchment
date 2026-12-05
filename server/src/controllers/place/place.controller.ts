@@ -16,6 +16,10 @@ import { isValidStay, MAX_STAY_ADULTS } from '../../lib/place/booking/stay-dates
 import { isVenueId, isVenueProvider } from '../../lib/place/booking/booking-venues'
 import { getBookingVenues } from '../../services/place/booking-venues.service'
 import { getArrivalPoints } from '../../services/place/arrival-points.service'
+import {
+  isGooglePhotoRef,
+  resolveGooglePhoto,
+} from '../../services/integrations/google-maps/google-photo.service'
 import { logError, logger } from '../../lib/logger'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import type { Source } from '../../constants/sources'
@@ -324,6 +328,27 @@ app.get(
 )
 
 // Every seller's price for the hotel at a place, for one set of dates and guests.
+app.get(
+  '/photos/google/:ref',
+  async ({ params, set, status, redirect }) => {
+    if (!isGooglePhotoRef(params.ref)) return status(404, 'Not found')
+    const photo = await resolveGooglePhoto(params.ref)
+    if (photo === 'not-configured') return status(501, 'Google Maps is not configured')
+    if (photo === 'not-found') return status(404, 'Not found')
+    set.headers['cache-control'] = 'public, max-age=21600'
+    return redirect(photo.location, 302)
+  },
+  {
+    params: t.Object({ ref: t.String() }),
+    detail: {
+      tags: ['Places'],
+      summary: 'Open a Google place photo',
+      description:
+        'Redirects to the image for a photo reference from a Google place, so clients never see the Google API key. 404 for an unknown reference, 501 when Google Maps is not configured.',
+    },
+  },
+)
+
 app.get(
   '/stay-offers',
   async (ctx) => {

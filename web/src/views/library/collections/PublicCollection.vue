@@ -16,7 +16,7 @@ import PlaceCard from '@/components/place/card/PlaceCard.vue'
 import { ItemIcon } from '@/components/ui/item-icon'
 import { Spinner } from '@/components/ui/spinner'
 import { EmptyState } from '@/components/ui/empty-state'
-import type { Bookmark, Collection } from '@/types/library.types'
+import type { Bookmark, PublicCollection } from '@/types/library.types'
 
 const props = defineProps<{ token: string }>()
 
@@ -25,7 +25,7 @@ const collectionsService = useCollectionsService()
 const collectionsStore = useCollectionsStore()
 const mapService = useMapService()
 
-const collection = ref<Collection | null>(null)
+const collection = ref<PublicCollection | null>(null)
 const places = ref<Bookmark[]>([])
 const loading = ref(true)
 

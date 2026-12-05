@@ -4,6 +4,8 @@
 
 ### Changed
 
+* Ask and connected assistants like Claude can now read every place in a collection, all your saved places, collections shared with you, archived routes and canvases, and what's on a canvas.
+
 ### Fixed
 
 ## [0.28.5] - 2026-12-05

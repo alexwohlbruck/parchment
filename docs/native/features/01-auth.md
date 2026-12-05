@@ -110,3 +110,30 @@ Debug launch arguments:
 
 - **Account menu:** iOS uses a `Menu` attached to the avatar; Android uses a Material 3 dropdown menu.
 - **Code entry:** iOS uses a single field with `.oneTimeCode` content type, drawn as 8 boxes; Android uses an 8-box field with SMS/autofill hints.
+- **Code step:** iOS draws the code as one hidden `.oneTimeCode` field shown as 8 boxes, grouped 4 and 4 like the web.
+- **Server picker:** iOS uses a sheet with a list; Android uses a Material 3 exposed dropdown field. Both show a status dot on each row and a check mark on the selected one.
+- **Account menu:** iOS keeps a fixed menu order. Android uses the Material 3 Expressive segmented menu.
+- **Passkey autofill:** Android has none in the email field, because Credential Manager's autofill only works with View-based fields, not Compose.
+
+## Parity decisions (from the first review)
+
+Both apps must follow these. Where an app differs, the spec wins.
+
+1. **Saved servers:**
+   - The build's presets are always listed and can't be removed: Production in every build, plus Development in debug builds.
+   - Custom servers can be removed.
+   - "The main server can't be removed" never needs to show.
+2. **Code step buttons:** Cancel then Submit, with Submit trailing as the one primary (filled) action. Cancel is quieter: plain or tonal on iOS, outlined on Android. "Resend email" is a quiet text button.
+3. **Sign out:**
+   - Always clears the session on the device, even if `DELETE auth/sessions` fails.
+   - In Settings → Account, the row is red/error-coloured text with no icon.
+   - The confirmation button uses the platform's normal style.
+4. **Account menu without a profile:** leave out the header. Don't show a skeleton.
+5. **Passkeys page:**
+   - Always show the list.
+   - "Add passkey" appears only on servers the app is linked to.
+   - Empty list: an icon plus "No passkeys yet".
+   - If loading fails: "Can't connect" with a Retry action, inline on iOS and as a snackbar with an action on Android.
+6. **Passkey sign-in with no passkey available:** show "Couldn't sign in with your passkey". Only a user cancel is silent.
+7. **Placeholder text:** uses the platform's placeholder colour, never the accent colour.
+8. **Spanish:** strings missing from `es-ES.json` use the same wording on both apps. Agree it by reading the other app's catalog.

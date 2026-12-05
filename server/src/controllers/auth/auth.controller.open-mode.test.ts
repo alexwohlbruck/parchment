@@ -26,6 +26,7 @@ mock.module('../../config', () => ({
     clientOrigin: 'https://app.parchment.test',
     serverOrigin: 'https://api.parchment.test',
     clientHostname: 'app.parchment.test',
+    passkeyOrigins: ['https://app.parchment.test'],
   },
   isSelfHosted: true,
 }))

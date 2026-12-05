@@ -3,10 +3,13 @@
 #
 #   scripts/preview.sh [--screenshot <path>] [--appearance dark|light]
 #                      [--route <app-route>] [--sheet peek|half|full]
+#                      [--session-token <token>] [--signed-out]
 #                      [--avd <name>] [--wait <seconds>] [--headless]
 #
-# --route and --sheet open the app at a route (e.g. settings, appearance, server)
-# or sheet height, for screenshots (debug builds only). --wait is how long to let
+# --route and --sheet open the app at a route (e.g. settings, appearance, passkeys,
+# signin-code, signin-servers, account-menu) or sheet height, for screenshots (debug
+# builds only). --session-token stores a session for the selected server, to preview
+# signed-in screens; --signed-out clears the app's data first. --wait is how long to let
 # the map load before a screenshot (default 4). --headless boots the emulator
 # without a window when none is running.
 set -euo pipefail
@@ -25,6 +28,7 @@ SCREENSHOT=""
 APPEARANCE=""
 WAIT=4
 HEADLESS=false
+SIGNED_OUT=false
 EXTRAS=()
 
 while [[ $# -gt 0 ]]; do
@@ -33,10 +37,12 @@ while [[ $# -gt 0 ]]; do
     --appearance) APPEARANCE="$2"; shift 2 ;;
     --route) EXTRAS+=(--es route "$2"); shift 2 ;;
     --sheet) EXTRAS+=(--es sheet "$2"); shift 2 ;;
+    --session-token) EXTRAS+=(--es session-token "$2"); shift 2 ;;
+    --signed-out) SIGNED_OUT=true; shift ;;
     --avd) AVD="$2"; shift 2 ;;
     --wait) WAIT="$2"; shift 2 ;;
     --headless) HEADLESS=true; shift ;;
-    -h|--help) sed -n '2,11p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 1 ;;
   esac
 done
@@ -67,6 +73,7 @@ start=$(date +%s)
 ./gradlew --quiet :app:installDebug
 echo "Built and installed in $(( $(date +%s) - start ))s"
 
+$SIGNED_OUT && "$ADB" shell pm clear "$PACKAGE" > /dev/null
 step "Launching"
 "$ADB" shell am start -W -S -n "$PACKAGE/$ACTIVITY" ${EXTRAS[@]+"${EXTRAS[@]}"} > /dev/null
 

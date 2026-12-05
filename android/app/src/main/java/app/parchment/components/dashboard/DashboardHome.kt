@@ -28,7 +28,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Surface
@@ -40,6 +39,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.parchment.R
 import app.parchment.components.ui.ItemIcon
@@ -64,11 +64,11 @@ fun DashboardHome(
     scrollState: ScrollState,
     bodyAlpha: () -> Float,
     onSearchFocus: () -> Unit,
-    onAccountClick: () -> Unit,
+    account: @Composable (size: Dp) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxSize()) {
-        SearchRow(onSearchFocus, onAccountClick, Modifier.padding(DASHBOARD_INSET))
+        SearchRow(onSearchFocus, account, Modifier.padding(DASHBOARD_INSET))
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -86,21 +86,14 @@ fun DashboardHome(
 }
 
 @Composable
-private fun SearchRow(onSearchFocus: () -> Unit, onAccountClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun SearchRow(onSearchFocus: () -> Unit, account: @Composable (size: Dp) -> Unit, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier.fillMaxWidth().height(SEARCH_HEIGHT),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         SearchField(onSearchFocus, Modifier.weight(1f))
-        IconButton(onClick = onAccountClick, modifier = Modifier.size(SEARCH_HEIGHT)) {
-            Icon(
-                painterResource(R.drawable.ic_account_circle),
-                contentDescription = stringResource(R.string.account_and_settings),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(SEARCH_HEIGHT),
-            )
-        }
+        account(SEARCH_HEIGHT)
     }
 }
 

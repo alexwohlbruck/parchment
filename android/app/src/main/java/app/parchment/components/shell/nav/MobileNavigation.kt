@@ -23,6 +23,7 @@ fun MobileNavigation(
     sheetState: BottomSheetState,
     onNavigate: (AppRoute) -> Unit,
     modifier: Modifier = Modifier,
+    accountMenuOpen: Boolean = false,
 ) {
     val scope = rememberCoroutineScope()
     val scrollState = rememberScrollState()
@@ -40,7 +41,7 @@ fun MobileNavigation(
             scrollState = scrollState,
             bodyAlpha = { revealProgress(sheetState) },
             onSearchFocus = { scope.launch { sheetState.animateTo(SheetDetent.Full) } },
-            onAccountClick = { onNavigate(AppRoute.SETTINGS) },
+            account = { size -> AccountDropdown(size, { onNavigate(AppRoute.SETTINGS) }, initiallyOpen = accountMenuOpen) },
         )
     }
 }

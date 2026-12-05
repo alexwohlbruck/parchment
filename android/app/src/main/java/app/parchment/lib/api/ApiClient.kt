@@ -5,37 +5,79 @@ import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.serializer
 import okhttp3.Call
 import okhttp3.Callback
+import okhttp3.Cookie
+import okhttp3.CookieJar
+import okhttp3.HttpUrl
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 
-class ApiException(val status: Int) : IOException("HTTP $status")
+/** A response with an error status. [message] is the server's own, already localised. */
+class ApiException(val status: Int, val serverMessage: String? = null) : IOException("HTTP $status")
 
-/** The one HTTP client for our server. `ServerStore` points it at the selected server. */
-class ApiClient(@Volatile var baseUrl: String) {
+/**
+ * The one HTTP client for our server. `ServerStore` points it at the selected server.
+ * [sessionToken] is looked up per request by the server it goes to, so one server's
+ * token is never sent to another.
+ */
+class ApiClient(
+    @Volatile var baseUrl: String,
+    private val sessionToken: (server: String) -> String? = { null },
+) {
     @PublishedApi internal val json = Json { ignoreUnknownKeys = true }
+
+    /** Called with the server whose session was refused. Only requests that carried a session trigger it. */
+    @Volatile var onUnauthorized: ((server: String) -> Unit)? = null
+
     private val http = OkHttpClient.Builder()
         .callTimeout(REQUEST_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        .cookieJar(ChallengeCookieJar())
         .build()
 
-    suspend inline fun <reified T> get(path: String, timeoutMs: Long? = null): T {
-        val request = Request.Builder()
-            .url(resolve(path))
-            .header("Accept", "application/json")
-            .header("Accept-Language", Locale.getDefault().toLanguageTag())
-            .get()
-            .build()
-        return json.decodeFromString(serializer<T>(), execute(request, timeoutMs))
-    }
+    suspend inline fun <reified T> get(path: String, server: String = baseUrl, timeoutMs: Long? = null): T =
+        decode(send("GET", path, server = server, timeoutMs = timeoutMs))
 
-    fun resolve(path: String): String = baseUrl.trimEnd('/') + "/" + path.trimStart('/')
+    suspend inline fun <reified T> post(path: String, body: String? = null, server: String = baseUrl): T =
+        decode(send("POST", path, body, server))
 
     @PublishedApi
-    internal suspend fun execute(request: Request, timeoutMs: Long?): String {
+    internal inline fun <reified T> decode(body: String): T =
+        json.decodeFromString(serializer<T>(), body.ifBlank { "null" })
+
+    /** Sends a request and returns the raw response body, empty for no content. */
+    suspend fun send(
+        method: String,
+        path: String,
+        body: String? = null,
+        server: String = baseUrl,
+        timeoutMs: Long? = null,
+    ): String {
+        val token = sessionToken(server)
+        val request = Request.Builder()
+            .url(resolve(server, path))
+            .header("Accept", "application/json")
+            .header("Accept-Language", Locale.getDefault().toLanguageTag())
+            .apply { if (token != null) header("Authorization", "Bearer $token") }
+            .method(method, body?.toRequestBody(JSON) ?: if (method == "GET") null else EMPTY_BODY)
+            .build()
+        try {
+            return execute(request, timeoutMs)
+        } catch (e: ApiException) {
+            if (e.status == 401 && token != null) onUnauthorized?.invoke(server)
+            throw e
+        }
+    }
+
+    private suspend fun execute(request: Request, timeoutMs: Long?): String {
         val client = timeoutMs?.let { http.newBuilder().callTimeout(it, TimeUnit.MILLISECONDS).build() } ?: http
         val call = client.newCall(request)
         return suspendCancellableCoroutine { continuation ->
@@ -47,15 +89,55 @@ class ApiClient(@Volatile var baseUrl: String) {
 
                 override fun onResponse(call: Call, response: Response) {
                     response.use {
-                        if (it.isSuccessful) continuation.resume(it.body.string()) { _, _, _ -> }
-                        else continuation.resumeWithException(ApiException(it.code))
+                        val body = it.body.string()
+                        if (it.isSuccessful) continuation.resume(body) { _, _, _ -> }
+                        else continuation.resumeWithException(ApiException(it.code, messageOf(body)))
                     }
                 }
             })
         }
     }
 
+    private fun messageOf(body: String): String? = try {
+        json.parseToJsonElement(body).jsonObject["message"]?.jsonPrimitive?.content
+    } catch (_: SerializationException) {
+        null
+    } catch (_: IllegalArgumentException) {
+        null
+    }
+
     private companion object {
         const val REQUEST_TIMEOUT_SECONDS = 15L
+        val JSON = "application/json".toMediaType()
+        val EMPTY_BODY = ByteArray(0).toRequestBody(null)
+
+        fun resolve(server: String, path: String) = server.trimEnd('/') + "/" + path.trimStart('/')
+    }
+}
+
+/**
+ * Keeps the passkey ceremony's `challenge` cookie between its options and verify calls.
+ * The session itself travels as a bearer token: a session cookie would make the server
+ * treat requests as browser requests and refuse them without an `Origin`.
+ */
+private class ChallengeCookieJar : CookieJar {
+    private val cookies = mutableMapOf<String, List<Cookie>>()
+
+    @Synchronized
+    override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>) {
+        val kept = cookies.filter { it.name != SESSION_COOKIE }
+        if (kept.isEmpty()) return
+        val names = kept.map { it.name }.toSet()
+        this.cookies[url.host] = this.cookies[url.host].orEmpty().filter { it.name !in names } + kept
+    }
+
+    @Synchronized
+    override fun loadForRequest(url: HttpUrl): List<Cookie> {
+        val now = System.currentTimeMillis()
+        return cookies[url.host].orEmpty().filter { it.expiresAt > now && it.matches(url) }
+    }
+
+    private companion object {
+        const val SESSION_COOKIE = "auth_session"
     }
 }

@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.parchment.components.ui.TextPlaceholder
 
 class SettingsRow(
     val headline: String,
@@ -20,6 +21,10 @@ class SettingsRow(
     val leading: (@Composable () -> Unit)? = null,
     val trailing: (@Composable () -> Unit)? = null,
     val onClick: (() -> Unit)? = null,
+    /** Draws the text as placeholders, for a row whose data hasn't loaded. */
+    val loading: Boolean = false,
+    /** An action that can't be undone in place, such as signing out. */
+    val destructive: Boolean = false,
 )
 
 /** A group of rows drawn as one segmented block, with an optional title and footer like the web's `SettingsSection`. */
@@ -42,7 +47,18 @@ fun SettingsSection(
         }
         rows.forEachIndexed { index, row ->
             val shapes = ListItemDefaults.segmentedShapes(index, rows.size)
-            val supporting = row.supporting?.let { @Composable { Text(it) } }
+            val supporting: (@Composable () -> Unit)? = when {
+                row.loading -> { { TextPlaceholder(SUPPORTING_PLACEHOLDER) } }
+                row.supporting != null -> { { Text(row.supporting) } }
+                else -> null
+            }
+            val headline = @Composable {
+                when {
+                    row.loading -> TextPlaceholder(HEADLINE_PLACEHOLDER)
+                    row.destructive -> Text(row.headline, color = MaterialTheme.colorScheme.error)
+                    else -> Text(row.headline)
+                }
+            }
             if (row.onClick != null) {
                 SegmentedListItem(
                     onClick = row.onClick,
@@ -50,14 +66,14 @@ fun SettingsSection(
                     leadingContent = row.leading,
                     trailingContent = row.trailing,
                     supportingContent = supporting,
-                ) { Text(row.headline) }
+                ) { headline() }
             } else {
                 SegmentedListItem(
                     shapes = shapes,
                     leadingContent = row.leading,
                     trailingContent = row.trailing,
                     supportingContent = supporting,
-                ) { Text(row.headline) }
+                ) { headline() }
             }
         }
         if (footer != null) {
@@ -70,3 +86,6 @@ fun SettingsSection(
         }
     }
 }
+
+private val HEADLINE_PLACEHOLDER = 120.dp
+private val SUPPORTING_PLACEHOLDER = 180.dp

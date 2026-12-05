@@ -40,7 +40,12 @@ private val CHROME_FADE_DISTANCE = 48.dp
 
 /** The map route: floating controls and the home sheet over the always-mounted map canvas. */
 @Composable
-fun MapScreen(mapCanvasState: MapCanvasState, initialSheet: SheetDetent, onNavigate: (AppRoute) -> Unit) {
+fun MapScreen(
+    mapCanvasState: MapCanvasState,
+    initialSheet: SheetDetent,
+    onNavigate: (AppRoute) -> Unit,
+    accountMenuOpen: Boolean = false,
+) {
     val sheetState = rememberBottomSheetState(initialSheet)
     val fadeDistance = with(LocalDensity.current) { CHROME_FADE_DISTANCE.toPx() }
 
@@ -66,7 +71,7 @@ fun MapScreen(mapCanvasState: MapCanvasState, initialSheet: SheetDetent, onNavig
         )
 
         StatusBarScrim()
-        MobileNavigation(sheetState, onNavigate, Modifier.fillMaxSize())
+        MobileNavigation(sheetState, onNavigate, Modifier.fillMaxSize(), accountMenuOpen)
     }
 }
 

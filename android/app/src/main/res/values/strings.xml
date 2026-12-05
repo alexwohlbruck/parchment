@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Parchment</string>
+    <string name="app_name" translatable="false">Parchment</string>
     <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
     <string name="sheet_expand">Expand</string>
     <string name="sheet_collapse">Collapse</string>
 
@@ -25,16 +27,58 @@
     <string name="appearance_theme_light">Light</string>
     <string name="appearance_theme_dark">Dark</string>
 
-    <string name="server_title">Server</string>
-    <string name="server_production">Production</string>
-    <string name="server_development">Development</string>
-    <string name="server_custom">Custom</string>
-    <string name="server_address">Address</string>
-    <string name="server_address_placeholder">https://parchment.example.com</string>
-    <string name="server_address_invalid">Start with http:// or https://</string>
-    <string name="server_status">Status</string>
-    <string name="server_version">Version</string>
-    <string name="server_checking">Checking…</string>
+    <!-- auth.signIn, auth.otp, auth.server, auth.passkey, taglines.short -->
+    <string name="tagline">The next generation of digital maps</string>
+    <string name="signin_server">Server</string>
+    <string name="signin_email">Email</string>
+    <string name="signin_email_placeholder" translatable="false">magellan@parchment.app</string>
+    <string name="signin_send_code">Send verification code</string>
+    <string name="signin_with_passkey">Sign in with passkey</string>
+    <string name="signin_or">Or</string>
+    <string name="signin_terms">By continuing, you agree to Parchment\'s Terms of Service and Privacy Policy</string>
+    <string name="signin_invalid_email">Enter a valid email address</string>
+    <string name="otp_title">Verification code</string>
+    <string name="otp_description">Code sent to %1$s</string>
+    <string name="otp_resend">Resend email</string>
+    <string name="otp_resending">Sending…</string>
+    <string name="otp_resent">Email resent. Check your inbox.</string>
+    <string name="otp_resend_failed">Couldn’t resend the email. Please try again.</string>
+    <string name="otp_submit">Submit</string>
+    <string name="otp_cancel">Cancel</string>
+    <string name="server_add_custom">Add custom server...</string>
+    <string name="server_add_title">Add a server</string>
+    <string name="server_add_description">Enter your Parchment server\'s address</string>
+    <string name="server_add_placeholder" translatable="false">http://parchment-server:5000</string>
+    <string name="server_invalid_url">Enter a valid URL</string>
+    <string name="server_invalid_protocol">Start with http:// or https://</string>
+    <string name="server_remove">Remove %1$s</string>
     <string name="server_connected">Connected</string>
     <string name="server_unreachable">Can\'t connect</string>
+    <string name="server_checking">Checking…</string>
+    <string name="passkey_signin_failed">Couldn\'t sign in with your passkey</string>
+    <string name="continue_action">Continue</string>
+
+    <!-- messages.error -->
+    <string name="error_timeout">Request timed out</string>
+    <string name="error_network">Network error</string>
+    <string name="error_unknown">An unknown error occurred</string>
+
+    <!-- palette.commands.signOut, settings.account -->
+    <string name="sign_out">Sign out</string>
+    <string name="sign_out_confirm_title">Sign out?</string>
+    <string name="sign_out_confirm_description">Make sure you have your recovery words saved — you\'ll need them or a passkey to sign back in.</string>
+    <string name="account_title">Account</string>
+    <string name="passkeys_title">Passkeys</string>
+
+    <!-- settings.auth.passkeys -->
+    <string name="passkeys_add">Add passkey</string>
+    <string name="passkeys_synced">Synced</string>
+    <string name="passkeys_not_synced">Not synced</string>
+    <string name="passkeys_added">Added %1$s</string>
+    <string name="passkeys_delete_action">Delete passkey</string>
+    <string name="passkeys_empty">No passkeys yet</string>
+    <string name="retry">Retry</string>
+    <string name="passkeys_add_failed">Couldn\'t add passkey</string>
+    <string name="passkeys_delete_title">Delete this passkey?</string>
+    <string name="passkeys_delete_description">You will no longer be able to use this passkey to sign in on any device.</string>
 </resources>

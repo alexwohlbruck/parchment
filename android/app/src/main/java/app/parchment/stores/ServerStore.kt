@@ -2,36 +2,26 @@ package app.parchment.stores
 
 import androidx.datastore.preferences.core.stringPreferencesKey
 import app.parchment.lib.api.ApiClient
-import app.parchment.lib.api.ServerPreset
 import app.parchment.services.system.HealthService
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-
-sealed interface ServerStatus {
-    data object Checking : ServerStatus
-    data class Reachable(val version: String) : ServerStatus
-    data object Unreachable : ServerStatus
-}
+import kotlinx.serialization.json.Json
 
 class ServerStore(
     private val storage: PreferenceStorage,
     private val api: ApiClient,
     private val health: HealthService,
     private val defaultServer: String,
+    private val presets: List<String>,
 ) {
     val selected: StateFlow<String> = storage.state(SELECTED) { it ?: defaultServer }
-    val custom: StateFlow<String?> = storage.state(CUSTOM) { it }
 
-    private val _status = MutableStateFlow<ServerStatus?>(null)
-    val status: StateFlow<ServerStatus?> = _status.asStateFlow()
-
-    val preset: ServerPreset? get() = ServerPreset.from(selected.value)
-
-    private var statusJob: Job? = null
+    /** The picker's servers: the build's presets, then any the user added. */
+    val saved: StateFlow<List<String>> = storage.state(SAVED) { stored ->
+        val servers = stored?.let { runCatching { Json.decodeFromString<List<String>>(it) }.getOrNull() }
+        presets + servers.orEmpty().filter { it !in presets }
+    }
 
     init {
         // A changed build default replaces the old one, but never a server the user picked.
@@ -46,30 +36,34 @@ class ServerStore(
     }
 
     fun select(url: String) {
-        if (ServerPreset.from(url) == null) storage.set(CUSTOM, url)
+        if (url !in saved.value) storeSaved(saved.value + url)
         if (url == selected.value) return
         api.baseUrl = url
         storage.set(SELECTED, url)
-        checkStatus()
     }
 
-    fun checkStatus() {
-        statusJob?.cancel()
-        _status.value = ServerStatus.Checking
-        statusJob = storage.scope.launch {
-            _status.value = try {
-                ServerStatus.Reachable(health.liveness().version)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                ServerStatus.Unreachable
-            }
-        }
+    fun isRemovable(url: String) = url !in presets
+
+    fun remove(url: String) {
+        if (!isRemovable(url)) return
+        storeSaved(saved.value - url)
+        if (url == selected.value) select(defaultServer)
     }
+
+    suspend fun isReachable(url: String): Boolean = try {
+        health.liveness(url)
+        true
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        false
+    }
+
+    private fun storeSaved(servers: List<String>) = storage.set(SAVED, Json.encodeToString(servers - presets.toSet()))
 
     private companion object {
         val SELECTED = stringPreferencesKey("parchment-selected-server")
-        val CUSTOM = stringPreferencesKey("parchment-custom-server")
+        val SAVED = stringPreferencesKey("parchment-servers")
         val DEFAULT_SERVER = stringPreferencesKey("parchment-default-server")
     }
 }

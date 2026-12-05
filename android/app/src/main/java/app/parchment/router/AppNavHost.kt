@@ -14,7 +14,7 @@ import app.parchment.components.map.MapCanvasState
 import app.parchment.views.map.MapScreen
 import app.parchment.views.settings.SettingsScreen
 import app.parchment.views.settings.pages.AppearancePage
-import app.parchment.views.settings.pages.ServerPage
+import app.parchment.views.settings.pages.PasskeysPage
 
 /** Routes render over the map, which stays alive beneath them like the web's kept-alive `Map` view. */
 @Composable
@@ -33,10 +33,10 @@ fun AppNavHost(mapCanvasState: MapCanvasState, launch: LaunchOptions) {
         popEnterTransition = { fadeIn() },
         popExitTransition = { slideOutOfContainer(SlideDirection.End, targetOffset = { it / 6 }) + fadeOut() },
     ) {
-        route(AppRoute.MAP) { MapScreen(mapCanvasState, launch.sheet, navigate) }
+        route(AppRoute.MAP) { MapScreen(mapCanvasState, launch.sheet, navigate, launch.accountMenu) }
         route(AppRoute.SETTINGS) { SettingsScreen(navigate, back) }
         route(AppRoute.APPEARANCE) { AppearancePage(back) }
-        route(AppRoute.SERVER) { ServerPage(back) }
+        route(AppRoute.PASSKEYS) { PasskeysPage(back) }
     }
 }
 

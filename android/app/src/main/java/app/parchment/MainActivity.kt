@@ -14,10 +14,12 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val container = (application as ParchmentApp).container
+        val launch = LaunchOptions.from(intent)
+        launch.sessionToken?.let(container.authStore::useSession)
         holdFirstFrameUntil { container.storage.isLoaded }
         setContent {
             CompositionLocalProvider(LocalAppContainer provides container) {
-                App(LaunchOptions.from(intent))
+                App(launch)
             }
         }
     }

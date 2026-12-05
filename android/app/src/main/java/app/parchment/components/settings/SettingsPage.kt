@@ -17,6 +17,8 @@ import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -42,6 +44,7 @@ fun SettingsPage(
     onBack: () -> Unit,
     large: Boolean = false,
     refresh: Refresh? = null,
+    snackbarHostState: SnackbarHostState? = null,
     content: LazyListScope.() -> Unit,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -58,6 +61,7 @@ fun SettingsPage(
     Scaffold(
         modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        snackbarHost = { snackbarHostState?.let { SnackbarHost(it) } },
         topBar = {
             if (large) {
                 LargeFlexibleTopAppBar(

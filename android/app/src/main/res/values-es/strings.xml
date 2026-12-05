@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="back">Atrás</string>
+    <string name="cancel">Cancelar</string>
+    <string name="delete">Eliminar</string>
+    <string name="sheet_expand">Expandir</string>
+    <string name="sheet_collapse">Contraer</string>
+
+    <string name="map_compass">Orientar al norte</string>
+    <string name="map_locate">Mostrar mi ubicación</string>
+
+    <string name="search_placeholder">Buscar cerca</string>
+    <string name="account_and_settings">Cuenta y configuración</string>
+    <string name="library_title">Biblioteca</string>
+    <string name="library_collections">Colecciones</string>
+    <string name="library_routes">Rutas</string>
+    <string name="library_layers">Capas</string>
+    <string name="library_canvases">Lienzos</string>
+    <string name="recents_title">Recientes</string>
+    <string name="recents_empty">Los lugares y búsquedas que abras aparecerán aquí</string>
+
+    <string name="settings_title">Configuración</string>
+    <string name="settings_appearance">Apariencia</string>
+    <string name="appearance_theme">Tema</string>
+    <string name="appearance_theme_auto">Igual que el dispositivo</string>
+    <string name="appearance_theme_light">Claro</string>
+    <string name="appearance_theme_dark">Oscuro</string>
+
+    <string name="tagline">La próxima generación de mapas digitales</string>
+    <string name="signin_server">Servidor</string>
+    <string name="signin_email">Correo electrónico</string>
+    <string name="signin_send_code">Enviar código de verificación</string>
+    <string name="signin_with_passkey">Iniciar sesión con clave de acceso</string>
+    <string name="signin_or">O</string>
+    <string name="signin_terms">Al continuar, aceptas los Términos de Servicio y la Política de Privacidad de Parchment</string>
+    <string name="signin_invalid_email">Introduce un correo electrónico válido</string>
+    <string name="otp_title">Código de verificación</string>
+    <string name="otp_description">Código enviado a %1$s</string>
+    <string name="otp_resend">Reenviar correo</string>
+    <string name="otp_resending">Enviando…</string>
+    <string name="otp_resent">Correo reenviado. Revisa tu bandeja de entrada.</string>
+    <string name="otp_resend_failed">No se pudo reenviar el correo. Inténtalo de nuevo.</string>
+    <string name="otp_submit">Enviar</string>
+    <string name="otp_cancel">Cancelar</string>
+    <string name="server_add_custom">Añadir servidor personalizado...</string>
+    <string name="server_add_title">Añadir un servidor</string>
+    <string name="server_add_description">Introduce la dirección de tu servidor de Parchment</string>
+    <string name="server_invalid_url">Introduce una URL válida</string>
+    <string name="server_invalid_protocol">Empieza por http:// o https://</string>
+    <string name="server_remove">Quitar %1$s</string>
+    <string name="server_connected">Conectado</string>
+    <string name="server_unreachable">No se puede conectar</string>
+    <string name="server_checking">Comprobando…</string>
+    <string name="passkey_signin_failed">No se pudo iniciar sesión con tu clave de acceso</string>
+    <string name="continue_action">Continuar</string>
+
+    <string name="error_timeout">Tiempo de espera agotado</string>
+    <string name="error_network">Error de red</string>
+    <string name="error_unknown">Ocurrió un error desconocido</string>
+
+    <string name="sign_out">Cerrar sesión</string>
+    <string name="sign_out_confirm_title">¿Cerrar sesión?</string>
+    <string name="sign_out_confirm_description">Asegúrate de haber guardado tus palabras de recuperación — las necesitarás, o una clave de acceso, para volver a iniciar sesión.</string>
+    <string name="account_title">Cuenta</string>
+    <string name="passkeys_title">Claves de acceso</string>
+
+    <string name="passkeys_add">Añadir clave de acceso</string>
+    <string name="passkeys_synced">Sincronizada</string>
+    <string name="passkeys_not_synced">No sincronizada</string>
+    <string name="passkeys_added">Añadida %1$s</string>
+    <string name="passkeys_delete_action">Eliminar clave de acceso</string>
+    <string name="passkeys_empty">Aún no hay claves de acceso</string>
+    <string name="retry">Reintentar</string>
+    <string name="passkeys_add_failed">No se pudo añadir la clave de acceso</string>
+    <string name="passkeys_delete_title">¿Eliminar esta clave de acceso?</string>
+    <string name="passkeys_delete_description">Ya no podrás usar esta clave de acceso para iniciar sesión en ningún dispositivo.</string>
+</resources>

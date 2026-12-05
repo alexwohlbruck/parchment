@@ -10,13 +10,21 @@ Requires Android Studio (its bundled JDK is used automatically) and the `Medium_
 scripts/preview.sh                                   # build, install, launch; boots the emulator if none is running
 scripts/preview.sh --appearance dark --screenshot /tmp/map.png
 scripts/preview.sh --route settings --sheet half     # open at a route or sheet height (debug only)
+scripts/preview.sh --signed-out --route signin-code  # clear the app's data, then open the code step
+scripts/preview.sh --session-token <token> --route passkeys  # preview signed-in screens without signing in
 ```
 
-Other flags: `--headless` boots the emulator without a window, `--avd <name>` picks another emulator, `--wait <seconds>` before a screenshot. `--route` and `--sheet` are passed as intent extras (`--es route server`), so `adb shell am start` takes them too.
+Other flags: `--headless` boots the emulator without a window, `--avd <name>` picks another emulator, `--wait <seconds>` before a screenshot. `--route`, `--sheet` and `--session-token` are passed as intent extras (`--es route passkeys`), so `adb shell am start` takes them too. Besides app routes, `--route` takes `signin-code`, `signin-servers` and `account-menu`.
 
 Run the tests with `./gradlew :app:testDebugUnitTest`.
 
-Debug builds talk to `http://10.0.2.2:5000` (the emulator's alias for the host's `localhost`) and release builds to `https://api.parchment.app`. Switch servers in Settings → Server. Cleartext HTTP is allowed only for `10.0.2.2` and `localhost`.
+Debug builds talk to `http://10.0.2.2:5000` (the emulator's alias for the host's `localhost`) and release builds to `https://api.parchment.app`. Switch or add servers from the sign-in screen's server field. Cleartext HTTP is allowed only for `10.0.2.2` and `localhost`.
+
+## Sign-in
+
+Every screen needs a session, so `App` shows the sign-in screen in place of the shell until there is one. The session token is sent as `Authorization: Bearer`, stored per server URL and encrypted with an Android Keystore key (`lib/platform/DeviceStore`), so one server's token never reaches another. A 401 on a request that carried a session ends that server's session.
+
+Passkeys use Credential Manager and only work against `https://api.parchment.app`, whose relying party `parchment.app` must list this app's signing certificate in `/.well-known/assetlinks.json`.
 
 ## Layout
 

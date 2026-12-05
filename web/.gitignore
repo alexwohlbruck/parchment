@@ -24,6 +24,9 @@ dist-ssr
 *.sw?
 public/__style-*.json
 
+# Native basemap export (bun run export:styles), built in the Netlify build
+public/styles/v1/
+
 package-lock.json
 
 # Vite config temp artefacts

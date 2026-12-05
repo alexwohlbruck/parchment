@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --host",
     "build:sprite": "node scripts/build-sprite.mjs",
+    "export:styles": "bun scripts/export-map-styles.ts",
     "build:pwa-icons": "node scripts/build-pwa-icons.mjs",
     "test": "vitest",
     "test:ui": "vitest --ui",
@@ -121,6 +122,7 @@
     "@fontsource/inter": "^5.3.0",
     "@fontsource/roboto": "^5.3.0",
     "@mapbox/shelf-pack": "^3.2.0",
+    "@napi-rs/canvas": "1.1.1",
     "@playwright/test": "^1.65.1",
     "@tailwindcss/postcss": "^4.1.12",
     "@tauri-apps/cli": "^2.10.0",
@@ -137,6 +139,7 @@
     "fontnik": "^0.7.7",
     "happy-dom": "^20.1.0",
     "i18next": "^25.3.6",
+    "pmtiles": "4.5.0",
     "postcss": "^8.4.38",
     "postgres": "^3.4.5",
     "sass": "^1.97.3",

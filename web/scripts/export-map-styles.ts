@@ -1,0 +1,267 @@
+#!/usr/bin/env bun
+/**
+ * Exports every basemap variant as static files the native apps bundle and
+ * refresh: styles with placeholder origins, baked sprites, the globe tiles and
+ * the manifest. See `docs/native/features/03-basemap.md`.
+ *
+ *   bun run export:styles            write web/public/styles/v1/
+ *   bun run export:styles --check    list what MapLibre Native would drop, and fail if anything
+ *                                    (--native <dir>, default ~/Documents/code/maplibre-native)
+ */
+import { execSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { homedir } from 'node:os'
+import { join, relative, resolve } from 'node:path'
+import { Canvas } from '@napi-rs/canvas'
+import sharp from 'sharp'
+import { Compression, TileType } from 'pmtiles'
+import type { StyleSpecification } from 'maplibre-gl'
+import { buildMapStyle } from '@/lib/map-style/build'
+import { setBarrelmanBuildingsReady } from '@/lib/map-style/barrelman-buildings'
+import { buildings3dPaint } from '@/lib/map-style/building-paint'
+import { chartPattern } from '@/lib/map-style/chart-engraving'
+import { GLOBE_SOURCE } from '@/lib/map-style/globe-layers'
+import { INDOOR_LAYER_PREFIX, indoorImage } from '@/lib/map-style/indoor-layers'
+import { basemapGroup, labelGroups, layerGroups } from '@/lib/map-style/layer-groups'
+import { composeBadge, parseBadgeName } from '@/lib/map-style/poi-badge'
+import {
+  spriteKey,
+  styleVariants,
+  withPlaceholders,
+  type StyleVariant,
+} from '@/lib/map-style/style-export'
+import { categoryPalette } from '@server/lib/category/category-palette'
+import { packSprite, spritePng } from './lib/sprite-sheet.mjs'
+import { styleImageNames } from './lib/style-images'
+import { writePmTiles } from './lib/pmtiles'
+import { checkNative, loadNativeSpec } from './lib/native-check'
+
+const WEB = resolve(import.meta.dir, '..')
+const OUT = join(WEB, 'public/styles/v1')
+const BASE_SPRITE = join(WEB, 'public/sprites/parchment')
+const GLOBE_TILES = join(WEB, 'public/globe/v2/vector')
+const RATIOS = [1, 2]
+/** Never fetched: every URL under it becomes `{{tiles}}`. */
+const TILE_SERVER = 'https://tiles.invalid'
+const MANIFEST_SCHEMA = 1
+
+// The chart and indoor images draw onto an OffscreenCanvas in the browser.
+;(globalThis as any).OffscreenCanvas ??= Canvas
+
+const hash = (...parts: Uint8Array[]) => {
+  const h = createHash('sha256')
+  for (const p of parts) h.update(p)
+  return h.digest('hex').slice(0, 12)
+}
+const json = (value: unknown) => Buffer.from(JSON.stringify(value))
+const pretty = (value: unknown) => Buffer.from(`${JSON.stringify(value, null, 2)}\n`)
+
+function buildStyles(): Map<StyleVariant, StyleSpecification> {
+  setBarrelmanBuildingsReady(true, 'detail')
+  return new Map(
+    styleVariants().map(variant => [
+      variant,
+      buildMapStyle({
+        tileServerUrl: TILE_SERVER,
+        theme: variant.flavor,
+        mapStyle: variant.mapStyle,
+        poiStyle: variant.poiStyle,
+        hdRoads: variant.hdRoads,
+        categoryColors: Object.fromEntries(categoryPalette.map(c => [c.id, c.colors[variant.flavor]])),
+        decks: false,
+      }),
+    ]),
+  )
+}
+
+type SpriteEntry = { x: number; y: number; width: number; height: number; [meta: string]: unknown }
+type Sheet = { width: number; data: Buffer; manifest: Record<string, SpriteEntry> }
+
+async function loadBaseSprite(ratio: number): Promise<Sheet> {
+  const suffix = ratio === 1 ? '' : `@${ratio}x`
+  const manifest = JSON.parse(await readFile(`${BASE_SPRITE}${suffix}.json`, 'utf8'))
+  const { data, info } = await sharp(`${BASE_SPRITE}${suffix}.png`).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+  return { width: info.width, data, manifest }
+}
+
+function crop(sheet: Sheet, { x, y, width, height }: SpriteEntry): Uint8Array {
+  const out = new Uint8Array(width * height * 4)
+  for (let row = 0; row < height; row++) {
+    const from = ((y + row) * sheet.width + x) * 4
+    out.set(sheet.data.subarray(from, from + width * 4), row * width * 4)
+  }
+  return out
+}
+
+type RuntimeImage = { width: number; height: number; data: Uint8Array; meta: Record<string, unknown> }
+/** Map styles share most of their images, and a badge is slow to compose. */
+const drawn = new Map<string, RuntimeImage | null>()
+
+function runtimeImage(name: string, base: Sheet, ratio: number): RuntimeImage | null {
+  const key = `${ratio}|${name}`
+  if (!drawn.has(key)) drawn.set(key, drawRuntimeImage(name, base, ratio))
+  return drawn.get(key)!
+}
+
+/** An image the web adds at runtime, drawn the same way at `ratio`; null for a name nothing draws. */
+function drawRuntimeImage(name: string, base: Sheet, ratio: number): RuntimeImage | null {
+  const badge = parseBadgeName(name)
+  if (badge) {
+    const art = base.manifest[badge.art]
+    if (!art) return null
+    const composed = composeBadge({ width: art.width, height: art.height, data: crop(base, art), pixelRatio: ratio }, badge)
+    return { width: composed.width, height: composed.height, data: composed.data, meta: { pixelRatio: composed.pixelRatio, sdf: false } }
+  }
+  const image = chartPattern(name, ratio) ?? indoorImage(name, ratio)
+  if (!image) return null
+  return { width: image.image.width, height: image.image.height, data: new Uint8Array(image.image.data.buffer), meta: { sdf: false, ...image.options } }
+}
+
+/** The base sheet, repacked with every runtime image the given styles can name. */
+async function bakeSprite(base: Sheet, names: string[], ratio: number) {
+  const boxes = new Map<string, string[]>()
+  for (const [name, entry] of Object.entries(base.manifest)) {
+    const box = `${entry.x},${entry.y},${entry.width},${entry.height}`
+    boxes.set(box, [...(boxes.get(box) ?? []), name])
+  }
+  const images = [...boxes.values()].map(([name]) => {
+    const { x, y, width, height, ...meta } = base.manifest[name]
+    return { name, width, height, data: crop(base, base.manifest[name]), meta }
+  })
+  const unresolved: string[] = []
+  for (const name of names) {
+    if (base.manifest[name]) continue
+    const image = runtimeImage(name, base, ratio)
+    if (image) images.push({ name, ...image })
+    else unresolved.push(name)
+  }
+
+  const sheet = packSprite(images)
+  for (const [first, ...aliases] of boxes.values()) for (const alias of aliases) sheet.manifest[alias] = sheet.manifest[first]
+  const manifest = Object.fromEntries(Object.keys(sheet.manifest).sort().map(k => [k, sheet.manifest[k]]))
+  return { png: await spritePng(sheet), json: pretty(manifest), added: images.length - boxes.size, unresolved }
+}
+
+async function globeArchive(attribution: string): Promise<Uint8Array> {
+  const tiles = []
+  for (const z of await readdir(GLOBE_TILES)) {
+    for (const x of await readdir(join(GLOBE_TILES, z))) {
+      for (const file of await readdir(join(GLOBE_TILES, z, x))) {
+        const data = new Uint8Array(await readFile(join(GLOBE_TILES, z, x, file)))
+        tiles.push({ z: Number(z), x: Number(x), y: Number(file.split('.')[0]), data })
+      }
+    }
+  }
+  return writePmTiles(tiles, { tileType: TileType.Mvt, tileCompression: Compression.Gzip, metadata: { name: 'globe', attribution } })
+}
+
+function layerGroupsFile(styles: StyleSpecification[]) {
+  const indoor = new Set<string>()
+  for (const style of styles) for (const l of style.layers) if (l.id.startsWith(INDOOR_LAYER_PREFIX)) indoor.add(l.id)
+  return {
+    labels: labelGroups,
+    basemap: Object.fromEntries(Object.keys(layerGroups).flatMap(name => {
+      const ids = basemapGroup(name)
+      return ids ? [[name, ids]] : []
+    })),
+    indoor: [...indoor],
+  }
+}
+
+function controlsFile() {
+  return {
+    buildings3d: { layer: layerGroups.building3d, on: buildings3dPaint(true), off: buildings3dPaint(false) },
+  }
+}
+
+function commit(): string {
+  if (process.env.COMMIT_REF) return process.env.COMMIT_REF
+  try {
+    return execSync('git rev-parse HEAD', { cwd: WEB, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()
+  } catch {
+    return 'unknown'
+  }
+}
+
+async function exportStyles() {
+  const built = buildStyles()
+  await rm(OUT, { recursive: true, force: true })
+  await mkdir(OUT, { recursive: true })
+  const written = new Map<string, number>()
+  const write = async (name: string, data: Uint8Array) => {
+    await writeFile(join(OUT, name), data)
+    written.set(name, data.length)
+  }
+
+  const files: Record<string, string> = {}
+  const addFile = async (logical: string, data: Uint8Array) => {
+    const [stem, ext] = [logical.slice(0, logical.lastIndexOf('.')), logical.slice(logical.lastIndexOf('.'))]
+    const name = `${stem}.${hash(data)}${ext}`
+    await write(name, data)
+    files[logical] = name
+  }
+
+  const globe: any = [...built.values()][0].sources[GLOBE_SOURCE]
+  await addFile('globe.pmtiles', await globeArchive(globe.attribution))
+
+  const bases = await Promise.all(RATIOS.map(loadBaseSprite))
+  const sprites: Record<string, string> = {}
+  const bySprite = new Map<string, StyleVariant[]>()
+  for (const variant of built.keys()) bySprite.set(spriteKey(variant), [...(bySprite.get(spriteKey(variant)) ?? []), variant])
+  for (const [key, variants] of bySprite) {
+    const named = styleImageNames(variants.map(v => built.get(v)!), Object.keys(bases[0].manifest))
+    const names = [...named.keys()].sort()
+    const baked = await Promise.all(bases.map((base, i) => bakeSprite(base, names, RATIOS[i])))
+    const id = `sprite-${key}.${hash(...baked.flatMap(b => [b.json, b.png]))}`
+    for (const [i, b] of baked.entries()) {
+      const suffix = RATIOS[i] === 1 ? '' : `@${RATIOS[i]}x`
+      await write(`${id}${suffix}.json`, b.json)
+      await write(`${id}${suffix}.png`, b.png)
+    }
+    sprites[key] = id
+    const unresolved = baked[0].unresolved.filter(n => named.get(n) && !parseBadgeName(n))
+    console.log(`${id}: +${baked[0].added} runtime images${unresolved.length ? `; nothing draws ${unresolved.join(', ')}` : ''}`)
+  }
+
+  const styles: Record<string, string> = {}
+  for (const [variant, style] of built) {
+    const data = json(withPlaceholders(style, { tileServerUrl: TILE_SERVER, sprite: sprites[spriteKey(variant)], globeFile: files['globe.pmtiles'] }))
+    if (data.includes(TILE_SERVER) || data.includes('globe://')) throw new Error(`${variant.key} still names an origin`)
+    const name = `${variant.key}.${hash(data)}.json`
+    await write(name, data)
+    styles[variant.key] = name
+  }
+
+  await addFile('layer-groups.json', pretty(layerGroupsFile([...built.values()])))
+  await addFile('controls.json', pretty(controlsFile()))
+  await write('manifest.json', pretty({ schema: MANIFEST_SCHEMA, commit: commit(), styles, sprites, files }))
+
+  let total = 0
+  for (const [name, size] of [...written].sort()) {
+    total += size
+    console.log(`${(size / 1024).toFixed(1).padStart(9)} KB  ${name}`)
+  }
+  console.log(`${(total / 1024 / 1024).toFixed(2).padStart(9)} MB  ${relative(process.cwd(), OUT)}/ (${written.size} files)`)
+}
+
+async function check() {
+  const flag = process.argv.indexOf('--native')
+  const dir = flag > 0 ? process.argv[flag + 1] : join(homedir(), 'Documents/code/maplibre-native')
+  const native = await loadNativeSpec(dir)
+  const built = buildStyles()
+  const styles = new Map([...built].map(([v, s]) => [v.key, s]))
+  const findings = checkNative(styles, native)
+  if (!native.operators) console.warn(`Expression operators not checked: no parser sources under ${dir}`)
+  for (const f of findings) {
+    const scope = f.variants.size === styles.size ? 'every variant' : `${f.variants.size}/${styles.size} variants`
+    console.log(`${f.what}  [${scope}]\n    ${[...f.layers].join(', ')}`)
+  }
+  console.log(findings.length ? `\n${findings.length} unsupported by MapLibre Native at ${dir}` : 'Every layer is supported by MapLibre Native')
+  if (findings.length) process.exit(1)
+}
+
+;(process.argv.includes('--check') ? check() : exportStyles()).catch(err => {
+  console.error(err)
+  process.exit(1)
+})

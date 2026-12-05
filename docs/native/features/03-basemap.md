@@ -14,7 +14,7 @@ Phase A covers style delivery, the 2D basemap, and the engine accepting every fo
 - **Placeholders.** It replaces origin-specific URLs:
   - vector tile URLs → `{{tiles}}`, which means `<server>/proxy/barrelman`
   - glyphs, sprite and globe relief → `{{assets}}`, which means the web origin
-  - `globe://` → `{{assets}}/styles/v1/globe.pmtiles`
+  - `globe://` → `pmtiles://{{assets}}/styles/v1/globe.<hash>.pmtiles`, as the source's `url` in place of `tiles`
 - **Baked sprites.** One sprite per map style and flavor, at 1x and 2x: the base sprite plus every image the web adds at runtime.
   - The POI badges (`poi|…`, composed with `composeBadge`).
   - The chart patterns.
@@ -22,18 +22,18 @@ Phase A covers style delivery, the 2D basemap, and the engine accepting every fo
   - Names are found by evaluating the style's image expressions over every category, not by sampling.
   - The packer is shared with `scripts/build-sprite.mjs`, not copied.
 - **Output** goes to `web/public/styles/v1/`, which is gitignored and generated in the Netlify build before `vite build`:
-  - `<style>-<flavor>-<poi>-<roads>.<hash>.json`
-  - `sprite-<style>-<flavor>[@2x].<hash>.{json,png}`
-  - `globe.pmtiles`
-  - `layer-groups.json`: label, basemap and indoor group layer ids, so a native app can toggle a group the way `map.service.ts` does
-  - `controls.json`: for example the 3D-buildings height and base expressions
+  - `<style>-<flavor>-<poi>-<roads>.<hash>.json`, where `<roads>` is `hd` or `sd`
+  - `sprite-<style>-<flavor>.<hash>[@2x].{json,png}`: one hash for all four files, so the style's `sprite` URL is the base name and the engine appends `@2x` and the extension itself
+  - `globe.<hash>.pmtiles`
+  - `layer-groups.<hash>.json`: label, basemap and indoor group layer ids, so a native app can toggle a group the way `map.service.ts` does
+  - `controls.<hash>.json`: for example the 3D-buildings height and base expressions
   - `manifest.json`:
 
     ```json
-    { "schema": 1, "commit": "<sha>", "styles": { "<variant key>": "<file>" }, "sprites": { … }, "files": { … } }
+    { "schema": 1, "commit": "<sha>", "styles": { "<variant key>": "<file>" }, "sprites": { "<style>-<flavor>": "<sprite base name>" }, "files": { "globe.pmtiles": "<file>", "layer-groups.json": "<file>", "controls.json": "<file>" } }
     ```
 - **Check mode.** `--check` lists every layer property the native engine doesn't support, and runs in CI.
-- **Served** from `map.parchment.app/styles/v1/…`. Hashed files are cached as immutable; `manifest.json` is no-cache.
+- **Served** from `map.parchment.app/styles/v1/…`. Every file but `manifest.json` is content-hashed and cached as immutable; `manifest.json` is no-cache.
 - **Optional web edit:** make the `import { Map }` in `web/src/types/map.types.ts` a type-only import.
 
 ### 2. Engine (fork, `alexwohlbruck/maplibre-native`)
@@ -69,7 +69,7 @@ Phase A covers style delivery, the 2D basemap, and the engine accepting every fo
 
 ## Acceptance checks
 
-1. `bun run export:styles` produces every variant, the sprites, `globe.pmtiles` and the manifest. Running it twice produces byte-identical files.
+1. `bun run export:styles` produces every variant, the sprites, the globe archive and the manifest. Running it twice produces byte-identical files.
 2. `--check` against the fork reports zero dropped layers.
 3. The native map shows the Parchment basemap in light and dark.
 4. **Parity.** At the same cameras, the native map matches web mobile. Screenshot each and compare them side by side, and with a pixel diff where it helps. The cameras:

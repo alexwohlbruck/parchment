@@ -8,6 +8,7 @@
 ### Changed
 
 * Connecting Claude or VS Code to Parchment now shows which site the app comes from, so you know it's the real one.
+* A sign-in code stops working after 5 wrong tries. Request a new one to sign in.
 
 ### Fixed
 

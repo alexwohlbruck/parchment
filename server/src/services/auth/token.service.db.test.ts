@@ -16,6 +16,7 @@ import {
   createServerToken,
   validateServerToken,
   TOKEN_TTL_MS,
+  MAX_OTP_ATTEMPTS,
 } from './token.service'
 
 const RUN_SUFFIX = Math.random().toString(36).slice(2, 8)
@@ -78,5 +79,28 @@ describe('OTP expiry against the real table', () => {
       .where(eq(tokens.userId, userId))
     expect(row.expires.getTime()).toBeGreaterThan(Date.now())
     expect(row.expires.getTime()).toBeLessThanOrEqual(Date.now() + TOKEN_TTL_MS)
+  })
+})
+
+describe('OTP guess limit against the real table', () => {
+  const wrong = (code: string) => String((Number(code) + 1) % 100_000_000).padStart(8, '0')
+
+  test('wrong guesses burn the code, so the right one no longer signs in', async () => {
+    const code = await createServerToken('otp', userId)
+    for (let i = 0; i < MAX_OTP_ATTEMPTS; i++) {
+      expect(await validateServerToken(wrong(code), 'otp', userId)).toBe('invalid')
+    }
+
+    expect(await validateServerToken(code, 'otp', userId)).toBe('expired')
+    expect(await db.select().from(tokens).where(eq(tokens.userId, userId))).toHaveLength(0)
+  })
+
+  test('a fresh code starts with a clean count', async () => {
+    const first = await createServerToken('otp', userId)
+    await validateServerToken(wrong(first), 'otp', userId)
+
+    const code = await createServerToken('otp', userId)
+
+    expect(await validateServerToken(code, 'otp', userId)).toBe('valid')
   })
 })

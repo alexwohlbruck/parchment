@@ -25,7 +25,14 @@ const emit = defineEmits<{ close: []; select: [index: number] }>()
 
 const { t, locale } = useI18n()
 const { isMobileScreen } = useResponsive()
-const { container } = useMapAnchor(null)
+const { container, visible } = useMapAnchor(null)
+
+/** Over the uncovered map only, so no sheet hides its first columns. */
+const placement = computed(() => ({
+  left: `${visible.value.x + 12}px`,
+  width: `${Math.max(0, visible.value.width - 24)}px`,
+  bottom: '12px',
+}))
 
 const query = ref('')
 watch(
@@ -79,7 +86,8 @@ const count = computed(() =>
 
   <Teleport v-else-if="container && layer" :to="container">
     <div
-      class="absolute bottom-3 left-3 right-3 z-20 rounded-lg border bg-popover text-popover-foreground shadow-lg overflow-hidden flex flex-col max-h-[40%]"
+      :style="placement"
+      class="absolute z-20 rounded-lg border bg-popover text-popover-foreground shadow-lg overflow-hidden flex flex-col max-h-[40%]"
       role="region"
       :aria-label="layer.name"
     >

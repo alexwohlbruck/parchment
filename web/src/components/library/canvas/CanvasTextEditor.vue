@@ -17,7 +17,16 @@ const emit = defineEmits<{ commit: [text: string] }>()
 
 const { t } = useI18n()
 
-const { container, point } = useMapAnchor(() => props.annotation.positions[0] ?? null)
+const { container, point: anchor, visible } = useMapAnchor(() => props.annotation.positions[0] ?? null)
+
+/** A note's card hangs right of its point; near the edge it shifts back in. */
+const NOTE_WIDTH = 224
+const point = computed(() => {
+  const at = anchor.value
+  if (!at || !isNote.value) return at
+  const right = visible.value.x + visible.value.width - NOTE_WIDTH - 8
+  return { x: Math.min(at.x, right), y: at.y }
+})
 
 const text = ref(props.annotation.label ?? '')
 const field = ref<HTMLTextAreaElement | null>(null)

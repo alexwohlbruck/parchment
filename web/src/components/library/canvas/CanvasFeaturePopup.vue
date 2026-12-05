@@ -19,7 +19,7 @@ const { t } = useI18n()
 const GAP = 12
 const EDGE = 8
 
-const { container, point, width, height } = useMapAnchor(
+const { container, point, visible } = useMapAnchor(
   () => props.inspected?.position ?? null,
 )
 
@@ -32,9 +32,14 @@ const placement = computed(() => {
   if (!at) return null
   const w = size.width.value
   const h = size.height.value
-  const x = Math.min(Math.max(at.x - w / 2, EDGE), Math.max(EDGE, width.value - w - EDGE))
-  const above = at.y - h - GAP >= EDGE
-  const y = above ? at.y - h - GAP : Math.min(at.y + GAP, height.value - h - EDGE)
+  const area = visible.value
+  const left = area.x + EDGE
+  const right = area.x + area.width - w - EDGE
+  const x = Math.min(Math.max(at.x - w / 2, left), Math.max(left, right))
+  const above = at.y - h - GAP >= area.y + EDGE
+  const y = above
+    ? at.y - h - GAP
+    : Math.min(at.y + GAP, area.y + area.height - h - EDGE)
   return { x, y }
 })
 </script>

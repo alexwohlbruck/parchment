@@ -29,6 +29,7 @@ import type { ThemeColor } from '@/lib/color/theme-color'
 import { themeColorToHex } from '@/lib/color/theme-color'
 import { emptyCanvasBody } from '@/lib/canvas/canvas-body'
 import { DEFAULT_ANNOTATION_COLOR } from '@/lib/canvas/annotation-style'
+import { isTextTool } from '@/lib/canvas/annotation-tools'
 import type { MapEvents } from '@/types/map.types'
 import {
   type Canvas,
@@ -79,7 +80,9 @@ function onMapClick(event: MapEvents['click']) {
   if (pick?.kind === 'feature') inspection.inspect(pick)
   else if (pick?.kind === 'mark') {
     const mark = findMark(pick.id)
-    if (mark) inspection.inspectMark(mark, position)
+    // Text and notes already say everything on the map.
+    if (mark && !isTextTool(mark.tool)) inspection.inspectMark(mark, position)
+    else inspection.close()
   } else inspection.close()
 }
 mapEventBus.on('click', onMapClick)
@@ -102,7 +105,8 @@ const namedMarks = computed(() =>
 
 function showMark(mark: CanvasAnnotation) {
   camera.frameAnnotation(mark)
-  inspection.inspectMark(mark, mark.positions[0])
+  if (isTextTool(mark.tool)) inspection.close()
+  else inspection.inspectMark(mark, mark.positions[0])
 }
 
 function markColor(mark: CanvasAnnotation) {

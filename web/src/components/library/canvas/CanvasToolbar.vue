@@ -87,6 +87,11 @@ const DRAW_TOOLS: ToolItem[] = [
   { id: 'circle', icon: CircleIcon, key: 'I', hint: 'radius' },
   { id: 'isochrone', icon: TimerIcon, key: 'T', hint: 'isochrone' },
   { id: 'doodle', icon: PencilIcon, key: 'D', hint: 'doodle' },
+]
+
+// Their own unit, so a phone wraps them onto the second row with the edit
+// actions rather than clipping the end of the shape tools.
+const WORD_TOOLS: ToolItem[] = [
   { id: 'text', icon: TypeIcon, key: 'A', hint: 'text' },
   { id: 'note', icon: StickyNoteIcon, key: 'N', hint: 'note' },
 ]
@@ -115,7 +120,7 @@ function toolTitle(item: ToolItem) {
 }
 
 /**
- * Eleven buttons at 32px overflow a narrow phone, and the box is clipped, so the
+ * Nine buttons at 32px overflow a narrow phone, and the box is clipped, so the
  * end tools would simply be lost. The strip steps down a size instead — the
  * grouping survives, and every tool stays reachable.
  */
@@ -206,9 +211,23 @@ const destinationItems = computed(() => [
       </div>
 
       <div class="flex items-center gap-0.5">
+        <Separator orientation="vertical" class="hidden sm:block h-5 mx-0.5" />
+        <Button
+          v-for="item in WORD_TOOLS"
+          :key="item.id"
+          variant="ghost"
+          size="icon"
+          :class="[TOOL_BUTTON, tool === item.id && 'bg-secondary text-foreground']"
+          :title="toolTitle(item)"
+          :aria-label="t(`canvases.toolbar.tools.${item.id}`)"
+          @click="emit('arm', item.id)"
+        >
+          <component :is="item.icon" :class="TOOL_ICON" />
+        </Button>
+
         <!-- The boundary divider only makes sense while both units share a
              row; on a wrapped row it would dangle at the front. -->
-        <Separator orientation="vertical" class="hidden sm:block h-5 mx-0.5" />
+        <Separator orientation="vertical" class="h-5 mx-0.5" />
 
         <Button
           variant="ghost"

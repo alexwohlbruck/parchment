@@ -15,6 +15,8 @@ import { useElementBounding } from '@vueuse/core'
 import type { Position } from 'geojson'
 import { useMapService } from '@/services/map/map.service'
 import { mapEventBus } from '@/lib/event-bus'
+import { useAppStore } from '@/stores/app.store'
+import { toContainerRect } from '@/lib/map/camera/map-padding'
 
 export function useMapAnchor(position: MaybeRefOrGetter<Position | null>) {
   const mapService = useMapService()
@@ -24,6 +26,15 @@ export function useMapAnchor(position: MaybeRefOrGetter<Position | null>) {
     mapService.isMapReady.value ? mapService.getContainer() : null,
   )
   const bounds = useElementBounding(container)
+  const appStore = useAppStore()
+
+  /** The part of the map no sheet or panel covers, in container pixels. */
+  const visible = computed(() =>
+    toContainerRect(appStore.visibleMapArea, {
+      left: bounds.left.value,
+      top: bounds.top.value,
+    }),
+  )
 
   const point = shallowRef<{ x: number; y: number } | null>(null)
 
@@ -39,7 +50,6 @@ export function useMapAnchor(position: MaybeRefOrGetter<Position | null>) {
   return {
     container,
     point,
-    width: bounds.width,
-    height: bounds.height,
+    visible,
   }
 }

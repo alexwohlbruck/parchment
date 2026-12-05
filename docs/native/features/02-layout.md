@@ -114,5 +114,5 @@ Both apps must follow these.
    - The canvas editor opens at 40%.
    - Everything else opens at half.
 3. **Offline map areas:** use the default sheet. The web caps only the map padding, which is capped at half everywhere anyway.
-4. **Library tabs:** Collections, Routes, Layers, Canvases and Trips, in the web's order. Switching tab replaces the route instead of adding to history.
+4. **Library tabs:** Collections, Routes, Trips, Layers and Canvases, in the web's order (`views/library/Library.vue`). Switching tab replaces the route instead of adding to history.
 5. **Sheet header:** close is always shown, and back is added when there is a content view to go back to. This is the web's `SheetActionButtons`.

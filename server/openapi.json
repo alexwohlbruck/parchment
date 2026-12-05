@@ -9834,7 +9834,7 @@
         "parameters": [],
         "operationId": "postDirectionsTrips",
         "summary": "Persist a planned trip snapshot",
-        "description": "Saves the chosen trip and its planning inputs under a random capability token so trip URLs survive refresh and can be shared across devices. Snapshots expire after 30 days, are capped at 512 KB, and each client can save 30 an hour.",
+        "description": "Saves the chosen trip and its planning inputs under a random capability token so trip URLs survive refresh and can be shared across devices. Snapshots expire after 30 days and are capped at 384 KB. Each signed-in user can save 30 an hour; signed-out callers 10 per IP.",
         "tags": [
           "Trip Planning"
         ],
@@ -9845,8 +9845,193 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "request": {},
-                  "trip": {}
+                  "request": {
+                    "maxProperties": 12,
+                    "description": "The trip URL query: `wp`, `wpid`, `mode`, `sort`, `depart` and `sig`.",
+                    "type": "object",
+                    "patternProperties": {
+                      "^(.*)$": {
+                        "anyOf": [
+                          {
+                            "maxLength": 2048,
+                            "type": "string"
+                          },
+                          {
+                            "maxItems": 27,
+                            "type": "array",
+                            "items": {
+                              "maxLength": 2048,
+                              "type": "string"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "trip": {
+                    "description": "The trip as the client rendered it.",
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "minLength": 1,
+                        "maxLength": 200,
+                        "type": "string"
+                      },
+                      "mode": {
+                        "maxLength": 32,
+                        "type": "string"
+                      },
+                      "vehicleType": {
+                        "maxLength": 32,
+                        "type": "string"
+                      },
+                      "vehicleId": {
+                        "maxLength": 200,
+                        "type": "string"
+                      },
+                      "summary": {
+                        "additionalProperties": true,
+                        "type": "object",
+                        "properties": {
+                          "totalDuration": {
+                            "type": "number"
+                          },
+                          "totalDistance": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "totalDuration",
+                          "totalDistance"
+                        ]
+                      },
+                      "segments": {
+                        "minItems": 1,
+                        "maxItems": 64,
+                        "type": "array",
+                        "items": {
+                          "additionalProperties": true,
+                          "type": "object",
+                          "properties": {
+                            "mode": {
+                              "maxLength": 32,
+                              "type": "string"
+                            },
+                            "duration": {
+                              "type": "number"
+                            },
+                            "distance": {
+                              "type": "number"
+                            },
+                            "legIndex": {
+                              "minimum": 0,
+                              "anyOf": [
+                                {
+                                  "format": "integer",
+                                  "default": 0,
+                                  "type": "string"
+                                },
+                                {
+                                  "minimum": 0,
+                                  "type": "integer"
+                                }
+                              ]
+                            },
+                            "startTime": {
+                              "maxLength": 40,
+                              "type": "string"
+                            },
+                            "endTime": {
+                              "maxLength": 40,
+                              "type": "string"
+                            },
+                            "geometry": {
+                              "nullable": true,
+                              "anyOf": [
+                                {
+                                  "maxItems": 20000,
+                                  "type": "array",
+                                  "items": {
+                                    "additionalProperties": true,
+                                    "type": "object",
+                                    "properties": {
+                                      "lat": {
+                                        "type": "number"
+                                      },
+                                      "lng": {
+                                        "type": "number"
+                                      }
+                                    },
+                                    "required": [
+                                      "lat",
+                                      "lng"
+                                    ]
+                                  }
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "instructions": {
+                              "maxItems": 2000,
+                              "type": "array",
+                              "items": {
+                                "additionalProperties": true,
+                                "type": "object",
+                                "properties": {}
+                              }
+                            }
+                          },
+                          "required": [
+                            "mode",
+                            "duration"
+                          ]
+                        }
+                      },
+                      "startTime": {
+                        "maxLength": 40,
+                        "type": "string"
+                      },
+                      "endTime": {
+                        "maxLength": 40,
+                        "type": "string"
+                      },
+                      "isRecommended": {
+                        "type": "boolean"
+                      },
+                      "rank": {
+                        "type": "number"
+                      },
+                      "provider": {
+                        "maxLength": 64,
+                        "type": "string"
+                      },
+                      "cost": {
+                        "additionalProperties": true,
+                        "type": "object",
+                        "properties": {}
+                      },
+                      "co2Emissions": {
+                        "type": "number"
+                      },
+                      "departureProfile": {
+                        "additionalProperties": true,
+                        "type": "object",
+                        "properties": {}
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "mode",
+                      "summary",
+                      "segments",
+                      "startTime",
+                      "endTime",
+                      "rank",
+                      "provider"
+                    ]
+                  }
                 },
                 "required": [
                   "request",
@@ -9858,8 +10043,193 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "request": {},
-                  "trip": {}
+                  "request": {
+                    "maxProperties": 12,
+                    "description": "The trip URL query: `wp`, `wpid`, `mode`, `sort`, `depart` and `sig`.",
+                    "type": "object",
+                    "patternProperties": {
+                      "^(.*)$": {
+                        "anyOf": [
+                          {
+                            "maxLength": 2048,
+                            "type": "string"
+                          },
+                          {
+                            "maxItems": 27,
+                            "type": "array",
+                            "items": {
+                              "maxLength": 2048,
+                              "type": "string"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "trip": {
+                    "description": "The trip as the client rendered it.",
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "minLength": 1,
+                        "maxLength": 200,
+                        "type": "string"
+                      },
+                      "mode": {
+                        "maxLength": 32,
+                        "type": "string"
+                      },
+                      "vehicleType": {
+                        "maxLength": 32,
+                        "type": "string"
+                      },
+                      "vehicleId": {
+                        "maxLength": 200,
+                        "type": "string"
+                      },
+                      "summary": {
+                        "additionalProperties": true,
+                        "type": "object",
+                        "properties": {
+                          "totalDuration": {
+                            "type": "number"
+                          },
+                          "totalDistance": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "totalDuration",
+                          "totalDistance"
+                        ]
+                      },
+                      "segments": {
+                        "minItems": 1,
+                        "maxItems": 64,
+                        "type": "array",
+                        "items": {
+                          "additionalProperties": true,
+                          "type": "object",
+                          "properties": {
+                            "mode": {
+                              "maxLength": 32,
+                              "type": "string"
+                            },
+                            "duration": {
+                              "type": "number"
+                            },
+                            "distance": {
+                              "type": "number"
+                            },
+                            "legIndex": {
+                              "minimum": 0,
+                              "anyOf": [
+                                {
+                                  "format": "integer",
+                                  "default": 0,
+                                  "type": "string"
+                                },
+                                {
+                                  "minimum": 0,
+                                  "type": "integer"
+                                }
+                              ]
+                            },
+                            "startTime": {
+                              "maxLength": 40,
+                              "type": "string"
+                            },
+                            "endTime": {
+                              "maxLength": 40,
+                              "type": "string"
+                            },
+                            "geometry": {
+                              "nullable": true,
+                              "anyOf": [
+                                {
+                                  "maxItems": 20000,
+                                  "type": "array",
+                                  "items": {
+                                    "additionalProperties": true,
+                                    "type": "object",
+                                    "properties": {
+                                      "lat": {
+                                        "type": "number"
+                                      },
+                                      "lng": {
+                                        "type": "number"
+                                      }
+                                    },
+                                    "required": [
+                                      "lat",
+                                      "lng"
+                                    ]
+                                  }
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "instructions": {
+                              "maxItems": 2000,
+                              "type": "array",
+                              "items": {
+                                "additionalProperties": true,
+                                "type": "object",
+                                "properties": {}
+                              }
+                            }
+                          },
+                          "required": [
+                            "mode",
+                            "duration"
+                          ]
+                        }
+                      },
+                      "startTime": {
+                        "maxLength": 40,
+                        "type": "string"
+                      },
+                      "endTime": {
+                        "maxLength": 40,
+                        "type": "string"
+                      },
+                      "isRecommended": {
+                        "type": "boolean"
+                      },
+                      "rank": {
+                        "type": "number"
+                      },
+                      "provider": {
+                        "maxLength": 64,
+                        "type": "string"
+                      },
+                      "cost": {
+                        "additionalProperties": true,
+                        "type": "object",
+                        "properties": {}
+                      },
+                      "co2Emissions": {
+                        "type": "number"
+                      },
+                      "departureProfile": {
+                        "additionalProperties": true,
+                        "type": "object",
+                        "properties": {}
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "mode",
+                      "summary",
+                      "segments",
+                      "startTime",
+                      "endTime",
+                      "rank",
+                      "provider"
+                    ]
+                  }
                 },
                 "required": [
                   "request",
@@ -9871,8 +10241,193 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "request": {},
-                  "trip": {}
+                  "request": {
+                    "maxProperties": 12,
+                    "description": "The trip URL query: `wp`, `wpid`, `mode`, `sort`, `depart` and `sig`.",
+                    "type": "object",
+                    "patternProperties": {
+                      "^(.*)$": {
+                        "anyOf": [
+                          {
+                            "maxLength": 2048,
+                            "type": "string"
+                          },
+                          {
+                            "maxItems": 27,
+                            "type": "array",
+                            "items": {
+                              "maxLength": 2048,
+                              "type": "string"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "trip": {
+                    "description": "The trip as the client rendered it.",
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "minLength": 1,
+                        "maxLength": 200,
+                        "type": "string"
+                      },
+                      "mode": {
+                        "maxLength": 32,
+                        "type": "string"
+                      },
+                      "vehicleType": {
+                        "maxLength": 32,
+                        "type": "string"
+                      },
+                      "vehicleId": {
+                        "maxLength": 200,
+                        "type": "string"
+                      },
+                      "summary": {
+                        "additionalProperties": true,
+                        "type": "object",
+                        "properties": {
+                          "totalDuration": {
+                            "type": "number"
+                          },
+                          "totalDistance": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "totalDuration",
+                          "totalDistance"
+                        ]
+                      },
+                      "segments": {
+                        "minItems": 1,
+                        "maxItems": 64,
+                        "type": "array",
+                        "items": {
+                          "additionalProperties": true,
+                          "type": "object",
+                          "properties": {
+                            "mode": {
+                              "maxLength": 32,
+                              "type": "string"
+                            },
+                            "duration": {
+                              "type": "number"
+                            },
+                            "distance": {
+                              "type": "number"
+                            },
+                            "legIndex": {
+                              "minimum": 0,
+                              "anyOf": [
+                                {
+                                  "format": "integer",
+                                  "default": 0,
+                                  "type": "string"
+                                },
+                                {
+                                  "minimum": 0,
+                                  "type": "integer"
+                                }
+                              ]
+                            },
+                            "startTime": {
+                              "maxLength": 40,
+                              "type": "string"
+                            },
+                            "endTime": {
+                              "maxLength": 40,
+                              "type": "string"
+                            },
+                            "geometry": {
+                              "nullable": true,
+                              "anyOf": [
+                                {
+                                  "maxItems": 20000,
+                                  "type": "array",
+                                  "items": {
+                                    "additionalProperties": true,
+                                    "type": "object",
+                                    "properties": {
+                                      "lat": {
+                                        "type": "number"
+                                      },
+                                      "lng": {
+                                        "type": "number"
+                                      }
+                                    },
+                                    "required": [
+                                      "lat",
+                                      "lng"
+                                    ]
+                                  }
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "instructions": {
+                              "maxItems": 2000,
+                              "type": "array",
+                              "items": {
+                                "additionalProperties": true,
+                                "type": "object",
+                                "properties": {}
+                              }
+                            }
+                          },
+                          "required": [
+                            "mode",
+                            "duration"
+                          ]
+                        }
+                      },
+                      "startTime": {
+                        "maxLength": 40,
+                        "type": "string"
+                      },
+                      "endTime": {
+                        "maxLength": 40,
+                        "type": "string"
+                      },
+                      "isRecommended": {
+                        "type": "boolean"
+                      },
+                      "rank": {
+                        "type": "number"
+                      },
+                      "provider": {
+                        "maxLength": 64,
+                        "type": "string"
+                      },
+                      "cost": {
+                        "additionalProperties": true,
+                        "type": "object",
+                        "properties": {}
+                      },
+                      "co2Emissions": {
+                        "type": "number"
+                      },
+                      "departureProfile": {
+                        "additionalProperties": true,
+                        "type": "object",
+                        "properties": {}
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "mode",
+                      "summary",
+                      "segments",
+                      "startTime",
+                      "endTime",
+                      "rank",
+                      "provider"
+                    ]
+                  }
                 },
                 "required": [
                   "request",
@@ -11504,53 +12059,84 @@
     },
     "/": {
       "get": {
-        "operationId": "getIndex",
-        "tags": [
-          "Health"
-        ],
-        "summary": "Health Check",
-        "description": "Check the health status of the application and its dependencies",
         "responses": {
           "200": {
-            "description": "All services are healthy",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "properties": {
                     "status": {
-                      "type": "string",
-                      "enum": [
-                        "healthy"
-                      ]
+                      "const": "ok",
+                      "type": "string"
                     },
                     "version": {
                       "type": "string"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "version"
+                  ]
+                }
+              },
+              "multipart/form-data": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "const": "ok",
+                      "type": "string"
                     },
-                    "timestamp": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "uptime": {
-                      "type": "number"
-                    },
-                    "memory": {
-                      "type": "object"
-                    },
-                    "environment": {
+                    "version": {
                       "type": "string"
                     }
-                  }
+                  },
+                  "required": [
+                    "status",
+                    "version"
+                  ]
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "const": "ok",
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "version"
+                  ]
                 }
               }
             }
-          },
-          "207": {
-            "description": "Some services are degraded but application is functional"
-          },
-          "503": {
-            "description": "Critical services are unhealthy"
           }
+        },
+        "operationId": "getIndex",
+        "tags": [
+          "Health"
+        ],
+        "summary": "Liveness check",
+        "description": "Answers as long as the server is running. Checks no dependencies; see `/health` for those."
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "getHealth",
+        "tags": [
+          "Health"
+        ],
+        "summary": "Dependency health",
+        "description": "The database, geocoding and routing, each probed at most every 30 seconds, plus process uptime and memory. Answers 200 when all are healthy, 207 when one is degraded and 503 when one is down. Requires `system:read`.",
+        "responses": {
+          "200": {}
         }
       }
     },
@@ -25943,7 +26529,7 @@
           "Places"
         ],
         "summary": "Get place details by ID, name/location, or coordinates",
-        "description": "Lookup and enrich place data. Supports ID-based lookup (source+id; source `web` is a business Ask found on its own website, kept for a day), name-based lookup (name+lat+lng), or coordinate-based lookup (lat+lng). Coordinate-based lookups reverse geocode; when the coordinate lands on a named place, that place is returned fully enriched with its center pinned to the coordinate, otherwise the coordinate itself with its address.",
+        "description": "Lookup and enrich place data. Supports ID-based lookup (source+id; source `web` is a business Ask found on its own website, kept for a day), name-based lookup (name+lat+lng), or coordinate-based lookup (lat+lng). Coordinate-based lookups reverse geocode; when the coordinate lands on a named place, that place is returned fully enriched with its center pinned to the coordinate, otherwise the coordinate itself with its address. Users with premium data get premium providers for up to 200 lookups an hour, then free providers only.",
         "responses": {
           "200": {}
         }
@@ -26052,6 +26638,7 @@
           "Places"
         ],
         "summary": "Get nearest street-level image to a coordinate",
+        "description": "Each signed-in user can make 60 requests a minute; signed-out callers 20 per IP.",
         "responses": {
           "200": {}
         }
@@ -26149,7 +26736,7 @@
           "Places"
         ],
         "summary": "Compare sellers' prices for a hotel",
-        "description": "One offer per seller from Google Hotels (SerpApi) and from our booking partner (LiteAPI, `bookHere`), each with its nightly price before taxes, the stay total with taxes and fees, free cancellation, and a link to that seller's page for these dates. The hotel is matched to each source once, by name within 250 m, and stored in the match store (`google_hotels`, `liteapi`), a miss included. `offers` is null when no source is configured or none lists the hotel. Stays run 1 to 30 nights. Cached for 30 minutes.",
+        "description": "One offer per seller from Google Hotels (SerpApi) and from our booking partner (LiteAPI, `bookHere`), each with its nightly price before taxes, the stay total with taxes and fees, free cancellation, and a link to that seller's page for these dates. The hotel is matched to each source once, by name within 250 m, and stored in the match store (`google_hotels`, `liteapi`), a miss included. `offers` is null when no source is configured or none lists the hotel. Stays run 1 to 30 nights. Cached for 30 minutes. Each signed-in user can make 30 requests a minute; signed-out callers 6 per IP.",
         "responses": {
           "200": {}
         }
@@ -27004,81 +27591,6 @@
         ],
         "summary": "Search for places",
         "description": "Place matches are ranked by text relevance decayed with distance from lat/lng, so nearby matches lead and a distant match surfaces only when nothing closer matches. Exact-name cities and towns are listed first.\n\nA full search (`autocomplete=false`) carries `match` when the query clearly means one result: a typed coordinate, the category it names (a category scoring 0.8 or more), a brand named exactly what was typed, the nearest address with the typed house number and street, or a top-ranked place or transit line whose name holds every typed word and that no other place nearby shares. Clients open it directly instead of listing results.\n\nEvery response also carries `intent`: `lookup` for a name or address, `browse` for a category with filters category search can apply exactly (`category`, `attributes`, `tags`, `openNow`, `openUntil` and `openAt`, e.g. \"cafes with outdoor seating open now\", \"cafes open until 10pm\" or \"bakeries open at 6am\"), or `ask` for a query that needs judgement, such as \"quiet cafe for a date\" or a question.",
-        "responses": {
-          "200": {}
-        }
-      }
-    },
-    "/search/advanced": {
-      "post": {
-        "parameters": [],
-        "operationId": "postSearchAdvanced",
-        "tags": [
-          "Search"
-        ],
-        "summary": "Execute advanced Overpass query",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "query": {
-                    "minLength": 1,
-                    "type": "string"
-                  },
-                  "maxResults": {
-                    "minimum": 1,
-                    "maximum": 1000,
-                    "type": "number"
-                  }
-                },
-                "required": [
-                  "query"
-                ]
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "query": {
-                    "minLength": 1,
-                    "type": "string"
-                  },
-                  "maxResults": {
-                    "minimum": 1,
-                    "maximum": 1000,
-                    "type": "number"
-                  }
-                },
-                "required": [
-                  "query"
-                ]
-              }
-            },
-            "text/plain": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "query": {
-                    "minLength": 1,
-                    "type": "string"
-                  },
-                  "maxResults": {
-                    "minimum": 1,
-                    "maximum": 1000,
-                    "type": "number"
-                  }
-                },
-                "required": [
-                  "query"
-                ]
-              }
-            }
-          }
-        },
         "responses": {
           "200": {}
         }
@@ -28073,6 +28585,85 @@
           "Search"
         ],
         "summary": "Get a specific category by ID",
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/search/advanced": {
+      "post": {
+        "parameters": [],
+        "operationId": "postSearchAdvanced",
+        "tags": [
+          "Search"
+        ],
+        "summary": "Execute advanced Overpass query",
+        "description": "Runs raw Overpass QL. Requires signing in; each user can run 10 queries a minute.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "minLength": 1,
+                    "maxLength": 10000,
+                    "type": "string"
+                  },
+                  "maxResults": {
+                    "minimum": 1,
+                    "maximum": 1000,
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "query"
+                ]
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "minLength": 1,
+                    "maxLength": 10000,
+                    "type": "string"
+                  },
+                  "maxResults": {
+                    "minimum": 1,
+                    "maximum": 1000,
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "query"
+                ]
+              }
+            },
+            "text/plain": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "minLength": 1,
+                    "maxLength": 10000,
+                    "type": "string"
+                  },
+                  "maxResults": {
+                    "minimum": 1,
+                    "maximum": 1000,
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "query"
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "200": {}
         }
@@ -33514,8 +34105,10 @@
             "required": true
           },
           {
+            "description": "Language for weather descriptions, e.g. `es` or `pt-BR`. Unsupported languages fall back to English.",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 10
             },
             "in": "query",
             "name": "lang",
@@ -33527,6 +34120,7 @@
           "Weather"
         ],
         "summary": "Current weather and air quality at a point",
+        "description": "Each signed-in user can make 30 requests a minute; signed-out callers 10 per IP.",
         "responses": {
           "200": {}
         }

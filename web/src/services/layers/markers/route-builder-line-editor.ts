@@ -164,7 +164,7 @@ export class RouteBuilderLineEditor {
 
   private showGhost(point: Coord, preview?: Coord[]) {
     const m = this.m
-    if (!m?.isStyleLoaded?.()) return
+    if (!m?.style?._loaded) return
     const features: object[] = [
       { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: point } },
     ]

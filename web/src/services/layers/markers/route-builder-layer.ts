@@ -237,6 +237,12 @@ export class RouteBuilderLineLayer {
   }
 
   /** One feature per leg when the legs are known, so straight legs can be drawn apart. */
+  private redraw() {
+    if (this.store.isActive && this.store.geometry.length > 1) {
+      this.render(this.store.geometry, this.store.mode)
+    }
+  }
+
   private geojson(geometry: Array<[number, number]>) {
     const wps = this.store.waypoints
     const segs = this.store.segments
@@ -256,7 +262,12 @@ export class RouteBuilderLineLayer {
 
   private render(geometry: Array<[number, number]>, mode: string) {
     const m = this.map.mapInstance
-    if (!m || !m.isStyleLoaded?.()) return
+    if (!m) return
+    // isStyleLoaded() is false while any tile loads; only the style itself has to be ready.
+    if (!m.style?._loaded) {
+      m.once('styledata', () => this.redraw())
+      return
+    }
     const data = this.geojson(geometry)
     const existing = m.getSource(SOURCE_ID)
     if (existing) {

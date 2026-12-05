@@ -1,0 +1,26 @@
+# Native app parity
+
+The iOS (`ios/`) and Android (`android/`) apps ship the same features with the same behaviour and copy. They differ only in platform idiom.
+
+## How a feature is built
+
+1. **One spec, two builds.** Each feature starts as a spec in `features/`, written from the web code. Both platforms build from that same spec at the same time.
+2. **The spec lists:**
+   - states and behaviour
+   - exact copy strings
+   - the API calls involved
+   - which web files it clones
+   - the acceptance checks
+   - the screenshots to take, under the same file names on both platforms
+3. **Design.** iOS follows Apple's [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines), with Liquid Glass. Android follows [Material 3](https://m3.material.io), including the Expressive updates. Use native components first.
+4. **Idiom differences are allowed only when the guidelines call for them.** Each one is recorded in the spec's "Platform differences" section.
+5. **Parity review before merging.** Compare the two sets of screenshots side by side and run the acceptance checks on both apps. A feature isn't done until both pass.
+
+## Features
+
+| # | Feature | Spec | iOS | Android |
+|---|---|---|---|---|
+| 0 | App shell | [00-shell](features/00-shell.md) | done | in progress |
+| 1 | Auth | — | — | — |
+| 2 | App layout skeleton | — | — | — |
+| 3 | Basemap | — | — | — |

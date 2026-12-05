@@ -10,6 +10,7 @@
  * files and URLs, and live database connections. The last of those is
  * declared but not built, and says so.
  */
+import { SearchInput } from '@/components/ui/search-input'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ResponsiveDialog from '@/components/responsive/ResponsiveDialog.vue'
@@ -27,7 +28,7 @@ import {
 import { GeoImportError, importGeoFile } from '@/lib/geo-file/geo-read'
 import { importGeoUrl } from '@/services/library/geo-url-import.service'
 import { ACCEPTED_EXTENSIONS } from '@/lib/geo-file/geo-format'
-import { LinkIcon, LockIcon, SearchIcon, FolderOpenIcon } from 'lucide-vue-next'
+import { LinkIcon, LockIcon, FolderOpenIcon } from 'lucide-vue-next'
 
 const open = defineModel<boolean>('open', { required: true })
 
@@ -157,16 +158,7 @@ function connectorUnavailable() {
 
         <!-- Curated library -->
         <template v-if="section === 'library'">
-          <div class="relative">
-            <SearchIcon
-              class="absolute left-2.5 top-2.5 size-4 text-muted-foreground"
-            />
-            <Input
-              v-model="query"
-              class="h-9 pl-8"
-              :placeholder="t('canvases.sources.search')"
-            />
-          </div>
+          <SearchInput v-model="query" :placeholder="t('canvases.sources.search')" input-class="h-9" />
 
           <div
             class="max-h-[50vh] overflow-y-auto -mx-1 px-1 grid grid-cols-1 sm:grid-cols-2 gap-1.5"

@@ -1,4 +1,6 @@
 import type { OpeningHours, OpeningTime } from '@/types/place.types'
+import type { Translate } from '@/lib/i18n/translate.types'
+import { formatClockTime } from '@/lib/time-format'
 
 const MINUTES_PER_DAY = 1440
 const MINUTES_PER_WEEK = MINUTES_PER_DAY * 7
@@ -137,6 +139,47 @@ export function resolveOpeningStatus(
     // Only call it another day when the clock has to pass midnight to get there.
     opensDay: opensDay === day ? undefined : opensDay,
   }
+}
+
+export interface OpeningStatusText {
+  text: string
+  /** When an open place closes. */
+  detail: string | null
+}
+
+export function describeOpeningStatus(status: OpeningStatus, t: Translate): OpeningStatusText {
+  const clock = (time: string) => formatClockTime(time, { omitZeroMinutes: true })
+  switch (status.state) {
+    case 'permanentlyClosed':
+      return { text: t('place.hours.permanentlyClosed'), detail: null }
+    case 'temporarilyClosed':
+      return { text: t('place.hours.temporarilyClosed'), detail: null }
+    case 'open24_7':
+      return { text: t('place.hours.open247'), detail: null }
+    case 'open':
+      return {
+        text: t('place.hours.openNow'),
+        detail: t('place.hours.closesAt', { time: clock(status.closesAt!) }),
+      }
+    case 'opensLater':
+      return {
+        text:
+          status.opensDay === undefined
+            ? t('place.hours.opensAt', { time: clock(status.opensAt!) })
+            : t('place.hours.opensDay', {
+                day: t(`place.hours.days.${status.opensDay}`),
+                time: clock(status.opensAt!),
+              }),
+        detail: null,
+      }
+    case 'closed':
+      return { text: t('place.hours.closed'), detail: null }
+  }
+}
+
+/** Text and detail on one line, for surfaces without room for two. */
+export function openingStatusLine({ text, detail }: OpeningStatusText): string {
+  return detail ? `${text} · ${detail}` : text
 }
 
 function formatWeekMinutes(weekMinutes: number): string {

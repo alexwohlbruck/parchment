@@ -30,15 +30,13 @@ import {
   ShowerHeadIcon,
   DollarSignIcon,
 } from 'lucide-vue-next'
-
-/** A Lucide icon component (or any Vue component). */
-export type IconComponent = any
+import type { Component } from 'vue'
 
 /**
  * Map of icon string names (as sent by the server in DisplayChip.icon)
  * to Lucide Vue components. Used by the frontend to render chip icons.
  */
-const ICON_NAME_MAP: Record<string, IconComponent> = {
+const ICON_NAME_MAP: Record<string, Component> = {
   'accessibility': AccessibilityIcon,
   'credit-card': CreditCardIcon,
   'toilet': ToiletIcon,
@@ -75,6 +73,6 @@ const ICON_NAME_MAP: Record<string, IconComponent> = {
  * Resolve an icon name string (from server DisplayChip.icon) to a Lucide component.
  * Falls back to InfoIcon for unknown names.
  */
-export function resolveIconByName(name: string): IconComponent {
+export function resolveIconByName(name: string): Component {
   return ICON_NAME_MAP[name] ?? InfoIcon
 }

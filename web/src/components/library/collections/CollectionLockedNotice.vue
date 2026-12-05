@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { friendDisplayName } from '@/lib/identity/display-name'
+import { handleAlias } from '@/lib/identity/handle'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { LockIcon } from 'lucide-vue-next'
@@ -27,7 +29,7 @@ const sharer = computed(() => {
   const handle = props.collection.senderHandle
   if (!handle || !identityStore.isSetupComplete) return null
   const friend = friendsStore.friends.find(f => f.friendHandle === handle)
-  return friend?.friendName || handle.split('@')[0]
+  return friend ? friendDisplayName(friend) : handleAlias(handle)
 })
 </script>
 

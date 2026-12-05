@@ -2,6 +2,11 @@
 
 ### Added
 
+* On a canvas, click a mark on the map to select it, drag it to move it, and press Delete to remove it.
+* Click a feature on a canvas, in the editor or a shared link, to see its details.
+* Text and note tools for writing straight onto a canvas.
+* Set where a canvas opens from its menu. Without a saved view, a canvas opens fitted to what's on it.
+
 ### Changed
 
 * Ask and connected assistants like Claude can now read every place in a collection, all your saved places, collections shared with you, archived routes and canvases, and what's on a canvas.

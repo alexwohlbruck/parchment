@@ -27,7 +27,6 @@ import { useCanvasesStore } from '@/stores/library/canvases.store'
 import { useSyncStore } from '@/stores/sync.store'
 import { useCanvasesService } from '@/services/library/canvases.service'
 import { useCollectionsService } from '@/services/library/collections.service'
-import { useMapStore } from '@/stores/map/map.store'
 import { useCanvasRendering } from '@/composables/canvas/useCanvasRendering'
 import { useCanvasAnnotations } from '@/composables/canvas/useCanvasAnnotations'
 import { useCanvasDrawStyle } from '@/composables/canvas/useCanvasDrawStyle'
@@ -39,10 +38,22 @@ import {
 } from '@/composables/map/useMapPoiClickSuppression'
 import type { CanvasMapSettings } from '@/types/canvas.types'
 import CanvasContextMenu from '@/components/library/canvas/CanvasContextMenu.vue'
+import CanvasFeaturePopup from '@/components/library/canvas/CanvasFeaturePopup.vue'
+import CanvasTextEditor from '@/components/library/canvas/CanvasTextEditor.vue'
+import CanvasAttributeTable from '@/components/library/canvas/CanvasAttributeTable.vue'
+import { featureAnchor } from '@/lib/canvas/attribute-table'
+import { useCanvasPicking } from '@/composables/canvas/useCanvasPicking'
+import { useCanvasInspection } from '@/composables/canvas/useCanvasInspection'
+import { useCanvasCamera } from '@/composables/canvas/useCanvasCamera'
+import { mapEventBus } from '@/lib/event-bus'
+import { useMapToolsStore } from '@/stores/map/map-tools.store'
+import { isTextTool } from '@/lib/canvas/annotation-tools'
+import type { MapEvents } from '@/types/map.types'
 import { useDrawOverlay } from '@/composables/canvas/useDrawOverlay'
-import { annotationBounds } from '@/lib/canvas/annotation-features'
 import { splitAnnotations } from '@/lib/canvas/canvas-geo'
 import { useRoutesService } from '@/services/library/routes.service'
+import { useBookmarksStore } from '@/stores/library/bookmarks.store'
+import { useEncryptedPointsStore } from '@/stores/library/private-points.store'
 import DetailPanelLayout from '@/components/sheet/layouts/DetailPanelLayout.vue'
 import AddCanvasLayerDialog from '@/components/library/canvas/AddCanvasLayerDialog.vue'
 import CanvasDialog from '@/components/library/canvas/CanvasDialog.vue'
@@ -65,7 +76,6 @@ import { Spinner } from '@/components/ui/spinner'
 import { EmptyState } from '@/components/ui/empty-state'
 import { CloudCheckIcon } from '@/components/ui/icons'
 import type { ThemeColor } from '@/lib/color/theme-color'
-import { useMapService } from '@/services/map/map.service'
 import * as canvasBody from '@/lib/canvas/canvas-body'
 import {
   cloneCanvasBody,
@@ -120,7 +130,6 @@ const canvasesStore = useCanvasesStore()
 const canvasesService = useCanvasesService()
 const collectionsService = useCollectionsService()
 const routesService = useRoutesService()
-const mapStore = useMapStore()
 const { canvases } = storeToRefs(canvasesStore)
 
 const syncStore = useSyncStore()
@@ -141,7 +150,6 @@ watch(
   },
 )
 
-const mapService = useMapService()
 const canvas = computed(() => canvases.value.find(c => c.id === props.id))
 
 /** The working copy. Nothing here reaches the server until it is saved. */
@@ -160,10 +168,13 @@ const saved = shallowRef<CanvasBody | null>(null)
 const loading = ref(true)
 const saving = ref(false)
 
+/** Where the canvas opens, and the "start here" its author can set. */
+const camera = useCanvasCamera()
+
 function load() {
   body.value = cloneCanvasBody(canvas.value?.body)
   saved.value = body.value
-  if (body.value.camera) mapService.flyTo(body.value.camera)
+  camera.open(body.value)
   // Nothing before the canvas was opened is undoable.
   history.reset()
 }
@@ -194,6 +205,12 @@ const isDirty = computed(() => body.value !== saved.value)
  * reads as selected, since editing one happens elsewhere.
  */
 const selectedId = ref<string | null>(null)
+
+/** The mark just drawn, until something else is selected. */
+const freshId = ref<string | null>(null)
+watch(selectedId, id => {
+  if (id !== freshId.value) freshId.value = null
+})
 
 /** Only a mark can be the selected *annotation*, which is what the map wants. */
 const selectedAnnotationId = computed(() =>
@@ -227,6 +244,9 @@ const annotations = useCanvasAnnotations({
     // Open the new mark straight away: naming is nearly always the next
     // thing, and hunting for the row you just created is friction.
     selectedId.value = annotation.id
+    freshId.value = annotation.id
+    // Text has nothing to show until it is typed, so typing starts at once.
+    if (isTextTool(annotation.tool)) editingTextId.value = annotation.id
   },
 })
 
@@ -270,7 +290,126 @@ const editing = useAnnotationEditing({
   selectedId: selectedAnnotationId,
   enabled: computed(() => !annotations.isArmed.value),
   onChange: (id, patch) => patchAnnotation(id, patch),
+  onEditText: id => (editingTextId.value = id),
 })
+
+/** The text mark or note being typed into on the map. */
+const editingTextId = ref<string | null>(null)
+const editingText = computed(() =>
+  (body.value.annotations ?? []).find(a => a.id === editingTextId.value) ?? null,
+)
+
+function commitText(text: string) {
+  const id = editingTextId.value
+  editingTextId.value = null
+  if (!id) return
+  // A text mark with no words is nothing at all.
+  if (!text) removeAnnotation(id)
+  else patchAnnotation(id, { label: text })
+}
+
+//
+// The map is the workspace: with no tool armed, clicking a mark selects it
+// and clicking a layer's feature shows what it is.
+
+const mapToolsStore = useMapToolsStore()
+
+const picking = useCanvasPicking({
+  key: 'canvas-editor',
+  canvas: () => (canvas.value ? { id: props.id, body: body.value } : null),
+  hover: () => !annotations.isArmed.value,
+})
+
+const inspection = useCanvasInspection({
+  placeName: id => placeName(id),
+})
+
+const bookmarksStore = useBookmarksStore()
+const pointsStore = useEncryptedPointsStore()
+function placeName(id: string) {
+  return (
+    bookmarksStore.bookmarks.find(bookmark => bookmark.id === id)?.name ??
+    Object.values(pointsStore.pointsByCollection)
+      .flat()
+      .find(point => point.id === id)?.name
+  )
+}
+
+/** Select a mark from the map, opening any folder it is tucked inside. */
+function selectFromMap(id: string) {
+  let parent = parentGroupId(body.value, id)
+  while (parent) {
+    const group = body.value.groups?.find(g => g.id === parent)
+    if (group?.collapsed) patchGroup(parent, { collapsed: false })
+    parent = parentGroupId(body.value, parent)
+  }
+  if (selectedId.value === id) {
+    const mark = (body.value.annotations ?? []).find(a => a.id === id)
+    if (mark && isTextTool(mark.tool)) editingTextId.value = id
+  }
+  selectedId.value = id
+}
+
+function onMapClick(event: MapEvents['click']) {
+  const pick = picking.pickAt([event.lngLat.lng, event.lngLat.lat])
+  if (pick?.kind === 'mark') {
+    inspection.close()
+    selectFromMap(pick.id)
+    return
+  }
+  if (selectedAnnotationId.value) selectedId.value = null
+  if (pick?.kind === 'feature') inspection.inspect(pick)
+  else inspection.close()
+}
+
+// Overridden for the editor's lifetime; an armed tool overrides this in turn
+// and hands the click back when it is put down.
+mapEventBus.setOverride('click', onMapClick)
+onScopeDispose(() => mapEventBus.removeOverride('click', onMapClick))
+
+/** The data layer whose features are open as a table, and the row picked. */
+const tableLayerId = ref<string | null>(null)
+const tableIndex = ref<number | null>(null)
+const tableLayer = computed<CanvasDataLayer | null>(() => {
+  const found = body.value.layers.find(l => l.id === tableLayerId.value)
+  return found?.kind === 'data' ? found : null
+})
+watch(tableLayerId, () => (tableIndex.value = null))
+
+function showTableFeature(index: number) {
+  const layer = tableLayer.value
+  const feature = layer?.data.features[index]
+  const anchor = feature && featureAnchor(feature)
+  if (!layer || !anchor) return
+  tableIndex.value = index
+  camera.frameBounds(anchor.bounds)
+  inspection.inspect({
+    kind: 'feature',
+    layer,
+    properties: feature.properties ?? {},
+    position: anchor.center,
+  })
+}
+
+// Escape belongs to the canvas while there is something for it to let go of,
+// rather than closing the sheet underneath.
+watch(
+  [annotations.isArmed, selectedAnnotationId, inspection.inspected, tableLayerId],
+  ([armed, selected, inspected, table]) => {
+    mapToolsStore.escapeCapture = armed || !!selected || !!inspected || !!table
+  },
+)
+onScopeDispose(() => (mapToolsStore.escapeCapture = false))
+
+function deleteSelected() {
+  if (annotations.isArmed.value || editingTextId.value) return
+  const id = selectedAnnotationId.value
+  if (id) removeAnnotation(id)
+}
+
+function setStartView(set: boolean) {
+  body.value = canvasBody.setCamera(body.value, set ? camera.current() : undefined)
+}
 
 // One surface, whichever is drawing on it. Reshaping wins while it is
 // happening, since a tool cannot be armed at the same time.
@@ -305,8 +444,13 @@ useHotkeys([
     preventDefault: false,
     handler: () => {
       if (annotations.isArmed.value) annotations.disarm()
+      else if (inspection.inspected.value) inspection.close()
+      else if (tableLayerId.value) tableLayerId.value = null
+      else if (selectedAnnotationId.value) selectedId.value = null
     },
   },
+  { key: 'backspace', handler: deleteSelected },
+  { key: 'del', handler: deleteSelected },
   { key: 'p', handler: () => annotations.arm('pin') },
   { key: 'l', handler: () => annotations.arm('line') },
   { key: 'r', handler: () => annotations.arm('route') },
@@ -316,24 +460,14 @@ useHotkeys([
   { key: 't', handler: () => annotations.arm('isochrone') },
   { key: 'd', handler: () => annotations.arm('doodle') },
   { key: 'x', handler: () => annotations.arm('erase') },
+  { key: 'a', handler: () => annotations.arm('text') },
+  { key: 'n', handler: () => annotations.arm('note') },
 ])
 
 function patchAnnotation(id: string, patch: Partial<CanvasAnnotation>) {
   body.value = canvasBody.patchAnnotation(body.value, id, patch)
 }
 
-/** Fly to a mark. A canvas outgrows one screen quickly. */
-function zoomToAnnotation(annotation: CanvasAnnotation) {
-  const bounds = annotationBounds(annotation)
-  if (!bounds) return
-  const [minLng, minLat, maxLng, maxLat] = bounds
-  const strategy = mapStore.getMapStrategy()
-  if (minLng === maxLng && minLat === maxLat) {
-    strategy?.flyTo({ center: [minLng, minLat], zoom: 16 })
-    return
-  }
-  strategy?.fitBounds({ minLng, minLat, maxLng, maxLat }, { padding: 96 })
-}
 
 function removeAnnotation(id: string) {
   if (selectedId.value === id) selectedId.value = null
@@ -356,7 +490,8 @@ const { fitToLayer } = useCanvasRendering(
             id: props.id,
             body: body.value,
             selectedAnnotationId: selectedAnnotationId.value,
-            suppressedAnnotationId: editing.suppressedId.value,
+            suppressedAnnotationId:
+              editing.suppressedId.value ?? editingTextId.value,
           },
         ]
       : [],
@@ -395,6 +530,7 @@ function layerProps(entry: StackLayer): LayerRowProps {
     onEdit: () => editLayer(entry.layer),
     onRename: (name: string) => patchLayer(entry.id, { name }),
     onRemove: () => removeLayer(entry.id),
+    onTable: () => (tableLayerId.value = entry.id),
   }
 }
 
@@ -402,12 +538,13 @@ function annotationProps(entry: StackAnnotation): AnnotationRowProps {
   return {
     annotation: entry.annotation,
     expanded: selectedId.value === entry.id,
+    fresh: freshId.value === entry.id,
     onToggleExpanded: () =>
       (selectedId.value = selectedId.value === entry.id ? null : entry.id),
     onUpdate: (patch: Partial<CanvasAnnotation>) =>
       patchAnnotation(entry.id, patch),
     onRemove: () => removeAnnotation(entry.id),
-    onZoomTo: () => zoomToAnnotation(entry.annotation),
+    onZoomTo: () => camera.frameAnnotation(entry.annotation),
   }
 }
 
@@ -768,7 +905,9 @@ const saveStatus = computed(() => {
         :canvas="canvas"
         :map-settings="body.mapSettings"
         :body="body"
+        :has-start-view="!!body.camera"
         @update:map-settings="setMapSettings"
+        @set-start-view="setStartView"
         @edit="renameOpen = true"
         @deleted="close"
       />
@@ -859,6 +998,22 @@ const saveStatus = computed(() => {
       @add-file="addImportedData"
     />
     <CanvasDialog v-model:open="renameOpen" :canvas="canvas" />
+    <CanvasFeaturePopup
+      :inspected="inspection.inspected.value"
+      @close="inspection.close"
+    />
+    <CanvasAttributeTable
+      :layer="tableLayer"
+      :active-index="tableIndex"
+      @close="tableLayerId = null"
+      @select="showTableFeature"
+    />
+    <CanvasTextEditor
+      v-if="editingText"
+      :key="editingText.id"
+      :annotation="editingText"
+      @commit="commitText"
+    />
     <CanvasDataLayerSettings
       v-model:open="dataSettingsOpen"
       :layer="editingDataLayer"

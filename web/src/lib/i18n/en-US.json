@@ -4432,7 +4432,10 @@
       "gone": {
         "title": "This link no longer works",
         "description": "It may have been revoked, or the canvas made private."
-      }
+      },
+      "recenter": "Show the whole canvas",
+      "marks": "Marks",
+      "layers": "Layers"
     },
     "toolbar": {
       "select": "Select",
@@ -4446,7 +4449,9 @@
         "route": "Route",
         "isochrone": "Travel time",
         "doodle": "Doodle",
-        "erase": "Erase"
+        "erase": "Erase",
+        "text": "Text",
+        "note": "Note"
       },
       "undoEdit": "Undo",
       "redoEdit": "Redo",
@@ -4458,7 +4463,9 @@
         "isochrone": "Click a point to see how far you can get",
         "routingUnavailable": "Travel time needs a routing integration — set one up in Settings",
         "doodle": "Drag to draw freehand",
-        "erase": "Click a mark to take it off the canvas"
+        "erase": "Click a mark to take it off the canvas",
+        "text": "Click to place text",
+        "note": "Click to pin a note"
       },
       "advanced": "More tools"
     },
@@ -4509,7 +4516,18 @@
         "butt": "Flat",
         "square": "Square"
       },
-      "rename": "Rename mark"
+      "rename": "Rename mark",
+      "text": "Text",
+      "textPlaceholder": "Type something",
+      "notePlaceholder": "Write a note",
+      "textSize": "Text size",
+      "textBackground": "Background",
+      "textBackgrounds": {
+        "none": "None",
+        "halo": "Outline",
+        "plate": "Card"
+      },
+      "editText": "Edit text"
     },
     "sources": {
       "title": "Data sources",
@@ -4548,7 +4566,27 @@
       "canvas": "Canvas",
       "delete": "Delete group"
     },
-    "savedLocally": "Saved on this device · backs up when you reconnect"
+    "savedLocally": "Saved on this device · backs up when you reconnect",
+    "inspect": {
+      "noDetails": "Nothing else to show",
+      "close": "Close",
+      "yes": "Yes",
+      "no": "No",
+      "place": "Saved place"
+    },
+    "view": {
+      "set": "Set starting view",
+      "clear": "Reset starting view",
+      "saved": "The canvas will open here",
+      "cleared": "The canvas will open fitted to its content"
+    },
+    "table": {
+      "open": "Show as table",
+      "search": "Search values",
+      "count": "{count} feature | {count} features",
+      "matching": "{count} of {total}",
+      "empty": "Nothing matches"
+    }
   },
   "colors": {
     "compass": "Compass",

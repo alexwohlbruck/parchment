@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, type Component } from 'vue'
+import { onMounted, ref, type Component } from 'vue'
 import { useRouter, onBeforeRouteLeave } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import {
@@ -38,7 +38,7 @@ import {
   TooltipTrigger,
   TooltipProvider,
 } from '@/components/ui/tooltip'
-import ElevationChart from '@/components/directions/ElevationChart.vue'
+import RouteInsights from '@/components/library/routes/RouteInsights.vue'
 import { useRouteBuilderStore } from '@/stores/library/route-builder.store'
 import { useRouteBuilderService } from '@/services/library/route-builder.service'
 import { useRoutesService } from '@/services/library/routes.service'
@@ -49,7 +49,6 @@ import type { RouteMode } from '@/types/routes.types'
 import { formatDurationLong } from '@/lib/time-format'
 import { Spinner } from '@/components/ui/spinner'
 import { useUndoScope } from '@/composables/useUndoScope'
-import { chartGeometry } from '@/lib/directions/chart-geometry'
 
 const props = defineProps<{ id?: string }>()
 
@@ -64,6 +63,7 @@ const {
   stats,
   geometry,
   elevation,
+  segments,
   isRouting,
   routeError,
   canUndo,
@@ -79,8 +79,6 @@ const modes: { id: RouteMode; label: string; icon: Component }[] = [
   { id: 'driving', label: 'Driving', icon: CarFrontIcon },
 ]
 
-const chartPoints = computed(() => chartGeometry(geometry.value, elevation.value))
-const hasElevation = computed(() => elevation.value.length > 0)
 
 useMapListener(
   'click',
@@ -336,15 +334,14 @@ async function confirmSave() {
           {{ routeError }}
         </p>
 
-        <div v-if="hasElevation" class="mt-3">
-          <ElevationChart
-            :segment-index="0"
-            :geometry="chartPoints"
-            :mode="mode"
-            :total-elevation-gain="stats?.elevationGain"
-            :total-elevation-loss="stats?.elevationLoss"
-          />
-        </div>
+        <RouteInsights
+          v-if="geometry.length > 1"
+          class="mt-3"
+          :geometry="geometry"
+          :elevation="elevation"
+          :segments="segments"
+          :mode="mode"
+        />
       </template>
     </div>
 

@@ -267,6 +267,22 @@ describe('GET /places/details — premium data gating', () => {
   })
 })
 
+describe('GET /places/details — premium budget', () => {
+  test('falls back to free providers once a user spends the hourly premium budget', async () => {
+    setAuthUser({ ...TEST_USER, id: 'premium-heavy-user' })
+    hasPermission.mockImplementation(() => true)
+    const lookup = () => req(app).get('/places/details', { query: { source: 'osm', id: 'node/1' } })
+
+    for (let i = 0; i < 200; i++) await lookup()
+    lookupEnrichedPlaceById.mockClear()
+    const res = await lookup()
+
+    expect(res.status).toBe(200)
+    expect(lookupEnrichedPlaceById.mock.calls[0][2].premiumData).toBe(false)
+    hasPermission.mockImplementation((perms: string[], required: string) => perms.includes(required))
+  })
+})
+
 describe('GET /places/details — Geoapify redirect', () => {
   test('redirects to the OSM lookup when the Geoapify place carries an OSM id', async () => {
     const res = await req(app).get('/places/details', {
@@ -401,5 +417,22 @@ describe('GET /places/street-imagery', () => {
     })
 
     expect(res.status).toBe(200)
+  })
+})
+
+describe('GET /places/street-imagery — limits', () => {
+  test('signed-out callers get a smaller budget per IP than signed-in users', async () => {
+    setAuthUser(null)
+    const from = (ip: string) =>
+      req(app).get('/places/street-imagery', {
+        query: { lat: '35.2', lng: '-80.8' },
+        headers: { 'x-forwarded-for': ip },
+      })
+
+    for (let i = 0; i < 20; i++) expect((await from('7.7.7.7')).status).toBe(200)
+    expect((await from('7.7.7.7')).status).toBe(429)
+
+    setAuthUser({ ...TEST_USER, id: 'imagery-user' })
+    expect((await from('7.7.7.7')).status).toBe(200)
   })
 })

@@ -13,10 +13,12 @@ import {
   authMockModule,
   setAuthUser,
   setHasPermission,
+  setPermissions,
   resetAuth,
   TEST_USER,
 } from '../../test/auth-mock'
 import { createTestApp, req } from '../../test/app'
+import { PermissionId } from '../../types/auth.types'
 
 type ServiceResult = { success: boolean; error?: string; invitation?: unknown }
 
@@ -139,6 +141,26 @@ describe('permission gating', () => {
       expect(res.status).toBe(403)
     })
   }
+
+  describe('a read-only caller', () => {
+    beforeEach(() => setPermissions([PermissionId.SOCIAL_READ]))
+
+    for (const [method, path] of readRoutes) {
+      test(`can ${method.toUpperCase()} ${path}`, async () => {
+        const res = await req(app)[method](path)
+
+        expect(res.status).not.toBe(403)
+      })
+    }
+
+    for (const [method, path] of writeRoutes) {
+      test(`cannot ${method.toUpperCase()} ${path}`, async () => {
+        const res = await req(app)[method](path, { body: { handle: 'alice@peer.test', signature: 'sig' } })
+
+        expect(res.status).toBe(403)
+      })
+    }
+  })
 })
 
 describe('GET /friends', () => {

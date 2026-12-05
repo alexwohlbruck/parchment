@@ -3,9 +3,11 @@ import {
   authMockModule,
   setAuthUser,
   setHasPermission,
+  setPermissions,
   resetAuth,
   TEST_USER,
 } from '../../test/auth-mock'
+import { PermissionId } from '../../types/auth.types'
 import { createTestApp, req } from '../../test/app'
 
 const tripRow = { id: 'trip-1', userId: TEST_USER.id }
@@ -59,11 +61,24 @@ describe('gating', () => {
       expect((await req(app)[method](path, { body: {} })).status).toBe(401)
     })
 
-    test(`${method.toUpperCase()} ${path} rejects a caller without library:write`, async () => {
+    test(`${method.toUpperCase()} ${path} rejects a caller without the library permission`, async () => {
       setHasPermission(false)
       expect((await req(app)[method](path, { body: {} })).status).toBe(403)
     })
   }
+
+  describe('a read-only caller', () => {
+    beforeEach(() => setPermissions([PermissionId.LIBRARY_READ]))
+
+    for (const [method, path] of endpoints) {
+      test(`${method === 'get' ? 'can' : 'cannot'} ${method.toUpperCase()} ${path}`, async () => {
+        const res = await req(app)[method](path, { body: {} })
+
+        if (method === 'get') expect(res.status).not.toBe(403)
+        else expect(res.status).toBe(403)
+      })
+    }
+  })
 })
 
 test('creates the trip for the session user, whatever the body says', async () => {

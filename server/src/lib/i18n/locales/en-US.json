@@ -190,7 +190,7 @@
       "cannotDeleteSelf": "Cannot delete yourself",
       "cannotDeleteLastAdmin": "Cannot delete the last admin",
       "cannotRemoveLastAdmin": "Someone else needs to be an admin first",
-      "impersonationNotAllowed": "Impersonation is not available in production",
+      "impersonationNotAllowed": "Impersonation is only available in development",
       "cannotImpersonateSelf": "Cannot impersonate yourself",
       "eraseConfirmationRequired": "Confirmation required. Pass `{ \"confirm\": \"erase-all-my-data\" }`.",
       "stepUpFailed": "Couldn't confirm it's you. Try again.",

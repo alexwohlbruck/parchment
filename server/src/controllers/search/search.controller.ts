@@ -1,6 +1,6 @@
 import { Elysia, t } from 'elysia'
-import { makeClientRateLimit } from '../../middleware/rate-limit.middleware'
-import { optionalAuth } from '../../middleware/auth.middleware'
+import { makeClientRateLimit, makeUserRateLimit } from '../../middleware/rate-limit.middleware'
+import { optionalAuth, requireAuth } from '../../middleware/auth.middleware'
 import { searchAlongNavRoute } from '../../services/directions/route-search.service'
 import * as searchService from '../../services/search/search.service'
 import * as brandService from '../../services/search/brand.service'
@@ -67,67 +67,6 @@ const searchRouter = new Elysia({ prefix: '/search' })
           'Place matches are ranked by text relevance decayed with distance from lat/lng, so nearby matches lead and a distant match surfaces only when nothing closer matches. Exact-name cities and towns are listed first.\n\n' +
           'A full search (`autocomplete=false`) carries `match` when the query clearly means one result: a typed coordinate, the category it names (a category scoring 0.8 or more), a brand named exactly what was typed, the nearest address with the typed house number and street, or a top-ranked place or transit line whose name holds every typed word and that no other place nearby shares. Clients open it directly instead of listing results.\n\n' +
           'Every response also carries `intent`: `lookup` for a name or address, `browse` for a category with filters category search can apply exactly (`category`, `attributes`, `tags`, `openNow`, `openUntil` and `openAt`, e.g. "cafes with outdoor seating open now", "cafes open until 10pm" or "bakeries open at 6am"), or `ask` for a query that needs judgement, such as "quiet cafe for a date" or a question.',
-      },
-    },
-  )
-
-  .post(
-    '/advanced',
-    async ({ body, status, t }) => {
-      const { query, maxResults = 100 } = body
-
-      const overpassIntegration =
-        integrationManager.getConfiguredIntegrationForSource(
-          'osm',
-          IntegrationCapabilityId.SEARCH,
-        )
-
-      if (!overpassIntegration) {
-        return status(503, {
-          message: t('errors.search.overpassNotConfigured'),
-        })
-      }
-
-      const integration =
-        integrationManager.getCachedIntegrationInstance(overpassIntegration)
-
-      if (
-        !integration ||
-        integration.integrationId !== IntegrationId.OVERPASS
-      ) {
-        return status(503, {
-          message: t('errors.search.overpassNotAvailable'),
-        })
-      }
-
-      try {
-        const results = await (
-          integration as OverpassIntegration
-        ).executeRawQuery(query, maxResults)
-
-        return {
-          query,
-          results,
-          totalCount: results.length,
-          executedAt: new Date().toISOString(),
-        }
-      } catch (err) {
-        return status(500, {
-          message:
-            err instanceof Error
-              ? err.message
-              : t('errors.search.overpassQueryFailed'),
-        })
-      }
-    },
-    {
-      body: t.Object({
-        query: t.String({ minLength: 1 }),
-        maxResults: t.Optional(t.Number({ minimum: 1, maximum: 1000 })),
-      }),
-      detail: {
-        tags: ['Search'],
-        summary: 'Execute advanced Overpass query',
       },
     },
   )
@@ -436,4 +375,71 @@ const searchRouter = new Elysia({ prefix: '/search' })
     },
   )
 
-export default searchRouter
+// Raw Overpass QL runs arbitrary load on the Overpass instance, so it is for signed-in users only.
+const advancedSearchRouter = new Elysia({ prefix: '/search' })
+  .use(i18nPlugin)
+  .use(requireAuth)
+  .use(makeUserRateLimit({ name: 'search-advanced', limit: 10 }))
+  .post(
+    '/advanced',
+    async ({ body, status, t }) => {
+      const { query, maxResults = 100 } = body
+
+      const overpassIntegration =
+        integrationManager.getConfiguredIntegrationForSource(
+          'osm',
+          IntegrationCapabilityId.SEARCH,
+        )
+
+      if (!overpassIntegration) {
+        return status(503, {
+          message: t('errors.search.overpassNotConfigured'),
+        })
+      }
+
+      const integration =
+        integrationManager.getCachedIntegrationInstance(overpassIntegration)
+
+      if (
+        !integration ||
+        integration.integrationId !== IntegrationId.OVERPASS
+      ) {
+        return status(503, {
+          message: t('errors.search.overpassNotAvailable'),
+        })
+      }
+
+      try {
+        const results = await (
+          integration as OverpassIntegration
+        ).executeRawQuery(query, maxResults)
+
+        return {
+          query,
+          results,
+          totalCount: results.length,
+          executedAt: new Date().toISOString(),
+        }
+      } catch (err) {
+        return status(500, {
+          message:
+            err instanceof Error
+              ? err.message
+              : t('errors.search.overpassQueryFailed'),
+        })
+      }
+    },
+    {
+      body: t.Object({
+        query: t.String({ minLength: 1, maxLength: 10_000 }),
+        maxResults: t.Optional(t.Number({ minimum: 1, maximum: 1000 })),
+      }),
+      detail: {
+        tags: ['Search'],
+        summary: 'Execute advanced Overpass query',
+        description: 'Runs raw Overpass QL. Requires signing in; each user can run 10 queries a minute.',
+      },
+    },
+  )
+
+export default new Elysia().use(searchRouter).use(advancedSearchRouter)

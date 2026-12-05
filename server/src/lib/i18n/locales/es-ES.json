@@ -190,7 +190,7 @@
       "cannotDeleteSelf": "No puedes eliminarte a ti mismo",
       "cannotDeleteLastAdmin": "No se puede eliminar al último administrador",
       "cannotRemoveLastAdmin": "Otra persona tiene que ser administradora primero",
-      "impersonationNotAllowed": "La suplantación no está disponible en producción",
+      "impersonationNotAllowed": "La suplantación solo está disponible en desarrollo",
       "cannotImpersonateSelf": "No puedes suplantarte a ti mismo",
       "eraseConfirmationRequired": "Se requiere confirmación. Envía `{ \"confirm\": \"erase-all-my-data\" }`.",
       "stepUpFailed": "No pudimos confirmar que eres tú. Inténtalo de nuevo.",

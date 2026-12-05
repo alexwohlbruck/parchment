@@ -10,9 +10,6 @@ const createPortalLogin = mock(
 )
 const submitFeedback = mock(async (_input: any) => ({ id: 'post_1', url: null }))
 mock.module('../../middleware/auth.middleware', () => authMockModule())
-mock.module('../../middleware/rate-limit.middleware', () => ({
-  makeUserRateLimit: () => (app: unknown) => app,
-}))
 mock.module('../../services/system/feedback.service', () => ({
   isFeedbackConfigured: () => true,
   listBoards: async () => [],
@@ -139,5 +136,16 @@ describe('POST /feedback screenshots', () => {
     })
     expect(response.status).toBe(200)
     expect(submitFeedback.mock.calls[0][0].screenshots).toEqual([])
+  })
+})
+
+describe('feedback rate limit', () => {
+  test('limits submissions without locking the user out of portal login', async () => {
+    setAuthUser({ id: 'feedback-flood', email: 'flood@parchment.test', alias: 'flood' })
+    const submit = () => req(app).post('/feedback', { body: { boardId: 'board_1', title: 'Idea' } })
+    for (let i = 0; i < 5; i++) await submit()
+
+    expect((await submit()).status).toBe(429)
+    expect((await req(app).post('/feedback/portal-login', { body: {} })).status).toBe(200)
   })
 })

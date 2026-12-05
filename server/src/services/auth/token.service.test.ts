@@ -23,7 +23,7 @@ const dbMock = createDbMock()
 mock.module('../../db', () => ({ db: dbMock.db }))
 mock.module('../../lib/id', () => ({ generateId: () => 'generated-id' }))
 
-const { createServerToken, validateServerToken, TOKEN_TTL_MS } = await import(
+const { createServerToken, validateServerToken, TOKEN_TTL_MS, MAX_OTP_ATTEMPTS } = await import(
   './token.service'
 )
 
@@ -169,6 +169,39 @@ describe('validateServerToken', () => {
     await validateServerToken('wrong', 'otp', 'user-1')
 
     expect(dbMock.deleteCount).toBe(0)
+  })
+
+  test('counts a wrong guess against the OTP', async () => {
+    dbMock.queueSelect([{ id: 'tok-1', hash: await hashOf('12345678'), ephemeral: true, attempts: 0 }])
+
+    await validateServerToken('87654321', 'otp', 'user-1')
+
+    expect(dbMock.updateCount).toBe(1)
+  })
+
+  test('does not count guesses against non-OTP tokens', async () => {
+    dbMock.queueSelect([{ id: 'tok-1', hash: await hashOf('state'), ephemeral: true, attempts: 0 }])
+
+    await validateServerToken('other', 'token', 'user-1')
+
+    expect(dbMock.updateCount).toBe(0)
+  })
+
+  test('refuses the right code once the guesses are used up, and clears it', async () => {
+    dbMock.queueSelect([
+      { id: 'tok-1', hash: await hashOf('12345678'), ephemeral: true, attempts: MAX_OTP_ATTEMPTS },
+    ])
+
+    expect(await validateServerToken('12345678', 'otp', 'user-1')).toBe('expired')
+    expect(dbMock.deleteCount).toBe(1)
+  })
+
+  test('still accepts the right code with guesses to spare', async () => {
+    dbMock.queueSelect([
+      { id: 'tok-1', hash: await hashOf('12345678'), ephemeral: true, attempts: MAX_OTP_ATTEMPTS - 1 },
+    ])
+
+    expect(await validateServerToken('12345678', 'otp', 'user-1')).toBe('valid')
   })
 
   test('matches against any of several stored tokens', async () => {

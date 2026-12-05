@@ -1,5 +1,5 @@
 import { describe, test, expect, mock, beforeEach } from 'bun:test'
-import { authMockModule, resetAuth, TEST_USER } from '../../test/auth-mock'
+import { authMockModule, resetAuth, setAuthUser, TEST_USER } from '../../test/auth-mock'
 import { createTestApp, req } from '../../test/app'
 
 let isAdmin = false
@@ -70,5 +70,15 @@ describe('POST /auth/tokens', () => {
     expect(res.status).toBe(201)
     expect(createPersonalToken).toHaveBeenCalledWith(TEST_USER.id, 'Script', ['places:read'], null, true)
     expect(res.body.unlimited).toBe(true)
+  })
+})
+
+describe('access token rate limit', () => {
+  test('revoking still works once the create limit is spent', async () => {
+    setAuthUser({ ...TEST_USER, id: 'token-flood' })
+    for (let i = 0; i < 20; i++) await req(app).post('/auth/tokens', { body: body() })
+
+    expect((await req(app).post('/auth/tokens', { body: body() })).status).toBe(429)
+    expect((await req(app).delete('/auth/tokens/tok-1')).status).toBe(204)
   })
 })

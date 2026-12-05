@@ -158,6 +158,11 @@ describe('getEntityData', () => {
     expect(await configured().getEntityData('Q42')).toBeNull()
   })
 
+  test('makes no request for an id that is not a Wikidata item', async () => {
+    expect(await configured().getEntityData('../Special:Export/Q42')).toBeNull()
+    expect(http.get).not.toHaveBeenCalled()
+  })
+
   test('uses a longer timeout than the connection probe', async () => {
     http.get.mockResolvedValueOnce(entityResponse('Q42', {}))
 

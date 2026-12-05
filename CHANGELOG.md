@@ -15,6 +15,7 @@
 * Buttons can no longer be pressed a second time while they are still working, so checkout, reporting a place closed and saving your profile can't run twice.
 * Screen readers now name the icon-only buttons across the app, including map controls, sheet close buttons and "more" menus, and announce each settings switch by its setting.
 * The map no longer keeps empty space for the sidebar after a screen that hides it.
+* Recently viewed places on the map switch to dark mode along with the rest of the map, instead of keeping a white outline on their names.
 
 ## [0.28.5] - 2026-12-05
 

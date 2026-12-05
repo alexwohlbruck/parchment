@@ -69,6 +69,7 @@ import PanelLayout from '@/components/sheet/layouts/PanelLayout.vue'
 import SheetHeader from '@/components/sheet/SheetHeader.vue'
 import { useUnits } from '@/composables/useUnits'
 import { useI18n } from 'vue-i18n'
+import { useOnwardLeg } from '@/composables/directions/useOnwardLeg'
 import OfflineDataNotice from '@/components/offline/OfflineDataNotice.vue'
 import { plainClone } from '@/lib/clone'
 import {
@@ -747,6 +748,8 @@ watch(() => trip.value?.id, () => {
 })
 watch([colorBy, () => trip.value?.id], () => trip.value?.segments.forEach((_, i) => applyLegProfile(i)))
 
+const onward = useOnwardLeg()
+
 const routeWaypoints = useTripWaypoints(() => ({
   waypoints: directionsStore.trips?.request?.waypoints,
   startTime: trip.value?.startTime,
@@ -892,6 +895,14 @@ const routeWaypoints = useTripWaypoints(() => ({
         @leave-instruction="onInstructionLeave"
         @route-profile-change="onRouteProfileChange"
       />
+
+      <div v-if="onward.destination.value" class="mt-4 flex items-center gap-3 rounded-lg bg-muted/50 px-3 py-2.5">
+        <div class="min-w-0 flex-1">
+          <p class="truncate text-sm font-medium">{{ translate('directions.legs.next', { place: onward.destination.value }) }}</p>
+          <p class="text-xs text-muted-foreground">{{ translate('directions.legs.whenReady') }}</p>
+        </div>
+        <Button size="sm" variant="outline" @click="onward.plan()">{{ translate('directions.legs.planNext') }}</Button>
+      </div>
     </div>
 
     <!-- No trip found — and no way to recreate it (the URL carries no

@@ -51,6 +51,8 @@ const props = defineProps<{
   earliest?: Date | null
   /** Latest, given any deadline further along the trip. */
   latest?: Date | null
+  /** For the whole trip rather than one stop: leave at or arrive by, nothing else. */
+  trip?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -64,8 +66,10 @@ const open = ref(props.open ?? false)
 watch(() => props.open, (v) => { if (v !== undefined) open.value = v })
 watch(open, (v) => emit('update:open', v))
 
-const role = computed(() => waypointRole(props.index, props.waypointCount))
+const role = computed(() => (props.trip ? 'trip' : waypointRole(props.index, props.waypointCount)))
 const isStop = computed(() => role.value === 'stop')
+/** Whether the rider chooses between leaving at a time and arriving by one. */
+const choosesMode = computed(() => isStop.value || role.value === 'trip')
 
 // Held locally and only handed over on Done. Editing in place would re-plan
 // the trip on every keystroke, and a plan takes seconds.
@@ -220,6 +224,7 @@ const isSet = computed(() => summary.value?.tone === 'set')
 const heading = computed(() => {
   if (role.value === 'origin') return t('directions.waypointTime.leave')
   if (role.value === 'destination') return t('directions.waypointTime.arrive')
+  if (role.value === 'trip') return t('directions.waypointTime.when')
   return props.label?.trim() || t('directions.waypointTime.thisStop')
 })
 </script>
@@ -234,6 +239,7 @@ const heading = computed(() => {
     desktop-content-class="w-80 p-0"
   >
     <template #trigger>
+      <slot name="trigger" :summary="summary">
       <!-- Always present, never hover-gated: on a touch screen there is no
            hover, and a control you cannot find is a control you do not have. -->
       <Button
@@ -248,6 +254,7 @@ const heading = computed(() => {
           {{ summary.text }}
         </span>
       </Button>
+      </slot>
     </template>
 
     <template #content>
@@ -259,10 +266,11 @@ const heading = computed(() => {
           </p>
         </div>
 
-        <!-- Only a stop in the middle has a choice; the origin departs and
-             the destination arrives, and offering the other reads as a bug. -->
+        <!-- A stop in the middle, or the trip as a whole, has a choice; the
+             origin departs and the destination arrives, and offering the
+             other there reads as a bug. -->
         <ToggleGroup
-          v-if="isStop"
+          v-if="choosesMode"
           type="single"
           :model-value="mode"
           class="grid grid-cols-2 gap-1"
@@ -379,7 +387,7 @@ const heading = computed(() => {
             class="h-11 flex-1 text-xs"
             @click="remove"
           >
-            {{ t('general.remove') }}
+            {{ role === 'trip' ? t('directions.waypointTime.now') : t('general.remove') }}
           </Button>
           <Button class="h-11 flex-1 text-sm" @click="apply">{{ t('general.done') }}</Button>
         </div>

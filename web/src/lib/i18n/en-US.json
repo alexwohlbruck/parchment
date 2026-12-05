@@ -1304,6 +1304,11 @@
       "leave": "Leave",
       "arrive": "Arrive",
       "thisStop": "This stop",
+      "when": "When",
+      "now": "Leave now",
+      "nowShort": "Now",
+      "leaveAtTime": "Leave {time}",
+      "arriveByTime": "Arrive by {time}",
       "arriving": "You'll get here at {time}",
       "leaveAfter": "Leave after",
       "arriveBy": "Arrive by",
@@ -1314,6 +1319,16 @@
       "stay": "Time here",
       "ariaSet": "Time for {place}: {time}",
       "ariaUnset": "Set a time for {place}"
+    },
+    "legs": {
+      "planning": "Planning…",
+      "whenReady": "When you're ready",
+      "waitingTitle": "Leave {place} when you're ready",
+      "waitingBody": "The best way on depends on when you go.",
+      "leaveNow": "Leaving now",
+      "setTime": "Set a time",
+      "next": "Then on to {place}",
+      "planNext": "Plan it"
     }
   },
   "library": {

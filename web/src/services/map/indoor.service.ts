@@ -1,9 +1,6 @@
 /** Keeps the style's indoor state in step with the venues in view and the floor picked. */
 import {
-  gatePlate,
-  securityHatch,
-  INDOOR_GATE_PLATE,
-  INDOOR_HATCH_PREFIX,
+  indoorImage,
   EXTERIOR_LEVEL,
   INDOOR_MINZOOM,
   INDOOR_SOURCE,
@@ -12,7 +9,6 @@ import {
   INDOOR_MAP_TILES,
 } from '@/lib/map-style/indoor-layers'
 import { BUILDING_3D_TILES } from '@/lib/map-style/detail-layers'
-import type { FlavorId } from '@/lib/map-style/tokens'
 import { addImageDrawer } from '@/lib/map/images/missing-images'
 import { clearedBuildings, focusedVenue, replacedFixtures, replacedPlaces, shownInside, unitedIds, venueLevel, type FloorRequest, type IndoorFocus } from '@/lib/indoor/indoor-venue'
 import { INDOOR_FIXTURES_STATE } from '@/lib/map-style/fixture-layers'
@@ -132,10 +128,7 @@ export function attachIndoor(
   }
 
   const drawImage = (id: string) => {
-    const ratio = window.devicePixelRatio || 1
-    const drawn = id === INDOOR_GATE_PLATE ? gatePlate(ratio)
-      : id.startsWith(INDOOR_HATCH_PREFIX) ? securityHatch(id.slice(INDOOR_HATCH_PREFIX.length) as FlavorId, ratio)
-      : null
+    const drawn = indoorImage(id, window.devicePixelRatio || 1)
     if (drawn) map.addImage(id, drawn.image, drawn.options)
   }
 

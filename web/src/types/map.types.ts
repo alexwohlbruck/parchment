@@ -7,7 +7,7 @@ import type {
 import { LayerType, MapEngine } from '@server/types/layers.types'
 import type { ClientRow } from '@/types/row.types'
 import type { Serialized } from '@server/types/wire.types'
-import { Map as MaplibreMap } from 'maplibre-gl'
+import type { Map as MaplibreMap } from 'maplibre-gl'
 import type { Image } from 'mapillary-js'
 import { Place } from '@/types/place.types'
 import type { IndoorFocus } from '@/lib/indoor/indoor-venue'

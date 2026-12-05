@@ -88,3 +88,17 @@ export const layerGroups = {
   ],
   building3d: specLayers.find(l => l.type === 'fill-extrusion')?.id ?? 'Building 3D',
 }
+
+/** The label toggles, each by the group name the strategy hides its layers under. */
+export const labelGroups = {
+  poi: [...layerGroups.poi, ...layerGroups.detailLabels],
+  roadLabels: layerGroups.roadLabels,
+  transit: layerGroups.transit,
+  placeLabels: layerGroups.placeLabels,
+}
+
+/** The layers a library group's `basemapGroup` switches with it, or undefined for an unknown name. */
+export function basemapGroup(name: string): string[] | undefined {
+  const ids = (layerGroups as Record<string, string | string[]>)[name]
+  return Array.isArray(ids) ? ids : undefined
+}

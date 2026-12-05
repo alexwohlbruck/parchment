@@ -88,8 +88,6 @@ import {
   layerGroups,
   maplibreProjection,
   MAX_PITCH,
-  BUILDING_HEIGHT_EXPRESSION,
-  BUILDING_BASE_EXPRESSION,
   BUILDING_ROOF_EDGE_LAYER,
   type FlavorId,
 } from '@/lib/map-style'
@@ -97,6 +95,8 @@ import { imageryStyle, isImageryStyleId, photorealisticSource, type ImagerySourc
 import type { PhotorealisticLayer } from '@/lib/imagery/photorealistic-layer'
 import { apiFetchAuth } from '@/lib/api'
 import { isTransitPoi } from '@/lib/map-style/transit-poi.mjs'
+import { basemapGroup, labelGroups } from '@/lib/map-style/layer-groups'
+import { buildings3dPaint } from '@/lib/map-style/building-paint'
 import { combineFilters } from '@/lib/map-style/combine-filters'
 import { registerPoiBadges, type BadgeHost } from '@/lib/map-style/poi-badge'
 import { ISOLATED_COLLISION_LAYERS } from '@/lib/map-style/poi-dots'
@@ -164,7 +164,7 @@ import { objectPalette } from '@/lib/map-objects/object-palette'
 import { LandmarkLayer } from '@/lib/map-objects/landmarks/landmark-layer'
 import { GROUND_LAYERS, baseGroundColor, groundColor, type GroundLayer } from '@/lib/map-style/seasonal-ground'
 import { themeEngraved, themeShading } from '@/lib/map-style/themes'
-import { INSIDE_STATE, landmarkFlavor, REPLACEABLE_SOURCE_LAYERS, REPLACED_STATE, replaceablePaint, replacedIds } from '@/lib/map-objects/landmarks/landmarks'
+import { INSIDE_STATE, landmarkFlavor, REPLACEABLE_SOURCE_LAYERS, REPLACED_STATE, replacedIds } from '@/lib/map-objects/landmarks/landmarks'
 import { FURNITURE_OBJECTS } from '@/lib/map-objects/kinds/furniture'
 import {
   terrainSource,
@@ -593,25 +593,24 @@ export class MaplibreStrategy extends MapStrategy {
   }
 
   setPoiLabels(value: boolean) {
-    this.setLayerGroupVisibility('poi', [...layerGroups.poi, ...layerGroups.detailLabels], value)
+    this.setLayerGroupVisibility('poi', labelGroups.poi, value)
   }
 
   setRoadLabels(value: boolean) {
-    this.setLayerGroupVisibility('roadLabels', layerGroups.roadLabels, value)
+    this.setLayerGroupVisibility('roadLabels', labelGroups.roadLabels, value)
   }
 
   setTransitLabels(value: boolean) {
-    this.setLayerGroupVisibility('transit', layerGroups.transit, value)
+    this.setLayerGroupVisibility('transit', labelGroups.transit, value)
   }
 
   setPlaceLabels(value: boolean) {
-    this.setLayerGroupVisibility('placeLabels', layerGroups.placeLabels, value)
+    this.setLayerGroupVisibility('placeLabels', labelGroups.placeLabels, value)
   }
 
   setBasemapGroup(name: string, value: boolean) {
-    const ids = (layerGroups as Record<string, string | string[]>)[name]
-    if (!Array.isArray(ids)) return
-    this.setLayerGroupVisibility(name, ids, value)
+    const ids = basemapGroup(name)
+    if (ids) this.setLayerGroupVisibility(name, ids, value)
   }
 
   setIndoorMaps(value: boolean) {
@@ -688,32 +687,10 @@ export class MaplibreStrategy extends MapStrategy {
     const buildingLayerId = layerGroups.building3d
     if (!this.mapInstance.getLayer(buildingLayerId)) return
 
-    if (value) {
-      // Restore exactly what the style defines, zoom ramp included, rather
-      // than a literal height that would skip the grow-in.
-      this.mapInstance.setPaintProperty(
-        buildingLayerId,
-        'fill-extrusion-height',
-        replaceablePaint('fill-extrusion', 'fill-extrusion-height', BUILDING_HEIGHT_EXPRESSION),
-      )
-      this.mapInstance.setPaintProperty(
-        buildingLayerId,
-        'fill-extrusion-base',
-        BUILDING_BASE_EXPRESSION,
-      )
-    } else {
-      this.mapInstance.setPaintProperty(
-        buildingLayerId,
-        'fill-extrusion-height',
-        // Still a zoom curve: a feature state written before the tiles are laid out again is read through the old one's shape.
-        replaceablePaint('fill-extrusion', 'fill-extrusion-height', ['interpolate', ['linear'], ['zoom'], 14, 0, 14.4, 0]),
-      )
-      this.mapInstance.setPaintProperty(
-        buildingLayerId,
-        'fill-extrusion-base',
-        0,
-      )
-    }
+    // On restores exactly what the style defines, zoom ramp included, so the grow-in survives.
+    const paint = buildings3dPaint(value)
+    this.mapInstance.setPaintProperty(buildingLayerId, 'fill-extrusion-height', paint['fill-extrusion-height'])
+    this.mapInstance.setPaintProperty(buildingLayerId, 'fill-extrusion-base', paint['fill-extrusion-base'])
     this.map3dBuildings = value
     this.applyBuildingShade()
     this.poiElevation?.refresh()

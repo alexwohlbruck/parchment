@@ -6,6 +6,8 @@
 
 ### Changed
 
+* Connecting Claude or VS Code to Parchment now shows which site the app comes from, so you know it's the real one.
+
 ### Fixed
 
 * Ask looks up a bar, club or shop you name when the map doesn't have it yet, instead of telling you to search the web.

@@ -24,11 +24,13 @@ const permissions = ref<Permission[]>([])
 const columns: ColumnDef<Permission>[] = [
   {
     header: 'ID',
+    meta: { compact: 'subtitle' },
     cell: ({ row }) => h(Code, {}, row.original.id),
   },
   {
     header: 'Name',
     accessorKey: 'name',
+    meta: { compact: 'title' },
   },
 ]
 

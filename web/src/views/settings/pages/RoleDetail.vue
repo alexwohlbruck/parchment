@@ -156,15 +156,17 @@ const userColumns: ColumnDef<AssignedUser>[] = [
       h(Avatar, { class: 'size-8' }, () => [
         h(AvatarImage, { src: row.original.picture || '' }),
       ]),
-    meta: { headerClass: 'w-12' },
+    meta: { headerClass: 'w-12', compact: 'leading' },
   },
   {
     header: 'Name',
     accessorFn: (data) => `${data.firstName} ${data.lastName}`,
+    meta: { compact: 'title' },
   },
   {
     header: 'Email',
     accessorKey: 'email',
+    meta: { compact: 'subtitle' },
   },
 ]
 

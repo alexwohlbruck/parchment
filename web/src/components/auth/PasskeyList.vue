@@ -10,7 +10,6 @@ import { Passkey } from '@/types/auth.types'
 import { useAuthService } from '@/services/auth/auth.service'
 import { useAppService } from '@/services/app.service'
 import { useIdentityStore } from '@/stores/identity/identity.store'
-import { useResponsive } from '@/composables/useResponsive'
 import { toast } from '@/lib/toast'
 import { passkeyDeleteRisk, type PasskeyDeleteRisk } from '@/lib/identity/passkey-delete-risk'
 
@@ -41,7 +40,6 @@ const identityStore = useIdentityStore()
 const { passkeySlotCredentialIds, hasLocalIdentity, passkeyListVersion } =
   storeToRefs(identityStore)
 const { t } = useI18n()
-const { isTabletScreen } = useResponsive()
 const passkeys = ref<Passkey[]>([])
 
 const DELETE_DESCRIPTIONS: Record<PasskeyDeleteRisk, string> = {
@@ -97,6 +95,7 @@ const columns = computed<ColumnDef<Passkey>[]>(() => {
     {
       header: t('settings.auth.passkeys.columns.name'),
       accessorKey: 'name',
+      meta: { compact: 'title' },
     },
     {
       id: 'synced',
@@ -108,13 +107,10 @@ const columns = computed<ColumnDef<Passkey>[]>(() => {
     },
   ]
 
-  // Only include created column on non-mobile devices
-  if (!isTabletScreen.value) {
-    baseColumns.push({
-      header: t('settings.auth.passkeys.columns.added'),
-      accessorFn: info => dayjs(info.createdAt as string).format('ll'),
-    })
-  }
+  baseColumns.push({
+    header: t('settings.auth.passkeys.columns.added'),
+    accessorFn: info => dayjs(info.createdAt as string).format('ll'),
+  })
 
   // Recovery column. Shown only when the user has a local identity —
   // without it, slot enrollment would have nothing to wrap. Rows with an
@@ -124,6 +120,7 @@ const columns = computed<ColumnDef<Passkey>[]>(() => {
   baseColumns.push({
     id: 'recovery',
     header: t('settings.auth.passkeys.columns.recovery'),
+    meta: { compact: 'inline' },
     cell: ({ row }) => {
       if (!hasLocalIdentity.value) {
         return h(
@@ -167,6 +164,7 @@ const columns = computed<ColumnDef<Passkey>[]>(() => {
   // reducing the risk of a mis-click that blows away a working passkey.
   baseColumns.push({
     id: 'delete',
+    meta: { compact: 'trailing' },
     cell: ({ row }) =>
       h(
         'div',

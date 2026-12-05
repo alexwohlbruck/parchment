@@ -12,7 +12,6 @@ import { useUserService } from '@/services/auth/user.service'
 import { useAppService } from '@/services/app.service'
 import { useAuthService } from '@/services/auth/auth.service'
 import { useAuthStore } from '@/stores/auth.store'
-import { useResponsive } from '@/composables/useResponsive'
 
 import InviteUserForm from './InviteUserForm.vue'
 import TypeToConfirmForm from '@/components/dialogs/TypeToConfirmForm.vue'
@@ -50,7 +49,6 @@ const appService = useAppService()
 const authService = useAuthService()
 const authStore = useAuthStore()
 const userService = useUserService()
-const { isTabletScreen } = useResponsive()
 const PAGE_SIZE = 25
 const users = ref<User[]>([])
 const allRoles = ref<Role[]>([])
@@ -68,23 +66,23 @@ const isDev = import.meta.env.DEV
 const columns = computed<ColumnDef<User>[]>(() => {
   const baseColumns: ColumnDef<User>[] = []
 
-  if (!isTabletScreen.value) {
-    baseColumns.push({
-      id: 'avatar',
-      cell: ({ row }) =>
-        h(Avatar, {}, () => [
-          row.original.picture
-            ? h(AvatarImage, { src: row.original.picture })
-            : h(AvatarFallback, {}, () => [
-                h(UserIcon, { class: 'size-4 text-muted-foreground' }),
-              ]),
-        ]),
-    })
-  }
+  baseColumns.push({
+    id: 'avatar',
+    meta: { compact: 'leading' },
+    cell: ({ row }) =>
+      h(Avatar, {}, () => [
+        row.original.picture
+          ? h(AvatarImage, { src: row.original.picture })
+          : h(AvatarFallback, {}, () => [
+              h(UserIcon, { class: 'size-4 text-muted-foreground' }),
+            ]),
+      ]),
+  })
 
   baseColumns.push({
     id: 'name',
     header: 'Name',
+    meta: { compact: 'title' },
     cell: ({ row }) => {
       const name = [row.original.firstName, row.original.lastName].filter(Boolean).join(' ')
       if (name) return name
@@ -96,20 +94,20 @@ const columns = computed<ColumnDef<User>[]>(() => {
     },
   })
 
-  if (!isTabletScreen.value) {
-    baseColumns.push({
-      header: 'Email',
-      accessorKey: 'email',
-    })
-  }
+  baseColumns.push({
+    header: 'Email',
+    accessorKey: 'email',
+    meta: { compact: 'subtitle' },
+  })
 
   baseColumns.push({
     id: 'roles',
     header: 'Roles',
+    meta: { compact: 'inline' },
     cell: ({ row }) =>
       h(
         'div',
-        { class: 'flex gap-2' },
+        { class: 'flex flex-wrap gap-1.5' },
         [
           row.original.roles?.map(role =>
             h(Badge, { variant: 'outline' }, [role.name]),
@@ -118,27 +116,26 @@ const columns = computed<ColumnDef<User>[]>(() => {
       ),
   })
 
-  if (!isTabletScreen.value) {
-    baseColumns.push({
-      id: 'status',
-      header: 'Status',
-      cell: ({ row }) => {
-        const completed = row.original.onboardingCompletedAt
-        if (completed) return h(Badge, { variant: 'outline' }, () => 'Active')
-        return h(Badge, { variant: 'outline' }, () => 'Invited')
-      },
-    })
+  baseColumns.push({
+    id: 'status',
+    header: 'Status',
+    meta: { compact: 'inline' },
+    cell: ({ row }) => {
+      const completed = row.original.onboardingCompletedAt
+      if (completed) return h(Badge, { variant: 'outline' }, () => 'Active')
+      return h(Badge, { variant: 'outline' }, () => 'Invited')
+    },
+  })
 
-    baseColumns.push({
-      id: 'sessions',
-      header: 'Sessions',
-      accessorKey: 'sessionCount',
-      meta: {
-        headerClass: 'text-right',
-        cellClass: 'text-right',
-      },
-    })
-  }
+  baseColumns.push({
+    id: 'sessions',
+    header: 'Sessions',
+    accessorKey: 'sessionCount',
+    meta: {
+      headerClass: 'text-right',
+      cellClass: 'text-right',
+    },
+  })
 
   if (canUpdate.value || canDelete.value) {
     baseColumns.push({
@@ -146,6 +143,7 @@ const columns = computed<ColumnDef<User>[]>(() => {
       meta: {
         headerClass: 'w-10',
         cellClass: 'text-center',
+        compact: 'trailing',
       },
       cell: ({ row }) => {
         const isMe = row.original.id === authStore.me?.id

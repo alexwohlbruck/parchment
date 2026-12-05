@@ -30,6 +30,8 @@ import {
   PentagonIcon,
   RedoIcon,
   SquareIcon,
+  StickyNoteIcon,
+  TypeIcon,
   TimerIcon,
   UndoIcon,
   WaypointsIcon,
@@ -85,6 +87,8 @@ const DRAW_TOOLS: ToolItem[] = [
   { id: 'circle', icon: CircleIcon, key: 'I', hint: 'radius' },
   { id: 'isochrone', icon: TimerIcon, key: 'T', hint: 'isochrone' },
   { id: 'doodle', icon: PencilIcon, key: 'D', hint: 'doodle' },
+  { id: 'text', icon: TypeIcon, key: 'A', hint: 'text' },
+  { id: 'note', icon: StickyNoteIcon, key: 'N', hint: 'note' },
 ]
 
 // With the edit actions, not the draw tools: erase takes marks away, like
@@ -111,7 +115,7 @@ function toolTitle(item: ToolItem) {
 }
 
 /**
- * Nine buttons at 32px overflow a narrow phone, and the box is clipped, so the
+ * Eleven buttons at 32px overflow a narrow phone, and the box is clipped, so the
  * end tools would simply be lost. The strip steps down a size instead — the
  * grouping survives, and every tool stays reachable.
  */

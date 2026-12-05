@@ -136,3 +136,94 @@ export function coloredProfilePaths(
     }
   })
 }
+
+/** Elevation at `distance`, interpolated between the profile's points. */
+function elevationAt(data: ChartDataPoint[], distance: number, from: number): { elevation: number; index: number } {
+  let i = from
+  while (i < data.length - 2 && data[i + 1].distance < distance) i++
+  const a = data[i]
+  const b = data[i + 1] ?? a
+  const span = b.distance - a.distance
+  const t = span > 0 ? Math.min(1, Math.max(0, (distance - a.distance) / span)) : 0
+  return { elevation: a.elevation + (b.elevation - a.elevation) * t, index: i }
+}
+
+/** The profile resampled every `step` metres and averaged over `window` metres, which irons out integer-metre steps in the source. */
+export function smoothedProfile(data: ChartDataPoint[], step: number, window: number): ChartDataPoint[] {
+  if (data.length < 2) return data
+  const total = data[data.length - 1].distance
+  const samples: ChartDataPoint[] = []
+  let index = 0
+  for (let distance = data[0].distance; distance <= total; distance += step) {
+    const at = elevationAt(data, distance, index)
+    index = at.index
+    samples.push({ distance, elevation: at.elevation })
+  }
+  if (samples[samples.length - 1].distance < total) samples.push({ distance: total, elevation: data[data.length - 1].elevation })
+
+  const half = Math.max(0, Math.round(window / step / 2))
+  if (half === 0) return samples
+  return samples.map((sample, i) => {
+    const lo = Math.max(0, i - half)
+    const hi = Math.min(samples.length - 1, i + half)
+    let sum = 0
+    for (let j = lo; j <= hi; j++) sum += samples[j].elevation
+    return { distance: sample.distance, elevation: sum / (hi - lo + 1) }
+  })
+}
+
+/** A run of the route at one grade, in percent, positive uphill. */
+export interface GradeStretch {
+  startDistance: number
+  endDistance: number
+  grade: number
+}
+
+const GRADE_STEP = 10
+const GRADE_SMOOTHING = 60
+
+/** The profile cut into runs of at least `length` metres, each with its grade. */
+export function gradeStretches(data: ChartDataPoint[], length?: number): GradeStretch[] {
+  if (data.length < 2) return []
+  const total = data[data.length - 1].distance - data[0].distance
+  const run = length ?? Math.max(100, total / 150)
+  const samples = smoothedProfile(data, GRADE_STEP, GRADE_SMOOTHING)
+  const every = Math.max(1, Math.round(run / GRADE_STEP))
+  const stretches: GradeStretch[] = []
+  for (let i = 0; i < samples.length - 1; i += every) {
+    const a = samples[i]
+    const b = samples[Math.min(i + every, samples.length - 1)]
+    const span = b.distance - a.distance
+    if (span <= 0) continue
+    stretches.push({ startDistance: a.distance, endDistance: b.distance, grade: ((b.elevation - a.elevation) / span) * 100 })
+  }
+  return stretches
+}
+
+/** The steepest climb over any 100 m, in percent, or 0 on a route with none. */
+export function maxGrade(data: ChartDataPoint[]): number {
+  return slidingGrades(data, 100).reduce((max, grade) => Math.max(max, grade), 0)
+}
+
+function slidingGrades(data: ChartDataPoint[], window: number): number[] {
+  if (data.length < 2 || data[data.length - 1].distance - data[0].distance < window) return []
+  const samples = smoothedProfile(data, GRADE_STEP, GRADE_SMOOTHING)
+  const every = Math.round(window / GRADE_STEP)
+  const grades: number[] = []
+  for (let i = 0; i + every < samples.length; i++) {
+    grades.push(((samples[i + every].elevation - samples[i].elevation) / (samples[i + every].distance - samples[i].distance)) * 100)
+  }
+  return grades
+}
+
+/** The lowest and highest points of a profile. */
+export function elevationRange(data: ChartDataPoint[]): { min: number; max: number } | null {
+  if (data.length === 0) return null
+  let min = Infinity
+  let max = -Infinity
+  for (const { elevation } of data) {
+    if (elevation < min) min = elevation
+    if (elevation > max) max = elevation
+  }
+  return { min, max }
+}

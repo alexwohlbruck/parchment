@@ -18,7 +18,7 @@ import AvatarPicker from '@/components/profile/AvatarPicker.vue'
 import PasskeyList from '@/components/auth/PasskeyList.vue'
 import SessionList from '@/components/auth/SessionList.vue'
 import IdentitySettings from '@/components/identity/IdentitySettings.vue'
-import Billing from '@/components/subscription/BillingSection.vue'
+import BillingSection from '@/components/subscription/BillingSection.vue'
 import DataExportSection from '@/components/data-export/DataExportSection.vue'
 import LibraryImportSection from '@/components/library/import/LibraryImportSection.vue'
 
@@ -193,6 +193,7 @@ async function saveName() {
           <div v-else class="flex flex-wrap items-center gap-2 flex-1">
             <Input
               v-model="firstNameInput"
+              :aria-label="t('onboarding.profile.firstName')"
               placeholder="First name"
               class="w-32"
               :disabled="isSavingName"
@@ -201,6 +202,7 @@ async function saveName() {
             />
             <Input
               v-model="lastNameInput"
+              :aria-label="t('onboarding.profile.lastName')"
               placeholder="Last name"
               class="w-32"
               :disabled="isSavingName"
@@ -209,6 +211,7 @@ async function saveName() {
             />
             <Button
               size="sm"
+              :label="t('general.save')"
               :disabled="!nameValid || !nameDirty || isSavingName"
               @click="saveName"
             >
@@ -235,7 +238,7 @@ async function saveName() {
         </div>
       </SettingsSection>
 
-      <Billing />
+      <BillingSection />
 
       <IdentitySettings />
 

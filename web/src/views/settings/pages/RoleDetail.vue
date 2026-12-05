@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ResponseError } from '@/lib/network-errors'
+import { apiErrorMessage } from '@/lib/network-errors'
 import { h, ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { ColumnDef } from '@tanstack/vue-table'
@@ -7,30 +7,29 @@ import { AppRoute } from '@/router/app-route'
 import { useUserService } from '@/services/auth/user.service'
 import { useAppService } from '@/services/app.service'
 import { useAuthService } from '@/services/auth/auth.service'
-import { PermissionId, type Permission } from '@/types/auth.types'
+import { fullName } from '@/lib/identity/display-name'
+import { PermissionId, type Permission, type RoleDetail } from '@/types/auth.types'
 
-import { H3, H5, Caption } from '@/components/ui/typography'
+import AdminDetailLayout from '@/components/admin/AdminDetailLayout.vue'
+import AdminChecklist, { type AdminChecklistItem } from '@/components/admin/AdminChecklist.vue'
+import { useAdminRoleActions } from '@/components/admin/role-actions'
+import { H3, Caption } from '@/components/ui/typography'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import Badge from '@/components/ui/badge/Badge.vue'
-import { Checkbox } from '@/components/ui/checkbox'
 import Avatar from '@/components/ui/avatar/Avatar.vue'
 import AvatarImage from '@/components/ui/avatar/AvatarImage.vue'
 import DataTable from '@/components/ui/data-table/DataTable.vue'
-import {
-  ChevronLeftIcon,
-  PencilIcon,
-  Trash2Icon,
-} from 'lucide-vue-next'
+import { PencilIcon, Trash2Icon } from 'lucide-vue-next'
 
 const route = useRoute()
 const router = useRouter()
 const appService = useAppService()
 const authService = useAuthService()
 const userService = useUserService()
+const { deleteRole: confirmDeleteRole } = useAdminRoleActions()
 let roleId = route.params.id as string
 
-const role = ref<any>(null)
+const role = ref<RoleDetail | null>(null)
 const allPermissions = ref<Permission[]>([])
 const loading = ref(true)
 const saving = ref(false)
@@ -46,7 +45,17 @@ const canDelete = computed(() =>
 )
 
 const rolePermissionIds = computed<Set<string>>(() =>
-  new Set((role.value?.permissions ?? []).map((p: any) => p.id as string)),
+  new Set((role.value?.permissions ?? []).map(p => p.id)),
+)
+
+const permissionItems = computed<AdminChecklistItem[]>(() =>
+  allPermissions.value.map(perm => ({
+    id: perm.id,
+    title: perm.name,
+    detail: perm.id,
+    checked: isAdmin.value || rolePermissionIds.value.has(perm.id),
+    locked: isSystem.value || !canWrite.value,
+  })),
 )
 
 async function loadData() {
@@ -83,31 +92,8 @@ async function togglePermission(permId: string, checked: boolean) {
 
 async function deleteRole() {
   if (!role.value || isSystem.value) return
-  const userCount = role.value.users?.length ?? 0
-
-  const confirmed = await appService.componentDialog({
-    component: (await import('@/components/dialogs/TypeToConfirmForm.vue')).default,
-    props: {
-      confirmValue: roleId,
-      warning: 'This action cannot be undone.',
-    },
-    title: `Delete "${role.value.name}"?`,
-    description: userCount > 0
-      ? `This will unassign ${userCount} user${userCount === 1 ? '' : 's'} from this role and permanently delete it.`
-      : 'This role will be permanently deleted.',
-    destructive: true,
-    contentClass: 'md:max-w-md lg:max-w-md',
-    continueText: 'Delete',
-  })
-  if (!confirmed) return
-
-  try {
-    await userService.deleteRole(roleId)
-    appService.toast.success('Role deleted')
+  if (await confirmDeleteRole(role.value, role.value.users.length)) {
     router.push({ name: AppRoute.ROLES })
-  } catch (caught) {
-    const err = caught as ResponseError
-    appService.toast.error(err?.response?.data?.message ?? 'Failed to delete role', { cause: err })
   }
 }
 
@@ -135,19 +121,12 @@ async function editRole() {
     await userService.updateRole(roleId, result)
     role.value = await userService.getRole(roleId)
     appService.toast.success('Role updated')
-  } catch (caught) {
-    const err = caught as ResponseError
-    appService.toast.error(err?.response?.data?.message ?? 'Failed to update role', { cause: err })
+  } catch (error) {
+    appService.toast.error(apiErrorMessage(error, 'Failed to update role'), { cause: error })
   }
 }
 
-type AssignedUser = {
-  id: string
-  firstName: string
-  lastName: string
-  email: string
-  picture: string | null
-}
+type AssignedUser = RoleDetail['users'][number]
 
 const userColumns: ColumnDef<AssignedUser>[] = [
   {
@@ -160,7 +139,7 @@ const userColumns: ColumnDef<AssignedUser>[] = [
   },
   {
     header: 'Name',
-    accessorFn: (data) => `${data.firstName} ${data.lastName}`,
+    accessorFn: fullName,
     meta: { compact: 'title' },
   },
   {
@@ -188,60 +167,46 @@ onMounted(loadData)
 </script>
 
 <template>
-  <div v-if="loading" class="flex items-center justify-center py-12">
-    <Caption class="text-muted-foreground">Loading...</Caption>
-  </div>
+  <AdminDetailLayout
+    :loading="loading"
+    :found="!!role"
+    not-found-title="Role not found"
+    :back="{ name: AppRoute.ROLES }"
+  >
+    <template v-if="role" #header>
+      <div class="flex items-center gap-3">
+        <H3 class="truncate">{{ role.name }}</H3>
+        <Badge v-if="isSystem" variant="secondary">System</Badge>
+      </div>
+      <Caption v-if="role.description" class="text-muted-foreground">
+        {{ role.description }}
+      </Caption>
+    </template>
 
-  <div v-else-if="!role" class="flex items-center justify-center py-12">
-    <Caption class="text-muted-foreground">Role not found</Caption>
-  </div>
-
-  <div v-else class="flex flex-col gap-6">
-    <!-- Header -->
-    <div class="flex items-start gap-4">
+    <template v-if="!isSystem && (canWrite || canDelete)" #actions>
       <Button
-        variant="ghost"
-        size="icon"
-        class="mt-1 shrink-0"
-        @click="router.push({ name: AppRoute.ROLES })"
+        v-if="canWrite"
+        variant="outline"
+        size="sm"
+        :icon="PencilIcon"
+        @click="editRole"
       >
-        <ChevronLeftIcon class="size-5" />
+        Edit
       </Button>
-      <div class="flex-1 min-w-0">
-        <div class="flex items-center gap-3">
-          <H3 class="truncate">{{ role.name }}</H3>
-          <Badge v-if="isSystem" variant="secondary">System</Badge>
-        </div>
-        <Caption v-if="role.description" class="text-muted-foreground">
-          {{ role.description }}
-        </Caption>
-      </div>
-      <div v-if="!isSystem" class="flex gap-2 shrink-0">
-        <Button
-          v-if="canWrite"
-          variant="outline"
-          size="sm"
-          :icon="PencilIcon"
-          @click="editRole"
-        >
-          Edit
-        </Button>
-        <Button
-          v-if="canDelete"
-          variant="destructive-outline"
-          size="sm"
-          :icon="Trash2Icon"
-          @click="deleteRole"
-        >
-          Delete
-        </Button>
-      </div>
-    </div>
+      <Button
+        v-if="canDelete"
+        variant="destructive-outline"
+        size="sm"
+        :icon="Trash2Icon"
+        @click="deleteRole"
+      >
+        Delete
+      </Button>
+    </template>
 
-    <div class="flex flex-col gap-6 ml-12">
-      <!-- Permissions -->
+    <template v-if="role">
       <div>
-        <H5 class="mb-3">Permissions</H5>
+        <h5 class="mb-3">Permissions</h5>
         <Caption
           v-if="isAdmin"
           class="text-muted-foreground mb-3 block"
@@ -254,40 +219,20 @@ onMounted(loadData)
         >
           System role permissions cannot be modified
         </Caption>
-        <Card class="p-0 overflow-hidden">
-          <div class="divide-y divide-border">
-            <label
-              v-for="perm in allPermissions"
-              :key="perm.id"
-              class="flex items-center gap-3 px-4 py-3 text-sm"
-              :class="
-                !isSystem && canWrite
-                  ? 'cursor-pointer hover:bg-muted/50'
-                  : 'cursor-default'
-              "
-            >
-              <Checkbox
-                :model-value="isAdmin || rolePermissionIds.has(perm.id)"
-                :disabled="isSystem || !canWrite || saving"
-                @update:model-value="(v: any) => togglePermission(perm.id, !!v)"
-              />
-              <span class="flex-1 min-w-0">
-                <span class="font-medium">{{ perm.name }}</span>
-                <span class="text-muted-foreground ml-2">{{ perm.id }}</span>
-              </span>
-            </label>
-          </div>
-        </Card>
+        <AdminChecklist
+          :items="permissionItems"
+          :disabled="saving"
+          @toggle="togglePermission"
+        />
       </div>
 
-      <!-- Assigned users -->
-      <div v-if="role.users?.length > 0">
-        <H5 class="mb-3">
+      <div v-if="role.users.length > 0">
+        <h5 class="mb-3">
           Assigned users
           <Badge variant="secondary" class="ml-2">
             {{ role.users.length }}
           </Badge>
-        </H5>
+        </h5>
         <DataTable
           :columns="userColumns"
           :data="role.users"
@@ -295,6 +240,6 @@ onMounted(loadData)
           :on-row-click="onUserRowClick"
         />
       </div>
-    </div>
-  </div>
+    </template>
+  </AdminDetailLayout>
 </template>

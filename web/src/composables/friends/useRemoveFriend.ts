@@ -1,4 +1,5 @@
 import { useI18n } from 'vue-i18n'
+import { friendDisplayName } from '@/lib/identity/display-name'
 import { useAppService } from '@/services/app.service'
 import { useFriendsStore } from '@/stores/friends/friends.store'
 import type { Friendship } from '@/services/friends/friends.service'
@@ -12,7 +13,7 @@ export function useRemoveFriend() {
   async function removeFriend(friend: Friendship): Promise<boolean> {
     const confirmed = await appService.confirm({
       title: t('friends.detail.removeTitle', {
-        name: friend.friendName || friend.friendHandle.split('@')[0],
+        name: friendDisplayName(friend),
       }),
       description: t('friends.detail.removeConfirmation'),
       continueText: t('general.remove'),

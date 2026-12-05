@@ -1,40 +1,24 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
 import { AppRoute } from '@/router/app-route'
 import { useUserService } from '@/services/auth/user.service'
 import { useAuthService } from '@/services/auth/auth.service'
-import { PermissionId } from '@/types/auth.types'
+import { PermissionId, type PermissionDetail, type Role } from '@/types/auth.types'
 
-import { H3, H5, Caption } from '@/components/ui/typography'
-import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
+import AdminDetailLayout from '@/components/admin/AdminDetailLayout.vue'
+import AdminChecklist, { type AdminChecklistItem } from '@/components/admin/AdminChecklist.vue'
+import { H3, Caption } from '@/components/ui/typography'
 import Badge from '@/components/ui/badge/Badge.vue'
-import { Checkbox } from '@/components/ui/checkbox'
 import { Code } from '@/components/ui/code'
-import { ChevronLeftIcon } from 'lucide-vue-next'
 
 const route = useRoute()
-const router = useRouter()
 const userService = useUserService()
 const authService = useAuthService()
 let permissionId = route.params.id as string
 
-type RoleInfo = {
-  id: string
-  name: string
-  description: string
-  isDefault: boolean
-}
-
-type PermissionInfo = {
-  id: string
-  name: string
-  roles: RoleInfo[]
-}
-
-const permission = ref<PermissionInfo | null>(null)
-const allRoles = ref<RoleInfo[]>([])
+const permission = ref<PermissionDetail | null>(null)
+const allRoles = ref<Role[]>([])
 const loading = ref(true)
 const saving = ref(false)
 
@@ -44,6 +28,18 @@ const canWrite = computed(() =>
 
 const assignedRoleIds = computed<Set<string>>(() =>
   new Set((permission.value?.roles ?? []).map(r => r.id)),
+)
+
+const roleItems = computed<AdminChecklistItem[]>(() =>
+  allRoles.value.map(role => ({
+    id: role.id,
+    title: role.name,
+    detail: role.description,
+    checked: role.id === 'admin' || assignedRoleIds.value.has(role.id),
+    locked: role.isDefault || !canWrite.value,
+    badge: role.isDefault ? 'System' : undefined,
+    to: { name: AppRoute.ROLE_DETAIL, params: { id: role.id } },
+  })),
 )
 
 async function loadData() {
@@ -67,13 +63,13 @@ async function toggleRole(roleId: string, checked: boolean) {
   try {
     // Fetch the role's current permissions
     const role = await userService.getRole(roleId)
-    const currentPermIds = (role.permissions ?? []).map((p: any) => p.id as string)
+    const currentPermIds = role.permissions.map(p => p.id)
 
     let newPermIds: string[]
     if (checked) {
       newPermIds = [...new Set([...currentPermIds, permissionId])]
     } else {
-      newPermIds = currentPermIds.filter((id: string) => id !== permissionId)
+      newPermIds = currentPermIds.filter(id => id !== permissionId)
     }
 
     await userService.setRolePermissions(roleId, newPermIds)
@@ -82,10 +78,6 @@ async function toggleRole(roleId: string, checked: boolean) {
   } finally {
     saving.value = false
   }
-}
-
-function onRoleClick(roleId: string) {
-  router.push({ name: AppRoute.ROLE_DETAIL, params: { id: roleId } })
 }
 
 watch(
@@ -102,72 +94,28 @@ onMounted(loadData)
 </script>
 
 <template>
-  <div v-if="loading" class="flex items-center justify-center py-12">
-    <Caption class="text-muted-foreground">Loading...</Caption>
-  </div>
+  <AdminDetailLayout
+    :loading="loading"
+    :found="!!permission"
+    not-found-title="Permission not found"
+    :back="{ name: AppRoute.PERMISSIONS_PAGE }"
+  >
+    <template v-if="permission" #header>
+      <H3 class="truncate">{{ permission.name }}</H3>
+      <Code class="mt-1">{{ permission.id }}</Code>
+    </template>
 
-  <div v-else-if="!permission" class="flex items-center justify-center py-12">
-    <Caption class="text-muted-foreground">Permission not found</Caption>
-  </div>
-
-  <div v-else class="flex flex-col gap-6">
-    <!-- Header -->
-    <div class="flex items-start gap-4">
-      <Button
-        variant="ghost"
-        size="icon"
-        class="mt-1 shrink-0"
-        @click="router.push({ name: AppRoute.PERMISSIONS_PAGE })"
-      >
-        <ChevronLeftIcon class="size-5" />
-      </Button>
-      <div class="flex-1 min-w-0">
-        <H3 class="truncate">{{ permission.name }}</H3>
-        <Code class="mt-1">{{ permission.id }}</Code>
-      </div>
+    <div>
+      <h5 class="mb-3">
+        Roles
+        <Badge variant="secondary" class="ml-2">
+          {{ assignedRoleIds.size }}
+        </Badge>
+      </h5>
+      <Caption class="text-muted-foreground mb-3 block">
+        Select which roles include this permission. System roles cannot be modified.
+      </Caption>
+      <AdminChecklist :items="roleItems" :disabled="saving" @toggle="toggleRole" />
     </div>
-
-    <div class="flex flex-col gap-6 ml-12">
-      <!-- Roles -->
-      <div>
-        <H5 class="mb-3">
-          Roles
-          <Badge variant="secondary" class="ml-2">
-            {{ assignedRoleIds.size }}
-          </Badge>
-        </H5>
-        <Caption class="text-muted-foreground mb-3 block">
-          Select which roles include this permission. System roles cannot be modified.
-        </Caption>
-        <Card class="p-0 overflow-hidden">
-          <div class="divide-y divide-border">
-            <label
-              v-for="role in allRoles"
-              :key="role.id"
-              class="flex items-center gap-3 px-4 py-3 text-sm"
-              :class="
-                !role.isDefault && canWrite
-                  ? 'cursor-pointer hover:bg-muted/50'
-                  : 'cursor-default'
-              "
-            >
-              <Checkbox
-                :model-value="role.id === 'admin' || assignedRoleIds.has(role.id)"
-                :disabled="role.isDefault || !canWrite || saving"
-                @update:model-value="(v: any) => toggleRole(role.id, !!v)"
-              />
-              <span
-                class="flex-1 min-w-0 cursor-pointer"
-                @click.prevent="onRoleClick(role.id)"
-              >
-                <span class="font-medium hover:underline">{{ role.name }}</span>
-                <span v-if="role.description" class="text-muted-foreground ml-2">{{ role.description }}</span>
-              </span>
-              <Badge v-if="role.isDefault" variant="secondary">System</Badge>
-            </label>
-          </div>
-        </Card>
-      </div>
-    </div>
-  </div>
+  </AdminDetailLayout>
 </template>

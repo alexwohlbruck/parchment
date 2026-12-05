@@ -3,7 +3,6 @@ import { defineAsyncComponent, ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
 import { useIdentityStore } from '@/stores/identity/identity.store'
-import { useAppService } from '@/services/app.service'
 import type { RecoveryImportResult } from '@/services/identity/identity.service'
 import { toast } from '@/lib/toast'
 import {
@@ -19,13 +18,10 @@ import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Spinner } from '@/components/ui/spinner'
-import { Code } from '@/components/ui/code'
-import CopyButton from '@/components/ui/copy-button/CopyButton.vue'
 import {
   Key,
   KeyRound,
   Check,
-  AtSign,
   Fingerprint,
   Smartphone,
   AlertTriangle,
@@ -35,7 +31,9 @@ import RecoveryWordsSetupContent from './RecoveryWordsSetupContent.vue'
 import PasskeyOfferContent from './PasskeyOfferContent.vue'
 import { useDialogCompletion } from '@/composables/identity/useDialogCompletion'
 import RecoveryWordsDisplay from './RecoveryWordsDisplay.vue'
-import RecoveryWordCheck from './RecoveryWordCheck.vue'
+import RecoveryWordsReview from './RecoveryWordsReview.vue'
+import UserHandle from './UserHandle.vue'
+import { confirmTypeToDelete } from '@/components/dialogs/type-to-confirm'
 import ResetVerifyStep from './ResetVerifyStep.vue'
 
 const TransferIdentityDialog = defineAsyncComponent(() => import('./TransferIdentityDialog.vue'))
@@ -63,7 +61,6 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const identityStore = useIdentityStore()
-const appService = useAppService()
 const { isLoading, isStale, handle, hasAnyPasskeySlot, hasSavedRecoveryWords } =
   storeToRefs(identityStore)
 
@@ -189,15 +186,10 @@ function confirmWordsSaved() {
 }
 
 async function handleResetIdentity() {
-  const confirmed = await appService.componentDialog({
-    component: (await import('@/components/dialogs/TypeToConfirmForm.vue')).default,
-    props: {
-      confirmValue: 'RESET',
-      warning: t('settings.identity.recoveryKey.reset.confirmDescription'),
-    },
+  const confirmed = await confirmTypeToDelete({
+    confirmValue: 'RESET',
+    warning: t('settings.identity.recoveryKey.reset.confirmDescription'),
     title: t('settings.identity.recoveryKey.reset.confirmTitle'),
-    destructive: true,
-    contentClass: 'md:max-w-md lg:max-w-md',
     continueText: t('settings.identity.recoveryKey.reset.typePromptTitle'),
   })
   if (!confirmed) return
@@ -436,14 +428,13 @@ function handleClose() {
           </DialogDescription>
         </DialogHeader>
 
-        <div v-if="checkingWords && existingRecoveryWords" class="flex flex-col gap-4 py-2">
-          <RecoveryWordCheck v-model:passed="wordsChecked" :words="existingRecoveryWords" />
-          <button type="button" class="self-start text-sm text-muted-foreground hover:text-foreground" @click="checkingWords = false">
-            {{ t('settings.identity.recoveryKey.check.showAgain') }}
-          </button>
-        </div>
-
-        <div v-else class="flex flex-col gap-4 py-2">
+        <RecoveryWordsReview
+          v-model:checking="checkingWords"
+          v-model:passed="wordsChecked"
+          :words="existingRecoveryWords"
+          :can-check="hasSavedRecoveryWords === false && !isStale"
+          class="py-2"
+        >
           <!-- Federation ID — shown above the recovery words when the user
                has set an alias, since they're frequently looked at
                together (share-with-friend + save-for-self). -->
@@ -451,15 +442,7 @@ function handleClose() {
             <Label class="text-xs text-muted-foreground font-normal">
               {{ t('settings.identity.recoveryKey.view.federationIdLabel') }}
             </Label>
-            <div class="flex gap-2 items-stretch">
-              <Code
-                class="flex-1 px-3 py-2 text-sm font-mono flex items-center gap-2"
-              >
-                <AtSign class="h-4 w-4 text-muted-foreground shrink-0" />
-                {{ handle }}
-              </Code>
-              <CopyButton :text="handle" variant="outline" />
-            </div>
+            <UserHandle :handle="handle" />
           </div>
 
           <Alert variant="destructive">
@@ -471,16 +454,7 @@ function handleClose() {
           </Alert>
 
           <RecoveryWordsDisplay :recovery-words="existingRecoveryWords" />
-
-          <button
-            v-if="hasSavedRecoveryWords === false && !isStale && existingRecoveryWords"
-            type="button"
-            class="self-start text-sm text-muted-foreground hover:text-foreground"
-            @click="checkingWords = true"
-          >
-            {{ t('settings.identity.recoveryKey.check.start') }}
-          </button>
-        </div>
+        </RecoveryWordsReview>
 
         <DialogFooter>
           <Button v-if="checkingWords" :disabled="!wordsChecked" @click="confirmWordsSaved">

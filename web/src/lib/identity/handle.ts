@@ -15,7 +15,4 @@ export function handleAlias(handle: string): string {
   return handle.split('@')[0]
 }
 
-/** Two letters to stand in for a missing avatar. */
-export function handleInitials(handle: string): string {
-  return handleAlias(handle).slice(0, 2).toUpperCase()
-}
+export { isValidAlias } from '@server/lib/federation/handle'

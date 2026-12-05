@@ -5,12 +5,13 @@ import { useI18n } from 'vue-i18n'
 import { useIdentityStore } from '@/stores/identity/identity.store'
 import { SettingsSection, SettingsItem } from '@/components/settings'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Code } from '@/components/ui/code'
 import { Spinner } from '@/components/ui/spinner'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import RecoveryWordsDialog from './RecoveryWordsDialog.vue'
 import RotateKeysDialog from './RotateKeysDialog.vue'
+import AliasInput from './AliasInput.vue'
+import { useAliasAvailability } from '@/composables/identity/useAliasAvailability'
 import {
   Key,
   User,
@@ -79,9 +80,11 @@ watch(rotateKeysRequestCounter, () => {
   showRotateDialog.value = true
 })
 
-const isValidAlias = computed(() => {
-  return /^[a-zA-Z0-9_]{3,30}$/.test(aliasInput.value)
-})
+const {
+  valid: isValidAlias,
+  available: aliasAvailable,
+  status: aliasStatus,
+} = useAliasAvailability(aliasInput, () => alias.value || '')
 
 const aliasChanged = computed(() => {
   return aliasInput.value !== (alias.value || '')
@@ -100,7 +103,7 @@ function cancelEditAlias() {
 }
 
 async function saveAlias() {
-  if (!isValidAlias.value || !aliasChanged.value) return
+  if (!isValidAlias.value || !aliasChanged.value || aliasAvailable.value === false) return
 
   isSavingAlias.value = true
   aliasError.value = null
@@ -234,16 +237,19 @@ function handleSetupComplete() {
         >
           <div v-if="isEditingAlias" class="flex flex-col gap-2">
             <div class="flex gap-2">
-              <Input
+              <AliasInput
                 v-model="aliasInput"
-                placeholder="username"
-                class="w-40"
+                :status="aliasStatus"
+                :invalid="aliasAvailable === false"
+                :placeholder="t('onboarding.alias.placeholder')"
+                class="w-48"
                 @keyup.enter="saveAlias"
                 @keyup.escape="cancelEditAlias"
               />
               <Button
                 size="sm"
-                :disabled="!isValidAlias || !aliasChanged || isSavingAlias"
+                :label="t('general.save')"
+                :disabled="!isValidAlias || !aliasChanged || aliasAvailable === false || isSavingAlias"
                 @click="saveAlias"
               >
                 <Spinner v-if="isSavingAlias" class="h-4 w-4" />
@@ -253,11 +259,11 @@ function handleSetupComplete() {
                 {{ t('friends.cancel') }}
               </Button>
             </div>
-            <p v-if="aliasError" class="text-xs text-destructive">
-              {{ aliasError }}
+            <p v-if="aliasError || aliasAvailable === false" class="text-xs text-destructive">
+              {{ aliasError ?? t('onboarding.alias.aliasTaken') }}
             </p>
             <p v-else-if="!isValidAlias" class="text-xs text-muted-foreground">
-              3-30 characters, letters, numbers, underscores only
+              {{ t('onboarding.alias.hint') }}
             </p>
           </div>
           <div v-else class="flex flex-col items-end gap-1">

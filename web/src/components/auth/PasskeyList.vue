@@ -208,7 +208,7 @@ const columns = computed<ColumnDef<Passkey>[]>(() => {
           variant: 'destructive-outline',
           size: 'icon',
           icon: Trash2Icon,
-          description: t('settings.auth.passkeys.deleteAction'),
+          label: t('settings.auth.passkeys.deleteAction'),
           onClick: () => deletePasskey(row.original.id),
         }),
       ),

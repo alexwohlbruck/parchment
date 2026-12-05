@@ -16,7 +16,11 @@ const props = defineProps<{ body: CanvasBody | null | undefined }>()
 
 const { t, locale } = useI18n()
 
-const collapsed = useStorage('parchment-canvas-legend-collapsed', false)
+// Folded by default on a phone, where the map is the scarce part.
+const collapsed = useStorage(
+  'parchment-canvas-legend-collapsed',
+  typeof window !== 'undefined' && window.innerWidth < 768,
+)
 
 const entries = computed(() =>
   props.body

@@ -24,12 +24,15 @@ export interface LayerRowProps {
   onEdit: () => void
   onRename: (name: string) => void
   onRemove: () => void
+  onTable?: () => void
 }
 
 /** The same for `CanvasAnnotationRow`. */
 export interface AnnotationRowProps {
   annotation: CanvasAnnotation
   expanded: boolean
+  /** Just drawn: its name field takes focus, since naming comes next. */
+  fresh?: boolean
   onToggleExpanded: () => void
   onUpdate: (patch: Partial<CanvasAnnotation>) => void
   onRemove: () => void

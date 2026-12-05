@@ -26,6 +26,8 @@
 * Changing only a user's roles in admin settings no longer fails with a server error.
 * When walking, the navigation arrow points the way your phone faces, not just along the route.
 * Navigation tells you to turn around whenever you head the wrong way on foot or by bike, not only at the start.
+* You can revoke an access token, delete a passkey or open the feedback portal even after hitting the limit for creating tokens, passkey checks or feedback posts.
+* Friends on other servers can no longer send live updates about collections they didn't share with you.
 
 ## [0.28.4] - 2026-12-03
 

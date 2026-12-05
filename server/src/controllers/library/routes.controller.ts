@@ -7,7 +7,40 @@ import { archiveEndpoints } from './archive-endpoints'
 import { notFound } from './not-found'
 import { jsonResponse, routeSchema } from './library.schemas'
 
-const routesRouter = new Elysia({ prefix: '/routes' })
+// Reads and writes need different permissions, so each gets its own instance.
+const reads = new Elysia()
+  .use(i18nPlugin)
+  .use(permissions(PermissionId.LIBRARY_READ))
+
+  // All custom routes owned by the authenticated user.
+  .get(
+    '/',
+    async ({ user }) => {
+      return await routesService.getRoutes(user.id)
+    },
+    {
+      detail: { tags: ['Library'], summary: 'Get all custom routes',
+        responses: { 200: jsonResponse(t.Array(routeSchema), 'Every route the caller owns') } },
+    },
+  )
+
+  .get(
+    '/:id',
+    async ({ params: { id }, user, set, t }) => {
+      const route = await routesService.getRouteById(id, user.id)
+      if (!route) {
+        return notFound(set, t('errors.library.routeNotFound'))
+      }
+      return route
+    },
+    {
+      params: t.Object({ id: t.String() }),
+      detail: { tags: ['Library'], summary: 'Get a custom route by ID',
+        responses: { 200: jsonResponse(routeSchema, 'The route') } },
+    },
+  )
+
+const writes = new Elysia()
   .use(i18nPlugin)
   .use(permissions(PermissionId.LIBRARY_WRITE))
 
@@ -20,18 +53,6 @@ const routesRouter = new Elysia({ prefix: '/routes' })
       setArchived: routesService.setRouteArchived,
       response: routeSchema,
     }),
-  )
-
-  // All custom routes owned by the authenticated user.
-  .get(
-    '/',
-    async ({ user }) => {
-      return await routesService.getRoutes(user.id)
-    },
-    {
-      detail: { tags: ['Library'], summary: 'Get all custom routes',
-        responses: { 200: jsonResponse(t.Array(routeSchema), 'Every route the caller owns') } },
-    },
   )
 
   // Create a route. Two-step like collections: this mints the row (so the
@@ -58,22 +79,6 @@ const routesRouter = new Elysia({ prefix: '/routes' })
       }),
       detail: { tags: ['Library'], summary: 'Create a custom route',
         responses: { 200: jsonResponse(routeSchema, 'The new route') } },
-    },
-  )
-
-  .get(
-    '/:id',
-    async ({ params: { id }, user, set, t }) => {
-      const route = await routesService.getRouteById(id, user.id)
-      if (!route) {
-        return notFound(set, t('errors.library.routeNotFound'))
-      }
-      return route
-    },
-    {
-      params: t.Object({ id: t.String() }),
-      detail: { tags: ['Library'], summary: 'Get a custom route by ID',
-        responses: { 200: jsonResponse(routeSchema, 'The route') } },
     },
   )
 
@@ -169,5 +174,7 @@ const routesRouter = new Elysia({ prefix: '/routes' })
       detail: { tags: ['Library'], summary: 'Revoke a route public link' },
     },
   )
+
+const routesRouter = new Elysia({ prefix: '/routes' }).use(reads).use(writes)
 
 export default routesRouter

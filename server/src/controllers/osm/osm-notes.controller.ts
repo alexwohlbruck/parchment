@@ -28,6 +28,9 @@ function notesFailure(error: any, message: string) {
 
 const app = new Elysia({ prefix: '/notes' }).use(makeIpRateLimit({ name: 'notes', limit: 60 }))
 
+// Reads are public; writes get their own instance so the guard cannot reach them.
+const writer = new Elysia().use(i18nPlugin).use(permissions(PermissionId.NOTES_WRITE))
+
 /**
  * GET /notes — Fetch notes in a bounding box (public, no auth required).
  */
@@ -82,7 +85,7 @@ app.get(
  * POST /notes/create — Create a new note (requires auth).
  * Uses /create path to avoid conflict with GET /.
  */
-app.use(i18nPlugin).use(permissions(PermissionId.NOTES_WRITE)).post(
+writer.post(
   '/create',
   async ({ body, user, status, t }) => {
     const accessToken = await osmAccountToken(user.id)
@@ -115,7 +118,7 @@ app.use(i18nPlugin).use(permissions(PermissionId.NOTES_WRITE)).post(
 /**
  * POST /notes/:id/comment — Add a comment to a note (requires auth).
  */
-app.use(i18nPlugin).use(permissions(PermissionId.NOTES_WRITE)).post(
+writer.post(
   '/:id/comment',
   async ({ params, body, user, status, t }) => {
     const accessToken = await osmAccountToken(user.id)
@@ -146,7 +149,7 @@ app.use(i18nPlugin).use(permissions(PermissionId.NOTES_WRITE)).post(
 /**
  * POST /notes/:id/close — Close/resolve a note (requires auth).
  */
-app.use(i18nPlugin).use(permissions(PermissionId.NOTES_WRITE)).post(
+writer.post(
   '/:id/close',
   async ({ params, body, user, status, t }) => {
     const accessToken = await osmAccountToken(user.id)
@@ -177,7 +180,7 @@ app.use(i18nPlugin).use(permissions(PermissionId.NOTES_WRITE)).post(
 /**
  * POST /notes/:id/reopen — Reopen a note (requires auth).
  */
-app.use(i18nPlugin).use(permissions(PermissionId.NOTES_WRITE)).post(
+writer.post(
   '/:id/reopen',
   async ({ params, body, user, status, t }) => {
     const accessToken = await osmAccountToken(user.id)
@@ -205,4 +208,4 @@ app.use(i18nPlugin).use(permissions(PermissionId.NOTES_WRITE)).post(
   },
 )
 
-export default app
+export default app.use(writer)

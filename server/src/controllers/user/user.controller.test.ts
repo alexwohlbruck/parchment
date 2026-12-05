@@ -7,7 +7,7 @@
  * an account above their own level.
  *
  * Also pinned: duplicate emails surface as 409 rather than a 500 from the
- * Postgres unique violation, impersonation is refused outright in production,
+ * Postgres unique violation, impersonation is refused outside development,
  * key rotation reports a lost CAS race as 409 (nothing written), and the
  * identity reset needs its literal confirmation string.
  */
@@ -336,16 +336,22 @@ describe('POST /users/:id/impersonate', () => {
     expect(createSession).not.toHaveBeenCalled()
   })
 
-  test('is refused outright in production', async () => {
-    const previous = process.env.NODE_ENV
-    process.env.NODE_ENV = 'production'
+  for (const env of ['production', 'staging', undefined]) {
+    test(`is refused outright when NODE_ENV is ${env ?? 'unset'}`, async () => {
+      const previous = process.env.NODE_ENV
+      if (env) process.env.NODE_ENV = env
+      else delete process.env.NODE_ENV
 
-    const res = await req(app).post('/users/other-user/impersonate')
+      try {
+        const res = await req(app).post('/users/other-user/impersonate')
 
-    expect(res.status).toBe(403)
-    expect(createSession).not.toHaveBeenCalled()
-    process.env.NODE_ENV = previous
-  })
+        expect(res.status).toBe(403)
+        expect(createSession).not.toHaveBeenCalled()
+      } finally {
+        process.env.NODE_ENV = previous
+      }
+    })
+  }
 
   test('refuses self-impersonation', async () => {
     const res = await req(app).post(`/users/${TEST_USER.id}/impersonate`)

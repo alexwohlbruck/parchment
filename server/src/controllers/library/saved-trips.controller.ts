@@ -9,19 +9,10 @@ import { notFound } from './not-found'
 // A trip body is a planned-trip snapshot (capped at 512 KB) once sealed.
 const MAX_ENVELOPE_LENGTH = 1_000_000
 
-const tripsRouter = new Elysia({ prefix: '/trips' })
+// Reads and writes need different permissions, so each gets its own instance.
+const reads = new Elysia()
   .use(i18nPlugin)
-  .use(permissions(PermissionId.LIBRARY_WRITE))
-
-  .use(
-    archiveEndpoints({
-      noun: 'trip',
-      description:
-        'Takes the trip out of the main list without deleting it. Archived ones still come back from the list endpoint, with `archivedAt` set.',
-      notFound: 'errors.library.tripNotFound',
-      setArchived: savedTripsService.setSavedTripArchived,
-    }),
-  )
+  .use(permissions(PermissionId.LIBRARY_READ))
 
   .get('/', ({ user }) => savedTripsService.getSavedTrips(user.id), {
     detail: {
@@ -29,15 +20,6 @@ const tripsRouter = new Elysia({ prefix: '/trips' })
       summary: 'Get saved trips',
       description:
         "The user's saved trips, newest first. Name and trip are end-to-end encrypted; the client decrypts them.",
-    },
-  })
-
-  .post('/', ({ user }) => savedTripsService.createSavedTrip(user.id), {
-    detail: {
-      tags: ['Library'],
-      summary: 'Create a saved trip',
-      description:
-        'Mints an empty row. The client derives the per-trip keys from its id, then fills it with PUT /:id.',
     },
   })
 
@@ -55,6 +37,29 @@ const tripsRouter = new Elysia({ prefix: '/trips' })
       detail: { tags: ['Library'], summary: 'Get a saved trip by ID' },
     },
   )
+
+const writes = new Elysia()
+  .use(i18nPlugin)
+  .use(permissions(PermissionId.LIBRARY_WRITE))
+
+  .use(
+    archiveEndpoints({
+      noun: 'trip',
+      description:
+        'Takes the trip out of the main list without deleting it. Archived ones still come back from the list endpoint, with `archivedAt` set.',
+      notFound: 'errors.library.tripNotFound',
+      setArchived: savedTripsService.setSavedTripArchived,
+    }),
+  )
+
+  .post('/', ({ user }) => savedTripsService.createSavedTrip(user.id), {
+    detail: {
+      tags: ['Library'],
+      summary: 'Create a saved trip',
+      description:
+        'Mints an empty row. The client derives the per-trip keys from its id, then fills it with PUT /:id.',
+    },
+  })
 
   .put(
     '/:id',
@@ -93,5 +98,7 @@ const tripsRouter = new Elysia({ prefix: '/trips' })
       detail: { tags: ['Library'], summary: 'Delete a saved trip' },
     },
   )
+
+const tripsRouter = new Elysia({ prefix: '/trips' }).use(reads).use(writes)
 
 export default tripsRouter

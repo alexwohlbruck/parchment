@@ -1,7 +1,4 @@
 export { default as H1 } from './H1.vue'
 export { default as H3 } from './H3.vue'
-export { default as H5 } from './H5.vue'
 export { default as H6 } from './H6.vue'
-export { default as P } from './P.vue'
-export { default as Span } from './Span.vue'
 export { default as Caption } from './Caption.vue'

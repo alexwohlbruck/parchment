@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import ManeuverIcon from '@/components/directions/ManeuverIcon.vue'
+import StepRow from '@/components/guidance/StepRow.vue'
 import { maneuverKind } from '@/lib/directions/maneuver'
 import { bannerDistance } from '@/lib/guidance/guidance-display'
 import { useGuidanceStore } from '@/stores/guidance/guidance.store'
@@ -35,12 +35,14 @@ const upcoming = computed(() => {
 
 <template>
   <ol class="divide-y">
-    <li v-for="{ step, text, distance } in upcoming" :key="step.index" class="flex items-center gap-3.5 py-3">
-      <ManeuverIcon :kind="maneuverKind(step.instruction)" :exit="step.instruction.exitNumber" class="size-6 shrink-0" />
-      <span class="min-w-0 flex-1 text-[15px] leading-snug">{{ text }}</span>
-      <span class="shrink-0 text-sm text-muted-foreground tabular-nums">
-        {{ distance.value }} {{ t(`guidance.units.${distance.unit}`) }}
-      </span>
-    </li>
+    <StepRow
+      v-for="{ step, text, distance } in upcoming"
+      :key="step.index"
+      as="li"
+      class="py-3"
+      :instruction="step.instruction"
+      :text="text"
+      :distance="`${distance.value} ${t(`guidance.units.${distance.unit}`)}`"
+    />
   </ol>
 </template>

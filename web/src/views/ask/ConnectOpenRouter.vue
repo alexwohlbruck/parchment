@@ -3,7 +3,8 @@ import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useOpenRouterConnect } from '@/services/ask/openrouter-connect.service'
-import StatusMessage from '@/components/ui/status-message/StatusMessage.vue'
+import { EmptyState } from '@/components/ui/empty-state'
+import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { AppRoute } from '@/router/app-route'
 
@@ -30,13 +31,11 @@ onMounted(async () => {
 
 <template>
   <div class="pt-4 px-4">
-    <StatusMessage
-      v-if="failed"
-      type="error"
-      :title="t('ask.connect.failed')"
-      :button-text="t('ask.locked.addKey')"
-      @action="router.replace({ name: AppRoute.INTEGRATIONS })"
-    />
+    <EmptyState v-if="failed" tone="error" :title="t('ask.connect.failed')">
+      <Button size="sm" variant="outline" @click="router.replace({ name: AppRoute.INTEGRATIONS })">
+        {{ t('ask.locked.addKey') }}
+      </Button>
+    </EmptyState>
     <div v-else class="py-12 flex flex-col items-center gap-2 text-sm text-muted-foreground">
       <Spinner size="icon" />
       <span>{{ t('ask.connect.connecting') }}</span>

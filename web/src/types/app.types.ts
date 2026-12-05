@@ -19,7 +19,6 @@ export enum DialogType {
   Confirm,
   Prompt,
   AutoForm,
-  Template,
   SignOut,
 }
 
@@ -70,17 +69,11 @@ export interface AutoFormDialogOptions extends BaseDialogOptions {
   onContinue?: (payload?: any) => Promise<any>
 }
 
-export interface TemplateDialogOptions extends BaseDialogOptions {
-  template: string
-  onContinue?: (payload?: any) => Promise<any>
-}
-
 export type DialogOptions =
   | ComponentDialogOptions
   | ConfirmDialogOptions
   | PromptDialogOptions
   | AutoFormDialogOptions
-  | TemplateDialogOptions
 
 /** Route-level shaping of the sheet a view opens in (see router `meta.sheet`). */
 export interface SheetMeta {

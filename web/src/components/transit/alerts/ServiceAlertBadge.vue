@@ -11,7 +11,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { TriangleAlertIcon } from 'lucide-vue-next'
-import { alertTone, alertEffectKey } from '@/lib/transit/transit-alerts'
+import { alertLabel, alertToneText } from '@/lib/transit/transit-alerts'
 import type { ServiceAlert } from '@/types/transit.types'
 
 const props = withDefaults(
@@ -25,19 +25,9 @@ const props = withDefaults(
 
 const { t } = useI18n()
 
-const tone = computed(() => alertTone(props.alert))
+const toneClass = computed(() => alertToneText(props.alert))
 
-const toneClass = computed(() => ({
-  severe: 'text-red-600 dark:text-red-400',
-  warning: 'text-amber-600 dark:text-amber-400',
-  info: 'text-muted-foreground',
-}[tone.value]))
-
-/** The word for the kind of disruption, when the feed names one worth showing. */
-const label = computed(() => {
-  const key = alertEffectKey(props.alert)
-  return key ? t(`place.transit.alerts.effect.${key}`) : t('place.transit.alerts.title')
-})
+const label = computed(() => alertLabel(props.alert, t))
 </script>
 
 <template>

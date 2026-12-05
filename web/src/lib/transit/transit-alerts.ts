@@ -10,6 +10,7 @@
  * split helpers here are what let a trip leg ask about its own route.
  */
 
+import type { Translate } from '@/lib/i18n/translate.types'
 import type { ServiceAlert } from '@/types/transit.types'
 
 /** Severity as declared by the feed. Higher is worse. */
@@ -76,6 +77,30 @@ export function alertEffectKey(alert: ServiceAlert): string | null {
   if (EFFECTS.has(alert.effect)) return alert.effect
   if (alert.severity === 'SEVERE' || alert.severity === 'WARNING') return alert.severity
   return null
+}
+
+/** The effect word an alert is labelled with, or the generic title when the feed names none. */
+export function alertLabel(alert: ServiceAlert, t: Translate): string {
+  const key = alertEffectKey(alert)
+  return key ? t(`place.transit.alerts.effect.${key}`) : t('place.transit.alerts.title')
+}
+
+const TONE_TEXT = {
+  600: {
+    severe: 'text-red-600 dark:text-red-400',
+    warning: 'text-amber-600 dark:text-amber-400',
+    info: 'text-muted-foreground',
+  },
+  700: {
+    severe: 'text-red-700 dark:text-red-400',
+    warning: 'text-amber-700 dark:text-amber-400',
+    info: 'text-muted-foreground',
+  },
+} as const satisfies Record<number, Record<AlertTone, string>>
+
+/** Text colour for an alert's tone; 700 reads on a tinted surface. */
+export function alertToneText(alert: ServiceAlert, shade: keyof typeof TONE_TEXT = 600): string {
+  return TONE_TEXT[shade][alertTone(alert)]
 }
 
 /** Every period's parsed bounds, skipping anything the feed wrote unparseably. */

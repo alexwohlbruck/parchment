@@ -81,6 +81,7 @@ provide(FieldContextKey, fieldContext)
                       type="button"
                       size="icon"
                       variant="secondary"
+                      :label="$t('general.remove')"
                       @click="remove(index)"
                     >
                       <TrashIcon :size="16" />

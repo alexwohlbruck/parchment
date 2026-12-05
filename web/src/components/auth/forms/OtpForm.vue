@@ -63,7 +63,7 @@ onMounted(() => {
   input?.focus()
 })
 
-const emit = defineEmits(['cancel'])
+const emit = defineEmits<{ cancel: [] }>()
 
 const formSchema = toTypedSchema(
   z.object({

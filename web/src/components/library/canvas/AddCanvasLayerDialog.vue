@@ -8,13 +8,13 @@
  * dialog you have to dismiss first. This is only the second step, once the
  * kind is settled, so it opens straight onto the right list.
  */
+import { SearchInput } from '@/components/ui/search-input'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
 import ResponsiveDialog from '@/components/responsive/ResponsiveDialog.vue'
 import { ItemIcon } from '@/components/ui/item-icon'
 import { ITEM_ROW_SURFACES } from '@/components/ui/item-row'
-import { Input } from '@/components/ui/input'
 import { useLayersStore } from '@/stores/layers/layers.store'
 import { useCollectionsStore } from '@/stores/library/collections.store'
 import { useCollectionsService } from '@/services/library/collections.service'
@@ -23,7 +23,6 @@ import { useRoutesStore } from '@/stores/library/routes.store'
 import { fuzzyFilter } from '@/lib/fuzzy-filter'
 import { newCanvasId } from '@/lib/canvas/canvas-body'
 import { type CanvasLayer } from '@/types/canvas.types'
-import { SearchIcon } from 'lucide-vue-next'
 
 const open = defineModel<boolean>('open', { required: true })
 
@@ -110,16 +109,7 @@ const rowClass = [
   >
     <template #content>
       <div class="space-y-3">
-        <div class="relative">
-          <SearchIcon
-            class="absolute left-2.5 top-2.5 size-4 text-muted-foreground"
-          />
-          <Input
-            v-model="query"
-            class="h-9 pl-8"
-            :placeholder="t('general.search')"
-          />
-        </div>
+        <SearchInput v-model="query" :placeholder="t('general.search')" input-class="h-9" />
 
         <div class="max-h-[45vh] overflow-y-auto -mx-1 px-1 space-y-1">
           <template v-if="step === 'library'">

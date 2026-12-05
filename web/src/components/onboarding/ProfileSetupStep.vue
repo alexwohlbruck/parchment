@@ -6,7 +6,6 @@ import { storeToRefs } from 'pinia'
 import { useForm } from 'vee-validate'
 import { toTypedSchema } from '@vee-validate/zod'
 import { z } from 'zod'
-import { useDebounceFn } from '@vueuse/core'
 import { useAuthStore } from '@/stores/auth.store'
 import { useUserService } from '@/services/auth/user.service'
 import { useIdentityStore } from '@/stores/identity/identity.store'
@@ -19,9 +18,10 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
-import { Camera, X, CircleCheck, CircleAlert } from 'lucide-vue-next'
-import { Spinner } from '@/components/ui/spinner'
+import { Camera, X } from 'lucide-vue-next'
 import AvatarPicker from '@/components/profile/AvatarPicker.vue'
+import AliasInput from '@/components/identity/AliasInput.vue'
+import { useAliasAvailability } from '@/composables/identity/useAliasAvailability'
 
 const { t } = useI18n()
 const authStore = useAuthStore()
@@ -52,12 +52,12 @@ const currentAlias = authStore.me?.alias ?? ''
 const aliasInput = ref(currentAlias)
 const aliasEdited = ref(!!currentAlias)
 const aliasError = ref<string | null>(null)
-const aliasChecking = ref(false)
-const aliasAvailable = ref<boolean | null>(null)
-
-const isAliasValid = computed(() =>
-  /^[a-zA-Z0-9_]{3,30}$/.test(aliasInput.value),
-)
+const {
+  valid: isAliasValid,
+  available: aliasAvailable,
+  status: aliasStatus,
+  settled: aliasSettled,
+} = useAliasAvailability(aliasInput, currentAlias)
 
 const autoAlias = computed(() =>
   `${values.firstName || ''}${values.lastName || ''}`
@@ -73,42 +73,17 @@ watch(
   { immediate: true },
 )
 
-const checkAliasAvailability = useDebounceFn(async (alias: string) => {
-  if (!isAliasValid.value) {
-    aliasAvailable.value = null
-    aliasChecking.value = false
-    return
-  }
-
-  try {
-    const available = await userService.checkAliasAvailability(alias)
-    if (aliasInput.value === alias) {
-      aliasAvailable.value = available
-      aliasError.value = available ? null : t('onboarding.alias.aliasTaken')
-    }
-  } catch {
-    aliasAvailable.value = null
-  } finally {
-    aliasChecking.value = false
-  }
-}, 400)
-
-watch(aliasInput, val => {
+watch(aliasInput, () => {
   aliasError.value = null
-  aliasAvailable.value = null
-  if (val === currentAlias) {
-    aliasAvailable.value = true
-    aliasChecking.value = false
-  } else if (isAliasValid.value) {
-    aliasChecking.value = true
-    checkAliasAvailability(val)
-  }
 })
 
-function onAliasInput(e: Event) {
-  const val = (e.target as HTMLInputElement).value
+watch(aliasAvailable, available => {
+  if (available === false) aliasError.value = t('onboarding.alias.aliasTaken')
+})
+
+function onAliasInput(value: string) {
   aliasEdited.value = true
-  aliasInput.value = val
+  aliasInput.value = value
 }
 
 const COLUMBUS_AVATAR =
@@ -135,16 +110,7 @@ async function validateStep(): Promise<boolean> {
     return false
   }
 
-  if (aliasChecking.value) {
-    await new Promise<void>(resolve => {
-      const stop = watch(aliasChecking, v => {
-        if (!v) {
-          stop()
-          resolve()
-        }
-      })
-    })
-  }
+  await aliasSettled()
 
   if (aliasAvailable.value === false) {
     aliasError.value = t('onboarding.alias.aliasTaken')
@@ -214,40 +180,40 @@ onBeforeUnmount(() => setPreview(null))
     >
       <template #tile>
         <AvatarPicker v-slot="{ choose }" @crop="onCrop">
-          <button
-            type="button"
-            class="avatar-picker group relative block size-20 rounded-[28%] cursor-pointer bg-background p-1 shadow-sm ring-1 ring-border focus-visible:ring-2 focus-visible:ring-ring"
-            :aria-label="t('onboarding.profile.chooseAvatar')"
-            @click="choose"
-          >
-            <div
-              class="size-full rounded-[24%] overflow-hidden flex items-center justify-center ring-1 ring-border bg-secondary"
+          <div class="group relative size-20">
+            <button
+              type="button"
+              class="block size-full rounded-[28%] cursor-pointer bg-background p-1 shadow-sm ring-1 ring-border focus-visible:ring-2 focus-visible:ring-ring"
+              :aria-label="t('onboarding.profile.chooseAvatar')"
+              @click="choose"
             >
-              <img
-                :src="avatarPreview || placeholderAvatar"
-                class="size-full object-cover"
-                alt=""
-              />
-            </div>
+              <div
+                class="size-full rounded-[24%] overflow-hidden flex items-center justify-center ring-1 ring-border bg-secondary"
+              >
+                <img
+                  :src="avatarPreview || placeholderAvatar"
+                  class="size-full object-cover"
+                  alt=""
+                />
+              </div>
 
-            <div
-              class="absolute -bottom-1 -right-1 flex size-8 items-center justify-center rounded-full border bg-background shadow-sm transition-colors group-hover:bg-muted"
-            >
-              <Camera class="size-4 text-muted-foreground" />
-            </div>
+              <div
+                class="absolute -bottom-1 -right-1 flex size-8 items-center justify-center rounded-full border bg-background shadow-sm transition-colors group-hover:bg-muted"
+              >
+                <Camera class="size-4 text-muted-foreground" />
+              </div>
+            </button>
 
-            <div
+            <button
               v-if="avatarPreview"
-              role="button"
-              tabindex="0"
+              type="button"
               :aria-label="t('onboarding.profile.removeAvatar')"
-              class="absolute -top-0.5 -right-0.5 size-6 rounded-full bg-background ring-1 ring-border shadow-sm flex items-center justify-center text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-all duration-200 cursor-pointer z-10"
-              @click.stop="removeAvatar"
-              @keydown.enter.stop="removeAvatar"
+              class="absolute -top-0.5 -right-0.5 size-6 rounded-full bg-background ring-1 ring-border shadow-sm flex items-center justify-center text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-all duration-200 cursor-pointer z-10"
+              @click="removeAvatar"
             >
               <X class="size-3" />
-            </div>
-          </button>
+            </button>
+          </div>
         </AvatarPicker>
       </template>
     </OnboardingHeader>
@@ -288,34 +254,16 @@ onBeforeUnmount(() => setPreview(null))
         <label for="alias" class="text-sm font-medium leading-none">
           {{ t('onboarding.alias.label') }}
         </label>
-        <div
-          class="flex items-center rounded-md border text-sm ring-offset-background transition-shadow focus-within:ring-1 focus-within:ring-inset focus-within:ring-ring"
-          :class="aliasError ? 'border-destructive' : 'border-input'"
-        >
-          <span class="pl-3 text-muted-foreground select-none shrink-0">@</span>
-          <input
-            id="alias"
-            :value="aliasInput"
-            class="min-w-0 flex-1 bg-transparent px-1 py-2 outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"
-            :placeholder="t('onboarding.alias.placeholder')"
-            :disabled="uploading"
-            @input="onAliasInput"
-          />
-          <Spinner v-if="aliasChecking" size="icon" class="mr-3 text-muted-foreground shrink-0" />
-          <CircleCheck
-            v-else-if="aliasAvailable === true && isAliasValid"
-            class="size-4 mr-3 text-forest-500 shrink-0"
-          />
-          <CircleAlert
-            v-else-if="aliasAvailable === false"
-            class="size-4 mr-3 text-destructive shrink-0"
-          />
-          <span
-            v-if="domain"
-            class="pr-3 text-muted-foreground select-none shrink-0"
-            >@{{ domain }}</span
-          >
-        </div>
+        <AliasInput
+          id="alias"
+          :model-value="aliasInput"
+          :status="aliasStatus"
+          :domain="domain"
+          :invalid="!!aliasError"
+          :disabled="uploading"
+          :placeholder="t('onboarding.alias.placeholder')"
+          @update:model-value="onAliasInput"
+        />
         <p v-if="aliasError" class="text-sm font-medium text-destructive">
           {{ aliasError }}
         </p>

@@ -1,11 +1,11 @@
 <script setup lang="ts">
+import { SearchInput } from '@/components/ui/search-input'
 import { computed, onMounted, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import { BookmarkIcon, SearchIcon } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
-import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
 import SavedTripCard from '@/components/library/trips/SavedTripCard.vue'
 import { useConnectivity } from '@/composables/useConnectivity'
@@ -60,10 +60,7 @@ const filtered = computed(() => {
   </div>
 
   <div v-else class="min-h-full flex flex-col gap-2">
-    <div class="relative">
-      <SearchIcon class="absolute left-2.5 top-3 size-4 text-muted-foreground" />
-      <Input v-model="searchQuery" class="w-full pl-8" :placeholder="t('library.search.trips')" />
-    </div>
+    <SearchInput v-model="searchQuery"  :placeholder="t('library.search.trips')" />
 
     <div v-if="filtered.length" class="flex flex-col gap-2 pb-4">
       <SavedTripCard v-for="trip in filtered" :key="trip.id" :trip="trip" class="w-full" />

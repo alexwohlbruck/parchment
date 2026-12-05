@@ -4,5 +4,4 @@ export {
   ITEM_ROW_SURFACES,
   type ItemRowSize,
   type ItemRowVariant,
-  type ItemRowScale,
 } from './item-row-scale'

@@ -9,8 +9,8 @@ import {
   type ResponsiveOverlayTitleProps,
 } from '@/composables/responsive/useResponsiveOverlay'
 import BottomSheet from '@/components/sheet/BottomSheet.vue'
-import { Button } from '@/components/ui/button'
-import { Separator } from '@/components/ui/separator'
+import MenuSheetRow from './MenuSheetRow.vue'
+import SheetTitleBar from '@/components/sheet/SheetTitleBar.vue'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,7 +23,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuPortal,
 } from '@/components/ui/dropdown-menu'
-import { ChevronRight, ChevronLeft, SearchIcon } from 'lucide-vue-next'
+import { SearchIcon } from 'lucide-vue-next'
 
 import type { MenuItem, MenuSubmenu, MenuItemDefinition } from './menu.types'
 
@@ -216,95 +216,13 @@ watch(internalOpen, open => {
         </div>
 
         <div class="px-2">
-          <template
+          <MenuSheetRow
             v-for="(item, itemIndex) in items"
             :key="item.id || itemIndex"
-          >
-            <Separator v-if="item.type === 'separator'" class="my-2" />
-
-            <!-- Label with optional custom component -->
-            <template v-else-if="item.type === 'label'">
-              <component
-                v-if="item.customComponent"
-                :is="markRaw(item.customComponent)"
-                v-bind="item.customProps"
-              />
-              <div v-else class="px-2 py-1.5 text-xs font-semibold">
-                {{ item.label }}
-              </div>
-            </template>
-
-            <!-- Custom component -->
-            <component
-              v-else-if="item.type === 'custom'"
-              :is="markRaw(item.component)"
-              v-bind="item.props"
-            />
-
-            <!-- Regular item with optional trailing component -->
-            <Button
-              v-else-if="item.type === 'item'"
-              variant="ghost"
-              class="w-full h-auto min-h-11 px-3 py-2 gap-2 "
-              :class="[
-                item.trailing ? 'justify-between' : 'justify-start',
-                {
-                  'text-destructive hover:text-destructive':
-                    item.variant === 'destructive' && !item.disabled,
-                  'opacity-50 cursor-not-allowed': item.disabled,
-                  'bg-primary-100 text-primary-800 dark:bg-primary-800 dark:text-primary-200':
-                    item.active && !item.disabled,
-                },
-              ]"
-              :disabled="item.disabled"
-              @click="handleItemClick(item, $event)"
-            >
-              <span class="flex items-center gap-2 min-w-0 flex-1">
-                <component
-                  v-if="item.icon"
-                  :is="item.icon"
-                  :class="[
-                    'size-4 shrink-0',
-                    {
-                      'text-destructive':
-                        item.variant === 'destructive' && !item.disabled,
-                    },
-                  ]"
-                />
-                <span class="min-w-0 break-words">{{ item.label }}</span>
-              </span>
-              <component
-                v-if="item.trailing"
-                :is="item.trailing"
-                v-bind="item.trailingProps"
-                @click.stop
-              />
-            </Button>
-
-            <!-- Submenu trigger -->
-            <Button
-              v-else-if="item.type === 'submenu'"
-              variant="ghost"
-              class="w-full justify-between h-auto min-h-11 px-3 py-2 "
-              :class="{
-                'opacity-50 cursor-not-allowed': item.disabled,
-                'bg-primary-100 text-primary-800 dark:bg-primary-800 dark:text-primary-200':
-                  item.active && !item.disabled,
-              }"
-              :disabled="item.disabled"
-              @click="openSubmenu(item)"
-            >
-              <span class="flex items-center gap-2">
-                <component
-                  v-if="item.icon"
-                  :is="item.icon"
-                  class="size-4 shrink-0"
-                />
-                <span>{{ item.label }}</span>
-              </span>
-              <ChevronRight class="size-4 shrink-0 text-muted-foreground" />
-            </Button>
-          </template>
+            :item="item"
+            @select="handleItemClick"
+            @open-submenu="openSubmenu"
+          />
         </div>
 
         <!-- Footer slot -->
@@ -332,20 +250,11 @@ watch(internalOpen, open => {
         </div>
 
         <div v-else class="pt-5 pb-2 flex flex-col max-h-[70vh]">
-          <!-- Submenu header with back button -->
-          <div class="flex items-center gap-2 mb-2 mx-1 shrink-0">
-            <Button
-              variant="ghost"
-              size="icon"
-              class="size-8 shrink-0"
-              @click="closeSubmenu(index)"
-            >
-              <ChevronLeft class="size-4" />
-            </Button>
-            <h2 class="text-lg font-semibold">
-              {{ entry.submenu.label }}
-            </h2>
-          </div>
+          <SheetTitleBar
+            :title="entry.submenu.label"
+            class="mb-2 mx-1 shrink-0"
+            @back="closeSubmenu(index)"
+          />
 
           <!-- Search input for searchable submenus (mobile) -->
           <div v-if="entry.submenu.searchable" class="px-3 mb-2 shrink-0">
@@ -361,80 +270,13 @@ watch(internalOpen, open => {
           </div>
 
           <div class="px-2 overflow-y-auto flex-1 min-h-0">
-            <template
+            <MenuSheetRow
               v-for="(subItem, subIndex) in filteredSubmenuItems(entry.submenu)"
               :key="subItem.id || subIndex"
-            >
-              <Separator v-if="subItem.type === 'separator'" class="my-2" />
-
-              <div
-                v-else-if="subItem.type === 'label'"
-                class="px-2 py-1.5 text-xs font-semibold"
-              >
-                {{ subItem.label }}
-              </div>
-
-              <Button
-                v-else-if="subItem.type === 'item'"
-                variant="ghost"
-                class="w-full h-auto min-h-11 px-3 py-2 gap-2 "
-                :class="[
-                  subItem.trailing ? 'justify-between' : 'justify-start',
-                  {
-                    'text-destructive hover:text-destructive':
-                      subItem.variant === 'destructive' && !subItem.disabled,
-                    'opacity-50 cursor-not-allowed': subItem.disabled,
-                    'bg-primary-100 text-primary-800 dark:bg-primary-800 dark:text-primary-200':
-                      subItem.active && !subItem.disabled,
-                  },
-                ]"
-                :disabled="subItem.disabled"
-                @click="handleItemClick(subItem)"
-              >
-                <span class="flex items-center gap-2 min-w-0 flex-1">
-                  <component
-                    v-if="subItem.icon"
-                    :is="subItem.icon"
-                    :class="[
-                      'size-4 shrink-0',
-                      {
-                        'text-destructive':
-                          subItem.variant === 'destructive' && !subItem.disabled,
-                      },
-                    ]"
-                  />
-                  <span class="min-w-0 break-words">{{ subItem.label }}</span>
-                </span>
-                <component
-                  v-if="subItem.trailing"
-                  :is="subItem.trailing"
-                  v-bind="subItem.trailingProps"
-                  @click.stop
-                />
-              </Button>
-
-              <!-- Nested submenu trigger (supports infinite nesting) -->
-              <Button
-                v-else-if="subItem.type === 'submenu'"
-                variant="ghost"
-                class="w-full justify-between h-auto min-h-11 px-3 py-2 "
-                :class="{
-                  'opacity-50 cursor-not-allowed': subItem.disabled,
-                }"
-                :disabled="subItem.disabled"
-                @click="openSubmenu(subItem)"
-              >
-                <span class="flex items-center gap-2">
-                  <component
-                    v-if="subItem.icon"
-                    :is="subItem.icon"
-                    class="size-4 shrink-0"
-                  />
-                  <span>{{ subItem.label }}</span>
-                </span>
-                <ChevronRight class="size-4 shrink-0 text-muted-foreground" />
-              </Button>
-            </template>
+              :item="subItem"
+              @select="handleItemClick"
+              @open-submenu="openSubmenu"
+            />
           </div>
         </div>
       </BottomSheet>

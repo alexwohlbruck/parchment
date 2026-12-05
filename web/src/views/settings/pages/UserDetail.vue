@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import type { ResponseError } from '@/lib/network-errors'
+import { SearchInput } from '@/components/ui/search-input'
+import { apiErrorMessage } from '@/lib/network-errors'
 import { h, ref, onMounted, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import dayjs from 'dayjs'
@@ -10,11 +11,15 @@ import { useAppService } from '@/services/app.service'
 import { useAuthService } from '@/services/auth/auth.service'
 import { useAuthStore } from '@/stores/auth.store'
 import { useSubscriptionService } from '@/services/subscription/subscription.service'
-import { PermissionId, type Permission, type Role } from '@/types/auth.types'
+import { PermissionId, type Permission, type Role, type UserDetail } from '@/types/auth.types'
+import type { UserBilling } from '@server/types/subscription.types'
+import { fullName } from '@/lib/identity/display-name'
 import type { ColumnDef } from '@tanstack/vue-table'
 
 import UserEditForm from '@/components/admin/UserEditForm.vue'
-import { H3, H5, Caption } from '@/components/ui/typography'
+import AdminDetailLayout from '@/components/admin/AdminDetailLayout.vue'
+import { useAdminUserActions } from '@/components/admin/user-actions'
+import { H3, Caption } from '@/components/ui/typography'
 import { Button } from '@/components/ui/button'
 import Badge from '@/components/ui/badge/Badge.vue'
 import { Card } from '@/components/ui/card'
@@ -25,14 +30,11 @@ import { Separator } from '@/components/ui/separator'
 import { Spinner } from '@/components/ui/spinner'
 import DataTable from '@/components/ui/data-table/DataTable.vue'
 import { plainCode } from '@/components/ui/data-table/cells'
-import { Input } from '@/components/ui/input'
 import {
-  ChevronLeftIcon,
   ExternalLinkIcon,
   Trash2Icon,
   PencilIcon,
   EyeIcon,
-  SearchIcon,
 } from 'lucide-vue-next'
 
 dayjs.extend(localizedFormat)
@@ -44,11 +46,12 @@ const authService = useAuthService()
 const authStore = useAuthStore()
 const userService = useUserService()
 const subscriptionService = useSubscriptionService()
+const userActions = useAdminUserActions()
 let userId = route.params.id as string
 
-const user = ref<any>(null)
+const user = ref<UserDetail | null>(null)
 const allRoles = ref<Role[]>([])
-const billing = ref<any>(null)
+const billing = ref<UserBilling | null>(null)
 const billingLoading = ref(false)
 const loading = ref(true)
 
@@ -73,7 +76,7 @@ const filteredPermissions = computed(() => {
   const q = permissionSearch.value.toLowerCase()
   if (!q || !user.value?.permissions) return user.value?.permissions ?? []
   return user.value.permissions.filter(
-    (p: Permission) => p.id.toLowerCase().includes(q) || p.name?.toLowerCase().includes(q),
+    p => p.id.toLowerCase().includes(q) || p.name.toLowerCase().includes(q),
   )
 })
 
@@ -113,11 +116,11 @@ async function editUser() {
         firstName: user.value.firstName,
         lastName: user.value.lastName,
         email: user.value.email,
-        roles: user.value.roles?.map((r: any) => r.id) ?? [],
+        roles: user.value.roles.map(r => r.id),
       },
       roles: allRoles.value,
     },
-    title: `Edit ${user.value.firstName} ${user.value.lastName}`,
+    title: `Edit ${fullName(user.value)}`,
     continueText: 'Save',
   })
 
@@ -127,55 +130,19 @@ async function editUser() {
     await userService.updateUser(userId, result)
     user.value = await userService.getUser(userId)
     appService.toast.success('User updated')
-  } catch (caught) {
-    const err = caught as ResponseError
-    appService.toast.error(err?.response?.data?.message ?? 'Failed to update user', { cause: err })
+  } catch (error) {
+    appService.toast.error(apiErrorMessage(error, 'Failed to update user'), { cause: error })
   }
 }
 
 async function deleteUser() {
-  if (!user.value) return
-  const confirmed = await appService.componentDialog({
-    component: (await import('@/components/dialogs/TypeToConfirmForm.vue')).default,
-    props: {
-      confirmValue: 'delete-user',
-      warning: 'This action cannot be undone.',
-    },
-    title: `Delete ${user.value.firstName} ${user.value.lastName}?`,
-    description:
-      'This will permanently remove the user and invalidate all their sessions.',
-    destructive: true,
-    contentClass: 'md:max-w-md lg:max-w-md',
-    continueText: 'Delete',
-  })
-  if (!confirmed) return
-
-  try {
-    await userService.deleteUser(userId)
-    appService.toast.success('User deleted')
+  if (user.value && (await userActions.deleteUser(user.value))) {
     router.push({ name: AppRoute.USERS })
-  } catch (caught) {
-    const err = caught as ResponseError
-    appService.toast.error(err?.response?.data?.message ?? 'Failed to delete user', { cause: err })
   }
 }
 
-async function impersonate() {
-  if (!user.value) return
-  const confirmed = await appService.confirm({
-    title: `Impersonate ${user.value.firstName} ${user.value.lastName}?`,
-    description:
-      'You will be logged in as this user. A banner will appear at the bottom of the screen to return to your admin session.',
-  })
-  if (!confirmed) return
-
-  try {
-    await authService.impersonateUser(userId)
-    router.push({ name: AppRoute.MAP })
-  } catch (caught) {
-    const err = caught as ResponseError
-    appService.toast.error(err?.response?.data?.message ?? 'Failed to impersonate user', { cause: err })
-  }
+function impersonate() {
+  if (user.value) void userActions.impersonate(user.value)
 }
 
 function formatCurrency(amount: number, currency: string) {
@@ -206,31 +173,19 @@ onMounted(() => {
 </script>
 
 <template>
-  <div v-if="loading" class="flex items-center justify-center py-12">
-    <Caption class="text-muted-foreground">Loading...</Caption>
-  </div>
-
-  <div v-else-if="!user" class="flex items-center justify-center py-12">
-    <Caption class="text-muted-foreground">User not found</Caption>
-  </div>
-
-  <div v-else class="flex flex-col gap-6">
-    <!-- Header -->
-    <div class="flex items-start gap-4">
-      <Button
-        variant="ghost"
-        size="icon"
-        class="mt-1 shrink-0"
-        @click="router.push({ name: AppRoute.USERS })"
-      >
-        <ChevronLeftIcon class="size-5" />
-      </Button>
-      <div class="flex items-center gap-4 flex-1 min-w-0">
+  <AdminDetailLayout
+    :loading="loading"
+    :found="!!user"
+    not-found-title="User not found"
+    :back="{ name: AppRoute.USERS }"
+  >
+    <template v-if="user" #header>
+      <div class="flex items-center gap-4 min-w-0">
         <Avatar class="size-14 shrink-0">
           <AvatarImage :src="user.picture || ''" />
         </Avatar>
         <div class="flex-1 min-w-0">
-          <H3 class="truncate"> {{ user.firstName }} {{ user.lastName }} </H3>
+          <H3 class="truncate">{{ fullName(user) }}</H3>
           <Caption class="text-muted-foreground">{{ user.email }}</Caption>
           <Caption v-if="user.alias" class="text-muted-foreground">
             @{{ user.alias }}
@@ -269,9 +224,9 @@ onMounted(() => {
           </Button>
         </div>
       </div>
-    </div>
+    </template>
 
-    <div class="flex flex-col gap-4 ml-12">
+    <template v-if="user">
       <!-- Info -->
       <Card class="p-4">
         <div class="grid grid-cols-2 gap-4 text-sm">
@@ -294,12 +249,12 @@ onMounted(() => {
 
       <!-- Roles -->
       <div>
-        <H5 class="mb-2">Roles</H5>
+        <h5 class="mb-2">Roles</h5>
         <div class="flex flex-wrap gap-2">
           <Badge v-for="role in user.roles" :key="role.id" variant="outline">
             {{ role.name }}
           </Badge>
-          <Badge v-if="user.roles?.length === 0" variant="secondary">
+          <Badge v-if="user.roles.length === 0" variant="secondary">
             No roles
           </Badge>
         </div>
@@ -308,20 +263,13 @@ onMounted(() => {
       <!-- Permissions -->
       <div>
         <div class="flex items-center justify-between mb-2">
-          <H5>Effective permissions</H5>
+          <h5>Effective permissions</h5>
           <Caption class="text-muted-foreground">
-            {{ user.permissions?.length ?? 0 }} permissions
+            {{ user.permissions.length }} permissions
           </Caption>
         </div>
-        <div v-if="user.permissions?.length > 0" class="flex flex-col gap-2">
-          <div class="relative">
-            <SearchIcon class="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-            <Input
-              v-model="permissionSearch"
-              placeholder="Filter permissions..."
-              class="pl-8 h-8 text-sm"
-            />
-          </div>
+        <div v-if="user.permissions.length > 0" class="flex flex-col gap-2">
+          <SearchInput v-model="permissionSearch" placeholder="Filter permissions..." input-class="h-8 text-sm" />
           <DataTable
             :columns="permissionColumns"
             :data="filteredPermissions"
@@ -347,7 +295,7 @@ onMounted(() => {
 
         <template v-else-if="billing">
           <div>
-            <H5 class="mb-3">Subscription</H5>
+            <h5 class="mb-3">Subscription</h5>
             <Card v-if="billing.subscription" class="p-4">
               <div class="flex items-center justify-between mb-3">
                 <div class="flex items-center gap-2">
@@ -402,8 +350,8 @@ onMounted(() => {
           </div>
 
           <!-- Order history -->
-          <div v-if="billing.orders?.length > 0">
-            <H5 class="mb-3">Order history</H5>
+          <div v-if="billing.orders.length > 0">
+            <h5 class="mb-3">Order history</h5>
             <Card class="p-0 overflow-hidden">
               <table class="w-full text-sm">
                 <thead>
@@ -461,6 +409,6 @@ onMounted(() => {
           </div>
         </template>
       </template>
-    </div>
-  </div>
+    </template>
+  </AdminDetailLayout>
 </template>

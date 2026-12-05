@@ -3,6 +3,7 @@
  * server's planner response so Directions shows them unchanged.
  */
 import { OFFLINE_SOURCE_ID } from '@/lib/offline/offline-packages'
+import { gtfsRouteType } from '@/lib/transit/route-type'
 import {
   approxMeters,
   containsPoint,
@@ -17,7 +18,6 @@ import type { Coordinate, RouteInstruction } from '@server/types/unified-routing
 import type {
   Mode,
   SelectedMode,
-  TransitRouteType,
   TransitStop,
   TripCandidate,
   TripResponse,
@@ -153,19 +153,6 @@ function candidate(segments: TripSegment[], requestId: string | undefined, trans
     generatedAt: new Date().toISOString(),
   }
   return { trip, rank: 0, score: { overall: 0, time: 0, cost: 0, comfort: 0, environmental: 0, safety: 0 } }
-}
-
-export function gtfsRouteType(type: number): TransitRouteType {
-  if (type === 0 || (type >= 900 && type < 1000)) return 'tram'
-  if (type === 1 || (type >= 400 && type < 500)) return 'subway'
-  if (type === 2 || (type >= 100 && type < 200)) return 'rail'
-  if (type === 4 || type === 1000 || type === 1200) return 'ferry'
-  if (type === 5) return 'cable_tram'
-  if (type === 6 || (type >= 1300 && type < 1400)) return 'aerial_lift'
-  if (type === 7 || type === 1400) return 'funicular'
-  if (type === 11 || type === 800) return 'trolleybus'
-  if (type === 12 || type === 405) return 'monorail'
-  return 'bus'
 }
 
 const bareHex = (color?: string) => color?.replace(/^#/, '') || undefined

@@ -1,43 +1,41 @@
 <script setup lang="ts">
 import { SHEET_CHROME_BAR } from '@/lib/sheet/sheet-context'
 import dayjs from 'dayjs'
-import { computed, onUnmounted, onMounted, inject, type Component } from 'vue'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { computed, onUnmounted, onMounted, inject } from 'vue'
 import { useDirectionsService } from '@/services/directions/directions.service'
 import { useMapListener } from '@/composables/map/useMapListener'
 import {
   ChartNoAxesGanttIcon,
   ClockIcon,
   ListIcon,
-  ListFilterIcon,
   SlidersHorizontalIcon,
   RefreshCwIcon,
-  XIcon,
 } from 'lucide-vue-next'
 import { useDirectionsStore } from '@/stores/directions/directions.store'
 import { storeToRefs } from 'pinia'
 import WaypointInput from '@/components/directions/WaypointInput.vue'
+import ModeToggles from '@/components/directions/ModeToggles.vue'
+import WaypointTimePopover from '@/components/directions/WaypointTimePopover.vue'
+import { waypointLabel } from '@/lib/directions/waypoint-label'
+import { legPick } from '@/lib/directions/leg-plan'
 import TripScheduleList from '@/components/directions/TripScheduleList.vue'
 import OfflineDataNotice from '@/components/offline/OfflineDataNotice.vue'
 import TripList from '@/components/directions/TripList.vue'
 import RoutingPreferences from '@/components/directions/preferences/RoutingPreferences.vue'
-import TripModeToggles from '@/components/directions/preferences/TripModeToggles.vue'
 import TripSortSelect from '@/components/directions/preferences/TripSortSelect.vue'
 import {
   useNavigationPreferencesStore,
 } from '@/stores/preferences/navigation-preferences.store'
 import type { TripSort } from '@/lib/preferences/navigation-preferences'
 import DirectionsLoading from '@/components/directions/DirectionsLoading.vue'
-import TravelTimeLabel from '@/components/directions/TravelTimeLabel.vue'
-import { MODE_ICONS } from '@/components/directions/mode-icons'
 import {
   usePremiumNavigation,
 } from '@/composables/guidance/usePremiumNavigation'
 import { useModeTravelTimes } from '@/composables/directions/useModeTravelTimes'
 import { useElementSize } from '@vueuse/core'
 import { useSheetPeek } from '@/composables/sheet/useSheetPeek'
-import { Waypoint } from '@/types/map.types'
-import { SelectedMode, type TripView } from '@/types/trip.types'
+import { Waypoint, type WaypointTimeConstraint } from '@/types/map.types'
+import { type TripView } from '@/types/trip.types'
 import PanelLayout from '@/components/sheet/layouts/PanelLayout.vue'
 import { Button } from '@/components/ui/button'
 import {
@@ -58,7 +56,7 @@ import { useI18n } from 'vue-i18n'
 import { AppRoute } from '@/router/app-route'
 import { freeModeFor } from '@/lib/guidance/free-roam'
 import { useStartFreeRoam } from '@/composables/guidance/useStartFreeRoam'
-import { getModeIcon } from '@/components/directions/travel-mode-icons'
+import { getModeIcon, MODE_ICONS } from '@/components/directions/travel-mode-icons'
 import { CURRENT_LOCATION_ID } from '@/lib/directions/current-location'
 
 const route = useRoute()
@@ -71,13 +69,28 @@ onReconnected(() => {
 })
 const directionsStore = useDirectionsStore()
 
-const { waypoints, trips, plannedOffline, selectedMode, departureTime, sortPreference, effectiveSort, tripView, groupTrips, isLoading, timezoneWarning } =
+const { waypoints, trips, plannedOffline, selectedMode, departureTime, sortPreference, effectiveSort, tripView, groupTrips, isLoading, timezoneWarning, legPlans, activeLeg } =
   storeToRefs(directionsStore)
 const navigationPreferences = useNavigationPreferencesStore()
 
 const travelTimes = useModeTravelTimes()
 const premiumNavigation = usePremiumNavigation()
 const showTravelTimes = computed(() => premiumNavigation.value && waypoints.value.filter(wp => wp.lngLat).length >= 2)
+
+const waypointInput = ref<InstanceType<typeof WaypointInput> | null>(null)
+
+/** The stop the active leg leaves from, while nothing says when the rider leaves it. */
+const waitingAt = computed(() => {
+  if (legPlans.value[activeLeg.value]?.status !== 'waiting') return null
+  const stop = waypoints.value.filter(wp => wp.lngLat)[activeLeg.value]
+  return stop ? waypointLabel(stop) : null
+})
+
+/** Leaving now only makes sense once the rider can be there: not before the leg there arrives. */
+const canLeaveNow = computed(() => {
+  const arrival = legPick(legPlans.value[activeLeg.value - 1])?.endTime
+  return !arrival || new Date(arrival).getTime() <= Date.now()
+})
 
 const refreshing = ref(false)
 
@@ -91,8 +104,6 @@ async function refresh() {
 }
 
 const showPreferences = ref(false)
-const showModeFilter = ref(false)
-const modesFiltered = computed(() => navigationPreferences.excludedModes.length > 0)
 
 // The waypoint/options/sort controls stay pinned while results scroll under
 // them. This element is also the dynamic-peek anchor: on mobile the sheet
@@ -128,35 +139,35 @@ const selectedSort = computed({
   },
 })
 
-const showTimePicker = ref(false)
-
-/** Format the departure time for the datetime-local input */
-const departureTimeLocal = computed({
-  get: () => {
-    if (!departureTime.value) return ''
-    return dayjs(departureTime.value).format('YYYY-MM-DDTHH:mm')
-  },
-  set: (val: string) => {
-    if (!val) {
-      departureTime.value = null
-      return
-    }
-    departureTime.value = new Date(val).toISOString()
-  },
+/** When the trip leaves, or when it has to arrive: one or the other, never both. */
+const tripTime = computed<WaypointTimeConstraint | null>(() => {
+  const arrival = waypoints.value.at(-1)?.timeConstraint
+  if (arrival?.mode === 'arriveBy' && arrival.time) return arrival
+  return departureTime.value ? { mode: 'departAfter', time: departureTime.value } : null
 })
 
-const departureTimeLabel = computed(() => {
-  if (!departureTime.value) return 'Now'
-  const d = dayjs(departureTime.value)
-  const today = dayjs()
-  if (d.isSame(today, 'day')) return `Depart ${d.format('h:mm A')}`
-  return `Depart ${d.format('MMM D, h:mm A')}`
-})
-
-function clearDepartureTime() {
-  departureTime.value = null
-  showTimePicker.value = false
+function setTripTime(constraint: WaypointTimeConstraint | null) {
+  const time = constraint?.time ?? null
+  departureTime.value = constraint?.mode === 'departAfter' ? time : null
+  const arrival: WaypointTimeConstraint | null = constraint?.mode === 'arriveBy' && time
+    ? { mode: 'arriveBy', time }
+    : null
+  const last = waypoints.value.length - 1
+  if ((waypoints.value[last]?.timeConstraint ?? null) === arrival) return
+  directionsService.setWaypoints(waypoints.value.map((wp, i) => (i === last ? { ...wp, timeConstraint: arrival } : wp)))
 }
+
+const tripTimeLabel = computed(() => {
+  const constraint = tripTime.value
+  if (!constraint?.time) return t('directions.waypointTime.nowShort')
+  const at = dayjs(constraint.time)
+  const time = at.isSame(dayjs(), 'day') ? at.format('h:mm A') : at.format('MMM D, h:mm A')
+  return constraint.mode === 'arriveBy'
+    ? t('directions.waypointTime.arriveByTime', { time })
+    : t('directions.waypointTime.leaveAtTime', { time })
+})
+
+const now = ref(new Date())
 
 // Tear down on unmount rather than in onBeforeRouteLeave: the leave guard runs
 // mid-navigation while the route is still /directions, so clearing waypoints
@@ -170,34 +181,6 @@ onUnmounted(() => {
   if (route.name === AppRoute.TRIP) return
   directionsService.clearTrip()
 })
-
-const modes: Array<{ type: SelectedMode; icon: Component; label: string }> = [
-  {
-    type: 'multi',
-    icon: MODE_ICONS.multi,
-    label: 'All modes',
-  },
-  {
-    type: 'walking',
-    icon: MODE_ICONS.walking,
-    label: 'Walking',
-  },
-  {
-    type: 'biking',
-    icon: MODE_ICONS.biking,
-    label: 'Cycling',
-  },
-  {
-    type: 'transit',
-    icon: MODE_ICONS.transit,
-    label: 'Transit',
-  },
-  {
-    type: 'driving',
-    icon: MODE_ICONS.driving,
-    label: 'Driving',
-  },
-]
 
 // From here with nowhere chosen yet, navigation can start without a destination.
 const freeRoamMode = computed(() => {
@@ -251,24 +234,7 @@ useMapListener(
     <!-- Collapsing header — title + tabs scroll up and out of view. -->
     <div class="space-y-3">
       <h1 class="text-2xl font-semibold">Directions</h1>
-      <Tabs v-model="selectedMode">
-        <TabsList class="w-full flex" :class="showTravelTimes && 'h-auto'">
-          <TabsTrigger
-            v-for="(mode, i) in modes"
-            :key="i"
-            :value="mode.type"
-            class="grow basis-0 min-w-0"
-            :class="[
-              showTravelTimes && 'flex-col gap-1 px-1 py-1.5',
-              travelTimes[mode.type]?.state === 'none' && 'opacity-40',
-            ]"
-            :title="mode.label"
-          >
-            <component :is="mode.icon" class="size-5" />
-            <TravelTimeLabel v-if="showTravelTimes" :time="travelTimes[mode.type] ?? { state: 'unknown' }" />
-          </TabsTrigger>
-        </TabsList>
-      </Tabs>
+      <ModeToggles :travel-times="showTravelTimes ? travelTimes : null" />
     </div>
 
     <!-- Pinned controls — pin to the top of the host scroll surface (which on
@@ -281,62 +247,36 @@ useMapListener(
       :style="{ top: 'var(--sheet-sticky-top, 0px)' }"
     >
       <WaypointInput
+        ref="waypointInput"
         :model-value="waypoints"
         @update:modelValue="directionsService.setWaypoints"
       />
 
       <!-- Departure time + sort + preferences -->
       <div class="flex items-center gap-1.5">
-        <Button
-          variant="outline"
-          size="sm"
-          class="h-7 text-xs gap-1.5 font-normal"
-          :class="departureTime ? 'pr-1' : ''"
-          @click="showTimePicker = !showTimePicker"
-        >
-          <ClockIcon class="size-3.5" />
-          {{ departureTimeLabel }}
-          <span
-            v-if="departureTime"
-            class="ml-0.5 p-0.5 rounded hover:bg-muted cursor-pointer"
-            @click.stop="clearDepartureTime"
-          >
-            <XIcon class="size-3" />
-          </span>
-        </Button>
-
-        <div class="flex-1" />
-
-        <ResponsivePopover
-          v-if="selectedMode === 'multi'"
-          v-model:open="showModeFilter"
-          side="bottom"
-          :side-offset="6"
-          align="end"
-          desktop-content-class="w-60 p-4"
-          mobile-content-class="px-4 pb-4"
-          fit-content
+        <WaypointTimePopover
+          trip
+          :model-value="tripTime"
+          :index="0"
+          :waypoint-count="2"
+          :earliest="now"
+          @update:open="open => open && (now = new Date())"
+          @update:model-value="setTripTime"
         >
           <template #trigger>
             <Button
               variant="outline"
               size="sm"
-              class="relative h-7 w-7 p-0 shrink-0"
-              :class="showModeFilter && 'bg-accent'"
-              :title="t('directions.tripModes.filter')"
+              class="h-7 gap-1.5 text-xs font-normal"
+              :class="tripTime && 'border-primary/40 text-primary'"
             >
-              <ListFilterIcon class="size-3.5" />
-              <span
-                v-if="modesFiltered"
-                class="absolute top-1 right-1 size-1.5 rounded-full bg-primary"
-              />
+              <ClockIcon class="size-3.5" />
+              {{ tripTimeLabel }}
             </Button>
           </template>
+        </WaypointTimePopover>
 
-          <template #content>
-            <TripModeToggles />
-          </template>
-        </ResponsivePopover>
+        <div class="flex-1" />
 
         <TripSortSelect
           v-model="selectedSort"
@@ -417,15 +357,6 @@ useMapListener(
           </template>
         </ResponsivePopover>
       </div>
-
-      <div v-if="showTimePicker" class="flex items-center gap-2">
-        <input
-          type="datetime-local"
-          class="flex-1 h-8 px-2 text-xs rounded-md border border-input bg-background ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          :value="departureTimeLocal"
-          @input="(e: any) => departureTimeLocal = e.target.value"
-        />
-      </div>
     </div>
 
     <!-- Timezone warning -->
@@ -459,6 +390,20 @@ useMapListener(
       />
       <TripList v-else :trips="trips" :grouped="groupTrips" class="-mx-3" />
     </template>
+
+    <div v-else-if="waitingAt !== null" class="flex min-h-[30dvh] flex-col items-center justify-center gap-4 px-6 text-center">
+      <div class="space-y-1">
+        <p class="text-base font-medium">{{ t('directions.legs.waitingTitle', { place: waitingAt }) }}</p>
+        <p class="text-sm text-muted-foreground">{{ t('directions.legs.waitingBody') }}</p>
+      </div>
+      <div class="flex gap-2">
+        <Button v-if="canLeaveNow" @click="directionsService.leaveNow(activeLeg)">{{ t('directions.legs.leaveNow') }}</Button>
+        <Button :variant="canLeaveNow ? 'outline' : 'default'" @click="waypointInput?.openTime(activeLeg)">
+          <ClockIcon class="mr-1.5 size-4" />
+          {{ t('directions.legs.setTime') }}
+        </Button>
+      </div>
+    </div>
 
     <div v-else-if="freeRoamMode" class="flex min-h-[30dvh] items-center justify-center">
       <Button variant="secondary" class="rounded-full" @click="startFreeRoam(freeRoamMode)">

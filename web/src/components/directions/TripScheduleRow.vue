@@ -54,6 +54,10 @@ function handleMouseEnter() {
     :class="{ 'cursor-pointer hover:bg-accent/50': isClickable }"
     :style="{ gridTemplateColumns: sidebarWidth ? `${sidebarWidth}px 1fr` : 'auto 1fr' }"
     @click="handleClick"
+    :role="isClickable ? 'button' : undefined"
+    :tabindex="isClickable ? 0 : undefined"
+    @keydown.enter.self="handleClick"
+    @keydown.space.self.prevent="handleClick"
     @mouseenter="handleMouseEnter"
   >
     <!-- Duration sidebar -->

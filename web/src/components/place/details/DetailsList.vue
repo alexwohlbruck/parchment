@@ -25,24 +25,22 @@ import {
   placeWebsites,
 } from '@/lib/place/place-details'
 import {
-  getLocalDayAndTime,
-  resolveOpeningStatus,
-  getTimezoneDifference,
+  describeOpeningStatus,
   formatRawHours,
+  getLocalDayAndTime,
+  getTimezoneDifference,
+  openingStatusLine,
+  resolveOpeningStatus,
+  type OpeningStatus,
 } from '@/lib/place/place-hours'
 import { resolveIconByName } from '@/components/place/display-chip-icons'
 import { SOURCE } from '@/lib/place/sources'
 import { encode } from 'pluscodes'
 import { loadWhatFreeWords } from '@server/lib/whatfreewords'
 import PlaceSection from './PlaceSection.vue'
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '@/components/ui/collapsible'
-import { ChevronDownIcon, ExternalLinkIcon } from 'lucide-vue-next'
+import DetailActions from './DetailActions.vue'
+import DetailDisclosure from './DetailDisclosure.vue'
 import CopyButton from '@/components/ui/copy-button/CopyButton.vue'
-import { Button } from '@/components/ui/button'
 import { formatClockTime } from '@/lib/time-format'
 import { getOsmTagLabel } from '@/lib/place/osm-tag-labels'
 import {
@@ -199,9 +197,22 @@ const canExpandHours = computed(() => {
   return !!hours && hours.regularHours.length > 0 && !hours.isPermanentlyClosed
 })
 
-const DAYS = computed(() => [0, 1, 2, 3, 4, 5, 6].map(i => t(`place.hours.days.${i}`)))
-
 const formatTime = (time: string) => formatClockTime(time)
+
+const weekHours = computed(() => {
+  const hours = props.place.openingHours?.value
+  if (!hours) return []
+  const today = getLocalDayAndTime(props.place.timezone).day
+  return [0, 1, 2, 3, 4, 5, 6].map(day => {
+    const slot = hours.regularHours.find(h => h.day === day)
+    return {
+      day,
+      name: t(`place.hours.days.${day}`),
+      isToday: day === today,
+      time: slot ? `${formatTime(slot.open)} - ${formatTime(slot.close)}` : null,
+    }
+  })
+})
 
 function formatOpeningHours(hours: OpeningHours) {
   if (!hours || !hours.rawText) return ''
@@ -217,23 +228,18 @@ function formatOpeningHours(hours: OpeningHours) {
   return hours.rawText.split(';').join('\n')
 }
 
+const OPENING_STATUS_COLORS: Record<OpeningStatus['state'], string> = {
+  open: 'text-forest-500',
+  open24_7: 'text-forest-500',
+  opensLater: 'text-compass-500',
+  temporarilyClosed: 'text-compass-500',
+  closed: 'text-coral-500',
+  permanentlyClosed: 'text-coral-500',
+}
+
 const openingStatus = computed(() => {
   const hours = props.place.openingHours?.value
-  if (!hours) {
-    return { status: '', color: '' }
-  }
-
-  if (hours.isPermanentlyClosed) {
-    return { status: t('place.hours.permanentlyClosed'), color: 'text-coral-500' }
-  }
-
-  if (hours.isTemporarilyClosed) {
-    return { status: t('place.hours.temporarilyClosed'), color: 'text-compass-500' }
-  }
-
-  if (hours.isOpen24_7) {
-    return { status: t('place.hours.open247'), color: 'text-forest-500' }
-  }
+  if (!hours) return { status: '', color: '' }
 
   const status = resolveOpeningStatus(hours, props.place.timezone)
   if (!status) {
@@ -243,27 +249,10 @@ const openingStatus = computed(() => {
     return { status: formatRawHours(hours), color: '' }
   }
 
-  if (status.state === 'open') {
-    return {
-      status: t('place.hours.openUntil', { time: formatTime(status.closesAt!) }),
-      color: 'text-forest-500',
-    }
+  return {
+    status: openingStatusLine(describeOpeningStatus(status, t)),
+    color: OPENING_STATUS_COLORS[status.state],
   }
-
-  if (status.state === 'opensLater') {
-    return {
-      status:
-        status.opensDay === undefined
-          ? t('place.hours.opensAt', { time: formatTime(status.opensAt!) })
-          : t('place.hours.opensDay', {
-              day: DAYS.value[status.opensDay],
-              time: formatTime(status.opensAt!),
-            }),
-      color: 'text-compass-500',
-    }
-  }
-
-  return { status: t('place.hours.closed'), color: 'text-coral-500' }
 })
 
 // Which clock the hours below are kept on, when it isn't the reader's.
@@ -281,87 +270,52 @@ const hoursTimezoneNotice = computed(() =>
         <div class="space-y-4">
         <!-- Address Section -->
         <div v-if="place.address">
-          <Collapsible v-if="coordinates || plusCode" v-model:open="isAddressExpanded">
-            <CollapsibleTrigger class="w-full cursor-pointer">
-              <div class="flex items-center justify-between group">
-                <div class="flex gap-3 items-start group min-w-0 flex-1">
-                  <component
-                    :is="MapPinIcon"
-                    class="size-4 shrink-0 text-muted-foreground mt-0.5"
-                  />
-                  <div class="flex flex-col flex-1 min-w-0">
-                    <div class="text-left font-medium text-sm">
-                      {{ getAddressDisplay(place.address.value) }}
-                    </div>
-                    <div
-                      v-if="getAddressSecondary(place.address.value)"
-                      class="text-xs text-muted-foreground truncate text-left mt-0.5"
-                    >
-                      {{ getAddressSecondary(place.address.value) }}
-                    </div>
-                  </div>
-                  <div class="flex opacity-0 group-hover:opacity-100 transition-opacity shrink-0" @click.stop>
-                    <CopyButton
-                      :text="place.address.value.formatted || getFullAddress(place.address.value)"
-                      :message="t('place.details.addressCopied')"
-                    />
-                    <a
-                      v-if="osmUrl"
-                      :href="coordinates ? `${osmUrl}#map=19/${coordinates.lat}/${coordinates.lng}` : osmUrl"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="p-1 hover:bg-muted rounded"
-                      :title="t('place.details.viewOnOpenStreetMap')"
-                    >
-                      <ExternalLinkIcon class="w-4 h-4 text-muted-foreground" />
-                    </a>
-                  </div>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  class="ml-2 shrink-0"
-                >
-                  <ChevronDownIcon
-                    class="h-4 w-4 text-muted-foreground transition-transform group-hover:text-foreground"
-                    :class="{ 'rotate-180': isAddressExpanded }"
-                  />
-                </Button>
-              </div>
-            </CollapsibleTrigger>
-
-            <CollapsibleContent>
-              <div class="mt-3 bg-muted/30 rounded-md p-3 space-y-3">
-                <DetailItem
-                  v-if="coordinates"
-                  :icon="GlobeIcon"
-                  :value="formatCoordinates(coordinates.lat, coordinates.lng)"
-                  :copyValue="formatCoordinates(coordinates.lat, coordinates.lng)"
-                  :osmUrl="osmUrl"
-                  :coordinates="coordinates"
-                  :label="t('place.details.coordinates')"
-                />
-                <DetailItem
-                  v-if="plusCode"
-                  :icon="PlusIcon"
-                  :value="plusCode"
-                  :copyValue="plusCode"
-                  :osmUrl="osmUrl"
-                  :coordinates="coordinates"
-                  :label="t('place.details.plusCode')"
-                />
-                <DetailItem
-                  v-if="what3words"
-                  :icon="Grid3x3Icon"
-                  :value="what3words"
-                  :copyValue="what3words"
-                  :osmUrl="osmUrl"
-                  :coordinates="coordinates"
-                  :label="t('place.details.what3words')"
-                />
-              </div>
-            </CollapsibleContent>
-          </Collapsible>
+          <DetailDisclosure
+            v-if="coordinates || plusCode"
+            v-model:open="isAddressExpanded"
+            :icon="MapPinIcon"
+            :title="getAddressDisplay(place.address.value)"
+            :subtitle="getAddressSecondary(place.address.value)"
+            align="start"
+          >
+            <template #actions>
+              <DetailActions
+                :copy-value="place.address.value.formatted || getFullAddress(place.address.value)"
+                :copy-message="t('place.details.addressCopied')"
+                :osm-url="osmUrl"
+                :coordinates="coordinates"
+              />
+            </template>
+            <div class="space-y-3">
+              <DetailItem
+                v-if="coordinates"
+                :icon="GlobeIcon"
+                :value="formatCoordinates(coordinates.lat, coordinates.lng)"
+                :copyValue="formatCoordinates(coordinates.lat, coordinates.lng)"
+                :osmUrl="osmUrl"
+                :coordinates="coordinates"
+                :label="t('place.details.coordinates')"
+              />
+              <DetailItem
+                v-if="plusCode"
+                :icon="PlusIcon"
+                :value="plusCode"
+                :copyValue="plusCode"
+                :osmUrl="osmUrl"
+                :coordinates="coordinates"
+                :label="t('place.details.plusCode')"
+              />
+              <DetailItem
+                v-if="what3words"
+                :icon="Grid3x3Icon"
+                :value="what3words"
+                :copyValue="what3words"
+                :osmUrl="osmUrl"
+                :coordinates="coordinates"
+                :label="t('place.details.what3words')"
+              />
+            </div>
+          </DetailDisclosure>
 
           <DetailItem
             v-else
@@ -377,95 +331,40 @@ const hoursTimezoneNotice = computed(() =>
 
         <!-- Hours -->
         <div v-if="place.openingHours">
-          <Collapsible v-if="canExpandHours" v-model:open="isHoursExpanded">
-            <CollapsibleTrigger class="w-full cursor-pointer">
-              <div class="flex items-center justify-between group">
-                <div class="flex gap-3 items-center group min-w-0 flex-1">
-                  <component
-                    :is="ClockIcon"
-                    class="size-4 shrink-0 text-muted-foreground"
-                  />
-                  <div class="flex flex-col flex-1 min-w-0">
-                    <div class="text-left text-sm font-medium">
-                      <span :class="openingStatus.color">
-                        {{ openingStatus.status }}
-                      </span>
-                    </div>
-                    <div class="text-xs text-muted-foreground mt-0.5 text-left">
-                      {{ t('place.hours.seeHours') }}
-                    </div>
-                  </div>
-                  <div class="flex opacity-0 group-hover:opacity-100 transition-opacity shrink-0" @click.stop>
-                    <CopyButton
-                      :text="formatOpeningHours(place.openingHours.value)"
-                      :message="t('place.details.hoursCopied')"
-                    />
-                    <a
-                      v-if="osmUrl"
-                      :href="osmUrl"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="p-1 hover:bg-muted rounded"
-                      :title="t('place.details.viewOnOpenStreetMap')"
-                    >
-                      <ExternalLinkIcon class="w-4 h-4 text-muted-foreground" />
-                    </a>
-                  </div>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  class="ml-2 shrink-0"
-                >
-                  <ChevronDownIcon
-                    class="h-4 w-4 text-muted-foreground transition-transform group-hover:text-foreground"
-                    :class="{ 'rotate-180': isHoursExpanded }"
-                  />
-                </Button>
+          <DetailDisclosure
+            v-if="canExpandHours"
+            v-model:open="isHoursExpanded"
+            :icon="ClockIcon"
+            :subtitle="t('place.hours.seeHours')"
+          >
+            <template #title>
+              <span :class="openingStatus.color">{{ openingStatus.status }}</span>
+            </template>
+            <template #actions>
+              <DetailActions
+                :copy-value="formatOpeningHours(place.openingHours.value)"
+                :copy-message="t('place.details.hoursCopied')"
+                :osm-url="osmUrl"
+              />
+            </template>
+            <div class="text-sm text-muted-foreground space-y-1">
+              <div
+                v-for="row in weekHours"
+                :key="row.day"
+                class="flex justify-between"
+                :class="{ 'font-medium text-foreground': row.isToday }"
+              >
+                <span>{{ row.name }}</span>
+                <span>{{ row.time ?? t('place.hours.closed') }}</span>
               </div>
-            </CollapsibleTrigger>
-
-            <CollapsibleContent>
-              <div class="mt-3 bg-muted/30 rounded-md p-3">
-                <div class="text-sm text-muted-foreground space-y-1">
-                  <div
-                    v-for="day in DAYS"
-                    :key="day"
-                    class="flex justify-between"
-                    :class="{ 'font-medium text-foreground': DAYS.indexOf(day) === getLocalDayAndTime(place.timezone).day }"
-                  >
-                    <span>{{ day }}</span>
-                    <span>
-                      <template
-                        v-if="place.openingHours.value.regularHours.find(h => h.day === DAYS.indexOf(day))"
-                      >
-                        {{
-                          formatTime(
-                            place.openingHours.value.regularHours.find(h => h.day === DAYS.indexOf(day))!
-                              .open,
-                          )
-                        }}
-                        -
-                        {{
-                          formatTime(
-                            place.openingHours.value.regularHours.find(h => h.day === DAYS.indexOf(day))!
-                              .close,
-                          )
-                        }}
-                      </template>
-                      <template v-else>{{ t('place.hours.closed') }}</template>
-                    </span>
-                  </div>
-                  <div v-if="hoursTimezoneNotice" class="mt-2 text-xs text-muted-foreground">
-                    {{ t('place.hours.localTimeNotice', {
-                      time: hoursTimezoneNotice.localTime,
-                      zone: hoursTimezoneNotice.label,
-                    }) }}
-                  </div>
-                </div>
+              <div v-if="hoursTimezoneNotice" class="mt-2 text-xs text-muted-foreground">
+                {{ t('place.hours.localTimeNotice', {
+                  time: hoursTimezoneNotice.localTime,
+                  zone: hoursTimezoneNotice.label,
+                }) }}
               </div>
-            </CollapsibleContent>
-          </Collapsible>
+            </div>
+          </DetailDisclosure>
 
           <DetailItem
             v-else-if="openingStatus.status"
@@ -586,24 +485,13 @@ const hoursTimezoneNotice = computed(() =>
                 </div>
                 <CopyButton
                   :text="field.value"
-                  :message="`${field.label} copied to clipboard`"
+                  :message="t('place.osmTags.copiedMessage', { label: field.label })"
                   class="-mr-1 shrink-0 opacity-60 transition-opacity hover:opacity-100"
                 />
               </div>
             </div>
           </div>
-          <div class="flex opacity-0 transition-opacity shrink-0 group-hover:opacity-100">
-            <a
-              v-if="osmUrl"
-              :href="coordinates ? `${osmUrl}#map=19/${coordinates.lat}/${coordinates.lng}` : osmUrl"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="rounded p-1 hover:bg-muted"
-              :title="t('place.details.viewOnOpenStreetMap')"
-            >
-              <ExternalLinkIcon class="h-4 w-4 text-muted-foreground" />
-            </a>
-          </div>
+          <DetailActions :osm-url="osmUrl" :coordinates="coordinates" />
         </div>
 
         <!-- Outdoor Seating -->

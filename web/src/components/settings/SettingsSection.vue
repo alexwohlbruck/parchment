@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { H5 } from '@/components/ui/typography'
 import Caption from '@/components/ui/typography/Caption.vue'
 import { Card } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
@@ -42,7 +41,7 @@ const {
     >
       <div>
         <div v-if="title" class="flex items-center gap-1.5">
-          <H5 class="font-display">{{ title }}</H5>
+          <h5 class="font-display">{{ title }}</h5>
           <SyncScopeToggle v-if="syncKey" :sync-key="syncKey" />
         </div>
         <Caption v-if="description">{{ description }}</Caption>

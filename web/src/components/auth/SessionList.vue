@@ -95,7 +95,7 @@ const columns = computed<ColumnDef<Session>[]>(() => {
           variant: 'destructive-outline',
           size: 'icon',
           icon: Trash2Icon,
-          description: t('settings.auth.sessions.signOutThisSession'),
+          label: t('settings.auth.sessions.signOutThisSession'),
           onClick: () => deleteSession(row.original.id),
         }),
       ),

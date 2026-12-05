@@ -9,12 +9,13 @@ Requires Android Studio (its bundled JDK is used automatically) and the `Medium_
 ```sh
 scripts/preview.sh                                   # build, install, launch; boots the emulator if none is running
 scripts/preview.sh --appearance dark --screenshot /tmp/map.png
-scripts/preview.sh --route settings --sheet half     # open at a route or sheet height (debug only)
+scripts/preview.sh --url /place/node/1               # open any web path (debug only)
+scripts/preview.sh --route settings --sheet half     # open at a named state or sheet height (debug only)
 scripts/preview.sh --signed-out --route signin-code  # clear the app's data, then open the code step
 scripts/preview.sh --session-token <token> --route passkeys  # preview signed-in screens without signing in
 ```
 
-Other flags: `--headless` boots the emulator without a window, `--avd <name>` picks another emulator, `--wait <seconds>` before a screenshot. `--route`, `--sheet` and `--session-token` are passed as intent extras (`--es route passkeys`), so `adb shell am start` takes them too. Besides app routes, `--route` takes `signin-code`, `signin-servers` and `account-menu`.
+Other flags: `--headless` boots the emulator without a window, `--avd <name>` picks another emulator, `--wait <seconds>` before a screenshot. `--url`, `--route`, `--sheet` and `--session-token` are passed as intent extras (`--es url /directions`), so `adb shell am start` takes them too. `--url` takes any path the web app has, parsed by `lib/router/RoutePath`; an unknown one opens Not found. `--route` takes `settings`, `appearance`, `passkeys`, `signin-code`, `signin-servers` and `account-menu`.
 
 Run the tests with `./gradlew :app:testDebugUnitTest`.
 
@@ -33,7 +34,7 @@ Passkeys use Credential Manager and only work against `https://api.parchment.app
 | Web (`web/src`) | Android (`app.parchment`) | Notes |
 |---|---|---|
 | `main.ts`, `App.vue` | `MainActivity`, `App.kt`, `AppContainer` | Entry point, shell, and the small dependency container |
-| `router/` | `router/` | `AppRoute` keeps the web's route names; `AppNavHost` registers the built ones |
+| `router/` | `router/` | `AppRoute` mirrors the web's route names; `Route` adds each one's typed params; `AppNavigator` holds the history and `AppRouterView` shows each route in its container |
 | `views/<module>/` | `views/<module>/` | Screens a route renders |
 | `components/<module>/` | `components/<module>/` | Composables and their small helpers |
 | `components/ui/` | `components/ui/` | Design-system primitives, no domain knowledge |
@@ -45,6 +46,15 @@ Passkeys use Credential Manager and only work against `https://api.parchment.app
 | `composables/` | — | Caller-scoped state is `remember` in the composable |
 
 Dependencies point one way: `views → components → stores → services → lib`.
+
+## Containers
+
+Every route opens in the container the web's mobile layout gives it (`Route.container`):
+
+- **Dashboard sheet:** the map root's persistent sheet.
+- **Content sheet:** every other map route, stacked above the dashboard in `ContentSheet`, which drops the dashboard to its peek while open and restores it on close. Its pages are a Navigation 3 `NavDisplay` over the content part of the history, so back between them is predictive; back on the last one shrinks the sheet as Material's predictive back for sheets does, then closes it. The map stays interactive above it.
+- **Settings dialog:** `/settings` and its pages, as a full-screen dialog with its own `NavDisplay`.
+- **Immersive and hidden UI:** Guidance and Route preview, and Street view, clear the sheets and map controls.
 
 The map engine sits behind `components/map/MapCanvas.kt`. Nothing else imports MapLibre; the rest of the app reaches the map through `MapCanvasState`.
 

@@ -5,6 +5,7 @@ import app.parchment.lib.api.ApiClient
 import app.parchment.lib.identity.PasskeyResponse
 import app.parchment.types.CurrentSession
 import app.parchment.types.Passkey
+import app.parchment.types.SessionPermissions
 import app.parchment.types.SignedIn
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -33,6 +34,8 @@ class AuthService(private val api: ApiClient, private val passkeys: PasskeyServi
     }
 
     suspend fun currentSession(server: String): CurrentSession? = api.get("auth/sessions/current", server)
+
+    suspend fun permissions(server: String): SessionPermissions = api.get("auth/sessions/current/permissions", server)
 
     suspend fun signOut(server: String) {
         api.send("DELETE", "auth/sessions", server = server)

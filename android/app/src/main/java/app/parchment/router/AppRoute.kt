@@ -1,44 +1,68 @@
 package app.parchment.router
 
-/**
- * Route names, matching the web's `AppRoute` values; [PASSKEYS] is a section of the web's account page.
- * Only some are registered in [AppNavHost] so far, and [SIGNIN] is shown in place of the shell by `App`.
- */
+/** The web's `AppRoute` names (`web/src/router/app-route.ts`), case for case. */
 enum class AppRoute(val id: String) {
+    OFFLINE("offline"),
     SIGNIN("signin"),
+    OAUTH_CONSENT("oauth-consent"),
     MAP("map"),
     PLACE("place"),
+    PLACE_PROVIDER("place-provider"),
+    PLACE_LOCATION("place-location"),
     PLACE_COORDS("place-coords"),
     MY_LOCATION("my-location"),
-    SEARCH_RESULTS("search-results"),
+    STREET("street"),
     DIRECTIONS("directions"),
     TRIP("trip"),
     GUIDANCE("guidance"),
+    ROUTE_PREVIEW("route-preview"),
+    SEARCH_RESULTS("search-results"),
     ASK("ask"),
+    CONNECT_OPENROUTER("connect-openrouter"),
     LIBRARY("library"),
     LIBRARY_COLLECTIONS("library-collections"),
     LIBRARY_ROUTES("library-routes"),
     LIBRARY_LAYERS("library-layers"),
     LIBRARY_CANVASES("library-canvases"),
+    LIBRARY_TRIPS("library-trips"),
+    LIBRARY_ARCHIVE("library-archive"),
+    LAYER_EDITOR_NEW("layer-editor-new"),
+    LAYER_EDITOR("layer-editor"),
+    CANVAS_EDITOR("canvas-editor"),
+    CANVAS_PUBLIC("canvas-public"),
+    COLLECTION_PUBLIC("collection-public"),
     COLLECTION("collection"),
-    TIMELINE("timeline"),
-    OFFLINE_MAPS("offline-maps"),
+    ROUTE_BUILDER("route-builder"),
+    ROUTE_BUILDER_EDIT("route-builder-edit"),
+    ROUTE_DETAIL("route-detail"),
     SETTINGS("settings"),
     ACCOUNT("account"),
-    PASSKEYS("passkeys"),
     BEHAVIOR("behavior"),
-    NAVIGATION_SETTINGS("navigation"),
     APPEARANCE("appearance"),
-    SERVER("server"),
+    USERS("users"),
+    USER_DETAIL("user-detail"),
+    ROLES("roles"),
+    ROLE_DETAIL("role-detail"),
+    PERMISSIONS_PAGE("permissions"),
+    PERMISSION_DETAIL("permission-detail"),
+    NAVIGATION_SETTINGS("navigation"),
+    ASK_SETTINGS("ask-settings"),
     CONNECTIONS("connections"),
     INTEGRATIONS("integrations"),
-    DEVELOPER("developer");
-
-    /** Pages that open inside Settings. */
-    val isSettingsPage: Boolean
-        get() = this in setOf(ACCOUNT, PASSKEYS, BEHAVIOR, NAVIGATION_SETTINGS, APPEARANCE, SERVER, CONNECTIONS, INTEGRATIONS, DEVELOPER)
-
-    companion object {
-        fun from(id: String?): AppRoute? = entries.find { it.id == id }
-    }
+    SYSTEM_INTEGRATIONS("system-integrations"),
+    DEVELOPER("developer"),
+    NOTE("note"),
+    NOTE_CREATE("note-create"),
+    QUICK_EDIT_NEW("quick-edit-new"),
+    QUICK_EDIT_ELEMENT("quick-edit-element"),
+    LOOKOUT("lookout"),
+    FRIEND_DETAIL("friend-detail"),
+    TRACKER_DETAIL("tracker-detail"),
+    TRANSIT_ROUTE("transit-route"),
+    DASHBOARD("dashboard"),
+    TIMELINE("timeline"),
+    OFFLINE_MAPS("offline-maps"),
+    OFFLINE_MAPS_NEW("offline-maps-new"),
+    OFFLINE_MAPS_EDIT("offline-maps-edit"),
+    NOT_FOUND("not-found"),
 }

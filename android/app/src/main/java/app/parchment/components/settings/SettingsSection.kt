@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.parchment.components.ui.TextPlaceholder
 
@@ -49,7 +50,7 @@ fun SettingsSection(
             val shapes = ListItemDefaults.segmentedShapes(index, rows.size)
             val supporting: (@Composable () -> Unit)? = when {
                 row.loading -> { { TextPlaceholder(SUPPORTING_PLACEHOLDER) } }
-                row.supporting != null -> { { Text(row.supporting) } }
+                row.supporting != null -> { { Text(row.supporting, maxLines = 1, overflow = TextOverflow.Ellipsis) } }
                 else -> null
             }
             val headline = @Composable {

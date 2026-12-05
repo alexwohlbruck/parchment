@@ -30,6 +30,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -48,6 +49,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import app.parchment.R
 import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 private val DETENT_GAP = 24.dp
@@ -58,15 +60,19 @@ class BottomSheetState(initial: SheetDetent) {
     internal val draggable = AnchoredDraggableState(initial)
 
     /** Detent offsets as last laid out, for anything positioned against the sheet. */
-    var offsets by mutableStateOf(DetentOffsets(0f, 0f, 0f))
+    var offsets by mutableStateOf(DetentOffsets(0f, 0f, 0f, 0f))
         internal set
 
     val detent: SheetDetent get() = draggable.settledValue
 
     /** The sheet's top edge, in pixels from the top of the screen. */
-    val top: Float get() = draggable.offset.takeUnless { it.isNaN() } ?: offsets.peek
+    val top: Float get() = draggable.offset.takeUnless { it.isNaN() } ?: offsets.of(detent)
 
-    suspend fun animateTo(detent: SheetDetent) = draggable.animateTo(detent)
+    /** Waits for the sheet to lay out [detent] first, so it can be called before the sheet is shown. */
+    suspend fun animateTo(detent: SheetDetent) {
+        snapshotFlow { draggable.anchors.hasPositionFor(detent) }.first { it }
+        draggable.animateTo(detent)
+    }
 }
 
 @Composable
@@ -74,8 +80,10 @@ fun rememberBottomSheetState(initial: SheetDetent = SheetDetent.Peek) =
     remember { BottomSheetState(initial) }
 
 /**
- * A standard (persistent) sheet with three resting heights, like the web's mobile sheet.
+ * A standard (non-modal) sheet with up to three resting heights, like the web's mobile sheet.
  * [peekHeight] is the content shown collapsed; the navigation bar inset is added below it.
+ * [halfRatio] null leaves out the middle height. [hideable] lets it rest at, or be swiped to,
+ * [SheetDetent.Hidden]. [collapseOnBack] drops it to its peek on back before anything else.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -83,6 +91,9 @@ fun BottomSheet(
     state: BottomSheetState,
     peekHeight: Dp,
     modifier: Modifier = Modifier,
+    halfRatio: Float? = DEFAULT_HALF_RATIO,
+    hideable: Boolean = false,
+    collapseOnBack: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val density = LocalDensity.current
@@ -92,7 +103,7 @@ fun BottomSheet(
     val expandLabel = stringResource(R.string.sheet_expand)
     val collapseLabel = stringResource(R.string.sheet_collapse)
 
-    BackHandler(enabled = state.detent != SheetDetent.Peek) {
+    BackHandler(enabled = collapseOnBack && state.detent != SheetDetent.Peek) {
         scope.launch { state.animateTo(SheetDetent.Peek) }
     }
 
@@ -104,14 +115,16 @@ fun BottomSheet(
                 topInset = topInset.toFloat(),
                 peekHeight = peekHeight.toPx() + bottomInset,
                 minGap = DETENT_GAP.toPx(),
+                halfRatio = halfRatio ?: DEFAULT_HALF_RATIO,
             )
         }
         SideEffect {
             state.offsets = offsets
             state.draggable.updateAnchors(
                 DraggableAnchors {
+                    if (hideable) SheetDetent.Hidden at offsets.hidden
                     SheetDetent.Peek at offsets.peek
-                    SheetDetent.Half at offsets.half
+                    if (halfRatio != null) SheetDetent.Half at offsets.half
                     SheetDetent.Full at offsets.full
                 },
             )

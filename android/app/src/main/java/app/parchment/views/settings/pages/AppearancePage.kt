@@ -44,7 +44,7 @@ private val ColorSchemePreference.icon
     }
 
 @Composable
-fun ColorSchemePreference.label() = stringResource(
+private fun ColorSchemePreference.label() = stringResource(
     when (this) {
         ColorSchemePreference.Auto -> R.string.appearance_theme_auto
         ColorSchemePreference.Light -> R.string.appearance_theme_light

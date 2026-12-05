@@ -35,3 +35,17 @@ data class Passkey(
     val backedUp: Boolean,
     val createdAt: String,
 )
+
+/** `GET auth/sessions/current/permissions`: the user's permission ids and role names. */
+@Serializable
+data class SessionPermissions(val permissions: List<String> = emptyList(), val roles: List<String> = emptyList())
+
+/** The server's `PermissionId` values that the app checks. */
+enum class PermissionId(val id: String) {
+    USERS_READ("users:read"),
+    ROLES_READ("roles:read"),
+    PERMISSIONS_READ("permissions:read"),
+    INTEGRATIONS_READ_USER("integrations:read:user"),
+    INTEGRATIONS_READ_SYSTEM("integrations:read:system"),
+    INTEGRATIONS_WRITE_SYSTEM("integrations:write:system"),
+}

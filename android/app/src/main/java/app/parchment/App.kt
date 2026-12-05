@@ -10,7 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.components.map.MapCanvas
 import app.parchment.components.map.rememberMapCanvasState
-import app.parchment.router.AppNavHost
+import app.parchment.router.AppRouterView
 import app.parchment.router.LaunchOptions
 import app.parchment.styles.ParchmentTheme
 import app.parchment.views.auth.SigninScreen
@@ -34,6 +34,6 @@ private fun Shell(launch: LaunchOptions) {
     val mapCanvasState = rememberMapCanvasState()
     Box(Modifier.fillMaxSize()) {
         MapCanvas(mapCanvasState, Modifier.fillMaxSize())
-        AppNavHost(mapCanvasState, launch)
+        AppRouterView(mapCanvasState, launch)
     }
 }

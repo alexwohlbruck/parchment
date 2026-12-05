@@ -12,17 +12,18 @@ import app.parchment.components.dashboard.SEARCH_HEIGHT
 import app.parchment.components.sheet.BottomSheet
 import app.parchment.components.sheet.BottomSheetState
 import app.parchment.components.sheet.SheetDetent
-import app.parchment.router.AppRoute
+import app.parchment.router.Route
 import kotlinx.coroutines.launch
 
 val PEEK_HEIGHT = SEARCH_HEIGHT + DASHBOARD_INSET * 2
 
-/** The persistent sheet over the map, hosting the dashboard. */
+/** The persistent sheet over the map, hosting the dashboard. [covered] while a content sheet sits over it. */
 @Composable
 fun MobileNavigation(
     sheetState: BottomSheetState,
-    onNavigate: (AppRoute) -> Unit,
+    onNavigate: (Route) -> Unit,
     modifier: Modifier = Modifier,
+    covered: Boolean = false,
     accountMenuOpen: Boolean = false,
 ) {
     val scope = rememberCoroutineScope()
@@ -36,12 +37,13 @@ fun MobileNavigation(
         }
     }
 
-    BottomSheet(sheetState, PEEK_HEIGHT, modifier) {
+    BottomSheet(sheetState, PEEK_HEIGHT, modifier, collapseOnBack = !covered) {
         DashboardHome(
             scrollState = scrollState,
             bodyAlpha = { revealProgress(sheetState) },
             onSearchFocus = { scope.launch { sheetState.animateTo(SheetDetent.Full) } },
-            account = { size -> AccountDropdown(size, { onNavigate(AppRoute.SETTINGS) }, initiallyOpen = accountMenuOpen) },
+            onNavigate = onNavigate,
+            account = { size -> AccountDropdown(size, { onNavigate(Route.Settings) }, initiallyOpen = accountMenuOpen) },
         )
     }
 }

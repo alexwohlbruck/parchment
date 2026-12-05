@@ -1,0 +1,45 @@
+package app.parchment.components.sheet
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import app.parchment.R
+
+/** Space a sheet header leaves at its end for these buttons. */
+val SHEET_ACTIONS_INSET = 104.dp
+
+/** The content sheet's back and close buttons. Back shows only when it lands on another content view. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun SheetActionButtons(
+    canGoBack: Boolean,
+    onBack: () -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val size = IconButtonDefaults.extraSmallContainerSize()
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AnimatedVisibility(canGoBack, enter = scaleIn() + fadeIn(), exit = scaleOut() + fadeOut()) {
+            FilledTonalIconButton(onClick = onBack, modifier = Modifier.size(size), shapes = IconButtonDefaults.shapes()) {
+                Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.back), Modifier.size(20.dp))
+            }
+        }
+        FilledTonalIconButton(onClick = onClose, modifier = Modifier.size(size), shapes = IconButtonDefaults.shapes()) {
+            Icon(painterResource(R.drawable.ic_close), stringResource(R.string.close), Modifier.size(20.dp))
+        }
+    }
+}

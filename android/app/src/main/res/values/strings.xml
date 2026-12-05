@@ -81,4 +81,94 @@
     <string name="passkeys_add_failed">Couldn\'t add passkey</string>
     <string name="passkeys_delete_title">Delete this passkey?</string>
     <string name="passkeys_delete_description">You will no longer be able to use this passkey to sign in on any device.</string>
+    <!-- general.close, map controls -->
+    <string name="close">Close</string>
+    <string name="map_layers">Layers</string>
+    <!-- Not in the web catalog: the placeholder body of a screen still to be built -->
+    <string name="coming_soon">Coming soon</string>
+
+    <!-- navigation.title and the dashboard tiles' view titles -->
+    <string name="navigation_title">Navigation</string>
+    <string name="library_trips">Trips</string>
+    <string name="lookout_title">Lookout</string>
+    <string name="directions_title">Directions</string>
+    <string name="ask_title">Ask</string>
+    <string name="timeline_title">Timeline</string>
+    <string name="offline_maps_title">Offline maps</string>
+
+    <!-- The i18n key each web view shows in its header -->
+    <string name="view_unavailable_title">This view needs to load first</string>
+    <string name="dashboard_title">Dashboard</string>
+    <string name="search_title">Search</string>
+    <string name="connect_openrouter_title">Connect OpenRouter</string>
+    <string name="trip_title">Trip</string>
+    <string name="guidance_title">Turn-by-turn</string>
+    <string name="route_preview_title">Route preview</string>
+    <!-- Not in the web catalog: Place shows the place's own name -->
+    <string name="place_title">Place</string>
+    <string name="my_location_title">My location</string>
+    <string name="transit_route_title">Transit</string>
+    <string name="note_title">Note #%1$s</string>
+    <string name="note_create_title">New note</string>
+    <string name="quick_edit_new_title">Add a place</string>
+    <string name="quick_edit_element_title">Suggest an edit</string>
+    <string name="library_archive_collections">Archived collections</string>
+    <string name="library_archive_routes">Archived routes</string>
+    <string name="library_archive_layers">Archived layers</string>
+    <string name="library_archive_canvases">Archived canvases</string>
+    <string name="library_archive_trips">Archived trips</string>
+    <string name="layer_editor_new_title">New layer</string>
+    <string name="layer_editor_title">Edit layer</string>
+    <string name="canvas_title">Canvas</string>
+    <string name="collection_title">Collection</string>
+    <string name="route_builder_title">New route</string>
+    <string name="route_builder_edit_title">Edit</string>
+    <string name="route_title">Route</string>
+    <string name="friends_title">Friends</string>
+    <string name="offline_maps_new_title">Save an area</string>
+    <string name="oauth_consent_title">%1$s wants to use your account</string>
+
+    <!-- notFound -->
+    <string name="not_found_title">404</string>
+    <string name="not_found_subtitle">Wrong continent</string>
+    <string name="not_found_message">Even Columbus was a better navigator.</string>
+    <string name="not_found_action">Back to the map</string>
+
+    <!-- settings.<page>.title, settings.groups -->
+    <string name="settings_behavior">Behavior</string>
+    <string name="settings_navigation">Navigation</string>
+    <string name="settings_ask">Ask</string>
+    <string name="settings_connections">Connections</string>
+    <string name="settings_users">Users &amp; Roles</string>
+    <string name="settings_roles">Roles</string>
+    <string name="settings_permissions">Permissions</string>
+    <string name="settings_user_detail">User</string>
+    <string name="settings_role_detail">Role</string>
+    <string name="settings_integrations">Integrations</string>
+    <string name="settings_system_integrations">System integrations</string>
+    <string name="settings_developer">Developer</string>
+    <string name="settings_group_personal">Personal</string>
+    <string name="settings_group_admin">Administration</string>
+    <!-- The first sections of each Settings page, for its row's subtitle (settings-index.ts) -->
+    <string name="settings_section_user">User</string>
+    <string name="settings_section_identity">Identity</string>
+    <string name="settings_section_encryption_keys">Encryption keys</string>
+    <string name="settings_section_language">Language</string>
+    <string name="settings_section_map_behavior">Map behavior</string>
+    <string name="settings_section_location">Location</string>
+    <string name="settings_section_modes">Modes I use</string>
+    <string name="settings_section_trip_order">Trip order</string>
+    <string name="settings_section_routing">Routing</string>
+    <string name="settings_section_ask_data">What Ask can use</string>
+    <string name="settings_section_ask_history">History</string>
+    <string name="settings_section_assistants">AI assistants</string>
+    <string name="settings_section_api_keys">API keys</string>
+    <string name="settings_section_developers">For developers</string>
+    <string name="settings_section_app_theme">App theme</string>
+    <string name="settings_section_map_configuration">Map configuration</string>
+    <string name="settings_section_map_controls">Map controls</string>
+    <string name="settings_section_users">Users</string>
+    <string name="settings_section_gpx_simulator">GPX track simulator</string>
+    <string name="settings_section_impersonation">Impersonate user</string>
+    <string name="settings_section_building_lighting">Building lighting</string>
 </resources>

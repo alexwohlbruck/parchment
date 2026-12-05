@@ -1,87 +1,106 @@
 package app.parchment.views.settings
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.material3.Icon
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.parchment.BuildConfig
 import app.parchment.LocalAppContainer
 import app.parchment.R
-import app.parchment.components.auth.SignOutDialog
+import app.parchment.components.settings.SettingsChevron
 import app.parchment.components.settings.SettingsPage
 import app.parchment.components.settings.SettingsRow
 import app.parchment.components.settings.SettingsSection
-import app.parchment.components.settings.SettingsValue
-import app.parchment.components.ui.Avatar
 import app.parchment.components.ui.ItemIcon
 import app.parchment.components.ui.ItemIconVariant
 import app.parchment.lib.AppInfo
 import app.parchment.lib.color.ThemeColor
-import app.parchment.router.AppRoute
-import app.parchment.views.settings.pages.label
+import app.parchment.lib.identity.PermissionRule
+import app.parchment.router.Route
+import app.parchment.types.PermissionId
 
+/** A page in the Settings tree, from the web's `lib/settings/settings-index.ts`. */
+private class SettingsEntry(
+    @StringRes val title: Int,
+    @DrawableRes val icon: Int,
+    val color: ThemeColor,
+    val route: Route,
+    /** The page's first sections, which its row lists as a subtitle like the web's `subtitleFor`. */
+    val sections: List<Int> = emptyList(),
+    val admin: Boolean = false,
+    val permissions: PermissionRule? = null,
+)
+
+private val settingsPages = listOfNotNull(
+    SettingsEntry(R.string.account_title, R.drawable.ic_person, ThemeColor.Indigo, Route.Account,
+        sections = listOf(R.string.settings_section_user, R.string.settings_section_identity, R.string.settings_section_encryption_keys),
+    ),
+    SettingsEntry(R.string.settings_behavior, R.drawable.ic_settings, ThemeColor.Parchment, Route.Behavior,
+        sections = listOf(R.string.settings_section_language, R.string.settings_section_map_behavior, R.string.settings_section_location),
+    ),
+    SettingsEntry(R.string.settings_navigation, R.drawable.ic_route, ThemeColor.Teal, Route.NavigationSettings(),
+        sections = listOf(R.string.settings_section_modes, R.string.settings_section_trip_order, R.string.settings_section_routing),
+    ),
+    SettingsEntry(R.string.settings_ask, R.drawable.ic_contact_support, ThemeColor.Violet, Route.AskSettings,
+        sections = listOf(R.string.settings_ask, R.string.settings_section_ask_data, R.string.settings_section_ask_history),
+    ),
+    SettingsEntry(R.string.settings_connections, R.drawable.ic_cable, ThemeColor.Cobalt, Route.Connections,
+        sections = listOf(R.string.settings_section_assistants, R.string.settings_section_api_keys, R.string.settings_section_developers),
+    ),
+    SettingsEntry(R.string.settings_appearance, R.drawable.ic_palette, ThemeColor.Magenta, Route.Appearance,
+        sections = listOf(R.string.settings_section_app_theme, R.string.settings_section_map_configuration, R.string.settings_section_map_controls),
+    ),
+    SettingsEntry(
+        R.string.settings_integrations, R.drawable.ic_widgets, ThemeColor.Amber, Route.Integrations,
+        permissions = PermissionRule(all = listOf(PermissionId.INTEGRATIONS_READ_USER)),
+    ),
+    SettingsEntry(
+        R.string.settings_system_integrations, R.drawable.ic_dns, ThemeColor.Amber, Route.SystemIntegrations, admin = true,
+        permissions = PermissionRule(any = listOf(PermissionId.INTEGRATIONS_READ_SYSTEM, PermissionId.INTEGRATIONS_WRITE_SYSTEM)),
+    ),
+    SettingsEntry(
+        R.string.settings_users, R.drawable.ic_contacts, ThemeColor.Sky, Route.Users, admin = true,
+        sections = listOf(R.string.settings_section_users, R.string.settings_roles, R.string.settings_permissions),
+        permissions = PermissionRule(any = listOf(PermissionId.USERS_READ, PermissionId.ROLES_READ, PermissionId.PERMISSIONS_READ)),
+    ),
+    if (BuildConfig.DEBUG) SettingsEntry(R.string.settings_developer, R.drawable.ic_code, ThemeColor.Iris, Route.Developer, admin = true,
+        sections = listOf(R.string.settings_section_gpx_simulator, R.string.settings_section_impersonation, R.string.settings_section_building_lighting),
+    ) else null,
+)
+
+/** The Settings root: the pages the user may open, with admin pages under their own heading. */
 @Composable
-fun SettingsScreen(onNavigate: (AppRoute) -> Unit, onBack: () -> Unit) {
+fun SettingsScreen(onNavigate: (Route) -> Unit, onClose: () -> Unit) {
     val container = LocalAppContainer.current
-    val colorScheme by container.themeStore.colorScheme.collectAsStateWithLifecycle()
-    val me by container.authStore.me.collectAsStateWithLifecycle()
-    var confirmSignOut by remember { mutableStateOf(false) }
+    val granted by container.authStore.permissions.collectAsStateWithLifecycle()
+    val (admin, personal) = settingsPages.filter { it.permissions?.allows(granted) ?: true }.partition { it.admin }
+    val footer = "${AppInfo.NAME} ${AppInfo.VERSION}"
 
-    SettingsPage(stringResource(R.string.settings_title), onBack, large = true) {
-        item {
-            SettingsSection(
-                title = stringResource(R.string.account_title),
-                rows = listOf(
-                    SettingsRow(
-                        headline = me?.name.orEmpty(),
-                        supporting = me?.email,
-                        leading = { Avatar(me?.picture, me?.initials) },
-                        loading = me == null,
-                    ),
-                    SettingsRow(
-                        headline = stringResource(R.string.passkeys_title),
-                        leading = { ItemIcon(R.drawable.ic_passkey, ThemeColor.Cobalt, variant = ItemIconVariant.Solid) },
-                        trailing = { Value() },
-                        onClick = { onNavigate(AppRoute.PASSKEYS) },
-                    ),
-                    SettingsRow(
-                        headline = stringResource(R.string.sign_out),
-                        onClick = { confirmSignOut = true },
-                        destructive = true,
-                    ),
-                ),
-            )
-        }
-        item {
-            SettingsSection(
-                rows = listOf(
-                    SettingsRow(
-                        headline = stringResource(R.string.settings_appearance),
-                        leading = { ItemIcon(R.drawable.ic_palette, ThemeColor.Magenta, variant = ItemIconVariant.Solid) },
-                        trailing = { Value { SettingsValue(colorScheme.label()) } },
-                        onClick = { onNavigate(AppRoute.APPEARANCE) },
-                    ),
-                ),
-                footer = "${AppInfo.NAME} ${AppInfo.VERSION}",
-            )
-        }
+    @Composable
+    fun rows(entries: List<SettingsEntry>) = entries.map { entry ->
+        SettingsRow(
+            headline = stringResource(entry.title),
+            supporting = entry.sections.map { stringResource(it) }.joinToString(" · ").ifEmpty { null },
+            leading = { ItemIcon(entry.icon, entry.color, variant = ItemIconVariant.Solid) },
+            trailing = { SettingsChevron() },
+            onClick = { onNavigate(entry.route) },
+        )
     }
 
-    if (confirmSignOut) SignOutDialog { confirmSignOut = false }
-}
-
-@Composable
-private fun Value(content: @Composable () -> Unit = {}) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        content()
-        Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null)
+    val personalRows = rows(personal)
+    val adminRows = rows(admin)
+    SettingsPage(stringResource(R.string.settings_title), onClose, large = true) {
+        item {
+            SettingsSection(
+                rows = personalRows,
+                title = if (admin.isEmpty()) null else stringResource(R.string.settings_group_personal),
+                footer = if (admin.isEmpty()) footer else null,
+            )
+        }
+        if (admin.isNotEmpty()) item {
+            SettingsSection(adminRows, title = stringResource(R.string.settings_group_admin), footer = footer)
+        }
     }
 }

@@ -45,6 +45,9 @@ class MapCanvasState {
     /** Pixels of map hidden under UI at the bottom edge; keeps the attribution in view. */
     var bottomInset by mutableIntStateOf(0)
 
+    /** Pixels a sheet covers at the bottom, which the camera centres above. */
+    var bottomPadding by mutableIntStateOf(0)
+
     fun resetNorth() {
         map?.animateCamera(CameraUpdateFactory.bearingTo(0.0))
     }
@@ -120,6 +123,10 @@ fun MapCanvas(state: MapCanvasState, modifier: Modifier = Modifier) {
         val map = state.map ?: return@LaunchedEffect
         val margin = map.uiSettings.attributionMarginLeft
         map.uiSettings.setAttributionMargins(margin, 0, 0, state.bottomInset + margin)
+    }
+
+    LaunchedEffect(state.map, state.bottomPadding) {
+        state.map?.moveCamera(CameraUpdateFactory.paddingTo(0.0, 0.0, 0.0, state.bottomPadding.toDouble()))
     }
 
     AndroidView(factory = { mapView }, modifier = modifier)

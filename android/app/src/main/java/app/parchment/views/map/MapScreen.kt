@@ -1,60 +1,113 @@
 package app.parchment.views.map
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.ui.NavDisplay
+import app.parchment.R
 import app.parchment.components.map.MapCanvasState
 import app.parchment.components.map.controls.CompassControl
 import app.parchment.components.map.controls.LocateControl
+import app.parchment.components.map.controls.MapControlButton
 import app.parchment.components.sheet.BottomSheetState
+import app.parchment.components.sheet.ContentSheet
 import app.parchment.components.sheet.SheetDetent
 import app.parchment.components.sheet.rememberBottomSheetState
 import app.parchment.components.shell.nav.MobileNavigation
-import app.parchment.router.AppRoute
+import app.parchment.router.LibraryKind
+import app.parchment.router.LocalAppNavigator
+import app.parchment.router.Route
+import app.parchment.router.sheet
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 private val CONTROL_MARGIN = 16.dp
 private val CHROME_FADE_DISTANCE = 48.dp
 
-/** The map route: floating controls and the home sheet over the always-mounted map canvas. */
+/** Map padding never counts more of a sheet than this share of the screen. */
+private const val MAX_OBSTRUCTING_RATIO = 0.5f
+
+/**
+ * The map route, like the web's `Map.vue` on mobile: floating controls, the dashboard sheet,
+ * and the content sheet over it, all above the always-mounted map canvas. [uiHidden] clears
+ * them for immersive and hidden-UI routes while keeping their state.
+ */
 @Composable
 fun MapScreen(
     mapCanvasState: MapCanvasState,
     initialSheet: SheetDetent,
-    onNavigate: (AppRoute) -> Unit,
+    uiHidden: Boolean,
+    routeContent: @Composable (Route) -> Unit,
     accountMenuOpen: Boolean = false,
 ) {
-    val sheetState = rememberBottomSheetState(initialSheet)
+    val navigator = LocalAppNavigator.current
+    val dashboardState = rememberBottomSheetState(initialSheet)
+    val contentState = rememberBottomSheetState(SheetDetent.Hidden)
     val fadeDistance = with(LocalDensity.current) { CHROME_FADE_DISTANCE.toPx() }
 
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val containerHeight = constraints.maxHeight
-        SideEffect { mapCanvasState.bottomInset = (containerHeight - sheetState.offsets.peek).roundToInt() }
-        val chrome = Modifier.graphicsLayer { alpha = chromeAlpha(sheetState, fadeDistance) }
-        val chromeVisible by remember { derivedStateOf { chromeAlpha(sheetState, fadeDistance) > 0f } }
+    val content = navigator.contentStack
+    val contentOpen = content.isNotEmpty()
+    val lastContent = remember { object { var routes = emptyList<Route>() } }
+    if (contentOpen) lastContent.routes = content
+    val contentShown = contentOpen || contentState.detent != SheetDetent.Hidden
 
+    ContentSheetEffects(contentState, dashboardState, content.lastOrNull(), onDismissed = navigator::home)
+
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val containerHeight = constraints.maxHeight.toFloat()
+        SideEffect { mapCanvasState.bottomInset = (containerHeight - dashboardState.offsets.peek).roundToInt() }
+        LaunchedEffect(containerHeight) {
+            snapshotFlow { if (contentShown) containerHeight - contentState.top else 0f }
+                .collect { mapCanvasState.bottomPadding = min(it, containerHeight * MAX_OBSTRUCTING_RATIO).roundToInt() }
+        }
+        if (uiHidden) return@BoxWithConstraints
+
+        val sheetTop = { if (contentShown) min(contentState.top, dashboardState.top) else dashboardState.top }
+        val alpha = { chromeAlpha(dashboardState, contentState.takeIf { contentShown }, containerHeight, fadeDistance) }
+        val chrome = Modifier.graphicsLayer { this.alpha = alpha() }
+        val chromeVisible by remember { derivedStateOf { alpha() > 0f } }
+
+        // Weather and the battery saver will sit here, as on the web.
+        Row(
+            Modifier
+                .align(Alignment.TopStart)
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .padding(top = 8.dp, start = CONTROL_MARGIN),
+        ) {}
         if (chromeVisible) CompassControl(
             mapCanvasState,
             chrome
@@ -62,18 +115,86 @@ fun MapScreen(
                 .windowInsetsPadding(WindowInsets.statusBars)
                 .padding(top = 8.dp, end = CONTROL_MARGIN),
         )
-        if (chromeVisible) LocateControl(
-            mapCanvasState,
+        if (chromeVisible) Column(
             chrome
                 .align(Alignment.BottomEnd)
-                .offset { IntOffset(0, (sheetState.top - containerHeight).roundToInt()) }
+                .offset { IntOffset(0, (sheetTop() - containerHeight).roundToInt()) }
                 .padding(end = CONTROL_MARGIN, bottom = CONTROL_MARGIN),
-        )
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            MapControlButton(onClick = { navigator.navigate(Route.Library(LibraryKind.Layers)) }) {
+                Icon(painterResource(R.drawable.ic_layers), contentDescription = stringResource(R.string.map_layers))
+            }
+            LocateControl(mapCanvasState)
+        }
 
         StatusBarScrim()
-        MobileNavigation(sheetState, onNavigate, Modifier.fillMaxSize(), accountMenuOpen)
+        MobileNavigation(dashboardState, navigator::navigate, Modifier.fillMaxSize(), covered = contentOpen, accountMenuOpen = accountMenuOpen)
+
+        val shown = if (contentOpen) content else lastContent.routes
+        if (contentShown && shown.isNotEmpty()) {
+            val meta = shown.last().sheet
+            ContentSheet(
+                state = contentState,
+                meta = meta,
+                hideable = meta.dismissable || !contentOpen || contentState.detent == SheetDetent.Hidden,
+                canGoBack = content.size > 1,
+                closeOnBack = content.size == 1,
+                onBack = navigator::back,
+                onClose = navigator::home,
+            ) {
+                NavDisplay(
+                    backStack = shown,
+                    onBack = navigator::back,
+                    entryProvider = { route -> NavEntry(route, contentKey = sheetEntryKey(route)) { routeContent(route) } },
+                )
+            }
+        }
     }
 }
+
+/**
+ * Opens the content sheet at its route's starting height and closes it when the stack empties.
+ * The dashboard drops to its peek beneath it and comes back to where it was once it closes.
+ */
+@Composable
+private fun ContentSheetEffects(
+    contentState: BottomSheetState,
+    dashboardState: BottomSheetState,
+    top: Route?,
+    onDismissed: () -> Unit,
+) {
+    var restoreDashboard by remember { mutableStateOf<SheetDetent?>(null) }
+    val open = top != null
+    val isOpen by rememberUpdatedState(open)
+
+    LaunchedEffect(open) {
+        if (open) {
+            restoreDashboard = dashboardState.detent
+            dashboardState.animateTo(SheetDetent.Peek)
+        } else {
+            restoreDashboard?.let { dashboardState.animateTo(it) }
+            restoreDashboard = null
+        }
+    }
+    LaunchedEffect(top) {
+        contentState.animateTo(top?.let(::openingDetent) ?: SheetDetent.Hidden)
+    }
+    // Swiping the sheet away, rather than closing it, returns to the map.
+    LaunchedEffect(contentState) {
+        var previous = contentState.detent
+        snapshotFlow { contentState.detent }.collect { detent ->
+            if (detent == SheetDetent.Hidden && previous != SheetDetent.Hidden && isOpen) onDismissed()
+            previous = detent
+        }
+    }
+}
+
+/** One step up from the peek, like the web's default snap index. */
+private fun openingDetent(route: Route) = if (route.sheet.half == null) SheetDetent.Full else SheetDetent.Half
+
+/** The library's tabs share one entry, so switching tab doesn't animate like a new page. */
+private fun sheetEntryKey(route: Route): Any = if (route is Route.Library) "library" else route.toString()
 
 /** Keeps the status bar legible over any map, like the web's `safe-area-blur`. */
 @Composable
@@ -88,6 +209,17 @@ private fun StatusBarScrim() {
     )
 }
 
-/** Shown while the sheet rests at its peek, gone once it rises past [fadeDistance]. */
-private fun chromeAlpha(sheet: BottomSheetState, fadeDistance: Float): Float =
-    (1f - (sheet.offsets.peek - sheet.top) / fadeDistance).coerceIn(0f, 1f)
+/**
+ * Shown while the dashboard rests at its peek and no content sheet covers more than half the
+ * screen; fades out over [fadeDistance] past either.
+ */
+private fun chromeAlpha(
+    dashboard: BottomSheetState,
+    content: BottomSheetState?,
+    containerHeight: Float,
+    fadeDistance: Float,
+): Float {
+    val dashboardAlpha = 1f - (dashboard.offsets.peek - dashboard.top) / fadeDistance
+    val contentAlpha = content?.let { 1f - (containerHeight * MAX_OBSTRUCTING_RATIO - it.top) / fadeDistance } ?: 1f
+    return min(dashboardAlpha, contentAlpha).coerceIn(0f, 1f)
+}

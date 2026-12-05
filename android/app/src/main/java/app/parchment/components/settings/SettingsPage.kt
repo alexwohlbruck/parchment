@@ -35,7 +35,8 @@ class Refresh(val refreshing: Boolean, val onRefresh: () -> Unit)
 
 /**
  * A full-screen settings page with a collapsing title. [large] is for the Settings root,
- * whose title is the page's headline; subpages use the medium bar.
+ * whose title is the page's headline and whose navigation icon closes the dialog; subpages
+ * use the medium bar and go back.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -55,7 +56,11 @@ fun SettingsPage(
     )
     val navigationIcon = @Composable {
         IconButton(onClick = onBack) {
-            Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back))
+            if (large) {
+                Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.close))
+            } else {
+                Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back))
+            }
         }
     }
     Scaffold(

@@ -31,6 +31,10 @@ class AuthStore(
     private val _me = MutableStateFlow<User?>(null)
     val me: StateFlow<User?> = _me.asStateFlow()
 
+    /** The user's permission ids, from `GET auth/sessions/current/permissions`. Empty until they load. */
+    private val _permissions = MutableStateFlow<Set<String>>(emptySet())
+    val permissions: StateFlow<Set<String>> = _permissions.asStateFlow()
+
     private var loadJob: Job? = null
 
     init {
@@ -81,11 +85,13 @@ class AuthStore(
         loadJob?.cancel()
         _me.value = signedIn.user
         _signedIn.value = true
+        loadJob = storage.scope.launch { loadPermissions(server) }
     }
 
     private fun adopt(server: String) {
         loadJob?.cancel()
         _me.value = null
+        _permissions.value = emptySet()
         _signedIn.value = deviceStore.token(server) != null
         if (_signedIn.value) loadJob = storage.scope.launch { loadUser(server) }
     }
@@ -99,7 +105,19 @@ class AuthStore(
         } catch (_: Exception) {
             return
         }
-        if (session == null) endSession(server) else _me.value = session.user
+        if (session == null) return endSession(server)
+        _me.value = session.user
+        loadPermissions(server)
+    }
+
+    /** Without them admin pages stay hidden, so a failure only leaves them so. */
+    private suspend fun loadPermissions(server: String) {
+        try {
+            _permissions.value = service.permissions(server).permissions.toSet()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+        }
     }
 
     private fun endSession(server: String) {
@@ -107,6 +125,7 @@ class AuthStore(
         if (server != servers.selected.value) return
         loadJob?.cancel()
         _me.value = null
+        _permissions.value = emptySet()
         _signedIn.value = false
     }
 }

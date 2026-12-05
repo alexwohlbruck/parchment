@@ -1,0 +1,232 @@
+package app.parchment.lib.router
+
+import app.parchment.router.LibraryKind
+import app.parchment.router.Route
+import java.net.URLDecoder
+import java.net.URLEncoder
+
+/**
+ * Turns a web path into a [Route] and back, covering every path in the web's route files
+ * (`router/index.ts`, `routes/map-routes.ts`, `routes/settings-routes.ts`), their legacy
+ * redirects, and the catch-all Not found.
+ */
+object RoutePath {
+    /** [includeDeveloper] is false in release builds, where `/settings/developer` doesn't exist. */
+    fun parse(url: String, includeDeveloper: Boolean = true): Route {
+        val hash = url.substringAfter('#', "").ifEmpty { null }
+        val beforeHash = url.substringBefore('#')
+        val query = parseQuery(beforeHash.substringAfter('?', ""))
+        val path = beforeHash.substringBefore('?')
+        val segments = path.split('/').filter { it.isNotEmpty() }.map(::decode)
+        return match(segments, query, hash, includeDeveloper) ?: Route.NotFound(path.ifEmpty { "/" })
+    }
+
+    fun format(route: Route): String = when (route) {
+        Route.Offline -> "/offline"
+        Route.Signin -> "/signin"
+        is Route.OAuthConsent -> "/oauth/authorize" + queryString(route.query)
+        Route.Map -> "/"
+        is Route.Place -> path("place", route.type, route.id)
+        is Route.PlaceProvider -> path("place", "provider", route.provider, route.placeId)
+        is Route.PlaceLocation -> path("place", "location", route.placeName, route.lat.formatted(), route.lng.formatted())
+        is Route.PlaceCoords -> path("place", "coords", route.lat.formatted(), route.lng.formatted())
+        Route.MyLocation -> "/location"
+        is Route.Street -> path("street", route.id)
+        Route.Directions -> "/directions"
+        is Route.Trip -> path("directions", "trip", route.id)
+        Route.Guidance -> "/navigate"
+        Route.RoutePreview -> "/navigate/preview"
+        is Route.SearchResults -> "/search" + queryString(
+            "q" to route.query,
+            "categoryId" to route.categoryId,
+            "categoryName" to route.categoryName,
+            "overpassQuery" to route.overpassQuery,
+        )
+        is Route.Ask -> "/ask" + queryString(
+            "q" to route.question,
+            "skill" to route.skill,
+            "place" to route.placeId,
+            "name" to route.placeName,
+            "lat" to route.lat,
+            "lng" to route.lng,
+            "thread" to route.thread,
+        )
+        Route.ConnectOpenRouter -> "/connect/openrouter"
+        is Route.Library -> path("library", route.tab.segment)
+        is Route.LibraryArchive -> path("library", "archive", route.kind.segment)
+        Route.LayerEditorNew -> "/layers/new"
+        is Route.LayerEditor -> path("layers", route.id, "edit")
+        is Route.CanvasEditor -> path("canvases", route.id)
+        is Route.CanvasPublic -> path("c", route.token)
+        is Route.CollectionPublic -> path("shared", route.token)
+        is Route.Collection -> path("library", "collections", route.id)
+        Route.RouteBuilder -> "/routes/new"
+        is Route.RouteBuilderEdit -> path("routes", route.id, "edit")
+        is Route.RouteDetail -> path("routes", route.id)
+        Route.Settings -> "/settings"
+        Route.Account -> "/settings/account"
+        Route.Passkeys -> "/settings/account#$PASSKEYS_SECTION"
+        Route.Behavior -> "/settings/behavior"
+        Route.Appearance -> "/settings/appearance"
+        Route.Users -> "/settings/users"
+        is Route.UserDetail -> path("settings", "users", route.id)
+        Route.Roles -> "/settings/roles"
+        is Route.RoleDetail -> path("settings", "roles", route.id)
+        Route.Permissions -> "/settings/permissions"
+        is Route.PermissionDetail -> path("settings", "permissions", route.id)
+        is Route.NavigationSettings -> "/settings/navigation" + (route.section?.let { "#$it" } ?: "")
+        Route.AskSettings -> "/settings/ask"
+        Route.Connections -> "/settings/connections"
+        Route.Integrations -> "/settings/integrations"
+        Route.SystemIntegrations -> "/settings/system-integrations"
+        Route.Developer -> "/settings/developer"
+        is Route.Note -> path("note", route.id)
+        Route.NoteCreate -> "/note/create"
+        Route.QuickEditNew -> "/edit/new"
+        is Route.QuickEditElement -> path("edit", route.type, route.id)
+        Route.Lookout -> "/lookout"
+        is Route.FriendDetail -> path("lookout", "friend", route.handle)
+        is Route.TrackerDetail -> path("lookout", "tracker", route.id)
+        is Route.TransitRoute -> path("transit", "route", route.feedId, route.routeId)
+        Route.Dashboard -> "/dashboard"
+        Route.Timeline -> "/timeline"
+        Route.OfflineMaps -> "/offline-maps"
+        Route.OfflineMapsNew -> "/offline-maps/new"
+        is Route.OfflineMapsEdit -> path("offline-maps", route.id, "edit")
+        is Route.NotFound -> route.path
+    }
+
+    private fun match(
+        segments: List<String>,
+        query: Map<String, String>,
+        hash: String?,
+        includeDeveloper: Boolean,
+    ): Route? {
+        val s = segments
+        fun at(vararg literals: String?) = s.matches(*literals)
+
+        return when {
+            s.isEmpty() -> Route.Map
+            at("signin") -> Route.Signin
+            at("oauth", "authorize") -> Route.OAuthConsent(query)
+            at("offline") -> Route.Offline
+            at("dashboard") -> Route.Dashboard
+            at("directions") -> Route.Directions
+            at("directions", "trip", null) -> Route.Trip(s[2])
+            at("search") -> Route.SearchResults(query["q"], query["categoryId"], query["categoryName"], query["overpassQuery"])
+            at("connect", "openrouter") -> Route.ConnectOpenRouter
+            at("ask") -> Route.Ask(
+                question = query["q"],
+                skill = query["skill"],
+                placeId = query["place"],
+                placeName = query["name"],
+                lat = query["lat"],
+                lng = query["lng"],
+                thread = query["thread"],
+            )
+            at("navigate") -> Route.Guidance
+            at("navigate", "preview") -> Route.RoutePreview
+            at("place", "provider", null, null) -> Route.PlaceProvider(s[2], s[3])
+            at("place", "location", null, null, null) -> coordinates(s[3], s[4])?.let { (lat, lng) -> Route.PlaceLocation(s[2], lat, lng) }
+            at("place", "coords", null, null) -> coordinates(s[2], s[3])?.let { (lat, lng) -> Route.PlaceCoords(lat, lng) }
+            at("place", null, null) -> Route.Place(s[1], s[2])
+            at("location") -> Route.MyLocation
+            at("transit", "route", null, null) -> Route.TransitRoute(s[2], s[3])
+            at("note", "create") -> Route.NoteCreate
+            at("note", null) -> Route.Note(s[1])
+            at("edit", "new") -> Route.QuickEditNew
+            at("edit", null, null) -> quickEditElement(s[1], s[2])
+            at("library") -> Route.Library(LibraryKind.Collections)
+            at("library", "archive", null) -> libraryKind(s[2])?.let(Route::LibraryArchive)
+            at("library", "collections", null) -> Route.Collection(s[2])
+            at("library", null) -> libraryKind(s[1])?.let(Route::Library)
+            at("layers", "new") -> Route.LayerEditorNew
+            at("layers", null, "edit") -> Route.LayerEditor(s[1])
+            at("canvases", null) -> Route.CanvasEditor(s[1])
+            at("c", null) -> Route.CanvasPublic(s[1])
+            at("shared", null) -> Route.CollectionPublic(s[1])
+            at("routes", "new") -> Route.RouteBuilder
+            at("routes", null, "edit") -> Route.RouteBuilderEdit(s[1])
+            at("routes", null) -> Route.RouteDetail(s[1])
+            at("lookout") || at("friends") || at("trackers") -> Route.Lookout
+            at("lookout", "friend", null) -> Route.FriendDetail(s[2])
+            at("friends", null) -> Route.FriendDetail(s[1])
+            at("lookout", "tracker", null) -> Route.TrackerDetail(s[2])
+            at("trackers", null) -> Route.TrackerDetail(s[1])
+            at("timeline") -> Route.Timeline
+            at("offline-maps") -> Route.OfflineMaps
+            at("offline-maps", "new") -> Route.OfflineMapsNew
+            at("offline-maps", null, "edit") -> Route.OfflineMapsEdit(s[1])
+            at("street", null) -> Route.Street(s[1])
+            s.first().equals("settings", ignoreCase = true) -> settings(s.drop(1), hash, includeDeveloper)
+            else -> null
+        }
+    }
+
+    private fun settings(s: List<String>, hash: String?, includeDeveloper: Boolean): Route? {
+        fun at(vararg literals: String?) = s.matches(*literals)
+
+        return when {
+            s.isEmpty() -> Route.Settings
+            at("account") -> if (hash == PASSKEYS_SECTION) Route.Passkeys else Route.Account
+            at("behavior") -> Route.Behavior
+            at("appearance") || at("map") -> Route.Appearance
+            at("navigation") -> Route.NavigationSettings(hash)
+            at("vehicles") -> Route.NavigationSettings(VEHICLES_SECTION)
+            at("ask") -> Route.AskSettings
+            at("connections") -> Route.Connections
+            at("users") -> Route.Users
+            at("users", null) -> Route.UserDetail(s[1])
+            at("roles") -> Route.Roles
+            at("roles", null) -> Route.RoleDetail(s[1])
+            at("permissions") -> Route.Permissions
+            at("permissions", null) -> Route.PermissionDetail(s[1])
+            at("integrations") -> Route.Integrations
+            at("system-integrations") -> Route.SystemIntegrations
+            at("developer") && includeDeveloper -> Route.Developer
+            else -> null
+        }
+    }
+
+    /** Literal segments match case-insensitively, as in vue-router; null matches any param. */
+    private fun List<String>.matches(vararg literals: String?) =
+        size == literals.size && literals.withIndex().all { (i, literal) -> literal == null || this[i].equals(literal, ignoreCase = true) }
+
+    private val OSM_ELEMENT_TYPES = setOf("node", "way", "relation")
+    private val DIGITS = Regex("\\d+")
+
+    /** `/edit/:type(node|way|relation)/:id(\d+)` */
+    private fun quickEditElement(type: String, id: String) =
+        if (type in OSM_ELEMENT_TYPES && id.matches(DIGITS)) Route.QuickEditElement(type, id) else null
+
+    private fun libraryKind(segment: String) = LibraryKind.entries.find { it.segment == segment }
+
+    private fun coordinates(lat: String, lng: String): Pair<Double, Double>? {
+        return (lat.toDoubleOrNull() ?: return null) to (lng.toDoubleOrNull() ?: return null)
+    }
+
+    private fun Double.formatted() = if (this % 1.0 == 0.0) toLong().toString() else toString()
+
+    private fun path(vararg segments: String) = segments.joinToString("/", prefix = "/") { encode(it) }
+
+    private fun queryString(vararg params: Pair<String, String?>): String =
+        queryString(params.mapNotNull { (key, value) -> value?.let { key to it } }.toMap())
+
+    private fun queryString(params: Map<String, String>): String =
+        if (params.isEmpty()) "" else params.entries.joinToString("&", prefix = "?") { (key, value) -> "${encode(key)}=${encode(value)}" }
+
+    private fun parseQuery(query: String): Map<String, String> =
+        query.split('&').filter { it.isNotEmpty() }.associate { pair ->
+            decodeQuery(pair.substringBefore('=')) to decodeQuery(pair.substringAfter('=', ""))
+        }
+
+    private fun encode(value: String) = URLEncoder.encode(value, Charsets.UTF_8).replace("+", "%20")
+
+    // A path segment keeps a literal "+", unlike a query value.
+    private fun decode(segment: String) = URLDecoder.decode(segment.replace("+", "%2B"), Charsets.UTF_8)
+
+    private fun decodeQuery(value: String) = URLDecoder.decode(value, Charsets.UTF_8)
+
+    private const val PASSKEYS_SECTION = "passkeys"
+    private const val VEHICLES_SECTION = "vehicles"
+}

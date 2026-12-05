@@ -45,27 +45,42 @@ import app.parchment.R
 import app.parchment.components.ui.ItemIcon
 import app.parchment.components.ui.SectionHeader
 import app.parchment.lib.color.ThemeColor
+import app.parchment.router.LibraryKind
+import app.parchment.router.Route
 
 val DASHBOARD_INSET = 12.dp
 val SEARCH_HEIGHT = 48.dp
 
-private data class LibraryTile(@StringRes val title: Int, @DrawableRes val icon: Int, val color: ThemeColor)
+private data class DashboardTile(@StringRes val title: Int, @DrawableRes val icon: Int, val color: ThemeColor, val route: Route)
 
 private val libraryTiles = listOf(
-    LibraryTile(R.string.library_collections, R.drawable.ic_folder, ThemeColor.Cobalt),
-    LibraryTile(R.string.library_routes, R.drawable.ic_route, ThemeColor.Forest),
-    LibraryTile(R.string.library_layers, R.drawable.ic_layers, ThemeColor.Coral),
-    LibraryTile(R.string.library_canvases, R.drawable.ic_map, ThemeColor.Iris),
+    DashboardTile(R.string.library_collections, R.drawable.ic_folder, ThemeColor.Cobalt, Route.Library(LibraryKind.Collections)),
+    DashboardTile(R.string.library_routes, R.drawable.ic_route, ThemeColor.Forest, Route.Library(LibraryKind.Routes)),
+    DashboardTile(R.string.library_layers, R.drawable.ic_layers, ThemeColor.Coral, Route.Library(LibraryKind.Layers)),
+    DashboardTile(R.string.library_canvases, R.drawable.ic_map, ThemeColor.Iris, Route.Library(LibraryKind.Canvases)),
 )
 
-/** The home sheet's content: the search row, then the library and recents below it. */
+private val askTile = DashboardTile(R.string.ask_title, R.drawable.ic_contact_support, ThemeColor.Teal, Route.Ask())
+
+private fun navigationTiles(askOffered: Boolean) = listOfNotNull(
+    DashboardTile(R.string.directions_title, R.drawable.ic_navigation, ThemeColor.Forest, Route.Directions),
+    askTile.takeIf { askOffered },
+    DashboardTile(R.string.lookout_title, R.drawable.ic_radar, ThemeColor.Violet, Route.Lookout),
+    DashboardTile(R.string.timeline_title, R.drawable.ic_history, ThemeColor.Amber, Route.Timeline),
+    DashboardTile(R.string.offline_maps_title, R.drawable.ic_cloud_download, ThemeColor.Cobalt, Route.OfflineMaps),
+    DashboardTile(R.string.settings_title, R.drawable.ic_settings, ThemeColor.Parchment, Route.Settings),
+)
+
+/** The home sheet's content: the search row, then the library, navigation and recents below it. */
 @Composable
 fun DashboardHome(
     scrollState: ScrollState,
     bodyAlpha: () -> Float,
     onSearchFocus: () -> Unit,
+    onNavigate: (Route) -> Unit,
     account: @Composable (size: Dp) -> Unit,
     modifier: Modifier = Modifier,
+    askOffered: Boolean = false,
 ) {
     Column(modifier.fillMaxSize()) {
         SearchRow(onSearchFocus, account, Modifier.padding(DASHBOARD_INSET))
@@ -78,7 +93,8 @@ fun DashboardHome(
                 .padding(top = 12.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
-            Library()
+            TileSection(stringResource(R.string.library_title), libraryTiles, onNavigate)
+            TileSection(stringResource(R.string.navigation_title), navigationTiles(askOffered), onNavigate)
             Recents()
             Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
         }
@@ -136,20 +152,22 @@ private fun SearchField(onFocus: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun Library() {
+private fun TileSection(title: String, tiles: List<DashboardTile>, onNavigate: (Route) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionHeader(stringResource(R.string.library_title))
-        libraryTiles.chunked(2).forEach { row ->
+        SectionHeader(title)
+        tiles.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { LibraryCard(it, Modifier.weight(1f)) }
+                row.forEach { TileCard(it, { onNavigate(it.route) }, Modifier.weight(1f)) }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
             }
         }
     }
 }
 
 @Composable
-private fun LibraryCard(tile: LibraryTile, modifier: Modifier = Modifier) {
+private fun TileCard(tile: DashboardTile, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Card(
+        onClick = onClick,
         modifier = modifier,
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),

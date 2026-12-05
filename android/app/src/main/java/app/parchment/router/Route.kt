@@ -1,0 +1,136 @@
+package app.parchment.router
+
+import app.parchment.types.SheetMeta
+
+/** The library's entity kinds, in the web's tab order, which name both its tabs and its archives. */
+enum class LibraryKind(val segment: String, val tab: AppRoute) {
+    Collections("collections", AppRoute.LIBRARY_COLLECTIONS),
+    Routes("routes", AppRoute.LIBRARY_ROUTES),
+    Trips("trips", AppRoute.LIBRARY_TRIPS),
+    Layers("layers", AppRoute.LIBRARY_LAYERS),
+    Canvases("canvases", AppRoute.LIBRARY_CANVASES),
+}
+
+/** Where a route opens, like the web's route `meta` and `Map.vue`'s `isBottomSheetView`. */
+enum class RouteContainer {
+    /** The map root, under the dashboard sheet. */
+    Dashboard,
+    ContentSheet,
+    SettingsDialog,
+
+    /** Takes the whole screen: no sheets or map controls (`meta.immersive`). */
+    Immersive,
+
+    /** The map with every control and sheet hidden (`meta.hideUI`). */
+    HiddenUi,
+
+    /** A full-screen page outside the map, such as Not found. */
+    Page,
+}
+
+/** A route and its typed params. [name] is its web route name. */
+sealed interface Route {
+    val name: AppRoute
+
+    data object Offline : Route { override val name = AppRoute.OFFLINE }
+    data object Signin : Route { override val name = AppRoute.SIGNIN }
+    data class OAuthConsent(val query: kotlin.collections.Map<String, String> = emptyMap()) : Route { override val name = AppRoute.OAUTH_CONSENT }
+    data object Map : Route { override val name = AppRoute.MAP }
+    data class Place(val type: String, val id: String) : Route { override val name = AppRoute.PLACE }
+    data class PlaceProvider(val provider: String, val placeId: String) : Route { override val name = AppRoute.PLACE_PROVIDER }
+    data class PlaceLocation(val placeName: String, val lat: Double, val lng: Double) : Route { override val name = AppRoute.PLACE_LOCATION }
+    data class PlaceCoords(val lat: Double, val lng: Double) : Route { override val name = AppRoute.PLACE_COORDS }
+    data object MyLocation : Route { override val name = AppRoute.MY_LOCATION }
+    data class Street(val id: String) : Route { override val name = AppRoute.STREET }
+    data object Directions : Route { override val name = AppRoute.DIRECTIONS }
+    data class Trip(val id: String) : Route { override val name = AppRoute.TRIP }
+    data object Guidance : Route { override val name = AppRoute.GUIDANCE }
+    data object RoutePreview : Route { override val name = AppRoute.ROUTE_PREVIEW }
+    data class SearchResults(
+        val query: String? = null,
+        val categoryId: String? = null,
+        val categoryName: String? = null,
+        val overpassQuery: String? = null,
+    ) : Route { override val name = AppRoute.SEARCH_RESULTS }
+    data class Ask(
+        val question: String? = null,
+        val skill: String? = null,
+        val placeId: String? = null,
+        val placeName: String? = null,
+        val lat: String? = null,
+        val lng: String? = null,
+        val thread: String? = null,
+    ) : Route { override val name = AppRoute.ASK }
+    data object ConnectOpenRouter : Route { override val name = AppRoute.CONNECT_OPENROUTER }
+
+    /** `/library` itself redirects to its first tab, so every library route is a tab. */
+    data class Library(val tab: LibraryKind) : Route { override val name = tab.tab }
+    data class LibraryArchive(val kind: LibraryKind) : Route { override val name = AppRoute.LIBRARY_ARCHIVE }
+    data object LayerEditorNew : Route { override val name = AppRoute.LAYER_EDITOR_NEW }
+    data class LayerEditor(val id: String) : Route { override val name = AppRoute.LAYER_EDITOR }
+    data class CanvasEditor(val id: String) : Route { override val name = AppRoute.CANVAS_EDITOR }
+    data class CanvasPublic(val token: String) : Route { override val name = AppRoute.CANVAS_PUBLIC }
+    data class CollectionPublic(val token: String) : Route { override val name = AppRoute.COLLECTION_PUBLIC }
+    data class Collection(val id: String) : Route { override val name = AppRoute.COLLECTION }
+    data object RouteBuilder : Route { override val name = AppRoute.ROUTE_BUILDER }
+    data class RouteBuilderEdit(val id: String) : Route { override val name = AppRoute.ROUTE_BUILDER_EDIT }
+    data class RouteDetail(val id: String) : Route { override val name = AppRoute.ROUTE_DETAIL }
+
+    data object Settings : Route { override val name = AppRoute.SETTINGS }
+    data object Account : Route { override val name = AppRoute.ACCOUNT }
+
+    /** The account page's passkeys section (`/settings/account#passkeys`), a page of its own here. */
+    data object Passkeys : Route { override val name = AppRoute.ACCOUNT }
+    data object Behavior : Route { override val name = AppRoute.BEHAVIOR }
+    data object Appearance : Route { override val name = AppRoute.APPEARANCE }
+    data object Users : Route { override val name = AppRoute.USERS }
+    data class UserDetail(val id: String) : Route { override val name = AppRoute.USER_DETAIL }
+    data object Roles : Route { override val name = AppRoute.ROLES }
+    data class RoleDetail(val id: String) : Route { override val name = AppRoute.ROLE_DETAIL }
+    data object Permissions : Route { override val name = AppRoute.PERMISSIONS_PAGE }
+    data class PermissionDetail(val id: String) : Route { override val name = AppRoute.PERMISSION_DETAIL }
+
+    /** [section] is the page's scroll target, e.g. `vehicles` from the old `/settings/vehicles`. */
+    data class NavigationSettings(val section: String? = null) : Route { override val name = AppRoute.NAVIGATION_SETTINGS }
+    data object AskSettings : Route { override val name = AppRoute.ASK_SETTINGS }
+    data object Connections : Route { override val name = AppRoute.CONNECTIONS }
+    data object Integrations : Route { override val name = AppRoute.INTEGRATIONS }
+    data object SystemIntegrations : Route { override val name = AppRoute.SYSTEM_INTEGRATIONS }
+    data object Developer : Route { override val name = AppRoute.DEVELOPER }
+
+    data class Note(val id: String) : Route { override val name = AppRoute.NOTE }
+    data object NoteCreate : Route { override val name = AppRoute.NOTE_CREATE }
+    data object QuickEditNew : Route { override val name = AppRoute.QUICK_EDIT_NEW }
+    data class QuickEditElement(val type: String, val id: String) : Route { override val name = AppRoute.QUICK_EDIT_ELEMENT }
+    data object Lookout : Route { override val name = AppRoute.LOOKOUT }
+    data class FriendDetail(val handle: String) : Route { override val name = AppRoute.FRIEND_DETAIL }
+    data class TrackerDetail(val id: String) : Route { override val name = AppRoute.TRACKER_DETAIL }
+    data class TransitRoute(val feedId: String, val routeId: String) : Route { override val name = AppRoute.TRANSIT_ROUTE }
+    data object Dashboard : Route { override val name = AppRoute.DASHBOARD }
+    data object Timeline : Route { override val name = AppRoute.TIMELINE }
+    data object OfflineMaps : Route { override val name = AppRoute.OFFLINE_MAPS }
+    data object OfflineMapsNew : Route { override val name = AppRoute.OFFLINE_MAPS_NEW }
+    data class OfflineMapsEdit(val id: String) : Route { override val name = AppRoute.OFFLINE_MAPS_EDIT }
+    data class NotFound(val path: String) : Route { override val name = AppRoute.NOT_FOUND }
+}
+
+val Route.container: RouteContainer
+    get() = when (this) {
+        Route.Map, Route.Signin -> RouteContainer.Dashboard
+        Route.Guidance, Route.RoutePreview -> RouteContainer.Immersive
+        is Route.Street -> RouteContainer.HiddenUi
+        is Route.OAuthConsent, is Route.NotFound -> RouteContainer.Page
+        Route.Settings, Route.Account, Route.Passkeys, Route.Behavior, Route.Appearance, Route.Users,
+        is Route.UserDetail, Route.Roles, is Route.RoleDetail, Route.Permissions, is Route.PermissionDetail,
+        is Route.NavigationSettings, Route.AskSettings, Route.Connections, Route.Integrations,
+        Route.SystemIntegrations, Route.Developer -> RouteContainer.SettingsDialog
+        else -> RouteContainer.ContentSheet
+    }
+
+/** How a content view shapes its sheet, from the web's route `meta.sheet` and `Map.vue`. */
+val Route.sheet: SheetMeta
+    get() = when (this) {
+        Route.Directions -> SheetMeta(half = null)
+        is Route.CanvasEditor -> SheetMeta(peekDp = 160, half = 0.4f, dismissable = false)
+        else -> SheetMeta()
+    }

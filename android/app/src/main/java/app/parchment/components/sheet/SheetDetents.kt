@@ -1,23 +1,32 @@
 package app.parchment.components.sheet
 
-enum class SheetDetent { Peek, Half, Full }
+/** [Hidden] rests below the screen, for a sheet that opens, closes or can be swiped away. */
+enum class SheetDetent { Hidden, Peek, Half, Full }
 
-data class DetentOffsets(val peek: Float, val half: Float, val full: Float)
+data class DetentOffsets(val peek: Float, val half: Float, val full: Float, val hidden: Float)
 
 /**
  * Where the sheet's top edge rests at each detent, in pixels from the top of its container.
- * Half covers [HALF_RATIO] of the container; every detent keeps [minGap] from its neighbours.
+ * Half covers [halfRatio] of the container; every detent keeps [minGap] from its neighbours.
  */
 fun resolveDetentOffsets(
     containerHeight: Float,
     topInset: Float,
     peekHeight: Float,
     minGap: Float,
+    halfRatio: Float = DEFAULT_HALF_RATIO,
 ): DetentOffsets {
     val full = topInset
     val peek = (containerHeight - peekHeight).coerceAtLeast(full + 2 * minGap)
-    val half = (containerHeight * (1 - HALF_RATIO)).coerceIn(full + minGap, peek - minGap)
-    return DetentOffsets(peek = peek, half = half, full = full)
+    val half = (containerHeight * (1 - halfRatio)).coerceIn(full + minGap, peek - minGap)
+    return DetentOffsets(peek = peek, half = half, full = full, hidden = containerHeight)
 }
 
-private const val HALF_RATIO = 0.5f
+const val DEFAULT_HALF_RATIO = 0.5f
+
+fun DetentOffsets.of(detent: SheetDetent) = when (detent) {
+    SheetDetent.Hidden -> hidden
+    SheetDetent.Peek -> peek
+    SheetDetent.Half -> half
+    SheetDetent.Full -> full
+}

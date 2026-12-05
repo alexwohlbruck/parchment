@@ -11,7 +11,7 @@ import {
   DEFAULT_ANNOTATION_COLOR,
   annotationStyle,
 } from '@/lib/canvas/annotation-style'
-import { TOOL_MINIMUM } from '@/lib/canvas/annotation-tools'
+import { isTextTool, TOOL_MINIMUM } from '@/lib/canvas/annotation-tools'
 import { annotationFeature } from '@/lib/canvas/annotation-features'
 import { newCanvasId } from '@/lib/canvas/canvas-body'
 import {
@@ -42,7 +42,9 @@ function simplestyle(
 ) {
   const style = annotationStyle(annotation, resolveColor)
   const color = resolveColor(annotation.color ?? DEFAULT_ANNOTATION_COLOR)
-  if (annotation.tool === 'pin') return { 'marker-color': color }
+  if (annotation.tool === 'pin' || isTextTool(annotation.tool)) {
+    return { 'marker-color': color }
+  }
   return {
     stroke: color,
     'stroke-width': style.strokeWidth,

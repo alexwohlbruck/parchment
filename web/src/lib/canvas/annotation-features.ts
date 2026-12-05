@@ -28,6 +28,7 @@ import {
 } from '@/lib/canvas/annotation-style'
 import { CIRCLE_STEPS, rectangleRing } from '@/lib/canvas/annotation-geometry'
 import { TOOL_MINIMUM } from '@/lib/canvas/annotation-tools'
+import { annotationTextPaint, textPlateId } from '@/lib/canvas/annotation-text'
 
 /**
  * The GeoJSON an annotation draws as, or null when it doesn't yet have enough
@@ -84,6 +85,23 @@ export function annotationFeature(
   }
 
   switch (tool) {
+    case 'text':
+    case 'note': {
+      const paint = annotationTextPaint(annotation, resolveColor, isDark)
+      return {
+        type: 'Feature',
+        geometry: { type: 'Point', coordinates: positions[0] },
+        properties: {
+          ...properties,
+          // The words are the mark, so they draw whatever the label toggle says.
+          label: annotation.label ?? '',
+          textColor: paint.textColor,
+          haloColor: paint.haloColor,
+          haloWidth: paint.haloWidth,
+          plateImage: paint.plate ? textPlateId(paint.plate) : '',
+        },
+      }
+    }
     case 'pin':
       return {
         type: 'Feature',

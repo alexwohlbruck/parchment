@@ -114,6 +114,12 @@ Debug launch arguments:
 - **Server picker:** iOS uses a sheet with a list; Android uses a Material 3 exposed dropdown field. Both show a status dot on each row and a check mark on the selected one.
 - **Account menu:** iOS keeps a fixed menu order. Android uses the Material 3 Expressive segmented menu.
 - **Passkey autofill:** Android has none in the email field, because Credential Manager's autofill only works with View-based fields, not Compose.
+- **Code step buttons (iOS):** Cancel is a grey tonal button and Submit is the bordered prominent one, following the HIG's [Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons) guidance on one prominent action.
+- **Server removal (iOS):** custom servers are removed by swiping the row, as in iOS lists; adding one opens a small form with an Add button in the toolbar.
+- **Errors (iOS):** sign-in and code errors show as red text inside the card, and "Couldn't add passkey" as an alert, since iOS has no toasts.
+- **Passkeys load failure (iOS):** "Can't connect" and Retry sit inline in the list.
+- **Passkey sign-in with nothing saved (iOS):** the system sheet always offers another device, so dismissing it counts as a cancel and stays silent; any other failure shows "Couldn't sign in with your passkey".
+- **Account menu screenshot (iOS):** SwiftUI can't open a menu from code, so `light-account-menu` comes from the `ParchmentUITests` UI test rather than `--route account-menu`.
 
 ## Parity decisions (from the first review)
 

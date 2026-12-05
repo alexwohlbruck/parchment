@@ -21,6 +21,6 @@ The iOS (`ios/`) and Android (`android/`) apps ship the same features with the s
 | # | Feature | Spec | iOS | Android |
 |---|---|---|---|---|
 | 0 | App shell | [00-shell](features/00-shell.md) | done | done |
-| 1 | Auth | — | — | — |
+| 1 | Auth | [01-auth](features/01-auth.md) | done | done |
 | 2 | App layout skeleton | — | — | — |
 | 3 | Basemap | — | — | — |

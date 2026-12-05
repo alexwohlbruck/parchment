@@ -949,6 +949,7 @@
     "advice": {
       "short": {
         "leave": "Sal ya",
+        "mayNotRun": "Puede no pasar",
         "hurry": "Rápido",
         "missed": "Perdido",
         "cancelled": "Cancelado",
@@ -984,7 +985,8 @@
         "nextAt": "siguiente a las {time}",
         "finding": "buscando salidas más tarde",
         "change": "{minutes} min para transbordar",
-        "scheduled": "horario previsto"
+        "scheduled": "horario previsto",
+        "mayNotRun": "puede no pasar"
       },
       "tightChange": "{minutes} min para transbordar en {stop}",
       "tightChangeHere": "Solo {minutes} min para este transbordo"

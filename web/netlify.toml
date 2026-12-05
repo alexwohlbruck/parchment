@@ -33,6 +33,12 @@
   [headers.values]
     Cache-Control = "no-cache"
 
+# iOS fetches this without an extension and rejects anything not served as JSON.
+[[headers]]
+  for = "/.well-known/apple-app-site-association"
+  [headers.values]
+    Content-Type = "application/json"
+
 [[headers]]
   for = "/manifest.webmanifest"
   [headers.values]

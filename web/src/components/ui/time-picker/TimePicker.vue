@@ -130,7 +130,7 @@ function update(change: Partial<ClockParts>) {
     <TimePickerColumn
       :options="hours"
       :model-value="parts.hour"
-      label="Hour"
+      :label="$t('general.hour')"
       class="relative"
       @update:model-value="v => update({ hour: v as number })"
     />
@@ -141,7 +141,7 @@ function update(change: Partial<ClockParts>) {
     <TimePickerColumn
       :options="minutes"
       :model-value="parts.minute"
-      label="Minute"
+      :label="$t('general.minute')"
       class="relative"
       @update:model-value="v => update({ minute: v as number })"
     />

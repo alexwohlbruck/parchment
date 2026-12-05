@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { computed, onMounted, watch } from 'vue'
+import { computed, onMounted, watch, type Component } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import IntegrationTile from '@/components/integrations/IntegrationTile.vue'
 import {
@@ -11,7 +11,6 @@ import {
   ArrowDownIcon,
   FilterIcon,
   XIcon,
-  CheckIcon,
   DollarSignIcon,
   CloudIcon,
   LinkIcon,
@@ -42,6 +41,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSeparator,
   DropdownMenuItem,
+  DropdownMenuCheckboxItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
@@ -83,6 +83,57 @@ const {
   removeFilter,
   clearAllFilters,
 } = useIntegrationFilters(props.scope)
+
+interface FilterGroup {
+  id: string
+  icon: Component
+  label: string
+  selected: string[]
+  options: { id: string; label: string }[]
+  scrolls?: boolean
+}
+
+const filterGroups = computed<FilterGroup[]>(() => {
+  const option = (id: string, key: string) => ({ id, label: t(`settings.integrations.filter.${key}`) })
+  return [
+    {
+      id: 'capability',
+      icon: PuzzleIcon,
+      label: t('settings.integrations.capabilities.title'),
+      selected: selectedCapabilities.value,
+      options: allCapabilities.value,
+      scrolls: true,
+    },
+    {
+      id: 'cost',
+      icon: DollarSignIcon,
+      label: t('settings.integrations.filter.cost'),
+      selected: costFilter.value,
+      options: [option('free', 'free'), option('paid', 'paid')],
+    },
+    {
+      id: 'hosting',
+      icon: CloudIcon,
+      label: t('settings.integrations.filter.hosting'),
+      selected: hostingFilter.value,
+      options: [option('cloud', 'cloud'), option('selfHosted', 'selfHosted')],
+    },
+    {
+      id: 'status',
+      icon: LinkIcon,
+      label: t('settings.integrations.filter.status'),
+      selected: statusFilter.value,
+      options: [option('connected', 'connected'), option('notConnected', 'notConnected')],
+    },
+    {
+      id: 'encryption',
+      icon: ShieldCheckIcon,
+      label: t('settings.integrations.filter.encryption'),
+      selected: encryptionFilter.value,
+      options: [option('server', 'serverManaged'), option('e2ee', 'endToEnd')],
+    },
+  ]
+})
 
 const degradedNames = computed(() => [
   ...new Set(
@@ -210,6 +261,7 @@ onMounted(async () => {
                   variant="outline"
                   size="icon-sm"
                   class="shrink-0 relative size-9"
+                  :label="t('settings.integrations.filter.label')"
                 >
                   <FilterIcon class="size-4" />
                   <Badge
@@ -222,228 +274,28 @@ onMounted(async () => {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" class="w-52">
-                <!-- Capabilities submenu -->
-                <DropdownMenuSub>
+                <DropdownMenuSub v-for="group in filterGroups" :key="group.id">
                   <DropdownMenuSubTrigger>
-                    <PuzzleIcon class="size-4 mr-2 text-muted-foreground" />
-                    {{ t('settings.integrations.capabilities.title') }}
+                    <component :is="group.icon" class="size-4 mr-2 text-muted-foreground" />
+                    {{ group.label }}
                     <Badge
-                      v-if="selectedCapabilities.length > 0"
+                      v-if="group.selected.length > 0"
                       variant="primary"
                       class="ml-auto px-1.5 py-0 text-[10px] min-w-5 justify-center"
                     >
-                      {{ selectedCapabilities.length }}
+                      {{ group.selected.length }}
                     </Badge>
                   </DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent class="max-h-64 overflow-y-auto">
-                    <DropdownMenuItem
-                      v-for="cap in allCapabilities"
-                      :key="cap.id"
-                      @select="
-                        (e: Event) => {
-                          e.preventDefault()
-                          toggleFilter('capability', cap.id)
-                        }
-                      "
+                  <DropdownMenuSubContent :class="{ 'max-h-64 overflow-y-auto': group.scrolls }">
+                    <DropdownMenuCheckboxItem
+                      v-for="option in group.options"
+                      :key="option.id"
+                      :model-value="group.selected.includes(option.id)"
+                      @select.prevent
+                      @update:model-value="toggleFilter(group.id, option.id)"
                     >
-                      <CheckIcon
-                        v-if="selectedCapabilities.includes(cap.id)"
-                        class="size-4 mr-2"
-                      />
-                      <span v-else class="size-4 mr-2" />
-                      {{ cap.label }}
-                    </DropdownMenuItem>
-                  </DropdownMenuSubContent>
-                </DropdownMenuSub>
-
-                <!-- Cost submenu -->
-                <DropdownMenuSub>
-                  <DropdownMenuSubTrigger>
-                    <DollarSignIcon class="size-4 mr-2 text-muted-foreground" />
-                    {{ t('settings.integrations.filter.cost') }}
-                    <Badge
-                      v-if="costFilter.length > 0"
-                      variant="primary"
-                      class="ml-auto px-1.5 py-0 text-[10px] min-w-5 justify-center"
-                    >
-                      {{ costFilter.length }}
-                    </Badge>
-                  </DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent>
-                    <DropdownMenuItem
-                      @select="
-                        (e: Event) => {
-                          e.preventDefault()
-                          toggleFilter('cost', 'free')
-                        }
-                      "
-                    >
-                      <CheckIcon
-                        v-if="costFilter.includes('free')"
-                        class="size-4 mr-2"
-                      />
-                      <span v-else class="size-4 mr-2" />
-                      {{ t('settings.integrations.filter.free') }}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      @select="
-                        (e: Event) => {
-                          e.preventDefault()
-                          toggleFilter('cost', 'paid')
-                        }
-                      "
-                    >
-                      <CheckIcon
-                        v-if="costFilter.includes('paid')"
-                        class="size-4 mr-2"
-                      />
-                      <span v-else class="size-4 mr-2" />
-                      {{ t('settings.integrations.filter.paid') }}
-                    </DropdownMenuItem>
-                  </DropdownMenuSubContent>
-                </DropdownMenuSub>
-
-                <!-- Hosting submenu -->
-                <DropdownMenuSub>
-                  <DropdownMenuSubTrigger>
-                    <CloudIcon class="size-4 mr-2 text-muted-foreground" />
-                    {{ t('settings.integrations.filter.hosting') }}
-                    <Badge
-                      v-if="hostingFilter.length > 0"
-                      variant="primary"
-                      class="ml-auto px-1.5 py-0 text-[10px] min-w-5 justify-center"
-                    >
-                      {{ hostingFilter.length }}
-                    </Badge>
-                  </DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent>
-                    <DropdownMenuItem
-                      @select="
-                        (e: Event) => {
-                          e.preventDefault()
-                          toggleFilter('hosting', 'cloud')
-                        }
-                      "
-                    >
-                      <CheckIcon
-                        v-if="hostingFilter.includes('cloud')"
-                        class="size-4 mr-2"
-                      />
-                      <span v-else class="size-4 mr-2" />
-                      {{ t('settings.integrations.filter.cloud') }}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      @select="
-                        (e: Event) => {
-                          e.preventDefault()
-                          toggleFilter('hosting', 'selfHosted')
-                        }
-                      "
-                    >
-                      <CheckIcon
-                        v-if="hostingFilter.includes('selfHosted')"
-                        class="size-4 mr-2"
-                      />
-                      <span v-else class="size-4 mr-2" />
-                      {{ t('settings.integrations.filter.selfHosted') }}
-                    </DropdownMenuItem>
-                  </DropdownMenuSubContent>
-                </DropdownMenuSub>
-
-
-                <!-- Status submenu -->
-                <DropdownMenuSub>
-                  <DropdownMenuSubTrigger>
-                    <LinkIcon class="size-4 mr-2 text-muted-foreground" />
-                    {{ t('settings.integrations.filter.status') }}
-                    <Badge
-                      v-if="statusFilter.length > 0"
-                      variant="primary"
-                      class="ml-auto px-1.5 py-0 text-[10px] min-w-5 justify-center"
-                    >
-                      {{ statusFilter.length }}
-                    </Badge>
-                  </DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent>
-                    <DropdownMenuItem
-                      @select="
-                        (e: Event) => {
-                          e.preventDefault()
-                          toggleFilter('status', 'connected')
-                        }
-                      "
-                    >
-                      <CheckIcon
-                        v-if="statusFilter.includes('connected')"
-                        class="size-4 mr-2"
-                      />
-                      <span v-else class="size-4 mr-2" />
-                      {{ t('settings.integrations.filter.connected') }}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      @select="
-                        (e: Event) => {
-                          e.preventDefault()
-                          toggleFilter('status', 'notConnected')
-                        }
-                      "
-                    >
-                      <CheckIcon
-                        v-if="statusFilter.includes('notConnected')"
-                        class="size-4 mr-2"
-                      />
-                      <span v-else class="size-4 mr-2" />
-                      {{ t('settings.integrations.filter.notConnected') }}
-                    </DropdownMenuItem>
-                  </DropdownMenuSubContent>
-                </DropdownMenuSub>
-
-                <!-- Encryption submenu -->
-                <DropdownMenuSub>
-                  <DropdownMenuSubTrigger>
-                    <ShieldCheckIcon
-                      class="size-4 mr-2 text-muted-foreground"
-                    />
-                    {{ t('settings.integrations.filter.encryption') }}
-                    <Badge
-                      v-if="encryptionFilter.length > 0"
-                      variant="primary"
-                      class="ml-auto px-1.5 py-0 text-[10px] min-w-5 justify-center"
-                    >
-                      {{ encryptionFilter.length }}
-                    </Badge>
-                  </DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent>
-                    <DropdownMenuItem
-                      @select="
-                        (e: Event) => {
-                          e.preventDefault()
-                          toggleFilter('encryption', 'server')
-                        }
-                      "
-                    >
-                      <CheckIcon
-                        v-if="encryptionFilter.includes('server')"
-                        class="size-4 mr-2"
-                      />
-                      <span v-else class="size-4 mr-2" />
-                      {{ t('settings.integrations.filter.serverManaged') }}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      @select="
-                        (e: Event) => {
-                          e.preventDefault()
-                          toggleFilter('encryption', 'e2ee')
-                        }
-                      "
-                    >
-                      <CheckIcon
-                        v-if="encryptionFilter.includes('e2ee')"
-                        class="size-4 mr-2"
-                      />
-                      <span v-else class="size-4 mr-2" />
-                      {{ t('settings.integrations.filter.endToEnd') }}
-                    </DropdownMenuItem>
+                      {{ option.label }}
+                    </DropdownMenuCheckboxItem>
                   </DropdownMenuSubContent>
                 </DropdownMenuSub>
 
@@ -465,6 +317,7 @@ onMounted(async () => {
                   variant="outline"
                   size="icon-sm"
                   class="shrink-0 size-9"
+                  :label="t('settings.integrations.sort.label')"
                 >
                   <ArrowUpDownIcon class="size-4" />
                 </Button>

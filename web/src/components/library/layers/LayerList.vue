@@ -7,9 +7,12 @@ import { useDragAndDrop } from '@/composables/map/useDragAndDrop'
 import { useDragState } from '@/composables/map/useDragState'
 import type { Layer, LayerGroup } from '@/types/map.types'
 import { groupSubtreeMatches, matchesQuery } from '@/lib/layers/layer-search'
+import type { GroupTreeNode } from '@/lib/layers/layer-tree'
+import type { DraggableChange } from '@/types/draggable.types'
 import LayerItemComponent from './LayerItem.vue'
 import LayerGroupItem from './LayerGroupItem.vue'
-import { FolderIcon } from 'lucide-vue-next'
+import { FolderIcon, SearchIcon } from 'lucide-vue-next'
+import { EmptyState } from '@/components/ui/empty-state'
 import draggable from 'vuedraggable'
 import { TooltipProvider } from '@/components/ui/tooltip'
 
@@ -65,7 +68,7 @@ const {
   getLayerKey,
 } = useDragAndDrop()
 
-function findGroupTreeNode(groupId: string, nodes?: any[]): any {
+function findGroupTreeNode(groupId: string, nodes?: GroupTreeNode[]): GroupTreeNode | null {
   const searchNodes = nodes ?? groupTree.value
   for (const node of searchNodes) {
     if (node.id === groupId) return node
@@ -77,7 +80,7 @@ function findGroupTreeNode(groupId: string, nodes?: any[]): any {
   return null
 }
 
-function getGroupForElement(element: LayerGroup): any {
+function getGroupForElement(element: LayerGroup): GroupTreeNode {
   const treeNode = findGroupTreeNode(element.id)
   if (treeNode) return treeNode
   const gwl = groupsWithLayers.value.find(g => g.id === element.id)
@@ -102,7 +105,7 @@ function toggleGroup(groupId: string) {
 }
 
 // Drag handler for the main list (mixed layers + groups)
-async function handleMainChange(evt: any) {
+async function handleMainChange(evt: DraggableChange<Layer | LayerGroup>) {
   if (evt.added) {
     const element = evt.added.element
     const newIndex = evt.added.newIndex
@@ -165,20 +168,19 @@ async function handleMainChange(evt: any) {
           </template>
         </draggable>
 
-        <div
+        <EmptyState
           v-if="!draggableItems?.length"
-          class="text-center py-8 text-muted-foreground"
-        >
-          <FolderIcon class="size-8 mx-auto mb-2 opacity-50" />
-          <p class="text-sm">{{ t('layers.empty.message') }}</p>
-        </div>
+          :icon="FolderIcon"
+          :title="t('layers.empty.message')"
+          variant="inline"
+        />
 
-        <div
+        <EmptyState
           v-else-if="isFiltering && !hasMatches"
-          class="text-center py-8 text-muted-foreground"
-        >
-          <p class="text-sm">{{ t('layers.search.noResults') }}</p>
-        </div>
+          :icon="SearchIcon"
+          :title="t('layers.search.noResults')"
+          variant="inline"
+        />
       </div>
     </div>
   </TooltipProvider>

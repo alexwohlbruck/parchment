@@ -8,12 +8,14 @@ import {
   useForwardPropsEmits,
 } from 'reka-ui'
 import { cn } from '@/lib/utils'
+import { useLabelledControlId } from '@/components/ui/label'
 
 const props = defineProps<
   SwitchRootProps & { class?: HTMLAttributes['class'] }
 >()
 
 const emits = defineEmits<SwitchRootEmits>()
+const labelledId = useLabelledControlId()
 
 const delegatedProps = computed(() => {
   const { class: _, ...delegated } = props
@@ -27,6 +29,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
 <template>
   <SwitchRoot
     v-bind="forwarded"
+    :id="props.id ?? labelledId"
     :class="
       cn(
         'peer inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors transition-shadow focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-primary data-[state=unchecked]:bg-input',

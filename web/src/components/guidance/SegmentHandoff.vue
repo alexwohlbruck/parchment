@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { BikeIcon, CarFrontIcon, FootprintsIcon, TrainFrontIcon } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
+import { getModeIcon } from '@/components/directions/travel-mode-icons'
 import { handoffText } from '@/lib/guidance/phrases'
 import type { Handoff } from '@/lib/guidance/handoff'
 
@@ -11,9 +11,8 @@ const emit = defineEmits<{ settle: [] }>()
 const { t } = useI18n()
 
 const COUNTDOWN_MS = 10_000
-const ICONS: Record<string, unknown> = { walking: FootprintsIcon, cycling: BikeIcon, biking: BikeIcon, driving: CarFrontIcon, transit: TrainFrontIcon }
 
-const text = computed(() => handoffText(props.handoff, t as never))
+const text = computed(() => handoffText(props.handoff, t))
 const remaining = ref(1)
 let frame: number | null = null
 const startedAt = performance.now()
@@ -35,7 +34,7 @@ onBeforeUnmount(() => {
 <template>
   <div class="flex items-center gap-3">
     <div class="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-      <component :is="ICONS[handoff.nextMode] ?? FootprintsIcon" class="size-5" />
+      <component :is="getModeIcon(handoff.nextMode)" class="size-5" />
     </div>
     <div class="min-w-0 flex-1">
       <div class="text-base font-medium leading-snug">{{ text }}</div>

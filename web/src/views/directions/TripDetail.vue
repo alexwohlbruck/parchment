@@ -49,7 +49,7 @@ import type { RouteProfileType } from '@/lib/directions/route-profile-colors'
 import AdviceStatusLine from '@/components/directions/AdviceStatusLine.vue'
 import TripTimeline from '@/components/directions/trip/TripTimeline.vue'
 import TripStrip from '@/components/directions/trip/TripStrip.vue'
-import TripColorPicker from '@/components/directions/trip/TripColorPicker.vue'
+import TripColorBySelect from '@/components/directions/trip/TripColorBySelect.vue'
 import TripColorLegend from '@/components/directions/trip/TripColorLegend.vue'
 import { canColorBy, tripProfiles } from '@/lib/directions/trip-strip'
 import { useTripWaypoints } from '@/composables/directions/useTripWaypoints'
@@ -66,7 +66,7 @@ import { mayNotRun } from '@/lib/transit/run-tracking'
 import { DOUBT_TONE } from '@/lib/directions/trip-advice-status'
 import type { ServiceAlert } from '@/types/transit.types'
 import PanelLayout from '@/components/sheet/layouts/PanelLayout.vue'
-import SheetHeader from '@/components/sheet/SheetHeader.vue'
+import SheetStickyHeader from '@/components/sheet/SheetStickyHeader.vue'
 import { useUnits } from '@/composables/useUnits'
 import { useI18n } from 'vue-i18n'
 import OfflineDataNotice from '@/components/offline/OfflineDataNotice.vue'
@@ -534,8 +534,7 @@ watch(canSave, can => { if (can) void savedTripsService.ensureLoaded() }, { imme
 // Server-persisted snapshot (the `pt` capability token in the URL): the
 // exact trip as originally planned, immune to schedule drift. Fetched when
 // the in-memory plan can't supply the trip — refresh, another device.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const persistedTrip = ref<any | null>(null)
+const persistedTrip = ref<TripOption | null>(null)
 const recovering = ref(false)
 
 async function recoverPersistedTrip() {
@@ -787,7 +786,7 @@ const routeWaypoints = useTripWaypoints(() => ({
            detail uses. The margin cancels PanelLayout's inset and re-adds the
            dock line, so the header's natural position IS where it sticks; see
            `RouteDetailPage` for why any other value breaks. -->
-      <SheetHeader
+      <SheetStickyHeader
         v-slot="{ stuck }"
         class="-mx-3 mt-[calc(var(--sheet-sticky-top,0px)_-_var(--panel-inset-top,0px))]"
       >
@@ -850,14 +849,14 @@ const routeWaypoints = useTripWaypoints(() => ({
         <RefreshCwIcon class="size-3.5 shrink-0" />{{ switchedNote }}
       </p>
       </div>
-      </SheetHeader>
+      </SheetStickyHeader>
 
       <OfflineDataNotice v-if="directionsStore.plannedOffline" :text="translate('offlineMaps.notice.directions')" class="mt-3" />
 
       <TripStrip :segments="trip.segments" :waypoints="routeWaypoints" :color-by="colorBy" fold class="pt-4">
         <TripColorLegend :segments="trip.segments" :color-by="colorBy" class="mb-4" />
         <template #labels>
-          <TripColorPicker v-model="colorBy" :segments="trip.segments" />
+          <TripColorBySelect v-model="colorBy" :segments="trip.segments" />
         </template>
       </TripStrip>
 

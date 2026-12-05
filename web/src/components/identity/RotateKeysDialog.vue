@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Spinner } from '@/components/ui/spinner'
 import RecoveryWordsDisplay from '@/components/identity/RecoveryWordsDisplay.vue'
-import RecoveryWordCheck from '@/components/identity/RecoveryWordCheck.vue'
+import RecoveryWordsReview from '@/components/identity/RecoveryWordsReview.vue'
 import { AlertTriangle, Check, RefreshCw, Fingerprint } from 'lucide-vue-next'
 
 interface Props {
@@ -225,18 +225,14 @@ function handleClose() {
           </DialogDescription>
         </DialogHeader>
 
-        <div v-if="checkingWords" class="flex flex-col gap-4 py-2">
-          <RecoveryWordCheck v-model:passed="wordsChecked" :words="newRecoveryWords" />
-          <button type="button" class="self-start text-sm text-muted-foreground hover:text-foreground" @click="checkingWords = false">
-            {{ t('settings.identity.recoveryKey.check.showAgain') }}
-          </button>
-        </div>
-        <div v-else class="flex flex-col gap-4 py-2">
+        <RecoveryWordsReview
+          v-model:checking="checkingWords"
+          v-model:passed="wordsChecked"
+          :words="newRecoveryWords"
+          class="py-2"
+        >
           <RecoveryWordsDisplay :recovery-words="newRecoveryWords" />
-          <button type="button" class="self-start text-sm text-muted-foreground hover:text-foreground" @click="checkingWords = true">
-            {{ t('settings.identity.recoveryKey.check.start') }}
-          </button>
-        </div>
+        </RecoveryWordsReview>
 
         <DialogFooter>
           <Button :disabled="checkingWords && !wordsChecked" @click="settleRecoveryWords({ checked: checkingWords })">

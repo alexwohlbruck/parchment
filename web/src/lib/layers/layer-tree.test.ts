@@ -2,6 +2,7 @@ import { describe, test, expect } from 'vitest'
 import {
   buildGroupTree,
   buildGroupLayerCounts,
+  findGroupNode,
   groupsWithLayers,
   mainReorderableItems,
   ungroupedLayers,
@@ -88,5 +89,22 @@ describe('mainReorderableItems', () => {
     const ids = mainReorderableItems(layers, groups).map(i => i.id)
     expect(ids).not.toContain('l-sub')
     expect(ids).not.toContain('bus')
+  })
+})
+
+describe('findGroupNode', () => {
+  const tree = buildGroupTree(layers, groups)
+
+  test('finds a top-level group', () => {
+    expect(findGroupNode('transit', tree)?.id).toBe('transit')
+  })
+
+  test('finds a nested group with its own children and layers', () => {
+    const rail = findGroupNode('rail', tree)
+    expect(rail?.layers.map(l => l.id)).toEqual(['l-rail'])
+  })
+
+  test('returns null for an unknown id', () => {
+    expect(findGroupNode('ferry', tree)).toBeNull()
   })
 })

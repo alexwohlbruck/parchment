@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { Button } from '@/components/ui/button'
-import { ArrowLeftIcon } from 'lucide-vue-next'
-import SheetHeader from '@/components/sheet/SheetHeader.vue'
+import SheetStickyHeader from '@/components/sheet/SheetStickyHeader.vue'
+import SheetTitleBar from '@/components/sheet/SheetTitleBar.vue'
 
 /**
  * Sheet layout with a sticky header containing back button, title, and optional
@@ -32,32 +31,22 @@ const emit = defineEmits<{
        PanelLayout for why a sticky header that gets pushed down covers the
        content after it. -->
   <div class="min-h-full flex flex-col pt-[var(--sheet-sticky-top,0px)]">
-    <SheetHeader
+    <SheetStickyHeader
       :peek="!!peekHeader"
       :solid="false"
       class="bg-background/80 backdrop-blur-xl border-b border-border/50"
     >
-      <div class="flex items-center gap-3 px-4 py-3">
-        <Button
-          v-if="showBackButton"
-          variant="ghost"
-          size="icon"
-          class="shrink-0 -ml-2"
-          @click="emit('back')"
-        >
-          <ArrowLeftIcon class="size-5" />
-        </Button>
-
-        <div class="flex-1 min-w-0">
-          <p v-if="title" class="text-lg font-semibold truncate">
-            {{ title }}
-          </p>
-          <slot name="title" />
-        </div>
-
-        <slot name="actions" />
-      </div>
-    </SheetHeader>
+      <SheetTitleBar
+        :title="title"
+        :show-back="!!showBackButton"
+        size="lg"
+        class="px-4 py-3"
+        @back="emit('back')"
+      >
+        <template #title><slot name="title" /></template>
+        <template #actions><slot name="actions" /></template>
+      </SheetTitleBar>
+    </SheetStickyHeader>
 
     <!-- Content -->
     <div class="flex-1 pt-2 pb-4">

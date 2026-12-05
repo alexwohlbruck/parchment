@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import type { ResponseError } from '@/lib/network-errors'
-import { h, onMounted, onUnmounted, ref, computed } from 'vue'
+import { h, onMounted, onUnmounted, ref, computed, type VNode } from 'vue'
 import dayjs from 'dayjs'
 import localizedFormat from 'dayjs/plugin/localizedFormat'
 import { ColumnDef } from '@tanstack/vue-table'
@@ -14,7 +13,8 @@ import { useAuthService } from '@/services/auth/auth.service'
 import { useAuthStore } from '@/stores/auth.store'
 
 import InviteUserForm from './InviteUserForm.vue'
-import TypeToConfirmForm from '@/components/dialogs/TypeToConfirmForm.vue'
+import { useAdminUserActions } from './user-actions'
+import { fullName } from '@/lib/identity/display-name'
 import DataTable from '@/components/ui/data-table/DataTable.vue'
 import { Button } from '@/components/ui/button'
 import {
@@ -49,6 +49,7 @@ const appService = useAppService()
 const authService = useAuthService()
 const authStore = useAuthStore()
 const userService = useUserService()
+const userActions = useAdminUserActions()
 const PAGE_SIZE = 25
 const users = ref<User[]>([])
 const allRoles = ref<Role[]>([])
@@ -63,7 +64,6 @@ const canDelete = computed(() =>
 )
 const isDev = import.meta.env.DEV
 
-const fullName = (user: User) => [user.firstName, user.lastName].filter(Boolean).join(' ')
 const statusLabel = (user: User) => (user.onboardingCompletedAt ? 'Active' : 'Invited')
 
 const columns = computed<ColumnDef<User>[]>(() => {
@@ -161,7 +161,7 @@ const columns = computed<ColumnDef<User>[]>(() => {
       },
       cell: ({ row }) => {
         const isMe = row.original.id === authStore.me?.id
-        const items: any[] = []
+        const items: VNode[] = []
 
         if (canUpdate.value) {
           items.push(
@@ -177,7 +177,7 @@ const columns = computed<ColumnDef<User>[]>(() => {
           items.push(
             h(
               DropdownMenuItem,
-              { onClick: () => impersonateUser(row.original) },
+              { onClick: () => userActions.impersonate(row.original) },
               () => [h(EyeIcon, { class: 'size-4 mr-2' }), 'Impersonate'],
             ),
           )
@@ -212,6 +212,7 @@ const columns = computed<ColumnDef<User>[]>(() => {
                     variant: 'ghost',
                     size: 'icon-sm',
                     icon: EllipsisVerticalIcon,
+                    label: t('general.more'),
                     onClick: (e: MouseEvent) => e.stopPropagation(),
                   }),
               ),
@@ -234,24 +235,7 @@ async function getUsers(page = 1) {
 }
 
 async function deleteUser(user: User) {
-  const confirmed = await appService.componentDialog({
-    component: TypeToConfirmForm,
-    props: {
-      confirmValue: 'delete-user',
-      warning: 'This action cannot be undone.',
-    },
-    title: `Delete ${fullName(user) || 'this user'}?`,
-    description:
-      'This will permanently remove the user and invalidate all their sessions.',
-    destructive: true,
-    contentClass: 'md:max-w-md lg:max-w-md',
-    continueText: 'Delete',
-  })
-  if (!confirmed) return
-
-  await userService.deleteUser(user.id)
-  await getUsers(currentPage.value)
-  appService.toast.success('User deleted')
+  if (await userActions.deleteUser(user)) await getUsers(currentPage.value)
 }
 
 async function inviteUser() {
@@ -269,23 +253,6 @@ async function inviteUser() {
   await userService.inviteUser(result as { email: string; roles: string[] })
   await getUsers(currentPage.value)
   appService.toast.success(t('messages.invitationSent', { email: result.email }))
-}
-
-async function impersonateUser(user: User) {
-  const confirmed = await appService.confirm({
-    title: `Impersonate ${fullName(user) || 'this user'}?`,
-    description:
-      'You will be logged in as this user. A banner will appear at the bottom of the screen to return to your admin session.',
-  })
-  if (!confirmed) return
-
-  try {
-    await authService.impersonateUser(user.id)
-    router.push({ name: AppRoute.MAP })
-  } catch (caught) {
-    const err = caught as ResponseError
-    appService.toast.error(err?.response?.data?.message ?? 'Failed to impersonate user', { cause: err })
-  }
 }
 
 function onRowClick(user: User) {

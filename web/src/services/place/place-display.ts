@@ -9,8 +9,11 @@ import type { ThemeColor } from '@/lib/color/theme-color'
 import { AppRoute } from '@/router/app-route'
 import { getPlaceRoute, getPlaceRouteFromExternalIds, getResultPlaceRoute } from '@/lib/place/place-route'
 import { formatAddress } from '@/lib/place/place-details'
-import { resolveOpeningStatus } from '@/lib/place/place-hours'
-import { formatClockTime } from '@/lib/time-format'
+import {
+  describeOpeningStatus,
+  openingStatusLine,
+  resolveOpeningStatus,
+} from '@/lib/place/place-hours'
 import { getCategoryColor } from '@/services/place/place-colors'
 import { frequentChipMeta } from '@/lib/library/frequents'
 import {
@@ -104,41 +107,16 @@ const UNINFORMATIVE_PLACE_TYPES = new Set([
   'Area',
 ])
 
-const clock = (time: string) => formatClockTime(time, { omitZeroMinutes: true })
-
 /** Open/closed against the place's own clock, wherever its hours can be evaluated. */
 function resolveHours(
   place: Place,
   t: Translate,
 ): { openState: 'open' | 'closed' | null; hoursText: string | null } {
   const status = resolveOpeningStatus(place.openingHours?.value, place.timezone)
-  switch (status?.state) {
-    case 'permanentlyClosed':
-      return { openState: 'closed', hoursText: t('place.hours.permanentlyClosed') }
-    case 'temporarilyClosed':
-      return { openState: 'closed', hoursText: t('place.hours.temporarilyClosed') }
-    case 'open24_7':
-      return { openState: 'open', hoursText: t('place.hours.open24hours') }
-    case 'open':
-      return {
-        openState: 'open',
-        hoursText: t('place.hours.openUntil', { time: clock(status.closesAt!) }),
-      }
-    case 'opensLater':
-      return {
-        openState: 'closed',
-        hoursText:
-          status.opensDay === undefined
-            ? t('place.hours.opensAt', { time: clock(status.opensAt!) })
-            : t('place.hours.opensDay', {
-                day: t(`place.hours.days.${status.opensDay}`),
-                time: clock(status.opensAt!),
-              }),
-      }
-    case 'closed':
-      return { openState: 'closed', hoursText: null }
-    default:
-      return { openState: null, hoursText: null }
+  if (!status) return { openState: null, hoursText: null }
+  return {
+    openState: status.isOpen ? 'open' : 'closed',
+    hoursText: openingStatusLine(describeOpeningStatus(status, t)),
   }
 }
 

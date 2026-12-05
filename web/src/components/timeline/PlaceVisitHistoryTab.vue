@@ -1,27 +1,16 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import axios from 'axios'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import dayjs from 'dayjs'
-import relativeTime from 'dayjs/plugin/relativeTime'
 import { useRouter } from 'vue-router'
 import { AppRoute } from '@/router/app-route'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import { useIntegrationsStore } from '@/stores/integrations.store'
-import {
-  fetchPlaceVisitHistory,
-  MissingDawarichConfigError,
-} from '@/services/timeline.service'
+import { usePlaceVisitHistory } from '@/composables/timeline/usePlaceVisitHistory'
 import type { Place } from '@/types/place.types'
-import type {
-  PlaceVisitHistory,
-  PlaceVisitSummary,
-} from '@server/types/location-history.types'
+import type { PlaceVisitSummary } from '@server/types/location-history.types'
 import PanelLayout from '@/components/sheet/layouts/PanelLayout.vue'
 import SheetPageHeader from '@/components/sheet/SheetPageHeader.vue'
-
-dayjs.extend(relativeTime)
 
 const props = defineProps<{
   place: Partial<Place>
@@ -31,71 +20,11 @@ const props = defineProps<{
 
 const { t } = useI18n()
 const router = useRouter()
-const integrationsStore = useIntegrationsStore()
 
-const data = ref<PlaceVisitHistory | null>(null)
-const loading = ref(true)
-let activeController: AbortController | null = null
-
-const geometry = computed(() => props.place.geometry?.value ?? null)
-const coord = computed(() => geometry.value?.center ?? null)
-
-watch(
-  [coord, () => integrationsStore.isLocationHistoryActive],
-  ([c, active]) => {
-    if (activeController) activeController.abort()
-    data.value = null
-    if (!active || !c) return
-
-    activeController = new AbortController()
-    const controller = activeController
-    loading.value = true
-    const b = geometry.value?.bounds
-    fetchPlaceVisitHistory({
-      lat: c.lat,
-      lng: c.lng,
-      bounds: b
-        ? { minLat: b.minLat, minLng: b.minLng, maxLat: b.maxLat, maxLng: b.maxLng }
-        : undefined,
-      recentLimit: 100,
-      signal: controller.signal,
-    })
-      .then(result => {
-        if (controller !== activeController) return
-        data.value = result
-      })
-      .catch((err: unknown) => {
-        if (axios.isCancel(err)) return
-        if (err instanceof MissingDawarichConfigError) return
-      })
-      .finally(() => {
-        if (controller === activeController) loading.value = false
-      })
-  },
-  { immediate: true },
+const { data, loading, lastVisitLabel, firstVisitLabel, totalDurationLabel } = usePlaceVisitHistory(
+  () => props.place,
+  { recentLimit: 100, initiallyLoading: true },
 )
-
-onBeforeUnmount(() => {
-  activeController?.abort()
-})
-
-const lastVisitLabel = computed(() => {
-  const v = data.value?.lastVisit
-  return v ? dayjs(v).fromNow() : null
-})
-
-const firstVisitLabel = computed(() => {
-  const v = data.value?.firstVisit
-  return v ? dayjs(v).format('MMM YYYY') : null
-})
-
-const totalDurationLabel = computed(() => {
-  const sec = data.value?.totalDuration ?? 0
-  if (sec < 3600) return `${Math.round(sec / 60)} min`
-  const hours = Math.round(sec / 3600)
-  if (hours < 48) return `${hours} hr`
-  return `${Math.round(hours / 24)} days`
-})
 
 // Visits arrive newest-first; multiple in the same calendar day are grouped
 // under a single card so the date isn't repeated for every row.

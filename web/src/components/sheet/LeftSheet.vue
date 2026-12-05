@@ -6,12 +6,12 @@ import {
   watch,
   onMounted,
   onUnmounted,
-  getCurrentInstance,
 } from 'vue'
 import { useElementBounding, useTransition } from '@vueuse/core'
 import { Card } from '@/components/ui/card'
 import { useHotkeys } from '@/composables/useHotkeys'
-import { useAppStore } from '@/stores/app.store'
+import { useAppStore, type ManualBounds } from '@/stores/app.store'
+import { useObstructingComponent } from '@/composables/sheet/useObstructingComponent'
 import SheetActionButtons from '@/components/sheet/SheetActionButtons.vue'
 import { useMapToolsStore } from '@/stores/map/map-tools.store'
 import { SHEET_EASING } from '@/lib/sheet/motion'
@@ -42,7 +42,8 @@ const emit = defineEmits<{
 }>()
 
 const appStore = useAppStore()
-const instance = getCurrentInstance()
+const sheetBounds = ref<ManualBounds | null>(null)
+useObstructingComponent(undefined, OBSTRUCTING_KEY, sheetBounds)
 
 const sheet = ref<HTMLElement | null>(null)
 const buttonColumnEl = ref<HTMLElement | null>(null)
@@ -88,29 +89,22 @@ watch(
     if (!el) return
     const r = el.getBoundingClientRect()
     if (r.width <= 0 || r.height <= 0) return
-    appStore.updateManualBounds(OBSTRUCTING_KEY, rectToBounds(r))
+    sheetBounds.value = rectToBounds(r)
   },
   { flush: 'post' },
 )
 
 onMounted(() => {
-  if (instance?.proxy) {
-    appStore.trackObstructingComponentWithKey(OBSTRUCTING_KEY, instance.proxy)
-  }
   // Seed bounds immediately so the map has a correct padding even before
   // the first animated frame lands.
   const el = sheet.value
   if (el) {
     const r = el.getBoundingClientRect()
-    if (r.width > 0 && r.height > 0) {
-      appStore.updateManualBounds(OBSTRUCTING_KEY, rectToBounds(r))
-    }
+    if (r.width > 0 && r.height > 0) sheetBounds.value = rectToBounds(r)
   }
 })
 
 onUnmounted(() => {
-  if (instance?.proxy) appStore.untrackObstructingComponent(instance.proxy)
-  appStore.clearManualBounds(OBSTRUCTING_KEY)
   appStore.leftSheetHidden = false
   appStore.leftSheetButtonColumnWidth = 0
 })

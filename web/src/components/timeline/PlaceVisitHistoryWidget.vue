@@ -1,103 +1,22 @@
 <script setup lang="ts">
-import { computed, markRaw, onBeforeUnmount, ref, watch } from 'vue'
-import axios from 'axios'
-import dayjs from 'dayjs'
-import relativeTime from 'dayjs/plugin/relativeTime'
+import { computed, markRaw, onBeforeUnmount, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { HistoryIcon, ChevronRightIcon } from 'lucide-vue-next'
 import PlaceSection from '@/components/place/details/PlaceSection.vue'
 import { Skeleton } from '@/components/ui/skeleton'
-import { useIntegrationsStore } from '@/stores/integrations.store'
-import {
-  fetchPlaceVisitHistory,
-  MissingDawarichConfigError,
-} from '@/services/timeline.service'
+import { usePlaceVisitHistory } from '@/composables/timeline/usePlaceVisitHistory'
 import { usePlaceTabs } from '@/composables/place/usePlaceTabs'
 import PlaceVisitHistoryTab from '@/components/timeline/PlaceVisitHistoryTab.vue'
 import type { Place } from '@/types/place.types'
-import type { PlaceVisitHistory } from '@server/types/location-history.types'
-
-dayjs.extend(relativeTime)
 
 const props = defineProps<{
   place: Partial<Place>
 }>()
 
 const { t } = useI18n()
-const integrationsStore = useIntegrationsStore()
 const { register, unregister, activate } = usePlaceTabs()
 
-const data = ref<PlaceVisitHistory | null>(null)
-const loading = ref(false)
-const error = ref<string | null>(null)
-let activeController: AbortController | null = null
-
-const geometry = computed(() => props.place.geometry?.value ?? null)
-const coord = computed(() => geometry.value?.center ?? null)
-
-watch(
-  [coord, () => integrationsStore.isLocationHistoryActive],
-  ([c, active]) => {
-    if (activeController) activeController.abort()
-    data.value = null
-    error.value = null
-    if (!active || !c) return
-
-    activeController = new AbortController()
-    const controller = activeController
-    loading.value = true
-    const b = geometry.value?.bounds
-    fetchPlaceVisitHistory({
-      lat: c.lat,
-      lng: c.lng,
-      bounds: b
-        ? {
-            minLat: b.minLat,
-            minLng: b.minLng,
-            maxLat: b.maxLat,
-            maxLng: b.maxLng,
-          }
-        : undefined,
-      signal: controller.signal,
-    })
-      .then((result) => {
-        if (controller !== activeController) return
-        data.value = result
-      })
-      .catch((err: unknown) => {
-        if (axios.isCancel(err)) return
-        if (err instanceof MissingDawarichConfigError) return
-        error.value =
-          err instanceof Error ? err.message : 'Failed to load visit history'
-      })
-      .finally(() => {
-        if (controller === activeController) loading.value = false
-      })
-  },
-  { immediate: true },
-)
-
-onBeforeUnmount(() => {
-  activeController?.abort()
-})
-
-const lastVisitLabel = computed(() => {
-  const v = data.value?.lastVisit
-  return v ? dayjs(v).fromNow() : null
-})
-
-const firstVisitLabel = computed(() => {
-  const v = data.value?.firstVisit
-  return v ? dayjs(v).format('MMM YYYY') : null
-})
-
-const totalDurationLabel = computed(() => {
-  const sec = data.value?.totalDuration ?? 0
-  if (sec < 3600) return `${Math.round(sec / 60)} min`
-  const hours = Math.round(sec / 3600)
-  if (hours < 48) return `${hours} hr`
-  return `${Math.round(hours / 24)} days`
-})
+const { data, loading, lastVisitLabel, firstVisitLabel, totalDurationLabel } = usePlaceVisitHistory(() => props.place)
 
 const hasContent = computed(() => (data.value?.totalVisits ?? 0) > 0)
 

@@ -23,6 +23,20 @@
     "view": "View",
     "unsave": "Unsave",
     "clearSearch": "Clear search",
+    "clear": "Clear",
+    "copy": "Copy",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "hour": "Hour",
+    "minute": "Minute",
+    "pagination": {
+      "page": "Page {page} of {total}",
+      "first": "First page",
+      "previous": "Previous page",
+      "next": "Next page",
+      "last": "Last page"
+    },
+    "sort": "Sort",
     "search": "Search",
     "create": "Create",
     "add": "Add",
@@ -617,6 +631,13 @@
     "title": "Map",
     "searchThisArea": "Search this area",
     "returnToPlace": "Return to place",
+    "controls": {
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "resetNorth": "Reset to north",
+      "mapInfo": "Map info",
+      "swapViews": "Swap views"
+    },
     "contextMenu": {
       "edit": "Edit map",
       "viewIn": "View in",
@@ -1317,6 +1338,14 @@
     }
   },
   "library": {
+    "routeBuilder": {
+      "reverse": "Reverse",
+      "outAndBack": "Out & back",
+      "closeLoop": "Close loop",
+      "alreadyLoop": "Already a loop",
+      "removeLastPoint": "Remove last point",
+      "clearAll": "Clear all"
+    },
     "title": "Library",
     "search": {
       "bookmarks": "Search bookmarks...",
@@ -1346,7 +1375,8 @@
       "addedToCollection": "Added to {collection}",
       "failedToAddToCollection": "Failed to add to collection",
       "saveToCollection": "Save to {collection}",
-      "newCollection": "New collection"
+      "newCollection": "New collection",
+      "newRoute": "New route"
     },
     "empty": {
       "message": "no {entityPlural} yet",
@@ -1672,6 +1702,7 @@
     "removeFriend": "Remove friend",
     "sendInvite": "Send invite",
     "accept": "Accept",
+    "decline": "Decline",
     "cancel": "Cancel",
     "done": "Done",
     "locationSharing": "Location sharing",
@@ -1788,11 +1819,7 @@
     "map": {
       "lastSeen": "Last seen",
       "updated": "Updated",
-      "accuracy": "±{meters}m",
-      "justNow": "just now",
-      "minutesAgo": "{n}m ago",
-      "hoursAgo": "{n}h ago",
-      "daysAgo": "{n}d ago"
+      "accuracy": "±{meters}m"
     },
     "locationSettings": {
       "title": "Location sharing",
@@ -1874,10 +1901,15 @@
       "noResults": "No places found."
     }
   },
+  "about": {
+    "title": "About"
+  },
   "navigation": {
     "title": "Navigation",
     "minimize": "Minimize",
     "maximize": "Maximize",
+    "showPanel": "Show panel",
+    "hidePanel": "Hide panel",
     "toggle": "Toggle navigation",
     "toggleDescription": "Toggle the navigation sidebar between minimized and expanded"
   },
@@ -2930,9 +2962,7 @@
       "temporarilyClosed": "Temporarily closed",
       "temporarilyClosedUntil": "Temporarily closed until {date}",
       "open247": "Open 24/7",
-      "open24hours": "Open 24 hours",
       "openNow": "Open now",
-      "openUntil": "Open until {time}",
       "closesAt": "Closes {time}",
       "opensAt": "Opens at {time}",
       "opensDay": "Opens {day} at {time}",

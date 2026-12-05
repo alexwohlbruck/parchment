@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { TransitionSlide } from '@morev/vue-transitions'
 import { Button } from '@/components/ui/button'
 import {
@@ -42,6 +43,8 @@ const emit = defineEmits<{
   (e: 'home'): void
   (e: 'update:hidden', value: boolean): void
 }>()
+
+const { t } = useI18n()
 
 const isHorizontal = computed(() => props.direction === 'bottom')
 
@@ -92,7 +95,7 @@ const slideOffset = computed<[number | string, number | string]>(() =>
       variant="outline"
       size="icon-sm"
       class="rounded-full shadow-md bg-background order-last"
-      :description="hidden ? 'Show panel' : 'Hide panel'"
+      :label="hidden ? t('navigation.showPanel') : t('navigation.hidePanel')"
       @click="toggleHidden"
     >
       <component :is="hidden ? showIcon : hideIcon" class="size-4" />
@@ -105,7 +108,7 @@ const slideOffset = computed<[number | string, number | string]>(() =>
       :variant="isHorizontal ? 'secondary' : 'outline'"
       size="icon-sm"
       :class="['rounded-full select-none', isHorizontal ? '' : 'shadow-md bg-background']"
-      description="Back"
+      :label="t('general.back')"
       @click="emit('back')"
     >
       <ArrowLeftIcon :class="isHorizontal ? 'size-3.5' : 'size-4'" />
@@ -118,7 +121,7 @@ const slideOffset = computed<[number | string, number | string]>(() =>
       :variant="isHorizontal ? 'secondary' : 'outline'"
       size="icon-sm"
       :class="['rounded-full select-none', isHorizontal ? '' : 'shadow-md bg-background']"
-      description="Close"
+      :label="t('general.close')"
       @click="emit('home')"
     >
       <XIcon :class="isHorizontal ? 'size-3.5' : 'size-4'" />

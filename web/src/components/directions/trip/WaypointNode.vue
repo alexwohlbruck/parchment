@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import PlaceIcon from '@/components/place/card/PlaceIcon.vue'
+import BadgedPlaceIcon from '@/components/place/card/BadgedPlaceIcon.vue'
 import type { TripWaypointDisplay } from '@/composables/directions/useTripWaypoints'
 
 const props = defineProps<{
@@ -12,7 +12,7 @@ const iconed = () => props.waypoint.role !== 'origin' || props.waypoint.ownIcon
 </script>
 
 <template>
-  <PlaceIcon
+  <BadgedPlaceIcon
     v-if="iconed()"
     :place-id="size === 'rail' ? waypoint.display.id : null"
     :icon="waypoint.display.icon"

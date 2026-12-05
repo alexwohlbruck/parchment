@@ -36,12 +36,12 @@ const capabilities = ref(
   })) ?? [],
 )
 
-const osmDisplayName = computed(
-  () => (props.config?.config as any)?.osmDisplayName ?? 'Unknown',
+const osmDisplayName = computed<string>(
+  () => props.config?.config.osmDisplayName ?? 'Unknown',
 )
 
-const osmProfileImageUrl = computed(
-  () => (props.config?.config as any)?.osmProfileImageUrl as string | undefined,
+const osmProfileImageUrl = computed<string | undefined>(
+  () => props.config?.config.osmProfileImageUrl,
 )
 
 const osmProfileUrl = computed(() => {

@@ -126,7 +126,7 @@ const menuItems = computed<MenuItemDefinition[]>(() => {
     :custom-snap-points="['300px', 0.5]"
   >
     <template #trigger="{ open }">
-      <Button variant="ghost" size="icon" class="size-8" @click.stop="open">
+      <Button variant="ghost" size="icon" :aria-label="t('general.more')" class="size-8" @click.stop="open">
         <MoreVerticalIcon class="size-4" />
       </Button>
     </template>

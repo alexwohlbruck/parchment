@@ -35,6 +35,7 @@ import { appEventBus } from '@/lib/event-bus'
 import { findScrollAncestor } from '@/lib/scroll-ancestor'
 import { recentSubtitle } from '@/lib/recents/recent-subtitle'
 import { useSheetPeek } from '@/composables/sheet/useSheetPeek'
+import { HOME_SHEET_EXPAND, HOME_SHEET_MINIMIZE } from '@/lib/sheet/sheet-context'
 import { PlaceCard } from '@/components/place/card'
 import { SectionHeader } from '@/components/ui/section-header'
 import {
@@ -55,8 +56,8 @@ const { isMobileScreen } = useResponsive()
 const askStore = useAskStore()
 useAskService().loadAccess().catch(() => null)
 
-const minimizeSheet = inject<() => void>('minimizeMobileSheet', () => {})
-const expandSheet = inject<() => void>('expandMobileSheet', () => {})
+const minimizeSheet = inject(HOME_SHEET_MINIMIZE, () => {})
+const expandSheet = inject(HOME_SHEET_EXPAND, () => {})
 const emit = defineEmits<{ 'update:palette-focused': [value: boolean] }>()
 
 // The home sheet's middle detent rests just below the library.

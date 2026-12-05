@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import * as LucideIcons from 'lucide-vue-next'
 import { MapPinIcon } from 'lucide-vue-next'
+import { resolveLucideIcon } from '@/lib/icons/lucide-icon'
 import MakiIcon from '@/components/ui/item-icon/MakiIcon.vue'
 import { useI18n } from 'vue-i18n'
 import { waypointToDisplay } from '@/services/place/place-display'
@@ -96,12 +96,7 @@ const LABEL_TOP = `${MARKER_PLATE_SIZE / 2 + 13 * 1.1}px`
 
 const lucideIcon = computed(() => {
   if (iconPack.value === 'maki') return null
-  const fullName = iconName.value.endsWith('Icon')
-    ? iconName.value
-    : `${iconName.value}Icon`
-  return (
-    (LucideIcons[fullName as keyof typeof LucideIcons] as unknown) ?? MapPinIcon
-  )
+  return resolveLucideIcon(iconName.value) ?? MapPinIcon
 })
 </script>
 

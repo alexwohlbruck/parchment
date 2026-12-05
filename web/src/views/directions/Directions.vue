@@ -29,7 +29,6 @@ import {
 import type { TripSort } from '@/lib/preferences/navigation-preferences'
 import DirectionsLoading from '@/components/directions/DirectionsLoading.vue'
 import TravelTimeLabel from '@/components/directions/TravelTimeLabel.vue'
-import { MODE_ICONS } from '@/components/directions/mode-icons'
 import {
   usePremiumNavigation,
 } from '@/composables/guidance/usePremiumNavigation'
@@ -58,7 +57,7 @@ import { useI18n } from 'vue-i18n'
 import { AppRoute } from '@/router/app-route'
 import { freeModeFor } from '@/lib/guidance/free-roam'
 import { useStartFreeRoam } from '@/composables/guidance/useStartFreeRoam'
-import { getModeIcon } from '@/components/directions/travel-mode-icons'
+import { getModeIcon, MODE_ICONS } from '@/components/directions/travel-mode-icons'
 import { CURRENT_LOCATION_ID } from '@/lib/directions/current-location'
 
 const route = useRoute()
@@ -287,23 +286,27 @@ useMapListener(
 
       <!-- Departure time + sort + preferences -->
       <div class="flex items-center gap-1.5">
-        <Button
-          variant="outline"
-          size="sm"
-          class="h-7 text-xs gap-1.5 font-normal"
-          :class="departureTime ? 'pr-1' : ''"
-          @click="showTimePicker = !showTimePicker"
-        >
-          <ClockIcon class="size-3.5" />
-          {{ departureTimeLabel }}
-          <span
+        <div class="relative">
+          <Button
+            variant="outline"
+            size="sm"
+            class="h-7 text-xs gap-1.5 font-normal"
+            :class="departureTime ? 'pr-7' : ''"
+            @click="showTimePicker = !showTimePicker"
+          >
+            <ClockIcon class="size-3.5" />
+            {{ departureTimeLabel }}
+          </Button>
+          <button
             v-if="departureTime"
-            class="ml-0.5 p-0.5 rounded hover:bg-muted cursor-pointer"
-            @click.stop="clearDepartureTime"
+            type="button"
+            class="absolute right-1 top-1/2 -translate-y-1/2 p-0.5 rounded hover:bg-muted"
+            :aria-label="$t('general.clear')"
+            @click="clearDepartureTime"
           >
             <XIcon class="size-3" />
-          </span>
-        </Button>
+          </button>
+        </div>
 
         <div class="flex-1" />
 
@@ -423,7 +426,7 @@ useMapListener(
           type="datetime-local"
           class="flex-1 h-8 px-2 text-xs rounded-md border border-input bg-background ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           :value="departureTimeLocal"
-          @input="(e: any) => departureTimeLocal = e.target.value"
+          @input="(e: Event) => departureTimeLocal = (e.target as HTMLInputElement).value"
         />
       </div>
     </div>

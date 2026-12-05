@@ -7,6 +7,7 @@
  * still once the position is old enough to distrust.
  */
 
+import { nameInitials } from '@/lib/identity/display-name'
 import { computed } from 'vue'
 import { BatteryIcon, BatteryChargingIcon } from 'lucide-vue-next'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -52,13 +53,7 @@ function handleClick() {
 
 const displayName = computed(() => props.friendName || props.friendAlias)
 
-const initials = computed(() => {
-  const words = displayName.value.split(/\s+/)
-  if (words.length >= 2) {
-    return (words[0][0] + words[1][0]).toUpperCase()
-  }
-  return displayName.value.slice(0, 2).toUpperCase()
-})
+const initials = computed(() => nameInitials(displayName.value))
 
 const timeAgo = computed(() => {
   void now.value

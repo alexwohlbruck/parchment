@@ -2,7 +2,6 @@
 import { useI18n } from 'vue-i18n'
 import { PlaceCard } from '@/components/place/card'
 import { ITEM_ROW_SURFACES } from '@/components/ui/item-row'
-import StatusMessage from '@/components/ui/status-message/StatusMessage.vue'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ArrowRightIcon, CornerUpRightIcon, GlobeIcon, MapIcon, MapPinOffIcon } from 'lucide-vue-next'
 import { computed } from 'vue'
@@ -83,14 +82,14 @@ const browseRoute = computed(() => {
       :finished-at="exchange.finishedAt"
     />
 
-    <StatusMessage
+    <EmptyState
       v-if="exchange.status === 'error'"
-      type="error"
+      tone="error"
       :title="t('ask.error')"
-      :message="exchange.error"
-      :button-text="t('ask.retry')"
-      @action="emit('retry')"
-    />
+      :description="exchange.error"
+    >
+      <Button size="sm" variant="outline" @click="emit('retry')">{{ t('ask.retry') }}</Button>
+    </EmptyState>
 
     <AskAnswer
       v-if="exchange.text"

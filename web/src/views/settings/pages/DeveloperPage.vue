@@ -41,12 +41,18 @@ import {
 import { simulateNavigation } from '@/dev/guidance/simulate-navigation'
 import { useE2eeLocationBroadcast } from '@/composables/friends/useE2eeLocationBroadcast'
 import { useUserService } from '@/services/auth/user.service'
-import { useAuthService } from '@/services/auth/auth.service'
 import { useAuthStore } from '@/stores/auth.store'
 import { useAppService } from '@/services/app.service'
-import { useRouter } from 'vue-router'
-import { AppRoute } from '@/router/app-route'
-import { User } from '@/types/auth.types'
+import type { User } from '@/types/auth.types'
+import { fullName } from '@/lib/identity/display-name'
+import { useAdminUserActions } from '@/components/admin/user-actions'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { formatStopwatch } from '@/lib/time-format'
 
 const state = ref<SimulatorState>(simulatorStore.getState())
@@ -164,9 +170,8 @@ async function forceBroadcast() {
   }
 }
 
-const router = useRouter()
 const userService = useUserService()
-const authService = useAuthService()
+const { impersonate } = useAdminUserActions()
 const authStore = useAuthStore()
 const appService = useAppService()
 const allUsers = ref<User[]>([])
@@ -183,17 +188,9 @@ async function loadUsers() {
   }
 }
 
-async function startImpersonation() {
-  if (!selectedUserId.value) return
+function startImpersonation() {
   const target = allUsers.value.find(u => u.id === selectedUserId.value)
-  const confirmed = await appService.confirm({
-    title: `Impersonate ${target?.firstName ?? 'user'}?`,
-    description: 'You will be logged in as this user.',
-  })
-  if (!confirmed) return
-
-  await authService.impersonateUser(selectedUserId.value)
-  router.push({ name: AppRoute.MAP })
+  if (target) void impersonate(target)
 }
 
 onMounted(() => {
@@ -406,19 +403,16 @@ onMounted(() => {
         :icon="EyeIcon"
       >
         <div class="flex items-center gap-2">
-          <select
-            v-model="selectedUserId"
-            class="flex h-9 w-full max-w-48 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-          >
-            <option value="" disabled>Choose a user</option>
-            <option
-              v-for="u in allUsers"
-              :key="u.id"
-              :value="u.id"
-            >
-              {{ u.firstName }} {{ u.lastName }}
-            </option>
-          </select>
+          <Select v-model="selectedUserId">
+            <SelectTrigger class="h-9 w-full max-w-48">
+              <SelectValue placeholder="Choose a user" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem v-for="u in allUsers" :key="u.id" :value="u.id">
+                {{ fullName(u) }}
+              </SelectItem>
+            </SelectContent>
+          </Select>
           <Button
             variant="default"
             size="sm"

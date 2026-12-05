@@ -4,6 +4,7 @@ import { computed, onMounted, onUnmounted, onUpdated, ref, watch } from 'vue'
 import type { DepartureContext, VehicleOnRoute, RouteDetailStop, StopTransferRoute } from '@/types/transit.types'
 import { useRouteDetailStore } from '@/stores/transit/transit-route.store'
 import RouteBullet from '@/components/transit/bullets/RouteBullet.vue'
+import RouteVehicleDot from '@/components/transit/routes/RouteVehicleDot.vue'
 import {
   bulletFor,
   ensureBulletsAt,
@@ -19,7 +20,7 @@ import ServiceAlerts from '@/components/transit/alerts/ServiceAlerts.vue'
 import { useTransitAlerts } from '@/composables/transit/useTransitAlerts'
 import { alertServiceOverrides, alertStopSkips } from '@/lib/transit/alert-service-overrides'
 import { Separator } from '@/components/ui/separator'
-import SheetHeader from '@/components/sheet/SheetHeader.vue'
+import SheetStickyHeader from '@/components/sheet/SheetStickyHeader.vue'
 import {
   Select,
   SelectContent,
@@ -33,10 +34,6 @@ import { useRouter } from 'vue-router'
 import { AppRoute } from '@/router/app-route'
 import { formatDepartureTime, getMinutesUntil } from '@/lib/transit/departure-time'
 import {
-  TrainFrontIcon,
-  BusIcon,
-  ShipIcon,
-  TramFrontIcon,
   MapPinIcon,
   XIcon,
 } from 'lucide-vue-next'
@@ -45,6 +42,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { useGeolocationService } from '@/services/device/geolocation.service'
 import { useUnits } from '@/composables/useUnits'
 import { vehicleProximity } from '@/lib/transit/vehicle-proximity'
+import { getRouteTypeKey } from '@/lib/transit/route-type'
 import { getStationRoute } from '@/lib/place/place-route'
 
 const props = defineProps<{
@@ -194,26 +192,7 @@ watch(
   { immediate: true },
 )
 
-const routeTypeIcon = computed(() => {
-  switch (route.value?.routeType) {
-    case 0: return TramFrontIcon
-    case 1: return TrainFrontIcon
-    case 2: return TrainFrontIcon
-    case 3: return BusIcon
-    case 4: return ShipIcon
-    default: return BusIcon
-  }
-})
-
-const vehicleTypeKey = computed(() => {
-  const rt = route.value?.routeType
-  if (rt === 0) return 'tram'
-  if (rt === 1) return 'subway'
-  if (rt === 2) return 'rail'
-  if (rt === 3) return 'bus'
-  if (rt === 4) return 'ferry'
-  return 'vehicle'
-})
+const vehicleTypeKey = computed(() => getRouteTypeKey(route.value?.routeType))
 
 const nextLabel = computed(() => {
   const dep = upcoming.value[0]
@@ -475,7 +454,7 @@ onUnmounted(() => {
            down without reflowing its siblings, hiding the top of the content
            below; any lower and the panel's unpainted inset shows as a gap
            above the band. -mx-3 lets the backing and rule span the panel. -->
-      <SheetHeader
+      <SheetStickyHeader
         v-slot="{ stuck }"
         class="-mx-3 mb-3 mt-[calc(var(--sheet-sticky-top,0px)_-_var(--panel-inset-top,0px))]"
       >
@@ -528,12 +507,7 @@ onUnmounted(() => {
             v-if="followedTrip && !selectedVehicleOnRoute"
             class="mt-2 flex h-9 items-center gap-2 rounded-md border px-3"
           >
-            <div
-              class="w-5 h-5 rounded-full flex items-center justify-center shrink-0"
-              :style="{ background: bgColor }"
-            >
-              <component :is="routeTypeIcon" class="h-3 w-3" :style="{ color: textColor }" />
-            </div>
+            <RouteVehicleDot :route-type="route?.routeType" :color="bgColor" :text-color="textColor" />
             <span class="text-sm truncate">
               {{ followedDestination
                 ? t('place.transit.followedRun', { destination: followedDestination })
@@ -559,12 +533,7 @@ onUnmounted(() => {
             >
               <SelectTrigger class="w-full h-9">
                 <div class="flex items-center gap-2 min-w-0">
-                  <div
-                    class="w-5 h-5 rounded-full flex items-center justify-center shrink-0"
-                    :style="{ background: bgColor }"
-                  >
-                    <component :is="routeTypeIcon" class="h-3 w-3" :style="{ color: textColor }" />
-                  </div>
+                  <RouteVehicleDot :route-type="route?.routeType" :color="bgColor" :text-color="textColor" />
                   <SelectValue
                     :placeholder="t('place.transit.activeVehicles', {
                       count: vehiclesOnRoute.length,
@@ -597,7 +566,7 @@ onUnmounted(() => {
             </Select>
           </div>
         </div>
-      </SheetHeader>
+      </SheetStickyHeader>
 
       <!-- ── Service alerts ────────────────────────────── -->
       <ServiceAlerts
@@ -651,32 +620,38 @@ onUnmounted(() => {
           />
 
           <!-- Vehicle indicators (same style as map markers) -->
-          <div
+          <button
             v-for="vr in vehiclesOnRoute"
             :key="'v-' + vr.vehicleId"
+            type="button"
             class="absolute z-20 cursor-pointer"
             :style="{
               left: '2px',
               top: `${vehicleTopPx(vr) - 11}px`,
             }"
+            :aria-label="vehicleLabel(vr)"
+            :aria-pressed="vr.vehicleId === selectedId"
             @click.stop="onSelectVehicle(vr.vehicleId)"
           >
-            <div
-              class="w-[22px] h-[22px] rounded-full flex items-center justify-center border-2 border-white transition-all"
-              :style="{ background: bgColor, boxShadow: '0 1px 4px rgba(0,0,0,0.3)' }"
+            <RouteVehicleDot
+              variant="marker"
+              class="transition-all"
               :class="{ 'ring-2 ring-offset-1 ring-offset-background scale-110': vr.vehicleId === selectedId }"
-            >
-              <component :is="routeTypeIcon" class="h-3 w-3" :style="{ color: textColor }" />
-            </div>
-          </div>
+              :route-type="route?.routeType"
+              :color="bgColor"
+              :text-color="textColor"
+            />
+          </button>
 
-          <div
+          <RouteVehicleDot
             v-if="tripMarkerTop !== null"
-            class="absolute z-20 left-[2px] w-[22px] h-[22px] rounded-full flex items-center justify-center border-2 border-white ring-2 ring-offset-1 ring-offset-background"
-            :style="{ top: `${tripMarkerTop - 11}px`, background: bgColor, boxShadow: '0 1px 4px rgba(0,0,0,0.3)' }"
-          >
-            <component :is="routeTypeIcon" class="h-3 w-3" :style="{ color: textColor }" />
-          </div>
+            variant="marker"
+            class="absolute z-20 left-[2px] ring-2 ring-offset-1 ring-offset-background"
+            :style="{ top: `${tripMarkerTop - 11}px` }"
+            :route-type="route?.routeType"
+            :color="bgColor"
+            :text-color="textColor"
+          />
 
           <!-- Stop rows -->
           <!-- Rows size to their content. `min-h` keeps a bare stop from

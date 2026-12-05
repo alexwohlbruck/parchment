@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { MapPinIcon } from 'lucide-vue-next'
 import { splitMentions } from '@/lib/ask/mentions'
+import AskInlineChip from './AskInlineChip.vue'
 import type { AskCitation } from '@/types/ask.types'
 import type { Place } from '@/types/place.types'
 
@@ -40,10 +41,11 @@ const pieces = computed<Piece[]>(() => {
 <template>
   <p class="text-sm leading-relaxed text-foreground">
     <template v-for="(piece, i) in pieces" :key="i">
-      <button
+      <AskInlineChip
         v-if="piece.place"
+        as="button"
         type="button"
-        class="mx-px inline-flex items-center gap-1 rounded-md border border-border/60 bg-muted/60 px-1.5 align-[1px] text-[0.92em] font-medium leading-snug hover:bg-muted transition-colors"
+        class="mx-px inline-flex items-center gap-1 align-[1px] text-[0.92em] font-medium leading-snug hover:bg-muted transition-colors"
         :class="animate && 'animate-[fade-in_250ms_both]'"
         :style="animate ? { animationDelay: `${piece.delay}ms` } : undefined"
         @click="emit('place-open', piece.place)"
@@ -51,7 +53,7 @@ const pieces = computed<Piece[]>(() => {
         @mouseleave="emit('place-leave')"
       >
         <MapPinIcon class="size-3 text-muted-foreground" />{{ piece.text }}
-      </button>
+      </AskInlineChip>
       <span
         v-else
         :class="animate && 'animate-[fade-in_250ms_both]'"

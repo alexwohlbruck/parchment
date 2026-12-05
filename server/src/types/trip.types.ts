@@ -63,6 +63,11 @@ export interface TripRequest {
   knownAccessPoints?: AccessPoint[]
   preferredDepartureTime?: string // ISO string
   preferredArrivalTime?: string // ISO string
+  /**
+   * Set when this hop carries on from an earlier one: the vehicle the rider
+   * still has, or null for none. No other car or bike can be ridden.
+   */
+  heldVehicle?: CarriedVehicle | null
   requestId?: string
   timestamp?: string // For reproducibility
   /** Language code for localized instructions (e.g. en-US, es-ES) */
@@ -88,6 +93,12 @@ export interface Waypoint {
   /** The traveller's compass heading and speed (m/s) when the origin is where they are now. */
   heading?: number
   speed?: number
+}
+
+/** A personal vehicle the rider still has with them between legs. */
+export interface CarriedVehicle {
+  mode: SelectedMode
+  vehicle?: Vehicle
 }
 
 export interface Vehicle {
@@ -155,6 +166,8 @@ export interface TripResponse {
   hazards?: Hazard[]
   warnings?: TripWarning[]
   departureProfile?: DepartureProfile
+  /** The car or bike the rider still has at the end, for planning the next leg. */
+  vehicleInHand?: CarriedVehicle | null
   dataSources: DataSource[]
   requestId?: string
   generatedAt: string

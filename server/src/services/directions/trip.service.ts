@@ -91,7 +91,7 @@ import {
   mergeInterchangeableTrips,
 } from '../../lib/directions/trip/interchangeable-trips'
 import { applyWaypointTimeConstraints, arrivalOvershootWarnings, getArrivalTarget } from '../../lib/directions/trip/waypoint-timing'
-import { buildLegRequest, modesToGenerate, validateRequest } from '../../lib/directions/trip/request'
+import { buildLegRequest, continuingLegRequest, modesToGenerate, validateRequest } from '../../lib/directions/trip/request'
 import {
   adaptIntermodalLeg,
   collapseWalkableTransitLegs,
@@ -113,9 +113,11 @@ export class TripService {
     const startTime = Date.now()
     validateRequest(request)
 
-    return request.waypoints.length > 2
-      ? this.planMultiStopTrip(request, startTime)
-      : this.planLegTrip(request, startTime, undefined, true)
+    if (request.waypoints.length > 2) return this.planMultiStopTrip(request, startTime)
+
+    const response = await this.planLegTrip(continuingLegRequest(request), startTime, undefined, true)
+    for (const { trip } of response.trips) trip.vehicleInHand = vehicleLeftInHand(trip)
+    return response
   }
 
   /**

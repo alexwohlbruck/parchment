@@ -3,11 +3,12 @@ import type {
   RouteEdgeSegment,
   RouteHazard,
   RouteHazardKind,
+  SurfaceCategory,
 } from '../../../types/unified-routing.types'
 import { HazardSegment } from './hazard-path'
 import { isPremiumHazard } from './premium-hazard'
 
-const ROUGH_SURFACES = new Set(['gravel', 'dirt', 'sand', 'ground', 'grass', 'unpaved', 'mud', 'cobblestone', 'sett', 'pebblestone'])
+const ROUGH_SURFACES = new Set<SurfaceCategory>(['paved_rough', 'gravel', 'dirt', 'path'])
 
 const ROUGH_SMOOTHNESS = new Set(['bad', 'very_bad', 'horrible', 'very_horrible', 'impassable'])
 

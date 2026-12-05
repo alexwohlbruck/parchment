@@ -7,7 +7,10 @@ import { findPrivateCollectionIds } from '../../services/library/collections.ser
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import type { TranslateFn } from '../../lib/i18n/i18n.types'
 import { notFound } from './not-found'
-import { bookmarkSchema, bookmarkWithCollectionsSchema, jsonResponse } from './library.schemas'
+import { bookmarkSchema, bookmarkWithCollectionsSchema, collectionSchema, jsonResponse } from './library.schemas'
+import { apiError } from '../../lib/api/api-error'
+import type { ErrorResponse } from '../../types/api-response.types'
+import { NO_CONTENT } from '../../types/api-response.types'
 
 /**
  * Per-collection write guard. The bookmark controller touches one or more
@@ -37,17 +40,17 @@ function mapSharingError(
   // portable across handlers without pulling Elysia's internal types.
   set: { status?: unknown },
   t: TranslateFn,
-): { error: string } | null {
+): ErrorResponse | null {
   if (err instanceof collectionAccessService.CollectionAccessDeniedError) {
     return notFound(set, t('errors.library.collectionNotFound'))
   }
   if (err instanceof collectionAccessService.InsufficientRoleError) {
     set.status = 403
-    return { error: t('errors.library.collectionViewerReadOnly') }
+    return apiError(t('errors.library.collectionViewerReadOnly'))
   }
   if (err instanceof PrivateCollectionBookmarkError) {
     set.status = 400
-    return { error: t('errors.library.privateCollectionBookmark') }
+    return apiError(t('errors.library.privateCollectionBookmark'))
   }
   return null
 }
@@ -105,6 +108,7 @@ const reads = new Elysia()
       detail: {
         tags: ['Library'],
         summary: 'Get collections for a bookmark',
+        responses: { 200: jsonResponse(t.Array(collectionSchema), 'The collections holding the bookmark that the caller can see') },
       },
     },
   )
@@ -119,7 +123,7 @@ const writes = new Elysia()
     async ({ body, user, set, t }) => {
       if (!body.externalIds || Object.keys(body.externalIds).length === 0) {
         set.status = 400
-        return { error: t('errors.library.externalIdsRequired') }
+        return apiError(t('errors.library.externalIdsRequired'))
       }
 
       // An empty collectionIds array is allowed: standalone bookmarks (e.g.
@@ -141,7 +145,7 @@ const writes = new Elysia()
         const mapped = mapSharingError(error, set, t)
         if (mapped) return mapped
         set.status = 500
-        return { error: t('errors.library.bookmarkCreateFailed') } // TODO: Improve error handling
+        return apiError(t('errors.library.bookmarkCreateFailed')) // TODO: Improve error handling
       }
     },
     {
@@ -177,7 +181,7 @@ const writes = new Elysia()
       // However, we are using it for partial updates here.
       if (Object.keys(body).length === 0) {
         set.status = 400
-        return { error: t('errors.library.emptyBody') }
+        return apiError(t('errors.library.emptyBody'))
       }
 
       try {
@@ -258,7 +262,7 @@ const writes = new Elysia()
     async ({ params: { id }, body, user, set, t }) => {
       if (!body.collectionIds || body.collectionIds.length === 0) {
         set.status = 400
-        return { error: t('errors.library.collectionIdsRequired') }
+        return apiError(t('errors.library.collectionIdsRequired'))
       }
       try {
         await assertCanWriteCollections(user.id, body.collectionIds)
@@ -275,7 +279,7 @@ const writes = new Elysia()
         const mapped = mapSharingError(error, set, t)
         if (mapped) return mapped
         set.status = 500
-        return { error: t('errors.library.bookmarkCollectionsRemoveFailed') }
+        return apiError(t('errors.library.bookmarkCollectionsRemoveFailed'))
       }
     },
     {
@@ -288,6 +292,7 @@ const writes = new Elysia()
       detail: {
         tags: ['Library'],
         summary: 'Remove bookmark from collections',
+        responses: { 204: NO_CONTENT },
       },
     },
   )

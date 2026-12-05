@@ -5,7 +5,9 @@ import * as routesService from '../../services/library/routes.service'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { archiveEndpoints } from './archive-endpoints'
 import { notFound } from './not-found'
-import { jsonResponse, routeSchema } from './library.schemas'
+import { jsonResponse, publicLinkSchema, routeBodySchema, routeSchema } from './library.schemas'
+import { apiError } from '../../lib/api/api-error'
+import { NO_CONTENT } from '../../types/api-response.types'
 
 // Reads and writes need different permissions, so each gets its own instance.
 const reads = new Elysia()
@@ -107,7 +109,7 @@ const writes = new Elysia()
         metadataEncrypted: t.Optional(t.String()),
         metadataKeyVersion: t.Optional(t.Number()),
         // jsonb body for server-key routes
-        body: t.Optional(t.Nullable(t.Any())),
+        body: t.Optional(t.Nullable(routeBodySchema)),
         distance: t.Optional(t.Nullable(t.Number())),
         duration: t.Optional(t.Nullable(t.Number())),
         elevationGain: t.Optional(t.Nullable(t.Number())),
@@ -132,7 +134,7 @@ const writes = new Elysia()
     },
     {
       params: t.Object({ id: t.String() }),
-      detail: { tags: ['Library'], summary: 'Delete a custom route' },
+      detail: { tags: ['Library'], summary: 'Delete a custom route', responses: { 204: NO_CONTENT } },
     },
   )
 
@@ -149,14 +151,15 @@ const writes = new Elysia()
       } catch (err) {
         if (err instanceof routesService.PublicLinkNotAllowedOnE2eeError) {
           set.status = 400
-          return { error: err.message }
+          return apiError(err.message)
         }
         throw err
       }
     },
     {
       params: t.Object({ id: t.String() }),
-      detail: { tags: ['Library'], summary: 'Mint a public link for a route' },
+      detail: { tags: ['Library'], summary: 'Mint a public link for a route',
+        responses: { 200: jsonResponse(publicLinkSchema, 'The public link, or the existing one if already minted') } },
     },
   )
 
@@ -171,7 +174,7 @@ const writes = new Elysia()
     },
     {
       params: t.Object({ id: t.String() }),
-      detail: { tags: ['Library'], summary: 'Revoke a route public link' },
+      detail: { tags: ['Library'], summary: 'Revoke a route public link', responses: { 204: NO_CONTENT } },
     },
   )
 

@@ -16,6 +16,7 @@ import {
   SERVICE_BOARD_EVENTS,
   type ServiceBoard,
 } from '../../lib/transit/service-window'
+import { apiError } from '../../lib/api/api-error'
 
 const app = new Elysia({ prefix: '/transit' })
   .use(optionalAuth)
@@ -68,7 +69,7 @@ app.get('/service-at-stops', async ({ query, set }) => {
     .filter(Boolean)
   if (!feedId || !stopIds.length) {
     set.status = 400
-    return { error: 'feedId and stopIds are required' }
+    return apiError('feedId and stopIds are required')
   }
   // Bounded, so one request cannot fan out without limit.
   const wanted = [...new Set(stopIds)].slice(0, 120)

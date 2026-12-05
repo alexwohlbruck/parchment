@@ -17,6 +17,7 @@ import * as canvasesService from '../../services/library/canvases.service'
 import { makeIpRateLimit } from '../../middleware/rate-limit.middleware'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { notFound } from './not-found'
+import { ErrorResponseSchema } from '../../types/api-response.types'
 
 const publicCollectionResponse = t.Object({
   collection: t.Object({
@@ -78,7 +79,7 @@ const publicController = new Elysia({ prefix: '/public' })
     },
     {
       params: t.Object({ token: t.String() }),
-      response: { 200: publicCollectionResponse, 404: t.Object({ error: t.String() }) },
+      response: { 200: publicCollectionResponse, 404: ErrorResponseSchema },
       detail: {
         tags: ['Public'],
         summary: 'Resolve a public-link token to a collection',

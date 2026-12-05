@@ -40,7 +40,7 @@ describe('buildNavRoute', () => {
     const walk = polyline([[180, 100]], end)
     const twoPart = buildNavRoute([
       cityDrive(),
-      { mode: 'walking', geometry: walk, instructions: [{ type: 'arrive', text: '', coordinate: walk.at(-1)!, distance: 0, duration: 0 }] },
+      { mode: 'walking', geometry: walk, instructions: [{ type: 'destination', text: '', coordinate: walk.at(-1)!, distance: 0, duration: 0 }] },
     ])
     expect(twoPart.steps.filter(s => maneuverKind(s.instruction) === 'arrive').map(s => s.segmentIndex)).toEqual([1])
   })

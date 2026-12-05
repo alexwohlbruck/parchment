@@ -739,22 +739,18 @@ describe('instructions', () => {
     })
   })
 
-  test('maps the GraphHopper sign values to instruction types', async () => {
+  test('maps the GraphHopper sign values onto the shared vocabulary', async () => {
     for (const [sign, expected] of [
-      [-8, 'u-turn'],
-      [-7, 'keep-left'],
-      [-6, 'roundabout-exit'],
-      [-3, 'turn-sharp-left'],
-      [-2, 'turn-left'],
-      [-1, 'turn-slight-left'],
+      [-8, 'turn'],
+      [-7, 'continue'],
+      [-6, 'roundabout'],
+      [-3, 'turn'],
       [0, 'continue'],
-      [1, 'turn-slight-right'],
-      [2, 'turn-right'],
-      [3, 'turn-sharp-right'],
-      [4, 'arrive'],
-      [5, 'waypoint'],
-      [6, 'roundabout-enter'],
-      [7, 'keep-right'],
+      [2, 'turn'],
+      [4, 'destination'],
+      [5, 'destination'],
+      [6, 'roundabout'],
+      [7, 'continue'],
     ] as const) {
       expect((await instructionFor({ sign })).type).toBe(expected)
     }
@@ -849,7 +845,7 @@ describe('edge segments', () => {
     expect(await surfaceOf('asphalt')).toBe('paved_smooth')
     expect(await surfaceOf('cobblestone')).toBe('paved_rough')
     expect(await surfaceOf('compacted')).toBe('compacted')
-    expect(await surfaceOf('ground')).toBe('dirt')
+    expect(await surfaceOf('ground')).toBe('path')
     expect(await surfaceOf('something_new')).toBe('unknown')
   })
 

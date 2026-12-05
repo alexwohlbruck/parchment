@@ -37,6 +37,14 @@ describe('routeHazards', () => {
     expect(routeHazards(straight([{ crossing: 'railway', roadClass: 'residential' }], 'walking'))[0].kind).toBe('rail_crossing')
   })
 
+  test('rough surfaces warn riders by category', () => {
+    const kinds = (surface: RouteEdgeSegment['surface']) => routeHazards(straight([{ surface }], 'cycling')).map((h) => h.kind)
+    expect(kinds('gravel')).toEqual(['rough_surface'])
+    expect(kinds('paved_rough')).toEqual(['rough_surface'])
+    expect(kinds('paved_smooth')).toEqual([])
+    expect(routeHazards(straight([{ surface: 'dirt' }], 'walking'))).toEqual([])
+  })
+
   test('rail crossings warn every mode', () => {
     for (const mode of ['walking', 'biking', 'driving']) {
       expect(routeHazards(straight([{ crossing: 'railway' }], mode))[0]).toMatchObject({ kind: 'rail_crossing', severity: 'high' })
@@ -123,7 +131,7 @@ describe('routeHazards', () => {
 
   test('a very long segment stays fast', () => {
     const geometry: Coordinate[] = Array.from({ length: 50_000 }, (_, i) => ({ lat: 35 + i * 0.0002, lng: -80 + Math.sin(i / 50) * 0.01, elevation: 100 + Math.sin(i / 200) * 80 }))
-    const instructions = Array.from({ length: 2000 }, (_, i) => ({ type: 'turn', text: '', coordinate: geometry[i * 25], distance: 0, duration: 0 }))
+    const instructions = Array.from({ length: 2000 }, (_, i) => ({ type: 'turn' as const, text: '', coordinate: geometry[i * 25], distance: 0, duration: 0 }))
     const started = performance.now()
     for (const mode of ['walking', 'biking', 'driving']) routeHazards({ mode, geometry, instructions })
     expect(performance.now() - started).toBeLessThan(3000)
@@ -156,7 +164,7 @@ describe('bike lanes', () => {
     const path = routeHazards(straight([{ roadClass: 'secondary', cycleway: 'lane' }, { roadClass: 'cycleway' }, { roadClass: 'secondary', cycleway: 'no' }], 'biking'))
     expect(path).toEqual([])
     const turning = straight([{ roadClass: 'secondary', cycleway: 'lane' }, { roadClass: 'secondary', cycleway: 'no' }], 'biking')
-    const instructions = [{ type: 'turn', text: '', coordinate: turning.geometry[10], distance: 0, duration: 0 }]
+    const instructions = [{ type: 'turn' as const, text: '', coordinate: turning.geometry[10], distance: 0, duration: 0 }]
     expect(routeHazards({ ...turning, instructions })).toEqual([])
   })
 

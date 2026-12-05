@@ -1,4 +1,4 @@
-import Elysia, { t } from 'elysia'
+import Elysia, { t, status } from 'elysia'
 import {
   clearRolePermissions,
   deleteRole,
@@ -65,6 +65,27 @@ import { billing } from '../../config'
 import { getAdminUserSubscriptionInfo } from '../../services/billing/subscription.service'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { LANGUAGES } from '../../lib/i18n/i18n.types'
+import { PasskeyAssertionSchema } from '../../types/webauthn-api.types'
+import { NO_CONTENT } from '../../types/api-response.types'
+import {
+  aliasAvailabilitySchema,
+  aliasSchema,
+  identitySchema,
+  impersonationSchema,
+  jsonResponse,
+  kmVersionSchema,
+  onboardingSchema,
+  pendingRevocationsSchema,
+  permissionDetailSchema,
+  permissionSchema,
+  revocationFlushSchema,
+  roleDetailSchema,
+  roleSchema,
+  stepUpChallengeSchema,
+  userBillingSchema,
+  userDetailSchema,
+  userPageSchema,
+} from './user.schemas'
 import { toAdminUser } from '../../lib/user/admin-user'
 
 const adminUserSchema = t.Object({
@@ -99,6 +120,7 @@ app.group('', (admin) =>
         }),
         detail: {
           tags: ['Users'],
+          responses: { 200: jsonResponse(userPageSchema, 'One page of users') },
         },
       },
     ),
@@ -153,6 +175,7 @@ app.group('', (admin) =>
       {
         detail: {
           tags: ['Users'],
+          responses: { 200: jsonResponse(t.Array(roleSchema), 'Every role') },
         },
       },
     ),
@@ -179,7 +202,7 @@ app.group('', (admin) =>
       },
       {
         params: t.Object({ id: t.String() }),
-        detail: { tags: ['Users'] },
+        detail: { tags: ['Users'], responses: { 200: jsonResponse(roleDetailSchema, 'The role, its permissions and its users') } },
       },
     ),
 )
@@ -215,7 +238,7 @@ app.group('', (admin) =>
           description: t.Optional(t.String()),
           permissions: t.Optional(t.Array(t.String())),
         }),
-        detail: { tags: ['Users'] },
+        detail: { tags: ['Users'], responses: { 200: jsonResponse(roleSchema, 'The new role') } },
       },
     ),
 )
@@ -241,7 +264,7 @@ app.group('', (admin) =>
           name: t.Optional(t.String()),
           description: t.Optional(t.String()),
         }),
-        detail: { tags: ['Users'] },
+        detail: { tags: ['Users'], responses: { 200: jsonResponse(roleSchema, 'The updated role') } },
       },
     ),
 )
@@ -265,7 +288,7 @@ app.group('', (admin) =>
       },
       {
         params: t.Object({ id: t.String() }),
-        detail: { tags: ['Users'] },
+        detail: { tags: ['Users'], responses: { 204: NO_CONTENT } },
       },
     ),
 )
@@ -293,14 +316,14 @@ app.group('', (admin) =>
           await grantRolePermissions(params.id, body.permissions)
         }
 
-        return { success: true }
+        return status(204)
       },
       {
         params: t.Object({ id: t.String() }),
         body: t.Object({
           permissions: t.Array(t.String()),
         }),
-        detail: { tags: ['Users'] },
+        detail: { tags: ['Users'], responses: { 204: NO_CONTENT } },
       },
     ),
 )
@@ -317,6 +340,7 @@ app.group('', (admin) =>
         detail: {
           tags: ['Users'],
           summary: 'Get all permissions',
+          responses: { 200: jsonResponse(t.Array(permissionSchema), 'Every permission') },
         },
       },
     ),
@@ -341,7 +365,7 @@ app.group('', (admin) =>
       },
       {
         params: t.Object({ id: t.String() }),
-        detail: { tags: ['Users'] },
+        detail: { tags: ['Users'], responses: { 200: jsonResponse(permissionDetailSchema, 'The permission and the roles that grant it') } },
       },
     ),
 )
@@ -358,7 +382,7 @@ app.group('', (admin) =>
       },
       {
         params: t.Object({ id: t.String() }),
-        detail: { tags: ['Users'] },
+        detail: { tags: ['Users'], responses: { 200: jsonResponse(userDetailSchema, 'The user, their roles, permissions and session count') } },
       },
     ),
 )
@@ -379,7 +403,7 @@ app.group('', (admin) =>
       },
       {
         params: t.Object({ id: t.String() }),
-        detail: { tags: ['Users'] },
+        detail: { tags: ['Users'], responses: { 200: jsonResponse(userBillingSchema, "The user's Polar customer, subscription and orders") } },
       },
     ),
 )
@@ -448,6 +472,7 @@ app.group('', (admin) =>
           tags: ['Users'],
           summary: 'Delete a user',
           description: 'Ends their sessions too. Returns 400 for yourself or the last admin.',
+          responses: { 204: NO_CONTENT },
         },
       },
     ),
@@ -477,6 +502,7 @@ app.group('', (admin) =>
         detail: {
           tags: ['Users'],
           description: 'Sign in as another user. Only available when the server runs with `NODE_ENV` set to `development`.',
+          responses: { 200: jsonResponse(impersonationSchema, 'A session signed in as the user') },
         },
       },
     ),
@@ -536,6 +562,7 @@ app.use(requireAuth).post(
         'passkey assertion options when the user has a passkey, otherwise ' +
         'emails a one-time code. Pass `method: "email"` to force the code. ' +
         'Shares a limit of 10 a user every 15 minutes with the reset itself.',
+      responses: { 200: jsonResponse(stepUpChallengeSchema, 'How to prove it is the user') },
     },
   },
 )
@@ -562,14 +589,14 @@ app.use(requireAuth).post(
       return status(401, { message: t('errors.user.stepUpFailed') })
     }
     await resetUserIdentity(user.id)
-    return { success: true }
+    return status(204)
   },
   {
     beforeHandle: stepUpRateLimit,
     body: t.Object({
       confirm: t.Literal('erase-all-my-data'),
       code: t.Optional(t.String({ maxLength: 16 })),
-      passkey: t.Optional(t.Any()),
+      passkey: t.Optional(PasskeyAssertionSchema),
     }),
     detail: {
       tags: ['Users', 'Federation'],
@@ -580,6 +607,7 @@ app.use(requireAuth).post(
         'passkey assertion as `passkey`, or the emailed code as `code`. ' +
         'Session + passkeys survive; everything encrypted under the old ' +
         'seed is gone. Irreversible.',
+      responses: { 204: NO_CONTENT },
     },
   },
 )
@@ -601,6 +629,7 @@ app.use(requireAuth).get(
       tags: ['Users', 'Federation'],
       description:
         'List peer handles queued for revocation after an identity reset.',
+      responses: { 200: jsonResponse(pendingRevocationsSchema, 'Queued revocations; empty outside a reset') },
     },
   },
 )
@@ -636,6 +665,7 @@ app.use(requireAuth).post(
         'Deliver client-signed RELATIONSHIP_REVOKE envelopes to their ' +
         'peers. Rows that deliver are dropped; failures stay queued for ' +
         'retry.',
+      responses: { 200: jsonResponse(revocationFlushSchema, 'Whether each envelope was delivered') },
     },
   },
 )
@@ -651,13 +681,14 @@ app.use(requireAuth).delete(
     const decoded = decodeURIComponent(peerHandle)
     const deleted = await discardPendingRevocation(user.id, decoded)
     if (!deleted) return status(404, { message: t('errors.user.noPendingRevocation') })
-    return { success: true }
+    return status(204)
   },
   {
     params: t.Object({ peerHandle: t.String() }),
     detail: {
       tags: ['Users', 'Federation'],
       description: 'Drop a queued revocation without delivering it.',
+      responses: { 204: NO_CONTENT },
     },
   },
 )
@@ -683,6 +714,7 @@ app.use(requireAuth).get(
       description:
         'Get current user federation identity (handle, keys, and the ' +
         'master-key version those keys belong to)',
+      responses: { 200: jsonResponse(identitySchema, "The caller's federation identity") },
     },
   },
 )
@@ -719,6 +751,7 @@ app.use(requireAuth).patch(
     detail: {
       tags: ['Users', 'Federation'],
       description: 'Update current user alias (username for federation)',
+      responses: { 200: jsonResponse(aliasSchema, 'The new alias and handle') },
     },
   },
 )
@@ -744,6 +777,7 @@ app.use(requireAuth).get(
     detail: {
       tags: ['Users', 'Federation'],
       description: 'Check if an alias is available',
+      responses: { 200: jsonResponse(aliasAvailabilitySchema, 'False when taken or invalid') },
     },
   },
 )
@@ -763,7 +797,7 @@ app.use(requireAuth).put(
       }
       throw err
     }
-    return { success: true }
+    return status(204)
   },
   {
     body: t.Object({
@@ -776,6 +810,7 @@ app.use(requireAuth).put(
         'Register federation public keys. Succeeds when the account has none ' +
         'yet or already holds exactly these; 409 when different keys are ' +
         'registered (those change only via rotation commit or identity reset).',
+      responses: { 204: NO_CONTENT },
     },
   },
 )
@@ -792,7 +827,7 @@ app.use(requireAuth).patch(
       picture: body.picture ?? undefined,
     })
     set.status = 200
-    return { success: true }
+    return status(204)
   },
   {
     body: t.Object({
@@ -803,6 +838,7 @@ app.use(requireAuth).patch(
     detail: {
       tags: ['Users'],
       description: 'Update current user display profile (first/last name)',
+      responses: { 204: NO_CONTENT },
     },
   },
 )
@@ -822,6 +858,7 @@ app.use(requireAuth).get(
     detail: {
       tags: ['Users', 'KmRotation'],
       description: 'Get current master-key version (Part C.7)',
+      responses: { 200: jsonResponse(kmVersionSchema, 'The current master-key version') },
     },
   },
 )
@@ -941,6 +978,7 @@ app.use(requireAuth).post(
         'when a seed-derived record is missing, a private collection is ' +
         'shared with another server, or neither a slot nor a confirmed ' +
         'recovery key would unlock the new keys. Nothing is written on error.',
+      responses: { 200: jsonResponse(kmVersionSchema, 'The new master-key version') },
     },
   },
 )
@@ -1069,6 +1107,7 @@ app.use(requireAuth).post(
     detail: {
       tags: ['Users'],
       description: 'Mark onboarding as complete for the current user',
+      responses: { 200: jsonResponse(onboardingSchema, 'When onboarding was completed') },
     },
   },
 )

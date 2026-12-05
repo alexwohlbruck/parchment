@@ -226,7 +226,7 @@ describe('POST /bookmarks', () => {
 
     // 404 rather than 403 — a 403 would confirm the collection exists.
     expect(res.status).toBe(404)
-    expect(res.body).toEqual({ error: 'Collection not found' })
+    expect(res.body).toEqual({ message: 'Collection not found', error: 'Collection not found' })
     expect(createBookmark).not.toHaveBeenCalled()
   })
 

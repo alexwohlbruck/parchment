@@ -151,7 +151,7 @@ describe('local validation — no upstream round trip', () => {
       const res = await req(app).get('/isochrone', { query })
 
       expect(res.status).toBe(400)
-      expect(res.body.error).toBeString()
+      expect(res.body.message).toBeString()
       expect(fetchCalls).toHaveLength(0)
     })
   }
@@ -179,7 +179,7 @@ describe('upstream errors', () => {
     const res = await req(app).get('/isochrone', { query: origin })
 
     expect(res.status).toBe(400)
-    expect(res.body.error).toBe('Point not found in graph')
+    expect(res.body.message).toBe('Point not found in graph')
   })
 
   test('still replaces a non-JSON upstream error body', async () => {
@@ -193,7 +193,7 @@ describe('upstream errors', () => {
     const res = await req(app).get('/isochrone', { query: origin })
 
     expect(res.status).toBe(502)
-    expect(res.body).toEqual({ error: 'Upstream error: 502' })
+    expect(res.body).toEqual({ message: 'Upstream error: 502', error: 'Upstream error: 502' })
     expect(JSON.stringify(res.body)).not.toContain('<html>')
   })
 })

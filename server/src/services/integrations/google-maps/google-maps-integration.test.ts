@@ -18,6 +18,7 @@
 
 import { describe, test, expect, mock, beforeEach, afterEach } from 'bun:test'
 import { IntegrationCapabilityId } from '../../../types/integration.enums'
+import { IntegrationFailureError } from '../core/integration-failure'
 
 mock.module('../../../lib/logger', () => ({
   logger: { info: () => {}, warn: () => {}, debug: () => {}, error: () => {} },
@@ -225,10 +226,10 @@ describe('getPlaceInfo', () => {
     expect(await info(configured())('ChIJmissing')).toBeNull()
   })
 
-  test('returns null on any other HTTP error', async () => {
+  test('throws a typed failure on any other HTTP error', async () => {
     fetchImpl = async () => ({ ok: false, status: 500 })
 
-    expect(await info(configured())('ChIJplace')).toBeNull()
+    await expect(info(configured())('ChIJplace')).rejects.toBeInstanceOf(IntegrationFailureError)
   })
 
   test('returns null when the body carries an API error', async () => {
@@ -237,12 +238,12 @@ describe('getPlaceInfo', () => {
     expect(await info(configured())('ChIJplace')).toBeNull()
   })
 
-  test('returns null rather than throwing on a network failure', async () => {
+  test('throws a typed failure on a network failure', async () => {
     fetchImpl = async () => {
       throw new Error('ECONNRESET')
     }
 
-    expect(await info(configured())('ChIJplace')).toBeNull()
+    await expect(info(configured())('ChIJplace')).rejects.toBeInstanceOf(IntegrationFailureError)
   })
 
   test('redacts the API key from the logged URL', async () => {
@@ -298,21 +299,17 @@ describe('geocode', () => {
     ).toEqual([])
   })
 
-  test('returns an empty list when the body reports a non-OK status', async () => {
+  test('throws a typed failure when the body reports a non-OK status', async () => {
     // A legacy REQUEST_DENIED arrives as HTTP 200; only the body reveals it.
     fetchImpl = async () => ok({ status: 'REQUEST_DENIED', results: [] })
 
-    expect(await configured().capabilities.geocoding.geocode('somewhere')).toEqual(
-      [],
-    )
+    await expect(configured().capabilities.geocoding.geocode('somewhere')).rejects.toBeInstanceOf(IntegrationFailureError)
   })
 
-  test('returns an empty list on an HTTP error', async () => {
+  test('throws a typed failure on an HTTP error', async () => {
     fetchImpl = async () => ({ ok: false, status: 500 })
 
-    expect(await configured().capabilities.geocoding.geocode('somewhere')).toEqual(
-      [],
-    )
+    await expect(configured().capabilities.geocoding.geocode('somewhere')).rejects.toBeInstanceOf(IntegrationFailureError)
   })
 
   test('maps the legacy lat/lng geometry onto the v1 location shape', async () => {
@@ -355,22 +352,18 @@ describe('reverseGeocode', () => {
     expect(places).toHaveLength(1)
   })
 
-  test('returns an empty list when the body reports a non-OK status', async () => {
+  test('throws a typed failure when the body reports a non-OK status', async () => {
     fetchImpl = async () => ok({ status: 'OVER_QUERY_LIMIT', results: [] })
 
-    expect(
-      await configured().capabilities.geocoding.reverseGeocode(0, 0),
-    ).toEqual([])
+    await expect(configured().capabilities.geocoding.reverseGeocode(0, 0)).rejects.toBeInstanceOf(IntegrationFailureError)
   })
 
-  test('returns an empty list on a network failure', async () => {
+  test('throws a typed failure on a network failure', async () => {
     fetchImpl = async () => {
       throw new Error('ECONNRESET')
     }
 
-    expect(
-      await configured().capabilities.geocoding.reverseGeocode(0, 0),
-    ).toEqual([])
+    await expect(configured().capabilities.geocoding.reverseGeocode(0, 0)).rejects.toBeInstanceOf(IntegrationFailureError)
   })
 })
 
@@ -478,10 +471,10 @@ describe('searchPlaces', () => {
     expect(await search(configured())('bakery')).toEqual([])
   })
 
-  test('returns an empty list on an HTTP error', async () => {
+  test('throws a typed failure on an HTTP error', async () => {
     fetchImpl = async () => ({ ok: false, status: 429 })
 
-    expect(await search(configured())('bakery')).toEqual([])
+    await expect(search(configured())('bakery')).rejects.toBeInstanceOf(IntegrationFailureError)
   })
 
   test('redacts the API key from the logged URL', async () => {

@@ -1,10 +1,9 @@
 /**
  * Endpoint tests for the subscriptions controller with billing DISABLED.
  *
- * `billing.enabled` is read once at module evaluation, so the self-hosted
- * build genuinely has no webhook or checkout routes registered — not routes
- * that answer 403. This lives in its own file because a second `mock.module`
- * for `../config` can't change what an already-evaluated controller captured.
+ * `billing.enabled` is read once at module evaluation. This lives in its own
+ * file because a second `mock.module` for `../config` can't change what an
+ * already-evaluated controller captured.
  */
 
 import { describe, test, expect, mock } from 'bun:test'
@@ -75,7 +74,7 @@ describe('GET /subscriptions/config with billing off', () => {
   })
 })
 
-describe('billing routes are absent, not merely forbidden', () => {
+describe('billing routes answer 404', () => {
   const absent = [
     ['post', '/subscriptions/webhook'],
     ['post', '/subscriptions/checkout'],
@@ -90,6 +89,7 @@ describe('billing routes are absent, not merely forbidden', () => {
       const res = await req(app)[method](path, { body: {} })
 
       expect(res.status).toBe(404)
+      expect(res.body.message).toBe('Billing not enabled')
     })
   }
 })

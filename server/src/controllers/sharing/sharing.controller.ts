@@ -1,10 +1,11 @@
-import Elysia, { t } from 'elysia'
+import Elysia, { t, status } from 'elysia'
 import { permissions } from '../../middleware/auth.middleware'
 import { PermissionId } from '../../types/auth.types'
 import * as sharingService from '../../services/sharing/sharing.service'
 import * as collectionAccessService from '../../services/library/collection-access.service'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { ENVELOPE, HANDLE, NONCE, RESOURCE_ID, SIGNATURE } from '../../types/payload-limits.types'
+import { NO_CONTENT } from '../../types/api-response.types'
 
 const app = new Elysia({ prefix: '/sharing' }).use(i18nPlugin)
 
@@ -160,7 +161,7 @@ writer.post(
     if (!revoked) {
       return status(404, { message: t('errors.notFound.share') })
     }
-    return { success: true }
+    return status(204)
   },
   {
     params: t.Object({
@@ -169,6 +170,7 @@ writer.post(
     detail: {
       tags: ['Sharing'],
       summary: 'Revoke a share',
+      responses: { 204: NO_CONTENT },
     },
   },
 )
@@ -256,7 +258,7 @@ writer.delete(
     if (!deleted) {
       return status(404, { message: t('errors.notFound.share') })
     }
-    return { success: true }
+    return status(204)
   },
   {
     params: t.Object({
@@ -265,6 +267,7 @@ writer.delete(
     detail: {
       tags: ['Sharing'],
       summary: 'Delete a share',
+      responses: { 204: NO_CONTENT },
     },
   },
 )
@@ -342,7 +345,7 @@ writer.post(
     if (!rejected) {
       return status(404, { message: t('errors.notFound.share') })
     }
-    return { success: true }
+    return status(204)
   },
   {
     params: t.Object({
@@ -351,6 +354,7 @@ writer.post(
     detail: {
       tags: ['Sharing'],
       summary: 'Reject an incoming share',
+      responses: { 204: NO_CONTENT },
     },
   },
 )
@@ -368,7 +372,7 @@ writer.delete(
     if (!deleted) {
       return status(404, { message: t('errors.notFound.share') })
     }
-    return { success: true }
+    return status(204)
   },
   {
     params: t.Object({
@@ -377,6 +381,7 @@ writer.delete(
     detail: {
       tags: ['Sharing'],
       summary: 'Delete an incoming share',
+      responses: { 204: NO_CONTENT },
     },
   },
 )

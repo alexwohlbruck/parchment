@@ -190,12 +190,12 @@ describe('rotateMasterKey — happy path', () => {
     // Slot under the OLD seed: just need the credentialId for lookup;
     // we don't decrypt it in this test.
     const slotCredentialId = 'cred-1'
-    getHandlers.set('/me/blobs', () => ({
+    getHandlers.set('/users/me/blobs', () => ({
       data: {
         blobs: [{ blobType: 'search-history', kmVersion: 1 }],
       },
     }))
-    getHandlers.set('/me/blobs/search-history', () => ({
+    getHandlers.set('/users/me/blobs/search-history', () => ({
       data: {
         encryptedBlob: oldBlobEnvelope,
         nonce: '',
@@ -316,7 +316,7 @@ describe('rotateMasterKey — private collections', () => {
       keyVersion: 2,
     })
 
-    getHandlers.set('/me/blobs', () => ({ data: { blobs: [] } }))
+    getHandlers.set('/users/me/blobs', () => ({ data: { blobs: [] } }))
     getHandlers.set('/library/collections', () => ({
       data: [
         { id: collectionId, scheme: 'user-e2ee', metadataEncrypted: null, metadataKeyVersion: 2 },
@@ -363,7 +363,7 @@ describe('rotateMasterKey — commit conflict', () => {
     const oldSeed = generateSeed()
     state.storedSeed = oldSeed
 
-    getHandlers.set('/me/blobs', () => ({ data: { blobs: [] } }))
+    getHandlers.set('/users/me/blobs', () => ({ data: { blobs: [] } }))
     getHandlers.set('/library/collections', () => ({ data: [] }))
     getHandlers.set('/users/me/wrapped-keys', () => ({ data: { slots: [] } }))
     postHandlers.set('/users/me/km-version/commit', () => {
@@ -392,7 +392,7 @@ describe('rotateMasterKey — commit conflict', () => {
     const oldSeed = generateSeed()
     state.storedSeed = oldSeed
 
-    getHandlers.set('/me/blobs', () => ({ data: { blobs: [] } }))
+    getHandlers.set('/users/me/blobs', () => ({ data: { blobs: [] } }))
     getHandlers.set('/library/collections', () => ({ data: [] }))
     getHandlers.set('/users/me/wrapped-keys', () => ({ data: { slots: [] } }))
     postHandlers.set('/users/me/km-version/commit', () => {
@@ -427,7 +427,7 @@ describe('rotateMasterKey — slot reseal failures', () => {
   const slotCredB = 'cred-b'
 
   beforeEach(() => {
-    getHandlers.set('/me/blobs', () => ({ data: { blobs: [] } }))
+    getHandlers.set('/users/me/blobs', () => ({ data: { blobs: [] } }))
     getHandlers.set('/library/collections', () => ({ data: [] }))
     postHandlers.set('/users/me/km-version/commit', () => ({
       data: { kmVersion: 2 },
@@ -540,10 +540,10 @@ describe('rotateMasterKey — undecryptable or skipped data', () => {
       key: derivePersonalKey(generateSeed()),
       aad: personalBlobAad(userId, 'search-history'),
     })
-    getHandlers.set('/me/blobs', () => ({
+    getHandlers.set('/users/me/blobs', () => ({
       data: { blobs: [{ blobType: 'search-history', kmVersion: 1 }] },
     }))
-    getHandlers.set('/me/blobs/search-history', () => ({
+    getHandlers.set('/users/me/blobs/search-history', () => ({
       data: {
         encryptedBlob: wrongEnvelope,
         nonce: '',
@@ -569,7 +569,7 @@ describe('rotateMasterKey — undecryptable or skipped data', () => {
   test('collection without an envelope is silently skipped', async () => {
     const oldSeed = generateSeed()
     state.storedSeed = oldSeed
-    getHandlers.set('/me/blobs', () => ({ data: { blobs: [] } }))
+    getHandlers.set('/users/me/blobs', () => ({ data: { blobs: [] } }))
     getHandlers.set('/library/collections', () => ({
       data: [
         { id: 'c1', metadataEncrypted: null },
@@ -597,10 +597,10 @@ describe('rotateMasterKey — undecryptable or skipped data', () => {
   test('blob GET returning 404 between list + fetch is skipped', async () => {
     const oldSeed = generateSeed()
     state.storedSeed = oldSeed
-    getHandlers.set('/me/blobs', () => ({
+    getHandlers.set('/users/me/blobs', () => ({
       data: { blobs: [{ blobType: 'gone', kmVersion: 1 }] },
     }))
-    getHandlers.set('/me/blobs/gone', () => {
+    getHandlers.set('/users/me/blobs/gone', () => {
       const err = new Error('Not found') as Error & {
         response?: { status: number }
       }
@@ -634,7 +634,7 @@ describe('rotateMasterKey — routes, canvases and shares', () => {
   const userId = 'owner'
 
   beforeEach(() => {
-    getHandlers.set('/me/blobs', () => ({ data: { blobs: [] } }))
+    getHandlers.set('/users/me/blobs', () => ({ data: { blobs: [] } }))
     getHandlers.set('/library/collections', () => ({ data: [] }))
     getHandlers.set('/users/me/wrapped-keys', () => ({ data: { slots: [] } }))
   })
@@ -864,7 +864,7 @@ describe('rotateMasterKey — routes, canvases and shares', () => {
 
 describe('rotateMasterKey — recovery words', () => {
   beforeEach(() => {
-    getHandlers.set('/me/blobs', () => ({ data: { blobs: [] } }))
+    getHandlers.set('/users/me/blobs', () => ({ data: { blobs: [] } }))
     getHandlers.set('/library/collections', () => ({ data: [] }))
     getHandlers.set('/users/me/wrapped-keys', () => ({ data: { slots: [] } }))
   })

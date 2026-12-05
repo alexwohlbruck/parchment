@@ -2,16 +2,6 @@ import type { EntrancePurpose } from '../../lib/transit/entrance-choice'
 import type { StationGuidance } from '../station-guidance.types'
 import type { TransitPriority } from '../../lib/transit/request-gate'
 import type { StopBoard } from '../../lib/transit/route-options'
-import { TransitDeparture } from '../place.types'
-
-export interface TransitDataCapability {
-  getDepartures(onestopId: string, options?: {
-    next?: number // seconds
-    startTime?: string
-    endTime?: string
-    limit?: number
-  }): Promise<TransitDeparture[]>
-}
 
 /**
  * Transit routing capability — stop-to-stop transit routing via MOTIS.

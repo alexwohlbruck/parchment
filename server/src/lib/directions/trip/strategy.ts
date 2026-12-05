@@ -63,7 +63,7 @@ export function matchStrategy(
  */
 export function continuationNeeds(continuation?: Continuation) {
   if (!continuation) {
-    return { car: true, bikeCarry: true, bikeAccess: true, walkDirect: true, rideshare: true }
+    return { car: true, bikeCarry: true, bikeAccess: true, walkDirect: true }
   }
   const { strategy, carriesVehicle } = continuation
   return {
@@ -75,7 +75,6 @@ export function continuationNeeds(continuation?: Continuation) {
       && strategy.startsWith('biking+transit:')
       && strategy !== 'biking+transit:carry',
     walkDirect: false,
-    rideshare: strategy.startsWith('rideshare'),
   }
 }
 

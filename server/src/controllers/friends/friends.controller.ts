@@ -1,4 +1,4 @@
-import Elysia, { t } from 'elysia'
+import Elysia, { t, status } from 'elysia'
 import { permissions } from '../../middleware/auth.middleware'
 import { PermissionId } from '../../types/auth.types'
 import { getFriends, removeFriend, syncFriendKeys } from '../../services/friends/friendships.service'
@@ -7,6 +7,7 @@ import { resolveHandle } from '../../services/federation/federation.service'
 import { parseHandle } from '../../lib/federation/handle'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { byUser, rateLimitHandler } from '../../middleware/rate-limit.middleware'
+import { NO_CONTENT } from '../../types/api-response.types'
 
 const app = new Elysia({ prefix: '/friends' }).use(i18nPlugin)
 
@@ -144,7 +145,7 @@ writer.post(
       })
     }
 
-    return { success: true }
+    return status(204)
   },
   {
     params: t.Object({
@@ -155,6 +156,7 @@ writer.post(
       tags: ['Friends'],
       description:
         'Accept a pending friend invitation. For a remote sender, the signed v2 FRIEND_ACCEPT envelope is forwarded to their server.',
+      responses: { 204: NO_CONTENT },
     },
   },
 )
@@ -178,7 +180,7 @@ writer.post(
       })
     }
 
-    return { success: true }
+    return status(204)
   },
   {
     params: t.Object({
@@ -194,6 +196,7 @@ writer.post(
       tags: ['Friends'],
       description:
         'Reject a pending friend invitation. For a remote sender, a signed v2 FRIEND_REJECT envelope is forwarded when provided.',
+      responses: { 204: NO_CONTENT },
     },
   },
 )
@@ -212,7 +215,7 @@ writer.delete(
       })
     }
 
-    return { success: true }
+    return status(204)
   },
   {
     params: t.Object({
@@ -221,6 +224,7 @@ writer.delete(
     detail: {
       tags: ['Friends'],
       description: 'Cancel an outgoing friend invitation',
+      responses: { 204: NO_CONTENT },
     },
   },
 )
@@ -243,7 +247,7 @@ writer.delete(
       return status(400, { message: result.error || 'Failed to remove friend' })
     }
 
-    return { success: true }
+    return status(204)
   },
   {
     params: t.Object({
@@ -258,6 +262,7 @@ writer.delete(
       tags: ['Friends'],
       description:
         'Remove a friend. For a remote friend, pass the signed v2 RELATIONSHIP_REVOKE envelope; without it, or if delivery fails, the revocation is queued for retry.',
+      responses: { 204: NO_CONTENT },
     },
   },
 )

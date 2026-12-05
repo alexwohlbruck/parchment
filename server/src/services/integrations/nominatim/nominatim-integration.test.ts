@@ -18,6 +18,7 @@
 import { describe, test, expect, mock, beforeEach } from 'bun:test'
 import { IntegrationCapabilityId } from '../../../types/integration.enums'
 import { createAxiosMock } from '../../../test/axios-mock'
+import { IntegrationFailureError } from '../core/integration-failure'
 
 const http = createAxiosMock()
 mock.module('axios', () => http.module)
@@ -299,12 +300,10 @@ describe('reverseGeocode', () => {
     ).toEqual([])
   })
 
-  test('returns an empty list rather than throwing on a request failure', async () => {
+  test('throws a typed failure on a request failure', async () => {
     http.get.mockRejectedValueOnce(new Error('ECONNREFUSED'))
 
-    expect(
-      await configured().capabilities.geocoding.reverseGeocode(35.2, -80.8),
-    ).toEqual([])
+    await expect(configured().capabilities.geocoding.reverseGeocode(35.2, -80.8)).rejects.toBeInstanceOf(IntegrationFailureError)
   })
 })
 
@@ -369,10 +368,10 @@ describe('getPlaceInfo', () => {
     expect(await info(configured())('way/999')).toBeNull()
   })
 
-  test('returns null rather than throwing on a request failure', async () => {
+  test('throws a typed failure on a request failure', async () => {
     http.get.mockRejectedValueOnce(new Error('ECONNREFUSED'))
 
-    expect(await info(configured())('way/123')).toBeNull()
+    await expect(info(configured())('way/123')).rejects.toBeInstanceOf(IntegrationFailureError)
   })
 
   test('sends the User-Agent on lookups too', async () => {

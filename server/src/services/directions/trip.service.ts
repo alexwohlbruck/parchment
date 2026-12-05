@@ -26,7 +26,6 @@ import type {
 } from '../../types/integration.types'
 import { routingService } from './routing.service'
 import { transitRoutingService } from './transit-routing.service'
-import { rideshareService } from './rideshare.service'
 import { searchByCategory } from '../search/search.service'
 import { forwardGeocode } from '../search/geocoding.service'
 import { logError, logWarn } from '../../lib/logger'
@@ -157,8 +156,6 @@ export class TripService {
             return await this.planIntermodalTransitTrips(
               request, dataSources, continuation,
             )
-          } else if (mode === 'rideshare') {
-            return await this.planRideshareTrips(request, dataSources)
           } else {
             const trip = await this.planModeTrip(request, mode, dataSources)
             return trip ? [trip] : []
@@ -420,7 +417,7 @@ export class TripService {
    * Walking is always included as it can be combined with any mode
    */
   private getModesToGenerate(selectedMode?: SelectedMode): Mode[] {
-    return modesToGenerate(selectedMode, rideshareService.isRideshareAvailable())
+    return modesToGenerate(selectedMode)
   }
 
   /**
@@ -1572,119 +1569,6 @@ export class TripService {
     }
   }
 
-  /**
-   * Plan standalone rideshare trips. Queries all configured providers
-   * (Uber, Lyft, etc.) in parallel and generates one TripResponse per
-   * product option so they can be scored alongside other modes.
-   */
-  private async planRideshareTrips(
-    request: TripRequest,
-    dataSources: DataSource[],
-  ): Promise<TripResponse[]> {
-    const from = request.waypoints[0]
-    const to = request.waypoints[request.waypoints.length - 1]
-    const startTime = request.preferredDepartureTime || new Date().toISOString()
-
-    const estimates = await rideshareService.getEstimates({
-      origin: from.location,
-      destination: to.location,
-      departureTime: startTime,
-    })
-
-    if (!estimates.length) return []
-
-    // All providers share the same origin→destination driving line —
-    // fetch the map geometry once, not per provider.
-    let geometry: any = null
-    try {
-      const route = await routingService.getRoute(
-        [
-          waypointLocation(from),
-          waypointLocation(to),
-        ],
-        'auto',
-        { ...(request.routingPreferences || {}), language: request.language },
-      )
-      geometry = route.routes[0]?.legs[0]?.geometry ?? null
-    } catch { /* geometry is optional */ }
-
-    const trips: TripResponse[] = []
-
-    for (const estimate of estimates) {
-      // Take the cheapest product per provider for the trip list
-      // (the full product list is available via the rideshare API directly)
-      const product = estimate.products
-        .sort((a, b) => a.estimatedPrice.low.value - b.estimatedPrice.low.value)[0]
-      if (!product) continue
-
-      const pickupTime = new Date(
-        new Date(startTime).getTime() + product.estimatedPickupTime * 1000,
-      ).toISOString()
-      const dropoffTime = new Date(
-        new Date(pickupTime).getTime() + product.estimatedDuration * 1000,
-      ).toISOString()
-
-      const segment: TripSegment = {
-        segmentIndex: 0,
-        legIndex: 0,
-        mode: 'rideshare',
-        start: from,
-        end: to,
-        startTime: pickupTime,
-        endTime: dropoffTime,
-        duration: product.estimatedDuration,
-        distance: product.estimatedDistance,
-        geometry,
-        instructions: [],
-        cost: product.estimatedPrice.high,
-        co2: product.estimatedDistance * CO2_PER_METER.driving,
-        details: {
-          rideshareDetails: {
-            provider: estimate.provider,
-            productId: product.productId,
-            productName: product.displayName,
-            vehicleType: 'car',
-            estimatedPickupTime: pickupTime,
-            pickupEta: product.estimatedPickupTime,
-            estimatedPrice: product.estimatedPrice.high,
-            priceRange: product.estimatedPrice,
-            surgeMultiplier: product.estimatedPrice.surgeMultiplier,
-            bookingUrl: product.bookingUrl,
-            expiresAt: estimate.expiresAt,
-            capacity: product.capacity,
-          },
-        },
-      }
-
-      const totalDuration = product.estimatedPickupTime + product.estimatedDuration
-
-      trips.push({
-        segments: [segment],
-        tripStats: {
-          totalDuration,
-          totalDistance: product.estimatedDistance,
-          totalCost: product.estimatedPrice.high,
-          totalCo2: product.estimatedDistance * CO2_PER_METER.driving,
-        },
-        earliestStartTime: startTime,
-        latestEndTime: dropoffTime,
-        dataSources: [
-          ...dataSources,
-          {
-            id: estimate.provider.toLowerCase(),
-            name: estimate.provider,
-            url: product.bookingUrl,
-            type: 'rideshare_api',
-          },
-        ],
-        requestId: request.requestId,
-        generatedAt: new Date().toISOString(),
-      } as any)
-    }
-
-    return trips
-  }
-
   /** Routes at a stop; static GTFS, cached for the process. */
   private stopRouteCache = new MemoCache<StopRouteResult[] | null>({ max: 2000, keep: (r) => r != null })
 
@@ -1737,9 +1621,6 @@ export class TripService {
    * (OSM + GTFS + GBFS). Each access strategy is its own query: walk, a
    * few-transfers walk sweep, rental egress, park-and-ride, bike-to-station
    * and bike carry-on, trimmed to what a continuation still needs.
-   *
-   * Rideshare combinations are derived from the walk-access results since
-   * rideshare isn't a MOTIS-routable mode.
    */
   private async planIntermodalTransitTrips(
     request: TripRequest,
@@ -1750,7 +1631,6 @@ export class TripService {
     const excluded = activeExclusions(request.excludedModes, request.selectedMode)
     if (excluded.has('driving')) needs.car = false
     if (excluded.has('biking')) needs.bikeCarry = needs.bikeAccess = false
-    if (excluded.has('rideshare')) needs.rideshare = false
     const preferences = request.routingPreferences || {}
     const startTime = request.preferredDepartureTime || new Date().toISOString()
     const from = request.waypoints[0]
@@ -1930,21 +1810,7 @@ export class TripService {
       STREET_TRANSFER_PENALTY_SEC * 1000,
     )
 
-    let rideshareTrips: TripResponse[] = []
-    if (rideshareService.isRideshareAvailable() && needs.rideshare) {
-      try {
-        const walkTrips = transitTrips.filter(t =>
-          t.segments.every(s => s.mode === 'walking' || !['biking', 'driving'].includes(s.mode)),
-        )
-        rideshareTrips = await this.deriveRideshareTransitVariants(
-          walkTrips, from, to, startTime, preferences,
-        )
-      } catch (error) {
-        logError('Rideshare+transit composition failed', error)
-      }
-    }
-
-    return [...transitTrips, ...rideshareTrips, ...extraResults.flat()]
+    return [...transitTrips, ...extraResults.flat()]
   }
 
   /**
@@ -2998,249 +2864,6 @@ export class TripService {
         }
       }),
     )
-  }
-
-  /** Minimum boundary distance (m) for a rideshare leg to be worth offering. */
-  private static readonly RIDESHARE_MIN_LEG_METERS = 800
-
-  /**
-   * Derive rideshare→transit and transit→rideshare options from already-computed
-   * walk-access transit trips. Rideshare isn't a MOTIS-routable mode, so it's
-   * the only transit access/egress mode composed here: we take the earliest-
-   * arriving walk-access trip and swap its boundary walk for a rideshare leg.
-   * No extra MOTIS query.
-   *
-   *   access variant:  rideshare → transit → (existing egress)
-   *   egress variant:  (existing access) → transit → rideshare
-   */
-  private async deriveRideshareTransitVariants(
-    trips: TripResponse[],
-    origin: Waypoint,
-    destination: Waypoint,
-    startTime: string,
-    preferences: RoutingPreferences | undefined,
-  ): Promise<TripResponse[]> {
-    // Base: earliest-arriving walk-access trip. Vehicle-access trips
-    // (drive/bike to the stop) are not valid bases — slicing their boundary
-    // off would silently discard the drive/park legs. Sort by arrival, not
-    // totalDuration, since totalDuration excludes transfer-wait gaps.
-    const base = trips
-      .filter(
-        (t) =>
-          t.segments.some((s) => s.mode === 'transit') &&
-          t.segments.every((s) => s.mode === 'transit' || s.mode === 'walking'),
-      )
-      .sort(
-        (a, b) =>
-          new Date(a.latestEndTime).getTime() - new Date(b.latestEndTime).getTime(),
-      )[0]
-    if (!base) return []
-
-    const segs = base.segments
-    const firstTransitIdx = segs.findIndex((s) => s.mode === 'transit')
-    const lastTransitIdx = segs.findLastIndex((s) => s.mode === 'transit')
-    const firstTransit = segs[firstTransitIdx]
-    const lastTransit = segs[lastTransitIdx]
-
-    const tripStartMs = new Date(startTime).getTime()
-    const bufferSec = (preferences?.transitBufferMinutes ?? 2) * 60
-
-    // Only offer a rideshare leg where it replaces a substantial walk —
-    // a paid ride for a couple hundred meters is never a sensible option.
-    const accessDist = metersBetween(
-      origin.location,
-      firstTransit.start.location,
-    )
-    const egressDist = metersBetween(
-      lastTransit.end.location,
-      destination.location,
-    )
-
-    const logFailure = (side: string) => (error: unknown) => {
-      logError(`Rideshare ${side} variant failed`, error)
-      return null
-    }
-
-    const [accessVariant, egressVariant] = await Promise.all([
-      // rideshare → transit → (existing egress)
-      accessDist >= TripService.RIDESHARE_MIN_LEG_METERS
-        ? this.buildRideshareLeg(
-            origin,
-            firstTransit.start,
-            'access',
-            new Date(firstTransit.startTime).getTime() - bufferSec * 1000,
-            tripStartMs,
-            preferences,
-          )
-            .then((ride) =>
-              ride
-                ? this.assembleTrip(base, [ride, ...segs.slice(firstTransitIdx)], startTime)
-                : null,
-            )
-            .catch(logFailure('access'))
-        : null,
-      // (existing access) → transit → rideshare
-      egressDist >= TripService.RIDESHARE_MIN_LEG_METERS
-        ? this.buildRideshareLeg(
-            lastTransit.end,
-            destination,
-            'egress',
-            new Date(lastTransit.endTime).getTime(),
-            tripStartMs,
-            preferences,
-          )
-            .then((ride) =>
-              ride
-                ? this.assembleTrip(base, [...segs.slice(0, lastTransitIdx + 1), ride], startTime)
-                : null,
-            )
-            .catch(logFailure('egress'))
-        : null,
-    ])
-
-    return [accessVariant, egressVariant].filter(
-      (t): t is TripResponse => t !== null,
-    )
-  }
-
-  /**
-   * Build a single rideshare leg between two waypoints, timed relative to the
-   * transit it connects to. For 'access', `anchorMs` is the latest arrival at
-   * the boarding stop (transit departure minus buffer) — the leg is rejected
-   * when the user couldn't hail after `tripStartMs` and still make it (pickup
-   * wait precedes the ride). For 'egress', `anchorMs` is the transit arrival
-   * time and pickup wait happens after alighting. Returns null if no rideshare
-   * estimate is available or the timing is infeasible.
-   */
-  private async buildRideshareLeg(
-    from: Waypoint,
-    to: Waypoint,
-    side: 'access' | 'egress',
-    anchorMs: number,
-    tripStartMs: number,
-    preferences: RoutingPreferences | undefined,
-  ): Promise<TripSegment | null> {
-    // Driving geometry only depends on from/to — fetch it concurrently with
-    // the (slower, external) rideshare estimate.
-    const geometryPromise = routingService
-      .getRoute(
-        [
-          waypointLocation(from),
-          waypointLocation(to),
-        ],
-        'auto',
-        preferences,
-      )
-      .then((route) => route.routes[0]?.legs[0]?.geometry ?? null)
-      .catch(() => null)
-
-    const estimates = await rideshareService.getEstimates({
-      origin: from.location,
-      destination: to.location,
-      // Egress rides start when transit arrives (possibly far in the future);
-      // access rides are hailed around the trip start.
-      departureTime: new Date(
-        side === 'egress' ? anchorMs : tripStartMs,
-      ).toISOString(),
-    })
-    const cheapest = estimates
-      .flatMap((e) =>
-        e.products.map((p) => ({ ...p, provider: e.provider, expiresAt: e.expiresAt })),
-      )
-      .sort((a, b) => a.estimatedPrice.low.value - b.estimatedPrice.low.value)[0]
-    if (!cheapest) return null
-
-    let startMs: number
-    let endMs: number
-    if (side === 'access') {
-      endMs = anchorMs
-      startMs = endMs - cheapest.estimatedDuration * 1000
-      // Infeasible: hailing now, the pickup + ride wouldn't reach the
-      // boarding stop before the transit departs.
-      if (startMs - cheapest.estimatedPickupTime * 1000 < tripStartMs) {
-        return null
-      }
-    } else {
-      startMs = anchorMs + cheapest.estimatedPickupTime * 1000
-      endMs = startMs + cheapest.estimatedDuration * 1000
-    }
-
-    const geometry = await geometryPromise
-
-    return {
-      segmentIndex: 0,
-      legIndex: 0,
-      mode: 'rideshare',
-      start: from,
-      end: to,
-      startTime: new Date(startMs).toISOString(),
-      endTime: new Date(endMs).toISOString(),
-      duration: cheapest.estimatedDuration,
-      distance: cheapest.estimatedDistance,
-      geometry,
-      instructions: [],
-      cost: cheapest.estimatedPrice.high,
-      co2: cheapest.estimatedDistance * CO2_PER_METER.driving,
-      details: {
-        rideshareDetails: {
-          provider: cheapest.provider,
-          productId: cheapest.productId,
-          productName: cheapest.displayName,
-          vehicleType: 'car',
-          pickupEta: cheapest.estimatedPickupTime,
-          estimatedPrice: cheapest.estimatedPrice.high,
-          priceRange: cheapest.estimatedPrice,
-          surgeMultiplier: cheapest.estimatedPrice.surgeMultiplier,
-          bookingUrl: cheapest.bookingUrl,
-          expiresAt: cheapest.expiresAt,
-          capacity: cheapest.capacity,
-        },
-      },
-    }
-  }
-
-  /**
-   * Re-index a new segment list into a TripResponse, cloning segments so the
-   * source trip's segments aren't mutated. Preserves the base trip's transit
-   * fare (which lives at the itinerary level, not on individual segments).
-   */
-  private assembleTrip(
-    base: TripResponse,
-    newSegments: TripSegment[],
-    startTime: string,
-  ): TripResponse {
-    const cloned = newSegments.map((s, i) => ({
-      ...s,
-      segmentIndex: i,
-      legIndex: 0,
-    }))
-    const tripStats = calculateStats(cloned)
-
-    // Transit fare is itinerary-level (not per-segment), so calculateStats
-    // misses it — fold the base trip's transit fare back in. Skip when the
-    // currencies disagree: summing a USD rideshare cost into a non-USD fare
-    // would produce a mislabeled total, and the rideshare cost alone is the
-    // safer floor.
-    const baseFare = base.tripStats.totalCost
-    if (baseFare && baseFare.value > 0) {
-      const segCost = tripStats.totalCost
-      if (!segCost || segCost.currency === baseFare.currency) {
-        tripStats.totalCost = {
-          value: (segCost?.value ?? 0) + baseFare.value,
-          currency: baseFare.currency,
-        }
-      }
-    }
-
-    return {
-      segments: cloned,
-      tripStats,
-      earliestStartTime: cloned[0]?.startTime || startTime,
-      latestEndTime: cloned[cloned.length - 1]?.endTime || startTime,
-      dataSources: base.dataSources,
-      requestId: undefined,
-      generatedAt: new Date().toISOString(),
-    }
   }
 
   /** Further than this from the origin, a parked vehicle isn't one to walk to. */

@@ -1,4 +1,4 @@
-import { Elysia, t } from 'elysia'
+import { Elysia, t, status } from 'elysia'
 import { requireAuth } from '../../middleware/auth.middleware'
 import { permissions } from '../../middleware/auth.middleware'
 import { PermissionId } from '../../types/auth.types'
@@ -6,7 +6,15 @@ import * as layersService from '../../services/library/layers.service'
 import { LAYER_TYPES, MAP_ENGINES } from '../../types/layers.types'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { notFound } from './not-found'
-import { jsonResponse, layerGroupSchema, layerSchema } from './library.schemas'
+import {
+  defaultLayerGroupTemplateSchema,
+  defaultLayerTemplateSchema,
+  defaultLayerUserStateSchema,
+  jsonResponse,
+  layerGroupSchema,
+  layerSchema,
+} from './library.schemas'
+import { NO_CONTENT, jsonObject } from '../../types/api-response.types'
 
 const app = new Elysia().use(i18nPlugin)
 
@@ -66,7 +74,7 @@ app.group('', (g) =>
           icon: t.Optional(t.Union([t.String(), t.Null()])),
           order: t.Number(),
           groupId: t.Optional(t.Union([t.String(), t.Null()])),
-          configuration: t.Any(),
+          configuration: jsonObject('A map style layer with its source inlined. Stored as sent.'),
           isSubLayer: t.Optional(t.Boolean()),
           enabled: t.Optional(t.Boolean()),
           integrationId: t.Optional(t.Union([t.String(), t.Null()])),
@@ -102,7 +110,7 @@ app.group('', (g) =>
           icon: t.Optional(t.Union([t.String(), t.Null()])),
           order: t.Optional(t.Number()),
           groupId: t.Optional(t.Union([t.String(), t.Null()])),
-          configuration: t.Optional(t.Any()),
+          configuration: t.Optional(jsonObject('A map style layer with its source inlined. Stored as sent.')),
           isSubLayer: t.Optional(t.Boolean()),
           enabled: t.Optional(t.Boolean()),
           integrationId: t.Optional(t.Union([t.String(), t.Null()])),
@@ -126,11 +134,11 @@ app.group('', (g) =>
       '/layers/:id',
       async ({ user, params: { id } }) => {
         await layersService.deleteLayer(id, user.id)
-        return { success: true }
+        return status(204)
       },
       {
         params: t.Object({ id: t.String() }),
-        detail: { tags: ['Layers'], summary: 'Delete a user-owned layer' },
+        detail: { tags: ['Layers'], summary: 'Delete a user-owned layer', responses: { 204: NO_CONTENT } },
       },
     ),
 )
@@ -224,13 +232,14 @@ app.group('', (g) =>
       '/layers/groups/:id',
       async ({ user, params: { id } }) => {
         await layersService.deleteLayerGroup(id, user.id)
-        return { success: true }
+        return status(204)
       },
       {
         params: t.Object({ id: t.String() }),
         detail: {
           tags: ['Layers'],
           summary: 'Delete a user-owned layer group',
+          responses: { 204: NO_CONTENT },
         },
       },
     ),
@@ -249,7 +258,7 @@ app.group('', (g) =>
           body.targetGroupId ?? null,
           body.targetOrder,
         )
-        return { success: true }
+        return status(204)
       },
       {
         params: t.Object({ id: t.String() }),
@@ -257,7 +266,7 @@ app.group('', (g) =>
           targetGroupId: t.Optional(t.Union([t.String(), t.Null()])),
           targetOrder: t.Number(),
         }),
-        detail: { tags: ['Layers'], summary: 'Move a user-owned layer' },
+        detail: { tags: ['Layers'], summary: 'Move a user-owned layer', responses: { 204: NO_CONTENT } },
       },
     ),
 )
@@ -275,7 +284,7 @@ app.group('', (g) =>
           body.targetOrder,
           body.targetParentGroupId,
         )
-        return { success: true }
+        return status(204)
       },
       {
         params: t.Object({ id: t.String() }),
@@ -286,6 +295,7 @@ app.group('', (g) =>
         detail: {
           tags: ['Layers'],
           summary: 'Move a user-owned layer group',
+          responses: { 204: NO_CONTENT },
         },
       },
     ),
@@ -299,7 +309,7 @@ app.group('', (g) =>
       '/layers/reorder',
       async ({ user, body }) => {
         await layersService.reorderLayers(user.id, body)
-        return { success: true }
+        return status(204)
       },
       {
         body: t.Object({
@@ -314,6 +324,7 @@ app.group('', (g) =>
         detail: {
           tags: ['Layers'],
           summary: 'Bulk reorder user-owned rows',
+          responses: { 204: NO_CONTENT },
         },
       },
     ),
@@ -345,7 +356,13 @@ app.group('', (g) =>
         }
       },
       {
-        detail: { tags: ['Layers'], summary: 'Get default layer templates' },
+        detail: { tags: ['Layers'], summary: 'Get default layer templates',
+        responses: {
+          200: jsonResponse(
+            t.Object({ layers: t.Array(defaultLayerTemplateSchema), groups: t.Array(defaultLayerGroupTemplateSchema) }),
+            'Every default layer and group template',
+          ),
+        } },
       },
     ),
 )
@@ -363,6 +380,7 @@ app.group('', (g) =>
         detail: {
           tags: ['Layers'],
           summary: 'Get user state for default layers/groups',
+          responses: { 200: jsonResponse(t.Array(defaultLayerUserStateSchema), "The caller's overrides on default templates") },
         },
       },
     ),
@@ -399,6 +417,7 @@ app.group('', (g) =>
         detail: {
           tags: ['Layers'],
           summary: 'Upsert user state for a default template',
+          responses: { 200: jsonResponse(defaultLayerUserStateSchema, 'The saved state') },
           description: archivedDescription,
         },
       },
@@ -417,7 +436,7 @@ app.group('', (g) =>
           body.templateId,
           body.type,
         )
-        return { success: true }
+        return status(204)
       },
       {
         body: t.Object({
@@ -427,6 +446,7 @@ app.group('', (g) =>
         detail: {
           tags: ['Layers'],
           summary: 'Clear user state for a default template',
+          responses: { 204: NO_CONTENT },
         },
       },
     ),

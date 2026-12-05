@@ -536,8 +536,8 @@ describe('POST /integrations/osm/disconnect', () => {
 
     const res = await req(app).post('/integrations/osm/disconnect')
 
-    expect(res.status).toBe(200)
-    expect(res.body).toEqual({ success: true })
+    expect(res.status).toBe(204)
+    expect(res.body).toBe('')
     expect(deleteUserIntegrations).toHaveBeenCalledWith(
       TEST_USER.id,
       'openstreetmap-account',
@@ -552,7 +552,7 @@ describe('POST /integrations/osm/disconnect', () => {
 
     const res = await req(app).post('/integrations/osm/disconnect')
 
-    expect(res.status).toBe(200)
+    expect(res.status).toBe(204)
   })
 
   test('404s when there is nothing connected', async () => {

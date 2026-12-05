@@ -15,6 +15,7 @@
 
 import { describe, test, expect } from 'bun:test'
 import { BarrelmanGraphHopperAdapter } from './barrelman-graphhopper-adapter'
+import type { InstructionType, SurfaceCategory } from '../../../types/unified-routing.types'
 
 const adapter = new BarrelmanGraphHopperAdapter()
 
@@ -169,7 +170,7 @@ describe('elevation fallbacks', () => {
 })
 
 describe('surface normalization', () => {
-  const cases: Array<[string, string]> = [
+  const cases: Array<[string, SurfaceCategory]> = [
     ['asphalt', 'paved_smooth'],
     ['concrete', 'paved_smooth'],
     ['paving_stones', 'paved'],
@@ -354,7 +355,7 @@ describe('instructions', () => {
     expect(instruction).not.toHaveProperty('destination')
   })
 
-  const signTypes: Array<[number, string]> = [
+  const signTypes: Array<[number, InstructionType]> = [
     [0, 'continue'],
     [1, 'turn'],
     [-1, 'turn'],

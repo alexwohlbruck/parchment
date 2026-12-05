@@ -377,7 +377,7 @@ describe('outgoing share mutations', () => {
   test('revoke succeeds', async () => {
     const res = await req(app).post('/sharing/share-1/revoke')
 
-    expect(res.status).toBe(200)
+    expect(res.status).toBe(204)
     expect(revokeShare).toHaveBeenCalledWith(TEST_USER.id, 'share-1')
   })
 
@@ -465,7 +465,7 @@ describe('outgoing share mutations', () => {
   test('delete removes the share', async () => {
     const res = await req(app).delete('/sharing/share-1')
 
-    expect(res.status).toBe(200)
+    expect(res.status).toBe(204)
     expect(deleteShare).toHaveBeenCalledWith(TEST_USER.id, 'share-1')
   })
 
@@ -518,7 +518,7 @@ describe('incoming shares', () => {
   test('reject succeeds', async () => {
     const res = await req(app).post('/sharing/incoming/share-1/reject')
 
-    expect(res.status).toBe(200)
+    expect(res.status).toBe(204)
     expect(rejectIncomingShare).toHaveBeenCalledWith(TEST_USER.id, 'share-1')
   })
 
@@ -533,7 +533,7 @@ describe('incoming shares', () => {
   test('delete removes the incoming share', async () => {
     const res = await req(app).delete('/sharing/incoming/share-1')
 
-    expect(res.status).toBe(200)
+    expect(res.status).toBe(204)
     expect(deleteIncomingShare).toHaveBeenCalledWith(TEST_USER.id, 'share-1')
   })
 

@@ -52,14 +52,10 @@ export function buildLegRequest(
  * Determine which modes to generate based on user selection
  * Walking is always included as it can be combined with any mode
  */
-export function modesToGenerate(selectedMode: SelectedMode | undefined, hasRideshare: boolean): Mode[] {
+export function modesToGenerate(selectedMode: SelectedMode | undefined): Mode[] {
   switch (selectedMode) {
-    case 'multi': {
-      // Multi-modal: generate all available modes
-      const modes: Mode[] = ['walking', 'driving', 'biking', 'transit']
-      if (hasRideshare) modes.push('rideshare')
-      return modes
-    }
+    case 'multi':
+      return ['walking', 'driving', 'biking', 'transit']
     case 'walking':
       return ['walking']
     case 'driving':
@@ -69,7 +65,7 @@ export function modesToGenerate(selectedMode: SelectedMode | undefined, hasRides
     case 'transit':
       return ['transit']
     case 'rideshare':
-      return hasRideshare ? ['rideshare'] : []
+      return []
     default:
       return ['walking', 'driving', 'biking']
   }

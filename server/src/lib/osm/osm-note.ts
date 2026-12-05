@@ -1,4 +1,4 @@
-import type { OsmNote, OsmNoteComment } from '../../types/integration.types'
+import type { OsmNote, OsmNoteComment } from '../../types/osm-note.types'
 
 // OSM returns a note as a GeoJSON Feature: position in the geometry, the rest in properties.
 export function adaptNoteFeature(feature: any): OsmNote {

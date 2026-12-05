@@ -45,7 +45,7 @@ function feature(props: Partial<any> = {}, over: Partial<any> = {}): any {
   }
 }
 
-const adapt = (f: any, id?: string) => adapter.placeInfo.adaptPlaceDetails(f, id)
+const adapt = (f: any, id?: string) => adapter.geocoding.adaptPlaceDetails(f, id)
 
 /** Adapters store raw strings here despite the AttributedValue type, so read them untyped. */
 const amenities = (place: Place): Record<string, unknown> => place.amenities
@@ -275,14 +275,9 @@ describe('place type and name', () => {
 })
 
 describe('capability surfaces', () => {
-  test('autocomplete, placeInfo and geocoding share the same adaptation', () => {
+  test('autocomplete and geocoding share the same adaptation', () => {
     const f = feature()
 
-    const viaAutocomplete = adapter.autocomplete.adaptPlaceDetails(f)
-    const viaPlaceInfo = adapter.placeInfo.adaptPlaceDetails(f)
-    const viaGeocoding = adapter.geocoding.adaptPlaceDetails(f)
-
-    expect(viaAutocomplete.id).toBe(viaPlaceInfo.id)
-    expect(viaGeocoding.id).toBe(viaPlaceInfo.id)
+    expect(adapter.autocomplete.adaptPlaceDetails(f).id).toBe(adapter.geocoding.adaptPlaceDetails(f).id)
   })
 })

@@ -294,7 +294,6 @@ export class BarrelmanIntegration
           traffic: false,
           elevation: true,
           instructions: true,
-          matrix: true,
           transit: false,
         },
         limits: {

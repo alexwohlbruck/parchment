@@ -131,7 +131,7 @@ describe('Barrelman passthrough', () => {
     const res = await req(app).get('/transit/vehicles')
 
     expect(res.status).toBe(501)
-    expect(res.body.error).toBe('Barrelman not configured')
+    expect(res.body.message).toBe('Barrelman not configured')
     expect(fetchCalls).toHaveLength(0)
   })
 
@@ -146,7 +146,7 @@ describe('Barrelman passthrough', () => {
     const res = await req(app).get('/transit/vehicles')
 
     expect(res.status).toBe(502)
-    expect(res.body).toEqual({ error: 'Upstream error: 502' })
+    expect(res.body).toEqual({ message: 'Upstream error: 502', error: 'Upstream error: 502' })
     expect(String(res.body)).not.toContain('<html>')
   })
 

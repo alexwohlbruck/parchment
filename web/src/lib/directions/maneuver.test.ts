@@ -11,10 +11,9 @@ describe('maneuverKind', () => {
     [{ type: 'destination' }, 'arrive'],
     [{ type: 'roundabout' }, 'roundabout'],
     [{ type: 'turn', modifier: 'u-turn' }, 'uturn'],
-    [{ type: 'keep-left' }, 'keep-left'],
-    [{ type: 'turn-sharp-left', modifier: 'sharp-left' }, 'sharp-left'],
-    [{ type: 'roundabout-enter' }, 'roundabout'],
-    [{ type: 'arrive' }, 'arrive'],
+    [{ type: 'continue', modifier: 'slight-left' }, 'keep-left'],
+    [{ type: 'start', modifier: 'right' }, 'right'],
+    [{ type: 'board' }, 'board'],
   ] as const)('%o → %s', (instruction, kind) => {
     expect(maneuverKind(instruction)).toBe(kind)
   })

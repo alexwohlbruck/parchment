@@ -76,8 +76,8 @@ describe('useDirectionsStore', () => {
     })
 
     test('falls back to multi when the stored mode is hidden', () => {
-      // Rideshare is hidden while no integration exists, so a previously
-      // selected rideshare must not be restored.
+      // No provider plans rideshare, so a previously selected rideshare
+      // must not be restored.
       localStorageMock.setItem('selectedMode', 'rideshare')
 
       const store = useDirectionsStore()

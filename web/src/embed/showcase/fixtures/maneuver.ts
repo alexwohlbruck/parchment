@@ -26,7 +26,7 @@ const arrive: NavStep = {
   segmentIndex: 0,
   startDistance: 2610,
   instruction: {
-    type: 'arrive',
+    type: 'destination',
     text: 'Arrive at Hollywood Palladium',
     coordinate: { lng: -118.3245, lat: 34.0980 },
     distance: 0,

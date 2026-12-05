@@ -24,12 +24,13 @@
 * Friends' live locations show up even when one of you typed the other's username with different capitals.
 * Taking admin away from the only admin now explains why it can't be done, instead of showing a server error.
 * Changing only a user's roles in admin settings no longer fails with a server error.
+* Errors when saving to your library now say what went wrong instead of showing a bare status code.
+* Bike routes warn about cobblestones, sand and grass, not just gravel and dirt, and weigh surface when ranking safer routes.
 * When walking, the navigation arrow points the way your phone faces, not just along the route.
 * Navigation tells you to turn around whenever you head the wrong way on foot or by bike, not only at the start.
 * You can revoke an access token, delete a passkey or open the feedback portal even after hitting the limit for creating tokens, passkey checks or feedback posts.
 * Friends on other servers can no longer send live updates about collections they didn't share with you.
 * A friend whose earlier invitation expired can invite you again.
-* Rideshare prices match the departure time you picked instead of an earlier search's.
 * Biking directions start from your e-bike or scooter, not just a bike.
 * Station entrances show again on the next search after a lookup briefly fails.
 * Foursquare place details and search results come in your app language.

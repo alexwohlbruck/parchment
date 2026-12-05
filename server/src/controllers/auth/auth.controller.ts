@@ -46,6 +46,13 @@ import {
   rateLimitHandler,
 } from '../../middleware/rate-limit.middleware'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
+import { NO_CONTENT, jsonObject } from '../../types/api-response.types'
+import {
+  jsonResponse,
+  sessionAccessSchema,
+  webauthnCreationOptionsSchema,
+  webauthnPrfRequestOptionsSchema,
+} from './auth.schemas'
 
 const passkeySummarySchema = t.Object({
   id: t.String(),
@@ -121,6 +128,7 @@ app.post(
       tags: ['Auth'],
       description:
         'Verify an email address by requesting a one-time password. The code is valid for 15 minutes and is single-use. Limited to 5 codes per address every 15 minutes and 30 sign-in requests per IP address a minute; past that it returns 429 with `Retry-After`.',
+      responses: { 201: { description: 'The code was emailed; no body' } },
     },
     body: t.Object({
       email: t.String({
@@ -153,6 +161,7 @@ app.group('/passkeys', (app) => {
         detail: {
           tags: ['Auth'],
           summary: 'Get passkey registration options',
+          responses: { 200: jsonResponse(webauthnCreationOptionsSchema, 'Registration options; the challenge is also set as a cookie') },
         },
       },
     )
@@ -197,8 +206,8 @@ app.group('/passkeys', (app) => {
             publicKeyAlgorithm: t.Optional(t.Any()),
             publicKey: t.Optional(t.String()),
           }),
-          authenticatorAttachment: t.Any(),
-          clientExtensionResults: t.Optional(t.Any()),
+          authenticatorAttachment: t.Optional(t.String()),
+          clientExtensionResults: t.Optional(jsonObject('WebAuthn client extension outputs.')),
           type: t.String(),
         }),
       },
@@ -224,6 +233,7 @@ app.group('/passkeys', (app) => {
         detail: {
           tags: ['Auth'],
           summary: 'Get passkey authentication options',
+          responses: { 200: jsonResponse(webauthnPrfRequestOptionsSchema, 'Authentication options; the challenge is also set as a cookie') },
         },
       },
     )
@@ -285,7 +295,7 @@ app.group('/passkeys', (app) => {
             userHandle: t.String(),
           }),
           type: t.String(),
-          clientExtensionResults: t.Any(),
+          clientExtensionResults: jsonObject('WebAuthn client extension outputs.'),
           authenticatorAttachment: t.String(),
         }),
         response: { 201: signedInSchema, 401: messageSchema, 429: messageSchema },
@@ -328,6 +338,7 @@ app.group('/passkeys', (app) => {
             "eval'd against the current user's salt, restricted to " +
             "credentials that have a wrapped-master-key slot. Used to " +
             'unwrap K_m on a new device after sign-in.',
+          responses: { 200: jsonResponse(webauthnPrfRequestOptionsSchema, 'Authentication options') },
         },
       },
     )
@@ -356,6 +367,7 @@ app.group('/passkeys', (app) => {
             'an already-registered passkey. Scoped to one credential; if ' +
             "the authenticator emits a PRF output, the client POSTs a new " +
             'wrapped-K_m slot for it.',
+          responses: { 200: jsonResponse(webauthnPrfRequestOptionsSchema, 'Authentication options for that passkey') },
         },
       },
     )
@@ -370,6 +382,7 @@ app.group('/passkeys', (app) => {
       detail: {
         tags: ['Auth'],
         summary: 'Delete a passkey',
+        responses: { 204: NO_CONTENT },
       },
     },
   )
@@ -443,6 +456,7 @@ app.group('/sessions', (app) => {
       detail: {
         tags: ['Auth'],
         description: 'Sign out a user.',
+        responses: { 204: NO_CONTENT },
       },
     },
   )
@@ -479,6 +493,7 @@ app.group('/sessions', (app) => {
             'Sign out of every device. Destroys all session rows and rotates ' +
             'every per-device wrap secret so any cached seed envelope on any ' +
             'device is immediately unusable.',
+          responses: { 204: NO_CONTENT },
         },
       },
     )
@@ -503,6 +518,7 @@ app.group('/sessions', (app) => {
             "Sign out of every OTHER device. Keeps the caller's session " +
             "and wrap secret intact; rotates every other device's wrap " +
             'secret and deletes every other session row.',
+          responses: { 204: NO_CONTENT },
         },
       },
     )
@@ -514,6 +530,7 @@ app.group('/sessions', (app) => {
         detail: {
           tags: ['Auth'],
           summary: 'Get current session permissions',
+          responses: { 200: jsonResponse(sessionAccessSchema, "The caller's permissions, roles and subscription") },
         },
       },
     )
@@ -554,6 +571,7 @@ app.group('/sessions', (app) => {
           tags: ['Auth'],
           summary: 'Delete a session',
           description: 'Takes the `id` returned by `GET /auth/sessions`.',
+          responses: { 204: NO_CONTENT },
         },
       },
     )

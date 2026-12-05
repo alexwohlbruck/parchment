@@ -5,8 +5,6 @@ import { IntegrationId, IntegrationCapabilityId } from '../integration.enums'
 import type { IntegrationScheme } from '../../schema/integrations.schema'
 import { FeedbackCapability } from './feedback.types'
 import { LocationHistoryCapability } from './location-history-capability.types'
-import { OsmMapEditCapability } from './osm-edit.types'
-import { RideshareEstimateCapability } from './rideshare.types'
 import { RoutingCapability } from './routing-capability.types'
 import {
   AutocompleteCapability,
@@ -21,7 +19,6 @@ import {
 } from './search-capabilities.types'
 import { HotelPricesCapability, HotelRatesCapability } from './stay.types'
 import {
-  TransitDataCapability,
   TransitRoutingCapability,
 } from './transit-routing.types'
 import { WeatherCapability } from './weather.types'
@@ -88,16 +85,13 @@ export interface IntegrationCapabilities {
   geocoding?: GeocodingCapability
   routing?: RoutingCapability
   mapEngine?: MapEngineCapability
-  transitData?: TransitDataCapability
   weather?: WeatherCapability
   logging?: LoggingCapability
   spatialParents?: SpatialParentsCapability
   spatialChildren?: SpatialChildrenCapability
   searchAlongRoute?: SearchAlongRouteCapability
-  osmMapEdit?: OsmMapEditCapability
   locationHistory?: LocationHistoryCapability
   transitRouting?: TransitRoutingCapability
-  rideshareEstimate?: RideshareEstimateCapability
   hotelRates?: HotelRatesCapability
   hotelPrices?: HotelPricesCapability
   feedback?: FeedbackCapability

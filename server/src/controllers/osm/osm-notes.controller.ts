@@ -82,11 +82,11 @@ app.get(
 )
 
 /**
- * POST /notes/create — Create a new note (requires auth).
- * Uses /create path to avoid conflict with GET /.
+ * POST /notes — Create a new note (requires auth). `POST /notes/create` is its
+ * deprecated alias for older clients.
  */
-writer.post(
-  '/create',
+for (const [path, deprecated] of [['/', false], ['/create', true]] as const) writer.post(
+  path,
   async ({ body, user, status, t }) => {
     const accessToken = await osmAccountToken(user.id)
     if (!accessToken) {
@@ -111,6 +111,7 @@ writer.post(
     detail: {
       tags: ['Notes'],
       summary: 'Create a new OSM note',
+      deprecated,
     },
   },
 )

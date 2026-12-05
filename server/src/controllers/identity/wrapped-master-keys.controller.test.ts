@@ -141,16 +141,16 @@ describe('DELETE /users/me/wrapped-keys/:credentialId', () => {
   test('deletes the slot', async () => {
     const res = await req(app).delete('/users/me/wrapped-keys/cred-1')
 
-    expect(res.status).toBe(200)
-    expect(res.body).toEqual({ success: true })
+    expect(res.status).toBe(204)
+    expect(res.body).toBe('')
     expect(dbMock.deleteCount).toBe(1)
   })
 
   test('reports success even when nothing matched (idempotent delete)', async () => {
     const res = await req(app).delete('/users/me/wrapped-keys/never-existed')
 
-    expect(res.status).toBe(200)
-    expect(res.body).toEqual({ success: true })
+    expect(res.status).toBe(204)
+    expect(res.body).toBe('')
   })
 })
 
@@ -158,7 +158,7 @@ describe('POST /users/me/wrapped-keys/:credentialId/used', () => {
   test('stamps lastUsedAt', async () => {
     const res = await req(app).post('/users/me/wrapped-keys/cred-1/used')
 
-    expect(res.status).toBe(200)
+    expect(res.status).toBe(204)
     expect(dbMock.updateCount).toBe(1)
     expect((dbMock.updated[0] as any).lastUsedAt).toBeInstanceOf(Date)
   })

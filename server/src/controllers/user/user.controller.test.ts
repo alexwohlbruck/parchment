@@ -462,7 +462,7 @@ describe('PUT /users/me/keys', () => {
       body: { signingKey: 'sig-pub', encryptionKey: 'enc-pub' },
     })
 
-    expect(res.status).toBe(200)
+    expect(res.status).toBe(204)
     expect(updateUserKeys).toHaveBeenCalledWith(TEST_USER.id, 'sig-pub', 'enc-pub')
   })
 
@@ -586,7 +586,7 @@ describe('POST /users/me/identity/reset', () => {
       body: { confirm: 'erase-all-my-data', code: '12345678' },
     })
 
-    expect(res.status).toBe(200)
+    expect(res.status).toBe(204)
     expect(resetUserIdentity).toHaveBeenCalledWith(TEST_USER.id)
   })
 
@@ -947,8 +947,8 @@ describe('admin role and permission routes', () => {
       body: { permissions: ['users:read'] },
     })
 
-    expect(res.status).toBe(200)
-    expect(res.body).toEqual({ success: true })
+    expect(res.status).toBe(204)
+    expect(res.body).toBe('')
     expect(dbMock.deleteCount).toBe(1)
     expect(dbMock.inserted).toEqual([
       [{ roleId: 'editor', permissionId: 'users:read', isDefault: false }],

@@ -10,10 +10,6 @@ import { getTimezoneWarning, type TimezoneWarning } from '@/lib/directions/timez
 import type { ModeKey, TripSort } from '@/lib/preferences/navigation-preferences'
 import { useNavigationPreferencesStore } from '@/stores/preferences/navigation-preferences.store'
 
-// Rideshare has no working integration yet, so the mode is hidden everywhere it
-// could be picked. Flip this to true to bring it back.
-export const RIDESHARE_ENABLED = false
-
 // Modes a user can actually select. A stored value outside this list — a mode
 // since removed, or one currently hidden — falls back to 'multi' rather than
 // being sent to the API, which rejects unknown modes.
@@ -23,7 +19,6 @@ export const SELECTABLE_MODES: readonly SelectedMode[] = [
   'driving',
   'biking',
   'transit',
-  ...(RIDESHARE_ENABLED ? (['rideshare'] as const) : []),
 ]
 
 export const useDirectionsStore = defineStore('directions', () => {

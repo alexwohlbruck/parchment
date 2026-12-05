@@ -19,6 +19,8 @@ describe('routeAccess', () => {
     expect(routeAccess(['trips:read'], 'POST', '/directions')).toEqual({ allowed: true })
     expect(routeAccess(['trips:read'], 'GET', '/directions/trips/abc')).toEqual({ allowed: true })
     expect(routeAccess(['trips:read'], 'POST', '/directions/trips')).toEqual({ allowed: false, scope: null })
+    expect(routeAccess(['trips:read'], 'GET', '/directions/snapshots/abc')).toEqual({ allowed: true })
+    expect(routeAccess(['trips:read'], 'POST', '/directions/snapshots')).toEqual({ allowed: false, scope: null })
   })
 
   test('account, session and token routes are out of reach of every scope', () => {

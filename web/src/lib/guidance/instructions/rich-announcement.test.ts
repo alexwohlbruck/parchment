@@ -88,7 +88,7 @@ describe('crossing to the destination', () => {
       mode: 'walking',
       geometry: line,
       instructions: [
-        { type: 'depart', text: '', coordinate: line[0], distance: 100, duration: 70 },
+        { type: 'start', text: '', coordinate: line[0], distance: 100, duration: 70 },
         { type: 'continue', modifier: 'straight', text: '', coordinate: line[10], distance: length, duration: 70 },
         { type: 'destination', text: '', coordinate: line.at(-1)!, distance: 0, duration: 0 },
       ],

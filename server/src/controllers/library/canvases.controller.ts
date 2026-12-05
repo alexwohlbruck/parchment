@@ -1,11 +1,13 @@
-import { Elysia, t } from 'elysia'
+import { Elysia, t, status } from 'elysia'
 import { permissions } from '../../middleware/auth.middleware.js'
 import { PermissionId } from '../../types/auth.types'
 import * as canvasesService from '../../services/library/canvases.service'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { archiveEndpoints } from './archive-endpoints'
 import { notFound } from './not-found'
-import { canvasSchema, canvasSummarySchema, jsonResponse } from './library.schemas'
+import { canvasBodySchema, canvasSchema, canvasSummarySchema, jsonResponse, publicLinkSchema } from './library.schemas'
+import { apiError } from '../../lib/api/api-error'
+import { NO_CONTENT } from '../../types/api-response.types'
 
 /**
  * Canvases — user-built maps made of stacked layers.
@@ -101,7 +103,7 @@ const writes = new Elysia()
         // The body is a document, not a queried structure — see the schema
         // header. Validating its shape here would only duplicate the client's
         // own types and go stale the first time a layer kind is added.
-        body: t.Optional(t.Union([t.Any(), t.Null()])),
+        body: t.Optional(t.Union([canvasBodySchema, t.Null()])),
         metadataEncrypted: t.Optional(t.Union([t.String(), t.Null()])),
         metadataKeyVersion: t.Optional(t.Number()),
         bodyEncrypted: t.Optional(t.Union([t.String(), t.Null()])),
@@ -137,7 +139,7 @@ const writes = new Elysia()
       } catch (err) {
         if (err instanceof canvasesService.SchemeAlreadySetError) {
           set.status = 400
-          return { error: err.message }
+          return apiError(err.message)
         }
         throw err
       }
@@ -153,7 +155,7 @@ const writes = new Elysia()
         description: t.Optional(t.Union([t.String(), t.Null()])),
         icon: t.Optional(t.Union([t.String(), t.Null()])),
         iconColor: t.Optional(t.Union([t.String(), t.Null()])),
-        body: t.Optional(t.Union([t.Any(), t.Null()])),
+        body: t.Optional(t.Union([canvasBodySchema, t.Null()])),
         metadataEncrypted: t.Optional(t.Union([t.String(), t.Null()])),
         metadataKeyVersion: t.Optional(t.Number()),
         bodyEncrypted: t.Optional(t.Union([t.String(), t.Null()])),
@@ -176,7 +178,7 @@ const writes = new Elysia()
       } catch (err) {
         if (err instanceof canvasesService.PublicLinkNotAllowedOnE2eeError) {
           set.status = 400
-          return { error: err.message }
+          return apiError(err.message)
         }
         throw err
       }
@@ -186,6 +188,7 @@ const writes = new Elysia()
       detail: {
         tags: ['Library'],
         summary: 'Create a public link for a canvas',
+        responses: { 200: jsonResponse(publicLinkSchema, 'The public link, or the existing one if already minted') },
       },
     },
   )
@@ -197,13 +200,14 @@ const writes = new Elysia()
       if (!revoked) {
         return notFound(set, t('errors.library.canvasNotFound'))
       }
-      return { success: true }
+      return status(204)
     },
     {
       params: t.Object({ id: t.String() }),
       detail: {
         tags: ['Library'],
         summary: 'Revoke a canvas public link',
+        responses: { 204: NO_CONTENT },
       },
     },
   )
@@ -215,11 +219,11 @@ const writes = new Elysia()
       if (!deleted) {
         return notFound(set, t('errors.library.canvasNotFound'))
       }
-      return { success: true }
+      return status(204)
     },
     {
       params: t.Object({ id: t.String() }),
-      detail: { tags: ['Library'], summary: 'Delete a canvas' },
+      detail: { tags: ['Library'], summary: 'Delete a canvas', responses: { 204: NO_CONTENT } },
     },
   )
 

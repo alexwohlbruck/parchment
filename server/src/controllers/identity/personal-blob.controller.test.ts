@@ -68,10 +68,10 @@ beforeEach(() => {
 
 describe('permission gating', () => {
   const routes = [
-    ['get', '/me/blobs'],
-    ['get', '/me/blobs/settings'],
-    ['put', '/me/blobs/settings'],
-    ['delete', '/me/blobs/settings'],
+    ['get', '/users/me/blobs'],
+    ['get', '/users/me/blobs/settings'],
+    ['put', '/users/me/blobs/settings'],
+    ['delete', '/users/me/blobs/settings'],
   ] as const
 
   for (const [method, path] of routes) {
@@ -113,19 +113,26 @@ describe('permission gating', () => {
   })
 })
 
-describe('GET /me/blobs', () => {
+describe('GET /users/me/blobs', () => {
   test('lists the caller’s blob types with their key-material versions', async () => {
-    const res = await req(app).get('/me/blobs')
+    const res = await req(app).get('/users/me/blobs')
 
     expect(res.status).toBe(200)
     expect(listPersonalBlobTypes).toHaveBeenCalledWith(TEST_USER.id)
     expect(res.body).toEqual({ blobs: [{ blobType: 'settings', kmVersion: 3 }] })
   })
+
+  test('still answers at the deprecated /me/blobs', async () => {
+    const res = await req(app).get('/me/blobs')
+
+    expect(res.status).toBe(200)
+    expect(res.body).toEqual({ blobs: [{ blobType: 'settings', kmVersion: 3 }] })
+  })
 })
 
-describe('GET /me/blobs/:type', () => {
+describe('GET /users/me/blobs/:type', () => {
   test('returns the stored blob', async () => {
-    const res = await req(app).get('/me/blobs/settings')
+    const res = await req(app).get('/users/me/blobs/settings')
 
     expect(res.status).toBe(200)
     expect(getPersonalBlob).toHaveBeenCalledWith(TEST_USER.id, 'settings')
@@ -135,7 +142,7 @@ describe('GET /me/blobs/:type', () => {
   test('returns 204, not 404, for a slot that was never written', async () => {
     getPersonalBlob.mockResolvedValueOnce(null)
 
-    const res = await req(app).get('/me/blobs/settings')
+    const res = await req(app).get('/users/me/blobs/settings')
 
     // An empty slot is a normal state for a fresh client, not a missing
     // resource — clients treat 404 as an error.
@@ -143,7 +150,7 @@ describe('GET /me/blobs/:type', () => {
   })
 
   test('rejects a blob type with characters outside the whitelist', async () => {
-    const res = await req(app).get('/me/blobs/bad type!')
+    const res = await req(app).get('/users/me/blobs/bad type!')
 
     expect(res.status).toBe(400)
     expect(res.body.message).toBe('Invalid blob type')
@@ -151,28 +158,28 @@ describe('GET /me/blobs/:type', () => {
   })
 
   test('rejects a blob type longer than 64 characters', async () => {
-    const res = await req(app).get(`/me/blobs/${'a'.repeat(65)}`)
+    const res = await req(app).get(`/users/me/blobs/${'a'.repeat(65)}`)
 
     expect(res.status).toBe(400)
     expect(getPersonalBlob).not.toHaveBeenCalled()
   })
 
   test('accepts dots, colons, dashes and underscores in a type', async () => {
-    const res = await req(app).get('/me/blobs/app.settings:v2-beta_1')
+    const res = await req(app).get('/users/me/blobs/app.settings:v2-beta_1')
 
     expect(res.status).toBe(200)
     expect(getPersonalBlob).toHaveBeenCalledWith(TEST_USER.id, 'app.settings:v2-beta_1')
   })
 })
 
-describe('PUT /me/blobs/:type', () => {
+describe('PUT /users/me/blobs/:type', () => {
   test('stores the blob for the caller', async () => {
-    const res = await req(app).put('/me/blobs/settings', {
+    const res = await req(app).put('/users/me/blobs/settings', {
       body: { encryptedBlob: 'ciphertext', nonce: 'n1', kmVersion: 5 },
     })
 
-    expect(res.status).toBe(200)
-    expect(res.body).toEqual({ success: true })
+    expect(res.status).toBe(204)
+    expect(res.body).toBe('')
     expect(putPersonalBlob).toHaveBeenCalledWith(TEST_USER.id, 'settings', {
       encryptedBlob: 'ciphertext',
       nonce: 'n1',
@@ -181,7 +188,7 @@ describe('PUT /me/blobs/:type', () => {
   })
 
   test('defaults nonce to empty and kmVersion to 1 when omitted', async () => {
-    await req(app).put('/me/blobs/settings', { body: { encryptedBlob: 'ciphertext' } })
+    await req(app).put('/users/me/blobs/settings', { body: { encryptedBlob: 'ciphertext' } })
 
     expect(putPersonalBlob).toHaveBeenCalledWith(TEST_USER.id, 'settings', {
       encryptedBlob: 'ciphertext',
@@ -195,7 +202,7 @@ describe('PUT /me/blobs/:type', () => {
       throw new StaleKmVersion(6)
     })
 
-    const res = await req(app).put('/me/blobs/settings', {
+    const res = await req(app).put('/users/me/blobs/settings', {
       body: { encryptedBlob: 'ciphertext', kmVersion: 5 },
     })
 
@@ -204,14 +211,14 @@ describe('PUT /me/blobs/:type', () => {
   })
 
   test('rejects a body with no encryptedBlob', async () => {
-    const res = await req(app).put('/me/blobs/settings', { body: { nonce: 'n1' } })
+    const res = await req(app).put('/users/me/blobs/settings', { body: { nonce: 'n1' } })
 
     expect(res.status).toBe(422)
     expect(putPersonalBlob).not.toHaveBeenCalled()
   })
 
   test('rejects an invalid blob type before writing', async () => {
-    const res = await req(app).put('/me/blobs/bad type!', {
+    const res = await req(app).put('/users/me/blobs/bad type!', {
       body: { encryptedBlob: 'ciphertext' },
     })
 
@@ -220,17 +227,17 @@ describe('PUT /me/blobs/:type', () => {
   })
 })
 
-describe('DELETE /me/blobs/:type', () => {
+describe('DELETE /users/me/blobs/:type', () => {
   test('deletes the blob', async () => {
-    const res = await req(app).delete('/me/blobs/settings')
+    const res = await req(app).delete('/users/me/blobs/settings')
 
-    expect(res.status).toBe(200)
-    expect(res.body).toEqual({ success: true })
+    expect(res.status).toBe(204)
+    expect(res.body).toBe('')
     expect(deletePersonalBlob).toHaveBeenCalledWith(TEST_USER.id, 'settings')
   })
 
   test('rejects an invalid blob type before deleting', async () => {
-    const res = await req(app).delete('/me/blobs/bad type!')
+    const res = await req(app).delete('/users/me/blobs/bad type!')
 
     expect(res.status).toBe(400)
     expect(deletePersonalBlob).not.toHaveBeenCalled()

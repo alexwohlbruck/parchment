@@ -24,7 +24,7 @@ describe('street routing', () => {
     const path = shortestPath(graph, 0, 3, 'walking')!
     const steps = pathManeuvers(graph, path, 'walking')
     expect(steps.map(s => [s.type, s.modifier, s.streetName])).toEqual([
-      ['depart', undefined, 'Main St'],
+      ['start', undefined, 'Main St'],
       ['turn', 'left', 'Oak Ave'],
       ['destination', undefined, undefined],
     ])

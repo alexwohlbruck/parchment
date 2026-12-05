@@ -4,6 +4,7 @@ import { PermissionId } from '../../types/auth.types'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import type { TranslateFn, TranslationKey } from '../../lib/i18n/i18n.types'
 import { jsonResponse } from './library.schemas'
+import { apiError } from '../../lib/api/api-error'
 
 /** `PUT` and `DELETE /:id/archive` for a library resource. */
 export function archiveEndpoints(params: {
@@ -29,7 +30,7 @@ export function archiveEndpoints(params: {
     const result = await setArchived(id, userId, archived)
     if (!result) {
       set.status = 404
-      return { error: translate(notFound) }
+      return apiError(translate(notFound))
     }
     return result
   }

@@ -206,6 +206,22 @@ describe('lookupPlaceByNameAndLocation', () => {
     ).toBeNull()
   })
 
+  test('keeps the other providers\' results when one provider fails', async () => {
+    getConfiguredIntegrationsByCapability.mockImplementation(() => [
+      { integrationId: 'google' },
+      { integrationId: 'foursquare' },
+    ])
+    searchPlaces
+      .mockImplementationOnce(async () => {
+        throw new Error('upstream down')
+      })
+      .mockImplementationOnce(async () => [basePlace({ id: 'f-1' })])
+
+    const place = await lookupPlaceByNameAndLocation('Cafe', { lat: 35.2, lng: -80.8 })
+
+    expect(place).toMatchObject({ id: 'f-1' })
+  })
+
   test('attaches bookmark info when a user id is supplied', async () => {
     getConfiguredIntegrationsByCapability.mockImplementation(() => [
       { integrationId: 'google' },

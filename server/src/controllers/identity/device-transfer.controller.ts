@@ -1,4 +1,4 @@
-import Elysia, { t } from 'elysia'
+import Elysia, { t, status } from 'elysia'
 import { requireAuth } from '../../middleware/auth.middleware'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import {
@@ -9,6 +9,7 @@ import {
   uploadSealedSeed,
   type TransferSessionProblem,
 } from '../../services/identity/device-transfer.service'
+import { NO_CONTENT } from '../../types/api-response.types'
 
 // The server relays an E2EE-sealed seed between two devices and can never
 // decrypt it. Sessions are limited per user per hour, counted from rows that
@@ -55,7 +56,7 @@ app.use(requireAuth).post(
   '/device-transfer/:id/upload',
   async ({ user, params, body, status, t }) => {
     const problem = await uploadSealedSeed(params.id, user.id, body)
-    if (!problem) return { success: true }
+    if (!problem) return status(204)
 
     const { code, key } = PROBLEM_RESPONSES[problem]
     return status(code, { message: t(key) })
@@ -70,6 +71,7 @@ app.use(requireAuth).post(
     detail: {
       tags: ['DeviceTransfer'],
       description: 'Upload sealed seed payload (sender side)',
+      responses: { 204: NO_CONTENT },
     },
   },
 )
@@ -96,7 +98,7 @@ app.use(requireAuth).delete(
   '/device-transfer/:id',
   async ({ user, params }) => {
     await cancelTransferSession(params.id, user.id)
-    return { success: true }
+    return status(204)
   },
   {
     params: t.Object({ id: t.String() }),
@@ -105,6 +107,7 @@ app.use(requireAuth).delete(
       description:
         'Cancel a device-transfer session. Empties it rather than deleting ' +
         'it, so it still counts toward the hourly limit.',
+      responses: { 204: NO_CONTENT },
     },
   },
 )

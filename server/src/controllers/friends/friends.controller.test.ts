@@ -264,7 +264,7 @@ describe('invitation lifecycle', () => {
       body: { signature: 'accept-sig', nonce: 'n', timestamp: 'ts' },
     })
 
-    expect(res.status).toBe(200)
+    expect(res.status).toBe(204)
     expect(acceptFriendInvitation).toHaveBeenCalledWith(
       TEST_USER.id,
       'inv-1',
@@ -299,7 +299,7 @@ describe('invitation lifecycle', () => {
       body: { signature: 'reject-sig' },
     })
 
-    expect(res.status).toBe(200)
+    expect(res.status).toBe(204)
     expect(rejectFriendInvitation).toHaveBeenCalledWith(
       TEST_USER.id,
       'inv-1',
@@ -311,14 +311,14 @@ describe('invitation lifecycle', () => {
   test('reject works with no body at all', async () => {
     const res = await req(app).post('/friends/invitations/inv-1/reject')
 
-    expect(res.status).toBe(200)
+    expect(res.status).toBe(204)
     expect(rejectFriendInvitation).toHaveBeenCalled()
   })
 
   test('cancel removes an outgoing invitation', async () => {
     const res = await req(app).delete('/friends/invitations/inv-1')
 
-    expect(res.status).toBe(200)
+    expect(res.status).toBe(204)
     expect(cancelFriendInvitation).toHaveBeenCalledWith(TEST_USER.id, 'inv-1')
   })
 
@@ -339,7 +339,7 @@ describe('DELETE /friends/:handle', () => {
   test('removes the friend', async () => {
     const res = await req(app).delete('/friends/alice@peer.test')
 
-    expect(res.status).toBe(200)
+    expect(res.status).toBe(204)
     expect(removeFriend).toHaveBeenCalledWith(
       TEST_USER.id,
       'alice@peer.test',

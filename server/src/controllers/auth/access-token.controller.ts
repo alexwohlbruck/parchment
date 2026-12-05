@@ -15,6 +15,7 @@ import {
 import { hasPermission } from '../../services/auth/auth.service'
 import { getPermissions } from '../../services/auth/permissions.service'
 import { PermissionId } from '../../types/auth.types'
+import { NO_CONTENT } from '../../types/api-response.types'
 
 const scopeSchema = t.UnionEnum(TOKEN_SCOPES)
 
@@ -90,6 +91,7 @@ const app = new Elysia({ prefix: '/auth/tokens' })
         tags: ['Auth'],
         summary: 'Revoke an access token',
         description: 'Works for personal tokens and OAuth grants alike; the token stops working at once.',
+        responses: { 204: NO_CONTENT },
       },
     },
   )

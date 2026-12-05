@@ -188,8 +188,13 @@ export async function lookupPlacesByNameAndLocation(
       }
     })
 
-    const results = (await Promise.all(searchPromises))
-      .flat()
+    // One provider's outage leaves the others' results standing.
+    const results = (await Promise.allSettled(searchPromises))
+      .flatMap((outcome) => {
+        if (outcome.status === 'fulfilled') return outcome.value ?? []
+        if (!isAbortError(outcome.reason)) logError('Place search failed at one provider', outcome.reason)
+        return []
+      })
       .filter(
         (result): result is Place => result !== null && result !== undefined,
       )

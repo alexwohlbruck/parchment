@@ -5,6 +5,8 @@ import * as savedTripsService from '../../services/library/saved-trips.service'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { archiveEndpoints } from './archive-endpoints'
 import { notFound } from './not-found'
+import { NO_CONTENT } from '../../types/api-response.types'
+import { jsonResponse, savedTripSchema } from './library.schemas'
 
 // A trip body is a planned-trip snapshot (capped at 512 KB) once sealed.
 const MAX_ENVELOPE_LENGTH = 1_000_000
@@ -20,6 +22,7 @@ const reads = new Elysia()
       summary: 'Get saved trips',
       description:
         "The user's saved trips, newest first. Name and trip are end-to-end encrypted; the client decrypts them.",
+      responses: { 200: jsonResponse(t.Array(savedTripSchema), 'Every trip the caller saved') },
     },
   })
 
@@ -34,7 +37,8 @@ const reads = new Elysia()
     },
     {
       params: t.Object({ id: t.String() }),
-      detail: { tags: ['Library'], summary: 'Get a saved trip by ID' },
+      detail: { tags: ['Library'], summary: 'Get a saved trip by ID',
+        responses: { 200: jsonResponse(savedTripSchema, 'The trip') } },
     },
   )
 
@@ -49,6 +53,7 @@ const writes = new Elysia()
         'Takes the trip out of the main list without deleting it. Archived ones still come back from the list endpoint, with `archivedAt` set.',
       notFound: 'errors.library.tripNotFound',
       setArchived: savedTripsService.setSavedTripArchived,
+      response: savedTripSchema,
     }),
   )
 
@@ -56,6 +61,7 @@ const writes = new Elysia()
     detail: {
       tags: ['Library'],
       summary: 'Create a saved trip',
+      responses: { 200: jsonResponse(savedTripSchema, 'The new, empty trip') },
       description:
         'Mints an empty row. The client derives the per-trip keys from its id, then fills it with PUT /:id.',
     },
@@ -81,6 +87,7 @@ const writes = new Elysia()
         tags: ['Library'],
         summary: 'Update a saved trip',
         description: 'Replaces the encrypted metadata and/or body. Owner-only.',
+        responses: { 200: jsonResponse(savedTripSchema, 'The updated trip') },
       },
     },
   )
@@ -95,7 +102,7 @@ const writes = new Elysia()
     },
     {
       params: t.Object({ id: t.String() }),
-      detail: { tags: ['Library'], summary: 'Delete a saved trip' },
+      detail: { tags: ['Library'], summary: 'Delete a saved trip', responses: { 204: NO_CONTENT } },
     },
   )
 

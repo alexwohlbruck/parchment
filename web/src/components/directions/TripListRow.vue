@@ -44,6 +44,10 @@ function handleClick() {
     class="px-4 py-3 space-y-2 transition-colors"
     :class="{ 'cursor-pointer hover:bg-accent/50': isClickable }"
     @click="handleClick"
+    :role="isClickable ? 'button' : undefined"
+    :tabindex="isClickable ? 0 : undefined"
+    @keydown.enter.self="handleClick"
+    @keydown.space.self.prevent="handleClick"
     @mouseenter="mapService.showTripOnHover(trip.id)"
   >
     <div class="flex items-baseline gap-2">

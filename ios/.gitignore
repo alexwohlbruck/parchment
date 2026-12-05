@@ -5,3 +5,4 @@ DerivedData/
 .build/
 xcuserdata/
 *.xcuserstate
+Parchment/Parchment.entitlements

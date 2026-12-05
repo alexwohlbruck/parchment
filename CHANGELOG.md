@@ -2,6 +2,14 @@
 
 ### Added
 
+### Changed
+
+### Fixed
+
+## [0.28.5] - 2026-12-05
+
+### Added
+
 * Choosing a different train now also lists other lines that let you off a stop early, when the walk from there gets you to your door sooner. Each one shows when you'll get there.
 * Buses and trains are marked "May not run" when a later one on the same line is being tracked live but yours isn't.
 

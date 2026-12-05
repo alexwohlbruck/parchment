@@ -13,8 +13,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { SearchIcon, ArrowUpDownIcon, PlusIcon } from 'lucide-vue-next'
+import { SearchIcon, ArrowUpDownIcon, PlusIcon, PencilLineIcon, UploadIcon } from 'lucide-vue-next'
 import RouteCard from '@/components/library/routes/RouteCard.vue'
+import RouteImportDialog from '@/components/library/routes/RouteImportDialog.vue'
 import { fuzzyFilter } from '@/lib/fuzzy-filter'
 import { AppRoute } from '@/router/app-route'
 import type { Route } from '@/types/routes.types'
@@ -27,6 +28,7 @@ const props = defineProps<{
 const router = useRouter()
 const { t } = useI18n()
 
+const importDialog = ref<InstanceType<typeof RouteImportDialog> | null>(null)
 const searchQuery = ref('')
 const sortBy = ref<'name' | 'createdAt' | 'updatedAt' | 'distance'>('updatedAt')
 const sortOrder = ref<'asc' | 'desc'>('desc')
@@ -129,14 +131,22 @@ function createRoute() {
           </DropdownMenuContent>
         </DropdownMenu>
 
-        <Button
-          variant="outline"
-          size="icon"
-          class="h-10 w-10"
-          @click="createRoute"
-        >
-          <PlusIcon class="h-4 w-4" />
-        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger as-child>
+            <Button variant="outline" size="icon" class="h-10 w-10" aria-label="New route">
+              <PlusIcon class="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem @click="createRoute">
+              <PencilLineIcon /> Draw a route
+            </DropdownMenuItem>
+            <DropdownMenuItem @click="importDialog?.pick()">
+              <UploadIcon /> Import GPX or KML
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <RouteImportDialog ref="importDialog" />
       </div>
     </div>
 

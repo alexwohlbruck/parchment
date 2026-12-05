@@ -17,7 +17,6 @@ import { useDirectionsStore } from '@/stores/directions/directions.store'
 import { storeToRefs } from 'pinia'
 import WaypointInput from '@/components/directions/WaypointInput.vue'
 import WaypointTimePopover from '@/components/directions/WaypointTimePopover.vue'
-import LegStrip from '@/components/directions/LegStrip.vue'
 import { waypointLabel } from '@/lib/directions/waypoint-label'
 import { legPick } from '@/lib/directions/leg-plan'
 import TripScheduleList from '@/components/directions/TripScheduleList.vue'
@@ -303,8 +302,6 @@ useMapListener(
         :model-value="waypoints"
         @update:modelValue="directionsService.setWaypoints"
       />
-
-      <LegStrip v-if="legPlans.length" />
 
       <!-- Departure time + sort + preferences -->
       <div class="flex items-center gap-1.5">

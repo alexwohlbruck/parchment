@@ -17,6 +17,8 @@ import { useDirectionsService } from '@/services/directions/directions.service'
 import { useDirectionsStore } from '@/stores/directions/directions.store'
 import { legHandoffTimes } from '@/lib/directions/leg-times'
 import { cascadeConstraints, stopWindows } from '@/lib/directions/leg-schedule'
+import { legPick } from '@/lib/directions/leg-plan'
+import { formatTimeRange } from '@/lib/directions/trip-display'
 import {
   Combobox,
   ComboboxInput,
@@ -65,6 +67,27 @@ const { t } = useI18n()
 
 const directionsService = useDirectionsService()
 const directionsStore = useDirectionsStore()
+
+/** For each row, the leg that sets off from it, while the trip is planned leg by leg. */
+const legAfter = computed(() => {
+  const located = waypoints.value.map(wp => !!wp.lngLat)
+  let leg = -1
+  return located.map((here, i) => {
+    if (!here) return null
+    leg++
+    const plan = directionsStore.legPlans[leg]
+    if (!plan || !located.slice(i + 1).includes(true)) return null
+    const pick = legPick(plan)
+    const status = pick
+      ? formatTimeRange(new Date(pick.startTime), new Date(pick.endTime))
+      : plan.status === 'waiting'
+        ? t('directions.legs.whenReady')
+        : plan.status === 'failed'
+          ? t('directions.noTrips')
+          : t('directions.legs.planning')
+    return { index: leg, status, settled: !!pick }
+  })
+})
 
 // When the chosen trip reaches each stop. Other trips reach it at other times.
 const handoffTimes = computed(() => legHandoffTimes(directionsStore.journey))
@@ -545,6 +568,7 @@ defineExpose({
       class="relative flex flex-col gap-2"
     >
       <template #item="{ element, index }">
+        <div>
         <div class="relative flex items-center group">
           <div class="flex-1 relative">
             <!-- Connecting line between icons -->
@@ -828,6 +852,25 @@ defineExpose({
           >
             <ArrowUpDownIcon class="size-3.5 transition-transform duration-300" :style="{ transform: `rotate(${swapRotations[index] || 0}deg)` }" />
           </Button>
+        </div>
+
+          <!-- The leg from this stop to the next: its times, and which leg the options below are for. -->
+          <div v-if="legAfter[index]" class="relative flex h-7 items-center pl-16">
+            <div class="absolute top-0 -bottom-2 left-[1.375rem] w-px bg-border" />
+            <button
+              type="button"
+              class="rounded-full px-2.5 py-0.5 text-xs tabular-nums transition-colors"
+              :class="directionsStore.activeLeg === legAfter[index]!.index
+                ? 'bg-accent font-medium text-foreground ring-1 ring-foreground/15'
+                : legAfter[index]!.settled
+                  ? 'text-muted-foreground hover:bg-muted'
+                  : 'text-muted-foreground/70 hover:bg-muted'"
+              :aria-pressed="directionsStore.activeLeg === legAfter[index]!.index"
+              @click="directionsStore.activeLeg = legAfter[index]!.index"
+            >
+              {{ legAfter[index]!.status }}
+            </button>
+          </div>
         </div>
       </template>
     </draggable>

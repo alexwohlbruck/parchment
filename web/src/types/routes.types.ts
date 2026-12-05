@@ -16,6 +16,8 @@ export type {
   RouteBody,
   RouteMode,
   RoutePathMode,
+  RouteBicycleType,
+  RoutePreferences,
   RouteSegment,
   RouteStats,
   RouteWaypoint,

@@ -6,7 +6,11 @@ extension PresentationDetent {
 
 /// The persistent sheet over the map, hosting the dashboard.
 struct MobileNavigation: View {
-    static let peekHeight: CGFloat = 65
+    static let inset: CGFloat = 12
+    static let searchHeight: CGFloat = 48
+    static let peekHeight = searchHeight + inset * 2
+    // iOS 26 lays a short sheet's content out this far below its visible centre.
+    static let peekContentDrop: CGFloat = 3
 
     @Binding var detent: PresentationDetent
 
@@ -18,6 +22,7 @@ struct MobileNavigation: View {
             onSearchFocus: { detent = .large }
         )
         .presentationDetents([.peek, .medium, .large], selection: $detent)
+        .presentationDragIndicator(.hidden)
         .presentationBackgroundInteraction(.enabled(upThrough: .medium))
         .interactiveDismissDisabled()
         .sheet(isPresented: settingsPresented) {

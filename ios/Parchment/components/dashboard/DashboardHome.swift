@@ -17,23 +17,38 @@ struct DashboardHome: View {
     ]
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
+        GeometryReader { geometry in
+            let edge = headerInset(sheetHeight: geometry.size.height)
+            VStack(spacing: 0) {
                 header
-                library
-                recents
+                    .padding(edge)
+                    .offset(y: isCollapsed ? -MobileNavigation.peekContentDrop : 0)
+                if !isCollapsed {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 24) {
+                            library
+                            recents
+                        }
+                        .padding(.horizontal, edge)
+                        .padding(.top, 12)
+                        .padding(.bottom, 24)
+                    }
+                    .scrollBounceBehavior(.basedOnSize)
+                }
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 14)
-            .padding(.bottom, 24)
         }
-        .scrollBounceBehavior(.basedOnSize)
+        .ignoresSafeArea(edges: .bottom)
         .onChange(of: searchFocused) { _, focused in
             if focused { onSearchFocus() }
         }
         .onChange(of: isCollapsed) { _, collapsed in
             if collapsed { searchFocused = false }
         }
+    }
+
+    private func headerInset(sheetHeight: CGFloat) -> CGFloat {
+        guard isCollapsed else { return MobileNavigation.inset }
+        return max((sheetHeight - MobileNavigation.searchHeight) / 2, 0)
     }
 
     private var header: some View {
@@ -46,15 +61,16 @@ struct DashboardHome: View {
                     .submitLabel(.search)
                     .autocorrectionDisabled()
             }
-            .padding(.horizontal, 14)
-            .frame(height: 44)
+            .padding(.horizontal, 16)
+            .frame(height: MobileNavigation.searchHeight)
             .background(.fill.tertiary, in: .capsule)
 
             Button {
                 router.push(.settings)
             } label: {
                 Image(systemName: "person.crop.circle.fill")
-                    .font(.system(size: 36))
+                    .resizable()
+                    .frame(width: MobileNavigation.searchHeight, height: MobileNavigation.searchHeight)
                     .symbolRenderingMode(.hierarchical)
                     .foregroundStyle(.secondary)
             }

@@ -8,7 +8,10 @@ import { PersonStandingIcon } from 'lucide-vue-next'
 import { useLayersStore } from '@/stores/layers/layers.store'
 import { useStreetViewLayersService } from '@/services/layers/features/street-view-layers.service'
 import { useMapStore } from '@/stores/map/map.store'
+import { useI18n } from 'vue-i18n'
+import MapControlFade from '@/components/map/controls/MapControlFade.vue'
 
+const { t } = useI18n()
 const mapService = useMapService()
 const mapStore = useMapStore()
 const { controlSettings } = storeToRefs(mapStore)
@@ -46,29 +49,19 @@ async function onToggle() {
 </script>
 
 <template>
-  <transition name="fade">
+  <MapControlFade>
     <div v-if="isVisible">
       <Toggle
         :key="`street-view-${isStreetViewLayerVisible}`"
         variant="outline"
         size="icon"
         class="size-11"
+        :aria-label="t('settings.mapSettings.controls.streetView')"
         :default-value="isStreetViewLayerVisible"
         @update:model-value="onToggle"
       >
         <PersonStandingIcon class="size-6" />
       </Toggle>
     </div>
-  </transition>
+  </MapControlFade>
 </template>
-
-<style scoped>
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.2s ease;
-}
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-}
-</style>

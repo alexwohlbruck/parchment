@@ -26,8 +26,7 @@ import { useVehiclesStore } from '@/stores/vehicles.store'
 import { useAskStore } from '@/stores/ask.store'
 import { useAskService } from '@/services/ask/ask.service'
 import { isAskOffered } from '@/lib/ask/ask-access'
-import { VEHICLE_TYPE_LABELS } from '@/lib/transit/vehicle-mode-mapping'
-import type { VehicleType } from '@/types/trip.types'
+import { vehicleDisplayName } from '@/lib/transit/vehicle-mode-mapping'
 import { encode } from 'pluscodes'
 import type { MenuItemDefinition } from '@/components/responsive/menu.types'
 import BrandIcon from '@/components/ui/brand-icon/BrandIcon.vue'
@@ -446,7 +445,7 @@ const menuItems = computed<MenuItemDefinition[]>(() => {
     if (vehiclesStore.vehicles.length === 1) {
       // Single vehicle — direct action
       const v = vehiclesStore.vehicles[0]
-      const label = v.name || VEHICLE_TYPE_LABELS[v.type as VehicleType] || v.type
+      const label = vehicleDisplayName(v)
       items.push({
         type: 'item',
         id: 'set-vehicle-location',
@@ -466,7 +465,7 @@ const menuItems = computed<MenuItemDefinition[]>(() => {
         items: vehiclesStore.vehicles.map((v) => ({
           type: 'item' as const,
           id: `set-vehicle-${v.id}`,
-          label: v.name || VEHICLE_TYPE_LABELS[v.type as VehicleType] || v.type,
+          label: vehicleDisplayName(v),
           onSelect: () => {
             vehiclesStore.updateVehicleLocation(v.id, { lat: coords.lat, lng: coords.lng }, 'manual')
           },

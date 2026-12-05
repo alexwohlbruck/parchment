@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
 import { InfoIcon } from 'lucide-vue-next'
 import { onBeforeUnmount, ref } from 'vue'
@@ -9,6 +10,7 @@ import { MapEngine } from '@/types/map.types'
 import { mapEventBus } from '@/lib/event-bus'
 import AboutDialog from '@/components/about/AboutDialog.vue'
 
+const { t } = useI18n()
 const mapStore = useMapStore()
 const showDialog = ref(false)
 
@@ -25,6 +27,7 @@ onBeforeUnmount(() => mapEventBus.off('imagery:credits', onCredits))
     <Button
       variant="outline"
       size="icon-xs"
+      :label="t('map.controls.mapInfo')"
       class="rounded-md shrink-0"
       @click="showDialog = true"
     >
@@ -53,5 +56,3 @@ onBeforeUnmount(() => mapEventBus.off('imagery:credits', onCredits))
     <AboutDialog v-model:open="showDialog" />
   </div>
 </template>
-
-<style></style>

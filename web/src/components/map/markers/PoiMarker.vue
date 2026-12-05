@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, shallowRef, watchEffect } from 'vue'
 import MakiIcon from '@/components/ui/item-icon/MakiIcon.vue'
-import * as LucideIcons from 'lucide-vue-next'
 import { MapPinIcon } from 'lucide-vue-next'
+import { resolveLucideIcon } from '@/lib/icons/lucide-icon'
 import { categoryMarkerPaint } from '@/services/place/place-colors'
 import { MARKER_HALO, markerCss, type MarkerShape } from '@/lib/map-marker'
 import { useThemeStore } from '@/stores/theme.store'
@@ -67,8 +67,7 @@ const labelCss = computed(() => {
 
 const lucideIcon = computed(() => {
   if (iconPack === 'maki') return null
-  const fullName = iconName.endsWith('Icon') ? iconName : `${iconName}Icon`
-  return (LucideIcons[fullName as keyof typeof LucideIcons] as any) ?? MapPinIcon
+  return resolveLucideIcon(iconName) ?? MapPinIcon
 })
 </script>
 

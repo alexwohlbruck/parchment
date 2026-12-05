@@ -13,15 +13,26 @@ export interface AreaLayerIds {
   line: string
 }
 
+export interface AreaLayerPaint {
+  fill: Record<string, unknown>
+  line: Record<string, unknown>
+}
+
+const DEFAULT_PAINT: AreaLayerPaint = {
+  fill: AREA_FILL_LAYER_SPEC.paint,
+  line: AREA_LINE_LAYER_SPEC.paint,
+}
+
 /**
- * Polygons painted in the theme colour while `active` holds. Each feature
- * shades itself through an `opacity` property. Layers are restored after a
- * basemap swap, which drops them.
+ * Polygons painted in the theme colour while `active` holds. By default each
+ * feature shades itself through an `opacity` property. Layers are restored
+ * after a basemap swap, which drops them.
  */
 export function useAreaLayer(
   ids: AreaLayerIds,
   active: () => boolean,
-  data: () => GeoJSON.FeatureCollection,
+  data: () => GeoJSON.Feature | GeoJSON.FeatureCollection,
+  paint: AreaLayerPaint = DEFAULT_PAINT,
 ) {
   const mapService = useMapService()
   const mapStore = useMapStore()
@@ -44,13 +55,13 @@ export function useAreaLayer(
       id: ids.fill,
       ...AREA_FILL_LAYER_SPEC,
       source: ids.source,
-      paint: { ...AREA_FILL_LAYER_SPEC.paint, 'fill-color': color.value },
+      paint: { ...paint.fill, 'fill-color': color.value },
     }, mapStore.settings.engine))
     map.addLayer(drawnOverlayLayer({
       id: ids.line,
       ...AREA_LINE_LAYER_SPEC,
       source: ids.source,
-      paint: { ...AREA_LINE_LAYER_SPEC.paint, 'line-color': color.value },
+      paint: { ...paint.line, 'line-color': color.value },
     }, mapStore.settings.engine))
   }
 

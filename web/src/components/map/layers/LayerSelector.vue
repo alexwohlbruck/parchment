@@ -12,7 +12,7 @@ import { toRaw } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import SheetHeader from '@/components/sheet/SheetHeader.vue'
+import SheetStickyHeader from '@/components/sheet/SheetStickyHeader.vue'
 import { useSheetPeek } from '@/composables/sheet/useSheetPeek'
 import { Switch } from '@/components/ui/switch'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -36,6 +36,7 @@ import { usePortolanTransitStore } from '@/stores/transit/portolan-transit.store
 import { useMapTimeStore } from '@/stores/map/map-time.store'
 import { useLayerAppearanceStore } from '@/stores/layers/layer-appearance.store'
 import { LAYER_APPEARANCES } from '@/lib/layers/layer-appearances'
+import { findGroupNode, type GroupTreeNode } from '@/lib/layers/layer-tree'
 import {
   CLASS_GROUP_ROW_ID_PREFIX,
   TRANSIT_CLASS_GROUPS,
@@ -82,7 +83,7 @@ function toggleExpanded(id: string) {
   expanded.value = next
 }
 
-function getLayerId(layer: any): string {
+function getLayerId(layer: Layer): string {
   return layer?.configuration?.id || layer?.id
 }
 
@@ -206,7 +207,7 @@ function recentPlacesNode(): SelectorNode {
   }
 }
 
-function groupNode(node: any): SelectorNode {
+function groupNode(node: GroupTreeNode): SelectorNode {
   if (node.origin === 'default' && !node.parentGroupId) return builtInLayerNode(node)
 
   // Sort by the group tree's own `order` first — that's how "Frequents" pins
@@ -214,10 +215,10 @@ function groupNode(node: any): SelectorNode {
   // Sub-layers (casings, label twins, station infrastructure) ride their
   // group's master switch and stay out of the list.
   const children: SelectorNode[] = [
-    ...(node.layers ?? [])
-      .filter((l: Layer) => l.showInLayerSelector)
-      .map((l: Layer) => ({ ...layerNode(l), order: l.order })),
-    ...(node.children ?? []).map(g => ({ ...groupNode(g), order: g.order })),
+    ...node.layers
+      .filter(l => l.showInLayerSelector)
+      .map(l => ({ ...layerNode(l), order: l.order })),
+    ...node.children.map(g => ({ ...groupNode(g), order: g.order })),
   ].sort(
     (a, b) => (a.order ?? 0) - (b.order ?? 0) || a.name.localeCompare(b.name),
   )
@@ -234,7 +235,7 @@ function groupNode(node: any): SelectorNode {
 }
 
 /** A built-in group is one switch: its children become appearances and filters rather than rows. */
-function builtInLayerNode(node: any): SelectorNode {
+function builtInLayerNode(node: GroupTreeNode): SelectorNode {
   const appearances = LAYER_APPEARANCES[node.id]
   const filters = node.id === TRANSIT_GROUP_ID ? transitClassNodes() : undefined
   const hasOptions = (appearances?.length ?? 0) > 1 || !!filters?.length
@@ -305,17 +306,6 @@ const canvasNodes = computed(() => canvasesNode.value?.children ?? [])
 const canvasItemCount = computed(() =>
   canvasNodes.value.reduce((total, node) => total + (node.count ?? 0), 0),
 )
-
-function findGroupNode(id: string, tree: any[]): any {
-  for (const node of tree) {
-    if (node.id === id) return node
-    if (node.children?.length) {
-      const found = findGroupNode(id, node.children)
-      if (found) return found
-    }
-  }
-  return null
-}
 </script>
 
 <template>
@@ -327,7 +317,7 @@ function findGroupNode(id: string, tree: any[]): any {
     <Tabs default-value="map">
       <!-- Tabs pin while the layer tree scrolls under them. `peek` off: this
            sheet is content-sized, so it has no peek detent to drive. -->
-      <SheetHeader
+      <SheetStickyHeader
         :peek="false"
         class="flex items-end border-b px-3 pt-2.5"
       >
@@ -352,7 +342,7 @@ function findGroupNode(id: string, tree: any[]): any {
             {{ t('layers.selector.tabs.canvases') }}
           </TabsTrigger>
         </TabsList>
-      </SheetHeader>
+      </SheetStickyHeader>
 
       <div ref="peekRef" class="min-h-[260px]">
         <TabsContent value="map" class="m-0 space-y-3 p-3 focus-visible:ring-0">

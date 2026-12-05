@@ -64,7 +64,12 @@ inSync<InSync<typeof bookmarkWithCollectionsSchema, BookmarkWithCollections>>()
 
 export const routeBodySchema = t.Object({
   waypoints: t.Array(
-    t.Object({ lat: t.Number(), lng: t.Number(), name: t.Optional(t.String()) }),
+    t.Object({
+      lat: t.Number(),
+      lng: t.Number(),
+      name: t.Optional(t.String()),
+      pathMode: t.Optional(literals(['snap', 'straight'])),
+    }, { description: '`pathMode` is how the leg arriving at this point is drawn; absent means it follows roads.' }),
   ),
   geometry: t.Array(lngLat()),
   elevation: t.Optional(t.Array(t.Number(), { description: 'Metres, one per `geometry` vertex.' })),
@@ -80,6 +85,13 @@ export const routeBodySchema = t.Object({
     ),
   ),
   pathMode: t.Optional(literals(['snap', 'straight'])),
+  preferences: t.Optional(
+    t.Object({
+      bicycleType: t.Optional(literals(['Road', 'City', 'Mountain'])),
+      avoidHills: t.Optional(t.Boolean()),
+      preferPaved: t.Optional(t.Boolean({ description: 'Cycling only.' })),
+    }, { description: 'What the route was planned for; replayed whenever it is re-routed.' }),
+  ),
   stats: t.Optional(
     t.Object({
       distance: t.Number({ description: 'Metres.' }),

@@ -2,6 +2,12 @@
 
 ### Added
 
+* Drag a route's line to pull a new stop out of it, and tap any point to remove it or start a loop there.
+* Turn off "Follow roads" to draw straight lines across parks, beaches and trails the map doesn't know.
+* Plan bike and walking routes that avoid hills, stick to paved paths or suit your bike.
+* Export a route as GPX, or import a GPX or KML track to edit as a new route.
+* Shared route links now open a page with the route on the map, and you can turn a link off.
+
 ### Changed
 
 * Ask and connected assistants like Claude can now read every place in a collection, all your saved places, collections shared with you, archived routes and canvases, and what's on a canvas.

@@ -19,6 +19,7 @@ import WaypointInput from '@/components/directions/WaypointInput.vue'
 import WaypointTimePopover from '@/components/directions/WaypointTimePopover.vue'
 import LegStrip from '@/components/directions/LegStrip.vue'
 import { waypointLabel } from '@/lib/directions/waypoint-label'
+import { legPick } from '@/lib/directions/leg-plan'
 import TripScheduleList from '@/components/directions/TripScheduleList.vue'
 import OfflineDataNotice from '@/components/offline/OfflineDataNotice.vue'
 import TripList from '@/components/directions/TripList.vue'
@@ -88,6 +89,12 @@ const waitingAt = computed(() => {
   if (legPlans.value[activeLeg.value]?.status !== 'waiting') return null
   const stop = waypoints.value.filter(wp => wp.lngLat)[activeLeg.value]
   return stop ? waypointLabel(stop) : null
+})
+
+/** Leaving now only makes sense once the rider can be there: not before the leg there arrives. */
+const canLeaveNow = computed(() => {
+  const arrival = legPick(legPlans.value[activeLeg.value - 1])?.endTime
+  return !arrival || new Date(arrival).getTime() <= Date.now()
 })
 
 const refreshing = ref(false)
@@ -475,8 +482,8 @@ useMapListener(
         <p class="text-sm text-muted-foreground">{{ t('directions.legs.waitingBody') }}</p>
       </div>
       <div class="flex gap-2">
-        <Button @click="directionsService.leaveNow(activeLeg)">{{ t('directions.legs.leaveNow') }}</Button>
-        <Button variant="outline" @click="waypointInput?.openTime(activeLeg)">
+        <Button v-if="canLeaveNow" @click="directionsService.leaveNow(activeLeg)">{{ t('directions.legs.leaveNow') }}</Button>
+        <Button :variant="canLeaveNow ? 'outline' : 'default'" @click="waypointInput?.openTime(activeLeg)">
           <ClockIcon class="mr-1.5 size-4" />
           {{ t('directions.legs.setTime') }}
         </Button>

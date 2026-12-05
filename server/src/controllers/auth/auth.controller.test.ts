@@ -38,6 +38,7 @@ mock.module('../../config', () => ({
     clientOrigin: 'https://app.parchment.test',
     serverOrigin: 'https://api.parchment.test',
     clientHostname: 'app.parchment.test',
+    passkeyOrigins: ['https://app.parchment.test'],
   },
   isSelfHosted: false,
 }))
@@ -45,7 +46,7 @@ mock.module('../../config', () => ({
 const createSession = mock(async (userId: string, _ctx: unknown) => ({
   id: `session-for-${userId}`,
 }))
-const destroySession = mock(async (_cookie: unknown) => undefined)
+const destroySession = mock(async (_sessionId: string | null, _cookie: unknown) => undefined)
 const destroyAllSessions = mock(async (_userId: string) => undefined)
 const destroyOtherSessions = mock(
   async (_userId: string, _sessionId: string, _deviceId: string) => undefined,
@@ -374,6 +375,15 @@ describe('session teardown', () => {
     expect(destroySession).toHaveBeenCalled()
   })
 
+  test('DELETE /auth/sessions ends the session the request carries, cookie or bearer', async () => {
+    const res = await req(app).delete('/auth/sessions', {
+      headers: { Authorization: 'Bearer session-for-test-user-1' },
+    })
+
+    expect(res.status).toBe(204)
+    expect(destroySession.mock.calls.at(-1)?.[0]).toBe('session-for-test-user-1')
+  })
+
   test('DELETE /auth/sessions waits for the session to be destroyed', async () => {
     destroySession.mockImplementationOnce(async () => {
       throw new Error('db down')
@@ -682,7 +692,7 @@ describe('passkey sign-in', () => {
     })
     expect(verifyAuthenticationResponse.mock.calls[0][0]).toMatchObject({
       expectedChallenge: 'chal',
-      expectedOrigin: 'https://app.parchment.test',
+      expectedOrigin: ['https://app.parchment.test'],
       expectedRPID: 'parchment.test',
       authenticator: {
         credentialID: 'cred-1',
@@ -795,7 +805,7 @@ describe('passkey registration', () => {
     ])
     expect(verifyRegistrationResponse.mock.calls[0][0]).toMatchObject({
       expectedChallenge: 'chal',
-      expectedOrigin: 'https://app.parchment.test',
+      expectedOrigin: ['https://app.parchment.test'],
       expectedRPID: 'parchment.test',
       requireUserVerification: true,
     })

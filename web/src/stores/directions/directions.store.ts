@@ -9,6 +9,7 @@ import { RoutingPreferences, SelectedMode, TripView } from '@/types/trip.types'
 import { getTimezoneWarning, type TimezoneWarning } from '@/lib/directions/timezone-warning'
 import type { ModeKey, TripSort } from '@/lib/preferences/navigation-preferences'
 import { useNavigationPreferencesStore } from '@/stores/preferences/navigation-preferences.store'
+import { chosenJourney, type LegPlan } from '@/lib/directions/leg-plan'
 
 // Modes a user can actually select. A stored value outside this list — a mode
 // since removed, or one currently hidden — falls back to 'multi' rather than
@@ -59,6 +60,32 @@ export const useDirectionsStore = defineStore('directions', () => {
   const departureTime = ref<string | null>(null) // ISO 8601 or null for "now"
   const isLoading = ref(false)
   const selectedTripId = ref<string | null>(null) // Track which trip is currently shown on map
+
+  /** A trip with stops in between is planned a leg at a time: one entry per leg. */
+  const legPlans = shallowRef<LegPlan[]>([])
+  /** The leg whose options are listed. */
+  const activeLeg = ref(0)
+  /** Stops the rider has set off from with no time set, so the leg after is planned leaving now. */
+  const leavingNow = ref<number[]>([])
+
+  /** The trip as the rider will take it, so far as it has been chosen. */
+  const journey = computed(() => {
+    if (legPlans.value.length) return chosenJourney(legPlans.value)
+    const options = trips.value?.trips
+    return options?.find(trip => trip.id === selectedTripId.value)
+      ?? options?.find(trip => trip.isRecommended)
+      ?? options?.[0]
+  })
+
+  function setLegPlans(plans: LegPlan[]) {
+    legPlans.value = plans
+  }
+
+  function clearLegs() {
+    if (legPlans.value.length) legPlans.value = []
+    activeLeg.value = 0
+    if (leavingNow.value.length) leavingNow.value = []
+  }
 
   /** Per-mode durations by `travelTimesKey`: from full plans, and from the cheaper estimates. */
   const plannedTimes = shallowRef(new Map<string, TravelTimes>())
@@ -181,6 +208,12 @@ export const useDirectionsStore = defineStore('directions', () => {
     selectedTripId,
     timezoneWarning,
     routingPreferences,
+    legPlans,
+    activeLeg,
+    leavingNow,
+    journey,
+    setLegPlans,
+    clearLegs,
     plannedTimes,
     estimatedTimes,
     recordPlannedTimes,

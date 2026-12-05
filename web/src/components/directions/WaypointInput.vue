@@ -17,6 +17,8 @@ import { useDirectionsService } from '@/services/directions/directions.service'
 import { useDirectionsStore } from '@/stores/directions/directions.store'
 import { legHandoffTimes } from '@/lib/directions/leg-times'
 import { cascadeConstraints, stopWindows } from '@/lib/directions/leg-schedule'
+import { legPick } from '@/lib/directions/leg-plan'
+import { formatTimeRange } from '@/lib/directions/trip-display'
 import {
   Combobox,
   ComboboxInput,
@@ -66,18 +68,39 @@ const { t } = useI18n()
 const directionsService = useDirectionsService()
 const directionsStore = useDirectionsStore()
 
-/** The trip on offer by default — the one whose times a stop row shows. */
-const bestTrip = computed(() => directionsStore.trips?.trips?.[0])
+/** For each row, the leg that sets off from it, while the trip is planned leg by leg. */
+const legAfter = computed(() => {
+  const located = waypoints.value.map(wp => !!wp.lngLat)
+  let leg = -1
+  return located.map((here, i) => {
+    if (!here) return null
+    leg++
+    const plan = directionsStore.legPlans[leg]
+    if (!plan || !located.slice(i + 1).includes(true)) return null
+    const pick = legPick(plan)
+    const status = pick
+      ? formatTimeRange(new Date(pick.startTime), new Date(pick.endTime))
+      : plan.status === 'waiting'
+        ? t('directions.legs.whenReady')
+        : plan.status === 'failed'
+          ? t('directions.noTrips')
+          : t('directions.legs.planning')
+    return { index: leg, status, settled: !!pick }
+  })
+})
 
-// Where the best trip hands one leg over to the next, so a stop can show
-// when the plan reaches it. Other trips reach it at other times.
-const handoffTimes = computed(() => legHandoffTimes(bestTrip.value))
+// When the chosen trip reaches each stop. Other trips reach it at other times.
+const handoffTimes = computed(() => legHandoffTimes(directionsStore.journey))
+
+/** Each stop's time. The origin's is the trip's departure, which the toolbar sets too. */
+const constraints = computed<(WaypointTimeConstraint | null)[]>(() => waypoints.value.map((waypoint, i) => {
+  if (i > 0) return waypoint.timeConstraint ?? null
+  const departAt = directionsStore.departureTime
+  return departAt ? { mode: 'departAfter', time: departAt } : null
+}))
 
 /** What each stop's time can be, given every leg around it. */
-const windows = computed(() => stopWindows(
-  bestTrip.value,
-  waypoints.value.map(w => w.timeConstraint),
-))
+const windows = computed(() => stopWindows(directionsStore.journey, constraints.value))
 const bookmarksStore = useBookmarksStore()
 const themeStore = useThemeStore()
 const { isMobileScreen } = useResponsive()
@@ -221,8 +244,14 @@ function addWaypoint() {
   emit('update:modelValue', [...waypoints.value, { lngLat: null }])
 }
 
-/** Index of waypoint whose time popover should open (triggered from mobile menu). */
+/** The stop whose time control is open. */
 const openTimePopoverIndex = ref<number | null>(null)
+
+/** Opens the time control of the stop at this index among the filled-in ones. */
+function openTime(stop: number) {
+  let seen = -1
+  openTimePopoverIndex.value = waypoints.value.findIndex(wp => wp.lngLat && ++seen === stop)
+}
 
 /**
  * Set one stop's time, then move whatever it made impossible.
@@ -232,13 +261,14 @@ const openTimePopoverIndex = ref<number | null>(null)
  * that still works rather than sitting there as a contradiction.
  */
 function updateTimeConstraint(index: number, constraint: WaypointTimeConstraint | null) {
-  const pending = waypoints.value.map(w => w.timeConstraint ?? null)
+  const pending = [...constraints.value]
   pending[index] = constraint
 
-  const settled = cascadeConstraints(bestTrip.value, pending, index)
+  const settled = cascadeConstraints(directionsStore.journey, pending, index)
+  directionsStore.departureTime = settled[0]?.time ?? null
 
   emit('update:modelValue', waypoints.value.map((waypoint, i) => (
-    settled[i] === (waypoint.timeConstraint ?? null)
+    i === 0 || settled[i] === (waypoint.timeConstraint ?? null)
       ? waypoint
       : { ...waypoint, timeConstraint: settled[i] }
   )))
@@ -248,13 +278,11 @@ function updateTimeConstraint(index: number, constraint: WaypointTimeConstraint 
 function timeProps(index: number) {
   const count = waypoints.value.length
   return {
-    modelValue: waypoints.value[index]?.timeConstraint,
+    modelValue: constraints.value[index],
     index,
     waypointCount: count,
-    prevConstraint: index > 0 ? waypoints.value[index - 1]?.timeConstraint : null,
-    nextConstraint: index < count - 1
-      ? waypoints.value[index + 1]?.timeConstraint
-      : null,
+    prevConstraint: constraints.value[index - 1] ?? null,
+    nextConstraint: constraints.value[index + 1] ?? null,
     arrivesAt: handoffTimes.value.get(index) ?? null,
     earliest: windows.value[index]?.earliest ?? null,
     latest: windows.value[index]?.latest ?? null,
@@ -526,6 +554,7 @@ function locateUser(index: number) {
 
 defineExpose({
   clearWaypoint,
+  openTime,
 })
 </script>
 
@@ -539,6 +568,7 @@ defineExpose({
       class="relative flex flex-col gap-2"
     >
       <template #item="{ element, index }">
+        <div>
         <div class="relative flex items-center group">
           <div class="flex-1 relative">
             <!-- Connecting line between icons -->
@@ -618,8 +648,10 @@ defineExpose({
                     <div v-if="!isMobileScreen" class="flex items-center -mr-1.5">
                       <!-- Active time badge stays visible without hover -->
                       <WaypointTimePopover
-                        v-if="element.lngLat || element.timeConstraint"
+                        v-if="element.lngLat || constraints[index]"
                         v-bind="timeProps(index)"
+                        :open="openTimePopoverIndex === index"
+                        @update:open="v => openTimePopoverIndex = v ? index : null"
                         @update:model-value="c => updateTimeConstraint(index, c)"
                       />
                       <Button
@@ -646,7 +678,7 @@ defineExpose({
                     <div v-else class="flex items-center -mr-1.5">
                       <!-- Time popover (rendered but trigger hidden — opened programmatically from menu) -->
                       <WaypointTimePopover
-                        v-if="element.lngLat || element.timeConstraint"
+                        v-if="element.lngLat || constraints[index]"
                         v-bind="timeProps(index)"
                         :open="openTimePopoverIndex === index"
                         @update:open="v => { if (!v) openTimePopoverIndex = null }"
@@ -664,11 +696,11 @@ defineExpose({
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" class="w-44">
                           <DropdownMenuItem
-                            v-if="element.lngLat || element.timeConstraint"
+                            v-if="element.lngLat || constraints[index]"
                             @click="openTimePopoverIndex = index"
                           >
                             <ClockIcon class="size-4 mr-2" />
-                            {{ element.timeConstraint ? 'Edit time' : 'Set time' }}
+                            {{ constraints[index] ? 'Edit time' : 'Set time' }}
                           </DropdownMenuItem>
                           <DropdownMenuItem
                             v-if="!inputTexts[index]"
@@ -820,6 +852,25 @@ defineExpose({
           >
             <ArrowUpDownIcon class="size-3.5 transition-transform duration-300" :style="{ transform: `rotate(${swapRotations[index] || 0}deg)` }" />
           </Button>
+        </div>
+
+          <!-- The leg from this stop to the next: its times, and which leg the options below are for. -->
+          <div v-if="legAfter[index]" class="relative flex h-7 items-center pl-16">
+            <div class="absolute top-0 -bottom-2 left-[1.375rem] w-px bg-border" />
+            <button
+              type="button"
+              class="rounded-full px-2.5 py-0.5 text-xs tabular-nums transition-colors"
+              :class="directionsStore.activeLeg === legAfter[index]!.index
+                ? 'bg-accent font-medium text-foreground ring-1 ring-foreground/15'
+                : legAfter[index]!.settled
+                  ? 'text-muted-foreground hover:bg-muted'
+                  : 'text-muted-foreground/70 hover:bg-muted'"
+              :aria-pressed="directionsStore.activeLeg === legAfter[index]!.index"
+              @click="directionsStore.activeLeg = legAfter[index]!.index"
+            >
+              {{ legAfter[index]!.status }}
+            </button>
+          </div>
         </div>
       </template>
     </draggable>

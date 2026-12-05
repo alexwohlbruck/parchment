@@ -101,6 +101,10 @@ export const tripSchema = t.Object({
     plannedRunIndex: t.Number(),
     validUntil: timestamp('Leave times after this are outside the boards read.'),
   })),
+  vehicleInHand: t.Optional(nullable(t.Object({
+    mode: literals(['driving', 'biking']),
+    vehicle: t.Optional(t.Object({}, loose)),
+  }, { ...loose, description: 'Two-waypoint plans: the car or bike the rider still has on arrival, or null. Send it back as `heldVehicle` to plan the next hop.' }))),
   generatedAt: timestamp(),
 }, loose)
 

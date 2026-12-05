@@ -42,6 +42,7 @@ import {
   tripRequestKey,
 } from '@/lib/directions/trip-request'
 import { tripsResponse } from '@/lib/directions/trips-response'
+import { createLegPlanner, type LegRequest } from '@/services/directions/leg-planner'
 import { sharedLinkWaypoints } from '@/lib/directions/shared-link-waypoints'
 import {
   LEAVE_NOW_CACHE_TTL_MS,
@@ -94,18 +95,58 @@ function directionsService() {
     })
   }
 
-  function buildTripRequest(wps: Waypoint[]) {
+  function buildTripRequest(wps: Waypoint[], departAt = departureTime.value) {
     return tripRequest(wps, {
       selectedMode: selectedMode.value,
       sort: effectiveSort.value,
       excludedModes: excludedModes.value,
       availableVehicles: collectAvailableVehicles(),
       routingPreferences: routingPreferences.value,
-      departureTime: departureTime.value,
+      departureTime: departAt,
       originMotion: currentMotion(),
       requestId: `frontend-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
     })
   }
+
+  type PlanRequest = ReturnType<typeof buildTripRequest> & { heldVehicle?: LegRequest['heldVehicle'] }
+
+  /**
+   * The planner's answer for a request, from the plan cache when the same
+   * inputs were planned recently in this tab (same trip ids and times, so a
+   * refresh on a trip lands back on it), else online, else from saved areas.
+   */
+  async function fetchPlan(request: PlanRequest, wps: Waypoint[], signal: AbortSignal, { fresh = false } = {}) {
+    const planKey = planCacheKey(request)
+    const cached = fresh ? null : readPlanCache(planKey, request.preferredDepartureTime ? PLAN_CACHE_TTL_MS : LEAVE_NOW_CACHE_TTL_MS)
+    if (cached) return cached
+
+    const data = isOffline.value
+      ? await planFromSavedAreas(request)
+      : await api
+          .post('/directions/', request, { signal, timeout: 30_000 })
+          .then(r => r.data)
+          .catch(async error => {
+            if (!isRetriableNetworkError(getNetworkErrorKind(error))) throw error
+            return (await planFromSavedAreas(request)) ?? Promise.reject(error)
+          })
+    if (!data) throw new Error('No saved area covers this trip')
+
+    const response = await toTripsResponse(data, wps, request)
+    writePlanCache(planKey, response)
+    return response
+  }
+
+  const legs = createLegPlanner({
+    legKey: wps => getRequestKey(wps, selectedMode.value, routingPreferences.value),
+    fetchLeg: ({ waypoints: pair, timing, heldVehicle }, signal, fresh) => {
+      // The leg's timing already accounts for every stay and time set on its stops.
+      const untimed = pair.map(wp => ({ ...wp, timeConstraint: null }))
+      const request: PlanRequest = buildTripRequest(untimed, timing.departAt ?? null)
+      if (timing.arriveBy) Object.assign(request.waypoints[1], { arriveBy: timing.arriveBy })
+      if (heldVehicle !== undefined) request.heldVehicle = heldVehicle
+      return fetchPlan(request, pair, signal, { fresh })
+    },
+  })
 
   /**
    * Fetch directions from API.
@@ -127,10 +168,23 @@ function directionsService() {
     if (validWaypoints.length < MIN_WAYPOINTS) {
       abortController.value?.abort()
       abortController.value = null
+      legs.clear()
       store.unsetTrips()
       lastRequestKey.value = ''
       store.setLoading(false)
       return
+    }
+
+    if (validWaypoints.length > MIN_WAYPOINTS) {
+      abortController.value?.abort()
+      abortController.value = null
+      lastRequestKey.value = ''
+      legs.plan(validWaypoints, { fresh: quiet })
+      return
+    }
+    if (store.legPlans.length) {
+      legs.clear()
+      store.unsetTrips()
     }
 
     const requestKey = getRequestKey(
@@ -160,36 +214,9 @@ function directionsService() {
     if (!quiet) store.setLoading(true)
 
     try {
-      const request = buildTripRequest(validWaypoints)
-
-      // Same inputs planned recently in this tab? Restore the exact
-      // response (same trip ids and times) instead of re-planning — a page
-      // refresh on a trip detail lands back on the identical trip.
-      const planKey = planCacheKey(request)
-      const cached = quiet ? null : readPlanCache(planKey, request.preferredDepartureTime ? PLAN_CACHE_TTL_MS : LEAVE_NOW_CACHE_TTL_MS)
-      if (cached) {
-        store.setTrips(cached)
-        store.setPlanned(requestKey)
-        void nameCurrentLocationOrigin(cached)
-        return
-      }
-
-      const data = isOffline.value
-        ? await planFromSavedAreas(request)
-        : await api
-            .post('/directions/', request, { signal: controller.signal, timeout: 30_000 })
-            .then(r => r.data)
-            .catch(async error => {
-              if (!isRetriableNetworkError(getNetworkErrorKind(error))) throw error
-              return (await planFromSavedAreas(request)) ?? Promise.reject(error)
-            })
-      if (!data) throw new Error('No saved area covers this trip')
-
-      const response = await toTripsResponse(data, validWaypoints, request)
-
+      const response = await fetchPlan(buildTripRequest(validWaypoints), validWaypoints, controller.signal, { fresh: quiet })
       store.setTrips(response, { keepSelection: quiet })
       store.setPlanned(requestKey)
-      writePlanCache(planKey, response)
       void nameCurrentLocationOrigin(response)
     } catch (error) {
       // Aborted by a newer request — leave all state to that request.
@@ -390,6 +417,7 @@ function directionsService() {
   /** Drops the planned trip and its waypoints, and with them everything they draw on the map. */
   function clearTrip() {
     clearWaypoints()
+    legs.clear()
     store.unsetTrips()
   }
 
@@ -542,7 +570,7 @@ function directionsService() {
   // see mutations that precede them. The immediate run plans from the
   // hydrated state (and no-ops harmlessly when fewer than 2 waypoints).
   watch(
-    [waypoints, selectedMode, effectiveSort, excludedModes, departureTime, routingPreferences],
+    [waypoints, selectedMode, effectiveSort, excludedModes, departureTime, routingPreferences, () => store.leavingNow],
     () => getDirections(),
     { deep: true, immediate: true },
   )
@@ -557,6 +585,8 @@ function directionsService() {
     showPlan,
     collectAvailableVehicles,
     replan: () => getDirections({ quiet: true }),
+    chooseLegOption: legs.choose,
+    leaveNow: legs.leaveNow,
     refreshCurrentLocation,
     fillWaypoint,
     setWaypoint,

@@ -4,6 +4,7 @@
 import type { Place } from './place.types'
 import type { DepartureProfile } from './departure-profile.types'
 import type { StationGuidance } from './station-guidance.types'
+import type { CarriedVehicle } from './trip.types'
 
 export interface Coordinate {
   lng: number
@@ -530,6 +531,8 @@ export interface TripOption {
   co2Emissions?: number // kg
 
   departureProfile?: DepartureProfile
+  /** The car or bike the rider still has on arrival; see `TripResponse.vehicleInHand`. */
+  vehicleInHand?: CarriedVehicle | null
 }
 
 export interface TripsRequest {

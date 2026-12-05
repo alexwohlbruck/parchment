@@ -24,6 +24,7 @@ import { Code } from '@/components/ui/code'
 import { Separator } from '@/components/ui/separator'
 import { Spinner } from '@/components/ui/spinner'
 import DataTable from '@/components/ui/data-table/DataTable.vue'
+import { plainCode } from '@/components/ui/data-table/cells'
 import { Input } from '@/components/ui/input'
 import {
   ChevronLeftIcon,
@@ -58,7 +59,7 @@ const permissionSearch = ref('')
 const permissionColumns: ColumnDef<Permission>[] = [
   {
     header: 'ID',
-    meta: { compact: 'subtitle' },
+    meta: { compact: 'subtitle', compactCell: ({ row }) => plainCode(row.original.id) },
     cell: ({ row }) => h(Code, {}, () => row.original.id),
   },
   {

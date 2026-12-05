@@ -104,12 +104,23 @@ const columns = computed<ColumnDef<Passkey>[]>(() => {
         t('settings.auth.passkeys.columns.syncedHint'),
       ),
       accessorFn: info => (info.backedUp ? t('general.yes') : t('general.no')),
+      meta: {
+        compact: 'inline',
+        compactCell: ({ row }) =>
+          row.original.backedUp
+            ? t('settings.auth.passkeys.columns.synced')
+            : t('settings.auth.passkeys.notSynced'),
+      },
     },
   ]
 
   baseColumns.push({
     header: t('settings.auth.passkeys.columns.added'),
     accessorFn: info => dayjs(info.createdAt as string).format('ll'),
+    meta: {
+      compact: 'inline',
+      compactCell: ({ getValue }) => `${t('settings.auth.passkeys.columns.added')} ${getValue()}`,
+    },
   })
 
   // Recovery column. Shown only when the user has a local identity —

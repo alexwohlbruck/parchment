@@ -11,6 +11,7 @@ import { AppRoute } from '@/router/app-route'
 import { useUserService } from '@/services/auth/user.service'
 
 import DataTable from '@/components/ui/data-table/DataTable.vue'
+import { plainCode } from '@/components/ui/data-table/cells'
 import { Code } from '@/components/ui/code'
 import { SettingsSection } from '@/components/settings'
 const { t } = useI18n()
@@ -24,7 +25,7 @@ const permissions = ref<Permission[]>([])
 const columns: ColumnDef<Permission>[] = [
   {
     header: 'ID',
-    meta: { compact: 'subtitle' },
+    meta: { compact: 'subtitle', compactCell: ({ row }) => plainCode(row.original.id) },
     cell: ({ row }) => h(Code, {}, row.original.id),
   },
   {

@@ -3345,6 +3345,7 @@
           "recovery": "Recovery",
           "aboutLabel": "About {label}"
         },
+        "notSynced": "Not synced",
         "setupIdentityFirst": "Set up identity first",
         "recoveryOn": "Recovery on",
         "turnOn": "Turn on",

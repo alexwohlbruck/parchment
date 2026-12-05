@@ -71,6 +71,10 @@ const columns = computed<ColumnDef<Session>[]>(() => {
     id: 'signedInAt',
     header: t('settings.auth.sessions.columns.signedIn'),
     accessorFn: info => dayjs(info.createdAt as string).format('ll'),
+    meta: {
+      compact: 'inline',
+      compactCell: ({ getValue }) => `${t('settings.auth.sessions.columns.signedIn')} ${getValue()}`,
+    },
   })
 
   baseColumns.push({

@@ -133,6 +133,9 @@ type RowCell = Cell<TData, unknown>
 
 const slotOf = (cell: RowCell): CompactSlot => cell.column.columnDef.meta?.compact ?? 'field'
 
+const compactRenderer = (cell: RowCell) =>
+  cell.column.columnDef.meta?.compactCell ?? cell.column.columnDef.cell
+
 const headersByColumn = computed(
   () => new Map(table.getFlatHeaders().map(header => [header.column.id, header])),
 )
@@ -160,53 +163,42 @@ const compactRows = computed(() =>
 
 <template>
   <div ref="root" class="flex flex-col gap-2">
-    <ul v-if="compact" class="border rounded-md divide-y">
+    <ul v-if="compact" class="divide-y rounded-md border">
       <li
         v-for="item in compactRows"
         :key="item.row.id"
-        class="flex items-start gap-3 px-4 py-3 text-sm"
-        :class="{ 'cursor-pointer transition-colors hover:bg-muted/50': onRowClick }"
+        class="flex items-start gap-3 px-3 py-3 text-sm"
+        :class="{ 'cursor-pointer transition-colors hover:bg-muted/50 active:bg-muted/50': onRowClick }"
         @click="handleRowClick(item.row.original)"
       >
         <div v-for="cell in item.leading" :key="cell.id" class="shrink-0">
-          <FlexRender :render="cell.column.columnDef.cell" :props="cell.getContext()" />
+          <FlexRender :render="compactRenderer(cell)" :props="cell.getContext()" />
         </div>
-        <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-          <div v-for="cell in item.title" :key="cell.id" class="truncate font-medium">
-            <FlexRender :render="cell.column.columnDef.cell" :props="cell.getContext()" />
+        <div class="flex min-w-0 flex-1 flex-col gap-0.5 [overflow-wrap:anywhere]">
+          <div v-for="cell in item.title" :key="cell.id" class="font-medium">
+            <FlexRender :render="compactRenderer(cell)" :props="cell.getContext()" />
           </div>
-          <div
-            v-for="cell in item.subtitle"
-            :key="cell.id"
-            class="truncate text-muted-foreground"
-          >
-            <FlexRender :render="cell.column.columnDef.cell" :props="cell.getContext()" />
+          <div v-for="cell in item.subtitle" :key="cell.id" class="text-muted-foreground empty:hidden">
+            <FlexRender :render="compactRenderer(cell)" :props="cell.getContext()" />
           </div>
-          <div
-            v-if="item.details.length"
-            class="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1.5"
-          >
-            <span
-              v-for="cell in item.details"
-              :key="cell.id"
-              class="inline-flex items-center gap-1.5"
-            >
-              <span v-if="fieldLabel(cell)" class="text-muted-foreground">
-                <FlexRender
-                  :render="fieldLabel(cell)!.column.columnDef.header"
-                  :props="fieldLabel(cell)!.getContext()"
-                />
+          <!-- Each item leads with a dot; the -ml-4 clips it off whichever item starts a line -->
+          <div v-if="item.details.length" class="overflow-hidden text-muted-foreground">
+            <div class="-ml-4 flex flex-wrap items-center gap-y-1">
+              <span v-for="cell in item.details" :key="cell.id" class="inline-flex items-center">
+                <span aria-hidden="true" class="w-4 text-center">·</span>
+                <span v-if="fieldLabel(cell)" class="mr-1">
+                  <FlexRender
+                    :render="fieldLabel(cell)!.column.columnDef.header"
+                    :props="fieldLabel(cell)!.getContext()"
+                  />
+                </span>
+                <FlexRender :render="compactRenderer(cell)" :props="cell.getContext()" />
               </span>
-              <FlexRender :render="cell.column.columnDef.cell" :props="cell.getContext()" />
-            </span>
+            </div>
           </div>
         </div>
-        <div
-          v-for="cell in item.trailing"
-          :key="cell.id"
-          class="shrink-0 self-center"
-        >
-          <FlexRender :render="cell.column.columnDef.cell" :props="cell.getContext()" />
+        <div v-for="cell in item.trailing" :key="cell.id" class="-my-1.5 -mr-1 shrink-0">
+          <FlexRender :render="compactRenderer(cell)" :props="cell.getContext()" />
         </div>
       </li>
       <li v-if="!compactRows.length" class="flex h-24 items-center justify-center text-sm">

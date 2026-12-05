@@ -1,4 +1,5 @@
 import '@tanstack/vue-table'
+import type { CellContext } from '@tanstack/vue-table'
 
 export {}
 
@@ -11,5 +12,7 @@ declare module '@tanstack/vue-table' {
      * Unset columns become labelled fields; `inline` ones sit beside them unlabelled.
      */
     compact?: 'leading' | 'title' | 'subtitle' | 'trailing' | 'inline' | 'hidden'
+    /** Plainer rendering for card layout, e.g. text in place of a badge. */
+    compactCell?: (context: CellContext<TData, TValue>) => unknown
   }
 }

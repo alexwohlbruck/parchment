@@ -12,6 +12,7 @@ import { useAuthService } from '@/services/auth/auth.service'
 import RoleForm from '@/components/admin/RoleForm.vue'
 import TypeToConfirmForm from '@/components/dialogs/TypeToConfirmForm.vue'
 import DataTable from '@/components/ui/data-table/DataTable.vue'
+import { plainCode } from '@/components/ui/data-table/cells'
 import { Button } from '@/components/ui/button'
 import { Code } from '@/components/ui/code'
 import Badge from '@/components/ui/badge/Badge.vue'
@@ -42,7 +43,10 @@ const columns = computed<ColumnDef<Role>[]>(() => {
 
   baseColumns.push({
     header: 'ID',
-    meta: { compact: 'subtitle' },
+    meta: {
+      compact: 'inline',
+      compactCell: ({ row }) => plainCode(row.original.id),
+    },
     cell: ({ row }) => h(Code, {}, row.original.id),
   })
 
@@ -55,13 +59,16 @@ const columns = computed<ColumnDef<Role>[]>(() => {
   baseColumns.push({
     header: 'Description',
     accessorKey: 'description',
-    meta: { compact: 'inline', cellClass: 'min-w-48' },
+    meta: { compact: 'subtitle', cellClass: 'min-w-48' },
   })
 
   baseColumns.push({
     id: 'type',
     header: 'Type',
-    meta: { compact: 'inline' },
+    meta: {
+      compact: 'inline',
+      compactCell: ({ row }) => ((row.original as any).isDefault ? 'System' : 'Custom'),
+    },
     cell: ({ row }) =>
       h(
         Badge,

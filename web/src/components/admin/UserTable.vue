@@ -63,6 +63,9 @@ const canDelete = computed(() =>
 )
 const isDev = import.meta.env.DEV
 
+const fullName = (user: User) => [user.firstName, user.lastName].filter(Boolean).join(' ')
+const statusLabel = (user: User) => (user.onboardingCompletedAt ? 'Active' : 'Invited')
+
 const columns = computed<ColumnDef<User>[]>(() => {
   const baseColumns: ColumnDef<User>[] = []
 
@@ -82,9 +85,12 @@ const columns = computed<ColumnDef<User>[]>(() => {
   baseColumns.push({
     id: 'name',
     header: 'Name',
-    meta: { compact: 'title' },
+    meta: {
+      compact: 'title',
+      compactCell: ({ row }) => fullName(row.original) || row.original.email,
+    },
     cell: ({ row }) => {
-      const name = [row.original.firstName, row.original.lastName].filter(Boolean).join(' ')
+      const name = fullName(row.original)
       if (name) return name
       return h(
         'span',
@@ -97,13 +103,19 @@ const columns = computed<ColumnDef<User>[]>(() => {
   baseColumns.push({
     header: 'Email',
     accessorKey: 'email',
-    meta: { compact: 'subtitle' },
+    meta: {
+      compact: 'subtitle',
+      compactCell: ({ row }) => (fullName(row.original) ? row.original.email : null),
+    },
   })
 
   baseColumns.push({
     id: 'roles',
     header: 'Roles',
-    meta: { compact: 'inline' },
+    meta: {
+      compact: 'subtitle',
+      compactCell: ({ row }) => row.original.roles?.map(role => role.name).join(', '),
+    },
     cell: ({ row }) =>
       h(
         'div',
@@ -119,12 +131,11 @@ const columns = computed<ColumnDef<User>[]>(() => {
   baseColumns.push({
     id: 'status',
     header: 'Status',
-    meta: { compact: 'inline' },
-    cell: ({ row }) => {
-      const completed = row.original.onboardingCompletedAt
-      if (completed) return h(Badge, { variant: 'outline' }, () => 'Active')
-      return h(Badge, { variant: 'outline' }, () => 'Invited')
+    meta: {
+      compact: 'inline',
+      compactCell: ({ row }) => statusLabel(row.original),
     },
+    cell: ({ row }) => h(Badge, { variant: 'outline' }, () => statusLabel(row.original)),
   })
 
   baseColumns.push({
@@ -134,6 +145,9 @@ const columns = computed<ColumnDef<User>[]>(() => {
     meta: {
       headerClass: 'text-right',
       cellClass: 'text-right',
+      compact: 'inline',
+      compactCell: ({ row }) =>
+        `${row.original.sessionCount ?? 0} ${row.original.sessionCount === 1 ? 'session' : 'sessions'}`,
     },
   })
 
@@ -226,7 +240,7 @@ async function deleteUser(user: User) {
       confirmValue: 'delete-user',
       warning: 'This action cannot be undone.',
     },
-    title: `Delete ${[user.firstName, user.lastName].filter(Boolean).join(' ') || 'this user'}?`,
+    title: `Delete ${fullName(user) || 'this user'}?`,
     description:
       'This will permanently remove the user and invalidate all their sessions.',
     destructive: true,
@@ -259,7 +273,7 @@ async function inviteUser() {
 
 async function impersonateUser(user: User) {
   const confirmed = await appService.confirm({
-    title: `Impersonate ${[user.firstName, user.lastName].filter(Boolean).join(' ') || 'this user'}?`,
+    title: `Impersonate ${fullName(user) || 'this user'}?`,
     description:
       'You will be logged in as this user. A banner will appear at the bottom of the screen to return to your admin session.',
   })

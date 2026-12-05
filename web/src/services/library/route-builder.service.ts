@@ -12,8 +12,9 @@ import type { Place } from '@/types/place.types'
 import {
   backendMode,
   RouteSnapAborted,
-  snapWaypointsToPath,
+  routeWaypointsToPath,
 } from '@/services/directions/route-snapping.service'
+import { preferencesFor, routingPreferencesFor } from '@/lib/library/route-preferences'
 import type {
   RouteBody,
   RouteScheme,
@@ -21,7 +22,7 @@ import type {
 
 function routeBuilderService() {
   const store = useRouteBuilderStore()
-  const { waypoints, mode, isActive } = storeToRefs(store)
+  const { waypoints, mode, preferences, isActive } = storeToRefs(store)
   const routesService = useRoutesService()
   const geocodingService = useGeocodingService()
 
@@ -29,11 +30,13 @@ function routeBuilderService() {
   const lastKey = ref('')
 
   function routeKey(): string {
-    return (
-      mode.value +
-      '|' +
-      waypoints.value.map((w) => `${w.lat.toFixed(6)},${w.lng.toFixed(6)}`).join(';')
-    )
+    return [
+      mode.value,
+      JSON.stringify(routingPreferencesFor(mode.value, preferences.value)),
+      waypoints.value
+        .map((w) => `${w.lat.toFixed(6)},${w.lng.toFixed(6)}${w.pathMode === 'straight' ? '~' : ''}`)
+        .join(';'),
+    ].join('|')
   }
 
   /**
@@ -63,9 +66,10 @@ function routeBuilderService() {
     store.routeError = null
 
     try {
-      const path = await snapWaypointsToPath({
-        waypoints: wps.map(wp => ({ lat: wp.lat, lng: wp.lng, name: wp.name })),
+      const path = await routeWaypointsToPath({
+        waypoints: wps.map(({ lat, lng, name, pathMode }) => ({ lat, lng, name, pathMode })),
         mode: mode.value,
+        routingPreferences: routingPreferencesFor(mode.value, preferences.value),
         signal: controller.signal,
       })
 
@@ -102,6 +106,12 @@ function routeBuilderService() {
     void reverseGeocodeInto(store.waypoints.length - 1)
   }
 
+  /** Add a via-point at `index` and reverse-geocode its label. */
+  function insertWaypointAt(index: number, lngLat: { lng: number; lat: number }) {
+    store.insertWaypoint(index, { lat: lngLat.lat, lng: lngLat.lng })
+    void reverseGeocodeInto(index)
+  }
+
   /** Move an existing waypoint (e.g. marker drag) and refresh its label. */
   function moveWaypointTo(index: number, lngLat: { lng: number; lat: number }) {
     store.moveWaypoint(index, { lat: lngLat.lat, lng: lngLat.lng })
@@ -135,7 +145,8 @@ function routeBuilderService() {
       geometry: store.geometry,
       elevation: store.elevation.length ? store.elevation : undefined,
       segments: store.segments,
-      pathMode: 'snap',
+      pathMode: store.waypoints.slice(1).every((w) => w.pathMode === 'straight') ? 'straight' : 'snap',
+      preferences: preferencesFor(store.mode, store.preferences),
       stats: store.stats ?? undefined,
     }
   }
@@ -205,7 +216,9 @@ function routeBuilderService() {
   return {
     connectDots,
     addWaypointAt,
+    insertWaypointAt,
     moveWaypointTo,
+    buildBody,
     save,
     toDirections,
   }

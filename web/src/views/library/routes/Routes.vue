@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia'
-import { useI18n } from 'vue-i18n'
 import { ref } from 'vue'
-import { RouteIcon, PlusIcon, UploadIcon } from 'lucide-vue-next'
+import { useI18n } from 'vue-i18n'
+import { RouteIcon, UploadIcon } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
-import { EmptyState } from '@/components/ui/empty-state'
-import { capitalize } from '@/lib/string'
+import LibraryEmptyState from '@/components/library/LibraryEmptyState.vue'
+import { AppRoute } from '@/router/app-route'
 import { useLibraryList } from '@/composables/library/useLibraryList'
 import { useRoutesService } from '@/services/library/routes.service'
 import { useRoutesStore } from '@/stores/library/routes.store'
@@ -25,39 +25,23 @@ const { load, loading, showEmptyState, showOffline } = useLibraryList(
 
 <template>
   <div class="min-h-full flex flex-col">
-    <EmptyState
+    <LibraryEmptyState
       v-if="showEmptyState"
       :icon="RouteIcon"
-      :title="
-        capitalize(
-          t('library.empty.message', {
-            entityPlural: t('library.entities.routes.title.plural'),
-          }),
-        )
-      "
+      entity-id="routes"
       :offline="showOffline"
       offline-actions
-      class="mt-24"
+      :to="{ name: AppRoute.ROUTE_BUILDER }"
       @retry="load"
     >
-      <Button variant="outline" size="sm" class="gap-1.5" as-child>
-        <RouterLink :to="{ name: 'route-builder' }">
-          <PlusIcon class="size-3" />
-          {{
-            capitalize(
-              t('library.empty.action', {
-                entitySingular: t('library.entities.routes.title.singular'),
-              }),
-            )
-          }}
-        </RouterLink>
-      </Button>
-      <Button variant="ghost" size="sm" class="gap-1.5" @click="importDialog?.pick()">
-        <UploadIcon class="size-3" />
-        Import GPX or KML
-      </Button>
-      <RouteImportDialog ref="importDialog" />
-    </EmptyState>
+      <template #extra>
+        <Button variant="ghost" size="sm" class="gap-1.5" @click="importDialog?.pick()">
+          <UploadIcon class="size-3" />
+          {{ t('library.routeImport.action') }}
+        </Button>
+        <RouteImportDialog ref="importDialog" />
+      </template>
+    </LibraryEmptyState>
 
     <RouteList v-else :routes="routes" :loading="loading" class="flex-1" />
   </div>

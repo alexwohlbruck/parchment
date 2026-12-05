@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { FlagIcon, MoveUpRightIcon, RouteIcon, Trash2Icon } from 'lucide-vue-next'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import type { RouteBuilderPointMenu } from '@/services/layers/markers/route-builder-layer'
@@ -7,6 +8,7 @@ import type { RouteBuilderPointMenu } from '@/services/layers/markers/route-buil
 /** Wraps a route builder handle: tap or right-click for its actions, Delete to remove it. */
 const props = defineProps<{ menu?: RouteBuilderPointMenu }>()
 
+const { t } = useI18n()
 const open = ref(false)
 
 function run(action: () => void) {
@@ -51,7 +53,7 @@ function onKeydown(event: KeyboardEvent) {
         class="route-point-item hover:bg-accent focus-visible:bg-accent"
         @click="run(menu.startHere)"
       >
-        <FlagIcon /> Start here
+        <FlagIcon /> {{ t('library.routeBuilder.point.startHere') }}
       </button>
       <button
         v-if="menu.legPathMode"
@@ -59,14 +61,14 @@ function onKeydown(event: KeyboardEvent) {
         @click="run(menu.toggleLegPathMode!)"
       >
         <template v-if="menu.legPathMode === 'snap'">
-          <MoveUpRightIcon /> Straight line to here
+          <MoveUpRightIcon /> {{ t('library.routeBuilder.point.straightToHere') }}
         </template>
         <template v-else>
-          <RouteIcon /> Follow roads to here
+          <RouteIcon /> {{ t('library.routeBuilder.point.roadsToHere') }}
         </template>
       </button>
       <button class="route-point-item hover:bg-accent focus-visible:bg-accent text-destructive" @click="run(menu.remove)">
-        <Trash2Icon /> Remove point
+        <Trash2Icon /> {{ t('library.routeBuilder.point.remove') }}
       </button>
     </PopoverContent>
   </Popover>

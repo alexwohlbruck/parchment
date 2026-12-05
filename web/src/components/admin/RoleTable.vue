@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import type { ResponseError } from '@/lib/network-errors'
-import { h, onMounted, ref, computed } from 'vue'
+import { h, onMounted, ref, computed, type VNode } from 'vue'
 import { ColumnDef } from '@tanstack/vue-table'
 import { Role, Permission, PermissionId } from '@/types/auth.types'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { AppRoute } from '@/router/app-route'
 import { useUserService } from '@/services/auth/user.service'
 import { useAppService } from '@/services/app.service'
 import { useAuthService } from '@/services/auth/auth.service'
 
 import RoleForm from '@/components/admin/RoleForm.vue'
-import TypeToConfirmForm from '@/components/dialogs/TypeToConfirmForm.vue'
+import { useAdminRoleActions } from './role-actions'
 import DataTable from '@/components/ui/data-table/DataTable.vue'
 import { plainCode } from '@/components/ui/data-table/cells'
 import { Button } from '@/components/ui/button'
@@ -25,10 +25,12 @@ import {
 import { SettingsSection } from '@/components/settings'
 import { PlusIcon, EllipsisVerticalIcon, Trash2Icon } from 'lucide-vue-next'
 
+const { t } = useI18n()
 const router = useRouter()
 const userService = useUserService()
 const appService = useAppService()
 const authService = useAuthService()
+const roleActions = useAdminRoleActions()
 const roles = ref<Role[]>([])
 
 const canWrite = computed(() =>
@@ -67,13 +69,13 @@ const columns = computed<ColumnDef<Role>[]>(() => {
     header: 'Type',
     meta: {
       compact: 'aside',
-      compactCell: ({ row }) => ((row.original as any).isDefault ? 'System' : 'Custom'),
+      compactCell: ({ row }) => (row.original.isDefault ? 'System' : 'Custom'),
     },
     cell: ({ row }) =>
       h(
         Badge,
-        { variant: (row.original as any).isDefault ? 'secondary' : 'outline' },
-        (row.original as any).isDefault ? 'System' : 'Custom',
+        { variant: row.original.isDefault ? 'secondary' : 'outline' },
+        row.original.isDefault ? 'System' : 'Custom',
       ),
   })
 
@@ -86,10 +88,9 @@ const columns = computed<ColumnDef<Role>[]>(() => {
         compact: 'trailing',
       },
       cell: ({ row }) => {
-        const isDefault = (row.original as any).isDefault
-        if (isDefault) return null
+        if (row.original.isDefault) return null
 
-        const items: any[] = []
+        const items: VNode[] = []
 
         if (canDelete.value) {
           items.push(
@@ -116,6 +117,7 @@ const columns = computed<ColumnDef<Role>[]>(() => {
                   variant: 'ghost',
                   size: 'icon-sm',
                   icon: EllipsisVerticalIcon,
+                  label: t('general.more'),
                   onClick: (e: MouseEvent) => e.stopPropagation(),
                 }),
               ),
@@ -141,31 +143,7 @@ async function loadPermissions() {
 }
 
 async function deleteRole(role: Role) {
-  const confirmed = await appService.componentDialog({
-    component: TypeToConfirmForm,
-    props: {
-      confirmValue: role.id,
-      warning: 'This action cannot be undone.',
-    },
-    title: `Delete "${role.name}"?`,
-    description:
-      'This role will be permanently deleted and unassigned from all users.',
-    destructive: true,
-    contentClass: 'md:max-w-md lg:max-w-md',
-    continueText: 'Delete',
-  })
-  if (!confirmed) return
-
-  try {
-    await userService.deleteRole(role.id)
-    await getRoles()
-    appService.toast.success('Role deleted')
-  } catch (caught) {
-    const err = caught as ResponseError
-    appService.toast.error(
-      err?.response?.data?.message ?? 'Failed to delete role', { cause: err },
-    )
-  }
+  if (await roleActions.deleteRole(role)) await getRoles()
 }
 
 async function createRole() {

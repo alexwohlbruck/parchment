@@ -6,6 +6,7 @@
  */
 import { computed, markRaw, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { ArrowDownRightIcon, ArrowUpRightIcon, ClockIcon, DownloadIcon, LinkIcon } from 'lucide-vue-next'
 import DetailPanelLayout from '@/components/sheet/layouts/DetailPanelLayout.vue'
 import ElevationChart from '@/components/directions/ElevationChart.vue'
@@ -23,13 +24,13 @@ import { useUnits } from '@/composables/useUnits'
 import { boundsOfPoints } from '@/lib/geo/map-bounds'
 import { chartGeometry } from '@/lib/directions/chart-geometry'
 import { formatDurationLong } from '@/lib/time-format'
-import { capitalize } from '@/lib/string'
 import { AppRoute } from '@/router/app-route'
 import type { Route } from '@/types/routes.types'
 
 const props = defineProps<{ token: string }>()
 
 const router = useRouter()
+const { t } = useI18n()
 const routesService = useRoutesService()
 const builderStore = useRouteBuilderStore()
 const builder = useRouteBuilderService()
@@ -40,7 +41,7 @@ const route = ref<Route | null>(null)
 const loading = ref(true)
 
 const title = computed(() =>
-  route.value?.name || `${capitalize(route.value?.mode ?? 'walking')} route`,
+  route.value?.name || t(`library.publicRoute.title.${route.value?.mode ?? 'walking'}`),
 )
 const modeIcon = computed(() => getModeIcon(route.value?.mode ?? 'walking'))
 const stats = computed(() => route.value?.body?.stats)
@@ -93,7 +94,7 @@ function exportGpx() {
     <template #title>
       <div class="flex items-center gap-2 min-w-0">
         <component :is="modeIcon" v-if="route" class="size-5 shrink-0 text-cobalt-600" />
-        <p class="text-lg font-semibold truncate">{{ route ? title : 'Shared route' }}</p>
+        <p class="text-lg font-semibold truncate">{{ route ? title : t('library.publicRoute.shared') }}</p>
       </div>
     </template>
 
@@ -104,8 +105,8 @@ function exportGpx() {
     <div v-else-if="!route?.body" class="py-12">
       <EmptyState
         :icon="LinkIcon"
-        title="This link no longer works"
-        description="It may have been turned off, or the route deleted."
+        :title="t('library.publicRoute.gone.title')"
+        :description="t('library.publicRoute.gone.description')"
       />
     </div>
 
@@ -123,9 +124,9 @@ function exportGpx() {
         </div>
       </div>
       <div class="flex gap-2">
-        <Button class="flex-1" @click="goToDirections">Directions</Button>
+        <Button class="flex-1" @click="goToDirections">{{ t('library.publicRoute.directions') }}</Button>
         <Button variant="outline" class="flex-1 gap-1.5" @click="exportGpx">
-          <DownloadIcon class="size-4" /> GPX
+          <DownloadIcon class="size-4" /> {{ t('library.routeDetail.gpx') }}
         </Button>
       </div>
     </div>

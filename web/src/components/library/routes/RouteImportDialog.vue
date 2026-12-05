@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, type Component } from 'vue'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { RouteIcon, SplineIcon } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import {
@@ -17,6 +18,7 @@ import { trackWaypoints, type ImportedTrack } from '@/lib/library/route-import'
 import { AppRoute } from '@/router/app-route'
 
 const router = useRouter()
+const { t } = useI18n()
 const store = useRouteBuilderStore()
 
 const input = ref<HTMLInputElement | null>(null)
@@ -29,10 +31,10 @@ const open = computed({
   },
 })
 
-const choices: { followRoads: boolean; label: string; icon: Component }[] = [
-  { followRoads: false, label: 'Keep the track as drawn', icon: SplineIcon },
-  { followRoads: true, label: 'Redraw it along roads', icon: RouteIcon },
-]
+const choices = computed<{ followRoads: boolean; label: string; icon: Component }[]>(() => [
+  { followRoads: false, label: t('library.routeImport.keepTrack'), icon: SplineIcon },
+  { followRoads: true, label: t('library.routeImport.followRoads'), icon: RouteIcon },
+])
 
 function pick() {
   input.value?.click()
@@ -71,8 +73,8 @@ defineExpose({ pick })
   <Dialog v-model:open="open">
     <DialogContent class="sm:max-w-sm">
       <DialogHeader>
-        <DialogTitle>Import {{ track?.name }}</DialogTitle>
-        <DialogDescription>You can change any part of it after.</DialogDescription>
+        <DialogTitle>{{ t('library.routeImport.title', { name: track?.name ?? '' }) }}</DialogTitle>
+        <DialogDescription>{{ t('library.routeImport.description') }}</DialogDescription>
       </DialogHeader>
       <div class="grid gap-1.5">
         <button
@@ -93,7 +95,7 @@ defineExpose({ pick })
         </button>
       </div>
       <DialogFooter>
-        <Button @click="confirm">Open in route builder</Button>
+        <Button @click="confirm">{{ t('library.routeImport.open') }}</Button>
       </DialogFooter>
     </DialogContent>
   </Dialog>

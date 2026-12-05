@@ -6,12 +6,15 @@ import { MarkerIds } from '@/types/map.types'
 import { LngLat } from 'maplibre-gl'
 import { PLACE_AREA_ZOOM, PLACE_POINT_ZOOM } from '@/lib/place/place-camera'
 import { usePlaceService } from '@/services/place/place.service'
+import type { Place } from '@/types/place.types'
 import { useAbortController } from '@/composables/useAbortController'
 import { useConnectivity } from '@/composables/useConnectivity'
 import PlacePanel from '@/components/place/PlacePanel.vue'
 import OffscreenMarkerHint from '@/components/map/markers/OffscreenMarkerHint.vue'
 import { AppRoute } from '@/router/app-route'
 import { useRecentsStore } from '@/stores/recents.store'
+
+type PlaceGeometry = NonNullable<Place['geometry']>['value']
 
 const route = useRoute()
 const router = useRouter()
@@ -168,7 +171,7 @@ async function showPlace() {
   if (route.path === path && currentPlace.value) recentsStore.recordPlace(currentPlace.value)
 }
 
-function handlePlaceResult(place: any) {
+function handlePlaceResult(place: Partial<Place> | null) {
   // Add marker when place loads
   if (place && place.geometry) {
     const { lat, lng } = place.geometry.value.center
@@ -180,13 +183,12 @@ function handlePlaceResult(place: any) {
 
       // Update polygon layer with place data
       updatePlacePolygon(place)
-      framePlace(place)
+      framePlace(place.geometry.value)
     }
   }
 }
 
-function framePlace(place: any) {
-  const { type, bounds, center } = place.geometry.value
+function framePlace({ type, bounds, center }: PlaceGeometry) {
   // Use different camera behavior based on geometry type
   if (bounds && ['polygon', 'multipolygon', 'linestring'].includes(type)) {
     // For geometries with bounds data, fit the view to the geometry area with padding
@@ -207,7 +209,7 @@ function framePlace(place: any) {
 }
 
 function returnToPlace() {
-  if (currentPlace.value?.geometry) framePlace(currentPlace.value)
+  if (currentPlace.value?.geometry) framePlace(currentPlace.value.geometry.value)
 }
 
 onMounted(showPlace)

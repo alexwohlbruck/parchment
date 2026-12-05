@@ -17,30 +17,14 @@ import { useI18n } from 'vue-i18n'
 import type { Place, TransitDeparture, TransitStopInfo } from '@/types/place.types'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { ChevronRightIcon } from 'lucide-vue-next'
-import RealtimeIndicator from '@/components/transit/departures/RealtimeIndicator.vue'
-import RouteBullet from '@/components/transit/bullets/RouteBullet.vue'
-import { bulletFor, ensureBulletsAt } from '@/services/transit/portolan/portolan-bullets.service'
-import {
-  ensureStopIndexAt,
-  osmForStop,
-} from '@/services/transit/portolan/portolan-stops.service'
+import RouteHeading from '@/components/transit/departures/RouteHeading.vue'
+import DepartureTimes from '@/components/transit/departures/DepartureTimes.vue'
 import { usePlaceTabs } from '@/composables/place/usePlaceTabs'
-import { useTransitClock } from '@/composables/transit/useTransitClock'
-import {
-  groupDepartures,
-  formatCountdown,
-  type BoardDeparture,
-  type RouteGroup,
-} from '@/lib/transit/transit-departures'
-import { getRouteBulletLabel } from '@/lib/transit/route-type'
+import { useStopBoard } from '@/composables/transit/useStopBoard'
+import { formatCountdown, type BoardDeparture } from '@/lib/transit/transit-departures'
 import StationTransfers from '@/components/transit/departures/StationTransfers.vue'
 import StopDeparturesTab from '@/components/transit/departures/StopDeparturesTab.vue'
-import { useRouter } from 'vue-router'
-import { AppRoute } from '@/router/app-route'
 import { useOpenDeparture } from '@/composables/transit/useOpenDeparture'
-import { getStationRoute } from '@/lib/place/place-route'
-
-/** Past this, a countdown stops being easier to read than a clock time. */
 
 const props = defineProps<{
   place?: Partial<Place>
@@ -52,8 +36,6 @@ const props = defineProps<{
 const { t } = useI18n()
 const { register, unregister, activate } = usePlaceTabs()
 const openDeparture = useOpenDeparture()
-const router = useRouter()
-const currentTime = useTransitClock()
 
 const transitInfo = computed((): TransitStopInfo | null => {
   return props.transitInfo || props.place?.transit?.value || null
@@ -164,103 +146,11 @@ watch(
 
 onUnmounted(() => portolan.setStopService('place', null))
 
-/** The bullets the map draws for these routes: portolan's curated shape,
- *  colour and label, resolved against the stop's own coordinates. */
-watch(
-  () => [transitInfo.value?.lat, transitInfo.value?.lng],
-  () => {
-    void ensureBulletsAt(transitInfo.value?.lat, transitInfo.value?.lng)
-    void ensureStopIndexAt(transitInfo.value?.lat, transitInfo.value?.lng)
-  },
-  { immediate: true },
+const { currentTime, routeGroups, transferStations, openTransferStation, openRoute } = useStopBoard(
+  transitInfo,
+  departures,
+  { limit: 3 },
 )
-const styleOfRoute = (route: {
-  id: string
-  type?: number
-  shortName?: string
-  longName?: string
-}) =>
-  bulletFor(
-    route.id,
-    transitInfo.value?.lat,
-    transitInfo.value?.lng,
-    route.type,
-    route.shortName || route.longName,
-  )
-
-/**
- * The connecting stations, each with its own grouped board.
- *
- * Kept per-station all the way from Barrelman: these runs leave another
- * platform, and merging them into the board above would say they depart from
- * here. The name rides along because a connection is a place — "the R in 6
- * minutes" only helps once you know it leaves Court St — and it is what a
- * rider taps to go and look at it.
- */
-const transferStations = computed(() =>
-  (transitInfo.value?.transferStations || []).map((station) => ({
-    name: station.name,
-    lat: station.lat,
-    lng: station.lng,
-    // Portolan's own join, which is the only exact one.
-    osm:
-      osmForStop(station.feedOnestopId, station.stopId, station.lat, station.lng) ??
-      undefined,
-    groups: groupDepartures(station.departures, currentTime.value, {
-      unknownDirectionLabel: t('place.transit.unknownDirection'),
-      limit: 2,
-      dayLabels: {
-        tonight: t('place.transit.tonight'),
-        tomorrow: t('place.transit.tomorrow'),
-      },
-    }),
-  })).filter((s) => s.groups.length),
-)
-
-/**
- * Open a connecting station's own page.
- *
- * By name and point, which is how the app addresses a place it holds no OSM id
- * for — the server resolves that pair back to the same OSM node a tap on the
- * map would have opened.
- *
- * `complex` rides along for the same reason every station tap carries it: the
- * name names an interchange, not one platform group, and without it the page
- * answers for whichever member the point resolved to.
- */
-function openTransferStation(station: {
-  name: string
-  lat?: number
-  lng?: number
-  osm?: string
-}) {
-  // Portolan's OSM object when it has one: it opens the station the map opens,
-  // and it is the only way to tell three stations called "Chambers St" apart —
-  // a name search ranks by importance and picked the A/C/E one 428m from the
-  // J/Z platform the rider was standing on.
-  const to = getStationRoute(station)
-  if (to) router.push(to)
-}
-
-const routeGroups = computed(() =>
-  groupDepartures(departures.value, currentTime.value, {
-    unknownDirectionLabel: t('place.transit.unknownDirection'),
-    limit: 3,
-    dayLabels: {
-      tonight: t('place.transit.tonight'),
-      tomorrow: t('place.transit.tomorrow'),
-    },
-  }),
-)
-
-/**
- * A countdown is only useful while it's short. Past an hour or so a rider
- * wants the clock time, and past today they want to know which day — "6:00 AM"
- * alone reads as this morning when the tramway has been shut since 2am.
- */
-function formatCountdownShort(dep: BoardDeparture): string {
-  return formatCountdown(dep, currentTime.value)
-}
 
 const agencyName = computed(() => {
   const first = departures.value[0]
@@ -292,23 +182,9 @@ function openFullTransit() {
   activate(TAB_ID)
 }
 
-function openRouteDetail(group: RouteGroup) {
-  openRoute(group.route.id)
-}
-
 /** Lines reached by an in-station transfer — their own section below the
  *  board, because they do not depart from here. */
 const transferLines = usePlaceTransferLines(computed(() => props.place?.id))
-
-function openRoute(routeId?: string) {
-  const feedId = transitInfo.value?.feedId
-  if (!feedId || !routeId) return
-
-  router.push({
-    name: AppRoute.TRANSIT_ROUTE,
-    params: { feedId, routeId },
-  })
-}
 </script>
 
 <template>
@@ -333,51 +209,32 @@ function openRoute(routeId?: string) {
           v-for="group in routeGroups"
           :key="group.routeKey"
         >
-          <!-- Route header (clickable → route detail) -->
-          <button
-            class="flex items-center gap-2 mb-2 group/route cursor-pointer"
-            @click="openRouteDetail(group)"
-          >
-            <RouteBullet
-              :label="styleOfRoute(group.route)?.label || getRouteBulletLabel(group.route, t)"
-              :color="styleOfRoute(group.route)?.color || group.route.color"
-              :shape="styleOfRoute(group.route)?.shape"
-              :text-color="styleOfRoute(group.route)?.color ? null : group.route.textColor"
-              class="group-hover/route:ring-2 ring-offset-1 ring-foreground/20 transition-shadow"
-            />
-            <span class="text-sm text-muted-foreground truncate group-hover/route:text-foreground transition-colors">
-              {{ group.route.longName || group.route.shortName }}
-            </span>
-          </button>
+          <RouteHeading
+            :route="group.route"
+            :lat="transitInfo?.lat"
+            :lng="transitInfo?.lng"
+            class="mb-2"
+            @click="openRoute(group.route.id)"
+          />
 
           <!-- Direction rows -->
           <div class="space-y-1.5 ml-1">
             <div
               v-for="dir in group.directions"
               :key="dir.headsign"
-              class="flex items-center justify-between gap-3 cursor-pointer"
-              @click="dir.departures[0] && openDeparture(transitInfo?.feedId, dir.departures[0])"
+              class="flex items-center justify-between gap-3"
             >
-              <span class="text-sm truncate min-w-0">
-                {{ dir.headsign }}
-              </span>
-              <div class="flex items-center gap-0.5 shrink-0">
-                <template v-for="(dep, i) in dir.departures" :key="i">
-                  <span v-if="i > 0" class="text-muted-foreground text-xs">,</span>
-                  <button
-                    type="button"
-                    class="text-sm tabular-nums rounded-sm underline-offset-2 hover:underline"
-                    :title="t('place.transit.followRun')"
-                    @click.stop="openDeparture(transitInfo?.feedId, dep)"
-                  >{{ formatCountdownShort(dep) }}</button>
-                  <RealtimeIndicator
-                    v-if="dep.realTime"
-                    :real-time="true"
-                    :delay="dep.delay"
-                    class="shrink-0"
-                  />
-                </template>
-              </div>
+              <button
+                type="button"
+                class="text-sm truncate min-w-0 text-left"
+                @click="dir.departures[0] && openDeparture(transitInfo?.feedId, dir.departures[0])"
+              >{{ dir.headsign }}</button>
+              <DepartureTimes
+                :departures="dir.departures"
+                :format="(dep: BoardDeparture) => formatCountdown(dep, currentTime)"
+                :feed-id="transitInfo?.feedId"
+                class="gap-0.5 shrink-0"
+              />
             </div>
           </div>
         </div>

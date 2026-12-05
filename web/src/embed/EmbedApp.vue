@@ -31,7 +31,7 @@ import {
 import { nextTick, onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
 import { useMapService } from '@/services/map/map.service'
 import { setMarkerComponents } from '@/services/map/marker-components'
-import { markerComponents } from '@/components/map/markers/marker-components'
+import { markerComponents } from '@/components/map/markers/marker-component-map'
 import { useMapStore } from '@/stores/map/map.store'
 import { useThemeStore } from '@/stores/theme.store'
 import { useIntegrationsStore } from '@/stores/integrations.store'

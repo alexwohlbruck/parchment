@@ -1,8 +1,11 @@
 <script setup lang="ts">
-import { Button } from '@/components/ui/button'
+import { useI18n } from 'vue-i18n'
+import MapControlButton from './MapControlButton.vue'
 import { Layers3Icon } from 'lucide-vue-next'
 import LayerSelector from '@/components/map/layers/LayerSelector.vue'
 import ResponsiveHoverCard from '@/components/responsive/ResponsiveHoverCard.vue'
+
+const { t } = useI18n()
 </script>
 
 <template>
@@ -18,9 +21,9 @@ import ResponsiveHoverCard from '@/components/responsive/ResponsiveHoverCard.vue
     dynamic-peek
   >
     <template #trigger>
-      <Button variant="outline" size="icon-sm" class="rounded-md size-11">
+      <MapControlButton :label="t('layers.title')" size="icon-sm" class="rounded-md size-11">
         <Layers3Icon class="size-5" />
-      </Button>
+      </MapControlButton>
     </template>
 
     <template #content>

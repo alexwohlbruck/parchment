@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, markRaw, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import {
   ArrowLeftIcon,
   PencilIcon,
@@ -49,6 +50,7 @@ import { chartGeometry } from '@/lib/directions/chart-geometry'
 const props = defineProps<{ id: string }>()
 
 const router = useRouter()
+const { t } = useI18n()
 const routesService = useRoutesService()
 const builderStore = useRouteBuilderStore()
 const builder = useRouteBuilderService()
@@ -137,14 +139,14 @@ async function share() {
   if (!url) return
   if (route.value) route.value = { ...route.value, publicToken: url.split('/').pop()!, isPublic: true }
   const copied = await navigator.clipboard.writeText(url).then(() => true, () => false)
-  if (copied) toast.success('Link copied')
+  if (copied) toast.success(t('library.routeDetail.linkCopied'))
   else toast.info(url)
 }
 
 async function stopSharing() {
   if (!(await routesService.revokeShareLink(props.id))) return
   if (route.value) route.value = { ...route.value, publicToken: null, isPublic: false }
-  toast.success('Link turned off')
+  toast.success(t('library.routeDetail.linkOff'))
 }
 
 function exportGpx() {
@@ -172,7 +174,7 @@ async function remove() {
 
     <template v-else-if="route">
       <div class="flex items-center gap-2 mb-3">
-        <Button variant="ghost" size="icon" @click="back">
+        <Button variant="ghost" size="icon" :aria-label="t('general.back')" @click="back">
           <ArrowLeftIcon class="size-4" />
         </Button>
         <component :is="modeIcon" class="size-5 text-cobalt-600" />
@@ -225,7 +227,7 @@ async function remove() {
       <!-- Secondary actions -->
       <div class="flex items-center gap-1">
         <Button variant="ghost" size="sm" class="gap-1.5" @click="edit">
-          <PencilIcon class="size-4" /> Edit
+          <PencilIcon class="size-4" /> {{ t('general.edit') }}
         </Button>
         <Button
           v-if="!isPrivate"
@@ -234,7 +236,7 @@ async function remove() {
           class="gap-1.5"
           @click="share"
         >
-          <Share2Icon class="size-4" /> {{ isShared ? 'Copy link' : 'Share' }}
+          <Share2Icon class="size-4" /> {{ isShared ? t('library.routeDetail.copyLink') : t('general.share') }}
         </Button>
         <Button
           variant="ghost"
@@ -243,21 +245,21 @@ async function remove() {
           :disabled="!route.body?.geometry?.length"
           @click="exportGpx"
         >
-          <DownloadIcon class="size-4" /> GPX
+          <DownloadIcon class="size-4" /> {{ t('library.routeDetail.gpx') }}
         </Button>
         <div class="flex-1" />
         <DropdownMenu>
           <DropdownMenuTrigger as-child>
-            <Button variant="ghost" size="icon" aria-label="More">
+            <Button variant="ghost" size="icon" :aria-label="t('general.more')">
               <EllipsisIcon class="size-4" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem v-if="isShared" @click="stopSharing">
-              <Link2OffIcon /> Turn off link
+              <Link2OffIcon /> {{ t('library.routeDetail.turnOffLink') }}
             </DropdownMenuItem>
             <DropdownMenuItem class="text-destructive" @click="remove">
-              <Trash2Icon /> Delete route
+              <Trash2Icon /> {{ t('library.routeDetail.deleteRoute') }}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

@@ -41,3 +41,6 @@ export type RoleDetail = Role & {
   permissions: Array<Pick<Permission, 'id' | 'name'> & { isDefault: boolean }>
   users: Array<Pick<UserRow, 'id' | 'firstName' | 'lastName' | 'email' | 'picture'>>
 }
+
+/** One permission as the admin detail page loads it. */
+export type PermissionDetail = Permission & { roles: Role[] }

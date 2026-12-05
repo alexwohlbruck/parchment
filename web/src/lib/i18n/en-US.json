@@ -23,6 +23,20 @@
     "view": "View",
     "unsave": "Unsave",
     "clearSearch": "Clear search",
+    "clear": "Clear",
+    "copy": "Copy",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "hour": "Hour",
+    "minute": "Minute",
+    "pagination": {
+      "page": "Page {page} of {total}",
+      "first": "First page",
+      "previous": "Previous page",
+      "next": "Next page",
+      "last": "Last page"
+    },
+    "sort": "Sort",
     "search": "Search",
     "create": "Create",
     "add": "Add",
@@ -617,6 +631,13 @@
     "title": "Map",
     "searchThisArea": "Search this area",
     "returnToPlace": "Return to place",
+    "controls": {
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "resetNorth": "Reset to north",
+      "mapInfo": "Map info",
+      "swapViews": "Swap views"
+    },
     "contextMenu": {
       "edit": "Edit map",
       "viewIn": "View in",
@@ -1047,6 +1068,9 @@
     "moreArrivalPoints": "{count} more",
     "tripModes": {
       "filter": "Modes",
+      "all": "All modes",
+      "walking": "Walking",
+      "cycling": "Cycling",
       "transit": "Transit",
       "biking": "My bike",
       "bikeshare": "Bike & scooter share",
@@ -1304,6 +1328,11 @@
       "leave": "Leave",
       "arrive": "Arrive",
       "thisStop": "This stop",
+      "when": "When",
+      "now": "Leave now",
+      "nowShort": "Now",
+      "leaveAtTime": "Leave {time}",
+      "arriveByTime": "Arrive by {time}",
       "arriving": "You'll get here at {time}",
       "leaveAfter": "Leave after",
       "arriveBy": "Arrive by",
@@ -1314,9 +1343,47 @@
       "stay": "Time here",
       "ariaSet": "Time for {place}: {time}",
       "ariaUnset": "Set a time for {place}"
+    },
+    "legs": {
+      "planning": "Planning…",
+      "whenReady": "When you're ready",
+      "waitingTitle": "Leave {place} when you're ready",
+      "waitingBody": "The best way on depends on when you go.",
+      "leaveNow": "Leaving now",
+      "setTime": "Set a time",
+      "next": "Then on to {place}",
+      "planNext": "Plan it"
     }
   },
   "library": {
+    "routeBuilder": {
+      "reverse": "Reverse",
+      "outAndBack": "Out & back",
+      "closeLoop": "Close loop",
+      "alreadyLoop": "Already a loop",
+      "removeLastPoint": "Remove last point",
+      "clearAll": "Clear all",
+      "followRoads": "Follow roads",
+      "avoidHills": "Avoid hills",
+      "pavedOnly": "Paved only",
+      "bike": "Bike",
+      "bikes": {
+        "hybrid": "Hybrid bike",
+        "road": "Road bike",
+        "gravel": "Gravel or MTB"
+      },
+      "exportGpx": "Export GPX",
+      "defaultName": "Route",
+      "point": {
+        "start": "Start",
+        "finish": "Finish",
+        "numbered": "Point {n}",
+        "startHere": "Start here",
+        "straightToHere": "Straight line to here",
+        "roadsToHere": "Follow roads to here",
+        "remove": "Remove point"
+      }
+    },
     "title": "Library",
     "search": {
       "bookmarks": "Search bookmarks...",
@@ -1346,7 +1413,8 @@
       "addedToCollection": "Added to {collection}",
       "failedToAddToCollection": "Failed to add to collection",
       "saveToCollection": "Save to {collection}",
-      "newCollection": "New collection"
+      "newCollection": "New collection",
+      "newRoute": "New route"
     },
     "empty": {
       "message": "no {entityPlural} yet",
@@ -1520,6 +1588,39 @@
         "title": "No saved trips yet",
         "description": "Save a trip from its details to find it here"
       }
+    },
+    "routeDetail": {
+      "copyLink": "Copy link",
+      "linkCopied": "Link copied",
+      "turnOffLink": "Turn off link",
+      "linkOff": "Link turned off",
+      "gpx": "GPX",
+      "deleteRoute": "Delete route"
+    },
+    "routeImport": {
+      "draw": "Draw a route",
+      "action": "Import GPX or KML",
+      "title": "Import {name}",
+      "description": "You can change any part of it after.",
+      "keepTrack": "Keep the track as drawn",
+      "followRoads": "Redraw it along roads",
+      "open": "Open in route builder",
+      "noTrack": "That file has no track to follow",
+      "unreadable": "Couldn’t read that file",
+      "failed": "Couldn’t open that file"
+    },
+    "publicRoute": {
+      "shared": "Shared route",
+      "directions": "Directions",
+      "title": {
+        "walking": "Walking route",
+        "cycling": "Cycling route",
+        "driving": "Driving route"
+      },
+      "gone": {
+        "title": "This link no longer works",
+        "description": "It may have been turned off, or the route deleted."
+      }
     }
   },
   "services": {
@@ -1672,6 +1773,7 @@
     "removeFriend": "Remove friend",
     "sendInvite": "Send invite",
     "accept": "Accept",
+    "decline": "Decline",
     "cancel": "Cancel",
     "done": "Done",
     "locationSharing": "Location sharing",
@@ -1788,11 +1890,7 @@
     "map": {
       "lastSeen": "Last seen",
       "updated": "Updated",
-      "accuracy": "±{meters}m",
-      "justNow": "just now",
-      "minutesAgo": "{n}m ago",
-      "hoursAgo": "{n}h ago",
-      "daysAgo": "{n}d ago"
+      "accuracy": "±{meters}m"
     },
     "locationSettings": {
       "title": "Location sharing",
@@ -1874,10 +1972,15 @@
       "noResults": "No places found."
     }
   },
+  "about": {
+    "title": "About"
+  },
   "navigation": {
     "title": "Navigation",
     "minimize": "Minimize",
     "maximize": "Maximize",
+    "showPanel": "Show panel",
+    "hidePanel": "Hide panel",
     "toggle": "Toggle navigation",
     "toggleDescription": "Toggle the navigation sidebar between minimized and expanded"
   },
@@ -2930,9 +3033,7 @@
       "temporarilyClosed": "Temporarily closed",
       "temporarilyClosedUntil": "Temporarily closed until {date}",
       "open247": "Open 24/7",
-      "open24hours": "Open 24 hours",
       "openNow": "Open now",
-      "openUntil": "Open until {time}",
       "closesAt": "Closes {time}",
       "opensAt": "Opens at {time}",
       "opensDay": "Opens {day} at {time}",

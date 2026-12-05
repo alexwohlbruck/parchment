@@ -4,8 +4,7 @@ import { useMapStore } from '@/stores/map/map.store'
 import { watch, onMounted, onUnmounted, ref, computed } from 'vue'
 import { useMapService } from '@/services/map/map.service'
 import { useMapToolsStore } from '@/stores/map/map-tools.store'
-import { mapEventBus } from '@/lib/event-bus'
-import { useHotkeys } from '@/composables/useHotkeys'
+import { useMapTool } from '@/composables/map/useMapTool'
 import { useUndoScope } from '@/composables/useUndoScope'
 import { useMeasureUnits } from '@/composables/map/useMeasureUnits'
 import MeasureToolPanel from './MeasureToolPanel.vue'
@@ -72,7 +71,15 @@ const {
   MEASURE_LAYER_ID,
 } = mapToolsStore
 
-const isActive = computed(() => mapToolsStore.activeTool === 'measure')
+const { isActive, close: closeMeasure, captureClicks, releaseClicks } = useMapTool({
+  id: 'measure',
+  onClick: handleMapClick,
+  onStyleLoad: () => {
+    addMeasureLayers()
+    updateMeasureLineSource()
+    syncMeasureMarkers()
+  },
+})
 
 const {
   system: measureUnitSystem,
@@ -104,7 +111,7 @@ const areaHint = computed(() => formatArea(areaSquareMeters.value))
 function setLineSourceData(coords: number[][]) {
   const map = mapService.mapStrategy?.mapInstance
   if (!map || !map.getSource(MEASURE_SOURCE_ID)) return
-  const source = map.getSource(MEASURE_SOURCE_ID) as any
+  const source = map.getSource(MEASURE_SOURCE_ID) as { setData: (data: unknown) => void } | undefined
   if (!source) return
   if (coords.length >= 2) {
     source.setData(
@@ -122,7 +129,7 @@ function setLineSourceData(coords: number[][]) {
 function setFillSourceData(ring: number[][] | null) {
   const map = mapService.mapStrategy?.mapInstance
   if (!map || !map.getSource(MEASURE_FILL_SOURCE_ID)) return
-  const source = map.getSource(MEASURE_FILL_SOURCE_ID) as any
+  const source = map.getSource(MEASURE_FILL_SOURCE_ID) as { setData: (data: unknown) => void } | undefined
   if (!source) return
   if (ring && ring.length >= 4) {
     source.setData({
@@ -380,67 +387,25 @@ function handleMapClick(data: {
   pushMeasureState([...points, data.lngLat])
 }
 
-let clickHandler:
-  | ((data: { lngLat: LngLat; point: { x: number; y: number } }) => void)
-  | null = null
-
-function setupClickOverride() {
-  if (clickHandler) return
-  clickHandler = handleMapClick
-  mapEventBus.setOverride('click', clickHandler)
-}
-
-function teardownClickOverride() {
-  if (clickHandler) {
-    mapEventBus.removeOverride('click', clickHandler)
-    clickHandler = null
-  }
-}
-
 useUndoScope({ undo: measureUndo, redo: measureRedo }, isActive)
-
-useHotkeys([
-  {
-    key: ['escape'],
-    handler: () => {
-      if (isActive.value) {
-        closeMeasure()
-      }
-    },
-    id: 'measure-close',
-    category: 'tools',
-    name: 'Close measure tool',
-    description: 'Close the measure tool',
-  },
-])
 
 watch(
   () => [isActive.value, measurePoints.value] as const,
   ([active, points]) => {
     if (!active) {
       draggingState.value = null
-      teardownClickOverride()
+      releaseClicks()
       removeMeasureLayers()
       removeMeasureMarkers()
       return
     }
-    setupClickOverride()
+    captureClicks()
     addMeasureLayers()
     updateMeasureLineSource()
     syncMeasureMarkers()
   },
   { immediate: true, deep: true },
 )
-
-function handleStyleLoad() {
-  if (isActive.value) {
-    addMeasureLayers()
-    updateMeasureLineSource()
-    syncMeasureMarkers()
-  }
-}
-
-mapEventBus.on('style.load', handleStyleLoad)
 
 // Update line color when light/dark or accent theme changes
 watch(
@@ -459,15 +424,9 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
-  mapEventBus.off('style.load', handleStyleLoad)
-  teardownClickOverride()
   removeMeasureLayers()
   removeMeasureMarkers()
 })
-
-function closeMeasure() {
-  mapToolsStore.setActiveTool('none')
-}
 </script>
 
 <template>

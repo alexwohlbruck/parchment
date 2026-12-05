@@ -23,6 +23,20 @@
     "view": "Ver",
     "unsave": "Desguardar",
     "clearSearch": "Limpiar búsqueda",
+    "clear": "Borrar",
+    "copy": "Copiar",
+    "showPassword": "Mostrar contraseña",
+    "hidePassword": "Ocultar contraseña",
+    "hour": "Hora",
+    "minute": "Minuto",
+    "pagination": {
+      "page": "Página {page} de {total}",
+      "first": "Primera página",
+      "previous": "Página anterior",
+      "next": "Página siguiente",
+      "last": "Última página"
+    },
+    "sort": "Ordenar",
     "search": "Buscar",
     "create": "Crear",
     "add": "Añadir",
@@ -610,6 +624,13 @@
     "title": "Mapa",
     "searchThisArea": "Buscar en esta zona",
     "returnToPlace": "Volver al lugar",
+    "controls": {
+      "zoomIn": "Acercar",
+      "zoomOut": "Alejar",
+      "resetNorth": "Orientar al norte",
+      "mapInfo": "Información del mapa",
+      "swapViews": "Intercambiar vistas"
+    },
     "contextMenu": {
       "edit": "Editar mapa",
       "viewIn": "Ver en",
@@ -1243,6 +1264,34 @@
     }
   },
   "library": {
+    "routeBuilder": {
+      "reverse": "Invertir",
+      "outAndBack": "Ida y vuelta",
+      "closeLoop": "Cerrar circuito",
+      "alreadyLoop": "Ya es un circuito",
+      "removeLastPoint": "Quitar el último punto",
+      "clearAll": "Borrar todo",
+      "followRoads": "Seguir calles",
+      "avoidHills": "Evitar cuestas",
+      "pavedOnly": "Solo asfalto",
+      "bike": "Bici",
+      "bikes": {
+        "hybrid": "Bici híbrida",
+        "road": "Bici de carretera",
+        "gravel": "Gravel o MTB"
+      },
+      "exportGpx": "Exportar GPX",
+      "defaultName": "Ruta",
+      "point": {
+        "start": "Salida",
+        "finish": "Llegada",
+        "numbered": "Punto {n}",
+        "startHere": "Empezar aquí",
+        "straightToHere": "Línea recta hasta aquí",
+        "roadsToHere": "Seguir calles hasta aquí",
+        "remove": "Quitar punto"
+      }
+    },
     "title": "Biblioteca",
     "search": {
       "bookmarks": "Buscar marcadores...",
@@ -1268,7 +1317,8 @@
       "addedToCollection": "Añadido a {collection}",
       "failedToAddToCollection": "Error al añadir a la colección",
       "saveToCollection": "Guardar en {collection}",
-      "newCollection": "Nueva colección"
+      "newCollection": "Nueva colección",
+      "newRoute": "Nueva ruta"
     },
     "empty": {
       "message": "no hay {entityPlural} todavía",
@@ -1441,6 +1491,39 @@
         "title": "Aún no hay viajes guardados",
         "description": "Guarda un viaje desde sus detalles para encontrarlo aquí"
       }
+    },
+    "routeDetail": {
+      "copyLink": "Copiar enlace",
+      "linkCopied": "Enlace copiado",
+      "turnOffLink": "Desactivar enlace",
+      "linkOff": "Enlace desactivado",
+      "gpx": "GPX",
+      "deleteRoute": "Eliminar ruta"
+    },
+    "routeImport": {
+      "draw": "Dibujar una ruta",
+      "action": "Importar GPX o KML",
+      "title": "Importar {name}",
+      "description": "Después puedes cambiar cualquier parte.",
+      "keepTrack": "Mantener el trazado tal cual",
+      "followRoads": "Volver a trazarla por calles",
+      "open": "Abrir en el editor de rutas",
+      "noTrack": "Ese archivo no tiene ningún trazado",
+      "unreadable": "No se pudo leer ese archivo",
+      "failed": "No se pudo abrir ese archivo"
+    },
+    "publicRoute": {
+      "shared": "Ruta compartida",
+      "directions": "Cómo llegar",
+      "title": {
+        "walking": "Ruta a pie",
+        "cycling": "Ruta en bici",
+        "driving": "Ruta en coche"
+      },
+      "gone": {
+        "title": "Este enlace ya no funciona",
+        "description": "Puede que lo hayan desactivado o que la ruta se haya eliminado."
+      }
     }
   },
   "services": {
@@ -1595,6 +1678,7 @@
     "removeFriend": "Eliminar amigo",
     "sendInvite": "Enviar invitación",
     "accept": "Aceptar",
+    "decline": "Rechazar",
     "cancel": "Cancelar",
     "done": "Listo",
     "locationSharing": "Compartir ubicación",
@@ -1711,11 +1795,7 @@
     "map": {
       "lastSeen": "Visto por última vez",
       "updated": "Actualizado",
-      "accuracy": "±{meters}m",
-      "justNow": "ahora",
-      "minutesAgo": "hace {n}m",
-      "hoursAgo": "hace {n}h",
-      "daysAgo": "hace {n}d"
+      "accuracy": "±{meters}m"
     },
     "locationSettings": {
       "title": "Compartir ubicación",
@@ -1795,10 +1875,15 @@
       "noResults": "No se encontraron lugares."
     }
   },
+  "about": {
+    "title": "Acerca de"
+  },
   "navigation": {
     "title": "Navegación",
     "minimize": "Minimizar",
     "maximize": "Maximizar",
+    "showPanel": "Mostrar panel",
+    "hidePanel": "Ocultar panel",
     "toggle": "Alternar navegación",
     "toggleDescription": "Alternar la barra lateral de navegación entre minimizada y expandida"
   },
@@ -2834,8 +2919,6 @@
       "temporarilyClosed": "Cerrado temporalmente",
       "temporarilyClosedUntil": "Cerrado temporalmente hasta {date}",
       "open247": "Abierto 24/7",
-      "open24hours": "Abierto 24 horas",
-      "openUntil": "Abierto hasta {time}",
       "opensAt": "Abre a las {time}",
       "opensDay": "Abre el {day} a las {time}",
       "closedToday": "Cerrado hoy",

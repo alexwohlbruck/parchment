@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import ManeuverIcon from '@/components/directions/ManeuverIcon.vue'
-import { maneuverKind } from '@/lib/directions/maneuver'
+import StepRow from '@/components/guidance/StepRow.vue'
 import { stepText } from '@/lib/guidance/instructions/instruction-text'
 import { useDistanceLabel } from '@/composables/guidance/useDistanceLabel'
 import { useRoutePreviewStore } from '@/stores/guidance/route-preview.store'
@@ -25,18 +24,16 @@ watch(
 <template>
   <ol ref="list" class="space-y-0.5">
     <li v-for="step in preview.steps" :key="step.index" :data-step="step.index">
-      <button
+      <StepRow
+        as="button"
         type="button"
-        class="flex w-full items-center gap-3.5 rounded-2xl px-3 py-2.5 text-left transition-colors hover:bg-muted/60"
+        class="w-full rounded-2xl px-3 py-2.5 text-left transition-colors hover:bg-muted/60"
         :class="{ 'bg-muted': step.index === preview.stepIndex }"
+        :instruction="step.instruction"
+        :text="stepText(step.instruction, t)"
+        :distance="step.index > 0 ? distanceLabel(step.startDistance) : undefined"
         @click="preview.select(step.index)"
-      >
-        <ManeuverIcon :kind="maneuverKind(step.instruction)" :exit="step.instruction.exitNumber" class="size-6 shrink-0" />
-        <span class="min-w-0 flex-1 text-[15px] leading-snug">{{ stepText(step.instruction, t) }}</span>
-        <span v-if="step.index > 0" class="shrink-0 text-sm text-muted-foreground tabular-nums">
-          {{ distanceLabel(step.startDistance) }}
-        </span>
-      </button>
+      />
     </li>
   </ol>
 </template>

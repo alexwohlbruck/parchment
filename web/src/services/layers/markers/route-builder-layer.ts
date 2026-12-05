@@ -20,6 +20,7 @@ import { getTravelModeColor, getTravelModeCaseColor } from '@/lib/directions/tra
 import type { MapStrategy } from '@/services/map/strategies/map-strategy'
 import { markerComponent } from '@/services/map/marker-components'
 import type { RoutePathMode } from '@/types/routes.types'
+import { translate as t } from '@/lib/i18n'
 import { HIT_LAYER_ID, RouteBuilderLineEditor } from './route-builder-line-editor'
 
 /** What tapping a builder handle offers. */
@@ -40,7 +41,12 @@ function pointMenu(
   const wps = store.waypoints
   const last = wps.length - 1
   const legPathMode = index > 0 ? (wps[index].pathMode ?? 'snap') : undefined
-  const fallback = index === 0 ? 'Start' : index === last ? 'Finish' : `Point ${index + 1}`
+  const fallback =
+    index === 0
+      ? t('library.routeBuilder.point.start')
+      : index === last
+        ? t('library.routeBuilder.point.finish')
+        : t('library.routeBuilder.point.numbered', { n: index + 1 })
   return {
     label: wps[index].name || fallback,
     remove: () => store.removeWaypoint(index),

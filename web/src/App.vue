@@ -49,7 +49,7 @@ import { useShakeGesture } from '@/composables/useShakeGesture'
 import { useHotkeys } from '@/composables/useHotkeys'
 import { useHistoryStore } from '@/stores/history.store'
 import { useOfflineStore } from '@/stores/offline.store'
-import DialogHost from '@/components/shell/DialogHost.vue'
+import RouteDialog from '@/components/shell/RouteDialog.vue'
 import HotkeysMenu from '@/components/command/HotkeysMenu.vue'
 import OnboardingDialog from '@/components/onboarding/OnboardingDialog.vue'
 import KeyRestoreDialog from '@/components/identity/KeyRestoreDialog.vue'
@@ -145,7 +145,6 @@ const dialogComponents = {
   [DialogType.Confirm]: ConfirmDialog,
   [DialogType.Prompt]: PromptDialog,
   [DialogType.AutoForm]: AutoFormDialog,
-  [DialogType.Template]: ConfirmDialog,
   [DialogType.SignOut]: SignOutDialog,
 }
 
@@ -349,7 +348,7 @@ function setNavTransitioning(value: boolean) {
   />
   <SyncQueueDialog v-if="authStore.me" />
   <HotkeysMenu />
-  <DialogHost></DialogHost>
+  <RouteDialog />
   <component :is="ImpersonationBanner" v-if="isDev" />
   <component :is="BuildingShadePopover" v-if="shadePopoverOpen" />
   <OnboardingDialog

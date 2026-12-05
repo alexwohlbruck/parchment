@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { SearchInput } from '@/components/ui/search-input'
 import { computed, ref, watch } from 'vue'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -8,7 +9,7 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { CheckIcon, PipetteIcon, SearchIcon } from 'lucide-vue-next'
+import { CheckIcon, PipetteIcon } from 'lucide-vue-next'
 import * as LucideIcons from 'lucide-vue-next'
 import type { LucideIcon } from 'lucide-vue-next'
 import lucideTags from 'lucide-static/tags.json'
@@ -29,7 +30,7 @@ interface ModelValue {
   icon: string
   iconPack?: IconPack
   /** One of the app's colours, or a CSS colour where custom ones are allowed. */
-  color: ThemeColor | string
+  color: ThemeColor | (string & {})
 }
 
 interface IconItem {
@@ -309,16 +310,7 @@ const makiVirtualizer = useVirtualizer(
 
         <!-- Lucide icon tab -->
         <TabsContent value="lucide" class="p-2 pt-0">
-          <div class="relative mb-2">
-            <SearchIcon
-              class="absolute left-2.5 top-3 size-4 text-muted-foreground"
-            />
-            <Input
-              v-model="iconSearch"
-              :placeholder="placeholder || t('general.search')"
-              class="pl-8"
-            />
-          </div>
+          <SearchInput class="mb-2" v-model="iconSearch" :placeholder="placeholder || t('general.search')" />
           <div
             ref="lucideScrollEl"
             class="h-64 overflow-y-auto p-1"
@@ -355,6 +347,7 @@ const makiVirtualizer = useVirtualizer(
                       ? 'bg-primary/20 ring-2 ring-primary'
                       : ''
                   "
+                  :label="icon.name"
                   @click="selectLucide(icon.name)"
                 >
                   <div class="absolute inset-0 grid place-items-center">
@@ -368,16 +361,7 @@ const makiVirtualizer = useVirtualizer(
 
         <!-- Maki icon tab -->
         <TabsContent value="maki" class="p-2 pt-0">
-          <div class="relative mb-2">
-            <SearchIcon
-              class="absolute left-2.5 top-3 size-4 text-muted-foreground"
-            />
-            <Input
-              v-model="iconSearch"
-              :placeholder="placeholder || t('general.search')"
-              class="pl-8"
-            />
-          </div>
+          <SearchInput class="mb-2" v-model="iconSearch" :placeholder="placeholder || t('general.search')" />
           <div ref="makiScrollEl" class="h-64 overflow-y-auto p-1">
             <div
               :style="{
@@ -410,6 +394,7 @@ const makiVirtualizer = useVirtualizer(
                       ? 'bg-primary/20 ring-2 ring-primary'
                       : ''
                   "
+                  :label="name"
                   @click="selectMaki(name)"
                 >
                   <div class="absolute inset-0 grid place-items-center">
@@ -435,6 +420,7 @@ const makiVirtualizer = useVirtualizer(
                   ? 'bg-primary/20 ring-2 ring-primary'
                   : ''
               "
+              :label="t(`colors.${color}`)"
               @click="handleColorSelect(color)"
             >
               <div

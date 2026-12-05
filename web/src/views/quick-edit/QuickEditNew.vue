@@ -4,7 +4,6 @@ import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import PanelLayout from '@/components/sheet/layouts/PanelLayout.vue'
-import { PencilIcon } from 'lucide-vue-next'
 import { useQuickEditService } from '@/services/quick-edit.service'
 import { usePlaceService } from '@/services/place/place.service'
 import { useMapService } from '@/services/map/map.service'
@@ -17,10 +16,9 @@ import { LngLat } from '@/types/map.types'
 import ConnectPrompt from '@/components/quick-edit/ConnectPrompt.vue'
 import QuickEditMarker from '@/components/quick-edit/QuickEditMarker.vue'
 import PresetPicker from '@/components/quick-edit/PresetPicker.vue'
-import PresetIcon from '@/components/quick-edit/PresetIcon.vue'
+import QuickEditHeader from '@/components/quick-edit/QuickEditHeader.vue'
 import DuplicateList from '@/components/quick-edit/DuplicateList.vue'
 import QuickEditForm from '@/components/quick-edit/QuickEditForm.vue'
-import BrandLogo from '@/components/quick-edit/BrandLogo.vue'
 import { useDuplicateMarkers } from '@/composables/quick-edit/useDuplicateMarkers'
 import PoiMarker from '@/components/map/markers/PoiMarker.vue'
 import { whenMapReady } from '@/composables/map/whenMapReady'
@@ -238,39 +236,23 @@ async function handleSubmit(comment: string) {
     <ConnectPrompt v-if="!osmConnected" />
 
     <template v-else>
-      <div class="mb-4 flex items-start gap-2">
-        <div class="flex min-w-0 items-center gap-2">
-          <BrandLogo
-            v-if="tags['brand:wikidata']"
-            :src="brandLogo"
-            :name="tags.name || preset?.name || ''"
-            size="sm"
-          />
-          <PresetIcon v-else-if="preset" :preset="preset" size="sm" />
-          <div
-            v-else
-            class="flex size-8 shrink-0 items-center justify-center rounded-full bg-emerald-600"
-          >
-            <PencilIcon class="size-4 text-white" />
-          </div>
-          <div class="min-w-0">
-            <h2 class="truncate text-lg font-semibold leading-tight">
-              {{ tags['brand:wikidata'] && tags.name ? tags.name : preset ? preset.name : t('quickEdit.addTitle') }}
-            </h2>
-            <button
-              v-if="preset"
-              type="button"
-              class="text-xs text-muted-foreground hover:text-foreground"
-              @click="preset = null"
-            >
-              {{ t('quickEdit.changeType') }}
-            </button>
-            <span v-else class="text-xs text-muted-foreground">
-              {{ lat.toFixed(5) }}, {{ lng.toFixed(5) }}
-            </span>
-          </div>
-        </div>
-      </div>
+      <QuickEditHeader
+        :title="tags['brand:wikidata'] && tags.name ? tags.name : preset ? preset.name : t('quickEdit.addTitle')"
+        :preset="preset"
+        :brand="tags['brand:wikidata'] ? { logo: brandLogo, name: tags.name || preset?.name || '' } : null"
+      >
+        <button
+          v-if="preset"
+          type="button"
+          class="text-xs text-muted-foreground hover:text-foreground"
+          @click="preset = null"
+        >
+          {{ t('quickEdit.changeType') }}
+        </button>
+        <span v-else class="text-xs text-muted-foreground">
+          {{ lat.toFixed(5) }}, {{ lng.toFixed(5) }}
+        </span>
+      </QuickEditHeader>
 
       <template v-if="!preset">
         <p class="mb-3 text-sm text-muted-foreground">

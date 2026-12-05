@@ -39,7 +39,7 @@ import { getCategoryColor } from '@/services/place/place-colors'
 import { placeToDisplay, waypointToDisplay } from '@/services/place/place-display'
 import { useThemeStore } from '@/stores/theme.store'
 import type { TripWaypointDisplay } from '@/composables/directions/useTripWaypoints'
-import PlaceIcon from '@/components/place/card/PlaceIcon.vue'
+import BadgedPlaceIcon from '@/components/place/card/BadgedPlaceIcon.vue'
 import WaypointNode from './WaypointNode.vue'
 import { PlaceCard } from '@/components/place/card'
 import TransitLegCard from '@/components/transit/trip/TransitLegCard.vue'
@@ -241,7 +241,7 @@ const legKey = (entry: TimelineEntry) => {
             :class="railColorAt(entries, i, 'below')"
             :style="railStyleAt(entries, i, 'below')"
           />
-          <PlaceIcon
+          <BadgedPlaceIcon
             v-bind="node(i)"
             :place-id="entry.place.id"
             :icon="getSearchResultIconName(entry.place)"

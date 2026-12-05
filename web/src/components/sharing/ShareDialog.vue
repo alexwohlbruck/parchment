@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { friendDisplayName, nameInitials } from '@/lib/identity/display-name'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -51,24 +52,8 @@ import { buildClientSignableV2 } from '@server/lib/federation/canonical-json'
 import {
   rotateCollectionKey,
 } from '@/services/identity/collection-rotation.service'
-import { isRemoteHandle } from '@/lib/identity/handle'
+import { handleAlias, isRemoteHandle } from '@/lib/identity/handle'
 import type { Collection, ShareRole } from '@/types/library.types'
-
-/**
- * Google-Docs-style share dialog.
- *
- * Scope for v1: collections only. Takes a Collection object (with the
- * caller's current scheme/public_token state) and drives share creation,
- * role changes, revocation, and public-link management through the
- * client sharing service.
- *
- * Cross-server shares and full e2ee rotate-on-revoke are tracked as
- * follow-ups — the wiring here calls revokeShare() which flips the flag
- * server-side but does NOT rotate the collection key. That makes
- * revocation weak for e2ee collections until Phase 7 wires up the
- * rotation flow — flagged in the UI with a short note so the user
- * isn't surprised.
- */
 
 const props = defineProps<{
   open: boolean
@@ -163,8 +148,6 @@ async function refreshShares() {
   }
 }
 
-const activeShares = computed(() => shares.value)
-
 const rows = computed<AccessRow[]>(() => {
   const ownerRow: AccessRow = {
     key: 'owner',
@@ -174,16 +157,15 @@ const rows = computed<AccessRow[]>(() => {
     isOwner: true,
     role: 'owner',
   }
-  const shareRows: AccessRow[] = activeShares.value.map(s => {
+  const shareRows: AccessRow[] = shares.value.map(s => {
     // Look up the friend record so we can surface their real name +
     // avatar instead of just the raw federation handle. When a recipient
     // isn't a friend of the current viewer (shouldn't normally happen,
     // but defensive), we fall back to the handle as the name.
     const friend = friends.value.find(f => f.friendHandle === s.recipientHandle)
-    const handleLocal = s.recipientHandle.split('@')[0] ?? s.recipientHandle
     return {
       key: s.id,
-      name: friend?.friendName || handleLocal,
+      name: friend ? friendDisplayName(friend) : handleAlias(s.recipientHandle),
       subtitle: s.recipientHandle,
       picture: friend?.friendPicture ?? null,
       isOwner: false,
@@ -198,7 +180,7 @@ const rows = computed<AccessRow[]>(() => {
 // Friends not yet in the share list — the "Add people" dropdown.
 const filteredFriends = computed(() => {
   const existingHandles = new Set(
-    activeShares.value.map(s => s.recipientHandle),
+    shares.value.map(s => s.recipientHandle),
   )
   const q = searchQuery.value.trim().toLowerCase()
   return friends.value.filter(f => {
@@ -239,7 +221,7 @@ async function addShare(friendHandle: string, role: ShareRole = 'viewer') {
   const trusted = await useFriendKeyPinsStore().trustedKeys(friend)
   if (!trusted) {
     toast.error(t('sharing.errors.friendKeysChanged', {
-      name: friend.friendName || friendHandle.split('@')[0],
+      name: friendDisplayName(friend),
     }))
     return
   }
@@ -368,7 +350,7 @@ async function onRemove(row: AccessRow) {
       const { data: pointsResp } = await api.get(
         `/library/collections/${props.collection.id}/encrypted-points`,
       )
-      const remaining = activeShares.value.filter(s => s.id !== row.shareId)
+      const remaining = shares.value.filter(s => s.id !== row.shareId)
       const remainingShares = remaining.flatMap(s => {
         const key = friends.value.find(
           f => f.friendHandle === s.recipientHandle,
@@ -505,15 +487,11 @@ const collectionName = computed(
               v-if="friend.friendPicture"
               :src="friend.friendPicture"
             />
-            <AvatarFallback>{{
-              (friend.friendName || friend.friendHandle)
-                .slice(0, 2)
-                .toUpperCase()
-            }}</AvatarFallback>
+            <AvatarFallback>{{ nameInitials(friendDisplayName(friend)) }}</AvatarFallback>
           </Avatar>
           <div class="flex-1 min-w-0">
             <div class="text-sm font-medium truncate">
-              {{ friend.friendName || friend.friendHandle.split('@')[0] }}
+              {{ friendDisplayName(friend) }}
             </div>
             <div class="text-xs text-muted-foreground truncate">
               {{ friend.friendHandle }}

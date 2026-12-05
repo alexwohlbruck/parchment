@@ -7,7 +7,7 @@ export { default as SidebarMenuItem } from './SidebarMenuItem.vue'
 export { default as SidebarRail } from './SidebarRail.vue'
 export { default as SidebarSeparator } from './SidebarSeparator.vue'
 
-export { useSidebar, type SidebarContext } from './context'
+export { useSidebar } from './context'
 export {
   SIDEBAR_MAX_WIDTH,
   SIDEBAR_MIN_WIDTH,

@@ -5,6 +5,7 @@ import {
 } from '@/lib/directions/directions-url'
 import { tripSignature } from '@/lib/directions/trip-signature'
 import { snapshotTrip } from '@/services/directions/trip-snapshot.service'
+import { useDirectionsService } from '@/services/directions/directions.service'
 import { useDirectionsStore } from '@/stores/directions/directions.store'
 import type { TripOption, TripsResponse } from '@/types/directions.types'
 
@@ -16,8 +17,12 @@ import type { TripOption, TripsResponse } from '@/types/directions.types'
 export function useOpenTrip(request: () => TripsResponse['request']) {
   const router = useRouter()
   const directionsStore = useDirectionsStore()
+  const directionsService = useDirectionsService()
 
   function openTrip(trip: TripOption) {
+    // On a trip with stops, choosing a leg moves on to the next one while there is one to choose.
+    if (directionsStore.legPlans.length && directionsService.chooseLegOption(trip.id)) return
+
     // The trip URL carries the full planning inputs (same wp/mode/sort/depart
     // format as the directions URL) plus the trip's stable signature, so a
     // refresh or a shared link can re-plan and find this same trip again.

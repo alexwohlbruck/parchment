@@ -70,7 +70,7 @@ export async function verifyStepUp(
     const verification = await verifyAuthenticationResponse({
       response: proof.passkey,
       expectedChallenge,
-      expectedOrigin: origins.clientOrigin ?? '',
+      expectedOrigin: origins.passkeyOrigins,
       expectedRPID: rpID,
       requireUserVerification: true,
       authenticator: {

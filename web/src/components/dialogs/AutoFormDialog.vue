@@ -1,19 +1,7 @@
 <script setup lang="ts">
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
-import { Button } from '@/components/ui/button'
+import DialogFrame from './DialogFrame.vue'
 import { AutoForm } from '@/components/ui/auto-form'
-import { AutoFormDialogOptions } from '@/types/app.types'
-import { useI18n } from 'vue-i18n'
-import { ref, watch } from 'vue'
-
-const { t } = useI18n()
+import type { AutoFormDialogOptions } from '@/types/app.types'
 
 interface Props extends AutoFormDialogOptions {
   loading?: boolean
@@ -21,58 +9,27 @@ interface Props extends AutoFormDialogOptions {
 const props = defineProps<Props>()
 
 const emit = defineEmits<{
-  (e: 'submit', payload: Record<string, any> | null): void
+  (e: 'submit', payload: Record<string, unknown> | null): void
 }>()
-
-const isOpen = ref(true)
-
-watch(isOpen, value => {
-  if (!value) {
-    emit('submit', null)
-  }
-})
-
-function onSubmit(values: Record<string, any>) {
-  emit('submit', values)
-}
 </script>
 
 <template>
-  <Dialog :open="isOpen" @update:open="isOpen = $event">
-    <DialogContent>
-      <DialogHeader v-if="props.title || props.description">
-        <DialogTitle v-if="props.title">{{ props.title }}</DialogTitle>
-        <DialogDescription v-if="props.description">
-          {{ props.description }}
-        </DialogDescription>
-      </DialogHeader>
-
-      <AutoForm
-        id="autoform"
-        :schema="props.schema"
-        :initial-values="props.initialValues"
-        :field-config="props.fieldConfig"
-        @submit="onSubmit"
-        class="space-y-3"
-      />
-
-      <DialogFooter class="flex flex-col sm:flex-row gap-2">
-        <Button
-          @click.prevent="isOpen = false"
-          variant="outline"
-          :disabled="props.loading"
-        >
-          {{ props.cancelText || t('general.cancel') }}
-        </Button>
-        <Button
-          form="autoform"
-          type="submit"
-          :loading="props.loading"
-          :disabled="props.loading"
-        >
-          {{ props.continueText || t('general.continue') }}
-        </Button>
-      </DialogFooter>
-    </DialogContent>
-  </Dialog>
+  <DialogFrame
+    :title="props.title"
+    :description="props.description"
+    :cancel-text="props.cancelText"
+    :continue-text="props.continueText"
+    :loading="props.loading"
+    form-id="autoform"
+    @dismiss="emit('submit', null)"
+  >
+    <AutoForm
+      id="autoform"
+      :schema="props.schema"
+      :initial-values="props.initialValues"
+      :field-config="props.fieldConfig"
+      @submit="emit('submit', $event)"
+      class="space-y-3"
+    />
+  </DialogFrame>
 </template>

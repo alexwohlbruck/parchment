@@ -9,7 +9,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { useClipboard } from '@/composables/useClipboard'
 import { Check, Copy, ShieldAlert } from 'lucide-vue-next'
 import RecoveryWordGrid from './RecoveryWordGrid.vue'
-import RecoveryWordCheck from './RecoveryWordCheck.vue'
+import RecoveryWordsReview from './RecoveryWordsReview.vue'
 
 const props = defineProps<{
   hideFooter?: boolean
@@ -59,7 +59,11 @@ defineExpose({ reset, canContinue, handleConfirm })
 
 <template>
   <div class="flex flex-col gap-4">
-    <template v-if="!checking">
+    <RecoveryWordsReview
+      v-model:checking="checking"
+      v-model:passed="checked"
+      :words="pendingRecoveryWords"
+    >
       <button
         type="button"
         class="group rounded-2xl border border-dashed bg-muted/30 px-4 pb-3 pt-4 transition-colors hover:bg-muted/50 disabled:pointer-events-none"
@@ -79,24 +83,7 @@ defineExpose({ reset, canContinue, handleConfirm })
         <ShieldAlert class="mt-px size-3.5 shrink-0" aria-hidden="true" />
         {{ t('settings.identity.recoveryKey.setup.importantDescription') }}
       </p>
-
-      <button
-        type="button"
-        class="self-start text-sm text-muted-foreground hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
-        :disabled="!pendingRecoveryWords"
-        @click="checking = true"
-      >
-        {{ t('settings.identity.recoveryKey.check.start') }}
-      </button>
-    </template>
-
-    <template v-else-if="pendingRecoveryWords">
-      <RecoveryWordCheck v-model:passed="checked" :words="pendingRecoveryWords" />
-
-      <button type="button" class="self-start text-sm text-muted-foreground hover:text-foreground" @click="showWords">
-        {{ t('settings.identity.recoveryKey.check.showAgain') }}
-      </button>
-    </template>
+    </RecoveryWordsReview>
 
     <Alert v-if="error" variant="destructive" role="alert">
       <AlertDescription>{{ error }}</AlertDescription>

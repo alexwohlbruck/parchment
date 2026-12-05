@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, type Component } from 'vue'
 import { useRouter, onBeforeRouteLeave } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
 import {
   FootprintsIcon,
@@ -68,6 +69,7 @@ import { chartGeometry } from '@/lib/directions/chart-geometry'
 const props = defineProps<{ id?: string }>()
 
 const router = useRouter()
+const { t } = useI18n()
 const store = useRouteBuilderStore()
 const builder = useRouteBuilderService()
 const routesService = useRoutesService()
@@ -96,11 +98,11 @@ const modes: { id: RouteMode; label: string; icon: Component }[] = [
 ]
 
 const ANY_BIKE = 'any'
-const bikeOptions: ChipOption[] = [
-  { label: 'Hybrid bike', value: ANY_BIKE },
-  { label: 'Road bike', value: 'Road' },
-  { label: 'Gravel or MTB', value: 'Mountain' },
-]
+const bikeOptions = computed<ChipOption[]>(() => [
+  { label: t('library.routeBuilder.bikes.hybrid'), value: ANY_BIKE },
+  { label: t('library.routeBuilder.bikes.road'), value: 'Road' },
+  { label: t('library.routeBuilder.bikes.gravel'), value: 'Mountain' },
+])
 
 function setBike(value: string | number | boolean | Array<string | number | boolean>) {
   const bike = value === ANY_BIKE || !value ? undefined : (value as RouteBicycleType)
@@ -110,7 +112,7 @@ function setBike(value: string | number | boolean | Array<string | number | bool
 const draftName = ref('')
 
 function routeName(): string {
-  return draftName.value || store.waypoints[0]?.name || store.waypoints.at(-1)?.name || 'Route'
+  return draftName.value || store.waypoints[0]?.name || store.waypoints.at(-1)?.name || t('library.routeBuilder.defaultName')
 }
 
 function exportGpx() {
@@ -180,17 +182,17 @@ onBeforeRouteLeave(() => {
 })
 
 const shapingActions = computed(() => [
-  { label: 'Undo', icon: Undo2Icon, disabled: !canUndo.value, run: store.undo },
-  { label: 'Redo', icon: Redo2Icon, disabled: !canRedo.value, run: store.redo },
-  { label: 'Reverse', icon: ArrowLeftRightIcon, disabled: !canRoute.value, run: store.reverse },
+  { label: t('general.undo'), icon: Undo2Icon, disabled: !canUndo.value, run: store.undo },
+  { label: t('general.redo'), icon: Redo2Icon, disabled: !canRedo.value, run: store.redo },
+  { label: t('library.routeBuilder.reverse'), icon: ArrowLeftRightIcon, disabled: !canRoute.value, run: store.reverse },
   {
-    label: isClosedLoop.value ? 'Already a loop' : 'Out and back',
+    label: t(isClosedLoop.value ? 'library.routeBuilder.alreadyLoop' : 'library.routeBuilder.outAndBack'),
     icon: RepeatIcon,
     disabled: !canRoute.value || isClosedLoop.value,
     run: store.outAndBack,
   },
   {
-    label: isClosedLoop.value ? 'Already a loop' : 'Back to start',
+    label: t(isClosedLoop.value ? 'library.routeBuilder.alreadyLoop' : 'library.routeBuilder.closeLoop'),
     icon: IterationCcwIcon,
     disabled: !canRoute.value || isClosedLoop.value,
     run: store.closeLoop,
@@ -242,7 +244,7 @@ async function confirmSave() {
       <h1 class="text-xl font-semibold">
         {{ store.editingRouteId ? 'Edit route' : 'Create a route' }}
       </h1>
-      <Button variant="ghost" size="icon" @click="close">
+      <Button variant="ghost" size="icon" :aria-label="t('general.close')" @click="close">
         <XIcon class="size-4" />
       </Button>
     </div>
@@ -271,7 +273,7 @@ async function confirmSave() {
       <Chip
         variant="toggle"
         size="sm"
-        label="Follow roads"
+        :label="t('library.routeBuilder.followRoads')"
         :icon="RouteIcon"
         :model-value="followRoads"
         @update:model-value="(v) => (followRoads = v)"
@@ -280,7 +282,7 @@ async function confirmSave() {
         v-if="mode !== 'driving'"
         variant="toggle"
         size="sm"
-        label="Avoid hills"
+        :label="t('library.routeBuilder.avoidHills')"
         :icon="MountainIcon"
         :model-value="!!preferences.avoidHills"
         @update:model-value="(v) => store.setPreferences({ avoidHills: v })"
@@ -289,7 +291,7 @@ async function confirmSave() {
         <Chip
           variant="toggle"
           size="sm"
-          label="Paved only"
+          :label="t('library.routeBuilder.pavedOnly')"
           :icon="SquareIcon"
           :model-value="!!preferences.preferPaved"
           @update:model-value="(v) => store.setPreferences({ preferPaved: v })"
@@ -297,7 +299,7 @@ async function confirmSave() {
         <Chip
           variant="dropdown"
           size="sm"
-          label="Bike"
+          :label="t('library.routeBuilder.bike')"
           :icon="BikeIcon"
           force-icon
           :options="bikeOptions"
@@ -330,24 +332,24 @@ async function confirmSave() {
 
       <DropdownMenu>
         <DropdownMenuTrigger as-child>
-          <Button variant="ghost" size="icon" aria-label="More">
+          <Button variant="ghost" size="icon" :aria-label="t('general.more')">
             <EllipsisIcon class="size-4" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem :disabled="!canRoute" @click="exportGpx">
-            <DownloadIcon /> Export GPX
+            <DownloadIcon /> {{ t('library.routeBuilder.exportGpx') }}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem :disabled="!hasWaypoints" @click="store.removeLastWaypoint()">
-            <CornerUpLeftIcon /> Remove last point
+            <CornerUpLeftIcon /> {{ t('library.routeBuilder.removeLastPoint') }}
           </DropdownMenuItem>
           <DropdownMenuItem
             class="text-destructive"
             :disabled="!hasWaypoints"
             @click="store.clearWaypoints()"
           >
-            <Trash2Icon /> Clear all points
+            <Trash2Icon /> {{ t('library.routeBuilder.clearAll') }}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

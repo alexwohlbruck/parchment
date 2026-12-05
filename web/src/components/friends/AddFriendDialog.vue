@@ -16,12 +16,11 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Spinner } from '@/components/ui/spinner'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
-import { Card } from '@/components/ui/card'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { UserPlus, Search, AlertCircle, Check, ExternalLink } from 'lucide-vue-next'
+import { UserPlus, Search, AlertCircle, Check } from 'lucide-vue-next'
 import type { RemoteUserInfo } from '@/services/friends/friends.service'
-import { handleAlias, handleInitials } from '@/lib/identity/handle'
+import { isRemoteHandle } from '@/lib/identity/handle'
+import FriendHandleRow from './FriendHandleRow.vue'
 
 const { t } = useI18n()
 
@@ -62,10 +61,6 @@ const isValidHandle = computed(() => {
   const [alias, domain] = parts
   return alias.length >= 3 && domain.length >= 3
 })
-
-function getDomain(handle: string) {
-  return handle.split('@')[1]
-}
 
 async function handleSearch() {
   if (!isValidHandle.value) return
@@ -151,6 +146,7 @@ function handleClose() {
             />
             <Button
               variant="outline"
+              :label="t('general.search')"
               :disabled="!isValidHandle || isSearching || success"
               @click="handleSearch"
             >
@@ -176,31 +172,20 @@ function handleClose() {
         </Alert>
 
         <!-- Resolved User Preview -->
-        <Card v-if="resolvedUser && !success" class="p-4">
-          <div class="flex items-center gap-3">
-            <Avatar class="h-12 w-12">
-              <AvatarFallback>{{ handleInitials(resolvedUser.handle) }}</AvatarFallback>
-            </Avatar>
-            <div class="flex-1 min-w-0">
-              <p class="font-medium">{{ handleAlias(resolvedUser.handle) }}</p>
-              <p class="text-sm text-muted-foreground flex items-center gap-1">
-                @{{ getDomain(resolvedUser.handle) }}
-                <ExternalLink
-                  v-if="getDomain(resolvedUser.handle) !== domain"
-                  class="h-3 w-3"
-                />
-              </p>
-            </div>
-            <Button
-              :disabled="isSending"
-              @click="handleSendInvitation"
-            >
-              <Spinner v-if="isSending" class="h-4 w-4 mr-2" />
-              <UserPlus v-else class="h-4 w-4 mr-2" />
-              {{ t('friends.sendInvite') }}
-            </Button>
-          </div>
-        </Card>
+        <FriendHandleRow
+          v-if="resolvedUser && !success"
+          :handle="resolvedUser.handle"
+          :external="isRemoteHandle(resolvedUser.handle, domain ?? '')"
+        >
+          <Button
+            :disabled="isSending"
+            @click="handleSendInvitation"
+          >
+            <Spinner v-if="isSending" class="h-4 w-4 mr-2" />
+            <UserPlus v-else class="h-4 w-4 mr-2" />
+            {{ t('friends.sendInvite') }}
+          </Button>
+        </FriendHandleRow>
       </div>
 
       <DialogFooter>

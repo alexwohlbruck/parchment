@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { AppRoute } from '@/router/app-route'
 import { useResponsive } from '@/composables/useResponsive'
 import { Button } from '@/components/ui/button'
@@ -12,6 +13,7 @@ import { TransitionExpand } from '@morev/vue-transitions'
 // emits a value the parent already has and appears to do nothing.
 const pipSwapped = defineModel<boolean>('pipSwapped', { default: false })
 
+const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const { isMobileScreen } = useResponsive()
@@ -65,6 +67,7 @@ function closeStreetView() {
         <Button
           variant="ghost"
           size="icon"
+          :label="t('general.close')"
           class="absolute top-1 right-1 bg-black/50 hover:bg-black/70 text-white hover:text-white z-10"
           @click="closeStreetView"
         >
@@ -74,6 +77,7 @@ function closeStreetView() {
         <Button
           variant="ghost"
           size="icon"
+          :label="t('map.controls.swapViews')"
           class="absolute top-1 left-1 bg-black/50 hover:bg-black/70 text-white hover:text-white z-10"
           @click="swapPip()"
         >

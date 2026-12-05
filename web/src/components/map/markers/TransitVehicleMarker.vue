@@ -7,12 +7,7 @@ import {
   TooltipTrigger,
   TooltipProvider,
 } from '@/components/ui/tooltip'
-import {
-  TrainFrontIcon,
-  BusIcon,
-  ShipIcon,
-  TramFrontIcon,
-} from 'lucide-vue-next'
+import { getGtfsVehicleIcon } from '@/components/directions/travel-mode-icons'
 
 interface Props {
   vehicleId: string
@@ -49,14 +44,7 @@ const textColor = computed(() =>
   props.routeTextColor ? `#${props.routeTextColor}` : 'hsl(var(--background))',
 )
 
-const vehicleIcon = computed(() => {
-  const t = typeof props.routeType === 'string' ? parseInt(props.routeType, 10) : props.routeType
-  if (t === 0) return TramFrontIcon
-  if (t === 1) return TrainFrontIcon
-  if (t === 2) return TrainFrontIcon
-  if (t === 4) return ShipIcon
-  return BusIcon
-})
+const vehicleIcon = computed(() => getGtfsVehicleIcon(props.routeType))
 
 const routeTypeLabel = computed(() => {
   const t = typeof props.routeType === 'string' ? parseInt(props.routeType, 10) : props.routeType

@@ -194,7 +194,7 @@ function isSelected(value: string | number | boolean): boolean {
     :size="size"
     :class="cn(chipClasses, 'group whitespace-nowrap data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:border-primary data-[state=on]:hover:bg-primary/90 data-[state=on]:hover:text-primary-foreground data-[state=on]:shadow-xs')"
     :disabled="disabled"
-    :pressed="isPressed"
+    :model-value="isPressed"
     @click="handleClick"
   >
     <slot name="leading" />

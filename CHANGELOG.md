@@ -2,6 +2,8 @@
 
 ### Added
 
+* Buses and trains are marked "May not run" when a later one on the same line is being tracked live but yours isn't.
+
 ### Changed
 
 ### Fixed

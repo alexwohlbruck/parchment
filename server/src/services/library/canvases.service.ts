@@ -4,9 +4,9 @@ import { db } from '../../db'
 import {
   canvases,
   type Canvas,
-  type CanvasBody,
   type NewCanvas,
 } from '../../schema/canvases.schema'
+import type { CanvasBody } from '../../types/canvas.types'
 import type { CollectionScheme } from '../../schema/library.schema'
 import { and, eq, desc, getTableColumns } from 'drizzle-orm'
 import { generateId } from '../../lib/id'

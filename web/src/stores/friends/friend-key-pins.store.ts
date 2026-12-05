@@ -73,11 +73,22 @@ export const useFriendKeyPinsStore = defineStore('friend-key-pins', () => {
 
   /** The friend's keys, or null while they're unpinned-unreadable or changed. */
   async function trustedKeys(friend: Friendship): Promise<TrustedFriendKeys | null> {
+    if (!keysFingerprint(friend)) return pinnedKeys(friend.friendHandle)
     const status = await check(friend)
     if (status !== 'pinned' && status !== 'match') return null
     return {
       signingKey: friend.friendSigningKey!,
       encryptionKey: friend.friendEncryptionKey!,
+    }
+  }
+
+  /** Keys from the encrypted pin store, for a friend known only from the offline list. */
+  async function pinnedKeys(handle: string): Promise<TrustedFriendKeys | null> {
+    try {
+      const pin = await getPin(handle)
+      return pin ? { signingKey: pin.signingKey, encryptionKey: pin.encryptionKey } : null
+    } catch {
+      return null
     }
   }
 

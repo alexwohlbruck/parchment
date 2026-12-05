@@ -27,6 +27,7 @@ import {
 import { getGeoapifyCategory } from './geoapify-categories'
 import { type Source } from '../../../constants/sources'
 import { getLanguageCode, type Language } from '../../../lib/i18n/languages'
+import { IntegrationFailureError } from '../core/integration-failure'
 
 export interface GeoapifyConfig extends IntegrationConfig {
   apiKey: string
@@ -87,7 +88,6 @@ export class GeoapifyIntegration implements Integration<GeoapifyConfig> {
           traffic: true, // Supports approximated traffic
           elevation: true, // For cycling and walking
           instructions: true,
-          matrix: false,
           transit: false,
         },
         limits: {
@@ -258,8 +258,7 @@ export class GeoapifyIntegration implements Integration<GeoapifyConfig> {
         this.adapter.adaptPlaceDetails(feature, options?.language),
       )
     } catch (error) {
-      logError('Error getting Geoapify autocomplete', error)
-      return []
+      throw new IntegrationFailureError(IntegrationId.GEOAPIFY, 'getAutocomplete', error)
     }
   }
 
@@ -307,8 +306,7 @@ export class GeoapifyIntegration implements Integration<GeoapifyConfig> {
         this.adapter.adaptPlaceDetails(feature, options?.language),
       )
     } catch (error) {
-      logError('Error geocoding with Geoapify', error)
-      return []
+      throw new IntegrationFailureError(IntegrationId.GEOAPIFY, 'geocode', error)
     }
   }
 
@@ -346,8 +344,7 @@ export class GeoapifyIntegration implements Integration<GeoapifyConfig> {
         this.adapter.adaptPlaceDetails(feature, options?.language),
       )
     } catch (error) {
-      logError('Error reverse geocoding with Geoapify', error)
-      return []
+      throw new IntegrationFailureError(IntegrationId.GEOAPIFY, 'reverseGeocode', error)
     }
   }
 
@@ -379,8 +376,7 @@ export class GeoapifyIntegration implements Integration<GeoapifyConfig> {
 
       return this.adapter.adaptPlaceDetails(response.data.features[0], options?.language)
     } catch (error) {
-      logError('[Geoapify] Error getting place details', error)
-      return null
+      throw new IntegrationFailureError(IntegrationId.GEOAPIFY, 'getPlaceInfo', error)
     }
   }
 

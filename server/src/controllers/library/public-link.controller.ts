@@ -17,6 +17,37 @@ import * as canvasesService from '../../services/library/canvases.service'
 import { makeIpRateLimit } from '../../middleware/rate-limit.middleware'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { notFound } from './not-found'
+import { ErrorResponseSchema } from '../../types/api-response.types'
+
+const publicCollectionResponse = t.Object({
+  collection: t.Object({
+    id: t.String(),
+    scheme: t.String(),
+    name: t.Nullable(t.String()),
+    description: t.Nullable(t.String()),
+    icon: t.Nullable(t.String()),
+    iconPack: t.Nullable(t.String()),
+    iconColor: t.Nullable(t.String()),
+    publicRole: t.Nullable(t.String()),
+    createdAt: t.Date(),
+    updatedAt: t.Date(),
+  }),
+  bookmarks: t.Array(
+    t.Object({
+      id: t.String(),
+      externalIds: t.Record(t.String(), t.String()),
+      name: t.String(),
+      address: t.Nullable(t.String()),
+      lat: t.Number(),
+      lng: t.Number(),
+      icon: t.String(),
+      iconPack: t.String(),
+      iconColor: t.String(),
+      createdAt: t.Date(),
+      updatedAt: t.Date(),
+    }),
+  ),
+})
 
 const publicController = new Elysia({ prefix: '/public' })
   .use(i18nPlugin)
@@ -34,9 +65,8 @@ const publicController = new Elysia({ prefix: '/public' })
    * when the token doesn't match (revoked, never existed, or the
    * collection switched to user-e2ee and had its token cleared).
    *
-   * Returns only public-safe fields. Owner id is included so the UI can
-   * show attribution ("shared by alex@parchment.app") but no
-   * server-private metadata leaks.
+   * Returns only what the shared page renders: no owner, token or
+   * encrypted metadata.
    */
   .get(
     '/collections/:token',
@@ -45,26 +75,11 @@ const publicController = new Elysia({ prefix: '/public' })
       if (!result) {
         return notFound(set, t('errors.notFound.resource'))
       }
-      const { collection, bookmarks } = result
-      return {
-        collection: {
-          id: collection.id,
-          userId: collection.userId,
-          scheme: collection.scheme,
-          name: collection.name,
-          description: collection.description,
-          icon: collection.icon,
-          iconPack: collection.iconPack,
-          iconColor: collection.iconColor,
-          createdAt: collection.createdAt,
-          updatedAt: collection.updatedAt,
-          publicRole: collection.publicRole,
-        },
-        bookmarks: bookmarks.map(({ userId: _, ...bookmark }) => bookmark),
-      }
+      return result
     },
     {
       params: t.Object({ token: t.String() }),
+      response: { 200: publicCollectionResponse, 404: ErrorResponseSchema },
       detail: {
         tags: ['Public'],
         summary: 'Resolve a public-link token to a collection',

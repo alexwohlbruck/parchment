@@ -1,7 +1,5 @@
 import {
   RouteRequest,
-  MatrixRequest,
-  MatrixResponse,
   UnifiedRoute,
   RouteLanes,
   RouteLanesRequest,
@@ -11,7 +9,6 @@ import {
 
 export interface RoutingCapability {
   getRoute(request: RouteRequest): Promise<UnifiedRoute>
-  getMatrix?(request: MatrixRequest): Promise<MatrixResponse>
   /** Lane-level geometry and lane plans for a driven route; null where the engine has none. */
   getLanes?(request: RouteLanesRequest): Promise<RouteLanes | null>
   /** Hazards read from OSM tags along a route; null where the engine has none. */
@@ -68,7 +65,6 @@ export interface RoutingCapabilityMetadata {
     traffic?: boolean
     elevation?: boolean
     instructions?: boolean
-    matrix?: boolean
     transit?: boolean
   }
 

@@ -3,6 +3,7 @@
 @plugin 'tailwindcss-animate';
 
 @custom-variant dark (&:is(.dark *));
+@custom-variant touch-only (@media not (any-pointer: fine));
 
 @property --wipe-reveal {
   syntax: '<percentage>';

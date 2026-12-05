@@ -1,5 +1,5 @@
 import { Elysia, t } from 'elysia'
-import { byClient, makeClientRateLimit, rateLimitHandler } from '../../middleware/rate-limit.middleware'
+import { makeClientRateLimit, tieredRateLimitHandler } from '../../middleware/rate-limit.middleware'
 import { CoordinateSchema, RoutingPreferencesSchema, TripModeTokenSchema, VehicleSchema } from '../../types/directions-api.types'
 import { randomBytes } from 'node:crypto'
 import { eq } from 'drizzle-orm'
@@ -21,6 +21,15 @@ import {
 } from '../../types/trip.types'
 import { logError } from '../../lib/logger'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
+import { apiError } from '../../lib/api/api-error'
+import {
+  alternativesResponseSchema,
+  jsonResponse,
+  rerouteResponseSchema,
+  snapshotCreatedSchema,
+  snapshotSchema,
+  tripPlanResponseSchema,
+} from './directions.schemas'
 
 // Validation schemas for multimodal trip planning
 
@@ -30,7 +39,7 @@ const RerouteBodySchema = t.Object({
   speed: t.Optional(t.Number({ minimum: 0, description: 'Metres per second. Walking, and cycling below 4 m/s, ignore `heading`: they can turn round.' })),
   destination: CoordinateSchema,
   mode: t.Union([t.Literal('walking'), t.Literal('cycling'), t.Literal('driving')]),
-  routingPreferences: t.Optional(t.Record(t.String(), t.Any())),
+  routingPreferences: t.Optional(RoutingPreferencesSchema),
 })
 
 const WaypointSchema = t.Object({
@@ -222,6 +231,7 @@ app.post(
         + 'when it arrives through the connections on the stop boards, and the tightest '
         + 'transfer. Runs stop where the boards end; `validUntil` is the last leave time covered.',
       tags: ['Trip Planning'],
+      responses: { 200: jsonResponse(tripPlanResponseSchema, 'Trip options, best first') },
     },
   },
 )
@@ -270,14 +280,14 @@ app.post(
       const segment = await rerouteSegment({ ...body, language })
       if (!segment) {
         set.status = 404
-        return { error: 'No route found' }
+        return apiError('No route found')
       }
       await Promise.all([attachHazards([segment], { premium: await hasPremiumNavigation(user?.id) }), attachLanes([segment])])
       return { segment }
     } catch (error) {
       logError('Reroute failed', error)
       set.status = 502
-      return { error: error instanceof Error ? error.message : 'Reroute failed' }
+      return apiError(error instanceof Error ? error.message : 'Reroute failed')
     }
   },
   {
@@ -290,6 +300,7 @@ app.post(
         + 'does not open with a U-turn. Send a position projected a few seconds ahead of the '
         + 'last fix. Returns one segment in the same shape as a `/directions` trip segment.',
       tags: ['Trip Planning'],
+      responses: { 200: jsonResponse(rerouteResponseSchema, 'The new route for the rest of the segment') },
     },
   },
 )
@@ -304,7 +315,7 @@ app.post(
     } catch (error) {
       logError('Route alternatives failed', error)
       set.status = 502
-      return { error: error instanceof Error ? error.message : 'Route alternatives failed' }
+      return apiError(error instanceof Error ? error.message : 'Route alternatives failed')
     }
   },
   {
@@ -317,246 +328,11 @@ app.post(
         + '`duration`, `distance`, `turns`, `protectedShare` and `majorRoadShare` (fractions of '
         + 'distance), `crossings`, and `via`, the street carrying most of the route.',
       tags: ['Trip Planning'],
+      responses: { 200: jsonResponse(alternativesResponseSchema, 'Up to three routes') },
     },
   },
 )
 
-
-/**
- * Get available vehicle types
- * GET /directions/vehicle-types
- */
-app.get(
-  '/vehicle-types',
-  async () => {
-    return {
-      vehicleTypes: [
-        {
-          type: 'car',
-          name: 'Car',
-          description: 'Personal automobile',
-          supportedEnergyTypes: ['gas', 'electric', 'hybrid'],
-        },
-        {
-          type: 'bike',
-          name: 'Bicycle',
-          description: 'Traditional bicycle',
-          supportedEnergyTypes: [],
-        },
-        {
-          type: 'e-bike',
-          name: 'Electric Bike',
-          description: 'Electric-assisted bicycle',
-          supportedEnergyTypes: ['electric'],
-        },
-        {
-          type: 'scooter',
-          name: 'Scooter',
-          description: 'Kick scooter',
-          supportedEnergyTypes: [],
-        },
-        {
-          type: 'e-scooter',
-          name: 'Electric Scooter',
-          description: 'Electric scooter',
-          supportedEnergyTypes: ['electric'],
-        },
-        {
-          type: 'moped',
-          name: 'Moped',
-          description: 'Small motorcycle',
-          supportedEnergyTypes: ['gas', 'electric'],
-        },
-        {
-          type: 'truck',
-          name: 'Truck',
-          description: 'Commercial vehicle',
-          supportedEnergyTypes: ['gas', 'diesel', 'electric'],
-        },
-      ],
-    }
-  },
-  {
-    detail: {
-      summary: 'Get available vehicle types',
-      description: 'List all supported vehicle types and their characteristics',
-      tags: ['Trip Planning'],
-    },
-  },
-)
-
-/**
- * Validate a trip request without planning
- * POST /directions/validate
- */
-app.post(
-  '/validate',
-  async ({ body }) => {
-    try {
-      // Basic validation
-      if (!body.waypoints || body.waypoints.length < 2) {
-        return {
-          valid: false,
-          errors: ['At least 2 waypoints are required'],
-        }
-      }
-
-      const errors: string[] = []
-      const warnings: string[] = []
-
-      // Validate waypoints
-      for (let i = 0; i < body.waypoints.length; i++) {
-        const wp = body.waypoints[i]
-        if (
-          !wp.location ||
-          typeof wp.location.lat !== 'number' ||
-          typeof wp.location.lng !== 'number'
-        ) {
-          errors.push(`Waypoint ${i + 1} must have valid coordinates`)
-        }
-
-        if (Math.abs(wp.location.lat) > 90) {
-          errors.push(`Waypoint ${i + 1} latitude must be between -90 and 90`)
-        }
-
-        if (Math.abs(wp.location.lng) > 180) {
-          errors.push(
-            `Waypoint ${i + 1} longitude must be between -180 and 180`,
-          )
-        }
-      }
-
-      // Validate time constraints
-      if (body.preferredDepartureTime && body.preferredArrivalTime) {
-        const depTime = new Date(body.preferredDepartureTime)
-        const arrTime = new Date(body.preferredArrivalTime)
-
-        if (depTime >= arrTime) {
-          errors.push('Departure time must be before arrival time')
-        }
-
-        const timeDiff = arrTime.getTime() - depTime.getTime()
-        if (timeDiff < 60000) {
-          // Less than 1 minute
-          warnings.push('Very short time window between departure and arrival')
-        }
-      }
-
-      // Validate vehicles
-      if (body.availableVehicles) {
-        for (let i = 0; i < body.availableVehicles.length; i++) {
-          const vehicle = body.availableVehicles[i]
-          if (!vehicle.id || !vehicle.type) {
-            errors.push(`Vehicle ${i + 1} must have id and type`)
-          }
-        }
-      }
-
-      // Validate routing preferences
-      if (body.routingPreferences) {
-        const prefs = body.routingPreferences
-        if (
-          prefs.safetyVsSpeed !== undefined &&
-          (prefs.safetyVsSpeed < 0 || prefs.safetyVsSpeed > 1)
-        ) {
-          errors.push('safetyVsSpeed must be between 0 and 1')
-        }
-
-        if (
-          prefs.maxWalkingDistance !== undefined &&
-          prefs.maxWalkingDistance < 0
-        ) {
-          errors.push('maxWalkingDistance must be non-negative')
-        }
-
-        if (prefs.maxTransfers !== undefined && prefs.maxTransfers < 0) {
-          errors.push('maxTransfers must be non-negative')
-        }
-      }
-
-      return {
-        valid: errors.length === 0,
-        errors: errors.length > 0 ? errors : undefined,
-        warnings: warnings.length > 0 ? warnings : undefined,
-      }
-    } catch (error) {
-      return {
-        valid: false,
-        errors: ['Invalid request format'],
-      }
-    }
-  },
-  {
-    body: TripRequestSchema,
-    detail: {
-      summary: 'Validate trip request',
-      description: 'Validate a trip request without actually planning the trip',
-      tags: ['Trip Planning'],
-    },
-  },
-)
-
-/**
- * Get service status and capabilities
- * GET /directions/status
- */
-app.get(
-  '/status',
-  async () => {
-    return {
-      status: 'operational',
-      version: '1.0.0',
-      capabilities: {
-        supportedModes: [
-          'walking',
-          'driving',
-          'biking',
-          'transit',
-          'rideshare',
-          'paratransit',
-          'mixed',
-        ],
-        supportedVehicleTypes: [
-          'car',
-          'bike',
-          'scooter',
-          'e-bike',
-          'e-scooter',
-          'moped',
-          'truck',
-        ],
-        features: {
-          multimodalPlanning: true,
-          realtimeTransit: false, // TODO: Implement when GTFS-RT is added
-          vehicleStateTracking: true,
-          accessibilitySupport: true,
-          costEstimation: true,
-          co2Estimation: true,
-          hazardDetection: false, // TODO: Implement hazard detection
-        },
-        limits: {
-          maxWaypoints: 10,
-          maxVehicles: 5,
-          maxTripDuration: 86400, // 24 hours in seconds
-          requestTimeout: 30000, // 30 seconds
-        },
-      },
-      integrations: {
-        transitData: [], // TODO: Add GTFS feeds
-        rideshareProviders: [], // TODO: Add rideshare integrations
-      },
-      lastUpdated: new Date().toISOString(),
-    }
-  },
-  {
-    detail: {
-      summary: 'Get service status and capabilities',
-      description:
-        'Get the current status and capabilities of the trip planning service',
-      tags: ['Trip Planning'],
-    },
-  },
-)
 
 // A planned trip the user opened is saved as a snapshot addressed by a
 // random capability token (the `pt` query param in trip URLs). Schedules
@@ -566,20 +342,77 @@ app.get(
 // access control, like an unlisted link. Rows expire after 30 days.
 
 const PLANNED_TRIP_TTL_MS = 30 * 24 * 3600 * 1000
-const PLANNED_TRIP_MAX_BYTES = 512_000
-const tripSnapshotLimit = rateLimitHandler({ name: 'trip-snapshots', limit: 30, windowMs: 60 * 60_000 }, byClient)
+const PLANNED_TRIP_MAX_BYTES = 384_000
+const tripSnapshotLimit = tieredRateLimitHandler({
+  name: 'trip-snapshots',
+  signedIn: 30,
+  anonymous: 10,
+  windowMs: 60 * 60_000,
+})
 
-app.post(
-  '/trips',
-  async ({ body, set, t }) => {
+const SnapshotPointSchema = t.Object({ lat: t.Number(), lng: t.Number() }, { additionalProperties: true })
+
+// The web client's TripOption, with segments as its TripSegmentView. Only the
+// fields the trip view needs to render are checked; the rest pass through.
+const SnapshotSegmentSchema = t.Object(
+  {
+    mode: t.String({ maxLength: 32 }),
+    duration: t.Number(),
+    distance: t.Optional(t.Number()),
+    legIndex: t.Optional(t.Integer({ minimum: 0 })),
+    startTime: t.Optional(t.String({ maxLength: 40 })),
+    endTime: t.Optional(t.String({ maxLength: 40 })),
+    geometry: t.Optional(t.Nullable(t.Array(SnapshotPointSchema, { maxItems: 20_000 }))),
+    instructions: t.Optional(t.Array(t.Object({}, { additionalProperties: true }), { maxItems: 2_000 })),
+  },
+  { additionalProperties: true },
+)
+
+const TripSnapshotSchema = t.Object({
+  request: t.Record(
+    t.String({ maxLength: 16 }),
+    t.Union([t.String({ maxLength: 2_048 }), t.Array(t.String({ maxLength: 2_048 }), { maxItems: 27 })]),
+    { maxProperties: 12, description: 'The trip URL query: `wp`, `wpid`, `mode`, `sort`, `depart` and `sig`.' },
+  ),
+  trip: t.Object(
+    {
+      id: t.String({ minLength: 1, maxLength: 200 }),
+      mode: t.String({ maxLength: 32 }),
+      vehicleType: t.Optional(t.String({ maxLength: 32 })),
+      vehicleId: t.Optional(t.String({ maxLength: 200 })),
+      summary: t.Object(
+        { totalDuration: t.Number(), totalDistance: t.Number() },
+        { additionalProperties: true },
+      ),
+      segments: t.Array(SnapshotSegmentSchema, { minItems: 1, maxItems: 64 }),
+      startTime: t.String({ maxLength: 40 }),
+      endTime: t.String({ maxLength: 40 }),
+      isRecommended: t.Optional(t.Boolean()),
+      rank: t.Number(),
+      provider: t.String({ maxLength: 64 }),
+      cost: t.Optional(t.Object({}, { additionalProperties: true })),
+      co2Emissions: t.Optional(t.Number()),
+      departureProfile: t.Optional(t.Object({}, { additionalProperties: true })),
+    },
+    { description: 'The trip as the client rendered it.' },
+  ),
+})
+
+// /directions/trips is the deprecated alias of /directions/snapshots, kept for older clients.
+const SNAPSHOT_PATHS = [['/snapshots', false], ['/trips', true]] as const
+
+for (const [path, deprecated] of SNAPSHOT_PATHS) app.post(
+  path,
+  async ({ body, set, t, user }) => {
     if (JSON.stringify(body).length > PLANNED_TRIP_MAX_BYTES) {
       set.status = 413
-      return { error: t('errors.trip.snapshotTooLarge') }
+      return apiError(t('errors.trip.snapshotTooLarge'))
     }
     const id = randomBytes(8).toString('hex')
     const expiresAt = new Date(Date.now() + PLANNED_TRIP_TTL_MS)
     await db.insert(plannedTrips).values({
       id,
+      userId: user?.id ?? null,
       request: body.request,
       trip: body.trip,
       expiresAt,
@@ -588,24 +421,24 @@ app.post(
   },
   {
     beforeHandle: tripSnapshotLimit,
-    body: t.Object({
-      request: t.Any(),
-      trip: t.Any(),
-    }),
+    body: TripSnapshotSchema,
     detail: {
       summary: 'Persist a planned trip snapshot',
       description:
         'Saves the chosen trip and its planning inputs under a random ' +
         'capability token so trip URLs survive refresh and can be shared ' +
-        'across devices. Snapshots expire after 30 days, are capped at 512 KB, ' +
-        'and each client can save 30 an hour.',
+        'across devices. Snapshots expire after 30 days and are capped at ' +
+        '384 KB. Each signed-in user can save 30 an hour; signed-out callers ' +
+        '10 per IP.',
       tags: ['Trip Planning'],
+      responses: { 200: jsonResponse(snapshotCreatedSchema, 'The token the snapshot is saved under') },
+      deprecated,
     },
   },
 )
 
-app.get(
-  '/trips/:id',
+for (const [path, deprecated] of SNAPSHOT_PATHS) app.get(
+  `${path}/:id`,
   async ({ params, set, t }) => {
     const rows = await db
       .select()
@@ -615,12 +448,12 @@ app.get(
     const row = rows[0]
     if (!row) {
       set.status = 404
-      return { error: t('errors.trip.snapshotNotFound') }
+      return apiError(t('errors.trip.snapshotNotFound'))
     }
     if (row.expiresAt.getTime() < Date.now()) {
       await db.delete(plannedTrips).where(eq(plannedTrips.id, params.id))
       set.status = 404
-      return { error: t('errors.trip.snapshotExpired') }
+      return apiError(t('errors.trip.snapshotExpired'))
     }
     return {
       id: row.id,
@@ -637,6 +470,8 @@ app.get(
         'Returns the trip and planning inputs saved under this token, or ' +
         '404 when unknown or expired.',
       tags: ['Trip Planning'],
+      responses: { 200: jsonResponse(snapshotSchema, 'The saved trip') },
+      deprecated,
     },
   },
 )

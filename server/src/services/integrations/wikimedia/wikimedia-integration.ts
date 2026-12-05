@@ -15,6 +15,7 @@ import { SOURCE } from '../../../constants/sources'
 import { logError, logWarn, logger } from '../../../lib/logger'
 import type { Language } from '../../../lib/i18n/languages'
 import { openDataHeaders } from '../core/open-data-headers'
+import { IntegrationFailureError } from '../core/integration-failure'
 
 
 
@@ -182,8 +183,7 @@ export class WikimediaIntegration implements Integration<WikimediaConfig> {
         createdAt: timestamp,
       }
     } catch (error) {
-      logError('Error fetching place from Wikimedia Commons', error)
-      return null
+      throw new IntegrationFailureError(IntegrationId.WIKIMEDIA, 'getPlaceInfo', error)
     }
   }
 

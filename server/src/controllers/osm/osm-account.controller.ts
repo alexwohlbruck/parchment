@@ -1,4 +1,4 @@
-import { Elysia, t } from 'elysia'
+import { Elysia, t, status } from 'elysia'
 import * as arctic from 'arctic'
 import axios from 'axios'
 import { eq, and } from 'drizzle-orm'
@@ -17,6 +17,7 @@ import { getOsmConfig, type OsmConfig } from '../../config/osm.config'
 import { generateId } from '../../lib/id'
 import { logError } from '../../lib/logger'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
+import { NO_CONTENT } from '../../types/api-response.types'
 
 const OSM_SCOPES = ['read_prefs', 'write_notes', 'write_api'] // read_prefs needed to fetch display name during OAuth callback
 
@@ -339,7 +340,7 @@ app.use(requireAuth).post(
         return status(404, { message: t('errors.osm.integrationNotFound') })
       }
 
-      return { success: true }
+      return status(204)
     } catch (error: any) {
       logError('OSM disconnect error', error)
       return status(500, { message: 'Failed to disconnect OSM account' })
@@ -349,6 +350,7 @@ app.use(requireAuth).post(
     detail: {
       tags: ['Integrations', 'OAuth'],
       summary: 'Disconnect OSM account',
+      responses: { 204: NO_CONTENT },
     },
   },
 )

@@ -58,6 +58,21 @@ export function vehicleChoice(preferences: Partial<VehiclePreferences> | undefin
 /** Below this speed an unsnapped puck's heading is a guess, so the arrow gives way to a dot. */
 const HEADING_MIN_SPEED = 1
 
+/** `preferences` with `mode`'s vehicle changed, filling in defaults for modes never set. */
+export function withVehicle(
+  preferences: Partial<VehiclePreferences> | undefined,
+  mode: PuckMode,
+  choice: Partial<VehicleChoice>,
+): VehiclePreferences {
+  const current = vehicleChoice(preferences, mode)
+  return { ...DEFAULT_VEHICLE_PREFERENCES, ...preferences, [mode]: { ...current, ...choice } }
+}
+
+/** The vehicle to draw: a flat arrow when 3D models aren't allowed. */
+export function drawnVehicle(choice: VehicleChoice, allow3d: boolean): VehicleChoice {
+  return allow3d ? choice : { ...choice, indicator: 'arrow' }
+}
+
 export function headingKnown(puck: { snapped: boolean; speed: number }): boolean {
   return puck.snapped || puck.speed >= HEADING_MIN_SPEED
 }

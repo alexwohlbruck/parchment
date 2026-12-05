@@ -18,11 +18,8 @@ import { db } from '../../db'
 import { users } from '../../schema/users.schema'
 import { verifySignature, MalformedSignatureInputError } from '../../lib/federation/signature'
 import { parseHandle } from '../../lib/federation/handle'
-import {
-  buildClientSignableV2,
-  canonicalJsonStringify,
-  isTimestampFresh,
-} from '../../lib/federation/canonical-message'
+import { isTimestampFresh } from '../../lib/federation/canonical-message'
+import { buildClientSignableV2, canonicalJson } from '../../lib/federation/canonical-json'
 import {
   resolvePeerServer,
   signOutboundRequest,
@@ -217,7 +214,7 @@ export async function sendFederationMessage(
     // Canonicalize the body for transport. Both sender and receiver hash the
     // canonical form, so JSON key-ordering differences between hosts can't
     // break signature verification.
-    const bodyJson = canonicalJsonStringify(message)
+    const bodyJson = canonicalJson(message)
     const url = new URL(inboxUrl)
 
     const serverAuthHeaders = await signOutboundRequest({

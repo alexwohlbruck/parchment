@@ -5,8 +5,44 @@ import * as routesService from '../../services/library/routes.service'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { archiveEndpoints } from './archive-endpoints'
 import { notFound } from './not-found'
+import { jsonResponse, publicLinkSchema, routeBodySchema, routeSchema } from './library.schemas'
+import { apiError } from '../../lib/api/api-error'
+import { NO_CONTENT } from '../../types/api-response.types'
 
-const routesRouter = new Elysia({ prefix: '/routes' })
+// Reads and writes need different permissions, so each gets its own instance.
+const reads = new Elysia()
+  .use(i18nPlugin)
+  .use(permissions(PermissionId.LIBRARY_READ))
+
+  // All custom routes owned by the authenticated user.
+  .get(
+    '/',
+    async ({ user }) => {
+      return await routesService.getRoutes(user.id)
+    },
+    {
+      detail: { tags: ['Library'], summary: 'Get all custom routes',
+        responses: { 200: jsonResponse(t.Array(routeSchema), 'Every route the caller owns') } },
+    },
+  )
+
+  .get(
+    '/:id',
+    async ({ params: { id }, user, set, t }) => {
+      const route = await routesService.getRouteById(id, user.id)
+      if (!route) {
+        return notFound(set, t('errors.library.routeNotFound'))
+      }
+      return route
+    },
+    {
+      params: t.Object({ id: t.String() }),
+      detail: { tags: ['Library'], summary: 'Get a custom route by ID',
+        responses: { 200: jsonResponse(routeSchema, 'The route') } },
+    },
+  )
+
+const writes = new Elysia()
   .use(i18nPlugin)
   .use(permissions(PermissionId.LIBRARY_WRITE))
 
@@ -17,18 +53,8 @@ const routesRouter = new Elysia({ prefix: '/routes' })
         'Takes the route off the map and out of the main list without deleting it. Archived ones still come back from the list endpoint, with `archivedAt` set.',
       notFound: 'errors.library.routeNotFound',
       setArchived: routesService.setRouteArchived,
+      response: routeSchema,
     }),
-  )
-
-  // All custom routes owned by the authenticated user.
-  .get(
-    '/',
-    async ({ user }) => {
-      return await routesService.getRoutes(user.id)
-    },
-    {
-      detail: { tags: ['Library'], summary: 'Get all custom routes' },
-    },
   )
 
   // Create a route. Two-step like collections: this mints the row (so the
@@ -53,22 +79,8 @@ const routesRouter = new Elysia({ prefix: '/routes' })
         ),
         isPublic: t.Optional(t.Boolean()),
       }),
-      detail: { tags: ['Library'], summary: 'Create a custom route' },
-    },
-  )
-
-  .get(
-    '/:id',
-    async ({ params: { id }, user, set, t }) => {
-      const route = await routesService.getRouteById(id, user.id)
-      if (!route) {
-        return notFound(set, t('errors.library.routeNotFound'))
-      }
-      return route
-    },
-    {
-      params: t.Object({ id: t.String() }),
-      detail: { tags: ['Library'], summary: 'Get a custom route by ID' },
+      detail: { tags: ['Library'], summary: 'Create a custom route',
+        responses: { 200: jsonResponse(routeSchema, 'The new route') } },
     },
   )
 
@@ -97,7 +109,7 @@ const routesRouter = new Elysia({ prefix: '/routes' })
         metadataEncrypted: t.Optional(t.String()),
         metadataKeyVersion: t.Optional(t.Number()),
         // jsonb body for server-key routes
-        body: t.Optional(t.Nullable(t.Any())),
+        body: t.Optional(t.Nullable(routeBodySchema)),
         distance: t.Optional(t.Nullable(t.Number())),
         duration: t.Optional(t.Nullable(t.Number())),
         elevationGain: t.Optional(t.Nullable(t.Number())),
@@ -106,7 +118,8 @@ const routesRouter = new Elysia({ prefix: '/routes' })
         bodyEncrypted: t.Optional(t.Nullable(t.String())),
         bodyNonce: t.Optional(t.Nullable(t.String())),
       }),
-      detail: { tags: ['Library'], summary: 'Update a custom route' },
+      detail: { tags: ['Library'], summary: 'Update a custom route',
+        responses: { 200: jsonResponse(routeSchema, 'The updated route') } },
     },
   )
 
@@ -121,7 +134,7 @@ const routesRouter = new Elysia({ prefix: '/routes' })
     },
     {
       params: t.Object({ id: t.String() }),
-      detail: { tags: ['Library'], summary: 'Delete a custom route' },
+      detail: { tags: ['Library'], summary: 'Delete a custom route', responses: { 204: NO_CONTENT } },
     },
   )
 
@@ -138,14 +151,15 @@ const routesRouter = new Elysia({ prefix: '/routes' })
       } catch (err) {
         if (err instanceof routesService.PublicLinkNotAllowedOnE2eeError) {
           set.status = 400
-          return { error: err.message }
+          return apiError(err.message)
         }
         throw err
       }
     },
     {
       params: t.Object({ id: t.String() }),
-      detail: { tags: ['Library'], summary: 'Mint a public link for a route' },
+      detail: { tags: ['Library'], summary: 'Mint a public link for a route',
+        responses: { 200: jsonResponse(publicLinkSchema, 'The public link, or the existing one if already minted') } },
     },
   )
 
@@ -160,8 +174,10 @@ const routesRouter = new Elysia({ prefix: '/routes' })
     },
     {
       params: t.Object({ id: t.String() }),
-      detail: { tags: ['Library'], summary: 'Revoke a route public link' },
+      detail: { tags: ['Library'], summary: 'Revoke a route public link', responses: { 204: NO_CONTENT } },
     },
   )
+
+const routesRouter = new Elysia({ prefix: '/routes' }).use(reads).use(writes)
 
 export default routesRouter

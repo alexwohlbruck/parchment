@@ -5,13 +5,13 @@ import {
   IntegrationCapabilityId,
   IntegrationId,
   Integration,
-  PlaceInfoCapability,
 } from '../../../types/integration.types'
 import { Place } from '../../../types/place.types'
 import { SOURCE } from '../../../constants/sources'
 import { PeliasAdapter, PeliasFeature } from './pelias-adapter'
 import { logError, logWarn } from '../../../lib/logger'
 import type { Language } from '../../../lib/i18n/languages'
+import { IntegrationFailureError } from '../core/integration-failure'
 
 // TODO: Check all SOURCE.PELIAS and SOURCE.OSM references. Idk what to do with these yet. Pelias can use various sources.
 
@@ -30,7 +30,6 @@ export class PeliasIntegration implements Integration<PeliasConfig> {
   readonly capabilityIds = [
     IntegrationCapabilityId.GEOCODING,
     IntegrationCapabilityId.AUTOCOMPLETE,
-    // IntegrationCapabilityId.PLACE_INFO, // TODO: Doesn't work yet, may not be possible
   ]
   readonly capabilities = {
     geocoding: {
@@ -55,9 +54,6 @@ export class PeliasIntegration implements Integration<PeliasConfig> {
     autocomplete: {
       getAutocomplete: this.getAutocomplete.bind(this),
     },
-    placeInfo: {
-      getPlaceInfo: this.getPlaceInfo.bind(this),
-    } as PlaceInfoCapability,
   }
   readonly sources = [SOURCE.OSM, SOURCE.OPENADDRESSES]
 
@@ -259,13 +255,7 @@ export class PeliasIntegration implements Integration<PeliasConfig> {
 
       const response = await fetch(url.toString())
 
-      if (!response.ok) {
-        logError('Pelias autocomplete error', undefined, {
-          status: response.status,
-          statusText: response.statusText,
-        })
-        return []
-      }
+      if (!response.ok) throw new Error(`Pelias autocomplete HTTP error: ${response.status} ${response.statusText}`)
 
       const data = await response.json()
 
@@ -293,76 +283,7 @@ export class PeliasIntegration implements Integration<PeliasConfig> {
 
       return places
     } catch (error) {
-      logError('Pelias autocomplete error', error)
-      return []
-    }
-  }
-
-  /**
-   * Get place details by Pelias ID
-   * @param id The place ID
-   * @param options Optional parameters including language
-   * @returns Place details or null if not found
-   */
-  private async getPlaceInfo(
-    id: string,
-    options?: { language?: Language },
-  ): Promise<Place | null> {
-    this.ensureInitialized()
-
-    try {
-      // Remove provider prefix if present
-      let osmId = id
-      if (id.startsWith('pelias/')) {
-        osmId = id.substring(7)
-      }
-
-      // Handle potential prefix like 'openstreetmap:venue:way/123456'
-      if (osmId.includes(':') && osmId.includes('/')) {
-        const parts = osmId.split(':')
-        // Get the last part which should contain the OSM ID
-        osmId = parts[parts.length - 1]
-      }
-
-      // Parse the OSM type and ID
-      let osmType: string = 'node'
-      let osmIdValue: string = osmId
-
-      if (osmId.includes('/')) {
-        const parts = osmId.split('/')
-        osmType = parts[0]
-        osmIdValue = parts[1]
-      }
-
-      // Build the query for Pelias
-      const apiUrl = `${this.config.host}/v1/place`
-
-      // Search parameters
-      const params: Record<string, any> = {
-        ids: `openstreetmap:${osmType}:${osmIdValue}`,
-      }
-
-      const response = await axios.get(apiUrl, {
-        params,
-        headers: {
-          'User-Agent': 'Parchment/1.0',
-        },
-      })
-
-      if (
-        !response.data ||
-        !response.data.features ||
-        response.data.features.length === 0
-      ) {
-        return null
-      }
-
-      // Use the adapter to convert the Pelias feature to a standardized Place
-      const feature = response.data.features[0] as PeliasFeature
-      return this.adapter.placeInfo.adaptPlaceDetails(feature, undefined, options?.language)
-    } catch (error) {
-      logError('Error getting place details from Pelias', error)
-      return null
+      throw new IntegrationFailureError(IntegrationId.PELIAS, 'getAutocomplete', error)
     }
   }
 }

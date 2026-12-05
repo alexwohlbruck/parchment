@@ -91,7 +91,8 @@ export const useBookmarksService = createSharedComposable(() => {
    */
   async function saveToPrivateCollection(
     collection: Collection,
-    fields: CreateBookmarkParams,
+    fields: Pick<Bookmark, 'externalIds' | 'name' | 'lat' | 'lng'> &
+      Partial<Pick<Bookmark, 'address' | 'icon' | 'iconPack' | 'iconColor'>>,
   ): Promise<DecryptedPoint | null> {
     const existing = (await collectionsService.fetchAndDecryptPoints(collection)).find(
       p => isSamePlace(fields.externalIds, p.externalIds),
@@ -521,7 +522,7 @@ export const useBookmarksService = createSharedComposable(() => {
       if (exists) {
         await updateBookmark(
           id,
-          { collectionIds: [], frequentType: null } as unknown as Partial<Bookmark>,
+          { collectionIds: [], frequentType: null },
           { silent: true },
         )
       }
@@ -697,7 +698,7 @@ export const useBookmarksService = createSharedComposable(() => {
     const before = stateOf(bookmarkId)
     const result = await updateBookmark(
       bookmarkId,
-      { frequentType: null } as unknown as Partial<Bookmark>,
+      { frequentType: null },
       { silent: true },
     )
     recordChange(

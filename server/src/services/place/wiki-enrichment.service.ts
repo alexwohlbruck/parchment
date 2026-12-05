@@ -157,7 +157,12 @@ export async function enrichPlaceWithWikiData(
         if (wikipediaIntegration) {
           // Fetch Wikipedia data
           const wikipediaStart = Date.now()
-          const wikipediaPlace = await wikipediaIntegration.capabilities.placeInfo?.getPlaceInfo(`${languageCode}:${wikipediaTitle}`)
+          const wikipediaPlace = await wikipediaIntegration.capabilities.placeInfo
+            ?.getPlaceInfo(`${languageCode}:${wikipediaTitle}`)
+            .catch((error) => {
+              logWarn('Error fetching place from Wikipedia', error)
+              return null
+            })
           const wikipediaTime = Date.now() - wikipediaStart
           logger.debug(`[PERF] Wikipedia fetch: ${wikipediaTime}ms`)
           

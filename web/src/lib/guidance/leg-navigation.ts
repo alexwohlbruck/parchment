@@ -1,3 +1,4 @@
+import type { TransitRouteType } from '@/types/trip.types'
 import type { TripOption } from '@/types/directions.types'
 import { type NavRoute, type NavSegmentInput } from '@/lib/guidance/nav-route'
 import type { LanePlan } from '@/lib/guidance/lanes'
@@ -26,7 +27,7 @@ export function nextNavigableLeg(trip: TripOption, after: number): number | null
 export type LegSegment = NavSegmentInput & TransitSegmentInput & GuidedSegment & {
   legIndex?: number
   tripId?: string
-  routeType?: number | string
+  routeType?: number | TransitRouteType
   lineTextColor?: string
   lineLongName?: string
   delay?: number

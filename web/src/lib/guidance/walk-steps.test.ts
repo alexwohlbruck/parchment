@@ -14,7 +14,7 @@ function walk(legs: [number, number][], steps: Step[], edges: Partial<RouteEdgeS
     mode,
     geometry: line,
     instructions: [
-      ...steps.map(({ at, ...step }) => ({ type: 'turn', text: 'GraphHopper', coordinate: near(at), distance: 10, duration: 7, ...step })),
+      ...steps.map(({ at, ...step }) => ({ type: 'turn' as const, text: 'GraphHopper', coordinate: near(at), distance: 10, duration: 7, ...step })),
       { type: 'destination', text: '', coordinate: line.at(-1)!, distance: 0, duration: 0 },
     ],
     edgeSegments: [{ startDistance: 0, endDistance: length, roadClass: 'footway' }, ...edges].map(e => ({ startDistance: 0, endDistance: 0, ...e })),
@@ -28,7 +28,7 @@ describe('walkingSteps', () => {
     const route = walk(
       [[0, 300], [330, 20], [0, 300]],
       [
-        { at: 0, type: 'depart', streetName: 'Hawthorne Lane' },
+        { at: 0, type: 'start', streetName: 'Hawthorne Lane' },
         { at: 300, modifier: 'slight-right' },
         { at: 302, modifier: 'left', streetName: 'Hawthorne Lane' },
       ],
@@ -41,7 +41,7 @@ describe('walkingSteps', () => {
     const route = walk(
       [[0, 300], [270, 15], [0, 300]],
       [
-        { at: 0, type: 'depart', streetName: 'Sterling Place' },
+        { at: 0, type: 'start', streetName: 'Sterling Place' },
         { at: 300, modifier: 'left' },
         { at: 315, modifier: 'right', streetName: 'Sterling Place' },
       ],
@@ -55,7 +55,7 @@ describe('walkingSteps', () => {
     const route = walk(
       [[90, 300], [0, 15], [0, 300]],
       [
-        { at: 0, type: 'depart', streetName: 'East 39th Street' },
+        { at: 0, type: 'start', streetName: 'East 39th Street' },
         { at: 300, modifier: 'slight-left' },
         { at: 301, modifier: 'left', streetName: 'Madison Avenue' },
         { at: 314, modifier: 'left' },
@@ -71,7 +71,7 @@ describe('walkingSteps', () => {
   test('a turn onto a path still says which street it then crosses', () => {
     const route = walk(
       [[90, 300], [0, 15], [0, 300]],
-      [{ at: 0, type: 'depart', streetName: 'East 39th Street' }, { at: 301, modifier: 'left' }],
+      [{ at: 0, type: 'start', streetName: 'East 39th Street' }, { at: 301, modifier: 'left' }],
       [{ startDistance: 302, endDistance: 314, roadClass: 'footway', crossing: 'marked', crossingName: 'Park Avenue' }],
     )
     expect(route.steps[1].crossing).toEqual({ road: 'Park Avenue', signals: false, first: false })
@@ -81,7 +81,7 @@ describe('walkingSteps', () => {
     const route = walk(
       [[0, 300], [0, 15], [270, 15], [0, 300]],
       [
-        { at: 0, type: 'depart', streetName: 'Rogers Avenue' },
+        { at: 0, type: 'start', streetName: 'Rogers Avenue' },
         { at: 315, modifier: 'left' },
         { at: 330, modifier: 'right', streetName: 'Rogers Avenue' },
       ],
@@ -97,7 +97,7 @@ describe('walkingSteps', () => {
     const across = (edges: Partial<RouteEdgeSegment>[] = [], tags: Partial<RouteEdgeSegment> = {}) => walk(
       [[0, 300], [270, 15], [0, 300]],
       [
-        { at: 0, type: 'depart', streetName: 'Madison Avenue' },
+        { at: 0, type: 'start', streetName: 'Madison Avenue' },
         { at: 300, modifier: 'left', streetName: 'East 40th Street' },
         { at: 315, modifier: 'right', streetName: 'Madison Avenue' },
       ],
@@ -124,7 +124,7 @@ describe('walkingSteps', () => {
     const route = walk(
       [[270, 100], [0, 15], [90, 100]],
       [
-        { at: 0, type: 'depart', streetName: 'Sterling Place' },
+        { at: 0, type: 'start', streetName: 'Sterling Place' },
         { at: 100, modifier: 'right', streetName: 'Rogers Avenue' },
         { at: 115, modifier: 'right', streetName: 'Sterling Place' },
       ],
@@ -135,7 +135,7 @@ describe('walkingSteps', () => {
   })
 
   test('a new name straight on is no maneuver', () => {
-    const route = walk([[0, 300], [0, 300]], [{ at: 0, type: 'depart', streetName: 'Rogers Avenue' }, { at: 300, modifier: 'straight', streetName: 'Bedford Avenue' }])
+    const route = walk([[0, 300], [0, 300]], [{ at: 0, type: 'start', streetName: 'Rogers Avenue' }, { at: 300, modifier: 'straight', streetName: 'Bedford Avenue' }])
     expect(summary(route)).toEqual([['straight', 'Rogers Avenue'], ['arrive', null]])
   })
 
@@ -143,7 +143,7 @@ describe('walkingSteps', () => {
     const route = walk(
       [[0, 300], [0, 15], [270, 300]],
       [
-        { at: 0, type: 'depart', streetName: 'Madison Avenue' },
+        { at: 0, type: 'start', streetName: 'Madison Avenue' },
         { at: 300, modifier: 'straight' },
         { at: 315, modifier: 'left', streetName: 'East 40th Street' },
       ],
@@ -156,7 +156,7 @@ describe('walkingSteps', () => {
   test('a sidewalk passing a driveway is not a crossing', () => {
     const route = walk(
       [[90, 300], [0, 300]],
-      [{ at: 0, type: 'depart', streetName: 'Trade Street' }, { at: 300, modifier: 'left', streetName: 'Tryon Street' }],
+      [{ at: 0, type: 'start', streetName: 'Trade Street' }, { at: 300, modifier: 'left', streetName: 'Tryon Street' }],
       [{ startDistance: 300, endDistance: 330, roadClass: 'footway', crossing: 'unmarked' }],
     )
     expect(route.steps[1].crossing).toBeUndefined()
@@ -164,12 +164,12 @@ describe('walkingSteps', () => {
   })
 
   test('a fork between unnamed paths is still a choice', () => {
-    const route = walk([[0, 300], [20, 300]], [{ at: 0, type: 'depart' }, { at: 300, type: 'keep-right' }])
+    const route = walk([[0, 300], [20, 300]], [{ at: 0, type: 'start' }, { at: 300, type: 'continue', modifier: 'slight-right' }])
     expect(summary(route).map(([kind]) => kind)).toEqual(['straight', 'keep-right', 'arrive'])
   })
 
   test('only walking is reshaped', () => {
-    const steps: Step[] = [{ at: 0, type: 'depart', streetName: 'A' }, { at: 300, modifier: 'slight-right' }, { at: 302, modifier: 'left', streetName: 'A' }]
+    const steps: Step[] = [{ at: 0, type: 'start', streetName: 'A' }, { at: 300, modifier: 'slight-right' }, { at: 302, modifier: 'left', streetName: 'A' }]
     expect(walk([[0, 300], [330, 20], [0, 300]], steps, [], 'driving').steps).toHaveLength(4)
   })
 
@@ -179,7 +179,7 @@ describe('walkingSteps', () => {
       mode: 'walking',
       geometry: line,
       instructions: [
-        { type: 'depart', text: '', coordinate: line[0], distance: 300, duration: 200 },
+        { type: 'start', text: '', coordinate: line[0], distance: 300, duration: 200 },
         { type: 'continue', modifier: 'straight', text: '', coordinate: line[30], distance: 300, duration: 200 },
         { type: 'destination', text: '', coordinate: line[60], distance: 0, duration: 0 },
       ],

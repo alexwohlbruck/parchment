@@ -1,4 +1,5 @@
 import type { TripResponse, TripScore } from '../../../types/trip.types'
+import type { SurfaceCategory } from '../../../types/unified-routing.types'
 
 /** Expected seconds lost to missed connections, set once a trip's departure profile is built. */
 export const missPenaltySec = new WeakMap<TripResponse, number>()
@@ -177,7 +178,7 @@ export function scoreSafety(trip: TripResponse): number {
       edgeScore += ROAD_CLASS_SAFETY[edge.roadClass ?? ''] ?? 0
 
       // Surface scoring — paved is safe, unpaved less so
-      edgeScore += SURFACE_SAFETY[edge.surface ?? ''] ?? 0
+      edgeScore += (edge.surface && SURFACE_SAFETY[edge.surface]) || 0
 
       // Bike infrastructure bonus (for biking/walking modes)
       if (segment.mode === 'biking' || segment.mode === 'walking') {
@@ -244,20 +245,16 @@ export const ROAD_CLASS_SAFETY: Record<string, number> = {
   track: 0.0,
 }
 
-/** Safety deltas by surface type. */
-export const SURFACE_SAFETY: Record<string, number> = {
-  asphalt: 0.1,
-  concrete: 0.1,
-  paved: 0.1,
-  paving_stones: 0.05,
-  cobblestone: -0.05,
+/** Safety deltas by surface category. */
+export const SURFACE_SAFETY: Record<SurfaceCategory, number> = {
+  paved_smooth: 0.1,
+  paved: 0.05,
+  paved_rough: -0.05,
   compacted: 0.0,
   gravel: -0.05,
-  fine_gravel: 0.0,
   dirt: -0.1,
-  sand: -0.15,
-  grass: -0.1,
-  mud: -0.2,
+  path: -0.1,
+  unknown: 0,
 }
 
 /** Safety deltas by smoothness. */

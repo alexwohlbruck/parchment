@@ -23,8 +23,8 @@ function trip(before: Edge[], after: Edge[]): NavRoute {
     mode: 'walking',
     geometry,
     instructions: [
-      { type: 'depart', text: '', coordinate: geometry[0], distance: 300, duration: 220 },
-      ...(last ? [{ type: 'destination', text: '', coordinate: geometry.at(-1)!, distance: 0, duration: 0 }] : []),
+      { type: 'start', text: '', coordinate: geometry[0], distance: 300, duration: 220 },
+      ...(last ? [{ type: 'destination' as const, text: '', coordinate: geometry.at(-1)!, distance: 0, duration: 0 }] : []),
     ],
     edgeSegments: [{ startDistance: 0, endDistance: 300, roadClass: 'footway' }, ...edges].map(e => ({ startDistance: 0, endDistance: 0, ...e })),
   })
@@ -48,7 +48,7 @@ describe('station entrances', () => {
       {
         mode: 'walking',
         geometry: walkIn,
-        instructions: [{ type: 'depart', text: '', coordinate: walkIn[0], distance: 300, duration: 220 }],
+        instructions: [{ type: 'start', text: '', coordinate: walkIn[0], distance: 300, duration: 220 }],
         edgeSegments: [
           { startDistance: 0, endDistance: 300, roadClass: 'footway' },
           { startDistance: 260, endDistance: 300, roadClass: 'footway', entrance: { ref: 'B' } },
@@ -144,7 +144,7 @@ describe('climbs inside a station', () => {
       mode: 'walking',
       geometry: line,
       instructions: [
-        { type: 'depart', text: '', coordinate: line[0], distance: 200, duration: 140 },
+        { type: 'start', text: '', coordinate: line[0], distance: 200, duration: 140 },
         { type: 'destination', text: '', coordinate: line.at(-1)!, distance: 0, duration: 0 },
       ],
       edgeSegments: [
@@ -176,7 +176,7 @@ describe('climbs inside a station', () => {
       {
         mode: 'walking',
         geometry: transfer,
-        instructions: [{ type: 'depart', text: '', coordinate: transfer[0], distance: 120, duration: 90 }],
+        instructions: [{ type: 'start', text: '', coordinate: transfer[0], distance: 120, duration: 90 }],
         edgeSegments: [
           { startDistance: 0, endDistance: 60, roadClass: 'footway', level: '-1' },
           { startDistance: 60, endDistance: 75, roadClass: 'steps', conveying: true },

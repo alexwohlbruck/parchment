@@ -82,6 +82,34 @@ describe('getRouteTypeKey', () => {
     expect(getRouteTypeKey(type)).toBe(key)
   })
 
+  it.each([
+    [11, 'bus'], // trolleybus
+    [12, 'rail'], // monorail
+  ])('maps route_type %i to %s', (type, key) => {
+    expect(getRouteTypeKey(type)).toBe(key)
+  })
+
+  it.each([
+    ['tram', 'tram'],
+    ['subway', 'subway'],
+    ['rail', 'rail'],
+    ['bus', 'bus'],
+    ['ferry', 'ferry'],
+    ['cable_tram', 'tram'],
+    ['aerial_lift', 'tram'],
+    ['funicular', 'tram'],
+    ['trolleybus', 'bus'],
+    ['monorail', 'rail'],
+  ] as const)("maps the trip planner's %s to %s", (type, key) => {
+    expect(getRouteTypeKey(type)).toBe(key)
+  })
+
+  it('falls back to a generic key when the type is missing or unknown', () => {
+    expect(getRouteTypeKey(undefined)).toBe('vehicle')
+    expect(getRouteTypeKey(null)).toBe('vehicle')
+    expect(getRouteTypeKey(99)).toBe('vehicle')
+  })
+
   it('has a label for every key it can return', () => {
     const keys = [0, 1, 2, 3, 4, 5, 99].map(getRouteTypeKey)
     for (const key of keys) {

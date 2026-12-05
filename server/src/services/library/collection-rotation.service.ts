@@ -1,4 +1,4 @@
-import { db } from '../../db'
+import { db, type Tx } from '../../db'
 import { collections, encryptedPoints } from '../../schema/library.schema'
 import { shares, incomingShares } from '../../schema/shares.schema'
 import { and, eq } from 'drizzle-orm'
@@ -13,7 +13,7 @@ import { withoutPublicToken } from './collections.service'
  * same-server mirror row. Cross-server recipients' rows live on their peer.
  */
 export async function rewrapShareEnvelopes(
-  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  tx: Tx,
   ownerId: string,
   collectionId: string,
   envelopes: Array<{ recipientHandle: string; encryptedData: string; nonce: string }>,

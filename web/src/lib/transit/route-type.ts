@@ -1,15 +1,30 @@
 import { capitalize } from '@/lib/string'
+import type { TransitRouteType } from '@/types/trip.types'
 
-/** GTFS route_type → the i18n key naming that mode. */
-export function getRouteTypeKey(routeType?: number | string): string {
-  const type = routeType as number
+const KEY_BY_PLANNER_TYPE: Record<TransitRouteType, string> = {
+  tram: 'tram',
+  subway: 'subway',
+  rail: 'rail',
+  bus: 'bus',
+  ferry: 'ferry',
+  cable_tram: 'tram',
+  aerial_lift: 'tram',
+  funicular: 'tram',
+  trolleybus: 'bus',
+  monorail: 'rail',
+}
+
+/** GTFS route_type number, or the trip planner's name for it → the i18n key naming that mode. */
+export function getRouteTypeKey(type?: number | TransitRouteType | null): string {
+  if (typeof type === 'string') return KEY_BY_PLANNER_TYPE[type] ?? 'vehicle'
+  if (type == null) return 'vehicle'
   // Extended (1000+) types share a leading digit range with their basic
   // equivalent; only the handful of families we actually name are mapped.
   if (type === 0 || type === 900) return 'tram'
   if (type === 1 || (type >= 400 && type <= 405)) return 'subway'
-  if (type === 2 || (type >= 100 && type <= 117)) return 'rail'
+  if (type === 2 || type === 12 || (type >= 100 && type <= 117)) return 'rail'
   if (type === 4 || type === 1000 || type === 1200) return 'ferry'
-  if (type === 3 || (type >= 700 && type <= 800)) return 'bus'
+  if (type === 3 || type === 11 || (type >= 700 && type <= 800)) return 'bus'
   if (type === 5 || type === 6 || type === 7) return 'tram'
   return 'vehicle'
 }

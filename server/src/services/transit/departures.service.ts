@@ -5,6 +5,7 @@ import type {
   SourceReference,
 } from '../../types/place.types'
 import {
+  DEFAULT_BARRELMAN_TIMEOUT_MS,
   resolveBarrelmanConfig,
 } from '../integrations/barrelman/barrelman.service'
 import {
@@ -141,7 +142,10 @@ export async function fetchTransitDepartures(
     queryParams.set('transfers', 'true')
     if (windowMinutes) queryParams.set('windowMinutes', String(windowMinutes))
 
-    const response = await fetch(`${config!.host}/transit/departures?${queryParams}`, { headers })
+    const response = await fetch(`${config!.host}/transit/departures?${queryParams}`, {
+      headers,
+      signal: AbortSignal.timeout(DEFAULT_BARRELMAN_TIMEOUT_MS),
+    })
     if (!response.ok) {
       logError(`[Widget/Transit] Barrelman returned ${response.status}`)
       return null
@@ -238,7 +242,7 @@ export async function fetchTransitDepartures(
 
         const routesRes = await fetch(
           `${config.host}/transit/routes?${routesQuery}`,
-          { headers },
+          { headers, signal: AbortSignal.timeout(DEFAULT_BARRELMAN_TIMEOUT_MS) },
         )
         if (routesRes.ok) {
           const rows = await routesRes.json() as Array<{

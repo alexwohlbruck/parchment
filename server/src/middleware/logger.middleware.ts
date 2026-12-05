@@ -8,23 +8,13 @@ import {
   type Span,
 } from '@opentelemetry/api'
 import { emitLogRecord } from '../lib/logger'
+import { redactSensitiveKeys, redactUrl, redactedQuery } from '../lib/logging/redact'
+import { requestIp } from '../lib/http/client-ip'
 
 const MAX_BODY_LOG_SIZE = 4096
 
 /** Requests slower than this (ms) are sent to OTLP even if successful. */
 const SLOW_REQUEST_THRESHOLD_MS = 3000
-
-/** Keys that must never appear in logged response/request bodies. All lowercase so lookup via key.toLowerCase() matches. */
-const SENSITIVE_KEYS = new Set([
-  'password', 'token', 'secret', 'apikey', 'api_key', 'accesstoken',
-  'access_token', 'refreshtoken', 'refresh_token', 'sessionid', 'session_id',
-  'authorization', 'cookie', 'set-cookie',
-  // Per-request integration credentials (e.g. Dawarich endpoint + token).
-  // Both the endpoint URL and the bearer token are user-e2ee material that
-  // must never reach a log line, even if a future change starts logging headers.
-  'x-integration-endpoint', 'x-integration-token',
-  'integrationcredentials', 'integration_credentials',
-])
 
 export interface LogEvent {
   request_id: string
@@ -77,16 +67,6 @@ function truncateForLog(value: unknown): unknown {
   const str = typeof value === 'string' ? value : JSON.stringify(value)
   if (str.length <= MAX_BODY_LOG_SIZE) return value
   return str.slice(0, MAX_BODY_LOG_SIZE) + '... [truncated]'
-}
-
-function redactSensitiveKeys(obj: unknown, depth = 0): unknown {
-  if (depth > 5 || obj === null || typeof obj !== 'object') return obj
-  if (Array.isArray(obj)) return obj.map(item => redactSensitiveKeys(item, depth + 1))
-  const result: Record<string, unknown> = {}
-  for (const [key, value] of Object.entries(obj as Record<string, unknown>)) {
-    result[key] = SENSITIVE_KEYS.has(key.toLowerCase()) ? '[redacted]' : redactSensitiveKeys(value, depth + 1)
-  }
-  return result
 }
 
 /** Build the log payload: strip internal `_meta`, redact sensitive keys, truncate large bodies. */
@@ -158,11 +138,10 @@ function attachDebugContext(logEvent: LogEvent, ctx: unknown): void {
  * - `X-Request-Id` is returned in every response for client-side correlation.
  */
 export const loggerMiddleware = new Elysia({ name: 'parchment-logger' })
-  .derive({ as: 'global' }, ({ request, set }) => {
+  .derive({ as: 'global' }, ({ request, server, set }) => {
     const url = new URL(request.url)
     const requestId = `req_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`
-    const query: Record<string, string> = {}
-    url.searchParams.forEach((v, k) => { query[k] = v })
+    const query = redactedQuery(url.searchParams)
 
     // Expose request ID to clients for log correlation
     set.headers['x-request-id'] = requestId
@@ -173,10 +152,7 @@ export const loggerMiddleware = new Elysia({ name: 'parchment-logger' })
         method: request.method,
         path: url.pathname,
         user_agent: request.headers.get('user-agent') ?? undefined,
-        ip:
-          request.headers.get('x-forwarded-for')?.split(',')[0].trim() ??
-          request.headers.get('x-real-ip') ??
-          undefined,
+        ip: requestIp({ request, server }),
         ...(Object.keys(query).length > 0 && { query }),
       },
     }
@@ -193,7 +169,7 @@ export const loggerMiddleware = new Elysia({ name: 'parchment-logger' })
         kind: SpanKind.SERVER,
         attributes: {
           'http.method': request.method,
-          'http.url': url.href,
+          'http.url': redactUrl(url),
           'http.route': url.pathname,
           'http.user_agent': request.headers.get('user-agent') ?? '',
           'http.request_id': requestId,

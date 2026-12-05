@@ -16,6 +16,8 @@ import { GoogleAdapter } from './google-maps-adapter'
 import { SOURCE } from '../../../constants/sources'
 import { getLanguageCode } from '../../../lib/i18n/languages'
 import { logError, logWarn, logger } from '../../../lib/logger'
+import { IntegrationFailureError } from '../core/integration-failure'
+import { redactUrl } from '../../../lib/logging/redact'
 
 // TODO: Use official Google client SDK for requests
 
@@ -107,9 +109,6 @@ export class GoogleMapsIntegration implements Integration<GoogleMapsConfig> {
   initialize(config: GoogleMapsConfig): void {
     // Never log `config` — it contains the user's third-party API key.
     this.config = config
-    if (config.apiKey) {
-      this.adapter.setApiKey(config.apiKey)
-    }
   }
 
   validateConfig(config: GoogleMapsConfig): boolean {
@@ -136,7 +135,7 @@ export class GoogleMapsIntegration implements Integration<GoogleMapsConfig> {
         'id,displayName,formattedAddress,addressComponents,internationalPhoneNumber,websiteUri,types,photos,rating,userRatingCount,googleMapsUri,priceLevel,businessStatus,editorialSummary,location,dineIn,takeout,delivery,curbsidePickup,servesBreakfast,servesLunch,servesDinner,servesBeer,servesVegetarianFood,servesCocktails,servesCoffee,outdoorSeating,liveMusic,goodForChildren,goodForGroups,restroom,regularOpeningHours,utcOffsetMinutes'
 
       logger.debug(
-        { url: url.toString().replace(this.config.apiKey, '[API_KEY]') },
+        { url: redactUrl(url) },
         'Google Place Details URL',
       )
       const response = await budgetedFetch(IntegrationId.GOOGLE_MAPS, url.toString(), {
@@ -168,8 +167,7 @@ export class GoogleMapsIntegration implements Integration<GoogleMapsConfig> {
       )
       return this.adapter.placeInfo.adaptPlaceDetails(data)
     } catch (error) {
-      logError('Google place details error', error)
-      return null
+      throw new IntegrationFailureError(IntegrationId.GOOGLE_MAPS, 'getPlaceInfo', error)
     }
   }
 
@@ -250,8 +248,7 @@ export class GoogleMapsIntegration implements Integration<GoogleMapsConfig> {
         }),
       )
     } catch (error) {
-      logError('Google geocoding error', error)
-      return []
+      throw new IntegrationFailureError(IntegrationId.GOOGLE_MAPS, 'geocode', error)
     }
   }
 
@@ -332,8 +329,7 @@ export class GoogleMapsIntegration implements Integration<GoogleMapsConfig> {
         }),
       )
     } catch (error) {
-      logError('Google reverse geocoding error', error)
-      return []
+      throw new IntegrationFailureError(IntegrationId.GOOGLE_MAPS, 'reverseGeocode', error)
     }
   }
 
@@ -389,7 +385,7 @@ export class GoogleMapsIntegration implements Integration<GoogleMapsConfig> {
         'places.id,places.displayName,places.formattedAddress,places.internationalPhoneNumber,places.websiteUri,places.types,places.photos,places.rating,places.userRatingCount,places.googleMapsUri,places.priceLevel,places.businessStatus,places.editorialSummary,places.location,places.dineIn,places.takeout,places.delivery,places.curbsidePickup,places.servesBreakfast,places.servesLunch,places.servesDinner,places.servesBeer,places.servesVegetarianFood,places.servesCocktails,places.servesCoffee,places.outdoorSeating,places.liveMusic,places.goodForChildren,places.goodForGroups,places.restroom,places.regularOpeningHours,places.utcOffsetMinutes'
 
       logger.debug(
-        { url: url.replace(this.config.apiKey, '[API_KEY]') },
+        { url: redactUrl(url) },
         'Google Places Text Search URL',
       )
 
@@ -430,8 +426,7 @@ export class GoogleMapsIntegration implements Integration<GoogleMapsConfig> {
 
       return places
     } catch (error) {
-      logError('Google Places Text Search error', error)
-      return []
+      throw new IntegrationFailureError(IntegrationId.GOOGLE_MAPS, 'searchPlaces', error)
     }
   }
 }

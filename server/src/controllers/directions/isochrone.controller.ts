@@ -16,6 +16,8 @@ import {
   maxDurationForMode,
   type IsochroneMode,
 } from '../../types/isochrone.types'
+import { apiError } from '../../lib/api/api-error'
+import { isochroneModesSchema, isochroneSchema, jsonResponse } from './directions.schemas'
 
 /**
  * Isochrones are far slower than the rest of Barrelman: a transit contour
@@ -73,7 +75,7 @@ export function validateIsochroneQuery(
 }
 
 function badRequest(message: string): Response {
-  return new Response(JSON.stringify({ error: message }), {
+  return new Response(JSON.stringify(apiError(message)), {
     status: 400,
     headers: { 'Content-Type': 'application/json' },
   })
@@ -105,12 +107,19 @@ app.get('/isochrone', ({ query }) => {
       'Returns a GeoJSON FeatureCollection with one polygon per requested ' +
       'contour, ordered smallest first. `durations` is a comma-separated ' +
       'list of budgets in seconds; `mode` is one of walk, bike, car, transit.',
+    responses: { 200: jsonResponse(isochroneSchema, 'One contour per duration') },
   },
 })
 
 app.get('/isochrone/modes', () =>
   requestBarrelman('/isochrone/modes', {}, { cacheControl: 'public, max-age=3600' }),
-  { detail: { tags: ['Isochrone'], summary: 'Supported isochrone modes and limits' } },
+  {
+    detail: {
+      tags: ['Isochrone'],
+      summary: 'Supported isochrone modes and limits',
+      responses: { 200: jsonResponse(isochroneModesSchema, 'Each mode with its engine and longest contour') },
+    },
+  },
 )
 
 export default app

@@ -12,9 +12,11 @@ import {
   authMockModule,
   setAuthUser,
   setHasPermission,
+  setPermissions,
   resetAuth,
   TEST_USER,
 } from '../../test/auth-mock'
+import { PermissionId } from '../../types/auth.types'
 import { createTestApp, req } from '../../test/app'
 
 const routeRow = {
@@ -103,7 +105,7 @@ describe('gating', () => {
       expect(res.status).toBe(401)
     })
 
-    test(`${method.toUpperCase()} ${path} rejects a caller without library:write`, async () => {
+    test(`${method.toUpperCase()} ${path} rejects a caller without the library permission`, async () => {
       setHasPermission(false)
 
       const res = await req(app)[method](path, { body: {} })
@@ -111,6 +113,19 @@ describe('gating', () => {
       expect(res.status).toBe(403)
     })
   }
+
+  describe('a read-only caller', () => {
+    beforeEach(() => setPermissions([PermissionId.LIBRARY_READ]))
+
+    for (const [method, path] of endpoints) {
+      test(`${method === 'get' ? 'can' : 'cannot'} ${method.toUpperCase()} ${path}`, async () => {
+        const res = await req(app)[method](path, { body: {} })
+
+        if (method === 'get') expect(res.status).not.toBe(403)
+        else expect(res.status).toBe(403)
+      })
+    }
+  })
 })
 
 describe('GET /routes', () => {
@@ -184,7 +199,7 @@ describe('GET /routes/:id', () => {
 
     // 404, not 403 — a 403 would confirm the id exists.
     expect(res.status).toBe(404)
-    expect(res.body).toEqual({ error: 'Route not found' })
+    expect(res.body).toEqual({ message: 'Route not found', error: 'Route not found' })
   })
 })
 
@@ -201,7 +216,7 @@ describe('PUT /routes/:id', () => {
   test('accepts the server-key body and stats fields', async () => {
     await req(app).put('/routes/route-1', {
       body: {
-        body: { waypoints: [] },
+        body: { waypoints: [], geometry: [] },
         distance: 1200,
         duration: 600,
         elevationGain: 30,
@@ -292,7 +307,7 @@ describe('POST /routes/:id/public-link', () => {
     const res = await req(app).post('/routes/route-1/public-link')
 
     expect(res.status).toBe(400)
-    expect(res.body.error).toContain('end-to-end encrypted')
+    expect(res.body.message).toContain('end-to-end encrypted')
   })
 
   test('an unexpected service error is not swallowed as a 400', async () => {

@@ -203,9 +203,27 @@ describe('GET /notes/:id', () => {
   })
 })
 
+describe('read routes stay public', () => {
+  for (const path of ['/notes?bbox=-81,35,-80,36', '/notes/4242']) {
+    test(`GET ${path} needs no sign-in`, async () => {
+      setAuthUser(null)
+      http.get.mockResolvedValueOnce({ data: { ...noteFeature, features: [noteFeature] } })
+
+      expect((await req(app).get(path)).status).toBe(200)
+    })
+
+    test(`GET ${path} needs no notes permission`, async () => {
+      setHasPermission(false)
+      http.get.mockResolvedValueOnce({ data: { ...noteFeature, features: [noteFeature] } })
+
+      expect((await req(app).get(path)).status).toBe(200)
+    })
+  }
+})
+
 describe('write routes — permission and OSM token gating', () => {
   const writes = [
-    ['/notes/create', { lat: 35.2, lng: -80.8, text: 'Pothole' }],
+    ['/notes', { lat: 35.2, lng: -80.8, text: 'Pothole' }],
     ['/notes/4242/comment', { text: 'Still there' }],
     ['/notes/4242/close', { text: 'Fixed' }],
     ['/notes/4242/reopen', {}],
@@ -244,7 +262,7 @@ describe('write routes — permission and OSM token gating', () => {
   test('the OSM token is looked up for the calling user, not a fixed one', async () => {
     http.post.mockResolvedValueOnce({ data: noteFeature })
 
-    await req(app).post('/notes/create', {
+    await req(app).post('/notes', {
       body: { lat: 1, lng: 2, text: 'x' },
     })
 
@@ -252,11 +270,11 @@ describe('write routes — permission and OSM token gating', () => {
   })
 })
 
-describe('POST /notes/create', () => {
+describe('POST /notes', () => {
   test('creates a note with the caller’s bearer token', async () => {
     http.post.mockResolvedValueOnce({ data: noteFeature })
 
-    const res = await req(app).post('/notes/create', {
+    const res = await req(app).post('/notes', {
       body: { lat: 35.2, lng: -80.8, text: 'Pothole' },
     })
 
@@ -268,23 +286,31 @@ describe('POST /notes/create', () => {
     expect(config.headers.Authorization).toBe('Bearer osm-token')
   })
 
+  test('still answers at the deprecated /notes/create', async () => {
+    http.post.mockResolvedValueOnce({ data: noteFeature })
+
+    const res = await req(app).post('/notes/create', { body: { lat: 1, lng: 2, text: 'x' } })
+
+    expect(res.status).toBe(200)
+  })
+
   test('sends lng as OSM’s `lon` parameter', async () => {
     http.post.mockResolvedValueOnce({ data: noteFeature })
 
-    await req(app).post('/notes/create', { body: { lat: 1, lng: 2, text: 'x' } })
+    await req(app).post('/notes', { body: { lat: 1, lng: 2, text: 'x' } })
 
     expect(http.post.mock.calls[0][2].params.lon).toBe(2)
   })
 
   test('422s when text is missing', async () => {
-    const res = await req(app).post('/notes/create', { body: { lat: 1, lng: 2 } })
+    const res = await req(app).post('/notes', { body: { lat: 1, lng: 2 } })
 
     expect(res.status).toBe(422)
     expect(http.post).not.toHaveBeenCalled()
   })
 
   test('422s on non-numeric coordinates', async () => {
-    const res = await req(app).post('/notes/create', {
+    const res = await req(app).post('/notes', {
       body: { lat: 'north', lng: 2, text: 'x' },
     })
 

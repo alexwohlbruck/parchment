@@ -11,7 +11,8 @@ import { nameSidewalkSteps } from '../../../lib/directions/route-street-names'
 import { foldRouteContext } from '../../../lib/directions/route-context'
 import { DEFAULT_LANGUAGE, type Language } from '../../../lib/i18n/languages'
 import { translate } from '../../../lib/i18n/translate'
-import { graphHopperSigns } from '../../../lib/directions/engines/graphhopper-signs'
+import { graphHopperManeuver, graphHopperSigns } from '../../../lib/directions/engines/graphhopper-signs'
+import { surfaceCategory } from '../../../lib/directions/engines/osm-surface'
 
 /**
  * Adapter for transforming GraphHopper responses received through the
@@ -71,7 +72,7 @@ export class BarrelmanGraphHopperAdapter {
       path.edge_segments?.map((seg: any) => ({
         startDistance: seg.startDistance,
         endDistance: seg.endDistance,
-        surface: this.normalizeSurface(seg.surface),
+        surface: surfaceCategory(seg.surface),
         roadClass: this.normalizeRoadClass(seg.roadClass),
         // Populate `use` from roadClass for road-type chart compatibility
         use: this.roadClassToUse(seg.roadClass),
@@ -162,124 +163,15 @@ export class BarrelmanGraphHopperAdapter {
     const coordinate = geometry[intervalStart] || { lat: 0, lng: 0 }
 
     return {
-      type: this.mapInstructionSign(instr.sign),
+      ...graphHopperManeuver(instr.sign),
       text: instr.text || '',
       coordinate,
       distance: instr.distance || 0,
       duration: (instr.time || 0) / 1000,
       streetName: instr.street_name || undefined,
       streetRef: instr.street_ref || undefined,
-      modifier: this.mapInstructionModifier(instr.sign),
       exitNumber: instr.exit_number ?? undefined,
       ...graphHopperSigns(instr),
-    }
-  }
-
-  /**
-   * GraphHopper instruction signs:
-   *   -98 = U_TURN_UNKNOWN
-   *    -8 = U_TURN_LEFT
-   *    -7 = KEEP_LEFT
-   *    -6 = LEAVE_ROUNDABOUT
-   *    -3 = TURN_SHARP_LEFT
-   *    -2 = TURN_LEFT
-   *    -1 = TURN_SLIGHT_LEFT
-   *     0 = CONTINUE_ON_STREET
-   *     1 = TURN_SLIGHT_RIGHT
-   *     2 = TURN_RIGHT
-   *     3 = TURN_SHARP_RIGHT
-   *     4 = FINISH
-   *     5 = REACHED_VIA
-   *     6 = USE_ROUNDABOUT
-   *     7 = KEEP_RIGHT
-   *     8 = U_TURN_RIGHT
-   */
-  private mapInstructionSign(sign: number): string {
-    switch (sign) {
-      case 0: return 'continue'
-      case -1: case 1: return 'turn'
-      case -2: case 2: return 'turn'
-      case -3: case 3: return 'turn'
-      case -7: case 7: return 'continue'
-      case -8: case 8: case -98: return 'turn'
-      case 4: return 'destination'
-      case 5: return 'destination'
-      case 6: case -6: return 'roundabout'
-      default: return 'continue'
-    }
-  }
-
-  private mapInstructionModifier(
-    sign: number,
-  ):
-    | 'left'
-    | 'right'
-    | 'straight'
-    | 'slight-left'
-    | 'slight-right'
-    | 'sharp-left'
-    | 'sharp-right'
-    | 'u-turn'
-    | undefined {
-    switch (sign) {
-      case -1: return 'slight-left'
-      case 1: return 'slight-right'
-      case -2: return 'left'
-      case 2: return 'right'
-      case -3: return 'sharp-left'
-      case 3: return 'sharp-right'
-      case -7: return 'slight-left'  // keep left
-      case 7: return 'slight-right'  // keep right
-      case -8: case 8: case -98: return 'u-turn'
-      case 0: return 'straight'
-      default: return undefined
-    }
-  }
-
-  /**
-   * Map GraphHopper surface strings to the frontend's expected categories.
-   * GH uses raw OSM values (asphalt, concrete, gravel, etc.) while the
-   * frontend expects grouped categories (paved, paved_rough, etc.)
-   */
-  private normalizeSurface(surface: string | undefined): string {
-    if (!surface || surface === 'missing') return 'unknown'
-    const s = surface.toLowerCase()
-    switch (s) {
-      case 'asphalt':
-      case 'concrete':
-        return 'paved_smooth'
-      case 'paving_stones':
-        return 'paved'
-      case 'sett':
-        return 'paved_rough'
-      case 'paved':
-        return 'paved'
-      case 'concrete:plates':
-      case 'concrete:lanes':
-      case 'cobblestone':
-      case 'unhewn_cobblestone':
-      case 'metal':
-      case 'wood':
-        return 'paved_rough'
-      case 'compacted':
-      case 'fine_gravel':
-        return 'compacted'
-      case 'gravel':
-      case 'pebblestone':
-        return 'gravel'
-      case 'dirt':
-      case 'earth':
-      case 'mud':
-      case 'clay':
-        return 'dirt'
-      case 'sand':
-      case 'grass':
-      case 'grass_paver':
-      case 'ground':
-      case 'woodchips':
-        return 'path'
-      default:
-        return 'unknown'
     }
   }
 

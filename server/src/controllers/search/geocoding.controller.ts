@@ -4,6 +4,7 @@ import { optionalAuth } from '../../middleware/auth.middleware'
 import { forwardGeocode, reverseGeocode } from '../../services/search/geocoding.service'
 import { logError } from '../../lib/logger'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
+import { forwardGeocodeResponseSchema, jsonResponse, reverseGeocodeResponseSchema } from './search.schemas'
 
 const geocodingRouter = new Elysia({ prefix: '/geocoding' })
   .use(i18nPlugin)
@@ -66,6 +67,7 @@ const geocodingRouter = new Elysia({ prefix: '/geocoding' })
         summary: 'Forward geocode an address to coordinates',
         description:
           'Convert an address or location query into geographic coordinates. Optionally provide lat/lng for location bias. Served by the highest-priority configured geocoding integration, falling back to the next when one is unavailable or has no coverage.',
+        responses: { 200: jsonResponse(forwardGeocodeResponseSchema, 'Matching places, up to `limit`') },
       },
     },
   )
@@ -150,6 +152,7 @@ const geocodingRouter = new Elysia({ prefix: '/geocoding' })
         summary: 'Reverse geocode coordinates to an address',
         description:
           'Convert geographic coordinates (latitude and longitude) into a human-readable address. Served by the highest-priority configured geocoding integration, falling back to the next when one is unavailable or has no coverage.',
+        responses: { 200: jsonResponse(reverseGeocodeResponseSchema, 'Places at the coordinates, up to `limit`') },
       },
     },
   )

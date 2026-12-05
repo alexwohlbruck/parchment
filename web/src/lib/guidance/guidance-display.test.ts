@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { buildNavRoute } from './nav-route'
-import { hasArrived, roadLabel, stepRoad } from './guidance-display'
+import { endsAtHome, hasArrived, roadLabel, stepRoad } from './guidance-display'
 import type { Fix, PuckState } from './guidance-engine'
 import { polyline } from '@/test/fixtures/guidance/nav-routes'
 import { projectLatLng } from '@/lib/geo/geodesy'
@@ -99,5 +99,19 @@ describe('hasArrived', () => {
     expect(hasArrived(route, puck(), fix({ accuracy: 80 }), 101)).toBe(false)
     expect(hasArrived(route, puck(), fix(), 160)).toBe(false)
     expect(hasArrived(route, puck(), null, 101)).toBe(false)
+  })
+})
+
+describe('endsAtHome', () => {
+  const home = { lat: 40.7, lng: -73.99 }
+
+  test('is home within 75 m of the saved home', () => {
+    expect(endsAtHome(projectLatLng(home, 70, 0, 1), home)).toBe(true)
+    expect(endsAtHome(projectLatLng(home, 80, 0, 1), home)).toBe(false)
+  })
+
+  test('is not home without a destination or a saved home', () => {
+    expect(endsAtHome(null, home)).toBe(false)
+    expect(endsAtHome(home, undefined)).toBe(false)
   })
 })

@@ -252,9 +252,30 @@ describe('commitRotation — writes', () => {
     expect(dbMock.conflictUpdates[0]).toMatchObject({ kmVersion: 4 })
   })
 
-  test('writes collections, points, routes, canvases and trips', async () => {
+  test("leaves another user's collection and points untouched", async () => {
     casWins()
     inventory()
+
+    await commitRotation({
+      ...baseParams,
+      collections: [
+        {
+          id: 'someone-elses-collection',
+          metadataEncrypted: 'meta',
+          points: [{ id: 'their-point', encryptedData: 'overwritten' }],
+        },
+      ],
+    })
+
+    expect(dbMock.updateCount).toBe(1)
+    expect(dbMock.updated[0]).toMatchObject({ kmVersion: 4 })
+  })
+
+  test('writes collections, points, routes, canvases and trips', async () => {
+    casWins()
+    inventory({
+      collections: [{ id: 'col-1', scheme: 'server-key', metadataEncrypted: null }],
+    })
 
     await commitRotation({
       ...baseParams,

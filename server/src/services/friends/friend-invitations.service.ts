@@ -1,5 +1,5 @@
 import type { FederationResult } from '../../types/federation.types'
-import { and, eq, gt, isNull, or } from 'drizzle-orm'
+import { and, eq, gt, isNull, lte, or } from 'drizzle-orm'
 import { db } from '../../db'
 import { friendships } from '../../schema/friendships.schema'
 import {
@@ -19,6 +19,7 @@ import { getUserHandle, getUserIdentity } from '../user/user.service'
 import { parseHandle } from '../../lib/federation/handle'
 import { generateId } from '../../lib/id'
 import { emit } from '../realtime/emit'
+import { logger } from '../../lib/logger'
 import { findLocalUserIdByAlias, findLocalUserIdByHandle, friendshipOf } from './friendships.service'
 
 /** The nonce and timestamp a client signed into a v2 federation envelope. */
@@ -61,6 +62,42 @@ function notExpired() {
   )
 }
 
+/** Removes the expired invitations between two handles, so a fresh invite can replace them. */
+export async function dropExpiredInvitations(fromHandle: string, toHandle: string) {
+  await db
+    .delete(friendInvitations)
+    .where(
+      and(
+        eq(friendInvitations.fromHandle, fromHandle),
+        eq(friendInvitations.toHandle, toHandle),
+        lte(friendInvitations.expiresAt, new Date()),
+      ),
+    )
+}
+
+const SWEEP_INTERVAL_MS = 60 * 60 * 1000
+
+export async function sweepExpiredInvitations(now = new Date()): Promise<number> {
+  const removed = await db
+    .delete(friendInvitations)
+    .where(lte(friendInvitations.expiresAt, now))
+    .returning({ id: friendInvitations.id })
+  return removed.length
+}
+
+let sweepTimer: ReturnType<typeof setInterval> | undefined
+
+export function startInvitationSweep() {
+  if (process.env.NODE_ENV === 'test') return
+  const run = () =>
+    sweepExpiredInvitations().catch((err) =>
+      logger.error({ err }, 'Friend invitation sweep failed'),
+    )
+  void run()
+  sweepTimer ??= setInterval(run, SWEEP_INTERVAL_MS)
+  sweepTimer.unref?.()
+}
+
 export async function sendFriendInvitation(
   fromUserId: string,
   toHandle: string,
@@ -100,6 +137,8 @@ export async function sendFriendInvitation(
   if (existingFriendship[0]) {
     return { success: false, error: 'You are already friends with this user' }
   }
+
+  await dropExpiredInvitations(fromHandle, toHandle)
 
   // Check for existing pending invitation
   const existingInvitation = await db

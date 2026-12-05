@@ -45,7 +45,7 @@ mock.module('../../config', () => ({
 const createSession = mock(async (userId: string, _ctx: unknown) => ({
   id: `session-for-${userId}`,
 }))
-const destroySession = mock((_cookie: unknown) => undefined)
+const destroySession = mock(async (_cookie: unknown) => undefined)
 const destroyAllSessions = mock(async (_userId: string) => undefined)
 const destroyOtherSessions = mock(
   async (_userId: string, _sessionId: string, _deviceId: string) => undefined,
@@ -86,8 +86,22 @@ mock.module('../../services/auth/permissions.service', () => ({
 let existingUser: any = { id: 'user-1', email: 'user@parchment.test' }
 let anyUsersExist = true
 
+const sessionUser = (id: string, email = 'user@parchment.test') => ({
+  id,
+  email,
+  firstName: null,
+  lastName: null,
+  alias: null,
+  picture: null,
+  onboardingCompletedAt: null,
+})
+
 const fetchUserByEmail = mock(async (_email: string) => existingUser)
 const fetchUser = mock(async (id: string) => ({ id, email: 'user@parchment.test' }))
+const fetchSessionUser = mock(async (id: string): Promise<object> => sessionUser(id))
+const fetchSessionUserByEmail = mock(
+  async (_email: string) => existingUser && sessionUser(existingUser.id, existingUser.email),
+)
 const createOpenRegistrationUser = mock(async (email: string) => ({
   id: 'new-user',
   email,
@@ -97,6 +111,8 @@ const hasUsers = mock(async () => anyUsersExist)
 mock.module('../../services/user/user.service', () => ({
   fetchUser,
   fetchUserByEmail,
+  fetchSessionUser,
+  fetchSessionUserByEmail,
   createOpenRegistrationUser,
   hasUsers,
 }))
@@ -122,12 +138,14 @@ const getSubscriptionStatus = mock(async (_userId: string) => ({
 }))
 mock.module('../../services/billing/subscription.service', () => ({ getSubscriptionStatus }))
 
+const verifiedAssertion = { verified: true, authenticationInfo: { newCounter: 8 } }
+const verifyAuthenticationResponse = mock(async (_opts: unknown) => verifiedAssertion)
+const verifyRegistrationResponse = mock(
+  async (_opts: unknown) => ({ verified: true }) as { verified: boolean; registrationInfo?: unknown },
+)
 mock.module('@simplewebauthn/server', () => ({
-  verifyAuthenticationResponse: mock(async () => ({
-    verified: true,
-    authenticationInfo: { newCounter: 8 },
-  })),
-  verifyRegistrationResponse: mock(async () => ({ verified: true })),
+  verifyAuthenticationResponse,
+  verifyRegistrationResponse,
 }))
 
 mock.module('../../lib/id', () => ({ generateId: () => 'generated-id' }))
@@ -166,6 +184,10 @@ beforeEach(() => {
   getRoles.mockClear()
   getSubscriptionStatus.mockClear()
   generatePrfAssertionOptions.mockClear()
+  verifyAuthenticationResponse.mockClear()
+  verifyAuthenticationResponse.mockImplementation(async () => verifiedAssertion)
+  verifyRegistrationResponse.mockClear()
+  verifyRegistrationResponse.mockImplementation(async () => ({ verified: true }))
   generatePrfEnrollOptionsForCredential.mockClear()
   generatePrfEnrollOptionsForCredential.mockImplementation(async () => ({
     challenge: 'chal',
@@ -352,6 +374,16 @@ describe('session teardown', () => {
     expect(destroySession).toHaveBeenCalled()
   })
 
+  test('DELETE /auth/sessions waits for the session to be destroyed', async () => {
+    destroySession.mockImplementationOnce(async () => {
+      throw new Error('db down')
+    })
+
+    const res = await req(app).delete('/auth/sessions')
+
+    expect(res.status).not.toBe(204)
+  })
+
   test('DELETE /auth/sessions/all destroys every session for the caller', async () => {
     const res = await req(app).delete('/auth/sessions/all')
 
@@ -420,8 +452,6 @@ describe('session teardown', () => {
 
 describe('GET /auth/sessions/current', () => {
   test('returns the user, token and subscription when signed in', async () => {
-    dbMock.queueSelect([{ id: TEST_USER.id, email: TEST_USER.email }])
-
     const res = await req(app).get('/auth/sessions/current')
 
     expect(res.status).toBe(200)
@@ -429,12 +459,24 @@ describe('GET /auth/sessions/current', () => {
     expect(res.body.subscription.tier).toBe('basic')
   })
 
+  test('sends only the session fields, whatever the lookup returns', async () => {
+    fetchSessionUser.mockResolvedValueOnce({
+      ...sessionUser(TEST_USER.id),
+      polarCustomerId: 'cus_1',
+      kmVersion: 1,
+    })
+
+    const res = await req(app).get('/auth/sessions/current')
+
+    expect(Object.keys(res.body.user).sort()).toEqual(
+      Object.keys(sessionUser(TEST_USER.id)).sort(),
+    )
+  })
+
   test('echoes the token only to a bearer-authenticated caller', async () => {
-    dbMock.queueSelect([{ id: TEST_USER.id }])
     const cookie = await req(app).get('/auth/sessions/current')
     expect(cookie.body.token).toBeUndefined()
 
-    dbMock.queueSelect([{ id: TEST_USER.id }])
     const bearer = await req(app).get('/auth/sessions/current', {
       headers: { Authorization: 'Bearer session-for-test-user-1' },
     })
@@ -521,13 +563,33 @@ describe('GET /auth/sessions', () => {
 })
 
 describe('passkey management', () => {
-  test('lists the caller’s passkeys', async () => {
-    dbMock.queueSelect([{ id: 'pk-1', name: 'iCloud Keychain' }])
+  test('lists the caller’s passkeys without their key material', async () => {
+    dbMock.queueSelect([
+      {
+        id: 'pk-1',
+        name: 'iCloud Keychain',
+        publicKey: 'pQECAyYgASFYIA',
+        userId: 'user-1',
+        counter: 7,
+        deviceType: 'multiDevice',
+        backedUp: true,
+        transports: 'internal',
+        createdAt: new Date('2026-01-01'),
+      },
+    ])
 
     const res = await req(app).get('/auth/passkeys')
 
     expect(res.status).toBe(200)
-    expect(res.body).toHaveLength(1)
+    expect(res.body).toEqual([
+      {
+        id: 'pk-1',
+        name: 'iCloud Keychain',
+        deviceType: 'multiDevice',
+        backedUp: true,
+        createdAt: '2026-01-01T00:00:00.000Z',
+      },
+    ])
   })
 
   test('deleting a passkey is scoped to the caller', async () => {
@@ -583,6 +645,196 @@ describe('passkey sign-in', () => {
     expect(dbMock.updated).toContainEqual({ counter: 8 })
     expect(res.headers.get('set-cookie') ?? '').toMatch(/challenge=;|Max-Age=0|Expires=Thu, 01 Jan 1970/)
   })
+
+  test('401s without a challenge cookie, before looking the passkey up', async () => {
+    const res = await req(app).post('/auth/passkeys/authenticate/verify', { body: assertion })
+
+    expect(res.status).toBe(401)
+    expect(dbMock.selectCount).toBe(0)
+  })
+
+  test('401s for a passkey the server does not know and keeps the challenge', async () => {
+    dbMock.queueSelect([])
+
+    const res = await req(app).post('/auth/passkeys/authenticate/verify', {
+      body: assertion,
+      headers: { cookie: 'challenge=chal' },
+    })
+
+    expect(res.status).toBe(401)
+    expect(verifyAuthenticationResponse).not.toHaveBeenCalled()
+    expect(res.headers.get('set-cookie')).toBeNull()
+  })
+
+  test('checks the assertion against the stored credential and the cookie challenge', async () => {
+    dbMock.queueSelect([
+      { id: 'cred-1', publicKey: 'cHVi', counter: 7, transports: 'internal,hybrid', userId: 'user-1' },
+    ])
+
+    const res = await req(app).post('/auth/passkeys/authenticate/verify', {
+      body: assertion,
+      headers: { cookie: 'challenge=chal' },
+    })
+
+    expect(res.body).toEqual({
+      token: 'session-for-user-1',
+      user: sessionUser('user-1'),
+    })
+    expect(verifyAuthenticationResponse.mock.calls[0][0]).toMatchObject({
+      expectedChallenge: 'chal',
+      expectedOrigin: 'https://app.parchment.test',
+      expectedRPID: 'parchment.test',
+      authenticator: {
+        credentialID: 'cred-1',
+        counter: 7,
+        transports: ['internal', 'hybrid'],
+      },
+    })
+  })
+
+  test('a failed assertion clears the challenge, mints no session and leaves the counter', async () => {
+    dbMock.queueSelect([
+      { id: 'cred-1', publicKey: '', counter: 7, transports: 'internal', userId: 'user-1' },
+    ])
+    verifyAuthenticationResponse.mockImplementation(
+      async () => ({ verified: false }) as unknown as typeof verifiedAssertion,
+    )
+
+    const res = await req(app).post('/auth/passkeys/authenticate/verify', {
+      body: assertion,
+      headers: { cookie: 'challenge=chal' },
+    })
+
+    expect(res.status).toBe(401)
+    expect(dbMock.updateCount).toBe(0)
+    expect(createSession).not.toHaveBeenCalled()
+    expect(res.headers.get('set-cookie') ?? '').toMatch(/challenge=;|Max-Age=0|Expires=Thu, 01 Jan 1970/)
+  })
+})
+
+describe('passkey registration', () => {
+  const attestation = {
+    id: 'cred-9',
+    rawId: 'cred-9',
+    response: {
+      clientDataJSON: 'c',
+      attestationObject: 'a',
+      transports: ['internal'],
+    },
+    authenticatorAttachment: 'platform',
+    type: 'public-key',
+  }
+  const registrationInfo = {
+    credentialID: 'cred-9',
+    credentialPublicKey: new Uint8Array([1, 2, 3]),
+    counter: 0,
+    credentialDeviceType: 'multiDevice',
+    credentialBackedUp: true,
+    aaguid: 'aaguid',
+  }
+
+  test('issues the challenge as a cookie', async () => {
+    const res = await req(app).post('/auth/passkeys/register/options')
+
+    expect(res.status).toBe(200)
+    expect(res.body).toEqual({ challenge: 'chal' })
+    expect(res.headers.get('set-cookie') ?? '').toContain('challenge=chal')
+  })
+
+  test('400s without a challenge cookie', async () => {
+    const res = await req(app).post('/auth/passkeys/register/verify', { body: attestation })
+
+    expect(res.status).toBe(400)
+    expect(verifyRegistrationResponse).not.toHaveBeenCalled()
+  })
+
+  test('401s when the attestation does not verify', async () => {
+    verifyRegistrationResponse.mockImplementation(async () => ({ verified: false }))
+
+    const res = await req(app).post('/auth/passkeys/register/verify', {
+      body: attestation,
+      headers: { cookie: 'challenge=chal' },
+    })
+
+    expect(res.status).toBe(401)
+    expect(dbMock.insertCount).toBe(0)
+  })
+
+  test('401s when verification carries no registration info', async () => {
+    const res = await req(app).post('/auth/passkeys/register/verify', {
+      body: attestation,
+      headers: { cookie: 'challenge=chal' },
+    })
+
+    expect(res.status).toBe(401)
+    expect(dbMock.insertCount).toBe(0)
+  })
+
+  test('stores the credential under the caller, named after its authenticator', async () => {
+    verifyRegistrationResponse.mockImplementation(async () => ({ verified: true, registrationInfo }))
+    dbMock.queueReturning([{ id: 'cred-9', name: 'iCloud Keychain', publicKey: 'AQID' }])
+
+    const res = await req(app).post('/auth/passkeys/register/verify', {
+      body: attestation,
+      headers: { cookie: 'challenge=chal' },
+    })
+
+    expect(res.status).toBe(200)
+    expect(res.body).toEqual({ id: 'cred-9', name: 'iCloud Keychain' })
+    expect(dbMock.inserted).toEqual([
+      {
+        id: 'cred-9',
+        name: 'iCloud Keychain',
+        publicKey: 'AQID',
+        userId: TEST_USER.id,
+        counter: 0,
+        deviceType: 'multiDevice',
+        backedUp: true,
+        transports: 'internal',
+      },
+    ])
+    expect(verifyRegistrationResponse.mock.calls[0][0]).toMatchObject({
+      expectedChallenge: 'chal',
+      expectedOrigin: 'https://app.parchment.test',
+      expectedRPID: 'parchment.test',
+      requireUserVerification: true,
+    })
+    expect(res.headers.get('set-cookie') ?? '').toMatch(/challenge=;|Max-Age=0|Expires=Thu, 01 Jan 1970/)
+  })
+
+  test('stores a passkey whose client sent no transports', async () => {
+    verifyRegistrationResponse.mockImplementation(async () => ({ verified: true, registrationInfo }))
+    dbMock.queueReturning([{ id: 'cred-9' }])
+    const { transports: _, ...response } = attestation.response
+
+    const res = await req(app).post('/auth/passkeys/register/verify', {
+      body: { ...attestation, response },
+      headers: { cookie: 'challenge=chal' },
+    })
+
+    expect(res.status).toBe(200)
+    expect((dbMock.inserted[0] as { transports: string }).transports).toBe('')
+  })
+
+  test('a name sent by the client wins', async () => {
+    verifyRegistrationResponse.mockImplementation(async () => ({ verified: true, registrationInfo }))
+    dbMock.queueReturning([{ id: 'cred-9' }])
+
+    await req(app).post('/auth/passkeys/register/verify', {
+      body: { ...attestation, name: '  Work laptop  ' },
+      headers: { cookie: 'challenge=chal' },
+    })
+
+    expect((dbMock.inserted[0] as { name: string }).name).toBe('Work laptop')
+  })
+
+  test('rejects an unauthenticated caller', async () => {
+    setAuthUser(null)
+
+    const res = await req(app).post('/auth/passkeys/register/verify', { body: attestation })
+
+    expect(res.status).toBe(401)
+  })
 })
 
 describe('PRF option endpoints', () => {
@@ -631,6 +883,14 @@ describe('PRF option endpoints', () => {
     }
 
     expect(last.status).toBe(429)
+  })
+
+  test('the assertion limit leaves the other passkey routes alone', async () => {
+    setAuthUser({ ...TEST_USER, id: 'prf-flood-neighbours' })
+    for (let i = 0; i < 31; i++) await req(app).post('/auth/passkeys/prf-assert/options')
+
+    expect((await req(app).post('/auth/passkeys/cred-1/prf-enroll/options')).status).toBe(200)
+    expect((await req(app).delete('/auth/passkeys/pk-1')).status).toBe(204)
   })
 })
 

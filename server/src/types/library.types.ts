@@ -13,6 +13,23 @@ export type Bookmark = Omit<typeof bookmarks.$inferSelect, 'geometry'> & {
 }
 
 export type BookmarkWithCollections = Bookmark & { collectionIds: string[] }
+
+/** A collection as its public link shows it: no owner, token or encrypted metadata. */
+export type PublicCollection = Pick<
+  Collection,
+  'id' | 'scheme' | 'name' | 'description' | 'icon' | 'iconPack' | 'iconColor' | 'publicRole' | 'createdAt' | 'updatedAt'
+>
+
+/** A place in a public collection: no owner, and no home or work label. */
+export type PublicBookmark = Pick<
+  Bookmark,
+  'id' | 'externalIds' | 'name' | 'address' | 'lat' | 'lng' | 'icon' | 'iconPack' | 'iconColor' | 'createdAt' | 'updatedAt'
+>
+
+export interface PublicCollectionView {
+  collection: PublicCollection
+  bookmarks: PublicBookmark[]
+}
 export type Collection = typeof collections.$inferSelect
 export type NewCollection = typeof collections.$inferInsert
 /** A collection as one user sees it: with when they archived it, if they did. */

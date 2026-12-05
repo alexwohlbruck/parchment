@@ -3,14 +3,11 @@ import { requireAuth } from '../../middleware/auth.middleware'
 import { byIp, rateLimitHandler } from '../../middleware/rate-limit.middleware'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { origins } from '../../config'
-import { parseScopes } from '../../lib/auth/token-scopes'
 import {
-  authorizationRedirect,
+  approveAuthorizationRequest,
   authorizationServerMetadata,
-  createAuthorizationCode,
-  exchangeAuthorizationCode,
-  getClient,
-  isOwnResource,
+  describeAuthorizationRequest,
+  grantOAuthTokens,
   mcpResource,
   OAuthError,
   protectedResourceMetadata,
@@ -18,9 +15,8 @@ import {
   registerClient,
   resolveAuthorizationRequest,
 } from '../../services/auth/oauth.service'
-import { refreshOAuthTokens, revokeOAuthSecret } from '../../services/auth/access-token.service'
+import { revokeOAuthSecret } from '../../services/auth/access-token.service'
 import { type IssuedOAuthTokens } from '../../types/access-token.types'
-import type { AuthorizationRequestDetails } from '../../types/access-token.types'
 
 const NO_STORE = { 'cache-control': 'no-store', pragma: 'no-cache' }
 
@@ -55,36 +51,6 @@ function tokenResponse(tokens: IssuedOAuthTokens) {
   }
 }
 
-const required = (value: string | undefined, name: string) => {
-  if (!value) throw new OAuthError('invalid_request', `${name} is required`)
-  return value
-}
-
-async function grantTokens(body: Record<string, string | undefined>): Promise<IssuedOAuthTokens> {
-  const clientId = required(body.client_id, 'client_id')
-  if (!(await getClient(clientId))) throw new OAuthError('invalid_client', 'Unknown client', 401)
-  if (body.resource && !isOwnResource(body.resource)) {
-    throw new OAuthError('invalid_target', 'Tokens can only be issued for this server')
-  }
-
-  switch (body.grant_type) {
-    case 'authorization_code':
-      return exchangeAuthorizationCode({
-        code: required(body.code, 'code'),
-        clientId,
-        redirectUri: required(body.redirect_uri, 'redirect_uri'),
-        codeVerifier: required(body.code_verifier, 'code_verifier'),
-      })
-    case 'refresh_token': {
-      const tokens = await refreshOAuthTokens(required(body.refresh_token, 'refresh_token'), clientId)
-      if (!tokens) throw new OAuthError('invalid_grant', 'The refresh token is invalid or expired')
-      return tokens
-    }
-    default:
-      throw new OAuthError('unsupported_grant_type', 'Use authorization_code or refresh_token')
-  }
-}
-
 /** The consent screen's half of authorization, which needs the user's own session. */
 const consent = new Elysia()
   .use(i18nPlugin)
@@ -93,17 +59,7 @@ const consent = new Elysia()
     '/oauth/authorize/request',
     async ({ query, set }) => {
       try {
-        const request = await resolveAuthorizationRequest(query)
-        const details: AuthorizationRequestDetails = {
-          client: {
-            id: request.client.id,
-            name: request.client.name,
-            redirectHost: new URL(request.redirectUri).host || request.redirectUri,
-          },
-          scopes: request.scopes,
-          denyUrl: authorizationRedirect(request, { error: 'access_denied' }),
-        }
-        return details
+        return await describeAuthorizationRequest(query)
       } catch (error) {
         if (error instanceof RedirectedOAuthError) {
           set.status = 400
@@ -126,18 +82,7 @@ const consent = new Elysia()
     '/oauth/authorize',
     async ({ body, user, set }) => {
       try {
-        const scopes = parseScopes(body.scope)
-        if (!scopes.length) throw new OAuthError('invalid_scope', 'Approve at least one scope')
-        const request = await resolveAuthorizationRequest(body)
-        const code = await createAuthorizationCode({
-          clientId: request.client.id,
-          userId: user.id,
-          redirectUri: request.redirectUri,
-          codeChallenge: request.codeChallenge,
-          scopes,
-          resource: request.resource,
-        })
-        return { redirectTo: authorizationRedirect(request, { code }) }
+        return { redirectTo: await approveAuthorizationRequest(body, user.id) }
       } catch (error) {
         if (error instanceof RedirectedOAuthError) return { redirectTo: error.redirectTo }
         return oauthFailure(error, set)
@@ -177,7 +122,7 @@ const app = new Elysia()
     detail: {
       tags: ['OAuth'],
       summary: 'Authorization server metadata',
-      description: 'RFC 8414 metadata. Authorization code with PKCE (S256) and refresh tokens; every client is public and registers itself.',
+      description: 'RFC 8414 metadata. Authorization code with PKCE (S256) and refresh tokens. Every client is public and identifies itself either with a Client ID Metadata Document (an HTTPS `client_id` URL serving its metadata) or by registering at `/oauth/register`.',
     },
   })
 
@@ -217,7 +162,7 @@ const app = new Elysia()
         tags: ['OAuth'],
         summary: 'Register a client',
         description:
-          'RFC 7591 dynamic client registration. Clients are registered as public (`token_endpoint_auth_method: none`) whatever they ask for. Redirect URIs must be HTTPS, loopback HTTP, or an app scheme.',
+          'RFC 7591 dynamic client registration, for clients without a metadata document URL. Clients are registered as public (`token_endpoint_auth_method: none`) whatever they ask for. Redirect URIs must be HTTPS, loopback HTTP, or an app scheme.',
       },
     },
   )
@@ -239,7 +184,7 @@ const app = new Elysia()
         tags: ['OAuth'],
         summary: 'Start authorization',
         description:
-          'Checks the request and sends the user to the consent screen in the web app. A bad client or redirect URI answers 400 here; any other problem is reported to the redirect URI.',
+          'Checks the request and sends the user to the consent screen in the web app. A `client_id` that is an HTTPS URL is fetched as the client\'s metadata document, re-read at most hourly, and the redirect URI must be one it lists. A bad client or redirect URI answers 400 here; any other problem is reported to the redirect URI.',
       },
     },
   )
@@ -250,7 +195,7 @@ const app = new Elysia()
     '/oauth/token',
     async ({ body, set }) => {
       try {
-        const tokens = await grantTokens(body)
+        const tokens = await grantOAuthTokens(body)
         Object.assign(set.headers, NO_STORE)
         return tokenResponse(tokens)
       } catch (error) {

@@ -40,6 +40,8 @@ export interface DepCard {
   hurry: boolean
   arriving: boolean
   cancelled: boolean
+  /** Untracked while a later run of the line is tracked. */
+  mayNotRun: boolean
   /** Published about this specific run, not the whole leg. */
   alert?: ServiceAlert
   live: boolean
@@ -78,6 +80,7 @@ export interface BoardCard {
     run?: boolean
     hurry?: boolean
     cancelled?: boolean
+    mayNotRun?: boolean
     live?: boolean
     arriving?: boolean
     clickable?: boolean

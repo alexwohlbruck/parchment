@@ -16,6 +16,15 @@ function withoutLanes<T extends NavSegmentInput>(segment: T): T {
   return rest as T
 }
 
+/** Where a replan from a moving puck starts, and how it is moving. */
+export function puckOrigin(puck: { position: LngLat; bearing: number; speed: number }) {
+  return {
+    position: rerouteOrigin(puck.position, puck.bearing, puck.speed),
+    heading: puck.bearing,
+    speed: puck.speed,
+  }
+}
+
 /** The leg after a reroute: the fresh segment, then whatever followed the one replaced. */
 export function spliceReroute<T extends NavSegmentInput>(segments: T[], replaced: number, fresh: Partial<T>): T[] {
   const current = segments[replaced]
@@ -69,4 +78,18 @@ export function parkAndWalk<T extends NavSegmentInput & { legIndex?: number; end
     { ...base, ...walk, mode: 'walking' },
     ...segments.slice(index + (walksOn ? 2 : 1)),
   ]
+}
+
+/** The leg once ride `index` lets the rider off early: the shortened ride, then `walk` in place of the walk that ended the leg. */
+export function alightEarly<T extends NavSegmentInput & { startTime?: string | Date; endTime?: string | Date }>(
+  segments: T[],
+  index: number,
+  ride: T,
+  walk: Partial<T>,
+): T[] | null {
+  const last = segments[index + 1]
+  if (!segments[index] || last?.mode !== 'walking' || index + 2 !== segments.length) return null
+  const startMs = ride.endTime ? new Date(ride.endTime).getTime() : NaN
+  const times = Number.isNaN(startMs) ? {} : { startTime: new Date(startMs), endTime: new Date(startMs + (walk.duration ?? 0) * 1000) }
+  return [...segments.slice(0, index), ride, { ...withoutLanes(last), ...walk, ...times, mode: 'walking' }]
 }

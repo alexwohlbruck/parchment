@@ -31,6 +31,7 @@ import { canWriteRecord, canWriteScope, resolveCreateScope } from '../../lib/int
 import { refreshObservability } from '../../services/integrations/observability.service'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { publish } from '../../services/realtime/event-bus.service'
+import { NO_CONTENT } from '../../types/api-response.types'
 
 // Other devices of the same user refetch on this; system-scoped rows have no
 // single owner to notify, so they rely on the next fetch.
@@ -364,7 +365,7 @@ app.post(
       integrationId: t.String(),
       // Config may be empty for scheme='user-e2ee' — the ciphertext lives in
       // the personal-blob channel and is uploaded separately by the client.
-      config: t.Record(t.String(), t.Any()),
+      config: t.Record(t.String(), t.Unknown()),
       capabilities: t.Optional(
         t.Array(
           t.Object({
@@ -462,7 +463,7 @@ app.put(
       id: t.String(),
     }),
     body: t.Object({
-      config: t.Optional(t.Record(t.String(), t.Any())),
+      config: t.Optional(t.Record(t.String(), t.Unknown())),
       capabilities: t.Optional(
         t.Array(
           t.Object({
@@ -603,6 +604,7 @@ app.delete(
     detail: {
       tags: ['Integrations'],
       summary: 'Delete an integration',
+      responses: { 204: NO_CONTENT },
     },
   },
 )
@@ -669,7 +671,7 @@ app.post(
   {
     body: t.Object({
       integrationId: t.String(),
-      config: t.Record(t.String(), t.Any()),
+      config: t.Record(t.String(), t.Unknown()),
     }),
     detail: {
       tags: ['Integrations'],

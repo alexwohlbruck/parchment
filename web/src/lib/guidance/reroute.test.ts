@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { adoptItinerary, parkAndWalk, rerouteOrigin, spliceReroute, splitAtStop } from './reroute'
+import { adoptItinerary, alightEarly, parkAndWalk, puckOrigin, rerouteOrigin, spliceReroute, splitAtStop } from './reroute'
 import type { NavSegmentInput } from './nav-route'
 import { distanceMeters } from '@/lib/geo/geodesy'
 
@@ -13,6 +13,15 @@ describe('rerouteOrigin', () => {
     const at = { lat: 40.7, lng: -73.99 }
     expect(rerouteOrigin(at, null, 10)).toEqual(at)
     expect(rerouteOrigin(at, 90, 0.2)).toEqual(at)
+  })
+})
+
+describe('puckOrigin', () => {
+  test('plans from ahead of the puck, carrying its heading and speed', () => {
+    const at = { lat: 40.7, lng: -73.99 }
+    const origin = puckOrigin({ position: at, bearing: 90, speed: 10 })
+    expect(origin.position).toEqual(rerouteOrigin(at, 90, 10))
+    expect(origin).toMatchObject({ heading: 90, speed: 10 })
   })
 })
 
@@ -100,5 +109,27 @@ describe('parkAndWalk', () => {
   test('does not carry the drive onto the walk', () => {
     const leg: Seg[] = [{ mode: 'driving', geometry: [], drivingSide: 'left', end: door }]
     expect(parkAndWalk(leg, 0, toLot, walk, lot)[1].drivingSide).toBeUndefined()
+  })
+})
+
+describe('alightEarly', () => {
+  const door = { label: 'Home', location: { lat: 2, lng: 2 } }
+  type Seg = NavSegmentInput & { startTime?: Date; endTime?: Date; end?: typeof door; lineName?: string }
+  const leg: Seg[] = [
+    { mode: 'walking', geometry: [] },
+    { mode: 'transit', geometry: [], lineName: '4' },
+    { mode: 'walking', geometry: [], duration: 120, end: door },
+  ]
+
+  test('swaps in the shorter ride and the walk from its stop, timed from when it gets in', () => {
+    const ride: Seg = { mode: 'transit', geometry: [], lineName: '2', endTime: new Date(60_000) }
+    const result = alightEarly(leg, 1, ride, { geometry: [{ lat: 1, lng: 1 }, door.location], duration: 420 })!
+    expect(result.map(s => s.lineName ?? s.mode)).toEqual(['walking', '2', 'walking'])
+    expect(result[2]).toMatchObject({ mode: 'walking', duration: 420, end: door, endTime: new Date(480_000) })
+  })
+
+  test('only when a walk to the end follows the ride', () => {
+    expect(alightEarly(leg.slice(0, 2), 1, leg[1], {})).toBeNull()
+    expect(alightEarly([...leg, leg[1]], 1, leg[1], {})).toBeNull()
   })
 })

@@ -267,14 +267,14 @@ describe('PUT and DELETE /layers/:id', () => {
     const res = await req(app).put('/layers/someone-elses', { body: { name: 'x' } })
 
     expect(res.status).toBe(404)
-    expect(res.body).toEqual({ error: 'Layer not found' })
+    expect(res.body).toEqual({ message: 'Layer not found', error: 'Layer not found' })
   })
 
   test('deletes scoped to the caller', async () => {
     const res = await req(app).delete('/layers/layer-1')
 
-    expect(res.status).toBe(200)
-    expect(res.body).toEqual({ success: true })
+    expect(res.status).toBe(204)
+    expect(res.body).toBe('')
     expect(deleteLayer).toHaveBeenCalledWith('layer-1', TEST_USER.id)
   })
 })
@@ -322,13 +322,13 @@ describe('layer groups', () => {
     const res = await req(app).put('/layers/groups/other', { body: { name: 'x' } })
 
     expect(res.status).toBe(404)
-    expect(res.body).toEqual({ error: 'Layer group not found' })
+    expect(res.body).toEqual({ message: 'Layer group not found', error: 'Layer group not found' })
   })
 
   test('deletes a group', async () => {
     const res = await req(app).delete('/layers/groups/group-1')
 
-    expect(res.status).toBe(200)
+    expect(res.status).toBe(204)
     expect(deleteLayerGroup).toHaveBeenCalledWith('group-1', TEST_USER.id)
   })
 })
@@ -339,7 +339,7 @@ describe('move and reorder', () => {
       body: { targetGroupId: 'group-1', targetOrder: 2 },
     })
 
-    expect(res.status).toBe(200)
+    expect(res.status).toBe(204)
     expect(moveLayer).toHaveBeenCalledWith(TEST_USER.id, 'layer-1', 'group-1', 2)
   })
 
@@ -361,7 +361,7 @@ describe('move and reorder', () => {
       body: { targetOrder: 1, targetParentGroupId: 'group-2' },
     })
 
-    expect(res.status).toBe(200)
+    expect(res.status).toBe(204)
     expect(moveLayerGroup).toHaveBeenCalledWith(TEST_USER.id, 'group-1', 1, 'group-2')
   })
 
@@ -373,7 +373,7 @@ describe('move and reorder', () => {
 
     const res = await req(app).put('/layers/reorder', { body: { items } })
 
-    expect(res.status).toBe(200)
+    expect(res.status).toBe(204)
     expect(reorderLayers).toHaveBeenCalledWith(TEST_USER.id, { items })
   })
 
@@ -490,7 +490,7 @@ describe('default-layer user state', () => {
       body: { templateId: 'tpl-1', type: 'layer' },
     })
 
-    expect(res.status).toBe(200)
+    expect(res.status).toBe(204)
     expect(deleteDefaultUserState).toHaveBeenCalledWith(
       TEST_USER.id,
       'tpl-1',

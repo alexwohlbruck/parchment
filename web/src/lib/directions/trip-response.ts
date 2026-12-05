@@ -84,7 +84,6 @@ function mapSegment(seg: TripSegment, id: string, legIndex: number) {
     end,
     ownership: seg.ownership ?? 'personal',
     carryingVehicle: seg.carryingVehicle ?? false,
-    rideshareDetails: seg.details?.rideshareDetails ?? null,
     sharedMobilityDetails: seg.details?.sharedMobilityDetails ?? null,
     stationEntrance: seg.stationEntrance ?? null,
     ...extractTransitFields(seg),

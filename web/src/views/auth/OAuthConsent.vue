@@ -3,6 +3,7 @@ import { computed, onMounted, ref, shallowRef } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
+import { BadgeCheckIcon } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import ScopePicker from '@/components/auth/ScopePicker.vue'
@@ -76,6 +77,14 @@ function cancel() {
           <h1 class="text-xl font-semibold" data-testid="consent-title">
             {{ t('oauthConsent.title', { name: details.client.name }) }}
           </h1>
+          <p
+            v-if="details.client.verifiedHost"
+            class="flex items-center justify-center gap-1 text-sm text-muted-foreground"
+            data-testid="consent-verified-host"
+          >
+            <BadgeCheckIcon class="size-4" />
+            {{ t('oauthConsent.verifiedHost', { host: details.client.verifiedHost }) }}
+          </p>
           <p v-if="me" class="text-sm text-muted-foreground">
             {{ t('oauthConsent.signedInAs', { email: me.email }) }}
           </p>

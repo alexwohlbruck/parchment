@@ -1,16 +1,18 @@
 // Which vehicle a rider actually boarded: an earlier or later run than
 // planned, or an interchangeable line serving the same stops.
 
+import type { TransitRouteType } from '@/types/trip.types'
 import type { LngLat } from '@/types/map.types'
 import { stopKey, type RideStop, type TransitStopInput } from './transit-progress'
 import { distanceMeters } from '@/lib/geo/geodesy'
+import { projectAlong, sliceAlong } from '@/lib/geo/geo-line'
 
 export interface VehicleCandidate {
   tripId: string
   line: string
   color?: string
   textColor?: string
-  routeType?: number | string
+  routeType?: number | TransitRouteType
   headsign?: string
   departureMs: number
   /** The timetable's departure, where the feed predicts its own. */
@@ -240,7 +242,7 @@ export interface RideSegment {
   lineName?: string
   lineColor?: string | null
   lineTextColor?: string
-  routeType?: number | string
+  routeType?: number | TransitRouteType
   headsign?: string
   realTimeData?: boolean
   /** Seconds behind the timetable at departure. */
@@ -286,6 +288,29 @@ export function retargetedRide(segment: RideSegment, candidate: VehicleCandidate
     departureStop: segment.departureStop && { ...segment.departureStop, departureTime: new Date(candidate.departureMs).toISOString() },
     arrivalStop: arrival && { ...arrival, arrivalTime: new Date(endMs).toISOString() },
     intermediateStops,
+  }
+}
+
+/** The ride cut short at intermediate stop `exit`: it ends there, its shape trimmed to the stop. */
+export function endedAt<T extends RideSegment & { geometry?: LngLat[]; distance?: number }>(ride: T, exit: string, atMs: number): T | null {
+  const stops = ride.intermediateStops ?? []
+  const at = stops.findIndex(stop => stopKey(stop) === exit)
+  const stop = stops[at]
+  const start = ride.startTime ? toMs(ride.startTime) : NaN
+  if (!stop?.location || Number.isNaN(start)) return null
+  const line = (ride.geometry ?? []).map(p => [p.lng, p.lat] as [number, number])
+  const distance = projectAlong(line, [stop.location.lng, stop.location.lat])
+  const geometry = sliceAlong(line, 0, distance).map(([lng, lat]) => ({ lng, lat }))
+  if (geometry.length < 2) return null
+  const arrival = new Date(atMs).toISOString()
+  return {
+    ...ride,
+    intermediateStops: stops.slice(0, at),
+    arrivalStop: { ...stop, arrivalTime: arrival, departureTime: arrival },
+    endTime: new Date(atMs),
+    duration: Math.max(0, (atMs - start) / 1000),
+    geometry,
+    distance,
   }
 }
 

@@ -5,6 +5,7 @@ import { edgeAt, segmentAt, type NavEdge, type NavRoute, type NavStep } from './
 import type { Fix, PuckState } from './guidance-engine'
 import { modeProfile } from './mode-profiles'
 import { distanceMeters } from '@/lib/geo/geodesy'
+import type { LngLat } from '@/types/map.types'
 const FEET_PER_METER = 3.28084
 const METERS_PER_MILE = 1609.344
 
@@ -146,6 +147,13 @@ export function hasArrived(route: NavRoute, puck: PuckState, fix: Fix | null, no
   if (!puck.snapped || puck.estimated || route.length - puck.s > radius) return false
   if (!fix || fix.accuracy > ARRIVAL_MAX_ACCURACY || nowSec - fix.t > ARRIVAL_FIX_MAX_AGE_SEC) return false
   return distanceMeters(fix.position, route.points[route.points.length - 1]) <= radius + fix.accuracy
+}
+
+/** A destination this close to the saved home is home. */
+const HOME_RADIUS_METERS = 75
+
+export function endsAtHome(end: LngLat | null | undefined, home: LngLat | null | undefined): boolean {
+  return !!end && !!home && distanceMeters(end, home) <= HOME_RADIUS_METERS
 }
 
 export function travelModeAt(route: NavRoute, s: number): string {

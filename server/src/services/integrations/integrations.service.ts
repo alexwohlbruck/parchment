@@ -436,7 +436,7 @@ export async function createIntegration(
     }
     if (config && Object.keys(config).length > 0) {
       // Server never sees e2ee config. The client posts the metadata row, then
-      // uploads the encrypted blob via PUT /me/blobs/integration-config:<id>.
+      // uploads the encrypted blob via PUT /users/me/blobs/integration-config:<id>.
       throw new IntegrationRequestError(
         'Scheme user-e2ee must be created with no config — post the encrypted blob separately',
       )
@@ -514,6 +514,19 @@ export async function createIntegration(
   return newIntegration
 }
 
+/** The row with this id in exactly one scope: the user's own, or system when `userId` is unset. */
+function integrationInScope(id: string, userId: string | undefined) {
+  return and(
+    eq(integrations.id, id),
+    userId ? eq(integrations.userId, userId) : isNull(integrations.userId),
+  )
+}
+
+async function getIntegrationInScope(id: string, userId: string | undefined) {
+  const [row] = await db.select().from(integrations).where(integrationInScope(id, userId))
+  return row ? parseIntegrationData(row) : null
+}
+
 export async function updateIntegration(
   id: string,
   userId: string | undefined,
@@ -522,7 +535,7 @@ export async function updateIntegration(
     capabilities?: IntegrationCapability[]
   },
 ): Promise<IntegrationRecord> {
-  const currentIntegration = await getIntegration(id, userId)
+  const currentIntegration = await getIntegrationInScope(id, userId)
 
   if (!currentIntegration) {
     throw new IntegrationRequestError('Integration not found')
@@ -535,11 +548,11 @@ export async function updateIntegration(
   if (updates.config) {
     if (currentIntegration.scheme === 'user-e2ee') {
       // E2EE configs are re-encrypted on the client and uploaded via
-      // PUT /me/blobs/integration-config:<id>. The integrations row holds
+      // PUT /users/me/blobs/integration-config:<id>. The integrations row holds
       // only metadata; config updates through this endpoint would fan out
       // into two writes the server can't keep consistent.
       throw new IntegrationRequestError(
-        'Scheme user-e2ee configs must be updated via PUT /me/blobs',
+        'Scheme user-e2ee configs must be updated via PUT /users/me/blobs',
       )
     }
 
@@ -568,19 +581,9 @@ export async function updateIntegration(
     throw new IntegrationRequestError('No updates provided')
   }
 
-  let whereCondition
-  if (userId) {
-    whereCondition = and(
-      eq(integrations.id, id),
-      eq(integrations.userId, userId),
-    )
-  } else {
-    whereCondition = and(eq(integrations.id, id), isNull(integrations.userId))
-  }
+  await db.update(integrations).set(updateData).where(integrationInScope(id, userId))
 
-  await db.update(integrations).set(updateData).where(whereCondition)
-
-  const updatedIntegration = await getIntegration(id, userId)
+  const updatedIntegration = await getIntegrationInScope(id, userId)
   if (!updatedIntegration) {
     throw new Error('Failed to retrieve updated integration')
   }

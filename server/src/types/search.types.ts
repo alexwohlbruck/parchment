@@ -35,46 +35,59 @@ export interface BrandSearchMeta {
   lng?: number
 }
 
-export interface SearchResult {
+export type SearchResultType = 'bookmark' | 'place' | 'current_location' | 'category' | 'brand' | 'transit_route' | 'transit_stop'
+
+/** Result types the client opens as a place, so each carries the place it opens. */
+export type PlaceSearchResultType = 'place' | 'transit_route' | 'transit_stop'
+
+export interface SearchResultMetadata {
+  bookmark?: {
+    id: string
+    frequentType?: 'home' | 'work' | 'school' | 'custom'
+    iconColor: string
+    address?: string
+    lat: number
+    lng: number
+    externalIds: Record<string, string>
+  }
+  /** For transit results, the displayable pseudo-place. */
+  place?: Place
+  category?: {
+    tags: Record<string, string>
+    addTags?: Record<string, string>
+    geometry: string[]
+  }
+  brand?: BrandSearchMeta
+  transitLine?: TransitLineRef
+  transitStop?: TransitStopRef
+}
+
+interface SearchResultFields {
   id: string
-  type: 'bookmark' | 'place' | 'current_location' | 'category' | 'brand' | 'transit_route' | 'transit_stop'
   title: string
   description?: string
   icon?: string
   iconPack?: 'lucide' | 'maki'
   iconCategory?: string
   color?: string
-  metadata: {
-    // Bookmark metadata
-    bookmark?: {
-      id: string
-      frequentType?: 'home' | 'work' | 'school' | 'custom'
-      iconColor: string
-      address?: string
-      lat: number
-      lng: number
-      externalIds: Record<string, string>
-    }
-    // Place metadata
-    place?: Place
-    // Category metadata
-    category?: {
-      tags: Record<string, string>
-      addTags?: Record<string, string>
-      geometry: string[]
-    }
-    // Brand metadata
-    brand?: BrandSearchMeta
-    // Transit metadata (metadata.place carries the displayable pseudo-place)
-    transitLine?: TransitLineRef
-    transitStop?: TransitStopRef
-  }
 }
+
+export interface PlaceSearchResult extends SearchResultFields {
+  type: PlaceSearchResultType
+  metadata: SearchResultMetadata & { place: Place }
+}
+
+export interface OtherSearchResult extends SearchResultFields {
+  type: Exclude<SearchResultType, PlaceSearchResultType>
+  metadata: SearchResultMetadata
+}
+
+export type SearchResult = PlaceSearchResult | OtherSearchResult
 
 // Lightweight autocomplete result with minimal data
 export interface AutocompleteResult {
   id: string
-  type: 'bookmark' | 'place' | 'current_location' | 'category' | 'brand' | 'transit_route' | 'transit_stop'
+  type: SearchResultType
   title: string
   description?: string
   icon?: string

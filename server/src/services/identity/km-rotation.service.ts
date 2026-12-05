@@ -30,7 +30,7 @@
 
 import { DEFAULT_WRAP_ALGO } from './wrapped-master-keys.service'
 import { and, eq, inArray, isNotNull, notInArray, or } from 'drizzle-orm'
-import { db } from '../../db'
+import { db, type Tx } from '../../db'
 import { users } from '../../schema/users.schema'
 import { encryptedUserBlobs } from '../../schema/personal-blobs.schema'
 import { collections, encryptedPoints } from '../../schema/library.schema'
@@ -44,8 +44,6 @@ import {
   CommitRotationParams,
   RotationRecord,
 } from '../../types/key-rotation.types'
-
-type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
 
 const LIVE_SHARE_STATUSES = ['pending', 'accepted']
 
@@ -141,7 +139,7 @@ export async function commitRotation(
       throw new RotationConflict()
     }
 
-    await assertRotationCovers(tx, params)
+    const ownedCollectionIds = await assertRotationCovers(tx, params)
 
     const now = new Date()
     for (const blob of params.blobs ?? []) {
@@ -167,6 +165,7 @@ export async function commitRotation(
     }
 
     for (const c of params.collections ?? []) {
+      if (!ownedCollectionIds.has(c.id)) continue
       if (c.metadataEncrypted !== undefined) {
         await tx
           .update(collections)
@@ -245,12 +244,13 @@ export async function commitRotation(
 /**
  * Every record sealed under the user's seed, or with their static
  * encryption key, must arrive re-encrypted. Add a table here whenever a
- * new seed-derived ciphertext type is introduced.
+ * new seed-derived ciphertext type is introduced. Returns the ids of the
+ * collections the user owns, the only ones a commit may write to.
  */
 async function assertRotationCovers(
   tx: Tx,
   params: CommitRotationParams,
-): Promise<void> {
+): Promise<Set<string>> {
   const missing: string[] = []
   const has = <T extends { id: string }>(list: T[] | undefined) =>
     new Map((list ?? []).map((item) => [item.id, item]))
@@ -375,6 +375,7 @@ async function assertRotationCovers(
   }
 
   if (missing.length) throw new RotationIncomplete(missing)
+  return new Set(owned.map((c) => c.id))
 }
 
 /**

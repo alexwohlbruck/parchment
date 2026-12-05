@@ -17,7 +17,7 @@ import {
   withoutPrfOutput,
 } from '@/lib/identity/passkey-prf-support'
 import { Session } from '@/types/session.types'
-import { PermissionId, PermissionRule, User } from '@/types/auth.types'
+import { Passkey, PermissionId, PermissionRule, User } from '@/types/auth.types'
 import { auth as deviceStore } from '@/lib/platform/device-store'
 import { translate } from '@/lib/i18n'
 import {
@@ -148,12 +148,13 @@ function authService() {
     return api.post('auth/verify', { email })
   }
 
-  async function signIn(email: string, token: string) {
-    const response = await api.post('auth/sessions', {
-      method: 'otp',
-      email,
-      token,
-    })
+  /** `serverUrl` targets this one request, so nothing else in flight is redirected to it. */
+  async function signIn(email: string, token: string, serverUrl?: string) {
+    const response = await api.post(
+      'auth/sessions',
+      { method: 'otp', email, token },
+      serverUrl ? { baseURL: serverUrl } : undefined,
+    )
 
     const {
       data: { user, token: sessionId },
@@ -349,7 +350,7 @@ function authService() {
     }
   }
 
-  async function getPasskeys() {
+  async function getPasskeys(): Promise<Passkey[]> {
     const { data: passkeys } = await api.get(`/auth/passkeys`)
     return passkeys
   }

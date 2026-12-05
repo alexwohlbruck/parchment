@@ -74,16 +74,6 @@ export class PeliasAdapter {
     },
   }
 
-  placeInfo = {
-    adaptPlaceDetails: (
-      feature: PeliasFeature,
-      id?: string,
-      language: Language = DEFAULT_LANGUAGE,
-    ): Place => {
-      return this.adaptPlaceDetails(feature, id, language)
-    },
-  }
-
   geocoding = {
     adaptPlaceDetails: (
       feature: PeliasFeature,

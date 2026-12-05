@@ -153,3 +153,49 @@ export function beyondMapPadding(fit: Padding, map: Partial<Padding>): Padding {
     left: Math.max(0, fit.left - (map.left ?? 0)),
   }
 }
+
+/** `base` with a caller's extra margin added: one number for every side, or per side. */
+export function withExtraPadding(base: Padding, extra: number | Partial<Padding> | undefined): Padding {
+  const each = typeof extra === 'number' ? { top: extra, right: extra, bottom: extra, left: extra } : (extra ?? {})
+  return {
+    top: base.top + (each.top ?? 0),
+    right: base.right + (each.right ?? 0),
+    bottom: base.bottom + (each.bottom ?? 0),
+    left: base.left + (each.left ?? 0),
+  }
+}
+
+/**
+ * How far, in pixels, the focal point moves when padding changes from `old` to `next`.
+ * Moving the centre by this much keeps the scene still while the padding lands.
+ */
+export function paddingShift(old: Partial<Padding>, next: Padding): { dx: number; dy: number } {
+  return {
+    dx: (next.left - next.right - ((old.left ?? 0) - (old.right ?? 0))) / 2,
+    dy: (next.top - next.bottom - ((old.top ?? 0) - (old.bottom ?? 0))) / 2,
+  }
+}
+
+/** A visible area to the pixel, for telling whether it has moved. */
+export function areaKey(area: Rect): string {
+  return `${Math.round(area.x)}_${Math.round(area.y)}_${Math.round(area.width)}_${Math.round(area.height)}`
+}
+
+/**
+ * What to do with a new padding target. Setting padding cancels gestures and eases, so it
+ * waits out a held finger or a moving camera; after a fit it must not move the scene.
+ */
+export type PaddingStep = 'unchanged' | 'wait-for-release' | 'after-move' | 'set-in-place' | 'set'
+
+export function paddingStep(state: {
+  target: Padding
+  current: Padding
+  pointersHeld: boolean
+  moving: boolean
+  fitOwesPadding: boolean
+}): PaddingStep {
+  if (paddingEquals(state.target, state.current)) return 'unchanged'
+  if (state.pointersHeld) return 'wait-for-release'
+  if (state.moving) return 'after-move'
+  return state.fitOwesPadding ? 'set-in-place' : 'set'
+}

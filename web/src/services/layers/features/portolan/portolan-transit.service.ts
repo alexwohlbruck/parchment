@@ -65,8 +65,6 @@ import {
 import { addImageDrawer } from '@/lib/map/images/missing-images'
 import router from '@/router'
 import { AppRoute } from '@/router/app-route'
-import { densifyLine } from '@/lib/geo/geo-densify'
-import { distanceToLine } from '@/lib/geo/geo-line'
 import { useLayersStore } from '@/stores/layers/layers.store'
 import { MapStrategy } from '@/services/map/strategies/map-strategy'
 import { MapEngine, MapTheme } from '@/types/map.types'
@@ -78,40 +76,54 @@ import {
   labelFontFor,
   labelPaintFor,
   FERRY_LINE,
-  IS_FERRY,
-  NOT_FERRY,
-  RIBBON_COLOR,
   ribbonColorWithAlpha,
-  STEADY_OFFSET,
-  TILE_BAND_FILTER,
-  TRANSITION_OFFSET,
   type Expr,
   actsFilterExpr,
-  activeRouteIdx,
-  bulletId,
-  bulletIdsOf,
   classFilterExpr,
   composeFilter,
   modeExprs,
   modeStyle,
-  routeFilterExpr,
   pickRouteToken,
-  routesOf,
-  stationServesRoute,
-  stationVisible,
-  widthExpr,
 } from '@/lib/transit/portolan/expressions'
 import { cssFontFor, drawPortolanImage, estRows, estRowsFromAdvances } from '@/lib/transit/portolan/images'
 import { glyphAdvances } from '@/lib/transit/portolan/glyphs'
 import { TRANSIT_GROUP_ID, stopTargetFor } from '@/lib/transit/portolan/class-groups'
 import { firstLabelLayerId } from '@/lib/transit/portolan/anchors'
 import { planMounts } from '@/lib/transit/portolan/mounts'
-import { resolveRouteRef, routeRefFor,
-  bareRouteId,
-} from '@/services/transit/portolan/portolan-routes.service'
+import { resolveRouteRef } from '@/services/transit/portolan/portolan-routes.service'
+import { routeRefFor } from '@/lib/transit/portolan/route-ref'
+import { isolationOffset, isolationOpacity, isolationWidth, type IsolationView } from '@/lib/transit/portolan/isolation'
+import { routeTokenCandidates } from '@/lib/transit/portolan/route-token'
+import { drawableRoutes, drawnLines, drawnRoutesSignature, drawnStationFeatures } from '@/lib/transit/portolan/drawn-routes'
+import {
+  labelsItsOwnName,
+  mergeStopService,
+  parseCatAnchors,
+  prepareSymbol,
+  shownSymbols,
+  stopServiceSignature,
+  symbolKey,
+  type StopService,
+} from '@/lib/transit/portolan/station-symbols'
+import {
+  feedRibbonLayers,
+  ribbonVariant,
+  routeLineLayer,
+  routeLineSource,
+  type FerryPaint,
+  type RibbonLayer,
+} from '@/lib/transit/portolan/ribbon-layers'
+import {
+  bulletRowImage,
+  LABEL_FONT,
+  markerSize,
+  STATION_LABELS,
+  STATION_MARKERS,
+  STATION_ZOOM,
+  symbolLayers,
+} from '@/lib/transit/portolan/symbol-layers'
 import { mapPoiClickPolicy } from '@/lib/map/interaction/map-poi-interaction'
 import { useMapToolsStore } from '@/stores/map/map-tools.store'
-import { METERS_PER_DEGREE } from '@/lib/geo/earth'
 import { routeHex } from '@/lib/transit/transit-bullets'
 import {
   SRC_STATIONS,
@@ -124,8 +136,6 @@ import {
   TILE_SOURCE_PREFIX,
   srcTiles,
   feedOfSource,
-  steadyId,
-  rampId,
   ferryId,
   BASEMAP_FERRY_LAYERS,
   STOP_CLICK_LAYERS,
@@ -143,18 +153,7 @@ const EMPTY_FC = { type: 'FeatureCollection', features: [] } as any
 
 // Labels use the Geist stacks the basemap styles serve. Stop names run a weight
 // heavier than basemap labels; Geist has no italic face, so italic is Regular.
-const LABEL_FONT = ['Geist SemiBold']
-const LABEL_FONT_ITALIC = ['Geist Regular']
 
-/**
- * Leading for a wrapped station name, matching the basemap's own labels.
- *
- * "Franklin Av–Medgar Evers College" is three rows and has to read as one
- * name; MapLibre's default 1.2 spreads it into three separate ones. The
- * bullet strip is positioned from the same number — it hangs below the last
- * row — so the two cannot be changed apart.
- */
-const STATION_LINE_HEIGHT = 1.05
 
 let map: any = null
 let activeStrategy: MapStrategy | null = null
@@ -203,12 +202,6 @@ let inkDark: boolean | null = null
  *  what lets the exact one replace it the moment it becomes possible. */
 let rowsKey = ''
 
-/** Full emissive strength: the ribbons and their labels are ink on the
- *  map, not lit geometry — they must keep their colour under any light
- *  preset. Absent on MapLibre, which has no lighting model to answer to. */
-function emissive(kind: 'line' | 'text' | 'icon'): Record<string, number> {
-  return engine === MapEngine.MAPBOX ? { [`${kind}-emissive-strength`]: 1 } : {}
-}
 let listenersBound = false
 let boundHandlers: { [event: string]: any } = {}
 let boundLayerHandlers: Array<{ event: string; layer: string; fn: any }> = []
@@ -269,15 +262,6 @@ let networkHidden = false
  * "stepped back" in daylight reads as "gone" at night.
  */
 const isolationDim = () => networkDim(themeDark)
-
-/** How much wider the isolated route draws than it normally would. The
- *  dim alone leaves it the same weight as everything else, just brighter;
- *  the extra weight is what makes it read as the subject of the map. */
-const ISOLATION_WIDTH = 2.0
-
-/** And the dimmed network thins as well as fades — weight is what pulls
- *  the eye, so the background keeps its colour but loses its bulk. */
-const ISOLATION_THIN = 0.65
 
 // each ribbon layer's STRUCTURAL filter (band_min/kind), recorded at
 // creation: the time/class clauses combine with it via ['all', …] and
@@ -452,38 +436,6 @@ function stopsNarrowed(): boolean {
   return !!isolatedRoute || !!tripLegs || !!drawnRoutes
 }
 
-/** A cat rides the line rather than sitting at a stop, so its span is
- *  measured against the chain of stops, not against any one of them.
- *  Loose enough for track that curves between two stops, tight enough to
- *  leave the line's un-ridden tail behind. */
-const LEG_PATH_M = 400
-
-/**
- * The leg this symbol belongs to, and which of that leg's lines it is,
- * or null when it belongs to none.
- *
- * Structure decides the line, and the leg's own stop list decides the
- * span: the planner already said which stops the ride calls at, so no
- * activity mask is consulted — a trip planned for tomorrow morning draws
- * exactly the stops it will call at then.
- */
-function tripLegFor(f: any): { routes: string[]; route: string } | null {
-  const p = f?.properties
-  if (!p || !tripLegs) return null
-  const [lng, lat] = f.geometry?.coordinates ?? []
-  if (lng == null) return null
-  const isCat = p.ftype === 'cat'
-  for (const leg of tripLegs) {
-    const route = leg.routes.find(r => stationServesRoute(p, r, NO_MASKS, null))
-    if (!route) continue
-    const onLeg = isCat
-      ? leg.stops.length > 1 && distanceToLine(leg.stops, [lng, lat]) <= LEG_PATH_M
-      : nearAnyStop([lng, lat], leg.stops)
-    if (onLeg) return { routes: leg.routes, route }
-  }
-  return null
-}
-
 /** The running span's geometry, when it differs from the tiles', plus a
  *  colour to fall back on if no loaded tile feature carries the route. */
 let isolatedGeometry: [number, number][] | null = null
@@ -598,103 +550,23 @@ function addRouteLine(
   w: number,
   o: number,
 ) {
-  addSource(ids.source, {
-    type: 'geojson',
-    // densify + tolerance:0, or the geojson→tile step drops sparse GTFS
-    // segments crossing vertex-less tiles
-    tolerance: 0,
-    buffer: 128,
-    data: {
-      type: 'FeatureCollection',
-      features: lines.map(l => ({
-        type: 'Feature' as const,
-        properties: { color: l.color },
-        geometry: {
-          type: 'LineString' as const,
-          coordinates: densifyLine(l.coordinates),
-        },
-      })),
-    },
-  })
-  const color: Expr = ['get', 'color']
-  const width = widthExpr(w * ISOLATION_WIDTH)
-  const layout = { 'line-cap': 'round', 'line-join': 'round' }
-
+  addSource(ids.source, routeLineSource(lines))
   if (engine === MapEngine.MAPBOX) {
-    addLayer({
-      id: ids.line,
-      type: 'line',
-      source: ids.source,
-      slot: 'middle',
-      layout,
-      paint: {
-        'line-color': ribbonColorWithAlpha(color, o as unknown as Expr),
-        'line-width': width,
-        'line-opacity': 1,
-        'line-occlusion-opacity': OCCLUDED_OPACITY,
-        ...emissive('line'),
-      },
-    })
+    addLayer(routeLineLayer(ids.line, ids.source, w, o, 'mapbox'))
     return
   }
-
   const buildings = buildingLayer()
-  addLayer(
-    {
-      id: ids.line,
-      type: 'line',
-      source: ids.source,
-      layout,
-      paint: {
-        'line-color': color,
-        'line-width': width,
-        'line-opacity': o,
-        ...emissive('line'),
-      },
-    },
-    buildings ?? firstLabelLayer(),
-  )
+  addLayer(routeLineLayer(ids.line, ids.source, w, o, 'solid'), buildings ?? firstLabelLayer())
   if (!buildings) return
-  addLayer(
-    {
-      id: ids.ghost,
-      type: 'line',
-      source: ids.source,
-      layout,
-      paint: {
-        'line-color': color,
-        'line-width': width,
-        'line-opacity': o * OCCLUDED_OPACITY,
-      },
-    },
-    firstLabelLayer(buildings),
-  )
+  addLayer(routeLineLayer(ids.ghost, ids.source, w, o, 'ghost'), firstLabelLayer(buildings))
 }
-
-const DRAWN_DEFAULT_HEX = '007CBF'
 
 let drawnRoutes: PortolanDrawnRoute[] | null = null
 let drawnRoutesSig = ''
 
-const hexOf = (color: string | null | undefined): string => {
-  const hex = String(color ?? '').replace(/^#/, '').toUpperCase()
-  return /^[0-9A-F]{6}$/.test(hex) ? hex : DRAWN_DEFAULT_HEX
-}
-
 function setDrawnRoutes(routes: PortolanDrawnRoute[] | null) {
-  const next = routes?.filter(r => r.stops.length || (r.coordinates?.length ?? 0) >= 2) ?? []
-  const sig = next
-    .map(r =>
-      [
-        hexOf(r.color),
-        r.coordinates?.length ?? 0,
-        r.coordinates?.[0]?.join(',') ?? '',
-        r.stops
-          .map(s => `${s.name}@${s.lng},${s.lat}:${s.bullets.map(b => `${b.label}/${b.color ?? ''}/${b.shape ?? ''}`).join('+')}`)
-          .join(';'),
-      ].join('|'),
-    )
-    .join('#')
+  const next = drawableRoutes(routes)
+  const sig = drawnRoutesSignature(next)
   // Re-sync even on an unchanged set if the line went with a style teardown.
   const lineGone = next.some(r => r.coordinates) && !map?.getLayer?.(DRAWN_LINES)
   if (sig === drawnRoutesSig && !lineGone) return
@@ -719,9 +591,7 @@ function removeDrawnLines() {
 function syncDrawnLines() {
   if (!map) return
   removeDrawnLines()
-  const lines = (drawnRoutes ?? [])
-    .filter(r => (r.coordinates?.length ?? 0) >= 2)
-    .map(r => ({ coordinates: r.coordinates!, color: `#${hexOf(r.color)}` }))
+  const lines = drawnLines(drawnRoutes)
   if (!lines.length) return
   addRouteLine(
     { source: SRC_DRAWN_LINES, line: DRAWN_LINES, ghost: DRAWN_LINES_GHOST },
@@ -729,50 +599,6 @@ function syncDrawnLines() {
     1,
     1,
   )
-}
-
-/**
- * The drawn routes' stops as station features — one marker (a dot in the
- * line's colour) and one labelled station each, shaped exactly like the
- * tiles' own so every station layer, image and the bullet-row measurer
- * treat them the same.
- */
-function drawnStationFeatures(): any[] {
-  if (!drawnRoutes) return []
-  const measurer = rowMeasurer()
-  const out: any[] = []
-  for (const route of drawnRoutes) {
-    const hex = hexOf(route.color)
-    route.stops.forEach((stop, i) => {
-      const geometry = { type: 'Point', coordinates: [stop.lng, stop.lat] }
-      const terminus = i === 0 || i === route.stops.length - 1
-      out.push({
-        type: 'Feature',
-        geometry,
-        properties: { ftype: 'marker', icon: `dots-${hex}@0`, bearing: 0, nmarkers: 1 },
-      })
-      const ids: string[] = []
-      for (const b of stop.bullets) {
-        if (!b.label || b.label.length > 8) continue
-        const id = bulletId(b.label, hexOf(b.color), b.shape ?? '')
-        if (!ids.includes(id)) ids.push(id)
-      }
-      out.push({
-        type: 'Feature',
-        geometry,
-        properties: {
-          ftype: 'station',
-          name: stop.name,
-          nmarkers: 1,
-          rank: 0,
-          imp: terminus ? 1 : 0,
-          ...(ids.length ? { brow: 'row-' + ids.join('|') } : {}),
-          nrows: measurer.rows(stop.name),
-        },
-      })
-    })
-  }
-  return out
 }
 
 /**
@@ -789,172 +615,37 @@ function drawnStationFeatures(): any[] {
  * the station and both its platforms, so either level matches. A stop absent
  * from the map was never asked about, and nothing is claimed about it.
  */
-let stopService: Map<string, Set<string>> | null = null
+let stopService: StopService | null = null
 let stopServiceSig = ''
 /** Per publisher, so an opened line and an opened station can both answer
  *  without erasing each other on the way in or out. */
-const stopServiceBySource = new Map<string, Map<string, Set<string>>>()
+const stopServiceBySource = new Map<string, StopService>()
 
 function setStopService(source: string, running: Map<string, Set<string>> | null) {
   if (running?.size) stopServiceBySource.set(source, running)
   else stopServiceBySource.delete(source)
 
-  const merged = new Map<string, Set<string>>()
-  for (const entries of stopServiceBySource.values()) {
-    for (const [stopId, routes] of entries) merged.set(stopId, routes)
-  }
-  const next = merged.size ? merged : null
-  const sig = next
-    ? [...next].map(([k, v]) => `${k}:${[...v].sort().join('+')}`).sort().join(';')
-    : ''
+  const next = mergeStopService(stopServiceBySource.values())
+  const sig = stopServiceSignature(next)
   if (sig === stopServiceSig) return
   stopServiceSig = sig
   stopService = next
   applyStations()
 }
 
-/** The routes a station's own ids say are running, or null when no board
- *  covering it has answered. */
-function serviceAt(props: any): Set<string> | null {
-  if (!stopService) return null
-  for (const raw of String(props?.gtfs_ids ?? '').split(';')) {
-    if (!raw) continue
-    // "f-dr5r-nyctsubway:250N" — the feed's own id after the onestop id.
-    const id = raw.slice(raw.indexOf(':') + 1)
-    const running = stopService.get(id)
-    if (running) return running
-  }
-  return null
-}
-
-/** Portolan tokens are prefixed per feed (`f3:2`); a board names the route
- *  the feed does (`2`). */
-
-/**
- * A station's bullets, with the lines not running here faded.
- *
- * Two authorities, in rank order. A departure board, where one has been
- * read (an open station or line) — realtime, and the only source that
- * knows a holiday timetable or a reroute. Everywhere else, the tiles'
- * own activity masks at `at`: the timetable, which is what makes the B's
- * bullet step back at 3am on a map nobody has asked anything of. A
- * bullet is faded, never dropped — its absence reads as "wrong station",
- * not "not now".
- */
-function serviceDimmedBullets(f: any, at: Date | null): any {
-  const p = f.properties
-  const labeled = p.ftype === 'station' || (p.ftype === 'marker' && p.nmarkers > 1)
-  if (!labeled) return f
-
-  const running = serviceAt(p)
-  if (running) {
-    const routes = routesOf(p)
-    const ids = bulletIdsOf(p, i => {
-      const id = routes[i] ? bareRouteId(routes[i]) : ''
-      return !!id && !running.has(id)
-    })
-    if (!ids.length) return f
-    return { ...f, properties: { ...p, brow: 'row-' + ids.join('|') } }
-  }
-
-  if (!at) return f
-  const idx = activeRouteIdx(p, NO_MASKS, at, classesOff)
-  if (!idx) return f // every line awake, or nothing to judge by
-  const awake = new Set(idx)
-  const ids = bulletIdsOf(p, i => !awake.has(i))
-  if (!ids.length) return f
-  return { ...f, properties: { ...p, brow: 'row-' + ids.join('|') } }
-}
-
-/** A tile station further than this from every stop on the path is not on
- *  the path. Wide enough for a platform-to-station-entrance offset, narrow
- *  enough not to bleed into the next station. */
-const PATH_MATCH_M = 160
-
-function nearAnyStop([lng, lat]: [number, number], pts: [number, number][]): boolean {
-  const kx = METERS_PER_DEGREE * Math.cos((lat * Math.PI) / 180)
-  const ky = 110_540
-  for (const [plng, plat] of pts) {
-    const dx = (lng - plng) * kx
-    const dy = (lat - plat) * ky
-    if (dx * dx + dy * dy <= PATH_MATCH_M * PATH_MATCH_M) return true
-  }
-  return false
-}
-
-function onIsolatedPath(f: any): boolean {
-  const pts = isolatedStops
-  if (!pts) return true
-  const [lng, lat] = f.geometry?.coordinates ?? []
-  if (lng == null) return false
-  return nearAnyStop([lng, lat], pts)
-}
-
-/**
- * Show the isolated route's stops well below their usual zooms.
- *
- * The union map earns its gates — hundreds of stations would swamp a city
- * view — but isolation leaves only the stops of one line, which is never
- * enough to swamp anything. So the gates come off entirely: the stops are
- * the subject of the view at every zoom the route is readable at, including
- * the overview fit. Collision still thins the labels, so a zoomed-out line
- * shows the names that fit rather than all of them.
- */
-const STATION_ZOOM = {
-  'portolan-station-markers': { usual: 11, isolated: 0 },
-  'portolan-station-labels': { usual: 11, isolated: 0 },
-} as const
-const BULLET_ROW_STEP = { usual: 13.5, isolated: 0 }
-
-/** The marker icon's base zoom curve, before any isolation scaling. */
-const MARKER_SIZE: Expr = [
-  'interpolate',
-  ['linear'],
-  ['zoom'],
-  11,
-  0.38,
-  12,
-  0.5,
-  14,
-  1,
-] as unknown as Expr
-
-/**
- * Station dots follow the width of the line they sit on.
- *
- * The isolated route draws ISOLATION_WIDTH wider, and a dot sized for the
- * normal ribbon reads as a pinprick on it. The markers left on the map all
- * belong to the isolated route, so the whole layer scales together — no
- * per-feature case needed.
- */
 function applyStationScale() {
-  if (!map?.getLayer?.('portolan-station-markers')) return
-  const out: any[] = MARKER_SIZE.slice(0, 3)
-  for (let i = 3; i < MARKER_SIZE.length; i += 2) {
-    out.push(
-      MARKER_SIZE[i],
-      stopsNarrowed() ? MARKER_SIZE[i + 1] * ISOLATION_WIDTH : MARKER_SIZE[i + 1],
-    )
-  }
-  map.setLayoutProperty('portolan-station-markers', 'icon-size', out)
+  if (!map?.getLayer?.(STATION_MARKERS)) return
+  map.setLayoutProperty(STATION_MARKERS, 'icon-size', markerSize(stopsNarrowed()))
 }
 
 function applyStationZoomRelax() {
   if (!map?.style) return
+  const narrowed = stopsNarrowed()
   for (const [id, z] of Object.entries(STATION_ZOOM)) {
     if (!map.getLayer(id)) continue
-    map.setLayerZoomRange(id, stopsNarrowed() ? z.isolated : z.usual, 24)
+    map.setLayerZoomRange(id, narrowed ? z.narrowed : z.usual, 24)
   }
-  // the connection bullets under each name follow the same relaxation
-  if (map.getLayer('portolan-station-labels')) {
-    map.setLayoutProperty('portolan-station-labels', 'icon-image', [
-      'step',
-      ['zoom'],
-      '',
-      stopsNarrowed() ? BULLET_ROW_STEP.isolated : BULLET_ROW_STEP.usual,
-      ['coalesce', ['get', 'brow'], ''],
-    ])
-  }
+  if (map.getLayer(STATION_LABELS)) map.setLayoutProperty(STATION_LABELS, 'icon-image', bulletRowImage(narrowed))
 }
 
 /** Whether the portolan layers are on the map at all — the cheap check,
@@ -987,59 +678,12 @@ function portolanRouteToken(
   along?: [number, number][],
 ): string | null {
   if (!routeId || !map || !hydrationReady()) return null
-  const suffix = `:${routeId}`
-
-  // Several feeds can share a bare id — the subway's 1 and an LIRR branch's
-  // fN:1 — so the id alone cannot pick one, and the FIRST match found is
-  // whatever tile order happened to yield. Score candidates instead, by how
-  // much of the route's own path each ribbon actually covers.
-  //
-  // One stop is not enough: LIRR reaches Grand Central too, so the Harlem
-  // line's first stop matches both. Points spread along the whole route do
-  // separate them — nothing else runs to Wassaic.
-  const hits = new Map<string, number>()
-  const seen = new Map<string, boolean>()
-  const covers = (f: any, pts: [number, number][]) => {
-    if (!pts.length) return 0
-    const g = f.geometry
-    const parts: any[] =
-      g?.type === 'MultiLineString' ? g.coordinates : [g?.coordinates ?? []]
-    let n = 0
-    for (const [plng, plat] of pts) {
-      let near = false
-      for (const line of parts) {
-        for (const [lng, lat] of line) {
-          // ~1.5km at mid latitudes: the same station, not the same city
-          if (Math.abs(lng - plng) < 0.02 && Math.abs(lat - plat) < 0.015) {
-            near = true
-            break
-          }
-        }
-        if (near) break
-      }
-      if (near) n++
-    }
-    return n
-  }
-
+  const ribbons: any[] = []
   for (const sid of tileSourceIds()) {
     if (!map.getSource(sid)) continue
-    for (const f of map.querySourceFeatures(sid, { sourceLayer: 'ribbons' })) {
-      for (const token of String(f.properties?.routes ?? '').split(',')) {
-        const exact = token === routeId
-        if (!exact && !token.endsWith(suffix)) continue
-        if (!seen.has(token)) seen.set(token, exact)
-        hits.set(token, (hits.get(token) ?? 0) + covers(f, along ?? []))
-      }
-    }
+    ribbons.push(...map.querySourceFeatures(sid, { sourceLayer: 'ribbons' }))
   }
-  return pickRouteToken(
-    [...seen].map(([token, exact]) => ({
-      token,
-      exact,
-      covered: hits.get(token) ?? 0,
-    })),
-  )
+  return pickRouteToken(routeTokenCandidates(ribbons, routeId, along ?? []))
 }
 
 /** ON when the Transit layer group's master switch is (its visibility is
@@ -1425,9 +1069,6 @@ function buildingLayer(): string | undefined {
   return map?.getLayer?.(id) ? id : undefined
 }
 
-/** How much of a ribbon survives where a building stands in front of it. */
-const OCCLUDED_OPACITY = 0.28
-
 /**
  * MapLibre validates every added layer and source against a serialization of
  * the whole style, so a feed's few hundred generated layers cost O(n²). They
@@ -1548,81 +1189,36 @@ async function sync() {
  * which approximates the same reading, at the price of the ghost showing
  * through everywhere rather than only where something stands in the way.
  */
-function addRibbonLayer(spec: any, opacity: Expr, structural: Expr, ramp = false) {
+function addRibbonLayer({ spec, opacity, ramp }: RibbonLayer) {
   const labels = firstLabelLayer()
   const buildings = buildingLayer()
-  structuralFilter.set(spec.id, structural)
-  ribbonPaint.set(spec.id, {
-    color: spec.paint['line-color'],
-    opacity,
-    width: spec.paint['line-width'],
-    offset: spec.paint['line-offset'],
-    ghost: false,
-  })
+  const remember = (id: string, ghost: boolean) => {
+    structuralFilter.set(id, spec.filter)
+    ribbonPaint.set(id, {
+      color: spec.paint['line-color'],
+      opacity,
+      width: spec.paint['line-width'],
+      offset: spec.paint['line-offset'],
+      ghost,
+    })
+  }
+  remember(spec.id, false)
 
   if (engine === MapEngine.MAPBOX) {
-    // Two things Mapbox needs that nothing else does.
-    //
-    // The Standard style keeps its basemap in a fragment, so there is no
-    // building layer to insert before and no label layer either — the
-    // whole beforeId dance finds nothing and the layer lands on top of
-    // the world. Slots are the documented handle: `middle` is defined as
-    // "above lines (roads, etc.) and behind 3D buildings", which is
-    // exactly where a route belongs.
-    //
-    // And line-occlusion-opacity is ignored outright when line-opacity is
-    // data-driven — ours is, since a class's opacity comes from the feed's
-    // style manifest. Folding that alpha into the colour buys back a
-    // constant line-opacity and paints the same pixels.
-    addLayer({
-      ...spec,
-      slot: 'middle',
-      paint: {
-        ...spec.paint,
-        'line-color': ribbonColorWithAlpha(
-          spec.paint['line-color'],
-          isolationOpacity(opacity, false),
-        ),
-        'line-opacity': 1,
-        'line-occlusion-opacity': OCCLUDED_OPACITY,
-        ...emissive('line'),
-      },
-    })
+    addLayer(ribbonVariant(spec, isolationOpacity(opacity, false, isolationView()), 'mapbox'))
     if (ramp) rampLayers.add(spec.id)
     return
   }
 
   addLayer(
-    {
-      ...spec,
-      paint: {
-        ...spec.paint,
-        'line-opacity': isolationOpacity(opacity, false),
-        ...emissive('line'),
-      },
-    },
+    ribbonVariant(spec, isolationOpacity(opacity, false, isolationView()), 'solid'),
     (!ramp && lowestRamp(false)) || buildings || labels,
   )
   if (ramp) rampLayers.add(spec.id)
   if (!buildings) return
-  const gid = ghostId(spec.id)
-  structuralFilter.set(gid, structural)
-  ribbonPaint.set(gid, {
-    color: spec.paint['line-color'],
-    opacity,
-    width: spec.paint['line-width'],
-    offset: spec.paint['line-offset'],
-    ghost: true,
-  })
+  remember(ghostId(spec.id), true)
   addLayer(
-    {
-      ...spec,
-      id: gid,
-      paint: {
-        ...spec.paint,
-        'line-opacity': isolationOpacity(opacity, true),
-      },
-    },
+    ribbonVariant(spec, isolationOpacity(opacity, true, isolationView()), 'ghost'),
     (!ramp && lowestRamp(true)) || firstLabelLayer(buildings),
   )
 }
@@ -1708,58 +1304,7 @@ function mountPyramid(p: Pyramid) {
     maxzoom: p.maxzoom, // the renderer overzooms above the pyramid top
     ...(p.bounds?.length === 4 ? { bounds: p.bounds } : {}),
   })
-  const { w, o } = modeExprs(p.style)
-
-  const filter: Expr = ['all', TILE_BAND_FILTER, NOT_FERRY, ['==', ['get', 'kind'], 'steady']]
-  addRibbonLayer(
-    {
-      id: steadyId(p.feed),
-      type: 'line',
-      source: src,
-      'source-layer': 'ribbons',
-      filter,
-      layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: {
-        'line-color': RIBBON_COLOR,
-        'line-width': widthExpr(w),
-        'line-offset': STEADY_OFFSET,
-      },
-    },
-    o,
-    filter,
-  )
-
-  // Without the fork a transition cannot ease along its length; at a fixed
-  // offset the midpoint meets each neighbour half a slot out.
-  for (const kind of ['transition', 'bridge'] as const) {
-    const filter: Expr = ['all', TILE_BAND_FILTER, NOT_FERRY, ['==', ['get', 'kind'], kind]]
-    addRibbonLayer(
-      {
-        id: rampId(kind, p.feed),
-        type: 'line',
-        source: src,
-        'source-layer': 'ribbons',
-        filter,
-        // round caps: at a transition/steady seam the eased line arrives with
-        // lateral slope while the steady leaves flat, and butt caps notch it
-        layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: {
-          'line-color': RIBBON_COLOR,
-          'line-width': widthExpr(w),
-          'line-offset':
-            kind === 'bridge'
-              ? STEADY_OFFSET
-              : forkOffsets
-                ? TRANSITION_OFFSET
-                : ['/', ['+', ['get', 'off_from_px'], ['get', 'off_to_px']], 2],
-        },
-      },
-      o,
-      filter,
-      true,
-    )
-  }
-  addFerryLayer(p.feed)
+  for (const layer of feedRibbonLayers(p.feed, modeExprs(p.style), forkOffsets, basemapFerryPaint())) addRibbonLayer(layer)
 }
 
 /** Each merged tier's source spec as last mounted; a change remounts it. */
@@ -1802,35 +1347,7 @@ function reconcileMerged(tiers: PortolanMerged[]): boolean {
   return changed
 }
 
-/**
- * Ferries draw as the basemap's ferry lanes they are matched onto: same
- * colour, width and dash, every route on the lane itself rather than in a
- * slot beside it. A harbour's routes then read as its lanes, not as a band
- * of ribbons over them.
- */
-function addFerryLayer(feed: string) {
-  const paint = basemapFerryPaint()
-  const filter: Expr = ['all', TILE_BAND_FILTER, IS_FERRY]
-  addRibbonLayer(
-    {
-      id: ferryId(feed),
-      type: 'line',
-      source: srcTiles(feed),
-      'source-layer': 'ribbons',
-      filter,
-      layout: { 'line-join': 'round' },
-      paint: {
-        'line-color': paint.color,
-        'line-width': paint.width,
-        'line-dasharray': paint.dasharray,
-      },
-    },
-    paint.opacity,
-    filter,
-  )
-}
-
-function basemapFerryPaint() {
+function basemapFerryPaint(): FerryPaint {
   const id = BASEMAP_FERRY_LAYERS.find((l) => map.getLayer(l))
   if (!id) return FERRY_LINE
   return {
@@ -1986,14 +1503,6 @@ function remeasureRows() {
   if (moved) applyStations()
 }
 
-/** Whether this symbol draws a name of its own, and so needs a wrap
- *  count: every station, and a complex's markers once they letter their
- *  own corridor. */
-function labelsItsOwnName(p: any): boolean {
-  if (p?.ftype === 'cat') return false
-  return p?.ftype !== 'marker' || p?.nmarkers > 1
-}
-
 /** The station-name face for whatever basemap is loaded; see `labelFontFor`. */
 function basemapLabelFont(): string[] {
   const symbols = styleLayers()
@@ -2002,254 +1511,16 @@ function basemapLabelFont(): string[] {
   return labelFontFor(symbols, LABEL_FONT)
 }
 
-/** The symbol stack, above every ribbon (MapView.vue:1016-1254). Symbols
- *  render from the hydrated stations source, never from the vector tiles
- *  (cats carry JSON-encoded anchor vectors; stations need client-side
- *  icon/brow/nrows). Filters here are STRUCTURAL only — time/class
- *  gating happens in applyStations, in JS. */
+/** Symbols render from the hydrated stations source, never straight from the tiles. */
 function addSymbolLayers() {
-  // On Standard the symbols take the `top` slot — above POI labels, behind
-  // place and transit labels — rather than being appended over the world.
-  const slot = engine === MapEngine.MAPBOX ? { slot: 'top' } : {}
-  const labelFont = basemapLabelFont()
-  // The halo is the basemap's; the text colour is ours, and stronger —
-  // a station name outranks a street name.
-  const labelPaint = { ...basemapLabelPaint(), ...emissive('text') }
-
-  const imp: Expr = ['coalesce', ['get', 'imp'], 0]
-  const isMarker: Expr = ['==', ['get', 'ftype'], 'marker']
-  const isStation: Expr = ['==', ['get', 'ftype'], 'station']
-
-  // EVERY dot appears at once — a half-drawn set of stops reads as
-  // missing data, not "the important ones". Labels are the scarce
-  // resource and get the ranking; dots are all-or-nothing.
-  addLayer({
-    id: 'portolan-station-markers',
-    ...slot,
-    type: 'symbol',
+  const layers = symbolLayers({
     source: SRC_STATIONS,
-    minzoom: 11,
-    filter: isMarker,
-    paint: { ...emissive('icon') },
-    layout: {
-      // icon id precomputed per feature (dots-…/pill-…), drawn on demand
-      // by the missing-image drawer. A dot's slot offset is baked into its image
-      // so icon-rotate carries it to the correct side of the corridor.
-      'icon-image': ['get', 'icon'],
-      // grows with the ribbon it marks — see applyStationScale
-      'icon-size': ['interpolate', ['linear'], ['zoom'], 11, 0.38, 12, 0.5, 14, 1],
-      'icon-rotate': ['get', 'bearing'],
-      'icon-rotation-alignment': 'map',
-      'icon-allow-overlap': true,
-      'icon-ignore-placement': true,
-    },
+    mapbox: engine === MapEngine.MAPBOX,
+    anchorOffsets: forkOffsets,
+    labelFont: basemapLabelFont(),
+    labelPaint: basemapLabelPaint(),
   })
-
-  // caterpillars: inline route bullets riding the ribbons via the fork's
-  // symbol-anchor-offset. Each cat rides the band that DRAWS at its zoom
-  // so the bullet's lateral offset always matches the ribbon under it;
-  // veclo carries the z11-scaled vector and interpolating to vec at z14
-  // reproduces the ribbons' own zoomScaledOffset curve exactly.
-  const isCat: Expr = ['==', ['get', 'ftype'], 'cat']
-  const catBand = (b: number, text: boolean): Expr => [
-    'all',
-    isCat,
-    ['==', ['get', 'band'], b],
-    ['==', ['coalesce', ['get', 'text'], false], text],
-  ]
-  const catBandStep = (text: boolean): Expr => [
-    'step',
-    ['zoom'],
-    catBand(0, text),
-    13,
-    catBand(13, text),
-    14,
-    catBand(14, text),
-    15,
-    catBand(15, text),
-  ]
-  // Caterpillars hang each bullet off a map-aligned pixel vector, which
-  // is symbol-anchor-offset — fork only. Without it the whole chain would
-  // pile up on one anchor, so it is omitted rather than drawn wrong.
-  if (forkOffsets) {
-  const catAnchorOffset: Expr = [
-    'interpolate',
-    ['linear'],
-    ['zoom'],
-    11,
-    ['get', 'veclo'],
-    14,
-    ['get', 'vec'],
-  ]
-  addLayer({
-    id: 'portolan-cats',
-    ...slot,
-    type: 'symbol',
-    source: SRC_STATIONS,
-    minzoom: 12,
-    filter: catBandStep(false),
-    layout: {
-      'icon-image': [
-        'concat',
-        'blt-',
-        ['get', 'hex'],
-        '-',
-        ['coalesce', ['get', 'shape'], ''],
-        '-',
-        ['get', 'label'],
-      ],
-      // real collision, junior to everything: the station layers sit
-      // above, so stop labels always win; ignore-placement keeps bullets
-      // from ever suppressing anything else
-      'icon-allow-overlap': false,
-      'icon-ignore-placement': true,
-      'symbol-anchor-offset': catAnchorOffset,
-      'symbol-anchor-offset-alignment': 'map',
-    },
-  })
-
-  // WORD labels are not bullets: routes named "Orange Line" set as text
-  // running along the ribbon, the way a road map labels a highway
-  addLayer({
-    id: 'portolan-cat-text',
-    ...slot,
-    type: 'symbol',
-    source: SRC_STATIONS,
-    minzoom: 12,
-    filter: catBandStep(true),
-    layout: {
-      'text-field': ['get', 'label'],
-      // italic separates a line's identity from the upright station
-      // names around it at a glance
-      'text-font': LABEL_FONT_ITALIC,
-      'text-size': ['interpolate', ['linear'], ['zoom'], 12, 10, 16, 13],
-      'text-rotate': ['get', 'ang'],
-      'text-rotation-alignment': 'map',
-      'text-pitch-alignment': 'viewport',
-      'text-allow-overlap': false,
-      'text-ignore-placement': true,
-      'text-padding': 3,
-      'symbol-anchor-offset': catAnchorOffset,
-      'symbol-anchor-offset-alignment': 'map',
-    },
-    paint: {
-      // the line's own colour — the label IS the line's identity
-      'text-color': ['concat', '#', ['get', 'hex']],
-      'text-halo-color': basemapLabelPaint()['text-halo-color'],
-      'text-halo-width': 1.6,
-      ...emissive('text'),
-    },
-  })
-  }
-
-  // The bullet strip hangs below the LAST line of the name: its offset is
-  // the height of the shaped text block, measured in ems so it moves with
-  // text-size — i.e. with both zoom and rank tier.
-  const rankBump: Expr = ['case', ['>=', ['get', 'rank'], 8], 2.5, ['>=', ['get', 'rank'], 4], 1, 0]
-  const rk: Expr = ['get', 'rank']
-  const TEXT_TOP_EM = 0.5 // the layers' text-offset, in ems
-  const LINE_EM = STATION_LINE_HEIGHT
-  const GAP_EM = 0.3
-  const [Z_LO, Z_HI, SIZE_LO, SIZE_HI] = [11, 16, 10, 13]
-  const textSize: Expr = [
-    'interpolate',
-    ['linear'],
-    ['zoom'],
-    Z_LO,
-    ['+', SIZE_LO, rankBump],
-    Z_HI,
-    ['+', SIZE_HI, rankBump],
-  ]
-  const stripY = (size: number, rows: number): Expr => [
-    'literal',
-    [0, Math.round(10 * size * (TEXT_TOP_EM + LINE_EM * rows + GAP_EM)) / 10],
-  ]
-  // ["zoom"] is only legal as input to a top-level interpolate/step, so
-  // the composite goes this way around and the stops interpolate as
-  // arrays — the offset tracks the text exactly, not just at the stops
-  const bulletOffsetAt = (base: number): Expr => {
-    const byRows = (size: number): Expr => [
-      'match',
-      ['get', 'nrows'],
-      2,
-      stripY(size, 2),
-      3,
-      stripY(size, 3),
-      4,
-      stripY(size, 4),
-      stripY(size, 1),
-    ]
-    return ['case', ['>=', rk, 8], byRows(base + 2.5), ['>=', rk, 4], byRows(base + 1), byRows(base)]
-  }
-  const bulletOffset: Expr = [
-    'interpolate',
-    ['linear'],
-    ['zoom'],
-    Z_LO,
-    bulletOffsetAt(SIZE_LO),
-    Z_HI,
-    bulletOffsetAt(SIZE_HI),
-  ]
-  // Density is COLLISION's job, not the filter's: every station is a
-  // candidate at every zoom; text-padding is the dial (spatial thinning),
-  // and symbol-sort-key decides who WINS a contested spot. From z15 the
-  // merged complex label yields to the per-corridor labels below.
-  const solo: Expr = ['<', ['coalesce', ['get', 'nmarkers'], 1], 2]
-  const labelGate: Expr = ['step', ['zoom'], isStation, 15, ['all', isStation, solo]]
-  const labelPadding: Expr = ['interpolate', ['linear'], ['zoom'], 11, 34, 12, 22, 13, 13, 14, 6, 16, 2]
-  addLayer({
-    id: 'portolan-station-labels',
-    ...slot,
-    type: 'symbol',
-    source: SRC_STATIONS,
-    minzoom: 11,
-    filter: labelGate,
-    layout: {
-      'text-field': ['get', 'name'],
-      'text-font': labelFont,
-      'text-line-height': STATION_LINE_HEIGHT,
-      'symbol-sort-key': ['*', -1, imp],
-      // fixed top anchor: name under the marker, bullet strip under the
-      // name (variable anchors would detach the strip from the text)
-      'text-anchor': 'top',
-      'text-offset': [0, TEXT_TOP_EM],
-      'text-padding': labelPadding,
-      'text-size': textSize,
-      // the bullet strip appears once there is room for it; its distance
-      // below the anchor follows the name's estimated wrap count
-      'icon-image': ['step', ['zoom'], '', 13.5, ['coalesce', ['get', 'brow'], '']],
-      'icon-anchor': 'top',
-      'icon-offset': bulletOffset,
-      'icon-optional': true,
-    },
-    paint: labelPaint,
-  })
-  // per-corridor labels for complexes at z15+: this corridor's name and
-  // ITS bullets (Fulton St splits into A·C / J·Z / 2·3 / 4·5 labels)
-  addLayer({
-    id: 'portolan-station-labels-hi',
-    ...slot,
-    type: 'symbol',
-    source: SRC_STATIONS,
-    minzoom: 15,
-    filter: ['all', isMarker, ['>=', ['coalesce', ['get', 'nmarkers'], 1], 2]],
-    layout: {
-      'text-field': ['get', 'name'],
-      'text-font': labelFont,
-      'text-line-height': STATION_LINE_HEIGHT,
-      'symbol-sort-key': ['*', -1, imp],
-      'text-anchor': 'top',
-      'text-offset': [0, TEXT_TOP_EM],
-      'text-padding': labelPadding,
-      'text-size': textSize,
-      'icon-image': ['coalesce', ['get', 'brow'], ''],
-      'icon-anchor': 'top',
-      'icon-offset': bulletOffset,
-      'icon-optional': true,
-    },
-    paint: labelPaint,
-  })
-
+  for (const layer of layers) addLayer(layer)
   // a style rebuild mid-isolation must come up already relaxed
   applyStationZoomRelax()
   applyStationScale()
@@ -2303,116 +1574,30 @@ function applyTileFilters() {
   }
 }
 
-/**
- * A ribbon layer's opacity with the isolation dim folded in.
- *
- * The dim is per-feature, not per-layer: one steady layer carries every
- * route in its band, so the only place the isolated line can be told
- * apart from the network it runs alongside is inside the expression.
- */
-function isolationOpacity(base: Expr, ghost: boolean): Expr {
-  const occluded: Expr = ghost
-    ? (['*', base, OCCLUDED_OPACITY] as unknown as Expr)
-    : base
-  if (!isolatedRoute) {
-    return networkDimmed
-      ? (['*', occluded, isolationDim()] as unknown as Expr)
-      : occluded
+function isolationView(): IsolationView {
+  return {
+    route: isolatedRoute,
+    overridden: !!isolatedGeometry,
+    networkDimmed,
+    dim: isolationDim(),
+    at: isolationTime(),
   }
-  // With a geometry override up, the override line IS the route on the
-  // map: the tile ribbon's copy of it dims into the network like
-  // everything else, because its geometry is what the override corrects.
-  if (isolatedGeometry) {
-    return ['*', occluded, isolationDim()] as unknown as Expr
-  }
-  return [
-    '*',
-    occluded,
-    ['case', routeFilterExpr(isolatedRoute, isolationTime()), 1, isolationDim()],
-  ] as unknown as Expr
-}
-
-/**
- * A ribbon layer's width with the isolation boost folded in.
- *
- * `line-width` is a top-level zoom `interpolate` (see `widthExpr`), and a
- * zoom expression may not be nested inside another one — so the boost cannot
- * wrap the width. It goes INSIDE, multiplying each of the interpolate's
- * outputs, which leaves the zoom curve top-level and legal.
- *
- * Anything that is not a plain interpolate or a constant is returned
- * untouched: a wrong guess at its shape would throw and take the layer's
- * paint with it, and an unboosted ribbon is a far better failure than a
- * missing one.
- */
-function isolationWidth(base: Expr): Expr {
-  if (!isolatedRoute) return base
-  const boost: Expr = isolatedGeometry
-    ? (ISOLATION_THIN as unknown as Expr)
-    : ([
-        'case',
-        routeFilterExpr(isolatedRoute, isolationTime()),
-        ISOLATION_WIDTH,
-        ISOLATION_THIN,
-      ] as unknown as Expr)
-
-  if (Array.isArray(base)) {
-    if (base[0] !== 'interpolate') return base
-    const out: any[] = base.slice(0, 3)
-    for (let i = 3; i < base.length; i += 2) {
-      out.push(base[i], ['*', base[i + 1], boost])
-    }
-    return out as unknown as Expr
-  }
-  return ['*', base, boost] as unknown as Expr
-}
-
-/**
- * The isolated route drawn on its own centreline rather than in its slot.
- *
- * A bundled route rides a lateral offset so the lines sharing a trunk read
- * as separate. Alone, that offset only puts the line beside the corridor it
- * IS — and beside its own stations, whose dots are drawn at the same slot.
- * Zeroing both is what makes an isolated route sit on its track.
- *
- * Built like the width boost, and for the same reason: the offset is a
- * top-level zoom `interpolate`, so the per-route case goes INSIDE its
- * outputs. An unrecognised shape is left alone.
- */
-function isolationOffset(base: Expr): Expr {
-  if (!isolatedRoute || base === undefined) return base
-  // Overridden: the tile ribbon stays dimmed in its slot; the override
-  // line owns the centreline.
-  if (isolatedGeometry) return base
-  const pick = (out: any): Expr =>
-    [
-      'case',
-      routeFilterExpr(isolatedRoute!, isolationTime()),
-      0,
-      out,
-    ] as unknown as Expr
-  if (Array.isArray(base)) {
-    if (base[0] !== 'interpolate') return base
-    const out: any[] = base.slice(0, 3)
-    for (let i = 3; i < base.length; i += 2) out.push(base[i], pick(base[i + 1]))
-    return out as unknown as Expr
-  }
-  return pick(base)
 }
 
 /** Re-derive every ribbon's opacity, width and offset from the paint it was
  *  built with. */
 function applyRibbonDim() {
   if (!hydrationReady()) return
+  const view = isolationView()
   for (const [id, p] of ribbonPaint) {
     if (!map.getLayer(id)) continue
     if (p.width !== undefined) {
-      map.setPaintProperty(id, 'line-width', isolationWidth(p.width))
+      map.setPaintProperty(id, 'line-width', isolationWidth(p.width, view))
     }
     if (p.offset !== undefined) {
-      map.setPaintProperty(id, 'line-offset', isolationOffset(p.offset))
+      map.setPaintProperty(id, 'line-offset', isolationOffset(p.offset, view))
     }
-    const o = isolationOpacity(p.opacity, p.ghost)
+    const o = isolationOpacity(p.opacity, p.ghost, view)
     if (engine === MapEngine.MAPBOX) {
       // Mapbox keeps the alpha in the colour so line-opacity can stay
       // constant for line-occlusion-opacity (see addRibbonLayer).
@@ -2516,20 +1701,11 @@ function hydrateSymbols() {
         // Cats: the anchor is part of the identity — a route repeats the
         // same vec at every single-bullet chain along its line.
         // Stations/markers: name+routes at one coordinate IS the symbol.
-        const key =
-          sl === 'cat'
-            ? `${f.geometry?.coordinates}|${p.route}|${p.band}|${p.label}|${p.vec}`
-            : `${sl}|${f.geometry?.coordinates}|${p.name ?? ''}|${p.routes ?? ''}`
+        const key = symbolKey(sl, f, p)
         if (seen.has(key)) continue
         seen.add(key)
-        if (sl === 'cat') {
-          try {
-            if (typeof p.vec === 'string') p.vec = JSON.parse(p.vec)
-            if (typeof p.veclo === 'string') p.veclo = JSON.parse(p.veclo)
-          } catch {
-            continue // a bullet with no offset would sit on the centerline
-          }
-        }
+        // a bullet with no offset would sit on the centerline
+        if (sl === 'cat' && !parseCatAnchors(p)) continue
         feats.push({ type: 'Feature', properties: p, geometry: f.geometry })
       }
     }
@@ -2576,148 +1752,28 @@ function prepareStations(fc: any | null) {
   if (fc?.features) {
     const measurer = rowMeasurer()
     rowsKey = measurer.key
-    for (const f of fc.features) {
-      const p = f.properties
-      if (p.ftype === 'cat') {
-        // caterpillar bullets: normalize singular route/mode into the
-        // aligned-array props so stationVisible and the class toggles
-        // treat a bullet exactly like a one-route station
-        p.routes = p.route
-        p.modes = p.mode
-        continue
-      }
-      if (p.ftype === 'marker') {
-        // marker rule: lines that fill the whole bundle → a white pill
-        // lying ACROSS it; anything less → one borderless dot per
-        // stopping line at its ribbon's slot offset
-        p.icon = p.dots ? `dots-${p.dots}` : `pill-${p.span_px || 0}`
-        // a complex's markers each get their OWN label at high zoom
-        // (this corridor's name + bullets) while the merged station
-        // label bows out — Apple's Fulton St behaviour
-        if (p.nmarkers > 1) {
-          const ids = bulletIdsOf(p)
-          if (ids.length) p.brow = 'row-' + ids.join('|')
-          p.nrows = measurer.rows(String(p.name ?? ''))
-        }
-      } else {
-        // the whole bullet strip is ONE composed image rendered as the
-        // symbol's icon (never inside the text-field: mixing images into
-        // text corrupts the fork's per-tile glyph/image atlas)
-        const ids = bulletIdsOf(p)
-        if (ids.length) p.brow = 'row-' + ids.join('|')
-        p.nrows = measurer.rows(String(p.name ?? ''))
-      }
-    }
+    for (const f of fc.features) prepareSymbol(f.properties, measurer.rows)
   }
   stationsRaw = fc
   applyStations()
 }
 
-// Route-level activity masks are an atlas endpoint parchment does not
-// have, so `masks` is {} everywhere: feature-level acts decide, and a
-// symbol without acts renders always-active — the honest default.
-// Marker icons keep their union image under a time filter: re-deriving
-// them (markerIconAt) needs the band-15 ribbon bundles, which tile mode
-// never materializes — exactly the atlas's own tile-mode behaviour.
-const NO_MASKS: Record<string, string> = {}
-
 function applyStations() {
   const src = map?.getSource?.(SRC_STATIONS)
   if (!src) return
   // A drawn route's stops ride along with whatever the tiles contribute.
-  const drawn = drawnStationFeatures()
-  const publish = (feats: any[]) =>
-    src.setData({
-      type: 'FeatureCollection',
-      features: drawn.length ? feats.concat(drawn) : feats,
-    })
-  if (!stationsRaw) {
-    publish([])
-    return
-  }
-  // Stations are the one thing isolation still NARROWS rather than dims.
-  // The track can be dimmed and stay readable as background; a name and a
-  // bullet strip at 30% is just noise competing with the ones that matter,
-  // and the labels the route's own stops need are the scarce resource.
-  // The question is the same one the track is asked: is THIS route awake
-  // here, now — a stop the line does not reach at this hour goes too.
-  if (isolatedRoute) {
-    const at = isolationTime()
-    // With a running path in hand, the path IS the temporal answer and the
-    // masks only vouch for structure; without one, the masks answer both.
-    const feats = stationsRaw.features
-      .filter((f: any) =>
-        isolatedStops
-          ? stationServesRoute(f.properties, isolatedRoute!, NO_MASKS, null) && onIsolatedPath(f)
-          : stationServesRoute(f.properties, isolatedRoute!, NO_MASKS, at),
-      )
-      .map((f: any) => serviceDimmedBullets(f, at))
-      .map((f: any) => isolatedMarkerFeature(f, isolatedRoute!))
-    publish(feats)
-    return
-  }
-  // Same narrowing for an itinerary, over several lines at once: each leg
-  // keeps the stops it calls at and the bullets riding the span it rides.
-  if (tripLegs) {
-    const at = isolationTime()
-    const feats: any[] = []
-    for (const f of stationsRaw.features) {
-      const hit = tripLegFor(f)
-      if (!hit) continue
-      feats.push(isolatedMarkerFeature(serviceDimmedBullets(f, at), hit.route))
-    }
-    publish(feats)
-    return
-  }
-  // A drawn route narrows the stations to its own, as an isolation does.
-  if (drawn.length) {
-    publish([])
-    return
-  }
-  const date = serviceTime
-  const off = classesOff
-  const filtered =
-    date || off.size
-      ? stationsRaw.features.filter((f: any) =>
-          stationVisible(f.properties, NO_MASKS, date, off),
-        )
-      : stationsRaw.features
-  // Bullet fade runs on EVERY view: boards outrank the timetable where one
-  // has been read, and the timetable's clock answers everywhere else — the
-  // slider's hour when it is set, the wall clock when it is not. The
-  // stations themselves keep the network view's rule (all hours drawn);
-  // only the bullets say what is awake.
-  const at = date ?? new Date()
-  const feats = filtered.map((f: any) => serviceDimmedBullets(f, at))
-  src.setData({ type: 'FeatureCollection', features: feats })
-}
-
-/**
- * A surviving marker with the isolated route's OWN dot, not the corridor's.
- *
- * A marker's icon is one precomputed image — dots with colours baked in —
- * so a marker that survives isolation because one of its lines is the
- * subject would still show other lines' colours (an orange dot riding along
- * with an isolated yellow Q). The dots do NOT align with the routes list:
- * a station's marker can carry one dot for a whole corridor while naming
- * every route in the complex. So the route's own colour is the anchor, and
- * what is left is a single dot in it, on the centreline. Only a marker
- * whose route colour is unknowable keeps its union image; a wrong-coloured
- * dot beats a missing stop.
- */
-function isolatedMarkerFeature(f: any, routeId: string): any {
-  const p = f.properties
-  // No `p.dots` guard: a bundle whose lines fill it entirely is drawn as a
-  // white PILL instead, and that pill says "every line here" — a statement
-  // about a bundle isolation has just taken off the map. Alone it reads as
-  // a foreign white lozenge lying across a coloured line, so it becomes a
-  // dot like any other marker.
-  if (p.ftype !== 'marker') return f
-  const i = routesOf(p).indexOf(routeId)
-  if (i < 0) return f
-  const hex = String(p.route_colors ?? '').split(',')[i]?.toUpperCase()
-  if (!/^[0-9A-F]{6}$/.test(hex ?? '')) return f
-  // `@0`: a dot's slot offset is baked into its image, and the isolated
-  // ribbon no longer rides its slot (see isolationOffset).
-  return { ...f, properties: { ...p, icon: `dots-${hex}@0` } }
+  const drawn = drawnRoutes ? drawnStationFeatures(drawnRoutes, rowMeasurer().rows) : []
+  const shown = stationsRaw
+    ? shownSymbols(stationsRaw.features, {
+        isolatedRoute,
+        isolatedStops,
+        tripLegs,
+        drawn: drawn.length > 0,
+        serviceTime,
+        classesOff,
+        stopService,
+        now: new Date(),
+      })
+    : []
+  src.setData({ type: 'FeatureCollection', features: drawn.length ? shown.concat(drawn) : shown })
 }

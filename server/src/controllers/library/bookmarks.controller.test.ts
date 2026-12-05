@@ -16,9 +16,11 @@ import {
   authMockModule,
   setAuthUser,
   setHasPermission,
+  setPermissions,
   resetAuth,
   TEST_USER,
 } from '../../test/auth-mock'
+import { PermissionId } from '../../types/auth.types'
 import { createTestApp, req } from '../../test/app'
 
 class CollectionAccessDeniedError extends Error {}
@@ -122,7 +124,7 @@ describe('gating', () => {
       expect(res.status).toBe(401)
     })
 
-    test(`${method.toUpperCase()} ${path} rejects a caller without library:write`, async () => {
+    test(`${method.toUpperCase()} ${path} rejects a caller without the library permission`, async () => {
       setHasPermission(false)
 
       const res = await req(app)[method](path, {
@@ -132,6 +134,19 @@ describe('gating', () => {
       expect(res.status).toBe(403)
     })
   }
+
+  describe('a read-only caller', () => {
+    beforeEach(() => setPermissions([PermissionId.LIBRARY_READ]))
+
+    for (const [method, path] of endpoints) {
+      test(`${method === 'get' ? 'can' : 'cannot'} ${method.toUpperCase()} ${path}`, async () => {
+        const res = await req(app)[method](path, { body: {} })
+
+        if (method === 'get') expect(res.status).not.toBe(403)
+        else expect(res.status).toBe(403)
+      })
+    }
+  })
 })
 
 describe('POST /bookmarks', () => {
@@ -211,7 +226,7 @@ describe('POST /bookmarks', () => {
 
     // 404 rather than 403 — a 403 would confirm the collection exists.
     expect(res.status).toBe(404)
-    expect(res.body).toEqual({ error: 'Collection not found' })
+    expect(res.body).toEqual({ message: 'Collection not found', error: 'Collection not found' })
     expect(createBookmark).not.toHaveBeenCalled()
   })
 

@@ -24,8 +24,16 @@
 import { describe, test, expect, mock, beforeEach, afterEach } from 'bun:test'
 import { IntegrationCapabilityId } from '../../../types/integration.enums'
 
+/** Everything the integration logged at debug level, so key redaction can be asserted. */
+const debugged: string[] = []
+
 mock.module('../../../lib/logger', () => ({
-  logger: { info: () => {}, warn: () => {}, debug: () => {}, error: () => {} },
+  logger: {
+    info: () => {},
+    warn: () => {},
+    debug: (...args: unknown[]) => debugged.push(JSON.stringify(args)),
+    error: () => {},
+  },
   logError: () => {},
   logWarn: () => {},
 }))
@@ -370,6 +378,14 @@ describe('request assembly', () => {
     await getRoute(configured(hostedApi))(routeRequest() as any)
 
     expect(calls[0][0]).toBe('https://graphhopper.com/api/1/route?key=gh-key')
+  })
+
+  test('keeps the API key out of the debug log', async () => {
+    debugged.length = 0
+    await getRoute(configured(hostedApi))(routeRequest() as any)
+
+    expect(debugged.some((line) => line.includes('graphhopper.com'))).toBe(true)
+    expect(debugged.some((line) => line.includes('gh-key'))).toBe(false)
   })
 
   test('surfaces the API error message from the body', async () => {
@@ -723,22 +739,18 @@ describe('instructions', () => {
     })
   })
 
-  test('maps the GraphHopper sign values to instruction types', async () => {
+  test('maps the GraphHopper sign values onto the shared vocabulary', async () => {
     for (const [sign, expected] of [
-      [-8, 'u-turn'],
-      [-7, 'keep-left'],
-      [-6, 'roundabout-exit'],
-      [-3, 'turn-sharp-left'],
-      [-2, 'turn-left'],
-      [-1, 'turn-slight-left'],
+      [-8, 'turn'],
+      [-7, 'continue'],
+      [-6, 'roundabout'],
+      [-3, 'turn'],
       [0, 'continue'],
-      [1, 'turn-slight-right'],
-      [2, 'turn-right'],
-      [3, 'turn-sharp-right'],
-      [4, 'arrive'],
-      [5, 'waypoint'],
-      [6, 'roundabout-enter'],
-      [7, 'keep-right'],
+      [2, 'turn'],
+      [4, 'destination'],
+      [5, 'destination'],
+      [6, 'roundabout'],
+      [7, 'continue'],
     ] as const) {
       expect((await instructionFor({ sign })).type).toBe(expected)
     }
@@ -833,7 +845,7 @@ describe('edge segments', () => {
     expect(await surfaceOf('asphalt')).toBe('paved_smooth')
     expect(await surfaceOf('cobblestone')).toBe('paved_rough')
     expect(await surfaceOf('compacted')).toBe('compacted')
-    expect(await surfaceOf('ground')).toBe('dirt')
+    expect(await surfaceOf('ground')).toBe('path')
     expect(await surfaceOf('something_new')).toBe('unknown')
   })
 

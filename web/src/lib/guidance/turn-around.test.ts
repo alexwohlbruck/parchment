@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { cardinal, facesAway, turnsRound, TurnAroundWatch, type StartPose } from './turn-around'
+import { cardinal, facesAway, turnsRound, TurnAroundWatch, type TravelPose } from './turn-around'
 
-const pose = (over: Partial<StartPose> = {}): StartPose => ({
+const pose = (over: Partial<TravelPose> = {}): TravelPose => ({
   mode: 'walking',
   speed: 1.4,
   heading: 180,
   routeBearing: 0,
   s: 0,
+  t: 0,
   ...over,
 })
 
@@ -75,5 +76,31 @@ describe('TurnAroundWatch', () => {
     const watch = new TurnAroundWatch(100)
     expect(watch.update(pose({ s: 140 }))).toBe(false)
     expect(watch.update(pose({ s: 140 }))).toBe(false)
+  })
+
+  it('warns a traveller heading the wrong way mid-route once it lasts', () => {
+    const watch = new TurnAroundWatch()
+    watch.update(pose({ heading: 0 }))
+    expect(watch.update(pose({ s: 200, t: 10 }))).toBe(false)
+    expect(watch.update(pose({ s: 198, t: 12 }))).toBe(false)
+    expect(watch.update(pose({ s: 195, t: 14 }))).toBe(true)
+    expect(watch.active).toBe(true)
+    expect(watch.update(pose({ s: 195, t: 15, heading: 10 }))).toBe(false)
+    expect(watch.active).toBe(false)
+  })
+
+  it('ignores a mid-route walker who stops and looks around', () => {
+    const watch = new TurnAroundWatch()
+    watch.update(pose({ heading: 0 }))
+    for (let t = 10; t < 30; t++) expect(watch.update(pose({ s: 200, t, speed: 0.2 }))).toBe(false)
+  })
+
+  it('warns a fast cyclist heading the wrong way, but never a driver', () => {
+    const cyclist = new TurnAroundWatch()
+    cyclist.update(pose({ mode: 'cycling', speed: 6 }))
+    expect(cyclist.update(pose({ mode: 'cycling', speed: 6, t: 5 }))).toBe(true)
+    const driver = new TurnAroundWatch()
+    driver.update(pose({ mode: 'driving', speed: 10 }))
+    expect(driver.update(pose({ mode: 'driving', speed: 10, t: 30 }))).toBe(false)
   })
 })

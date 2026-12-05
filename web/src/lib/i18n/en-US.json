@@ -974,6 +974,7 @@
     "advice": {
       "short": {
         "leave": "Leave now",
+        "mayNotRun": "May not run",
         "hurry": "Hurry",
         "missed": "Missed",
         "cancelled": "Canceled",
@@ -1009,7 +1010,8 @@
         "nextAt": "next at {time}",
         "finding": "finding a later one",
         "change": "{minutes} min to change",
-        "scheduled": "no live times"
+        "scheduled": "no live times",
+        "mayNotRun": "may not run"
       },
       "tightChange": "{minutes} min to change at {stop}",
       "tightChangeHere": "Only {minutes} min to make this change"
@@ -1278,9 +1280,6 @@
       "destination": "Destination",
       "bringBike": "Bring your bike on board",
       "wait": "Wait {minutes} min",
-      "surge": "{x}× surge",
-      "pickupIn": "Pickup in {minutes} min",
-      "bookWith": "Book with {provider}",
       "unlockIn": "Unlock in {provider}",
       "eBike": "e-bike",
       "available": {
@@ -2519,6 +2518,8 @@
       "inDuration": "in {duration}",
       "otherRuns": "Other departures",
       "arrivesAt": "arrives {time}",
+      "getThere": "Get there {time}",
+      "offAtWalk": "{stop} + {minutes} min walk",
       "loadingRuns": "Finding departures…",
       "noOtherRuns": "No other departures you can make",
       "leg": {
@@ -3895,19 +3896,16 @@
         "mapEngine": "Map Engine",
         "title": "Capabilities",
         "streetView": "Street View",
-        "transitData": "Transit Data",
         "weather": "Weather",
         "logging": "Logging",
         "spatialParents": "Spatial Parents",
         "spatialChildren": "Spatial Children",
         "searchAlongRoute": "Search Along Route",
-        "osmMapEdit": "Edit Map",
         "tileServer": "Tile Server",
         "locationHistory": "Location History",
         "brandCatalog": "Brand Catalog",
         "tts": "Speech synthesis",
         "transitRouting": "Transit Routing",
-        "rideshareEstimate": "Rideshare",
         "feedback": "Feedback",
         "reviews": "Reviews",
         "languageModel": "Agents",
@@ -4933,6 +4931,7 @@
   },
   "oauthConsent": {
     "title": "{name} wants to use your account",
+    "verifiedHost": "From {host}",
     "canDo": "It will be able to",
     "signedInAs": "Signed in as {email}",
     "returnsTo": "You'll go back to {host}",

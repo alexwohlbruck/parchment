@@ -7,7 +7,6 @@ import {
   ArrowRight,
   BikeIcon,
   CarFrontIcon,
-  ClockIcon,
   ExternalLinkIcon,
   LogInIcon,
   LogOutIcon,
@@ -50,8 +49,6 @@ import type { RouteInstruction } from '@/types/directions.types'
 import type { ServiceAlert } from '@/types/transit.types'
 import LegCard from './LegCard.vue'
 import HandoffPill from './HandoffPill.vue'
-
-const RIDESHARE_APP_PROTOCOLS = ['lyft:']
 
 const props = defineProps<{
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -170,7 +167,6 @@ function targetOf(index: number): string | null {
 
 function legTitle(index: number): string {
   const entry = entries.value[index] as SegmentEntry
-  if (entry.segment.mode === 'rideshare') return entry.segment.rideshareDetails?.provider ?? ''
   const verb = verbOf(entry.segment)
   if (!verb) return entry.segment.mode
   const target = targetOf(index)
@@ -410,33 +406,6 @@ const legKey = (entry: TimelineEntry) => {
             />
             <div v-if="waitMinutes(entry.segment)" class="mt-0.5 text-xs text-muted-foreground">
               {{ translate('directions.leg.wait', { minutes: waitMinutes(entry.segment) }) }}
-            </div>
-            <div
-              v-if="entry.segment.mode === 'rideshare' && entry.segment.rideshareDetails"
-              class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground"
-            >
-              <span v-if="entry.segment.rideshareDetails.productName">{{ entry.segment.rideshareDetails.productName }}</span>
-              <span v-if="entry.segment.rideshareDetails.priceRange" class="font-semibold text-foreground">
-                ${{ entry.segment.rideshareDetails.priceRange.low.value.toFixed(0) }}–${{ entry.segment.rideshareDetails.priceRange.high.value.toFixed(0) }}
-              </span>
-              <span
-                v-if="entry.segment.rideshareDetails.surgeMultiplier && entry.segment.rideshareDetails.surgeMultiplier > 1"
-                class="text-amber-500 font-medium"
-              >
-                {{ translate('directions.leg.surge', { x: entry.segment.rideshareDetails.surgeMultiplier.toFixed(1) }) }}
-              </span>
-              <span v-if="entry.segment.rideshareDetails.pickupEta" class="inline-flex items-center gap-1">
-                <ClockIcon class="size-3" />
-                {{ translate('directions.leg.pickupIn', { minutes: Math.ceil(entry.segment.rideshareDetails.pickupEta / 60) }) }}
-              </span>
-              <a
-                v-if="safeHref(entry.segment.rideshareDetails.bookingUrl, RIDESHARE_APP_PROTOCOLS)"
-                :href="safeHref(entry.segment.rideshareDetails.bookingUrl, RIDESHARE_APP_PROTOCOLS)"
-                target="_blank"
-                class="text-primary hover:underline"
-              >
-                {{ translate('directions.leg.bookWith', { provider: entry.segment.rideshareDetails.provider }) }}
-              </a>
             </div>
             <div
               v-if="entry.segment.sharedMobilityDetails"

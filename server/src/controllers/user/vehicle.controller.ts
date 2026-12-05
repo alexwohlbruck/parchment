@@ -1,6 +1,6 @@
 import type { UserVehicle } from '../../schema/user-vehicles.schema'
 import type { UserVehicleDto } from '../../types/vehicle.types'
-import Elysia, { t } from 'elysia'
+import Elysia, { t, status } from 'elysia'
 import { requireAuth } from '../../middleware/auth.middleware'
 import {
   getUserVehicles,
@@ -11,6 +11,7 @@ import {
   updateVehicleLocation,
 } from '../../services/user/vehicle.service'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
+import { NO_CONTENT } from '../../types/api-response.types'
 
 const app = new Elysia({ prefix: '/vehicles' }).use(i18nPlugin)
 
@@ -87,13 +88,14 @@ app.use(requireAuth).delete(
   async ({ params, user, status, t }) => {
     const deleted = await deleteVehicle(user.id, params.id)
     if (!deleted) return status(404, { message: t('errors.vehicle.notFound') })
-    return { deleted: true }
+    return status(204)
   },
   {
     params: t.Object({ id: t.String() }),
     detail: {
       tags: ['Vehicles'],
       summary: 'Delete a vehicle',
+      responses: { 204: NO_CONTENT },
     },
   },
 )

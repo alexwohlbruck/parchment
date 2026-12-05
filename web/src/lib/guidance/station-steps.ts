@@ -2,11 +2,12 @@
 // and the escalators and elevators inside.
 
 import type { NavStep, StationVisit } from './nav-route'
+import type { ClientStepType } from '@/types/directions.types'
 import { CLIMB_LOOKAHEAD_METERS, verticalAt, viaOf } from './vertical'
 import type { WalkLine } from './walk-steps'
 
 /** Step types made here; standard guidance words them by type. */
-export const STATION_STEP_TYPES = new Set(['enterStation', 'exitStation', 'escalator', 'elevator', 'stairs'])
+export const STATION_STEP_TYPES = new Set<string>(['enterStation', 'exitStation', 'escalator', 'elevator', 'stairs'] satisfies ClientStepType[])
 
 /** A step this soon after the point still reaches it. */
 const COVER_AFTER_METERS = 1
@@ -14,7 +15,7 @@ const COVER_AFTER_METERS = 1
 interface Added {
   s: number
   segmentIndex: number
-  type: string
+  type: ClientStepType
   station?: StationVisit
 }
 

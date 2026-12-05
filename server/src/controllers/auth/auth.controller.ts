@@ -1,69 +1,95 @@
-import type { SessionSummary } from '../../types/auth.types'
 import Elysia, { t } from 'elysia'
-import { and, eq, desc } from 'drizzle-orm'
-import { db } from '../../db'
-import { users } from '../../schema/users.schema'
 import {
   getSession,
   requireAuth,
   getSessionId,
 } from '../../middleware/auth.middleware'
-import { origins } from '../../config'
-import { Passkey, passkeys } from '../../schema/passkeys.schema'
-import { sessions } from '../../schema/sessions.schema'
-import { closeSessions } from '../../services/realtime/registry.service'
-import { sendEmailVerificationCode } from '../../services/auth/auth.service'
-import { getPermissions, getRoles } from '../../services/auth/permissions.service'
-import { generateWebauthnOptions, generatePrfAssertionOptions, generatePrfEnrollOptionsForCredential, rpID } from '../../services/auth/webauthn-options.service'
-import { createSession, destroySession, destroyAllSessions, destroyOtherSessions } from '../../services/auth/session.service'
 import {
-  fetchUser,
-  fetchUserByEmail,
-  createOpenRegistrationUser,
-  hasUsers,
-} from '../../services/user/user.service'
+  generateWebauthnOptions,
+  generatePrfAssertionOptions,
+  generatePrfEnrollOptionsForCredential,
+} from '../../services/auth/webauthn-options.service'
 import {
-  createServerToken,
-  validateServerToken,
-} from '../../services/auth/token.service'
+  createSession,
+  destroySession,
+  destroyAllSessions,
+  destroyOtherSessions,
+} from '../../services/auth/session.service'
 import {
-  verifyAuthenticationResponse,
-  verifyRegistrationResponse,
-} from '@simplewebauthn/server'
+  deletePasskey,
+  listPasskeys,
+  recordPasskeySignIn,
+  registerPasskey,
+  verifyPasskeyAssertion,
+} from '../../services/auth/passkey.service'
+import {
+  redeemSignInCode,
+  requestSignInCode,
+} from '../../services/auth/sign-in-code.service'
+import {
+  listSessionSummaries,
+  revokeSession,
+} from '../../services/auth/user-sessions.service'
+import {
+  getCurrentAccount,
+  getSessionAccess,
+} from '../../services/auth/current-account.service'
+import { fetchUser } from '../../services/user/user.service'
 import type {
   AuthenticationResponseJSON,
-  AuthenticatorTransportFuture,
   RegistrationResponseJSON,
 } from '@simplewebauthn/types'
-import { billing, registrationMode } from '../../config'
-import { getSubscriptionStatus } from '../../services/billing/subscription.service'
 import {
   byEmail,
   byIp,
-  makeUserRateLimit,
+  byUser,
   rateLimitHandler,
 } from '../../middleware/rate-limit.middleware'
-import { passkeyNameFromAAGUID } from '../../lib/auth/passkey-aaguid'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
-import { publicSessionId } from '../../lib/auth/public-session-id'
+import { NO_CONTENT, jsonObject } from '../../types/api-response.types'
+import {
+  jsonResponse,
+  sessionAccessSchema,
+  webauthnCreationOptionsSchema,
+  webauthnPrfRequestOptionsSchema,
+} from './auth.schemas'
+
+const passkeySummarySchema = t.Object({
+  id: t.String(),
+  name: t.String(),
+  deviceType: t.String(),
+  backedUp: t.Boolean(),
+  createdAt: t.Date(),
+})
 
 // Rate limits on the PRF-options endpoints. These hand out WebAuthn
 // challenges that an attacker with a valid session cookie could
 // otherwise burn in a loop (either to waste authenticator state or as
 // part of a side-channel probe). Keep both well under the expected
 // per-user ceiling of "one tap every few seconds."
-const prfAssertRateLimit = makeUserRateLimit({
-  name: 'prf-assert-options',
-  limit: 30,
-  windowMs: 60_000,
-})
-const prfEnrollRateLimit = makeUserRateLimit({
-  name: 'prf-enroll-options',
-  limit: 30,
-  windowMs: 60_000,
-})
+const prfAssertRateLimit = rateLimitHandler(
+  { name: 'prf-assert-options', limit: 30 },
+  byUser,
+)
+const prfEnrollRateLimit = rateLimitHandler(
+  { name: 'prf-enroll-options', limit: 30 },
+  byUser,
+)
 
 const FIFTEEN_MINUTES = 15 * 60_000
+
+const sessionUserSchema = t.Object({
+  id: t.String(),
+  email: t.String(),
+  firstName: t.Nullable(t.String()),
+  lastName: t.Nullable(t.String()),
+  alias: t.Nullable(t.String()),
+  picture: t.Nullable(t.String()),
+  onboardingCompletedAt: t.Nullable(t.Date()),
+})
+
+const signedInSchema = t.Object({ token: t.String(), user: sessionUserSchema })
+const messageSchema = t.Object({ message: t.String() })
 
 const signInIpLimit = rateLimitHandler({ name: 'sign-in-ip', limit: 30 }, byIp)
 const codeRequestLimit = rateLimitHandler(
@@ -87,50 +113,14 @@ const challengeCookie = {
   maxAge: 5 * 60,
 } as const
 
-/** The fixed OTP for the store-review tester account, or null when the bypass is off. */
-function appTesterCode(email: string): string | null {
-  const { APP_TESTER_EMAIL: testerEmail, APP_TESTER_CODE: code } = process.env
-  if (!testerEmail || !code || !/^\d{8}$/.test(code)) return null
-  return email === testerEmail ? code : null
-}
-
 app.post(
   '/verify',
   async ({ body: { email }, set, status, t, language }) => {
-    let user = await fetchUserByEmail(email)
-
-    if (!user) {
-      if (registrationMode === 'invite') {
-        const hasAnyUsers = await hasUsers()
-        if (hasAnyUsers) {
-          return status(404, { message: t('errors.notFound.user') })
-        }
-      }
-      user = await createOpenRegistrationUser(email)
+    const result = await requestSignInCode(email, language)
+    if (result === 'user-not-found') {
+      return status(404, { message: t('errors.notFound.user') })
     }
-
-    const testerCode = appTesterCode(user.email)
-    const isAppTester = testerCode !== null
-
-    const verificationCode = await createServerToken(
-      'otp',
-      user.id,
-      testerCode ?? undefined,
-    )
-    const emailSuccess = isAppTester
-      ? true
-      : await sendEmailVerificationCode(
-          user.email,
-          verificationCode,
-          user.id,
-          language,
-        )
-
-    if (emailSuccess) {
-      set.status = 201
-    } else {
-      set.status = 500
-    }
+    set.status = result === 'sent' ? 201 : 500
   },
   {
     beforeHandle: [signInIpLimit, codeRequestLimit],
@@ -138,6 +128,7 @@ app.post(
       tags: ['Auth'],
       description:
         'Verify an email address by requesting a one-time password. The code is valid for 15 minutes and is single-use. Limited to 5 codes per address every 15 minutes and 30 sign-in requests per IP address a minute; past that it returns 429 with `Retry-After`.',
+      responses: { 201: { description: 'The code was emailed; no body' } },
     },
     body: t.Object({
       email: t.String({
@@ -170,6 +161,7 @@ app.group('/passkeys', (app) => {
         detail: {
           tags: ['Auth'],
           summary: 'Get passkey registration options',
+          responses: { 200: jsonResponse(webauthnCreationOptionsSchema, 'Registration options; the challenge is also set as a cookie') },
         },
       },
     )
@@ -178,67 +170,21 @@ app.group('/passkeys', (app) => {
       '/verify',
       async ({ body, set, user, cookie: { challenge }, status, t, request }) => {
         if (!user) return (set.status = 401)
-        if (!challenge.value) return (set.status = 400) // TODO: Check this is how to break out with error in Elysia, make better error
+        if (!challenge.value) return (set.status = 400)
 
-        const payload = body as RegistrationResponseJSON & { name?: string }
-
-        const verification = await verifyRegistrationResponse({
-          response: payload,
+        const passkey = await registerPasskey({
+          userId: user.id,
+          response: body as RegistrationResponseJSON & { name?: string },
           expectedChallenge: (challenge.value as string) ?? '',
-          expectedOrigin: (origins.clientOrigin as string) ?? '',
-          expectedRPID: rpID,
-          requireUserVerification: true,
+          userAgent: request.headers.get('user-agent') ?? undefined,
         })
 
-        if (!verification.verified) {
+        if (!passkey) {
           return status(401, {
             message: t('errors.auth.passkeyVerificationFailed'),
           })
         }
 
-        const { registrationInfo } = verification
-
-        if (!registrationInfo) {
-          return status(401, {
-            message: t('errors.auth.passkeyVerificationFailed'),
-          })
-        }
-
-        const {
-          credentialID,
-          credentialPublicKey,
-          counter,
-          credentialDeviceType,
-          credentialBackedUp,
-          aaguid,
-        } = registrationInfo
-
-        // Named after the authenticator make from its AAGUID, else "{OS} · {Browser}".
-        // A `name` sent by the client still wins.
-        const derivedName = passkeyNameFromAAGUID(
-          aaguid,
-          request.headers.get('user-agent') ?? undefined,
-        )
-        const finalName = payload.name?.trim() || derivedName
-
-        const passkey: Partial<Passkey> = (
-          await db
-            .insert(passkeys)
-            .values({
-              id: credentialID,
-              name: finalName,
-              publicKey: Buffer.from(credentialPublicKey).toString('base64'),
-              userId: user.id,
-              counter,
-              deviceType: credentialDeviceType,
-              backedUp: credentialBackedUp,
-              transports: body.response.transports,
-            })
-            .returning()
-        )[0]
-
-        // TODO: Find way to automatically hide sensitive fields
-        delete passkey.publicKey
         challenge.remove()
 
         return passkey
@@ -256,12 +202,12 @@ app.group('/passkeys', (app) => {
             clientDataJSON: t.String(),
             attestationObject: t.String(),
             authenticatorData: t.Optional(t.String()),
-            transports: t.Optional(t.Any()),
+            transports: t.Optional(t.Array(t.String())),
             publicKeyAlgorithm: t.Optional(t.Any()),
             publicKey: t.Optional(t.String()),
           }),
-          authenticatorAttachment: t.Any(),
-          clientExtensionResults: t.Optional(t.Any()),
+          authenticatorAttachment: t.Optional(t.String()),
+          clientExtensionResults: t.Optional(jsonObject('WebAuthn client extension outputs.')),
           type: t.String(),
         }),
       },
@@ -287,6 +233,7 @@ app.group('/passkeys', (app) => {
         detail: {
           tags: ['Auth'],
           summary: 'Get passkey authentication options',
+          responses: { 200: jsonResponse(webauthnPrfRequestOptionsSchema, 'Authentication options; the challenge is also set as a cookie') },
         },
       },
     )
@@ -307,53 +254,35 @@ app.group('/passkeys', (app) => {
           })
         }
 
-        const passkey = (
-          await db.select().from(passkeys).where(eq(passkeys.id, body.id))
-        )[0]
+        const result = await verifyPasskeyAssertion(
+          body as AuthenticationResponseJSON,
+          (challenge.value as string) ?? '',
+        )
 
-        if (!passkey) {
+        if (result.rejected === 'passkey-not-found') {
           return status(401, {
             message: t('errors.auth.passkeyNotFound'),
           })
         }
 
-        const verification = await verifyAuthenticationResponse({
-          response: body as AuthenticationResponseJSON,
-          expectedChallenge: (challenge.value as string) ?? '',
-          expectedOrigin: origins.clientOrigin ?? '',
-          expectedRPID: rpID,
-          authenticator: {
-            credentialID: passkey.id,
-            credentialPublicKey: Buffer.from(passkey.publicKey, 'base64'),
-            counter: passkey.counter,
-            transports: passkey.transports.split(
-              ',',
-            ) as AuthenticatorTransportFuture[],
-          },
-        })
-
         challenge.remove()
 
-        if (verification.verified) {
-          await db
-            .update(passkeys)
-            .set({ counter: verification.authenticationInfo.newCounter })
-            .where(eq(passkeys.id, passkey.id))
-          const user = await fetchUser(passkey.userId)
-          const session = await createSession(user.id, {
-            set,
-            headers,
+        if (result.rejected) {
+          return status(401, {
+            message: t('errors.auth.passkeyVerificationFailed'),
           })
-          set.status = 201
-          return {
-            token: session.id,
-            user,
-          }
         }
 
-        return status(401, {
-          message: t('errors.auth.passkeyVerificationFailed'),
+        const user = await recordPasskeySignIn(result.passkey, result.newCounter)
+        const session = await createSession(user.id, {
+          set,
+          headers,
         })
+        set.status = 201
+        return {
+          token: session.id,
+          user,
+        }
       },
       {
         body: t.Object({
@@ -366,9 +295,10 @@ app.group('/passkeys', (app) => {
             userHandle: t.String(),
           }),
           type: t.String(),
-          clientExtensionResults: t.Any(),
+          clientExtensionResults: jsonObject('WebAuthn client extension outputs.'),
           authenticatorAttachment: t.String(),
         }),
+        response: { 201: signedInSchema, 401: messageSchema, 429: messageSchema },
         beforeHandle: signInIpLimit,
         detail: {
           tags: ['Auth'],
@@ -382,10 +312,9 @@ app.group('/passkeys', (app) => {
 
   app.use(requireAuth).get(
     '/',
-    async ({ user }) => {
-      return db.select().from(passkeys).where(eq(passkeys.userId, user.id))
-    },
+    async ({ user }) => listPasskeys(user.id),
     {
+      response: t.Array(passkeySummarySchema),
       detail: {
         tags: ['Auth'],
         summary: 'List all passkeys for current user',
@@ -395,13 +324,13 @@ app.group('/passkeys', (app) => {
 
   app
     .use(requireAuth)
-    .use(prfAssertRateLimit)
     .post(
       '/prf-assert/options',
       async ({ user }) => {
         return await generatePrfAssertionOptions(user.id)
       },
       {
+        beforeHandle: prfAssertRateLimit,
         detail: {
           tags: ['Auth', 'Crypto'],
           summary:
@@ -409,13 +338,13 @@ app.group('/passkeys', (app) => {
             "eval'd against the current user's salt, restricted to " +
             "credentials that have a wrapped-master-key slot. Used to " +
             'unwrap K_m on a new device after sign-in.',
+          responses: { 200: jsonResponse(webauthnPrfRequestOptionsSchema, 'Authentication options') },
         },
       },
     )
 
   app
     .use(requireAuth)
-    .use(prfEnrollRateLimit)
     .post(
       '/:credentialId/prf-enroll/options',
       async ({ user, params, status, t }) => {
@@ -430,6 +359,7 @@ app.group('/passkeys', (app) => {
       },
       {
         params: t.Object({ credentialId: t.String() }),
+        beforeHandle: prfEnrollRateLimit,
         detail: {
           tags: ['Auth', 'Crypto'],
           summary:
@@ -437,6 +367,7 @@ app.group('/passkeys', (app) => {
             'an already-registered passkey. Scoped to one credential; if ' +
             "the authenticator emits a PRF output, the client POSTs a new " +
             'wrapped-K_m slot for it.',
+          responses: { 200: jsonResponse(webauthnPrfRequestOptionsSchema, 'Authentication options for that passkey') },
         },
       },
     )
@@ -444,15 +375,14 @@ app.group('/passkeys', (app) => {
   app.use(requireAuth).delete(
     '/:passkeyId',
     async ({ user, set, params: { passkeyId } }) => {
-      await db
-        .delete(passkeys)
-        .where(and(eq(passkeys.id, passkeyId), eq(passkeys.userId, user.id)))
+      await deletePasskey(user.id, passkeyId)
       set.status = 204
     },
     {
       detail: {
         tags: ['Auth'],
         summary: 'Delete a passkey',
+        responses: { 204: NO_CONTENT },
       },
     },
   )
@@ -469,30 +399,34 @@ app.group('/sessions', (app) => {
         status,
         t,
       } = context
-      const user = await fetchUserByEmail(email)
+      const result = await redeemSignInCode(email, token)
 
-      if (!user) {
+      if (result.rejected === 'user-not-found') {
         return status(404, { message: t('errors.notFound.user') })
       }
-
-      const validation = await validateServerToken(token, 'otp', user.id)
-
-      if (validation !== 'valid')
+      if (result.rejected) {
         return status(401, {
           message:
-            validation === 'expired'
+            result.rejected === 'expired'
               ? t('errors.auth.otpExpired')
               : t('errors.auth.invalidSession'),
         })
+      }
 
-      const session = await createSession(user.id, context)
+      const session = await createSession(result.user.id, context)
 
       return {
         token: session.id,
-        user,
+        user: result.user,
       }
     },
     {
+      response: {
+        200: signedInSchema,
+        401: messageSchema,
+        404: messageSchema,
+        429: messageSchema,
+      },
       beforeHandle: [signInIpLimit, codeAttemptLimit],
       detail: {
         tags: ['Auth'],
@@ -515,13 +449,14 @@ app.group('/sessions', (app) => {
   app.delete(
     '/',
     async ({ cookie, set }) => {
-      destroySession(cookie)
+      await destroySession(cookie)
       set.status = 204
     },
     {
       detail: {
         tags: ['Auth'],
         description: 'Sign out a user.',
+        responses: { 204: NO_CONTENT },
       },
     },
   )
@@ -558,6 +493,7 @@ app.group('/sessions', (app) => {
             'Sign out of every device. Destroys all session rows and rotates ' +
             'every per-device wrap secret so any cached seed envelope on any ' +
             'device is immediately unusable.',
+          responses: { 204: NO_CONTENT },
         },
       },
     )
@@ -582,48 +518,27 @@ app.group('/sessions', (app) => {
             "Sign out of every OTHER device. Keeps the caller's session " +
             "and wrap secret intact; rotates every other device's wrap " +
             'secret and deletes every other session row.',
+          responses: { 204: NO_CONTENT },
         },
       },
     )
 
     guarded.get(
       'current/permissions',
-      async ({ user }) => {
-        const [permissions, subscription, userRoles] = await Promise.all([
-          getPermissions(user.id),
-          billing.enabled
-            ? getSubscriptionStatus(user.id)
-            : { isPremium: true, isBasic: false, hasSubscription: false, tier: 'premium' as const },
-          getRoles(user.id),
-        ])
-        return { permissions, subscription, roles: userRoles.map((r) => r.id) }
-      },
+      async ({ user }) => getSessionAccess(user.id),
       {
         detail: {
           tags: ['Auth'],
           summary: 'Get current session permissions',
+          responses: { 200: jsonResponse(sessionAccessSchema, "The caller's permissions, roles and subscription") },
         },
       },
     )
 
     guarded.get(
       '/',
-      async ({ user, request }) => {
-        const currentId = getSessionId(request)
-        const rows = await db
-          .select()
-          .from(sessions)
-          .where(eq(sessions.userId, user.id))
-          .orderBy(desc(sessions.createdAt))
-        return rows.map(({ id, createdAt, expiresAt, ipv4, userAgent }): SessionSummary => ({
-          id: publicSessionId(id),
-          current: id === currentId,
-          createdAt,
-          expiresAt,
-          ipv4,
-          userAgent,
-        }))
-      },
+      async ({ user, request }) =>
+        listSessionSummaries(user.id, getSessionId(request)),
       {
         response: t.Array(
           t.Object({
@@ -647,17 +562,7 @@ app.group('/sessions', (app) => {
     guarded.delete(
       '/:sessionId',
       async ({ set, user, params: { sessionId } }) => {
-        const rows = await db
-          .select({ id: sessions.id })
-          .from(sessions)
-          .where(eq(sessions.userId, user.id))
-        const target = rows.find((row) => publicSessionId(row.id) === sessionId)
-        if (target) {
-          await db
-            .delete(sessions)
-            .where(and(eq(sessions.id, target.id), eq(sessions.userId, user.id)))
-          closeSessions([target.id])
-        }
+        await revokeSession(user.id, sessionId)
         return (set.status = 204)
       },
       {
@@ -666,6 +571,7 @@ app.group('/sessions', (app) => {
           tags: ['Auth'],
           summary: 'Delete a session',
           description: 'Takes the `id` returned by `GET /auth/sessions`.',
+          responses: { 204: NO_CONTENT },
         },
       },
     )
@@ -682,11 +588,7 @@ app.group('/sessions', (app) => {
       }
 
       const bearer = request.headers.get('Authorization')?.startsWith('Bearer ')
-      const me = (await db.select().from(users).where(eq(users.id, user.id)))[0]
-
-      const subscription = billing.enabled
-        ? await getSubscriptionStatus(user.id)
-        : { isPremium: true, isBasic: false, hasSubscription: false, tier: 'premium' as const }
+      const { user: me, subscription } = await getCurrentAccount(user.id)
 
       return {
         user: me,
@@ -695,6 +597,19 @@ app.group('/sessions', (app) => {
       }
     },
     {
+      response: {
+        200: t.Object({
+          user: sessionUserSchema,
+          token: t.Optional(t.Nullable(t.String())),
+          subscription: t.Object({
+            isPremium: t.Boolean(),
+            isBasic: t.Boolean(),
+            hasSubscription: t.Boolean(),
+            tier: t.Union([t.Literal('free'), t.Literal('basic'), t.Literal('premium')]),
+          }),
+        }),
+        204: t.Null(),
+      },
       detail: {
         tags: ['Auth', 'Users'],
         description:

@@ -7,6 +7,10 @@ import { findPrivateCollectionIds } from '../../services/library/collections.ser
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import type { TranslateFn } from '../../lib/i18n/i18n.types'
 import { notFound } from './not-found'
+import { bookmarkSchema, bookmarkWithCollectionsSchema, collectionSchema, jsonResponse } from './library.schemas'
+import { apiError } from '../../lib/api/api-error'
+import type { ErrorResponse } from '../../types/api-response.types'
+import { NO_CONTENT } from '../../types/api-response.types'
 
 /**
  * Per-collection write guard. The bookmark controller touches one or more
@@ -36,22 +40,80 @@ function mapSharingError(
   // portable across handlers without pulling Elysia's internal types.
   set: { status?: unknown },
   t: TranslateFn,
-): { error: string } | null {
+): ErrorResponse | null {
   if (err instanceof collectionAccessService.CollectionAccessDeniedError) {
     return notFound(set, t('errors.library.collectionNotFound'))
   }
   if (err instanceof collectionAccessService.InsufficientRoleError) {
     set.status = 403
-    return { error: t('errors.library.collectionViewerReadOnly') }
+    return apiError(t('errors.library.collectionViewerReadOnly'))
   }
   if (err instanceof PrivateCollectionBookmarkError) {
     set.status = 400
-    return { error: t('errors.library.privateCollectionBookmark') }
+    return apiError(t('errors.library.privateCollectionBookmark'))
   }
   return null
 }
 
-const bookmarksRouter = new Elysia({ prefix: '/bookmarks' })
+// Reads and writes need different permissions, so each gets its own instance.
+const reads = new Elysia()
+  .use(i18nPlugin)
+  .use(permissions(PermissionId.LIBRARY_READ))
+
+  // Every bookmark the caller owns, each with its `collectionIds`. Hydrates
+  // the client's bookmark store on boot and feeds the saved-places map layer.
+  .get(
+    '/',
+    async ({ user }) => {
+      return await bookmarksService.getBookmarks(user.id)
+    },
+    {
+      detail: {
+        tags: ['Library'],
+        summary: "Get all of the caller's bookmarks",
+        responses: { 200: jsonResponse(t.Array(bookmarkWithCollectionsSchema), 'Every bookmark the caller owns') },
+      },
+    },
+  )
+
+  // Get collections for a bookmark
+  // List the caller's frequents (standalone, not in any collection).
+  .get(
+    '/frequents',
+    async ({ user }) => {
+      return await bookmarksService.getFrequentBookmarks(user.id)
+    },
+    {
+      detail: {
+        tags: ['Library'],
+        summary: "Get the caller's frequent bookmarks",
+        responses: { 200: jsonResponse(t.Array(bookmarkSchema), 'Home, work, school and custom frequents') },
+      },
+    },
+  )
+
+  .get(
+    '/:id/collections',
+    async ({ params: { id }, user }) => {
+      const collections = await bookmarksService.getCollectionsForBookmark(
+        id,
+        user.id,
+      )
+      return collections
+    },
+    {
+      params: t.Object({
+        id: t.String(),
+      }),
+      detail: {
+        tags: ['Library'],
+        summary: 'Get collections for a bookmark',
+        responses: { 200: jsonResponse(t.Array(collectionSchema), 'The collections holding the bookmark that the caller can see') },
+      },
+    },
+  )
+
+const writes = new Elysia()
   .use(i18nPlugin)
   .use(permissions(PermissionId.LIBRARY_WRITE))
 
@@ -61,7 +123,7 @@ const bookmarksRouter = new Elysia({ prefix: '/bookmarks' })
     async ({ body, user, set, t }) => {
       if (!body.externalIds || Object.keys(body.externalIds).length === 0) {
         set.status = 400
-        return { error: t('errors.library.externalIdsRequired') }
+        return apiError(t('errors.library.externalIdsRequired'))
       }
 
       // An empty collectionIds array is allowed: standalone bookmarks (e.g.
@@ -83,7 +145,7 @@ const bookmarksRouter = new Elysia({ prefix: '/bookmarks' })
         const mapped = mapSharingError(error, set, t)
         if (mapped) return mapped
         set.status = 500
-        return { error: t('errors.library.bookmarkCreateFailed') } // TODO: Improve error handling
+        return apiError(t('errors.library.bookmarkCreateFailed')) // TODO: Improve error handling
       }
     },
     {
@@ -106,6 +168,7 @@ const bookmarksRouter = new Elysia({ prefix: '/bookmarks' })
       detail: {
         tags: ['Library'],
         summary: 'Create a new bookmark',
+        responses: { 201: jsonResponse(bookmarkWithCollectionsSchema, 'The bookmark, with the collections it was filed in') },
       },
     },
   )
@@ -118,7 +181,7 @@ const bookmarksRouter = new Elysia({ prefix: '/bookmarks' })
       // However, we are using it for partial updates here.
       if (Object.keys(body).length === 0) {
         set.status = 400
-        return { error: t('errors.library.emptyBody') }
+        return apiError(t('errors.library.emptyBody'))
       }
 
       try {
@@ -188,6 +251,7 @@ const bookmarksRouter = new Elysia({ prefix: '/bookmarks' })
       detail: {
         tags: ['Library'],
         summary: 'Update a bookmark',
+        responses: { 200: jsonResponse(bookmarkWithCollectionsSchema, 'The updated bookmark'), 204: { description: 'The bookmark was left in no collection and is not a frequent, so it was deleted' } },
       },
     },
   )
@@ -198,7 +262,7 @@ const bookmarksRouter = new Elysia({ prefix: '/bookmarks' })
     async ({ params: { id }, body, user, set, t }) => {
       if (!body.collectionIds || body.collectionIds.length === 0) {
         set.status = 400
-        return { error: t('errors.library.collectionIdsRequired') }
+        return apiError(t('errors.library.collectionIdsRequired'))
       }
       try {
         await assertCanWriteCollections(user.id, body.collectionIds)
@@ -215,7 +279,7 @@ const bookmarksRouter = new Elysia({ prefix: '/bookmarks' })
         const mapped = mapSharingError(error, set, t)
         if (mapped) return mapped
         set.status = 500
-        return { error: t('errors.library.bookmarkCollectionsRemoveFailed') }
+        return apiError(t('errors.library.bookmarkCollectionsRemoveFailed'))
       }
     },
     {
@@ -228,58 +292,11 @@ const bookmarksRouter = new Elysia({ prefix: '/bookmarks' })
       detail: {
         tags: ['Library'],
         summary: 'Remove bookmark from collections',
+        responses: { 204: NO_CONTENT },
       },
     },
   )
 
-  // Every bookmark the caller owns, each with its `collectionIds`. Hydrates
-  // the client's bookmark store on boot and feeds the saved-places map layer.
-  .get(
-    '/',
-    async ({ user }) => {
-      return await bookmarksService.getBookmarks(user.id)
-    },
-    {
-      detail: {
-        tags: ['Library'],
-        summary: "Get all of the caller's bookmarks",
-      },
-    },
-  )
-
-  // Get collections for a bookmark
-  // List the caller's frequents (standalone, not in any collection).
-  .get(
-    '/frequents',
-    async ({ user }) => {
-      return await bookmarksService.getFrequentBookmarks(user.id)
-    },
-    {
-      detail: {
-        tags: ['Library'],
-        summary: "Get the caller's frequent bookmarks",
-      },
-    },
-  )
-
-  .get(
-    '/:id/collections',
-    async ({ params: { id }, user }) => {
-      const collections = await bookmarksService.getCollectionsForBookmark(
-        id,
-        user.id,
-      )
-      return collections
-    },
-    {
-      params: t.Object({
-        id: t.String(),
-      }),
-      detail: {
-        tags: ['Library'],
-        summary: 'Get collections for a bookmark',
-      },
-    },
-  )
+const bookmarksRouter = new Elysia({ prefix: '/bookmarks' }).use(reads).use(writes)
 
 export default bookmarksRouter

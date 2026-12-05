@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_VEHICLE_COLOR,
   DEFAULT_VEHICLE_PREFERENCES,
+  drawnVehicle,
+  withVehicle,
   headingKnown,
   inkOn,
   puckMode,
@@ -59,5 +61,30 @@ describe('vehicleScale', () => {
   it('never draws below life size or past the cap', () => {
     expect(vehicleScale('hatchback', 4, 22, 40)).toBe(1)
     expect(vehicleScale('hatchback', 4, 10, 40)).toBe(10)
+  })
+})
+
+describe('withVehicle', () => {
+  it('changes one mode and fills the rest with defaults', () => {
+    const next = withVehicle({}, 'driving', { indicator: 'suv' })
+    expect(next.driving).toEqual({ ...DEFAULT_VEHICLE_PREFERENCES.driving, indicator: 'suv' })
+    expect(next.cycling).toEqual(DEFAULT_VEHICLE_PREFERENCES.cycling)
+  })
+
+  it('keeps what other modes were set to', () => {
+    const cycling = { ...DEFAULT_VEHICLE_PREFERENCES.cycling, color: '#123456' }
+    expect(withVehicle({ cycling }, 'driving', { indicator: 'suv' }).cycling).toEqual(cycling)
+  })
+})
+
+describe('drawnVehicle', () => {
+  const choice = { ...DEFAULT_VEHICLE_PREFERENCES.driving, indicator: 'suv' as const }
+
+  it('draws the chosen model when 3D is allowed', () => {
+    expect(drawnVehicle(choice, true)).toBe(choice)
+  })
+
+  it('falls back to an arrow in the same colour when it is not', () => {
+    expect(drawnVehicle(choice, false)).toEqual({ ...choice, indicator: 'arrow' })
   })
 })

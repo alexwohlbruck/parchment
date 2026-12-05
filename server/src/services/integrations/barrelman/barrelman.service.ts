@@ -15,6 +15,7 @@
 
 import { integrationManager } from '..'
 import { IntegrationId } from '../../../types/integration.types'
+import { apiError, fromUpstreamError } from '../../../lib/api/api-error'
 
 /** Upstream timeout for everything but isochrones. */
 export const DEFAULT_BARRELMAN_TIMEOUT_MS = 10_000
@@ -96,7 +97,7 @@ export async function requestBarrelman(
 
   const config = resolveBarrelmanConfig()
   if (!config?.host) {
-    return new Response(JSON.stringify({ error: 'Barrelman not configured' }), {
+    return new Response(JSON.stringify(apiError('Barrelman not configured')), {
       status: 501,
       headers: { 'Content-Type': 'application/json' },
     })
@@ -123,7 +124,7 @@ export async function requestBarrelman(
     // else upstream sends (an HTML error page, say) still gets replaced.
     const body = forwardErrorBody ? await safeJson(response) : null
     return new Response(
-      JSON.stringify(body ?? { error: `Upstream error: ${response.status}` }),
+      JSON.stringify(fromUpstreamError(body, `Upstream error: ${response.status}`)),
       { status: response.status, headers: { 'Content-Type': 'application/json' } },
     )
   }

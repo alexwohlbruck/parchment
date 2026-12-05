@@ -17,7 +17,7 @@ function ramp(edges: Partial<RouteEdgeSegment>[], { mode = 'walking', named = ''
   const line = polyline([[90, 100], [0, 60], [160, 60], [0, 360]])
   const near = (s: number) => line[Math.round(s / 10)]
   const steps: Step[] = [
-    { at: 0, type: 'depart', streetName: 'Jay Street' },
+    { at: 0, type: 'start', streetName: 'Jay Street' },
     { at: 100, modifier: 'left', streetName: named },
     { at: 160, modifier: 'sharp-right', streetName: named },
     { at: 220, modifier: 'sharp-left', streetName: named },
@@ -27,7 +27,7 @@ function ramp(edges: Partial<RouteEdgeSegment>[], { mode = 'walking', named = ''
     mode,
     geometry: line,
     instructions: [
-      ...steps.map(({ at, ...step }) => ({ type: 'turn', text: '', coordinate: near(at), distance: 60, duration: 40, ...step })),
+      ...steps.map(({ at, ...step }) => ({ type: 'turn' as const, text: '', coordinate: near(at), distance: 60, duration: 40, ...step })),
       { type: 'destination', text: '', coordinate: line.at(-1)!, distance: 0, duration: 0 },
     ],
     edgeSegments: [
@@ -67,7 +67,7 @@ describe('rampSteps', () => {
       mode: 'walking',
       geometry: line,
       instructions: [
-        { type: 'depart', text: '', coordinate: line[0], distance: 100, duration: 70 },
+        { type: 'start', text: '', coordinate: line[0], distance: 100, duration: 70 },
         { type: 'turn', modifier: 'sharp-right', text: '', coordinate: line[10], distance: 100, duration: 70 },
         { type: 'destination', text: '', coordinate: line.at(-1)!, distance: 0, duration: 0 },
       ],

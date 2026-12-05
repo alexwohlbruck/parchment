@@ -14,6 +14,7 @@ import { WikipediaAdapter } from './wikipedia-adapter'
 import { SOURCE } from '../../../constants/sources'
 import { logError, logWarn, logger } from '../../../lib/logger'
 import { openDataHeaders } from '../core/open-data-headers'
+import { IntegrationFailureError } from '../core/integration-failure'
 
 
 
@@ -139,8 +140,7 @@ export class WikipediaIntegration implements Integration<WikipediaConfig> {
       // Use the adapter to convert to standardized Place format
       return this.adapter.placeInfo.adaptPlaceDetails(pageData, title, language)
     } catch (error) {
-      logError('Error fetching place from Wikipedia', error)
-      return null
+      throw new IntegrationFailureError(IntegrationId.WIKIPEDIA, 'getPlaceInfo', error)
     }
   }
 

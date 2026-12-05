@@ -1,12 +1,14 @@
 import { describe, expect, test } from 'vitest'
 import { buildNavRoute, pointAt } from './nav-route'
 import { rideStops, type TransitSegmentInput } from './transit-progress'
+import { distanceMeters } from '@/lib/geo/geodesy'
 import { polyline } from '@/test/fixtures/guidance/nav-routes'
 import {
   boardedRun,
   rankCandidates,
   liveRun,
   earlierRun,
+  endedAt,
   retargetedRide,
   RideObserver,
   vehicleVerdict,
@@ -183,6 +185,22 @@ describe('retargetedRide', () => {
     const next = retargetedRide(segment, { tripId: 'later', line: '3', departureMs: min(5), calls: [] }, [])
     expect(next.intermediateStops?.map(s => s.arrivalTime)).toEqual([min(7), min(9), min(11)].map(t => new Date(t).toISOString()))
     expect(new Date(next.endTime!).getTime()).toBe(min(13))
+  })
+})
+
+describe('endedAt', () => {
+  test('ends the ride at the stop, trimming its stops and shape there', () => {
+    const short = endedAt({ ...segment, geometry: ride, distance: 3000 }, 'S2', min(5))!
+    expect(short.arrivalStop).toMatchObject({ name: 'Second', arrivalTime: new Date(min(5)).toISOString() })
+    expect(short.intermediateStops?.map(s => s.name)).toEqual(['First'])
+    expect(new Date(short.endTime!).getTime()).toBe(min(5))
+    expect(short.duration).toBe(300)
+    expect(short.distance).toBeCloseTo(1500, -1)
+    expect(distanceMeters(short.geometry!.at(-1)!, segment.intermediateStops![1].location!)).toBeLessThan(5)
+  })
+
+  test('a stop the ride does not pass gives nothing', () => {
+    expect(endedAt({ ...segment, geometry: ride }, 'S9', min(5))).toBeNull()
   })
 })
 

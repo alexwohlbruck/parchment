@@ -1,10 +1,13 @@
-import { Elysia, t } from 'elysia'
+import { Elysia, t, status } from 'elysia'
 import { permissions } from '../../middleware/auth.middleware.js'
 import { PermissionId } from '../../types/auth.types'
 import * as canvasesService from '../../services/library/canvases.service'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { archiveEndpoints } from './archive-endpoints'
 import { notFound } from './not-found'
+import { canvasBodySchema, canvasSchema, canvasSummarySchema, jsonResponse, publicLinkSchema } from './library.schemas'
+import { apiError } from '../../lib/api/api-error'
+import { NO_CONTENT } from '../../types/api-response.types'
 
 /**
  * Canvases — user-built maps made of stacked layers.
@@ -15,19 +18,10 @@ import { notFound } from './not-found'
  * `server-key`, envelopes for `user-e2ee` — and `change-scheme` moves a canvas
  * between the two atomically.
  */
-const canvasesRouter = new Elysia({ prefix: '/canvases' })
+// Reads and writes need different permissions, so each gets its own instance.
+const reads = new Elysia()
   .use(i18nPlugin)
-  .use(permissions(PermissionId.LIBRARY_WRITE))
-
-  .use(
-    archiveEndpoints({
-      noun: 'canvas',
-      description:
-        'Takes the canvas off the map and out of the main list without deleting it. Archived ones still come back from the list endpoint, with `archivedAt` set.',
-      notFound: 'errors.library.canvasNotFound',
-      setArchived: canvasesService.setCanvasArchived,
-    }),
-  )
+  .use(permissions(PermissionId.LIBRARY_READ))
 
   .get(
     '/',
@@ -35,23 +29,8 @@ const canvasesRouter = new Elysia({ prefix: '/canvases' })
       return await canvasesService.getCanvases(user.id)
     },
     {
-      detail: { tags: ['Library'], summary: 'Get all canvases' },
-    },
-  )
-
-  .post(
-    '/',
-    async ({ body, user }) => {
-      return await canvasesService.createCanvas({ ...body, userId: user.id })
-    },
-    {
-      body: t.Object({
-        scheme: t.Optional(
-          t.Union([t.Literal('server-key'), t.Literal('user-e2ee')]),
-        ),
-        isPublic: t.Optional(t.Boolean()),
-      }),
-      detail: { tags: ['Library'], summary: 'Create a canvas' },
+      detail: { tags: ['Library'], summary: 'Get all canvases',
+        responses: { 200: jsonResponse(t.Array(canvasSchema), 'Every canvas the caller owns') } },
     },
   )
 
@@ -66,7 +45,40 @@ const canvasesRouter = new Elysia({ prefix: '/canvases' })
     },
     {
       params: t.Object({ id: t.String() }),
-      detail: { tags: ['Library'], summary: 'Get a canvas by ID' },
+      detail: { tags: ['Library'], summary: 'Get a canvas by ID',
+        responses: { 200: jsonResponse(canvasSchema, 'The canvas') } },
+    },
+  )
+
+const writes = new Elysia()
+  .use(i18nPlugin)
+  .use(permissions(PermissionId.LIBRARY_WRITE))
+
+  .use(
+    archiveEndpoints({
+      noun: 'canvas',
+      description:
+        'Takes the canvas off the map and out of the main list without deleting it. Archived ones still come back from the list endpoint, with `archivedAt` set.',
+      notFound: 'errors.library.canvasNotFound',
+      setArchived: canvasesService.setCanvasArchived,
+      response: canvasSummarySchema,
+    }),
+  )
+
+  .post(
+    '/',
+    async ({ body, user }) => {
+      return await canvasesService.createCanvas({ ...body, userId: user.id })
+    },
+    {
+      body: t.Object({
+        scheme: t.Optional(
+          t.Union([t.Literal('server-key'), t.Literal('user-e2ee')]),
+        ),
+        isPublic: t.Optional(t.Boolean()),
+      }),
+      detail: { tags: ['Library'], summary: 'Create a canvas',
+        responses: { 200: jsonResponse(canvasSchema, 'The new canvas') } },
     },
   )
 
@@ -91,7 +103,7 @@ const canvasesRouter = new Elysia({ prefix: '/canvases' })
         // The body is a document, not a queried structure — see the schema
         // header. Validating its shape here would only duplicate the client's
         // own types and go stale the first time a layer kind is added.
-        body: t.Optional(t.Union([t.Any(), t.Null()])),
+        body: t.Optional(t.Union([canvasBodySchema, t.Null()])),
         metadataEncrypted: t.Optional(t.Union([t.String(), t.Null()])),
         metadataKeyVersion: t.Optional(t.Number()),
         bodyEncrypted: t.Optional(t.Union([t.String(), t.Null()])),
@@ -99,6 +111,7 @@ const canvasesRouter = new Elysia({ prefix: '/canvases' })
       detail: {
         tags: ['Library'],
         summary: 'Update a canvas',
+        responses: { 200: jsonResponse(canvasSummarySchema, 'The canvas without its body') },
         description:
           'Returns the canvas without its body: a canvas saves itself as it ' +
           'is edited, and the document it has just sent is the one thing the ' +
@@ -126,7 +139,7 @@ const canvasesRouter = new Elysia({ prefix: '/canvases' })
       } catch (err) {
         if (err instanceof canvasesService.SchemeAlreadySetError) {
           set.status = 400
-          return { error: err.message }
+          return apiError(err.message)
         }
         throw err
       }
@@ -142,12 +155,13 @@ const canvasesRouter = new Elysia({ prefix: '/canvases' })
         description: t.Optional(t.Union([t.String(), t.Null()])),
         icon: t.Optional(t.Union([t.String(), t.Null()])),
         iconColor: t.Optional(t.Union([t.String(), t.Null()])),
-        body: t.Optional(t.Union([t.Any(), t.Null()])),
+        body: t.Optional(t.Union([canvasBodySchema, t.Null()])),
         metadataEncrypted: t.Optional(t.Union([t.String(), t.Null()])),
         metadataKeyVersion: t.Optional(t.Number()),
         bodyEncrypted: t.Optional(t.Union([t.String(), t.Null()])),
       }),
-      detail: { tags: ['Library'], summary: 'Change a canvas encryption scheme' },
+      detail: { tags: ['Library'], summary: 'Change a canvas encryption scheme',
+        responses: { 200: jsonResponse(canvasSchema, 'The canvas under its new scheme') } },
     },
   )
 
@@ -164,7 +178,7 @@ const canvasesRouter = new Elysia({ prefix: '/canvases' })
       } catch (err) {
         if (err instanceof canvasesService.PublicLinkNotAllowedOnE2eeError) {
           set.status = 400
-          return { error: err.message }
+          return apiError(err.message)
         }
         throw err
       }
@@ -174,6 +188,7 @@ const canvasesRouter = new Elysia({ prefix: '/canvases' })
       detail: {
         tags: ['Library'],
         summary: 'Create a public link for a canvas',
+        responses: { 200: jsonResponse(publicLinkSchema, 'The public link, or the existing one if already minted') },
       },
     },
   )
@@ -185,13 +200,14 @@ const canvasesRouter = new Elysia({ prefix: '/canvases' })
       if (!revoked) {
         return notFound(set, t('errors.library.canvasNotFound'))
       }
-      return { success: true }
+      return status(204)
     },
     {
       params: t.Object({ id: t.String() }),
       detail: {
         tags: ['Library'],
         summary: 'Revoke a canvas public link',
+        responses: { 204: NO_CONTENT },
       },
     },
   )
@@ -203,12 +219,14 @@ const canvasesRouter = new Elysia({ prefix: '/canvases' })
       if (!deleted) {
         return notFound(set, t('errors.library.canvasNotFound'))
       }
-      return { success: true }
+      return status(204)
     },
     {
       params: t.Object({ id: t.String() }),
-      detail: { tags: ['Library'], summary: 'Delete a canvas' },
+      detail: { tags: ['Library'], summary: 'Delete a canvas', responses: { 204: NO_CONTENT } },
     },
   )
+
+const canvasesRouter = new Elysia({ prefix: '/canvases' }).use(reads).use(writes)
 
 export default canvasesRouter

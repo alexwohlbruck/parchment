@@ -22,6 +22,9 @@ import { and, eq } from 'drizzle-orm'
 import { db } from '../../db'
 import { users } from '../../schema/users.schema'
 import { collections } from '../../schema/library.schema'
+import { routes } from '../../schema/routes.schema'
+import { canvases } from '../../schema/canvases.schema'
+import { layers } from '../../schema/layers.schema'
 import { shares, incomingShares } from '../../schema/shares.schema'
 import { friendships } from '../../schema/friendships.schema'
 import { generateId } from '../../lib/id'
@@ -508,11 +511,11 @@ describe('cross-server shares naming local resources', () => {
     })
   })
 
-  const deliver = (resourceId: string) =>
+  const deliver = (resourceId: string, resourceType = 'collection') =>
     sharingService.handleIncomingResourceShare(
       MALLORY,
       BOB_ALIAS,
-      'collection',
+      resourceType,
       resourceId,
       'ct',
       'n',
@@ -529,6 +532,42 @@ describe('cross-server shares naming local resources', () => {
       .from(incomingShares)
       .where(eq(incomingShares.resourceId, collectionId))
     expect(rows).toHaveLength(0)
+  })
+
+  const localResource = {
+    route: async () => {
+      const id = generateId()
+      await db.insert(routes).values({ id, userId: aliceId })
+      return id
+    },
+    map: async () => {
+      const id = generateId()
+      await db.insert(canvases).values({ id, userId: aliceId })
+      return id
+    },
+    layer: async () => {
+      const id = generateId()
+      await db.insert(layers).values({ id, userId: aliceId, name: 'L', order: 0, configuration: {} })
+      return id
+    },
+  }
+
+  for (const [resourceType, make] of Object.entries(localResource)) {
+    test(`rejects a remote share naming a ${resourceType} stored here`, async () => {
+      const resourceId = await make()
+      const result = await deliver(resourceId, resourceType)
+      expect(result.success).toBe(false)
+      const rows = await db
+        .select()
+        .from(incomingShares)
+        .where(eq(incomingShares.resourceId, resourceId))
+      expect(rows).toHaveLength(0)
+    })
+  }
+
+  test('rejects a resource type this server does not know', async () => {
+    const result = await deliver(generateId(), 'spreadsheet')
+    expect(result.success).toBe(false)
   })
 
   test('accepts a remote share of a resource on the peer', async () => {

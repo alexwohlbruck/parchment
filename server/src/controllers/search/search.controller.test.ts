@@ -228,6 +228,30 @@ describe('POST /search/advanced', () => {
 
     expect(res.status).toBe(422)
   })
+
+  test('401s for a signed-out caller', async () => {
+    setAuthUser(null)
+
+    const res = await req(app).post('/search/advanced', { body })
+
+    expect(res.status).toBe(401)
+    expect(executeRawQuery).not.toHaveBeenCalled()
+  })
+
+  test('limits each user to 10 queries a minute', async () => {
+    setAuthUser({ ...TEST_USER, id: 'overpass-heavy-user' })
+    for (let i = 0; i < 10; i++) {
+      expect((await req(app).post('/search/advanced', { body })).status).toBe(200)
+    }
+
+    expect((await req(app).post('/search/advanced', { body })).status).toBe(429)
+  })
+
+  test('leaves the rest of search open to signed-out callers', async () => {
+    setAuthUser(null)
+
+    expect((await req(app).get('/search', { query: { q: 'cafe' } })).status).toBe(200)
+  })
 })
 
 describe('POST /search/route', () => {

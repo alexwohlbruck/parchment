@@ -1,14 +1,4 @@
-import Elysia, { t } from 'elysia'
-import { isUniqueViolation } from '../../lib/db/unique-violation'
-import { db } from '../../db'
-import { users } from '../../schema/users.schema'
-import { usersToRoles } from '../../schema/users-roles.schema'
-import { roles } from '../../schema/roles.schema'
-import { sessions } from '../../schema/sessions.schema'
-import { eq, sql, count, and, ne, inArray } from 'drizzle-orm'
-import { permissions as permissionsSchema } from '../../schema/permissions.schema'
-import { roleToPermissions } from '../../schema/roles-permissions.schema'
-import { lucia } from '../../lucia'
+import Elysia, { t, status } from 'elysia'
 import {
   clearRolePermissions,
   deleteRole,
@@ -25,36 +15,31 @@ import {
   roleIdTaken,
   updateRole,
 } from '../../services/user/role.service'
+import {
+  deleteUser,
+  getUserDetail,
+  impersonateUser,
+  inviteUser,
+  listUsersPage,
+  updateUserAsAdmin,
+} from '../../services/user/user-admin.service'
+import { completeOnboarding } from '../../services/user/onboarding.service'
+import { savePreferences } from '../../services/user/preferences-sync.service'
 import { generateId } from '../../lib/id'
-import { hasPermission } from '../../services/auth/auth.service'
-import { getRoles, getPermissions } from '../../services/auth/permissions.service'
-import { sendMail } from '../../services/email/mailer.service'
-import { clientOrigin } from '../../config/origins.config'
-
-function signinUrl(email: string) {
-  const url = new URL('/signin', clientOrigin)
-  url.searchParams.set('email', email)
-  return url.toString()
-}
 import { permissions, requireAuth } from '../../middleware/auth.middleware'
 import { PermissionId } from '../../types/auth.types'
 import {
   updateUserAlias,
   isAliasAvailable,
-  getUserHandle,
   updateUserKeys,
   KeysAlreadyRegistered,
   getUserIdentity,
   updateUserDisplayProfile,
 } from '../../services/user/user.service'
-import { emit } from '../../services/realtime/emit'
-import { publish } from '../../services/realtime/event-bus.service'
 import { resetUserIdentity } from '../../services/identity/identity-reset.service'
 import { beginStepUp, verifyStepUp } from '../../services/auth/step-up.service'
 import { type StepUpProof } from '../../types/step-up.types'
 import { byUser, rateLimitHandler } from '../../middleware/rate-limit.middleware'
-import { purgeHandle } from '../../services/identity/handle-references.service'
-import { closeUserConnections } from '../../services/realtime/registry.service'
 import {
   getUserKmVersion,
   commitRotation,
@@ -62,16 +47,12 @@ import {
   RotationIncomplete,
   RotationBlocked,
 } from '../../services/identity/km-rotation.service'
-import {
-  getOrCreateUserPreferences,
-  updateUserPreferences,
-} from '../../services/user/user-preferences.service'
+import { getOrCreateUserPreferences } from '../../services/user/user-preferences.service'
 import { toPreferencesResponse } from '../../lib/user/user-preferences'
 import { TRIP_MODE_TOKENS } from '../../types/departure-profile.types'
 import { ASK_HISTORY_DAYS, type AskHistoryDays } from '../../types/ask-preferences.types'
 import type { TLiteral } from '@sinclair/typebox'
 import { SORT_PREFERENCES } from '../../types/trip.types'
-import { createInitialCollection } from '../../services/library/collections.service'
 import {
   listPendingRevocations,
   flushPendingRevocations,
@@ -81,12 +62,48 @@ import { buildHandle, getServerDomain } from '../../services/federation/federati
 import { isValidAlias } from '../../lib/federation/handle'
 
 import { billing } from '../../config'
-import { logger } from '../../lib/logger'
 import { getAdminUserSubscriptionInfo } from '../../services/billing/subscription.service'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { LANGUAGES } from '../../lib/i18n/i18n.types'
+import { PasskeyAssertionSchema } from '../../types/webauthn-api.types'
+import { NO_CONTENT } from '../../types/api-response.types'
+import {
+  aliasAvailabilitySchema,
+  aliasSchema,
+  identitySchema,
+  impersonationSchema,
+  jsonResponse,
+  kmVersionSchema,
+  onboardingSchema,
+  pendingRevocationsSchema,
+  permissionDetailSchema,
+  permissionSchema,
+  revocationFlushSchema,
+  roleDetailSchema,
+  roleSchema,
+  stepUpChallengeSchema,
+  userBillingSchema,
+  userDetailSchema,
+  userPageSchema,
+} from './user.schemas'
+import { toAdminUser } from '../../lib/user/admin-user'
+
+const adminUserSchema = t.Object({
+  id: t.String(),
+  email: t.String(),
+  firstName: t.Nullable(t.String()),
+  lastName: t.Nullable(t.String()),
+  alias: t.Nullable(t.String()),
+  picture: t.Nullable(t.String()),
+  createdAt: t.Nullable(t.Date()),
+  onboardingCompletedAt: t.Nullable(t.Date()),
+  roles: t.Array(t.Object({ id: t.String(), name: t.String() })),
+})
+const errorSchema = t.Object({ message: t.String() })
 
 const app = new Elysia({ prefix: '/users' }).use(i18nPlugin)
+
+const IMPERSONATION_ENVS = ['development', 'test']
 
 // Admin routes — scoped inside a group so the permissions() middleware
 // does not leak into the /me/* routes below.
@@ -95,67 +112,7 @@ app.group('', (admin) =>
     .use(permissions(PermissionId.USERS_READ))
     .get(
       '/',
-      async ({ query }) => {
-        const page = Math.max(1, query.page ?? 1)
-        const limit = Math.min(100, Math.max(1, query.limit ?? 25))
-        const offset = (page - 1) * limit
-
-        const [totalResult] = await db
-          .select({ total: count() })
-          .from(users)
-
-        const usersResult = await db
-          .select({
-            id: users.id,
-            email: users.email,
-            firstName: users.firstName,
-            lastName: users.lastName,
-            alias: users.alias,
-            picture: users.picture,
-            createdAt: users.createdAt,
-            onboardingCompletedAt: users.onboardingCompletedAt,
-            roles: sql`COALESCE(json_agg(json_build_object(
-                'id', ${roles.id},
-                'name', ${roles.name}
-              )) FILTER (WHERE ${roles.id} IS NOT NULL), '[]')`.as('roles'),
-          })
-          .from(users)
-          .leftJoin(usersToRoles, eq(usersToRoles.userId, users.id))
-          .leftJoin(roles, eq(usersToRoles.roleId, roles.id))
-          .groupBy(users.id)
-          .limit(limit)
-          .offset(offset)
-
-        const userIds = usersResult.map((u) => u.id)
-
-        const sessionCounts =
-          userIds.length > 0
-            ? await db
-                .select({
-                  userId: sessions.userId,
-                  sessionCount: sql<number>`count(*)`.as('session_count'),
-                })
-                .from(sessions)
-                .where(inArray(sessions.userId, userIds))
-                .groupBy(sessions.userId)
-            : []
-
-        const sessionCountMap = new Map(
-          sessionCounts.map((s) => [s.userId, +s.sessionCount]),
-        )
-
-        const usersWithSessionCounts = usersResult.map((user) => ({
-          ...user,
-          sessionCount: sessionCountMap.get(user.id) ?? 0,
-        }))
-
-        return {
-          data: usersWithSessionCounts,
-          total: totalResult.total,
-          page,
-          limit,
-        }
-      },
+      async ({ query }) => listUsersPage(query),
       {
         query: t.Object({
           page: t.Optional(t.Numeric({ minimum: 1 })),
@@ -163,6 +120,7 @@ app.group('', (admin) =>
         }),
         detail: {
           tags: ['Users'],
+          responses: { 200: jsonResponse(userPageSchema, 'One page of users') },
         },
       },
     ),
@@ -174,81 +132,21 @@ app.group('', (admin) =>
     .post(
       '/',
       async ({ body, user, status, t, language }) => {
-        const roleIds = body.roles?.length ? body.roles : ['user']
-
-        // Assigning roles on invite is privileged. Callers with USERS_UPDATE
-        // (the "role assignments" permission, e.g. admins) may assign any role.
-        // Everyone else may only assign the default 'user' role plus roles they
-        // themselves hold — so an alpha tester can invite other alpha testers,
-        // but no one can grant a role above their own (no privilege escalation).
-        const callerPermissions = await getPermissions(user.id)
-        if (!hasPermission(callerPermissions, PermissionId.USERS_UPDATE)) {
-          const ownRoleIds = (await getRoles(user.id)).map((r) => r.id)
-          const grantable = new Set(['user', ...ownRoleIds])
-          const disallowed = roleIds.filter((r) => !grantable.has(r))
-          if (disallowed.length) {
-            return status(403, {
-              message: t('errors.user.inviteRolesNotOwned'),
-            })
-          }
+        const result = await inviteUser({ ...body, inviterId: user.id, language })
+        if (result.rejected === 'roles-not-owned') {
+          return status(403, { message: t('errors.user.inviteRolesNotOwned') })
         }
-
-        // Validate roles exist
-        const existingRoles = await db
-          .select({ id: roles.id })
-          .from(roles)
-          .where(inArray(roles.id, roleIds))
-
-        if (existingRoles.length !== roleIds.length) {
+        if (result.rejected === 'invalid-roles') {
           return status(400, { message: t('errors.user.invalidRoleIds') })
         }
-
-        let result
-        try {
-          result = await db
-            .insert(users)
-            .values({
-              id: generateId(),
-              firstName: body.firstName,
-              lastName: body.lastName,
-              email: body.email,
-              picture: body.picture,
-            })
-            .returning()
-        } catch (err) {
-          if (isUniqueViolation(err)) {
-            return status(409, {
-              message: t('errors.user.emailAlreadyExists'),
-            })
-          }
-          throw err
+        if (result.rejected === 'email-taken') {
+          return status(409, { message: t('errors.user.emailAlreadyExists') })
         }
 
-        const newUser = result[0]
-
-        await db.insert(usersToRoles).values(
-          roleIds.map(roleId => ({ userId: newUser.id, roleId })),
-        )
-
-        await createInitialCollection(newUser.id)
-
-        const userRoles = await getRoles(newUser.id)
-
-        // The invitee has no account yet, so there is no saved preference to
-        // read — the inviter's request language is the best signal available.
-        sendMail({
-          to: newUser.email,
-          template: 'invitation',
-          data: { appUrl: signinUrl(newUser.email) },
-          language,
-        }).catch(err => logger.error(err, 'Failed to send invitation email'))
-
-        return {
-          ...newUser,
-          roles: userRoles,
-        }
+        return toAdminUser(result.user)
       },
       {
+        response: { 200: adminUserSchema, 400: errorSchema, 403: errorSchema, 409: errorSchema },
         body: t.Object({
           firstName: t.Optional(t.String()),
           lastName: t.Optional(t.String()),
@@ -277,6 +175,7 @@ app.group('', (admin) =>
       {
         detail: {
           tags: ['Users'],
+          responses: { 200: jsonResponse(t.Array(roleSchema), 'Every role') },
         },
       },
     ),
@@ -303,7 +202,7 @@ app.group('', (admin) =>
       },
       {
         params: t.Object({ id: t.String() }),
-        detail: { tags: ['Users'] },
+        detail: { tags: ['Users'], responses: { 200: jsonResponse(roleDetailSchema, 'The role, its permissions and its users') } },
       },
     ),
 )
@@ -339,7 +238,7 @@ app.group('', (admin) =>
           description: t.Optional(t.String()),
           permissions: t.Optional(t.Array(t.String())),
         }),
-        detail: { tags: ['Users'] },
+        detail: { tags: ['Users'], responses: { 200: jsonResponse(roleSchema, 'The new role') } },
       },
     ),
 )
@@ -365,7 +264,7 @@ app.group('', (admin) =>
           name: t.Optional(t.String()),
           description: t.Optional(t.String()),
         }),
-        detail: { tags: ['Users'] },
+        detail: { tags: ['Users'], responses: { 200: jsonResponse(roleSchema, 'The updated role') } },
       },
     ),
 )
@@ -389,7 +288,7 @@ app.group('', (admin) =>
       },
       {
         params: t.Object({ id: t.String() }),
-        detail: { tags: ['Users'] },
+        detail: { tags: ['Users'], responses: { 204: NO_CONTENT } },
       },
     ),
 )
@@ -417,14 +316,14 @@ app.group('', (admin) =>
           await grantRolePermissions(params.id, body.permissions)
         }
 
-        return { success: true }
+        return status(204)
       },
       {
         params: t.Object({ id: t.String() }),
         body: t.Object({
           permissions: t.Array(t.String()),
         }),
-        detail: { tags: ['Users'] },
+        detail: { tags: ['Users'], responses: { 204: NO_CONTENT } },
       },
     ),
 )
@@ -441,6 +340,7 @@ app.group('', (admin) =>
         detail: {
           tags: ['Users'],
           summary: 'Get all permissions',
+          responses: { 200: jsonResponse(t.Array(permissionSchema), 'Every permission') },
         },
       },
     ),
@@ -465,7 +365,7 @@ app.group('', (admin) =>
       },
       {
         params: t.Object({ id: t.String() }),
-        detail: { tags: ['Users'] },
+        detail: { tags: ['Users'], responses: { 200: jsonResponse(permissionDetailSchema, 'The permission and the roles that grant it') } },
       },
     ),
 )
@@ -476,50 +376,13 @@ app.group('', (admin) =>
     .get(
       '/:id',
       async ({ params, status, t }) => {
-        const [userRow] = await db
-          .select({
-            id: users.id,
-            email: users.email,
-            firstName: users.firstName,
-            lastName: users.lastName,
-            alias: users.alias,
-            picture: users.picture,
-            createdAt: users.createdAt,
-          })
-          .from(users)
-          .where(eq(users.id, params.id))
-          .limit(1)
-
-        if (!userRow) return status(404, { message: t('errors.notFound.user') })
-
-        const userRoles = await db
-          .select({ id: roles.id, name: roles.name, description: roles.description })
-          .from(usersToRoles)
-          .innerJoin(roles, eq(usersToRoles.roleId, roles.id))
-          .where(eq(usersToRoles.userId, params.id))
-
-        const userPermissions = await db
-          .selectDistinct({ id: permissionsSchema.id, name: permissionsSchema.name })
-          .from(usersToRoles)
-          .innerJoin(roleToPermissions, eq(usersToRoles.roleId, roleToPermissions.roleId))
-          .innerJoin(permissionsSchema, eq(roleToPermissions.permissionId, permissionsSchema.id))
-          .where(eq(usersToRoles.userId, params.id))
-
-        const sessionRows = await db
-          .select({ count: count() })
-          .from(sessions)
-          .where(eq(sessions.userId, params.id))
-
-        return {
-          ...userRow,
-          roles: userRoles,
-          permissions: userPermissions,
-          sessionCount: sessionRows[0]?.count ?? 0,
-        }
+        const detail = await getUserDetail(params.id)
+        if (!detail) return status(404, { message: t('errors.notFound.user') })
+        return detail
       },
       {
         params: t.Object({ id: t.String() }),
-        detail: { tags: ['Users'] },
+        detail: { tags: ['Users'], responses: { 200: jsonResponse(userDetailSchema, 'The user, their roles, permissions and session count') } },
       },
     ),
 )
@@ -540,7 +403,7 @@ app.group('', (admin) =>
       },
       {
         params: t.Object({ id: t.String() }),
-        detail: { tags: ['Users'] },
+        detail: { tags: ['Users'], responses: { 200: jsonResponse(userBillingSchema, "The user's Polar customer, subscription and orders") } },
       },
     ),
 )
@@ -551,87 +414,21 @@ app.group('', (admin) =>
     .patch(
       '/:id',
       async ({ params, body, status, t }) => {
-        const [existing] = await db
-          .select({ id: users.id })
-          .from(users)
-          .where(eq(users.id, params.id))
-          .limit(1)
-
-        if (!existing) return status(404, { message: t('errors.notFound.user') })
-
-        // Validate roles upfront, before the transaction
-        if (body.roles) {
-          const existingRoles = await db
-            .select({ id: roles.id })
-            .from(roles)
-            .where(inArray(roles.id, body.roles))
-
-          if (existingRoles.length !== body.roles.length) {
-            return status(400, { message: t('errors.user.invalidRoleIds') })
-          }
+        const result = await updateUserAsAdmin(params.id, body)
+        if (result.rejected === 'not-found') {
+          return status(404, { message: t('errors.notFound.user') })
+        }
+        if (result.rejected === 'invalid-roles') {
+          return status(400, { message: t('errors.user.invalidRoleIds') })
+        }
+        if (result.rejected === 'last-admin') {
+          return status(400, { message: t('errors.user.cannotRemoveLastAdmin') })
         }
 
-        // Atomic transaction: field updates + role changes together
-        await db.transaction(async (tx) => {
-          await tx
-            .update(users)
-            .set({
-              ...(body.firstName !== undefined && { firstName: body.firstName }),
-              ...(body.lastName !== undefined && { lastName: body.lastName }),
-              ...(body.email !== undefined && { email: body.email }),
-            })
-            .where(eq(users.id, params.id))
-
-          if (body.roles) {
-            // Protect last admin: if removing admin role, verify another admin exists
-            const currentRoles = await tx
-              .select({ roleId: usersToRoles.roleId })
-              .from(usersToRoles)
-              .where(eq(usersToRoles.userId, params.id))
-
-            const hadAdmin = currentRoles.some(r => r.roleId === 'admin')
-            const willHaveAdmin = body.roles.includes('admin')
-
-            if (hadAdmin && !willHaveAdmin) {
-              const [adminCount] = await tx
-                .select({ count: count() })
-                .from(usersToRoles)
-                .where(
-                  and(
-                    eq(usersToRoles.roleId, 'admin'),
-                    ne(usersToRoles.userId, params.id),
-                  ),
-                )
-
-              if (adminCount.count === 0) {
-                throw new Error('Cannot remove the last admin')
-              }
-            }
-
-            await tx.delete(usersToRoles).where(eq(usersToRoles.userId, params.id))
-            if (body.roles.length > 0) {
-              await tx.insert(usersToRoles).values(
-                body.roles.map(roleId => ({ userId: params.id, roleId })),
-              )
-            }
-          }
-        })
-
-        const [updated] = await db
-          .select()
-          .from(users)
-          .where(eq(users.id, params.id))
-          .limit(1)
-
-        const updatedRoles = await db
-          .select({ id: roles.id, name: roles.name })
-          .from(usersToRoles)
-          .innerJoin(roles, eq(usersToRoles.roleId, roles.id))
-          .where(eq(usersToRoles.userId, params.id))
-
-        return { ...updated, roles: updatedRoles }
+        return toAdminUser(result.user)
       },
       {
+        response: { 200: adminUserSchema, 400: errorSchema, 404: errorSchema },
         params: t.Object({ id: t.String() }),
         body: t.Object({
           firstName: t.Optional(t.String()),
@@ -639,7 +436,12 @@ app.group('', (admin) =>
           email: t.Optional(t.String({ format: 'email' })),
           roles: t.Optional(t.Array(t.String())),
         }),
-        detail: { tags: ['Users'] },
+        detail: {
+          tags: ['Users'],
+          summary: 'Update a user',
+          description:
+            'Replaces the user\'s roles when `roles` is sent. Returns 400 without changing anything if it would leave no admin.',
+        },
       },
     ),
 )
@@ -654,54 +456,24 @@ app.group('', (admin) =>
           return status(400, { message: t('errors.user.cannotDeleteSelf') })
         }
 
-        const [existing] = await db
-          .select({ id: users.id })
-          .from(users)
-          .where(eq(users.id, params.id))
-          .limit(1)
-
-        if (!existing) return status(404, { message: t('errors.notFound.user') })
-
-        // Protect last admin
-        const [isAdmin] = await db
-          .select({ count: count() })
-          .from(usersToRoles)
-          .where(
-            and(
-              eq(usersToRoles.userId, params.id),
-              eq(usersToRoles.roleId, 'admin'),
-            ),
-          )
-
-        if (isAdmin.count > 0) {
-          const [otherAdmins] = await db
-            .select({ count: count() })
-            .from(usersToRoles)
-            .where(
-              and(
-                eq(usersToRoles.roleId, 'admin'),
-                ne(usersToRoles.userId, params.id),
-              ),
-            )
-
-          if (otherAdmins.count === 0) {
-            return status(400, { message: t('errors.user.cannotDeleteLastAdmin') })
-          }
+        const result = await deleteUser(params.id)
+        if (result === 'not-found') {
+          return status(404, { message: t('errors.notFound.user') })
         }
-
-        await lucia.invalidateUserSessions(params.id)
-        const handle = await getUserHandle(params.id)
-        await db.transaction(async (tx) => {
-          if (handle) await purgeHandle(tx, handle)
-          await tx.delete(users).where(eq(users.id, params.id))
-        })
-        closeUserConnections(params.id)
+        if (result === 'last-admin') {
+          return status(400, { message: t('errors.user.cannotDeleteLastAdmin') })
+        }
 
         return status(204)
       },
       {
         params: t.Object({ id: t.String() }),
-        detail: { tags: ['Users'] },
+        detail: {
+          tags: ['Users'],
+          summary: 'Delete a user',
+          description: 'Ends their sessions too. Returns 400 for yourself or the last admin.',
+          responses: { 204: NO_CONTENT },
+        },
       },
     ),
 )
@@ -712,7 +484,7 @@ app.group('', (admin) =>
     .post(
       '/:id/impersonate',
       async ({ params, user, status, t }) => {
-        if (process.env.NODE_ENV === 'production') {
+        if (!IMPERSONATION_ENVS.includes(process.env.NODE_ENV ?? '')) {
           return status(403, { message: t('errors.user.impersonationNotAllowed') })
         }
 
@@ -720,39 +492,18 @@ app.group('', (admin) =>
           return status(400, { message: t('errors.user.cannotImpersonateSelf') })
         }
 
-        const [target] = await db
-          .select({
-            id: users.id,
-            firstName: users.firstName,
-            lastName: users.lastName,
-            email: users.email,
-            picture: users.picture,
-          })
-          .from(users)
-          .where(eq(users.id, params.id))
-          .limit(1)
+        const impersonation = await impersonateUser(user.id, params.id)
+        if (!impersonation) return status(404, { message: t('errors.notFound.user') })
 
-        if (!target) return status(404, { message: t('errors.notFound.user') })
-
-        const session = await lucia.createSession(target.id, {})
-        logger.warn(
-          {
-            action: 'impersonate',
-            callerId: user.id,
-            targetId: target.id,
-            sessionId: session.id,
-          },
-          `User ${user.id} impersonating ${target.id}`,
-        )
-
-        return {
-          sessionId: session.id,
-          user: target,
-        }
+        return impersonation
       },
       {
         params: t.Object({ id: t.String() }),
-        detail: { tags: ['Users'] },
+        detail: {
+          tags: ['Users'],
+          description: 'Sign in as another user. Only available when the server runs with `NODE_ENV` set to `development`.',
+          responses: { 200: jsonResponse(impersonationSchema, 'A session signed in as the user') },
+        },
       },
     ),
 )
@@ -811,6 +562,7 @@ app.use(requireAuth).post(
         'passkey assertion options when the user has a passkey, otherwise ' +
         'emails a one-time code. Pass `method: "email"` to force the code. ' +
         'Shares a limit of 10 a user every 15 minutes with the reset itself.',
+      responses: { 200: jsonResponse(stepUpChallengeSchema, 'How to prove it is the user') },
     },
   },
 )
@@ -837,14 +589,14 @@ app.use(requireAuth).post(
       return status(401, { message: t('errors.user.stepUpFailed') })
     }
     await resetUserIdentity(user.id)
-    return { success: true }
+    return status(204)
   },
   {
     beforeHandle: stepUpRateLimit,
     body: t.Object({
       confirm: t.Literal('erase-all-my-data'),
       code: t.Optional(t.String({ maxLength: 16 })),
-      passkey: t.Optional(t.Any()),
+      passkey: t.Optional(PasskeyAssertionSchema),
     }),
     detail: {
       tags: ['Users', 'Federation'],
@@ -855,6 +607,7 @@ app.use(requireAuth).post(
         'passkey assertion as `passkey`, or the emailed code as `code`. ' +
         'Session + passkeys survive; everything encrypted under the old ' +
         'seed is gone. Irreversible.',
+      responses: { 204: NO_CONTENT },
     },
   },
 )
@@ -876,6 +629,7 @@ app.use(requireAuth).get(
       tags: ['Users', 'Federation'],
       description:
         'List peer handles queued for revocation after an identity reset.',
+      responses: { 200: jsonResponse(pendingRevocationsSchema, 'Queued revocations; empty outside a reset') },
     },
   },
 )
@@ -911,6 +665,7 @@ app.use(requireAuth).post(
         'Deliver client-signed RELATIONSHIP_REVOKE envelopes to their ' +
         'peers. Rows that deliver are dropped; failures stay queued for ' +
         'retry.',
+      responses: { 200: jsonResponse(revocationFlushSchema, 'Whether each envelope was delivered') },
     },
   },
 )
@@ -926,13 +681,14 @@ app.use(requireAuth).delete(
     const decoded = decodeURIComponent(peerHandle)
     const deleted = await discardPendingRevocation(user.id, decoded)
     if (!deleted) return status(404, { message: t('errors.user.noPendingRevocation') })
-    return { success: true }
+    return status(204)
   },
   {
     params: t.Object({ peerHandle: t.String() }),
     detail: {
       tags: ['Users', 'Federation'],
       description: 'Drop a queued revocation without delivering it.',
+      responses: { 204: NO_CONTENT },
     },
   },
 )
@@ -958,6 +714,7 @@ app.use(requireAuth).get(
       description:
         'Get current user federation identity (handle, keys, and the ' +
         'master-key version those keys belong to)',
+      responses: { 200: jsonResponse(identitySchema, "The caller's federation identity") },
     },
   },
 )
@@ -994,6 +751,7 @@ app.use(requireAuth).patch(
     detail: {
       tags: ['Users', 'Federation'],
       description: 'Update current user alias (username for federation)',
+      responses: { 200: jsonResponse(aliasSchema, 'The new alias and handle') },
     },
   },
 )
@@ -1019,6 +777,7 @@ app.use(requireAuth).get(
     detail: {
       tags: ['Users', 'Federation'],
       description: 'Check if an alias is available',
+      responses: { 200: jsonResponse(aliasAvailabilitySchema, 'False when taken or invalid') },
     },
   },
 )
@@ -1038,7 +797,7 @@ app.use(requireAuth).put(
       }
       throw err
     }
-    return { success: true }
+    return status(204)
   },
   {
     body: t.Object({
@@ -1051,6 +810,7 @@ app.use(requireAuth).put(
         'Register federation public keys. Succeeds when the account has none ' +
         'yet or already holds exactly these; 409 when different keys are ' +
         'registered (those change only via rotation commit or identity reset).',
+      responses: { 204: NO_CONTENT },
     },
   },
 )
@@ -1067,7 +827,7 @@ app.use(requireAuth).patch(
       picture: body.picture ?? undefined,
     })
     set.status = 200
-    return { success: true }
+    return status(204)
   },
   {
     body: t.Object({
@@ -1078,6 +838,7 @@ app.use(requireAuth).patch(
     detail: {
       tags: ['Users'],
       description: 'Update current user display profile (first/last name)',
+      responses: { 204: NO_CONTENT },
     },
   },
 )
@@ -1097,6 +858,7 @@ app.use(requireAuth).get(
     detail: {
       tags: ['Users', 'KmRotation'],
       description: 'Get current master-key version (Part C.7)',
+      responses: { 200: jsonResponse(kmVersionSchema, 'The current master-key version') },
     },
   },
 )
@@ -1216,6 +978,7 @@ app.use(requireAuth).post(
         'when a seed-derived record is missing, a private collection is ' +
         'shared with another server, or neither a slot nor a confirmed ' +
         'recovery key would unlock the new keys. Nothing is written on error.',
+      responses: { 200: jsonResponse(kmVersionSchema, 'The new master-key version') },
     },
   },
 )
@@ -1304,18 +1067,8 @@ app.use(requireAuth).get(
  */
 app.use(requireAuth).put(
   '/me/preferences',
-  async ({ user, body }) => {
-    const updates: Parameters<typeof updateUserPreferences>[1] = {}
-    if (body.language !== undefined) updates.language = body.language
-    if (body.unitSystem !== undefined) updates.unitSystem = body.unitSystem
-    if (body.navigation !== undefined) updates.navigation = body.navigation
-    if (body.ask !== undefined) updates.ask = body.ask
-    if (body.app !== undefined) updates.app = body.app
-    if (!Object.keys(updates).length) return toPreferencesResponse(await getOrCreateUserPreferences(user.id))
-    const response = toPreferencesResponse(await updateUserPreferences(user.id, updates))
-    publish('preferences:updated', { ...response, origin: body.origin }, { localUserIds: [user.id], remoteHandles: [] })
-    return response
-  },
+  async ({ user, body: { origin, ...patch } }) =>
+    savePreferences(user.id, patch, origin),
   {
     body: t.Object({
       language: t.Optional(t.Union(LANGUAGES.map((language) => t.Literal(language)))),
@@ -1347,25 +1100,14 @@ app.use(requireAuth).put(
  */
 app.use(requireAuth).post(
   '/me/onboarding/complete',
-  async ({ user }) => {
-    const now = new Date()
-    await db
-      .update(users)
-      .set({ onboardingCompletedAt: now })
-      .where(eq(users.id, user.id))
-
-    await emit.userProfile(
-      'user:profile-updated',
-      { id: user.id, onboardingCompletedAt: now.toISOString() },
-      user.id,
-    )
-
-    return { onboardingCompletedAt: now.toISOString() }
-  },
+  async ({ user }) => ({
+    onboardingCompletedAt: await completeOnboarding(user.id),
+  }),
   {
     detail: {
       tags: ['Users'],
       description: 'Mark onboarding as complete for the current user',
+      responses: { 200: jsonResponse(onboardingSchema, 'When onboarding was completed') },
     },
   },
 )

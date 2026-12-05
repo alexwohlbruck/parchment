@@ -8,32 +8,7 @@ import {
   primaryKey,
 } from 'drizzle-orm/pg-core'
 import { users } from './users.schema'
-
-// Keep these values in lock-step with `LayerType` in
-// `web/src/types/map.types.ts`. They are the wire values for the `layers.type`
-// column and for default-layer template JSON, and several client features
-// (street view control, transit basemap fade, etc.) branch on them.
-export const LayerType = {
-  CUSTOM: 'custom',
-  STREET_VIEW: 'street-view',
-  TRANSIT: 'transit',
-  FRIENDS: 'friends',
-  TRACKERS: 'trackers',
-  NOTES: 'notes',
-  /** A raster source the satellite basemap can draw; never an overlay. */
-  IMAGERY: 'imagery',
-} as const
-
-export const MapEngine = {
-  MAPBOX: 'mapbox',
-  MAPLIBRE: 'maplibre',
-} as const
-
-export type LayerType = (typeof LayerType)[keyof typeof LayerType]
-export type MapEngine = (typeof MapEngine)[keyof typeof MapEngine]
-
-export const LAYER_TYPES = Object.values(LayerType) as [LayerType, ...LayerType[]]
-export const MAP_ENGINES = Object.values(MapEngine) as [MapEngine, ...MapEngine[]]
+import { LayerType, MapEngine, LAYER_TYPES, MAP_ENGINES } from '../types/layers.types'
 
 export const layers = pgTable('layers', {
   id: text('id').primaryKey().notNull(),

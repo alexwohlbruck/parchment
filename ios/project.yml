@@ -1,0 +1,76 @@
+name: Parchment
+options:
+  bundleIdPrefix: app
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    SWIFT_APPROACHABLE_CONCURRENCY: YES
+    DEVELOPMENT_TEAM: QPNGAD5BD2
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+
+packages:
+  MapLibre:
+    url: https://github.com/maplibre/maplibre-gl-native-distribution
+    exactVersion: 6.31.0
+
+targets:
+  Parchment:
+    type: application
+    platform: iOS
+    sources:
+      - path: Parchment
+        excludes:
+          - Info.plist
+    dependencies:
+      - package: MapLibre
+    info:
+      path: Parchment/Info.plist
+      properties:
+        CFBundleDisplayName: Parchment
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        NSLocationWhenInUseUsageDescription: Parchment shows where you are on the map.
+        NSAppTransportSecurity:
+          NSExceptionDomains:
+            localhost:
+              NSExceptionAllowsInsecureHTTPLoads: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.parchment
+        PRODUCT_NAME: Parchment
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+
+  ParchmentTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [ParchmentTests]
+    dependencies:
+      - target: Parchment
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: app.parchment.tests
+        BUNDLE_LOADER: $(TEST_HOST)
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Parchment.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Parchment
+
+schemes:
+  Parchment:
+    build:
+      targets:
+        Parchment: all
+        ParchmentTests: [test]
+    test:
+      targets: [ParchmentTests]

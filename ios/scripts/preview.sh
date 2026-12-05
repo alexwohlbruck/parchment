@@ -1,0 +1,101 @@
+#!/usr/bin/env bash
+# Build, install and launch Parchment in the iOS simulator.
+#
+#   scripts/preview.sh [--screenshot <path>] [--appearance dark|light]
+#                      [--route <app-route>] [--sheet peek|half|full]
+#                      [--device <name>] [--wait <seconds>]
+#
+# --route and --sheet open the app at a route (e.g. settings, appearance, server)
+# or sheet height, for screenshots. --wait is how long to let the map load before
+# a screenshot (default 4).
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+ROOT=$(pwd)
+DERIVED="$ROOT/build/DerivedData"
+BUNDLE_ID=app.parchment
+DEVICE_NAME="iPhone 17 Pro"
+SCREENSHOT=""
+APPEARANCE=""
+WAIT=4
+LAUNCH_ARGS=()
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --screenshot) SCREENSHOT="$2"; shift 2 ;;
+    --appearance) APPEARANCE="$2"; shift 2 ;;
+    --route) LAUNCH_ARGS+=(-route "$2"); shift 2 ;;
+    --sheet) LAUNCH_ARGS+=(-sheet "$2"); shift 2 ;;
+    --device) DEVICE_NAME="$2"; shift 2 ;;
+    --wait) WAIT="$2"; shift 2 ;;
+    -h|--help) sed -n '2,10p' "$0"; exit 0 ;;
+    *) echo "Unknown option: $1" >&2; exit 1 ;;
+  esac
+done
+
+step() { printf '\033[1m%s\033[0m\n' "$*"; }
+
+# XcodeGen lists files explicitly, so a new or removed source file needs a regenerate too.
+fingerprint=$( { cat project.yml; find Parchment ParchmentTests -type f ! -name Info.plist | sort; } | shasum | cut -d' ' -f1)
+RESOLVE_FLAGS=(-disableAutomaticPackageResolution)
+if [[ ! -d Parchment.xcodeproj || ! -f Parchment/Info.plist || "$(cat build/.project-fingerprint 2>/dev/null)" != "$fingerprint" ]]; then
+  step "Generating project"
+  RESOLVE_FLAGS=()
+  xcodegen generate --quiet
+  mkdir -p build
+  echo "$fingerprint" > build/.project-fingerprint
+fi
+
+UDID=$(xcrun simctl list devices available -j | DEVICE_NAME="$DEVICE_NAME" python3 -I -c '
+import json, os, re, sys
+runtimes = json.load(sys.stdin)["devices"]
+ios = sorted(
+    (k for k in runtimes if ".SimRuntime.iOS-" in k),
+    key=lambda k: [int(n) for n in re.findall(r"\d+", k.split("iOS-")[1])],
+    reverse=True,
+)
+for runtime in ios:
+    for device in runtimes[runtime]:
+        if device["name"] == os.environ["DEVICE_NAME"]:
+            print(device["udid"]); sys.exit()
+for runtime in ios:
+    phones = [d for d in runtimes[runtime] if d["name"].startswith("iPhone")]
+    if phones:
+        print(phones[-1]["udid"]); sys.exit()
+')
+[[ -n "$UDID" ]] || { echo "No iPhone simulator found" >&2; exit 1; }
+
+xcrun simctl boot "$UDID" 2>/dev/null || true
+open -g -a Simulator --args -CurrentDeviceUDID "$UDID"
+
+# A generic destination skips xcodebuild's device lookup, which costs more than an incremental build.
+step "Building"
+start=$(date +%s)
+xcodebuild build \
+  -project Parchment.xcodeproj \
+  -scheme Parchment \
+  -configuration Debug \
+  -destination "generic/platform=iOS Simulator" \
+  -derivedDataPath "$DERIVED" \
+  -skipPackageUpdates \
+  -skipPackagePluginValidation \
+  -skipMacroValidation \
+  ${RESOLVE_FLAGS[@]+"${RESOLVE_FLAGS[@]}"} \
+  ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=NO \
+  -quiet
+echo "Built in $(( $(date +%s) - start ))s"
+
+xcrun simctl bootstatus "$UDID" -b >/dev/null
+[[ -n "$APPEARANCE" ]] && xcrun simctl ui "$UDID" appearance "$APPEARANCE"
+
+step "Launching"
+xcrun simctl install "$UDID" "$DERIVED/Build/Products/Debug-iphonesimulator/Parchment.app"
+xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
+xcrun simctl launch "$UDID" "$BUNDLE_ID" ${LAUNCH_ARGS[@]+"${LAUNCH_ARGS[@]}"} >/dev/null
+
+if [[ -n "$SCREENSHOT" ]]; then
+  sleep "$WAIT"
+  mkdir -p "$(dirname "$SCREENSHOT")"
+  xcrun simctl io "$UDID" screenshot "$SCREENSHOT" >/dev/null
+  echo "Screenshot: $SCREENSHOT"
+fi

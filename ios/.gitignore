@@ -1,0 +1,7 @@
+*.xcodeproj/
+Parchment/Info.plist
+build/
+DerivedData/
+.build/
+xcuserdata/
+*.xcuserstate

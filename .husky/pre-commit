@@ -10,4 +10,4 @@ fi
 
 # Runs the web tests that import a staged web source file, so a commit is held up only by what it touches.
 git diff --cached --name-only --diff-filter=ACMR -z --relative=web -- web/src \
-  | (cd web && xargs -0 -r bunx vitest related --run --passWithNoTests)
+  | (cd web && xargs -0 -r bun x vitest related --run --passWithNoTests)

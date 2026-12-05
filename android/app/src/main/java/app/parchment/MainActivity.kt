@@ -1,0 +1,36 @@
+package app.parchment
+
+import android.os.Bundle
+import android.view.View
+import android.view.ViewTreeObserver
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.CompositionLocalProvider
+import app.parchment.router.LaunchOptions
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        val container = (application as ParchmentApp).container
+        holdFirstFrameUntil { container.storage.isLoaded }
+        setContent {
+            CompositionLocalProvider(LocalAppContainer provides container) {
+                App(LaunchOptions.from(intent))
+            }
+        }
+    }
+
+    // Keeps the splash up until preferences load, so a dark-mode user never sees a light frame.
+    private fun holdFirstFrameUntil(ready: () -> Boolean) {
+        val content = findViewById<View>(android.R.id.content)
+        content.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                if (!ready()) return false
+                content.viewTreeObserver.removeOnPreDrawListener(this)
+                return true
+            }
+        })
+    }
+}

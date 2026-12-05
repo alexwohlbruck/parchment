@@ -1,0 +1,53 @@
+package app.parchment.components.shell.nav
+
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import app.parchment.components.dashboard.DASHBOARD_INSET
+import app.parchment.components.dashboard.DashboardHome
+import app.parchment.components.dashboard.SEARCH_HEIGHT
+import app.parchment.components.sheet.BottomSheet
+import app.parchment.components.sheet.BottomSheetState
+import app.parchment.components.sheet.SheetDetent
+import app.parchment.router.AppRoute
+import kotlinx.coroutines.launch
+
+val PEEK_HEIGHT = SEARCH_HEIGHT + DASHBOARD_INSET * 2
+
+/** The persistent sheet over the map, hosting the dashboard. */
+@Composable
+fun MobileNavigation(
+    sheetState: BottomSheetState,
+    onNavigate: (AppRoute) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scope = rememberCoroutineScope()
+    val scrollState = rememberScrollState()
+    val focusManager = LocalFocusManager.current
+
+    LaunchedEffect(sheetState.detent) {
+        if (sheetState.detent == SheetDetent.Peek) {
+            focusManager.clearFocus()
+            scrollState.scrollTo(0)
+        }
+    }
+
+    BottomSheet(sheetState, PEEK_HEIGHT, modifier) {
+        DashboardHome(
+            scrollState = scrollState,
+            bodyAlpha = { revealProgress(sheetState) },
+            onSearchFocus = { scope.launch { sheetState.animateTo(SheetDetent.Full) } },
+            onAccountClick = { onNavigate(AppRoute.SETTINGS) },
+        )
+    }
+}
+
+/** Below the search row stays hidden at the peek and fades in as the sheet rises. */
+private fun revealProgress(sheet: BottomSheetState): Float {
+    val (peek, half) = sheet.offsets
+    if (peek <= half) return 1f
+    return ((peek - sheet.top) / (peek - half) * 2f).coerceIn(0f, 1f)
+}

@@ -39,3 +39,5 @@ Debug launch arguments `--route <settings|appearance|server>` and `--sheet <peek
 
 - **Search field:** iOS uses a capsule field; Android uses the Material 3 search bar.
 - **Settings:** iOS presents it as a sheet over the dashboard; Android pushes a full screen.
+- **Sheet shape:** Android uses a full-width standard bottom sheet; iOS uses a floating glass sheet.
+- **Compile SDK:** Android compiles against SDK 37.1, which the Material 3 Expressive libraries require. It still targets SDK 36.

@@ -1,0 +1,43 @@
+# Parchment for Android
+
+Native Kotlin + Jetpack Compose app (minSdk 31, Material 3 Expressive). The web app in `web/src` is the reference for layout and behaviour, and the iOS app in `ios/` ships the same features; this app clones them feature by feature.
+
+## Build and preview
+
+Requires Android Studio (its bundled JDK is used automatically) and the `Medium_Phone_API_35` emulator. Gradle comes from the wrapper.
+
+```sh
+scripts/preview.sh                                   # build, install, launch; boots the emulator if none is running
+scripts/preview.sh --appearance dark --screenshot /tmp/map.png
+scripts/preview.sh --route settings --sheet half     # open at a route or sheet height (debug only)
+```
+
+Other flags: `--headless` boots the emulator without a window, `--avd <name>` picks another emulator, `--wait <seconds>` before a screenshot. `--route` and `--sheet` are passed as intent extras (`--es route server`), so `adb shell am start` takes them too.
+
+Run the tests with `./gradlew :app:testDebugUnitTest`.
+
+Debug builds talk to `http://10.0.2.2:5000` (the emulator's alias for the host's `localhost`) and release builds to `https://api.parchment.app`. Switch servers in Settings → Server. Cleartext HTTP is allowed only for `10.0.2.2` and `localhost`.
+
+## Layout
+
+`app/src/main/java/app/parchment/` mirrors `web/src`: organised by module, then by layer, with the same directory names as packages, so a file's web counterpart is easy to find.
+
+| Web (`web/src`) | Android (`app.parchment`) | Notes |
+|---|---|---|
+| `main.ts`, `App.vue` | `MainActivity`, `App.kt`, `AppContainer` | Entry point, shell, and the small dependency container |
+| `router/` | `router/` | `AppRoute` keeps the web's route names; `AppNavHost` registers the built ones |
+| `views/<module>/` | `views/<module>/` | Screens a route renders |
+| `components/<module>/` | `components/<module>/` | Composables and their small helpers |
+| `components/ui/` | `components/ui/` | Design-system primitives, no domain knowledge |
+| `styles/` | `styles/` | The Material theme, seeded from the web's `parchment` tokens |
+| `stores/` (Pinia) | `stores/` | App-scoped singletons exposing `StateFlow`, persisted with DataStore |
+| `services/<module>/` | `services/<module>/` | I/O and orchestration |
+| `lib/<module>/` | `lib/<module>/` | Pure helpers; `lib/api` holds the HTTP client |
+| `types/` | `types/` | API and domain types |
+| `composables/` | — | Caller-scoped state is `remember` in the composable |
+
+Dependencies point one way: `views → components → stores → services → lib`.
+
+The map engine sits behind `components/map/MapCanvas.kt`. Nothing else imports MapLibre; the rest of the app reaches the map through `MapCanvasState`.
+
+UI chrome uses Material Symbols (Rounded), vendored as vector drawables in `res/drawable/ic_*.xml`. POI, category and collection icons will come from the Maki and Lucide sets the web uses, ported as drawables so they match across platforms.

@@ -1,0 +1,196 @@
+package app.parchment.components.sheet
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.gestures.AnchoredDraggableDefaults
+import androidx.compose.foundation.gestures.AnchoredDraggableState
+import androidx.compose.foundation.gestures.FlingBehavior
+import androidx.compose.foundation.gestures.ScrollScope
+import androidx.compose.foundation.gestures.DraggableAnchors
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.anchoredDraggable
+import androidx.compose.foundation.gestures.animateTo
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import app.parchment.R
+import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
+
+private val DETENT_GAP = 24.dp
+private val MAX_WIDTH = 640.dp
+
+@Stable
+class BottomSheetState(initial: SheetDetent) {
+    internal val draggable = AnchoredDraggableState(initial)
+
+    /** Detent offsets as last laid out, for anything positioned against the sheet. */
+    var offsets by mutableStateOf(DetentOffsets(0f, 0f, 0f))
+        internal set
+
+    val detent: SheetDetent get() = draggable.settledValue
+
+    /** The sheet's top edge, in pixels from the top of the screen. */
+    val top: Float get() = draggable.offset.takeUnless { it.isNaN() } ?: offsets.peek
+
+    suspend fun animateTo(detent: SheetDetent) = draggable.animateTo(detent)
+}
+
+@Composable
+fun rememberBottomSheetState(initial: SheetDetent = SheetDetent.Peek) =
+    remember { BottomSheetState(initial) }
+
+/**
+ * A standard (persistent) sheet with three resting heights, like the web's mobile sheet.
+ * [peekHeight] is the content shown collapsed; the navigation bar inset is added below it.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun BottomSheet(
+    state: BottomSheetState,
+    peekHeight: Dp,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val density = LocalDensity.current
+    val scope = rememberCoroutineScope()
+    val topInset = WindowInsets.statusBars.getTop(density)
+    val bottomInset = WindowInsets.navigationBars.getBottom(density)
+    val expandLabel = stringResource(R.string.sheet_expand)
+    val collapseLabel = stringResource(R.string.sheet_collapse)
+
+    BackHandler(enabled = state.detent != SheetDetent.Peek) {
+        scope.launch { state.animateTo(SheetDetent.Peek) }
+    }
+
+    BoxWithConstraints(modifier, contentAlignment = Alignment.TopCenter) {
+        val containerHeight = constraints.maxHeight.toFloat()
+        val offsets = with(density) {
+            resolveDetentOffsets(
+                containerHeight = containerHeight,
+                topInset = topInset.toFloat(),
+                peekHeight = peekHeight.toPx() + bottomInset,
+                minGap = DETENT_GAP.toPx(),
+            )
+        }
+        SideEffect {
+            state.offsets = offsets
+            state.draggable.updateAnchors(
+                DraggableAnchors {
+                    SheetDetent.Peek at offsets.peek
+                    SheetDetent.Half at offsets.half
+                    SheetDetent.Full at offsets.full
+                },
+            )
+        }
+
+        val flingBehavior = AnchoredDraggableDefaults.flingBehavior(state.draggable)
+        val nestedScroll = remember(state, flingBehavior) {
+            SheetNestedScrollConnection(state.draggable, flingBehavior)
+        }
+        Surface(
+            modifier = Modifier
+                .offset { IntOffset(0, state.top.roundToInt()) }
+                .widthIn(max = MAX_WIDTH)
+                .fillMaxWidth()
+                .height(with(density) { (containerHeight - offsets.full).toDp() })
+                .semantics {
+                    customActions = listOf(
+                        CustomAccessibilityAction(expandLabel) {
+                            scope.launch { state.animateTo(SheetDetent.Full) }
+                            true
+                        },
+                        CustomAccessibilityAction(collapseLabel) {
+                            scope.launch { state.animateTo(SheetDetent.Peek) }
+                            true
+                        },
+                    )
+                }
+                .nestedScroll(nestedScroll)
+                .anchoredDraggable(state.draggable, Orientation.Vertical, flingBehavior = flingBehavior),
+            shape = BottomSheetDefaults.ExpandedShape,
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            shadowElevation = 6.dp,
+        ) {
+            Column(content = content)
+        }
+    }
+}
+
+/** Drags inside the sheet's scrolling content move the sheet first, then scroll once it is full. */
+private class SheetNestedScrollConnection(
+    private val state: AnchoredDraggableState<SheetDetent>,
+    private val flingBehavior: FlingBehavior,
+) : NestedScrollConnection {
+    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+        val delta = available.y
+        return if (delta < 0 && source == NestedScrollSource.UserInput) {
+            Offset(0f, state.dispatchRawDelta(delta))
+        } else {
+            Offset.Zero
+        }
+    }
+
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset =
+        if (source == NestedScrollSource.UserInput) Offset(0f, state.dispatchRawDelta(available.y)) else Offset.Zero
+
+    override suspend fun onPreFling(available: Velocity): Velocity {
+        val velocity = available.y
+        val atTop = state.requireOffset() <= state.anchors.minPosition()
+        return if (velocity < 0 && !atTop) {
+            fling(velocity)
+            available
+        } else {
+            Velocity.Zero
+        }
+    }
+
+    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+        fling(available.y)
+        return available
+    }
+
+    private suspend fun fling(velocity: Float) = state.anchoredDrag {
+        val scope = object : ScrollScope {
+            override fun scrollBy(pixels: Float): Float {
+                val before = state.requireOffset()
+                dragTo(before + pixels)
+                return state.requireOffset() - before
+            }
+        }
+        with(flingBehavior) { scope.performFling(velocity) }
+    }
+}

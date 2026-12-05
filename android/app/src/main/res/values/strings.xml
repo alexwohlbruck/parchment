@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Parchment</string>
+    <string name="back">Back</string>
+    <string name="sheet_expand">Expand</string>
+    <string name="sheet_collapse">Collapse</string>
+
+    <string name="map_compass">Face north</string>
+    <string name="map_locate">Show my location</string>
+
+    <string name="search_placeholder">Search nearby</string>
+    <string name="account_and_settings">Account and settings</string>
+    <string name="library_title">Library</string>
+    <string name="library_collections">Collections</string>
+    <string name="library_routes">Routes</string>
+    <string name="library_layers">Layers</string>
+    <string name="library_canvases">Canvases</string>
+    <string name="recents_title">Recents</string>
+    <string name="recents_empty">Places and searches you open show up here</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="appearance_theme">Theme</string>
+    <string name="appearance_theme_auto">Match device</string>
+    <string name="appearance_theme_light">Light</string>
+    <string name="appearance_theme_dark">Dark</string>
+
+    <string name="server_title">Server</string>
+    <string name="server_production">Production</string>
+    <string name="server_development">Development</string>
+    <string name="server_custom">Custom</string>
+    <string name="server_address">Address</string>
+    <string name="server_address_placeholder">https://parchment.example.com</string>
+    <string name="server_address_invalid">Start with http:// or https://</string>
+    <string name="server_status">Status</string>
+    <string name="server_version">Version</string>
+    <string name="server_checking">Checking…</string>
+    <string name="server_connected">Connected</string>
+    <string name="server_unreachable">Can\'t connect</string>
+</resources>

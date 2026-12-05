@@ -88,3 +88,31 @@ describe('validateRequest', () => {
 })
 
 // ── getTripMode ─────────────────────────────────────────────────────────────
+
+describe('continuingLegRequest', () => {
+  const { continuingLegRequest } = requestModule
+  const car = { id: 'car-1', type: 'car' as const, location: { lat: 35.21, lng: -80.86 } }
+  const base = {
+    waypoints: [CHARLOTTE_ORIGIN, CHARLOTTE_DEST],
+    excludedModes: ['rideshare' as const],
+    availableVehicles: [car],
+  }
+
+  test('leaves a first leg alone', () => {
+    expect(continuingLegRequest(base)).toBe(base)
+  })
+
+  test('an empty-handed rider rides neither their car nor their bike', () => {
+    const leg = continuingLegRequest({ ...base, heldVehicle: null })
+    expect(leg.availableVehicles).toEqual([])
+    expect(leg.excludedModes).toEqual(['rideshare', 'driving', 'biking'])
+  })
+
+  test('a car parked at the stop is the one driven on', () => {
+    const parked = { ...car, id: 'parked', location: { lat: 35.227, lng: -80.843 } }
+    const leg = continuingLegRequest({ ...base, heldVehicle: { mode: 'driving', vehicle: parked } })
+    expect(leg.availableVehicles).toEqual([parked])
+    expect(leg.excludedModes).toEqual(['rideshare', 'biking'])
+    expect(leg.routingPreferences?.useKnownVehicleLocations).toBe(true)
+  })
+})

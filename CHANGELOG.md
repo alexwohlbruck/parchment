@@ -4,6 +4,9 @@
 
 ### Changed
 
+* Trips with stops are planned one leg at a time. A leg starts once you set a time or a stay at its stop, or when you tap Leaving now, so transit is planned for when you actually go.
+* The mode tabs in Directions now toggle: pick one or more modes, like transit and cycling, to see only those trips, or All for everything.
+* The departure button and every stop share one time picker, with Leave at and Arrive by, and times that can't work are greyed out.
 * A place's opening hours read the same everywhere: "Open now · Closes 5 PM" in the header, the details and on cards.
 * Ask and connected assistants like Claude can now read every place in a collection, all your saved places, collections shared with you, archived routes and canvases, and what's on a canvas.
 

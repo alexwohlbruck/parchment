@@ -2,6 +2,10 @@
 
 ### Added
 
+* Saved routes show their climbs, with length, grade and category, and a list of turns you can tap to see on the map.
+* A route's elevation chart is coloured by grade, shows its highest point, lowest point and steepest stretch, and how much of it is paved.
+* Moving along a route's elevation chart, with a mouse or a finger, shows that spot on the map.
+
 ### Changed
 
 * Ask and connected assistants like Claude can now read every place in a collection, all your saved places, collections shared with you, archived routes and canvases, and what's on a canvas.

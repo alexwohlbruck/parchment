@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CanvasDataLayer } from '@/types/canvas.types'
-import { classLabels, dataLegend, formatClassValue } from './legend'
+import { classLabels, dataLegend, formatClassValue, visibleDataLayers } from './legend'
 import { CATEGORY_PALETTE, OTHER_COLOR } from './color-ramps'
 
 function layer(overrides: Partial<CanvasDataLayer>): CanvasDataLayer {
@@ -35,20 +35,25 @@ describe('dataLegend', () => {
     expect(dataLegend(layer({ style: { color: '#ff0000' } }), '#000')).toEqual({ kind: 'simple', color: '#ff0000' })
   })
 
-  it('adds Other only when the category list was cut short', () => {
-    const categories = (n: number) =>
-      CATEGORY_PALETTE.slice(0, n).map((color, i) => ({ value: `v${i}`, color }))
-    const legend = (n: number) =>
+  it('adds Other only when the data has values past the list', () => {
+    const legend = (hasOther: boolean) =>
       dataLegend(
         layer({
           style: {
-            colorBy: { kind: 'category', property: 'k', palette: 'default', categories: categories(n), otherColor: OTHER_COLOR },
+            colorBy: {
+              kind: 'category',
+              property: 'k',
+              palette: 'default',
+              categories: [{ value: 'a', color: CATEGORY_PALETTE[0] }],
+              otherColor: OTHER_COLOR,
+              hasOther,
+            },
           },
         }),
         '#000',
       )
-    expect(legend(2)).toMatchObject({ kind: 'category', other: null })
-    expect(legend(CATEGORY_PALETTE.length)).toMatchObject({ other: OTHER_COLOR })
+    expect(legend(false)).toMatchObject({ kind: 'category', other: null })
+    expect(legend(true)).toMatchObject({ other: OTHER_COLOR })
   })
 
   it('pairs each class colour with its range', () => {
@@ -70,5 +75,20 @@ describe('dataLegend', () => {
         { color: '#b', label: '5 – 10' },
       ],
     })
+  })
+})
+
+describe('visibleDataLayers', () => {
+  it('lists shown data layers topmost first, skipping hidden groups', () => {
+    const a = layer({ id: 'a' })
+    const b = layer({ id: 'b' })
+    const hidden = layer({ id: 'c', visible: false })
+    const grouped = layer({ id: 'd' })
+    const ids = visibleDataLayers({
+      layers: [a, b, hidden, grouped],
+      groups: [{ id: 'g', name: 'G', visible: false, children: ['d'] }],
+      order: ['a', 'b', 'c', 'g'],
+    }).map(l => l.id)
+    expect(ids).toEqual(['b', 'a'])
   })
 })

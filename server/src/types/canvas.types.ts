@@ -84,6 +84,8 @@ export type CanvasColorBy =
       categories: CanvasCategoryColor[]
       /** Everything not listed above. */
       otherColor: string
+      /** Whether the data has values past the listed ones. */
+      hasOther?: boolean
     }
   | {
       kind: 'value'

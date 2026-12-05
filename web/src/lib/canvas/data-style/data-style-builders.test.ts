@@ -60,6 +60,12 @@ describe('autoDataStyle', () => {
     expect(style.colorBy?.kind).toBe('value')
   })
 
+  it('sizes points by a measure and colours them by a category', () => {
+    const style = autoDataStyle(states, 'points', { color: '#000', size: 6, opacity: 0.9 })
+    expect(style.sizeBy?.property).toBe('population')
+    expect(style.colorBy).toMatchObject({ kind: 'category', property: 'region' })
+  })
+
   it('returns the base style untouched when nothing suits', () => {
     const base = { color: '#000', size: 2, opacity: 0.35 }
     expect(autoDataStyle(features([{ name: 'a' }, { name: 'b' }]), 'shapes', base)).toBe(base)
@@ -80,7 +86,9 @@ describe('categoryColorBy', () => {
 
   it('caps the list at the palette length', () => {
     const rows = features(Array.from({ length: 20 }, (_, i) => ({ v: `v${i}` })))
-    expect(categoryColorBy(rows, 'v').categories).toHaveLength(CATEGORY_PALETTE.length)
+    const colorBy = categoryColorBy(rows, 'v')
+    expect(colorBy.categories).toHaveLength(CATEGORY_PALETTE.length)
+    expect(colorBy.hasOther).toBe(true)
   })
 
   it('keeps colours already chosen for the same property', () => {

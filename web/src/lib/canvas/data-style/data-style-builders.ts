@@ -63,6 +63,7 @@ export function categoryColorBy(
     })),
     otherColor:
       previous?.kind === 'category' ? previous.otherColor : OTHER_COLOR,
+    hasOther: (profile?.distinct ?? 0) > top.length,
   }
 }
 
@@ -99,6 +100,21 @@ export function sizeBy(features: Feature[], property: string): CanvasSizeBy {
   return { property, domain: [min, max], range: DEFAULT_SIZE_RANGE }
 }
 
+/** The column a graduated style would pick: a telling measure first. */
+export function pickMeasure(
+  profiles: PropertyProfile[],
+  featureCount: number,
+): PropertyProfile | undefined {
+  return rankMeasures(profiles).find(p => isGraduatable(p, featureCount))
+}
+
+export function pickCategory(
+  profiles: PropertyProfile[],
+  featureCount: number,
+): PropertyProfile | undefined {
+  return profiles.find(p => isCategorical(p, featureCount))
+}
+
 /**
  * The colouring a new layer starts with, as Felt picks one: a numeric column
  * with a real spread is graduated, a short list of repeated values is
@@ -111,21 +127,38 @@ export function autoColorBy(
   profiles: PropertyProfile[] = profileProperties(features),
 ): CanvasColorBy | null {
   if (render === 'heatmap' || features.length < 2) return null
-  const measure = rankMeasures(profiles).find(p =>
-    isGraduatable(p, features.length),
-  )
+  const measure = pickMeasure(profiles, features.length)
   if (measure) return valueColorBy(features, measure.name)
-  const category = profiles.find(p => isCategorical(p, features.length))
+  const category = pickCategory(profiles, features.length)
   if (category) return categoryColorBy(features, category.name)
   return null
 }
 
+/**
+ * Points with a measure are sized by it, the way a reader expects a bigger
+ * city to be a bigger dot, and keep colour free for a category. Lines and
+ * shapes have no size to give, so the measure goes to colour.
+ */
 export function autoDataStyle(
   features: Feature[],
   render: CanvasDataRender,
   base: CanvasDataStyle,
 ): CanvasDataStyle {
-  const colorBy = autoColorBy(features, render)
+  if (render === 'heatmap' || features.length < 2) return base
+  const profiles = profileProperties(features)
+
+  if (render === 'points') {
+    const measure = pickMeasure(profiles, features.length)
+    const category = pickCategory(profiles, features.length)
+    if (!measure && !category) return base
+    return {
+      ...base,
+      ...(measure ? { sizeBy: sizeBy(features, measure.name) } : {}),
+      ...(category ? { colorBy: categoryColorBy(features, category.name) } : {}),
+    }
+  }
+
+  const colorBy = autoColorBy(features, render, profiles)
   if (!colorBy) return base
   // A choropleth reads only once the fill is solid and the outlines recede.
   if (render === 'shapes') return { ...base, opacity: 0.75, size: 1, colorBy }

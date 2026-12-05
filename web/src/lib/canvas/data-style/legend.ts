@@ -2,8 +2,9 @@
  * What a data layer's legend says: one swatch for a single colour, one per
  * category, or one per class with its range.
  */
-import type { CanvasDataLayer } from '@/types/canvas.types'
-import { CATEGORY_PALETTE, HEATMAP_RAMPS } from './color-ramps'
+import type { CanvasBody, CanvasDataLayer } from '@/types/canvas.types'
+import { canvasStack, stackDrawOrder } from '@/lib/canvas/canvas-stack'
+import { HEATMAP_RAMPS } from './color-ramps'
 
 export interface LegendItem {
   color: string
@@ -51,11 +52,7 @@ export function dataLegend(
       kind: 'category',
       property: colorBy.property,
       items: colorBy.categories.map(c => ({ color: resolve(c.color), label: c.value })),
-      // Only a list cut short at the palette's length has values left over.
-      other:
-        colorBy.categories.length >= CATEGORY_PALETTE.length
-          ? resolve(colorBy.otherColor)
-          : null,
+      other: colorBy.hasOther ? resolve(colorBy.otherColor) : null,
     }
   }
   if (colorBy?.kind === 'value') {
@@ -70,4 +67,15 @@ export function dataLegend(
     }
   }
   return { kind: 'simple', color: resolve(style.color ?? defaultColor) }
+}
+
+/** Data layers actually on the map, topmost first, as a legend lists them. */
+export function visibleDataLayers(body: CanvasBody): CanvasDataLayer[] {
+  return stackDrawOrder(canvasStack(body))
+    .flatMap(({ item, visible }) =>
+      visible && item.kind === 'layer' && item.layer.kind === 'data'
+        ? [item.layer]
+        : [],
+    )
+    .reverse()
 }

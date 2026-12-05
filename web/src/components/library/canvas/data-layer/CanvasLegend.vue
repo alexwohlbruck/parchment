@@ -45,7 +45,7 @@ const SWATCH: Record<CanvasDataRender, string> = {
 <template>
   <Teleport v-if="entries.length" to="body">
   <div
-    class="fixed z-[35] left-3 top-16 md:top-auto md:bottom-3 md:left-107 pointer-events-auto w-max max-w-[min(15rem,calc(100vw-2rem))] rounded-lg border bg-background/95 text-xs shadow-sm backdrop-blur"
+    class="fixed z-[35] left-3 top-16 md:left-auto md:top-auto md:bottom-3 md:right-16 pointer-events-auto w-max max-w-[min(15rem,calc(100vw-2rem))] rounded-lg border bg-background/95 text-xs shadow-sm backdrop-blur"
   >
     <button
       class="flex w-full items-center gap-1.5 px-2.5 py-1.5 font-medium"

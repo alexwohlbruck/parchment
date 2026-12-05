@@ -169,7 +169,7 @@ const valueClasses = computed(() => {
         :value="option.id"
         :disabled="!option.enabled"
         variant="outline"
-        class="h-7 w-full px-1 text-xs max-md:h-9 data-[state=on]:bg-secondary data-[state=on]:ring-1 data-[state=on]:ring-inset data-[state=on]:ring-primary/50"
+        class="h-7 w-full px-1 text-xs font-normal text-muted-foreground max-md:h-9 data-[state=on]:text-foreground data-[state=on]:bg-secondary data-[state=on]:ring-1 data-[state=on]:ring-inset data-[state=on]:ring-primary/50"
       >
         {{ t(`canvases.dataSettings.colorModes.${option.id}`) }}
       </ToggleGroupItem>
@@ -245,7 +245,8 @@ const valueClasses = computed(() => {
               v-for="count in classOptions"
               :key="count"
               :value="count"
-              class="h-7 w-7 min-w-7 px-0 text-xs tabular-nums max-md:h-9 max-md:w-9 data-[state=on]:bg-secondary"
+              variant="ghost"
+              class="h-7 w-7 min-w-7 px-0 text-xs font-normal tabular-nums text-muted-foreground max-md:h-9 max-md:w-9 data-[state=on]:bg-secondary data-[state=on]:text-foreground data-[state=on]:ring-1 data-[state=on]:ring-inset data-[state=on]:ring-primary/50"
             >
               {{ count }}
             </ToggleGroupItem>

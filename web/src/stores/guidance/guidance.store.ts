@@ -288,7 +288,7 @@ export const useGuidanceStore = defineStore('guidance', () => {
       compassAccuracy: orientation.headingAccuracy.value,
     })
     const routeBearing = smoothedBearingAt(navRoute, puck.s, START_BEARING_WINDOW)
-    const raised = turnAroundWatch.update({ mode: travelModeAt(navRoute, puck.s), speed, heading, routeBearing, s: puck.s })
+    const raised = turnAroundWatch.update({ mode: travelModeAt(navRoute, puck.s), speed, heading, routeBearing, s: puck.s, t: Date.now() / 1000 })
     if (!turnAroundWatch.active) return null
     const road = roadLabel(navRoute, puck.s)
     const cue = { heading: cardinal(routeBearing), road: road.kind === 'named' ? road.name : null }

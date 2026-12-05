@@ -1,6 +1,7 @@
 import axios from 'axios'
 import packageJson from '../../../../package.json'
 import { logError } from '../../../lib/logger'
+import { isWikidataId } from '../../../lib/wikidata/wikidata-id'
 
 // Wikidata API URLs
 const WIKIDATA_API_BASE = 'https://www.wikidata.org/w/api.php'
@@ -20,14 +21,15 @@ export const fetchWikidataBrandMeta = async (
   wikidataId: string | undefined,
   language = 'en',
 ): Promise<{ logoUrl: string | null; description: string | null }> => {
-  if (!wikidataId) return { logoUrl: null, description: null }
+  if (!wikidataId || !isWikidataId(wikidataId)) return { logoUrl: null, description: null }
 
   try {
-    const langs = language === 'en' ? 'en' : `${language}|en`
-    const response = await axios.get(
-      `${WIKIDATA_API_BASE}?action=wbgetentities&ids=${wikidataId}&props=claims|descriptions&languages=${langs}&format=json`,
-      { headers: WIKI_HEADERS },
-    )
+    const languages = language === 'en' ? 'en' : `${language}|en`
+    const response = await axios.get(WIKIDATA_API_BASE, {
+      params: { action: 'wbgetentities', ids: wikidataId, props: 'claims|descriptions', languages, format: 'json' },
+      headers: WIKI_HEADERS,
+      timeout: 10_000,
+    })
     if (response.status !== 200) return { logoUrl: null, description: null }
 
     const entity = response.data.entities?.[wikidataId]
@@ -64,7 +66,7 @@ export const fetchWikidataClaims = async (
   wikidataId: string,
   properties: string[],
 ): Promise<Record<string, any[]> | null> => {
-  if (!/^Q[1-9]\d*$/.test(wikidataId)) return null
+  if (!isWikidataId(wikidataId)) return null
   try {
     const response = await axios.get(WIKIDATA_API_BASE, {
       params: { action: 'wbgetentities', ids: wikidataId, props: 'claims', format: 'json' },

@@ -3,7 +3,10 @@ import {
   coloredProfilePaths,
   elevationDomain,
   elevationProfile,
+  elevationRange,
   findEdgeIndex,
+  gradeStretches,
+  maxGrade,
 } from '@/lib/directions/elevation-profile'
 
 describe('elevationProfile', () => {
@@ -70,5 +73,25 @@ describe('coloredProfilePaths', () => {
 
   test('fewer than two points draws nothing', () => {
     expect(coloredProfilePaths(data.slice(0, 1), undefined, scales)).toEqual([])
+  })
+})
+
+describe('gradeStretches', () => {
+  const ramp = Array.from({ length: 101 }, (_, i) => ({ distance: i * 10, elevation: i < 50 ? i * 0.5 : 25 }))
+
+  test('reads 5% on the climb and flat after it', () => {
+    const stretches = gradeStretches(ramp, 100)
+    expect(stretches[1].grade).toBeCloseTo(5, 0)
+    expect(stretches.at(-1)!.grade).toBeCloseTo(0, 1)
+  })
+
+  test('maxGrade finds the steepest 100 m', () => {
+    expect(maxGrade(ramp)).toBeCloseTo(5, 0)
+    expect(maxGrade([{ distance: 0, elevation: 0 }, { distance: 50, elevation: 10 }])).toBe(0)
+  })
+
+  test('elevationRange spans the lowest and highest points', () => {
+    expect(elevationRange(ramp)).toEqual({ min: 0, max: 25 })
+    expect(elevationRange([])).toBeNull()
   })
 })

@@ -439,6 +439,17 @@ export const useRoutesService = createSharedComposable(() => {
     }
   }
 
+  /** A route shared by link, readable signed out. Its name is encrypted, so only a server-given one shows. */
+  async function fetchPublicRoute(token: string): Promise<Route | null> {
+    try {
+      const { data } = await api.get(`/public/routes/${token}`)
+      const route = data.route as Route
+      return { ...route, name: route.body?.name }
+    } catch {
+      return null
+    }
+  }
+
   return {
     replayCreate,
     replayUpdate,
@@ -453,5 +464,6 @@ export const useRoutesService = createSharedComposable(() => {
     setArchived,
     createShareLink,
     revokeShareLink,
+    fetchPublicRoute,
   }
 })

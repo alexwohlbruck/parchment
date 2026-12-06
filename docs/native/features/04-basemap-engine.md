@@ -17,20 +17,22 @@ The engine is shared, so there's one implementation for both apps. Each feature 
 
 ## Order and status
 
+The fork's `FORK.md` feature table is the detailed record; this table tracks the steps.
+
 | Step | Feature | Depends on | Status |
 |---|---|---|---|
 | B1 | Upstream 3D terrain (`upstream/feature/terrain-3d`) merged into `parchment/main` | — | done (`…-terrain.2`) |
-| B1 | Line ext buffer: variable `line-offset` along `line-progress`, eased offset on vector tiles, clipped lines, `line-rounded-corner-distance` | — | |
+| B1 | Line ext buffer: variable `line-offset` along `line-progress`, eased offset on vector tiles, clipped lines, `line-rounded-corner-distance` | — | done |
 | B1 | Plan view: settable field of view and `setNearFarZ`, with the app logic from `web/src/lib/map/camera/plan-view.ts` (flat on → 0.5° FOV and plan clip planes; roof-edge opacity fades over the last 8° of pitch) | — | engine done (`…-terrain.3`); app logic in 05 |
-| B2 | Line elevation: profiles, datum heights, `line-pitch-alignment`, draw order, snapping and run paths | B1 lines, terrain | |
-| B2 | Symbol attributes: upstream `symbol-height-offset`/`-anchor`, `symbol-anchor-offset` (+ alignment), per-feature height anchor, `symbol-elevation-profile` | — | |
-| B3 | Horizon fade, then terrain haze; decal icons, distant label gamma, tile fade-in | B1, B2 | |
-| B4 | Terrain draping (drape beneath), terrain worker, elevation-range cache, building ground buffer, `fill-extrusion-ground`, GPU anchors, depth range, `setNearFarZ` | terrain | |
-| B5 | Hiding without reload: muted layers, symbol clip, negative-height extrusions | — | |
-| B6 | Shading: sun shadows, ground occlusion, lamplight, terrain relief shading | B4, B5 | |
+| B2 | Line elevation: profiles, datum heights, `line-pitch-alignment`, draw order, snapping and run paths | B1 lines, terrain | done on Metal; GL ES not yet checked |
+| B2 | Symbol attributes: upstream `symbol-height-offset`/`-anchor`, `symbol-anchor-offset` (+ alignment), per-feature height anchor, `symbol-elevation-profile` | — | done on Metal; GL ES not yet checked |
+| B3 | Horizon fade, then terrain haze; decal icons, distant label gamma, tile fade-in | B1, B2 | done on Metal; GL ES not yet checked |
+| B4 | Terrain draping (drape beneath), terrain worker, elevation-range cache, building ground buffer, `fill-extrusion-ground`, GPU anchors, depth range, `setNearFarZ` | terrain | partly: depth range and `setNearFarZ` done; drape beneath, terrain worker, range cache, building ground buffer and `fill-extrusion-ground` not started |
+| B5 | Hiding without reload: muted layers, symbol clip, negative-height extrusions | — | done |
+| B6 | Shading: sun shadows, ground occlusion, lamplight, terrain relief shading | B4, B5 | in progress |
 | B7 | Upstream globe (`upstream/feature/globe`) and the globe sky | terrain | |
 | B8 | Performance items | profile first | |
-| B9a | 3D bridge decks and tunnel cuts: plan in [04b-decks-tunnels](04b-decks-tunnels.md) | terrain, B5 | next |
+| B9a | 3D bridge decks and tunnel cuts: plan in [04b-decks-tunnels](04b-decks-tunnels.md) | terrain, B5 | P0–P4 done (`…-terrain.13`); P5–P9 open |
 | B9 | Other app-side 3D layers as shared C++ custom layers: objects and landmarks, vehicle puck, indoor terrain carving | B6 | |
 
 ## App notes

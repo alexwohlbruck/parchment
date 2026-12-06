@@ -53,7 +53,7 @@ import {
 } from '@/lib/canvas/annotation-style'
 import { ensureMarkerImages } from '@/lib/map-marker'
 import { canvasStack, stackDrawOrder } from '@/lib/canvas/canvas-stack'
-import { presetLayers } from '@/lib/canvas/data-presets'
+import { presetLayers, presetSource } from '@/lib/canvas/data-presets'
 import { useRoutesStore } from '@/stores/library/routes.store'
 import {
   useFriendLocationFeatures,
@@ -75,6 +75,8 @@ import {
   type LayerPlan,
 } from '@/lib/canvas/render/layer-plans'
 import { annotationRunPlan } from '@/lib/canvas/render/annotation-layers'
+import { ensureTextPlates } from '@/lib/canvas/render/text-plates'
+import { annotationPlateSpecs } from '@/lib/canvas/annotation-text'
 
 export interface RenderableCanvas {
   id: string
@@ -187,9 +189,18 @@ export function useCanvasRendering(
       // its bytes.
       return {
         sources: {
-          [sourceId]: { type: 'geojson', data: layer.url ?? layer.data },
+          [sourceId]: {
+            type: 'geojson',
+            data: layer.url ?? layer.data,
+            ...presetSource(layer.render, layer.style),
+          },
         },
-        layers: presetLayers(layer.render, sourceId, layer.style).map(preset =>
+        layers: presetLayers(
+          layer.render,
+          sourceId,
+          layer.style,
+          themeColorToHex,
+        ).map(preset =>
           toLayer(
             scopedId(options.key, canvasId, layer.id, preset.suffix),
             preset.configuration,
@@ -357,6 +368,10 @@ export function useCanvasRendering(
     void ensureMarkerImages(
       strategy.mapInstance as never,
       annotationMarkerSpecs(annotations, themeColorToHex, themeStore.isDark),
+    )
+    ensureTextPlates(
+      strategy.mapInstance,
+      annotationPlateSpecs(annotations, themeColorToHex, themeStore.isDark),
     )
 
     return annotationRunPlan(annotations, {

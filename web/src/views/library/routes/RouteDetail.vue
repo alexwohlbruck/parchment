@@ -33,7 +33,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { toast } from '@/lib/toast'
 import { exportRouteGpx } from '@/services/library/route-files.service'
-import ElevationChart from '@/components/directions/ElevationChart.vue'
+import RouteInsights from '@/components/library/routes/RouteInsights.vue'
 import { useRoutesService } from '@/services/library/routes.service'
 import { useRouteBuilderStore } from '@/stores/library/route-builder.store'
 import { useRouteBuilderService } from '@/services/library/route-builder.service'
@@ -45,7 +45,6 @@ import { formatDurationLong } from '@/lib/time-format'
 import { boundsOfPoints } from '@/lib/geo/map-bounds'
 import { StatRow, type StatRowItem } from '@/components/ui/stat'
 import { getModeIcon } from '@/components/directions/travel-mode-icons'
-import { chartGeometry } from '@/lib/directions/chart-geometry'
 
 const props = defineProps<{ id: string }>()
 
@@ -83,8 +82,6 @@ const stats = computed(
   },
 )
 
-const chartPoints = computed(() => chartGeometry(route.value?.body?.geometry ?? [], route.value?.body?.elevation))
-const hasElevation = computed(() => !!route.value?.body?.elevation?.length)
 const isPrivate = computed(() => route.value?.scheme === 'user-e2ee')
 
 function frameRoute() {
@@ -194,15 +191,14 @@ async function remove() {
       <!-- Stats -->
       <div class="rounded-lg border p-3 mb-3">
         <StatRow :lead="formatDistance(stats.distance)" :items="statItems" />
-        <div v-if="hasElevation" class="mt-3">
-          <ElevationChart
-            :segment-index="0"
-            :geometry="chartPoints"
-            :mode="route.mode"
-            :total-elevation-gain="stats.elevationGain"
-            :total-elevation-loss="stats.elevationLoss"
-          />
-        </div>
+        <RouteInsights
+          v-if="route.body && route.body.geometry.length > 1"
+          class="mt-3"
+          :geometry="route.body.geometry"
+          :elevation="route.body.elevation"
+          :segments="route.body.segments"
+          :mode="route.mode"
+        />
       </div>
 
       <!-- Primary actions -->

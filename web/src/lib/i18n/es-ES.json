@@ -4309,7 +4309,49 @@
         "lines": "Grosor de línea",
         "shapes": "Grosor del contorno",
         "heatmap": "Radio"
-      }
+      },
+      "colorModes": {
+        "simple": "Un color",
+        "category": "Por categoría",
+        "value": "Por valor"
+      },
+      "colorBy": "Colorear por",
+      "ramp": "Colores",
+      "classes": "Pasos",
+      "method": "Dividir",
+      "methods": {
+        "quantile": "Mismo número",
+        "equal": "Mismo rango",
+        "jenks": "Cortes naturales"
+      },
+      "ramps": {
+        "blues": "Azules",
+        "orange-red": "Rojos",
+        "greens": "Verdes",
+        "purples": "Morados",
+        "yellow-blue": "Amarillo a azul",
+        "viridis": "Viridis",
+        "blue-red": "Azul a rojo",
+        "purple-orange": "Morado a naranja",
+        "teal-brown": "Verde azulado a marrón",
+        "default": "Arcoíris",
+        "magma": "Magma"
+      },
+      "other": "Otros",
+      "noValue": "Sin valor",
+      "sizeBy": "Tamaño por",
+      "sameSize": "Mismo tamaño",
+      "sizeRange": "Del más pequeño al más grande",
+      "filter": "Mostrar",
+      "filterAll": "Todo",
+      "filterRange": "Entre",
+      "filterMin": "Mín.",
+      "filterMax": "Máx.",
+      "showAll": "Mostrar todo",
+      "cluster": "Agrupar puntos cercanos",
+      "zoom": "Visible con zoom",
+      "loading": "Leyendo datos…",
+      "more": "Más opciones"
     },
     "share": {
       "create": "Crear un enlace para compartir",
@@ -4326,7 +4368,10 @@
       "gone": {
         "title": "Este enlace ya no funciona",
         "description": "Puede que se haya revocado, o que el lienzo se haya hecho privado."
-      }
+      },
+      "recenter": "Ver todo el lienzo",
+      "marks": "Marcas",
+      "layers": "Capas"
     },
     "toolbar": {
       "select": "Seleccionar",
@@ -4340,7 +4385,9 @@
         "route": "Ruta",
         "isochrone": "Tiempo de viaje",
         "doodle": "Dibujo",
-        "erase": "Borrar"
+        "erase": "Borrar",
+        "text": "Texto",
+        "note": "Nota"
       },
       "advanced": "Más herramientas",
       "undoEdit": "Deshacer",
@@ -4353,7 +4400,9 @@
         "isochrone": "Haz clic en un punto para ver hasta dónde llegas",
         "routingUnavailable": "El tiempo de viaje necesita una integración de rutas — configura una en Ajustes",
         "doodle": "Arrastra para dibujar a mano alzada",
-        "erase": "Haz clic en una marca para quitarla del lienzo"
+        "erase": "Haz clic en una marca para quitarla del lienzo",
+        "text": "Haz clic para colocar texto",
+        "note": "Haz clic para fijar una nota"
       }
     },
     "annotations": {
@@ -4403,7 +4452,18 @@
         "butt": "Planos",
         "square": "Cuadrados"
       },
-      "rename": "Renombrar marca"
+      "rename": "Renombrar marca",
+      "text": "Texto",
+      "textPlaceholder": "Escribe algo",
+      "notePlaceholder": "Escribe una nota",
+      "textSize": "Tamaño del texto",
+      "textBackground": "Fondo",
+      "textBackgrounds": {
+        "none": "Ninguno",
+        "halo": "Contorno",
+        "plate": "Tarjeta"
+      },
+      "editText": "Editar texto"
     },
     "sources": {
       "title": "Orígenes de datos",
@@ -4442,7 +4502,33 @@
       "canvas": "Lienzo",
       "delete": "Eliminar grupo"
     },
-    "savedLocally": "Guardado en este dispositivo · se respaldará al reconectar"
+    "savedLocally": "Guardado en este dispositivo · se respaldará al reconectar",
+    "inspect": {
+      "noDetails": "No hay más detalles",
+      "close": "Cerrar",
+      "yes": "Sí",
+      "no": "No",
+      "place": "Lugar guardado"
+    },
+    "view": {
+      "set": "Fijar vista inicial",
+      "clear": "Restablecer vista inicial",
+      "saved": "El lienzo se abrirá aquí",
+      "cleared": "El lienzo se abrirá ajustado a su contenido"
+    },
+    "table": {
+      "open": "Ver como tabla",
+      "search": "Buscar valores",
+      "count": "{count} elemento | {count} elementos",
+      "matching": "{count} de {total}",
+      "empty": "Nada coincide"
+    },
+    "legend": {
+      "title": "Leyenda",
+      "other": "Otros",
+      "fewer": "Menos",
+      "more": "Más"
+    }
   },
   "colors": {
     "compass": "Brújula",

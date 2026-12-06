@@ -5,6 +5,7 @@ import type {
   AnnotationStrokeStyle,
   CanvasAnnotation,
   CanvasBody,
+  CanvasCamera,
   CanvasGroup,
   CanvasLayer,
   CanvasMapSettings,
@@ -174,4 +175,13 @@ export function setMapSettings(
   mapSettings: CanvasMapSettings | undefined,
 ): CanvasBody {
   return { ...body, mapSettings }
+}
+
+/** Absent means the canvas opens fitted to whatever is on it. */
+export function setCamera(
+  body: CanvasBody,
+  camera: CanvasCamera | undefined,
+): CanvasBody {
+  const { camera: _previous, ...rest } = body
+  return camera ? { ...rest, camera } : rest
 }

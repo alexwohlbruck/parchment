@@ -2,7 +2,8 @@
  * Reshaping a mark after it has been made.
  *
  * Selecting a mark puts handles on its joints: drag one to move it, drag a
- * midpoint to add one, double-click one to take it out. What moves is the
+ * midpoint to add one, double-click one to take it out. Dragging the mark
+ * anywhere else picks the whole thing up. What moves is the
  * positions that were clicked, never the geometry they imply — so a rectangle
  * stays a rectangle when a corner moves, and a circle stays round.
  *
@@ -33,12 +34,14 @@ import {
   VERTEX_NEAR_PX,
 } from '@/lib/measure/measure'
 import { annotationFeature } from '@/lib/canvas/annotation-features'
+import { isTextTool } from '@/lib/canvas/annotation-tools'
 import {
   annotationMidpoints,
   annotationNodes,
   insertNode,
   moveNode,
   removeNode,
+  translateAnnotation,
   type AnnotationNode,
 } from '@/lib/canvas/annotation-nodes'
 import {
@@ -57,12 +60,20 @@ const MIDPOINT_GRAB_PX = INSERT_THRESHOLD_PX
 
 type Grab = AnnotationNode & { pointerId: number }
 
+/** The whole mark, picked up at `from`. */
+type Carry = { from: Position; pointerId: number }
+
+/** How far from its stroke a mark can still be picked up, in pixels. */
+const CARRY_PX = 4
+
 export function useAnnotationEditing(options: {
   annotations: Ref<CanvasAnnotation[]>
   selectedId: Ref<string | null>
   /** False while a drawing tool is armed — clicks belong to the tool then. */
   enabled: Ref<boolean>
   onChange: (id: string, patch: Partial<CanvasAnnotation>) => void
+  /** Double-clicking a text mark or note opens it for typing. */
+  onEditText?: (id: string) => void
 }) {
   const surface = useDrawingSurface()
 
@@ -76,6 +87,7 @@ export function useAnnotationEditing(options: {
 
   /** The live position of the handle being dragged, before it is written. */
   const dragging = ref<Grab | null>(null)
+  const carrying = ref<Carry | null>(null)
   const dragPosition = ref<Position | null>(null)
   /** The handle under the pointer, so it can grow before it is grabbed. */
   const hovered = ref<number | null>(null)
@@ -90,35 +102,34 @@ export function useAnnotationEditing(options: {
   const edited = computed<CanvasAnnotation | null>(() => {
     const annotation = selected.value
     if (!annotation) return null
+    const to = dragPosition.value
+    if (carrying.value && to) {
+      return { ...annotation, ...translateAnnotation(annotation, carrying.value.from, to) }
+    }
     const grab = dragging.value
-    if (!grab || !dragPosition.value) return annotation
-    const moved = { ...annotation, ...moveNode(annotation, grab, dragPosition.value) }
+    if (!grab || !to) return annotation
+    const moved = { ...annotation, ...moveNode(annotation, grab, to) }
 
     // An isochrone's shape comes from the engine, so a moved origin has no
     // new shape until it answers. Carrying the old one along under the
     // pointer is the honest preview: the right size, in the right place.
-    if (moved.tool === 'isochrone' && moved.isochrone && annotation.positions[0]) {
-      const [fromLng, fromLat] = annotation.positions[0]
-      const [toLng, toLat] = dragPosition.value
-      moved.isochrone = {
-        ...moved.isochrone,
-        geometry: moved.isochrone.geometry.map(ring =>
-          ring.map(([lng, lat]) => [
-            lng + (toLng - fromLng),
-            lat + (toLat - fromLat),
-          ]),
-        ),
-      }
+    if (moved.tool === 'isochrone' && annotation.positions[0]) {
+      moved.isochrone = translateAnnotation(annotation, annotation.positions[0], to).isochrone
     }
     return moved
   })
 
+  const isDragging = computed(() => !!dragging.value || !!carrying.value)
+
+  // Words have no joints to reshape: they are picked up whole.
   const nodes = computed<AnnotationNode[]>(() =>
-    edited.value ? annotationNodes(edited.value) : [],
+    edited.value && !isTextTool(edited.value.tool)
+      ? annotationNodes(edited.value)
+      : [],
   )
   const midpoints = computed(() =>
     // Adding a vertex mid-drag would fight the drag itself.
-    edited.value && !dragging.value ? annotationMidpoints(edited.value) : [],
+    edited.value && !isDragging.value ? annotationMidpoints(edited.value) : [],
   )
 
   /**
@@ -146,7 +157,7 @@ export function useAnnotationEditing(options: {
     return {
       // Only drawn while the mark is held out of the style, so it isn't
       // painted twice.
-      shape: dragging.value
+      shape: isDragging.value
         ? annotationFeature(edited.value, themeColorToHex)
         : null,
       color,
@@ -159,7 +170,7 @@ export function useAnnotationEditing(options: {
 
   /** The mark the map must not draw, because the overlay is drawing it. */
   const suppressedId = computed(() =>
-    dragging.value ? (selected.value?.id ?? null) : null,
+    isDragging.value ? (selected.value?.id ?? null) : null,
   )
 
   type Hit =
@@ -175,9 +186,10 @@ export function useAnnotationEditing(options: {
    * Vertices are tried before midpoints, since a midpoint is only an offer.
    */
   function hitTest(at: { x: number; y: number }): Hit | null {
-    const project = surface.map()?.project
-    if (!project) return null
-    const distance = (position: Position) => distancePx(project(position), at)
+    const map = surface.map()
+    if (!map?.project) return null
+    // Called on the map, not detached: the engine reads its own state off `this`.
+    const distance = (position: Position) => distancePx(map.project!(position), at)
 
     let closest: { index: number; away: number } | null = null
     nodes.value.forEach((node, index) => {
@@ -202,30 +214,34 @@ export function useAnnotationEditing(options: {
     if (!options.enabled.value || !selected.value) return
     const at = surface.pointAt(event)
     const hit = at && hitTest(at)
-    if (!hit) return
+    const pickedUp = !hit && isOverSelected(event)
+    if (!hit && !pickedUp) return
 
     // The map would otherwise start panning under the drag.
     event.preventDefault()
     event.stopPropagation()
     surface.setPanning(false)
 
-    if (hit.kind === 'midpoint') {
+    if (pickedUp) {
+      carrying.value = { from: pickedUp, pointerId: event.pointerId }
+      dragPosition.value = pickedUp
+    } else if (hit!.kind === 'midpoint') {
       // Dragging a midpoint turns it into a real vertex, and then drags that.
       const annotation = selected.value
       options.onChange(
         annotation.id,
-        insertNode(annotation, hit.midpoint.index, hit.midpoint.position),
+        insertNode(annotation, hit!.midpoint.index, hit!.midpoint.position),
       )
       dragging.value = {
-        index: hit.midpoint.index,
-        position: hit.midpoint.position,
+        index: hit!.midpoint.index,
+        position: hit!.midpoint.position,
         kind: 'vertex',
         pointerId: event.pointerId,
       }
-      dragPosition.value = hit.midpoint.position
-    } else {
-      dragging.value = { ...hit.node, pointerId: event.pointerId }
-      dragPosition.value = hit.node.position
+      dragPosition.value = hit!.midpoint.position
+    } else if (hit!.kind === 'node') {
+      dragging.value = { ...hit!.node, pointerId: event.pointerId }
+      dragPosition.value = hit!.node.position
     }
 
     surface.setCursor('grabbing')
@@ -243,14 +259,26 @@ export function useAnnotationEditing(options: {
     window.addEventListener('blur', endDrag)
   }
 
+  /** Where the pointer is on the ground, if it is over the selected mark. */
+  function isOverSelected(event: PointerEvent): Position | null {
+    const id = selected.value?.id
+    const at = surface.positionAt(event)
+    if (!id || !at) return null
+    return surface.idsAround(at, CARRY_PX).includes(id) ? at : null
+  }
+
+  function activePointer() {
+    return dragging.value?.pointerId ?? carrying.value?.pointerId
+  }
+
   function onPointerMove(event: PointerEvent) {
-    if (event.pointerId !== dragging.value?.pointerId) return
+    if (event.pointerId !== activePointer()) return
     dragPosition.value = surface.positionAt(event) ?? dragPosition.value
   }
 
   /** Hovering a handle without pressing, so it can say it is grabbable. */
   function onHoverMove(event: PointerEvent) {
-    if (dragging.value) return
+    if (isDragging.value) return
     if (!options.enabled.value || !selected.value) {
       hovered.value = null
       return
@@ -258,26 +286,33 @@ export function useAnnotationEditing(options: {
     const at = surface.pointAt(event)
     if (!at) return
     const hit = hitTest(at)
-    const next = hit?.kind === 'node' ? hit.nodeIndex : null
-    if (next === hovered.value && !hit) return
-    hovered.value = next
-    // A handle you can pick up should look like one.
-    if (hit) surface.setCursor('grab')
-    else surface.clearCursor('grab')
+    hovered.value = hit?.kind === 'node' ? hit.nodeIndex : null
+    // A handle you can pick up should look like one, and so should the mark.
+    if (hit) {
+      surface.setCursor('grab')
+      return
+    }
+    surface.clearCursor('grab')
+    if (isOverSelected(event)) surface.setCursor('move')
+    else surface.clearCursor('move')
   }
 
   /** Put everything back, whether the drag finished or was taken away. */
-  function endDrag(): { annotation: CanvasAnnotation; grab: Grab; to: Position } | null {
+  function endDrag():
+    | { annotation: CanvasAnnotation; grab: Grab | null; carry: Carry | null; to: Position }
+    | null {
     const grab = dragging.value
+    const carry = carrying.value
+    const pointerId = activePointer()
     window.removeEventListener('pointermove', onPointerMove)
     window.removeEventListener('pointerup', onPointerUp)
     window.removeEventListener('pointercancel', onPointerUp)
     window.removeEventListener('blur', endDrag)
     surface.setPanning(true)
     surface.setCursor('')
-    if (grab) {
+    if (pointerId !== undefined) {
       try {
-        surface.element()?.releasePointerCapture(grab.pointerId)
+        surface.element()?.releasePointerCapture(pointerId)
       } catch {
         // Already released, or never captured.
       }
@@ -286,18 +321,22 @@ export function useAnnotationEditing(options: {
     const annotation = selected.value
     const to = dragPosition.value
     dragging.value = null
+    carrying.value = null
     dragPosition.value = null
-    if (!grab || !annotation || !to) return null
-    return { annotation, grab, to }
+    if ((!grab && !carry) || !annotation || !to) return null
+    return { annotation, grab, carry, to }
   }
 
   async function onPointerUp(event: PointerEvent) {
-    if (!dragging.value || event.pointerId !== dragging.value.pointerId) return
+    if (!isDragging.value || event.pointerId !== activePointer()) return
     const finished = endDrag()
     if (!finished) return
-    const { annotation, grab, to } = finished
+    const { annotation, grab, carry, to } = finished
 
-    const patch = moveNode(annotation, grab, to)
+    if (carry && to[0] === carry.from[0] && to[1] === carry.from[1]) return
+    const patch = carry
+      ? translateAnnotation(annotation, carry.from, to)
+      : moveNode(annotation, grab!, to)
     options.onChange(annotation.id, patch)
 
     // A route's path and an isochrone's reach both come from the engine, so
@@ -348,6 +387,12 @@ export function useAnnotationEditing(options: {
   /** Double-clicking a vertex takes it out, if the shape can spare it. */
   function onDoubleClick(event: PointerEvent) {
     if (!options.enabled.value || !selected.value) return
+    if (isTextTool(selected.value.tool)) {
+      event.preventDefault()
+      event.stopPropagation()
+      options.onEditText?.(selected.value.id)
+      return
+    }
     const at = surface.pointAt(event)
     const hit = at && hitTest(at)
     if (hit?.kind !== 'node' || hit.node.kind === 'radius') return
@@ -410,5 +455,5 @@ export function useAnnotationEditing(options: {
     endDrag()
   })
 
-  return { scene, suppressedId, isDragging: computed(() => !!dragging.value) }
+  return { scene, suppressedId, isDragging }
 }

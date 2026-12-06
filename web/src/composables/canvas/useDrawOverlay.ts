@@ -150,7 +150,10 @@ export function useDrawOverlay(scene: ComputedRef<OverlayScene | null>) {
     context.setLineDash(style.dash ?? [])
     context.lineDashOffset = style.dashOffset ?? 0
 
-    if (geometry.type === 'Point') {
+    const words = textOf(feature)
+    if (geometry.type === 'Point' && words) {
+      paintWords(context, map.project(geometry.coordinates), words)
+    } else if (geometry.type === 'Point') {
       const { x, y } = map.project(geometry.coordinates)
       context.beginPath()
       context.arc(x, y, 7, 0, Math.PI * 2)
@@ -174,6 +177,43 @@ export function useDrawOverlay(scene: ComputedRef<OverlayScene | null>) {
       context.stroke()
     }
     context.restore()
+  }
+
+  /** A text mark or note being carried, drawn as its words rather than a dot. */
+  function textOf(feature: Feature) {
+    const properties = feature.properties ?? {}
+    if (properties.tool !== 'text' && properties.tool !== 'note') return null
+    if (!properties.label) return null
+    return {
+      lines: String(properties.label).split('\n'),
+      size: Number(properties.labelSize) || 14,
+      color: String(properties.textColor ?? '#1f2937'),
+      halo: String(properties.haloColor ?? '#ffffff'),
+      note: properties.tool === 'note',
+    }
+  }
+
+  function paintWords(
+    context: CanvasRenderingContext2D,
+    at: { x: number; y: number },
+    words: NonNullable<ReturnType<typeof textOf>>,
+  ) {
+    const lineHeight = words.size * 1.3
+    context.font = `600 ${words.size}px system-ui, sans-serif`
+    context.textAlign = words.note ? 'left' : 'center'
+    context.textBaseline = 'middle'
+    const top = words.note
+      ? at.y - lineHeight * words.lines.length - 8
+      : at.y - (lineHeight * (words.lines.length - 1)) / 2
+    context.lineWidth = 3
+    context.strokeStyle = words.halo
+    context.fillStyle = words.color
+    words.lines.forEach((line, index) => {
+      const y = top + index * lineHeight + (words.note ? lineHeight / 2 : 0)
+      const x = words.note ? at.x + 4 : at.x
+      context.strokeText(line, x, y)
+      context.fillText(line, x, y)
+    })
   }
 
   /**

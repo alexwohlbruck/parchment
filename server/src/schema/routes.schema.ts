@@ -112,6 +112,17 @@ export interface RouteWaypoint {
   lat: number
   lng: number
   name?: string
+  /** How the leg arriving at this point is drawn; absent means it follows roads. */
+  pathMode?: RoutePathMode
+}
+
+export type RouteBicycleType = 'Road' | 'City' | 'Mountain'
+
+/** What the rider asked the router for; each maps onto the engine's routing preferences. */
+export interface RoutePreferences {
+  bicycleType?: RouteBicycleType
+  avoidHills?: boolean
+  preferPaved?: boolean
 }
 
 export interface RouteStats {
@@ -176,6 +187,7 @@ export interface RouteBody {
   name?: string
   segments?: RouteSegment[]
   pathMode?: RoutePathMode
+  preferences?: RoutePreferences
   /** Embedded so e2ee previews work after decrypt. */
   stats?: RouteStats
 }

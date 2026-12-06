@@ -13,13 +13,17 @@
 import axios from 'axios'
 import { api } from '@/lib/api'
 import { pathFromTrip, type RoutePath } from '@server/lib/directions/route-path'
-import type { RouteMode } from '@/types/routes.types'
+import type { RouteMode, RoutePathMode } from '@/types/routes.types'
+import type { RoutingPreferences } from '@/types/trip.types'
 import { sleep } from '@/lib/async'
+import { joinPaths, pathRuns, straightPath } from '@/lib/library/route-path-join'
 
 export interface SnapWaypoint {
   lat: number
   lng: number
   name?: string
+  /** How the leg arriving at this point is drawn. */
+  pathMode?: RoutePathMode
 }
 
 export type SnappedPath = RoutePath
@@ -48,11 +52,12 @@ export class RouteSnapAborted extends Error {
 export async function snapWaypointsToPath(params: {
   waypoints: SnapWaypoint[]
   mode: RouteMode
+  routingPreferences?: Partial<RoutingPreferences>
   signal?: AbortSignal
   /** How many times to retry an empty response. */
   attempts?: number
 }): Promise<SnappedPath | null> {
-  const { waypoints, mode, signal, attempts = 4 } = params
+  const { waypoints, mode, routingPreferences = {}, signal, attempts = 4 } = params
   if (waypoints.length < 2) return null
 
   const request = {
@@ -68,7 +73,7 @@ export async function snapWaypointsToPath(params: {
     })),
     selectedMode: backendMode(mode),
     availableVehicles: [],
-    routingPreferences: {},
+    routingPreferences,
     requestId: `snap-${Date.now()}`,
   }
 
@@ -89,4 +94,27 @@ export async function snapWaypointsToPath(params: {
   }
 
   return trip ? pathFromTrip(trip) : null
+}
+
+/**
+ * Path through waypoints whose legs may each follow roads or run straight.
+ * Each stretch of road-following legs is one routing request; null when any
+ * of them comes back empty.
+ */
+export async function routeWaypointsToPath(
+  params: Parameters<typeof snapWaypointsToPath>[0],
+): Promise<SnappedPath | null> {
+  const { waypoints, mode } = params
+  const runs = pathRuns(waypoints)
+  if (!runs.length) return null
+  const paths = await Promise.all(
+    runs.map(run => {
+      const stretch = waypoints.slice(run.from, run.to + 1)
+      return run.pathMode === 'straight'
+        ? straightPath(stretch, mode)
+        : snapWaypointsToPath({ ...params, waypoints: stretch })
+    }),
+  )
+  if (paths.some(path => !path)) return null
+  return joinPaths(paths as SnappedPath[])
 }

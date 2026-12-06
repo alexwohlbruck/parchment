@@ -1362,7 +1362,27 @@
       "closeLoop": "Close loop",
       "alreadyLoop": "Already a loop",
       "removeLastPoint": "Remove last point",
-      "clearAll": "Clear all"
+      "clearAll": "Clear all",
+      "followRoads": "Follow roads",
+      "avoidHills": "Avoid hills",
+      "pavedOnly": "Paved only",
+      "bike": "Bike",
+      "bikes": {
+        "hybrid": "Hybrid bike",
+        "road": "Road bike",
+        "gravel": "Gravel or MTB"
+      },
+      "exportGpx": "Export GPX",
+      "defaultName": "Route",
+      "point": {
+        "start": "Start",
+        "finish": "Finish",
+        "numbered": "Point {n}",
+        "startHere": "Start here",
+        "straightToHere": "Straight line to here",
+        "roadsToHere": "Follow roads to here",
+        "remove": "Remove point"
+      }
     },
     "title": "Library",
     "search": {
@@ -1567,6 +1587,39 @@
       "empty": {
         "title": "No saved trips yet",
         "description": "Save a trip from its details to find it here"
+      }
+    },
+    "routeDetail": {
+      "copyLink": "Copy link",
+      "linkCopied": "Link copied",
+      "turnOffLink": "Turn off link",
+      "linkOff": "Link turned off",
+      "gpx": "GPX",
+      "deleteRoute": "Delete route"
+    },
+    "routeImport": {
+      "draw": "Draw a route",
+      "action": "Import GPX or KML",
+      "title": "Import {name}",
+      "description": "You can change any part of it after.",
+      "keepTrack": "Keep the track as drawn",
+      "followRoads": "Redraw it along roads",
+      "open": "Open in route builder",
+      "noTrack": "That file has no track to follow",
+      "unreadable": "Couldn’t read that file",
+      "failed": "Couldn’t open that file"
+    },
+    "publicRoute": {
+      "shared": "Shared route",
+      "directions": "Directions",
+      "title": {
+        "walking": "Walking route",
+        "cycling": "Cycling route",
+        "driving": "Driving route"
+      },
+      "gone": {
+        "title": "This link no longer works",
+        "description": "It may have been turned off, or the route deleted."
       }
     }
   },

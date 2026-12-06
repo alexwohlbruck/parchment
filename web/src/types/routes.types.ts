@@ -18,6 +18,8 @@ export type {
   RouteEdge,
   RouteMode,
   RoutePathMode,
+  RouteBicycleType,
+  RoutePreferences,
   RouteSegment,
   RouteStats,
   RouteWaypoint,

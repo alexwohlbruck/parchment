@@ -12,6 +12,9 @@ import {
   ArrowUpRightIcon,
   ArrowDownRightIcon,
   LockIcon,
+  DownloadIcon,
+  EllipsisIcon,
+  Link2OffIcon,
 } from 'lucide-vue-next'
 import PanelLayout from '@/components/sheet/layouts/PanelLayout.vue'
 import { Button } from '@/components/ui/button'
@@ -22,6 +25,14 @@ import {
   TooltipTrigger,
   TooltipProvider,
 } from '@/components/ui/tooltip'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { toast } from '@/lib/toast'
+import { exportRouteGpx } from '@/services/library/route-files.service'
 import RouteInsights from '@/components/library/routes/RouteInsights.vue'
 import { useRoutesService } from '@/services/library/routes.service'
 import { useRouteBuilderStore } from '@/stores/library/route-builder.store'
@@ -94,6 +105,7 @@ onMounted(async () => {
       elevation: r.body.elevation,
       segments: r.body.segments,
       stats: r.body.stats ?? null,
+      pathMode: r.body.pathMode,
     })
     frameRoute()
   }
@@ -117,11 +129,32 @@ function goToDirections() {
   }
 }
 
+const isShared = computed(() => !!route.value?.publicToken)
+
 async function share() {
   const url = await routesService.createShareLink(props.id)
-  if (url) {
-    await navigator.clipboard.writeText(url).catch(() => {})
-  }
+  if (!url) return
+  if (route.value) route.value = { ...route.value, publicToken: url.split('/').pop()!, isPublic: true }
+  const copied = await navigator.clipboard.writeText(url).then(() => true, () => false)
+  if (copied) toast.success(t('library.routeDetail.linkCopied'))
+  else toast.info(url)
+}
+
+async function stopSharing() {
+  if (!(await routesService.revokeShareLink(props.id))) return
+  if (route.value) route.value = { ...route.value, publicToken: null, isPublic: false }
+  toast.success(t('library.routeDetail.linkOff'))
+}
+
+function exportGpx() {
+  const r = route.value
+  if (!r?.body) return
+  void exportRouteGpx({
+    name: routesService.getRouteDisplayName(r),
+    description: r.description,
+    mode: r.mode,
+    body: r.body,
+  })
 }
 
 async function remove() {
@@ -188,9 +221,9 @@ async function remove() {
       </div>
 
       <!-- Secondary actions -->
-      <div class="flex gap-2">
+      <div class="flex items-center gap-1">
         <Button variant="ghost" size="sm" class="gap-1.5" @click="edit">
-          <PencilIcon class="size-4" /> Edit
+          <PencilIcon class="size-4" /> {{ t('general.edit') }}
         </Button>
         <Button
           v-if="!isPrivate"
@@ -199,17 +232,33 @@ async function remove() {
           class="gap-1.5"
           @click="share"
         >
-          <Share2Icon class="size-4" /> Share
+          <Share2Icon class="size-4" /> {{ isShared ? t('library.routeDetail.copyLink') : t('general.share') }}
         </Button>
-        <div class="flex-1" />
         <Button
           variant="ghost"
           size="sm"
-          class="gap-1.5 text-destructive"
-          @click="remove"
+          class="gap-1.5"
+          :disabled="!route.body?.geometry?.length"
+          @click="exportGpx"
         >
-          <Trash2Icon class="size-4" /> Delete
+          <DownloadIcon class="size-4" /> {{ t('library.routeDetail.gpx') }}
         </Button>
+        <div class="flex-1" />
+        <DropdownMenu>
+          <DropdownMenuTrigger as-child>
+            <Button variant="ghost" size="icon" :aria-label="t('general.more')">
+              <EllipsisIcon class="size-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem v-if="isShared" @click="stopSharing">
+              <Link2OffIcon /> {{ t('library.routeDetail.turnOffLink') }}
+            </DropdownMenuItem>
+            <DropdownMenuItem class="text-destructive" @click="remove">
+              <Trash2Icon /> {{ t('library.routeDetail.deleteRoute') }}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </template>
 

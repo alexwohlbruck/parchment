@@ -1270,7 +1270,27 @@
       "closeLoop": "Cerrar circuito",
       "alreadyLoop": "Ya es un circuito",
       "removeLastPoint": "Quitar el último punto",
-      "clearAll": "Borrar todo"
+      "clearAll": "Borrar todo",
+      "followRoads": "Seguir calles",
+      "avoidHills": "Evitar cuestas",
+      "pavedOnly": "Solo asfalto",
+      "bike": "Bici",
+      "bikes": {
+        "hybrid": "Bici híbrida",
+        "road": "Bici de carretera",
+        "gravel": "Gravel o MTB"
+      },
+      "exportGpx": "Exportar GPX",
+      "defaultName": "Ruta",
+      "point": {
+        "start": "Salida",
+        "finish": "Llegada",
+        "numbered": "Punto {n}",
+        "startHere": "Empezar aquí",
+        "straightToHere": "Línea recta hasta aquí",
+        "roadsToHere": "Seguir calles hasta aquí",
+        "remove": "Quitar punto"
+      }
     },
     "title": "Biblioteca",
     "search": {
@@ -1470,6 +1490,39 @@
       "empty": {
         "title": "Aún no hay viajes guardados",
         "description": "Guarda un viaje desde sus detalles para encontrarlo aquí"
+      }
+    },
+    "routeDetail": {
+      "copyLink": "Copiar enlace",
+      "linkCopied": "Enlace copiado",
+      "turnOffLink": "Desactivar enlace",
+      "linkOff": "Enlace desactivado",
+      "gpx": "GPX",
+      "deleteRoute": "Eliminar ruta"
+    },
+    "routeImport": {
+      "draw": "Dibujar una ruta",
+      "action": "Importar GPX o KML",
+      "title": "Importar {name}",
+      "description": "Después puedes cambiar cualquier parte.",
+      "keepTrack": "Mantener el trazado tal cual",
+      "followRoads": "Volver a trazarla por calles",
+      "open": "Abrir en el editor de rutas",
+      "noTrack": "Ese archivo no tiene ningún trazado",
+      "unreadable": "No se pudo leer ese archivo",
+      "failed": "No se pudo abrir ese archivo"
+    },
+    "publicRoute": {
+      "shared": "Ruta compartida",
+      "directions": "Cómo llegar",
+      "title": {
+        "walking": "Ruta a pie",
+        "cycling": "Ruta en bici",
+        "driving": "Ruta en coche"
+      },
+      "gone": {
+        "title": "Este enlace ya no funciona",
+        "description": "Puede que lo hayan desactivado o que la ruta se haya eliminado."
       }
     }
   },

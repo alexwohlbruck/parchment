@@ -227,6 +227,13 @@ export const mapRoute: RouteRecordRaw = {
       },
     },
     {
+      path: '/r/:token',
+      name: AppRoute.ROUTE_PUBLIC,
+      component: () => import('@/views/library/routes/PublicRoute.vue'),
+      props: true,
+      meta: { auth: false },
+    },
+    {
       path: '/shared/:token',
       name: AppRoute.COLLECTION_PUBLIC,
       component: () => import('@/views/library/collections/PublicCollection.vue'),

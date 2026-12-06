@@ -14,6 +14,11 @@
 * Text and note tools for writing straight onto a canvas.
 * Open a canvas data layer as a table, search it, and pick a row to fly to that feature.
 * Set where a canvas opens from its menu. Without a saved view, a canvas opens fitted to what's on it.
+* Drag a route's line to pull a new stop out of it, and tap any point to remove it or start a loop there.
+* Turn off "Follow roads" to draw straight lines across parks, beaches and trails the map doesn't know.
+* Plan bike and walking routes that avoid hills, stick to paved paths or suit your bike.
+* Export a route as GPX, or import a GPX or KML track to edit as a new route.
+* Shared route links now open a page with the route on the map, and you can turn a link off.
 
 ### Changed
 

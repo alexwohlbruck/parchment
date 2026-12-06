@@ -106,7 +106,7 @@ function handleDropdownSelect(value: string) {
     :size="size"
     :class="cn(chipClasses, 'group whitespace-nowrap data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:border-primary data-[state=on]:hover:bg-primary/90 data-[state=on]:hover:text-primary-foreground data-[state=on]:shadow-xs')"
     :disabled="disabled"
-    :pressed="modelValue ?? false"
+    :model-value="modelValue ?? false"
     @click="handleClick"
   >
     <slot name="leading" />

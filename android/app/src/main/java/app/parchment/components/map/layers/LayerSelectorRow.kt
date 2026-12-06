@@ -9,12 +9,12 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -23,7 +23,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -58,7 +57,8 @@ class SelectorNode(
 private val CHEVRON_SIZE = 20.dp
 
 /** Options sit under the name: past the chevron, its gap and the icon. */
-private val OPTIONS_INSET = 16.dp + CHEVRON_SIZE + 4.dp + ItemIconSize.Md.tile + 16.dp
+private val ROW_HEIGHT = 48.dp
+private val OPTIONS_INSET = 16.dp + CHEVRON_SIZE + 8.dp + ItemIconSize.Xs.tile + 8.dp
 
 @Composable
 fun LayerSelectorRow(
@@ -69,43 +69,46 @@ fun LayerSelectorRow(
 ) {
     val rotation by animateFloatAsState(if (expanded) 90f else 0f, label = "chevron")
     Column {
-        ListItem(
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            modifier = if (node.hasOptions) Modifier.clickable(onClick = onToggleExpanded) else Modifier,
-            leadingContent = {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (node.hasOptions) {
-                        Icon(
-                            painterResource(R.drawable.ic_chevron_right),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(CHEVRON_SIZE).rotate(rotation),
-                        )
-                    } else {
-                        Spacer(Modifier.size(CHEVRON_SIZE))
-                    }
-                    ItemIcon(node.icon?.removeSuffix("Icon") ?: "Layers3", size = ItemIconSize.Md, plain = true)
-                }
-            },
-            headlineContent = { Text(node.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-            trailingContent = {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (node.hasOptions && node.visible && !expanded) node.appearance?.let {
-                        Text(
-                            webString(it.name),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                        )
-                    }
-                    Switch(
-                        checked = node.visible,
-                        onCheckedChange = node.onToggle,
-                        modifier = Modifier.semantics { contentDescription = node.name },
-                    )
-                }
-            },
-        )
+        Row(
+            modifier = (if (node.hasOptions) Modifier.clickable(onClick = onToggleExpanded) else Modifier)
+                .fillMaxWidth()
+                .heightIn(min = ROW_HEIGHT)
+                .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (node.hasOptions) {
+                Icon(
+                    painterResource(R.drawable.ic_chevron_right),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(CHEVRON_SIZE).rotate(rotation),
+                )
+            } else {
+                Spacer(Modifier.size(CHEVRON_SIZE))
+            }
+            ItemIcon(node.icon?.removeSuffix("Icon") ?: "Layers3", size = ItemIconSize.Xs, plain = true)
+            Text(
+                node.name,
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (node.hasOptions && node.visible && !expanded) node.appearance?.let {
+                Text(
+                    webString(it.name),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+            Switch(
+                checked = node.visible,
+                onCheckedChange = node.onToggle,
+                modifier = Modifier.semantics { contentDescription = node.name },
+            )
+        }
         AnimatedVisibility(node.hasOptions && node.visible && expanded) {
             LayerOptions(node, paths, Modifier.padding(start = OPTIONS_INSET, end = 16.dp, bottom = 12.dp))
         }

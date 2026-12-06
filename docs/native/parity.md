@@ -14,6 +14,7 @@ The iOS (`ios/`) and Android (`android/`) apps ship the same features with the s
    - the screenshots to take, under the same file names on both platforms
 3. **Design.** iOS follows Apple's [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines), with Liquid Glass. Android follows [Material 3](https://m3.material.io), including the Expressive updates. Use native components first.
 4. **Idiom differences are allowed only when the guidelines call for them.** Each one is recorded in the spec's "Platform differences" section.
+   - **Density follows the web.** The web's lists are compact, and both apps should be too. Use each platform's minimum touch target as the row height for compact lists: 44 pt on iOS and 48 dp on Android. Don't use Material's 56–72 dp `ListItem` defaults unless the web's row is that tall. Icon sizes come from the web's `ItemIcon` size, not the platform default.
 5. **Parity review before merging.** Compare the two sets of screenshots side by side and run the acceptance checks on both apps. A feature isn't done until both pass.
 
 ## Features

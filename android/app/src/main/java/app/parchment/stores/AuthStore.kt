@@ -7,6 +7,7 @@ import app.parchment.lib.api.ApiException
 import app.parchment.services.auth.AuthBootstrap
 import app.parchment.services.auth.AuthService
 import app.parchment.services.auth.DeviceStore
+import app.parchment.services.auth.PrfOutput
 import app.parchment.services.auth.SessionCache
 import app.parchment.services.auth.UserCacheService
 import app.parchment.services.connectivity.ConnectivityService
@@ -41,6 +42,8 @@ class AuthStore(
     private val realtime: RealtimeService,
     private val connectivity: ConnectivityService,
     api: ApiClient,
+    /** Restores the identity after a passkey sign-in, with the sign-in's PRF output when it has one. */
+    private val afterPasskeySignIn: suspend (Activity, PrfOutput?) -> Unit = { _, _ -> },
 ) {
     private val _signedIn = MutableStateFlow(false)
     val signedIn: StateFlow<Boolean> = _signedIn.asStateFlow()
@@ -72,8 +75,9 @@ class AuthStore(
     /** False when the user dismissed the passkey sheet. */
     suspend fun signInWithPasskey(activity: Activity): Boolean {
         val server = servers.selected.value
-        val signedIn = service.signInWithPasskey(activity, server) ?: return false
-        start(server, signedIn)
+        val signIn = service.signInWithPasskey(activity, server) ?: return false
+        start(server, signIn.signedIn)
+        storage.scope.launch { afterPasskeySignIn(activity, signIn.prf) }
         return true
     }
 

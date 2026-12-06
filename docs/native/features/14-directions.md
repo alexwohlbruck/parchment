@@ -10,7 +10,7 @@ The web's directions and guidance are about 40,000 lines across `views/direction
 | 14b | [14b-trip-detail](14b-trip-detail.md) | The trip page for walking, cycling, driving and shared bikes: hero, timeline, leg cards, turns, hazards, colour by comfort or surface, share | Its own route and a large component tree, but no live data |
 | 14c | [14c-transit-trips](14c-transit-trips.md) | Transit legs on the trip page, the departure board and picking another run, and the "Leave in 4 min / Hurry / Run" advice in the list and on the page | Needs the Transit feature's bullets and departures, and a live clock |
 | 14d | [14d-stops-and-preferences](14d-stops-and-preferences.md) | Stops in between (planned a leg at a time), a time per stop, arrival points, routing preferences and Settings → Navigation's trip sections, and vehicles | Changes how a request is built, not what it shows |
-| 14e | [14e-guidance](14e-guidance.md) | Route preview and turn-by-turn guidance for walking, cycling and driving: Start, the engine, banner, ETA, steps, camera, voice, rerouting, arrival | The first phase that needs continuous location and speech |
+| 14e | [14e-guidance](14e-guidance.md) | Route preview and turn-by-turn guidance for walking, cycling and driving: Start, the engine, banner, ETA, steps, camera, voice, rerouting, arrival, and guidance in the background with a lock-screen turn card | The first phase that needs continuous location and speech, in the background too |
 | 14f | [14f-guidance-extras](14f-guidance-extras.md) | Lanes, speed, hazards, faster-route offers, search along the route, parking, bike-share dock watch, free roam, the vehicle marker | Each is an add-on to 14e's engine and sheet |
 | 14g | [14g-transit-guidance](14g-transit-guidance.md) | Guidance through a transit trip: getting to the stop, waiting, riding, station steps, a missed vehicle | Needs 14c and 14e, and the most live data |
 
@@ -474,7 +474,7 @@ Files mirror the web's: `views/directions/`, `components/directions/`, `services
 4. **Place (10)** for the clickable POI layers, `parsePlanetilerOsmId`, `calculateFitPadding`, `fitBounds` and the place service.
 5. **Transit bullets:** `RouteBullet` and `lib/transit/transit-bullets.ts` (shape, glyph colour). If the Transit feature hasn't ported them, port them here into `components/transit/bullets/`.
 6. **Web i18n:** add keys for "No routes found", "No results found.", "Swap" and "Route preferences" (and use `general.clear` for the mobile Clear item) so the apps have nothing hard-coded. Done: `directions.noRoutes`, `directions.noResults`, `directions.swap`, `directions.preferences.title`; the heading uses `directions.title` and the Clear item `general.clear`.
-7. **Location:** when-in-use permission only. No background location in this phase.
+7. **Location:** when-in-use permission only. Planning needs no background location; 14e extends the same grant into the background during guidance (still no "Always" or `ACCESS_BACKGROUND_LOCATION`).
 
 ## Acceptance checks
 

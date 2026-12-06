@@ -30,12 +30,12 @@ struct BehaviorPage: View {
                     Text("palette.commands.mapProjection.arguments.projection.values.mercator").tag(MapProjection.mercator)
                 } label: {
                     SettingsItem(title: "palette.commands.mapProjection.name",
-                                 description: "palette.commands.mapProjection.description", systemImage: "globe")
+                                 description: "palette.commands.mapProjection.description", systemImage: "globe", syncKey: "app.map.projection")
                 }
                 Toggle(isOn: $map.northUpSnap) {
                     SettingsItem(title: "settings.mapSettings.rotation.northUpSnap",
                                  description: "settings.mapSettings.rotation.northUpSnapDescription",
-                                 systemImage: "location.north.line")
+                                 systemImage: "location.north.line", syncKey: "app.map.northUpSnap")
                 }
                 Picker(selection: $map.gridSnapMode) {
                     Text("settings.mapSettings.rotation.gridSnapModeOff").tag(GridSnapMode.off)
@@ -44,7 +44,7 @@ struct BehaviorPage: View {
                 } label: {
                     SettingsItem(title: "settings.mapSettings.rotation.gridSnap",
                                  description: "settings.mapSettings.rotation.gridSnapDescription",
-                                 systemImage: "square.grid.2x2")
+                                 systemImage: "square.grid.2x2", syncKey: "app.map.gridSnapMode")
                 }
             }
 
@@ -55,7 +55,7 @@ struct BehaviorPage: View {
                 } label: {
                     SettingsItem(title: "settings.mapSettings.location.startupLocation",
                                  description: "settings.mapSettings.location.startupLocationDescription",
-                                 systemImage: "location")
+                                 systemImage: "location", syncKey: "app.map.startupLocation")
                 }
                 Picker(selection: $map.locateFlySpeed) {
                     Text("settings.mapSettings.location.speed.instant").tag(LocateFlySpeed.instant)
@@ -64,7 +64,7 @@ struct BehaviorPage: View {
                     Text("settings.mapSettings.location.speed.slow").tag(LocateFlySpeed.slow)
                 } label: {
                     SettingsItem(title: "settings.mapSettings.location.locateFlySpeed",
-                                 systemImage: "gauge.with.dots.needle.50percent")
+                                 systemImage: "gauge.with.dots.needle.50percent", syncKey: "app.map.locateFlySpeed")
                 }
             }
 
@@ -73,7 +73,7 @@ struct BehaviorPage: View {
                     Text("settings.behavior.units.metric").tag(UnitSystem.metric)
                     Text("settings.behavior.units.imperial").tag(UnitSystem.imperial)
                 } label: {
-                    SettingsItem(title: "settings.behavior.units.system", systemImage: "ruler")
+                    SettingsItem(title: "settings.behavior.units.system", systemImage: "ruler", syncKey: "account.unitSystem")
                 }
             }
 
@@ -83,7 +83,7 @@ struct BehaviorPage: View {
                     Text("settings.behavior.homeScreen.library").tag(HomeSheetStart.library)
                 } label: {
                     SettingsItem(title: "settings.behavior.homeScreen.sheetStart",
-                                 systemImage: "rectangle.bottomthird.inset.filled")
+                                 systemImage: "rectangle.bottomthird.inset.filled", syncKey: "app.general.homeSheetStart")
                 }
             }
         }

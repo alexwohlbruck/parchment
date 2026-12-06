@@ -2,6 +2,8 @@ import SwiftUI
 
 struct AppView: View {
     @State private var sheetDetent = AppView.initialDetent
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var wasInBackground = false
 
     private let auth = AuthStore.shared
     private let servers = ServerStore.shared
@@ -23,7 +25,17 @@ struct AppView: View {
             }
         }
         .tint(Theme.primary)
-        .onAppear { ThemeStore.shared.apply() }
+        .onAppear {
+            ThemeStore.shared.apply()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            // Stands in for live updates until the apps have Realtime.
+            if phase == .background { wasInBackground = true }
+            if phase == .active, wasInBackground {
+                wasInBackground = false
+                if auth.isSignedIn { Task { await auth.refresh() } }
+            }
+        }
         .onChange(of: servers.selected) { _, server in
             auth.restore(for: server)
             PlaceService.shared.clearCache()

@@ -21,12 +21,12 @@ struct AppearancePage: View {
                         .tag(accent)
                     }
                 } label: {
-                    SettingsItem(title: "settings.appearance.appTheme.color.title", systemImage: "paintpalette")
+                    SettingsItem(title: "settings.appearance.appTheme.color.title", systemImage: "paintpalette", syncKey: "app.theme.accentColor")
                 }
                 .pickerStyle(.navigationLink)
             }
 
-            Section("settings.appearance.appTheme.theme.title") {
+            SettingsSection("settings.appearance.appTheme.theme.title", id: "theme", syncKey: "app.theme.colorScheme") {
                 Picker("settings.appearance.appTheme.theme.title", selection: $theme.colorScheme) {
                     ForEach(ColorSchemePreference.allCases) { scheme in
                         Label(scheme.label, systemImage: scheme.systemImage).tag(scheme)
@@ -44,11 +44,11 @@ struct AppearancePage: View {
                 toggle("settings.mapSettings.configuration.hdRoads", note: "settings.mapSettings.configuration.experimental",
                        systemImage: "road.lanes", isOn: $map.hdRoads)
                 toggle("settings.mapSettings.configuration.indoorMaps", note: "settings.mapSettings.configuration.indoorMapsDescription",
-                       systemImage: "door.left.hand.open", isOn: $map.indoorMaps)
-                toggle("settings.mapSettings.configuration.poiLabels", systemImage: "info.circle", isOn: $map.poiLabels)
-                toggle("settings.mapSettings.configuration.roadLabels", systemImage: "signpost.right", isOn: $map.roadLabels)
-                toggle("settings.mapSettings.configuration.transitLabels", systemImage: "tram", isOn: $map.transitLabels)
-                toggle("settings.mapSettings.configuration.placeLabels", systemImage: "mappin", isOn: $map.placeLabels)
+                       systemImage: "door.left.hand.open", syncKey: "app.map.indoorMaps", isOn: $map.indoorMaps)
+                toggle("settings.mapSettings.configuration.poiLabels", systemImage: "info.circle", syncKey: "app.map.poiLabels", isOn: $map.poiLabels)
+                toggle("settings.mapSettings.configuration.roadLabels", systemImage: "signpost.right", syncKey: "app.map.roadLabels", isOn: $map.roadLabels)
+                toggle("settings.mapSettings.configuration.transitLabels", systemImage: "tram", syncKey: "app.map.transitLabels", isOn: $map.transitLabels)
+                toggle("settings.mapSettings.configuration.placeLabels", systemImage: "mappin", syncKey: "app.map.placeLabels", isOn: $map.placeLabels)
             }
 
             SettingsSection("settings.mapSettings.style.title", id: "style") {
@@ -57,7 +57,7 @@ struct AppearancePage: View {
                         Text(verbatim: style.name).tag(style.id)
                     }
                 } label: {
-                    SettingsItem(title: "settings.mapSettings.style.mapStyle", systemImage: "map")
+                    SettingsItem(title: "settings.mapSettings.style.mapStyle", systemImage: "map", syncKey: "app.map.mapStyle")
                 }
                 .pickerStyle(.menu)
 
@@ -65,7 +65,7 @@ struct AppearancePage: View {
                     Text("settings.mapSettings.style.poiStyleBadge").tag(PoiStyle.badge)
                     Text("settings.mapSettings.style.poiStyleGlyph").tag(PoiStyle.glyph)
                 } label: {
-                    SettingsItem(title: "settings.mapSettings.style.poiStyle", systemImage: "mappin.and.ellipse")
+                    SettingsItem(title: "settings.mapSettings.style.poiStyle", systemImage: "mappin.and.ellipse", syncKey: "app.map.poiStyle")
                 }
                 .pickerStyle(.menu)
             }
@@ -73,9 +73,10 @@ struct AppearancePage: View {
         .navigationTitle("settings.appearance.title")
     }
 
-    private func toggle(_ title: LocalizedStringKey, note: LocalizedStringKey? = nil, systemImage: String, isOn: Binding<Bool>) -> some View {
+    private func toggle(_ title: LocalizedStringKey, note: LocalizedStringKey? = nil, systemImage: String, syncKey: String? = nil,
+                        isOn: Binding<Bool>) -> some View {
         Toggle(isOn: isOn) {
-            SettingsItem(title: title, description: note, systemImage: systemImage)
+            SettingsItem(title: title, description: note, systemImage: systemImage, syncKey: syncKey)
         }
     }
 }

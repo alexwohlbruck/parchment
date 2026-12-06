@@ -51,6 +51,27 @@ extension SettingsSection where Header == Text {
     }
 }
 
+extension SettingsSection where Header == SyncedHeader {
+    init(_ title: LocalizedStringKey, id: String, syncKey: String, @ViewBuilder content: () -> Content) {
+        self.id = id
+        self.content = content()
+        header = SyncedHeader(title: title, syncKey: syncKey)
+    }
+}
+
+/// A section title for a section that is itself one synced setting, such as Theme.
+struct SyncedHeader: View {
+    let title: LocalizedStringKey
+    let syncKey: String
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Text(title)
+            SyncScopeToggle(syncKey: syncKey)
+        }
+    }
+}
+
 extension SettingsSection where Header == EmptyView {
     init(id: String, @ViewBuilder content: () -> Content) {
         self.id = id

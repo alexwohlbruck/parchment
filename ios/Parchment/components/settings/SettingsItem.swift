@@ -6,14 +6,21 @@ struct SettingsItem: View {
     let title: LocalizedStringKey
     var description: LocalizedStringKey?
     let systemImage: String
+    /// The preference path the row edits, when it can follow the account.
+    var syncKey: String?
 
     var body: some View {
         Label {
-            Text(title)
-            if let description {
-                Text(description)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Text(title)
+                    if let syncKey { SyncScopeToggle(syncKey: syncKey) }
+                }
+                if let description {
+                    Text(description)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
             }
         } icon: {
             Image(systemName: systemImage)

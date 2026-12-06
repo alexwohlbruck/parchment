@@ -3,14 +3,14 @@ import XCTest
 /// Settings states a launch argument can't reach: menus, sheets and confirmations, opened by tapping.
 /// Run against a server signed in with `-session-token`; `SCREENSHOT_DIR` names where the images go.
 nonisolated final class SettingsScreenshots: XCTestCase {
-    @MainActor private func launch(_ url: String) -> XCUIApplication {
+    @MainActor private func launch(_ url: String, arguments: [String] = []) -> XCUIApplication {
         let env = ProcessInfo.processInfo.environment
         let app = XCUIApplication()
         app.launchArguments = [
             "-parchment-selected-server", env["SERVER"] ?? "http://localhost:5000",
             "-session-token", env["SESSION_TOKEN"] ?? "preview",
             "-url", url,
-        ]
+        ] + arguments
         app.launch()
         return app
     }
@@ -59,6 +59,31 @@ nonisolated final class SettingsScreenshots: XCTestCase {
         grid.tap()
         XCTAssertTrue(app.buttons["All 90° rotations"].waitForExistence(timeout: 5))
         try save("light-behavior-grid-menu")
+    }
+
+    @MainActor func testSyncScopeMenu() throws {
+        let app = launch("/settings/behavior", arguments: ["-device-only-settings", #""[]""#])
+        let scope = app.buttons["All your devices"].firstMatch
+        XCTAssertTrue(scope.waitForExistence(timeout: 10))
+        scope.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(app.buttons["Only this device"].waitForExistence(timeout: 5))
+        try save("light-sync-scope-menu")
+
+        app.collectionViews.buttons["Only this device"].firstMatch.tap()
+        let deviceOnly = app.buttons["Only this device"].firstMatch
+        XCTAssertTrue(deviceOnly.waitForExistence(timeout: 5))
+        deviceOnly.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        app.collectionViews.buttons["All your devices"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["All your devices"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Only this device"].exists)
+    }
+
+    @MainActor func testAppearanceDeviceOnly() throws {
+        let app = launch("/settings/appearance", arguments: ["-device-only-settings", #""[\"app.map.mapStyle\"]""#])
+        XCTAssertTrue(app.staticTexts["Map configuration"].waitForExistence(timeout: 10))
+        app.swipeUp()
+        XCTAssertTrue(app.buttons["Only this device"].waitForExistence(timeout: 5))
+        try save("light-appearance-device-only")
     }
 
     /// Acceptance: choosing a result opens its page at the section, which flashes.

@@ -2,9 +2,10 @@
 /**
  * The map's layer selector (the popover behind the Layers control).
  *
- * Groups are expandable here rather than being a single opaque toggle, so a
- * group's switch acts as a master and each child keeps its own. That matters
- * most for saved places, where the children are the user's collections.
+ * Groups are expandable here rather than being a single opaque toggle, so each
+ * child can be switched on its own; a group's switch turns all of its children
+ * on or off. That matters most for saved places, where the children are the
+ * user's collections.
  */
 import { computed, ref } from 'vue'
 import { storeToRefs } from 'pinia'
@@ -117,8 +118,6 @@ async function setLayerVisible(layer: Layer, visible: boolean) {
 }
 
 async function setGroupVisible(group: LayerGroup, visible: boolean) {
-  // Master switch, not a cascade: children keep their own state so turning the
-  // group back on restores exactly what was showing before.
   if (isVirtualLayerId(group.id)) {
     layersStore.toggleLayerGroupVisibility(group.id, visible)
     return

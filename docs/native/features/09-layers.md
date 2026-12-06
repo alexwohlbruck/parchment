@@ -535,7 +535,7 @@ Save each one with its web reference under `/tmp/parchment-native/web/`.
 2. **Hybrid and Aerial with no imagery.**
    - Signed out, the web resolves an empty stack, so Hybrid shows labels on nothing and Aerial a blank map.
    - This spec disables both tiles instead. Should the web do the same, or should signed-out users get the public sources (NAIP, USGS, Sentinel-2)?
-3. **Master switch or cascade?** `LayerSelector.vue` says a group switch is a "master switch, not a cascade: children keep their own state". But `toggleLayerGroupVisibility` writes every child group's and layer's override. The apps follow the code. Which one is intended?
+3. **Master switch or cascade?** Settled: a group switch turns every child on or off, as the code does. The web's comment now says so.
 4. **Untranslated names.**
    - Base map names are English literals in `basemap-options.ts`. Dependency 2 adds keys.
    - Group and layer names come from the server templates in English only, so Spanish users see "Cycling" and "Day & Night".

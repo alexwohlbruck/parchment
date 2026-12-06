@@ -20,7 +20,7 @@ import type { StyleSpecification } from 'maplibre-gl'
 import { buildMapStyle } from '@/lib/map-style/build'
 import { buildTileUrl } from '@/lib/map-style/tile-urls'
 import { deckPalette } from '@/lib/map-decks/deck-palette'
-import { BRIDGE_DECK_TILES, DETAIL_SOURCE, TUNNEL_CUT_TILES } from '@/lib/map-style/detail-layers'
+import { BRIDGE_DECK_TILES, DETAIL_SOURCE, TUNNEL_CUT_TILES, objectLabelAnchor } from '@/lib/map-style/detail-layers'
 import { setBarrelmanBuildingsReady } from '@/lib/map-style/barrelman-buildings'
 import { buildings3dPaint } from '@/lib/map-style/building-paint'
 import { chartPattern } from '@/lib/map-style/chart-engraving'
@@ -75,7 +75,11 @@ function buildStyles(): Map<StyleVariant, StyleSpecification> {
         categoryColors: Object.fromEntries(categoryPalette.map(c => [c.id, c.colors[variant.flavor]])),
         decks: false,
       })
-      style.metadata = { ...(style.metadata as object), 'parchment:deck-palette': deckPalette(variant.flavor, variant.mapStyle) }
+      style.metadata = {
+        ...(style.metadata as object),
+        'parchment:deck-palette': deckPalette(variant.flavor, variant.mapStyle),
+        'parchment:object-anchor': objectLabelAnchor(style.layers),
+      }
       return [variant, style]
     }),
   )

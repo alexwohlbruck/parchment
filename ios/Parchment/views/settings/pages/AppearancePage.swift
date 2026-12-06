@@ -1,14 +1,16 @@
 import SwiftUI
 
 struct AppearancePage: View {
+    var section: String?
+
     @Bindable private var theme = ThemeStore.shared
     @Bindable private var map = MapSettingsStore.shared
 
     private let styles = BasemapStyleService.shared
 
     var body: some View {
-        Form {
-            Section("settings.appearance.appTheme.title") {
+        SettingsForm(section: section) {
+            SettingsSection("settings.appearance.appTheme.title", id: "app-theme") {
                 Picker(selection: $theme.accentColor) {
                     ForEach(AccentColor.allCases, id: \.self) { accent in
                         Label {
@@ -19,7 +21,7 @@ struct AppearancePage: View {
                         .tag(accent)
                     }
                 } label: {
-                    Label("settings.appearance.appTheme.color.title", systemImage: "paintpalette")
+                    SettingsItem(title: "settings.appearance.appTheme.color.title", systemImage: "paintpalette")
                 }
                 .pickerStyle(.navigationLink)
             }
@@ -34,7 +36,7 @@ struct AppearancePage: View {
                 .labelsHidden()
             }
 
-            Section("settings.mapSettings.configuration.title") {
+            SettingsSection("settings.mapSettings.configuration.title", id: "configuration") {
                 toggle("settings.mapSettings.configuration.3dBuildings", systemImage: "building.2", isOn: $map.buildings3d)
                 toggle("settings.mapSettings.configuration.3dObjects", systemImage: "tree", isOn: $map.objects3d)
                 toggle("settings.mapSettings.configuration.3dTerrain", note: "settings.mapSettings.configuration.experimental",
@@ -49,13 +51,13 @@ struct AppearancePage: View {
                 toggle("settings.mapSettings.configuration.placeLabels", systemImage: "mappin", isOn: $map.placeLabels)
             }
 
-            Section("settings.mapSettings.style.title") {
+            SettingsSection("settings.mapSettings.style.title", id: "style") {
                 Picker(selection: $map.mapStyle) {
                     ForEach(styles.styleNames(), id: \.id) { style in
                         Text(verbatim: style.name).tag(style.id)
                     }
                 } label: {
-                    Label("settings.mapSettings.style.mapStyle", systemImage: "map")
+                    SettingsItem(title: "settings.mapSettings.style.mapStyle", systemImage: "map")
                 }
                 .pickerStyle(.menu)
 
@@ -63,7 +65,7 @@ struct AppearancePage: View {
                     Text("settings.mapSettings.style.poiStyleBadge").tag(PoiStyle.badge)
                     Text("settings.mapSettings.style.poiStyleGlyph").tag(PoiStyle.glyph)
                 } label: {
-                    Label("settings.mapSettings.style.poiStyle", systemImage: "mappin.and.ellipse")
+                    SettingsItem(title: "settings.mapSettings.style.poiStyle", systemImage: "mappin.and.ellipse")
                 }
                 .pickerStyle(.menu)
             }
@@ -73,12 +75,7 @@ struct AppearancePage: View {
 
     private func toggle(_ title: LocalizedStringKey, note: LocalizedStringKey? = nil, systemImage: String, isOn: Binding<Bool>) -> some View {
         Toggle(isOn: isOn) {
-            Label {
-                Text(title)
-                if let note { Text(note) }
-            } icon: {
-                Image(systemName: systemImage)
-            }
+            SettingsItem(title: title, description: note, systemImage: systemImage)
         }
     }
 }

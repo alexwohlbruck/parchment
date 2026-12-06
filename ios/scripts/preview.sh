@@ -7,7 +7,8 @@
 #                      [--camera <lat>,<lng>,<zoom>[,<bearing>,<pitch>]] [--pitch-cycle]
 #                      [--terrain off|cycle] [--objects off|cycle]
 #                      [--layers map|collections|canvases] [--expand <groupId>] [--all-layers]
-#                      [--map-time <day>,<minutes>] [--accent <accent>]
+#                      [--map-time <day>,<minutes>] [--accent <accent>] [--settings-search <query>]
+#                      [--avatar-crop <image path>]
 #                      [--device <name>] [--wait <seconds>]
 #
 # --url opens any web path (e.g. /place/node/1, /settings, /nope). --route and --sheet
@@ -18,7 +19,7 @@
 # 4 seconds. --objects does the same for 3D objects (bridge decks, tunnel cuts). --layers opens the
 # layer selector on a tab, --expand opens one of its rows, and --all-layers shows the rows the app
 # can't draw yet. --map-time fixes the layers' time (day 0 is Monday). --accent launches with that
-# accent colour (e.g. cobalt) without storing it. --wait is how long to let the map load before a screenshot (default 4).
+# accent colour (e.g. cobalt) without storing it. --settings-search types into Settings' search. --avatar-crop opens Account's photo cropper on that image. --wait is how long to let the map load before a screenshot (default 4).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -49,6 +50,8 @@ while [[ $# -gt 0 ]]; do
     --all-layers) LAUNCH_ARGS+=(-all-layers YES); shift ;;
     --map-time) LAUNCH_ARGS+=(-map-time "$2"); shift 2 ;;
     --accent) LAUNCH_ARGS+=(-app.theme.accentColor "$2"); shift 2 ;;
+    --settings-search) LAUNCH_ARGS+=(-settings-search "$2"); shift 2 ;;
+    --avatar-crop) LAUNCH_ARGS+=(-avatar-crop "$2"); shift 2 ;;
     --device) DEVICE_NAME="$2"; shift 2 ;;
     --wait) WAIT="$2"; shift 2 ;;
     -h|--help) sed -n '2,20p' "$0"; exit 0 ;;

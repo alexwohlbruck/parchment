@@ -141,7 +141,7 @@ struct PlaceHeader: View {
     private var distance: String? {
         guard let user = map.engine?.userLocation, let center = place.geometry?.value.center else { return nil }
         let meters = CLLocation(latitude: user.lat, longitude: user.lng).distance(from: CLLocation(latitude: center.lat, longitude: center.lng))
-        let text = DistanceFormat.format(meters: meters, metric: DistanceFormat.usesMetric, locale: locale)
+        let text = DistanceFormat.format(meters: meters, units: AppStore.shared.unitSystem, locale: locale)
         return String(localized: "place.hours.distanceAway \(text)")
     }
 

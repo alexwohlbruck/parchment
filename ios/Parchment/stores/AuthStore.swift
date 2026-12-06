@@ -39,6 +39,7 @@ final class AuthStore {
             isSignedIn = true
             me = cachedUser
             permissions = cachedPermissions
+            if let me { loadPicture(of: me) }
         }
         #endif
     }
@@ -85,6 +86,26 @@ final class AuthStore {
     func signOut() async {
         try? await service.signOut()
         end()
+    }
+
+    /// Ends the session here without asking the server, for a session already signed out there.
+    func endLocalSession() {
+        end()
+    }
+
+    /// The profile after an edit, so every view showing it changes at once.
+    func updateName(firstName: String?, lastName: String?) {
+        guard let me else { return }
+        setUser(User(id: me.id, email: me.email, firstName: firstName, lastName: lastName, alias: me.alias, picture: me.picture))
+    }
+
+    /// The new photo, shown at once rather than fetched back; nil removes it.
+    func updatePicture(_ url: String?, image: UIImage?) {
+        guard let me else { return }
+        let user = User(id: me.id, email: me.email, firstName: me.firstName, lastName: me.lastName, alias: me.alias, picture: url)
+        self.me = user
+        cachedUser = user
+        picture = image
     }
 
     private func begin(_ session: SignedIn) {

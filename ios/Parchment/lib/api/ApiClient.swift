@@ -78,6 +78,30 @@ final class ApiClient {
         _ = try await send("DELETE", path)
     }
 
+    func delete(_ path: String, body: some Encodable) async throws {
+        _ = try await send("DELETE", path, body: try encoder.encode(body))
+    }
+
+    func patch(_ path: String, body: some Encodable) async throws {
+        _ = try await send("PATCH", path, body: try encoder.encode(body))
+    }
+
+    func put<Response: Decodable>(_ path: String, body: some Encodable) async throws -> Response {
+        try decode(await send("PUT", path, body: try encoder.encode(body)))
+    }
+
+    /// One file as `multipart/form-data`.
+    func upload<Response: Decodable>(_ path: String, file: Data, field: String, filename: String, mimeType: String) async throws -> Response {
+        let boundary = "parchment-\(UUID().uuidString)"
+        var body = Data()
+        body.append(Data("--\(boundary)\r\n".utf8))
+        body.append(Data("Content-Disposition: form-data; name=\"\(field)\"; filename=\"\(filename)\"\r\n".utf8))
+        body.append(Data("Content-Type: \(mimeType)\r\n\r\n".utf8))
+        body.append(file)
+        body.append(Data("\r\n--\(boundary)--\r\n".utf8))
+        return try decode(await send("POST", path, body: body, contentType: "multipart/form-data; boundary=\(boundary)"))
+    }
+
     private func decode<Response: Decodable>(_ data: Data?) throws -> Response {
         guard let data else { throw ApiError.emptyResponse }
         return try decoder.decode(Response.self, from: data)
@@ -89,6 +113,7 @@ final class ApiClient {
         _ path: String,
         query: [String: String] = [:],
         body: Data? = nil,
+        contentType: String = "application/json",
         server: URL? = nil,
         timeout: TimeInterval? = nil
     ) async throws -> Data? {
@@ -101,9 +126,10 @@ final class ApiClient {
         request.httpMethod = method
         request.setValue(Locale.preferredLanguages.first, forHTTPHeaderField: "Accept-Language")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue(AppInfo.userAgent, forHTTPHeaderField: "User-Agent")
         if let body {
             request.httpBody = body
-            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.setValue(contentType, forHTTPHeaderField: "Content-Type")
         }
         if let token = sessionTokens[server] {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")

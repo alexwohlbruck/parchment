@@ -20,9 +20,9 @@ enum SettingsIndex {
     static let pages: [SettingsPageDef] = {
         var pages = [
             // The subscription section is left out until billing comes to the apps.
-            SettingsPageDef(route: .account, titleKey: "settings.account.title", systemImage: "person", color: .indigo,
+            SettingsPageDef(route: .account(), titleKey: "settings.account.title", systemImage: "person", color: .indigo,
                             sectionKeys: ["settings.account.user.title", "friends.identity.title", "friends.security.title"]),
-            SettingsPageDef(route: .behavior, titleKey: "settings.behavior.title", systemImage: "gearshape", color: .parchment,
+            SettingsPageDef(route: .behavior(), titleKey: "settings.behavior.title", systemImage: "gearshape", color: .parchment,
                             sectionKeys: ["settings.behavior.language.title", "settings.behavior.mapBehavior.title", "settings.mapSettings.location.title"]),
             SettingsPageDef(route: .navigationSettings(), titleKey: "settings.navigation.title", systemImage: "point.topleft.down.to.point.bottomright.curvepath", color: .teal,
                             sectionKeys: ["settings.navigation.modes.title", "settings.navigation.tripPreference.title", "settings.navigation.routing.title"]),
@@ -30,7 +30,7 @@ enum SettingsIndex {
                             sectionKeys: ["settings.ask.title", "settings.ask.data.title", "settings.ask.history.title"]),
             SettingsPageDef(route: .connections, titleKey: "settings.connections.title", systemImage: "cable.connector", color: .cobalt,
                             sectionKeys: ["settings.connections.assistants.title", "settings.auth.tokens.title", "settings.connections.developers.title"]),
-            SettingsPageDef(route: .appearance, titleKey: "settings.appearance.title", systemImage: "paintbrush", color: .magenta,
+            SettingsPageDef(route: .appearance(), titleKey: "settings.appearance.title", systemImage: "paintbrush", color: .magenta,
                             sectionKeys: ["settings.appearance.appTheme.title", "settings.mapSettings.configuration.title", "settings.mapSettings.controls.title"]),
             SettingsPageDef(route: .integrations, titleKey: "settings.integrations.title", systemImage: "square.grid.2x2", color: .amber,
                             permissions: .only(.integrationsReadUser), sectionKeys: ["settings.integrations.title"]),

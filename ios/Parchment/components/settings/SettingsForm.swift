@@ -1,0 +1,63 @@
+import SwiftUI
+
+/// A settings page's `Form`, opened at a section that then flashes, as the web's `navigateToSection`.
+struct SettingsForm<Content: View>: View {
+    /// The section to land on, the route's `#hash`.
+    let section: String?
+    @ViewBuilder let content: Content
+
+    @State private var flashing: String?
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            Form { content }
+                .environment(\.flashingSection, flashing)
+                .task(id: section) {
+                    guard let section else { return }
+                    try? await Task.sleep(for: .milliseconds(100))
+                    withAnimation { proxy.scrollTo(section, anchor: .top) }
+                    flashing = section
+                    try? await Task.sleep(for: .milliseconds(1200))
+                    withAnimation(.easeOut(duration: 0.5)) { flashing = nil }
+                }
+        }
+    }
+}
+
+/// One of a page's sections, with the id search lands on.
+struct SettingsSection<Content: View, Header: View>: View {
+    let id: String
+    @ViewBuilder let content: Content
+    @ViewBuilder let header: Header
+
+    @Environment(\.flashingSection) private var flashing
+
+    var body: some View {
+        Section {
+            content
+        } header: {
+            header.id(id)
+        }
+        .listRowBackground(flashing == id ? Color(uiColor: .secondarySystemGroupedBackground).overlay(Theme.primary.opacity(0.18)) : nil)
+    }
+}
+
+extension SettingsSection where Header == Text {
+    init(_ title: LocalizedStringKey, id: String, @ViewBuilder content: () -> Content) {
+        self.id = id
+        self.content = content()
+        header = Text(title)
+    }
+}
+
+extension SettingsSection where Header == EmptyView {
+    init(id: String, @ViewBuilder content: () -> Content) {
+        self.id = id
+        self.content = content()
+        header = EmptyView()
+    }
+}
+
+extension EnvironmentValues {
+    @Entry var flashingSection: String?
+}

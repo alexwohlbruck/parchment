@@ -6,7 +6,7 @@ struct SettingsIndexTests {
         let groups = SettingsIndex.groups(granted: [], pages: SettingsIndex.pages.filter { $0.route != .developer })
         #expect(groups.count == 1)
         #expect(groups[0].titleKey == nil)
-        #expect(groups[0].pages.map(\.route) == [.account, .behavior, .navigationSettings(), .askSettings, .connections, .appearance])
+        #expect(groups[0].pages.map(\.route) == [.account(), .behavior(), .navigationSettings(), .askSettings, .connections, .appearance()])
     }
 
     @Test func adminPagesNeedTheirPermission() {

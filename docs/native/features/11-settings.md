@@ -385,6 +385,11 @@ Save each with its web reference under `/tmp/parchment-native/web/`.
 - **No success toast** for the name: the change is visible at once. The web's "Name updated" toast is dropped on both.
 - **Name editing** is a sheet (iOS) or dialog (Android) rather than inline fields, since two fields don't fit beside the avatar on a phone.
 - **Sessions on iOS** can also be swiped to sign out, as in iOS lists.
+- **Search's fifth rule matches within one word (both).** Read literally, "the query's letters appear in order in the haystack" matches almost anything across a long haystack ("voice" finds Map behavior and Units, "roles" finds six rows), which fails acceptance check 2. The apps match the letters in order inside a single haystack word that starts with the query's first letter, so "trrain" still finds 3D terrain.
+- **Imagery isn't searchable** in this phase: its row (`settings.mapSettings.style.imagery`) isn't drawn until the imagery editor lands, so it joins the left-out items under *Only what the app renders*.
+- **The section flash on iOS tints the section's rows** with the primary colour at 18 % rather than drawing a ring: a `Form` section is a set of separate rows, with no view around the group to ring. It shows for 1.2 s, then fades over 0.5 s, as the web's `FLASH_DURATION_MS` and transition.
+- **Clearing search on iOS** uses the search field's own clear button, whose label the system provides, so `settings.search.clear` isn't used there.
+- **Rotation snapping on iOS** runs only after a rotation gesture: the iOS compass is a button that faces north, not a dial that can be dragged.
 
 ## Known gaps
 

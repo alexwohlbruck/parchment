@@ -28,3 +28,11 @@ The app logic clones `setMap3dTerrain` in `web/src/services/map/strategies/map-s
 `light-terrain-grandfather`, `light-bridge-brooklyn`, `light-elevated-uptown`
 
 Each is paired with a web reference rendered with terrain, using the harness `/tmp/parchment-ref/render-terrain.mjs`.
+
+## Platform differences
+
+None in behaviour. Implementation notes:
+
+- **iOS: no `shading` on the terrain.** `MLNTerrain` takes only a source and an exaggeration, so iOS reads `shading` from `controls.json` but can't pass it on. Nothing is lost until the engine draws shading (step B6), which then needs the property on `MLNTerrain`.
+- **iOS: `--terrain cycle`.** Besides `--terrain off`, the debug argument `cycle` turns terrain off and on every 4 seconds, to check acceptance 4 at runtime.
+- **Android: no `shading` on the terrain** either: `org.maplibre.android.style.terrain.Terrain` takes only a source and an exaggeration, so B6 needs the property there too. `--terrain off|cycle` works as on iOS.

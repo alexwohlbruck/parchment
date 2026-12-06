@@ -390,6 +390,7 @@ Save each with its web reference under `/tmp/parchment-native/web/`.
 - **Sessions on iOS** can also be swiped to sign out, as in iOS lists.
 - **Search rank 5 looks at the title only (Android).** Letters in order across the whole haystack match nearly everything: "voice" matches Units through "be**v**i**o**r metr**ic** imp**e**rial", which breaks acceptance check 2. Android applies rank 5 to the title, so "voice" and "radius" find nothing. iOS should do the same, and this section's rule 5 should say "title".
 - **Language on Android uses the platform `LocaleManager`, not `AppCompatDelegate`.** On Android 13+ `AppCompatDelegate.setApplicationLocales` finds the locale service through a registered `AppCompatActivity`, and `MainActivity` is a `ComponentActivity`, so the call silently does nothing. The app sets `LocaleManager.applicationLocales` directly and handles `locale|layoutDirection` itself, so it re-renders in place. Android 12 has no per-app language API, so the Language section is hidden there.
+- **Android presents tags and tiles as Android Settings does** (parity step 4). Root rows keep the 40 dp ghost icon in a circle, as Pixel Settings draws its page icons, instead of the web's rounded square. The web's chips become supporting text: Sessions reads "This device · Signed in Dec 1, 2026" in place of the green "This device" badge, and Appearance's 3D terrain and Lanes rows say "Experimental" on their second line.
 
 ## Known gaps
 

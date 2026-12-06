@@ -59,8 +59,6 @@ class SettingsRow(
     val loading: Boolean = false,
     /** An action that can't be undone in place, such as signing out. */
     val destructive: Boolean = false,
-    /** A short tag beside the headline, such as "Experimental". */
-    val badge: (@Composable () -> Unit)? = null,
     val style: SettingsRowStyle = SettingsRowStyle.Page,
     /** Drawn right after the headline, such as the sync scope control. */
     val headlineAccessory: (@Composable () -> Unit)? = null,
@@ -177,26 +175,12 @@ private fun Headline(row: SettingsRow) {
         else -> MaterialTheme.typography.bodyLarge
     }
     val color = if (row.destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
-    if (row.badge == null && row.headlineAccessory == null) {
+    if (row.headlineAccessory == null) {
         return Text(row.headline, style = style, color = color, maxLines = HEADLINE_LINES, overflow = TextOverflow.Ellipsis)
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(row.headline, style = style, color = color, modifier = Modifier.weight(1f, fill = false))
-        row.headlineAccessory?.invoke()
-        row.badge?.let { Box(Modifier.padding(start = 8.dp)) { it() } }
-    }
-}
-
-/** A short tag beside a row's headline, such as "Experimental". */
-@Composable
-fun SettingsBadge(text: String, color: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.secondaryContainer, contentColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSecondaryContainer) {
-    Surface(shape = MaterialTheme.shapes.small, color = color) {
-        Text(
-            text,
-            style = MaterialTheme.typography.labelSmall,
-            color = contentColor,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-        )
+        row.headlineAccessory.invoke()
     }
 }
 

@@ -36,6 +36,7 @@ import app.parchment.components.settings.SettingsRow
 import app.parchment.components.settings.SettingsRowStyle
 import app.parchment.components.settings.SettingsSection
 import app.parchment.components.ui.ItemIcon
+import app.parchment.components.ui.ItemIconShape
 import app.parchment.components.ui.ItemIconSize
 import app.parchment.components.ui.ItemIconVariant
 import app.parchment.lib.AppInfo
@@ -177,7 +178,7 @@ private fun pageRows(entries: List<SettingsEntry>, translate: (String) -> String
         SettingsRow(
             headline = stringResource(entry.title),
             supporting = index.find { it.pageId == entry.pageId }?.let { SettingsIndex.subtitleFor(it, translate) }?.ifEmpty { null },
-            leading = { ItemIcon(painterResource(entry.icon), color = entry.color, size = ItemIconSize.Md, variant = ItemIconVariant.Ghost) },
+            leading = { ItemIcon(painterResource(entry.icon), color = entry.color, size = ItemIconSize.Md, variant = ItemIconVariant.Ghost, shape = ItemIconShape.Circle) },
             trailing = { SettingsChevron() },
             onClick = { onNavigate(entry.route) },
             style = SettingsRowStyle.Root,

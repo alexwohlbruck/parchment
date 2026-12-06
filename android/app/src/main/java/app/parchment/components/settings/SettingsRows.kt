@@ -33,13 +33,11 @@ fun switchRow(
     icon: Int,
     checked: Boolean,
     supporting: String? = null,
-    badge: (@Composable () -> Unit)? = null,
     headlineAccessory: (@Composable () -> Unit)? = null,
     onChange: (Boolean) -> Unit,
 ) = SettingsRow(
     headline = stringResource(title),
     supporting = supporting,
-    badge = badge,
     headlineAccessory = headlineAccessory,
     leading = { SettingsIcon(painterResource(icon)) },
     trailing = { Switch(checked = checked, onCheckedChange = null) },

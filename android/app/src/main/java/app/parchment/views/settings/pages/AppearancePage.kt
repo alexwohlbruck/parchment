@@ -18,7 +18,6 @@ import app.parchment.LocalAppContainer
 import app.parchment.R
 import app.parchment.components.settings.SettingsPage
 import app.parchment.components.settings.SettingsRow
-import app.parchment.components.settings.SettingsBadge
 import app.parchment.components.settings.SettingsIcon
 import app.parchment.components.settings.SettingsSection
 import app.parchment.components.settings.menuRow
@@ -82,7 +81,6 @@ fun AppearancePage(route: Route.Appearance, onBack: () -> Unit) {
         }
         item {
             val experimental = stringResource(R.string.settings_mapSettings_configuration_experimental)
-            val badge = @Composable { SettingsBadge(experimental) }
             SettingsSection(
                 flash = target == "configuration",
                 title = stringResource(R.string.settings_mapSettings_configuration_title),
@@ -91,8 +89,8 @@ fun AppearancePage(route: Route.Appearance, onBack: () -> Unit) {
                     switchRow(R.string.settings_mapSettings_configuration_3dObjects, R.drawable.ic_park, settings.objects3d) { on ->
                         mapStore.update { it.copy(objects3d = on) }
                     },
-                    switchRow(R.string.settings_mapSettings_configuration_3dTerrain, R.drawable.ic_landscape, settings.terrain3d, badge = badge, onChange = mapStore::setTerrain3d),
-                    switchRow(R.string.settings_mapSettings_configuration_hdRoads, R.drawable.ic_add_road, settings.hdRoadsOn, badge = badge) { on ->
+                    switchRow(R.string.settings_mapSettings_configuration_3dTerrain, R.drawable.ic_landscape, settings.terrain3d, supporting = experimental, onChange = mapStore::setTerrain3d),
+                    switchRow(R.string.settings_mapSettings_configuration_hdRoads, R.drawable.ic_add_road, settings.hdRoadsOn, supporting = experimental) { on ->
                         mapStore.update { it.copy(hdRoads = on) }
                     },
                     switchRow(

@@ -28,4 +28,4 @@ The iOS (`ios/`) and Android (`android/`) apps ship the same features with the s
 | 5 | Plan view | [05-plan-view](features/05-plan-view.md) | done | done |
 | 6 | Terrain and 3D roads | [06-terrain](features/06-terrain.md) | done | done |
 | 7 | Engine hookups | [07-engine-hookups](features/07-engine-hookups.md) | done | done |
-| 8 | 3D bridges and tunnels | [08-decks](features/08-decks.md) | next | next |
+| 8 | 3D bridges and tunnels | [08-decks](features/08-decks.md) | done | done |

@@ -696,6 +696,11 @@
         "canvases": "Lienzos"
       },
       "baseMap": "Mapa base",
+      "basemaps": {
+        "standard": "Estándar",
+        "hybrid": "Híbrido",
+        "aerial": "Aéreo"
+      },
       "overlays": "Superposiciones",
       "pois": "Puntos de interés",
       "labels": "Etiquetas",

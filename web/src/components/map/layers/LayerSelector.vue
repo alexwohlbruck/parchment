@@ -364,13 +364,13 @@ const canvasItemCount = computed(() =>
                 :key="basemapId"
                 :value="basemapId"
                 :aria-label="
-                  t('layers.selector.switchBasemap', { name: basemap.name })
+                  t('layers.selector.switchBasemap', { name: t(basemap.name) })
                 "
                 variant="outline"
                 class="h-16 flex-col gap-1.5 rounded-md border bg-card px-2 text-xs transition-colors hover:bg-muted/70 data-[state=on]:border-primary/50 data-[state=on]:bg-primary/10 data-[state=on]:text-foreground data-[state=on]:shadow-none"
               >
                 <component :is="basemap.icon" class="size-4 shrink-0" />
-                <span class="font-medium leading-none">{{ basemap.name }}</span>
+                <span class="font-medium leading-none">{{ t(basemap.name) }}</span>
               </ToggleGroupItem>
             </ToggleGroup>
           </section>

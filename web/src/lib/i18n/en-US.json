@@ -704,6 +704,11 @@
         "canvases": "Canvases"
       },
       "baseMap": "Base map",
+      "basemaps": {
+        "standard": "Standard",
+        "hybrid": "Hybrid",
+        "aerial": "Aerial"
+      },
       "overlays": "Overlays",
       "pois": "Points of interest",
       "labels": "Labels",

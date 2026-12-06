@@ -10,20 +10,21 @@ import { Globe2Icon, BlendIcon, SatelliteIcon } from 'lucide-vue-next'
 
 export const basemaps: {
   [key in Basemap]: {
+    /** i18n key of its name. */
     name: string
     icon: Icon
   }
 } = {
   standard: {
-    name: 'Standard',
+    name: 'layers.selector.basemaps.standard',
     icon: Globe2Icon,
   },
   hybrid: {
-    name: 'Hybrid',
+    name: 'layers.selector.basemaps.hybrid',
     icon: BlendIcon,
   },
   satellite: {
-    name: 'Aerial',
+    name: 'layers.selector.basemaps.aerial',
     icon: SatelliteIcon,
   },
 }

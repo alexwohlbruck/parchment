@@ -19,6 +19,7 @@
 * Plan bike and walking routes that avoid hills, stick to paved paths or suit your bike.
 * Export a route as GPX, or import a GPX or KML track to edit as a new route.
 * Shared route links now open a page with the route on the map, and you can turn a link off.
+* Cycling, transit, street imagery and the other built-in layers are now available to everyone, not just testers.
 
 ### Changed
 
@@ -37,6 +38,7 @@
 * Dragging a mark's points to reshape it, and clicking a polygon's first point to close it, work again.
 * Measuring distances and drawing areas now use your accent colour, instead of an older shade that didn't match the rest of the app.
 * WiFi details, bike share counts and suggesting an edit to a place now appear in Spanish when the app is in Spanish.
+* The satellite and hybrid maps show imagery on shared links when you're signed out, instead of a blank map.
 
 ## [0.28.5] - 2026-12-05
 

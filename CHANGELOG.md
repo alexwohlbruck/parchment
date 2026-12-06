@@ -2,6 +2,11 @@
 
 ### Added
 
+* Color a canvas data layer by category or by value, with color ramps and natural breaks. Imported data picks a fitting style on its own.
+* Size dots by a number, label lines and shapes, and filter a data layer to the features you want to show.
+* Canvases show a legend for their data layers, on your map and on shared links.
+* Group dense points into clusters, pick a heatmap's colors, and choose the zoom levels a data layer shows at.
+
 ### Changed
 
 * Trips with stops are planned one leg at a time. A leg starts once you set a time or a stay at its stop, or when you tap Leaving now, so transit is planned for when you actually go.

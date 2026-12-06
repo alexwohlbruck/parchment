@@ -4463,7 +4463,49 @@
         "lines": "Line width",
         "shapes": "Outline width",
         "heatmap": "Radius"
-      }
+      },
+      "colorModes": {
+        "simple": "One color",
+        "category": "By category",
+        "value": "By value"
+      },
+      "colorBy": "Color by",
+      "ramp": "Colors",
+      "classes": "Steps",
+      "method": "Split",
+      "methods": {
+        "quantile": "Equal counts",
+        "equal": "Equal ranges",
+        "jenks": "Natural breaks"
+      },
+      "ramps": {
+        "blues": "Blues",
+        "orange-red": "Reds",
+        "greens": "Greens",
+        "purples": "Purples",
+        "yellow-blue": "Yellow to blue",
+        "viridis": "Viridis",
+        "blue-red": "Blue to red",
+        "purple-orange": "Purple to orange",
+        "teal-brown": "Teal to brown",
+        "default": "Rainbow",
+        "magma": "Magma"
+      },
+      "other": "Other",
+      "noValue": "No value",
+      "sizeBy": "Size by",
+      "sameSize": "Same size",
+      "sizeRange": "Smallest to largest",
+      "filter": "Show",
+      "filterAll": "Everything",
+      "filterRange": "Between",
+      "filterMin": "Min",
+      "filterMax": "Max",
+      "showAll": "Show all",
+      "cluster": "Group nearby points",
+      "zoom": "Visible at zoom",
+      "loading": "Reading data…",
+      "more": "More options"
     },
     "share": {
       "create": "Create a share link",
@@ -4596,7 +4638,13 @@
       "canvas": "Canvas",
       "delete": "Delete group"
     },
-    "savedLocally": "Saved on this device · backs up when you reconnect"
+    "savedLocally": "Saved on this device · backs up when you reconnect",
+    "legend": {
+      "title": "Legend",
+      "other": "Other",
+      "fewer": "Fewer",
+      "more": "More"
+    }
   },
   "colors": {
     "compass": "Compass",

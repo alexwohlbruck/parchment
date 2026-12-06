@@ -12,6 +12,7 @@ import { useI18n } from 'vue-i18n'
 import { useCanvasesService } from '@/services/library/canvases.service'
 import { useCanvasRendering } from '@/composables/canvas/useCanvasRendering'
 import DetailPanelLayout from '@/components/sheet/layouts/DetailPanelLayout.vue'
+import CanvasLegend from '@/components/library/canvas/data-layer/CanvasLegend.vue'
 import CanvasLayerRow from '@/components/library/canvas/CanvasLayerRow.vue'
 import { ItemIcon } from '@/components/ui/item-icon'
 import { Spinner } from '@/components/ui/spinner'
@@ -87,5 +88,6 @@ const layers = computed(() => canvas.value?.body?.layers ?? [])
         />
       </div>
     </div>
+    <CanvasLegend :body="canvas?.body" />
   </DetailPanelLayout>
 </template>

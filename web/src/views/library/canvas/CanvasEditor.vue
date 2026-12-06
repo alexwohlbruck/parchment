@@ -46,7 +46,8 @@ import { useRoutesService } from '@/services/library/routes.service'
 import DetailPanelLayout from '@/components/sheet/layouts/DetailPanelLayout.vue'
 import AddCanvasLayerDialog from '@/components/library/canvas/AddCanvasLayerDialog.vue'
 import CanvasDialog from '@/components/library/canvas/CanvasDialog.vue'
-import CanvasDataLayerSettings from '@/components/library/canvas/CanvasDataLayerSettings.vue'
+import CanvasLegend from '@/components/library/canvas/data-layer/CanvasLegend.vue'
+import CanvasDataLayerSettings from '@/components/library/canvas/data-layer/CanvasDataLayerSettings.vue'
 import CanvasDataSourcesDialog from '@/components/library/canvas/CanvasDataSourcesDialog.vue'
 import CanvasStackList from '@/components/library/canvas/CanvasStackList.vue'
 import {
@@ -859,6 +860,7 @@ const saveStatus = computed(() => {
       @add-file="addImportedData"
     />
     <CanvasDialog v-model:open="renameOpen" :canvas="canvas" />
+    <CanvasLegend :body="body" />
     <CanvasDataLayerSettings
       v-model:open="dataSettingsOpen"
       :layer="editingDataLayer"

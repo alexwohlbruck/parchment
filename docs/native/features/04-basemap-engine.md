@@ -21,6 +21,7 @@ The engine is shared, so there's one implementation for both apps. Each feature 
 |---|---|---|---|
 | B1 | Upstream 3D terrain (`upstream/feature/terrain-3d`) merged into `parchment/main` | — | done (`…-terrain.2`) |
 | B1 | Line ext buffer: variable `line-offset` along `line-progress`, eased offset on vector tiles, clipped lines, `line-rounded-corner-distance` | — | |
+| B1 | Plan view: settable field of view and `setNearFarZ`, with the app logic from `web/src/lib/map/camera/plan-view.ts` (flat on → 0.5° FOV and plan clip planes; roof-edge opacity fades over the last 8° of pitch) | — | in progress |
 | B2 | Line elevation: profiles, datum heights, `line-pitch-alignment`, draw order, snapping and run paths | B1 lines, terrain | |
 | B2 | Symbol attributes: upstream `symbol-height-offset`/`-anchor`, `symbol-anchor-offset` (+ alignment), per-feature height anchor, `symbol-elevation-profile` | — | |
 | B3 | Horizon fade, then terrain haze; decal icons, distant label gamma, tile fade-in | B1, B2 | |

@@ -198,7 +198,7 @@ class AppContainer(context: Context) {
     val categoryPaletteStore: CategoryPaletteStore = CategoryPaletteStore(scope, placeService, serverDocuments, serverStore)
     val whatFreeWords = WhatFreeWordsService(context.assets)
     val searchService = SearchService(api)
-    val categoryStore = CategoryStore(storage, searchService)
+    val categoryStore = CategoryStore(scope, searchService, serverDocuments, serverStore)
     val searchStore = SearchStore(scope, searchService).also { search ->
         placeStore.seedLookup = { id -> search.state.value.results.firstOrNull { it.id == id } }
     }

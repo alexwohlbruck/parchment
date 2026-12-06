@@ -74,6 +74,7 @@ final class MapStore {
     @ObservationIgnored var onCameraIdle: ((_ byUser: Bool) -> Void)?
     /// Called with a search result's place id when its badge is tapped.
     @ObservationIgnored var onSearchResultTap: ((String) -> Void)?
+    @ObservationIgnored var onSavedPlaceTap: ((String) -> Void)?
 
     /// Where the map opens: a launch camera, else where it last rested.
     var initialCamera: MapCamera {
@@ -128,6 +129,16 @@ final class MapStore {
     func fitResults(_ bounds: MapBounds) {
         let box = PlaceGeometry.Bounds(minLat: bounds.south, minLng: bounds.west, maxLat: bounds.north, maxLng: bounds.east)
         engine?.frame(.fit(box, maxZoom: 15, duration: 1), sheetCover: screenHeight / 2)
+    }
+
+    /// Fits points once, at zoom 15 or wider, against the sheet at its opening height.
+    func fit(_ points: [Coordinates], maxZoom: Double) {
+        guard let first = points.first else { return }
+        let box = points.dropFirst().reduce(PlaceGeometry.Bounds(minLat: first.lat, minLng: first.lng, maxLat: first.lat, maxLng: first.lng)) {
+            PlaceGeometry.Bounds(minLat: min($0.minLat, $1.lat), minLng: min($0.minLng, $1.lng),
+                                 maxLat: max($0.maxLat, $1.lat), maxLng: max($0.maxLng, $1.lng))
+        }
+        engine?.frame(.fit(box, maxZoom: maxZoom, duration: 1), sheetCover: screenHeight / 2)
     }
 
     func resetNorth() { engine?.resetNorth() }

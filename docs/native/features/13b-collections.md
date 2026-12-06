@@ -391,6 +391,12 @@ Tab labels come from `palette.commands.goto.pages.{collections,routes,trips,laye
 - **Swipe actions (iOS):** Archive and Delete are also trailing swipe actions, as iOS lists expect. Android keeps them in the menu.
 - **Undo (both):** a banner (iOS) or snackbar (Android) with Undo replaces the web's history toast.
 - **Collection page reloads when its id changes** (both). The web keeps the first id (see *Open questions*).
+- **Search (iOS):** every word of the query, folded for case and accents, has to appear in one of the listed fields. The web's fuzzy matcher also forgives typos, so a misspelt query can match there and not here.
+- **Long press (iOS):** a collection row and a place row also open their menu as a context menu, beside the More button. HIG: [Context menus](https://developer.apple.com/design/human-interface-guidelines/context-menus).
+- **Banner above the sheets (iOS):** the Undo banner sits in its own pass-through window over every sheet, so a confirmation raised inside the content sheet or the create sheet stays visible. It stays 4 seconds when it has an action, 2.5 otherwise.
+- **Collection page title (iOS):** the header row carries the name, so the page sets no navigation title of its own and the sheet's toolbar holds only Sort, More and Close.
+- **Icon search (iOS):** matches icon names only; the web also matches Lucide's alias tags (`home` finds `House`).
+- **Not found vs. offline (iOS):** only a 404 leaves the page with `services.collections.fetchOneError`. Opening a collection offline, or before the account has opened, paints its cached row and places instead of redirecting.
 
 ## Open questions
 

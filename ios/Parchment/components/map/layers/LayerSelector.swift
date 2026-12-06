@@ -30,6 +30,7 @@ struct LayerSelector: View {
     private let mapTime = MapTimeStore.shared
     private let map = MapStore.shared
     private let styles = BasemapStyleService.shared
+    private let saved = SavedPlacesStore()
 
     var body: some View {
         NavigationStack {
@@ -79,11 +80,15 @@ struct LayerSelector: View {
         switch tab {
         case .map: mapTab
         case .collections:
-            ContentUnavailableView(
+            if let projection = saved.projection {
+                SavedPlacesSelector(projection: projection, placeCount: projection.rows.reduce(0) { $0 + $1.count })
+            } else {
+                ContentUnavailableView(
                 "layers.selector.emptyCollections.title",
                 systemImage: "bookmark",
                 description: Text("layers.selector.emptyCollections.description")
-            )
+                )
+            }
         case .canvases:
             ContentUnavailableView(
                 "canvases.empty.title",

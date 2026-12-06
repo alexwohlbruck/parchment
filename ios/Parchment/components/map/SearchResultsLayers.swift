@@ -100,19 +100,25 @@ final class SearchResultsLayers {
     }
 
     private func labelLayer(_ source: MLNSource) -> MLNSymbolStyleLayer {
-        let layer = MLNSymbolStyleLayer(identifier: Self.labelsId, source: source)
+        let layer = Self.poiLabelLayer(identifier: Self.labelsId, source: source, look: look, dark: dark)
+        layer.symbolSortKey = NSExpression(forKeyPath: "sortKey")
+        return layer
+    }
+
+    /// A name in the feature's `ink` with the POI halo, lettered like the basemap's POI labels (`basemapPoiLook`).
+    static func poiLabelLayer(identifier: String, source: MLNSource, look: BasemapPoiLook?, dark: Bool) -> MLNSymbolStyleLayer {
+        let layer = MLNSymbolStyleLayer(identifier: identifier, source: source)
         layer.predicate = NSPredicate(format: "name != nil")
         for (key, value) in look?.layout ?? BasemapPoiLook.fallbackLayout {
-            Self.apply(key, value, to: layer)
+            apply(key, value, to: layer)
         }
         layer.text = NSExpression(forKeyPath: "name")
-        layer.symbolSortKey = NSExpression(forKeyPath: "sortKey")
         layer.textColor = NSExpression(mglJSONObject: ["to-color", ["get", "ink"]])
-        layer.textHaloColor = NSExpression(forConstantValue: UIColor(css: CSSColor(dark ? Self.halo.dark : Self.halo.light)!))
-        layer.textHaloWidth = NSExpression(forConstantValue: Self.halo.width)
-        layer.textHaloBlur = NSExpression(forConstantValue: Self.halo.blur)
+        layer.textHaloColor = NSExpression(forConstantValue: UIColor(css: CSSColor(dark ? halo.dark : halo.light)!))
+        layer.textHaloWidth = NSExpression(forConstantValue: halo.width)
+        layer.textHaloBlur = NSExpression(forConstantValue: halo.blur)
         for (key, value) in look?.paint ?? [:] where key.hasPrefix("text-") {
-            Self.apply(key, value, to: layer)
+            apply(key, value, to: layer)
         }
         return layer
     }

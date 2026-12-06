@@ -8,6 +8,8 @@ enum RealtimeBootstrap {
         #endif
         IntegrationsRealtime.register(events: events)
         PreferencesRealtime.register(events: events)
+        CollectionsRealtime.register(events: events)
+        BookmarksRealtime.register(events: events)
     }
 
     #if DEBUG

@@ -40,7 +40,9 @@ final class AuthBootstrap {
         installed = true
         LegacyCaches.remove()
 
-        for member: AccountScoped in [layers, sync, PlaceService.shared, IdentityStore.shared] { scope.register(member) }
+        let members: [AccountScoped] = [layers, sync, PlaceService.shared, IdentityStore.shared, CollectionsStore.shared,
+                                        BookmarksStore.shared, PrivatePointsStore.shared]
+        for member in members { scope.register(member) }
         auth.onPasskeySignIn = { IdentityStore.shared.queueAutoUnlock($0) }
         PreferencesStore.shared.follow(auth)
         RealtimeBootstrap.registerAll()
@@ -120,6 +122,12 @@ final class AuthBootstrap {
     /// In the web's order, for each feature that exists. None of them can stop the ones after it.
     private func bootstrap(_ account: AccountSession) {
         Task { await layers.load(server: account.server, account: account) }
+        Task {
+            guard auth.hasPermission(.only(.libraryRead)) || auth.permissions.isEmpty else { return }
+            async let bookmarks: Void = BookmarksStore.shared.refresh()
+            async let collections: Void = CollectionsStore.shared.refresh()
+            _ = await (bookmarks, collections)
+        }
         Task { await palette.refreshIfStale() }
         #if DEBUG
         MutationHandlers.enqueueDebugEntries(into: sync)

@@ -91,6 +91,11 @@ final class LayersStore: AccountScoped {
         layerOverrides[id] = visible
     }
 
+    /// For virtual groups the library doesn't hold, such as saved places.
+    func setGroupOverride(_ id: String, _ visible: Bool) {
+        groupOverrides[id] = visible
+    }
+
     /// The bootstrap loads the account's layers; there's nothing to paint before it.
     func open(_ account: AccountSession) async {}
 

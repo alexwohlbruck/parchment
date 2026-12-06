@@ -15,6 +15,7 @@ The iOS (`ios/`) and Android (`android/`) apps ship the same features with the s
 3. **Design.** iOS follows Apple's [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines), with Liquid Glass. Android follows [Material 3](https://m3.material.io), including the Expressive updates. Use native components first.
 4. **Idiom differences are allowed only when the guidelines call for them.** Each one is recorded in the spec's "Platform differences" section.
    - **Clone behaviour and content, not the web's look.** Present each screen the way the platform's own apps do: Apple Maps and the system apps on iOS, Google Maps and Material 3 on Android. Use system typography (no web display fonts), system buttons, lists and sheets. Don't copy the web's custom chips, tiles and card styles where the platform has an idiom for the same thing.
+   - **Strings come only from the web's i18n files** ([00b](features/00b-i18n.md)). Add new strings to `web/src/lib/i18n/*.json`; the platform string files are generated and never edited by hand.
    - **Density follows the web.** The web's lists are compact, and both apps should be too. Use each platform's minimum touch target as the row height for compact lists: 44 pt on iOS and 48 dp on Android. Don't use Material's 56–72 dp `ListItem` defaults unless the web's row is that tall. Icon sizes come from the web's `ItemIcon` size, not the platform default.
 5. **Parity review before merging.** Compare the two sets of screenshots side by side and run the acceptance checks on both apps. A feature isn't done until both pass.
 
@@ -24,6 +25,7 @@ The iOS (`ios/`) and Android (`android/`) apps ship the same features with the s
 |---|---|---|---|---|
 | 0 | App shell | [00-shell](features/00-shell.md) | done | done |
 | 1 | Auth | [01-auth](features/01-auth.md) | done | done |
+| 0b | Strings and translation | [00b-i18n](features/00b-i18n.md) | next | next |
 | 2 | App layout skeleton | [02-layout](features/02-layout.md) | done | done |
 | 3 | Basemap, phase A | [03-basemap](features/03-basemap.md) | done | done |
 | 4 | Basemap, phase B (engine) | [04-basemap-engine](features/04-basemap-engine.md) | in progress | in progress |

@@ -73,13 +73,27 @@ done
 
 step() { printf '\033[1m%s\033[0m\n' "$*"; }
 
-if ! "$ADB" devices | grep -q "device$"; then
+emulator_serial() {
+  for serial in $("$ADB" devices | awk '/^emulator-[0-9]+\tdevice$/ { print $1 }'); do
+    if [[ "$("$ADB" -s "$serial" emu avd name 2>/dev/null | head -1 | tr -d '\r')" == "$AVD" ]]; then
+      echo "$serial"
+      return
+    fi
+  done
+}
+
+ANDROID_SERIAL=$(emulator_serial)
+if [[ -z "$ANDROID_SERIAL" ]]; then
   step "Booting $AVD"
-  flags=(-avd "$AVD" -no-audio -no-boot-anim -cores 4 -memory 4096)
+  port=5554
+  while "$ADB" devices | grep -q "^emulator-$port"; do port=$((port + 2)); done
+  flags=(-avd "$AVD" -port "$port" -no-audio -no-boot-anim -cores 4 -memory 4096)
   $HEADLESS && flags+=(-no-window)
-  nohup "$EMULATOR" "${flags[@]}" > /tmp/parchment-emulator.log 2>&1 &
-  "$ADB" wait-for-device
+  nohup "$EMULATOR" "${flags[@]}" > "/tmp/parchment-emulator-$AVD.log" 2>&1 &
+  ANDROID_SERIAL="emulator-$port"
 fi
+export ANDROID_SERIAL
+"$ADB" wait-for-device
 # Also covers a system server that is restarting under load.
 until [[ "$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == "1" ]] \
   && "$ADB" shell service check package 2>/dev/null | grep -q ": found" \

@@ -83,7 +83,7 @@ fun RelatedPlacesPreview(
         LazyRow(
             state = state,
             contentPadding = PaddingValues(horizontal = sideInset),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             flingBehavior = rememberSnapFlingBehavior(state, SnapPosition.Start),
         ) {
             items(preview, key = { it.id }) { place -> PlaceCard(place, onClick = { onOpenPlace(place) }, modifier = Modifier.width(280.dp)) }

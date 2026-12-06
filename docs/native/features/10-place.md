@@ -346,6 +346,10 @@ Exact spacing for both apps. These override any spacing implied elsewhere; scree
 | Hours row | caption "Hours", value is today's hours (not the open status, which the header already shows). The disclosure reveals the week: `.subheadline`, 6 pt between days, today semibold |
 | Amenity rows | the same row style as the rest: a 28 pt symbol column in secondary colour, value `.body` |
 | Photos | 120 pt tall, 12 pt continuous corners, 8 pt apart |
+| Directions | `.glassProminent` tinted with the accent; label and symbol in the accent's `primaryForeground`, so it never reads as disabled in dark mode |
+| Secondary actions | `.glass`; symbol in the accent, label in `.primary` |
+| Related groups (10b) | no tab bar on iOS. Each group is a section with a header and "See All", which pushes the full paged list; `?tab=<id>` pushes that list |
+| Sheet background | the standard sheet background or a thick material, so the map doesn't show through behind text |
 
 **Android** (4 dp grid, M3 and Google Maps):
 
@@ -353,7 +357,7 @@ Exact spacing for both apps. These override any spacing implied elsewhere; scree
 |---|---|
 | Content margin | 16 dp left and right |
 | Drag handle | M3 default (22 dp tall area) |
-| Title row | brand logo 40 dp, 12 dp to the name, centred on the name's first line. Close `IconButton` 48 dp touch target at the end |
+| Title row | brand logo 32 dp (the height of the name's first line), 12 dp to the name, centred on that line. Close `IconButton` 48 dp touch target at the end |
 | Name | `headlineSmall`, up to 2 lines |
 | Name → secondary lines | 4 dp |
 | Rating, category and status lines | `bodyMedium`, 2 dp apart |

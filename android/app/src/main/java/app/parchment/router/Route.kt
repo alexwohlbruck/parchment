@@ -134,5 +134,6 @@ val Route.sheet: SheetMeta
     get() = when (this) {
         Route.Directions -> SheetMeta(half = null)
         is Route.CanvasEditor -> SheetMeta(peekDp = 160, half = 0.4f, dismissable = false)
+        is Route.Place, is Route.PlaceProvider, is Route.PlaceLocation, is Route.PlaceCoords -> SheetMeta(headerControls = true)
         else -> SheetMeta()
     }

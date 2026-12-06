@@ -32,8 +32,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.foundation.Image
@@ -97,8 +95,9 @@ fun PlaceHeader(
     distanceMetres: Double?,
     metric: Boolean,
     onCategoryClick: (() -> Unit)?,
-    onNamePositioned: (bottom: Float) -> Unit,
     modifier: Modifier = Modifier,
+    /** Room kept clear at the end of the category line and name, for the sheet's controls. */
+    trailingInset: Dp = 0.dp,
 ) {
     val t = rememberTranslate()
     val context = LocalContext.current
@@ -111,9 +110,13 @@ fun PlaceHeader(
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if ((showType && name != null) || (name == null && showType) || rating != null) {
-            CategoryLine(place, type.takeIf { showType }, rating, place.ratings?.reviewCount?.value, onCategoryClick)
+            CategoryLine(place, type.takeIf { showType }, rating, place.ratings?.reviewCount?.value, onCategoryClick, Modifier.padding(end = trailingInset))
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(
+            Modifier.padding(end = trailingInset),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             getLogoPhoto(place)?.let { Logo(it.url) }
             Text(
                 displayName,
@@ -127,8 +130,7 @@ fun PlaceHeader(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .weight(1f)
-                    .semantics { heading() }
-                    .onGloballyPositioned { onNamePositioned(it.positionInRoot().y + it.size.height) },
+                    .semantics { heading() },
             )
         }
         val status = resolveOpeningStatus(place.openingHours?.value, place.timezone)
@@ -178,8 +180,8 @@ fun PlaceHeader(
 }
 
 @Composable
-private fun CategoryLine(place: Place, type: String?, rating: Double?, reviewCount: Double?, onClick: (() -> Unit)?) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+private fun CategoryLine(place: Place, type: String?, rating: Double?, reviewCount: Double?, onClick: (() -> Unit)?, modifier: Modifier) {
+    Row(modifier.heightIn(min = 20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         if (type != null) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,

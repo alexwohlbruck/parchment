@@ -105,7 +105,13 @@ fun LayersSheet(
                 modifier = Modifier.onSizeChanged { tabRowHeight = it.height },
             ) {
                 for (entry in LayersTab.entries) {
-                    Tab(selected = tab == entry, onClick = { tab = entry }, text = { TabLabel(stringResource(entry.label), count = 0) })
+                    Tab(
+                        selected = tab == entry,
+                        onClick = { tab = entry },
+                        text = { TabLabel(stringResource(entry.label), count = 0) },
+                        selectedContentColor = MaterialTheme.colorScheme.primary,
+                        unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {

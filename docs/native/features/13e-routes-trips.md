@@ -105,7 +105,7 @@ While a route's page is open:
   - If it won't open (no identity, wrong keys), the fields stay empty and the row shows "Untitled route".
   - If the name is still empty, fall back to `body.name`.
 - **Shareable routes:** the plain `body` holds `waypoints`, `geometry`, `elevation`, `segments`, `preferences` and `stats`. The plain `distance`, `duration`, `elevationGain` and `elevationLoss` columns are set too.
-- **Private routes:** `body` is null. Open `bodyEncrypted` with the route body key. If it fails, the page shows the route as unreadable (`library.trips.unreadable` wording; see *Dependencies*) with no line or stats.
+- **Private routes:** `body` is null. Open `bodyEncrypted` with the route body key. If it fails, the page shows the route as unreadable (`library.routeDetail.unreadable`) with no line or stats.
 - **Body fields** follow `RouteBody` in `server/src/schema/routes.schema.ts`:
   - `waypoints [{ lat, lng, name?, pathMode? }]`
   - `geometry [[lng, lat]]`
@@ -211,7 +211,7 @@ Decode `trip` leniently: only `id`, `startTime` and `endTime` are needed in this
 
 ## Dependencies (outside the apps)
 
-1. **Web i18n:** Done: `library.entities.routes.untitled`; `library.routeDetail.notFound` / `.deleted` / `.unreadable` / `.copyShareLink` (the other menu items use `general.edit` / `general.delete`); Spanish for `directions.modes.*`, `library.search.routes`, `library.sort.distance`, `library.empty.noRoutes`; `library.dialog.deleteRoute.title` / `.description` and `library.dialog.deleteTrip.title` / `.description`. The web doesn't confirm deletes or translate the mode yet (*Open questions*), so it doesn't use those, nor `.unreadable`.
+1. **Web i18n:** Done: `library.entities.routes.untitled`; `library.routeDetail.notFound` / `.deleted` / `.unreadable` / `.copyShareLink` (the other menu items use `general.edit` / `general.delete`); Spanish for `directions.modes.*`, `library.search.routes`, `library.sort.distance`, `library.empty.noRoutes`; `library.dialog.deleteRoute.title` / `.description` and `library.dialog.deleteTrip.title` / `.description`. The web uses the delete confirmations and `.unreadable`; it doesn't translate the mode yet (*Open questions*).
    - Keys for the route strings hard-coded on the web: "Untitled route", "Route not found", "Route deleted", and the RouteCard menu items. Suggested keys: `library.entities.routes.untitled`, `library.routeDetail.notFound`, `library.routeDetail.deleted`, `library.routeDetail.unreadable`.
    - Translated mode names (`directions.modes.walking` etc. if they exist, else new keys).
    - The three missing Spanish keys above.
@@ -244,13 +244,12 @@ Decode `trip` leniently: only `id`, `startTime` and `endTime` are needed in this
 
 ## Platform differences
 
-- **Deletes ask first (both):** the web deletes routes and trips without a confirmation; the apps confirm, as they do for collections and canvases.
 - **GPX export (both):** the share sheet (iOS) or a save-file picker (Android) instead of a browser download.
 
 ## Open questions
 
 1. **Untranslated mode word.** `RouteCard` shows `capitalize(route.mode)`, the raw English word. The apps translate it.
-2. **No confirmation on delete** for routes and trips, unlike collections and canvases. The apps ask; should the web?
+2. **No confirmation on delete** for routes and trips. Fixed on the web: deleting a route (list or page) or a trip asks first with `library.dialog.deleteRoute.*` / `.deleteTrip.*`, and a private route whose body won't open shows `library.routeDetail.unreadable` instead of stats.
 3. **Route names are always encrypted, even for shareable routes,** so a signed-out link viewer, or the owner on a device without the identity, sees "Untitled route" (13h). Canvases and collections keep shareable metadata in plain text. Should route metadata follow them?
 4. **`RouteDetail` doesn't match the other detail views.** It uses `PanelLayout` with its own back button, navigates by a string route name, and derives the link token with `url.split('/').pop()`.
 5. **`bodyNonce` is unused.** The routes table has the column and PUT accepts it, but no client sends or reads it.

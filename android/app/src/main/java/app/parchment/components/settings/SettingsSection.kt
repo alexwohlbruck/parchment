@@ -31,7 +31,13 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -178,11 +184,24 @@ private fun Headline(row: SettingsRow) {
     if (row.headlineAccessory == null) {
         return Text(row.headline, style = style, color = color, maxLines = HEADLINE_LINES, overflow = TextOverflow.Ellipsis)
     }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(row.headline, style = style, color = color, modifier = Modifier.weight(1f, fill = false))
-        row.headlineAccessory.invoke()
-    }
+    // Inline, so the accessory follows the last word when the title wraps.
+    val accessory = row.headlineAccessory
+    Text(
+        buildAnnotatedString {
+            append(row.headline)
+            appendInlineContent(ACCESSORY_ID)
+        },
+        style = style,
+        color = color,
+        inlineContent = mapOf(
+            ACCESSORY_ID to InlineTextContent(Placeholder(ACCESSORY_WIDTH, ACCESSORY_HEIGHT, PlaceholderVerticalAlign.TextCenter)) { accessory() },
+        ),
+    )
 }
+
+private const val ACCESSORY_ID = "accessory"
+private val ACCESSORY_WIDTH = 28.sp
+private val ACCESSORY_HEIGHT = 24.sp
 
 /** The web's `.is-flashing`: a 4 dp primary ring at 18 % that fades out over half a second. */
 @Composable

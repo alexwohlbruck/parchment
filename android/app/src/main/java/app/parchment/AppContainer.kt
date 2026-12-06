@@ -36,6 +36,9 @@ import app.parchment.stores.ServerStore
 import app.parchment.stores.ThemeStore
 import app.parchment.stores.place.CategoryPaletteStore
 import app.parchment.stores.place.PlaceStore
+import app.parchment.stores.preferences.AppPreferences
+import app.parchment.stores.preferences.DeviceOnlyStore
+import app.parchment.services.preferences.PreferencesService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import java.io.File
@@ -100,6 +103,10 @@ class AppContainer(context: Context) {
     val placeService = PlaceService(api, scope)
     val placeStore = PlaceStore(scope, placeService, authStore, serverStore)
     val categoryPaletteStore = CategoryPaletteStore(storage, placeService)
+    val appPreferences = AppPreferences(
+        scope, PreferencesService(api), authStore, themeStore, mapStore, appStore, layerAppearanceStore,
+        DeviceOnlyStore(storage), basemapStyleService.styleNames.keys,
+    )
 }
 
 val LocalAppContainer = staticCompositionLocalOf<AppContainer> {

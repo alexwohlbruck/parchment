@@ -20,6 +20,7 @@ import app.parchment.components.settings.SettingsPage
 import app.parchment.components.settings.SettingsRow
 import app.parchment.components.settings.SettingsIcon
 import app.parchment.components.settings.SettingsSection
+import app.parchment.components.settings.SyncScopeToggle
 import app.parchment.components.settings.menuRow
 import app.parchment.components.settings.switchRow
 import app.parchment.router.Route
@@ -60,6 +61,7 @@ fun AppearancePage(route: Route.Appearance, onBack: () -> Unit) {
                         R.string.settings_appearance_appTheme_color_title, R.drawable.ic_palette,
                         options = AccentChoice.entries.map { it.id to it.label() },
                         selected = accent.id,
+                        syncPath = "app.theme.accentColor".takeIf { accent != AccentChoice.Wallpaper },
                         onSelect = { themeStore.setAccent(AccentChoice.parse(it)) },
                         optionIcon = { id -> AccentDot(AccentChoice.parse(id)) },
                     ),
@@ -69,6 +71,7 @@ fun AppearancePage(route: Route.Appearance, onBack: () -> Unit) {
         item {
             SettingsSection(
                 title = stringResource(R.string.appearance_theme),
+                titleAccessory = { SyncScopeToggle("app.theme.colorScheme") },
                 rows = ColorSchemePreference.entries.map { scheme ->
                     SettingsRow(
                         headline = scheme.label(),
@@ -94,19 +97,19 @@ fun AppearancePage(route: Route.Appearance, onBack: () -> Unit) {
                         mapStore.update { it.copy(hdRoads = on) }
                     },
                     switchRow(
-                        R.string.settings_mapSettings_configuration_indoorMaps, R.drawable.ic_door_open, settings.indoorMaps,
+                        R.string.settings_mapSettings_configuration_indoorMaps, R.drawable.ic_door_open, settings.indoorMaps, syncPath = "app.map.indoorMaps",
                         supporting = stringResource(R.string.settings_mapSettings_configuration_indoorMapsDescription),
                     ) { on -> mapStore.update { it.copy(indoorMaps = on) } },
-                    switchRow(R.string.settings_mapSettings_configuration_poiLabels, R.drawable.ic_info, settings.poiLabels) { on ->
+                    switchRow(R.string.settings_mapSettings_configuration_poiLabels, R.drawable.ic_info, settings.poiLabels, syncPath = "app.map.poiLabels") { on ->
                         mapStore.update { it.copy(poiLabels = on) }
                     },
-                    switchRow(R.string.settings_mapSettings_configuration_roadLabels, R.drawable.ic_signpost, settings.roadLabels) { on ->
+                    switchRow(R.string.settings_mapSettings_configuration_roadLabels, R.drawable.ic_signpost, settings.roadLabels, syncPath = "app.map.roadLabels") { on ->
                         mapStore.update { it.copy(roadLabels = on) }
                     },
-                    switchRow(R.string.settings_mapSettings_configuration_transitLabels, R.drawable.ic_train, settings.transitLabels) { on ->
+                    switchRow(R.string.settings_mapSettings_configuration_transitLabels, R.drawable.ic_train, settings.transitLabels, syncPath = "app.map.transitLabels") { on ->
                         mapStore.update { it.copy(transitLabels = on) }
                     },
-                    switchRow(R.string.settings_mapSettings_configuration_placeLabels, R.drawable.ic_location_on, settings.placeLabels) { on ->
+                    switchRow(R.string.settings_mapSettings_configuration_placeLabels, R.drawable.ic_location_on, settings.placeLabels, syncPath = "app.map.placeLabels") { on ->
                         mapStore.update { it.copy(placeLabels = on) }
                     },
                 ),
@@ -122,12 +125,14 @@ fun AppearancePage(route: Route.Appearance, onBack: () -> Unit) {
                         options = container.basemapStyleService.styleNames.toList(),
                         selected = settings.mapStyle,
                         onSelect = mapStore::setMapStyle,
+                        syncPath = "app.map.mapStyle",
                     ),
                     menuRow(
                         R.string.settings_mapSettings_style_poiStyle, R.drawable.ic_pin_drop,
                         options = POI_STYLES.map { (id, label) -> id to stringResource(label) },
                         selected = settings.poiStyle,
                         onSelect = mapStore::setPoiStyle,
+                        syncPath = "app.map.poiStyle",
                     ),
                 ),
             )

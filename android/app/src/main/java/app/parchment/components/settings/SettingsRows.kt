@@ -4,6 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -26,19 +29,19 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.parchment.R
 
-/** A setting that turns on and off; tapping anywhere on the row flips it. */
+/** A setting that turns on and off; tapping anywhere on the row flips it. [syncPath] adds its sync scope control. */
 @Composable
 fun switchRow(
     title: Int,
     icon: Int,
     checked: Boolean,
     supporting: String? = null,
-    headlineAccessory: (@Composable () -> Unit)? = null,
+    syncPath: String? = null,
     onChange: (Boolean) -> Unit,
 ) = SettingsRow(
     headline = stringResource(title),
     supporting = supporting,
-    headlineAccessory = headlineAccessory,
+    headlineAccessory = syncPath?.let { { SyncScopeToggle(it) } },
     leading = { SettingsIcon(painterResource(icon)) },
     trailing = { Switch(checked = checked, onCheckedChange = null) },
     onClick = { onChange(!checked) },
@@ -54,15 +57,16 @@ fun menuRow(
     selected: String,
     onSelect: (String) -> Unit,
     supporting: String? = null,
-    headlineAccessory: (@Composable () -> Unit)? = null,
+    syncPath: String? = null,
     optionIcon: (@Composable (String) -> Unit)? = null,
     initiallyExpanded: Boolean = false,
+    syncMenuOpen: Boolean = false,
 ): SettingsRow {
     var expanded by remember { mutableStateOf(initiallyExpanded) }
     return SettingsRow(
         headline = stringResource(title),
         supporting = supporting,
-        headlineAccessory = headlineAccessory,
+        headlineAccessory = syncPath?.let { { SyncScopeToggle(it, initiallyOpen = syncMenuOpen) } },
         leading = { SettingsIcon(painterResource(icon)) },
         onClick = { expanded = true },
         trailing = {
@@ -77,6 +81,10 @@ fun menuRow(
                         options.find { it.first == selected }?.second.orEmpty(),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.End,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.widthIn(max = VALUE_MAX_WIDTH),
                     )
                     ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
                 }
@@ -100,3 +108,6 @@ fun menuRow(
         },
     )
 }
+
+/** Leaves the title room on a phone; a longer value wraps under itself. */
+private val VALUE_MAX_WIDTH = 112.dp

@@ -40,6 +40,7 @@ fun BehaviorPage(route: Route.Behavior, onBack: () -> Unit) {
     val units by appStore.unitSystem.collectAsStateWithLifecycle()
     val sheetStart by appStore.homeSheetStart.collectAsStateWithLifecycle()
     val target = route.section
+    val preview = LocalLaunchOptions.current.settingsPreview
 
     SettingsPage(stringResource(R.string.settings_behavior_title), onBack, scrollToItem = SECTIONS.indexOf(target).takeIf { it >= 0 }) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) item {
@@ -69,10 +70,13 @@ fun BehaviorPage(route: Route.Behavior, onBack: () -> Unit) {
                         options = MapProjection.entries.map { it.id to it.label() },
                         selected = settings.mapProjection.id,
                         onSelect = { id -> mapStore.update { it.copy(projection = id) } },
+                        syncPath = "app.map.projection",
+                        syncMenuOpen = preview == SettingsPreview.SyncScopeMenu,
                     ),
                     switchRow(
                         R.string.settings_mapSettings_rotation_northUpSnap, R.drawable.ic_explore, settings.northUpSnap,
                         supporting = stringResource(R.string.settings_mapSettings_rotation_northUpSnapDescription),
+                        syncPath = "app.map.northUpSnap",
                     ) { on -> mapStore.update { it.copy(northUpSnap = on) } },
                     menuRow(
                         R.string.settings_mapSettings_rotation_gridSnap, R.drawable.ic_grid_view,
@@ -80,7 +84,8 @@ fun BehaviorPage(route: Route.Behavior, onBack: () -> Unit) {
                         options = listOf(GridSnapMode.Off, GridSnapMode.NorthUp, GridSnapMode.All).map { it.id to it.label() },
                         selected = settings.gridSnap.id,
                         onSelect = { id -> mapStore.update { it.copy(gridSnapMode = id) } },
-                        initiallyExpanded = LocalLaunchOptions.current.settingsPreview == SettingsPreview.GridMenu,
+                        syncPath = "app.map.gridSnapMode",
+                        initiallyExpanded = preview == SettingsPreview.GridMenu,
                     ),
                 ),
             )
@@ -96,6 +101,7 @@ fun BehaviorPage(route: Route.Behavior, onBack: () -> Unit) {
                         options = listOf(StartupLocation.LastVisited, StartupLocation.LocateMe).map { it.id to it.label() },
                         selected = settings.startup.id,
                         onSelect = { id -> mapStore.update { it.copy(startupLocation = id) } },
+                        syncPath = "app.map.startupLocation",
                     ),
                     menuRow(
                         R.string.settings_mapSettings_location_locateFlySpeed, R.drawable.ic_speed,
@@ -103,6 +109,7 @@ fun BehaviorPage(route: Route.Behavior, onBack: () -> Unit) {
                             .map { it.id to it.label() },
                         selected = settings.locateSpeed.id,
                         onSelect = { id -> mapStore.update { it.copy(locateFlySpeed = id) } },
+                        syncPath = "app.map.locateFlySpeed",
                     ),
                 ),
             )
@@ -117,6 +124,7 @@ fun BehaviorPage(route: Route.Behavior, onBack: () -> Unit) {
                         options = UnitSystem.entries.map { it.id to it.label() },
                         selected = units.id,
                         onSelect = { id -> UnitSystem.from(id)?.let(appStore::setUnitSystem) },
+                        syncPath = "account.unitSystem",
                     ),
                 ),
             )
@@ -131,6 +139,7 @@ fun BehaviorPage(route: Route.Behavior, onBack: () -> Unit) {
                         options = HomeSheetStart.entries.map { it.id to it.label() },
                         selected = sheetStart.id,
                         onSelect = { id -> HomeSheetStart.from(id)?.let(appStore::setHomeSheetStart) },
+                        syncPath = "app.general.homeSheetStart",
                     ),
                 ),
             )

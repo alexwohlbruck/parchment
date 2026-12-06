@@ -72,6 +72,7 @@ import app.parchment.stores.search.SearchStore
 import app.parchment.services.search.SearchService
 import app.parchment.stores.preferences.AppPreferences
 import app.parchment.stores.preferences.DeviceOnlyStore
+import app.parchment.stores.preferences.PreferencesRealtime
 import app.parchment.services.preferences.PreferencesService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -202,8 +203,9 @@ class AppContainer(context: Context) {
     val searchStore = SearchStore(scope, searchService).also { search ->
         placeStore.seedLookup = { id -> search.state.value.results.firstOrNull { it.id == id } }
     }
+    private val preferencesService = PreferencesService(api)
     val appPreferences = AppPreferences(
-        scope, PreferencesService(api), authStore, themeStore, mapStore, appStore, layerAppearanceStore,
+        scope, preferencesService, authStore, themeStore, mapStore, appStore, layerAppearanceStore, identityStore,
         DeviceOnlyStore(storage), basemapStyleService.styleNames.keys,
     )
 
@@ -212,8 +214,9 @@ class AppContainer(context: Context) {
         api.reachability = connectivity
         connectivity.register(context)
         accountScope.register(layersStore, placeService, mutationQueue, identityStore)
-        RealtimeBootstrap.register(realtimeEvents, listOf(IntegrationsRealtime(layersStore, scope)))
+        RealtimeBootstrap.register(realtimeEvents, listOf(IntegrationsRealtime(layersStore, scope), PreferencesRealtime(preferencesService.origin, appPreferences::adoptPushed, appPreferences::refetch)))
         authBootstrap.observe(ProcessLifecycleOwner.get().lifecycle)
+        authBootstrap.onForeground(appPreferences::foregrounded)
     }
 
     /** The debug launch arguments 13a defines, applied before the first account opens. */

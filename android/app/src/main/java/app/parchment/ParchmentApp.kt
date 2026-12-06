@@ -1,9 +1,6 @@
 package app.parchment
 
 import android.app.Application
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.ProcessLifecycleOwner
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
@@ -21,10 +18,6 @@ class ParchmentApp : Application(), SingletonImageLoader.Factory {
         MapLibre.getInstance(this)
         container = AppContainer(this)
         HttpRequestUtil.setOkHttpClient(container.mapHttpClient)
-        // Stands in for the web's realtime reconnect until the app has a WebSocket client.
-        ProcessLifecycleOwner.get().lifecycle.addObserver(
-            LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_START) container.appPreferences.foregrounded() },
-        )
     }
 
     /** Remote images share the app's HTTP client, which names the app: Wikimedia refuses anonymous clients. */

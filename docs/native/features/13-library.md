@@ -343,7 +343,7 @@ A small prompt in the dashboard's top bar, beside the account button, titled `se
 - **`hint.later`** snoozes for 120 days.
 - **"Saved for"** is the base64 signing public key the words were last confirmed for, so new keys read as unsaved again.
 
-Both values are per device until 11b can carry `app.security`.
+Both values follow the account through 11b's `app.security`.
 
 ## Settings → Account
 

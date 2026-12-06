@@ -12,7 +12,7 @@ import kotlinx.serialization.json.put
 /** `GET` and `PUT /users/me/preferences`, like the web's `preferences.service`. */
 class PreferencesService(private val api: ApiClient) {
     /** Identifies this launch's saves, so the realtime echo of its own change can be skipped. */
-    private val origin = UUID.randomUUID().toString()
+    val origin = UUID.randomUUID().toString()
 
     /** The account's preferences, or null when signed out or offline. */
     suspend fun fetch(): JsonObject? = try {

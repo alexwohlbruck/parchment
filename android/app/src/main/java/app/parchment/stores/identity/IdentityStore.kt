@@ -218,14 +218,21 @@ class IdentityStore(
         if (stale) return false
         val signing = Base64Text.encode(local.signing.publicKey)
         _state.update { it.copy(wordsSavedFor = signing) }
-        persistSetting(WORDS_SAVED_FOR, signing)
+        storeSetting(WORDS_SAVED_FOR, signing)
         return true
     }
 
     fun snoozeReminder() {
         val until = clock() + REMINDER_INTERVAL_MS
         _state.update { it.copy(remindAfter = until) }
-        persistSetting(REMIND_AFTER, until.toString())
+        storeSetting(REMIND_AFTER, until.toString())
+    }
+
+    /** The account's `app.security`: which keys the words were saved for, and when the reminder may next show. */
+    fun adoptSecurity(savedFor: String?, remindAfter: Long?) {
+        _state.update { it.copy(wordsSavedFor = savedFor, remindAfter = remindAfter) }
+        storeSetting(WORDS_SAVED_FOR, savedFor)
+        storeSetting(REMIND_AFTER, remindAfter?.toString())
     }
 
     suspend fun isAliasAvailable(alias: String): Boolean {
@@ -360,9 +367,9 @@ class IdentityStore(
     private fun cacheIdentity(account: AccountSession, identity: Identity) =
         account.persist(IDENTITY_DOCUMENT) { account.documents.put(IDENTITY_DOCUMENT, json.encodeToString(Identity.serializer(), identity)) }
 
-    private fun persistSetting(key: String, value: String) {
+    private fun storeSetting(key: String, value: String?) {
         val account = account ?: return
-        account.persist(key) { account.settings.put(SettingEntry(key, value)) }
+        account.persist(key) { if (value == null) account.settings.remove(key) else account.settings.put(SettingEntry(key, value)) }
     }
 
     companion object {

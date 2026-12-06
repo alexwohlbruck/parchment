@@ -30,10 +30,11 @@ The iOS (`ios/`) and Android (`android/`) apps ship the same features with the s
 | 6 | Terrain and 3D roads | [06-terrain](features/06-terrain.md) | done | done |
 | 7 | Engine hookups | [07-engine-hookups](features/07-engine-hookups.md) | done | done |
 | 8 | 3D bridges and tunnels | [08-decks](features/08-decks.md) | done | done |
+| 7b | Building shading | [07b-shading](features/07b-shading.md) | next | next |
 | 9a | Item icons | [09a-item-icons](features/09a-item-icons.md) | done | done |
 | 9b | Accent colour | [09b-accent-colour](features/09b-accent-colour.md) | done | done |
 | 9 | Map style and layers | [09-layers](features/09-layers.md) | done | done |
-| 10 | Place detail | [10-place](features/10-place.md) | done | next |
+| 10 | Place detail | [10-place](features/10-place.md) | done | done |
 | 10b | Place widgets and reviews | [10b-place-widgets](features/10b-place-widgets.md) | | |
 | 10c | Place booking and listings | [10c-place-booking](features/10c-place-booking.md) | | |
 | 11 | Settings | [11-settings](features/11-settings.md) | | |

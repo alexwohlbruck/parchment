@@ -11,13 +11,18 @@ import app.parchment.lib.platform.KeystoreCipher
 import app.parchment.lib.platform.SharedPreferencesStorage
 import app.parchment.services.auth.AuthService
 import app.parchment.services.auth.PasskeyService
+import app.parchment.services.layers.LayersService
 import app.parchment.services.map.BasemapStyleService
 import app.parchment.services.map.BundledWebFiles
+import app.parchment.services.map.DayNightImages
 import app.parchment.services.map.LocalWebFileInterceptor
 import app.parchment.services.map.StyleCache
 import app.parchment.services.system.HealthService
 import app.parchment.stores.AuthStore
+import app.parchment.stores.LayerAppearanceStore
+import app.parchment.stores.LayersStore
 import app.parchment.stores.MapStore
+import app.parchment.stores.MapTimeStore
 import app.parchment.stores.PreferenceStorage
 import app.parchment.stores.ServerStore
 import app.parchment.stores.ThemeStore
@@ -48,6 +53,8 @@ class AppContainer(context: Context) {
         http,
     )
 
+    val dayNightImages = DayNightImages(File(context.cacheDir, "daynight"))
+
     /** The map engine's client: web files the device has are answered locally. */
     val mapHttpClient: OkHttpClient = http.newBuilder()
         .addInterceptor(LocalWebFileInterceptor(ServerPreset.entries.map { it.webOrigin }.toSet(), basemapStyleService))
@@ -57,6 +64,9 @@ class AppContainer(context: Context) {
     val mapStore = MapStore(storage)
     val serverStore = ServerStore(storage, api, healthService, AppInfo.defaultServer.url, AppInfo.presetServers.map { it.url })
     val authStore = AuthStore(storage, serverStore, deviceStore, authService, api)
+    val layersStore = LayersStore(storage, LayersService(api), authStore, serverStore)
+    val layerAppearanceStore = LayerAppearanceStore(storage, layersStore)
+    val mapTimeStore = MapTimeStore(scope, layersStore, layerAppearanceStore)
 }
 
 val LocalAppContainer = staticCompositionLocalOf<AppContainer> {

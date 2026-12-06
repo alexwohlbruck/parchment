@@ -2,6 +2,14 @@
 
 ### Added
 
+### Changed
+
+### Fixed
+
+## [0.28.6] - 2026-12-06
+
+### Added
+
 * Color a canvas data layer by category or by value, with color ramps and natural breaks. Imported data picks a fitting style on its own.
 * Size dots by a number, label lines and shapes, and filter a data layer to the features you want to show.
 * Canvases show a legend for their data layers, on your map and on shared links.

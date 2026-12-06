@@ -4,6 +4,13 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.JsonObject
 
 // Mirrors server/src/types/place.types.ts. Fields later phases read stay raw JSON until they do.
 
@@ -126,6 +133,7 @@ data class Place(
     val address: AttributedValue<Address>? = null,
     val contactInfo: ContactInfo = ContactInfo(),
     val openingHours: AttributedValue<OpeningHours>? = null,
+    @Serializable(with = AmenitiesSerializer::class)
     val amenities: Map<String, AttributedValue<JsonPrimitive>> = emptyMap(),
     val ratings: PlaceRatings? = null,
     val displayChips: List<DisplayChip>? = null,
@@ -191,3 +199,24 @@ data class PlaceBrand(
     val category: String? = null,
     val logoUrl: String? = null,
 )
+
+/** Amenities as attributed values; search results send some as bare values, which are kept without a source. */
+object AmenitiesSerializer : KSerializer<Map<String, AttributedValue<JsonPrimitive>>> {
+    private val delegate = MapSerializer(String.serializer(), JsonElement.serializer())
+    override val descriptor: SerialDescriptor = delegate.descriptor
+
+    override fun deserialize(decoder: Decoder): Map<String, AttributedValue<JsonPrimitive>> =
+        delegate.deserialize(decoder).mapNotNull { (key, element) ->
+            val value = when (element) {
+                is JsonPrimitive -> AttributedValue(element)
+                is JsonObject -> (element["value"] as? JsonPrimitive)?.let {
+                    AttributedValue(it, (element["sourceId"] as? JsonPrimitive)?.content.orEmpty())
+                }
+                else -> null
+            }
+            value?.let { key to it }
+        }.toMap()
+
+    override fun serialize(encoder: Encoder, value: Map<String, AttributedValue<JsonPrimitive>>) =
+        delegate.serialize(encoder, value.mapValues { (_, v) -> JsonObject(mapOf("value" to v.value, "sourceId" to JsonPrimitive(v.sourceId))) })
+}

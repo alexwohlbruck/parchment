@@ -45,7 +45,8 @@ fun Search(route: Route.SearchResults) {
 
     LaunchedEffect(route) {
         if (route.kind == SearchKind.Category) container.categoryStore.load()
-        snapshotFlow { canvas.size != null && canvas.center() != null }.first { it }
+        // center() reads the map state first, so the flow re-checks once the map is ready.
+        snapshotFlow { canvas.center() != null && canvas.size != null }.first { it }
         store.open(route, canvas) { match, seed ->
             seed?.let(container.placeStore::seed)
             navigator.navigate(match)

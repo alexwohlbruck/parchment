@@ -133,4 +133,11 @@ class PlaceWidgetsLibTest {
         assertEquals(OpenState.Closed, shut.openState)
         assertEquals("place.hours.permanentlyClosed", shut.hoursText)
     }
+
+    @Test fun `row summary drops the repeated category`() {
+        val cafe = Place("1", placeType = AttributedValue("Coffeehouse"), tags = mapOf("amenity" to "cafe", "cuisine" to "coffee_shop;donut"), summary = "Coffee Shop")
+        assertNull(rowSummary(cafe, "Coffeehouse"))
+        assertEquals("Outdoor seating", rowSummary(cafe.copy(summary = "Coffee Shop · Outdoor seating"), "Coffeehouse"))
+        assertEquals("Covered · 6 bicycles", rowSummary(Place("2", summary = "Covered · 6 bicycles"), "Bicycle Parking"))
+    }
 }

@@ -17,6 +17,7 @@ import app.parchment.types.GeometryBounds
 import app.parchment.types.MapBounds
 import app.parchment.types.Place
 import java.io.IOException
+import kotlinx.serialization.SerializationException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -186,6 +187,8 @@ class SearchStore(private val scope: CoroutineScope, private val service: Search
                 throw e
             } catch (_: IOException) {
                 _state.update { it.copy(loadingMore = false) }
+            } catch (_: SerializationException) {
+                _state.update { it.copy(loadingMore = false) }
             }
         }
     }
@@ -253,6 +256,8 @@ class SearchStore(private val scope: CoroutineScope, private val service: Search
                         lastResultCount = 0,
                     )
                 }
+            } catch (_: SerializationException) {
+                _state.update { it.copy(results = emptyList(), searching = false, refreshing = false, finished = true, failed = true, lastResultCount = 0) }
             }
         }
     }

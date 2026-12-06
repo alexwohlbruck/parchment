@@ -372,6 +372,10 @@ Save each one with its web reference under `/tmp/parchment-native/web/`.
 - **Leaving search:** iOS swaps the account button for a close button; Android turns the leading search icon into a back arrow, as Material's search pattern does. The web uses an × at the end of the field.
 - **Touch only:** no command list, hotkey hints, arrow-key picking or Tab to Ask; Return always commits the typed query, as it does on the web until a row is picked with the keys.
 - **Badges** are a symbol layer on both platforms rather than views over the map, so a hundred results stay cheap. With overlap and placement ignored they behave like the web's DOM markers.
+- **Android: category chips are suggestion chips.** Material's [suggestion chips](https://m3.material.io/components/chips/guidelines) are the chip for "dynamically generated suggestions", which is what these are; assist chips start actions. They keep the 48 dp touch target, so the two rows sit 16 dp apart instead of 8.
+- **Android: the account button steps aside while searching.** The field takes the full width, as Material's expanded [search view](https://m3.material.io/components/search/guidelines) does.
+- **Android: results are list rows with dividers,** as Google Maps lists results, rather than cards 8 dp apart. The header is a `titleLarge` row with the sheet's close button at its end, matching the place view (10).
+- **Android: only the user's own moves offer Search this area.** A camera idle refreshes only when the move included a gesture, so the sheet's padding changing the visible area never counts as panning.
 
 ## Open questions
 

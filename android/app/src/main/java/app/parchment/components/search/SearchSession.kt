@@ -18,6 +18,7 @@ import app.parchment.lib.search.emptySuggestions
 import app.parchment.router.LocalMapCanvasState
 import app.parchment.types.Coordinates
 import java.io.IOException
+import kotlinx.serialization.SerializationException
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -71,6 +72,8 @@ fun rememberSearchSuggestions(session: SearchSession): SuggestionsState {
                 val sections = try {
                     buildSearchSuggestions(service.autocomplete(session.query.text.toString(), canvas.center() ?: Coordinates(0.0, 0.0)).results)
                 } catch (_: IOException) {
+                    emptyList()
+                } catch (_: SerializationException) {
                     emptyList()
                 }
                 spinner.cancel()

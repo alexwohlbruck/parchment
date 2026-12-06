@@ -48,6 +48,7 @@ fun placeToDisplay(
     val rawType = place.placeType?.value
     val hasRealName = !place.name?.value.isNullOrEmpty()
     val status = resolveOpeningStatus(place.openingHours?.value, place.timezone, now)
+    val placeType = rawType?.takeIf { hasRealName && it.isNotEmpty() && it !in UNINFORMATIVE_PLACE_TYPES }?.let { capitalize(it) }
     return PlaceDisplay(
         id = place.id,
         title = title,
@@ -55,13 +56,25 @@ fun placeToDisplay(
         iconPack = getSearchResultIconPack(place),
         customColor = categoryColor(getSearchResultCategory(place)),
         imageUrl = null,
-        placeType = rawType?.takeIf { hasRealName && it.isNotEmpty() && it !in UNINFORMATIVE_PLACE_TYPES }?.let { capitalize(it) },
+        placeType = placeType,
         address = address.takeIf { it.isNotEmpty() && it != title },
-        summary = place.summary,
+        summary = rowSummary(place, placeType),
         phone = place.contactInfo.phone?.value,
         rating = place.ratings?.rating?.value?.takeIf { it != 0.0 }?.let { it * 5 },
         reviewCount = place.ratings?.reviewCount?.value,
         openState = status?.let { if (it.isOpen) OpenState.Open else OpenState.Closed },
         hoursText = status?.let { openingStatusLine(describeOpeningStatus(it, t, use24Hour = use24Hour)) },
     )
+}
+
+/**
+ * The server's summary without the parts that name the category again: its type, or the cuisine it leads with for food
+ * places ("Coffee Shop" under "Coffeehouse"). The type line is the row's one category, as in the header.
+ */
+fun rowSummary(place: Place, type: String?): String? {
+    val cuisine = place.tags?.get("cuisine")?.split(';')?.firstOrNull()?.trim()?.replace(Regex("[-_]"), " ")
+        ?.split(' ')?.joinToString(" ") { word -> word.replaceFirstChar { it.uppercaseChar() } }
+    val repeats = listOfNotNull(type, cuisine).map { it.lowercase() }.toSet()
+    val parts = place.summary.orEmpty().split(" · ").filter { it.isNotEmpty() && it.lowercase() !in repeats }
+    return parts.takeIf { it.isNotEmpty() }?.joinToString(" · ")
 }

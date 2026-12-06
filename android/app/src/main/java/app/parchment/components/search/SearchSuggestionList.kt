@@ -143,7 +143,7 @@ private fun CategoryChips(section: SuggestionSection, onOpen: (Suggestion) -> Un
     val t = rememberTranslate()
     Column(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = ROW_INSET),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        // Each chip's 48 dp touch target already leaves 8 dp above and below its 32 dp pill.
     ) {
         chipRows(section.items).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

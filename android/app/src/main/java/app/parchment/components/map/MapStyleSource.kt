@@ -98,6 +98,8 @@ fun rememberMapStyleSource(
                 standard = basemap == Basemap.Standard,
                 dayNightDrawnAt = dayNightAt,
                 clickableLayers = style.layerGroups.clickable["poi"].orEmpty(),
+                flavor = variant.flavor,
+                mapStyle = variant.mapStyle,
             ),
             layerGroups = style.layerGroups,
             overlayLayerIds = composed.second,

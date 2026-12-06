@@ -24,6 +24,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.parchment.lib.map.DeckPlan
+import app.parchment.lib.map.ShadowMode
 import app.parchment.lib.map.camera.Padding
 import app.parchment.lib.place.TappedPoi
 import app.parchment.types.Coordinates
@@ -84,6 +85,8 @@ class MapCanvasStyle(
     val standard: Boolean = true,
     val dayNightDrawnAt: Long? = null,
     val clickableLayers: List<String> = emptyList(),
+    val flavor: String = "light",
+    val mapStyle: String = "",
 )
 
 internal class LoadedStyle(val style: Style, val source: MapCanvasStyle)
@@ -237,6 +240,8 @@ fun MapCanvas(
     layerVisibility: Map<String, Boolean>,
     dayNight: DayNightState?,
     modifier: Modifier = Modifier,
+    shadows: ShadowMode = ShadowMode.DEFAULT,
+    now: () -> Long = System::currentTimeMillis,
 ) {
     val context = LocalContext.current
     val currentVisibility by rememberUpdatedState(layerVisibility)
@@ -334,6 +339,7 @@ fun MapCanvas(
     }
 
     DayNightEffect(state, dayNight)
+    BuildingShadeEffect(state, buildings3d, shadows, now)
 
     val accent = MaterialTheme.colorScheme.primary
     LaunchedEffect(state.loadedStyle, state.selection, accent) {

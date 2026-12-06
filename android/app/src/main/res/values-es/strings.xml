@@ -423,4 +423,8 @@
     <string name="general_timeAgo_hoursAgo">hace %1$s h</string>
     <string name="general_timeAgo_daysAgo">hace %1$s d</string>
     <string name="palette_commands_place_call_name">Llamar</string>
+    <string name="settings_mapSettings_configuration_shadows_title">Sombras</string>
+    <string name="settings_mapSettings_configuration_shadows_values_off">Desactivadas</string>
+    <string name="settings_mapSettings_configuration_shadows_values_tilted">Con inclinación</string>
+    <string name="settings_mapSettings_configuration_shadows_values_always">Siempre</string>
 </resources>

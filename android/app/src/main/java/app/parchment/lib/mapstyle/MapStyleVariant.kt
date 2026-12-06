@@ -21,7 +21,8 @@ data class MapStyleVariant(
     val hdRoads: Boolean,
     val basemap: Basemap = Basemap.Standard,
 ) {
-    private val flavor
+    /** The flavor the style is drawn in: Hybrid's labels are dark, Aerial's sky light. */
+    val flavor
         get() = when (basemap) {
             Basemap.Standard -> if (dark) "dark" else "light"
             Basemap.Hybrid -> "dark"

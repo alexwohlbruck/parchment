@@ -35,6 +35,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
@@ -52,6 +54,7 @@ import app.parchment.router.Route
 
 val DASHBOARD_INSET = 12.dp
 val SEARCH_HEIGHT = 48.dp
+private val SECTIONS_TOP = 12.dp
 
 private data class DashboardTile(@StringRes val title: Int, @DrawableRes val icon: Int, val color: ThemeColor, val route: Route)
 
@@ -77,7 +80,10 @@ private fun navigationTiles(askOffered: Boolean) = listOfNotNull(
 @Composable
 fun DashboardHome(
     scrollState: ScrollState,
-    bodyAlpha: () -> Float,
+    libraryAlpha: () -> Float,
+    restAlpha: () -> Float,
+    /** Where the library section ends, from the top of the sheet, which the half height rests just below. */
+    onLibraryBottom: (Dp) -> Unit,
     onSearchFocus: () -> Unit,
     onNavigate: (Route) -> Unit,
     account: @Composable (size: Dp) -> Unit,
@@ -86,19 +92,26 @@ fun DashboardHome(
 ) {
     Column(modifier.fillMaxSize()) {
         SearchRow(onSearchFocus, account, Modifier.padding(DASHBOARD_INSET))
+        val density = LocalDensity.current
         Column(
             modifier = Modifier
                 .weight(1f)
-                .graphicsLayer { alpha = bodyAlpha() }
                 .verticalScroll(scrollState)
                 .padding(horizontal = DASHBOARD_INSET)
-                .padding(top = 12.dp, bottom = 24.dp),
+                .padding(top = SECTIONS_TOP, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
-            TileSection(stringResource(R.string.library_title), libraryTiles, onNavigate)
-            TileSection(stringResource(R.string.navigation_title), navigationTiles(askOffered), onNavigate)
-            Recents()
-            Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+            TileSection(
+                stringResource(R.string.library_title), libraryTiles, onNavigate,
+                Modifier
+                    .graphicsLayer { alpha = libraryAlpha() }
+                    .onSizeChanged { onLibraryBottom(SEARCH_HEIGHT + DASHBOARD_INSET * 2 + SECTIONS_TOP + with(density) { it.height.toDp() }) },
+            )
+            Column(Modifier.graphicsLayer { alpha = restAlpha() }, verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                TileSection(stringResource(R.string.navigation_title), navigationTiles(askOffered), onNavigate)
+                Recents()
+                Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+            }
         }
     }
 }
@@ -154,8 +167,8 @@ private fun SearchField(onFocus: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun TileSection(title: String, tiles: List<DashboardTile>, onNavigate: (Route) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+private fun TileSection(title: String, tiles: List<DashboardTile>, onNavigate: (Route) -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionHeader(title)
         tiles.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

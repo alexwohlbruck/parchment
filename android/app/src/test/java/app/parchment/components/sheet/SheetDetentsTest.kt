@@ -31,4 +31,15 @@ class SheetDetentsTest {
     fun `peek never rises above full on a tiny screen`() {
         assertEquals(88f, resolve(100f, peek = 100f).peek)
     }
+
+    @Test
+    fun `a measured half height shows exactly that much`() {
+        val offsets = resolveDetentOffsets(containerHeight = 1000f, topInset = 40f, peekHeight = 100f, minGap = 24f, halfHeight = 320f)
+        assertEquals(680f, offsets.half)
+    }
+
+    @Test
+    fun `a measured half stays clear of the peek`() {
+        assertEquals(876f, resolveDetentOffsets(1000f, 40f, peekHeight = 100f, minGap = 24f, halfHeight = 50f).half)
+    }
 }

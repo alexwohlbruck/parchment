@@ -92,6 +92,8 @@ fun BottomSheet(
     peekHeight: Dp,
     modifier: Modifier = Modifier,
     halfRatio: Float? = DEFAULT_HALF_RATIO,
+    /** Content shown at half, measured from the sheet's top; overrides [halfRatio]. */
+    halfHeight: Dp? = null,
     hideable: Boolean = false,
     collapseOnBack: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
@@ -116,6 +118,7 @@ fun BottomSheet(
                 peekHeight = peekHeight.toPx() + bottomInset,
                 minGap = DETENT_GAP.toPx(),
                 halfRatio = halfRatio ?: DEFAULT_HALF_RATIO,
+                halfHeight = halfHeight?.let { it.toPx() + bottomInset },
             )
         }
         SideEffect {

@@ -7,7 +7,8 @@ data class DetentOffsets(val peek: Float, val half: Float, val full: Float, val 
 
 /**
  * Where the sheet's top edge rests at each detent, in pixels from the top of its container.
- * Half covers [halfRatio] of the container; every detent keeps [minGap] from its neighbours.
+ * Half shows [halfHeight] when given, else covers [halfRatio] of the container; every detent keeps [minGap]
+ * from its neighbours.
  */
 fun resolveDetentOffsets(
     containerHeight: Float,
@@ -15,10 +16,11 @@ fun resolveDetentOffsets(
     peekHeight: Float,
     minGap: Float,
     halfRatio: Float = DEFAULT_HALF_RATIO,
+    halfHeight: Float? = null,
 ): DetentOffsets {
     val full = topInset
     val peek = (containerHeight - peekHeight).coerceAtLeast(full + 2 * minGap)
-    val half = (containerHeight * (1 - halfRatio)).coerceIn(full + minGap, peek - minGap)
+    val half = (halfHeight?.let { containerHeight - it } ?: (containerHeight * (1 - halfRatio))).coerceIn(full + minGap, peek - minGap)
     return DetentOffsets(peek = peek, half = half, full = full, hidden = containerHeight)
 }
 

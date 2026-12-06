@@ -3,6 +3,11 @@ package app.parchment.components.shell.nav
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.Dp
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
@@ -37,10 +42,13 @@ fun MobileNavigation(
         }
     }
 
-    BottomSheet(sheetState, PEEK_HEIGHT, modifier, collapseOnBack = !covered) {
+    var libraryBottom by remember { mutableStateOf<Dp?>(null) }
+    BottomSheet(sheetState, PEEK_HEIGHT, modifier, halfHeight = libraryBottom?.plus(DASHBOARD_INSET), collapseOnBack = !covered) {
         DashboardHome(
             scrollState = scrollState,
-            bodyAlpha = { revealProgress(sheetState) },
+            libraryAlpha = { reveal(sheetState.offsets.peek, sheetState.offsets.half, sheetState.top) },
+            restAlpha = { reveal(sheetState.offsets.half, sheetState.offsets.full, sheetState.top) },
+            onLibraryBottom = { libraryBottom = it },
             onSearchFocus = { scope.launch { sheetState.animateTo(SheetDetent.Full) } },
             onNavigate = onNavigate,
             account = { size -> AccountDropdown(size, { onNavigate(Route.Settings) }, initiallyOpen = accountMenuOpen) },
@@ -48,9 +56,8 @@ fun MobileNavigation(
     }
 }
 
-/** Below the search row stays hidden at the peek and fades in as the sheet rises. */
-private fun revealProgress(sheet: BottomSheetState): Float {
-    val (peek, half) = sheet.offsets
-    if (peek <= half) return 1f
-    return ((peek - sheet.top) / (peek - half) * 2f).coerceIn(0f, 1f)
+/** How far the sheet's [top] has risen from [from] to [to], 0 to 1: the library fades in from peek, the rest from half. */
+private fun reveal(from: Float, to: Float, top: Float): Float {
+    if (from <= to) return 1f
+    return ((from - top) / (from - to)).coerceIn(0f, 1f)
 }

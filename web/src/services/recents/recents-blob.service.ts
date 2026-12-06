@@ -62,8 +62,8 @@ export interface RecentsStore<T> {
   clear(userId: string): Promise<void>
   /** Force any pending flush now (e.g. from a beforeunload handler). */
   flush(): Promise<void>
-  /** Test hook — resets all module-level state. */
-  _resetForTest(): void
+  /** Drop everything held for the account, in memory and on disk. */
+  close(): void
 }
 
 export function createRecentsStore<T>(
@@ -243,12 +243,10 @@ export function createRecentsStore<T>(
     })
   }
 
-  function _resetForTest() {
+  function close() {
     cache = null
     loadedForUserId = null
     hydratedFromServer = false
-    // The local mirror is part of the store's state — leaving it behind
-    // would seed the next test with the previous one's entries.
     try {
       localStorage.removeItem(localKey)
     } catch {
@@ -261,5 +259,5 @@ export function createRecentsStore<T>(
     pendingUserId = null
   }
 
-  return { hydrate, record, list: snapshot, retain, clear, flush, _resetForTest }
+  return { hydrate, record, list: snapshot, retain, clear, flush, close }
 }

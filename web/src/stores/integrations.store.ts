@@ -18,6 +18,7 @@ import {
   isIntegrationDegraded,
   markIntegrationDegraded,
 } from '@/lib/integrations/integration-health'
+import type { AccountScope } from '@/types/account-scope.types'
 
 export const useIntegrationsStore = defineStore('integrations', () => {
   // Use null as default to distinguish "never fetched" from "fetched but empty"
@@ -280,3 +281,9 @@ export const useIntegrationsStore = defineStore('integrations', () => {
     clearCache,
   }
 })
+
+export const integrationsAccountScope: AccountScope = {
+  storageKeys: ['integration-configurations', 'available-integrations'],
+  storeId: useIntegrationsStore.$id,
+  clear: () => useIntegrationsStore().clearCache(),
+}

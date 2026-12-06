@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useStorage } from '@vueuse/core'
 import type { Canvas } from '@/types/canvas.types'
 import { keepOfflineRows, replaceOfflineRow } from '@/lib/sync/offline-rows'
+import type { AccountScope } from '@/types/account-scope.types'
 
 /**
  * Canvases the user has built. Holds fully hydrated canvases — decrypted
@@ -89,3 +90,9 @@ export const useCanvasesStore = defineStore('canvases', () => {
     clearCache,
   }
 })
+
+export const canvasesAccountScope: AccountScope = {
+  storageKeys: ['canvases', 'canvases-active'],
+  storeId: useCanvasesStore.$id,
+  clear: () => useCanvasesStore().clearCache(),
+}

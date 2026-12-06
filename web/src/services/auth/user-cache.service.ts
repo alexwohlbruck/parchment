@@ -1,64 +1,71 @@
-/**
- * Unified cache management service
- * Handles clearing all cached data from localStorage and Pinia stores on sign out
- */
+import { nextTick } from 'vue'
+import { getActivePinia } from 'pinia'
+import type { AccountScope } from '@/types/account-scope.types'
+import { authAccountScope } from '@/stores/auth.store'
+import { integrationsAccountScope } from '@/stores/integrations.store'
+import { layersAccountScope } from '@/stores/layers/layers.store'
+import { categoryAccountScope } from '@/stores/place/category.store'
+import { mangroveAccountScope } from '@/stores/place/mangrove.store'
+import { syncAccountScope } from '@/stores/sync.store'
+import { historyAccountScope } from '@/stores/history.store'
+import { timelineAccountScope } from '@/stores/timeline.store'
+import { vehiclesAccountScope } from '@/stores/vehicles.store'
+import { recentsAccountScope } from '@/stores/recents.store'
+import { bookmarksAccountScope } from '@/stores/library/bookmarks.store'
+import { collectionsAccountScope } from '@/stores/library/collections.store'
+import { encryptedPointsAccountScope } from '@/stores/library/private-points.store'
+import { collectionKeysAccountScope } from '@/stores/library/collection-keys.store'
+import { routesAccountScope } from '@/stores/library/routes.store'
+import { canvasesAccountScope } from '@/stores/library/canvases.store'
+import { savedTripsAccountScope } from '@/stores/library/saved-trips.store'
+import { friendsAccountScope } from '@/stores/friends/friends.store'
+import { friendKeyPinsAccountScope } from '@/stores/friends/friend-key-pins.store'
 
-import { useIntegrationsStore } from '@/stores/integrations.store'
-import { useLayersStore } from '@/stores/layers/layers.store'
-import { useCategoryStore } from '@/stores/place/category.store'
-import { useSyncStore } from '@/stores/sync.store'
-import { useEncryptedPointsStore } from '@/stores/library/private-points.store'
-import { useCollectionKeysStore } from '@/stores/library/collection-keys.store'
-import { useFriendsStore } from '@/stores/friends/friends.store'
-import { useFriendKeyPinsStore } from '@/stores/friends/friend-key-pins.store'
-import { useSavedTripsStore } from '@/stores/library/saved-trips.store'
+/** Everything the web keeps for an account. Device-level state (device id, theme, server, settings) stays out. */
+export const ACCOUNT_SCOPES: readonly AccountScope[] = [
+  authAccountScope,
+  integrationsAccountScope,
+  layersAccountScope,
+  categoryAccountScope,
+  mangroveAccountScope,
+  syncAccountScope,
+  historyAccountScope,
+  timelineAccountScope,
+  vehiclesAccountScope,
+  recentsAccountScope,
+  bookmarksAccountScope,
+  collectionsAccountScope,
+  encryptedPointsAccountScope,
+  collectionKeysAccountScope,
+  routesAccountScope,
+  canvasesAccountScope,
+  savedTripsAccountScope,
+  friendsAccountScope,
+  friendKeyPinsAccountScope,
+  { storageKeys: ['onboarding-step'] },
+]
 
-/**
- * Clear all cached user data from localStorage and Pinia stores.
- * Call this on sign out or when user session becomes invalid.
- */
-export function clearAllUserCaches() {
-  const integrationsStore = useIntegrationsStore()
-  const layersStore = useLayersStore()
-  const categoryStore = useCategoryStore()
-  const syncStore = useSyncStore()
+function isStoreCreated(storeId: string): boolean {
+  return !!getActivePinia()?.state.value[storeId]
+}
 
-  // Clear all store caches
-  integrationsStore.clearCache()
-  layersStore.clearCache()
-  categoryStore.clearCache()
-  // Un-replayed offline writes belong to the signed-out session.
-  syncStore.clear()
-  useEncryptedPointsStore().clear()
-  useCollectionKeysStore().clear()
-  // Resets the in-memory refs too; removing the keys alone lets useStorage write them back.
-  useFriendsStore().clear()
-  useFriendKeyPinsStore().clear()
-  useSavedTripsStore().clear()
-  
-  // Clear any other localStorage keys that should be removed on sign out
-  // Add additional keys here as needed
-  const keysToRemove = [
-    'parchment-user',
-    'parchment-permissions',
-    'parchment-subscription',
-    'parchment-user-layers',
-    'parchment-layer-groups',
-    'integration-configurations',
-    'available-integrations',
-    'friends',
-    'friend-invitations-incoming',
-    'friend-invitations-outgoing',
-    'vehicles',
-    'recents-search-history',
-    'recents-recent-places',
-  ]
-  
-  keysToRemove.forEach(key => {
+/** Wipe the signed-out account's data from memory and browser storage. */
+export async function clearAllUserCaches(): Promise<void> {
+  for (const scope of ACCOUNT_SCOPES) {
+    if (!scope.clear || (scope.storeId && !isStoreCreated(scope.storeId))) continue
+    try {
+      scope.clear()
+    } catch (error) {
+      console.warn('[sign-out] failed to clear', scope.storeId, error)
+    }
+  }
+  // useStorage writes the cleared defaults back on the next tick; remove the keys after that.
+  await nextTick()
+  for (const key of ACCOUNT_SCOPES.flatMap(scope => scope.storageKeys ?? [])) {
     try {
       localStorage.removeItem(key)
-    } catch (e) {
-      console.warn(`Failed to remove localStorage key: ${key}`, e)
+    } catch (error) {
+      console.warn(`[sign-out] failed to remove ${key}`, error)
     }
-  })
+  }
 }

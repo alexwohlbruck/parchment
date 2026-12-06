@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useStorage } from '@vueuse/core'
 import { jsonSerializer } from '@/lib/storage/json-serializer'
 import type { MangroveSession } from '@/services/place/mangrove-review.service'
+import type { AccountScope } from '@/types/account-scope.types'
 
 /** The person's session with Mangrove's signer, which signs reviews for them. */
 export const useMangroveStore = defineStore('mangrove', () => {
@@ -26,5 +27,15 @@ export const useMangroveStore = defineStore('mangrove', () => {
     if (session.value) session.value = { ...session.value, expiresAt: 0 }
   }
 
-  return { session, activeSession, setSession, expireSession }
+  function clear() {
+    session.value = null
+  }
+
+  return { session, activeSession, setSession, expireSession, clear }
 })
+
+export const mangroveAccountScope: AccountScope = {
+  storageKeys: ['mangrove-session'],
+  storeId: useMangroveStore.$id,
+  clear: () => useMangroveStore().clear(),
+}

@@ -14,6 +14,7 @@ import type {
   MutationContext,
   QueuedMutation,
 } from '@/lib/sync/sync.types'
+import type { AccountScope } from '@/types/account-scope.types'
 
 /**
  * The offline mutation queue.
@@ -263,3 +264,9 @@ export const useSyncStore = defineStore('sync', () => {
     resolveId: ctx.resolveId,
   }
 })
+
+export const syncAccountScope: AccountScope = {
+  storageKeys: ['parchment-sync-queue', 'parchment-sync-id-map'],
+  storeId: useSyncStore.$id,
+  clear: () => useSyncStore().clear(),
+}

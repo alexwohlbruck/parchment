@@ -60,6 +60,7 @@ import {
   type ReorderUpdate,
 } from '@/lib/layers/layer-reorder'
 import { rewriteProxyTiles } from '@/lib/layers/proxy-tile-urls'
+import type { AccountScope } from '@/types/account-scope.types'
 
 export const useLayersStore = defineStore('layers', () => {
   const layersService = useLayersService()
@@ -1077,3 +1078,9 @@ export const useLayersStore = defineStore('layers', () => {
     clearCache,
   }
 })
+
+export const layersAccountScope: AccountScope = {
+  storageKeys: ['parchment-user-layers', 'parchment-layer-groups', 'parchment-default-state'],
+  storeId: useLayersStore.$id,
+  clear: () => useLayersStore().clearCache(),
+}

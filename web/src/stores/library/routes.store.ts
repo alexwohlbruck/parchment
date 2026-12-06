@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useStorage } from '@vueuse/core'
 import type { Route } from '@/types/routes.types'
 import { keepOfflineRows, replaceOfflineRow } from '@/lib/sync/offline-rows'
+import type { AccountScope } from '@/types/account-scope.types'
 
 /**
  * Saved custom routes. Holds the full route objects (with decrypted display
@@ -38,6 +39,10 @@ export const useRoutesStore = defineStore('routes', () => {
     routes.value = routes.value.filter((r) => r.id !== id)
   }
 
+  function clear() {
+    routes.value = []
+  }
+
   return {
     routes,
     getRouteById,
@@ -45,5 +50,12 @@ export const useRoutesStore = defineStore('routes', () => {
     upsertRoute,
     replaceRoute,
     removeRoute,
+    clear,
   }
 })
+
+export const routesAccountScope: AccountScope = {
+  storageKeys: ['routes'],
+  storeId: useRoutesStore.$id,
+  clear: () => useRoutesStore().clear(),
+}

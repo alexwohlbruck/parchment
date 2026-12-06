@@ -1,0 +1,417 @@
+package app.parchment.components.identity
+
+import android.os.Build
+import android.view.WindowManager
+import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.parchment.LocalAppContainer
+import app.parchment.R
+import app.parchment.lib.identity.RecoveryWords
+import app.parchment.services.identity.KeysAlreadyRegisteredException
+import app.parchment.types.Passkey
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+
+enum class RecoveryWordsMode { Setup, Import, View }
+
+private enum class Step { Words, Check, PasskeyOffer, Choose, TypeWords }
+
+/** The web's `RecoveryWordsDialog`: setting up, restoring, or viewing the words, as a full-screen dialog of steps. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun RecoveryWordsDialog(mode: RecoveryWordsMode, onDismiss: () -> Unit) {
+    val store = LocalAppContainer.current.identityStore
+    val state by store.state.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    var step by remember {
+        mutableStateOf(
+            when (mode) {
+                RecoveryWordsMode.Setup, RecoveryWordsMode.View -> Step.Words
+                RecoveryWordsMode.Import -> if (state.slotIds.isEmpty()) Step.TypeWords else Step.Choose
+            },
+        )
+    }
+    LaunchedEffect(mode) {
+        when (mode) {
+            RecoveryWordsMode.Setup -> if (store.pending == null) store.startSetup()
+            RecoveryWordsMode.Import -> {
+                store.refreshSlots()
+                if (store.state.value.slotIds.isNotEmpty() && step == Step.TypeWords) step = Step.Choose
+            }
+            RecoveryWordsMode.View -> {}
+        }
+    }
+    val close = {
+        if (mode == RecoveryWordsMode.Setup) store.cancelSetup()
+        onDismiss()
+    }
+
+    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        if (step == Step.Words || step == Step.Check) SecureWindow()
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = {},
+                    navigationIcon = {
+                        IconButton(onClick = close) { Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.close)) }
+                    },
+                )
+            },
+            snackbarHost = { SnackbarHost(snackbar) },
+            modifier = Modifier.fillMaxSize(),
+        ) { padding ->
+            AnimatedContent(step, label = "recovery-step", modifier = Modifier.padding(padding).imePadding()) { current ->
+                Column(
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    when (current) {
+                        Step.Words, Step.Check -> WordsStep(
+                            mode = mode,
+                            checking = current == Step.Check,
+                            onCheck = { step = if (it) Step.Check else Step.Words },
+                            onContinue = { step = Step.PasskeyOffer },
+                            snackbar = snackbar,
+                        )
+                        Step.PasskeyOffer -> PasskeyOfferStep(onFinish = onDismiss)
+                        Step.Choose -> ChooseStep(onWords = { step = Step.TypeWords }, onDone = onDismiss)
+                        Step.TypeWords -> TypeWordsStep(
+                            canUsePasskey = state.slotIds.isNotEmpty(),
+                            onPasskey = { step = Step.Choose },
+                            onDone = onDismiss,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Keeps the words out of screenshots and the recents preview while they're on screen. */
+@Composable
+private fun SecureWindow() {
+    val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+    if (LocalAppContainer.current.allowSecureScreenshots) return
+    DisposableEffect(window) {
+        window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        onDispose { window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
+    }
+}
+
+@Composable
+private fun StepTitle(title: String, description: String) {
+    Text(title, style = MaterialTheme.typography.headlineSmall)
+    Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
+private fun WordsStep(mode: RecoveryWordsMode, checking: Boolean, onCheck: (Boolean) -> Unit, onContinue: () -> Unit, snackbar: SnackbarHostState) {
+    val store = LocalAppContainer.current.identityStore
+    val state by store.state.collectAsStateWithLifecycle()
+    val resources = LocalResources.current
+    val scope = rememberCoroutineScope()
+    val words = remember(mode, state.localSigningKey) { if (mode == RecoveryWordsMode.Setup) store.pending?.words else store.recoveryWords() }
+    var checkPosition by remember { mutableStateOf(RecoveryWords.pickCheckPosition()) }
+    var answer by remember { mutableStateOf("") }
+    var passed by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    if (mode == RecoveryWordsMode.Setup) {
+        StepTitle(stringResource(R.string.settings_identity_recoveryKey_setup_title), stringResource(R.string.settings_identity_recoveryKey_setup_description))
+    } else {
+        StepTitle(
+            stringResource(R.string.settings_identity_recoveryKey_view_title),
+            stringResource(if (state.wordsSaved) R.string.settings_identity_recoveryKey_view_description else R.string.settings_identity_recoveryKey_view_descriptionUnsaved),
+        )
+        Card(colors = CardDefaults.cardColors(containerColor = WarningContainer, contentColor = OnWarningContainer)) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(R.string.settings_identity_recoveryKey_view_keepSecretTitle), style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.settings_identity_recoveryKey_view_keepSecretDescription), style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        state.handle?.let { handle ->
+            Column {
+                Text(stringResource(R.string.settings_identity_recoveryKey_view_federationIdLabel), style = MaterialTheme.typography.labelMedium)
+                Text(handle, fontFamily = FontFamily.Monospace)
+            }
+        }
+    }
+
+    if (words == null) {
+        Text(stringResource(R.string.settings_identity_recoveryKey_setup_generating))
+        return
+    }
+
+    if (!checking) {
+        if (mode == RecoveryWordsMode.View) Text(stringResource(R.string.settings_identity_recoveryKey_view_keyLabel), style = MaterialTheme.typography.labelMedium)
+        RecoveryWordGrid(words) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                scope.launch { snackbar.showSnackbar(resources.getString(R.string.settings_identity_recoveryKey_setup_keyCopiedToast)) }
+            }
+        }
+        if (mode == RecoveryWordsMode.Setup) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
+                Icon(painterResource(R.drawable.ic_shield), contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.settings_identity_recoveryKey_setup_importantDescription), style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        if (!passed) {
+            OutlinedButton(onClick = { answer = ""; checkPosition = RecoveryWords.pickCheckPosition(); onCheck(true) }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.settings_identity_recoveryKey_check_start))
+            }
+        }
+    } else {
+        Text(stringResource(R.string.settings_identity_recoveryKey_check_prompt), style = MaterialTheme.typography.bodyMedium)
+        OutlinedTextField(
+            value = answer,
+            onValueChange = { value ->
+                answer = value
+                if (RecoveryWords.sameWord(value, words[checkPosition])) {
+                    passed = true
+                    onCheck(false)
+                    if (mode == RecoveryWordsMode.View && store.markWordsSaved()) {
+                        scope.launch { snackbar.showSnackbar(resources.getString(R.string.settings_identity_recoveryKey_check_savedToast)) }
+                    }
+                }
+            },
+            label = { Text(stringResource(R.string.settings_identity_recoveryKey_check_wordLabel, "${checkPosition + 1}")) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, capitalization = KeyboardCapitalization.None, keyboardType = KeyboardType.Password),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        TextButton(onClick = { onCheck(false) }) { Text(stringResource(R.string.settings_identity_recoveryKey_check_showAgain)) }
+    }
+
+    if (mode == RecoveryWordsMode.Setup) {
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+        Button(
+            enabled = !busy && !checking,
+            onClick = {
+                busy = true
+                error = null
+                scope.launch {
+                    try {
+                        store.completeSetup(checked = passed)
+                        onContinue()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: KeysAlreadyRegisteredException) {
+                        error = resources.getString(R.string.settings_identity_recoveryKey_setup_alreadyHasKeys)
+                    } catch (e: Exception) {
+                        error = resources.getString(R.string.settings_identity_recoveryKey_setup_failedFallback)
+                    }
+                    busy = false
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text(stringResource(R.string.continue_action)) }
+    }
+}
+
+@Composable
+private fun PasskeyOfferStep(onFinish: () -> Unit) {
+    val container = LocalAppContainer.current
+    val store = container.identityStore
+    val state by store.state.collectAsStateWithLifecycle()
+    val activity = LocalActivity.current
+    val resources = LocalResources.current
+    val scope = rememberCoroutineScope()
+    var passkeys by remember { mutableStateOf<List<Passkey>?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) {
+        store.refreshSlots()
+        passkeys = runCatching { container.authService.passkeys() }.getOrNull()
+    }
+    val existing = passkeys?.firstOrNull { it.id !in state.slotIds }
+
+    fun run(block: suspend () -> app.parchment.services.identity.SlotResult?) {
+        if (activity == null) return
+        busy = true
+        error = null
+        scope.launch {
+            try {
+                val result = block()
+                when {
+                    result == null -> {}
+                    result.problem == null -> onFinish()
+                    else -> error = resources.getString(R.string.settings_identity_recoveryKey_passkeyOffer_cannotUseError)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                error = resources.getString(R.string.settings_identity_recoveryKey_passkeyOffer_enableFailedError)
+            }
+            busy = false
+        }
+    }
+
+    StepTitle(
+        stringResource(R.string.settings_identity_recoveryKey_passkeyOffer_title),
+        stringResource(R.string.settings_identity_recoveryKey_passkeyOffer_description),
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Icon(painterResource(R.drawable.ic_info), contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(R.string.settings_identity_recoveryKey_passkeyOffer_alertDescription), style = MaterialTheme.typography.bodySmall)
+    }
+    if (existing != null) {
+        Card(Modifier.fillMaxWidth()) {
+            Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(painterResource(R.drawable.ic_passkey), contentDescription = null)
+                Column {
+                    Text(stringResource(R.string.settings_identity_recoveryKey_passkeyOffer_existingLabel), style = MaterialTheme.typography.titleSmall)
+                    Text(existing.name, style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.settings_identity_recoveryKey_passkeyOffer_existingHint), style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+    }
+    error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+    if (existing != null) {
+        Button(enabled = !busy, onClick = { run { store.enrollExistingPasskey(activity!!, existing.id) } }, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.settings_identity_recoveryKey_passkeyOffer_useExisting))
+        }
+        OutlinedButton(enabled = !busy, onClick = { run { store.enrollPasskey(activity!!) {} } }, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.settings_identity_recoveryKey_passkeyOffer_addNewInstead))
+        }
+    } else {
+        Button(enabled = !busy, onClick = { run { store.enrollPasskey(activity!!) {} } }, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.settings_identity_recoveryKey_passkeyOffer_addPasskey))
+        }
+    }
+    TextButton(onClick = onFinish, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.settings_identity_recoveryKey_passkeyOffer_skipForNow))
+    }
+}
+
+@Composable
+private fun ChooseStep(onWords: () -> Unit, onDone: () -> Unit) {
+    val store = LocalAppContainer.current.identityStore
+    val activity = LocalActivity.current
+    val resources = LocalResources.current
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    StepTitle(
+        stringResource(R.string.settings_identity_recoveryKey_import_chooseTitle),
+        stringResource(R.string.settings_identity_recoveryKey_import_chooseDescription),
+    )
+    error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+    Button(
+        enabled = !busy && activity != null,
+        onClick = {
+            busy = true
+            error = null
+            scope.launch {
+                try {
+                    if (store.unlockWithPasskey(activity!!)) onDone()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    error = unlockErrorMessage(e, resources) ?: resources.getString(R.string.settings_identity_recoveryKey_import_unlockFailed)
+                }
+                busy = false
+            }
+        },
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Icon(painterResource(R.drawable.ic_passkey), contentDescription = null, modifier = Modifier.size(18.dp))
+        Text(stringResource(R.string.settings_identity_recoveryKey_import_unlockWithPasskey), modifier = Modifier.padding(start = 8.dp))
+    }
+    TextButton(onClick = onWords, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.settings_identity_recoveryKey_import_useRecoveryKeyInstead))
+    }
+}
+
+@Composable
+private fun TypeWordsStep(canUsePasskey: Boolean, onPasskey: () -> Unit, onDone: () -> Unit) {
+    val store = LocalAppContainer.current.identityStore
+    val resources = LocalResources.current
+    val scope = rememberCoroutineScope()
+    var input by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    StepTitle(
+        stringResource(R.string.settings_identity_recoveryKey_import_typeKeyTitle),
+        stringResource(R.string.settings_identity_recoveryKey_import_typeKeyDescription),
+    )
+    OutlinedTextField(
+        value = input,
+        onValueChange = { input = it; error = null },
+        label = { Text(stringResource(R.string.settings_identity_recoveryKey_import_recoveryKeyLabel)) },
+        placeholder = { Text(stringResource(R.string.settings_identity_recoveryKey_import_recoveryKeyPlaceholder)) },
+        isError = error != null,
+        supportingText = error?.let { { Text(it) } },
+        minLines = 4,
+        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, capitalization = KeyboardCapitalization.None, keyboardType = KeyboardType.Password),
+        modifier = Modifier.fillMaxWidth(),
+    )
+    Button(
+        enabled = !busy && input.isNotBlank(),
+        onClick = {
+            busy = true
+            scope.launch {
+                val result = store.restoreFromWords(input)
+                if (result.success) onDone() else error = restoreErrorMessage(result, resources)
+                busy = false
+            }
+        },
+        modifier = Modifier.fillMaxWidth(),
+    ) { Text(stringResource(R.string.settings_identity_recoveryKey_import_importAction)) }
+    if (canUsePasskey) {
+        TextButton(onClick = onPasskey, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.settings_identity_recoveryKey_import_usePasskeyInstead))
+        }
+    }
+}

@@ -11,6 +11,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.R
 import app.parchment.components.auth.SignOutDialog
+import app.parchment.components.identity.IdentitySettings
+import app.parchment.components.identity.RecoveryWordsDialog
+import app.parchment.components.identity.RecoveryWordsMode
 import app.parchment.components.settings.SettingsChevron
 import app.parchment.components.settings.SettingsPage
 import app.parchment.components.settings.SettingsRow
@@ -26,6 +29,8 @@ import app.parchment.router.Route
 fun AccountPage(onNavigate: (Route) -> Unit, onBack: () -> Unit) {
     val me by LocalAppContainer.current.authStore.me.collectAsStateWithLifecycle()
     var confirmSignOut by remember { mutableStateOf(false) }
+
+    var recoveryWords by remember { mutableStateOf<RecoveryWordsMode?>(null) }
 
     SettingsPage(stringResource(R.string.account_title), onBack) {
         item {
@@ -51,7 +56,9 @@ fun AccountPage(onNavigate: (Route) -> Unit, onBack: () -> Unit) {
                 ),
             )
         }
+        item { IdentitySettings { recoveryWords = it } }
     }
 
     if (confirmSignOut) SignOutDialog { confirmSignOut = false }
+    recoveryWords?.let { mode -> RecoveryWordsDialog(mode) { recoveryWords = null } }
 }

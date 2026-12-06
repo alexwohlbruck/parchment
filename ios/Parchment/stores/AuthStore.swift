@@ -19,6 +19,7 @@ final class AuthStore {
     @ObservationIgnored private let service: AuthService
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let userCache: UserCacheService
+    @ObservationIgnored var onPasskeySignIn: ((PrfAssertion) -> Void)?
 
     init(
         server: URL = ServerStore.shared.selected,
@@ -84,8 +85,12 @@ final class AuthStore {
         begin(try await service.signIn(email: email, code: code))
     }
 
+    /// The assertion goes on to unlock the identity (`autoUnlockAfterSignIn`), in the same tap when it
+    /// carried a PRF output.
     func signInWithPasskey(using authorization: PasskeyAuthorization, autoFill: Bool = false) async throws {
-        begin(try await service.signInWithPasskey(using: authorization, autoFill: autoFill))
+        let (session, assertion) = try await service.signInWithPasskey(using: authorization, autoFill: autoFill)
+        begin(session)
+        onPasskeySignIn?(assertion)
     }
 
     func signOut() async {

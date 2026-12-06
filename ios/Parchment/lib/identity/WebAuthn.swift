@@ -79,6 +79,13 @@ enum WebAuthn {
     typealias RegistrationCredential = Credential<AttestationResponse>
 }
 
+/// What a passkey assertion gave the identity: which credential, and its PRF output if the authenticator
+/// returned one. The output never reaches the server.
+nonisolated struct PrfAssertion: Equatable, Sendable {
+    var credentialId: String
+    var prfOutput: Data?
+}
+
 enum Base64URL {
     nonisolated static func encode(_ data: Data) -> String {
         data.base64EncodedString()

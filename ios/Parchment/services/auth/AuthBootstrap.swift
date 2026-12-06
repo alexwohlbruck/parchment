@@ -40,7 +40,8 @@ final class AuthBootstrap {
         installed = true
         LegacyCaches.remove()
 
-        for member: AccountScoped in [layers, sync, PlaceService.shared] { scope.register(member) }
+        for member: AccountScoped in [layers, sync, PlaceService.shared, IdentityStore.shared] { scope.register(member) }
+        auth.onPasskeySignIn = { IdentityStore.shared.queueAutoUnlock($0) }
         RealtimeBootstrap.registerAll()
         MutationHandlers.registerAll()
 

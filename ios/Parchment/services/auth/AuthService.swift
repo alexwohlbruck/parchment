@@ -36,10 +36,25 @@ struct AuthService {
         return UIImage(data: data)
     }
 
-    /// The PRF extension rides along when the server asks for it; its output stays on the device.
-    func signInWithPasskey(using authorization: PasskeyAuthorization, autoFill: Bool = false) async throws -> SignedIn {
-        let provider = try provider()
+    /// The PRF extension rides along when the server asks for it; its output stays on the device and comes
+    /// back beside the session, so one tap can also unlock the identity.
+    func signInWithPasskey(using authorization: PasskeyAuthorization, autoFill: Bool = false) async throws -> (SignedIn, PrfAssertion) {
         let options: WebAuthn.RequestOptions = try await api.post("auth/passkeys/authenticate/options")
+        let (credential, assertion) = try await assert(options, using: authorization, autoFill: autoFill)
+        return (try await api.post("auth/passkeys/authenticate/verify", body: credential), assertion)
+    }
+
+    /// A PRF-only assertion, never verified by the server: `auth/passkeys/prf-assert/options` for any of the
+    /// user's passkeys, or `auth/passkeys/:credentialId/prf-enroll/options` for one.
+    func assertForPrf(credentialId: String? = nil, using authorization: PasskeyAuthorization) async throws -> PrfAssertion {
+        let path = credentialId.map { "auth/passkeys/\($0)/prf-enroll/options" } ?? "auth/passkeys/prf-assert/options"
+        let options: WebAuthn.RequestOptions = try await api.post(path)
+        return try await assert(options, using: authorization).1
+    }
+
+    private func assert(_ options: WebAuthn.RequestOptions, using authorization: PasskeyAuthorization,
+                        autoFill: Bool = false) async throws -> (WebAuthn.AuthenticationCredential, PrfAssertion) {
+        let provider = try provider()
         guard let challenge = Base64URL.decode(options.challenge) else { throw PasskeyError.invalidOptions }
 
         let request = provider.createCredentialAssertionRequest(challenge: challenge)
@@ -64,10 +79,12 @@ struct AuthService {
                 userHandle: Base64URL.encode(assertion.userID)
             )
         )
-        return try await api.post("auth/passkeys/authenticate/verify", body: credential)
+        let prfOutput = assertion.prf.map { $0.first.withUnsafeBytes { Data($0) } }
+        return (credential, PrfAssertion(credentialId: Base64URL.encode(assertion.credentialID), prfOutput: prfOutput))
     }
 
-    func registerPasskey(using authorization: PasskeyAuthorization) async throws -> Passkey {
+    /// The PRF output, when the authenticator returned one at registration, comes back beside the passkey.
+    func registerPasskey(using authorization: PasskeyAuthorization) async throws -> (Passkey, prfOutput: Data?) {
         let provider = try provider()
         let options: WebAuthn.CreationOptions = try await api.post("auth/passkeys/register/options")
         guard let challenge = Base64URL.decode(options.challenge),
@@ -95,9 +112,10 @@ struct AuthService {
                 attestationObject: Base64URL.encode(attestation),
                 transports: ["internal", "hybrid"]
             ),
-            name: ""
+            name: UIDevice.current.name
         )
-        return try await api.post("auth/passkeys/register/verify", body: credential)
+        let passkey: Passkey = try await api.post("auth/passkeys/register/verify", body: credential)
+        return (passkey, registration.prf?.first.map { $0.withUnsafeBytes { Data($0) } })
     }
 
     private func provider() throws -> ASAuthorizationPlatformPublicKeyCredentialProvider {

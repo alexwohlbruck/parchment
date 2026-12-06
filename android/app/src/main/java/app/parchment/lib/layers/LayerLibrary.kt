@@ -22,7 +22,7 @@ data class LayerSources(
     val state: List<DefaultStateRow> = emptyList(),
     val layerOverrides: Map<String, Boolean> = emptyMap(),
     val groupOverrides: Map<String, Boolean> = emptyMap(),
-    val availableIntegrations: Set<String> = emptySet(),
+    val configuredIntegrations: Set<String> = emptySet(),
 )
 
 /** Membership, projection, the integration filter and the archive, in the web's order. */
@@ -41,7 +41,7 @@ fun buildLayerLibrary(sources: LayerSources): LayerLibrary {
         .filter { it.templateId in addedGroups }
         .map { projectTemplateGroup(it, groupState(it.templateId), sources.groupOverrides[it.templateId]) }
 
-    val available = sources.availableIntegrations.map { it.lowercase() }.toSet()
+    val available = sources.configuredIntegrations.map { it.lowercase() }.toSet()
     fun isAvailable(integrationId: String?) = integrationId == null || integrationId.lowercase() in available
 
     val partition = partitionArchived(

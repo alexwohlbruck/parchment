@@ -19,8 +19,9 @@ import kotlinx.coroutines.launch
 
 /**
  * The default layer templates merged with the user's state and this device's visibility, like the
- * web's layers store. The three responses are cached and served first, refreshed once the user loads,
- * and dropped on sign-out or when the server changes, since their tile URLs name it.
+ * web's layers store. The three responses are cached and served first, refreshed at launch and once the user
+ * loads, and dropped on sign-out (then fetched again signed out) or when the server changes, since their tile
+ * URLs name it.
  */
 class LayersStore(
     private val storage: PreferenceStorage,
@@ -51,7 +52,11 @@ class LayersStore(
                 .collect { (server, signedIn, userLoaded) ->
                     if (previous == server to true && !signedIn) clearCache()
                     previous = server to signedIn
-                    if (signedIn && userLoaded) refresh(server)
+                    when {
+                        signedIn && userLoaded -> refresh(server, signedIn = true)
+                        // Until the user loads, the public defaults stand in, unless this server's are cached.
+                        !signedIn || cachedServer.value != server -> refresh(server, signedIn = false)
+                    }
                 }
         }
     }
@@ -85,18 +90,21 @@ class LayersStore(
                 state = defaultState.value,
                 layerOverrides = layerOverrides.value,
                 groupOverrides = groupOverrides.value,
-                availableIntegrations = integrations.value.toSet(),
+                configuredIntegrations = integrations.value.toSet(),
             ),
         )
     }
 
-    /** Integrations first, as `bootstrapAuthenticatedUser` loads them; a failure keeps the cache. */
-    private suspend fun refresh(server: String) {
+    /**
+     * Integrations first, as `loadLayers` loads them; a failure keeps the cache. Signed out there's no
+     * state, and the defaults hold only the imagery templates.
+     */
+    private suspend fun refresh(server: String, signedIn: Boolean) {
         try {
-            val available = service.availableIntegrations(server).map { it.id }
+            val available = service.configuredIntegrations(server).map { it.integrationId }
             val (fetched, state) = coroutineScope {
                 val fetched = async { service.defaultTemplates(server) }
-                val state = async { service.defaultState(server) }
+                val state = async { if (signedIn) service.defaultState(server) else emptyList() }
                 fetched.await() to state.await()
             }
             if (server != servers.selected.value) return
@@ -122,7 +130,7 @@ class LayersStore(
     private companion object {
         val TEMPLATES = stringPreferencesKey("parchment-default-templates")
         val DEFAULT_STATE = stringPreferencesKey("parchment-default-state")
-        val INTEGRATIONS = stringPreferencesKey("available-integrations")
+        val INTEGRATIONS = stringPreferencesKey("configured-integrations")
         val CACHED_SERVER = stringPreferencesKey("parchment-layers-server")
         val LAYER_VISIBILITY = stringPreferencesKey("parchment-layer-visibility")
         val GROUP_VISIBILITY = stringPreferencesKey("parchment-group-visibility")

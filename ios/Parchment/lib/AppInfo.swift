@@ -3,7 +3,7 @@ import Foundation
 enum AppInfo {
     static let name = "Parchment Maps"
     static let nameShort = "Parchment"
-    static let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+    nonisolated static let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
 
     /// Built-in servers, which can't be removed. The first is the default.
     #if DEBUG

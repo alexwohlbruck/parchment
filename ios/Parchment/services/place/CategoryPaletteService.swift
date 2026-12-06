@@ -11,36 +11,29 @@ nonisolated struct PlaceCategoryDefinition: Codable, Equatable, Sendable {
     var colors: Colors
 }
 
-/// Fetches the category colours (`GET /search/categories/palette`) and keeps them for a week.
+/// Fetches the category colours (`GET /search/categories/palette`), cached per server for a day.
 final class CategoryPaletteService {
-    static let maxAge: TimeInterval = 7 * 24 * 60 * 60
-    private static let key = "parchment-category-palette"
+    static let key = "parchment-category-palette"
 
     private struct Response: Decodable {
         var palette: [PlaceCategoryDefinition]
     }
 
-    private struct Stored: Codable {
-        var palette: [PlaceCategoryDefinition]
-        var savedAt: Date
-    }
-
     private let api: ApiClient
-    private let defaults: UserDefaults
+    private let documents: ServerDocumentCache
 
-    init(api: ApiClient = .shared, defaults: UserDefaults = .standard) {
+    init(api: ApiClient = .shared, documents: ServerDocumentCache = .shared) {
         self.api = api
-        self.defaults = defaults
+        self.documents = documents
     }
 
-    func cached() -> (palette: [PlaceCategoryDefinition], isStale: Bool)? {
-        guard let data = defaults.data(forKey: Self.key), let stored = try? JSONDecoder().decode(Stored.self, from: data) else { return nil }
-        return (stored.palette, Date.now.timeIntervalSince(stored.savedAt) > Self.maxAge)
+    func cached(server: URL) async -> ServerDocumentCache.Entry<[PlaceCategoryDefinition]>? {
+        await documents.read([PlaceCategoryDefinition].self, server: server, key: Self.key)
     }
 
-    func fetch() async throws -> [PlaceCategoryDefinition] {
-        let palette = (try await api.get("/search/categories/palette") as Response).palette
-        if let data = try? JSONEncoder().encode(Stored(palette: palette, savedAt: .now)) { defaults.set(data, forKey: Self.key) }
+    func fetch(server: URL) async throws -> [PlaceCategoryDefinition] {
+        let palette = (try await api.get("/search/categories/palette", server: server) as Response).palette
+        await documents.write(palette, server: server, key: Self.key)
         return palette
     }
 }

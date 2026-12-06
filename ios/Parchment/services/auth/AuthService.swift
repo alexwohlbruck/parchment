@@ -23,10 +23,6 @@ struct AuthService {
         return access.permissions
     }
 
-    func signOut() async throws {
-        try await api.delete("auth/sessions")
-    }
-
     func passkeys() async throws -> [Passkey] {
         try await api.get("auth/passkeys")
     }

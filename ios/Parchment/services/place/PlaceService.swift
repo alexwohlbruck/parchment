@@ -160,7 +160,8 @@ final class PlaceService {
     }
 
     static func isOffline(_ error: Error) -> Bool {
-        guard let code = (error as? URLError)?.code else { return false }
+        if error.networkErrorKind == .offline { return true }
+        guard case .network(_, let code?) = error as? ApiError ?? .emptyResponse else { return false }
         return [.notConnectedToInternet, .networkConnectionLost, .dataNotAllowed, .internationalRoamingOff].contains(code)
     }
 
@@ -170,5 +171,14 @@ final class PlaceService {
         guard let geometry = place.geometry?.value else { return }
         map.selectedPlace = SelectedPlace(owner: owner, center: geometry.center, outline: PlaceGeometryGeoJSON.feature(place))
         map.frame(PlaceCamera.framing(geometry))
+    }
+}
+
+extension PlaceService: AccountScoped {
+    func open(_ account: AccountSession) async {}
+
+    /// Places carry the user's bookmarks, so the cache belongs to the account.
+    func close() {
+        clearCache()
     }
 }

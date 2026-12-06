@@ -22,6 +22,14 @@ enum LaunchOptions {
     static var expand: String? { UserDefaults.standard.string(forKey: "expand") }
     /// Shows the layer selector rows the app can't draw yet.
     static var allLayers: Bool { UserDefaults.standard.bool(forKey: "all-layers") }
+    /// Prints the realtime socket's state changes and frames.
+    static var realtimeLog: Bool { UserDefaults.standard.bool(forKey: "realtime-log") }
+    /// Registers a realtime owner that throws, for the isolation check.
+    static var realtimeThrowingHandler: Bool { UserDefaults.standard.bool(forKey: "realtime-throwing-handler") }
+    /// Registers the `debug:echo` queued write.
+    static var debugMutations: Bool { UserDefaults.standard.bool(forKey: "debug-mutations") }
+    /// Queues this many `debug:echo` writes when the account opens.
+    static var debugEnqueue: Int { UserDefaults.standard.integer(forKey: "debug-enqueue") }
     /// Fixes the map time at `day,minutes`, Monday being day 0.
     static var mapTime: (day: Int, minutes: Int)? {
         guard let parts = UserDefaults.standard.string(forKey: "map-time")?.split(separator: ",").compactMap({ Int($0) }),

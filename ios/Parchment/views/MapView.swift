@@ -28,7 +28,6 @@ struct MapView: View {
             .onChange(of: scenePhase, initial: true) { _, phase in
                 if phase == .active { styles.refresh(for: basemap) }
             }
-            .task(id: servers.selected) { await layers.load(server: servers.selected, signedIn: AuthStore.shared.isSignedIn) }
             .task(id: mapTime.isActive && mapTime.isLive) {
                 guard mapTime.isActive && mapTime.isLive else { return }
                 while !Task.isCancelled {

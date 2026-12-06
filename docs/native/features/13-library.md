@@ -552,6 +552,11 @@ Debug launch arguments: `--route identity-setup|identity-restore|identity-words`
 - **Words view (both):** hidden from screenshots and the app switcher (`privacySensitive` / `FLAG_SECURE`), and copies are marked sensitive. The web can't do either.
 - **Passkey names:** the web names a new passkey after the browser; the apps use the device model.
 - **Reminder (both):** a chip beside the account button instead of the web's sidebar footer row.
+- **Android storage keys.** The seed envelope and wrap secret are the secure store's `seed:<accountId>` and `wrap-secret:<accountId>`, so 13a's sign-out wipe removes them.
+  - The last identity response is cached in the account `documents` table as `identity`, so Settings paints offline instead of reading *Unavailable*.
+  - "Words saved for" and "remind after" (epoch ms) are account `settings` rows under `app.security.recoveryWordsSavedFor` and `app.security.recoveryWordsRemindAfter`, ready for 11b.
+- **Android verifies a slot with the open account's user id,** which `GET auth/sessions/current` returned when the account opened. It doesn't fetch the session again at unlock.
+- **Android debug flag:** `--ez allow-screenshots true` drops `FLAG_SECURE` from the words screens so their screenshots can be taken.
 
 ## Known gaps
 

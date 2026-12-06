@@ -12,6 +12,7 @@ Clones the web's mobile layout from `web/src/App.vue`, `components/shell/nav/Mob
   - **Full**
 - **Search focus:** focusing search expands the sheet to full. Dropping the sheet to peek clears focus.
 - **Dashboard:** the search row on top, then the Library grid (Collections, Routes, Layers, Canvases), then Recents in its empty state.
+- **Colours:** the Parchment palette with the web's default accent (`parchment`) on both platforms. Android does not use wallpaper colours (Material You); the appearance settings can offer them later as an accent choice.
 - **Account button:** opens Settings.
 - **Settings:** has two sections:
   - **Appearance:** Match device, Light or Dark, saved between launches.

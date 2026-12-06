@@ -77,7 +77,7 @@ struct SearchFilterBar: View {
                 Image(systemName: "clock")
             }
         }
-        .tint(hours == nil ? .primary : .accentColor)
+        .tint(hours == nil ? .primary : Theme.primary)
     }
 
     private var filtersMenu: some View {
@@ -97,7 +97,7 @@ struct SearchFilterBar: View {
                     .padding(.horizontal, 5)
                     .frame(minWidth: 16, minHeight: 16)
                     .background(.tint, in: .capsule)
-                    .tint(.accentColor)
+                    .tint(Theme.primary)
                     .offset(x: 4, y: -4)
                     .accessibilityHidden(true)
             }

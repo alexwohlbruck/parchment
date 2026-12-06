@@ -36,7 +36,7 @@ struct DetailRow<Content: View>: View {
                 .foregroundStyle(.secondary)
             content
         }
-        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(.rect)
         .detailActions(actions)
     }
@@ -57,13 +57,12 @@ struct DetailFactRow<Label: View>: View {
     @ViewBuilder let label: Label
 
     var body: some View {
-        HStack(spacing: 12) {
-            LucideGlyph(name: icon, size: 17)
+        HStack(spacing: 8) {
+            LucideGlyph(name: icon, size: 18)
                 .foregroundStyle(.secondary)
-                .frame(width: 22)
+                .frame(width: PlaceRowMetrics.symbolColumn, alignment: .leading)
             label.frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(minHeight: 44)
         .contentShape(.rect)
     }
 }
@@ -141,9 +140,16 @@ struct DetailDisclosure<Title: View, Body: View>: View {
 
     var body: some View {
         DisclosureGroup(isExpanded: $isExpanded) {
-            VStack(alignment: .leading, spacing: 0) { content }
-                .padding(.bottom, 6)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            // Each revealed row is its own row of the card, divided like the rest.
+            VStack(alignment: .leading, spacing: 0) {
+                Group(subviews: content) { rows in
+                    ForEach(rows) { row in
+                        Divider().padding(.top, PlaceRowMetrics.padding)
+                        row.padding(.top, PlaceRowMetrics.padding)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         } label: {
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: label).font(.footnote).foregroundStyle(.secondary)
@@ -152,7 +158,7 @@ struct DetailDisclosure<Title: View, Body: View>: View {
                     Text(subtitle).foregroundStyle(.secondary)
                 }
             }
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(.rect)
             .detailActions(actions)
         }
@@ -190,6 +196,7 @@ struct PlaceSection<Content: View>: View {
     var title: LocalizedStringKey?
     @ViewBuilder let content: Content
 
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if let title {
@@ -201,14 +208,20 @@ struct PlaceSection<Content: View>: View {
                 Group(subviews: content) { rows in
                     ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
                         if index > 0 { Divider() }
-                        row.padding(.vertical, 6)
+                        row.padding(.vertical, PlaceRowMetrics.padding)
                     }
                 }
             }
             .padding(.horizontal, 16)
-            .padding(.vertical, 4)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(.tertiarySystemFill), in: .rect(cornerRadius: 16, style: .continuous))
+            .background(Color(.tertiarySystemFill), in: .rect(cornerRadius: 12, style: .continuous))
         }
     }
+}
+
+/// The Details card's row metrics.
+enum PlaceRowMetrics {
+    static let padding: CGFloat = 11
+    /// The leading column a row's symbol sits in.
+    static let symbolColumn: CGFloat = 28
 }

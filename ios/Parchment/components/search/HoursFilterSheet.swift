@@ -57,7 +57,7 @@ struct HoursFilterSheet: View {
                     .buttonStyle(.bordered)
                     .buttonBorderShape(.capsule)
                     .controlSize(.small)
-                    .tint(selected ? .accentColor : .primary)
+                    .tint(selected ? Theme.primary : .primary)
                     .accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }

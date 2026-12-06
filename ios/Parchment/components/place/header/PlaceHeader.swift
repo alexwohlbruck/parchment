@@ -16,10 +16,10 @@ struct PlaceHeader: View {
     private static let descriptionClampHeight: CGFloat = 128
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 2) {
             subtitle
             openStatus
-            description.padding(.top, 4)
+            description.padding(.top, 6)
         }
     }
 
@@ -129,5 +129,43 @@ struct PlaceHeader: View {
                 }
             }
         }
+    }
+}
+
+/// The name as the card's heading, wrapping before Back and Close, which sit on its first line as a Maps place
+/// card's do.
+struct PlaceTitleRow: View {
+    let title: String
+
+    private let router = Router.shared
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Text(verbatim: title)
+                .font(.title2.bold())
+                .lineLimit(2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityAddTraits(.isHeader)
+            HStack(spacing: 8) {
+                if router.canGoBack {
+                    circleButton("chevron.backward", label: "general.back") { router.back() }
+                }
+                circleButton("xmark", label: "general.close") { router.home() }
+            }
+            .padding(.top, -1)
+        }
+    }
+
+    private func circleButton(_ symbol: String, label: LocalizedStringKey, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(.secondary)
+                .frame(width: 30, height: 30)
+                .glassEffect(.regular.interactive(), in: .circle)
+                .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(label))
     }
 }

@@ -15,14 +15,6 @@ struct RelatedPlacesInfo {
         return "related:\(data.strategy.rawValue)"
     }
 
-    var tabOrder: Int {
-        switch data.strategy {
-        case .parent: 20
-        case .admin: 21
-        case .children: 22
-        }
-    }
-
     var heading: String {
         switch data.strategy {
         case .children:
@@ -46,7 +38,7 @@ struct RelatedPlacesInfo {
     }
 }
 
-/// The Overview preview: a heading that opens the widget's tab, over a grouped list of the first places.
+/// The preview: a heading with See all, which pushes the full list, over a grouped list of the first places.
 struct RelatedPlacesWidget: View {
     let place: Place
     let data: RelatedPlacesData
@@ -56,7 +48,14 @@ struct RelatedPlacesWidget: View {
         let info = RelatedPlacesInfo(data: data, placeName: place.name?.value.nilIfEmpty)
         if info.hasResults {
             VStack(alignment: .leading, spacing: 8) {
-                SectionHeader(verbatim: info.heading, count: info.countBadge) { onSelectTab(info.tabId) }
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    SectionHeader(verbatim: info.heading, count: info.countBadge)
+                    if info.countBadge != nil {
+                        Button("general.seeAll") { onSelectTab(info.tabId) }
+                            .font(.body)
+                            .buttonStyle(.borderless)
+                    }
+                }
                 PlaceSection {
                     ForEach(info.preview, id: \.id) { PlaceRow(place: $0) }
                 }

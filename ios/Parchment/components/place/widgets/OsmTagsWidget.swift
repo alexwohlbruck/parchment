@@ -20,7 +20,7 @@ struct OsmTagsWidget: View {
                         }
                         ForEach(group.rows) { row($0) }
                     }
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
         }

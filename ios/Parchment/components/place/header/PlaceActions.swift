@@ -1,9 +1,13 @@
 import SwiftUI
 
-/// Directions, Share and More, as `PlaceActions.vue`. Save waits for Library.
+/// Maps' action row: equal-width glass buttons, each a symbol over a short label. Directions leads, then Call and
+/// Website when the place has them, Share and More, as `PlaceActions.vue` offers them. Save waits for Library.
 struct PlaceActions: View {
     let place: Place
     let route: AppRoute
+
+    @Environment(\.openURL) private var openURL
+    @Environment(\.openInApp) private var openInApp
 
     private let router = Router.shared
 
@@ -12,19 +16,28 @@ struct PlaceActions: View {
             Button {
                 router.push(.directions)
             } label: {
-                Label("directions.directions", systemImage: "arrow.turn.up.right")
-                    .frame(maxWidth: .infinity)
+                ActionLabel(title: "directions.directions", systemImage: "arrow.turn.up.right")
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.glassProminent)
             .disabled(place.geometry == nil)
+
+            if let phone = place.contactInfo?.phone?.value.nilIfEmpty,
+               let url = URL(string: "tel:\(phone.filter { !$0.isWhitespace })") {
+                Button { openURL(url) } label: {
+                    ActionLabel(title: "palette.commands.place.call.name", systemImage: "phone.fill")
+                }
+            }
+
+            if let website = PlaceDetails.websites(place).lazy.compactMap(SafeHref.url).first {
+                Button { openInApp(website) } label: {
+                    ActionLabel(title: "place.details.website", systemImage: "safari.fill")
+                }
+            }
 
             ShareLink(item: shareURL, subject: Text(verbatim: place.name?.value ?? ""),
                       preview: SharePreview(place.name?.value ?? shareURL.absoluteString)) {
-                Image(systemName: "square.and.arrow.up")
-                    .accessibilityLabel("general.share")
-                    .frame(width: 22, height: 22)
+                ActionLabel(title: "general.share", systemImage: "square.and.arrow.up")
             }
-            .buttonStyle(.bordered)
 
             Menu {
                 Button {
@@ -37,14 +50,12 @@ struct PlaceActions: View {
                     Button { router.push(edit) } label: { Label("quickEdit.editPlace", systemImage: "pencil") }
                 }
             } label: {
-                Image(systemName: "ellipsis")
-                    .accessibilityLabel("general.more")
-                    .frame(width: 22, height: 22)
+                ActionLabel(title: "general.more", systemImage: "ellipsis")
             }
-            .buttonStyle(.bordered)
         }
-        .controlSize(.large)
-        .buttonBorderShape(.capsule)
+        .buttonStyle(.glass)
+        .buttonBorderShape(.roundedRectangle(radius: 16))
+        .controlSize(.small)
     }
 
     private var shareURL: URL {
@@ -61,5 +72,19 @@ struct PlaceActions: View {
               parts[1].allSatisfy(\.isNumber), let id = Int(parts[1])
         else { return nil }
         return .quickEditElement(type: type, id: id)
+    }
+}
+
+/// A symbol over its label, filling an equal share of the row.
+private struct ActionLabel: View {
+    let title: LocalizedStringKey
+    let systemImage: String
+
+    var body: some View {
+        VStack(spacing: 4) {
+            Image(systemName: systemImage).font(.body.weight(.semibold)).frame(height: 22)
+            Text(title).font(.caption.weight(.medium)).lineLimit(1).minimumScaleFactor(0.75)
+        }
+        .frame(maxWidth: .infinity, minHeight: 50)
     }
 }

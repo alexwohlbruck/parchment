@@ -33,7 +33,7 @@ struct PlaceGallery: View {
                 }
                 .scrollTargetLayout()
             }
-            .contentMargins(.horizontal, 12, for: .scrollContent)
+            .contentMargins(.horizontal, 16, for: .scrollContent)
             .scrollTargetBehavior(.viewAligned)
             .scrollPosition(id: $scrolledIndex, anchor: .center)
             .scrollIndicators(.hidden)
@@ -79,8 +79,7 @@ private struct GalleryThumbnail: View {
             }
         }
         .frame(height: 192)
-        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .shadow(color: .black.opacity(0.12), radius: 6, y: 3)
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
     /// The photo's own aspect while it loads, when the source says it.

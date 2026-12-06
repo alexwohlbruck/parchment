@@ -23,19 +23,20 @@ extension EnvironmentValues {
     @Entry var openInApp: (URL) -> Void = { _ in }
 }
 
-/// A detail row: a Lucide glyph and its text, as `DetailItem.vue`.
+/// A Details row as Maps draws one: a caption above its value. `content` is the value.
 struct DetailRow<Content: View>: View {
-    let icon: String
+    let label: String
     var actions = DetailActions()
     @ViewBuilder let content: Content
 
     var body: some View {
-        HStack(alignment: .center, spacing: 12) {
-            LucideGlyph(name: icon)
+        VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: label)
+                .font(.footnote)
                 .foregroundStyle(.secondary)
-            VStack(alignment: .leading, spacing: 2) { content }
-                .frame(maxWidth: .infinity, alignment: .leading)
+            content
         }
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         .contentShape(.rect)
         .detailActions(actions)
     }
@@ -43,10 +44,27 @@ struct DetailRow<Content: View>: View {
 
 extension DetailRow where Content == DetailText {
     /// A value with an optional second line; `link` makes it open that URL.
-    init(icon: String, value: String, description: String? = nil, link: URL? = nil, actions: DetailActions = DetailActions()) {
-        self.icon = icon
+    init(label: String, value: String, description: String? = nil, link: URL? = nil, actions: DetailActions = DetailActions()) {
+        self.label = label
         self.actions = actions
         content = DetailText(value: value, description: description, link: link)
+    }
+}
+
+/// A row stating one fact, led by its glyph: an amenity, or one of the server's chips.
+struct DetailFactRow<Label: View>: View {
+    let icon: String
+    @ViewBuilder let label: Label
+
+    var body: some View {
+        HStack(spacing: 12) {
+            LucideGlyph(name: icon, size: 17)
+                .foregroundStyle(.secondary)
+                .frame(width: 22)
+            label.frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(minHeight: 44)
+        .contentShape(.rect)
     }
 }
 
@@ -67,13 +85,10 @@ struct DetailText: View {
             }
             .buttonStyle(.plain)
         } else {
-            Text(value).lineLimit(1)
+            Text(value)
         }
         if let description, !description.isEmpty {
-            Text(description)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
+            Text(description).foregroundStyle(.secondary)
         }
     }
 }
@@ -115,9 +130,9 @@ private struct DetailActionsMenu: ViewModifier {
     }
 }
 
-/// A row that expands into a muted inset panel, as `DetailDisclosure.vue`.
+/// A Details row that expands, as `DetailDisclosure.vue`: the caption and value, then the extra rows beneath.
 struct DetailDisclosure<Title: View, Body: View>: View {
-    let icon: String
+    let label: String
     var subtitle: String?
     var actions = DetailActions()
     @Binding var isExpanded: Bool
@@ -126,27 +141,18 @@ struct DetailDisclosure<Title: View, Body: View>: View {
 
     var body: some View {
         DisclosureGroup(isExpanded: $isExpanded) {
-            content
-                .font(.subheadline)
-                .padding(12)
+            VStack(alignment: .leading, spacing: 0) { content }
+                .padding(.bottom, 6)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color(.quaternarySystemFill), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                .padding(.top, 12)
         } label: {
-            HStack(spacing: 12) {
-                LucideGlyph(name: icon)
-                    .foregroundStyle(.secondary)
-                VStack(alignment: .leading, spacing: 2) {
-                    title.font(.subheadline.weight(.medium))
-                    if let subtitle, !subtitle.isEmpty {
-                        Text(subtitle)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: label).font(.footnote).foregroundStyle(.secondary)
+                title
+                if let subtitle, !subtitle.isEmpty {
+                    Text(subtitle).foregroundStyle(.secondary)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .contentShape(.rect)
             .detailActions(actions)
         }
@@ -178,14 +184,31 @@ private struct TrailingChevronStyle: DisclosureGroupStyle {
     }
 }
 
-/// A rounded grouped card around a set of rows, as `PlaceSection.vue`.
+/// An inset-grouped section, as Maps' Details: an optional heading over a rounded group whose rows are divided by
+/// inset hairlines.
 struct PlaceSection<Content: View>: View {
+    var title: LocalizedStringKey?
     @ViewBuilder let content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) { content }
-            .padding(12)
+        VStack(alignment: .leading, spacing: 8) {
+            if let title {
+                Text(title)
+                    .font(.title3.bold())
+                    .accessibilityAddTraits(.isHeader)
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                Group(subviews: content) { rows in
+                    ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                        if index > 0 { Divider() }
+                        row.padding(.vertical, 6)
+                    }
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 4)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .background(Color(.tertiarySystemFill), in: .rect(cornerRadius: 16, style: .continuous))
+        }
     }
 }

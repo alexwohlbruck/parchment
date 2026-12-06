@@ -3056,6 +3056,7 @@
       }
     },
     "details": {
+      "title": "Detalles",
       "address": "Dirección",
       "coordinates": "Coordenadas",
       "plusCode": "Código Plus",

@@ -16,7 +16,8 @@ extension AccentColor {
     var primaryUIColor: UIColor {
         let light = UIColor(hex: light.primary & 0xFFFFFF)
         let dark = UIColor(hex: dark.primary & 0xFFFFFF)
-        return UIColor { $0.userInterfaceStyle == .dark ? dark : light }
+        // SwiftUI resolves dynamic colours off the main thread too.
+        return UIColor { @Sendable traits in traits.userInterfaceStyle == .dark ? dark : light }
     }
 
     /// The picker's dot, the web's `palette[accent][500]`.

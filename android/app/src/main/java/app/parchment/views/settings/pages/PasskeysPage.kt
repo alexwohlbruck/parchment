@@ -19,6 +19,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.R
 import app.parchment.components.auth.PasskeyList
+import app.parchment.components.auth.PasskeyRecovery
+import app.parchment.services.identity.SlotProblem
+import app.parchment.stores.identity.IdentityStatus
 import app.parchment.components.settings.Refresh
 import app.parchment.components.settings.SettingsPage
 import app.parchment.components.settings.SettingsRow
@@ -43,6 +46,9 @@ fun PasskeysPage(onBack: () -> Unit) {
     var refreshing by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<Passkey?>(null) }
+    val identity = container.identityStore
+    val identityState by identity.state.collectAsStateWithLifecycle()
+    val identityReady = identityState.status == IdentityStatus.Ready
 
     suspend fun attempt(fallback: Int? = null, block: suspend () -> Unit) {
         try {
@@ -68,7 +74,38 @@ fun PasskeysPage(onBack: () -> Unit) {
         }
     }
 
-    LaunchedEffect(Unit) { load() }
+    LaunchedEffect(Unit) {
+        identity.refreshSlots()
+        load()
+    }
+
+    /** With an identity, a new passkey also gets a recovery slot; without one it's for sign-in only. */
+    suspend fun addPasskey(activity: android.app.Activity) {
+        if (!identityReady) {
+            service.registerPasskey(activity, server)?.let { passkeys = passkeys.orEmpty() + it.passkey }
+            return
+        }
+        val result = identity.enrollPasskey(activity) {
+            scope.launch { snackbar.showSnackbar(resources.getString(R.string.settings_auth_passkeys_secondTapToast)) }
+        } ?: return
+        result.passkey?.let { passkeys = passkeys.orEmpty() + it }
+        if (result.problem != null) snackbar.showSnackbar(resources.getString(R.string.settings_auth_passkeys_addNoRecoveryFallback))
+    }
+
+    fun turnOnRecovery(passkey: Passkey) {
+        if (activity == null) return
+        scope.launch {
+            attempt(R.string.settings_auth_passkeys_recoveryFailedFallback) {
+                val result = identity.enrollExistingPasskey(activity, passkey.id) ?: return@attempt
+                val message = when (result.problem) {
+                    null -> R.string.settings_auth_passkeys_recoveryOnSuccess
+                    SlotProblem.PrfUnavailable -> R.string.settings_auth_passkeys_cannotUseForRecovery
+                    SlotProblem.UploadFailed -> R.string.settings_auth_passkeys_recoveryFailedFallback
+                }
+                snackbar.showSnackbar(resources.getString(message))
+            }
+        }
+    }
 
     SettingsPage(
         title = stringResource(R.string.passkeys_title),
@@ -82,7 +119,20 @@ fun PasskeysPage(onBack: () -> Unit) {
         },
         snackbarHostState = snackbar,
     ) {
-        item { PasskeyList(passkeys, onDelete = { deleting = it }) }
+        item {
+            PasskeyList(
+                passkeys,
+                onDelete = { deleting = it },
+                recovery = { passkey ->
+                    when {
+                        !identityReady -> PasskeyRecovery.NeedsIdentity
+                        passkey.id in identityState.slotIds -> PasskeyRecovery.On
+                        else -> PasskeyRecovery.Off
+                    }
+                },
+                onTurnOnRecovery = ::turnOnRecovery,
+            )
+        }
         if (PasskeyDomain.isLinked(server)) item {
             SettingsSection(
                 listOf(
@@ -95,9 +145,7 @@ fun PasskeysPage(onBack: () -> Unit) {
                             if (activity != null && !adding) {
                                 adding = true
                                 scope.launch {
-                                    attempt(R.string.passkeys_add_failed) {
-                                        service.registerPasskey(activity)?.let { passkeys = passkeys.orEmpty() + it }
-                                    }
+                                    attempt(R.string.passkeys_add_failed) { addPasskey(activity) }
                                     adding = false
                                 }
                             }
@@ -118,6 +166,7 @@ fun PasskeysPage(onBack: () -> Unit) {
                     attempt {
                         service.deletePasskey(passkey.id)
                         passkeys = passkeys?.filter { it.id != passkey.id }
+                        identity.refreshSlots()
                     }
                 }
             },

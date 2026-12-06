@@ -28,6 +28,7 @@ fun AppRouterView(mapCanvasState: MapCanvasState, launch: LaunchOptions) {
             uiHidden = base.container !in MAP_UI_CONTAINERS,
             routeContent = { RouteContent(it) },
             accountMenuOpen = launch.accountMenu,
+            layersPreview = launch.layers,
         )
         if (base.container == RouteContainer.Immersive || base.container == RouteContainer.Page) RouteContent(base)
 

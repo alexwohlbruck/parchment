@@ -2,8 +2,10 @@ package app.parchment.router
 
 import android.content.Intent
 import app.parchment.BuildConfig
+import app.parchment.components.map.layers.LayersTab
 import app.parchment.components.sheet.SheetDetent
 import app.parchment.lib.map.MapCamera
+import app.parchment.lib.mapstyle.Basemap
 import app.parchment.lib.router.RoutePath
 
 /** A sign-in state a debug launch can open at, for screenshots. */
@@ -11,6 +13,23 @@ enum class SigninPreview { Code, Servers }
 
 /** How a debug launch overrides 3D terrain: off, or off and on every 4 seconds. */
 enum class TerrainPreview { Off, Cycle }
+
+/**
+ * Opens the layers sheet at launch on [tab], at full height with [full], with [expand] rows expanded.
+ * [allLayers] shows the rows the app can't draw yet. The rest set layer state as a tap would, for
+ * screenshots: [layersOn] switches built-in groups on, [appearances] picks theirs, [mapTime] fixes
+ * the time (Monday-first day and minutes), and [basemap] picks one.
+ */
+data class LayersPreview(
+    val tab: LayersTab? = null,
+    val full: Boolean = false,
+    val expand: Set<String> = emptySet(),
+    val allLayers: Boolean = false,
+    val layersOn: List<String> = emptyList(),
+    val appearances: Map<String, String> = emptyMap(),
+    val mapTime: Pair<Int, Int>? = null,
+    val basemap: Basemap? = null,
+)
 
 /** Shorthands `--route` keeps from before `--url`, each a web path. */
 private val ROUTE_SHORTHANDS = mapOf(
@@ -22,7 +41,9 @@ private val ROUTE_SHORTHANDS = mapOf(
 /**
  * Where a debug launch opens, from `--es url <path>` (any web path), `--es route <name>`,
  * `--es sheet peek|half|full`, `--es session-token <token>`, `--es server <url>` and
- * `--es camera <lat>,<lng>,<zoom>[,<bearing>,<pitch>]`, `--ez pitch-cycle true` and `--es terrain off|cycle`. Besides `settings`,
+ * `--es camera <lat>,<lng>,<zoom>[,<bearing>,<pitch>]`, `--ez pitch-cycle true` and `--es terrain off|cycle`, and the
+ * [LayersPreview] extras `layers <tab>[:full]`, `expand`, `all-layers`, `layer-on`, `layer-appearance <group>=<id>`,
+ * `map-time <day>,<minutes>` and `basemap`. Besides `settings`,
  * `appearance` and `passkeys`, `route` takes `signin-code`, `signin-servers`, `account-menu` and `item-icons`, the
  * icon gallery.
  */
@@ -37,6 +58,7 @@ data class LaunchOptions(
     val camera: MapCamera? = null,
     val pitchCycle: Boolean = false,
     val terrain: TerrainPreview? = null,
+    val layers: LayersPreview = LayersPreview(),
 ) {
     companion object {
         fun from(intent: Intent): LaunchOptions {
@@ -67,7 +89,26 @@ data class LaunchOptions(
                     "cycle" -> TerrainPreview.Cycle
                     else -> null
                 },
+                layers = layersPreview(intent),
             )
         }
     }
+}
+
+private fun Intent.list(name: String) = getStringExtra(name)?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
+
+private fun layersPreview(intent: Intent): LayersPreview {
+    val (tab, detent) = intent.getStringExtra("layers")?.split(':').orEmpty().let { it.getOrNull(0) to it.getOrNull(1) }
+    return LayersPreview(
+        tab = LayersTab.entries.find { it.name.equals(tab, ignoreCase = true) },
+        full = detent == "full",
+        expand = intent.list("expand").toSet(),
+        allLayers = intent.getBooleanExtra("all-layers", false),
+        layersOn = intent.list("layer-on"),
+        appearances = intent.list("layer-appearance").mapNotNull { pair ->
+            pair.split('=').takeIf { it.size == 2 }?.let { it[0] to it[1] }
+        }.toMap(),
+        mapTime = intent.list("map-time").mapNotNull { it.toIntOrNull() }.takeIf { it.size == 2 }?.let { it[0] to it[1] },
+        basemap = intent.getStringExtra("basemap")?.let(Basemap::from),
+    )
 }

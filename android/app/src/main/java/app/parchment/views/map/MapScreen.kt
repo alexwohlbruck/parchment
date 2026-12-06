@@ -40,6 +40,8 @@ import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.ui.NavDisplay
 import app.parchment.R
 import app.parchment.components.map.MapCanvasState
+import app.parchment.components.map.layers.LayersSheet
+import app.parchment.components.map.layers.LayersTab
 import app.parchment.components.map.controls.CompassControl
 import app.parchment.components.map.controls.LocateControl
 import app.parchment.components.map.controls.MapControlButton
@@ -48,7 +50,7 @@ import app.parchment.components.sheet.ContentSheet
 import app.parchment.components.sheet.SheetDetent
 import app.parchment.components.sheet.rememberBottomSheetState
 import app.parchment.components.shell.nav.MobileNavigation
-import app.parchment.router.LibraryKind
+import app.parchment.router.LayersPreview
 import app.parchment.router.LocalAppNavigator
 import app.parchment.router.Route
 import app.parchment.router.sheet
@@ -73,11 +75,13 @@ fun MapScreen(
     uiHidden: Boolean,
     routeContent: @Composable (Route) -> Unit,
     accountMenuOpen: Boolean = false,
+    layersPreview: LayersPreview = LayersPreview(),
 ) {
     val navigator = LocalAppNavigator.current
     val dashboardState = rememberBottomSheetState(initialSheet)
     val contentState = rememberBottomSheetState(SheetDetent.Hidden)
     val fadeDistance = with(LocalDensity.current) { CHROME_FADE_DISTANCE.toPx() }
+    var layersOpen by remember { mutableStateOf(layersPreview.tab != null) }
 
     val content = navigator.contentStack
     val contentOpen = content.isNotEmpty()
@@ -122,7 +126,7 @@ fun MapScreen(
                 .padding(end = CONTROL_MARGIN, bottom = CONTROL_MARGIN),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            MapControlButton(onClick = { navigator.navigate(Route.Library(LibraryKind.Layers)) }) {
+            MapControlButton(onClick = { layersOpen = true }) {
                 Icon(painterResource(R.drawable.ic_layers), contentDescription = stringResource(R.string.map_layers))
             }
             LocateControl(mapCanvasState)
@@ -150,6 +154,14 @@ fun MapScreen(
                 )
             }
         }
+
+        if (layersOpen) LayersSheet(
+            initialTab = layersPreview.tab ?: LayersTab.Map,
+            expand = layersPreview.expand,
+            showAllLayers = layersPreview.allLayers,
+            full = layersPreview.full,
+            onDismiss = { layersOpen = false },
+        )
     }
 }
 

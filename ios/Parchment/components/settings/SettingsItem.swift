@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// A settings row's label: a plain symbol in the text colour, the title, and an optional description, as the
-/// web's `SettingsItem.vue`. Goes inside a `Toggle`, `Picker` or link, which supply the control.
+/// A settings row's label: the page's icon tile, the title, and an optional description, as the web's
+/// `SettingsItem.vue`. Goes inside a `Toggle`, `Picker` or link, which supply the control.
 struct SettingsItem: View {
     let title: LocalizedStringKey
     var description: LocalizedStringKey?
@@ -23,23 +23,22 @@ struct SettingsItem: View {
                 }
             }
         } icon: {
-            Image(systemName: systemImage)
-                .foregroundStyle(.primary)
+            SettingsIcon(systemImage: systemImage)
         }
     }
 }
 
-/// A root row naming a settings page, as iOS Settings draws its own: a solid icon tile, the title, and the page's
-/// first sections.
+/// A row naming a settings page or search result, as iOS Settings draws its own: an icon tile, the title, and a
+/// secondary line.
 struct SettingsPageRow: View {
-    let title: LocalizedStringKey
+    let title: Text
     var subtitle: String?
     let systemImage: String
-    let color: ThemeColor
+    let color: Color
 
     var body: some View {
         Label {
-            Text(title)
+            title
             if let subtitle {
                 Text(verbatim: subtitle)
                     .font(.footnote)
@@ -47,7 +46,7 @@ struct SettingsPageRow: View {
                     .lineLimit(1)
             }
         } icon: {
-            ItemIcon(systemImage: systemImage, color: color, size: .sm, variant: .solid)
+            SettingsIcon(systemImage: systemImage, color: color)
         }
     }
 }

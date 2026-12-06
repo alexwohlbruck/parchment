@@ -47,7 +47,7 @@ struct SettingsView: View {
             Section {
                 ForEach(group.pages.filter { $0.route != .account() }, id: \.route) { page in
                     NavigationLink(value: page.route) {
-                        SettingsPageRow(title: LocalizedStringKey(page.titleKey), subtitle: subtitle(of: page),
+                        SettingsPageRow(title: Text(LocalizedStringKey(page.titleKey)), subtitle: subtitle(of: page),
                                         systemImage: page.systemImage, color: page.color)
                     }
                 }
@@ -74,12 +74,9 @@ struct SettingsView: View {
                         query = ""
                         router.open(entry.path)
                     } label: {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(verbatim: entry.title)
-                            Text(verbatim: entry.subtitle)
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                        }
+                        let page = SettingsIndex.page(id: entry.pageId)
+                        SettingsPageRow(title: Text(verbatim: entry.title), subtitle: entry.subtitle,
+                                        systemImage: page?.systemImage ?? "gearshape", color: page?.color ?? .gray)
                     }
                     .tint(.primary)
                 }

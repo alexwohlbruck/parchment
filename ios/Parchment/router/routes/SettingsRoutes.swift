@@ -5,6 +5,20 @@ struct SettingsRouteView: View {
     let route: AppRoute
 
     var body: some View {
+        page.environment(\.settingsIconColor, SettingsIndex.page(id: pageId)?.color ?? .gray)
+    }
+
+    private var pageId: String {
+        switch route {
+        case .account, .passkeys, .sessions: "account"
+        case .behavior: "behavior"
+        case .appearance: "appearance"
+        default: ""
+        }
+    }
+
+    @ViewBuilder
+    private var page: some View {
         switch route {
         case .account(let section): AccountPage(section: section)
         case .passkeys: PasskeysPage()

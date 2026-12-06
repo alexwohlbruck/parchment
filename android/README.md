@@ -13,9 +13,10 @@ scripts/preview.sh --url /place/node/1               # open any web path (debug 
 scripts/preview.sh --route settings --sheet half     # open at a named state or sheet height (debug only)
 scripts/preview.sh --signed-out --route signin-code  # clear the app's data, then open the code step
 scripts/preview.sh --session-token <token> --route passkeys  # preview signed-in screens without signing in
+scripts/preview.sh --camera 35.2271,-80.8431,15 --url /street/0  # open the map at a camera, with the sheets hidden
 ```
 
-Other flags: `--headless` boots the emulator without a window, `--avd <name>` picks another emulator, `--wait <seconds>` before a screenshot. `--url`, `--route`, `--sheet` and `--session-token` are passed as intent extras (`--es url /directions`), so `adb shell am start` takes them too. `--url` takes any path the web app has, parsed by `lib/router/RoutePath`; an unknown one opens Not found. `--route` takes `settings`, `appearance`, `passkeys`, `signin-code`, `signin-servers` and `account-menu`.
+`--server <url>` selects a server, and is the one `--session-token` signs in to. Other flags: `--headless` boots the emulator without a window, `--avd <name>` picks another emulator, `--wait <seconds>` before a screenshot. `--url`, `--route`, `--sheet`, `--session-token`, `--server` and `--camera` are passed as intent extras (`--es url /directions`), so `adb shell am start` takes them too. `--url` takes any path the web app has, parsed by `lib/router/RoutePath`; an unknown one opens Not found. `--route` takes `settings`, `appearance`, `passkeys`, `signin-code`, `signin-servers` and `account-menu`.
 
 Run the tests with `./gradlew :app:testDebugUnitTest`.
 
@@ -55,6 +56,12 @@ Every route opens in the container the web's mobile layout gives it (`Route.cont
 - **Content sheet:** every other map route, stacked above the dashboard in `ContentSheet`, which drops the dashboard to its peek while open and restores it on close. Its pages are a Navigation 3 `NavDisplay` over the content part of the history, so back between them is predictive; back on the last one shrinks the sheet as Material's predictive back for sheets does, then closes it. The map stays interactive above it.
 - **Settings dialog:** `/settings` and its pages, as a full-screen dialog with its own `NavDisplay`.
 - **Immersive and hidden UI:** Guidance and Route preview, and Street view, clear the sheets and map controls.
+
+## Map
+
+The engine is our fork of MapLibre Native (`org.maplibre.gl:android-sdk-opengl`), from the local Maven repo its `scripts/parchment/build-android.sh` writes to `~/Documents/code/maplibre-native/dist-parchment/android/maven`; pass `-Pparchment.maplibreMaven=<dir>` to use another.
+
+The basemap is the web's own style, exported by `bun run export:styles` in `web/` (see `docs/native/features/03-basemap.md`). The `exportMapStyles` Gradle task reruns it when its inputs change, and `bundleMapStyles` copies the styles, sprites, globe, relief and Latin glyphs into the APK under `assets/web/`, so the first launch works offline. `services/map/BasemapStyleService` loads the variant for the map settings, theme and server, and refreshes it from the web origin's `manifest.json` each time the app comes to the foreground. `LocalWebFileInterceptor`, on the engine's OkHttp client, answers requests for files the device has.
 
 The map engine sits behind `components/map/MapCanvas.kt`. Nothing else imports MapLibre; the rest of the app reaches the map through `MapCanvasState`.
 

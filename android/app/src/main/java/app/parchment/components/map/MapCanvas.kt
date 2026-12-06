@@ -18,20 +18,28 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import app.parchment.lib.map.MapCamera
+import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
+import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.location.LocationComponentActivationOptions
 import org.maplibre.android.location.OnCameraTrackingChangedListener
 import org.maplibre.android.location.modes.CameraMode
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
+import org.maplibre.android.maps.Style
+import org.maplibre.android.style.layers.Property
+import org.maplibre.android.style.layers.PropertyFactory
 import kotlin.math.abs
 
-private const val PLACEHOLDER_STYLE_URL = "https://demotiles.maplibre.org/style.json"
 private const val LOCATE_ZOOM = 15.0
+
+/** A style for the canvas, and whether each of its grouped layers shows once it loads. */
+class MapCanvasStyle(val json: String, val layerVisibility: Map<String, Boolean>)
 
 /** The one handle the rest of the app has on the map engine. */
 @Stable
-class MapCanvasState {
+class MapCanvasState(internal val initialCamera: MapCamera) {
     internal var map: MapLibreMap? by mutableStateOf(null)
 
     var bearing by mutableFloatStateOf(0f)
@@ -81,10 +89,10 @@ class MapCanvasState {
 }
 
 @Composable
-fun rememberMapCanvasState() = remember { MapCanvasState() }
+fun rememberMapCanvasState(initialCamera: MapCamera) = remember { MapCanvasState(initialCamera) }
 
 @Composable
-fun MapCanvas(state: MapCanvasState, modifier: Modifier = Modifier) {
+fun MapCanvas(state: MapCanvasState, style: MapCanvasStyle?, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val mapView = remember { MapView(context).apply { onCreate(null) } }
@@ -109,7 +117,7 @@ fun MapCanvas(state: MapCanvasState, modifier: Modifier = Modifier) {
 
     LaunchedEffect(mapView) {
         mapView.getMapAsync { map ->
-            map.setStyle(PLACEHOLDER_STYLE_URL)
+            map.cameraPosition = state.initialCamera.toCameraPosition()
             map.uiSettings.apply {
                 isCompassEnabled = false
                 isLogoEnabled = false
@@ -117,6 +125,12 @@ fun MapCanvas(state: MapCanvasState, modifier: Modifier = Modifier) {
             map.addOnCameraMoveListener { state.bearing = map.cameraPosition.bearing.toFloat() }
             state.map = map
         }
+    }
+
+    LaunchedEffect(state.map, style) {
+        val map = state.map ?: return@LaunchedEffect
+        if (style == null) return@LaunchedEffect
+        map.setStyle(Style.Builder().fromJson(style.json)) { loaded -> loaded.applyLayerVisibility(style.layerVisibility) }
     }
 
     LaunchedEffect(state.map, state.bottomInset) {
@@ -130,4 +144,18 @@ fun MapCanvas(state: MapCanvasState, modifier: Modifier = Modifier) {
     }
 
     AndroidView(factory = { mapView }, modifier = modifier)
+}
+
+private fun MapCamera.toCameraPosition() = CameraPosition.Builder()
+    .target(LatLng(lat, lng))
+    .zoom(zoom)
+    .bearing(bearing)
+    .tilt(pitch)
+    .build()
+
+/** A layer stays hidden while any of its groups is off. */
+private fun Style.applyLayerVisibility(visibility: Map<String, Boolean>) {
+    for ((id, visible) in visibility) {
+        getLayer(id)?.setProperties(PropertyFactory.visibility(if (visible) Property.VISIBLE else Property.NONE))
+    }
 }

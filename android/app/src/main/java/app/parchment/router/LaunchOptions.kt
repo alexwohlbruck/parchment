@@ -3,6 +3,7 @@ package app.parchment.router
 import android.content.Intent
 import app.parchment.BuildConfig
 import app.parchment.components.sheet.SheetDetent
+import app.parchment.lib.map.MapCamera
 import app.parchment.lib.router.RoutePath
 
 /** A sign-in state a debug launch can open at, for screenshots. */
@@ -17,7 +18,8 @@ private val ROUTE_SHORTHANDS = mapOf(
 
 /**
  * Where a debug launch opens, from `--es url <path>` (any web path), `--es route <name>`,
- * `--es sheet peek|half|full` and `--es session-token <token>`. Besides `settings`,
+ * `--es sheet peek|half|full`, `--es session-token <token>`, `--es server <url>` and
+ * `--es camera <lat>,<lng>,<zoom>[,<bearing>,<pitch>]`. Besides `settings`,
  * `appearance` and `passkeys`, `route` takes `signin-code`, `signin-servers` and `account-menu`.
  */
 data class LaunchOptions(
@@ -26,6 +28,8 @@ data class LaunchOptions(
     val signin: SigninPreview? = null,
     val accountMenu: Boolean = false,
     val sessionToken: String? = null,
+    val server: String? = null,
+    val camera: MapCamera? = null,
 ) {
     companion object {
         fun from(intent: Intent): LaunchOptions {
@@ -47,6 +51,8 @@ data class LaunchOptions(
                 },
                 accountMenu = routeName == "account-menu",
                 sessionToken = intent.getStringExtra("session-token"),
+                server = intent.getStringExtra("server"),
+                camera = intent.getStringExtra("camera")?.let(MapCamera::parse),
             )
         }
     }

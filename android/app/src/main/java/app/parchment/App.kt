@@ -5,15 +5,26 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.components.map.MapCanvas
+import app.parchment.components.map.MapCanvasStyle
 import app.parchment.components.map.rememberMapCanvasState
+import app.parchment.lib.map.MapCamera
+import app.parchment.lib.mapstyle.groupedLayerVisibility
 import app.parchment.router.AppRouterView
 import app.parchment.router.LaunchOptions
 import app.parchment.styles.ParchmentTheme
 import app.parchment.views.auth.SigninScreen
+import kotlinx.coroutines.launch
 
 /** Every route needs a session, so signed out the sign-in screen stands in for the whole shell. */
 @Composable
@@ -22,18 +33,45 @@ fun App(launch: LaunchOptions) {
     val colorScheme by container.themeStore.colorScheme.collectAsStateWithLifecycle()
     val signedIn by container.authStore.signedIn.collectAsStateWithLifecycle()
 
-    ParchmentTheme(darkTheme = colorScheme.isDark(isSystemInDarkTheme())) {
+    val dark = colorScheme.isDark(isSystemInDarkTheme())
+
+    ParchmentTheme(darkTheme = dark) {
         Crossfade(signedIn, label = "auth") { isSignedIn ->
-            if (isSignedIn) Shell(launch) else SigninScreen(launch.signin)
+            if (isSignedIn) Shell(launch, dark) else SigninScreen(launch.signin)
         }
     }
 }
 
 @Composable
-private fun Shell(launch: LaunchOptions) {
-    val mapCanvasState = rememberMapCanvasState()
+private fun Shell(launch: LaunchOptions, dark: Boolean) {
+    val mapCanvasState = rememberMapCanvasState(launch.camera ?: MapCamera.Default)
     Box(Modifier.fillMaxSize()) {
-        MapCanvas(mapCanvasState, Modifier.fillMaxSize())
+        MapCanvas(mapCanvasState, basemapStyle(dark), Modifier.fillMaxSize())
         AppRouterView(mapCanvasState, launch)
     }
+}
+
+/** The exported web style for the map settings, theme and server; refreshed on every return to the app. */
+@Composable
+private fun basemapStyle(dark: Boolean): MapCanvasStyle? {
+    val container = LocalAppContainer.current
+    val service = container.basemapStyleService
+    val settings by container.mapStore.settings.collectAsStateWithLifecycle()
+    val server by container.serverStore.selected.collectAsStateWithLifecycle()
+    val variant = settings.variant(dark)
+    var style by remember { mutableStateOf<MapCanvasStyle?>(null) }
+
+    LaunchedEffect(variant, server, settings) {
+        val basemap = service.load(variant, server, settings.mapProjection)
+        style = MapCanvasStyle(basemap.json, groupedLayerVisibility(basemap.layerGroups, settings.labels, settings.indoorMaps))
+    }
+
+    val scope = rememberCoroutineScope()
+    val currentVariant by rememberUpdatedState(variant)
+    val currentServer by rememberUpdatedState(server)
+    LifecycleStartEffect(service) {
+        scope.launch { service.refresh(currentVariant, currentServer) }
+        onStopOrDispose {}
+    }
+    return style
 }

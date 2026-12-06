@@ -2,6 +2,7 @@ package app.parchment
 
 import android.app.Application
 import org.maplibre.android.MapLibre
+import org.maplibre.android.module.http.HttpRequestUtil
 
 class ParchmentApp : Application() {
     lateinit var container: AppContainer
@@ -11,5 +12,6 @@ class ParchmentApp : Application() {
         super.onCreate()
         MapLibre.getInstance(this)
         container = AppContainer(this)
+        HttpRequestUtil.setOkHttpClient(container.mapHttpClient)
     }
 }

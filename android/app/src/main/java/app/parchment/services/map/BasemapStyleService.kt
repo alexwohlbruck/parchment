@@ -1,0 +1,108 @@
+package app.parchment.services.map
+
+import app.parchment.lib.api.ServerPreset
+import app.parchment.lib.mapstyle.LayerGroups
+import app.parchment.lib.mapstyle.MapProjection
+import app.parchment.lib.mapstyle.MapStyleVariant
+import app.parchment.lib.mapstyle.StyleManifest
+import app.parchment.lib.mapstyle.resolvePlaceholders
+import app.parchment.lib.mapstyle.withProjection
+import java.io.IOException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
+
+private const val STYLES_PATH = "styles/v1"
+
+/** A style ready for the engine, and the layer groups its toggles switch. */
+class BasemapStyle(val json: String, val layerGroups: LayerGroups)
+
+/**
+ * The web's exported basemap styles (`web/scripts/export-map-styles.ts`): the copy refreshed
+ * from the web origin when it has every file a variant needs, otherwise the bundled one.
+ */
+class BasemapStyleService(
+    private val bundle: WebFiles,
+    private val cache: StyleCache,
+    private val http: OkHttpClient,
+    private val webOrigin: (server: String) -> String = ServerPreset::webOriginFor,
+) : WebFiles {
+    private val refreshing = Mutex()
+    private val bundledManifest by lazy {
+        bundle.find("$STYLES_PATH/manifest.json")?.let { file -> file.open().use { StyleManifest.parse(it.reader().readText()) } }
+            ?: error("The app was built without its basemap styles")
+    }
+
+    /** A styles file from the cache, else the bundle; any other web file from the bundle. */
+    override fun find(path: String): WebFile? {
+        val name = path.removePrefix("$STYLES_PATH/")
+        val cached = if (name != path && '/' !in name) cache.file(name)?.toWebFile() else null
+        return cached ?: bundle.find(path)
+    }
+
+    suspend fun load(variant: MapStyleVariant, server: String, projection: MapProjection): BasemapStyle =
+        withContext(Dispatchers.IO) {
+            val manifest = manifestFor(variant)
+            val style = read(manifest.styleFile(variant)!!)
+            BasemapStyle(
+                json = withProjection(resolvePlaceholders(style, server, webOrigin(server)), projection),
+                layerGroups = LayerGroups.parse(read(manifest.layerGroupsFile!!)),
+            )
+        }
+
+    /**
+     * Fetches the web origin's manifest and any files [variant] needs that the device lacks, for
+     * the next [load]. Leaves the cache as it was when anything fails, or the origin has no styles.
+     */
+    suspend fun refresh(variant: MapStyleVariant, server: String) = withContext(Dispatchers.IO) {
+        refreshing.withLock {
+            val base = "${webOrigin(server)}/$STYLES_PATH"
+            val cachedText = cache.manifestText()
+            val etag = cache.etag().takeIf { cachedText != null }
+            val request = Request.Builder().url("$base/manifest.json")
+                .apply { if (etag != null) header("If-None-Match", etag) }
+                .build()
+            val (text, newEtag) = try {
+                http.newCall(request).execute().use { response ->
+                    when {
+                        response.code == 304 && cachedText != null -> cachedText to etag
+                        response.isSuccessful -> response.body.string() to response.header("ETag")
+                        else -> return@withContext
+                    }
+                }
+            } catch (_: IOException) {
+                return@withContext
+            }
+            val manifest = StyleManifest.parse(text) ?: return@withContext
+            val needed = manifest.filesFor(variant) ?: return@withContext
+            try {
+                for (name in needed.filter { find("$STYLES_PATH/$it") == null }) download("$base/$name", name)
+                cache.commit(text, newEtag)
+            } catch (_: IOException) {
+            }
+        }
+    }
+
+    private fun download(url: String, name: String) {
+        http.newCall(Request.Builder().url(url).build()).execute().use { response ->
+            // A missing file comes back as the web app's index page, not a 404.
+            if (!response.isSuccessful || response.body.contentType()?.subtype == "html") {
+                throw IOException("Couldn't download $name: HTTP ${response.code}")
+            }
+            cache.put(name) { out -> response.body.byteStream().copyTo(out) }
+        }
+    }
+
+    /** The cached manifest when every file the variant needs is on the device, else the bundled one. */
+    private fun manifestFor(variant: MapStyleVariant): StyleManifest {
+        val cached = cache.manifest()
+        val complete = cached?.filesFor(variant)?.all { find("$STYLES_PATH/$it") != null } == true
+        return if (complete) cached!! else bundledManifest
+    }
+
+    private fun read(name: String): String =
+        (find("$STYLES_PATH/$name") ?: throw IOException("Missing $name")).open().use { it.reader().readText() }
+}

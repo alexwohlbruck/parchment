@@ -70,10 +70,10 @@ class AuthStore(
     }
 
     /** Debug launches inject a session so signed-in screens can be previewed without signing in. */
-    fun useSession(token: String) {
+    fun useSession(token: String, forServer: String? = null) {
         storage.scope.launch {
             storage.awaitLoaded()
-            val server = servers.selected.value
+            val server = forServer ?: servers.selected.value
             deviceStore.setToken(server, token)
             adopt(server)
         }

@@ -15,7 +15,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val container = (application as ParchmentApp).container
         val launch = LaunchOptions.from(intent)
-        launch.sessionToken?.let(container.authStore::useSession)
+        launch.server?.let(container.serverStore::select)
+        launch.sessionToken?.let { container.authStore.useSession(it, launch.server) }
         holdFirstFrameUntil { container.storage.isLoaded }
         setContent {
             CompositionLocalProvider(LocalAppContainer provides container) {

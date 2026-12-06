@@ -89,6 +89,17 @@ final class BasemapStyleService {
         return try? JSONDecoder().decode(LayerGroups.self, from: data)
     }
 
+    /// The POI badge colours by flavour, then category (`poi-badge-colors.json`).
+    func poiBadgeColors() -> [String: [String: PoiBadgeColors]] {
+        guard let file = cache.file({ $0.files["poi-badge-colors.json"] }), let data = try? Data(contentsOf: file) else { return [:] }
+        return (try? JSONDecoder().decode([String: [String: PoiBadgeColors]].self, from: data)) ?? [:]
+    }
+
+    func poiBadgeMetrics() -> PoiBadgeMetrics {
+        guard let file = cache.file({ $0.files["poi-badge-metrics.json"] }), let data = try? Data(contentsOf: file) else { return .fallback }
+        return (try? JSONDecoder().decode(PoiBadgeMetrics.self, from: data)) ?? .fallback
+    }
+
     func terrainControls() -> TerrainControls? {
         controls().flatMap { try? TerrainControls.parse(controls: $0) }
     }

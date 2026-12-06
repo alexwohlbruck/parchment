@@ -8,7 +8,7 @@ nonisolated enum PlaceCamera {
     static let fitMaxZoom = 19.0
 
     enum Framing: Equatable {
-        case fit(PlaceGeometry.Bounds)
+        case fit(PlaceGeometry.Bounds, maxZoom: Double = PlaceCamera.fitMaxZoom, duration: Double = PlaceCamera.fitDuration)
         case fly(Coordinates, zoom: Double)
     }
 

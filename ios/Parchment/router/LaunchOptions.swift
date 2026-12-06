@@ -7,6 +7,8 @@ enum LaunchOptions {
     static var url: String? { UserDefaults.standard.string(forKey: "url") }
     static var route: String? { UserDefaults.standard.string(forKey: "route") }
     static var sheet: String? { UserDefaults.standard.string(forKey: "sheet") }
+    /// Focuses the dashboard's search field and types this, for the suggestion screenshots.
+    static var search: String? { UserDefaults.standard.string(forKey: "search") }
     static var sessionToken: String? { UserDefaults.standard.string(forKey: "session-token") }
     /// `lat,lng,zoom[,bearing,pitch]`.
     static var camera: MapCamera? { UserDefaults.standard.string(forKey: "camera").flatMap(MapCamera.init(argument:)) }

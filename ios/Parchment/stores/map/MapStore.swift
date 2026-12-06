@@ -11,6 +11,8 @@ protocol MapEngine: AnyObject {
     func frame(_ framing: PlaceCamera.Framing, sheetCover: CGFloat)
     /// The user's last known position, without asking for one.
     var userLocation: Coordinates? { get }
+    var center: Coordinates? { get }
+    func visibleBounds(sheetCover: CGFloat?) -> MapBounds?
 }
 
 /// The open place as the map draws it: a pin at its centre and the outline of an area or line.
@@ -67,6 +69,10 @@ final class MapStore {
     var isCoveredPastHalf: Bool { contentSheetCover > screenHeight / 2 }
 
     @ObservationIgnored weak var engine: MapEngine?
+    /// Called when the camera comes to rest, with whether the user moved it.
+    @ObservationIgnored var onCameraIdle: ((_ byUser: Bool) -> Void)?
+    /// Called with a search result's place id when its badge is tapped.
+    @ObservationIgnored var onSearchResultTap: ((String) -> Void)?
 
     /// Where the map opens.
     var initialCamera: MapCamera {
@@ -87,6 +93,12 @@ final class MapStore {
     /// Frames against the sheet at its opening height, half the screen, rather than wherever it is mid-animation.
     func frame(_ framing: PlaceCamera.Framing) {
         engine?.frame(framing, sheetCover: screenHeight / 2)
+    }
+
+    /// Fits search results, nearest first, at zoom 15 or wider over the default second (`frameNearestResults`).
+    func fitResults(_ bounds: MapBounds) {
+        let box = PlaceGeometry.Bounds(minLat: bounds.south, minLng: bounds.west, maxLat: bounds.north, maxLng: bounds.east)
+        engine?.frame(.fit(box, maxZoom: 15, duration: 1), sheetCover: screenHeight / 2)
     }
 
     func resetNorth() { engine?.resetNorth() }

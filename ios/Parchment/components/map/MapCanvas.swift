@@ -9,6 +9,8 @@ struct MapCanvas: UIViewRepresentable {
     var layers: MapLayerState
     /// The accent as the current appearance resolves it, for the open place's outline.
     var accent: UIColor
+    /// What the open results view shows on the map, empty while none does.
+    var searchResults: [Place] = []
 
     func makeCoordinator() -> Coordinator {
         Coordinator(store: .shared, styles: .shared, settings: .shared)
@@ -33,6 +35,7 @@ struct MapCanvas: UIViewRepresentable {
         context.coordinator.setObjects(objects)
         context.coordinator.load(basemap)
         context.coordinator.apply(layers)
+        context.coordinator.searchResults.show(searchResults)
         return view
     }
 
@@ -42,6 +45,7 @@ struct MapCanvas: UIViewRepresentable {
         context.coordinator.setObjects(objects)
         context.coordinator.load(basemap)
         context.coordinator.apply(layers)
+        context.coordinator.searchResults.show(searchResults)
     }
 
     final class Coordinator: NSObject, @preconcurrency MLNMapViewDelegate, MapEngine {
@@ -68,6 +72,7 @@ struct MapCanvas: UIViewRepresentable {
         private var isCameraMoving = false
         private var pendingBottomPadding: CGFloat?
         let selectedPlace = SelectedPlaceLayers()
+        let searchResults = SearchResultsLayers()
 
         init(store: MapStore, styles: BasemapStyleService, settings: MapSettingsStore) {
             self.store = store
@@ -215,6 +220,25 @@ struct MapCanvas: UIViewRepresentable {
             if store.screenWidth != mapView.bounds.width { store.screenWidth = mapView.bounds.width }
         }
 
+        var center: Coordinates? {
+            guard let mapView, mapView.bounds.height > 0 else { return nil }
+            return Coordinates(lat: mapView.centerCoordinate.latitude, lng: mapView.centerCoordinate.longitude)
+        }
+
+        /// `getVisibleBounds`: the box of the four corners of the map left visible by the sheet (at `sheetCover` points tall
+        /// when given), else the whole map's.
+        func visibleBounds(sheetCover: CGFloat?) -> MapBounds? {
+            guard let mapView, mapView.bounds.height > 0 else { return nil }
+            var area = store.visibleArea
+            if let sheetCover { area.size.height = max(mapView.bounds.height - sheetCover - area.minY, 0) }
+            let rect = area.width > 0 && area.height > 0 ? area : mapView.bounds
+            let corners = [CGPoint(x: rect.minX, y: rect.minY), CGPoint(x: rect.maxX, y: rect.minY),
+                           CGPoint(x: rect.minX, y: rect.maxY), CGPoint(x: rect.maxX, y: rect.maxY)]
+                .map { mapView.convert($0, toCoordinateFrom: mapView) }
+                .map { Coordinates(lat: $0.latitude, lng: $0.longitude) }
+            return MapBoundsMath.boundsOfPoints(corners)
+        }
+
         var userLocation: Coordinates? {
             guard let mapView, mapView.showsUserLocation, let location = mapView.userLocation?.location else { return nil }
             return Coordinates(lat: location.coordinate.latitude, lng: location.coordinate.longitude)
@@ -230,10 +254,10 @@ struct MapCanvas: UIViewRepresentable {
             let target: FitCamera.Target
             let duration: TimeInterval
             switch framing {
-            case .fit(let bounds):
+            case .fit(let bounds, let maxZoom, let fitDuration):
                 target = FitCamera.fit(bounds, viewport: size, padding: MapPadding.fit(visible: visible, width: size.width, height: size.height),
-                                       contentInset: engineInset, maxZoom: PlaceCamera.fitMaxZoom, bearing: mapView.direction)
-                duration = PlaceCamera.fitDuration
+                                       contentInset: engineInset, maxZoom: maxZoom, bearing: mapView.direction)
+                duration = fitDuration
             case .fly(let center, let zoom):
                 target = FitCamera.center(center, at: CGPoint(x: visible.midX, y: visible.midY), zoom: zoom, viewport: size,
                                           contentInset: engineInset, bearing: mapView.direction)
@@ -263,14 +287,16 @@ struct MapCanvas: UIViewRepresentable {
             mapView.addGestureRecognizer(tap)
         }
 
-        /// A single tap on a basemap POI opens its place; a tap anywhere else does nothing.
+        /// A single tap on a search result's badge or a basemap POI opens its place; a tap anywhere else does nothing.
         @objc private func handleTap(_ recognizer: UITapGestureRecognizer) {
-            guard recognizer.state == .ended, let mapView, let style = mapView.style,
-                  let clickable = styles.layerGroups()?.clickable["poi"]
-            else { return }
+            guard recognizer.state == .ended, let mapView, let style = mapView.style else { return }
+            let point = recognizer.location(in: mapView)
+            if let id = searchResults.placeId(at: point, in: mapView, hitSize: PoiTap.hitSize) {
+                return store.onSearchResultTap?(id) ?? ()
+            }
+            guard let clickable = styles.layerGroups()?.clickable["poi"] else { return }
             let ids = Set(clickable.filter { style.layer(withIdentifier: $0) != nil })
             guard !ids.isEmpty else { return }
-            let point = recognizer.location(in: mapView)
             let box = CGRect(x: point.x - PoiTap.hitSize / 2, y: point.y - PoiTap.hitSize / 2, width: PoiTap.hitSize, height: PoiTap.hitSize)
             guard let feature = mapView.visibleFeatures(in: box, styleLayerIdentifiers: ids).first,
                   let (type, osmId) = OsmFeatureId.parse(feature.identifier)
@@ -301,6 +327,7 @@ struct MapCanvas: UIViewRepresentable {
             dayNight.attach(to: style)
             selectedPlace.attach(to: style, styleJSON: styleJSON)
             selectedPlace.show(store.selectedPlace)
+            searchResults.attach(to: style, styleJSON: styleJSON, dark: basemap?.variant.flavor == .dark)
             if let layers { apply(layers, force: true) }
         }
 
@@ -408,6 +435,7 @@ struct MapCanvas: UIViewRepresentable {
             updateCameraProjection()
             updateSelectedPlacePoint()
             applyShading()
+            store.onCameraIdle?(!reason.contains(.programmatic))
         }
 
         /// The plan view, as `maplibre-strategy.ts` applies it: a near-orthographic camera when flat on, the

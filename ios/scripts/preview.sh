@@ -2,7 +2,7 @@
 # Build, install and launch Parchment in the iOS simulator.
 #
 #   scripts/preview.sh [--screenshot <path>] [--appearance dark|light]
-#                      [--url <path>] [--route <app-route>] [--sheet peek|half|full]
+#                      [--url <path>] [--search <query>] [--route <app-route>] [--sheet peek|half|full]
 #                      [--session-token <token>] [--server <url>]
 #                      [--camera <lat>,<lng>,<zoom>[,<bearing>,<pitch>]] [--pitch-cycle]
 #                      [--terrain off|cycle] [--objects off|cycle]
@@ -36,6 +36,7 @@ while [[ $# -gt 0 ]]; do
     --screenshot) SCREENSHOT="$2"; shift 2 ;;
     --appearance) APPEARANCE="$2"; shift 2 ;;
     --url) LAUNCH_ARGS+=(-url "$2"); shift 2 ;;
+    --search) LAUNCH_ARGS+=(-search "$2"); shift 2 ;;
     --route) LAUNCH_ARGS+=(-route "$2"); shift 2 ;;
     --sheet) LAUNCH_ARGS+=(-sheet "$2"); shift 2 ;;
     --session-token) LAUNCH_ARGS+=(-session-token "$2"); shift 2 ;;

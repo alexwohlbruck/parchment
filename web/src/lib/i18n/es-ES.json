@@ -3257,7 +3257,9 @@
     "account": {
       "title": "Cuenta",
       "user": {
-        "title": "Usuario"
+        "title": "Usuario",
+        "setName": "Añade tu nombre",
+        "nameFailed": "No se pudo actualizar tu nombre"
       },
       "sessions": {
         "title": "Sesiones"

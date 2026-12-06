@@ -29,6 +29,7 @@
 * A place's opening hours read the same everywhere: "Open now · Closes 5 PM" in the header, the details and on cards.
 * Ask and connected assistants like Claude can now read every place in a collection, all your saved places, collections shared with you, archived routes and canvases, and what's on a canvas.
 * Your sessions list shows sessions from the Parchment app as "iOS · Parchment" or "Android · Parchment".
+* Your name, its edit button and Sign out on the Account page are now in your language.
 
 ### Fixed
 

@@ -3375,7 +3375,9 @@
     "account": {
       "title": "Account",
       "user": {
-        "title": "User"
+        "title": "User",
+        "setName": "Set your name",
+        "nameFailed": "Couldn't update your name"
       },
       "sessions": {
         "title": "Sessions"

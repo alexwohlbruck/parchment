@@ -74,6 +74,20 @@ import app.parchment.stores.preferences.AppPreferences
 import app.parchment.stores.preferences.DeviceOnlyStore
 import app.parchment.stores.preferences.PreferencesRealtime
 import app.parchment.services.preferences.PreferencesService
+import app.parchment.services.library.BookmarksService
+import app.parchment.services.library.CollectionsService
+import app.parchment.services.system.AppStrings
+import app.parchment.stores.HistoryStore
+import app.parchment.stores.identity.IdentityStatus
+import app.parchment.stores.library.BookmarksRealtime
+import app.parchment.stores.library.BookmarksStore
+import app.parchment.stores.library.CollectionsRealtime
+import app.parchment.stores.library.CollectionsStore
+import app.parchment.stores.library.EncryptedPointsRealtime
+import app.parchment.stores.library.PrivatePointsStore
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import java.io.File
@@ -169,6 +183,8 @@ class AppContainer(context: Context) {
         steps = listOf(
             BootstrapStep("identity") { identityStore.refresh() },
             BootstrapStep("layers") { layersStore.refreshSignedIn() },
+            BootstrapStep("bookmarks", LIBRARY_READ) { bookmarksStore.refresh() },
+            BootstrapStep("collections", LIBRARY_READ) { collectionsStore.refresh() },
             BootstrapStep("categories") { categoryPaletteStore.refresh() },
         ),
         realtime = realtime,
@@ -185,6 +201,12 @@ class AppContainer(context: Context) {
         personalBlobService,
         words = { recoveryWords },
     )
+    val strings = AppStrings(context)
+    val historyStore = HistoryStore(scope) { strings.t("history.undoFailed") }
+    private val collectionsService = CollectionsService(api, identityStore::seedForReading, identityStore::seedForWriting)
+    val privatePointsStore = PrivatePointsStore(collectionsService)
+    val collectionsStore: CollectionsStore = CollectionsStore(scope, collectionsService, historyStore, strings, privatePointsStore)
+    val bookmarksStore = BookmarksStore(BookmarksService(api), historyStore, strings) { id -> collectionsStore.displayName(collectionsStore.get(id)) }
     val authStore: AuthStore = AuthStore(
         storage, serverStore, deviceStore, authService, accountScope, userCache, sessionCache, authBootstrap, realtime, connectivity, api,
         afterPasskeySignIn = { activity, prf ->
@@ -213,8 +235,19 @@ class AppContainer(context: Context) {
         storage.update(::removeLegacyCaches)
         api.reachability = connectivity
         connectivity.register(context)
-        accountScope.register(layersStore, placeService, mutationQueue, identityStore)
-        RealtimeBootstrap.register(realtimeEvents, listOf(IntegrationsRealtime(layersStore, scope), PreferencesRealtime(preferencesService.origin, appPreferences::adoptPushed, appPreferences::refetch)))
+        accountScope.register(layersStore, placeService, mutationQueue, identityStore, privatePointsStore, collectionsStore, bookmarksStore)
+        RealtimeBootstrap.register(realtimeEvents, listOf(
+            IntegrationsRealtime(layersStore, scope),
+            CollectionsRealtime(collectionsStore, bookmarksStore, scope),
+            EncryptedPointsRealtime(collectionsStore, privatePointsStore, scope),
+            BookmarksRealtime(bookmarksStore),
+            PreferencesRealtime(preferencesService.origin, appPreferences::adoptPushed, appPreferences::refetch),
+        ))
+        scope.launch {
+            identityStore.state.map { it.status == IdentityStatus.Ready }.distinctUntilChanged().drop(1).collect { ready ->
+                if (ready && LIBRARY_READ in authStore.permissions.value) collectionsStore.refresh()
+            }
+        }
         authBootstrap.observe(ProcessLifecycleOwner.get().lifecycle)
         authBootstrap.onForeground(appPreferences::foregrounded)
     }
@@ -249,6 +282,7 @@ class AppContainer(context: Context) {
     private companion object {
         const val REALTIME_TAG = "Realtime"
         const val CONNECTIVITY_TAG = "Connectivity"
+        const val LIBRARY_READ = "library:read"
     }
 }
 

@@ -3,13 +3,15 @@ import Testing
 @testable import Parchment
 
 /// The web's vectors, loaded once. The file is a straight copy of `web/src/test/fixtures/identity/vectors.json`.
-enum IdentityVectors {
+nonisolated enum IdentityVectors {
     private final class BundleMarker {}
 
-    static let all: [JSONValue] = {
+    static let ordered: [OrderedJSON] = {
         let url = Bundle(for: BundleMarker.self).url(forResource: "vectors", withExtension: "json")!
-        return OrderedJSON.parse(try! Data(contentsOf: url))["vectors"]!.arrayValue!.map(\.plain)
+        return OrderedJSON.parse(try! Data(contentsOf: url))["vectors"]!.arrayValue!
     }()
+
+    static let all: [JSONValue] = ordered.map(\.plain)
 
     static func of(kind: String) -> [JSONValue] {
         all.filter { $0["kind"]?.stringValue == kind }
@@ -50,7 +52,7 @@ struct CryptoEnvelopeTests {
     }
 }
 
-struct AADFields: Decodable {
+nonisolated struct AADFields: Decodable {
     var userId: String, recordType: String, recordId: String, keyContext: String
     var aad: AAD { AAD(userId: userId, recordType: recordType, recordId: recordId, keyContext: keyContext) }
 }

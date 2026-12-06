@@ -3,7 +3,7 @@ import Foundation
 
 /// JSON as the vectors file holds it: objects keep their field order (the web wrote it in that order),
 /// and a string with a lone surrogate, which Swift can't hold, is kept as a marker.
-indirect enum OrderedJSON {
+nonisolated indirect enum OrderedJSON: @unchecked Sendable {
     case null
     case bool(Bool)
     case number(Double)

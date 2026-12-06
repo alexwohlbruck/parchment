@@ -28,6 +28,7 @@ class ConnectivityService(
     private val scope: CoroutineScope,
     private val probe: suspend () -> Boolean,
     pathAvailable: Boolean = true,
+    private val log: (String) -> Unit = {},
 ) : Reachability {
     private val lock = Any()
     private var path = pathAvailable
@@ -124,32 +125,45 @@ class ConnectivityService(
     private fun publish() {
         val next = synchronized(lock) { statusOf(path, serverReachable) }
         val previous = _status.value
+        if (next != previous) log("${previous.name.lowercase()} → ${next.name.lowercase()}")
         _status.value = next
         if (previous != ConnectivityStatus.Online && next == ConnectivityStatus.Online) {
             reconnectedListeners.forEach { it() }
         }
     }
 
-    /** Follows the default network, as validated internet or nothing. App-lifetime; [unregister] undoes it. */
+    var unregister: () -> Unit = {}
+        private set
+
+    /**
+     * Follows the default network, as validated internet or nothing. A loss counts only for the current
+     * default, since a switch can report the old network lost after the new one arrives. App-lifetime;
+     * [unregister] undoes it.
+     */
     fun register(context: Context) {
         val manager = context.getSystemService(ConnectivityManager::class.java)
-        setPathAvailable(manager.getNetworkCapabilities(manager.activeNetwork).isUsable())
+        var current: Network? = manager.activeNetwork
+        setPathAvailable(manager.getNetworkCapabilities(current).isUsable())
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
                 val usable = capabilities.isUsable()
-                scope.launch { if (usable != pathAvailable) setPathAvailable(usable) }
+                scope.launch {
+                    current = network
+                    if (usable != pathAvailable) setPathAvailable(usable)
+                }
             }
 
             override fun onLost(network: Network) {
-                scope.launch { setPathAvailable(false) }
+                scope.launch {
+                    if (network != current) return@launch
+                    current = null
+                    setPathAvailable(false)
+                }
             }
         }
         manager.registerDefaultNetworkCallback(callback)
         unregister = { manager.unregisterNetworkCallback(callback) }
     }
-
-    var unregister: () -> Unit = {}
-        private set
 
     companion object {
         const val PROBE_TIMEOUT_MS = 5_000L

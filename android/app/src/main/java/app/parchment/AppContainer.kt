@@ -76,7 +76,7 @@ class AppContainer(context: Context) {
     val healthService = HealthService(api)
     val authService = AuthService(api, PasskeyService())
 
-    val connectivity = ConnectivityService(scope, probe = ::probeServer)
+    val connectivity = ConnectivityService(scope, probe = ::probeServer, log = { if (realtimeLog) Log.d(CONNECTIVITY_TAG, it) })
     val connectivityStore = ConnectivityStore(connectivity)
 
     private val deviceDatabase by lazy { DeviceDatabase.open(context) }
@@ -186,6 +186,7 @@ class AppContainer(context: Context) {
 
     private companion object {
         const val REALTIME_TAG = "Realtime"
+        const val CONNECTIVITY_TAG = "Connectivity"
     }
 }
 

@@ -29,3 +29,10 @@ With fork tag `…-terrain.12`, the engine draws the web's 3D bridge decks and t
 `light-decks-brooklyn`, `dark-decks-brooklyn`, `light-tunnel-portal`
 
 Each is paired with a web reference under `/tmp/parchment-native/web/`.
+
+## Platform differences
+
+- **Android tunnel colours.** `TunnelOptions` takes the surface, concrete and parapet colours itself and defaults to the light palette, so the app reads them from the style's `parchment:deck-palette` and passes them in. The decks still take the palette from the metadata.
+- **Android layer list.** The engine's `parchment-decks` and `parchment-tunnels` layers have no Java class, so `Style.getLayers()` returns `null` in their place. Look layers up by id rather than iterating that list.
+- **iOS tunnel colours.** Same as Android: `MLNTunnelOptions` defaults to the light palette, so the app sets `surfaceColor`, `concreteColor` and `parapetColor` from `parchment:deck-palette`. `MLNDeckOptions.palette` stays `nil`, which uses the metadata.
+- **iOS: `--objects off|cycle`.** A debug launch argument, like `--terrain`, that turns 3D objects off or toggles them every 4 seconds, to check acceptance 3. A gate change rebuilds the style, so both `--terrain cycle` and `--objects cycle` reload it each time.

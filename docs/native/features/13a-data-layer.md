@@ -899,6 +899,9 @@ Debug launch arguments, the same on both platforms:
 - **Mangrove session (both):** in the secure store, because it's a signing token. The web keeps it in plain `localStorage`.
 - **`unregister` (both):** the apps remove an owner. The web registers an empty map.
 - **Android caches the user and permissions** per server, as iOS and the web do, so the shell paints offline.
+- **iOS realtime handlers throw (iOS):** handlers are `(JSONValue) throws -> Void`, not non-throwing closures, so a failing owner can be logged and skipped as *Dispatch* and the isolation check require. Async work is still a `Task` the handler owns.
+- **`--debug-enqueue <n>` (iOS):** with `--debug-mutations`, queues `n` `debug:echo` writes labelled "Fixture Bakery n" when the account opens, so the queue checks can be driven without UI.
+- **Subscription and roles cache (iOS):** sign-out clears `parchment-subscription` and `parchment-roles`, but the app doesn't fetch either yet, so there's nothing to cache until Billing and the roles UI land.
 
 ## Known gaps
 

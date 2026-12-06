@@ -1,19 +1,24 @@
 package app.parchment.components.place.header
 
 import android.content.Intent
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.parchment.R
 
@@ -34,8 +40,8 @@ fun editableElement(osmId: String?): Pair<String, String>? =
     osmId?.let(OSM_ELEMENT::find)?.destructured?.let { (type, id) -> type to id }
 
 /**
- * The web's `PlaceActions`: Directions filling the row, then Share and More. [shareUrl] and [shareTitle]
- * go to the system share sheet; [onEdit] is null for a place that isn't an OSM element.
+ * The place's actions as Google Maps' place sheet shows them: a scrolling row of pill buttons, Directions filled
+ * and the rest tonal. Call and Website appear when the place has them; More holds Plan route and Suggest an edit.
  */
 @Composable
 fun PlaceActions(
@@ -46,27 +52,34 @@ fun PlaceActions(
     onPlanRoute: () -> Unit,
     onEdit: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    onCall: (() -> Unit)? = null,
+    onWebsite: (() -> Unit)? = null,
+    sideInset: Dp = 0.dp,
 ) {
     val context = LocalContext.current
     var menuOpen by remember { mutableStateOf(false) }
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = onDirections, enabled = canRoute, modifier = Modifier.weight(1f)) {
-            Icon(painterResource(R.drawable.ic_directions), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-            Text(stringResource(R.string.directions_directions))
+    Row(
+        modifier.horizontalScroll(rememberScrollState()).padding(horizontal = sideInset),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Button(onClick = onDirections, enabled = canRoute, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
+            Label(R.drawable.ic_directions, R.string.directions_directions)
         }
-        OutlinedIconButton(onClick = {
-            val send = Intent(Intent.ACTION_SEND).apply {
-                type = "text/plain"
-                putExtra(Intent.EXTRA_TEXT, shareUrl)
-                putExtra(Intent.EXTRA_TITLE, shareTitle)
-            }
-            context.startActivity(Intent.createChooser(send, shareTitle))
-        }) {
-            Icon(painterResource(R.drawable.ic_share), contentDescription = stringResource(R.string.general_share))
-        }
+        onCall?.let { FilledTonalButton(onClick = it, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) { Label(R.drawable.ic_call, R.string.palette_commands_place_call_name) } }
+        onWebsite?.let { FilledTonalButton(onClick = it, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) { Label(R.drawable.ic_public, R.string.place_details_website) } }
+        FilledTonalButton(
+            onClick = {
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, shareUrl)
+                    putExtra(Intent.EXTRA_TITLE, shareTitle)
+                }
+                context.startActivity(Intent.createChooser(send, shareTitle))
+            },
+            contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
+        ) { Label(R.drawable.ic_share, R.string.general_share) }
         Box {
-            OutlinedIconButton(onClick = { menuOpen = true }) {
+            FilledTonalIconButton(onClick = { menuOpen = true }) {
                 Icon(painterResource(R.drawable.ic_more_vert), contentDescription = stringResource(R.string.general_more))
             }
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
@@ -90,4 +103,11 @@ fun PlaceActions(
             }
         }
     }
+}
+
+@Composable
+private fun RowScope.Label(icon: Int, label: Int) {
+    Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+    Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+    Text(stringResource(label))
 }

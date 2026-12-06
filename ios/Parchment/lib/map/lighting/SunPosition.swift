@@ -7,11 +7,11 @@ nonisolated enum SunPosition {
     private static let j2000OffsetDays = 10957.5
     private static let obliquity = 23.4397 * rad
 
-    private static func days(_ date: Date) -> Double {
+    static func days(_ date: Date) -> Double {
         date.timeIntervalSince1970 / 86400 - j2000OffsetDays
     }
 
-    private static func sunCoords(_ days: Double) -> (declination: Double, rightAscension: Double) {
+    static func sunCoords(_ days: Double) -> (declination: Double, rightAscension: Double) {
         let g = (357.5291 + 0.98560028 * days) * rad
         let l = g + (1.9148 * sin(g) + 0.02 * sin(2 * g) + 0.0003 * sin(3 * g)) * rad + 102.9372 * rad + .pi
         return (asin(sin(obliquity) * sin(l)), atan2(sin(l) * cos(obliquity), cos(l)))

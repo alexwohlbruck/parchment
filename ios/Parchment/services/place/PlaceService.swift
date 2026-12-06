@@ -29,6 +29,14 @@ final class PlaceService {
         router.push(route)
     }
 
+    /// A place row: open its route, seeded with the record in hand (`setPartialPlace`).
+    func open(_ place: Place, route: AppRoute, router: Router = .shared) {
+        guard router.route != route else { return }
+        store.route = nil
+        store.currentPlace = place
+        router.push(route)
+    }
+
     /// Loads the place a route names. Cancelling the calling task supersedes it.
     func load(_ route: AppRoute) async {
         map.selectedPlace = nil
@@ -45,6 +53,12 @@ final class PlaceService {
         if let current = store.currentPlace, current != seed { show(current, owner: route) }
     }
 
+    /// Frames the open place again exactly as opening it did, for the off-screen pin hint.
+    func returnToPlace() {
+        guard let geometry = store.currentPlace?.geometry?.value else { return }
+        map.frame(PlaceCamera.framing(geometry))
+    }
+
     /// Clears the map when the place view that drew it closes.
     func close(_ route: AppRoute) {
         if map.selectedPlace?.owner == route { map.selectedPlace = nil }
@@ -59,10 +73,10 @@ final class PlaceService {
 
     static func requestParams(_ route: AppRoute) -> [String: String]? {
         switch route {
-        case .place(let type, let id): ["source": "osm", "id": "\(type)/\(id)"]
-        case .placeProvider(let provider, let placeId): ["source": provider, "id": placeId]
-        case .placeLocation(let name, let lat, let lng): ["name": name, "lat": String(lat), "lng": String(lng)]
-        case .placeCoords(let lat, let lng): ["lat": String(lat), "lng": String(lng)]
+        case .place(let type, let id, _): ["source": "osm", "id": "\(type)/\(id)"]
+        case .placeProvider(let provider, let placeId, _): ["source": provider, "id": placeId]
+        case .placeLocation(let name, let lat, let lng, _): ["name": name, "lat": String(lat), "lng": String(lng)]
+        case .placeCoords(let lat, let lng, _): ["lat": String(lat), "lng": String(lng)]
         default: nil
         }
     }
@@ -70,9 +84,9 @@ final class PlaceService {
     /// The id the device may already hold a copy under.
     static func seedId(_ route: AppRoute) -> String? {
         switch route {
-        case .place(let type, let id): "osm/\(type)/\(id)"
-        case .placeProvider(let provider, let placeId): "\(provider)/\(placeId)"
-        case .placeCoords(let lat, let lng): "coords/\(RouteParser.format(lat))/\(RouteParser.format(lng))"
+        case .place(let type, let id, _): "osm/\(type)/\(id)"
+        case .placeProvider(let provider, let placeId, _): "\(provider)/\(placeId)"
+        case .placeCoords(let lat, let lng, _): "coords/\(RouteParser.format(lat))/\(RouteParser.format(lng))"
         default: nil
         }
     }
@@ -85,7 +99,7 @@ final class PlaceService {
     }
 
     private func seed(for route: AppRoute) -> Place? {
-        if case .placeProvider("pelias", let placeId) = route {
+        if case .placeProvider("pelias", let placeId, _) = route {
             return store.currentPlace?.id == "pelias/\(placeId)" ? store.currentPlace : nil
         }
         guard let id = Self.seedId(route) else { return nil }

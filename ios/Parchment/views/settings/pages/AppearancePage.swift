@@ -39,6 +39,14 @@ struct AppearancePage: View {
             SettingsSection("settings.mapSettings.configuration.title", id: "configuration") {
                 toggle("settings.mapSettings.configuration.3dBuildings", systemImage: "building.2", isOn: $map.buildings3d)
                 toggle("settings.mapSettings.configuration.3dObjects", systemImage: "tree", isOn: $map.objects3d)
+                Picker(selection: $map.shadows) {
+                    ForEach(ShadowMode.allCases, id: \.self) { mode in
+                        Text(LocalizedStringKey("settings.mapSettings.configuration.shadows.values.\(mode.rawValue)")).tag(mode)
+                    }
+                } label: {
+                    Label("settings.mapSettings.configuration.shadows.title", systemImage: "sun.max")
+                }
+                .pickerStyle(.menu)
                 toggle("settings.mapSettings.configuration.3dTerrain", note: "settings.mapSettings.configuration.experimental",
                        systemImage: "mountain.2", isOn: $map.terrain3d)
                 toggle("settings.mapSettings.configuration.hdRoads", note: "settings.mapSettings.configuration.experimental",

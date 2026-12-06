@@ -36,7 +36,7 @@ The iOS (`ios/`) and Android (`android/`) apps ship the same features with the s
 | 9b | Accent colour | [09b-accent-colour](features/09b-accent-colour.md) | done | done |
 | 9 | Map style and layers | [09-layers](features/09-layers.md) | done | done |
 | 10 | Place detail | [10-place](features/10-place.md) | done | done |
-| 10b | Place widgets and reviews | [10b-place-widgets](features/10b-place-widgets.md) | | |
+| 10b | Place widgets and reviews | [10b-place-widgets](features/10b-place-widgets.md) | | done |
 | 10c | Place booking and listings | [10c-place-booking](features/10c-place-booking.md) | | |
 | 11 | Settings | [11-settings](features/11-settings.md) | | |
 | 11b | Settings sync | [11b-settings-sync](features/11b-settings-sync.md) | | |

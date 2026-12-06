@@ -59,7 +59,7 @@ val LocalMapCanvasState = staticCompositionLocalOf<MapCanvasState> { error("MapC
 /** A POI tap shows what the tile knew straight away, then opens the place on top of whatever is open. */
 private fun openPoi(navigator: AppNavigator, placeStore: PlaceStore, poi: TappedPoi, at: Coordinates) {
     val route = Route.Place(poi.poiType, poi.osmId.toString())
-    if (navigator.current == route) return
+    if ((navigator.current as? PlaceRoute)?.placeKey == route) return
     placeStore.seed(poiPartialPlace(poi, at, Instant.now().toString()))
     navigator.navigate(route)
 }

@@ -227,17 +227,17 @@ nonisolated struct Place: Codable, Sendable, Equatable {
     var icon: PlaceIcon?
     var timezone: String?
     var sources: [SourceReference] = []
+    var reviews: [AttributedValue<Review>] = []
+    var tags: [String: String]?
+    var summary: String?
+    var widgets: [WidgetDescriptor] = []
+    var nearbyCategories: [NearbyCategory] = []
+    var brand: PlaceBrand?
 
-    // Read by later phases (10b, 10c, Library, Transit, Ask); kept so the decoder's shape doesn't change.
-    var reviews: JSONValue?
+    // Read by later phases (10c, Library, Transit, Ask); kept so the decoder's shape doesn't change.
     var placeActions: JSONValue?
     var transit: JSONValue?
     var relations: JSONValue?
-    var tags: [String: String]?
-    var summary: String?
-    var widgets: JSONValue?
-    var nearbyCategories: JSONValue?
-    var brand: JSONValue?
     var unmapped: JSONValue?
     var bookmark: JSONValue?
     var collectionIds: [String]?
@@ -269,15 +269,15 @@ nonisolated struct Place: Codable, Sendable, Equatable {
         icon = c.lenient(PlaceIcon.self, .icon)
         timezone = c.lenient(String.self, .timezone)
         sources = c.lenientArray(SourceReference.self, .sources)
-        reviews = c.lenient(JSONValue.self, .reviews)
+        reviews = c.lenientArray(AttributedValue<Review>.self, .reviews)
         placeActions = c.lenient(JSONValue.self, .placeActions)
         transit = c.lenient(JSONValue.self, .transit)
         relations = c.lenient(JSONValue.self, .relations)
         tags = c.lenient([String: String].self, .tags)
         summary = c.lenient(String.self, .summary)
-        widgets = c.lenient(JSONValue.self, .widgets)
-        nearbyCategories = c.lenient(JSONValue.self, .nearbyCategories)
-        brand = c.lenient(JSONValue.self, .brand)
+        widgets = c.lenientArray(WidgetDescriptor.self, .widgets)
+        nearbyCategories = c.lenientArray(NearbyCategory.self, .nearbyCategories)
+        brand = c.lenient(PlaceBrand.self, .brand)
         unmapped = c.lenient(JSONValue.self, .unmapped)
         bookmark = c.lenient(JSONValue.self, .bookmark)
         collectionIds = c.lenient([String].self, .collectionIds)

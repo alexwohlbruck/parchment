@@ -37,6 +37,11 @@ final class MapStore {
     var selectedPlace: SelectedPlace? {
         didSet { if selectedPlace != oldValue { engine?.showSelectedPlace(selectedPlace) } }
     }
+    /// The selected pin's point on screen, kept current through every camera move.
+    var selectedPlacePoint: CGPoint?
+    /// The map's top safe-area inset, under the status bar and the top controls.
+    var topInset: CGFloat = 0
+    var screenWidth: CGFloat = 0
 
     var isRotated: Bool { abs(bearing) > 0.5 }
 
@@ -48,6 +53,12 @@ final class MapStore {
     var contentSheetCover: CGFloat {
         guard let contentSheetTop else { return 0 }
         return max(screenHeight - contentSheetTop, 0)
+    }
+
+    /// The part of the map left visible by the status bar and the content sheet.
+    var visibleArea: CGRect {
+        let bottom = contentSheetTop ?? screenHeight
+        return CGRect(x: 0, y: topInset, width: screenWidth, height: max(bottom - topInset, 0))
     }
 
     /// The map's bottom padding follows the content sheet up to half the screen.

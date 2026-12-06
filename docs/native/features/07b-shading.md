@@ -67,4 +67,5 @@ With fork tag `…-terrain.15`, the engine draws the web's building shading: ter
 
 ## Platform differences
 
-None yet.
+- **iOS: lamplight follows the dark flavour, as on the web.** Lit windows and spill come from the dark tuning (`facades.night`, `lightIntensity`), not from the clock, so the 11 pm reference, drawn dark, matches `dark-shading-night` (an extra screenshot); `light-shading-night` shows the light flavour's moonlit shadows only.
+- **iOS: the sun is recomputed every minute** (the spec), where the web ticks every five; both also follow the camera on idle.

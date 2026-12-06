@@ -66,6 +66,7 @@ struct MapCanvas: UIViewRepresentable {
         /// The grouped layers' visibility as last set, so a change touches only what moved.
         private var groupVisibility: [String: Bool] = [:]
         private var buildingsRaised: Bool?
+        private var shadingTimer: Timer?
         private let dayNight = DayNightOverlay()
         private var isCameraMoving = false
         private var pendingBottomPadding: CGFloat?
@@ -118,6 +119,7 @@ struct MapCanvas: UIViewRepresentable {
                 #endif
             }
             updateCameraProjection()
+            updateSelectedPlacePoint()
         }
 
         #if DEBUG
@@ -206,6 +208,18 @@ struct MapCanvas: UIViewRepresentable {
 
         func showSelectedPlace(_ place: SelectedPlace?) {
             selectedPlace.show(place)
+            updateSelectedPlacePoint()
+        }
+
+        /// Where the pin sits on screen, for the off-screen hint.
+        private func updateSelectedPlacePoint() {
+            guard let mapView else { return }
+            let point = store.selectedPlace.map {
+                mapView.convert(CLLocationCoordinate2D(latitude: $0.center.lat, longitude: $0.center.lng), toPointTo: mapView)
+            }
+            if point != store.selectedPlacePoint { store.selectedPlacePoint = point }
+            if store.topInset != mapView.safeAreaInsets.top { store.topInset = mapView.safeAreaInsets.top }
+            if store.screenWidth != mapView.bounds.width { store.screenWidth = mapView.bounds.width }
         }
 
         var userLocation: Coordinates? {
@@ -373,7 +387,59 @@ struct MapCanvas: UIViewRepresentable {
                 style.layer(withIdentifier: id)?.isVisible = visible
             }
             applyBuildings(state.buildings3d, style: style)
+            applyShading()
             dayNight.update(visible: state.dayNight, time: state.time)
+        }
+
+        // MARK: Shading
+
+        /// The building shading, sun shadows and lamplight, as `applyBuildingShade` and `updateSunShadow` set them:
+        /// on with 3D buildings, following the sun on camera idle and every minute.
+        func applyShading() {
+            guard isStyleLoaded, let mapView, let style = mapView.style, let layers, let basemap else { return }
+            guard layers.buildings3d, let controls = styles.shadingControls(), let buildings = styles.buildingControls()
+            else {
+                mapView.shading = nil
+                stopShadingTimer()
+                return
+            }
+            let center = mapView.centerCoordinate
+            let shadow = BuildingShade.castShadow(Self.now, lat: center.latitude, lng: center.longitude)
+            let flavor = basemap.variant.flavor
+            let minZoom = (style.layer(withIdentifier: buildings.layer) as? MLNFillExtrusionStyleLayer).map { Double($0.minimumZoomLevel) }
+            guard let options = controls.options(flavor: flavor, mapStyle: basemap.variant.mapStyle, minZoom: minZoom,
+                                                 scale: Double(mapView.traitCollection.displayScale), opacity: 1,
+                                                 mode: layers.shadows, shadow: shadow),
+                  let intensity = controls.styleLightIntensity(flavor)
+            else { return }
+            mapView.shading = MLNShadingOptions(json: options)
+            let light = BuildingShade.shadeLight(offset: shadow.offset, altitude: shadow.altitude, intensity: intensity)
+            let styleLight = MLNLight()
+            styleLight.anchor = NSExpression(forConstantValue: "map")
+            styleLight.position = NSExpression(forConstantValue: NSValue(mlnSphericalPosition: MLNSphericalPositionMake(
+                light.radial, light.azimuth, light.polar)))
+            styleLight.intensity = NSExpression(forConstantValue: light.intensity)
+            style.light = styleLight
+            startShadingTimer()
+        }
+
+        private func startShadingTimer() {
+            guard shadingTimer == nil else { return }
+            shadingTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
+                MainActor.assumeIsolated { self?.applyShading() }
+            }
+        }
+
+        private func stopShadingTimer() {
+            shadingTimer?.invalidate()
+            shadingTimer = nil
+        }
+
+        private static var now: Date {
+            #if DEBUG
+            if let time = LaunchOptions.time { return time }
+            #endif
+            return .now
         }
 
         private func applyBuildings(_ raised: Bool, style: MLNStyle) {
@@ -395,6 +461,7 @@ struct MapCanvas: UIViewRepresentable {
         func mapView(_ mapView: MLNMapView, regionIsChangingWith reason: MLNCameraChangeReason) {
             store.bearing = mapView.direction
             updateCameraProjection()
+            updateSelectedPlacePoint()
         }
 
         func mapView(_ mapView: MLNMapView, regionDidChangeWith reason: MLNCameraChangeReason, animated: Bool) {
@@ -406,6 +473,8 @@ struct MapCanvas: UIViewRepresentable {
             dayNight.setMoving(false)
             store.bearing = mapView.direction
             updateCameraProjection()
+            updateSelectedPlacePoint()
+            applyShading()
             if hasPlacedCamera { store.cameraDidRest(currentCamera(mapView)) }
         }
 
@@ -520,6 +589,59 @@ private enum PoiTap {
 }
 
 /// Reports size changes, which the plan view's clip planes scale with.
+private extension MLNShadingOptions {
+    /// The engine's options from the web's `ShadingOptions` object, field for field.
+    convenience init(json: [String: JSONValue]) {
+        self.init()
+        func number(_ key: String) -> Double? { if case .number(let value)? = json[key] { value } else { nil } }
+        func color(_ value: JSONValue?) -> MLNShadingColor? {
+            guard case .array(let parts)? = value, parts.count == 3,
+                  case .number(let r) = parts[0], case .number(let g) = parts[1], case .number(let b) = parts[2]
+            else { return nil }
+            return MLNShadingColorMake(r, g, b)
+        }
+        if case .bool(let on)? = json["enabled"] { enabled = on }
+        if case .bool(let on)? = json["sunShadows"] { sunShadows = on }
+        if case .bool(let on)? = json["groundOcclusion"] { groundOcclusion = on }
+        number("minZoom").map { minimumZoomLevel = $0 }
+        number("maxZoom").map { maximumZoomLevel = $0 }
+        let numbers: [(String, ReferenceWritableKeyPath<MLNShadingOptions, CGFloat>)] = [
+            ("strength", \.strength), ("band", \.band), ("edge", \.edge), ("edgeWidth", \.edgeWidth),
+            ("visibility", \.visibility), ("opacity", \.opacity), ("sunCeiling", \.sunCeiling),
+            ("heightScale", \.heightScale), ("shadowAlpha", \.shadowAlpha), ("wallRise", \.wallRise),
+            ("roofLift", \.roofLift), ("fadeZoom", \.fadeZoom), ("topDownOpacity", \.topDownOpacity),
+            ("topDownPitch", \.topDownPitch), ("aoRadiusMin", \.aoRadiusMin), ("aoRadiusMax", \.aoRadiusMax),
+            ("aoIntensity", \.aoIntensity), ("lightIntensity", \.lightIntensity), ("lightBlur", \.lightBlur),
+            ("lightHeight", \.lightHeight),
+        ]
+        for (key, path) in numbers { if let value = number(key) { self[keyPath: path] = value } }
+        number("shadowMapSize").map { shadowMapSize = UInt($0) }
+        let colors: [(String, ReferenceWritableKeyPath<MLNShadingOptions, MLNShadingColor>)] = [
+            ("shadowColor", \.shadowColor), ("sunTint", \.sunTint), ("skyTint", \.skyTint), ("spillColor", \.spillColor),
+        ]
+        for (key, path) in colors { if let value = color(json[key]) { self[keyPath: path] = value } }
+        if case .array(let offset)? = json["shadowOffset"], offset.count == 2,
+           case .number(let dx) = offset[0], case .number(let dy) = offset[1] {
+            shadowOffset = CGVector(dx: dx, dy: dy)
+        }
+        if case .array(let ramp)? = json["visibilityPitchRamp"], ramp.count == 2,
+           case .number(let from) = ramp[0], case .number(let to) = ramp[1] {
+            visibilityPitchFrom = from
+            visibilityPitchTo = to
+        }
+        if case .object(let facades)? = json["facades"] {
+            let options = MLNFacadeOptions()
+            color(facades["glass"]).map { options.glassColor = $0 }
+            color(facades["windowLight"]).map { options.windowLightColor = $0 }
+            if case .number(let value)? = facades["glassMix"] { options.glassMix = value }
+            if case .number(let value)? = facades["night"] { options.night = value }
+            if case .number(let value)? = facades["windowGlow"] { options.windowGlow = value }
+            if case .number(let value)? = facades["litScale"] { options.litScale = value }
+            self.facades = options
+        }
+    }
+}
+
 final class CanvasMapView: MLNMapView {
     var onResize: (() -> Void)?
     private var lastSize: CGSize = .zero

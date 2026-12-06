@@ -1,6 +1,7 @@
 package app.parchment.lib.router
 
 import app.parchment.router.LibraryKind
+import app.parchment.router.PlaceQuery
 import app.parchment.router.Route
 import java.net.URLDecoder
 import java.net.URLEncoder
@@ -26,10 +27,10 @@ object RoutePath {
         Route.Signin -> "/signin"
         is Route.OAuthConsent -> "/oauth/authorize" + queryString(route.query)
         Route.Map -> "/"
-        is Route.Place -> path("place", route.type, route.id)
-        is Route.PlaceProvider -> path("place", "provider", route.provider, route.placeId)
-        is Route.PlaceLocation -> path("place", "location", route.placeName, route.lat.formatted(), route.lng.formatted())
-        is Route.PlaceCoords -> path("place", "coords", route.lat.formatted(), route.lng.formatted())
+        is Route.Place -> path("place", route.type, route.id) + placeQuery(route.query)
+        is Route.PlaceProvider -> path("place", "provider", route.provider, route.placeId) + placeQuery(route.query)
+        is Route.PlaceLocation -> path("place", "location", route.placeName, route.lat.formatted(), route.lng.formatted()) + placeQuery(route.query)
+        is Route.PlaceCoords -> path("place", "coords", route.lat.formatted(), route.lng.formatted()) + placeQuery(route.query)
         Route.MyLocation -> "/location"
         is Route.Street -> path("street", route.id)
         Route.Directions -> "/directions"
@@ -42,6 +43,10 @@ object RoutePath {
             "categoryName" to route.categoryName,
             "overpassQuery" to route.overpassQuery,
             "categoryIconCategory" to route.categoryIconCategory,
+            "brandKey" to route.brandKey,
+            "brandName" to route.brandName,
+            "lat" to route.lat,
+            "lng" to route.lng,
         )
         is Route.Ask -> "/ask" + queryString(
             "q" to route.question,
@@ -115,7 +120,17 @@ object RoutePath {
             at("dashboard") -> Route.Dashboard
             at("directions") -> Route.Directions
             at("directions", "trip", null) -> Route.Trip(s[2])
-            at("search") -> Route.SearchResults(query["q"], query["categoryId"], query["categoryName"], query["overpassQuery"], query["categoryIconCategory"])
+            at("search") -> Route.SearchResults(
+                query["q"],
+                query["categoryId"],
+                query["categoryName"],
+                query["overpassQuery"],
+                query["categoryIconCategory"],
+                query["brandKey"],
+                query["brandName"],
+                query["lat"],
+                query["lng"],
+            )
             at("connect", "openrouter") -> Route.ConnectOpenRouter
             at("ask") -> Route.Ask(
                 question = query["q"],
@@ -128,10 +143,10 @@ object RoutePath {
             )
             at("navigate") -> Route.Guidance
             at("navigate", "preview") -> Route.RoutePreview
-            at("place", "provider", null, null) -> Route.PlaceProvider(s[2], s[3])
-            at("place", "location", null, null, null) -> coordinates(s[3], s[4])?.let { (lat, lng) -> Route.PlaceLocation(s[2], lat, lng) }
-            at("place", "coords", null, null) -> coordinates(s[2], s[3])?.let { (lat, lng) -> Route.PlaceCoords(lat, lng) }
-            at("place", null, null) -> Route.Place(s[1], s[2])
+            at("place", "provider", null, null) -> Route.PlaceProvider(s[2], s[3], placeQuery(query))
+            at("place", "location", null, null, null) -> coordinates(s[3], s[4])?.let { (lat, lng) -> Route.PlaceLocation(s[2], lat, lng, placeQuery(query)) }
+            at("place", "coords", null, null) -> coordinates(s[2], s[3])?.let { (lat, lng) -> Route.PlaceCoords(lat, lng, placeQuery(query)) }
+            at("place", null, null) -> Route.Place(s[1], s[2], placeQuery(query))
             at("location") -> Route.MyLocation
             at("transit", "route", null, null) -> Route.TransitRoute(s[2], s[3])
             at("note", "create") -> Route.NoteCreate
@@ -209,6 +224,10 @@ object RoutePath {
     }
 
     private fun Double.formatted() = if (this % 1.0 == 0.0) toLong().toString() else toString()
+
+    private fun placeQuery(query: Map<String, String>) = PlaceQuery(query["tab"]?.takeIf { it.isNotEmpty() }, query["complex"] != null)
+
+    private fun placeQuery(query: PlaceQuery) = queryString("tab" to query.tab, "complex" to "1".takeIf { query.complex })
 
     private fun path(vararg segments: String) = segments.joinToString("/", prefix = "/") { encode(it) }
 

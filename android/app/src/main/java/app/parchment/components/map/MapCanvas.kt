@@ -124,6 +124,20 @@ class MapCanvasState(internal val initialCamera: MapCamera) {
     /** The open place's pin and outline, redrawn on every style load. */
     var selection by mutableStateOf<MapSelection?>(null)
 
+    /** Counts camera moves, so anything placed over the map can follow it. */
+    var cameraMoves by mutableIntStateOf(0)
+        internal set
+
+    /** Re-frames the open place, as opening it did. */
+    var returnToSelection: (() -> Unit)? by mutableStateOf(null)
+
+    /** Where [point] is on the map view, in pixels. */
+    fun screenLocation(point: Coordinates): Pair<Float, Float>? {
+        val map = map ?: return null
+        val screen = map.projection.toScreenLocation(LatLng(point.lat, point.lng))
+        return screen.x to screen.y
+    }
+
     /** Called for a single tap on a basemap POI, once a double tap is ruled out. */
     var onPoiTap: ((TappedPoi, Coordinates) -> Unit)? = null
 
@@ -263,6 +277,7 @@ fun MapCanvas(
             planView.update()
             map.addOnCameraMoveListener {
                 state.bearing = map.cameraPosition.bearing.toFloat()
+                state.cameraMoves++
                 planView.update()
             }
             map.addOnCameraMoveStartedListener { state.isMoving = true }
@@ -271,7 +286,10 @@ fun MapCanvas(
                 tap?.let { (poi, point) -> state.onPoiTap?.invoke(poi, point ?: Coordinates(latLng.latitude, latLng.longitude)) }
                 tap != null
             }
-            map.addOnCameraIdleListener { state.isMoving = false }
+            map.addOnCameraIdleListener {
+                state.isMoving = false
+                state.cameraMoves++
+            }
             state.size = mapView.width.toDouble() to mapView.height.toDouble()
             mapView.addOnLayoutChangeListener { _, left, top, right, bottom, _, oldTop, _, oldBottom ->
                 state.size = (right - left).toDouble() to (bottom - top).toDouble()

@@ -101,6 +101,10 @@ final class BasemapStyleService {
         controls().flatMap { try? BuildingControls.parse(controls: $0) }
     }
 
+    func shadingControls() -> ShadingControls? {
+        controls().flatMap { try? ShadingControls.parse(controls: $0) }
+    }
+
     func layerAppearances() -> LayerAppearanceTable {
         controls().flatMap { try? LayerAppearanceControls.parse(controls: $0).table } ?? [:]
     }

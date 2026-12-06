@@ -15,13 +15,23 @@ struct PlacePanel: View {
     @State private var browser: BrowserPage?
     @State private var navigationInset: CGFloat = 0
     @State private var headerBottom: CGFloat = 0
+    @State private var widgets = PlaceWidgetsModel()
+    @State private var selectedTab: String?
+    @State private var isTabBarPinned = false
+
+    init(place: Place?, loading: Bool, failure: PlaceStore.Failure?, route: AppRoute, onRetry: @escaping () -> Void) {
+        self.place = place
+        self.loading = loading
+        self.failure = failure
+        self.route = route
+        self.onRetry = onRetry
+        _selectedTab = State(initialValue: route.placeQuery?.tab)
+    }
 
     private let sheets = SheetStore.shared
     private let map = MapStore.shared
-    private let router = Router.shared
 
-    private static let inset: CGFloat = 12
-    private static let controlSize: CGFloat = 36
+    private static let inset: CGFloat = 16
     /// Below the actions, inside the sheet's floating edge.
     private static let peekMargin: CGFloat = 12
 
@@ -30,13 +40,12 @@ struct PlacePanel: View {
             if let place {
                 content(place)
             } else if loading {
-                ScrollView { loadingSkeleton.padding(Self.inset) }
-                    .overlay(alignment: .topTrailing) { sheetControls.padding(Self.inset) }
+                ScrollView { loadingSkeleton.padding(.vertical, Self.inset) }
             } else {
                 unavailable
-                    .overlay(alignment: .topTrailing) { sheetControls.padding(Self.inset) }
             }
         }
+        .navigationTitle(place.map(PlaceHeader.title) ?? "")
         .environment(\.copyText) { text, message in
             UIPasteboard.general.string = text
             copyCount += 1
@@ -55,64 +64,101 @@ struct PlacePanel: View {
 
     private func content(_ place: Place) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
+            LazyVStack(alignment: .leading, spacing: 16, pinnedViews: [.sectionHeaders]) {
                 VStack(alignment: .leading, spacing: 12) {
-                    PlaceHeader(place: place, trailingInset: controlsWidth + 8)
-                        .overlay(alignment: .topTrailing) {
-                            // Centred on the category line's 20 points.
-                            sheetControls.offset(y: (20 - Self.controlSize) / 2)
-                        }
+                    PlaceHeader(place: place)
                     PlaceActions(place: place, route: route)
                 }
+                .padding(.horizontal, Self.inset)
                 .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.space)).maxY } action: { bottom in
                     headerBottom = bottom
                     updatePeek()
                 }
-                PlaceDisplayChips(place: place)
+                PlaceGlance(place: place).padding(.horizontal, Self.inset)
                 if loading {
                     loadingSkeleton
                 } else {
                     PlaceGallery(place: place)
-                        .padding(.horizontal, -Self.inset)
-                    DetailsList(place: place, isAddressExpanded: $isAddressExpanded, isHoursExpanded: $isHoursExpanded)
-                    PlaceSources(place: place)
+                    tabs(place)
+                    PlaceSources(place: place).padding(.horizontal, Self.inset)
                 }
             }
-            .padding(Self.inset)
+            .padding(.bottom, Self.inset)
             .coordinateSpace(.named(Self.space))
         }
-        // The panel's own inset is the sheet's top margin, as the dashboard's search row has.
-        .ignoresSafeArea(.container, edges: .top)
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: {
             navigationInset = $0
             updatePeek()
         }
+        .task(id: PlaceWidgetsModel.Request(placeId: place.id, descriptors: place.widgets, complex: query.complex)) {
+            await widgets.load(PlaceWidgetsModel.Request(placeId: place.id, descriptors: place.widgets, complex: query.complex))
+        }
     }
 
-    private static let space = "place-panel"
+    // MARK: Tabs
 
-    /// Back, when another view sits under this one, and Close. The sheet has no navigation bar, so they sit in the
-    /// header beside the category line, as a Maps place card's do.
-    private var sheetControls: some View {
-        HStack(spacing: 8) {
-            if router.canGoBack {
-                Button { router.back() } label: {
-                    Image(systemName: "chevron.left").frame(width: Self.controlSize - 12, height: Self.controlSize - 12)
-                }
-                .accessibilityLabel(Text("general.back"))
-            }
-            Button(role: .close) { router.home() } label: {
-                Image(systemName: "xmark").frame(width: Self.controlSize - 12, height: Self.controlSize - 12)
+    /// The tab bar shows only when there is more than Overview; a sparse place stays one flat page.
+    @ViewBuilder
+    private func tabs(_ place: Place) -> some View {
+        let tabs = placeTabs(place)
+        let active = tabs.contains { $0.id == selectedTab } ? selectedTab ?? PlaceTab.overview : PlaceTab.overview
+        Section {
+            tabContent(place, tab: active)
+                .padding(.horizontal, Self.inset)
+        } header: {
+            if tabs.count > 1 {
+                PlaceTabBar(tabs: tabs, selection: active, isPinned: isTabBarPinned, onSelect: selectTab)
+                    .onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView).minY <= 0.5 } action: { isTabBarPinned = $0 }
             }
         }
-        .buttonStyle(.glass)
-        .buttonBorderShape(.circle)
-        .fontWeight(.semibold)
     }
 
-    private var controlsWidth: CGFloat {
-        router.canGoBack ? Self.controlSize * 2 + 8 : Self.controlSize
+    private func placeTabs(_ place: Place) -> [PlaceTab] {
+        var tabs = [PlaceTab(id: PlaceTab.overview, label: String(localized: "place.tabs.overview"))]
+        if !place.reviews.isEmpty {
+            tabs.append(PlaceTab(id: PlaceTab.reviews, label: String(localized: "place.tabs.reviews"), count: place.reviews.count))
+        }
+        let widgetTabs = relatedWidgets(place).map { PlaceTab(id: $0.tabId, label: $0.heading, order: $0.tabOrder) }
+        return tabs + widgetTabs.sorted { $0.order < $1.order }
     }
+
+    private func relatedWidgets(_ place: Place) -> [RelatedPlacesInfo] {
+        widgets.widgets.compactMap { widget in
+            guard case .loaded(.related(let data)) = widget.state else { return nil }
+            let info = RelatedPlacesInfo(data: data, placeName: place.name?.value.nilIfEmpty)
+            return info.hasResults ? info : nil
+        }
+    }
+
+    @ViewBuilder
+    private func tabContent(_ place: Place, tab: String) -> some View {
+        switch tab {
+        case PlaceTab.reviews:
+            ReviewsSection(place: place)
+        case PlaceTab.overview:
+            VStack(alignment: .leading, spacing: 20) {
+                DetailsList(place: place, isAddressExpanded: $isAddressExpanded, isHoursExpanded: $isHoursExpanded)
+                PlaceWidgets(place: place, widgets: widgets.widgets, onSelectTab: selectTab)
+                BrandSeeAllChip(place: place)
+                NearbyCategories(place: place)
+            }
+        default:
+            if let widget = widgets.widgets.first(where: { RelatedPlacesInfo.tabId($0) == tab }),
+               case .loaded(.related(let data)) = widget.state {
+                RelatedPlacesTab(data: data, params: widget.descriptor.query).id(tab)
+            }
+        }
+    }
+
+    /// Replaces the route's `tab` query: no history entry, and Overview drops it.
+    private func selectTab(_ id: String) {
+        selectedTab = id
+        Router.shared.setQuery(PlaceQuery(tab: id == PlaceTab.overview ? nil : id, complex: query.complex), for: route)
+    }
+
+    private var query: PlaceQuery { route.placeQuery ?? PlaceQuery() }
+
+    private static let space = "place-panel"
 
     private static func launchExpanded(_ row: String) -> Bool {
         #if DEBUG
@@ -137,12 +183,14 @@ struct PlacePanel: View {
 
     private var loadingSkeleton: some View {
         VStack(alignment: .leading, spacing: 12) {
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .fill(Color(.secondarySystemFill))
                 .frame(height: 192)
-                .padding(.horizontal, -Self.inset)
-            Text(String(repeating: "Placeholder text line ", count: 9)).lineLimit(3)
-            Text(String(repeating: "Placeholder ", count: 7)).font(.subheadline).lineLimit(2)
+            Group {
+                Text(String(repeating: "Placeholder text line ", count: 9)).lineLimit(3)
+                Text(String(repeating: "Placeholder ", count: 7)).font(.subheadline).lineLimit(2)
+            }
+            .padding(.horizontal, Self.inset)
         }
         .redacted(reason: .placeholder)
         .shimmering()

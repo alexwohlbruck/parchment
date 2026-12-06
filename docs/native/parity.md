@@ -26,5 +26,5 @@ The iOS (`ios/`) and Android (`android/`) apps ship the same features with the s
 | 3 | Basemap, phase A | [03-basemap](features/03-basemap.md) | done | done |
 | 4 | Basemap, phase B (engine) | [04-basemap-engine](features/04-basemap-engine.md) | in progress | in progress |
 | 5 | Plan view | [05-plan-view](features/05-plan-view.md) | done | done |
-| 6 | Terrain and 3D roads | [06-terrain](features/06-terrain.md) | in progress | in progress |
-| 7 | Engine hookups | [07-engine-hookups](features/07-engine-hookups.md) | next | next |
+| 6 | Terrain and 3D roads | [06-terrain](features/06-terrain.md) | done | done |
+| 7 | Engine hookups | [07-engine-hookups](features/07-engine-hookups.md) | done | done |

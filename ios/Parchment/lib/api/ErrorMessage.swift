@@ -4,10 +4,11 @@ enum ErrorMessage {
     /// What to tell the user about a failed request: the server's own message when it sent one.
     static func describe(_ error: Error) -> String {
         if let message = (error as? ApiError)?.message { return message }
-        switch (error as? URLError)?.code {
-        case .timedOut?: return String(localized: "messages.error.timeout.title")
-        case .some: return String(localized: "messages.error.network.title")
-        case nil: return String(localized: "messages.unknownError")
+        switch error.networkErrorKind {
+        case .timeout: return String(localized: "messages.error.timeout.title")
+        case .offline, .unreachable: return String(localized: "messages.error.network.title")
+        case .client, .server, .cancelled, .unknown:
+            return error is URLError ? String(localized: "messages.error.network.title") : String(localized: "messages.unknownError")
         }
     }
 }

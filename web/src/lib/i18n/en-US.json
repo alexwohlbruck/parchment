@@ -3135,6 +3135,7 @@
       }
     },
     "details": {
+      "title": "Details",
       "address": "Address",
       "coordinates": "Coordinates",
       "plusCode": "Plus code",

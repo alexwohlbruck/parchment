@@ -26,7 +26,7 @@ import app.parchment.types.SourceReference
 fun namedSources(sources: List<SourceReference>): List<SourceReference> =
     sources.filter { it.name.isNotBlank() }.distinctBy { it.id.ifEmpty { it.name.trim() } }
 
-/** The web's `PlaceSources`: "Data from A, B and C", each name a link when it has a safe URL. */
+/** The web's `PlaceSources` as a footnote: "Data from A, B and C", each name a link when it has a safe URL. */
 @Composable
 fun PlaceSources(sources: List<SourceReference>, openUrl: (String) -> Unit, modifier: Modifier = Modifier) {
     val named = namedSources(sources)
@@ -49,13 +49,5 @@ fun PlaceSources(sources: List<SourceReference>, openUrl: (String) -> Unit, modi
         }
         append(after)
     }
-    Text(
-        text,
-        fontSize = 12.sp,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier
-            .fillMaxWidth()
-            .border(Dp.Hairline, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(8.dp))
-            .padding(12.dp),
-    )
+    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier.fillMaxWidth())
 }

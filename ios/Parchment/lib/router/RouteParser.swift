@@ -21,10 +21,10 @@ enum RouteParser {
         case .signin: build("signin")
         case .oauthConsent(let query): build("oauth", "authorize", query: query)
         case .map: "/"
-        case .place(let type, let id): build("place", type, id)
-        case .placeProvider(let provider, let placeId): build("place", "provider", provider, placeId)
-        case .placeLocation(let name, let lat, let lng): build("place", "location", name, format(lat), format(lng))
-        case .placeCoords(let lat, let lng): build("place", "coords", format(lat), format(lng))
+        case .place(let type, let id, let q): build("place", type, id, query: q.items)
+        case .placeProvider(let provider, let placeId, let q): build("place", "provider", provider, placeId, query: q.items)
+        case .placeLocation(let name, let lat, let lng, let q): build("place", "location", name, format(lat), format(lng), query: q.items)
+        case .placeCoords(let lat, let lng, let q): build("place", "coords", format(lat), format(lng), query: q.items)
         case .myLocation: build("location")
         case .street(let id): build("street", id)
         case .directions: build("directions")
@@ -35,7 +35,8 @@ enum RouteParser {
             build("search", query: [
                 "q": search.query, "categoryId": search.categoryId,
                 "categoryName": search.categoryName, "categoryIconCategory": search.categoryIconCategory,
-                "overpassQuery": search.overpassQuery,
+                "overpassQuery": search.overpassQuery, "brandKey": search.brandKey, "brandName": search.brandName,
+                "lat": search.lat, "lng": search.lng,
             ])
         case .ask(let ask):
             build("ask", query: [
@@ -102,7 +103,8 @@ enum RouteParser {
             return .searchResults(SearchQuery(
                 query: p.query["q"], categoryId: p.query["categoryId"],
                 categoryName: p.query["categoryName"], categoryIconCategory: p.query["categoryIconCategory"],
-                overpassQuery: p.query["overpassQuery"]
+                overpassQuery: p.query["overpassQuery"], brandKey: p.query["brandKey"], brandName: p.query["brandName"],
+                lat: p.query["lat"], lng: p.query["lng"]
             ))
         }
         if p.match("connect", "openrouter") != nil { return .connectOpenrouter }
@@ -114,16 +116,17 @@ enum RouteParser {
         }
         if p.match("navigate") != nil { return .guidance }
         if p.match("navigate", "preview") != nil { return .routePreview }
-        if let m = p.match("place", "provider", ":", ":") { return .placeProvider(provider: m[0], placeId: m[1]) }
+        let place = PlaceQuery(tab: p.query["tab"], complex: p.query["complex"] != nil)
+        if let m = p.match("place", "provider", ":", ":") { return .placeProvider(provider: m[0], placeId: m[1], query: place) }
         if let m = p.match("place", "location", ":", ":", ":") {
             guard let lat = Double(m[1]), let lng = Double(m[2]) else { return nil }
-            return .placeLocation(name: m[0], lat: lat, lng: lng)
+            return .placeLocation(name: m[0], lat: lat, lng: lng, query: place)
         }
         if let m = p.match("place", "coords", ":", ":") {
             guard let lat = Double(m[0]), let lng = Double(m[1]) else { return nil }
-            return .placeCoords(lat: lat, lng: lng)
+            return .placeCoords(lat: lat, lng: lng, query: place)
         }
-        if let m = p.match("place", ":", ":") { return .place(type: m[0], id: m[1]) }
+        if let m = p.match("place", ":", ":") { return .place(type: m[0], id: m[1], query: place) }
         if p.match("location") != nil { return .myLocation }
         if let m = p.match("transit", "route", ":", ":") { return .transitRoute(feedId: m[0], routeId: m[1]) }
         if p.match("note", "create") != nil { return .noteCreate }
@@ -220,6 +223,13 @@ enum RouteParser {
 
     static func format(_ coordinate: Double) -> String {
         coordinate == coordinate.rounded() && abs(coordinate) < 1e15 ? String(Int(coordinate)) : String(coordinate)
+    }
+}
+
+private extension PlaceQuery {
+    /// `overview` is the default and drops out, as the web's `setTab` does.
+    var items: [String: String?] {
+        ["tab": tab == "overview" ? nil : tab, "complex": complex ? "1" : nil]
     }
 }
 

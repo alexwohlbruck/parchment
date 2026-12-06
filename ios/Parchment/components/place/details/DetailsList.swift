@@ -1,18 +1,29 @@
 import SwiftUI
 
-/// Contact, food and amenity cards, as `DetailsList.vue`.
+/// Contact, food and amenity details, as `DetailsList.vue`, in one inset-grouped Details section as Maps lays it
+/// out. The server's amenity chips are rows here too.
 struct DetailsList: View {
     let place: Place
     @Binding var isAddressExpanded: Bool
     @Binding var isHoursExpanded: Bool
 
     @Environment(\.locale) private var locale
+    @State private var what3words: String?
 
     var body: some View {
-        VStack(spacing: 8) {
-            if hasContact { PlaceSection { contactRows } }
-            if hasFood { PlaceSection { foodRows } }
-            if hasAmenities { PlaceSection { amenityRows } }
+        if hasContact || hasFood || hasAmenities || !chips.isEmpty {
+            PlaceSection(title: "place.details.title") {
+                contactRows
+                foodRows
+                amenityRows
+                ForEach(chips, id: \.id) { DisplayChipRow(chip: $0) }
+            }
+            .task(id: center) {
+                what3words = nil
+                guard let center else { return }
+                let address = await WhatFreeWordsService.shared.address(at: center)
+                if !Task.isCancelled { what3words = address }
+            }
         }
     }
 
@@ -49,14 +60,14 @@ struct DetailsList: View {
         if let address = place.address?.value { addressRow(address) }
         if let hours = place.openingHours?.value { hoursRow(hours) }
         if let phone {
-            DetailRow(icon: "Phone", value: phone, link: URL(string: "tel:\(phone.filter { !$0.isWhitespace })"),
+            DetailRow(label: String(localized: "place.details.phoneNumber"), value: phone, link: URL(string: "tel:\(phone.filter { !$0.isWhitespace })"),
                       actions: copyActions(phone, label: "place.details.phoneNumber"))
         }
         ForEach(websites, id: \.self) { url in
-            DetailRow(icon: "Link", value: url, link: SafeHref.url(url), actions: copyActions(url, label: "place.details.website"))
+            DetailRow(label: String(localized: "place.details.website"), value: url, link: SafeHref.url(url), actions: copyActions(url, label: "place.details.website"))
         }
         if let email {
-            DetailRow(icon: "Mail", value: email, link: SafeHref.url("mailto:\(email)"),
+            DetailRow(label: String(localized: "place.details.emailAddress"), value: email, link: SafeHref.url("mailto:\(email)"),
                       actions: copyActions(email, label: "place.details.emailAddress"))
         }
     }
@@ -74,19 +85,24 @@ struct DetailsList: View {
             osmURL: DetailActions.osm(osmURL, at: center)
         )
         if let center {
-            DetailDisclosure(icon: "MapPin", subtitle: AddressLines.secondary(address), actions: actions, isExpanded: $isAddressExpanded) {
+            DetailDisclosure(label: String(localized: "place.details.address"), subtitle: AddressLines.secondary(address),
+                             actions: actions, isExpanded: $isAddressExpanded) {
                 Text(AddressLines.display(address)).multilineTextAlignment(.leading)
             } content: {
-                VStack(alignment: .leading, spacing: 12) {
-                    let coordinates = String(format: "%.6f, %.6f", center.lat, center.lng)
-                    DetailRow(icon: "Globe", value: coordinates,
-                              actions: copyActions(coordinates, label: "place.details.coordinates", at: center))
-                    let plusCode = OpenLocationCode.encode(latitude: center.lat, longitude: center.lng)
-                    DetailRow(icon: "Plus", value: plusCode, actions: copyActions(plusCode, label: "place.details.plusCode", at: center))
+                let coordinates = String(format: "%.6f, %.6f", center.lat, center.lng)
+                DetailRow(label: String(localized: "place.details.coordinates"), value: coordinates,
+                          actions: copyActions(coordinates, label: "place.details.coordinates", at: center))
+                let plusCode = OpenLocationCode.encode(latitude: center.lat, longitude: center.lng)
+                DetailRow(label: String(localized: "place.details.plusCode"), value: plusCode,
+                          actions: copyActions(plusCode, label: "place.details.plusCode", at: center))
+                if let what3words {
+                    DetailRow(label: String(localized: "place.details.what3words"), value: what3words,
+                              actions: copyActions(what3words, label: "place.details.what3words", at: center))
                 }
             }
         } else {
-            DetailRow(icon: "MapPin", value: AddressLines.display(address), description: AddressLines.secondary(address), actions: actions)
+            DetailRow(label: String(localized: "place.details.address"), value: AddressLines.display(address),
+                      description: AddressLines.secondary(address), actions: actions)
         }
     }
 
@@ -98,25 +114,25 @@ struct DetailsList: View {
         let actions = DetailActions(copyValue: copyHours(hours).nilIfEmpty, copyMessage: String(localized: "place.details.hoursCopied"),
                                     osmURL: osmURL)
         if !hours.regularHours.isEmpty && !hours.isPermanentlyClosed {
-            DetailDisclosure(icon: "Clock", subtitle: String(localized: "place.hours.seeHours"), actions: actions, isExpanded: $isHoursExpanded) {
+            DetailDisclosure(label: String(localized: "search.hours.label"), actions: actions, isExpanded: $isHoursExpanded) {
                 Text(title).foregroundStyle(color ?? .primary)
             } content: {
                 WeekHours(hours: hours, timezone: place.timezone)
             }
         } else if !title.isEmpty {
-            DetailRow(icon: "Clock", actions: actions) {
+            DetailRow(label: String(localized: "search.hours.label"), actions: actions) {
                 Text(title).foregroundStyle(color ?? .primary)
             }
         }
     }
 
+    /// The system's green, orange and red, as Maps colours opening hours.
     static func statusColor(_ state: OpeningStatus.State) -> Color {
-        let hue: PaletteHue = switch state {
-        case .open, .open24_7: .forest
-        case .opensLater, .temporarilyClosed: .compass
-        case .closed, .permanentlyClosed: .coral
+        switch state {
+        case .open, .open24_7: .green
+        case .opensLater, .temporarilyClosed: .orange
+        case .closed, .permanentlyClosed: .red
         }
-        return Color(uiColor: hue.shade(500))
     }
 
     /// The summary the web copies (`formatOpeningHours`).
@@ -143,30 +159,16 @@ struct DetailsList: View {
 
     @ViewBuilder
     private var foodRows: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if !cuisines.isEmpty {
-                HStack(alignment: .center, spacing: 12) {
-                    LucideGlyph(name: "UtensilsCrossed").foregroundStyle(.secondary)
-                    FlowLayout(spacing: 4) {
-                        ForEach(cuisines, id: \.self) { cuisine in
-                            Text(cuisine)
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundStyle(.tint)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 3)
-                                .background(.tint.opacity(0.1), in: Capsule())
-                        }
-                    }
-                }
-            }
-            if !dietChips.isEmpty {
-                FlowLayout(spacing: 6) {
-                    ForEach(dietChips, id: \.id) { DisplayChipView(chip: $0) }
-                }
-                .padding(.leading, cuisines.isEmpty ? 0 : 28)
+        if !cuisines.isEmpty {
+            DetailRow(label: String(localized: "place.osmTags.labels.cuisine")) {
+                Text(cuisines.joined(separator: ", "))
             }
         }
+        ForEach(dietChips, id: \.id) { DisplayChipRow(chip: $0) }
     }
+
+    /// The server's chips that aren't about diet, which the web draws under the actions.
+    private var chips: [DisplayChip] { place.displayChips.filter { $0.section == nil } }
 
     // MARK: Amenities
 
@@ -189,18 +191,23 @@ struct DetailsList: View {
     @ViewBuilder
     private var amenityRows: some View {
         if let wifi { WifiRow(wifi: wifi, actions: DetailActions(osmURL: DetailActions.osm(osmURL, at: center))) }
-        if outdoorSeating { DetailRow(icon: "Trees", value: String(localized: "place.details.outdoorSeating")) }
+        if outdoorSeating { DetailFactRow(icon: "Trees") { Text("place.details.outdoorSeating") } }
         if let wheelchair {
-            DetailRow(icon: "Accessibility", value: String(localized: wheelchair == "yes"
-                ? "place.details.wheelchairAccessible" : "place.details.notWheelchairAccessible"))
+            DetailFactRow(icon: "Accessibility") {
+                Text(wheelchair == "yes" ? "place.details.wheelchairAccessible" : "place.details.notWheelchairAccessible")
+            }
         }
         if let smoking {
-            DetailRow(icon: "Cigarette", value: String(localized: smoking == "no" ? "place.details.noSmoking"
-                : smoking == "outside" ? "place.details.smokingOutside" : "place.details.smokingAllowed"))
+            DetailFactRow(icon: "Cigarette") {
+                Text(smoking == "no" ? "place.details.noSmoking"
+                    : smoking == "outside" ? "place.details.smokingOutside" : "place.details.smokingAllowed")
+            }
         }
         if toilets != nil || wheelchairToilets != nil {
-            DetailRow(icon: "Toilet", value: String(localized: wheelchairToilets == "yes" ? "place.details.wheelchairRestroom"
-                : toilets == "yes" ? "place.details.hasRestroom" : "place.details.noRestroom"))
+            DetailFactRow(icon: "Toilet") {
+                Text(wheelchairToilets == "yes" ? "place.details.wheelchairRestroom"
+                    : toilets == "yes" ? "place.details.hasRestroom" : "place.details.noRestroom")
+            }
         }
     }
 }
@@ -246,15 +253,15 @@ private struct WifiRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            LucideGlyph(name: "Wifi").foregroundStyle(.secondary).padding(.top, 2)
-            VStack(alignment: .leading, spacing: 4) {
-                Text("place.osmTags.labels.internet_access").font(.subheadline).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("place.osmTags.labels.internet_access").font(.footnote).foregroundStyle(.secondary)
                 Text(String(localized: String.LocalizationValue(wifi.labelKey)))
                 field("place.osmTags.labels.internet_access_ssid", wifi.ssid)
                 field("place.osmTags.labels.internet_access_password", wifi.password)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .frame(minHeight: 44)
         .contentShape(.rect)
         .detailActions(actions)
     }

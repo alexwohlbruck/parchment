@@ -62,7 +62,7 @@ fun RouteContent(route: Route) {
         Route.Map, Route.Signin, is Route.Street -> Unit
         Route.Offline -> ViewUnavailable(route)
         is Route.OAuthConsent -> OAuthConsent(route)
-        is Route.Place, is Route.PlaceProvider, is Route.PlaceLocation, is Route.PlaceCoords -> Place(route)
+        is PlaceRoute -> Place(route)
         Route.MyLocation -> MyLocation(route)
         Route.Directions -> Directions(route)
         is Route.Trip -> TripDetail(route)

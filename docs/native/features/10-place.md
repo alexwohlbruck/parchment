@@ -290,6 +290,44 @@ Link rows truncate to one line. Only `http`, `https`, `tel` and `mailto` links o
 - Sources with no name are dropped and the rest de-duplicated by id. Separator: `, ` between names, and ` <place.sources.and> ` before the last.
 - Hidden when no source has a name.
 
+## Native design
+
+Clone the web's **content and behaviour**, not its look. Each app presents the place the way its platform's own maps app does: Apple Maps' place card on iOS, Google Maps' place sheet on Android. This section overrides the visual parts of *Panel* and *Components*; the data, order of information, copy keys and behaviour stay as specified.
+
+### iOS (Apple Maps place card)
+
+- **Type:** system text styles only, with Dynamic Type. The name is `.title2.bold()` (`.largeTitle`-sized at full height is fine), in the system font. **No serif.**
+- **Header:**
+  - The name, then one secondary line: category · distance (· price level), with no category icon tile.
+  - The open status follows on its own line in green or red with the closing or opening time, as Maps does.
+  - Rating as SF Symbol stars with the count.
+  - Close is the system close button in the sheet's toolbar (`Button(role: .close)`), not a custom circle.
+- **Actions:** one row of equal-width buttons, each an SF Symbol over a short label: **Directions** (prominent, `.glassProminent`), then Call, Website and Share when the place has them, then More (`ellipsis`). Use `.buttonStyle(.glass)`, as Maps' action row does. Up to five buttons; any that don't fit go into More.
+- **At a glance:** instead of web chips, a horizontal strip of columns separated by hairlines, as Maps shows Hours · Rating · Distance. Each column has a small caption header and a value. Amenity chips (Wi-Fi, restrooms, accessible) become rows in Details, not capsules.
+- **Photos:** a horizontally scrolling strip of large rounded rectangles (continuous corners) under the actions.
+- **Details:** an inset-grouped section titled "Details". Each row is a caption label above a value, as in Maps (Hours, Phone, Website, Address). Tappable values use the tint colour. Hours is a `DisclosureGroup`. Long-press uses `.contextMenu`.
+- **Sources:** a footnote at the bottom in secondary text.
+- HIG: [Maps](https://developer.apple.com/design/human-interface-guidelines/maps), [Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons), [Typography](https://developer.apple.com/design/human-interface-guidelines/typography), [Lists and tables](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables).
+
+### Android (Google Maps place sheet, Material 3 Expressive)
+
+- **Type:** the M3 type scale in the system font. The name is `headlineSmall`. **No serif.**
+- **Header:**
+  - The name, then the rating (★ number and count), then category · distance on one `bodyMedium` line in `onSurfaceVariant`, with no category icon tile.
+  - The open status follows in green or red with the time.
+  - Close is a standard `IconButton` (`close`) at the end of the title row, level with the name, not in its own row.
+- **Actions:** a horizontally scrolling row of pill buttons, each with a leading Material Symbol, as Google Maps has: **Directions** as a filled `Button`, then `FilledTonalButton`s for Call, Website and Share when the place has them, then More.
+- **Tabs (10b):** a `PrimaryTabRow` (Overview, Reviews, About) under the actions.
+- **Photos:** a `LazyRow` of rounded image cards.
+- **Details:** `ListItem` rows with a leading Material Symbol (`location_on`, `schedule`, `call`, `public`, `wifi`…), headline the value and supporting text the label where useful. Groups are separated by `HorizontalDivider`s, not outlined cards. Amenities are rows too.
+- **Density:** follows the parity rule: 48–56 dp rows.
+- M3: [Lists](https://m3.material.io/components/lists/overview), [Buttons](https://m3.material.io/components/buttons/overview), [Tabs](https://m3.material.io/components/tabs/overview), [Typography](https://m3.material.io/styles/typography/overview).
+
+### Both
+
+- The selected-place pin, outline, camera, loading and unavailable states stay as specified.
+- Where this section and *Components* disagree on looks, this section wins.
+
 ## Data
 
 ### Endpoints
@@ -448,15 +486,23 @@ Save each one with its web reference under `/tmp/parchment-native/web/`.
 - **iOS: no emissive strength on the outline.** MapLibre Native has no `fill-emissive-strength` or `line-emissive-strength`, and draws no 3D lighting that would dim them.
 - **iOS: SVG brand logos are drawn with WebKit.** Barrelman serves Wikidata logos as SVG, which UIKit can't decode, so the image loader rasterises them at 192 points.
 - **iOS: five strings fall back to English in Spanish.** `place.hours.openNow`, `place.hours.closesAt`, `place.hours.distanceAway`, `place.sources.dataFrom` and `place.sources.and` are missing from the web's `es-ES.json`.
-- **Android: the sheet's controls sit in the header.** The place view keeps Material's drag handle, and Close (and Back, when another view is under it) are the content sheet's tonal icon buttons at the trailing end of the category line, with the name wrapping before them; the header starts just under the handle, with no row of its own. As on iOS, the name doesn't move into a title on scroll. A sheet-coloured band covers the navigation bar, so the peek ends just below the actions ([Bottom sheets](https://m3.material.io/components/bottom-sheets/guidelines)).
-- **Android: the name is in the system serif** (`FontFamily.Serif`) at 28 sp. The app doesn't bundle the web's display face.
+- **Android: the peek ends at the actions.** A sheet-coloured band covers the navigation bar, so the Details rows below the actions don't show through it at peek ([Bottom sheets](https://m3.material.io/components/bottom-sheets/guidelines)).
 - **Android: no emissive strength on the outline.** MapLibre Native has neither `fill-emissive-strength` nor `line-emissive-strength`.
 - **Android: camera easing.** Fit-bounds uses `easeCamera` over 1,200 ms with the SDK's own ease curve, which can't be set to ease-out-quad; fly-to is `animateCamera` at its default duration. Both wait for the content sheet to rest at its opening height, then frame against it.
-- **Android: compact rows and chips** (parity step 4). Detail rows are 16 dp glyphs with 12 dp gaps inside the `OutlinedCard`s rather than 56 dp `ListItem`s, and chips are 28 dp capsules drawn with `Surface` (clickable ones keep the 48 dp touch target), since Material has no non-clickable `SuggestionChip`.
+- **Android: detail rows are 48 dp** (parity step 4). They keep `ListItem`'s anatomy (leading symbol, headline, supporting text) at the 48 dp touch minimum rather than `ListItem`'s 56 / 72 dp.
+- **Android: display chips are Details rows**, led by their Lucide glyph since the icon name comes from data. Material's chips are actions and most of these chips have none; this matches iOS's At a glance rule.
 - **Android 12: the copy confirmation is a toast.** At half height the sheet's bottom edge is off screen, so a snackbar anchored to it wouldn't be seen. Android 13+ shows the system's clipboard preview instead.
 - **Android: the photo viewer opens without a shared-element transition**, because a full-screen `Dialog` is its own window. Closing it scrolls the strip to the photo it was on.
 - **Android: images name the app.** Wikimedia refuses OkHttp's default User-Agent, so the shared image loader sends `Parchment/<version> (Android)`, and decodes the SVG brand logos with `coil-svg`.
 - **Android: five strings fall back to English in Spanish:** `place.hours.openNow`, `place.hours.closesAt`, `place.hours.distanceAway`, `place.sources.dataFrom` and `place.sources.and` are missing from the web's `es-ES.json`.
+- **iOS: the name is the sheet's navigation title** (`.inlineLarge`), with the system Back and Close buttons in its toolbar. This replaces the earlier "controls sit in the header" and New York entries above.
+- **iOS: no brand logo tile.** A Maps place card has none beside the name, so the logo photo isn't shown in the header.
+- **iOS: the at-a-glance strip hides when it would hold only Hours**, which the status line under the name already says.
+- **iOS: Details keeps the web's order** (Address, Hours, Phone, Website, Email, then cuisine, amenities and the server's chips) rather than Maps' Hours-first order. Captions reuse web keys (`search.hours.label`, `measure.distance`, `palette.commands.place.call.name`); the section title is the new `place.details.title`, added to both web locales.
+- **iOS: the name is the sheet's navigation title** (`.inlineLarge`), with the system Back and Close buttons in its toolbar. This replaces the earlier "controls sit in the header" and New York entries above.
+- **iOS: no brand logo tile.** A Maps place card has none beside the name, so the logo photo isn't shown in the header.
+- **iOS: the at-a-glance strip hides when it would hold only Hours**, which the status line under the name already says.
+- **iOS: Details keeps the web's order** (Address, Hours, Phone, Website, Email, then cuisine, amenities and the server's chips) rather than Maps' Hours-first order. Captions reuse web keys (`search.hours.label`, `measure.distance`, `palette.commands.place.call.name`); the section title is the new `place.details.title`, added to both web locales.
 
 ## Known gaps
 

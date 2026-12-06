@@ -42,6 +42,7 @@ import app.parchment.services.map.DayNightImages
 import app.parchment.services.map.LocalWebFileInterceptor
 import app.parchment.services.map.StyleCache
 import app.parchment.services.place.PlaceService
+import app.parchment.services.place.WhatFreeWordsService
 import app.parchment.services.system.HealthService
 import app.parchment.stores.AuthStore
 import app.parchment.stores.LayerAppearanceStore
@@ -145,6 +146,7 @@ class AppContainer(context: Context) {
     val mapTimeStore = MapTimeStore(scope, layersStore, layerAppearanceStore)
     val placeStore = PlaceStore(scope, placeService)
     val categoryPaletteStore: CategoryPaletteStore = CategoryPaletteStore(scope, placeService, serverDocuments, serverStore)
+    val whatFreeWords = WhatFreeWordsService(context.assets)
 
     init {
         storage.update(::removeLegacyCaches)

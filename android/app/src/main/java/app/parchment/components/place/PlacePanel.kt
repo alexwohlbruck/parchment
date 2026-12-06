@@ -1,5 +1,48 @@
 package app.parchment.components.place
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.Badge
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.PrimaryScrollableTabRow
+import androidx.compose.material3.Tab
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Color
+import app.parchment.LocalAppContainer
+import app.parchment.components.map.layers.rememberTranslate
+import app.parchment.components.place.details.BrandSeeAllChip
+import app.parchment.components.place.details.NearbyCategories
+import app.parchment.components.place.details.placeBrand
+import app.parchment.components.place.reviews.ReviewsSection
+import app.parchment.components.place.widgets.OsmTagsWidget
+import app.parchment.components.place.widgets.PlaceBikeshare
+import app.parchment.components.place.widgets.RelatedPager
+import app.parchment.components.place.widgets.RelatedPlacesPreview
+import app.parchment.components.place.widgets.WidgetSkeleton
+import app.parchment.components.place.widgets.WidgetState
+import app.parchment.components.place.widgets.hasResults
+import app.parchment.components.place.widgets.relatedHeading
+import app.parchment.components.place.widgets.relatedPlacesTab
+import app.parchment.components.place.widgets.rememberWidgetStates
+import app.parchment.lib.place.decode
+import app.parchment.lib.place.descriptorKey
+import app.parchment.lib.place.relatedTabId
+import app.parchment.lib.place.relatedTabOrder
+import app.parchment.types.BikeshareStatus
+import app.parchment.types.NearbyCategory
+import app.parchment.types.PlaceBrand
+import app.parchment.types.RelatedPlacesData
+import app.parchment.types.WidgetDataType
+import app.parchment.types.WidgetDescriptor
+import app.parchment.types.WidgetType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,13 +55,10 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.offset
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -35,23 +75,20 @@ import androidx.compose.ui.unit.dp
 import app.parchment.R
 import app.parchment.components.place.details.DetailHandlers
 import app.parchment.components.place.details.DetailsList
-import app.parchment.components.place.details.PlaceDisplayChips
 import app.parchment.components.place.gallery.PlaceGallery
 import app.parchment.components.place.header.PlaceActions
 import app.parchment.components.place.header.PlaceHeader
 import app.parchment.components.place.sources.PlaceSources
 import app.parchment.components.sheet.LocalSheetControls
-import app.parchment.components.sheet.SheetActionButtons
 import app.parchment.components.ui.shimmer
 import app.parchment.lib.place.galleryPhotos
+import app.parchment.lib.place.placeWebsites
 import app.parchment.stores.place.PlaceFailure
 import app.parchment.types.DisplayChip
 import app.parchment.types.Place
 
-private val SIDE = 12.dp
+private val SIDE = 16.dp
 private val SECTION_GAP = 12.dp
-private val CONTROLS_GAP = 8.dp
-private val CATEGORY_LINE = 20.dp
 
 /** Sheet left showing below the actions at peek. */
 private val PEEK_MARGIN = 12.dp
@@ -66,14 +103,29 @@ class PlacePanelActions(
     val onRetry: () -> Unit,
     val shareUrl: String,
     val details: DetailHandlers,
+    val onSelectTab: (String) -> Unit,
+    val onOpenPlace: (Place) -> Unit,
+    val onBrand: (PlaceBrand) -> Unit,
+    val onNearby: (NearbyCategory) -> Unit,
 )
 
+private const val OVERVIEW = "overview"
+private const val REVIEWS = "reviews"
+private const val TAB_BAR_KEY = "tabs"
+
+/** A tab in the bar: its `?tab=` id, label and an optional count badge. */
+private data class PlaceTab(val id: String, val label: String, val count: Int? = null)
+
+/** A related-places widget with something to show, and the tab it adds. */
+private class RelatedWidget(val descriptor: WidgetDescriptor, val data: RelatedPlacesData, val tabId: String, val heading: String)
+
 /**
- * The web's `PlacePanel` outside its tabs: header and actions (the peek, reported through [onPeek]), with the
- * sheet's back and close beside the category line, chips, then skeletons while loading, or the gallery, details
- * and sources.
+ * The web's `PlacePanel`, laid out as Google Maps' place sheet: the header with the sheet's back and close level
+ * with the name and the action pills (together the peek, reported through [onPeek]), a tab bar once there's more
+ * than an Overview, the photos, then the tab. Overview holds the details, the server's widgets, See all brand and
+ * Find nearby; the sources stay under every tab.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun PlacePanel(
     place: Place?,
@@ -81,65 +133,200 @@ fun PlacePanel(
     failure: PlaceFailure?,
     distanceMetres: Double?,
     metric: Boolean,
+    tab: String?,
+    complex: Boolean,
     actions: PlacePanelActions,
     onPeek: (Dp) -> Unit,
 ) {
+    val t = rememberTranslate()
     val density = LocalDensity.current
-    val controls = LocalSheetControls.current
-    val controlsSize = IconButtonDefaults.extraSmallContainerSize().height
-    val controlsWidth = if (controls.canGoBack) controlsSize * 2 + CONTROLS_GAP else controlsSize
+    val service = LocalAppContainer.current.placeService
+    val list = rememberLazyListState()
+
+    val descriptors = place?.widgets.orEmpty()
+    val widgetStates = rememberWidgetStates(descriptors, complex)
+    val related = descriptors.filter { it.type == WidgetType.RELATED_PLACES }.mapNotNull { descriptor ->
+        val data = (widgetStates[descriptorKey(descriptor)] as? WidgetState.Loaded)?.response?.decode<RelatedPlacesData>()
+        data?.takeIf { it.hasResults() }?.let { RelatedWidget(descriptor, it, relatedTabId(it.strategy), relatedHeading(it.strategy, place?.name?.value, t)) }
+    }
+    val reviewCount = place?.reviews?.size ?: 0
+    val tabs = buildList {
+        add(PlaceTab(OVERVIEW, t("place.tabs.overview", emptyMap())))
+        if (reviewCount > 0) add(PlaceTab(REVIEWS, t("place.tabs.reviews", emptyMap()), reviewCount))
+        related.sortedBy { relatedTabOrder(it.data.strategy) }.forEach { add(PlaceTab(it.tabId, it.heading)) }
+    }
+    val active = tabs.firstOrNull { it.id == tab }?.id ?: OVERVIEW
+    val activeRelated = related.firstOrNull { it.tabId == active }
+    val pager = activeRelated?.let { remember(it.data, it.descriptor) { RelatedPager(it.data, it.descriptor, service) } }
+
     Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(SECTION_GAP)) {
+        LazyColumn(Modifier.fillMaxSize(), state = list) {
             when {
                 place != null -> {
-                    Column(
-                        Modifier
-                            .padding(horizontal = SIDE)
-                            .onSizeChanged { onPeek(with(density) { it.height.toDp() } + PEEK_MARGIN) },
-                        verticalArrangement = Arrangement.spacedBy(SECTION_GAP),
-                    ) {
-                        Box {
+                    item(key = "peek") {
+                        Column(
+                            Modifier.onSizeChanged { onPeek(with(density) { it.height.toDp() } + PEEK_MARGIN) },
+                            verticalArrangement = Arrangement.spacedBy(SECTION_GAP),
+                        ) {
                             PlaceHeader(
                                 place,
                                 distanceMetres,
                                 metric,
                                 onCategoryClick = actions.onCategory,
-                                trailingInset = controlsWidth + CONTROLS_GAP,
+                                modifier = Modifier.padding(start = SIDE, end = 4.dp),
+                                trailing = { SheetControlButtons() },
                             )
-                            // Centred on the category line's 20 dp.
-                            SheetControlButtons(Modifier.align(Alignment.TopEnd).offset(y = (CATEGORY_LINE - controlsSize) / 2))
+                            val phone = place.contactInfo.phone?.value
+                            val website = placeWebsites(place).firstOrNull()
+                            PlaceActions(
+                                canRoute = place.geometry != null,
+                                shareUrl = actions.shareUrl,
+                                shareTitle = place.name?.value ?: place.placeType?.value.orEmpty(),
+                                onDirections = actions.onDirections,
+                                onPlanRoute = actions.onPlanRoute,
+                                onEdit = actions.onEdit,
+                                onCall = phone?.let { { actions.details.openLink("tel:$it") } },
+                                onWebsite = website?.let { { actions.details.openUrl(it) } },
+                                sideInset = SIDE,
+                            )
                         }
-                        PlaceActions(
-                            canRoute = place.geometry != null,
-                            shareUrl = actions.shareUrl,
-                            shareTitle = place.name?.value ?: place.placeType?.value.orEmpty(),
-                            onDirections = actions.onDirections,
-                            onPlanRoute = actions.onPlanRoute,
-                            onEdit = actions.onEdit,
-                        )
                     }
-                    PlaceDisplayChips(place.displayChips.orEmpty().filter { it.section == null }, actions.onChip, Modifier.padding(horizontal = SIDE))
                     if (loading) {
-                        LoadingSkeleton()
+                        section("loading") { LoadingSkeleton() }
                     } else {
-                        PlaceGallery(galleryPhotos(place), place.name?.value.orEmpty())
-                        DetailsList(place, actions.details, actions.onChip, Modifier.padding(horizontal = SIDE))
-                        PlaceSources(place.sources, actions.details.openUrl, Modifier.padding(horizontal = SIDE))
+                        if (tabs.size > 1) stickyHeader(key = TAB_BAR_KEY) { TabBar(tabs, active, list, actions.onSelectTab) }
+                        val photos = galleryPhotos(place)
+                        if (photos.isNotEmpty()) section("gallery") { PlaceGallery(photos, place.name?.value.orEmpty()) }
+                        when {
+                            active == REVIEWS -> section("reviews") { ReviewsSection(place, actions.details.openUrl) }
+                            pager != null -> {
+                                item(key = "related-top") { Spacer(Modifier.height(4.dp)) }
+                                relatedPlacesTab(pager, actions.onOpenPlace)
+                            }
+                            else -> overview(place, descriptors, widgetStates, related, metric, actions)
+                        }
+                        section("sources") { PlaceSources(place.sources, actions.details.openUrl, Modifier.padding(horizontal = SIDE)) }
                     }
                 }
-                loading -> LoadingSkeleton()
-                else -> Unavailable(failure == PlaceFailure.Offline, actions.onRetry)
+                loading -> item(key = "loading") {
+                    Column {
+                        // Clear of the sheet's controls.
+                        Spacer(Modifier.height(48.dp))
+                        LoadingSkeleton()
+                    }
+                }
+                else -> item(key = "unavailable") { Unavailable(failure == PlaceFailure.Offline, actions.onRetry) }
             }
-            Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+            item(key = "bottom") { Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars)) }
         }
-        if (place == null) SheetControlButtons(Modifier.align(Alignment.TopEnd).padding(end = SIDE))
+        if (place == null) Box(Modifier.align(Alignment.TopEnd).padding(end = 4.dp)) { SheetControlButtons() }
     }
 }
 
+/** An item [SECTION_GAP] below the one before it. */
+private fun LazyListScope.section(key: String, content: @Composable () -> Unit) = item(key = key) {
+    Box(Modifier.padding(top = SECTION_GAP)) { content() }
+}
+
+/** Details, the server's widgets in its order, See all brand, then Find nearby, each group divided from the next. */
+private fun LazyListScope.overview(
+    place: Place,
+    descriptors: List<WidgetDescriptor>,
+    widgetStates: Map<String, WidgetState>,
+    related: List<RelatedWidget>,
+    metric: Boolean,
+    actions: PlacePanelActions,
+) {
+    section("details") { DetailsList(place, actions.details, actions.onChip) }
+    descriptors.forEach { descriptor ->
+        val key = descriptorKey(descriptor)
+        val content: (@Composable () -> Unit)? = when (val state = widgetStates[key]) {
+            WidgetState.Loading -> if (descriptor.dataType == WidgetDataType.ASYNC) {
+                { WidgetSkeleton(descriptor, Modifier.padding(horizontal = SIDE)) }
+            } else {
+                null
+            }
+            is WidgetState.Loaded -> when (descriptor.type) {
+                WidgetType.RELATED_PLACES -> related.firstOrNull { it.descriptor == descriptor }?.let { widget ->
+                    { RelatedPlacesPreview(widget.data, widget.heading, { actions.onSelectTab(widget.tabId) }, actions.onOpenPlace, SIDE) }
+                }
+                WidgetType.OSM_TAGS -> state.response.decode<Map<String, String>>()?.takeIf { it.isNotEmpty() }?.let { tags ->
+                    { OsmTagsWidget(tags, metric, actions.details) }
+                }
+                WidgetType.BIKESHARE -> state.response.decode<BikeshareStatus>()?.let { status ->
+                    { PlaceBikeshare(status, Modifier.padding(horizontal = SIDE)) }
+                }
+                else -> null
+            }
+            null -> null
+        }
+        content?.let { item(key = "widget-$key") { DividedSection(it) } }
+    }
+    placeBrand(place)?.let { brand -> section("brand") { BrandSeeAllChip(brand, { actions.onBrand(brand) }, Modifier.padding(horizontal = SIDE)) } }
+    place.nearbyCategories?.takeIf { it.isNotEmpty() }?.let { categories ->
+        item(key = "nearby") { DividedSection { NearbyCategories(categories, actions.onNearby, Modifier.padding(horizontal = SIDE)) } }
+    }
+}
+
+/** A group under a divider, as the Details groups are. */
 @Composable
-private fun SheetControlButtons(modifier: Modifier) {
+private fun DividedSection(content: @Composable () -> Unit) {
+    Column {
+        HorizontalDivider(Modifier.padding(vertical = SECTION_GAP))
+        content()
+    }
+}
+
+/**
+ * Material's scrollable primary tabs, which keep the selected tab centred. The bar pins under the sheet's top as
+ * the panel scrolls, and only then fades in an opaque container behind it.
+ */
+@Composable
+private fun TabBar(tabs: List<PlaceTab>, active: String, list: LazyListState, onSelect: (String) -> Unit) {
+    val pinned by remember(list) {
+        derivedStateOf {
+            val bar = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == TAB_BAR_KEY }
+            bar != null && list.firstVisibleItemIndex >= bar.index
+        }
+    }
+    val surface = MaterialTheme.colorScheme.surfaceContainerLow
+    val container by animateColorAsState(if (pinned) surface else surface.copy(alpha = 0f), tween(200), label = "tab bar")
+    Box(Modifier.padding(top = 4.dp).background(container)) {
+        PrimaryScrollableTabRow(
+            selectedTabIndex = tabs.indexOfFirst { it.id == active }.coerceAtLeast(0),
+            containerColor = Color.Transparent,
+            edgePadding = SIDE,
+        ) {
+            tabs.forEach { tab ->
+                Tab(
+                    selected = tab.id == active,
+                    onClick = { onSelect(tab.id) },
+                    selectedContentColor = MaterialTheme.colorScheme.primary,
+                    unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    text = {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(tab.label, maxLines = 1)
+                            tab.count?.let { Badge { Text(it.toString()) } }
+                        }
+                    },
+                )
+            }
+        }
+    }
+}
+
+/** The content sheet's Back (when another view is under this one) and Close, as standard icon buttons. */
+@Composable
+private fun SheetControlButtons() {
     val controls = LocalSheetControls.current
-    SheetActionButtons(controls.canGoBack, controls.onBack, controls.onClose, modifier)
+    Row {
+        if (controls.canGoBack) IconButton(onClick = controls.onBack) {
+            Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back))
+        }
+        IconButton(onClick = controls.onClose) {
+            Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.close))
+        }
+    }
 }
 
 @Composable

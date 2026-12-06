@@ -252,9 +252,9 @@ As in 10, with the fixtures recorded there plus these, recorded here at the firs
 
 | Fixture | Needs | Id |
 |---|---|---|
-| `mall` | an area with nearby categories and children | *to record* |
-| `dock` | a bike-share dock | *to record* |
-| `rack` | a bike rack with several tags | *to record* |
+| `mall` | an area with nearby categories and children | `way/184145758` (Carolina Place Mall, Pineville): 20+ children, Located in |
+| `dock` | a bike-share dock | `node/13241314012` (Citi Bike, Broadway & W 48 St, New York). The server's GBFS feeds don't cover Charlotte |
+| `rack` | a bike rack with several tags | `node/836057242` (Manhattan, KS): capacity, access, operator and an `MHK:*` group. No rack found with `covered` |
 | `reviewed` | a place with reviews (premium account) | *to record* |
 
 | Name | State | Route |
@@ -273,6 +273,15 @@ As in 10, with the fixtures recorded there plus these, recorded here at the firs
 
 - **Tab bar (iOS):** a scrolling text tab row rather than a segmented control, because the tab count and labels come from data. Android uses Material's scrollable tab row, as the web does.
 - **Relative dates (both):** formatted by the system in the app's language. The web always writes English (dayjs has no locale set).
+- **iOS: related places are a grouped list, not a card scroller.** The Overview preview is an inset-grouped list of the first places under a heading that opens the tab, and the tab is the same list, as Maps lists the places inside a place. The rows (`PlaceRow`) carry `PlaceCard`'s content (icon, name, rating, type and hours, summary, address, phone) in system type ([Lists and tables](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables)).
+- **iOS: OSM details are caption-over-value rows** in an inset-grouped section, like the place's Details, rather than a 40 % label column. Sub-tags indent 12 pt under their group's caption.
+- **iOS: Find nearby is a scrolling row of glass capsules** and See all <brand> a grouped row with the logo and a chevron, rather than wrapping web chips ([Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons)).
+- **iOS: bike share uses SF Symbols and SF Rounded** (`bicycle`, `bolt.fill`, `scooter`, `parkingsign`; `.largeTitle.bold()` numbers) instead of Lucide glyphs and the display face. The count captions are `place.bikeshare.<name>.one` / `.other`, because a String Catalog plural must print its number and "Bike | Bikes" doesn't.
+- **iOS: long names truncate in the sheet title** (`.inlineLarge` navigation title, see 10), e.g. "Citi Bike - Broadway & W 48 St".
+- **Android: the tab bar sits under the actions,** as the Native design section of 10 asks, so the photos follow it and stay on every tab. It pins under the drag handle.
+- **Android: Overview sections are divided list groups, not cards.** OSM details are 48 dp label-and-value rows (40 % label column) under dividers; the related preview is a `LazyRow` of `OutlinedCard`s and its tab a list of rows with inset dividers ([Lists](https://m3.material.io/components/lists/overview), [Cards](https://m3.material.io/components/cards/overview)).
+- **Android: bike share uses Material Symbols and `displaySmall`** (`pedal_bike`, `electric_bolt`, `local_parking`) instead of Lucide glyphs and the display face, with no card around it.
+- **Android: review stars are whole** (`star` and its outline), since the web rounds the rating to whole stars and never draws a half.
 
 ## Open questions
 

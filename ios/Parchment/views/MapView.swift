@@ -22,6 +22,7 @@ struct MapView: View {
                     .allowsHitTesting(showsControls)
                     .animation(.smooth, value: showsControls)
             }
+            .overlay { OffscreenMarkerHint().ignoresSafeArea() }
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { bottom in
                 map.screenHeight = bottom
             }

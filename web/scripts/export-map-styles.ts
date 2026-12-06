@@ -24,6 +24,7 @@ import { chartPattern } from '@/lib/map-style/chart-engraving'
 import { GLOBE_SOURCE } from '@/lib/map-style/globe-layers'
 import { INDOOR_LAYER_PREFIX, indoorImage } from '@/lib/map-style/indoor-layers'
 import { basemapGroup, labelGroups, layerGroups } from '@/lib/map-style/layer-groups'
+import { TERRAIN_EXAGGERATION, TERRAIN_SHADING, TERRAIN_SOURCE_ID, terrainSource } from '@/lib/map-style/terrain'
 import { composeBadge, parseBadgeName } from '@/lib/map-style/poi-badge'
 import {
   spriteKey,
@@ -172,6 +173,11 @@ function layerGroupsFile(styles: StyleSpecification[]) {
 function controlsFile() {
   return {
     buildings3d: { layer: layerGroups.building3d, on: buildings3dPaint(true), off: buildings3dPaint(false) },
+    terrain3d: {
+      sourceId: TERRAIN_SOURCE_ID,
+      source: terrainSource(),
+      terrain: { source: TERRAIN_SOURCE_ID, exaggeration: TERRAIN_EXAGGERATION, shading: TERRAIN_SHADING },
+    },
   }
 }
 

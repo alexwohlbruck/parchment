@@ -94,7 +94,7 @@ function writeAndroid(names: Record<string, number>, maki: [string, string][]) {
       .map(d => `    <path android:fillColor="#FF000000" android:pathData="${d}" />`)
       .join('\n')
     writeFileSync(
-      join(drawables, `maki_${name.replaceAll('-', '_')}.xml`),
+      join(drawables, `maki_${name.replaceAll('-', '_').toLowerCase()}.xml`),
       `<vector xmlns:android="http://schemas.android.com/apk/res/android"\n    android:width="15dp"\n    android:height="15dp"\n    android:viewportWidth="15"\n    android:viewportHeight="15">\n${paths}\n</vector>\n`,
     )
   }

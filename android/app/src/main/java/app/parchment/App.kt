@@ -6,7 +6,10 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -15,13 +18,19 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.components.map.DayNightState
 import app.parchment.components.map.MapCanvas
+import app.parchment.components.map.MapCanvasState
+import app.parchment.components.map.controls.StartupLocate
 import app.parchment.components.map.layerVisibility
 import app.parchment.components.map.rememberMapCanvasState
 import app.parchment.components.map.rememberMapStyleSource
 import app.parchment.lib.imagery.availableImagery
 import app.parchment.lib.imagery.drawnBasemap
 import app.parchment.lib.imagery.resolveImageryStack
+import app.parchment.lib.geo.GriddedCity
 import app.parchment.lib.map.MapCamera
+import app.parchment.lib.map.camera.rotationSnapBearing
+import app.parchment.stores.MapSettings
+import app.parchment.stores.StartupLocation
 import app.parchment.lib.map.decksWanted
 import app.parchment.lib.mapdaynight.DAYNIGHT_TEMPLATE_ID
 import app.parchment.lib.mapstyle.Basemap
@@ -60,8 +69,11 @@ fun App(launch: LaunchOptions) {
 @Composable
 private fun Shell(launch: LaunchOptions, dark: Boolean) {
     val container = LocalAppContainer.current
-    val mapCanvasState = rememberMapCanvasState(launch.camera ?: MapCamera.Default)
-    val settings by container.mapStore.settings.collectAsStateWithLifecycle()
+    val mapStore = container.mapStore
+    val mapCanvasState = rememberMapCanvasState { launch.camera ?: mapStore.persistedCamera ?: MapCamera.Default }
+    val settings by mapStore.settings.collectAsStateWithLifecycle()
+    MapBehavior(mapCanvasState, settings, container.griddedCities)
+    StartupLocate(mapCanvasState) { launch.camera == null && mapStore.settings.value.startup == StartupLocation.LocateMe }
     val library by container.layersStore.library.collectAsStateWithLifecycle()
     val mapTime by container.mapTimeStore.time.collectAsStateWithLifecycle()
     val terrain3d = terrain3d(launch.terrain)
@@ -92,6 +104,24 @@ private fun Shell(launch: LaunchOptions, dark: Boolean) {
         LaunchedEffect(Unit) { applyLayersPreview(container, launch.layers) }
         AppRouterView(mapCanvasState, launch)
     }
+}
+
+/** Wires the Behavior settings into the map: the camera kept at rest, rotation snapping and the locate speed. */
+@Composable
+private fun MapBehavior(state: MapCanvasState, settings: MapSettings, cities: List<GriddedCity>) {
+    val mapStore = LocalAppContainer.current.mapStore
+    val current by rememberUpdatedState(settings)
+    DisposableEffect(state) {
+        state.onCameraIdle = mapStore::saveCamera
+        state.rotationSnap = { bearing, center ->
+            rotationSnapBearing(bearing, center.lat, center.lng, current.northUpSnap, current.gridSnap, cities)
+        }
+        onDispose {
+            state.onCameraIdle = null
+            state.rotationSnap = null
+        }
+    }
+    SideEffect { state.locateSpeed = settings.locateSpeed }
 }
 
 /** The map setting, unless a debug launch turns terrain off or cycles it every 4 seconds. */

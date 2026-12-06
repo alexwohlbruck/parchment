@@ -16,6 +16,8 @@ import okhttp3.Cookie
 import okhttp3.CookieJar
 import okhttp3.HttpUrl
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.RequestBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -31,6 +33,7 @@ class ApiException(val status: Int, val serverMessage: String? = null) : IOExcep
  */
 class ApiClient(
     @Volatile var baseUrl: String,
+    private val userAgent: String? = null,
     private val sessionToken: (server: String) -> String? = { null },
 ) {
     @PublishedApi internal val json = Json { ignoreUnknownKeys = true }
@@ -60,14 +63,26 @@ class ApiClient(
         body: String? = null,
         server: String = baseUrl,
         timeoutMs: Long? = null,
-    ): String {
+    ): String = sendBody(method, path, body?.toRequestBody(JSON), server, timeoutMs)
+
+    /** Posts one file as `multipart/form-data` under [field]. */
+    suspend fun upload(path: String, field: String, fileName: String, bytes: ByteArray, mediaType: String): String {
+        val body = MultipartBody.Builder()
+            .setType(MultipartBody.FORM)
+            .addFormDataPart(field, fileName, bytes.toRequestBody(mediaType.toMediaType()))
+            .build()
+        return sendBody("POST", path, body)
+    }
+
+    private suspend fun sendBody(method: String, path: String, body: RequestBody?, server: String = baseUrl, timeoutMs: Long? = null): String {
         val token = sessionToken(server)
         val request = Request.Builder()
             .url(resolve(server, path))
             .header("Accept", "application/json")
             .header("Accept-Language", Locale.getDefault().toLanguageTag())
+            .apply { if (userAgent != null) header("User-Agent", userAgent) }
             .apply { if (token != null) header("Authorization", "Bearer $token") }
-            .method(method, body?.toRequestBody(JSON) ?: if (method == "GET") null else EMPTY_BODY)
+            .method(method, body ?: if (method == "GET") null else EMPTY_BODY)
             .build()
         try {
             return execute(request, timeoutMs)

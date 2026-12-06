@@ -132,6 +132,20 @@ final class BasemapStyleService {
         controls().flatMap { try? IsolatedCollision.layers(controls: $0) } ?? []
     }
 
+    /// `settings-index.json`: every settings page's sections and items, for search.
+    func settingsIndex() -> [SettingsIndexPage] {
+        decode(\.settingsIndexFile) ?? []
+    }
+
+    /// `gridded-cities.json`: the cities whose street grids rotation can snap to.
+    func griddedCities() -> [GriddedCity] {
+        decode(\.griddedCitiesFile) ?? []
+    }
+
+    private func decode<Value: Decodable>(_ file: (StyleManifest) -> String?) -> Value? {
+        cache.file(file).flatMap { try? Data(contentsOf: $0) }.flatMap { try? JSONDecoder().decode(Value.self, from: $0) }
+    }
+
     private func controls() -> Data? {
         cache.file(\.controlsFile).flatMap { try? Data(contentsOf: $0) }
     }

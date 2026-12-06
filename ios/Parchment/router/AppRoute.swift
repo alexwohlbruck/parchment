@@ -31,11 +31,14 @@ enum AppRoute: Hashable {
     case routeBuilderEdit(id: String)
     case routeDetail(id: String)
     case settings
-    case account
+    /// `section` is the page's scroll target, the web's `#hash`.
+    case account(section: String? = nil)
     /// The account page's passkeys section, a page of its own here.
     case passkeys
-    case behavior
-    case appearance
+    /// The account page's sessions section, a page of its own here.
+    case sessions
+    case behavior(section: String? = nil)
+    case appearance(section: String? = nil)
     case users
     case userDetail(id: String)
     case roles
@@ -164,7 +167,7 @@ enum AppRoute: Hashable {
         case .routeBuilderEdit: .routeBuilderEdit
         case .routeDetail: .routeDetail
         case .settings: .settings
-        case .account, .passkeys: .account
+        case .account, .passkeys, .sessions: .account
         case .behavior: .behavior
         case .appearance: .appearance
         case .users: .users

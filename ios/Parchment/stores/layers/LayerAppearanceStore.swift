@@ -44,6 +44,14 @@ final class LayerAppearanceStore {
         apply(layerId)
     }
 
+    /// Another device's choices, each kept only when this app has that appearance, then every layer brought in line.
+    func adopt(_ remote: [String: JSONValue]) {
+        let known = remote.compactMapValues(\.stringValue).filter { group, id in table[group]?.contains { $0.id == id } ?? false }
+        guard !known.isEmpty else { return }
+        chosen.merge(known) { _, new in new }
+        for layerId in chosen.keys.sorted() { apply(layerId) }
+    }
+
     private func apply(_ layerId: String) {
         guard let layer = layers.library.group(layerId), let appearance = appearance(of: layerId) else { return }
         let wanted = LayerAppearances.groupVisibility(layerId, layerVisible: layer.visible, appearance: appearance, in: table)

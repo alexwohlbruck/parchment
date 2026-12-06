@@ -200,6 +200,8 @@ Save each with its web reference under `/tmp/parchment-native/web/`.
 
 - **No live push yet.** The web adopts another device's change the moment it's saved; the apps adopt it at the next foreground until Realtime lands.
 - **The scope control is a menu on both**, as on the web: a two-choice inline picker in a `Menu` on iOS, a `DropdownMenu` on Android.
+- **Android's scope icon sits inline after the title's last word** (`InlineTextContent`), so a title that wraps keeps the icon beside its text instead of at the column's edge. Its button is 24 dp in layout, with Compose's touch expansion making the target 48 dp, so the row keeps its height.
+- **Android's adopted accent while on Wallpaper is kept only in the account copy.** The device's choice stays Wallpaper and the account's accent is sent back unchanged; picking an accent again is an explicit choice from the menu, so nothing extra is stored on the device.
 
 ## Open questions
 

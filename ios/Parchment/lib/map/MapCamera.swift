@@ -31,3 +31,29 @@ nonisolated struct MapCamera: Equatable, Sendable {
         self.pitch = pitch
     }
 }
+
+/// Stored as the web's `map-camera`: `{ center: [lng, lat], zoom, bearing, pitch }`.
+extension MapCamera: Codable {
+    private enum CodingKeys: String, CodingKey { case center, zoom, bearing, pitch }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let center = try container.decode([Double].self, forKey: .center)
+        guard center.count == 2 else {
+            throw DecodingError.dataCorruptedError(forKey: .center, in: container, debugDescription: "Expected [lng, lat]")
+        }
+        self.init(
+            latitude: center[1], longitude: center[0], zoom: try container.decode(Double.self, forKey: .zoom),
+            bearing: try container.decodeIfPresent(Double.self, forKey: .bearing) ?? 0,
+            pitch: try container.decodeIfPresent(Double.self, forKey: .pitch) ?? 0
+        )
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode([longitude, latitude], forKey: .center)
+        try container.encode(zoom, forKey: .zoom)
+        try container.encode(bearing, forKey: .bearing)
+        try container.encode(pitch, forKey: .pitch)
+    }
+}

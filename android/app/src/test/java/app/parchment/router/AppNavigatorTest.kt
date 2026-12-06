@@ -32,8 +32,8 @@ class AppNavigatorTest {
     @Test
     fun `settings opens over the content sheet and closes back to it`() {
         val navigator = AppNavigator(place)
-        navigator.navigate(Route.Appearance)
-        assertEquals(listOf(Route.Settings, Route.Appearance), navigator.settingsStack)
+        navigator.navigate(Route.Appearance())
+        assertEquals(listOf(Route.Settings, Route.Appearance()), navigator.settingsStack)
         assertEquals(listOf(place), navigator.contentStack)
 
         navigator.closeSettings()
@@ -48,7 +48,7 @@ class AppNavigatorTest {
 
     @Test
     fun `an open page is returned to rather than repeated`() {
-        val navigator = AppNavigator(Route.Account)
+        val navigator = AppNavigator(Route.Account())
         navigator.navigate(Route.Passkeys)
         navigator.navigate(Route.Settings)
         assertEquals(listOf(Route.Settings), navigator.settingsStack)

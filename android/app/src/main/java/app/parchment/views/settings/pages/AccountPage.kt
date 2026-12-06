@@ -1,50 +1,136 @@
 package app.parchment.views.settings.pages
 
+import android.graphics.Bitmap
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.R
 import app.parchment.components.auth.SignOutDialog
+import app.parchment.components.profile.AvatarPicker
+import app.parchment.components.profile.NameEditorDialog
+import app.parchment.components.profile.encodeAvatar
 import app.parchment.components.settings.SettingsChevron
+import app.parchment.components.settings.SettingsIcon
 import app.parchment.components.settings.SettingsPage
 import app.parchment.components.settings.SettingsRow
 import app.parchment.components.settings.SettingsSection
-import app.parchment.components.ui.Avatar
-import app.parchment.components.ui.ItemIcon
-import app.parchment.components.ui.ItemIconSize
-import app.parchment.components.ui.ItemIconVariant
-import app.parchment.lib.color.ThemeColor
+import app.parchment.components.ui.TextPlaceholder
+import app.parchment.lib.profile.SourceRect
+import app.parchment.lib.profile.trimmedOrNull
+import app.parchment.router.LocalLaunchOptions
 import app.parchment.router.Route
+import app.parchment.router.SettingsPreview
+import app.parchment.types.User
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 @Composable
-fun AccountPage(onNavigate: (Route) -> Unit, onBack: () -> Unit) {
-    val me by LocalAppContainer.current.authStore.me.collectAsStateWithLifecycle()
+fun AccountPage(route: Route.Account, onNavigate: (Route) -> Unit, onBack: () -> Unit) {
+    val container = LocalAppContainer.current
+    val me by container.authStore.me.collectAsStateWithLifecycle()
+    val launch = LocalLaunchOptions.current
+    val resources = LocalResources.current
+    val scope = rememberCoroutineScope()
+    val snackbar = remember { SnackbarHostState() }
+    var editingName by remember { mutableStateOf(launch.settingsPreview == SettingsPreview.EditName) }
+    var photoBusy by remember { mutableStateOf(false) }
     var confirmSignOut by remember { mutableStateOf(false) }
 
-    SettingsPage(stringResource(R.string.account_title), onBack) {
+    fun photoChange(block: suspend () -> Unit) {
+        photoBusy = true
+        scope.launch {
+            try {
+                block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                snackbar.showSnackbar(resources.getString(R.string.profilePhoto_saveFailed))
+            }
+            photoBusy = false
+        }
+    }
+
+    val upload = { image: Bitmap, rect: SourceRect ->
+        photoChange {
+            val picture = container.userService.uploadAvatar(encodeAvatar(image, rect))
+            container.authStore.updateMe { it.copy(picture = picture) }
+        }
+    }
+    val remove = {
+        photoChange {
+            container.userService.deleteAvatar()
+            container.authStore.updateMe { it.copy(picture = null) }
+        }
+    }
+
+    SettingsPage(
+        stringResource(R.string.account_title), onBack,
+        snackbarHostState = snackbar,
+        scrollToItem = if (route.section == "user") 0 else null,
+    ) {
+        item {
+            ProfileHeader(
+                me,
+                photoBusy,
+                photoMenuOpen = launch.settingsPreview == SettingsPreview.PhotoMenu,
+                onEdit = { editingName = true },
+                onUpload = upload,
+                onRemove = remove,
+                onUnreadable = { scope.launch { snackbar.showSnackbar(resources.getString(R.string.profilePhoto_unreadable)) } },
+            )
+        }
         item {
             SettingsSection(
                 listOf(
                     SettingsRow(
-                        headline = me?.name.orEmpty(),
-                        supporting = me?.email,
-                        leading = { Avatar(me?.picture, me?.initials) },
-                        loading = me == null,
+                        headline = stringResource(R.string.settings_account_sessions_title),
+                        leading = { SettingsIcon(painterResource(R.drawable.ic_devices)) },
+                        trailing = { SettingsChevron() },
+                        onClick = { onNavigate(Route.Sessions) },
                     ),
                     SettingsRow(
-                        headline = stringResource(R.string.passkeys_title),
-                        leading = { ItemIcon(painterResource(R.drawable.ic_passkey), color = ThemeColor.Cobalt, size = ItemIconSize.Sm, variant = ItemIconVariant.Ghost) },
+                        headline = stringResource(R.string.settings_account_passkeys_title),
+                        leading = { SettingsIcon(painterResource(R.drawable.ic_passkey)) },
                         trailing = { SettingsChevron() },
                         onClick = { onNavigate(Route.Passkeys) },
                     ),
+                ),
+            )
+        }
+        item {
+            SettingsSection(
+                listOf(
                     SettingsRow(
                         headline = stringResource(R.string.sign_out),
+                        leading = { SettingsIcon(painterResource(R.drawable.ic_logout)) },
                         onClick = { confirmSignOut = true },
                         destructive = true,
                     ),
@@ -53,5 +139,72 @@ fun AccountPage(onNavigate: (Route) -> Unit, onBack: () -> Unit) {
         }
     }
 
+    if (editingName) me?.let { user ->
+        NameEditorDialog(
+            user.firstName, user.lastName,
+            onSave = { first, last ->
+                val firstName = trimmedOrNull(first)
+                val lastName = trimmedOrNull(last)
+                container.userService.updateMyProfile(firstName, lastName)
+                container.authStore.updateMe { it.copy(firstName = firstName, lastName = lastName) }
+            },
+            onDismiss = { editingName = false },
+        )
+    }
     if (confirmSignOut) SignOutDialog { confirmSignOut = false }
 }
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ProfileHeader(
+    me: User?,
+    photoBusy: Boolean,
+    photoMenuOpen: Boolean,
+    onEdit: () -> Unit,
+    onUpload: (Bitmap, SourceRect) -> Unit,
+    onRemove: () -> Unit,
+    onUnreadable: () -> Unit,
+) {
+    Surface(
+        shape = ListItemDefaults.segmentedShapes(0, 1).shape,
+        color = ListItemDefaults.segmentedColors().containerColor,
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            AvatarPicker(
+                me?.picture, me?.initials, photoBusy,
+                onUpload = onUpload, onRemove = onRemove, onUnreadable = onUnreadable,
+                initiallyOpen = photoMenuOpen,
+            )
+            Column(Modifier.weight(1f)) {
+                if (me == null) {
+                    TextPlaceholder(120.dp)
+                } else {
+                    Text(
+                        displayName(me) ?: stringResource(R.string.settings_account_user_setName),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = if (displayName(me) == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        me.email,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            OutlinedButton(onClick = onEdit, enabled = me != null, contentPadding = ButtonDefaults.SmallContentPadding) {
+                Icon(painterResource(R.drawable.ic_edit), contentDescription = null, modifier = Modifier.size(ButtonDefaults.SmallIconSize))
+                Text(stringResource(R.string.general_edit), modifier = Modifier.padding(start = ButtonDefaults.IconSpacing))
+            }
+        }
+    }
+}
+
+private fun displayName(user: User) = listOfNotNull(user.firstName, user.lastName).joinToString(" ").trim().ifEmpty { null }

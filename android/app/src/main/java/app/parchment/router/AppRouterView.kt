@@ -10,6 +10,8 @@ import app.parchment.views.map.MapScreen
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import app.parchment.LocalAppContainer
+import app.parchment.components.sheet.SheetDetent
+import app.parchment.stores.HomeSheetStart
 import app.parchment.lib.place.TappedPoi
 import app.parchment.lib.place.poiPartialPlace
 import app.parchment.stores.place.PlaceStore
@@ -31,13 +33,17 @@ fun AppRouterView(mapCanvasState: MapCanvasState, launch: LaunchOptions) {
         onDispose { mapCanvasState.onPoiTap = null }
     }
 
-    CompositionLocalProvider(LocalAppNavigator provides navigator, LocalMapCanvasState provides mapCanvasState) {
+    CompositionLocalProvider(
+        LocalAppNavigator provides navigator,
+        LocalMapCanvasState provides mapCanvasState,
+        LocalLaunchOptions provides launch,
+    ) {
         val base = navigator.backStack.last { it.container != RouteContainer.SettingsDialog }
         val settings = navigator.settingsStack
 
         MapScreen(
             mapCanvasState = mapCanvasState,
-            initialSheet = launch.sheet,
+            initialSheet = launch.sheet ?: homeSheetDetent(launch.route),
             uiHidden = base.container !in MAP_UI_CONTAINERS,
             routeContent = { RouteContent(it) },
             accountMenuOpen = launch.accountMenu,
@@ -53,6 +59,16 @@ fun AppRouterView(mapCanvasState: MapCanvasState, launch: LaunchOptions) {
         }
     }
 }
+
+/** The Home screen setting (`startIndex`): half for Library, unless the launch opens a routed view over the map. */
+@Composable
+private fun homeSheetDetent(route: Route?): SheetDetent {
+    val start = LocalAppContainer.current.appStore.homeSheetStart.value
+    val routed = route != null && route.container in ROUTED_CONTAINERS
+    return if (start == HomeSheetStart.Library && !routed) SheetDetent.Half else SheetDetent.Peek
+}
+
+private val ROUTED_CONTAINERS = setOf(RouteContainer.ContentSheet, RouteContainer.Immersive, RouteContainer.HiddenUi)
 
 /** The map views draw on, for views that put something on it such as a place's pin. */
 val LocalMapCanvasState = staticCompositionLocalOf<MapCanvasState> { error("MapCanvasState is provided by the shell") }

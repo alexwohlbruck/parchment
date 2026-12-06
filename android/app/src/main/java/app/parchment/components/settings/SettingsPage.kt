@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -23,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -46,8 +48,11 @@ fun SettingsPage(
     large: Boolean = false,
     refresh: Refresh? = null,
     snackbarHostState: SnackbarHostState? = null,
+    scrollToItem: Int? = null,
     content: LazyListScope.() -> Unit,
 ) {
+    val listState = rememberLazyListState()
+    LaunchedEffect(scrollToItem) { scrollToItem?.let { listState.animateScrollToItem(it) } }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val layoutDirection = LocalLayoutDirection.current
     val colors = TopAppBarDefaults.topAppBarColors(
@@ -88,6 +93,7 @@ fun SettingsPage(
         val list = @Composable {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
+                state = listState,
                 contentPadding = PaddingValues(
                     start = padding.calculateStartPadding(layoutDirection) + 16.dp,
                     end = padding.calculateEndPadding(layoutDirection) + 16.dp,

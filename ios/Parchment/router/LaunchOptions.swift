@@ -10,6 +10,10 @@ enum LaunchOptions {
     /// Focuses the dashboard's search field and types this, for the suggestion screenshots.
     static var search: String? { UserDefaults.standard.string(forKey: "search") }
     static var sessionToken: String? { UserDefaults.standard.string(forKey: "session-token") }
+    /// An image file to open in the avatar cropper, as if just picked.
+    static var avatarCrop: String? { UserDefaults.standard.string(forKey: "avatar-crop") }
+    /// Text typed into the Settings search.
+    static var settingsSearch: String? { UserDefaults.standard.string(forKey: "settings-search") }
     /// `lat,lng,zoom[,bearing,pitch]`.
     static var camera: MapCamera? { UserDefaults.standard.string(forKey: "camera").flatMap(MapCamera.init(argument:)) }
     /// Animates the pitch between 0 and 30 and back, to watch the plan view hand over to the perspective camera.

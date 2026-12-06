@@ -27,6 +27,19 @@ struct AuthService {
         try await api.delete("auth/sessions")
     }
 
+    /// Newest first, as the server orders them.
+    func sessions() async throws -> [SessionSummary] {
+        try await api.get("auth/sessions")
+    }
+
+    func deleteSession(id: String) async throws {
+        try await api.delete("auth/sessions/\(id)")
+    }
+
+    func signOutOtherDevices(deviceId: String) async throws {
+        try await api.delete("auth/sessions/others", body: ["deviceId": deviceId])
+    }
+
     func passkeys() async throws -> [Passkey] {
         try await api.get("auth/passkeys")
     }

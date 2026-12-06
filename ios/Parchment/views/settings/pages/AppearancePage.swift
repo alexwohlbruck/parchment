@@ -41,10 +41,10 @@ struct AppearancePage: View {
                 toggle("settings.mapSettings.configuration.3dObjects", systemImage: "tree", isOn: $map.objects3d)
                 Picker(selection: $map.shadows) {
                     ForEach(ShadowMode.allCases, id: \.self) { mode in
-                        Text(LocalizedStringKey("settings.mapSettings.configuration.shadows.values.\(mode.rawValue)")).tag(mode)
+                        Text(mode.label).tag(mode)
                     }
                 } label: {
-                    Label("settings.mapSettings.configuration.shadows.title", systemImage: "sun.max")
+                    SettingsItem(title: "settings.mapSettings.configuration.shadows.title", systemImage: "sun.max")
                 }
                 .pickerStyle(.menu)
                 toggle("settings.mapSettings.configuration.3dTerrain", note: "settings.mapSettings.configuration.experimental",
@@ -105,6 +105,16 @@ private extension ColorSchemePreference {
         case .auto: "circle.lefthalf.filled"
         case .light: "sun.max"
         case .dark: "moon"
+        }
+    }
+}
+
+private extension ShadowMode {
+    var label: LocalizedStringKey {
+        switch self {
+        case .off: "settings.mapSettings.configuration.shadows.values.off"
+        case .tilted: "settings.mapSettings.configuration.shadows.values.tilted"
+        case .always: "settings.mapSettings.configuration.shadows.values.always"
         }
     }
 }

@@ -35,6 +35,10 @@ The engine side is in the fork at tag `…-terrain.3`.
 3. The lib functions have unit tests ported from `plan-view.ts`. If the web has tests for it, mirror their cases.
 4. No visible jump or flicker when pitch crosses 0. Check with a pitch animation from 0 to 30 and back.
 
+## Platform differences
+
+- **Events (Android):** pitch and zoom changes come from `OnCameraMoveListener`, a resize from the `MapView`'s layout listener when its height changes, and the style load from `setStyle`'s callback. The view height for the clip planes is in dp.
+
 ## Screenshots
 
 - `light-plan-view-uptown`: 35.2271, -80.8431, z16, pitch 0

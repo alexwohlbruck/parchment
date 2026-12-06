@@ -73,6 +73,17 @@ for runtime in ios:
 ')
 [[ -n "$UDID" ]] || { echo "No iPhone simulator found" >&2; exit 1; }
 
+# The xcframework ships with every file dated 1980, so Xcode never sees a rebuilt engine as newer.
+ENGINE="$ROOT/../../maplibre-native/dist-parchment/ios/MapLibre.xcframework"
+engine_fingerprint=$(find "$ENGINE" -type f -print0 | LC_ALL=C sort -z | xargs -0 cat | shasum | cut -d' ' -f1)
+if [[ -d "$DERIVED" && "$(cat build/.engine-fingerprint 2>/dev/null)" != "$engine_fingerprint" ]]; then
+  step "Engine changed, clearing its stale copies"
+  rm -rf "$DERIVED"/Build/Products/*/MapLibre.framework \
+    "$DERIVED"/Build/Products/*/Parchment.app/Frameworks/MapLibre.framework \
+    "$DERIVED/ModuleCache.noindex" \
+    "$DERIVED/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules"
+fi
+
 xcrun simctl boot "$UDID" 2>/dev/null || true
 open -g -a Simulator --args -CurrentDeviceUDID "$UDID"
 
@@ -88,6 +99,7 @@ xcodebuild build \
   -skipMacroValidation \
   ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=NO \
   -quiet
+echo "$engine_fingerprint" > build/.engine-fingerprint
 echo "Built in $(( $(date +%s) - start ))s"
 
 xcrun simctl bootstatus "$UDID" -b >/dev/null

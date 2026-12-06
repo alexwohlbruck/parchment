@@ -18,7 +18,7 @@ scripts/preview.sh --camera 35.2271,-80.8431,15 --url /street/0   # open the map
 scripts/preview.sh --camera 35.2271,-80.8431,16 --pitch-cycle    # animate the pitch 0 → 30 → 0 every 3 seconds (Debug only)
 ```
 
-The script regenerates the project only when `project.yml` or the file list changes, builds incrementally into `build/DerivedData`, then installs and launches. Other flags: `--device <name>`, `--wait <seconds>` before a screenshot.
+The script regenerates the project only when `project.yml` or the file list changes, builds incrementally into `build/DerivedData`, then installs and launches. When the engine xcframework's contents change, it first deletes the old `MapLibre.framework` copies and the precompiled module caches, which Xcode would otherwise keep. Other flags: `--device <name>`, `--wait <seconds>` before a screenshot.
 
 `--url` takes any web path, parsed by `lib/router/RouteParser`, and opens it in its container: the content sheet, Settings, full screen, or Not found for anything else. Debug routes: `signin`, `signin-code`, `signin-servers`, `settings`, `appearance`, `passkeys`. `--session-token` signs in for that launch without storing the token; a server that rejects it signs you straight out, so point `--server` at one that isn't running to render signed-in screens.
 

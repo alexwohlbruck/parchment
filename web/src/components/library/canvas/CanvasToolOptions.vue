@@ -29,6 +29,7 @@ import {
   CarFrontIcon,
   FootprintsIcon,
   TrainIcon,
+  TypeIcon,
 } from 'lucide-vue-next'
 import { annotationStyle } from '@/lib/canvas/annotation-style'
 import {
@@ -42,6 +43,7 @@ import { themeColorToHex } from '@/lib/color/theme-color'
 import {
   ANNOTATION_STROKE_CAPS,
   ANNOTATION_STROKE_STYLES,
+  ANNOTATION_TEXT_BACKGROUNDS,
   type AnnotationStrokeStyle,
   type AnnotationTool,
 } from '@/types/canvas.types'
@@ -282,6 +284,46 @@ const maxMinutes = computed(() => maxMinutesForMode(props.isochroneMode))
         </template>
       </CanvasToolNumber>
     </template>
+
+    <!-- Words: how big, and what keeps them readable against the map. -->
+    <template v-if="has('labelSize')">
+      <Separator orientation="vertical" class="h-5 mx-0.5" />
+      <CanvasToolNumber
+        :label="t('canvases.annotations.textSize')"
+        :model-value="style.labelSize"
+        v-bind="STYLE_RANGES.labelSize"
+        @update:model-value="labelSize => emit('update:style', { labelSize })"
+      >
+        <template #glyph>
+          <TypeIcon class="size-3.5" />
+        </template>
+      </CanvasToolNumber>
+    </template>
+
+    <span v-if="has('textBackground')" class="flex items-center gap-0.5">
+      <button
+        v-for="option in ANNOTATION_TEXT_BACKGROUNDS"
+        :key="option"
+        type="button"
+        class="h-8 px-2 rounded-md flex items-center justify-center text-xs font-semibold transition-colors hover:bg-accent"
+        :class="style.textBackground === option && 'bg-accent'"
+        :title="t(`canvases.annotations.textBackgrounds.${option}`)"
+        :aria-label="t(`canvases.annotations.textBackgrounds.${option}`)"
+        :aria-pressed="style.textBackground === option"
+        @click="emit('update:style', { textBackground: option })"
+      >
+        <!-- Each option shows itself: bare letters, outlined, on a card. -->
+        <span
+          class="leading-none px-1 py-0.5 rounded-[3px]"
+          :class="option === 'plate' && 'bg-foreground/15'"
+          :style="
+            option === 'halo'
+              ? { textShadow: '0 0 2px var(--color-background), 0 0 2px var(--color-background)', color: themeColorToHex(color) }
+              : {}
+          "
+        >Aa</span>
+      </button>
+    </span>
 
     <!-- How the tool behaves, rather than how the mark looks: which network
          a route follows, and how far a reachable area reaches. -->

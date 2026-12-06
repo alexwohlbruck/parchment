@@ -153,7 +153,20 @@ function gpxParts(geometry: Geometry): { points: Position[]; segments: Position[
   }
 }
 
-export function toGpx(collection: FeatureCollection, name = ''): string {
+/** An ordered list of named points, which GPX keeps apart from tracks as a `<rte>`. */
+export interface GpxRoute {
+  name?: string
+  points: Array<{ position: Position; name?: string }>
+}
+
+const gpxName = (name?: string) => (name ? `<name>${escapeXml(name)}</name>` : '')
+
+function gpxRoute(route: GpxRoute): string {
+  const points = route.points.map(p => gpxPoint('rtept', p.position, gpxName(p.name))).join('')
+  return `<rte>${gpxName(route.name)}${points}</rte>`
+}
+
+export function toGpx(collection: FeatureCollection, name = '', routes: GpxRoute[] = []): string {
   const waypoints: string[] = []
   const tracks: string[] = []
   for (const feature of collection.features) {
@@ -164,12 +177,13 @@ export function toGpx(collection: FeatureCollection, name = ''): string {
     for (const point of points) waypoints.push(gpxPoint('wpt', point, label))
     if (segments.length) tracks.push(`<trk>${label}${segments.map(gpxSegment).join('')}</trk>`)
   }
-  // The schema wants every waypoint before the first track.
+  // The schema orders waypoints, then routes, then tracks.
   return (
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
     '<gpx version="1.1" creator="Parchment" xmlns="http://www.topografix.com/GPX/1/1">' +
     (name ? `<metadata><name>${escapeXml(name)}</name></metadata>` : '') +
     waypoints.join('') +
+    routes.map(gpxRoute).join('') +
     tracks.join('') +
     '</gpx>\n'
   )

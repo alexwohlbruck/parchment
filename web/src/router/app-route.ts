@@ -31,6 +31,7 @@ export enum AppRoute {
   LAYER_EDITOR = 'layer-editor',
   CANVAS_EDITOR = 'canvas-editor',
   CANVAS_PUBLIC = 'canvas-public',
+  ROUTE_PUBLIC = 'route-public',
   COLLECTION_PUBLIC = 'collection-public',
   COLLECTION = 'collection',
   ROUTE_BUILDER = 'route-builder',

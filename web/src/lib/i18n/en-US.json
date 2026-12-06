@@ -1362,7 +1362,27 @@
       "closeLoop": "Close loop",
       "alreadyLoop": "Already a loop",
       "removeLastPoint": "Remove last point",
-      "clearAll": "Clear all"
+      "clearAll": "Clear all",
+      "followRoads": "Follow roads",
+      "avoidHills": "Avoid hills",
+      "pavedOnly": "Paved only",
+      "bike": "Bike",
+      "bikes": {
+        "hybrid": "Hybrid bike",
+        "road": "Road bike",
+        "gravel": "Gravel or MTB"
+      },
+      "exportGpx": "Export GPX",
+      "defaultName": "Route",
+      "point": {
+        "start": "Start",
+        "finish": "Finish",
+        "numbered": "Point {n}",
+        "startHere": "Start here",
+        "straightToHere": "Straight line to here",
+        "roadsToHere": "Follow roads to here",
+        "remove": "Remove point"
+      }
     },
     "title": "Library",
     "search": {
@@ -1567,6 +1587,39 @@
       "empty": {
         "title": "No saved trips yet",
         "description": "Save a trip from its details to find it here"
+      }
+    },
+    "routeDetail": {
+      "copyLink": "Copy link",
+      "linkCopied": "Link copied",
+      "turnOffLink": "Turn off link",
+      "linkOff": "Link turned off",
+      "gpx": "GPX",
+      "deleteRoute": "Delete route"
+    },
+    "routeImport": {
+      "draw": "Draw a route",
+      "action": "Import GPX or KML",
+      "title": "Import {name}",
+      "description": "You can change any part of it after.",
+      "keepTrack": "Keep the track as drawn",
+      "followRoads": "Redraw it along roads",
+      "open": "Open in route builder",
+      "noTrack": "That file has no track to follow",
+      "unreadable": "Couldn’t read that file",
+      "failed": "Couldn’t open that file"
+    },
+    "publicRoute": {
+      "shared": "Shared route",
+      "directions": "Directions",
+      "title": {
+        "walking": "Walking route",
+        "cycling": "Cycling route",
+        "driving": "Driving route"
+      },
+      "gone": {
+        "title": "This link no longer works",
+        "description": "It may have been turned off, or the route deleted."
       }
     }
   },
@@ -4463,7 +4516,49 @@
         "lines": "Line width",
         "shapes": "Outline width",
         "heatmap": "Radius"
-      }
+      },
+      "colorModes": {
+        "simple": "One color",
+        "category": "By category",
+        "value": "By value"
+      },
+      "colorBy": "Color by",
+      "ramp": "Colors",
+      "classes": "Steps",
+      "method": "Split",
+      "methods": {
+        "quantile": "Equal counts",
+        "equal": "Equal ranges",
+        "jenks": "Natural breaks"
+      },
+      "ramps": {
+        "blues": "Blues",
+        "orange-red": "Reds",
+        "greens": "Greens",
+        "purples": "Purples",
+        "yellow-blue": "Yellow to blue",
+        "viridis": "Viridis",
+        "blue-red": "Blue to red",
+        "purple-orange": "Purple to orange",
+        "teal-brown": "Teal to brown",
+        "default": "Rainbow",
+        "magma": "Magma"
+      },
+      "other": "Other",
+      "noValue": "No value",
+      "sizeBy": "Size by",
+      "sameSize": "Same size",
+      "sizeRange": "Smallest to largest",
+      "filter": "Show",
+      "filterAll": "Everything",
+      "filterRange": "Between",
+      "filterMin": "Min",
+      "filterMax": "Max",
+      "showAll": "Show all",
+      "cluster": "Group nearby points",
+      "zoom": "Visible at zoom",
+      "loading": "Reading data…",
+      "more": "More options"
     },
     "share": {
       "create": "Create a share link",
@@ -4480,7 +4575,10 @@
       "gone": {
         "title": "This link no longer works",
         "description": "It may have been revoked, or the canvas made private."
-      }
+      },
+      "recenter": "Show the whole canvas",
+      "marks": "Marks",
+      "layers": "Layers"
     },
     "toolbar": {
       "select": "Select",
@@ -4494,7 +4592,9 @@
         "route": "Route",
         "isochrone": "Travel time",
         "doodle": "Doodle",
-        "erase": "Erase"
+        "erase": "Erase",
+        "text": "Text",
+        "note": "Note"
       },
       "undoEdit": "Undo",
       "redoEdit": "Redo",
@@ -4506,7 +4606,9 @@
         "isochrone": "Click a point to see how far you can get",
         "routingUnavailable": "Travel time needs a routing integration — set one up in Settings",
         "doodle": "Drag to draw freehand",
-        "erase": "Click a mark to take it off the canvas"
+        "erase": "Click a mark to take it off the canvas",
+        "text": "Click to place text",
+        "note": "Click to pin a note"
       },
       "advanced": "More tools"
     },
@@ -4557,7 +4659,18 @@
         "butt": "Flat",
         "square": "Square"
       },
-      "rename": "Rename mark"
+      "rename": "Rename mark",
+      "text": "Text",
+      "textPlaceholder": "Type something",
+      "notePlaceholder": "Write a note",
+      "textSize": "Text size",
+      "textBackground": "Background",
+      "textBackgrounds": {
+        "none": "None",
+        "halo": "Outline",
+        "plate": "Card"
+      },
+      "editText": "Edit text"
     },
     "sources": {
       "title": "Data sources",
@@ -4596,7 +4709,33 @@
       "canvas": "Canvas",
       "delete": "Delete group"
     },
-    "savedLocally": "Saved on this device · backs up when you reconnect"
+    "savedLocally": "Saved on this device · backs up when you reconnect",
+    "inspect": {
+      "noDetails": "Nothing else to show",
+      "close": "Close",
+      "yes": "Yes",
+      "no": "No",
+      "place": "Saved place"
+    },
+    "view": {
+      "set": "Set starting view",
+      "clear": "Reset starting view",
+      "saved": "The canvas will open here",
+      "cleared": "The canvas will open fitted to its content"
+    },
+    "table": {
+      "open": "Show as table",
+      "search": "Search values",
+      "count": "{count} feature | {count} features",
+      "matching": "{count} of {total}",
+      "empty": "Nothing matches"
+    },
+    "legend": {
+      "title": "Legend",
+      "other": "Other",
+      "fewer": "Fewer",
+      "more": "More"
+    }
   },
   "colors": {
     "compass": "Compass",

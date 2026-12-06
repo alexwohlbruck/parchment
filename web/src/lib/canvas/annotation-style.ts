@@ -21,6 +21,12 @@ export const DEFAULT_LABEL_POSITION: AnnotationLabelPosition = 'bottom'
 /** What a doodle is drawn at until its stroke width is changed. */
 export const DEFAULT_DOODLE_WIDTH = 4
 
+/** Text marks are the words on the map, so they start larger than a label. */
+const DEFAULT_TEXT_SIZE: Partial<Record<AnnotationTool, number>> = {
+  text: 16,
+  note: 13,
+}
+
 /**
  * The style properties the paint expressions read, defaults filled in.
  *
@@ -31,8 +37,7 @@ export const DEFAULT_DOODLE_WIDTH = 4
  * the *next* mark will look like through the same defaults the map uses.
  */
 export function annotationStyle(
-  annotation: { tool: AnnotationTool } & DrawStyle &
-    Pick<CanvasAnnotation, 'labelSize'>,
+  annotation: { tool: AnnotationTool } & DrawStyle,
   resolveColor: (color: string) => string = color => color,
 ) {
   const color = annotation.color ?? DEFAULT_ANNOTATION_COLOR
@@ -53,7 +58,11 @@ export function annotationStyle(
     markerSize: annotation.markerSize ?? ANNOTATION_STYLE_DEFAULTS.markerSize,
     markerShape:
       annotation.markerShape ?? ANNOTATION_STYLE_DEFAULTS.markerShape,
-    labelSize: annotation.labelSize ?? ANNOTATION_STYLE_DEFAULTS.labelSize,
+    labelSize:
+      annotation.labelSize ??
+      DEFAULT_TEXT_SIZE[annotation.tool] ??
+      ANNOTATION_STYLE_DEFAULTS.labelSize,
+    textBackground: annotation.textBackground ?? 'halo',
   }
 }
 

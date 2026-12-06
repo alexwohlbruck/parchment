@@ -5,8 +5,15 @@ import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Spinner } from '@/components/ui/spinner'
-import { PlusIcon, RouteIcon } from 'lucide-vue-next'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { PencilLineIcon, PlusIcon, RouteIcon, UploadIcon } from 'lucide-vue-next'
 import RouteCard from '@/components/library/routes/RouteCard.vue'
+import RouteImportDialog from '@/components/library/routes/RouteImportDialog.vue'
 import LibraryListToolbar from '@/components/library/LibraryListToolbar.vue'
 import { useLibrarySort } from '@/composables/library/useLibrarySort'
 import { fuzzyFilter } from '@/lib/fuzzy-filter'
@@ -21,6 +28,7 @@ const props = defineProps<{
 const router = useRouter()
 const { t } = useI18n()
 
+const importDialog = ref<InstanceType<typeof RouteImportDialog> | null>(null)
 const searchQuery = ref('')
 
 function routeDistance(r: Route): number {
@@ -64,16 +72,28 @@ function createRoute() {
       @sort="setSortBy"
     >
       <template #actions>
-        <Button
-          variant="outline"
-          size="icon"
-          class="h-10 w-10"
-          :aria-label="t('library.actions.newRoute')"
-          :title="t('library.actions.newRoute')"
-          @click="createRoute"
-        >
-          <PlusIcon class="h-4 w-4" />
-        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger as-child>
+            <Button
+              variant="outline"
+              size="icon"
+              class="h-10 w-10"
+              :aria-label="t('library.actions.newRoute')"
+              :title="t('library.actions.newRoute')"
+            >
+              <PlusIcon class="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem @click="createRoute">
+              <PencilLineIcon /> {{ t('library.routeImport.draw') }}
+            </DropdownMenuItem>
+            <DropdownMenuItem @click="importDialog?.pick()">
+              <UploadIcon /> {{ t('library.routeImport.action') }}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <RouteImportDialog ref="importDialog" />
       </template>
     </LibraryListToolbar>
 

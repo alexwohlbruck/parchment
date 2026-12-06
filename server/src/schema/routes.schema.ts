@@ -13,6 +13,7 @@ import { sql } from 'drizzle-orm'
 import { users } from './users.schema'
 import type { ShareRole } from './shares.schema'
 import type { CollectionScheme, ResharingPolicy } from './library.schema'
+import type { InstructionModifier, InstructionType, RouteEdgeSegment } from '../types/unified-routing.types'
 
 /**
  * Custom user-built routes (Apple-Maps-style "Create a Custom Route").
@@ -111,6 +112,17 @@ export interface RouteWaypoint {
   lat: number
   lng: number
   name?: string
+  /** How the leg arriving at this point is drawn; absent means it follows roads. */
+  pathMode?: RoutePathMode
+}
+
+export type RouteBicycleType = 'Road' | 'City' | 'Mountain'
+
+/** What the rider asked the router for; each maps onto the engine's routing preferences. */
+export interface RoutePreferences {
+  bicycleType?: RouteBicycleType
+  avoidHills?: boolean
+  preferPaved?: boolean
 }
 
 export interface RouteStats {
@@ -124,6 +136,34 @@ export interface RouteStats {
   elevationLoss?: number
 }
 
+/** A stretch of a leg with one surface, road class and slope, by metres from the leg's start. */
+export type RouteEdge = Pick<
+  RouteEdgeSegment,
+  | 'startDistance'
+  | 'endDistance'
+  | 'surface'
+  | 'roadClass'
+  | 'averageSlope'
+  | 'maxSlope'
+  | 'bikeSuitability'
+  | 'bikePriority'
+  | 'bikeFacility'
+  | 'getOffBike'
+>
+
+/** A turn on the cue sheet. */
+export interface RouteCue {
+  type: InstructionType
+  modifier?: InstructionModifier
+  exitNumber?: number
+  text: string
+  streetName?: string
+  /** `[lng, lat]`. */
+  coordinate: [number, number]
+  /** Metres from the leg's start. */
+  startDistance: number
+}
+
 /** One routed leg between two consecutive waypoints. */
 export interface RouteSegment {
   mode: string
@@ -131,6 +171,9 @@ export interface RouteSegment {
   geometry: Array<[number, number]>
   distance: number
   duration: number
+  /** Absent on routes saved before analysis was kept. */
+  edges?: RouteEdge[]
+  cues?: RouteCue[]
 }
 
 /** Cleartext server-key body shape (also the decrypted shape for e2ee). */
@@ -144,6 +187,7 @@ export interface RouteBody {
   name?: string
   segments?: RouteSegment[]
   pathMode?: RoutePathMode
+  preferences?: RoutePreferences
   /** Embedded so e2ee previews work after decrypt. */
   stats?: RouteStats
 }

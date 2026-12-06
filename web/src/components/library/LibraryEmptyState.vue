@@ -66,5 +66,6 @@ const actionLabel = computed(() =>
       <PlusIcon class="size-3" />
       {{ actionLabel }}
     </Button>
+    <slot name="extra" />
   </BaseEmptyState>
 </template>

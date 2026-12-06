@@ -3,8 +3,15 @@
  * Every member is optional: a canvas can be open before the engine has loaded.
  */
 
-import type { Position } from 'geojson'
+import type { Geometry, Position } from 'geojson'
 import { useMapStore } from '@/stores/map/map.store'
+
+/** What the engine hands back for something it drew. */
+export interface RenderedFeature {
+  properties?: Record<string, unknown> | null
+  layer?: { id: string }
+  geometry?: Geometry
+}
 
 /** A gesture the engine can be told to stand down. */
 interface Gesture {
@@ -18,7 +25,7 @@ export interface DrawingSurface {
   unproject?: (point: [number, number]) => { lng: number; lat: number }
   queryRenderedFeatures?: (
     box: [[number, number], [number, number]],
-  ) => { properties?: Record<string, unknown> | null }[]
+  ) => RenderedFeature[]
   dragPan?: Gesture
   doubleClickZoom?: Gesture
   boxZoom?: Gesture
@@ -104,10 +111,10 @@ export function useDrawingSurface() {
    * same click at one zoom and far apart at another.
    */
   function screenDistance(a: Position, b: Position): number | null {
-    const project = map()?.project
-    if (!project) return null
-    const from = project(a)
-    const to = project(b)
+    const instance = map()
+    if (!instance?.project) return null
+    const from = instance.project(a)
+    const to = instance.project(b)
     return Math.hypot(from.x - to.x, from.y - to.y)
   }
 
@@ -119,15 +126,18 @@ export function useDrawingSurface() {
    * painted it knows that. Everything else drawn there comes back too — the
    * basemap's own features included — so the caller decides which are its.
    */
-  function idsAround(position: Position, radius: number): string[] {
+  function featuresAround(position: Position, radius: number): RenderedFeature[] {
     const instance = map()
     if (!instance?.project || !instance.queryRenderedFeatures) return []
     const { x, y } = instance.project(position)
-    return instance
-      .queryRenderedFeatures([
-        [x - radius, y - radius],
-        [x + radius, y + radius],
-      ])
+    return instance.queryRenderedFeatures([
+      [x - radius, y - radius],
+      [x + radius, y + radius],
+    ])
+  }
+
+  function idsAround(position: Position, radius: number): string[] {
+    return featuresAround(position, radius)
       .map(feature => feature.properties?.id)
       .filter((id): id is string => typeof id === 'string')
   }
@@ -142,6 +152,7 @@ export function useDrawingSurface() {
     pointAt,
     positionAt,
     screenDistance,
+    featuresAround,
     idsAround,
   }
 }

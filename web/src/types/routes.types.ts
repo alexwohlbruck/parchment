@@ -14,8 +14,12 @@ import type { ClientRow } from '@/types/row.types'
 
 export type {
   RouteBody,
+  RouteCue,
+  RouteEdge,
   RouteMode,
   RoutePathMode,
+  RouteBicycleType,
+  RoutePreferences,
   RouteSegment,
   RouteStats,
   RouteWaypoint,

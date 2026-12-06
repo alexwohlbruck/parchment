@@ -1,12 +1,9 @@
-/** A planned trip reduced to the path a saved route keeps: geometry, per-leg segments, elevation and totals. */
+/** A planned trip reduced to the path a saved route keeps: geometry, per-leg segments with their edges and cues, elevation and totals. */
 
-export interface RoutePathSegment {
-  mode: string
-  /** [lng, lat] pairs. */
-  geometry: Array<[number, number]>
-  distance: number
-  duration: number
-}
+import type { RouteCue, RouteEdge, RouteSegment } from '../../schema/routes.schema'
+import type { RouteEdgeSegment, RouteInstruction } from '../../types/unified-routing.types'
+
+export type RoutePathSegment = RouteSegment
 
 export interface RoutePathStats {
   distance: number
@@ -36,6 +33,8 @@ interface PathSegment {
   duration?: number
   totalElevationGain?: number
   totalElevationLoss?: number
+  edgeSegments?: RouteEdgeSegment[]
+  instructions?: RouteInstruction[]
   details?: { multimodalSegments?: PathSegment[] } | null
 }
 
@@ -59,7 +58,54 @@ export function collectLegs(segments: PathSegment[] | undefined): CollectedLeg[]
       distance: segment.distance ?? 0,
       duration: segment.duration ?? 0,
       elevation: points.map(c => (typeof c.elevation === 'number' ? c.elevation : undefined)),
+      ...(segment.edgeSegments?.length && { edges: compactEdges(segment.edgeSegments) }),
+      ...(segment.instructions?.length && { cues: cuesOf(segment.instructions) }),
     }]
+  })
+}
+
+const round = (value: number, places: number) => Math.round(value * 10 ** places) / 10 ** places
+const EDGE_FIELDS = ['surface', 'roadClass', 'averageSlope', 'maxSlope', 'bikeSuitability', 'bikePriority', 'bikeFacility', 'getOffBike'] as const
+
+function edgeOf(segment: RouteEdgeSegment): RouteEdge {
+  const edge: RouteEdge = { startDistance: round(segment.startDistance, 1), endDistance: round(segment.endDistance, 1) }
+  for (const field of EDGE_FIELDS) {
+    const value = segment[field]
+    if (value === undefined || value === null) continue
+    ;(edge as Record<string, unknown>)[field] = typeof value === 'number' ? round(value, 1) : value
+  }
+  return edge
+}
+
+const sameAttributes = (a: RouteEdge, b: RouteEdge) => EDGE_FIELDS.every(field => a[field] === b[field])
+
+/** The edge attributes a route keeps, with neighbours that read the same merged into one stretch. */
+export function compactEdges(segments: RouteEdgeSegment[]): RouteEdge[] {
+  const edges: RouteEdge[] = []
+  for (const segment of segments) {
+    const edge = edgeOf(segment)
+    const last = edges.at(-1)
+    if (last && sameAttributes(last, edge) && last.endDistance >= edge.startDistance) last.endDistance = edge.endDistance
+    else edges.push(edge)
+  }
+  return edges
+}
+
+/** Each instruction placed at its distance from the leg's start; `distance` on an instruction runs to the next one. */
+export function cuesOf(instructions: RouteInstruction[]): RouteCue[] {
+  let travelled = 0
+  return instructions.map((instruction) => {
+    const cue: RouteCue = {
+      type: instruction.type,
+      text: instruction.text,
+      coordinate: [instruction.coordinate.lng, instruction.coordinate.lat],
+      startDistance: round(travelled, 1),
+      ...(instruction.modifier && { modifier: instruction.modifier }),
+      ...(instruction.exitNumber !== undefined && { exitNumber: instruction.exitNumber }),
+      ...(instruction.streetName && { streetName: instruction.streetName }),
+    }
+    travelled += instruction.distance ?? 0
+    return cue
   })
 }
 

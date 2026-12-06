@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import RouteBuilderPointMenu from './RouteBuilderPointMenu.vue'
+import type { RouteBuilderPointMenu as PointMenu } from '@/services/layers/markers/route-builder-layer'
 
 /**
  * Draggable numbered waypoint marker for the route builder. Start point is
@@ -10,20 +12,19 @@ const props = defineProps<{
   index: number
   total: number
   type: 'start' | 'mid' | 'end'
+  menu?: PointMenu
 }>()
 
 const label = computed(() => String(props.index + 1))
 </script>
 
 <template>
-  <div
-    class="route-wp"
-    :class="[`route-wp--${type}`]"
-    :title="`Waypoint ${label}`"
-  >
-    <span v-if="type !== 'mid'" class="route-wp__dot" />
-    <span v-else class="route-wp__num">{{ label }}</span>
-  </div>
+  <RouteBuilderPointMenu :menu="menu">
+    <div class="route-wp" :class="[`route-wp--${type}`]">
+      <span v-if="type !== 'mid'" class="route-wp__dot" />
+      <span v-else class="route-wp__num">{{ label }}</span>
+    </div>
+  </RouteBuilderPointMenu>
 </template>
 
 <style scoped>

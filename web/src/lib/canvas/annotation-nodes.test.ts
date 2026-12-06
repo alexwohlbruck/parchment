@@ -6,6 +6,7 @@ import {
   insertNode,
   moveNode,
   removeNode,
+  translateAnnotation,
 } from './annotation-nodes'
 import { annotation } from '@/test/fixtures/canvas/annotation-fixtures'
 
@@ -126,5 +127,51 @@ describe('reshaping a mark', () => {
       ],
     })
     expect(removeNode(quad, 1)?.positions).toHaveLength(3)
+  })
+})
+
+describe('moving a whole mark', () => {
+  it('shifts every position by the same offset', () => {
+    const patch = translateAnnotation(
+      annotation({ tool: 'polygon', positions: [[0, 0], [1, 0], [1, 1]] }),
+      [0, 0],
+      [2, 3],
+    )
+    expect(patch.positions).toEqual([[2, 3], [3, 3], [3, 4]])
+  })
+
+  it('keeps a circle its radius, moving only the centre', () => {
+    const patch = translateAnnotation(
+      annotation({ tool: 'circle', positions: [[5, 5]], radiusMeters: 300 }),
+      [5, 5],
+      [6, 5],
+    )
+    expect(patch.positions).toEqual([[6, 5]])
+    expect(patch).not.toHaveProperty('radiusMeters')
+  })
+
+  it('carries a route\'s snapped path and an isochrone\'s reach along', () => {
+    const route = translateAnnotation(
+      annotation({
+        tool: 'route',
+        positions: [[0, 0], [1, 1]],
+        routed: { geometry: [[0, 0], [0.5, 0.2], [1, 1]], mode: 'walking' },
+      }),
+      [0, 0],
+      [1, 0],
+    )
+    expect(route.routed?.geometry).toEqual([[1, 0], [1.5, 0.2], [2, 1]])
+    expect(route.routed?.mode).toBe('walking')
+
+    const reach = translateAnnotation(
+      annotation({
+        tool: 'isochrone',
+        positions: [[0, 0]],
+        isochrone: { geometry: [[[0, 0], [1, 0], [0, 1], [0, 0]]], mode: 'walk', minutes: 10 },
+      }),
+      [0, 0],
+      [0, 2],
+    )
+    expect(reach.isochrone?.geometry[0][1]).toEqual([1, 2])
   })
 })

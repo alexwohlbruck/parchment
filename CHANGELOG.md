@@ -2,6 +2,24 @@
 
 ### Added
 
+* Color a canvas data layer by category or by value, with color ramps and natural breaks. Imported data picks a fitting style on its own.
+* Size dots by a number, label lines and shapes, and filter a data layer to the features you want to show.
+* Canvases show a legend for their data layers, on your map and on shared links.
+* Group dense points into clusters, pick a heatmap's colors, and choose the zoom levels a data layer shows at.
+* Saved routes show their climbs, with length, grade and category, and a list of turns you can tap to see on the map.
+* A route's elevation chart is coloured by grade, shows its highest point, lowest point and steepest stretch, and how much of it is paved.
+* Moving along a route's elevation chart, with a mouse or a finger, shows that spot on the map.
+* On a canvas, click a mark on the map to select it, drag it to move it, and press Delete to remove it.
+* Click a feature on a canvas, in the editor or a shared link, to see its details.
+* Text and note tools for writing straight onto a canvas.
+* Open a canvas data layer as a table, search it, and pick a row to fly to that feature.
+* Set where a canvas opens from its menu. Without a saved view, a canvas opens fitted to what's on it.
+* Drag a route's line to pull a new stop out of it, and tap any point to remove it or start a loop there.
+* Turn off "Follow roads" to draw straight lines across parks, beaches and trails the map doesn't know.
+* Plan bike and walking routes that avoid hills, stick to paved paths or suit your bike.
+* Export a route as GPX, or import a GPX or KML track to edit as a new route.
+* Shared route links now open a page with the route on the map, and you can turn a link off.
+
 ### Changed
 
 * Trips with stops are planned one leg at a time. A leg starts once you set a time or a stay at its stop, or when you tap Leaving now, so transit is planned for when you actually go.
@@ -15,6 +33,8 @@
 * Buttons can no longer be pressed a second time while they are still working, so checkout, reporting a place closed and saving your profile can't run twice.
 * Screen readers now name the icon-only buttons across the app, including map controls, sheet close buttons and "more" menus, and announce each settings switch by its setting.
 * The map no longer keeps empty space for the sidebar after a screen that hides it.
+* Recently viewed places on the map switch to dark mode along with the rest of the map, instead of keeping a white outline on their names.
+* Dragging a mark's points to reshape it, and clicking a polygon's first point to close it, work again.
 
 ## [0.28.5] - 2026-12-05
 

@@ -17,6 +17,7 @@ scripts/preview.sh --server http://localhost:5000 --session-token <token> --rout
 scripts/preview.sh --camera 35.2271,-80.8431,15 --url /street/0   # open the map at lat,lng,zoom[,bearing,pitch], sheets hidden
 scripts/preview.sh --camera 35.2271,-80.8431,16 --pitch-cycle    # animate the pitch 0 → 30 → 0 every 3 seconds (Debug only)
 scripts/preview.sh --terrain off                     # launch with 3D terrain off; `cycle` toggles it every 4 seconds (Debug only)
+scripts/preview.sh --objects off                     # launch with 3D objects (bridge decks, tunnel cuts) off; `cycle` toggles them (Debug only)
 ```
 
 The script regenerates the project only when `project.yml` or the file list changes, builds incrementally into `build/DerivedData`, then installs and launches. When the engine xcframework's contents change, it first deletes the old `MapLibre.framework` copies and the precompiled module caches, which Xcode would otherwise keep. Other flags: `--device <name>`, `--wait <seconds>` before a screenshot.

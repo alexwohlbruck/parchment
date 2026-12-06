@@ -25,8 +25,9 @@ final class BasemapStyleService {
     /// Every origin the app may load map assets from.
     nonisolated static let webOrigins = ServerPreset.allCases.map(\.webOrigin)
 
-    /// The style JSON ready for the engine, or nil when neither copy has the variant.
-    func style(for selection: BasemapSelection) -> String? {
+    /// The style JSON ready for the engine, or nil when neither copy has the variant. `decks` asks the
+    /// detail tiles for the deck pieces, which only a style built with them loads reliably.
+    func style(for selection: BasemapSelection, decks: Bool) -> String? {
         guard let file = cache.file({ $0.styles[selection.variant.key] }),
               let raw = try? String(contentsOf: file, encoding: .utf8)
         else { return nil }
@@ -36,7 +37,8 @@ final class BasemapStyleService {
             assets: selection.webOrigin,
             localFile: cache.localFile
         )
-        return selection.projection.applied(to: style)
+        let decked = deckControls().map { Decks3d.style(style, controls: $0.decks, wanted: decks) } ?? style
+        return selection.projection.applied(to: decked)
     }
 
     func layerGroups() -> LayerGroups? {
@@ -46,6 +48,10 @@ final class BasemapStyleService {
 
     func terrainControls() -> TerrainControls? {
         controls().flatMap { try? TerrainControls.parse(controls: $0) }
+    }
+
+    func deckControls() -> DeckControls? {
+        controls().flatMap { try? DeckControls.parse(controls: $0) }
     }
 
     func isolatedCollisionLayers() -> [String] {

@@ -5,6 +5,7 @@ import SwiftUI
 struct MapCanvas: UIViewRepresentable {
     var basemap: BasemapSelection
     var terrain: Bool
+    var objects: Bool
 
     func makeCoordinator() -> Coordinator {
         Coordinator(store: .shared, styles: .shared, settings: .shared)
@@ -24,12 +25,14 @@ struct MapCanvas: UIViewRepresentable {
         context.coordinator.mapView = view
         context.coordinator.store.engine = context.coordinator
         context.coordinator.setTerrain(terrain)
+        context.coordinator.setObjects(objects)
         context.coordinator.load(basemap)
         return view
     }
 
     func updateUIView(_ view: CanvasMapView, context: Context) {
         context.coordinator.setTerrain(terrain)
+        context.coordinator.setObjects(objects)
         context.coordinator.load(basemap)
     }
 
@@ -46,6 +49,8 @@ struct MapCanvas: UIViewRepresentable {
         private var isUpdatingProjection = false
         private var isStyleLoaded = false
         private var terrainOn = false
+        private var objectsOn = false
+        private var styleHasDecks = false
 
         init(store: MapStore, styles: BasemapStyleService, settings: MapSettingsStore) {
             self.store = store
@@ -53,9 +58,16 @@ struct MapCanvas: UIViewRepresentable {
             self.settings = settings
         }
 
+        private var decksWanted: Bool { Decks3d.wanted(terrain: terrainOn, objects: objectsOn) }
+
         func load(_ selection: BasemapSelection) {
-            guard selection != basemap, let mapView, let style = styles.style(for: selection) else { return }
+            let decks = decksWanted
+            guard selection != basemap || decks != styleHasDecks,
+                  let mapView,
+                  let style = styles.style(for: selection, decks: decks)
+            else { return }
             basemap = selection
+            styleHasDecks = decks
             isStyleLoaded = false
             styleJSON = style
             mapView.styleJSON = style
@@ -78,6 +90,7 @@ struct MapCanvas: UIViewRepresentable {
                 #if DEBUG
                 if LaunchOptions.pitchCycle { cyclePitch() }
                 if LaunchOptions.terrain == "cycle" { cycleTerrain() }
+                if LaunchOptions.objects == "cycle" { cycleObjects() }
                 #endif
             }
             updateCameraProjection()
@@ -103,12 +116,47 @@ struct MapCanvas: UIViewRepresentable {
                 }
             }
         }
+
+        private func cycleObjects() {
+            Timer.scheduledTimer(withTimeInterval: 4, repeats: true) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    self.setObjects(!self.objectsOn)
+                }
+            }
+        }
         #endif
 
         func setTerrain(_ on: Bool) {
             guard on != terrainOn else { return }
             terrainOn = on
             applyTerrain()
+            decksDidChange()
+        }
+
+        func setObjects(_ on: Bool) {
+            guard on != objectsOn else { return }
+            objectsOn = on
+            decksDidChange()
+        }
+
+        /// The deck pieces are asked for in the style itself, so a change of gate rebuilds it.
+        private func decksDidChange() {
+            applyDecks()
+            if let basemap { load(basemap) }
+        }
+
+        private func applyDecks() {
+            guard let mapView, let basemap, let controls = styles.deckControls() else { return }
+            Decks3d.apply(
+                terrain: terrainOn,
+                objects: objectsOn,
+                hdRoads: basemap.variant.hdRoads,
+                controls: controls,
+                tiles: StylePlaceholders.tilesURL(server: basemap.server),
+                palette: styleJSON.map(DeckPalette.colors(style:)) ?? [:],
+                to: EngineDeckMap(mapView: mapView)
+            )
         }
 
         /// A new style starts flat, so the terrain is applied after every load.
@@ -140,6 +188,7 @@ struct MapCanvas: UIViewRepresentable {
             isStyleLoaded = true
             mapView.terrainHazeColor = styleJSON.flatMap(SkyFog.color(style:)).map(UIColor.init(css:))
             applyTerrain()
+            applyDecks()
             updateCameraProjection()
             guard let groups = styles.layerGroups() else { return }
             let visibility = groups.visibility(
@@ -236,6 +285,35 @@ private final class EngineTerrainMap: TerrainMap {
     var centerClampedToGround: Bool {
         get { mapView.isCenterClampedToGround }
         set { mapView.isCenterClampedToGround = newValue }
+    }
+}
+
+private final class EngineDeckMap: DeckMap {
+    let mapView: MLNMapView
+
+    init(mapView: MLNMapView) {
+        self.mapView = mapView
+    }
+
+    func setDecks(_ decks: Decks3d.Decks?) {
+        mapView.decks = decks.map {
+            let options = MLNDeckOptions(detailSourceIdentifier: $0.detailSource)
+            options.deckSourceLayerIdentifier = $0.deckSourceLayer
+            options.drawn = $0.drawn
+            options.drawsHDRoads = $0.hdRoads
+            return options
+        }
+    }
+
+    func setTunnels(_ tunnels: Decks3d.Tunnels?) {
+        mapView.tunnels = tunnels.map {
+            let options = MLNTunnelOptions(tunnelCutsURLTemplate: $0.cutsURL)
+            options.objectsDrawn = $0.objects
+            if let surface = $0.surface { options.surfaceColor = UIColor(css: surface) }
+            if let concrete = $0.concrete { options.concreteColor = UIColor(css: concrete) }
+            if let parapet = $0.parapet { options.parapetColor = UIColor(css: parapet) }
+            return options
+        }
     }
 }
 

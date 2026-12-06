@@ -14,5 +14,7 @@ enum LaunchOptions {
     static var pitchCycle: Bool { UserDefaults.standard.bool(forKey: "pitch-cycle") }
     /// `off` launches with 3D terrain off; `cycle` turns it off and on every 4 seconds.
     static var terrain: String? { UserDefaults.standard.string(forKey: "terrain") }
+    /// `off` launches with 3D objects off; `cycle` turns them off and on every 4 seconds.
+    static var objects: String? { UserDefaults.standard.string(forKey: "objects") }
 }
 #endif

@@ -12,7 +12,7 @@ struct MapView: View {
     private let styles = BasemapStyleService.shared
 
     var body: some View {
-        MapCanvas(basemap: basemap, terrain: terrain)
+        MapCanvas(basemap: basemap, terrain: terrain, objects: objects)
             .ignoresSafeArea()
             .overlay {
                 MapControls()
@@ -41,6 +41,13 @@ struct MapView: View {
         if LaunchOptions.terrain == "off" { return false }
         #endif
         return settings.terrain3d
+    }
+
+    private var objects: Bool {
+        #if DEBUG
+        if LaunchOptions.objects == "off" { return false }
+        #endif
+        return settings.objects3d
     }
 
     private var showsControls: Bool { controlsVisible && !map.isCoveredPastHalf }

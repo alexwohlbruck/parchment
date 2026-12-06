@@ -22,9 +22,12 @@ nonisolated enum StylePlaceholders {
         let local = style.replacing(archive) { match in
             localFile(String(match.1)).map { "pmtiles://\($0.absoluteString)" } ?? String(match.0)
         }
-        return local
-            .replacingOccurrences(of: Self.tiles, with: trimmed(tiles))
+        return substitute(tiles: local, url: tiles)
             .replacingOccurrences(of: Self.assets, with: trimmed(assets))
+    }
+
+    static func substitute(tiles template: String, url tiles: URL) -> String {
+        template.replacingOccurrences(of: Self.tiles, with: trimmed(tiles))
     }
 
     private static func trimmed(_ url: URL) -> String {

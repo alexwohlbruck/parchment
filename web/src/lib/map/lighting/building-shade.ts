@@ -102,7 +102,7 @@ const LAMPLIGHT: Record<FlavorId, Partial<Pick<Shading, 'lightIntensity' | 'spil
  * Night runs softer still: with no sun there is nothing to justify a hard
  * light-and-shade split.
  */
-const LIGHT_INTENSITY: Record<FlavorId, number> = { light: 0.1, dark: 0.19 }
+export const LIGHT_INTENSITY: Record<FlavorId, number> = { light: 0.1, dark: 0.19 }
 
 /** How near the horizon the *shading* light may fall; see `shadeLight`. */
 const MAX_LIGHT_POLAR = 58
@@ -149,6 +149,19 @@ export function liveBuildingShade(): Shading | null {
   return live
 }
 
+/** A flavor's tuning as plain values, `edgeWidth` in CSS pixels: the shading before its casters, wall shader and theme. */
+export function flavorShading(flavor: FlavorId) {
+  return {
+    shadowOffset: [...SHADOW_OFFSET] as [number, number],
+    edgeWidth: EDGE_WIDTH_CSS_PX[flavor],
+    ...SHAPE,
+    ...SHAPE_BY_FLAVOR[flavor],
+    ...TUNING[flavor],
+    ...DAYLIGHT[flavor],
+    ...LAMPLIGHT[flavor],
+  }
+}
+
 /**
  * Turn the map's shading on, tuned for a flavor. `minZoom` is the zoom the
  * style's building layer switches on at, which the ground effects ramp in from.
@@ -157,15 +170,10 @@ export function createBuildingShade(map: MaplibreMap, flavor: FlavorId, minZoom?
   lightIntensity = LIGHT_INTENSITY[flavor]
   live = map.setShading({
     ...(minZoom === undefined ? {} : { minZoom }),
-    shadowOffset: [...SHADOW_OFFSET],
-    casters: shadowCasters,
+    ...flavorShading(flavor),
     edgeWidth: edgeWidth(flavor),
+    casters: shadowCasters,
     wallShader: facadeWallShader(FACADE_FLAVOR[flavor]),
-    ...SHAPE,
-    ...SHAPE_BY_FLAVOR[flavor],
-    ...TUNING[flavor],
-    ...DAYLIGHT[flavor],
-    ...LAMPLIGHT[flavor],
     ...theme,
   })!
   return live

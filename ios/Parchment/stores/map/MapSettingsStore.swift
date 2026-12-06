@@ -1,48 +1,90 @@
 import Foundation
 import Observation
 
+/// What the map draws under everything else.
+nonisolated enum Basemap: String, CaseIterable, Sendable {
+    case standard, hybrid, satellite
+}
+
 /// The map settings kept on this device, with the web map store's defaults.
 @Observable
 final class MapSettingsStore {
     static let shared = MapSettingsStore()
 
     private enum Key {
+        static let basemap = "map-basemap"
         static let mapStyle = "map-style"
         static let poiStyle = "map-poi-style"
         static let hdRoads = "map-hd-roads"
         static let projection = "map-projection"
         static let terrain3d = "map-terrain3d"
+        static let buildings3d = "map-buildings3d"
         static let objects3d = "map-objects3d"
+        static let poiLabels = "map-poi-labels"
+        static let roadLabels = "map-road-labels"
+        static let transitLabels = "map-transit-labels"
+        static let placeLabels = "map-place-labels"
+        static let indoorMaps = "map-indoor-maps"
     }
 
+    var basemap: Basemap { didSet { defaults.set(basemap.rawValue, forKey: Key.basemap) } }
     var mapStyle: String { didSet { defaults.set(mapStyle, forKey: Key.mapStyle) } }
     var poiStyle: PoiStyle { didSet { defaults.set(poiStyle.rawValue, forKey: Key.poiStyle) } }
     var hdRoads: Bool { didSet { defaults.set(hdRoads, forKey: Key.hdRoads) } }
     var projection: MapProjection { didSet { defaults.set(projection.rawValue, forKey: Key.projection) } }
-    var terrain3d: Bool { didSet { defaults.set(terrain3d, forKey: Key.terrain3d) } }
+    /// Raised ground with flat buildings reads as a bug, so terrain brings the buildings with it.
+    var terrain3d: Bool {
+        didSet {
+            defaults.set(terrain3d, forKey: Key.terrain3d)
+            if terrain3d && !buildings3d { buildings3d = true }
+        }
+    }
+    var buildings3d: Bool {
+        didSet {
+            defaults.set(buildings3d, forKey: Key.buildings3d)
+            if !buildings3d && terrain3d { terrain3d = false }
+        }
+    }
     var objects3d: Bool { didSet { defaults.set(objects3d, forKey: Key.objects3d) } }
-
-    var poiLabels = true
-    var roadLabels = true
-    var transitLabels = true
-    var placeLabels = true
-    var indoorMaps = true
-    var basemapGroups = LayerGroups.defaultBasemapGroups
+    var poiLabels: Bool { didSet { defaults.set(poiLabels, forKey: Key.poiLabels) } }
+    var roadLabels: Bool { didSet { defaults.set(roadLabels, forKey: Key.roadLabels) } }
+    var transitLabels: Bool { didSet { defaults.set(transitLabels, forKey: Key.transitLabels) } }
+    var placeLabels: Bool { didSet { defaults.set(placeLabels, forKey: Key.placeLabels) } }
+    var indoorMaps: Bool { didSet { defaults.set(indoorMaps, forKey: Key.indoorMaps) } }
+    /// The aerial imagery, top first. Read-only until the imagery editor lands.
+    let satelliteImagery = ImageryStack.defaultStack
 
     @ObservationIgnored private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        func flag(_ key: String) -> Bool { defaults.object(forKey: key) as? Bool ?? true }
+        basemap = defaults.string(forKey: Key.basemap).flatMap(Basemap.init) ?? .standard
         mapStyle = defaults.string(forKey: Key.mapStyle) ?? "charlotte"
         poiStyle = defaults.string(forKey: Key.poiStyle).flatMap(PoiStyle.init) ?? .badge
-        hdRoads = defaults.object(forKey: Key.hdRoads) as? Bool ?? true
+        hdRoads = flag(Key.hdRoads)
         projection = defaults.string(forKey: Key.projection).flatMap(MapProjection.init) ?? .globe
-        terrain3d = defaults.object(forKey: Key.terrain3d) as? Bool ?? true
-        objects3d = defaults.object(forKey: Key.objects3d) as? Bool ?? true
+        terrain3d = flag(Key.terrain3d)
+        buildings3d = flag(Key.buildings3d)
+        objects3d = flag(Key.objects3d)
+        poiLabels = flag(Key.poiLabels)
+        roadLabels = flag(Key.roadLabels)
+        transitLabels = flag(Key.transitLabels)
+        placeLabels = flag(Key.placeLabels)
+        indoorMaps = flag(Key.indoorMaps)
     }
 
     func variant(_ flavor: MapFlavor) -> StyleVariant {
         StyleVariant(mapStyle: mapStyle, flavor: flavor, poiStyle: poiStyle, hdRoads: hdRoads)
+    }
+
+    /// The selector's Labels row: on while either is, and switching it sets both.
+    var labels: Bool {
+        get { roadLabels || placeLabels }
+        set {
+            roadLabels = newValue
+            placeLabels = newValue
+        }
     }
 
     /// The label toggles by the group names in `layer-groups.json`.

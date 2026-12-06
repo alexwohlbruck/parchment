@@ -28,6 +28,7 @@ vi.mock('@/lib/api', async () => {
 })
 
 import { useLayersStore } from '@/stores/layers/layers.store'
+import { useAuthStore } from '@/stores/auth.store'
 import { useIntegrationsStore } from '@/stores/integrations.store'
 
 const layer = (id: string, extra: Partial<Layer> = {}) =>
@@ -79,6 +80,7 @@ async function loaded(
 beforeEach(() => {
   localStorage.clear()
   setActivePinia(createPinia())
+  useAuthStore().me = { id: 'u' } as any
   vi.clearAllMocks()
   crud.reorderLayers.mockResolvedValue(undefined)
   crud.upsertDefaultUserState.mockResolvedValue(undefined)
@@ -219,6 +221,21 @@ describe('layers store server change', () => {
     expect(crud.updateLayer.mock.calls[0][1].configuration.source.tiles).toEqual([
       'https://new.example/proxy/tiles/{z}/{x}/{y}',
     ])
+  })
+})
+
+describe('layers store signed out', () => {
+  test('loads only the default templates', async () => {
+    useAuthStore().me = null
+    crud.getDefaultTemplates.mockResolvedValue({ layers: [template], groups: [] })
+
+    const store = useLayersStore()
+    await store.loadLayers()
+
+    expect(crud.getLayers).not.toHaveBeenCalled()
+    expect(crud.getLayerGroups).not.toHaveBeenCalled()
+    expect(crud.getDefaultUserState).not.toHaveBeenCalled()
+    expect(store.layers.some(l => l.id === 'default:roads')).toBe(true)
   })
 })
 

@@ -18,6 +18,7 @@ import { LayerType, MapEngine } from '@/types/map.types'
 import { useLayerCrudService } from '@/services/layers/core/layer-crud.service'
 import { useLayersService } from '@/services/layers/layers.service'
 import { useIntegrationsStore } from '@/stores/integrations.store'
+import { useAuthStore } from '@/stores/auth.store'
 import { useStorage } from '@vueuse/core'
 import { jsonSerializer } from '@/lib/storage/json-serializer'
 import { CORE_LAYERS, CORE_LAYER_IDS } from '@/lib/layers/core-layers'
@@ -398,12 +399,13 @@ export const useLayersStore = defineStore('layers', () => {
       cachedDefaultTemplates.value !== null
 
     const fetchAll = async () => {
+      const signedIn = Boolean(useAuthStore().me)
       const [userLayersData, userGroupsData, templates, stateRows] =
         await Promise.all([
-          crudService.getLayers(),
-          crudService.getLayerGroups(),
+          signedIn ? crudService.getLayers() : [],
+          signedIn ? crudService.getLayerGroups() : [],
           crudService.getDefaultTemplates(),
-          crudService.getDefaultUserState(),
+          signedIn ? crudService.getDefaultUserState() : [],
         ])
       userOwnedLayers.value = userLayersData
       userOwnedGroups.value = userGroupsData

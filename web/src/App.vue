@@ -289,6 +289,8 @@ onMounted(async () => {
   if (!authStore.me && !Array.isArray(integrationsStore.availableIntegrations)) {
     integrationsStore.availableIntegrations = []
   }
+  // Signed out, the defaults are the public imagery Hybrid and Aerial draw from.
+  if (!authStore.me) void layersStore.loadLayers().catch(() => {})
 
   // Bootstrap if the user is already known at mount (cached session). A fresh
   // sign-in leaves `me` null here and is handled by the auth watcher below.
@@ -322,6 +324,7 @@ watch(
       authBootstrapped = false
       friendLocationsLayer.cleanup()
       realtimeDisconnect()
+      void layersStore.loadLayers().catch(() => {})
     }
   },
 )

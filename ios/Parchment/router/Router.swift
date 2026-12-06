@@ -70,6 +70,13 @@ final class Router {
         contentStack[index] = contentStack[index].with(query)
     }
 
+    /// Rewrites a search view's filter params in place, as `syncFiltersToUrl` replaces the query.
+    func setFilterParams(_ params: [String: String], for route: AppRoute) {
+        guard let index = contentStack.lastIndex(of: route), case .searchResults(var query) = contentStack[index] else { return }
+        query.filterParams = params
+        contentStack[index] = .searchResults(query)
+    }
+
     func back() {
         guard canGoBack else { return home() }
         contentStack.removeLast()

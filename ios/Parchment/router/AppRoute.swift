@@ -219,7 +219,8 @@ nonisolated enum OsmElementType: String, Hashable, Sendable {
     case node, way, relation
 }
 
-/// The search view's query params.
+/// The search view's query params. The filter params (`sort`, `f.<id>`) ride along without changing which search
+/// the route names, as the web replaces them in place.
 struct SearchQuery: Hashable {
     var query: String?
     var categoryId: String?
@@ -230,6 +231,19 @@ struct SearchQuery: Hashable {
     var brandName: String?
     var lat: String?
     var lng: String?
+    var filterParams: [String: String] = [:]
+
+    static func == (a: SearchQuery, b: SearchQuery) -> Bool {
+        a.query == b.query && a.categoryId == b.categoryId && a.categoryName == b.categoryName
+            && a.categoryIconCategory == b.categoryIconCategory && a.overpassQuery == b.overpassQuery
+            && a.brandKey == b.brandKey && a.brandName == b.brandName && a.lat == b.lat && a.lng == b.lng
+    }
+
+    func hash(into hasher: inout Hasher) {
+        hasher.combine(query)
+        hasher.combine(categoryId)
+        hasher.combine(brandKey)
+    }
 }
 
 /// A place route's query: the open tab, and `complex` from a tapped station label. It rides along the route

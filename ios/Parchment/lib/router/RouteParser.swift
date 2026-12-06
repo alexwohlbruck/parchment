@@ -37,7 +37,7 @@ enum RouteParser {
                 "categoryName": search.categoryName, "categoryIconCategory": search.categoryIconCategory,
                 "overpassQuery": search.overpassQuery, "brandKey": search.brandKey, "brandName": search.brandName,
                 "lat": search.lat, "lng": search.lng,
-            ])
+            ].merging(search.filterParams.mapValues { $0 }) { current, _ in current })
         case .ask(let ask):
             build("ask", query: [
                 "q": ask.question, "skill": ask.skill, "place": ask.placeId, "name": ask.placeName,
@@ -105,7 +105,7 @@ enum RouteParser {
                 query: p.query["q"], categoryId: p.query["categoryId"],
                 categoryName: p.query["categoryName"], categoryIconCategory: p.query["categoryIconCategory"],
                 overpassQuery: p.query["overpassQuery"], brandKey: p.query["brandKey"], brandName: p.query["brandName"],
-                lat: p.query["lat"], lng: p.query["lng"]
+                lat: p.query["lat"], lng: p.query["lng"], filterParams: FilterQuery.params(in: p.query)
             ))
         }
         if p.match("connect", "openrouter") != nil { return .connectOpenrouter }

@@ -30,6 +30,13 @@ class LayerAppearanceStore(storage: PreferenceStorage, private val layers: Layer
         apply(groupId)
     }
 
+    /** Takes the account's choices; an id the loaded catalog doesn't offer for its group is left out (`adopt`). */
+    fun adopt(chosen: Map<String, String>) {
+        val catalog = _catalog.value
+        stored.value = chosen.filter { (group, appearance) -> catalog.groups.isEmpty() || catalog.of(group).any { it.id == appearance } }
+        applyAll()
+    }
+
     /** The built-in group's one switch: the cascade, then its appearance's children. */
     fun setLayerVisible(groupId: String, visible: Boolean) {
         layers.setGroupVisible(groupId, visible)

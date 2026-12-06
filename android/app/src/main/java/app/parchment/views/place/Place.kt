@@ -38,7 +38,7 @@ import app.parchment.lib.place.fitsBounds
 import app.parchment.lib.place.hasOutline
 import app.parchment.lib.place.placeZoom
 import app.parchment.lib.router.RoutePath
-import app.parchment.lib.units.deviceUsesMetric
+import app.parchment.stores.UnitSystem
 import app.parchment.router.LocalAppNavigator
 import app.parchment.router.LocalMapCanvasState
 import app.parchment.router.PlaceRoute
@@ -67,6 +67,7 @@ fun Place(route: PlaceRoute) {
     val store = container.placeStore
     val state by store.state.collectAsStateWithLifecycle()
     val server by container.serverStore.selected.collectAsStateWithLifecycle()
+    val unitSystem by container.appStore.unitSystem.collectAsStateWithLifecycle()
 
     // The query (`?tab=`) changes without reloading the place.
     val key = route.placeKey
@@ -142,7 +143,7 @@ fun Place(route: PlaceRoute) {
         loading = current?.loading ?: true,
         failure = current?.failure,
         distanceMetres = place?.geometry?.value?.center?.let { center -> lastKnownLocation(context)?.distanceTo(center.lat, center.lng) },
-        metric = remember { deviceUsesMetric() },
+        metric = unitSystem == UnitSystem.Metric,
         tab = route.query.tab,
         complex = route.query.complex,
         actions = actions,

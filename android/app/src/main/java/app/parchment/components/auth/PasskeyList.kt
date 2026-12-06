@@ -8,13 +8,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.parchment.R
+import app.parchment.lib.time.mediumDate
 import app.parchment.components.settings.SettingsRow
+import app.parchment.components.settings.SettingsIcon
 import app.parchment.components.settings.SettingsSection
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import app.parchment.types.Passkey
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 /** The user's passkeys, like the web's `PasskeyList`. [passkeys] is null until they load. */
 @Composable
@@ -25,7 +26,7 @@ fun PasskeyList(passkeys: List<Passkey>?, onDelete: (Passkey) -> Unit) {
         passkeys.isEmpty() -> listOf(
             SettingsRow(
                 headline = stringResource(R.string.passkeys_empty),
-                leading = { Icon(painterResource(R.drawable.ic_passkey), contentDescription = null, tint = muted) },
+                leading = { Icon(painterResource(R.drawable.ic_passkey), contentDescription = null, tint = muted, modifier = Modifier.size(20.dp)) },
             ),
         )
         else -> passkeys.map { passkey -> passkeyRow(passkey, muted, onDelete) }
@@ -39,9 +40,9 @@ private fun passkeyRow(passkey: Passkey, muted: Color, onDelete: (Passkey) -> Un
         headline = passkey.name,
         supporting = listOfNotNull(
             stringResource(if (passkey.backedUp) R.string.passkeys_synced else R.string.passkeys_not_synced),
-            addedDate(passkey.createdAt)?.let { stringResource(R.string.passkeys_added, it) },
+            mediumDate(passkey.createdAt)?.let { stringResource(R.string.passkeys_added, it) },
         ).joinToString(" · "),
-        leading = { Icon(painterResource(R.drawable.ic_passkey), contentDescription = null) },
+        leading = { SettingsIcon(painterResource(R.drawable.ic_passkey)) },
         trailing = {
             IconButton(onClick = { onDelete(passkey) }) {
                 Icon(
@@ -52,7 +53,3 @@ private fun passkeyRow(passkey: Passkey, muted: Color, onDelete: (Passkey) -> Un
             }
         },
     )
-
-private fun addedDate(createdAt: String): String? = runCatching {
-    DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).format(Instant.parse(createdAt).atZone(ZoneId.systemDefault()))
-}.getOrNull()

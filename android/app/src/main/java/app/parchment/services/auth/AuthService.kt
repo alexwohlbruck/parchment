@@ -6,6 +6,7 @@ import app.parchment.lib.identity.PasskeyResponse
 import app.parchment.types.CurrentSession
 import app.parchment.types.Passkey
 import app.parchment.types.SessionPermissions
+import app.parchment.types.SessionSummary
 import app.parchment.types.SignedIn
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -39,6 +40,17 @@ class AuthService(private val api: ApiClient, private val passkeys: PasskeyServi
 
     suspend fun signOut(server: String) {
         api.send("DELETE", "auth/sessions", server = server)
+    }
+
+    suspend fun sessions(): List<SessionSummary> = api.get("auth/sessions")
+
+    suspend fun deleteSession(id: String) {
+        api.send("DELETE", "auth/sessions/$id")
+    }
+
+    /** Signs out every other session and rotates their wrap secrets, keeping [deviceId]'s. */
+    suspend fun signOutOtherDevices(deviceId: String) {
+        api.send("DELETE", "auth/sessions/others", buildJsonObject { put("deviceId", deviceId) }.toString())
     }
 
     suspend fun passkeys(): List<Passkey> = api.get("auth/passkeys")

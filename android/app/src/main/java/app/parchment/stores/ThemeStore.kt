@@ -15,16 +15,24 @@ enum class ColorSchemePreference(val id: String) {
     }
 }
 
-class ThemeStore(private val storage: PreferenceStorage) {
-    val colorScheme: StateFlow<ColorSchemePreference> = storage.state(COLOR_SCHEME) { stored ->
-        ColorSchemePreference.entries.find { it.id == stored } ?: ColorSchemePreference.Auto
+class ThemeStore(storage: PreferenceStorage) {
+    private val scheme = storage.persisted(
+        COLOR_SCHEME,
+        read = { stored -> ColorSchemePreference.entries.find { it.id == stored } ?: ColorSchemePreference.Auto },
+        write = { it.id },
+    )
+    val colorScheme: StateFlow<ColorSchemePreference> = scheme.flow
+
+    fun setColorScheme(value: ColorSchemePreference) {
+        scheme.value = value
     }
 
-    fun setColorScheme(scheme: ColorSchemePreference) = storage.set(COLOR_SCHEME, scheme.id)
+    private val accentChoice = storage.persisted(ACCENT_COLOR, read = AccentChoice::parse, write = { it.id })
+    val accent: StateFlow<AccentChoice> = accentChoice.flow
 
-    val accent: StateFlow<AccentChoice> = storage.state(ACCENT_COLOR, AccentChoice::parse)
-
-    fun setAccent(accent: AccentChoice) = storage.set(ACCENT_COLOR, accent.id)
+    fun setAccent(value: AccentChoice) {
+        accentChoice.value = value
+    }
 
     private companion object {
         val COLOR_SCHEME = stringPreferencesKey("color-scheme")

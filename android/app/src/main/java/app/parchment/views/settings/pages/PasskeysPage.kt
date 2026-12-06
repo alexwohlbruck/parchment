@@ -1,7 +1,10 @@
 package app.parchment.views.settings.pages
 
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -89,7 +92,7 @@ fun PasskeysPage(onBack: () -> Unit) {
                     SettingsRow(
                         headline = stringResource(R.string.passkeys_add),
                         leading = {
-                            Icon(painterResource(R.drawable.ic_add), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Icon(painterResource(R.drawable.ic_add), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                         },
                         onClick = {
                             if (activity != null && !adding) {

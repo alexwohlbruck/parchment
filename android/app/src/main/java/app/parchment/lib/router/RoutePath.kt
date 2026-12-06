@@ -71,17 +71,18 @@ object RoutePath {
         is Route.RouteBuilderEdit -> path("routes", route.id, "edit")
         is Route.RouteDetail -> path("routes", route.id)
         Route.Settings -> "/settings"
-        Route.Account -> "/settings/account"
+        is Route.Account -> "/settings/account" + hash(route.section)
         Route.Passkeys -> "/settings/account#$PASSKEYS_SECTION"
-        Route.Behavior -> "/settings/behavior"
-        Route.Appearance -> "/settings/appearance"
+        Route.Sessions -> "/settings/account#$SESSIONS_SECTION"
+        is Route.Behavior -> "/settings/behavior" + hash(route.section)
+        is Route.Appearance -> "/settings/appearance" + hash(route.section)
         Route.Users -> "/settings/users"
         is Route.UserDetail -> path("settings", "users", route.id)
         Route.Roles -> "/settings/roles"
         is Route.RoleDetail -> path("settings", "roles", route.id)
         Route.Permissions -> "/settings/permissions"
         is Route.PermissionDetail -> path("settings", "permissions", route.id)
-        is Route.NavigationSettings -> "/settings/navigation" + (route.section?.let { "#$it" } ?: "")
+        is Route.NavigationSettings -> "/settings/navigation" + hash(route.section)
         Route.AskSettings -> "/settings/ask"
         Route.Connections -> "/settings/connections"
         Route.Integrations -> "/settings/integrations"
@@ -186,9 +187,13 @@ object RoutePath {
 
         return when {
             s.isEmpty() -> Route.Settings
-            at("account") -> if (hash == PASSKEYS_SECTION) Route.Passkeys else Route.Account
-            at("behavior") -> Route.Behavior
-            at("appearance") || at("map") -> Route.Appearance
+            at("account") -> when (hash) {
+                PASSKEYS_SECTION -> Route.Passkeys
+                SESSIONS_SECTION -> Route.Sessions
+                else -> Route.Account(hash)
+            }
+            at("behavior") -> Route.Behavior(hash)
+            at("appearance") || at("map") -> Route.Appearance(hash)
             at("navigation") -> Route.NavigationSettings(hash)
             at("vehicles") -> Route.NavigationSettings(VEHICLES_SECTION)
             at("ask") -> Route.AskSettings
@@ -229,6 +234,8 @@ object RoutePath {
 
     private fun placeQuery(query: PlaceQuery) = queryString("tab" to query.tab, "complex" to "1".takeIf { query.complex })
 
+    private fun hash(section: String?) = section?.let { "#$it" }.orEmpty()
+
     private fun path(vararg segments: String) = segments.joinToString("/", prefix = "/") { encode(it) }
 
     private fun queryString(vararg params: Pair<String, String?>): String =
@@ -250,5 +257,6 @@ object RoutePath {
     private fun decodeQuery(value: String) = URLDecoder.decode(value, Charsets.UTF_8)
 
     private const val PASSKEYS_SECTION = "passkeys"
+    private const val SESSIONS_SECTION = "sessions"
     private const val VEHICLES_SECTION = "vehicles"
 }

@@ -33,6 +33,8 @@ The iOS (`ios/`) and Android (`android/`) apps ship the same features with the s
 | 9a | Item icons | [09a-item-icons](features/09a-item-icons.md) | done | done |
 | 9b | Accent colour | [09b-accent-colour](features/09b-accent-colour.md) | done | done |
 | 9 | Map style and layers | [09-layers](features/09-layers.md) | done | done |
-| 10 | Place detail | [10-place](features/10-place.md) | next | done |
+| 10 | Place detail | [10-place](features/10-place.md) | done | next |
 | 10b | Place widgets and reviews | [10b-place-widgets](features/10b-place-widgets.md) | | |
 | 10c | Place booking and listings | [10c-place-booking](features/10c-place-booking.md) | | |
+| 12 | Search | [12-search](features/12-search.md) | | |
+| 12b | Search filters | [12b-search-filters](features/12b-search-filters.md) | | |

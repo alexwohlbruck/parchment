@@ -1,6 +1,6 @@
 import Foundation
 
-/// Arbitrary JSON, for the style-spec fragments the API carries without the app reading into them.
+/// Arbitrary JSON: style-spec fragments, realtime payloads and the server rows the caches keep whole.
 nonisolated enum JSONValue: Codable, Hashable, Sendable {
     case string(String)
     case number(Double)
@@ -41,6 +41,36 @@ nonisolated enum JSONValue: Codable, Hashable, Sendable {
 
     var objectValue: [String: JSONValue]? {
         if case .object(let value) = self { value } else { nil }
+    }
+
+    var arrayValue: [JSONValue]? {
+        if case .array(let value) = self { value } else { nil }
+    }
+
+    var numberValue: Double? {
+        if case .number(let value) = self { value } else { nil }
+    }
+
+    var boolValue: Bool? {
+        if case .bool(let value) = self { value } else { nil }
+    }
+
+    init(data: Data) throws {
+        self = try JSONDecoder().decode(JSONValue.self, from: data)
+    }
+
+    init(text: String) throws {
+        try self.init(data: Data(text.utf8))
+    }
+
+    /// Decodes this value as `T`, or nil when it doesn't have that shape.
+    func decode<T: Decodable>(_ type: T.Type) -> T? {
+        guard let data = try? JSONEncoder().encode(self) else { return nil }
+        return try? JSONDecoder().decode(type, from: data)
+    }
+
+    static func encoding(_ value: some Encodable) throws -> JSONValue {
+        try JSONValue(data: JSONEncoder().encode(value))
     }
 
     /// The Foundation form `JSONSerialization` and the map engine take.

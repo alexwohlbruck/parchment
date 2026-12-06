@@ -1,5 +1,4 @@
 import Foundation
-import Security
 
 /// Where session tokens persist, one per server.
 protocol SessionStorage {
@@ -7,35 +6,15 @@ protocol SessionStorage {
     func setToken(_ token: String?, for server: URL)
 }
 
-struct KeychainSessionStorage: SessionStorage {
-    private let service = "app.parchment.session"
+/// The Keychain item each server's token has always lived in: service `app.parchment.session`, account the server.
+struct SecureSessionStorage: SessionStorage {
+    var store: SecureStore = KeychainSecureStore()
 
     func token(for server: URL) -> String? {
-        var query = baseQuery(for: server)
-        query[kSecReturnData as String] = true
-        query[kSecMatchLimit as String] = kSecMatchLimitOne
-        var result: AnyObject?
-        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
-              let data = result as? Data
-        else { return nil }
-        return String(data: data, encoding: .utf8)
+        store.data(.session, account: server.absoluteString).flatMap { String(data: $0, encoding: .utf8) }
     }
 
     func setToken(_ token: String?, for server: URL) {
-        let query = baseQuery(for: server)
-        SecItemDelete(query as CFDictionary)
-        guard let token else { return }
-        var item = query
-        item[kSecValueData as String] = Data(token.utf8)
-        item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        SecItemAdd(item as CFDictionary, nil)
-    }
-
-    private func baseQuery(for server: URL) -> [String: Any] {
-        [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: server.absoluteString,
-        ]
+        store.set(token.map { Data($0.utf8) }, .session, account: server.absoluteString)
     }
 }

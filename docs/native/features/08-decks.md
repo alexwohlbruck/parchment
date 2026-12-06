@@ -6,7 +6,7 @@ With fork tag `…-terrain.12`, the engine draws the web's 3D bridge decks and t
 
 - **The `objects3d` map setting** is stored with the other map settings and on by default, as on the web (`web/src/stores/map/map.store.ts`).
 - **Decks** are wanted when terrain and `objects3d` are both on. While they are wanted:
-  - add `controls.decks.tileParam` (`decks=1`) to the detail source's tile URL, the web's `withDeckPieces`
+  - add `controls.decks.tileParam` (`decks=1`) to the detail source's tile URL **in the style JSON, before `setStyle`**. This is the web's `withDeckPieces`, but done ahead of loading: switching the URL on a loaded map sometimes left the decks uncovered in the web reference renders. When the gate changes, rebuild the style.
   - set decks with `detailSourceID` from `controls.decks.detailSource`, `deckSourceLayer`, `drawn` from `objects3d`, and `hdRoads` from the map setting
   - let the palette default to the style metadata
 - **When decks aren't wanted**, clear them and remove the parameter.
@@ -19,7 +19,7 @@ With fork tag `…-terrain.12`, the engine draws the web's 3D bridge decks and t
 ## Acceptance checks
 
 1. **Brooklyn Bridge** (40.7061, -73.9969, z16.5, pitch 60, bearing -30): the deck is 3D, with side faces and its promenade. The flat bridge lines are hidden under it. Compare with the web reference.
-2. **Tunnel portal:** a real one, chosen by whoever renders the web reference, with its camera noted next to the image. The road enters a cut in the terrain. Compare with the web reference.
+2. **Tunnel portal:** the Holland Tunnel's Jersey City portals (40.7301, -74.0362, z17, pitch 62, bearing 110). Both I-78 roads drop into cuts and end at headwalls. Compare with the web reference.
 3. **Turning off** terrain or `objects3d` at runtime removes the decks and tunnels and brings back the flat bridges and tunnels.
 4. **Plan view (pitch 0):** still shows roofs only, and the deck tops are drawn flat with no artefacts.
 5. **Unit tests** cover the gate logic, rewriting the tile URL (add and remove), and reading `controls.json`.

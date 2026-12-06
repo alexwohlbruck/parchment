@@ -36,6 +36,7 @@
 * Recently viewed places on the map switch to dark mode along with the rest of the map, instead of keeping a white outline on their names.
 * Dragging a mark's points to reshape it, and clicking a polygon's first point to close it, work again.
 * Measuring distances and drawing areas now use your accent colour, instead of an older shade that didn't match the rest of the app.
+* WiFi details, bike share counts and suggesting an edit to a place now appear in Spanish when the app is in Spanish.
 
 ## [0.28.5] - 2026-12-05
 

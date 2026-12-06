@@ -19,7 +19,7 @@ private val ROUTE_SHORTHANDS = mapOf(
 /**
  * Where a debug launch opens, from `--es url <path>` (any web path), `--es route <name>`,
  * `--es sheet peek|half|full`, `--es session-token <token>`, `--es server <url>` and
- * `--es camera <lat>,<lng>,<zoom>[,<bearing>,<pitch>]`. Besides `settings`,
+ * `--es camera <lat>,<lng>,<zoom>[,<bearing>,<pitch>]` and `--ez pitch-cycle true`. Besides `settings`,
  * `appearance` and `passkeys`, `route` takes `signin-code`, `signin-servers` and `account-menu`.
  */
 data class LaunchOptions(
@@ -30,6 +30,7 @@ data class LaunchOptions(
     val sessionToken: String? = null,
     val server: String? = null,
     val camera: MapCamera? = null,
+    val pitchCycle: Boolean = false,
 ) {
     companion object {
         fun from(intent: Intent): LaunchOptions {
@@ -53,6 +54,7 @@ data class LaunchOptions(
                 sessionToken = intent.getStringExtra("session-token"),
                 server = intent.getStringExtra("server"),
                 camera = intent.getStringExtra("camera")?.let(MapCamera::parse),
+                pitchCycle = intent.getBooleanExtra("pitch-cycle", false),
             )
         }
     }

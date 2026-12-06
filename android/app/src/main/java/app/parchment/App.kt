@@ -47,6 +47,7 @@ private fun Shell(launch: LaunchOptions, dark: Boolean) {
     val mapCanvasState = rememberMapCanvasState(launch.camera ?: MapCamera.Default)
     Box(Modifier.fillMaxSize()) {
         MapCanvas(mapCanvasState, basemapStyle(dark), Modifier.fillMaxSize())
+        if (launch.pitchCycle) LaunchedEffect(Unit) { mapCanvasState.cyclePitch() }
         AppRouterView(mapCanvasState, launch)
     }
 }

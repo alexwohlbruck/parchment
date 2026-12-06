@@ -2,6 +2,7 @@ package app.parchment.components.map
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -12,6 +13,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
@@ -38,6 +40,9 @@ import org.maplibre.android.style.layers.LineLayer
 import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory
 import kotlin.math.abs
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 
 private const val LOCATE_ZOOM = 15.0
 
@@ -83,6 +88,26 @@ class MapCanvasState(internal val initialCamera: MapCamera) {
             zoomWhileTracking(LOCATE_ZOOM)
         }
         isFollowingUser = true
+    }
+
+    /** Debug: animates the pitch 0 → 30 → 0 every 3 seconds, logging each frame's pitch under `PitchCycle`. */
+    suspend fun cyclePitch() {
+        val map = snapshotFlow { map }.filterNotNull().first()
+        val logFrame = MapLibreMap.OnCameraMoveListener {
+            Log.d("PitchCycle", "pitch=%.3f fov=%.3f".format(map.cameraPosition.tilt, map.fieldOfView))
+        }
+        map.addOnCameraMoveListener(logFrame)
+        try {
+            var pitch = 30.0
+            while (true) {
+                delay(3_000)
+                Log.d("PitchCycle", "animate to $pitch")
+                map.animateCamera(CameraUpdateFactory.tiltTo(pitch), 2_000)
+                pitch = if (pitch == 0.0) 30.0 else 0.0
+            }
+        } finally {
+            map.removeOnCameraMoveListener(logFrame)
+        }
     }
 
     private val trackingListener = object : OnCameraTrackingChangedListener {

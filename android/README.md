@@ -14,9 +14,10 @@ scripts/preview.sh --route settings --sheet half     # open at a named state or 
 scripts/preview.sh --signed-out --route signin-code  # clear the app's data, then open the code step
 scripts/preview.sh --session-token <token> --route passkeys  # preview signed-in screens without signing in
 scripts/preview.sh --camera 35.2271,-80.8431,15 --url /street/0  # open the map at a camera, with the sheets hidden
+scripts/preview.sh --camera 35.2271,-80.8431,16 --pitch-cycle    # animate the pitch 0 → 30 → 0 every 3 seconds (debug only)
 ```
 
-`--server <url>` selects a server, and is the one `--session-token` signs in to. Other flags: `--headless` boots the emulator without a window, `--avd <name>` picks another emulator, `--wait <seconds>` before a screenshot. `--url`, `--route`, `--sheet`, `--session-token`, `--server` and `--camera` are passed as intent extras (`--es url /directions`), so `adb shell am start` takes them too. `--url` takes any path the web app has, parsed by `lib/router/RoutePath`; an unknown one opens Not found. `--route` takes `settings`, `appearance`, `passkeys`, `signin-code`, `signin-servers` and `account-menu`.
+`--server <url>` selects a server, and is the one `--session-token` signs in to. Other flags: `--headless` boots the emulator without a window, `--avd <name>` picks another emulator, `--wait <seconds>` before a screenshot. `--url`, `--route`, `--sheet`, `--session-token`, `--server`, `--camera` and `--pitch-cycle` are passed as intent extras (`--es url /directions`), so `adb shell am start` takes them too. `--url` takes any path the web app has, parsed by `lib/router/RoutePath`; an unknown one opens Not found. `--route` takes `settings`, `appearance`, `passkeys`, `signin-code`, `signin-servers` and `account-menu`.
 
 Run the tests with `./gradlew :app:testDebugUnitTest`.
 

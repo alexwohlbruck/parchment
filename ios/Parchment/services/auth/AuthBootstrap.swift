@@ -16,6 +16,8 @@ final class AuthBootstrap {
     private var installed = false
     private var bootstrapped: AccountSession?
     private var phase = ScenePhase.active
+    /// Set on `.background` and spent on the next `.active`; `.inactive` sits between the two.
+    private var wasInBackground = false
     private var foregroundListeners: [UUID: () -> Void] = [:]
     private var subscriptions: [Subscription] = []
 
@@ -98,14 +100,16 @@ final class AuthBootstrap {
     }
 
     func scenePhaseChanged(to next: ScenePhase) {
-        let previous = phase
         phase = next
         switch next {
         case .background:
+            wasInBackground = true
             realtime.enterBackground()
         case .active:
             realtime.enterForeground()
-            if previous == .background { for listener in foregroundListeners.values { listener() } }
+            guard wasInBackground else { return }
+            wasInBackground = false
+            for listener in foregroundListeners.values { listener() }
         default:
             break
         }

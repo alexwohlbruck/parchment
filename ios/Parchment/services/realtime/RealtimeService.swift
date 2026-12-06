@@ -228,7 +228,10 @@ final class RealtimeService {
         let isReconnect = haveConnectedBefore
         haveConnectedBefore = true
         startHeartbeat()
-        if isReconnect { events.dispatch(RealtimeEvents.reconnected, .object([:])) }
+        if isReconnect {
+            trace("dispatching \(RealtimeEvents.reconnected)")
+            events.dispatch(RealtimeEvents.reconnected, .object([:]))
+        }
     }
 
     private func receive(_ text: String) {

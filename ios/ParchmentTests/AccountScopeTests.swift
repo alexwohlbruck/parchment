@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import Testing
 @testable import Parchment
 
@@ -106,5 +107,27 @@ struct AccountScopeTests {
         gate.signal()
         await load.value
         #expect(layers.sources == nil)
+    }
+}
+
+@MainActor
+struct ForegroundSignalTests {
+    @Test func firesOnlyOnReturningFromTheBackground() {
+        let (api, _) = StubServer.client { _ in .init(status: 204) }
+        let scope = AccountScope(paths: temporaryPaths(), secure: MemorySecureStore())
+        let realtime = RealtimeService(mintTicket: { _ in "t" }, isOffline: { true })
+        let auth = AuthStore(server: URL(string: "http://localhost:5000")!, storage: MemorySessionStorage(), api: api,
+                             defaults: ephemeralDefaults(), scope: scope, realtime: realtime)
+        let bootstrap = AuthBootstrap(auth: auth, scope: scope, realtime: realtime, connectivity: ConnectivityService())
+        var fired = 0
+        bootstrap.onForeground { fired += 1 }
+
+        bootstrap.scenePhaseChanged(to: .active)
+        bootstrap.scenePhaseChanged(to: .inactive)
+        bootstrap.scenePhaseChanged(to: .active)
+        #expect(fired == 0)
+
+        for phase in [ScenePhase.inactive, .background, .inactive, .active] { bootstrap.scenePhaseChanged(to: phase) }
+        #expect(fired == 1)
     }
 }

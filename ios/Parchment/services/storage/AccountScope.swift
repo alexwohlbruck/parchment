@@ -77,6 +77,8 @@ final class AccountScope {
         let accountId = AccountId.of(server: server, userId: userId)
         let session: AccountSession
         do {
+            try FileManager.default.createDirectory(at: paths.accounts, withIntermediateDirectories: true)
+            AppDatabase.protect(paths.accounts)
             let database = try AccountDatabase.open(at: paths.accountDatabase(accountId))
             try await database.writeMeta(accountId: accountId, server: server.absoluteString, userId: userId)
             let vault = LocalVault.open(accountId: accountId, secure: secure, random: random)

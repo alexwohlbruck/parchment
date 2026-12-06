@@ -1,11 +1,10 @@
 import SwiftUI
 
-/// "Data from …" under everything, as `PlaceSources.vue`.
+/// "Data from …" under everything as a footnote, as `PlaceSources.vue`.
 struct PlaceSources: View {
     let place: Place
 
     @Environment(\.openInApp) private var openInApp
-    @Environment(\.displayScale) private var displayScale
 
     /// Named sources, de-duplicated by id.
     static func named(_ sources: [SourceReference]) -> [(name: String, url: URL?)] {
@@ -22,13 +21,10 @@ struct PlaceSources: View {
         let sources = Self.named(place.sources)
         if !sources.isEmpty {
             Text(attributed(sources))
-                .font(.system(size: 12))
+                .font(.footnote)
                 .foregroundStyle(.secondary)
-                .tint(.primary.opacity(0.8))
+                .tint(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
-                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(.separator, lineWidth: 1 / displayScale))
                 .environment(\.openURL, OpenURLAction { url in
                     openInApp(url)
                     return .handled
@@ -43,8 +39,7 @@ struct PlaceSources: View {
                 names += AttributedString(index == sources.count - 1 ? " \(String(localized: "place.sources.and")) " : ", ")
             }
             var name = AttributedString(source.name)
-            name.font = .system(size: 12, weight: .semibold)
-            name.foregroundColor = .primary.opacity(0.8)
+            name.font = .footnote.weight(.semibold)
             name.link = source.url
             names += name
         }

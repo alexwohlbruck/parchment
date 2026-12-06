@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { useI18n } from 'vue-i18n'
 import {
   DropdownMenu,
@@ -10,14 +9,11 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Spinner } from '@/components/ui/spinner'
-import {
-  SearchIcon,
-  ArrowUpDownIcon,
-  PlusIcon,
-  FilterIcon,
-  CheckIcon,
-} from 'lucide-vue-next'
+import { EmptyState } from '@/components/ui/empty-state'
+import { SearchIcon, PlusIcon, FilterIcon, CheckIcon } from 'lucide-vue-next'
 import CollectionCard from '@/components/library/collections/CollectionCard.vue'
+import LibraryListToolbar from '@/components/library/LibraryListToolbar.vue'
+import { useLibrarySort } from '@/composables/library/useLibrarySort'
 import { createCollectionFromDialog } from './collection-dialog'
 import FrequentPlacesRow from '@/components/library/bookmarks/FrequentPlacesRow.vue'
 import { fuzzyFilter } from '@/lib/fuzzy-filter'
@@ -31,8 +27,6 @@ const props = defineProps<{
 const { t } = useI18n()
 
 const searchQuery = ref('')
-const sortBy = ref<'name' | 'createdAt' | 'updatedAt'>('updatedAt')
-const sortOrder = ref<'asc' | 'desc'>('desc')
 // Ownership filter: 'all' shows both, 'mine' hides collections the caller
 // was only invited to, 'shared' hides their own. Keys a computed below.
 type OwnershipFilter = 'all' | 'mine' | 'shared'
@@ -44,7 +38,7 @@ const sharedCount = computed(
 
 const activeCollections = computed(() => props.collections.filter(c => !c.archivedAt))
 
-const filteredCollections = computed(() => {
+const searchedCollections = computed(() => {
   let result = searchQuery.value
     ? fuzzyFilter(activeCollections.value, searchQuery.value, {
         keys: ['name', 'description'],
@@ -60,37 +54,17 @@ const filteredCollections = computed(() => {
     result = result.filter((c) => c.role && c.role !== 'owner')
   }
 
-  result = [...result].sort((a, b) => {
-    let comparison = 0
-
-    if (sortBy.value === 'name') {
-      comparison = (a.name || '').localeCompare(b.name || '')
-    } else if (sortBy.value === 'updatedAt') {
-      comparison =
-        new Date(a.updatedAt).getTime() - new Date(b.updatedAt).getTime()
-    } else if (sortBy.value === 'createdAt') {
-      comparison =
-        new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
-    }
-
-    return sortOrder.value === 'asc' ? comparison : -comparison
-  })
-
   return result
 })
 
-function toggleSortOrder() {
-  sortOrder.value = sortOrder.value === 'asc' ? 'desc' : 'asc'
-}
+const { sortBy, sortOrder, setSortBy, sorted: filteredCollections } =
+  useLibrarySort(searchedCollections)
 
-function setSortBy(field: 'name' | 'createdAt' | 'updatedAt') {
-  if (sortBy.value === field) {
-    toggleSortOrder()
-  } else {
-    sortBy.value = field
-    sortOrder.value = field === 'name' ? 'asc' : 'desc'
-  }
-}
+const sortOptions = computed(() => [
+  { value: 'name' as const, label: t('general.name') },
+  { value: 'updatedAt' as const, label: t('general.lastModified') },
+  { value: 'createdAt' as const, label: t('general.dateAdded') },
+])
 
 async function createCollection() {
   await createCollectionFromDialog()
@@ -99,20 +73,15 @@ async function createCollection() {
 
 <template>
   <div class="h-full flex flex-col gap-2">
-    <!-- Header -->
-    <div>
-      <div class="relative flex items-center gap-2">
-        <div class="relative flex-1">
-          <SearchIcon
-            class="absolute left-2.5 top-3 size-4 text-muted-foreground"
-          />
-          <Input
-            v-model="searchQuery"
-            class="w-full pl-8"
-            :placeholder="t('library.search.collections')"
-          />
-        </div>
-
+    <LibraryListToolbar
+      v-model:search="searchQuery"
+      :placeholder="t('library.search.collections')"
+      :sort-options="sortOptions"
+      :sort-by="sortBy"
+      :sort-order="sortOrder"
+      @sort="setSortBy"
+    >
+      <template #filters>
         <!-- Ownership filter: All / Mine / Shared with me. Hidden when the
              user has no shared collections yet so the UI stays clean. -->
         <DropdownMenu v-if="sharedCount > 0">
@@ -154,42 +123,8 @@ async function createCollection() {
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="icon" class="h-10 w-10">
-              <ArrowUpDownIcon class="h-4 w-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem
-              :class="{ 'font-medium': sortBy === 'name' }"
-              @click="setSortBy('name')"
-            >
-              {{ t('general.name') }}
-              {{ sortBy === 'name' ? (sortOrder === 'asc' ? '↑' : '↓') : '' }}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              :class="{ 'font-medium': sortBy === 'updatedAt' }"
-              @click="setSortBy('updatedAt')"
-            >
-              {{ t('general.lastModified') }}
-              {{
-                sortBy === 'updatedAt' ? (sortOrder === 'asc' ? '↑' : '↓') : ''
-              }}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              :class="{ 'font-medium': sortBy === 'createdAt' }"
-              @click="setSortBy('createdAt')"
-            >
-              {{ t('general.dateAdded') }}
-              {{
-                sortBy === 'createdAt' ? (sortOrder === 'asc' ? '↑' : '↓') : ''
-              }}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-
+      </template>
+      <template #actions>
         <Button
           variant="outline"
           size="icon"
@@ -200,8 +135,8 @@ async function createCollection() {
         >
           <PlusIcon class="h-4 w-4" />
         </Button>
-      </div>
-    </div>
+      </template>
+    </LibraryListToolbar>
 
     <!-- Home / Work / School quick places -->
     <FrequentPlacesRow />
@@ -214,20 +149,20 @@ async function createCollection() {
       v-else-if="filteredCollections.length === 0"
       class="flex-1 flex items-center justify-center"
     >
-      <div class="text-center">
-        <p class="text-muted-foreground mb-2">
-          {{
-            searchQuery
-              ? t('library.empty.searchResults', {
-                  entityPlural: t('library.entities.collections.title.plural'),
-                })
-              : t('library.empty.noCollectionsFound')
-          }}
-        </p>
-        <Button v-if="searchQuery" @click="searchQuery = ''">
+      <EmptyState
+        :icon="searchQuery ? SearchIcon : undefined"
+        :title="
+          searchQuery
+            ? t('library.empty.searchResults', {
+                entityPlural: t('library.entities.collections.title.plural'),
+              })
+            : t('library.empty.noCollectionsFound')
+        "
+      >
+        <Button v-if="searchQuery" size="sm" variant="outline" @click="searchQuery = ''">
           {{ t('general.clearSearch') }}
         </Button>
-      </div>
+      </EmptyState>
     </div>
 
     <div v-else class="flex flex-col gap-2 pb-4 flex-1">

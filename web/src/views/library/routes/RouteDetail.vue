@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, markRaw, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import {
   ArrowLeftIcon,
   PencilIcon,
@@ -11,6 +12,9 @@ import {
   ArrowUpRightIcon,
   ArrowDownRightIcon,
   LockIcon,
+  DownloadIcon,
+  EllipsisIcon,
+  Link2OffIcon,
 } from 'lucide-vue-next'
 import PanelLayout from '@/components/sheet/layouts/PanelLayout.vue'
 import { Button } from '@/components/ui/button'
@@ -21,7 +25,15 @@ import {
   TooltipTrigger,
   TooltipProvider,
 } from '@/components/ui/tooltip'
-import ElevationChart from '@/components/directions/ElevationChart.vue'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { toast } from '@/lib/toast'
+import { exportRouteGpx } from '@/services/library/route-files.service'
+import RouteInsights from '@/components/library/routes/RouteInsights.vue'
 import { useRoutesService } from '@/services/library/routes.service'
 import { useRouteBuilderStore } from '@/stores/library/route-builder.store'
 import { useRouteBuilderService } from '@/services/library/route-builder.service'
@@ -33,11 +45,11 @@ import { formatDurationLong } from '@/lib/time-format'
 import { boundsOfPoints } from '@/lib/geo/map-bounds'
 import { StatRow, type StatRowItem } from '@/components/ui/stat'
 import { getModeIcon } from '@/components/directions/travel-mode-icons'
-import { chartGeometry } from '@/lib/directions/chart-geometry'
 
 const props = defineProps<{ id: string }>()
 
 const router = useRouter()
+const { t } = useI18n()
 const routesService = useRoutesService()
 const builderStore = useRouteBuilderStore()
 const builder = useRouteBuilderService()
@@ -70,8 +82,6 @@ const stats = computed(
   },
 )
 
-const chartPoints = computed(() => chartGeometry(route.value?.body?.geometry ?? [], route.value?.body?.elevation))
-const hasElevation = computed(() => !!route.value?.body?.elevation?.length)
 const isPrivate = computed(() => route.value?.scheme === 'user-e2ee')
 
 function frameRoute() {
@@ -95,6 +105,7 @@ onMounted(async () => {
       elevation: r.body.elevation,
       segments: r.body.segments,
       stats: r.body.stats ?? null,
+      pathMode: r.body.pathMode,
     })
     frameRoute()
   }
@@ -118,11 +129,32 @@ function goToDirections() {
   }
 }
 
+const isShared = computed(() => !!route.value?.publicToken)
+
 async function share() {
   const url = await routesService.createShareLink(props.id)
-  if (url) {
-    await navigator.clipboard.writeText(url).catch(() => {})
-  }
+  if (!url) return
+  if (route.value) route.value = { ...route.value, publicToken: url.split('/').pop()!, isPublic: true }
+  const copied = await navigator.clipboard.writeText(url).then(() => true, () => false)
+  if (copied) toast.success(t('library.routeDetail.linkCopied'))
+  else toast.info(url)
+}
+
+async function stopSharing() {
+  if (!(await routesService.revokeShareLink(props.id))) return
+  if (route.value) route.value = { ...route.value, publicToken: null, isPublic: false }
+  toast.success(t('library.routeDetail.linkOff'))
+}
+
+function exportGpx() {
+  const r = route.value
+  if (!r?.body) return
+  void exportRouteGpx({
+    name: routesService.getRouteDisplayName(r),
+    description: r.description,
+    mode: r.mode,
+    body: r.body,
+  })
 }
 
 async function remove() {
@@ -139,7 +171,7 @@ async function remove() {
 
     <template v-else-if="route">
       <div class="flex items-center gap-2 mb-3">
-        <Button variant="ghost" size="icon" @click="back">
+        <Button variant="ghost" size="icon" :aria-label="t('general.back')" @click="back">
           <ArrowLeftIcon class="size-4" />
         </Button>
         <component :is="modeIcon" class="size-5 text-cobalt-600" />
@@ -159,15 +191,14 @@ async function remove() {
       <!-- Stats -->
       <div class="rounded-lg border p-3 mb-3">
         <StatRow :lead="formatDistance(stats.distance)" :items="statItems" />
-        <div v-if="hasElevation" class="mt-3">
-          <ElevationChart
-            :segment-index="0"
-            :geometry="chartPoints"
-            :mode="route.mode"
-            :total-elevation-gain="stats.elevationGain"
-            :total-elevation-loss="stats.elevationLoss"
-          />
-        </div>
+        <RouteInsights
+          v-if="route.body && route.body.geometry.length > 1"
+          class="mt-3"
+          :geometry="route.body.geometry"
+          :elevation="route.body.elevation"
+          :segments="route.body.segments"
+          :mode="route.mode"
+        />
       </div>
 
       <!-- Primary actions -->
@@ -190,9 +221,9 @@ async function remove() {
       </div>
 
       <!-- Secondary actions -->
-      <div class="flex gap-2">
+      <div class="flex items-center gap-1">
         <Button variant="ghost" size="sm" class="gap-1.5" @click="edit">
-          <PencilIcon class="size-4" /> Edit
+          <PencilIcon class="size-4" /> {{ t('general.edit') }}
         </Button>
         <Button
           v-if="!isPrivate"
@@ -201,17 +232,33 @@ async function remove() {
           class="gap-1.5"
           @click="share"
         >
-          <Share2Icon class="size-4" /> Share
+          <Share2Icon class="size-4" /> {{ isShared ? t('library.routeDetail.copyLink') : t('general.share') }}
         </Button>
-        <div class="flex-1" />
         <Button
           variant="ghost"
           size="sm"
-          class="gap-1.5 text-destructive"
-          @click="remove"
+          class="gap-1.5"
+          :disabled="!route.body?.geometry?.length"
+          @click="exportGpx"
         >
-          <Trash2Icon class="size-4" /> Delete
+          <DownloadIcon class="size-4" /> {{ t('library.routeDetail.gpx') }}
         </Button>
+        <div class="flex-1" />
+        <DropdownMenu>
+          <DropdownMenuTrigger as-child>
+            <Button variant="ghost" size="icon" :aria-label="t('general.more')">
+              <EllipsisIcon class="size-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem v-if="isShared" @click="stopSharing">
+              <Link2OffIcon /> {{ t('library.routeDetail.turnOffLink') }}
+            </DropdownMenuItem>
+            <DropdownMenuItem class="text-destructive" @click="remove">
+              <Trash2Icon /> {{ t('library.routeDetail.deleteRoute') }}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </template>
 

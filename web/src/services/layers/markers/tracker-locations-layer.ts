@@ -8,8 +8,7 @@ import {
 import { useVehiclesStore } from '@/stores/vehicles.store'
 import { useLayersStore } from '@/stores/layers/layers.store'
 import { markerComponent } from '@/services/map/marker-components'
-import { VEHICLE_TYPE_LABELS } from '@/lib/transit/vehicle-mode-mapping'
-import type { VehicleType } from '@/types/trip.types'
+import { vehicleDisplayName } from '@/lib/transit/vehicle-mode-mapping'
 
 export class TrackerLocationsLayer extends BaseMarkerLayer {
   private vehiclesStore = useVehiclesStore()
@@ -42,7 +41,7 @@ export class TrackerLocationsLayer extends BaseMarkerLayer {
         },
         props: {
           trackerId: v.id,
-          trackerName: v.name || VEHICLE_TYPE_LABELS[v.type as VehicleType] || v.type,
+          trackerName: vehicleDisplayName(v),
           trackerType: v.type,
           updatedAt: v.locationUpdatedAt ? new Date(v.locationUpdatedAt) : undefined,
           staleness: this.vehiclesStore.getLocationStaleness(v),

@@ -12,9 +12,11 @@ const { copied, copy } = useClipboard()
 
 <template>
   <button
-    @click.stop="copy(props.text, props.message)"
+    type="button"
     class="p-1 hover:bg-muted rounded cursor-pointer"
-    title="Copy"
+    :title="$t('general.copy')"
+    :aria-label="$t('general.copy')"
+    @click.stop="copy(props.text, props.message)"
   >
     <span class="relative flex items-center justify-center w-4 h-4">
       <Transition name="copy-swap">

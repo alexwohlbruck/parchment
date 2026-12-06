@@ -40,28 +40,32 @@ export function libraryPlaces(library: Library): FeatureCollection<Point, PlaceP
   return { type: 'FeatureCollection', features: [...bookmarks, ...points] }
 }
 
-function routePositions(route: ExportedRoute): Position[] {
+type TrackedRoute = Pick<ExportedRoute, 'name' | 'description' | 'mode' | 'body'>
+
+function routePositions(route: TrackedRoute): Position[] {
   const { geometry, elevation } = route.body
   const aligned = elevation?.length === geometry.length
   return geometry.map(([lng, lat], i) => (aligned ? [lng, lat, elevation![i]] : [lng, lat]))
 }
 
-/** Each saved route as a line, with elevation where the route has it. */
+/** A saved route as a line, with elevation where the route has it. */
+export function routeTrack(route: TrackedRoute): Feature<LineString> {
+  return {
+    type: 'Feature',
+    geometry: { type: 'LineString', coordinates: routePositions(route) },
+    properties: {
+      name: route.name ?? '',
+      description: route.description,
+      mode: route.mode,
+      distance: route.body.stats?.distance ?? null,
+      duration: route.body.stats?.duration ?? null,
+    },
+  }
+}
+
 export function routeTracks(routes: ExportedRoute[]): FeatureCollection<LineString> {
   return {
     type: 'FeatureCollection',
-    features: routes
-      .filter(route => route.body.geometry.length > 1)
-      .map(route => ({
-        type: 'Feature',
-        geometry: { type: 'LineString', coordinates: routePositions(route) },
-        properties: {
-          name: route.name ?? '',
-          description: route.description,
-          mode: route.mode,
-          distance: route.body.stats?.distance ?? null,
-          duration: route.body.stats?.duration ?? null,
-        },
-      })),
+    features: routes.filter(route => route.body.geometry.length > 1).map(routeTrack),
   }
 }

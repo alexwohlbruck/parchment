@@ -1,16 +1,10 @@
-import type { Mode, SelectedMode, TripCandidate, TripResponse, Vehicle } from '../../../types/trip.types'
+import type { CarriedVehicle, Mode, SelectedMode, TripCandidate, TripResponse } from '../../../types/trip.types'
 
 /** A leg that carries an already-chosen journey on to the next stop. */
 export interface Continuation {
   strategy: string
   /** Whether the rider still holds the car or bike the strategy names. */
   carriesVehicle: boolean
-}
-
-/** A personal vehicle the rider still has with them between legs. */
-export interface CarriedVehicle {
-  mode: SelectedMode
-  vehicle?: Vehicle
 }
 
 /** Distinct ways of making the first leg, each worth a whole journey. */

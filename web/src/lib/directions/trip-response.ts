@@ -121,6 +121,7 @@ export function mapCandidate(candidate: TripCandidate, idx: number, places: Wayp
       : undefined,
     co2Emissions: stats.totalCo2 ?? undefined,
     departureProfile: candidate.trip.departureProfile,
+    vehicleInHand: candidate.trip.vehicleInHand,
   }
 }
 

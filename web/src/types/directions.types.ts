@@ -15,6 +15,7 @@ export type {
   RouteHazardKind,
   RouteSummary,
   Route,
+  SurfaceCategory,
 } from '@server/types/unified-routing.types'
 
 export { WaypointType, TravelMode } from '@server/types/unified-routing.types'

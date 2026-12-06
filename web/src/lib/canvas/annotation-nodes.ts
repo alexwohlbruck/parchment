@@ -121,3 +121,39 @@ export function removeNode(
     positions: annotation.positions.filter((_unused, i) => i !== index),
   }
 }
+
+/**
+ * A whole mark picked up at `from` and put down at `to`.
+ *
+ * Everything moves by the same offset, including the path a route snapped to
+ * and the reach an isochrone was given, so the mark keeps its shape on the way
+ * and only has to be asked for again once it lands.
+ */
+export function translateAnnotation(
+  annotation: CanvasAnnotation,
+  from: Position,
+  to: Position,
+): Partial<CanvasAnnotation> {
+  const dLng = to[0] - from[0]
+  const dLat = to[1] - from[1]
+  const shift = ([lng, lat, ...rest]: Position): Position => [
+    lng + dLng,
+    lat + dLat,
+    ...rest,
+  ]
+  return {
+    positions: annotation.positions.map(shift),
+    ...(annotation.routed && {
+      routed: {
+        ...annotation.routed,
+        geometry: annotation.routed.geometry.map(shift),
+      },
+    }),
+    ...(annotation.isochrone && {
+      isochrone: {
+        ...annotation.isochrone,
+        geometry: annotation.isochrone.geometry.map(ring => ring.map(shift)),
+      },
+    }),
+  }
+}

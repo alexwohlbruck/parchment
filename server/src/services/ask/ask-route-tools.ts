@@ -230,16 +230,19 @@ function routeLabel(body: RouteBody): string {
   return named.length ? [named[0].name, named.at(-1)!.name].filter(Boolean).join(' to ') : 'A saved route'
 }
 
-const myRoutes: AskTool<Record<string, never>> = {
+const myRoutes: AskTool<{ archived?: boolean }> = {
   name: 'my_routes',
   description:
-    "The routes saved in the user's library, with their distance and climb, to put on a canvas or plan directions along.",
-  parameters: { type: 'object', properties: {} },
+    "The routes saved in the user's library, with their distance, climb and stops, to put on a canvas or plan directions along. Private ones are end-to-end encrypted and not listed.",
+  parameters: {
+    type: 'object',
+    properties: { archived: { type: 'boolean', description: 'Also list archived routes' } },
+  },
   label: () => 'Checking your routes',
-  async run(_args, context) {
+  async run({ archived }, context) {
     const routes = await getRoutes(context.userId)
     return routes
-      .filter((route) => !route.archivedAt && route.body)
+      .filter((route) => route.body && (archived || !route.archivedAt))
       .map((route) => {
         const body = route.body as RouteBody
         return {
@@ -247,7 +250,8 @@ const myRoutes: AskTool<Record<string, never>> = {
           name: routeLabel(body),
           mode: route.mode,
           ...stats(body, context.units),
-          stops: body.waypoints.length,
+          stops: body.waypoints.map(({ name, lat, lng }) => ({ ...(name && { name }), lat, lng })),
+          ...(route.archivedAt && { archived: true }),
         }
       })
   },

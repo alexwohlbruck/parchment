@@ -4,8 +4,6 @@ import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
-import { RouteIcon } from 'lucide-vue-next'
-import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
 import {
   DropdownMenu,
@@ -13,8 +11,11 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { SearchIcon, ArrowUpDownIcon, PlusIcon } from 'lucide-vue-next'
+import { PencilLineIcon, PlusIcon, RouteIcon, UploadIcon } from 'lucide-vue-next'
 import RouteCard from '@/components/library/routes/RouteCard.vue'
+import RouteImportDialog from '@/components/library/routes/RouteImportDialog.vue'
+import LibraryListToolbar from '@/components/library/LibraryListToolbar.vue'
+import { useLibrarySort } from '@/composables/library/useLibrarySort'
 import { fuzzyFilter } from '@/lib/fuzzy-filter'
 import { AppRoute } from '@/router/app-route'
 import type { Route } from '@/types/routes.types'
@@ -27,9 +28,8 @@ const props = defineProps<{
 const router = useRouter()
 const { t } = useI18n()
 
+const importDialog = ref<InstanceType<typeof RouteImportDialog> | null>(null)
 const searchQuery = ref('')
-const sortBy = ref<'name' | 'createdAt' | 'updatedAt' | 'distance'>('updatedAt')
-const sortOrder = ref<'asc' | 'desc'>('desc')
 
 function routeDistance(r: Route): number {
   return r.distance ?? r.body?.stats?.distance ?? 0
@@ -37,45 +37,24 @@ function routeDistance(r: Route): number {
 
 const activeRoutes = computed(() => props.routes.filter(r => !r.archivedAt))
 
-const filteredRoutes = computed(() => {
-  let result = searchQuery.value
+const searchedRoutes = computed(() =>
+  searchQuery.value
     ? fuzzyFilter(activeRoutes.value, searchQuery.value, {
         keys: ['name', 'description'],
         preserveOrder: true,
       })
-    : activeRoutes.value
+    : activeRoutes.value,
+)
 
-  result = [...result].sort((a, b) => {
-    let comparison = 0
-    if (sortBy.value === 'name') {
-      comparison = (a.name || '').localeCompare(b.name || '')
-    } else if (sortBy.value === 'updatedAt') {
-      comparison =
-        new Date(a.updatedAt).getTime() - new Date(b.updatedAt).getTime()
-    } else if (sortBy.value === 'createdAt') {
-      comparison =
-        new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
-    } else if (sortBy.value === 'distance') {
-      comparison = routeDistance(a) - routeDistance(b)
-    }
-    return sortOrder.value === 'asc' ? comparison : -comparison
-  })
-
-  return result
+const { sortBy, sortOrder, setSortBy, sorted: filteredRoutes } = useLibrarySort(searchedRoutes, {
+  distance: (a: Route, b: Route) => routeDistance(a) - routeDistance(b),
 })
 
-function toggleSortOrder() {
-  sortOrder.value = sortOrder.value === 'asc' ? 'desc' : 'asc'
-}
-
-function setSortBy(field: 'name' | 'createdAt' | 'updatedAt' | 'distance') {
-  if (sortBy.value === field) {
-    toggleSortOrder()
-  } else {
-    sortBy.value = field
-    sortOrder.value = field === 'name' ? 'asc' : 'desc'
-  }
-}
+const sortOptions = computed(() => [
+  { value: 'name' as const, label: t('general.name') },
+  { value: 'updatedAt' as const, label: t('general.lastModified') },
+  { value: 'distance' as const, label: t('library.sort.distance') },
+])
 
 function createRoute() {
   router.push({ name: AppRoute.ROUTE_BUILDER })
@@ -84,61 +63,39 @@ function createRoute() {
 
 <template>
   <div class="h-full flex flex-col gap-2">
-    <!-- Header -->
-    <div>
-      <div class="relative flex items-center gap-2">
-        <div class="relative flex-1">
-          <SearchIcon
-            class="absolute left-2.5 top-3 size-4 text-muted-foreground"
-          />
-          <Input
-            v-model="searchQuery"
-            class="w-full pl-8"
-            :placeholder="t('library.search.routes')"
-          />
-        </div>
-
+    <LibraryListToolbar
+      v-model:search="searchQuery"
+      :placeholder="t('library.search.routes')"
+      :sort-options="sortOptions"
+      :sort-by="sortBy"
+      :sort-order="sortOrder"
+      @sort="setSortBy"
+    >
+      <template #actions>
         <DropdownMenu>
           <DropdownMenuTrigger as-child>
-            <Button variant="outline" size="icon" class="h-10 w-10">
-              <ArrowUpDownIcon class="h-4 w-4" />
+            <Button
+              variant="outline"
+              size="icon"
+              class="h-10 w-10"
+              :aria-label="t('library.actions.newRoute')"
+              :title="t('library.actions.newRoute')"
+            >
+              <PlusIcon class="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem
-              :class="{ 'font-medium': sortBy === 'name' }"
-              @click="setSortBy('name')"
-            >
-              {{ t('general.name') }}
-              {{ sortBy === 'name' ? (sortOrder === 'asc' ? '↑' : '↓') : '' }}
+            <DropdownMenuItem @click="createRoute">
+              <PencilLineIcon /> {{ t('library.routeImport.draw') }}
             </DropdownMenuItem>
-            <DropdownMenuItem
-              :class="{ 'font-medium': sortBy === 'updatedAt' }"
-              @click="setSortBy('updatedAt')"
-            >
-              {{ t('general.lastModified') }}
-              {{ sortBy === 'updatedAt' ? (sortOrder === 'asc' ? '↑' : '↓') : '' }}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              :class="{ 'font-medium': sortBy === 'distance' }"
-              @click="setSortBy('distance')"
-            >
-              {{ t('library.sort.distance') }}
-              {{ sortBy === 'distance' ? (sortOrder === 'asc' ? '↑' : '↓') : '' }}
+            <DropdownMenuItem @click="importDialog?.pick()">
+              <UploadIcon /> {{ t('library.routeImport.action') }}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-
-        <Button
-          variant="outline"
-          size="icon"
-          class="h-10 w-10"
-          @click="createRoute"
-        >
-          <PlusIcon class="h-4 w-4" />
-        </Button>
-      </div>
-    </div>
+        <RouteImportDialog ref="importDialog" />
+      </template>
+    </LibraryListToolbar>
 
     <div v-if="loading" class="flex-1 flex items-center justify-center">
       <Spinner />

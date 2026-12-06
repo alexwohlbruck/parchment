@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { AvatarRoot } from 'reka-ui'
-import { avatarVariant } from '.'
+import { avatarVariants } from '.'
 import { cn } from '@/lib/utils'
 
 interface Props {
-  size?: NonNullable<Parameters<typeof avatarVariant>[0]>['size']
+  size?: NonNullable<Parameters<typeof avatarVariants>[0]>['size']
   class?: string
 }
 
@@ -14,7 +14,7 @@ const props = withDefaults(defineProps<Props>(), {
 </script>
 
 <template>
-  <AvatarRoot :class="cn(avatarVariant({ size }), props.class)">
+  <AvatarRoot :class="cn(avatarVariants({ size }), props.class)">
     <slot />
   </AvatarRoot>
 </template>

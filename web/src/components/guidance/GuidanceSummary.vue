@@ -7,6 +7,7 @@ import ArrivalPanel from './ArrivalPanel.vue'
 import FreeRoamSummary from './FreeRoamSummary.vue'
 import { useGuidanceContext } from './guidance-context'
 import { TAP_SLOP_PX } from '@/lib/pointer'
+import { useOnwardLeg } from '@/composables/directions/useOnwardLeg'
 
 defineProps<{ expanded: boolean }>()
 const emit = defineEmits<{ toggle: [] }>()
@@ -14,6 +15,14 @@ const { t } = useI18n()
 const guidance = useGuidanceStore()
 const { exit, metric, keepGoing } = useGuidanceContext()
 const { peekRef } = useSheetPeek()
+const onward = useOnwardLeg()
+
+/** On to the next leg of this trip, or else to choosing how to reach the next stop, leaving now. */
+function next() {
+  if (guidance.nextLeg != null) return guidance.startNextLeg()
+  guidance.stop()
+  return onward.plan({ leavingNow: true })
+}
 
 let downY: number | null = null
 function onPointerDown(event: PointerEvent) {
@@ -37,10 +46,10 @@ function onClick(event: MouseEvent) {
     <ArrivalPanel
       v-if="guidance.status === 'arrived'"
       :destination="guidance.destinationLabel"
-      :has-next-leg="guidance.nextLeg != null"
+      :has-next-leg="guidance.nextLeg != null || !!onward.destination.value"
       :keep-going="keepGoing"
       @done="exit"
-      @next="guidance.startNextLeg()"
+      @next="next"
       @keep-going="keepGoing && guidance.roam(keepGoing)"
     />
     <FreeRoamSummary v-else-if="guidance.kind === 'free'" />

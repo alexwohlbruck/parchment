@@ -23,7 +23,7 @@ import {
   type Command,
 } from '@/types/command.types'
 import {
-  Command as CommandRoot,
+  CommandRoot,
   CommandEmpty,
   CommandGroup,
   CommandInput,
@@ -38,7 +38,7 @@ import {
   CheckIcon,
 } from 'lucide-vue-next'
 import { ItemIcon } from '@/components/ui/item-icon'
-import PlaceIcon from '@/components/place/card/PlaceIcon.vue'
+import BadgedPlaceIcon from '@/components/place/card/BadgedPlaceIcon.vue'
 import RouteBullet from '@/components/transit/bullets/RouteBullet.vue'
 import { PlaceCard } from '@/components/place/card'
 import { makePlaceDisplay } from '@/services/place/place-display'
@@ -355,9 +355,7 @@ function inputFocused(event: FocusEvent) {
   }
 }
 
-// TODO: Come up with better method
-// TODO: Fix type error
-onClickOutside(container as any, event => {
+onClickOutside(container, () => {
   closePalette()
   resetCommand()
 })
@@ -537,7 +535,7 @@ const filterFunction = computed(() => {
     return noFilter
   } else {
     // Use fuzzy search for commands with name, description, and keywords as searchable fields
-    return (items: any[], query: string) =>
+    return <T,>(items: T[], query: string) =>
       fuzzyFilter(items, query, {
         keys: ['name', 'description', 'keywords'],
         preserveOrder: false, // Sort by relevance for better command search results
@@ -767,7 +765,7 @@ const filterFunction = computed(() => {
                     size="md"
                   />
                 </span>
-                <PlaceIcon
+                <BadgedPlaceIcon
                   v-else-if="argumentOption.iconName || argumentOption.iconColor || argumentOption.imageUrl"
                   :badges="argumentOption.badges ?? []"
                   :icon="argumentOption.iconName"

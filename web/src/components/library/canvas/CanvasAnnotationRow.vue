@@ -40,10 +40,14 @@ import {
   PencilIcon,
   PentagonIcon,
   SquareIcon,
+  StickyNoteIcon,
   TimerIcon,
   Trash2Icon,
+  TypeIcon,
   WaypointsIcon,
 } from 'lucide-vue-next'
+import { Textarea } from '@/components/ui/textarea'
+import { isTextTool } from '@/lib/canvas/annotation-tools'
 import {
   annotationMeasurement,
   annotationMetrics,
@@ -65,6 +69,8 @@ const props = defineProps<{
   annotation: CanvasAnnotation
   /** An open mark is the selected one; there is no third state to draw. */
   expanded?: boolean
+  /** Just drawn, so its name is the next thing to type. */
+  fresh?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -85,7 +91,12 @@ const TOOL_ICONS: Record<AnnotationTool, typeof MapPinIcon> = {
   circle: CircleIcon,
   isochrone: TimerIcon,
   doodle: PencilIcon,
+  text: TypeIcon,
+  note: StickyNoteIcon,
 }
+
+/** For text and notes the label is the mark itself, so it is edited as text. */
+const isText = computed(() => isTextTool(props.annotation.tool))
 
 const color = computed(
   () => props.annotation.color ?? DEFAULT_ANNOTATION_COLOR,
@@ -151,13 +162,19 @@ const { isMobileScreen } = useResponsive()
  * turns a run of pins into a fight with the sheet. Drawing is the activity;
  * naming waits for a tap on the field.
  */
+const root = ref<HTMLElement | null>(null)
+
 watch(
   () => props.expanded,
   async expanded => {
     if (!expanded) return
     label.value = props.annotation.label ?? ''
-    if (isMobileScreen.value) return
     await nextTick()
+    // Selected on the map, the row may be anywhere down the list.
+    root.value?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    // Only a mark just drawn: one picked on the map keeps the keyboard, so
+    // Delete and Escape still act on it.
+    if (!props.fresh || isMobileScreen.value || isText.value) return
     const el = (labelInput.value?.$el ?? labelInput.value) as
       | HTMLInputElement
       | undefined
@@ -165,6 +182,12 @@ watch(
     el?.select?.()
   },
   { immediate: true },
+)
+
+// Text typed on the map lands here too.
+watch(
+  () => props.annotation.label,
+  next => (label.value = next ?? ''),
 )
 
 function commitLabel() {
@@ -199,6 +222,7 @@ const {
 
 <template>
   <div
+    ref="root"
     class="rounded-lg border bg-card overflow-hidden transition-colors"
     :class="expanded && 'border-primary bg-primary/5'"
   >
@@ -275,7 +299,7 @@ const {
            mis-tap. -->
       <DropdownMenu>
         <DropdownMenuTrigger as-child>
-          <Button variant="ghost" size="icon" class="size-7 shrink-0">
+          <Button variant="ghost" size="icon" :aria-label="t('general.more')" class="size-7 shrink-0">
             <MoreHorizontalIcon class="size-3.5" />
           </Button>
         </DropdownMenuTrigger>
@@ -295,7 +319,22 @@ const {
     <!-- Properties read down the left and are set down the right, the way
          every other inspector in the app does. -->
     <div v-if="expanded" class="border-t px-3 py-1.5">
-      <div class="flex items-center justify-between gap-3 py-1.5 min-h-7">
+      <div v-if="isText" class="py-1.5 space-y-1.5">
+        <span class="text-xs">{{ t('canvases.annotations.text') }}</span>
+        <Textarea
+          v-model="label"
+          class="min-h-14 text-xs resize-none"
+          :placeholder="
+            t(
+              annotation.tool === 'note'
+                ? 'canvases.annotations.notePlaceholder'
+                : 'canvases.annotations.textPlaceholder',
+            )
+          "
+          @blur="commitLabel"
+        />
+      </div>
+      <div v-else class="flex items-center justify-between gap-3 py-1.5 min-h-7">
         <span class="text-xs shrink-0">
           {{ t('canvases.annotations.name') }}
         </span>
@@ -363,7 +402,7 @@ const {
       <!-- Naming a mark and printing that name on the map are different
            decisions, so where it goes only appears once it goes anywhere. -->
       <div
-        v-if="annotation.label"
+        v-if="annotation.label && !isText"
         class="flex items-center justify-between gap-3 py-1.5 min-h-7"
       >
         <span class="text-xs shrink-0">
@@ -376,7 +415,7 @@ const {
       </div>
 
       <div
-        v-if="annotation.label && annotation.labelVisible !== false"
+        v-if="annotation.label && annotation.labelVisible !== false && !isText"
         class="flex items-center justify-between gap-3 py-1.5 min-h-7"
       >
         <span class="text-xs shrink-0">

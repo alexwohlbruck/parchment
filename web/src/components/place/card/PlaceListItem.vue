@@ -2,11 +2,7 @@
 import type { Place } from '@/types/place.types'
 import { PlaceCard } from '@/components/place/card'
 
-/**
- * A search-result row: the richest place presentation, showing everything the
- * record carries. Kept as a named component because "the search result row" is
- * a recurring concept — see `PlaceCard` for every other place surface.
- */
+/** A place row in a list of results, showing everything the record carries. */
 withDefaults(
   defineProps<{
     place: Place

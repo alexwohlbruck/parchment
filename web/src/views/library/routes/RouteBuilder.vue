@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, type Component } from 'vue'
 import { useRouter, onBeforeRouteLeave } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
 import {
   FootprintsIcon,
@@ -17,6 +18,11 @@ import {
   ArrowUpRightIcon,
   ArrowDownRightIcon,
   ClockIcon,
+  MountainIcon,
+  IterationCcwIcon,
+  EllipsisIcon,
+  DownloadIcon,
+  SquareIcon,
 } from 'lucide-vue-next'
 import PanelLayout from '@/components/sheet/layouts/PanelLayout.vue'
 import { Button } from '@/components/ui/button'
@@ -32,28 +38,37 @@ import {
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Switch } from '@/components/ui/switch'
+import { Chip, type ChipOption } from '@/components/ui/chip'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
   TooltipProvider,
 } from '@/components/ui/tooltip'
-import ElevationChart from '@/components/directions/ElevationChart.vue'
+import RouteInsights from '@/components/library/routes/RouteInsights.vue'
 import { useRouteBuilderStore } from '@/stores/library/route-builder.store'
 import { useRouteBuilderService } from '@/services/library/route-builder.service'
 import { useRoutesService } from '@/services/library/routes.service'
 import { useMapListener } from '@/composables/map/useMapListener'
 import { useUnits } from '@/composables/useUnits'
 import { AppRoute } from '@/router/app-route'
-import type { RouteMode } from '@/types/routes.types'
+import type { RouteBicycleType, RouteMode } from '@/types/routes.types'
+import { exportRouteGpx } from '@/services/library/route-files.service'
 import { formatDurationLong } from '@/lib/time-format'
 import { Spinner } from '@/components/ui/spinner'
 import { useUndoScope } from '@/composables/useUndoScope'
-import { chartGeometry } from '@/lib/directions/chart-geometry'
 
 const props = defineProps<{ id?: string }>()
 
 const router = useRouter()
+const { t } = useI18n()
 const store = useRouteBuilderStore()
 const builder = useRouteBuilderService()
 const routesService = useRoutesService()
@@ -64,6 +79,7 @@ const {
   stats,
   geometry,
   elevation,
+  segments,
   isRouting,
   routeError,
   canUndo,
@@ -71,6 +87,8 @@ const {
   canRoute,
   hasWaypoints,
   isClosedLoop,
+  preferences,
+  followRoads,
 } = storeToRefs(store)
 
 const modes: { id: RouteMode; label: string; icon: Component }[] = [
@@ -79,8 +97,32 @@ const modes: { id: RouteMode; label: string; icon: Component }[] = [
   { id: 'driving', label: 'Driving', icon: CarFrontIcon },
 ]
 
-const chartPoints = computed(() => chartGeometry(geometry.value, elevation.value))
-const hasElevation = computed(() => elevation.value.length > 0)
+const ANY_BIKE = 'any'
+const bikeOptions = computed<ChipOption[]>(() => [
+  { label: t('library.routeBuilder.bikes.hybrid'), value: ANY_BIKE },
+  { label: t('library.routeBuilder.bikes.road'), value: 'Road' },
+  { label: t('library.routeBuilder.bikes.gravel'), value: 'Mountain' },
+])
+
+function setBike(value: string | number | boolean | Array<string | number | boolean>) {
+  const bike = value === ANY_BIKE || !value ? undefined : (value as RouteBicycleType)
+  store.setPreferences({ bicycleType: bike })
+}
+
+const draftName = ref('')
+
+function routeName(): string {
+  return draftName.value || store.waypoints[0]?.name || store.waypoints.at(-1)?.name || t('library.routeBuilder.defaultName')
+}
+
+function exportGpx() {
+  void exportRouteGpx({
+    name: routeName(),
+    mode: store.mode,
+    body: builder.buildBody(),
+  })
+}
+
 
 useMapListener(
   'click',
@@ -91,6 +133,19 @@ useMapListener(
 useUndoScope({ undo: store.undo, redo: store.redo })
 
 onMounted(async () => {
+  const imported = store.pendingImport
+  if (imported) {
+    store.pendingImport = null
+    store.startEditing({
+      routeId: null,
+      mode: 'walking',
+      scheme: 'server-key',
+      waypoints: imported.waypoints,
+      geometry: [],
+    })
+    draftName.value = imported.name
+    return
+  }
   if (props.id) {
     // Edit an existing saved route.
     const route =
@@ -105,7 +160,10 @@ onMounted(async () => {
         elevation: route.body.elevation,
         segments: route.body.segments,
         stats: route.body.stats ?? null,
+        preferences: route.body.preferences,
+        pathMode: route.body.pathMode,
       })
+      draftName.value = route.name ?? ''
     } else {
       store.start()
     }
@@ -120,6 +178,24 @@ onMounted(async () => {
 onBeforeRouteLeave(() => {
   store.reset()
 })
+
+const shapingActions = computed(() => [
+  { label: t('general.undo'), icon: Undo2Icon, disabled: !canUndo.value, run: store.undo },
+  { label: t('general.redo'), icon: Redo2Icon, disabled: !canRedo.value, run: store.redo },
+  { label: t('library.routeBuilder.reverse'), icon: ArrowLeftRightIcon, disabled: !canRoute.value, run: store.reverse },
+  {
+    label: t(isClosedLoop.value ? 'library.routeBuilder.alreadyLoop' : 'library.routeBuilder.outAndBack'),
+    icon: RepeatIcon,
+    disabled: !canRoute.value || isClosedLoop.value,
+    run: store.outAndBack,
+  },
+  {
+    label: t(isClosedLoop.value ? 'library.routeBuilder.alreadyLoop' : 'library.routeBuilder.closeLoop'),
+    icon: IterationCcwIcon,
+    disabled: !canRoute.value || isClosedLoop.value,
+    run: store.closeLoop,
+  },
+])
 
 function close() {
   router.push({ name: AppRoute.LIBRARY_ROUTES })
@@ -138,8 +214,7 @@ const savePrivate = ref(false)
 const saving = ref(false)
 
 function openSave() {
-  saveName.value =
-    store.waypoints[0]?.name || store.waypoints.at(-1)?.name || ''
+  saveName.value = draftName.value || store.waypoints[0]?.name || store.waypoints.at(-1)?.name || ''
   saveOpen.value = true
 }
 
@@ -167,7 +242,7 @@ async function confirmSave() {
       <h1 class="text-xl font-semibold">
         {{ store.editingRouteId ? 'Edit route' : 'Create a route' }}
       </h1>
-      <Button variant="ghost" size="icon" @click="close">
+      <Button variant="ghost" size="icon" :aria-label="t('general.close')" @click="close">
         <XIcon class="size-4" />
       </Button>
     </div>
@@ -191,110 +266,91 @@ async function confirmSave() {
       </TabsList>
     </Tabs>
 
+    <!-- How new legs are drawn, and what the router favours -->
+    <div class="flex flex-wrap gap-1.5 mb-2">
+      <Chip
+        variant="toggle"
+        size="sm"
+        :label="t('library.routeBuilder.followRoads')"
+        :icon="RouteIcon"
+        :model-value="followRoads"
+        @update:model-value="(v) => (followRoads = v)"
+      />
+      <Chip
+        v-if="mode !== 'driving'"
+        variant="toggle"
+        size="sm"
+        :label="t('library.routeBuilder.avoidHills')"
+        :icon="MountainIcon"
+        :model-value="!!preferences.avoidHills"
+        @update:model-value="(v) => store.setPreferences({ avoidHills: v })"
+      />
+      <template v-if="mode === 'cycling'">
+        <Chip
+          variant="toggle"
+          size="sm"
+          :label="t('library.routeBuilder.pavedOnly')"
+          :icon="SquareIcon"
+          :model-value="!!preferences.preferPaved"
+          @update:model-value="(v) => store.setPreferences({ preferPaved: v })"
+        />
+        <Chip
+          variant="dropdown"
+          size="sm"
+          :label="t('library.routeBuilder.bike')"
+          :icon="BikeIcon"
+          force-icon
+          :options="bikeOptions"
+          :dropdown-value="preferences.bicycleType ?? ANY_BIKE"
+          :show-clear="false"
+          @update:dropdown-value="setBike"
+        />
+      </template>
+    </div>
+
     <!-- Shaping actions -->
     <TooltipProvider>
-    <div class="flex items-center gap-1 mb-3">
-      <Tooltip>
+    <div class="flex items-center gap-0.5 mb-3">
+      <Tooltip v-for="action in shapingActions" :key="action.label">
         <TooltipTrigger as-child>
           <Button
-            variant="outline"
+            variant="ghost"
             size="icon"
-            :disabled="!canRoute"
-            @click="store.reverse()"
+            :aria-label="action.label"
+            :disabled="action.disabled"
+            @click="action.run()"
           >
-            <ArrowLeftRightIcon class="size-4" />
+            <component :is="action.icon" class="size-4" />
           </Button>
         </TooltipTrigger>
-        <TooltipContent>Reverse</TooltipContent>
-      </Tooltip>
-      <Tooltip>
-        <TooltipTrigger as-child>
-          <Button
-            variant="outline"
-            size="icon"
-            :disabled="!canRoute || isClosedLoop"
-            @click="store.outAndBack()"
-          >
-            <RepeatIcon class="size-4" />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>
-          {{ isClosedLoop ? 'Already a loop' : 'Out & back' }}
-        </TooltipContent>
-      </Tooltip>
-      <Tooltip>
-        <TooltipTrigger as-child>
-          <Button
-            variant="outline"
-            size="icon"
-            :disabled="!canRoute || isClosedLoop"
-            @click="store.closeLoop()"
-          >
-            <RouteIcon class="size-4" />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>
-          {{ isClosedLoop ? 'Already a loop' : 'Close loop' }}
-        </TooltipContent>
-      </Tooltip>
-
-      <div class="w-px h-6 bg-border mx-1" />
-
-      <Tooltip>
-        <TooltipTrigger as-child>
-          <Button
-            variant="outline"
-            size="icon"
-            :disabled="!canUndo"
-            @click="store.undo()"
-          >
-            <Undo2Icon class="size-4" />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>Undo</TooltipContent>
-      </Tooltip>
-      <Tooltip>
-        <TooltipTrigger as-child>
-          <Button
-            variant="outline"
-            size="icon"
-            :disabled="!canRedo"
-            @click="store.redo()"
-          >
-            <Redo2Icon class="size-4" />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>Redo</TooltipContent>
+        <TooltipContent>{{ action.label }}</TooltipContent>
       </Tooltip>
 
       <div class="flex-1" />
 
-      <Tooltip>
-        <TooltipTrigger as-child>
-          <Button
-            variant="ghost"
-            size="icon"
-            :disabled="!hasWaypoints"
-            @click="store.removeLastWaypoint()"
-          >
-            <CornerUpLeftIcon class="size-4" />
+      <DropdownMenu>
+        <DropdownMenuTrigger as-child>
+          <Button variant="ghost" size="icon" :aria-label="t('general.more')">
+            <EllipsisIcon class="size-4" />
           </Button>
-        </TooltipTrigger>
-        <TooltipContent>Remove last point</TooltipContent>
-      </Tooltip>
-      <Tooltip>
-        <TooltipTrigger as-child>
-          <Button
-            variant="ghost"
-            size="icon"
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem :disabled="!canRoute" @click="exportGpx">
+            <DownloadIcon /> {{ t('library.routeBuilder.exportGpx') }}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem :disabled="!hasWaypoints" @click="store.removeLastWaypoint()">
+            <CornerUpLeftIcon /> {{ t('library.routeBuilder.removeLastPoint') }}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            class="text-destructive"
             :disabled="!hasWaypoints"
             @click="store.clearWaypoints()"
           >
-            <Trash2Icon class="size-4" />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>Clear all</TooltipContent>
-      </Tooltip>
+            <Trash2Icon /> {{ t('library.routeBuilder.clearAll') }}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
     </TooltipProvider>
 
@@ -336,15 +392,14 @@ async function confirmSave() {
           {{ routeError }}
         </p>
 
-        <div v-if="hasElevation" class="mt-3">
-          <ElevationChart
-            :segment-index="0"
-            :geometry="chartPoints"
-            :mode="mode"
-            :total-elevation-gain="stats?.elevationGain"
-            :total-elevation-loss="stats?.elevationLoss"
-          />
-        </div>
+        <RouteInsights
+          v-if="geometry.length > 1"
+          class="mt-3"
+          :geometry="geometry"
+          :elevation="elevation"
+          :segments="segments"
+          :mode="mode"
+        />
       </template>
     </div>
 

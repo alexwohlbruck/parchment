@@ -36,7 +36,9 @@ import type { MarkerShape } from '@/lib/map-marker'
 import {
   ANNOTATION_STROKE_CAPS,
   ANNOTATION_STROKE_STYLES,
+  ANNOTATION_TEXT_BACKGROUNDS,
   type AnnotationStrokeCap,
+  type AnnotationTextBackground,
   type AnnotationStrokeStyle,
   type CanvasAnnotation,
 } from '@/types/canvas.types'
@@ -237,11 +239,44 @@ const strokeCaps = computed(() =>
     </div>
 
     <div
-      v-if="annotation.label && annotation.labelVisible !== false"
+      v-if="has('textBackground')"
       class="flex items-center justify-between gap-3 py-1.5 min-h-7"
     >
       <span class="text-xs shrink-0">
-        {{ t('canvases.annotations.labelSize') }}
+        {{ t('canvases.annotations.textBackground') }}
+      </span>
+      <Select
+        :model-value="style.textBackground"
+        @update:model-value="
+          v => emit('update', { textBackground: v as AnnotationTextBackground })
+        "
+      >
+        <SelectTrigger class="h-7 w-28 text-xs">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem
+            v-for="option in ANNOTATION_TEXT_BACKGROUNDS"
+            :key="option"
+            :value="option"
+            class="text-xs"
+          >
+            {{ t(`canvases.annotations.textBackgrounds.${option}`) }}
+          </SelectItem>
+        </SelectContent>
+      </Select>
+    </div>
+
+    <div
+      v-if="has('labelSize') || (annotation.label && annotation.labelVisible !== false)"
+      class="flex items-center justify-between gap-3 py-1.5 min-h-7"
+    >
+      <span class="text-xs shrink-0">
+        {{
+          has('labelSize')
+            ? t('canvases.annotations.textSize')
+            : t('canvases.annotations.labelSize')
+        }}
       </span>
       <span class="flex items-center gap-2">
         <Slider

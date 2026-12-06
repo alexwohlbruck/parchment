@@ -1,12 +1,10 @@
 <script setup lang="ts">
-import { drawnOverlayLayer, withGroundProfiles } from '@/lib/map-elevation/over-buildings'
-import { useMapStore } from '@/stores/map/map.store'
 import { watch, onMounted, onUnmounted, ref, computed } from 'vue'
 import * as turf from '@turf/turf'
 import { useMapService } from '@/services/map/map.service'
 import { useMapToolsStore } from '@/stores/map/map-tools.store'
-import { mapEventBus } from '@/lib/event-bus'
-import { useHotkeys } from '@/composables/useHotkeys'
+import { useMapTool } from '@/composables/map/useMapTool'
+import { useAreaLayer } from '@/composables/map/useAreaLayer'
 import { useMeasureUnits } from '@/composables/map/useMeasureUnits'
 import MeasureToolPanel from './MeasureToolPanel.vue'
 import MeasureReadout from './MeasureReadout.vue'
@@ -20,10 +18,8 @@ import {
 } from '@/lib/measure/measure'
 import { radiusAnnotation } from '@/lib/canvas/measurement-annotations'
 import { storeToRefs } from 'pinia'
-import { useThemeStore } from '@/stores/theme.store'
 import type { LngLat } from '@/types/map.types'
 import { useI18n } from 'vue-i18n'
-import { themePrimaryHex } from '@/lib/color/theme-color'
 import {
   RADIUS_SOURCE_ID,
   RADIUS_FILL_LAYER_ID,
@@ -34,9 +30,7 @@ import {
 } from '@/lib/layers/tool-layers'
 
 const mapService = useMapService()
-const mapStore = useMapStore()
 const mapToolsStore = useMapToolsStore()
-const themeStore = useThemeStore()
 const { t } = useI18n()
 const { radiusCenter, radiusEdgePoint, radiusMeters, radiusConfirmed } =
   storeToRefs(mapToolsStore)
@@ -55,7 +49,11 @@ const RADIUS_EDGE_MARKER_ID = 'radius-edge-dot'
 const isDraggingCenter = ref(false)
 const isDraggingEdge = ref(false)
 
-const isActive = computed(() => mapToolsStore.activeTool === 'radius')
+const { isActive, close: closeRadius, captureClicks, releaseClicks } = useMapTool({
+  id: 'radius',
+  onClick: handleMapClick,
+  onStyleLoad: syncRadiusMarkers,
+})
 
 const {
   system: radiusUnitSystem,
@@ -79,84 +77,23 @@ const radiusHint = computed(() => formatDistance(radiusMeters.value))
 const circumferenceHint = computed(() => formatDistance(circumferenceMeters.value))
 const areaHint = computed(() => formatArea(areaSquareMeters.value))
 
-function getRadiusLineColor(): string {
-  return themePrimaryHex(themeStore.themePrimary)
-}
-
-function setRadiusCircleSource(
-  feature: GeoJSON.Feature<GeoJSON.Polygon> | null,
-) {
-  const map = mapService.mapStrategy?.mapInstance
-  if (!map || !map.getSource(RADIUS_SOURCE_ID)) return
-  const source = map.getSource(RADIUS_SOURCE_ID) as { setData: (d: unknown) => void }
-  if (!source) return
-  if (feature && feature.geometry.coordinates[0].length >= 3) {
-    source.setData(withGroundProfiles(feature))
-  } else {
-    source.setData(EMPTY_RADIUS_GEOJSON)
-  }
-}
-
-function updateRadiusCircle() {
+function radiusCircle(): GeoJSON.Feature {
   const center = radiusCenter.value
   const radius = radiusMeters.value
-  if (!center || radius <= 0) {
-    setRadiusCircleSource(null)
-    return
-  }
+  if (!center || radius <= 0) return EMPTY_RADIUS_GEOJSON
   const circle = turf.circle([center.lng, center.lat], radius, {
     units: 'meters',
     steps: 64,
   })
-  setRadiusCircleSource(circle)
+  return circle.geometry.coordinates[0].length >= 3 ? circle : EMPTY_RADIUS_GEOJSON
 }
 
-function setRadiusLayerColors() {
-  const map = mapService.mapStrategy?.mapInstance
-  if (!map || !map.getStyle()) return
-  const color = getRadiusLineColor()
-  if (map.getLayer(RADIUS_LINE_LAYER_ID)) {
-    map.setPaintProperty(RADIUS_LINE_LAYER_ID, 'line-color', color)
-  }
-  if (map.getLayer(RADIUS_FILL_LAYER_ID)) {
-    map.setPaintProperty(RADIUS_FILL_LAYER_ID, 'fill-color', color)
-  }
-}
-
-function addRadiusLayers() {
-  const map = mapService.mapStrategy?.mapInstance
-  if (!map || !map.getStyle()) return
-  if (map.getSource(RADIUS_SOURCE_ID)) return
-  map.addSource(RADIUS_SOURCE_ID, {
-    type: 'geojson',
-    data: EMPTY_RADIUS_GEOJSON,
-  })
-  map.addLayer(drawnOverlayLayer({
-    id: RADIUS_FILL_LAYER_ID,
-    ...RADIUS_FILL_LAYER_SPEC,
-    paint: {
-      ...RADIUS_FILL_LAYER_SPEC.paint,
-      'fill-color': getRadiusLineColor(),
-    },
-  }, mapStore.settings.engine))
-  map.addLayer(drawnOverlayLayer({
-    id: RADIUS_LINE_LAYER_ID,
-    ...RADIUS_LINE_LAYER_SPEC,
-    paint: {
-      ...RADIUS_LINE_LAYER_SPEC.paint,
-      'line-color': getRadiusLineColor(),
-    },
-  }, mapStore.settings.engine))
-}
-
-function removeRadiusLayers() {
-  const map = mapService.mapStrategy?.mapInstance
-  if (!map || !map.getStyle()) return
-  if (map.getLayer(RADIUS_LINE_LAYER_ID)) map.removeLayer(RADIUS_LINE_LAYER_ID)
-  if (map.getLayer(RADIUS_FILL_LAYER_ID))
-    map.removeLayer(RADIUS_FILL_LAYER_ID)
-  if (map.getSource(RADIUS_SOURCE_ID)) map.removeSource(RADIUS_SOURCE_ID)
-}
+useAreaLayer(
+  { source: RADIUS_SOURCE_ID, fill: RADIUS_FILL_LAYER_ID, line: RADIUS_LINE_LAYER_ID },
+  () => isActive.value,
+  radiusCircle,
+  { fill: RADIUS_FILL_LAYER_SPEC.paint, line: RADIUS_LINE_LAYER_SPEC.paint },
+)
 
 function removeRadiusMarkers() {
   mapService.removeMarker?.(RADIUS_CENTER_MARKER_ID)
@@ -252,9 +189,6 @@ function syncRadiusMarkers() {
   }
 }
 
-let clickHandler:
-  | ((data: { lngLat: LngLat; point: { x: number; y: number } }) => void)
-  | null = null
 let mouseMoveHandler: ((e: { lngLat: LngLat }) => void) | null = null
 
 function handleMapClick(data: { lngLat: LngLat }) {
@@ -268,19 +202,6 @@ function handleMapClick(data: { lngLat: LngLat }) {
   setRadiusEdgePoint(data.lngLat)
   setRadiusMeters(meters)
   confirmRadius()
-}
-
-function setupClickOverride() {
-  if (clickHandler) return
-  clickHandler = (data: { lngLat: LngLat }) => handleMapClick(data)
-  mapEventBus.setOverride('click', clickHandler)
-}
-
-function teardownClickOverride() {
-  if (clickHandler) {
-    mapEventBus.removeOverride('click', clickHandler)
-    clickHandler = null
-  }
 }
 
 function setupMouseMove() {
@@ -307,19 +228,6 @@ function teardownMouseMove() {
   mouseMoveHandler = null
 }
 
-useHotkeys([
-  {
-    key: ['escape'],
-    handler: () => {
-      if (isActive.value) closeRadius()
-    },
-    id: 'radius-close',
-    category: 'tools',
-    name: 'Close radius tool',
-    description: 'Close the radius tool',
-  },
-])
-
 watch(
   () =>
     [
@@ -329,16 +237,14 @@ watch(
       radiusMeters.value,
       radiusConfirmed.value,
     ] as const,
-  ([active, center, edgePoint, _meters, _confirmed]) => {
+  ([active, center, edgePoint]) => {
     if (!active) {
-      teardownClickOverride()
+      releaseClicks()
       teardownMouseMove()
-      removeRadiusLayers()
       removeRadiusMarkers()
       return
     }
-    setupClickOverride()
-    addRadiusLayers()
+    captureClicks()
     if (center) {
       if (!isDraggingCenter.value && !isDraggingEdge.value) {
         syncRadiusMarkers()
@@ -348,60 +254,22 @@ watch(
       } else {
         teardownMouseMove()
       }
-      updateRadiusCircle()
     } else {
       teardownMouseMove()
       removeRadiusMarkers()
-      updateRadiusCircle()
     }
   },
   { immediate: true, deep: true },
 )
 
-watch(
-  () => [radiusCenter.value, radiusMeters.value],
-  () => {
-    if (isActive.value && radiusCenter.value) updateRadiusCircle()
-  },
-)
-
-function handleStyleLoad() {
-  if (isActive.value) {
-    addRadiusLayers()
-    updateRadiusCircle()
-    setRadiusLayerColors()
-    syncRadiusMarkers()
-  }
-}
-
-mapEventBus.on('style.load', handleStyleLoad)
-
-watch(
-  () => themeStore.themePrimary,
-  () => {
-    if (isActive.value) setRadiusLayerColors()
-  },
-)
-
 onMounted(() => {
-  if (isActive.value && radiusCenter.value) {
-    addRadiusLayers()
-    updateRadiusCircle()
-    syncRadiusMarkers()
-  }
+  if (isActive.value && radiusCenter.value) syncRadiusMarkers()
 })
 
 onUnmounted(() => {
-  mapEventBus.off('style.load', handleStyleLoad)
-  teardownClickOverride()
   teardownMouseMove()
-  removeRadiusLayers()
   removeRadiusMarkers()
 })
-
-function closeRadius() {
-  mapToolsStore.setActiveTool('none')
-}
 </script>
 
 <template>

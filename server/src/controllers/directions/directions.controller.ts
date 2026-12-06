@@ -101,6 +101,15 @@ const TripRequestSchema = t.Object({
   knownAccessPoints: t.Optional(t.Array(AccessPointSchema)),
   preferredDepartureTime: t.Optional(t.String()),
   preferredArrivalTime: t.Optional(t.String()),
+  heldVehicle: t.Optional(t.Nullable(t.Object({
+    mode: t.Union([t.Literal('driving'), t.Literal('biking')]),
+    vehicle: t.Optional(VehicleSchema),
+  }), {
+    description:
+      'Two-waypoint requests only. Set when this hop carries on from an earlier one: the car '
+      + 'or bike the rider still has (`vehicleInHand` of the trip they took), or null for none. '
+      + 'No other personal vehicle is ridden, and `availableVehicles` is ignored.',
+  })),
   requestId: t.Optional(t.String()),
   timestamp: t.Optional(t.String()),
 })
@@ -166,6 +175,14 @@ app.post(
         knownAccessPoints: body.knownAccessPoints,
         preferredDepartureTime: body.preferredDepartureTime,
         preferredArrivalTime: body.preferredArrivalTime,
+        heldVehicle: body.heldVehicle && {
+          mode: body.heldVehicle.mode,
+          vehicle: body.heldVehicle.vehicle && {
+            ...body.heldVehicle.vehicle,
+            type: body.heldVehicle.vehicle.type as VehicleType,
+            energyType: body.heldVehicle.vehicle.energyType as EnergyType,
+          },
+        },
         requestId:
           body.requestId ||
           `trip-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
@@ -201,7 +218,8 @@ app.post(
         + 'A request with more than two waypoints returns one whole journey per travel '
         + 'strategy, each carried from stop to stop — a journey that cycles to the first stop '
         + 'still has the bike at the second. Segments carry `legIndex` to say which hop they '
-        + 'belong to. A transit leg\'s `routeOptions` lists the other lines running the same '
+        + 'belong to. To plan a journey one hop at a time instead, send each hop as its own '
+        + 'two-waypoint request with `heldVehicle` set from the previous trip\'s `vehicleInHand`. A transit leg\'s `routeOptions` lists the other lines running the same '
         + 'stops at that time. Its `shortName` names the line; a line with no GTFS short name '
         + 'reads by its long name, and the train number moves to `trip.shortName`. A walking '
         + 'segment with `streetTransfer` leaves the paid area '

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { getRouteBulletLabel, getRouteTypeKey } from './route-type'
+import { getRouteBulletLabel, getRouteTypeKey, gtfsRouteType } from './route-type'
 import en from '@/lib/i18n/en-US.json'
 
 /**
@@ -117,5 +117,22 @@ describe('getRouteTypeKey', () => {
         `place.transit.vehicleType.${key}`,
       )
     }
+  })
+})
+
+describe('gtfsRouteType', () => {
+  it.each([
+    [0, 'tram'],
+    [1, 'subway'],
+    [2, 'rail'],
+    [3, 'bus'],
+    [4, 'ferry'],
+    [11, 'trolleybus'],
+    [12, 'monorail'],
+    [109, 'rail'],
+    [401, 'subway'],
+    [1300, 'aerial_lift'],
+  ])('maps route_type %i to %s', (type, name) => {
+    expect(gtfsRouteType(type)).toBe(name)
   })
 })

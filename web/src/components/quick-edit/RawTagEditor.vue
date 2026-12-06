@@ -52,7 +52,7 @@ function addRow() {
       <WikiLink :url="osmWikiUrl(String(key), value)" :label="String(key)" />
       <Button
         variant="ghost"
-        size="icon"
+        size="icon" :aria-label="t('general.remove')"
         class="size-7 shrink-0 text-muted-foreground"
         @click="emit('set', String(key), null)"
       >
@@ -77,7 +77,7 @@ function addRow() {
       />
       <Button
         variant="ghost"
-        size="icon"
+        size="icon" :aria-label="t('general.add')"
         class="size-7 shrink-0 text-muted-foreground"
         :disabled="!newKey.trim()"
         @click="addRow"

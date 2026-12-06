@@ -15,6 +15,7 @@ import type { MenuItemDefinition } from '@/components/responsive/menu.types'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { useAppService } from '@/services/app.service'
+import { toast } from '@/lib/toast'
 import { useCanvasesService } from '@/services/library/canvases.service'
 import { currentMapSettings } from '@/composables/canvas/useCanvasMapSettings'
 import { canvasCollection } from '@/lib/canvas/canvas-geo'
@@ -34,6 +35,8 @@ import {
   MountainSnowIcon,
   PencilIcon,
   RouteIcon,
+  ScanIcon,
+  ScanLineIcon,
   SignpostIcon,
   SlidersHorizontalIcon,
   TrainFrontIcon,
@@ -48,10 +51,14 @@ const props = defineProps<{
   mapSettings?: CanvasMapSettings
   /** The editor's working copy, which can be ahead of the saved one. */
   body?: CanvasBody
+  /** Whether the canvas opens on a view its author saved. */
+  hasStartView?: boolean
 }>()
 
 const emit = defineEmits<{
   'update:mapSettings': [value: CanvasMapSettings | undefined]
+  /** True saves the view on screen as where the canvas opens; false clears it. */
+  setStartView: [set: boolean]
   edit: []
   deleted: []
 }>()
@@ -161,6 +168,30 @@ const menuItems = computed<MenuItemDefinition[]>(() => [
     active: overriding.value,
     items: appearanceItems.value,
   },
+  {
+    type: 'item',
+    id: 'start-view',
+    label: t('canvases.view.set'),
+    icon: markRaw(ScanIcon),
+    onSelect: () => {
+      emit('setStartView', true)
+      toast.success(t('canvases.view.saved'))
+    },
+  },
+  ...(props.hasStartView
+    ? [
+        {
+          type: 'item' as const,
+          id: 'clear-start-view',
+          label: t('canvases.view.clear'),
+          icon: markRaw(ScanLineIcon),
+          onSelect: () => {
+            emit('setStartView', false)
+            toast.success(t('canvases.view.cleared'))
+          },
+        },
+      ]
+    : []),
   { type: 'separator' },
   {
     type: 'item',
@@ -197,7 +228,7 @@ const menuItems = computed<MenuItemDefinition[]>(() => [
 <template>
   <ResponsiveDropdown align="end" :items="menuItems">
     <template #trigger="{ open }">
-      <Button variant="ghost" size="icon" class="size-8" @click.stop="open">
+      <Button variant="ghost" size="icon" :aria-label="t('general.more')" class="size-8" @click.stop="open">
         <MoreVerticalIcon class="size-4" />
       </Button>
     </template>

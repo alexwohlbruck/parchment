@@ -5827,7 +5827,7 @@
         "parameters": [],
         "operationId": "postDirections",
         "summary": "Plan a multimodal trip",
-        "description": "Generate multiple trip options using different transportation modes and combinations. A request with more than two waypoints returns one whole journey per travel strategy, each carried from stop to stop — a journey that cycles to the first stop still has the bike at the second. Segments carry `legIndex` to say which hop they belong to. A transit leg's `routeOptions` lists the other lines running the same stops at that time. Its `shortName` names the line; a line with no GTFS short name reads by its long name, and the train number moves to `trip.shortName`. A walking segment with `streetTransfer` leaves the paid area between stations the agency does not connect, so the next ride is a new fare. Where the station graph knows the station, a transit leg's `transitDetails` carry `transfer` (how the change from the previous ride is made: its class, time and the walk), `entrance` and `exit` (the entrance used for the first ride and the exit after the last, with the walk inside the station) and `boardingPosition` (where to stand on the train). A station walk that is not an `estimate` carries `geometry`, a level per vertex and written `steps`. Street instructions carry `exitNumber` for roundabouts and, where the map signposts the maneuver, `exitRef` (a motorway exit's number) and `destination` (where the signs point). Street segments carry `hazards`: crosswalks, traffic lights, stop and give-way signs, rail and tram crossings, tunnels, fords, steep grades, stairs, sharp curves, low clearances, school zones, where a bike lane ends or starts partway along a road, and the like, placed by distance along the segment. Some depend on conditions: unlit paths after sunset, flood-prone roads when rain is forecast, bridges at 2 °C or below, and speed cameras only where warning of them is lawful. Comfort hazards (rough surfaces, dismount sections, ferries, tolls, traffic calming, movable bridges, speed cameras, bike lanes starting) appear only for users with premium navigation. Driving and cycling segments carry `drivingSide`, and where the routing engine knows the lanes, `laneGeometry`: the route drawn in the lanes it takes (for cycling, the bike lane, or beside the traffic), with `measures` giving the distance along `geometry` each coordinate stands for. Driving segments also carry `lanePlan`: per instruction index, the approach lanes left to right and which lead on. An origin with `heading` starts driving routes, and cycling routes above 4 m/s `speed`, in that direction; walking routes ignore it. A trip with transit legs may carry `departureProfile`: for each catchable run of its first transit leg, when to leave, when it arrives through the connections on the stop boards, and the tightest transfer. Runs stop where the boards end; `validUntil` is the last leave time covered.",
+        "description": "Generate multiple trip options using different transportation modes and combinations. A request with more than two waypoints returns one whole journey per travel strategy, each carried from stop to stop — a journey that cycles to the first stop still has the bike at the second. Segments carry `legIndex` to say which hop they belong to. To plan a journey one hop at a time instead, send each hop as its own two-waypoint request with `heldVehicle` set from the previous trip's `vehicleInHand`. A transit leg's `routeOptions` lists the other lines running the same stops at that time. Its `shortName` names the line; a line with no GTFS short name reads by its long name, and the train number moves to `trip.shortName`. A walking segment with `streetTransfer` leaves the paid area between stations the agency does not connect, so the next ride is a new fare. Where the station graph knows the station, a transit leg's `transitDetails` carry `transfer` (how the change from the previous ride is made: its class, time and the walk), `entrance` and `exit` (the entrance used for the first ride and the exit after the last, with the walk inside the station) and `boardingPosition` (where to stand on the train). A station walk that is not an `estimate` carries `geometry`, a level per vertex and written `steps`. Street instructions carry `exitNumber` for roundabouts and, where the map signposts the maneuver, `exitRef` (a motorway exit's number) and `destination` (where the signs point). Street segments carry `hazards`: crosswalks, traffic lights, stop and give-way signs, rail and tram crossings, tunnels, fords, steep grades, stairs, sharp curves, low clearances, school zones, where a bike lane ends or starts partway along a road, and the like, placed by distance along the segment. Some depend on conditions: unlit paths after sunset, flood-prone roads when rain is forecast, bridges at 2 °C or below, and speed cameras only where warning of them is lawful. Comfort hazards (rough surfaces, dismount sections, ferries, tolls, traffic calming, movable bridges, speed cameras, bike lanes starting) appear only for users with premium navigation. Driving and cycling segments carry `drivingSide`, and where the routing engine knows the lanes, `laneGeometry`: the route drawn in the lanes it takes (for cycling, the bike lane, or beside the traffic), with `measures` giving the distance along `geometry` each coordinate stands for. Driving segments also carry `lanePlan`: per instruction index, the approach lanes left to right and which lead on. An origin with `heading` starts driving routes, and cycling routes above 4 m/s `speed`, in that direction; walking routes ignore it. A trip with transit legs may carry `departureProfile`: for each catchable run of its first transit leg, when to leave, when it arrives through the connections on the stop boards, and the tightest transfer. Runs stop where the boards end; `validUntil` is the last leave time covered.",
         "tags": [
           "Trip Planning"
         ],
@@ -6391,6 +6391,40 @@
                                   "validUntil"
                                 ]
                               },
+                              "vehicleInHand": {
+                                "anyOf": [
+                                  {
+                                    "additionalProperties": true,
+                                    "description": "Two-waypoint plans: the car or bike the rider still has on arrival, or null. Send it back as `heldVehicle` to plan the next hop.",
+                                    "type": "object",
+                                    "properties": {
+                                      "mode": {
+                                        "anyOf": [
+                                          {
+                                            "const": "driving",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "biking",
+                                            "type": "string"
+                                          }
+                                        ]
+                                      },
+                                      "vehicle": {
+                                        "additionalProperties": true,
+                                        "type": "object",
+                                        "properties": {}
+                                      }
+                                    },
+                                    "required": [
+                                      "mode"
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
                               "generatedAt": {
                                 "format": "date-time",
                                 "type": "string"
@@ -6838,6 +6872,117 @@
                   "preferredArrivalTime": {
                     "type": "string"
                   },
+                  "heldVehicle": {
+                    "description": "Two-waypoint requests only. Set when this hop carries on from an earlier one: the car or bike the rider still has (`vehicleInHand` of the trip they took), or null for none. No other personal vehicle is ridden, and `availableVehicles` is ignored.",
+                    "nullable": true,
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "mode": {
+                            "anyOf": [
+                              {
+                                "const": "driving",
+                                "type": "string"
+                              },
+                              {
+                                "const": "biking",
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          "vehicle": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "type": {
+                                "anyOf": [
+                                  {
+                                    "const": "car",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "bike",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "scooter",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "e-bike",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "e-scooter",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "moped",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "truck",
+                                    "type": "string"
+                                  }
+                                ]
+                              },
+                              "energyType": {
+                                "anyOf": [
+                                  {
+                                    "const": "electric",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "gas",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "diesel",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "hybrid",
+                                    "type": "string"
+                                  }
+                                ]
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "location": {
+                                "type": "object",
+                                "properties": {
+                                  "lat": {
+                                    "type": "number"
+                                  },
+                                  "lng": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "lat",
+                                  "lng"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "type"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "mode"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "requestId": {
                     "type": "string"
                   },
@@ -7223,6 +7368,117 @@
                   "preferredArrivalTime": {
                     "type": "string"
                   },
+                  "heldVehicle": {
+                    "description": "Two-waypoint requests only. Set when this hop carries on from an earlier one: the car or bike the rider still has (`vehicleInHand` of the trip they took), or null for none. No other personal vehicle is ridden, and `availableVehicles` is ignored.",
+                    "nullable": true,
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "mode": {
+                            "anyOf": [
+                              {
+                                "const": "driving",
+                                "type": "string"
+                              },
+                              {
+                                "const": "biking",
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          "vehicle": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "type": {
+                                "anyOf": [
+                                  {
+                                    "const": "car",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "bike",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "scooter",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "e-bike",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "e-scooter",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "moped",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "truck",
+                                    "type": "string"
+                                  }
+                                ]
+                              },
+                              "energyType": {
+                                "anyOf": [
+                                  {
+                                    "const": "electric",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "gas",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "diesel",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "hybrid",
+                                    "type": "string"
+                                  }
+                                ]
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "location": {
+                                "type": "object",
+                                "properties": {
+                                  "lat": {
+                                    "type": "number"
+                                  },
+                                  "lng": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "lat",
+                                  "lng"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "type"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "mode"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "requestId": {
                     "type": "string"
                   },
@@ -7607,6 +7863,117 @@
                   },
                   "preferredArrivalTime": {
                     "type": "string"
+                  },
+                  "heldVehicle": {
+                    "description": "Two-waypoint requests only. Set when this hop carries on from an earlier one: the car or bike the rider still has (`vehicleInHand` of the trip they took), or null for none. No other personal vehicle is ridden, and `availableVehicles` is ignored.",
+                    "nullable": true,
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "mode": {
+                            "anyOf": [
+                              {
+                                "const": "driving",
+                                "type": "string"
+                              },
+                              {
+                                "const": "biking",
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          "vehicle": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "type": {
+                                "anyOf": [
+                                  {
+                                    "const": "car",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "bike",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "scooter",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "e-bike",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "e-scooter",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "moped",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "truck",
+                                    "type": "string"
+                                  }
+                                ]
+                              },
+                              "energyType": {
+                                "anyOf": [
+                                  {
+                                    "const": "electric",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "gas",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "diesel",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "hybrid",
+                                    "type": "string"
+                                  }
+                                ]
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "location": {
+                                "type": "object",
+                                "properties": {
+                                  "lat": {
+                                    "type": "number"
+                                  },
+                                  "lng": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "lat",
+                                  "lng"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "type"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "mode"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "requestId": {
                     "type": "string"
@@ -28328,6 +28695,7 @@
                               "waypoints": {
                                 "type": "array",
                                 "items": {
+                                  "description": "`pathMode` is how the leg arriving at this point is drawn; absent means it follows roads.",
                                   "type": "object",
                                   "properties": {
                                     "lat": {
@@ -28338,6 +28706,18 @@
                                     },
                                     "name": {
                                       "type": "string"
+                                    },
+                                    "pathMode": {
+                                      "anyOf": [
+                                        {
+                                          "const": "snap",
+                                          "type": "string"
+                                        },
+                                        {
+                                          "const": "straight",
+                                          "type": "string"
+                                        }
+                                      ]
                                     }
                                   },
                                   "required": [
@@ -28405,6 +28785,206 @@
                                     },
                                     "duration": {
                                       "type": "number"
+                                    },
+                                    "edges": {
+                                      "description": "Surface, road class and slope along the leg, merged where neighbours match.",
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "startDistance": {
+                                            "description": "Metres from the start of the leg.",
+                                            "type": "number"
+                                          },
+                                          "endDistance": {
+                                            "description": "Metres from the start of the leg.",
+                                            "type": "number"
+                                          },
+                                          "surface": {
+                                            "anyOf": [
+                                              {
+                                                "const": "paved_smooth",
+                                                "type": "string"
+                                              },
+                                              {
+                                                "const": "paved",
+                                                "type": "string"
+                                              },
+                                              {
+                                                "const": "paved_rough",
+                                                "type": "string"
+                                              },
+                                              {
+                                                "const": "compacted",
+                                                "type": "string"
+                                              },
+                                              {
+                                                "const": "gravel",
+                                                "type": "string"
+                                              },
+                                              {
+                                                "const": "dirt",
+                                                "type": "string"
+                                              },
+                                              {
+                                                "const": "path",
+                                                "type": "string"
+                                              },
+                                              {
+                                                "const": "unknown",
+                                                "type": "string"
+                                              }
+                                            ]
+                                          },
+                                          "roadClass": {
+                                            "type": "string"
+                                          },
+                                          "averageSlope": {
+                                            "description": "Percent, positive uphill.",
+                                            "type": "number"
+                                          },
+                                          "maxSlope": {
+                                            "description": "Percent, positive uphill.",
+                                            "type": "number"
+                                          },
+                                          "bikeSuitability": {
+                                            "description": "0–100 comfort score.",
+                                            "type": "number"
+                                          },
+                                          "bikePriority": {
+                                            "type": "number"
+                                          },
+                                          "bikeFacility": {
+                                            "type": "string"
+                                          },
+                                          "getOffBike": {
+                                            "type": "boolean"
+                                          }
+                                        },
+                                        "required": [
+                                          "startDistance",
+                                          "endDistance"
+                                        ]
+                                      }
+                                    },
+                                    "cues": {
+                                      "description": "Turn-by-turn cue sheet for the leg.",
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "type": {
+                                            "anyOf": [
+                                              {
+                                                "const": "start",
+                                                "type": "string"
+                                              },
+                                              {
+                                                "const": "continue",
+                                                "type": "string"
+                                              },
+                                              {
+                                                "const": "turn",
+                                                "type": "string"
+                                              },
+                                              {
+                                                "const": "roundabout",
+                                                "type": "string"
+                                              },
+                                              {
+                                                "const": "ramp",
+                                                "type": "string"
+                                              },
+                                              {
+                                                "const": "exit",
+                                                "type": "string"
+                                              },
+                                              {
+                                                "const": "merge",
+                                                "type": "string"
+                                              },
+                                              {
+                                                "const": "ferry",
+                                                "type": "string"
+                                              },
+                                              {
+                                                "const": "destination",
+                                                "type": "string"
+                                              }
+                                            ]
+                                          },
+                                          "modifier": {
+                                            "anyOf": [
+                                              {
+                                                "const": "left",
+                                                "type": "string"
+                                              },
+                                              {
+                                                "const": "right",
+                                                "type": "string"
+                                              },
+                                              {
+                                                "const": "straight",
+                                                "type": "string"
+                                              },
+                                              {
+                                                "const": "slight-left",
+                                                "type": "string"
+                                              },
+                                              {
+                                                "const": "slight-right",
+                                                "type": "string"
+                                              },
+                                              {
+                                                "const": "sharp-left",
+                                                "type": "string"
+                                              },
+                                              {
+                                                "const": "sharp-right",
+                                                "type": "string"
+                                              },
+                                              {
+                                                "const": "u-turn",
+                                                "type": "string"
+                                              }
+                                            ]
+                                          },
+                                          "exitNumber": {
+                                            "type": "number"
+                                          },
+                                          "text": {
+                                            "type": "string"
+                                          },
+                                          "streetName": {
+                                            "type": "string"
+                                          },
+                                          "coordinate": {
+                                            "description": "`[lng, lat]`",
+                                            "type": "array",
+                                            "items": [
+                                              {
+                                                "type": "number"
+                                              },
+                                              {
+                                                "type": "number"
+                                              }
+                                            ],
+                                            "additionalItems": false,
+                                            "minItems": 2,
+                                            "maxItems": 2
+                                          },
+                                          "startDistance": {
+                                            "description": "Metres from the start of the leg.",
+                                            "type": "number"
+                                          }
+                                        },
+                                        "required": [
+                                          "type",
+                                          "text",
+                                          "coordinate",
+                                          "startDistance"
+                                        ]
+                                      }
                                     }
                                   },
                                   "required": [
@@ -28426,6 +29006,35 @@
                                     "type": "string"
                                   }
                                 ]
+                              },
+                              "preferences": {
+                                "description": "What the route was planned for; replayed whenever it is re-routed.",
+                                "type": "object",
+                                "properties": {
+                                  "bicycleType": {
+                                    "anyOf": [
+                                      {
+                                        "const": "Road",
+                                        "type": "string"
+                                      },
+                                      {
+                                        "const": "City",
+                                        "type": "string"
+                                      },
+                                      {
+                                        "const": "Mountain",
+                                        "type": "string"
+                                      }
+                                    ]
+                                  },
+                                  "avoidHills": {
+                                    "type": "boolean"
+                                  },
+                                  "preferPaved": {
+                                    "description": "Cycling only.",
+                                    "type": "boolean"
+                                  }
+                                }
                               },
                               "stats": {
                                 "type": "object",
@@ -28686,6 +29295,7 @@
                             "waypoints": {
                               "type": "array",
                               "items": {
+                                "description": "`pathMode` is how the leg arriving at this point is drawn; absent means it follows roads.",
                                 "type": "object",
                                 "properties": {
                                   "lat": {
@@ -28696,6 +29306,18 @@
                                   },
                                   "name": {
                                     "type": "string"
+                                  },
+                                  "pathMode": {
+                                    "anyOf": [
+                                      {
+                                        "const": "snap",
+                                        "type": "string"
+                                      },
+                                      {
+                                        "const": "straight",
+                                        "type": "string"
+                                      }
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -28763,6 +29385,206 @@
                                   },
                                   "duration": {
                                     "type": "number"
+                                  },
+                                  "edges": {
+                                    "description": "Surface, road class and slope along the leg, merged where neighbours match.",
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "startDistance": {
+                                          "description": "Metres from the start of the leg.",
+                                          "type": "number"
+                                        },
+                                        "endDistance": {
+                                          "description": "Metres from the start of the leg.",
+                                          "type": "number"
+                                        },
+                                        "surface": {
+                                          "anyOf": [
+                                            {
+                                              "const": "paved_smooth",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "paved",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "paved_rough",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "compacted",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "gravel",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "dirt",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "path",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "unknown",
+                                              "type": "string"
+                                            }
+                                          ]
+                                        },
+                                        "roadClass": {
+                                          "type": "string"
+                                        },
+                                        "averageSlope": {
+                                          "description": "Percent, positive uphill.",
+                                          "type": "number"
+                                        },
+                                        "maxSlope": {
+                                          "description": "Percent, positive uphill.",
+                                          "type": "number"
+                                        },
+                                        "bikeSuitability": {
+                                          "description": "0–100 comfort score.",
+                                          "type": "number"
+                                        },
+                                        "bikePriority": {
+                                          "type": "number"
+                                        },
+                                        "bikeFacility": {
+                                          "type": "string"
+                                        },
+                                        "getOffBike": {
+                                          "type": "boolean"
+                                        }
+                                      },
+                                      "required": [
+                                        "startDistance",
+                                        "endDistance"
+                                      ]
+                                    }
+                                  },
+                                  "cues": {
+                                    "description": "Turn-by-turn cue sheet for the leg.",
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "type": {
+                                          "anyOf": [
+                                            {
+                                              "const": "start",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "continue",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "turn",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "roundabout",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "ramp",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "exit",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "merge",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "ferry",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "destination",
+                                              "type": "string"
+                                            }
+                                          ]
+                                        },
+                                        "modifier": {
+                                          "anyOf": [
+                                            {
+                                              "const": "left",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "right",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "straight",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "slight-left",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "slight-right",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "sharp-left",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "sharp-right",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "u-turn",
+                                              "type": "string"
+                                            }
+                                          ]
+                                        },
+                                        "exitNumber": {
+                                          "type": "number"
+                                        },
+                                        "text": {
+                                          "type": "string"
+                                        },
+                                        "streetName": {
+                                          "type": "string"
+                                        },
+                                        "coordinate": {
+                                          "description": "`[lng, lat]`",
+                                          "type": "array",
+                                          "items": [
+                                            {
+                                              "type": "number"
+                                            },
+                                            {
+                                              "type": "number"
+                                            }
+                                          ],
+                                          "additionalItems": false,
+                                          "minItems": 2,
+                                          "maxItems": 2
+                                        },
+                                        "startDistance": {
+                                          "description": "Metres from the start of the leg.",
+                                          "type": "number"
+                                        }
+                                      },
+                                      "required": [
+                                        "type",
+                                        "text",
+                                        "coordinate",
+                                        "startDistance"
+                                      ]
+                                    }
                                   }
                                 },
                                 "required": [
@@ -28784,6 +29606,35 @@
                                   "type": "string"
                                 }
                               ]
+                            },
+                            "preferences": {
+                              "description": "What the route was planned for; replayed whenever it is re-routed.",
+                              "type": "object",
+                              "properties": {
+                                "bicycleType": {
+                                  "anyOf": [
+                                    {
+                                      "const": "Road",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "City",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "Mountain",
+                                      "type": "string"
+                                    }
+                                  ]
+                                },
+                                "avoidHills": {
+                                  "type": "boolean"
+                                },
+                                "preferPaved": {
+                                  "description": "Cycling only.",
+                                  "type": "boolean"
+                                }
+                              }
                             },
                             "stats": {
                               "type": "object",
@@ -29173,6 +30024,7 @@
                             "waypoints": {
                               "type": "array",
                               "items": {
+                                "description": "`pathMode` is how the leg arriving at this point is drawn; absent means it follows roads.",
                                 "type": "object",
                                 "properties": {
                                   "lat": {
@@ -29183,6 +30035,18 @@
                                   },
                                   "name": {
                                     "type": "string"
+                                  },
+                                  "pathMode": {
+                                    "anyOf": [
+                                      {
+                                        "const": "snap",
+                                        "type": "string"
+                                      },
+                                      {
+                                        "const": "straight",
+                                        "type": "string"
+                                      }
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -29250,6 +30114,206 @@
                                   },
                                   "duration": {
                                     "type": "number"
+                                  },
+                                  "edges": {
+                                    "description": "Surface, road class and slope along the leg, merged where neighbours match.",
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "startDistance": {
+                                          "description": "Metres from the start of the leg.",
+                                          "type": "number"
+                                        },
+                                        "endDistance": {
+                                          "description": "Metres from the start of the leg.",
+                                          "type": "number"
+                                        },
+                                        "surface": {
+                                          "anyOf": [
+                                            {
+                                              "const": "paved_smooth",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "paved",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "paved_rough",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "compacted",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "gravel",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "dirt",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "path",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "unknown",
+                                              "type": "string"
+                                            }
+                                          ]
+                                        },
+                                        "roadClass": {
+                                          "type": "string"
+                                        },
+                                        "averageSlope": {
+                                          "description": "Percent, positive uphill.",
+                                          "type": "number"
+                                        },
+                                        "maxSlope": {
+                                          "description": "Percent, positive uphill.",
+                                          "type": "number"
+                                        },
+                                        "bikeSuitability": {
+                                          "description": "0–100 comfort score.",
+                                          "type": "number"
+                                        },
+                                        "bikePriority": {
+                                          "type": "number"
+                                        },
+                                        "bikeFacility": {
+                                          "type": "string"
+                                        },
+                                        "getOffBike": {
+                                          "type": "boolean"
+                                        }
+                                      },
+                                      "required": [
+                                        "startDistance",
+                                        "endDistance"
+                                      ]
+                                    }
+                                  },
+                                  "cues": {
+                                    "description": "Turn-by-turn cue sheet for the leg.",
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "type": {
+                                          "anyOf": [
+                                            {
+                                              "const": "start",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "continue",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "turn",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "roundabout",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "ramp",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "exit",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "merge",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "ferry",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "destination",
+                                              "type": "string"
+                                            }
+                                          ]
+                                        },
+                                        "modifier": {
+                                          "anyOf": [
+                                            {
+                                              "const": "left",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "right",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "straight",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "slight-left",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "slight-right",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "sharp-left",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "sharp-right",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "u-turn",
+                                              "type": "string"
+                                            }
+                                          ]
+                                        },
+                                        "exitNumber": {
+                                          "type": "number"
+                                        },
+                                        "text": {
+                                          "type": "string"
+                                        },
+                                        "streetName": {
+                                          "type": "string"
+                                        },
+                                        "coordinate": {
+                                          "description": "`[lng, lat]`",
+                                          "type": "array",
+                                          "items": [
+                                            {
+                                              "type": "number"
+                                            },
+                                            {
+                                              "type": "number"
+                                            }
+                                          ],
+                                          "additionalItems": false,
+                                          "minItems": 2,
+                                          "maxItems": 2
+                                        },
+                                        "startDistance": {
+                                          "description": "Metres from the start of the leg.",
+                                          "type": "number"
+                                        }
+                                      },
+                                      "required": [
+                                        "type",
+                                        "text",
+                                        "coordinate",
+                                        "startDistance"
+                                      ]
+                                    }
                                   }
                                 },
                                 "required": [
@@ -29271,6 +30335,35 @@
                                   "type": "string"
                                 }
                               ]
+                            },
+                            "preferences": {
+                              "description": "What the route was planned for; replayed whenever it is re-routed.",
+                              "type": "object",
+                              "properties": {
+                                "bicycleType": {
+                                  "anyOf": [
+                                    {
+                                      "const": "Road",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "City",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "Mountain",
+                                      "type": "string"
+                                    }
+                                  ]
+                                },
+                                "avoidHills": {
+                                  "type": "boolean"
+                                },
+                                "preferPaved": {
+                                  "description": "Cycling only.",
+                                  "type": "boolean"
+                                }
+                              }
                             },
                             "stats": {
                               "type": "object",
@@ -29539,6 +30632,7 @@
                             "waypoints": {
                               "type": "array",
                               "items": {
+                                "description": "`pathMode` is how the leg arriving at this point is drawn; absent means it follows roads.",
                                 "type": "object",
                                 "properties": {
                                   "lat": {
@@ -29549,6 +30643,18 @@
                                   },
                                   "name": {
                                     "type": "string"
+                                  },
+                                  "pathMode": {
+                                    "anyOf": [
+                                      {
+                                        "const": "snap",
+                                        "type": "string"
+                                      },
+                                      {
+                                        "const": "straight",
+                                        "type": "string"
+                                      }
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -29616,6 +30722,206 @@
                                   },
                                   "duration": {
                                     "type": "number"
+                                  },
+                                  "edges": {
+                                    "description": "Surface, road class and slope along the leg, merged where neighbours match.",
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "startDistance": {
+                                          "description": "Metres from the start of the leg.",
+                                          "type": "number"
+                                        },
+                                        "endDistance": {
+                                          "description": "Metres from the start of the leg.",
+                                          "type": "number"
+                                        },
+                                        "surface": {
+                                          "anyOf": [
+                                            {
+                                              "const": "paved_smooth",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "paved",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "paved_rough",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "compacted",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "gravel",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "dirt",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "path",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "unknown",
+                                              "type": "string"
+                                            }
+                                          ]
+                                        },
+                                        "roadClass": {
+                                          "type": "string"
+                                        },
+                                        "averageSlope": {
+                                          "description": "Percent, positive uphill.",
+                                          "type": "number"
+                                        },
+                                        "maxSlope": {
+                                          "description": "Percent, positive uphill.",
+                                          "type": "number"
+                                        },
+                                        "bikeSuitability": {
+                                          "description": "0–100 comfort score.",
+                                          "type": "number"
+                                        },
+                                        "bikePriority": {
+                                          "type": "number"
+                                        },
+                                        "bikeFacility": {
+                                          "type": "string"
+                                        },
+                                        "getOffBike": {
+                                          "type": "boolean"
+                                        }
+                                      },
+                                      "required": [
+                                        "startDistance",
+                                        "endDistance"
+                                      ]
+                                    }
+                                  },
+                                  "cues": {
+                                    "description": "Turn-by-turn cue sheet for the leg.",
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "type": {
+                                          "anyOf": [
+                                            {
+                                              "const": "start",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "continue",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "turn",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "roundabout",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "ramp",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "exit",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "merge",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "ferry",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "destination",
+                                              "type": "string"
+                                            }
+                                          ]
+                                        },
+                                        "modifier": {
+                                          "anyOf": [
+                                            {
+                                              "const": "left",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "right",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "straight",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "slight-left",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "slight-right",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "sharp-left",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "sharp-right",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "u-turn",
+                                              "type": "string"
+                                            }
+                                          ]
+                                        },
+                                        "exitNumber": {
+                                          "type": "number"
+                                        },
+                                        "text": {
+                                          "type": "string"
+                                        },
+                                        "streetName": {
+                                          "type": "string"
+                                        },
+                                        "coordinate": {
+                                          "description": "`[lng, lat]`",
+                                          "type": "array",
+                                          "items": [
+                                            {
+                                              "type": "number"
+                                            },
+                                            {
+                                              "type": "number"
+                                            }
+                                          ],
+                                          "additionalItems": false,
+                                          "minItems": 2,
+                                          "maxItems": 2
+                                        },
+                                        "startDistance": {
+                                          "description": "Metres from the start of the leg.",
+                                          "type": "number"
+                                        }
+                                      },
+                                      "required": [
+                                        "type",
+                                        "text",
+                                        "coordinate",
+                                        "startDistance"
+                                      ]
+                                    }
                                   }
                                 },
                                 "required": [
@@ -29637,6 +30943,35 @@
                                   "type": "string"
                                 }
                               ]
+                            },
+                            "preferences": {
+                              "description": "What the route was planned for; replayed whenever it is re-routed.",
+                              "type": "object",
+                              "properties": {
+                                "bicycleType": {
+                                  "anyOf": [
+                                    {
+                                      "const": "Road",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "City",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "Mountain",
+                                      "type": "string"
+                                    }
+                                  ]
+                                },
+                                "avoidHills": {
+                                  "type": "boolean"
+                                },
+                                "preferPaved": {
+                                  "description": "Cycling only.",
+                                  "type": "boolean"
+                                }
+                              }
                             },
                             "stats": {
                               "type": "object",
@@ -29821,6 +31156,7 @@
                           "waypoints": {
                             "type": "array",
                             "items": {
+                              "description": "`pathMode` is how the leg arriving at this point is drawn; absent means it follows roads.",
                               "type": "object",
                               "properties": {
                                 "lat": {
@@ -29831,6 +31167,18 @@
                                 },
                                 "name": {
                                   "type": "string"
+                                },
+                                "pathMode": {
+                                  "anyOf": [
+                                    {
+                                      "const": "snap",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "straight",
+                                      "type": "string"
+                                    }
+                                  ]
                                 }
                               },
                               "required": [
@@ -29898,6 +31246,206 @@
                                 },
                                 "duration": {
                                   "type": "number"
+                                },
+                                "edges": {
+                                  "description": "Surface, road class and slope along the leg, merged where neighbours match.",
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "startDistance": {
+                                        "description": "Metres from the start of the leg.",
+                                        "type": "number"
+                                      },
+                                      "endDistance": {
+                                        "description": "Metres from the start of the leg.",
+                                        "type": "number"
+                                      },
+                                      "surface": {
+                                        "anyOf": [
+                                          {
+                                            "const": "paved_smooth",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "paved",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "paved_rough",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "compacted",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "gravel",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "dirt",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "path",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "unknown",
+                                            "type": "string"
+                                          }
+                                        ]
+                                      },
+                                      "roadClass": {
+                                        "type": "string"
+                                      },
+                                      "averageSlope": {
+                                        "description": "Percent, positive uphill.",
+                                        "type": "number"
+                                      },
+                                      "maxSlope": {
+                                        "description": "Percent, positive uphill.",
+                                        "type": "number"
+                                      },
+                                      "bikeSuitability": {
+                                        "description": "0–100 comfort score.",
+                                        "type": "number"
+                                      },
+                                      "bikePriority": {
+                                        "type": "number"
+                                      },
+                                      "bikeFacility": {
+                                        "type": "string"
+                                      },
+                                      "getOffBike": {
+                                        "type": "boolean"
+                                      }
+                                    },
+                                    "required": [
+                                      "startDistance",
+                                      "endDistance"
+                                    ]
+                                  }
+                                },
+                                "cues": {
+                                  "description": "Turn-by-turn cue sheet for the leg.",
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "type": {
+                                        "anyOf": [
+                                          {
+                                            "const": "start",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "continue",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "turn",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "roundabout",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "ramp",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "exit",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "merge",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "ferry",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "destination",
+                                            "type": "string"
+                                          }
+                                        ]
+                                      },
+                                      "modifier": {
+                                        "anyOf": [
+                                          {
+                                            "const": "left",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "right",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "straight",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "slight-left",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "slight-right",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "sharp-left",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "sharp-right",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "u-turn",
+                                            "type": "string"
+                                          }
+                                        ]
+                                      },
+                                      "exitNumber": {
+                                        "type": "number"
+                                      },
+                                      "text": {
+                                        "type": "string"
+                                      },
+                                      "streetName": {
+                                        "type": "string"
+                                      },
+                                      "coordinate": {
+                                        "description": "`[lng, lat]`",
+                                        "type": "array",
+                                        "items": [
+                                          {
+                                            "type": "number"
+                                          },
+                                          {
+                                            "type": "number"
+                                          }
+                                        ],
+                                        "additionalItems": false,
+                                        "minItems": 2,
+                                        "maxItems": 2
+                                      },
+                                      "startDistance": {
+                                        "description": "Metres from the start of the leg.",
+                                        "type": "number"
+                                      }
+                                    },
+                                    "required": [
+                                      "type",
+                                      "text",
+                                      "coordinate",
+                                      "startDistance"
+                                    ]
+                                  }
                                 }
                               },
                               "required": [
@@ -29919,6 +31467,35 @@
                                 "type": "string"
                               }
                             ]
+                          },
+                          "preferences": {
+                            "description": "What the route was planned for; replayed whenever it is re-routed.",
+                            "type": "object",
+                            "properties": {
+                              "bicycleType": {
+                                "anyOf": [
+                                  {
+                                    "const": "Road",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "City",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "Mountain",
+                                    "type": "string"
+                                  }
+                                ]
+                              },
+                              "avoidHills": {
+                                "type": "boolean"
+                              },
+                              "preferPaved": {
+                                "description": "Cycling only.",
+                                "type": "boolean"
+                              }
+                            }
                           },
                           "stats": {
                             "type": "object",
@@ -30062,6 +31639,7 @@
                           "waypoints": {
                             "type": "array",
                             "items": {
+                              "description": "`pathMode` is how the leg arriving at this point is drawn; absent means it follows roads.",
                               "type": "object",
                               "properties": {
                                 "lat": {
@@ -30072,6 +31650,18 @@
                                 },
                                 "name": {
                                   "type": "string"
+                                },
+                                "pathMode": {
+                                  "anyOf": [
+                                    {
+                                      "const": "snap",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "straight",
+                                      "type": "string"
+                                    }
+                                  ]
                                 }
                               },
                               "required": [
@@ -30139,6 +31729,206 @@
                                 },
                                 "duration": {
                                   "type": "number"
+                                },
+                                "edges": {
+                                  "description": "Surface, road class and slope along the leg, merged where neighbours match.",
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "startDistance": {
+                                        "description": "Metres from the start of the leg.",
+                                        "type": "number"
+                                      },
+                                      "endDistance": {
+                                        "description": "Metres from the start of the leg.",
+                                        "type": "number"
+                                      },
+                                      "surface": {
+                                        "anyOf": [
+                                          {
+                                            "const": "paved_smooth",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "paved",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "paved_rough",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "compacted",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "gravel",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "dirt",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "path",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "unknown",
+                                            "type": "string"
+                                          }
+                                        ]
+                                      },
+                                      "roadClass": {
+                                        "type": "string"
+                                      },
+                                      "averageSlope": {
+                                        "description": "Percent, positive uphill.",
+                                        "type": "number"
+                                      },
+                                      "maxSlope": {
+                                        "description": "Percent, positive uphill.",
+                                        "type": "number"
+                                      },
+                                      "bikeSuitability": {
+                                        "description": "0–100 comfort score.",
+                                        "type": "number"
+                                      },
+                                      "bikePriority": {
+                                        "type": "number"
+                                      },
+                                      "bikeFacility": {
+                                        "type": "string"
+                                      },
+                                      "getOffBike": {
+                                        "type": "boolean"
+                                      }
+                                    },
+                                    "required": [
+                                      "startDistance",
+                                      "endDistance"
+                                    ]
+                                  }
+                                },
+                                "cues": {
+                                  "description": "Turn-by-turn cue sheet for the leg.",
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "type": {
+                                        "anyOf": [
+                                          {
+                                            "const": "start",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "continue",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "turn",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "roundabout",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "ramp",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "exit",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "merge",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "ferry",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "destination",
+                                            "type": "string"
+                                          }
+                                        ]
+                                      },
+                                      "modifier": {
+                                        "anyOf": [
+                                          {
+                                            "const": "left",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "right",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "straight",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "slight-left",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "slight-right",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "sharp-left",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "sharp-right",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "u-turn",
+                                            "type": "string"
+                                          }
+                                        ]
+                                      },
+                                      "exitNumber": {
+                                        "type": "number"
+                                      },
+                                      "text": {
+                                        "type": "string"
+                                      },
+                                      "streetName": {
+                                        "type": "string"
+                                      },
+                                      "coordinate": {
+                                        "description": "`[lng, lat]`",
+                                        "type": "array",
+                                        "items": [
+                                          {
+                                            "type": "number"
+                                          },
+                                          {
+                                            "type": "number"
+                                          }
+                                        ],
+                                        "additionalItems": false,
+                                        "minItems": 2,
+                                        "maxItems": 2
+                                      },
+                                      "startDistance": {
+                                        "description": "Metres from the start of the leg.",
+                                        "type": "number"
+                                      }
+                                    },
+                                    "required": [
+                                      "type",
+                                      "text",
+                                      "coordinate",
+                                      "startDistance"
+                                    ]
+                                  }
                                 }
                               },
                               "required": [
@@ -30160,6 +31950,35 @@
                                 "type": "string"
                               }
                             ]
+                          },
+                          "preferences": {
+                            "description": "What the route was planned for; replayed whenever it is re-routed.",
+                            "type": "object",
+                            "properties": {
+                              "bicycleType": {
+                                "anyOf": [
+                                  {
+                                    "const": "Road",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "City",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "Mountain",
+                                    "type": "string"
+                                  }
+                                ]
+                              },
+                              "avoidHills": {
+                                "type": "boolean"
+                              },
+                              "preferPaved": {
+                                "description": "Cycling only.",
+                                "type": "boolean"
+                              }
+                            }
                           },
                           "stats": {
                             "type": "object",
@@ -30303,6 +32122,7 @@
                           "waypoints": {
                             "type": "array",
                             "items": {
+                              "description": "`pathMode` is how the leg arriving at this point is drawn; absent means it follows roads.",
                               "type": "object",
                               "properties": {
                                 "lat": {
@@ -30313,6 +32133,18 @@
                                 },
                                 "name": {
                                   "type": "string"
+                                },
+                                "pathMode": {
+                                  "anyOf": [
+                                    {
+                                      "const": "snap",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "straight",
+                                      "type": "string"
+                                    }
+                                  ]
                                 }
                               },
                               "required": [
@@ -30380,6 +32212,206 @@
                                 },
                                 "duration": {
                                   "type": "number"
+                                },
+                                "edges": {
+                                  "description": "Surface, road class and slope along the leg, merged where neighbours match.",
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "startDistance": {
+                                        "description": "Metres from the start of the leg.",
+                                        "type": "number"
+                                      },
+                                      "endDistance": {
+                                        "description": "Metres from the start of the leg.",
+                                        "type": "number"
+                                      },
+                                      "surface": {
+                                        "anyOf": [
+                                          {
+                                            "const": "paved_smooth",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "paved",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "paved_rough",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "compacted",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "gravel",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "dirt",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "path",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "unknown",
+                                            "type": "string"
+                                          }
+                                        ]
+                                      },
+                                      "roadClass": {
+                                        "type": "string"
+                                      },
+                                      "averageSlope": {
+                                        "description": "Percent, positive uphill.",
+                                        "type": "number"
+                                      },
+                                      "maxSlope": {
+                                        "description": "Percent, positive uphill.",
+                                        "type": "number"
+                                      },
+                                      "bikeSuitability": {
+                                        "description": "0–100 comfort score.",
+                                        "type": "number"
+                                      },
+                                      "bikePriority": {
+                                        "type": "number"
+                                      },
+                                      "bikeFacility": {
+                                        "type": "string"
+                                      },
+                                      "getOffBike": {
+                                        "type": "boolean"
+                                      }
+                                    },
+                                    "required": [
+                                      "startDistance",
+                                      "endDistance"
+                                    ]
+                                  }
+                                },
+                                "cues": {
+                                  "description": "Turn-by-turn cue sheet for the leg.",
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "type": {
+                                        "anyOf": [
+                                          {
+                                            "const": "start",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "continue",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "turn",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "roundabout",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "ramp",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "exit",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "merge",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "ferry",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "destination",
+                                            "type": "string"
+                                          }
+                                        ]
+                                      },
+                                      "modifier": {
+                                        "anyOf": [
+                                          {
+                                            "const": "left",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "right",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "straight",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "slight-left",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "slight-right",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "sharp-left",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "sharp-right",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "const": "u-turn",
+                                            "type": "string"
+                                          }
+                                        ]
+                                      },
+                                      "exitNumber": {
+                                        "type": "number"
+                                      },
+                                      "text": {
+                                        "type": "string"
+                                      },
+                                      "streetName": {
+                                        "type": "string"
+                                      },
+                                      "coordinate": {
+                                        "description": "`[lng, lat]`",
+                                        "type": "array",
+                                        "items": [
+                                          {
+                                            "type": "number"
+                                          },
+                                          {
+                                            "type": "number"
+                                          }
+                                        ],
+                                        "additionalItems": false,
+                                        "minItems": 2,
+                                        "maxItems": 2
+                                      },
+                                      "startDistance": {
+                                        "description": "Metres from the start of the leg.",
+                                        "type": "number"
+                                      }
+                                    },
+                                    "required": [
+                                      "type",
+                                      "text",
+                                      "coordinate",
+                                      "startDistance"
+                                    ]
+                                  }
                                 }
                               },
                               "required": [
@@ -30401,6 +32433,35 @@
                                 "type": "string"
                               }
                             ]
+                          },
+                          "preferences": {
+                            "description": "What the route was planned for; replayed whenever it is re-routed.",
+                            "type": "object",
+                            "properties": {
+                              "bicycleType": {
+                                "anyOf": [
+                                  {
+                                    "const": "Road",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "City",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "Mountain",
+                                    "type": "string"
+                                  }
+                                ]
+                              },
+                              "avoidHills": {
+                                "type": "boolean"
+                              },
+                              "preferPaved": {
+                                "description": "Cycling only.",
+                                "type": "boolean"
+                              }
+                            }
                           },
                           "stats": {
                             "type": "object",
@@ -30658,6 +32719,7 @@
                             "waypoints": {
                               "type": "array",
                               "items": {
+                                "description": "`pathMode` is how the leg arriving at this point is drawn; absent means it follows roads.",
                                 "type": "object",
                                 "properties": {
                                   "lat": {
@@ -30668,6 +32730,18 @@
                                   },
                                   "name": {
                                     "type": "string"
+                                  },
+                                  "pathMode": {
+                                    "anyOf": [
+                                      {
+                                        "const": "snap",
+                                        "type": "string"
+                                      },
+                                      {
+                                        "const": "straight",
+                                        "type": "string"
+                                      }
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -30735,6 +32809,206 @@
                                   },
                                   "duration": {
                                     "type": "number"
+                                  },
+                                  "edges": {
+                                    "description": "Surface, road class and slope along the leg, merged where neighbours match.",
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "startDistance": {
+                                          "description": "Metres from the start of the leg.",
+                                          "type": "number"
+                                        },
+                                        "endDistance": {
+                                          "description": "Metres from the start of the leg.",
+                                          "type": "number"
+                                        },
+                                        "surface": {
+                                          "anyOf": [
+                                            {
+                                              "const": "paved_smooth",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "paved",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "paved_rough",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "compacted",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "gravel",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "dirt",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "path",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "unknown",
+                                              "type": "string"
+                                            }
+                                          ]
+                                        },
+                                        "roadClass": {
+                                          "type": "string"
+                                        },
+                                        "averageSlope": {
+                                          "description": "Percent, positive uphill.",
+                                          "type": "number"
+                                        },
+                                        "maxSlope": {
+                                          "description": "Percent, positive uphill.",
+                                          "type": "number"
+                                        },
+                                        "bikeSuitability": {
+                                          "description": "0–100 comfort score.",
+                                          "type": "number"
+                                        },
+                                        "bikePriority": {
+                                          "type": "number"
+                                        },
+                                        "bikeFacility": {
+                                          "type": "string"
+                                        },
+                                        "getOffBike": {
+                                          "type": "boolean"
+                                        }
+                                      },
+                                      "required": [
+                                        "startDistance",
+                                        "endDistance"
+                                      ]
+                                    }
+                                  },
+                                  "cues": {
+                                    "description": "Turn-by-turn cue sheet for the leg.",
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "type": {
+                                          "anyOf": [
+                                            {
+                                              "const": "start",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "continue",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "turn",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "roundabout",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "ramp",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "exit",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "merge",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "ferry",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "destination",
+                                              "type": "string"
+                                            }
+                                          ]
+                                        },
+                                        "modifier": {
+                                          "anyOf": [
+                                            {
+                                              "const": "left",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "right",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "straight",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "slight-left",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "slight-right",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "sharp-left",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "sharp-right",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "u-turn",
+                                              "type": "string"
+                                            }
+                                          ]
+                                        },
+                                        "exitNumber": {
+                                          "type": "number"
+                                        },
+                                        "text": {
+                                          "type": "string"
+                                        },
+                                        "streetName": {
+                                          "type": "string"
+                                        },
+                                        "coordinate": {
+                                          "description": "`[lng, lat]`",
+                                          "type": "array",
+                                          "items": [
+                                            {
+                                              "type": "number"
+                                            },
+                                            {
+                                              "type": "number"
+                                            }
+                                          ],
+                                          "additionalItems": false,
+                                          "minItems": 2,
+                                          "maxItems": 2
+                                        },
+                                        "startDistance": {
+                                          "description": "Metres from the start of the leg.",
+                                          "type": "number"
+                                        }
+                                      },
+                                      "required": [
+                                        "type",
+                                        "text",
+                                        "coordinate",
+                                        "startDistance"
+                                      ]
+                                    }
                                   }
                                 },
                                 "required": [
@@ -30756,6 +33030,35 @@
                                   "type": "string"
                                 }
                               ]
+                            },
+                            "preferences": {
+                              "description": "What the route was planned for; replayed whenever it is re-routed.",
+                              "type": "object",
+                              "properties": {
+                                "bicycleType": {
+                                  "anyOf": [
+                                    {
+                                      "const": "Road",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "City",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "Mountain",
+                                      "type": "string"
+                                    }
+                                  ]
+                                },
+                                "avoidHills": {
+                                  "type": "boolean"
+                                },
+                                "preferPaved": {
+                                  "description": "Cycling only.",
+                                  "type": "boolean"
+                                }
+                              }
                             },
                             "stats": {
                               "type": "object",
@@ -31024,6 +33327,7 @@
                             "waypoints": {
                               "type": "array",
                               "items": {
+                                "description": "`pathMode` is how the leg arriving at this point is drawn; absent means it follows roads.",
                                 "type": "object",
                                 "properties": {
                                   "lat": {
@@ -31034,6 +33338,18 @@
                                   },
                                   "name": {
                                     "type": "string"
+                                  },
+                                  "pathMode": {
+                                    "anyOf": [
+                                      {
+                                        "const": "snap",
+                                        "type": "string"
+                                      },
+                                      {
+                                        "const": "straight",
+                                        "type": "string"
+                                      }
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -31101,6 +33417,206 @@
                                   },
                                   "duration": {
                                     "type": "number"
+                                  },
+                                  "edges": {
+                                    "description": "Surface, road class and slope along the leg, merged where neighbours match.",
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "startDistance": {
+                                          "description": "Metres from the start of the leg.",
+                                          "type": "number"
+                                        },
+                                        "endDistance": {
+                                          "description": "Metres from the start of the leg.",
+                                          "type": "number"
+                                        },
+                                        "surface": {
+                                          "anyOf": [
+                                            {
+                                              "const": "paved_smooth",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "paved",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "paved_rough",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "compacted",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "gravel",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "dirt",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "path",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "unknown",
+                                              "type": "string"
+                                            }
+                                          ]
+                                        },
+                                        "roadClass": {
+                                          "type": "string"
+                                        },
+                                        "averageSlope": {
+                                          "description": "Percent, positive uphill.",
+                                          "type": "number"
+                                        },
+                                        "maxSlope": {
+                                          "description": "Percent, positive uphill.",
+                                          "type": "number"
+                                        },
+                                        "bikeSuitability": {
+                                          "description": "0–100 comfort score.",
+                                          "type": "number"
+                                        },
+                                        "bikePriority": {
+                                          "type": "number"
+                                        },
+                                        "bikeFacility": {
+                                          "type": "string"
+                                        },
+                                        "getOffBike": {
+                                          "type": "boolean"
+                                        }
+                                      },
+                                      "required": [
+                                        "startDistance",
+                                        "endDistance"
+                                      ]
+                                    }
+                                  },
+                                  "cues": {
+                                    "description": "Turn-by-turn cue sheet for the leg.",
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "type": {
+                                          "anyOf": [
+                                            {
+                                              "const": "start",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "continue",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "turn",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "roundabout",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "ramp",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "exit",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "merge",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "ferry",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "destination",
+                                              "type": "string"
+                                            }
+                                          ]
+                                        },
+                                        "modifier": {
+                                          "anyOf": [
+                                            {
+                                              "const": "left",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "right",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "straight",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "slight-left",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "slight-right",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "sharp-left",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "sharp-right",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "const": "u-turn",
+                                              "type": "string"
+                                            }
+                                          ]
+                                        },
+                                        "exitNumber": {
+                                          "type": "number"
+                                        },
+                                        "text": {
+                                          "type": "string"
+                                        },
+                                        "streetName": {
+                                          "type": "string"
+                                        },
+                                        "coordinate": {
+                                          "description": "`[lng, lat]`",
+                                          "type": "array",
+                                          "items": [
+                                            {
+                                              "type": "number"
+                                            },
+                                            {
+                                              "type": "number"
+                                            }
+                                          ],
+                                          "additionalItems": false,
+                                          "minItems": 2,
+                                          "maxItems": 2
+                                        },
+                                        "startDistance": {
+                                          "description": "Metres from the start of the leg.",
+                                          "type": "number"
+                                        }
+                                      },
+                                      "required": [
+                                        "type",
+                                        "text",
+                                        "coordinate",
+                                        "startDistance"
+                                      ]
+                                    }
                                   }
                                 },
                                 "required": [
@@ -31122,6 +33638,35 @@
                                   "type": "string"
                                 }
                               ]
+                            },
+                            "preferences": {
+                              "description": "What the route was planned for; replayed whenever it is re-routed.",
+                              "type": "object",
+                              "properties": {
+                                "bicycleType": {
+                                  "anyOf": [
+                                    {
+                                      "const": "Road",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "City",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "Mountain",
+                                      "type": "string"
+                                    }
+                                  ]
+                                },
+                                "avoidHills": {
+                                  "type": "boolean"
+                                },
+                                "preferPaved": {
+                                  "description": "Cycling only.",
+                                  "type": "boolean"
+                                }
+                              }
                             },
                             "stats": {
                               "type": "object",

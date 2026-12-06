@@ -1,19 +1,13 @@
 <script setup lang="ts">
 import { Loader2Icon } from 'lucide-vue-next'
+import type { VariantProps } from 'class-variance-authority'
 import { spinnerVariants } from '.'
-import { VariantProps } from 'class-variance-authority'
-import { PrimitiveProps } from 'reka-ui'
 import { cn } from '@/lib/utils'
 
-interface SpinnerVariantProps extends VariantProps<typeof spinnerVariants> {}
-
-interface Props extends PrimitiveProps {
-  size?: SpinnerVariantProps['size']
-}
-
-withDefaults(defineProps<Props>(), {
-  size: 'default',
-})
+withDefaults(
+  defineProps<{ size?: VariantProps<typeof spinnerVariants>['size'] }>(),
+  { size: 'default' },
+)
 </script>
 
 <template>

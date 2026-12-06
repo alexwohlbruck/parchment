@@ -7,11 +7,12 @@ import { useAppService } from '@/services/app.service'
 import { useLayerDelete } from '@/composables/library/useLayerDelete'
 import { useArchiveService } from '@/services/library/archive.service'
 import type { LayerGroupWithLayers, LayerGroup, Layer } from '@/types/map.types'
+import type { DraggableChange } from '@/types/draggable.types'
 import { groupSubtreeMatches, matchesQuery } from '@/lib/layers/layer-search'
 import { useDragAndDrop } from '@/composables/map/useDragAndDrop'
-import * as LucideIcons from 'lucide-vue-next'
+import { resolveLucideIcon } from '@/lib/icons/lucide-icon'
 import LayerItemComponent from './LayerItem.vue'
-import LayerGroupConfiguration from './LayerGroupConfiguration.vue'
+import LayerGroupForm from './LayerGroupForm.vue'
 import { Switch } from '@/components/ui/switch'
 import { Button } from '@/components/ui/button'
 import {
@@ -137,14 +138,6 @@ function getItemKey(item: Layer | LayerGroup): string {
 const isUserOwned = computed(() => props.group.origin === 'custom')
 const isVirtual = computed(() => props.group.origin === 'virtual')
 
-function getIconComponent(iconName?: string | null) {
-  if (!iconName) return null
-  const fullName = iconName.endsWith('Icon') ? iconName : `${iconName}Icon`
-  const icon = LucideIcons[fullName as keyof typeof LucideIcons]
-  const isValidIcon = fullName !== 'icons' && typeof icon === 'function'
-  return isValidIcon ? (icon as any) : null
-}
-
 const { groupDragOptions, onDragStart, onDragEnd, onDragMove, getLayerKey } =
   useDragAndDrop()
 
@@ -163,7 +156,7 @@ async function updateGroupEnabledForSelector(enabled: boolean) {
 function openLayerGroupConfigDialog() {
   if (!isUserOwned.value) return
   appService.componentDialog({
-    component: LayerGroupConfiguration,
+    component: LayerGroupForm,
     continueText: t('general.save'),
     props: {
       groupId: props.group.id,
@@ -176,7 +169,7 @@ function handleToggleExpanded() {
 }
 
 // Handle drag changes for the mixed items list
-async function handleMixedChange(evt: any) {
+async function handleMixedChange(evt: DraggableChange<Layer | LayerGroup>) {
   if (evt.added) {
     const element = evt.added.element
     const newIndex = evt.added.newIndex
@@ -230,8 +223,8 @@ function findChildTreeNode(group: LayerGroup): GroupTreeNode {
 
           <!-- Group Icon & Name -->
           <component
-            v-if="getIconComponent(group.icon)"
-            :is="getIconComponent(group.icon)"
+            v-if="resolveLucideIcon(group.icon)"
+            :is="resolveLucideIcon(group.icon)"
             class="size-4 shrink-0"
           />
           <FolderIcon v-else class="size-4 shrink-0" />

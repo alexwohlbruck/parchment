@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { WifiOffIcon } from 'lucide-vue-next'
+import { AlertTriangleIcon, WifiOffIcon } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { useConnectivity } from '@/composables/useConnectivity'
 
@@ -37,6 +37,8 @@ const props = withDefaults(
      * rather than as the page having nothing to say.
      */
     variant?: 'panel' | 'inline' | 'card'
+    /** `error` is for a fetch that failed: a warning icon on a coral well. */
+    tone?: 'neutral' | 'error'
     offline?: boolean
     /**
      * Keep the action slot in offline mode, in place of the retry button.
@@ -47,7 +49,7 @@ const props = withDefaults(
      */
     offlineActions?: boolean
   }>(),
-  { variant: 'panel', offline: false, offlineActions: false },
+  { variant: 'panel', tone: 'neutral', offline: false, offlineActions: false },
 )
 
 const emit = defineEmits<{ retry: [] }>()
@@ -65,7 +67,12 @@ const containerClass = computed(() => {
   return 'py-6 gap-2'
 })
 
-const displayIcon = computed(() => (props.offline ? WifiOffIcon : props.icon))
+const isError = computed(() => props.tone === 'error' && !props.offline)
+
+const displayIcon = computed(() => {
+  if (props.offline) return WifiOffIcon
+  return props.icon ?? (isError.value ? AlertTriangleIcon : undefined)
+})
 const displayTitle = computed(() =>
   props.offline ? t('offline.emptyState.title') : props.title,
 )
@@ -90,13 +97,18 @@ async function retry() {
   >
     <div
       v-if="displayIcon"
-      class="flex items-center justify-center rounded-full bg-muted/50"
-      :class="compact ? 'size-9' : 'size-12'"
+      class="flex items-center justify-center rounded-full"
+      :class="[
+        compact ? 'size-9' : 'size-12',
+        isError ? 'bg-coral-50 dark:bg-coral-900' : 'bg-muted/50',
+      ]"
     >
       <component
         :is="displayIcon"
-        class="text-muted-foreground"
-        :class="compact ? 'size-4' : 'size-6'"
+        :class="[
+          compact ? 'size-4' : 'size-6',
+          isError ? 'text-coral-500 dark:text-coral-300' : 'text-muted-foreground',
+        ]"
       />
     </div>
 

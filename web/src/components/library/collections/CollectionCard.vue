@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { friendDisplayName, nameInitials } from '@/lib/identity/display-name'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ClockIcon, LockIcon } from 'lucide-vue-next'
@@ -43,11 +44,11 @@ const owner = computed(() => {
     (f) => f.friendHandle === props.collection.senderHandle,
   )
   if (!friend) return null
-  const name = friend.friendName || friend.friendHandle.split('@')[0]
+  const name = friendDisplayName(friend)
   return {
     name,
     picture: friend.friendPicture ?? null,
-    initials: name.slice(0, 2).toUpperCase(),
+    initials: nameInitials(name),
   }
 })
 

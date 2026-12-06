@@ -5,7 +5,7 @@ import { useMapStore } from '@/stores/map/map.store'
 import { useIntegrationsStore } from '@/stores/integrations.store'
 import { useMapService } from '@/services/map/map.service'
 import { setMarkerComponents } from '@/services/map/marker-components'
-import { markerComponents } from '@/components/map/markers/marker-components'
+import { markerComponents } from '@/components/map/markers/marker-component-map'
 import { MapStrategy } from '@/services/map/strategies/map-strategy'
 import { MapEngine } from '@/types/map.types'
 import { IntegrationId } from '@/types/integrations.types'
@@ -22,7 +22,7 @@ const mapStore = useMapStore()
 const integrationsStore = useIntegrationsStore()
 
 const mapContainer = useTemplateRef<HTMLElement>('mapContainer')
-let mapStrategy: MapStrategy
+let mapStrategy: MapStrategy | undefined
 
 const props = defineProps<{
   pipSwapped: boolean
@@ -115,7 +115,7 @@ onMounted(() => {
       if (JSON.stringify(newMapbox) !== JSON.stringify(oldMapbox)) {
         // Destroy existing map and reset local reference
         mapService.destroy()
-        mapStrategy = undefined as any
+        mapStrategy = undefined
         
         // Reinitialize if we can
         startMap(mapContainer.value)

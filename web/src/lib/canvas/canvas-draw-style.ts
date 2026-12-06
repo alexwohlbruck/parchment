@@ -31,6 +31,8 @@ export type DrawStyle = Partial<
     | 'markerSize'
     | 'markerShape'
     | 'icon'
+    | 'labelSize'
+    | 'textBackground'
   >
 >
 
@@ -68,6 +70,8 @@ export const TOOL_STYLE_OPTIONS: Record<CanvasTool, DrawOption[]> = {
   rectangle: AREA,
   circle: AREA,
   isochrone: AREA,
+  text: ['color', 'labelSize', 'textBackground'],
+  note: ['color', 'labelSize'],
 }
 
 /**

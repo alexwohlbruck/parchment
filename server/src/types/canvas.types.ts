@@ -62,14 +62,83 @@ export interface CanvasCollectionLayer {
  */
 export type CanvasDataRender = 'points' | 'lines' | 'shapes' | 'heatmap'
 
+export const CANVAS_CLASS_METHODS = ['quantile', 'equal', 'jenks'] as const
+
+/** How a graduated layer splits its values into classes. */
+export type CanvasClassMethod = (typeof CANVAS_CLASS_METHODS)[number]
+
+export interface CanvasCategoryColor {
+  value: string
+  color: string
+}
+
+/**
+ * Colour driven by a property. Breaks and colours are resolved when the style
+ * is chosen, so drawing and the legend never need the data itself.
+ */
+export type CanvasColorBy =
+  | {
+      kind: 'category'
+      property: string
+      palette: string
+      categories: CanvasCategoryColor[]
+      /** Everything not listed above. */
+      otherColor: string
+      /** Whether the data has values past the listed ones. */
+      hasOther?: boolean
+    }
+  | {
+      kind: 'value'
+      property: string
+      ramp: string
+      method: CanvasClassMethod
+      /** Class edges from minimum to maximum: one more than `colors`. */
+      breaks: number[]
+      colors: string[]
+    }
+
+/** Point radius from a numeric property, scaled by area. */
+export interface CanvasSizeBy {
+  property: string
+  /** The data's range, so the scale is fixed when the style is chosen. */
+  domain: [number, number]
+  /** Radius in pixels at either end of the domain. */
+  range: [number, number]
+}
+
+export type CanvasDataFilter =
+  | {
+      kind: 'range'
+      property: string
+      min?: number | null
+      max?: number | null
+    }
+  | {
+      kind: 'category'
+      property: string
+      mode: 'include' | 'exclude'
+      values: string[]
+    }
+
 export interface CanvasDataStyle {
   /** A CSS colour. Applied to fills, strokes and dots alike. */
   color?: string
   /** Circle radius / line width / heatmap radius, depending on `render`. */
   size?: number
   opacity?: number
-  /** Feature property to label each feature with. Points only. */
+  /** Feature property to label each feature with. */
   labelProperty?: string | null
+  /** Absent or null draws every feature in `color`. */
+  colorBy?: CanvasColorBy | null
+  /** Points only. */
+  sizeBy?: CanvasSizeBy | null
+  filter?: CanvasDataFilter | null
+  /** Group dense points into counted clusters. Points only. */
+  cluster?: boolean
+  /** Heatmap colour ramp id; the default ramp when absent. */
+  heatmapRamp?: string
+  minZoom?: number | null
+  maxZoom?: number | null
 }
 
 /** Where a data layer's features came from, for the row's subtitle. */
@@ -159,6 +228,10 @@ export type AnnotationTool =
   | 'circle'
   | 'isochrone'
   | 'doodle'
+  /** A free-floating label: the words are the mark. */
+  | 'text'
+  /** A sticky note pinned to a point, holding several lines. */
+  | 'note'
 
 /**
  * Dash patterns a mark's outline can take.
@@ -190,6 +263,12 @@ export const ANNOTATION_LABEL_POSITIONS = [
 
 export type AnnotationLabelPosition =
   (typeof ANNOTATION_LABEL_POSITIONS)[number]
+
+/** What sits behind a text mark so it reads against the map. */
+export const ANNOTATION_TEXT_BACKGROUNDS = ['none', 'halo', 'plate'] as const
+
+export type AnnotationTextBackground =
+  (typeof ANNOTATION_TEXT_BACKGROUNDS)[number]
 
 export interface CanvasAnnotation {
   id: string
@@ -224,6 +303,7 @@ export interface CanvasAnnotation {
     mode: string
     minutes: number
   }
+  /** Text and notes: the words themselves, which also name them in the list. */
   label?: string
   /**
    * Where the label sits relative to the mark. Naming a shape and placing
@@ -258,6 +338,8 @@ export interface CanvasAnnotation {
    */
   markerShape?: MarkerShape
   labelSize?: number
+  /** Text only. Defaults to a halo. */
+  textBackground?: AnnotationTextBackground
   /**
    * Pin only: the glyph drawn in the marker. A lucide icon name, or absent
    * for a plain dot.

@@ -101,7 +101,7 @@ async function remove() {
       />
       <DropdownMenu>
         <DropdownMenuTrigger as-child @click.stop>
-          <Button variant="ghost" size="icon" class="shrink-0">
+          <Button variant="ghost" size="icon" :aria-label="t('general.more')" class="shrink-0">
             <MoreHorizontalIcon class="size-4" />
           </Button>
         </DropdownMenuTrigger>

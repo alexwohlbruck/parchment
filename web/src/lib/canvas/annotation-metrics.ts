@@ -32,6 +32,8 @@ export function annotationMetrics(
 
   switch (annotation.tool) {
     case 'pin':
+    case 'text':
+    case 'note':
       return []
 
     case 'line':

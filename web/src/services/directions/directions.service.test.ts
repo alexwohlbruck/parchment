@@ -48,7 +48,7 @@ import { useDirectionsService } from '@/services/directions/directions.service'
 import { useDirectionsStore } from '@/stores/directions/directions.store'
 
 const settle = async () => {
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 12; i++) {
     await nextTick()
     await Promise.resolve()
   }
@@ -99,7 +99,7 @@ describe('directions service', () => {
     ])
   })
 
-  test('the planned request names each stop and carries the search inputs', async () => {
+  test('a trip with a stop plans its first leg and waits to be told when the rider leaves the stop', async () => {
     service.setWaypoints([at(1, 2), at(3, 4), at(5, 6)])
     await settle()
     expect(api.post).toHaveBeenCalledTimes(1)
@@ -112,14 +112,25 @@ describe('directions service', () => {
     expect(config.timeout).toBe(30_000)
     expect(body.waypoints).toEqual([
       { location: { lat: 1, lng: 2 }, type: 'origin', label: '', address: undefined },
-      { location: { lat: 3, lng: 4 }, type: 'via', label: '', address: undefined },
-      { location: { lat: 5, lng: 6 }, type: 'destination', label: '', address: undefined },
+      { location: { lat: 3, lng: 4 }, type: 'destination', label: '', address: undefined },
     ])
     expect(body.selectedMode).toBe('walking')
     expect(body.availableVehicles).toEqual([])
     expect(body.requestId).toMatch(/^frontend-\d+-[a-z0-9]+$/)
     expect(body).not.toHaveProperty('preferredDepartureTime')
     expect(body).not.toHaveProperty('sortPreference')
+    expect(body).not.toHaveProperty('heldVehicle')
+    expect(store.legPlans.map(leg => leg.status)).toEqual(['failed', 'waiting'])
+  })
+
+  test('the leg after a stop is planned leaving now, holding nothing, once the rider sets off', async () => {
+    service.leaveNow(1)
+    await settle()
+    expect(api.post).toHaveBeenCalledTimes(1)
+    const body = vi.mocked(api.post).mock.calls[0][1] as Record<string, any>
+    expect(body.waypoints.map((wp: any) => wp.location)).toEqual([{ lat: 3, lng: 4 }, { lat: 5, lng: 6 }])
+    expect(body.heldVehicle).toBeNull()
+    expect(body).not.toHaveProperty('preferredDepartureTime')
   })
 
   test('the same inputs are not planned twice, and a new mode is', async () => {
@@ -127,10 +138,9 @@ describe('directions service', () => {
     expect(api.post).not.toHaveBeenCalled()
     store.selectedMode = 'driving'
     await settle()
-    expect(api.post).toHaveBeenCalledTimes(1)
-    expect(vi.mocked(api.post).mock.calls[0][1]).toMatchObject({
-      selectedMode: 'driving',
-    })
+    // Both legs: the second is no longer waiting, since the rider set off.
+    expect(vi.mocked(api.post).mock.calls.map(([, body]) => (body as any).selectedMode))
+      .toEqual(['driving', 'driving'])
   })
 
   test('the latest plan is cached under its request without the volatile fields', () => {
@@ -139,7 +149,7 @@ describe('directions service', () => {
     expect(key).not.toHaveProperty('requestId')
     expect(key).not.toHaveProperty('availableVehicles')
     expect(key.selectedMode).toBe('driving')
-    expect(key.waypoints).toHaveLength(3)
+    expect(key.waypoints).toHaveLength(2)
     expect(entry.response.trips).toEqual([])
   })
 

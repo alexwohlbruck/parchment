@@ -15,6 +15,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from '@/components/ui/dialog'
+import { DrawerTitle } from '@alexwohlbruck/vaul-vue'
 
 interface Props
   extends ResponsiveOverlayBaseProps,
@@ -25,6 +26,8 @@ interface Props
   /** Mobile only: lifts the sheet above an overlay it opens from, such as settings. */
   zIndexOffset?: number
   modal?: boolean
+  /** Name the dialog for screen readers without showing the title. */
+  hideTitle?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -55,6 +58,8 @@ const fitsContent = computed(
     !props.customSnapPoints &&
     props.peekHeight === undefined,
 )
+const visibleTitle = computed(() => (props.hideTitle ? undefined : props.title))
+
 const snapPoints = computed(() =>
   fitsContent.value ? [FALLBACK_PEEK, 1] : props.customSnapPoints,
 )
@@ -78,13 +83,14 @@ const snapPoints = computed(() =>
       :dismissable="true"
       :modal="props.modal"
       :z-index-offset="props.zIndexOffset"
+      :title="props.hideTitle ? props.title : undefined"
       obstructing-key="responsive-dialog"
     >
       <SheetPeek :class="props.noPadding ? 'p-0' : 'pt-5 pb-4 px-4'">
-        <div v-if="props.title || props.description" class="mb-4">
-          <h2 v-if="props.title" class="text-lg font-semibold">
-            {{ props.title }}
-          </h2>
+        <div v-if="visibleTitle || props.description" class="mb-4">
+          <DrawerTitle v-if="visibleTitle" class="text-lg font-semibold">
+            {{ visibleTitle }}
+          </DrawerTitle>
           <p
             v-if="props.description"
             class="text-sm text-muted-foreground mt-1"
@@ -103,8 +109,11 @@ const snapPoints = computed(() =>
       <slot name="trigger" :open="() => handleOpenChange(true)" />
     </DialogTrigger>
     <DialogContent :class="props.contentClass" :show-close-button="props.showCloseButton">
-      <DialogHeader v-if="props.title || props.description">
-        <DialogTitle v-if="props.title">{{ props.title }}</DialogTitle>
+      <DialogTitle v-if="props.title && props.hideTitle" class="sr-only">
+        {{ props.title }}
+      </DialogTitle>
+      <DialogHeader v-if="visibleTitle || props.description">
+        <DialogTitle v-if="visibleTitle">{{ visibleTitle }}</DialogTitle>
         <DialogDescription v-if="props.description">{{
           props.description
         }}</DialogDescription>

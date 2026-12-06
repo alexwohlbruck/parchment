@@ -1,12 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { Switch } from '@/components/ui/switch'
 import { Spinner } from '@/components/ui/spinner'
+import { ItemRow } from '@/components/ui/item-row'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -19,7 +17,9 @@ import type { Friendship } from '@/services/friends/friends.service'
 import type { FriendLocation } from '@/composables/friends/useFriendLocations'
 import { useLocationClock } from '@/composables/friends/useLocationClock'
 import { isLocationStale } from '@/lib/friends/friend-location'
-import { handleDomain, isRemoteHandle } from '@/lib/identity/handle'
+import { handleAlias, handleDomain, isRemoteHandle } from '@/lib/identity/handle'
+import { friendDisplayName } from '@/lib/identity/display-name'
+import { formatTimeAgo } from '@/lib/time-format'
 import { useIdentityStore } from '@/stores/identity/identity.store'
 import { isShareActive } from '@server/lib/location/location-share'
 import {
@@ -27,9 +27,10 @@ import {
   type LocationShareState,
   type ShareDuration,
 } from '@/lib/friends/share-duration'
+import UserAvatar from '@/components/identity/UserAvatar.vue'
 import ShareDurationMenu from './ShareDurationMenu.vue'
+import LocationShareToggle from './LocationShareToggle.vue'
 
-const router = useRouter()
 const { t } = useI18n()
 const now = useLocationClock()
 
@@ -68,49 +69,14 @@ const emit = defineEmits<{
 const share = (duration: ShareDuration) =>
   emit('share', props.friend.friendHandle, duration)
 
-const alias = computed(() => {
-  return props.friend.friendHandle.split('@')[0]
-})
-
-const domain = computed(() => {
-  return props.friend.friendHandle.split('@')[1]
-})
-
-const displayName = computed(() => {
-  return props.friend.friendName || alias.value
-})
-
-const initials = computed(() => {
-  const name = props.friend.friendName || alias.value
-  // Get first letter of first two words, or first two letters
-  const words = name.split(/\s+/)
-  if (words.length >= 2) {
-    return (words[0][0] + words[1][0]).toUpperCase()
-  }
-  return name.slice(0, 2).toUpperCase()
-})
-
-const isRemote = computed(() => {
-  return !!domain.value
-})
-
-// Location info
-const hasLocation = computed(() => !!props.friendLocation)
+const alias = computed(() => handleAlias(props.friend.friendHandle))
+const domain = computed(() => handleDomain(props.friend.friendHandle))
+const displayName = computed(() => friendDisplayName(props.friend))
 
 const locationTimeAgo = computed(() => {
   if (!props.friendLocation) return null
-  const seconds = Math.floor(
-    (now.value.getTime() - props.friendLocation.updatedAt.getTime()) / 1000,
-  )
-
-  if (seconds < 60) return t('friends.map.justNow')
-  const minutes = Math.floor(seconds / 60)
-  if (minutes < 60) return t('friends.map.minutesAgo', { n: minutes })
-  const hours = Math.floor(minutes / 60)
-  if (hours < 24) return t('friends.map.hoursAgo', { n: hours })
-  const days = Math.floor(hours / 24)
-  if (days < 7) return t('friends.map.daysAgo', { n: days })
-  return props.friendLocation.updatedAt.toLocaleDateString()
+  void now.value
+  return formatTimeAgo(props.friendLocation.updatedAt, t)
 })
 
 const isLocationFresh = computed(
@@ -118,46 +84,42 @@ const isLocationFresh = computed(
     !!props.friendLocation &&
     !isLocationStale(props.friendLocation.updatedAt, now.value.getTime()),
 )
-
-function openFriendDetail() {
-  router.push({
-    name: AppRoute.FRIEND_DETAIL,
-    params: { handle: props.friend.friendHandle },
-  })
-}
 </script>
 
 <template>
   <Card class="overflow-hidden group">
-    <!-- Main Content (Clickable) -->
-    <div
-      class="px-3 py-2.5 flex items-center gap-3 cursor-pointer hover:bg-muted/50 transition-colors"
-      @click="openFriendDetail"
-    >
-      <Avatar class="size-10 shrink-0">
-        <AvatarImage
-          v-if="friend.friendPicture"
-          :src="friend.friendPicture"
-          :alt="displayName"
-        />
-        <AvatarFallback class="text-sm">{{ initials }}</AvatarFallback>
-      </Avatar>
-
-      <div class="min-w-0 flex-1">
-        <p class="text-sm font-semibold truncate leading-tight">{{ displayName }}</p>
-        <p class="text-xs text-muted-foreground truncate leading-tight">
-          {{ alias }}<span v-if="isRemote">@{{ domain }}</span>
-        </p>
-        <div v-if="hasLocation" class="flex items-center gap-1.5 mt-0.5">
-          <div
-            class="size-1.5 rounded-full shrink-0"
-            :class="isLocationFresh ? 'bg-forest-500' : 'bg-muted-foreground/50'"
+    <div class="flex items-center pr-3">
+      <ItemRow
+        :title="displayName"
+        :to="{ name: AppRoute.FRIEND_DETAIL, params: { handle: friend.friendHandle } }"
+        variant="plain"
+        size="md"
+        has-details
+        class="flex-1 min-w-0"
+      >
+        <template #icon>
+          <UserAvatar
+            :name="displayName"
+            :picture="friend.friendPicture"
+            class="shrink-0"
+            fallback-class="text-sm"
           />
-          <span class="text-[11px] text-muted-foreground truncate">
-            {{ locationTimeAgo }}
-          </span>
-        </div>
-      </div>
+        </template>
+        <template #details>
+          <p class="text-xs text-muted-foreground truncate leading-tight">
+            {{ alias }}<span v-if="domain">@{{ domain }}</span>
+          </p>
+          <div v-if="friendLocation" class="flex items-center gap-1.5 mt-0.5">
+            <div
+              class="size-1.5 rounded-full shrink-0"
+              :class="isLocationFresh ? 'bg-forest-500' : 'bg-muted-foreground/50'"
+            />
+            <span class="text-[11px] text-muted-foreground truncate">
+              {{ locationTimeAgo }}
+            </span>
+          </div>
+        </template>
+      </ItemRow>
 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -165,7 +127,7 @@ function openFriendDetail() {
             variant="ghost"
             size="icon"
             class="size-7 shrink-0"
-            @click.stop
+            :label="t('general.more')"
           >
             <MoreVertical class="size-3.5" />
           </Button>
@@ -216,19 +178,12 @@ function openFriendDetail() {
             {{ timeLeft }}
           </button>
         </ShareDurationMenu>
-        <Switch
-          v-if="isSharing"
-          :model-value="true"
+        <LocationShareToggle
+          :sharing="isSharing"
           :disabled="locationSaving"
-          @update:model-value="emit('stopSharing', friend.friendHandle)"
+          @share="share"
+          @stop="emit('stopSharing', friend.friendHandle)"
         />
-        <ShareDurationMenu v-else :disabled="locationSaving" @select="share">
-          <Switch
-            :model-value="false"
-            :disabled="locationSaving"
-            class="data-[state=open]:bg-input"
-          />
-        </ShareDurationMenu>
       </div>
     </div>
   </Card>

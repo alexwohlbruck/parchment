@@ -8,7 +8,8 @@
  *     standard BaseMarkerLayer; rendered via the shared marker API).
  *   - RouteBuilderLineLayer — the snapped path drawn as a cased GeoJSON line
  *     straight on the maplibre instance (same approach as the pegman/route
- *     previews in the strategy).
+ *     previews in the strategy), with straight legs dashed. Its editor lets
+ *     the line be dragged to add a via-point.
  */
 
 import { watch, type WatchStopHandle } from 'vue'
@@ -18,6 +19,45 @@ import { useRouteBuilderService } from '@/services/library/route-builder.service
 import { getTravelModeColor, getTravelModeCaseColor } from '@/lib/directions/travel-mode-colors'
 import type { MapStrategy } from '@/services/map/strategies/map-strategy'
 import { markerComponent } from '@/services/map/marker-components'
+import type { RoutePathMode } from '@/types/routes.types'
+import { translate as t } from '@/lib/i18n'
+import { HIT_LAYER_ID, RouteBuilderLineEditor } from './route-builder-line-editor'
+
+/** What tapping a builder handle offers. */
+export interface RouteBuilderPointMenu {
+  label: string
+  remove: () => void
+  /** Only on a loop's midpoints. */
+  startHere?: () => void
+  /** How the leg arriving here is drawn; absent on the start. */
+  legPathMode?: RoutePathMode
+  toggleLegPathMode?: () => void
+}
+
+function pointMenu(
+  store: ReturnType<typeof useRouteBuilderStore>,
+  index: number,
+): RouteBuilderPointMenu {
+  const wps = store.waypoints
+  const last = wps.length - 1
+  const legPathMode = index > 0 ? (wps[index].pathMode ?? 'snap') : undefined
+  const fallback =
+    index === 0
+      ? t('library.routeBuilder.point.start')
+      : index === last
+        ? t('library.routeBuilder.point.finish')
+        : t('library.routeBuilder.point.numbered', { n: index + 1 })
+  return {
+    label: wps[index].name || fallback,
+    remove: () => store.removeWaypoint(index),
+    startHere:
+      store.isClosedLoop && index > 0 && index < last ? () => store.startLoopAt(index) : undefined,
+    legPathMode,
+    toggleLegPathMode: legPathMode
+      ? () => store.setLegPathMode(index, legPathMode === 'snap' ? 'straight' : 'snap')
+      : undefined,
+  }
+}
 
 export class RouteBuilderLayer extends BaseMarkerLayer {
   private store = useRouteBuilderStore()
@@ -58,6 +98,7 @@ export class RouteBuilderLayer extends BaseMarkerLayer {
           index,
           total: wps.length,
           type: index === 0 ? 'start' : index === last ? 'end' : 'mid',
+          menu: readOnly ? undefined : pointMenu(this.store, index),
         },
         // No drag handles in read-only preview (detail view).
         ...(readOnly
@@ -100,7 +141,7 @@ export class RouteBuilderTurnaroundLayer extends BaseMarkerLayer {
     return this.store.turnarounds.map((t) => ({
       id: String(t.index),
       lngLat: { lng: t.lng, lat: t.lat } as any,
-      props: {},
+      props: { menu: readOnly ? undefined : pointMenu(this.store, t.index) },
       ...(readOnly
         ? {}
         : {
@@ -116,6 +157,7 @@ const SOURCE_ID = 'route-builder-line'
 const SYMBOL_SOURCE_ID = 'route-builder-symbols'
 const CASE_LAYER_ID = 'route-builder-line-case'
 const LINE_LAYER_ID = 'route-builder-line-main'
+const STRAIGHT_LAYER_ID = 'route-builder-line-straight'
 const ONEWAY_LAYER_ID = 'route-builder-line-oneway'
 const BIDIR_LAYER_ID = 'route-builder-line-bidir'
 const CHEVRON_IMAGE_ID = 'route-builder-chevron'
@@ -174,12 +216,15 @@ export class RouteBuilderLineLayer {
   private map: MapStrategy
   private watchStop: WatchStopHandle | null = null
   private built = false
+  private editor: RouteBuilderLineEditor
 
   constructor(map: MapStrategy) {
     this.map = map
+    this.editor = new RouteBuilderLineEditor(map)
   }
 
   initialize() {
+    this.editor.initialize()
     this.watchStop = watch(
       () => ({
         active: this.store.isActive,
@@ -197,17 +242,38 @@ export class RouteBuilderLineLayer {
     )
   }
 
+  /** One feature per leg when the legs are known, so straight legs can be drawn apart. */
+  private redraw() {
+    if (this.store.isActive && this.store.geometry.length > 1) {
+      this.render(this.store.geometry, this.store.mode)
+    }
+  }
+
   private geojson(geometry: Array<[number, number]>) {
-    return {
+    const wps = this.store.waypoints
+    const segs = this.store.segments
+    const line = (coordinates: Array<[number, number]>, straight: boolean) => ({
       type: 'Feature' as const,
-      properties: {},
-      geometry: { type: 'LineString' as const, coordinates: geometry },
+      properties: { straight },
+      geometry: { type: 'LineString' as const, coordinates },
+    })
+    return {
+      type: 'FeatureCollection' as const,
+      features:
+        segs.length > 0 && segs.length === wps.length - 1
+          ? segs.map((seg, i) => line(seg.geometry, wps[i + 1].pathMode === 'straight'))
+          : [line(geometry, false)],
     }
   }
 
   private render(geometry: Array<[number, number]>, mode: string) {
     const m = this.map.mapInstance
-    if (!m || !m.isStyleLoaded?.()) return
+    if (!m) return
+    // isStyleLoaded() is false while any tile loads; only the style itself has to be ready.
+    if (!m.style?._loaded) {
+      m.once('styledata', () => this.redraw())
+      return
+    }
     const data = this.geojson(geometry)
     const existing = m.getSource(SOURCE_ID)
     if (existing) {
@@ -235,11 +301,34 @@ export class RouteBuilderLineLayer {
         id: LINE_LAYER_ID,
         type: 'line',
         source: SOURCE_ID,
+        filter: ['!=', ['get', 'straight'], true],
         layout: { 'line-join': 'round', 'line-cap': 'round' },
         paint: { 'line-color': color, 'line-width': 5 },
       })
     } else {
       m.setPaintProperty(LINE_LAYER_ID, 'line-color', color)
+    }
+    if (!m.getLayer(STRAIGHT_LAYER_ID)) {
+      m.addLayer({
+        id: STRAIGHT_LAYER_ID,
+        type: 'line',
+        source: SOURCE_ID,
+        filter: ['==', ['get', 'straight'], true],
+        layout: { 'line-join': 'round' },
+        paint: { 'line-color': color, 'line-width': 5, 'line-dasharray': [1.2, 0.8] },
+      })
+    } else {
+      m.setPaintProperty(STRAIGHT_LAYER_ID, 'line-color', color)
+    }
+    if (!m.getLayer(HIT_LAYER_ID)) {
+      const coarse = window.matchMedia?.('(pointer: coarse)').matches
+      m.addLayer({
+        id: HIT_LAYER_ID,
+        type: 'line',
+        source: SOURCE_ID,
+        layout: { 'line-join': 'round', 'line-cap': 'round' },
+        paint: { 'line-color': '#000', 'line-opacity': 0, 'line-width': coarse ? 32 : 20 },
+      })
     }
 
     // Direction symbols: one-way legs get travel-direction chevrons;
@@ -336,6 +425,8 @@ export class RouteBuilderLineLayer {
     try {
       if (m.getLayer(ONEWAY_LAYER_ID)) m.removeLayer(ONEWAY_LAYER_ID)
       if (m.getLayer(BIDIR_LAYER_ID)) m.removeLayer(BIDIR_LAYER_ID)
+      if (m.getLayer(HIT_LAYER_ID)) m.removeLayer(HIT_LAYER_ID)
+      if (m.getLayer(STRAIGHT_LAYER_ID)) m.removeLayer(STRAIGHT_LAYER_ID)
       if (m.getLayer(LINE_LAYER_ID)) m.removeLayer(LINE_LAYER_ID)
       if (m.getLayer(CASE_LAYER_ID)) m.removeLayer(CASE_LAYER_ID)
       if (m.getSource(SYMBOL_SOURCE_ID)) m.removeSource(SYMBOL_SOURCE_ID)
@@ -349,6 +440,7 @@ export class RouteBuilderLineLayer {
   destroy() {
     this.watchStop?.()
     this.watchStop = null
+    this.editor.destroy()
     this.teardown()
   }
 }

@@ -4,15 +4,13 @@ import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import { useFriendsStore } from '@/stores/friends/friends.store'
 import { useIdentityStore } from '@/stores/identity/identity.store'
-import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Spinner } from '@/components/ui/spinner'
 import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Check, X, Send, Inbox } from 'lucide-vue-next'
 import type { FriendInvitation } from '@/services/friends/friends.service'
-import { handleAlias, handleInitials } from '@/lib/identity/handle'
+import FriendHandleRow from './FriendHandleRow.vue'
 
 const { t } = useI18n()
 
@@ -31,10 +29,6 @@ onMounted(() => {
     friendsStore.loadInvitations()
   }
 })
-
-function getDomain(handle: string) {
-  return handle.split('@')[1]
-}
 
 async function handleAccept(invitation: FriendInvitation) {
   await friendsStore.accept(invitation)
@@ -103,26 +97,16 @@ async function handleCancel(invitation: FriendInvitation) {
           {{ t('friends.invitations.noIncoming') }}
         </div>
         <div v-else class="flex flex-col gap-2">
-          <Card
+          <FriendHandleRow
             v-for="inv in incomingInvitations"
             :key="inv.id"
-            class="p-4 flex items-center justify-between gap-3"
+            :handle="inv.fromHandle"
           >
-            <div class="flex items-center gap-3 min-w-0">
-              <Avatar class="h-10 w-10">
-                <AvatarFallback>{{ handleInitials(inv.fromHandle) }}</AvatarFallback>
-              </Avatar>
-              <div class="min-w-0">
-                <p class="font-medium truncate">{{ handleAlias(inv.fromHandle) }}</p>
-                <p class="text-sm text-muted-foreground truncate">
-                  @{{ getDomain(inv.fromHandle) }}
-                </p>
-              </div>
-            </div>
             <div class="flex gap-2">
               <Button
                 variant="outline"
                 size="sm"
+                :label="t('friends.decline')"
                 @click="handleReject(inv)"
               >
                 <X class="h-4 w-4" />
@@ -135,7 +119,7 @@ async function handleCancel(invitation: FriendInvitation) {
                 {{ t('friends.accept') }}
               </Button>
             </div>
-          </Card>
+          </FriendHandleRow>
         </div>
       </TabsContent>
 
@@ -144,22 +128,11 @@ async function handleCancel(invitation: FriendInvitation) {
           {{ t('friends.invitations.noOutgoing') }}
         </div>
         <div v-else class="flex flex-col gap-2">
-          <Card
+          <FriendHandleRow
             v-for="inv in outgoingInvitations"
             :key="inv.id"
-            class="p-4 flex items-center justify-between gap-3"
+            :handle="inv.toHandle"
           >
-            <div class="flex items-center gap-3 min-w-0">
-              <Avatar class="h-10 w-10">
-                <AvatarFallback>{{ handleInitials(inv.toHandle) }}</AvatarFallback>
-              </Avatar>
-              <div class="min-w-0">
-                <p class="font-medium truncate">{{ handleAlias(inv.toHandle) }}</p>
-                <p class="text-sm text-muted-foreground truncate">
-                  @{{ getDomain(inv.toHandle) }}
-                </p>
-              </div>
-            </div>
             <Button
               variant="outline"
               size="sm"
@@ -167,7 +140,7 @@ async function handleCancel(invitation: FriendInvitation) {
             >
               {{ t('friends.cancel') }}
             </Button>
-          </Card>
+          </FriendHandleRow>
         </div>
       </TabsContent>
     </Tabs>

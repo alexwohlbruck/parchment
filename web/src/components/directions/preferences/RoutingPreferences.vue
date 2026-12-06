@@ -6,7 +6,8 @@ import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/component
 import { Separator } from '@/components/ui/separator'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
-import { CarFrontIcon, BikeIcon, TrainIcon, FootprintsIcon, ChevronRightIcon } from 'lucide-vue-next'
+import { ChevronRightIcon } from 'lucide-vue-next'
+import { MODE_ICONS } from '@/components/directions/travel-mode-icons'
 import type { SelectedMode } from '@/types/trip.types'
 import type { ModeKey } from '@/lib/preferences/navigation-preferences'
 import { useNavigationPreferencesStore } from '@/stores/preferences/navigation-preferences.store'
@@ -20,10 +21,10 @@ const props = withDefaults(defineProps<{ selectedMode?: SelectedMode }>(), {
 const { t } = useI18n()
 
 const TABS = [
-  { mode: 'walking', icon: FootprintsIcon },
-  { mode: 'biking', icon: BikeIcon },
-  { mode: 'transit', icon: TrainIcon },
-  { mode: 'driving', icon: CarFrontIcon },
+  { mode: 'walking', icon: MODE_ICONS.walking },
+  { mode: 'biking', icon: MODE_ICONS.biking },
+  { mode: 'transit', icon: MODE_ICONS.transit },
+  { mode: 'driving', icon: MODE_ICONS.driving },
 ] as const satisfies readonly { mode: ModeKey; icon: unknown }[]
 
 const SAVED_TAB_KEY = 'routingPreferencesTab'

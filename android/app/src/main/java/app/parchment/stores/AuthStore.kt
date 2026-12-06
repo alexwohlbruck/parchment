@@ -1,33 +1,51 @@
 package app.parchment.stores
 
 import android.app.Activity
+import android.util.Log
 import app.parchment.lib.api.ApiClient
-import app.parchment.lib.platform.DeviceStore
+import app.parchment.lib.api.ApiException
+import app.parchment.services.auth.AuthBootstrap
 import app.parchment.services.auth.AuthService
+import app.parchment.services.auth.DeviceStore
+import app.parchment.services.auth.SessionCache
+import app.parchment.services.auth.UserCacheService
+import app.parchment.services.connectivity.ConnectivityService
+import app.parchment.services.realtime.RealtimeService
+import app.parchment.services.storage.Account
+import app.parchment.services.storage.AccountScope
 import app.parchment.types.SignedIn
 import app.parchment.types.User
+import kotlin.coroutines.resume
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 
 /**
- * The session for the selected server, like the web's `auth.store`. Each server keeps its
- * own session in [DeviceStore]; switching server swaps to that server's.
+ * The session for the selected server, like the web's `auth.store`. Each server keeps its own session;
+ * switching server closes the open account without wiping it and opens that server's. A cached user
+ * opens the account at once, so the shell paints offline; only a server verdict ends a session.
  */
 class AuthStore(
     private val storage: PreferenceStorage,
     private val servers: ServerStore,
-    private val deviceStore: DeviceStore,
+    private val sessions: DeviceStore,
     private val service: AuthService,
+    private val accounts: AccountScope,
+    private val userCache: UserCacheService,
+    private val sessionCache: SessionCache,
+    private val bootstrap: AuthBootstrap,
+    private val realtime: RealtimeService,
+    private val connectivity: ConnectivityService,
     api: ApiClient,
 ) {
     private val _signedIn = MutableStateFlow(false)
     val signedIn: StateFlow<Boolean> = _signedIn.asStateFlow()
 
-    /** The signed-in user. Null until it loads, and while the server can't be reached. */
+    /** The signed-in user: the cached one at first, then the server's. Null while neither is known. */
     private val _me = MutableStateFlow<User?>(null)
     val me: StateFlow<User?> = _me.asStateFlow()
 
@@ -35,11 +53,15 @@ class AuthStore(
     private val _permissions = MutableStateFlow<Set<String>>(emptySet())
     val permissions: StateFlow<Set<String>> = _permissions.asStateFlow()
 
-    private var loadJob: Job? = null
+    private var adopted: String? = null
+    private var sessionJob: Job? = null
 
     init {
-        api.onUnauthorized = { server -> storage.scope.launch { endSession(server) } }
-        storage.scope.launch { servers.selected.collect(::adopt) }
+        api.onUnauthorized = { server -> storage.scope.launch { unauthorized(server) } }
+        storage.scope.launch {
+            storage.awaitLoaded()
+            servers.selected.collect(::adopt)
+        }
     }
 
     suspend fun verifyEmail(email: String, server: String) = service.verifyEmail(email, server)
@@ -58,14 +80,11 @@ class AuthStore(
     /** Ends the session here even when the server can't be told, so signing out always works offline. */
     fun signOut() {
         val server = servers.selected.value
+        val userId = _me.value?.id ?: sessionCache.user(server)?.id
+        sessionJob?.cancel()
         storage.scope.launch {
-            try {
-                service.signOut(server)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-            }
-            endSession(server)
+            userCache.signOut(server, userId, notifyServer = true)
+            if (server == adopted) clearState()
         }
     }
 
@@ -74,58 +93,128 @@ class AuthStore(
         storage.scope.launch {
             storage.awaitLoaded()
             val server = forServer ?: servers.selected.value
-            deviceStore.setToken(server, token)
-            adopt(server)
+            sessions.setToken(server, token)
+            if (server == adopted) adopt(server, reopen = true)
         }
     }
 
     private fun start(server: String, signedIn: SignedIn) {
-        deviceStore.setToken(server, signedIn.token)
+        sessions.setToken(server, signedIn.token)
+        sessionCache.saveUser(server, signedIn.user)
         if (server != servers.selected.value) return
-        loadJob?.cancel()
+        sessionJob?.cancel()
         _me.value = signedIn.user
         _signedIn.value = true
-        loadJob = storage.scope.launch { loadPermissions(server) }
+        sessionJob = storage.scope.launch {
+            loadPermissions(server)
+            openAccount(server, signedIn.user)
+        }
     }
 
-    private fun adopt(server: String) {
-        loadJob?.cancel()
-        _me.value = null
-        _permissions.value = emptySet()
-        _signedIn.value = deviceStore.token(server) != null
-        if (_signedIn.value) loadJob = storage.scope.launch { loadUser(server) }
+    /** A server switch closes the previous account, keeping its database and session for switching back. */
+    private fun adopt(server: String, reopen: Boolean = false) {
+        if (adopted != server || reopen) {
+            realtime.disconnect()
+            accounts.close()
+        }
+        adopted = server
+        sessionJob?.cancel()
+        clearState()
+        if (sessions.token(server) == null) return
+        _signedIn.value = true
+        val cached = sessionCache.user(server)
+        sessionJob = storage.scope.launch {
+            if (cached != null) {
+                _me.value = cached
+                _permissions.value = sessionCache.permissions(server).orEmpty()
+                openAccount(server, cached)
+            }
+            checkSession(server)
+        }
     }
 
-    /** Only "no user" ends the session here; a 401 ends it through the API client, and a failed request keeps it. */
-    private suspend fun loadUser(server: String) {
+    /** Opens the user's account, then the bootstrap loads each feature and connects the socket. */
+    private suspend fun openAccount(server: String, user: User) {
         val session = try {
-            service.currentSession(server)
+            accounts.open(Account(server, user.id))
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.e(TAG, "Couldn't open the account database", e)
+            null
+        } ?: return
+        if (session.server == adopted) bootstrap.run(_permissions.value)
+    }
+
+    /**
+     * `GET auth/sessions/current`, retried each time the network returns until the server answers.
+     * No user is the server's verdict and ends the session; a 401 ends it through the API client.
+     */
+    private suspend fun checkSession(server: String) {
+        while (true) {
+            val session = try {
+                service.currentSession(server)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: ApiException) {
+                return
+            } catch (_: Exception) {
+                awaitReconnected()
+                continue
+            }
+            if (session == null) return endSession(server)
+            val firstOpen = _me.value == null
+            _me.value = session.user
+            sessionCache.saveUser(server, session.user)
+            loadPermissions(server)
+            if (firstOpen) openAccount(server, session.user)
             return
         }
-        if (session == null) return endSession(server)
-        _me.value = session.user
-        loadPermissions(server)
     }
 
     /** Without them admin pages stay hidden, so a failure only leaves them so. */
     private suspend fun loadPermissions(server: String) {
         try {
-            _permissions.value = service.permissions(server).permissions.toSet()
+            val permissions = service.permissions(server).permissions.toSet()
+            _permissions.value = permissions
+            sessionCache.savePermissions(server, permissions)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
         }
     }
 
+    private fun unauthorized(server: String) {
+        if (server != adopted) return sessions.clearToken(server)
+        endSession(server)
+    }
+
+    /** The sign-out pipeline without telling the server, which already ended the session. */
     private fun endSession(server: String) {
-        deviceStore.clearToken(server)
-        if (server != servers.selected.value) return
-        loadJob?.cancel()
+        val userId = _me.value?.id ?: sessionCache.user(server)?.id
+        sessionJob?.cancel()
+        storage.scope.launch {
+            userCache.signOut(server, userId, notifyServer = false)
+            if (server == adopted) clearState()
+        }
+    }
+
+    private fun clearState() {
         _me.value = null
         _permissions.value = emptySet()
         _signedIn.value = false
+    }
+
+    private suspend fun awaitReconnected() = suspendCancellableCoroutine { continuation ->
+        var stop: () -> Unit = {}
+        stop = connectivity.onReconnected {
+            stop()
+            if (continuation.isActive) continuation.resume(Unit)
+        }
+        continuation.invokeOnCancellation { stop() }
+    }
+
+    private companion object {
+        const val TAG = "AuthStore"
     }
 }

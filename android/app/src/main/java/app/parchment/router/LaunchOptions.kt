@@ -32,6 +32,17 @@ data class LayersPreview(
     val basemap: Basemap? = null,
 )
 
+/**
+ * 13a's debug switches: `--ez realtime-log true` logs the socket, `--ez realtime-throwing-handler true` registers an
+ * owner that throws, and `--ez debug-mutations true` registers `debug:echo`, which `--es debug-enqueue <label>` queues.
+ */
+data class DataLayerDebug(
+    val realtimeLog: Boolean = false,
+    val throwingHandler: Boolean = false,
+    val debugMutations: Boolean = false,
+    val enqueueLabel: String? = null,
+)
+
 /** Shorthands `--route` keeps from before `--url`, each a web path. */
 private val ROUTE_SHORTHANDS = mapOf(
     "settings" to "/settings",
@@ -61,6 +72,7 @@ data class LaunchOptions(
     val terrain: TerrainPreview? = null,
     val layers: LayersPreview = LayersPreview(),
     val accent: AccentChoice? = null,
+    val dataLayer: DataLayerDebug = DataLayerDebug(),
 ) {
     companion object {
         fun from(intent: Intent): LaunchOptions {
@@ -93,6 +105,12 @@ data class LaunchOptions(
                 },
                 layers = layersPreview(intent),
                 accent = intent.getStringExtra("accent")?.let(AccentChoice::parse),
+                dataLayer = DataLayerDebug(
+                    realtimeLog = intent.getBooleanExtra("realtime-log", false),
+                    throwingHandler = intent.getBooleanExtra("realtime-throwing-handler", false),
+                    debugMutations = intent.getBooleanExtra("debug-mutations", false),
+                    enqueueLabel = intent.getStringExtra("debug-enqueue"),
+                ),
             )
         }
     }

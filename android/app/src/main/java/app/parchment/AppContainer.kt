@@ -6,11 +6,35 @@ import androidx.datastore.preferences.preferencesDataStore
 import app.parchment.lib.AppInfo
 import app.parchment.lib.api.ApiClient
 import app.parchment.lib.api.ServerPreset
-import app.parchment.lib.platform.DeviceStore
-import app.parchment.lib.platform.KeystoreCipher
-import app.parchment.lib.platform.SharedPreferencesStorage
+import android.util.Log
+import androidx.lifecycle.ProcessLifecycleOwner
+import app.parchment.lib.api.ApiException
+import app.parchment.services.auth.AuthBootstrap
 import app.parchment.services.auth.AuthService
+import app.parchment.services.auth.BootstrapStep
+import app.parchment.services.auth.DeviceStore
 import app.parchment.services.auth.PasskeyService
+import app.parchment.services.auth.UserCacheService
+import app.parchment.services.connectivity.ConnectivityService
+import app.parchment.services.realtime.OkHttpRealtimeTransport
+import app.parchment.services.realtime.RealtimeBootstrap
+import app.parchment.services.realtime.RealtimeEvents
+import app.parchment.services.realtime.RealtimeService
+import app.parchment.services.realtime.ThrowingRealtimeOwner
+import app.parchment.services.realtime.mintRealtimeTicket
+import app.parchment.services.storage.AccountScope
+import app.parchment.services.storage.DeviceAccountDatabases
+import app.parchment.services.storage.DeviceDatabase
+import app.parchment.services.storage.SecureStore
+import app.parchment.services.storage.ServerDocumentCache
+import app.parchment.services.storage.removeLegacyCaches
+import app.parchment.services.sync.DebugEchoMutation
+import app.parchment.services.sync.MutationQueue
+import app.parchment.services.sync.MutationRegistry
+import app.parchment.stores.ConnectivityStore
+import app.parchment.stores.IntegrationsRealtime
+import app.parchment.stores.StoredSessionCache
+import app.parchment.stores.SyncStore
 import app.parchment.services.layers.LayersService
 import app.parchment.services.map.BasemapStyleService
 import app.parchment.services.map.BundledWebFiles
@@ -33,6 +57,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import java.io.File
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import okhttp3.OkHttpClient
 
 private val Context.preferences by preferencesDataStore(name = "preferences")
@@ -41,13 +69,35 @@ class AppContainer(context: Context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     val storage = PreferenceStorage(context.preferences, scope)
-    private val deviceStore = DeviceStore(
-        SharedPreferencesStorage(context.getSharedPreferences("sessions", Context.MODE_PRIVATE)),
-        KeystoreCipher(),
-    )
+    private val deviceStore = DeviceStore(SecureStore.sessions(context))
+    val secrets = SecureStore.secrets(context)
     val api = ApiClient(AppInfo.defaultServer.url, deviceStore::token)
     val healthService = HealthService(api)
     val authService = AuthService(api, PasskeyService())
+
+    val connectivity = ConnectivityService(scope, probe = ::probeServer)
+    val connectivityStore = ConnectivityStore(connectivity)
+
+    private val deviceDatabase by lazy { DeviceDatabase.open(context) }
+    val serverDocuments = ServerDocumentCache({ deviceDatabase.serverDocuments() }, AppInfo.VERSION)
+    val accountScope = AccountScope(DeviceAccountDatabases(context), secrets)
+
+    /** `--realtime-log`: state changes and frames in logcat. */
+    @Volatile var realtimeLog = false
+    val realtimeEvents = RealtimeEvents { message, error -> Log.w(REALTIME_TAG, message, error) }
+    val realtime = RealtimeService(
+        transport = OkHttpRealtimeTransport(api.webSocketClient()),
+        mintTicket = api::mintRealtimeTicket,
+        server = { accountScope.current.value?.server },
+        events = realtimeEvents,
+        connectivity = connectivity,
+        scope = scope,
+        log = { if (realtimeLog) Log.d(REALTIME_TAG, it) },
+    )
+
+    val mutationRegistry = MutationRegistry()
+    val mutationQueue = MutationQueue(mutationRegistry, connectivity, scope)
+    val syncStore = SyncStore(mutationQueue, scope)
 
     private val http = OkHttpClient()
     val basemapStyleService = BasemapStyleService(
@@ -73,13 +123,68 @@ class AppContainer(context: Context) {
     val themeStore = ThemeStore(storage)
     val mapStore = MapStore(storage)
     val serverStore = ServerStore(storage, api, healthService, AppInfo.defaultServer.url, AppInfo.presetServers.map { it.url })
-    val authStore = AuthStore(storage, serverStore, deviceStore, authService, api)
-    val layersStore = LayersStore(storage, LayersService(api), authStore, serverStore)
+    private val sessionCache = StoredSessionCache(storage)
+    private val userCache = UserCacheService(realtime, accountScope, authService, deviceStore, sessionCache)
+    val placeService = PlaceService(api, scope)
+
+    /** `bootstrapAuthenticatedUser`, in the web's order, for the features the app has. */
+    private val authBootstrap = AuthBootstrap(
+        steps = listOf(
+            BootstrapStep("layers") { layersStore.refreshSignedIn() },
+            BootstrapStep("categories") { categoryPaletteStore.refresh() },
+        ),
+        realtime = realtime,
+        queue = mutationQueue,
+        scope = scope,
+    )
+    val authStore: AuthStore = AuthStore(
+        storage, serverStore, deviceStore, authService, accountScope, userCache, sessionCache, authBootstrap, realtime, connectivity, api,
+    )
+    val layersStore: LayersStore = LayersStore(storage, LayersService(api), serverDocuments, authStore.signedIn, serverStore)
     val layerAppearanceStore = LayerAppearanceStore(storage, layersStore)
     val mapTimeStore = MapTimeStore(scope, layersStore, layerAppearanceStore)
-    val placeService = PlaceService(api, scope)
-    val placeStore = PlaceStore(scope, placeService, authStore, serverStore)
-    val categoryPaletteStore = CategoryPaletteStore(storage, placeService)
+    val placeStore = PlaceStore(scope, placeService)
+    val categoryPaletteStore: CategoryPaletteStore = CategoryPaletteStore(scope, placeService, serverDocuments, serverStore)
+
+    init {
+        storage.update(::removeLegacyCaches)
+        api.reachability = connectivity
+        connectivity.register(context)
+        accountScope.register(layersStore, placeService, mutationQueue)
+        RealtimeBootstrap.register(realtimeEvents, listOf(IntegrationsRealtime(layersStore, scope)))
+        authBootstrap.observe(ProcessLifecycleOwner.get().lifecycle)
+    }
+
+    /** The debug launch arguments 13a defines, applied before the first account opens. */
+    fun applyDebugLaunch(realtimeLog: Boolean, throwingHandler: Boolean, debugMutations: Boolean) {
+        this.realtimeLog = realtimeLog
+        if (throwingHandler) realtimeEvents.register(ThrowingRealtimeOwner.owner, ThrowingRealtimeOwner.handlers(), first = true)
+        if (debugMutations) mutationRegistry.register(DebugEchoMutation.TYPE, DebugEchoMutation(api) { accountScope.current.value?.server })
+    }
+
+    /** Queues one `debug:echo` once an account is open, for the queue's acceptance checks. */
+    fun enqueueDebugEcho(label: String) {
+        scope.launch {
+            accountScope.current.first { it != null }
+            val payload = buildJsonObject {
+                put("label", label)
+                put("at", System.currentTimeMillis())
+            }
+            mutationQueue.enqueue(DebugEchoMutation.TYPE, payload, label)
+        }
+    }
+
+    /** Any HTTP answer from the selected server, even an error status, means it's reachable. */
+    private suspend fun probeServer(): Boolean = try {
+        api.request("GET", "/", timeoutMs = ConnectivityService.PROBE_TIMEOUT_MS, allowOffline = true)
+        true
+    } catch (_: ApiException) {
+        true
+    }
+
+    private companion object {
+        const val REALTIME_TAG = "Realtime"
+    }
 }
 
 val LocalAppContainer = staticCompositionLocalOf<AppContainer> {

@@ -1,39 +1,53 @@
 package app.parchment.stores.place
 
-import androidx.datastore.preferences.core.stringPreferencesKey
 import app.parchment.services.place.PlaceService
-import app.parchment.stores.PreferenceStorage
+import app.parchment.services.storage.ServerDocumentCache
+import app.parchment.stores.ServerStore
 import app.parchment.types.CategoryColors
 import app.parchment.types.CategoryPaletteEntry
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.Json
 
-@Serializable
-private data class StoredPalette(val fetchedAt: Long = 0, val palette: List<CategoryPaletteEntry> = FALLBACK_PALETTE)
+/**
+ * Category colours from `GET /search/categories/palette`, cached per server in the device database for
+ * 24 h. A stale or missing entry still paints (or the fallback does) while it refetches.
+ */
+class CategoryPaletteStore(
+    private val scope: CoroutineScope,
+    private val service: PlaceService,
+    private val cache: ServerDocumentCache,
+    private val servers: ServerStore,
+) {
+    private val _palette = MutableStateFlow(FALLBACK_PALETTE.toColors())
+    val palette: StateFlow<Map<String, CategoryColors>> = _palette.asStateFlow()
 
-/** Category colours from `GET /search/categories/palette`, kept a week and refreshed in the background. */
-class CategoryPaletteStore(private val storage: PreferenceStorage, private val service: PlaceService) {
-    private val stored = storage.json(PALETTE, StoredPalette())
-
-    val palette: StateFlow<Map<String, CategoryColors>> = stored.flow
-        .map { it.palette.associate { entry -> entry.id to entry.colors } }
-        .stateIn(storage.scope, SharingStarted.Eagerly, FALLBACK_PALETTE.associate { it.id to it.colors })
-
-    fun refresh(now: Long = System.currentTimeMillis()) {
-        storage.scope.launch {
-            storage.awaitLoaded()
-            if (now - stored.value.fetchedAt < MAX_AGE_MS) return@launch
-            runCatching { service.categoryPalette() }.onSuccess { stored.value = StoredPalette(now, it) }
+    /** Paints the cached palette, then refetches when it's stale or missing. */
+    fun refresh() {
+        scope.launch {
+            val server = servers.selected.value
+            val cached = cache.get(server, PALETTE_DOCUMENT)
+            cached?.let { decode(it.row) }?.let { _palette.value = it.toColors() }
+            if (cached != null && !cached.stale) return@launch
+            val fetched = runCatching { service.categoryPalette(server) }.getOrNull() ?: return@launch
+            if (server != servers.selected.value) return@launch
+            _palette.value = fetched.toColors()
+            cache.put(server, PALETTE_DOCUMENT, json.encodeToString(ENTRIES, fetched))
         }
     }
 
+    private fun decode(text: String) = runCatching { json.decodeFromString(ENTRIES, text) }.getOrNull()
+
     private companion object {
-        val PALETTE = stringPreferencesKey("parchment-category-palette")
-        const val MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000L
+        const val PALETTE_DOCUMENT = "parchment-category-palette"
+        val ENTRIES = ListSerializer(CategoryPaletteEntry.serializer())
+        val json = Json { ignoreUnknownKeys = true }
+
+        fun List<CategoryPaletteEntry>.toColors() = associate { it.id to it.colors }
     }
 }
 

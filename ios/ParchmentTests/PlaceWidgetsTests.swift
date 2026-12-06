@@ -128,6 +128,19 @@ struct PlaceDisplayTests {
         #expect(PlaceDisplay(place()).openState == nil)
     }
 
+    @Test func summaryDropsTheRepeatedCategory() {
+        var cafe = place(name: "Starbucks", type: "Coffeehouse")
+        cafe.tags = ["amenity": "cafe", "cuisine": "coffee_shop;donut"]
+        cafe.summary = "Coffee Shop"
+        #expect(PlaceDisplay(cafe).summary == nil)
+        cafe.summary = "Coffee Shop · Outdoor seating"
+        #expect(PlaceDisplay(cafe).summary == "Outdoor seating")
+
+        var rack = place(name: "Rack", type: "Bicycle Parking")
+        rack.summary = "Covered · 6 bicycles"
+        #expect(PlaceDisplay(rack).summary == "Covered · 6 bicycles")
+    }
+
     /// `PlaceCard.test.ts`'s density cases, against the row.
     @Test func densities() {
         var rich = place()

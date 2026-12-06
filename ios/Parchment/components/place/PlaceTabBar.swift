@@ -13,11 +13,14 @@ struct PlaceTab: Identifiable, Equatable {
 }
 
 /// A scrolling row of text tabs with an underline, as the web's linear `TabsList`. A segmented control can't hold
-/// a variable number of long labels. Once pinned under the sheet's top, a material fades in behind it.
+/// a variable number of long labels. Once pinned, the sheet's own background fades in behind it and the navigation
+/// bar above, so the bar and title read as one solid edge with nothing scrolling through.
 struct PlaceTabBar: View {
     let tabs: [PlaceTab]
     let selection: String
     let isPinned: Bool
+    /// The navigation bar's height above the pinned bar, which its background also covers.
+    var topExtension: CGFloat = 0
     let onSelect: (String) -> Void
 
     @Environment(\.displayScale) private var displayScale
@@ -44,11 +47,14 @@ struct PlaceTabBar: View {
         .overlay(alignment: .bottom) {
             Rectangle().fill(.separator).frame(height: 1 / displayScale)
         }
-        .background {
-            Rectangle().fill(.regularMaterial)
-                .opacity(isPinned ? 1 : 0)
-                .animation(.easeOut(duration: 0.2), value: isPinned)
-                .ignoresSafeArea(edges: .top)
+        .background(alignment: .bottom) {
+            GeometryReader { proxy in
+                Rectangle().fill(Color(.systemBackground))
+                    .frame(height: proxy.size.height + topExtension)
+                    .offset(y: -topExtension)
+            }
+            .opacity(isPinned ? 1 : 0)
+            .animation(.easeOut(duration: 0.2), value: isPinned)
         }
         .accessibilityElement(children: .contain)
     }

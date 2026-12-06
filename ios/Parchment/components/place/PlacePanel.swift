@@ -107,7 +107,7 @@ struct PlacePanel: View {
                 .padding(.horizontal, Self.inset)
         } header: {
             if tabs.count > 1 {
-                PlaceTabBar(tabs: tabs, selection: active, isPinned: isTabBarPinned, onSelect: selectTab)
+                PlaceTabBar(tabs: tabs, selection: active, isPinned: isTabBarPinned, topExtension: navigationInset, onSelect: selectTab)
                     .onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView).minY <= 0.5 } action: { isTabBarPinned = $0 }
             }
         }

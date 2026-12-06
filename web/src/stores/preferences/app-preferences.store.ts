@@ -7,7 +7,8 @@ import { useAppStore, type HomeSheetStart } from '@/stores/app.store'
 import { useIdentityStore } from '@/stores/identity/identity.store'
 import { useLayerAppearanceStore } from '@/stores/layers/layer-appearance.store'
 import { useMapStore } from '@/stores/map/map.store'
-import { allColors, allRadii, colorSchemes, uiThemes, useThemeStore, type ColorScheme, type UiTheme } from '@/stores/theme.store'
+import { allRadii, colorSchemes, uiThemes, useThemeStore, type ColorScheme, type UiTheme } from '@/stores/theme.store'
+import { ACCENT_COLORS } from '@/lib/theme/themes'
 import {
   BASEMAPS,
   ENGINE_PROJECTIONS,
@@ -53,7 +54,7 @@ type SyncedMapSettings = Pick<
 >
 
 const THEME: Validators<ThemeSettings> = {
-  accentColor: oneOf<string>(allColors),
+  accentColor: oneOf<string>(ACCENT_COLORS),
   radius: oneOf(allRadii),
   colorScheme: oneOf(colorSchemes),
   uiTheme: oneOf(uiThemes),

@@ -1,6 +1,6 @@
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { toRefs, useStorage, useToggle } from '@vueuse/core'
-import { DEFAULT_ACCENT_COLOR, type Theme, themes } from '@/lib/theme/themes'
+import { ACCENT_COLORS, DEFAULT_ACCENT_COLOR, type AccentColor } from '@/lib/theme/themes'
 import { defineStore } from 'pinia'
 import { useDark } from '@vueuse/core'
 import { usePowerStore } from '@/stores/power.store'
@@ -12,52 +12,12 @@ export const uiThemes = ['modern', 'parchment'] as const
 export type UiTheme = (typeof uiThemes)[number]
 
 interface Config {
-  accentColor: Theme['name']
+  accentColor: AccentColor
   radius: number
   uiTheme: UiTheme
   uiScale: number
 }
 
-type Color =
-  | 'parchment'
-  | 'ink'
-  | 'compass'
-  | 'coral'
-  | 'amber'
-  | 'peach'
-  | 'citrine'
-  | 'olive'
-  | 'forest'
-  | 'moss'
-  | 'teal'
-  | 'sky'
-  | 'cobalt'
-  | 'periwinkle'
-  | 'indigo'
-  | 'violet'
-  | 'iris'
-  | 'magenta'
-
-export const allColors: Color[] = [
-  'parchment',
-  'ink',
-  'compass',
-  'coral',
-  'amber',
-  'peach',
-  'citrine',
-  'olive',
-  'forest',
-  'moss',
-  'teal',
-  'sky',
-  'cobalt',
-  'periwinkle',
-  'indigo',
-  'violet',
-  'iris',
-  'magenta',
-]
 
 export const allRadii = [0, 0.25, 0.5, 0.75, 1]
 
@@ -131,23 +91,28 @@ export const useThemeStore = defineStore('theme', () => {
     document.documentElement.classList.add(`theme-${accentColor.value}`)
   }
 
-  function setAccentColor(color: Theme['name']) {
+  function setAccentColor(color: AccentColor) {
     config.value.accentColor = color
   }
 
   watch(accentColor, accentColor => {
     document.documentElement.classList.remove(
-      ...allColors.map(color => `theme-${color}`),
+      ...ACCENT_COLORS.map(color => `theme-${color}`),
     )
     document.documentElement.classList.add(`theme-${accentColor}`)
   })
 
   const themeClass = computed(() => `theme-${config.value.accentColor}`)
 
-  const themePrimary = computed(() => {
-    const t = themes.find(t => t.name === accentColor.value)
-    return `hsl(${t?.primary[isDark.value ? 'dark' : 'light']})`
-  })
+  const themePrimary = ref('')
+  watch(
+    [accentColor, isDark, uiTheme],
+    () => {
+      const primary = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim()
+      themePrimary.value = `hsl(${primary})`
+    },
+    { immediate: true, flush: 'post' },
+  )
 
   /* Corner radius */
 

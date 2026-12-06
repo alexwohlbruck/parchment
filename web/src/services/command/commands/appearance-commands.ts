@@ -6,11 +6,11 @@ import {
   SunMoonIcon,
 } from 'lucide-vue-next'
 import {
-  allColors,
   allRadii,
   uiThemes,
   type UiTheme,
 } from '@/stores/theme.store'
+import { ACCENT_COLORS, type AccentColor } from '@/lib/theme/themes'
 
 import { CommandName } from '@/lib/command/command-name'
 import type { CommandContext } from './command-context'
@@ -50,7 +50,7 @@ export function appearanceCommands(context: CommandContext): Command[] {
           itemKind: 'color',
           getItems() {
             // TODO: This get called for each item, should be called once
-            return allColors.map(color => ({
+            return ACCENT_COLORS.map(color => ({
               value: color,
               name: t(`settings.appearance.appTheme.color.values.${color}`),
             }))

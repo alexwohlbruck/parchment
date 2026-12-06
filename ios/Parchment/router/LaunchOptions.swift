@@ -10,5 +10,7 @@ enum LaunchOptions {
     static var sessionToken: String? { UserDefaults.standard.string(forKey: "session-token") }
     /// `lat,lng,zoom[,bearing,pitch]`.
     static var camera: MapCamera? { UserDefaults.standard.string(forKey: "camera").flatMap(MapCamera.init(argument:)) }
+    /// Animates the pitch between 0 and 30 and back, to watch the plan view hand over to the perspective camera.
+    static var pitchCycle: Bool { UserDefaults.standard.bool(forKey: "pitch-cycle") }
 }
 #endif

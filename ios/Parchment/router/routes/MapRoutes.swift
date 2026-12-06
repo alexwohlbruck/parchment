@@ -28,6 +28,7 @@ struct MapRouteView: View {
         case .layerEditorNew, .layerEditor: LayerEditorView(route: route)
         case .canvasEditor: CanvasEditorView(route: route)
         case .canvasPublic: PublicCanvasView(route: route)
+        case .routePublic: PublicRouteView(route: route)
         case .collectionPublic: PublicCollectionView(route: route)
         case .routeBuilder, .routeBuilderEdit: RouteBuilderView(route: route)
         case .routeDetail: RouteDetailView(route: route)

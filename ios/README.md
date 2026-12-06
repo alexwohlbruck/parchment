@@ -15,6 +15,7 @@ scripts/preview.sh --url /place/node/1               # open any web path (Debug 
 scripts/preview.sh --route passkeys --sheet half     # open a debug route or sheet height (Debug only)
 scripts/preview.sh --server http://localhost:5000 --session-token <token> --route passkeys
 scripts/preview.sh --camera 35.2271,-80.8431,15 --url /street/0   # open the map at lat,lng,zoom[,bearing,pitch], sheets hidden
+scripts/preview.sh --camera 35.2271,-80.8431,16 --pitch-cycle    # animate the pitch 0 → 30 → 0 every 3 seconds (Debug only)
 ```
 
 The script regenerates the project only when `project.yml` or the file list changes, builds incrementally into `build/DerivedData`, then installs and launches. Other flags: `--device <name>`, `--wait <seconds>` before a screenshot.

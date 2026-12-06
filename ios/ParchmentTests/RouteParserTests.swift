@@ -124,7 +124,7 @@ struct RouteParserTests {
         .ask(AskQuery(question: "Is it open?", skill: "hours", thread: "th")), .connectOpenrouter,
         .library(tab: .collections), .library(tab: .routes), .library(tab: .layers), .library(tab: .canvases), .library(tab: .trips),
         .libraryArchive(kind: .layers), .layerEditorNew, .layerEditor(id: "l1"), .canvasEditor(id: "c1"),
-        .canvasPublic(token: "tok"), .collectionPublic(token: "tok"), .collection(id: "c1"),
+        .canvasPublic(token: "tok"), .routePublic(token: "tok"), .collectionPublic(token: "tok"), .collection(id: "c1"),
         .routeBuilder, .routeBuilderEdit(id: "r1"), .routeDetail(id: "r1"),
         .settings, .account, .passkeys, .behavior, .appearance, .users, .userDetail(id: "u1"), .roles,
         .roleDetail(id: "r1"), .permissionsPage, .permissionDetail(id: "p1"), .navigationSettings(),

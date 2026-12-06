@@ -22,6 +22,10 @@ final class MapStore {
 
     var isRotated: Bool { abs(bearing) > 0.5 }
 
+    /// MapLibre Native draws no globe yet: the globe setting still renders a flat map, so this stays false
+    /// until it does, and then becomes `PlanView.globeRendersAt`.
+    var isGlobeRendering: Bool { false }
+
     /// How much of the screen the content sheet covers.
     var contentSheetCover: CGFloat {
         guard let contentSheetTop else { return 0 }

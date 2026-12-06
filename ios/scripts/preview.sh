@@ -4,13 +4,14 @@
 #   scripts/preview.sh [--screenshot <path>] [--appearance dark|light]
 #                      [--url <path>] [--route <app-route>] [--sheet peek|half|full]
 #                      [--session-token <token>] [--server <url>]
-#                      [--camera <lat>,<lng>,<zoom>[,<bearing>,<pitch>]]
+#                      [--camera <lat>,<lng>,<zoom>[,<bearing>,<pitch>]] [--pitch-cycle]
 #                      [--device <name>] [--wait <seconds>]
 #
 # --url opens any web path (e.g. /place/node/1, /settings, /nope). --route and --sheet
 # open a debug route (e.g. signin-code, passkeys) or sheet height, for screenshots.
 # --session-token signs in with that session without storing it. --server selects a
-# server. --camera opens the map at that camera. --wait is how long to let the map load
+# server. --camera opens the map at that camera. --pitch-cycle animates the pitch 0 → 30 → 0
+# every 3 seconds. --wait is how long to let the map load
 # before a screenshot (default 4).
 set -euo pipefail
 
@@ -34,9 +35,10 @@ while [[ $# -gt 0 ]]; do
     --session-token) LAUNCH_ARGS+=(-session-token "$2"); shift 2 ;;
     --server) LAUNCH_ARGS+=(-parchment-selected-server "$2"); shift 2 ;;
     --camera) LAUNCH_ARGS+=(-camera "$2"); shift 2 ;;
+    --pitch-cycle) LAUNCH_ARGS+=(-pitch-cycle YES); shift ;;
     --device) DEVICE_NAME="$2"; shift 2 ;;
     --wait) WAIT="$2"; shift 2 ;;
-    -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 1 ;;
   esac
 done

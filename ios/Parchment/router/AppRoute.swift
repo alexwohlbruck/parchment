@@ -24,6 +24,7 @@ enum AppRoute: Hashable {
     case layerEditor(id: String)
     case canvasEditor(id: String)
     case canvasPublic(token: String)
+    case routePublic(token: String)
     case collectionPublic(token: String)
     case collection(id: String)
     case routeBuilder
@@ -93,6 +94,7 @@ enum AppRoute: Hashable {
         case layerEditor = "layer-editor"
         case canvasEditor = "canvas-editor"
         case canvasPublic = "canvas-public"
+        case routePublic = "route-public"
         case collectionPublic = "collection-public"
         case collection
         case routeBuilder = "route-builder"
@@ -155,6 +157,7 @@ enum AppRoute: Hashable {
         case .layerEditor: .layerEditor
         case .canvasEditor: .canvasEditor
         case .canvasPublic: .canvasPublic
+        case .routePublic: .routePublic
         case .collectionPublic: .collectionPublic
         case .collection: .collection
         case .routeBuilder: .routeBuilder

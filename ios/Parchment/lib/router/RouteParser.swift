@@ -48,6 +48,7 @@ enum RouteParser {
         case .layerEditor(let id): build("layers", id, "edit")
         case .canvasEditor(let id): build("canvases", id)
         case .canvasPublic(let token): build("c", token)
+        case .routePublic(let token): build("r", token)
         case .collectionPublic(let token): build("shared", token)
         case .collection(let id): build("library", "collections", id)
         case .routeBuilder: build("routes", "new")
@@ -142,6 +143,7 @@ enum RouteParser {
         if let m = p.match("layers", ":", "edit") { return .layerEditor(id: m[0]) }
         if let m = p.match("canvases", ":") { return .canvasEditor(id: m[0]) }
         if let m = p.match("c", ":") { return .canvasPublic(token: m[0]) }
+        if let m = p.match("r", ":") { return .routePublic(token: m[0]) }
         if let m = p.match("shared", ":") { return .collectionPublic(token: m[0]) }
         if p.match("routes", "new") != nil { return .routeBuilder }
         if let m = p.match("routes", ":", "edit") { return .routeBuilderEdit(id: m[0]) }

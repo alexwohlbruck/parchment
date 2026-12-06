@@ -31,4 +31,6 @@ The app side of the fork features that need the app to pass a value in. Fork tag
 
 ## Platform differences
 
-None expected.
+- **iOS haze API.** `MLNMapView` exposes `Map::setTerrainHaze` as two properties, `terrainHazeColor` and `terrainHazeRange`. The app sets only the colour; the range stays `0`, so the ground haze the web draws from `fog-ground-blend` has no native counterpart yet.
+- **Android haze API.** `MapLibreMap` exposes it as `setTerrainHazeColor(@ColorInt int)` and `setTerrainHazeRange(float)`. As on iOS, the app sets only the colour.
+- **Maximum pitch.** Native stops at 60° by default. The iOS app raises `maximumPitch` to the web's `MAX_PITCH` (85) so the pitch-70 cameras match. Android calls `setMaxPitchPreference(85)`, and applies the launch pitch with a tilt update, since `CameraPosition.Builder.tilt` clamps to 60° whatever the map's maximum.

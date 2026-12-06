@@ -2,6 +2,7 @@ package app.parchment.components.map
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Color
 import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -28,7 +29,7 @@ import app.parchment.lib.map.camera.ORTHO_FOV
 import app.parchment.lib.map.camera.isTopDown
 import app.parchment.lib.map.camera.planClipPlanes
 import app.parchment.lib.map.camera.roofEdgeOpacity
-import app.parchment.lib.mapstyle.Terrain3dControls
+import app.parchment.lib.mapstyle.MapControls
 import app.parchment.lib.mapstyle.TerrainSource
 import app.parchment.lib.mapstyle.TerrainSpec
 import org.maplibre.android.camera.CameraPosition
@@ -54,8 +55,16 @@ import kotlinx.coroutines.flow.first
 
 private const val LOCATE_ZOOM = 15.0
 
-/** A style for the canvas, whether each of its grouped layers shows once it loads, and the terrain it can add. */
-class MapCanvasStyle(val json: String, val layerVisibility: Map<String, Boolean>, val terrain: Terrain3dControls)
+/**
+ * A style for the canvas, whether each of its grouped layers shows once it loads, the terrain and collision
+ * settings it ships with, and the colour its terrain hazes into at the horizon.
+ */
+class MapCanvasStyle(
+    val json: String,
+    val layerVisibility: Map<String, Boolean>,
+    val controls: MapControls,
+    val fogColor: Int?,
+)
 
 internal class LoadedStyle(val style: Style, val source: MapCanvasStyle)
 
@@ -163,7 +172,10 @@ fun MapCanvas(state: MapCanvasState, style: MapCanvasStyle?, terrain3d: Boolean,
 
     LaunchedEffect(mapView) {
         mapView.getMapAsync { map ->
+            map.setMaxPitchPreference(MapCamera.MAX_PITCH)
             map.cameraPosition = state.initialCamera.toCameraPosition()
+            // CameraPosition.Builder clamps tilt to 60°; a tilt update takes the map's own maximum.
+            map.moveCamera(CameraUpdateFactory.tiltTo(state.initialCamera.pitch))
             map.uiSettings.apply {
                 isCompassEnabled = false
                 isLogoEnabled = false
@@ -186,7 +198,9 @@ fun MapCanvas(state: MapCanvasState, style: MapCanvasStyle?, terrain3d: Boolean,
         val map = state.map ?: return@LaunchedEffect
         if (style == null) return@LaunchedEffect
         state.loadedStyle = null
+        map.setIsolatedCollisionLayers(style.controls.isolatedCollisionLayers)
         map.setStyle(Style.Builder().fromJson(style.json)) { loaded ->
+            map.terrainHazeColor = style.fogColor ?: Color.TRANSPARENT
             loaded.applyLayerVisibility(style.layerVisibility)
             state.planView?.styleLoaded()
             state.loadedStyle = LoadedStyle(loaded, style)
@@ -196,7 +210,7 @@ fun MapCanvas(state: MapCanvasState, style: MapCanvasStyle?, terrain3d: Boolean,
     LaunchedEffect(state.loadedStyle, terrain3d) {
         val loaded = state.loadedStyle ?: return@LaunchedEffect
         val map = state.map ?: return@LaunchedEffect
-        setMap3dTerrain(EngineTerrainMap(map, loaded.style), loaded.source.terrain, terrain3d)
+        setMap3dTerrain(EngineTerrainMap(map, loaded.style), loaded.source.controls.terrain3d, terrain3d)
     }
 
     LaunchedEffect(state.map, state.bottomInset) {
@@ -279,9 +293,8 @@ private class EngineTerrainMap(private val map: MapLibreMap, private val style: 
         style.removeSource(id)
     }
 
-    // The Android binding has no shading parameter yet; the engine doesn't draw it either (step B6).
     override fun setTerrain(spec: TerrainSpec?) {
-        style.setTerrain(spec?.let { Terrain(it.source, it.exaggeration.toFloat()) })
+        style.setTerrain(spec?.let { Terrain(it.source, it.exaggeration.toFloat(), it.shading.toFloat()) })
     }
 
     override fun setCenterClampedToGround(clamped: Boolean) {
@@ -293,7 +306,6 @@ private fun MapCamera.toCameraPosition() = CameraPosition.Builder()
     .target(LatLng(lat, lng))
     .zoom(zoom)
     .bearing(bearing)
-    .tilt(pitch)
     .build()
 
 /** A layer stays hidden while any of its groups is off. */

@@ -33,6 +33,6 @@ Each is paired with a web reference rendered with terrain, using the harness `/t
 
 None in behaviour. Implementation notes:
 
-- **iOS: no `shading` on the terrain.** `MLNTerrain` takes only a source and an exaggeration, so iOS reads `shading` from `controls.json` but can't pass it on. Nothing is lost until the engine draws shading (step B6), which then needs the property on `MLNTerrain`.
+- **Shading** is passed on both platforms since fork tag `…-terrain.8`: `MLNTerrain initWithSourceIdentifier:exaggeration:shading:` on iOS and `Terrain(source, exaggeration, shading)` on Android. It draws once step B6 lands.
 - **iOS: `--terrain cycle`.** Besides `--terrain off`, the debug argument `cycle` turns terrain off and on every 4 seconds, to check acceptance 4 at runtime.
-- **Android: no `shading` on the terrain** either: `org.maplibre.android.style.terrain.Terrain` takes only a source and an exaggeration, so B6 needs the property there too. `--terrain off|cycle` works as on iOS.
+- **`--terrain off|cycle`** works the same on both platforms.

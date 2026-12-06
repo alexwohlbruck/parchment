@@ -8,6 +8,9 @@ data class MapCamera(
     val pitch: Double = 0.0,
 ) {
     companion object {
+        /** The web's `MAX_PITCH`; the engine stops at 60 unless told otherwise. */
+        const val MAX_PITCH = 85.0
+
         /** The web map store's first-launch camera. */
         val Default = MapCamera(lat = 21.851187958608364, lng = -44.808291513887866, zoom = 2.0)
 

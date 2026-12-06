@@ -85,7 +85,8 @@ private fun basemapStyle(dark: Boolean): MapCanvasStyle? {
         style = MapCanvasStyle(
             basemap.json,
             groupedLayerVisibility(basemap.layerGroups, settings.labels, settings.indoorMaps),
-            basemap.controls.terrain3d,
+            basemap.controls,
+            basemap.fogColor,
         )
     }
 

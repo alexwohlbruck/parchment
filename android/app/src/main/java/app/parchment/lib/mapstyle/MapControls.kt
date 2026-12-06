@@ -3,9 +3,16 @@ package app.parchment.lib.mapstyle
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-/** `controls.json`: the sources and settings the map's toggles add at runtime, from the web's `lib/map-style`. */
+/**
+ * `controls.json`: the sources and settings the map's toggles add at runtime, from the web's `lib/map-style`.
+ * [isolatedCollisionLayers] are the symbol layers that declutter only among themselves, the web's
+ * `ISOLATED_COLLISION_LAYERS` map option.
+ */
 @Serializable
-data class MapControls(val terrain3d: Terrain3dControls) {
+data class MapControls(
+    val terrain3d: Terrain3dControls,
+    val isolatedCollisionLayers: List<String> = emptyList(),
+) {
     companion object {
         private val json = Json { ignoreUnknownKeys = true }
 

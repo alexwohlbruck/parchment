@@ -7,6 +7,7 @@ import app.parchment.lib.mapstyle.MapProjection
 import app.parchment.lib.mapstyle.MapStyleVariant
 import app.parchment.lib.mapstyle.StyleManifest
 import app.parchment.lib.mapstyle.resolvePlaceholders
+import app.parchment.lib.mapstyle.skyFogColor
 import app.parchment.lib.mapstyle.withProjection
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
@@ -18,8 +19,11 @@ import okhttp3.Request
 
 private const val STYLES_PATH = "styles/v1"
 
-/** A style ready for the engine, the layer groups its toggles switch, and the sources its other toggles add. */
-class BasemapStyle(val json: String, val layerGroups: LayerGroups, val controls: MapControls)
+/**
+ * A style ready for the engine, the layer groups its toggles switch, the sources its other toggles add,
+ * and its `sky.fog-color` as an ARGB colour int.
+ */
+class BasemapStyle(val json: String, val layerGroups: LayerGroups, val controls: MapControls, val fogColor: Int?)
 
 /**
  * The web's exported basemap styles (`web/scripts/export-map-styles.ts`): the copy refreshed
@@ -50,6 +54,7 @@ class BasemapStyleService(
             val style = read(manifest.styleFile(variant)!!)
             BasemapStyle(
                 json = withProjection(resolvePlaceholders(style, server, webOrigin(server)), projection),
+                fogColor = skyFogColor(style),
                 layerGroups = LayerGroups.parse(read(manifest.layerGroupsFile!!)),
                 controls = MapControls.parse(read(manifest.controlsFile!!)),
             )

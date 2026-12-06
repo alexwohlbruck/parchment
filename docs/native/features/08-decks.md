@@ -1,6 +1,6 @@
 # 08 · 3D bridges and tunnels in the apps
 
-With fork tag `…-terrain.12`, the engine draws the web's 3D bridge decks and tunnel cuts (see [04b-decks-tunnels](04b-decks-tunnels.md)). The apps turn them on the way `applyDecks` in `web/src/services/map/strategies/maplibre-strategy.ts` does. Everything the apps need comes from the exported `controls.json` (`decks`, `tunnels`) and the style's `parchment:deck-palette` metadata, so nothing is restated.
+With fork tag `…-terrain.13`, the engine draws the web's 3D bridge decks and tunnel cuts (see [04b-decks-tunnels](04b-decks-tunnels.md)). The apps turn them on the way `applyDecks` in `web/src/services/map/strategies/maplibre-strategy.ts` does. Everything the apps need comes from the exported `controls.json` (`decks`, `tunnels`) and the style's `parchment:deck-palette` metadata, so nothing is restated.
 
 ## Behaviour
 
@@ -8,10 +8,10 @@ With fork tag `…-terrain.12`, the engine draws the web's 3D bridge decks and t
 - **Decks** are wanted when terrain and `objects3d` are both on. While they are wanted:
   - add `controls.decks.tileParam` (`decks=1`) to the detail source's tile URL **in the style JSON, before `setStyle`**. This is the web's `withDeckPieces`, but done ahead of loading: switching the URL on a loaded map sometimes left the decks uncovered in the web reference renders. When the gate changes, rebuild the style.
   - set decks with `detailSourceID` from `controls.decks.detailSource`, `deckSourceLayer`, `drawn` from `objects3d`, and `hdRoads` from the map setting
-  - let the palette default to the style metadata
+  - leave the palette unset, so the engine reads the style metadata
 - **When decks aren't wanted**, clear them and remove the parameter.
 - **Tunnels** follow the same gate:
-  - Set them with `tunnelCutsURL` from `controls.tunnels.tiles`, with `{{tiles}}` substituted the way style tile URLs are, and `objects` from `objects3d`.
+  - Set them with `tunnelCutsURL` from `controls.tunnels.tiles`, with `{{tiles}}` substituted the way style tile URLs are, and `objects` from `objects3d`. Leave the colours and the layer unset: the engine takes them from `parchment:deck-palette` and `parchment:object-anchor`.
   - Clear them when the gate is off.
 - **Already in the engine:** cover, muting the flat bridges and tunnels, and carving. Don't repeat any of it in the apps.
 - **Re-apply after every style load**, and whenever terrain or `objects3d` changes.
@@ -32,7 +32,4 @@ Each is paired with a web reference under `/tmp/parchment-native/web/`.
 
 ## Platform differences
 
-- **Android tunnel colours.** `TunnelOptions` takes the surface, concrete and parapet colours itself and defaults to the light palette, so the app reads them from the style's `parchment:deck-palette` and passes them in. The decks still take the palette from the metadata.
-- **Android layer list.** The engine's `parchment-decks` and `parchment-tunnels` layers have no Java class, so `Style.getLayers()` returns `null` in their place. Look layers up by id rather than iterating that list.
-- **iOS tunnel colours.** Same as Android: `MLNTunnelOptions` defaults to the light palette, so the app sets `surfaceColor`, `concreteColor` and `parapetColor` from `parchment:deck-palette`. `MLNDeckOptions.palette` stays `nil`, which uses the metadata.
 - **iOS: `--objects off|cycle`.** A debug launch argument, like `--terrain`, that turns 3D objects off or toggles them every 4 seconds, to check acceptance 3. A gate change rebuilds the style, so both `--terrain cycle` and `--objects cycle` reload it each time.

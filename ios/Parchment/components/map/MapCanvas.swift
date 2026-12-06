@@ -154,7 +154,6 @@ struct MapCanvas: UIViewRepresentable {
                 hdRoads: basemap.variant.hdRoads,
                 controls: controls,
                 tiles: StylePlaceholders.tilesURL(server: basemap.server),
-                palette: styleJSON.map(DeckPalette.colors(style:)) ?? [:],
                 to: EngineDeckMap(mapView: mapView)
             )
         }
@@ -309,9 +308,6 @@ private final class EngineDeckMap: DeckMap {
         mapView.tunnels = tunnels.map {
             let options = MLNTunnelOptions(tunnelCutsURLTemplate: $0.cutsURL)
             options.objectsDrawn = $0.objects
-            if let surface = $0.surface { options.surfaceColor = UIColor(css: surface) }
-            if let concrete = $0.concrete { options.concreteColor = UIColor(css: concrete) }
-            if let parapet = $0.parapet { options.parapetColor = UIColor(css: parapet) }
             return options
         }
     }

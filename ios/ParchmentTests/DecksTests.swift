@@ -52,7 +52,6 @@ struct DeckControlsTests {
             let style = try String(contentsOf: exportDirectory.appending(path: file), encoding: .utf8)
             let decked = Decks3d.style(style, controls: deck.decks, wanted: true)
             #expect(decked.contains("\(deck.decks.tileParam)\""), "\(key) has no detail tiles to add decks to")
-            #expect(!DeckPalette.colors(style: style).isEmpty, "\(key) has no deck palette")
         }
     }
 }
@@ -90,20 +89,8 @@ struct DeckTilesTests {
     }
 }
 
-struct DeckPaletteTests {
-    @Test func readsTheStyleMetadata() {
-        let style = #"{"metadata":{"parchment:deck-palette":{"surface":[0.5,0.25,1],"rail":[0.1,0.2,0.3]}},"layers":[]}"#
-        #expect(DeckPalette.colors(style: style) == [
-            "surface": CSSColor(red: 0.5, green: 0.25, blue: 1),
-            "rail": CSSColor(red: 0.1, green: 0.2, blue: 0.3),
-        ])
-        #expect(DeckPalette.colors(style: #"{"layers":[]}"#).isEmpty)
-    }
-}
-
 struct Decks3dTests {
     let tiles = URL(string: "https://api.parchment.app/proxy/barrelman/")!
-    let palette = ["surface": CSSColor(red: 0.2, green: 0.2, blue: 0.2), "parapet": CSSColor(red: 0.9, green: 0.9, blue: 0.9)]
 
     @Test func objectsAreOnByDefault() {
         #expect(MapSettingsStore(defaults: ephemeralDefaults()).objects3d)
@@ -117,14 +104,11 @@ struct Decks3dTests {
 
     @Test func turningOnSetsDecksAndTunnels() throws {
         let map = FakeDeckMap()
-        Decks3d.apply(terrain: true, objects: true, hdRoads: false, controls: try controls(), tiles: tiles, palette: palette, to: map)
+        Decks3d.apply(terrain: true, objects: true, hdRoads: false, controls: try controls(), tiles: tiles, to: map)
         #expect(map.decks == .init(detailSource: "detail", deckSourceLayer: "bridge_decks", drawn: true, hdRoads: false))
         #expect(map.tunnels == .init(
             cutsURL: "https://api.parchment.app/proxy/barrelman/tunnel_cuts/{z}/{x}/{y}?v=1",
-            objects: true,
-            surface: palette["surface"],
-            concrete: nil,
-            parapet: palette["parapet"]
+            objects: true
         ))
     }
 
@@ -132,9 +116,9 @@ struct Decks3dTests {
     func turningEitherOffClearsBoth(terrain: Bool, objects: Bool) throws {
         let map = FakeDeckMap()
         let deck = try controls()
-        Decks3d.apply(terrain: true, objects: true, hdRoads: true, controls: deck, tiles: tiles, palette: [:], to: map)
+        Decks3d.apply(terrain: true, objects: true, hdRoads: true, controls: deck, tiles: tiles, to: map)
         map.calls = []
-        Decks3d.apply(terrain: terrain, objects: objects, hdRoads: true, controls: deck, tiles: tiles, palette: [:], to: map)
+        Decks3d.apply(terrain: terrain, objects: objects, hdRoads: true, controls: deck, tiles: tiles, to: map)
         #expect(map.calls == ["clear decks", "clear tunnels"])
         #expect(map.decks == nil && map.tunnels == nil)
     }

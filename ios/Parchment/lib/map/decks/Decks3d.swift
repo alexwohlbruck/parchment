@@ -18,9 +18,6 @@ enum Decks3d {
     nonisolated struct Tunnels: Equatable, Sendable {
         var cutsURL: String
         var objects: Bool
-        var surface: CSSColor?
-        var concrete: CSSColor?
-        var parapet: CSSColor?
     }
 
     nonisolated static func wanted(terrain: Bool, objects: Bool) -> Bool {
@@ -38,7 +35,6 @@ enum Decks3d {
         hdRoads: Bool,
         controls: DeckControls,
         tiles: URL,
-        palette: [String: CSSColor],
         to map: DeckMap
     ) {
         guard wanted(terrain: terrain, objects: objects) else {
@@ -54,10 +50,7 @@ enum Decks3d {
         ))
         map.setTunnels(Tunnels(
             cutsURL: StylePlaceholders.substitute(tiles: controls.tunnels.tiles, url: tiles),
-            objects: objects,
-            surface: palette["surface"],
-            concrete: palette["concrete"],
-            parapet: palette["parapet"]
+            objects: objects
         ))
     }
 }

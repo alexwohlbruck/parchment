@@ -15,10 +15,9 @@ import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.offset
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -35,23 +34,20 @@ import androidx.compose.ui.unit.dp
 import app.parchment.R
 import app.parchment.components.place.details.DetailHandlers
 import app.parchment.components.place.details.DetailsList
-import app.parchment.components.place.details.PlaceDisplayChips
 import app.parchment.components.place.gallery.PlaceGallery
 import app.parchment.components.place.header.PlaceActions
 import app.parchment.components.place.header.PlaceHeader
 import app.parchment.components.place.sources.PlaceSources
 import app.parchment.components.sheet.LocalSheetControls
-import app.parchment.components.sheet.SheetActionButtons
 import app.parchment.components.ui.shimmer
 import app.parchment.lib.place.galleryPhotos
+import app.parchment.lib.place.placeWebsites
 import app.parchment.stores.place.PlaceFailure
 import app.parchment.types.DisplayChip
 import app.parchment.types.Place
 
-private val SIDE = 12.dp
+private val SIDE = 16.dp
 private val SECTION_GAP = 12.dp
-private val CONTROLS_GAP = 8.dp
-private val CATEGORY_LINE = 20.dp
 
 /** Sheet left showing below the actions at peek. */
 private val PEEK_MARGIN = 12.dp
@@ -69,11 +65,10 @@ class PlacePanelActions(
 )
 
 /**
- * The web's `PlacePanel` outside its tabs: header and actions (the peek, reported through [onPeek]), with the
- * sheet's back and close beside the category line, chips, then skeletons while loading, or the gallery, details
- * and sources.
+ * The web's `PlacePanel` outside its tabs, laid out as Google Maps' place sheet: the header with the sheet's
+ * back and close level with the name, the action pills (together the peek, reported through [onPeek]), then
+ * skeletons while loading, or the photos, details and sources.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun PlacePanel(
     place: Place?,
@@ -85,30 +80,24 @@ fun PlacePanel(
     onPeek: (Dp) -> Unit,
 ) {
     val density = LocalDensity.current
-    val controls = LocalSheetControls.current
-    val controlsSize = IconButtonDefaults.extraSmallContainerSize().height
-    val controlsWidth = if (controls.canGoBack) controlsSize * 2 + CONTROLS_GAP else controlsSize
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(SECTION_GAP)) {
             when {
                 place != null -> {
                     Column(
-                        Modifier
-                            .padding(horizontal = SIDE)
-                            .onSizeChanged { onPeek(with(density) { it.height.toDp() } + PEEK_MARGIN) },
+                        Modifier.onSizeChanged { onPeek(with(density) { it.height.toDp() } + PEEK_MARGIN) },
                         verticalArrangement = Arrangement.spacedBy(SECTION_GAP),
                     ) {
-                        Box {
-                            PlaceHeader(
-                                place,
-                                distanceMetres,
-                                metric,
-                                onCategoryClick = actions.onCategory,
-                                trailingInset = controlsWidth + CONTROLS_GAP,
-                            )
-                            // Centred on the category line's 20 dp.
-                            SheetControlButtons(Modifier.align(Alignment.TopEnd).offset(y = (CATEGORY_LINE - controlsSize) / 2))
-                        }
+                        PlaceHeader(
+                            place,
+                            distanceMetres,
+                            metric,
+                            onCategoryClick = actions.onCategory,
+                            modifier = Modifier.padding(start = SIDE, end = 4.dp),
+                            trailing = { SheetControlButtons() },
+                        )
+                        val phone = place.contactInfo.phone?.value
+                        val website = placeWebsites(place).firstOrNull()
                         PlaceActions(
                             canRoute = place.geometry != null,
                             shareUrl = actions.shareUrl,
@@ -116,30 +105,44 @@ fun PlacePanel(
                             onDirections = actions.onDirections,
                             onPlanRoute = actions.onPlanRoute,
                             onEdit = actions.onEdit,
+                            onCall = phone?.let { { actions.details.openLink("tel:$it") } },
+                            onWebsite = website?.let { { actions.details.openUrl(it) } },
+                            sideInset = SIDE,
                         )
                     }
-                    PlaceDisplayChips(place.displayChips.orEmpty().filter { it.section == null }, actions.onChip, Modifier.padding(horizontal = SIDE))
                     if (loading) {
                         LoadingSkeleton()
                     } else {
                         PlaceGallery(galleryPhotos(place), place.name?.value.orEmpty())
-                        DetailsList(place, actions.details, actions.onChip, Modifier.padding(horizontal = SIDE))
+                        DetailsList(place, actions.details, actions.onChip)
                         PlaceSources(place.sources, actions.details.openUrl, Modifier.padding(horizontal = SIDE))
                     }
                 }
-                loading -> LoadingSkeleton()
+                loading -> Column {
+                    // Clear of the sheet's controls.
+                    Spacer(Modifier.height(48.dp))
+                    LoadingSkeleton()
+                }
                 else -> Unavailable(failure == PlaceFailure.Offline, actions.onRetry)
             }
             Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
         }
-        if (place == null) SheetControlButtons(Modifier.align(Alignment.TopEnd).padding(end = SIDE))
+        if (place == null) Box(Modifier.align(Alignment.TopEnd).padding(end = 4.dp)) { SheetControlButtons() }
     }
 }
 
+/** The content sheet's Back (when another view is under this one) and Close, as standard icon buttons. */
 @Composable
-private fun SheetControlButtons(modifier: Modifier) {
+private fun SheetControlButtons() {
     val controls = LocalSheetControls.current
-    SheetActionButtons(controls.canGoBack, controls.onBack, controls.onClose, modifier)
+    Row {
+        if (controls.canGoBack) IconButton(onClick = controls.onBack) {
+            Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back))
+        }
+        IconButton(onClick = controls.onClose) {
+            Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.close))
+        }
+    }
 }
 
 @Composable

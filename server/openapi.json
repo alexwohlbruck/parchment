@@ -28695,6 +28695,7 @@
                               "waypoints": {
                                 "type": "array",
                                 "items": {
+                                  "description": "`pathMode` is how the leg arriving at this point is drawn; absent means it follows roads.",
                                   "type": "object",
                                   "properties": {
                                     "lat": {
@@ -28705,6 +28706,18 @@
                                     },
                                     "name": {
                                       "type": "string"
+                                    },
+                                    "pathMode": {
+                                      "anyOf": [
+                                        {
+                                          "const": "snap",
+                                          "type": "string"
+                                        },
+                                        {
+                                          "const": "straight",
+                                          "type": "string"
+                                        }
+                                      ]
                                     }
                                   },
                                   "required": [
@@ -28994,6 +29007,35 @@
                                   }
                                 ]
                               },
+                              "preferences": {
+                                "description": "What the route was planned for; replayed whenever it is re-routed.",
+                                "type": "object",
+                                "properties": {
+                                  "bicycleType": {
+                                    "anyOf": [
+                                      {
+                                        "const": "Road",
+                                        "type": "string"
+                                      },
+                                      {
+                                        "const": "City",
+                                        "type": "string"
+                                      },
+                                      {
+                                        "const": "Mountain",
+                                        "type": "string"
+                                      }
+                                    ]
+                                  },
+                                  "avoidHills": {
+                                    "type": "boolean"
+                                  },
+                                  "preferPaved": {
+                                    "description": "Cycling only.",
+                                    "type": "boolean"
+                                  }
+                                }
+                              },
                               "stats": {
                                 "type": "object",
                                 "properties": {
@@ -29253,6 +29295,7 @@
                             "waypoints": {
                               "type": "array",
                               "items": {
+                                "description": "`pathMode` is how the leg arriving at this point is drawn; absent means it follows roads.",
                                 "type": "object",
                                 "properties": {
                                   "lat": {
@@ -29263,6 +29306,18 @@
                                   },
                                   "name": {
                                     "type": "string"
+                                  },
+                                  "pathMode": {
+                                    "anyOf": [
+                                      {
+                                        "const": "snap",
+                                        "type": "string"
+                                      },
+                                      {
+                                        "const": "straight",
+                                        "type": "string"
+                                      }
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -29551,6 +29606,35 @@
                                   "type": "string"
                                 }
                               ]
+                            },
+                            "preferences": {
+                              "description": "What the route was planned for; replayed whenever it is re-routed.",
+                              "type": "object",
+                              "properties": {
+                                "bicycleType": {
+                                  "anyOf": [
+                                    {
+                                      "const": "Road",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "City",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "Mountain",
+                                      "type": "string"
+                                    }
+                                  ]
+                                },
+                                "avoidHills": {
+                                  "type": "boolean"
+                                },
+                                "preferPaved": {
+                                  "description": "Cycling only.",
+                                  "type": "boolean"
+                                }
+                              }
                             },
                             "stats": {
                               "type": "object",
@@ -29940,6 +30024,7 @@
                             "waypoints": {
                               "type": "array",
                               "items": {
+                                "description": "`pathMode` is how the leg arriving at this point is drawn; absent means it follows roads.",
                                 "type": "object",
                                 "properties": {
                                   "lat": {
@@ -29950,6 +30035,18 @@
                                   },
                                   "name": {
                                     "type": "string"
+                                  },
+                                  "pathMode": {
+                                    "anyOf": [
+                                      {
+                                        "const": "snap",
+                                        "type": "string"
+                                      },
+                                      {
+                                        "const": "straight",
+                                        "type": "string"
+                                      }
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -30238,6 +30335,35 @@
                                   "type": "string"
                                 }
                               ]
+                            },
+                            "preferences": {
+                              "description": "What the route was planned for; replayed whenever it is re-routed.",
+                              "type": "object",
+                              "properties": {
+                                "bicycleType": {
+                                  "anyOf": [
+                                    {
+                                      "const": "Road",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "City",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "Mountain",
+                                      "type": "string"
+                                    }
+                                  ]
+                                },
+                                "avoidHills": {
+                                  "type": "boolean"
+                                },
+                                "preferPaved": {
+                                  "description": "Cycling only.",
+                                  "type": "boolean"
+                                }
+                              }
                             },
                             "stats": {
                               "type": "object",
@@ -30506,6 +30632,7 @@
                             "waypoints": {
                               "type": "array",
                               "items": {
+                                "description": "`pathMode` is how the leg arriving at this point is drawn; absent means it follows roads.",
                                 "type": "object",
                                 "properties": {
                                   "lat": {
@@ -30516,6 +30643,18 @@
                                   },
                                   "name": {
                                     "type": "string"
+                                  },
+                                  "pathMode": {
+                                    "anyOf": [
+                                      {
+                                        "const": "snap",
+                                        "type": "string"
+                                      },
+                                      {
+                                        "const": "straight",
+                                        "type": "string"
+                                      }
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -30805,6 +30944,35 @@
                                 }
                               ]
                             },
+                            "preferences": {
+                              "description": "What the route was planned for; replayed whenever it is re-routed.",
+                              "type": "object",
+                              "properties": {
+                                "bicycleType": {
+                                  "anyOf": [
+                                    {
+                                      "const": "Road",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "City",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "Mountain",
+                                      "type": "string"
+                                    }
+                                  ]
+                                },
+                                "avoidHills": {
+                                  "type": "boolean"
+                                },
+                                "preferPaved": {
+                                  "description": "Cycling only.",
+                                  "type": "boolean"
+                                }
+                              }
+                            },
                             "stats": {
                               "type": "object",
                               "properties": {
@@ -30988,6 +31156,7 @@
                           "waypoints": {
                             "type": "array",
                             "items": {
+                              "description": "`pathMode` is how the leg arriving at this point is drawn; absent means it follows roads.",
                               "type": "object",
                               "properties": {
                                 "lat": {
@@ -30998,6 +31167,18 @@
                                 },
                                 "name": {
                                   "type": "string"
+                                },
+                                "pathMode": {
+                                  "anyOf": [
+                                    {
+                                      "const": "snap",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "straight",
+                                      "type": "string"
+                                    }
+                                  ]
                                 }
                               },
                               "required": [
@@ -31286,6 +31467,35 @@
                                 "type": "string"
                               }
                             ]
+                          },
+                          "preferences": {
+                            "description": "What the route was planned for; replayed whenever it is re-routed.",
+                            "type": "object",
+                            "properties": {
+                              "bicycleType": {
+                                "anyOf": [
+                                  {
+                                    "const": "Road",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "City",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "Mountain",
+                                    "type": "string"
+                                  }
+                                ]
+                              },
+                              "avoidHills": {
+                                "type": "boolean"
+                              },
+                              "preferPaved": {
+                                "description": "Cycling only.",
+                                "type": "boolean"
+                              }
+                            }
                           },
                           "stats": {
                             "type": "object",
@@ -31429,6 +31639,7 @@
                           "waypoints": {
                             "type": "array",
                             "items": {
+                              "description": "`pathMode` is how the leg arriving at this point is drawn; absent means it follows roads.",
                               "type": "object",
                               "properties": {
                                 "lat": {
@@ -31439,6 +31650,18 @@
                                 },
                                 "name": {
                                   "type": "string"
+                                },
+                                "pathMode": {
+                                  "anyOf": [
+                                    {
+                                      "const": "snap",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "straight",
+                                      "type": "string"
+                                    }
+                                  ]
                                 }
                               },
                               "required": [
@@ -31727,6 +31950,35 @@
                                 "type": "string"
                               }
                             ]
+                          },
+                          "preferences": {
+                            "description": "What the route was planned for; replayed whenever it is re-routed.",
+                            "type": "object",
+                            "properties": {
+                              "bicycleType": {
+                                "anyOf": [
+                                  {
+                                    "const": "Road",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "City",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "Mountain",
+                                    "type": "string"
+                                  }
+                                ]
+                              },
+                              "avoidHills": {
+                                "type": "boolean"
+                              },
+                              "preferPaved": {
+                                "description": "Cycling only.",
+                                "type": "boolean"
+                              }
+                            }
                           },
                           "stats": {
                             "type": "object",
@@ -31870,6 +32122,7 @@
                           "waypoints": {
                             "type": "array",
                             "items": {
+                              "description": "`pathMode` is how the leg arriving at this point is drawn; absent means it follows roads.",
                               "type": "object",
                               "properties": {
                                 "lat": {
@@ -31880,6 +32133,18 @@
                                 },
                                 "name": {
                                   "type": "string"
+                                },
+                                "pathMode": {
+                                  "anyOf": [
+                                    {
+                                      "const": "snap",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "straight",
+                                      "type": "string"
+                                    }
+                                  ]
                                 }
                               },
                               "required": [
@@ -32168,6 +32433,35 @@
                                 "type": "string"
                               }
                             ]
+                          },
+                          "preferences": {
+                            "description": "What the route was planned for; replayed whenever it is re-routed.",
+                            "type": "object",
+                            "properties": {
+                              "bicycleType": {
+                                "anyOf": [
+                                  {
+                                    "const": "Road",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "City",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "const": "Mountain",
+                                    "type": "string"
+                                  }
+                                ]
+                              },
+                              "avoidHills": {
+                                "type": "boolean"
+                              },
+                              "preferPaved": {
+                                "description": "Cycling only.",
+                                "type": "boolean"
+                              }
+                            }
                           },
                           "stats": {
                             "type": "object",
@@ -32425,6 +32719,7 @@
                             "waypoints": {
                               "type": "array",
                               "items": {
+                                "description": "`pathMode` is how the leg arriving at this point is drawn; absent means it follows roads.",
                                 "type": "object",
                                 "properties": {
                                   "lat": {
@@ -32435,6 +32730,18 @@
                                   },
                                   "name": {
                                     "type": "string"
+                                  },
+                                  "pathMode": {
+                                    "anyOf": [
+                                      {
+                                        "const": "snap",
+                                        "type": "string"
+                                      },
+                                      {
+                                        "const": "straight",
+                                        "type": "string"
+                                      }
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -32723,6 +33030,35 @@
                                   "type": "string"
                                 }
                               ]
+                            },
+                            "preferences": {
+                              "description": "What the route was planned for; replayed whenever it is re-routed.",
+                              "type": "object",
+                              "properties": {
+                                "bicycleType": {
+                                  "anyOf": [
+                                    {
+                                      "const": "Road",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "City",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "Mountain",
+                                      "type": "string"
+                                    }
+                                  ]
+                                },
+                                "avoidHills": {
+                                  "type": "boolean"
+                                },
+                                "preferPaved": {
+                                  "description": "Cycling only.",
+                                  "type": "boolean"
+                                }
+                              }
                             },
                             "stats": {
                               "type": "object",
@@ -32991,6 +33327,7 @@
                             "waypoints": {
                               "type": "array",
                               "items": {
+                                "description": "`pathMode` is how the leg arriving at this point is drawn; absent means it follows roads.",
                                 "type": "object",
                                 "properties": {
                                   "lat": {
@@ -33001,6 +33338,18 @@
                                   },
                                   "name": {
                                     "type": "string"
+                                  },
+                                  "pathMode": {
+                                    "anyOf": [
+                                      {
+                                        "const": "snap",
+                                        "type": "string"
+                                      },
+                                      {
+                                        "const": "straight",
+                                        "type": "string"
+                                      }
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -33289,6 +33638,35 @@
                                   "type": "string"
                                 }
                               ]
+                            },
+                            "preferences": {
+                              "description": "What the route was planned for; replayed whenever it is re-routed.",
+                              "type": "object",
+                              "properties": {
+                                "bicycleType": {
+                                  "anyOf": [
+                                    {
+                                      "const": "Road",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "City",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "const": "Mountain",
+                                      "type": "string"
+                                    }
+                                  ]
+                                },
+                                "avoidHills": {
+                                  "type": "boolean"
+                                },
+                                "preferPaved": {
+                                  "description": "Cycling only.",
+                                  "type": "boolean"
+                                }
+                              }
                             },
                             "stats": {
                               "type": "object",

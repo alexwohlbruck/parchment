@@ -1,4 +1,4 @@
-import { Layer, MapEngine, MaplibreLayerType } from '@/types/map.types'
+import { Layer, MapEngine } from '@/types/map.types'
 import { plainClone } from '@/lib/clone'
 
 // List of Mapbox paint properties that are not supported by Maplibre
@@ -101,11 +101,10 @@ function stripMapboxExpressionsFromObject(
   return result
 }
 
-// TODO: Fix any types
 export function mapboxLayerToMaplibreLayer(
   layer: Layer,
   isDark = false,
-): MaplibreLayerType {
+): Layer {
   // IMPORTANT: deep clone the configuration before mutating. A shallow spread
   // preserves references to nested paint/layout/source objects, which means
   // the `delete` statements below would permanently strip Mapbox-only keys

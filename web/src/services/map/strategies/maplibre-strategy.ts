@@ -68,7 +68,7 @@ import {
 
 import { mapEventBus } from '@/lib/event-bus'
 import { mapPoiClickPolicy } from '@/lib/map/interaction/map-poi-interaction'
-import { mapboxLayerToMaplibreLayer } from '@/lib/map/style/mapbox-style-compat'
+import { maplibreOverlayConfiguration } from '@/lib/layers/overlay-layers'
 import { parsePlanetilerOsmId } from '@/lib/map/interaction/osm-feature-id'
 import { useMapStore } from '@/stores/map/map.store'
 import { useMapToolsStore } from '@/stores/map/map-tools.store'
@@ -191,7 +191,7 @@ import {
 import { shadowStrength } from '@/lib/map/lighting/shadow-mode'
 import { setFrameTaskBudget } from '@/lib/map/rendering/frame-task'
 import { onViewSettled } from '@/lib/map/camera/view-settled'
-import { streetViewPaint, themedStreetViewLayer } from '@/lib/street-view/street-view-paint'
+import { streetViewPaint } from '@/lib/street-view/street-view-paint'
 /** Milliseconds of each frame the map's background tasks share, at rest and while the camera moves. */
 const RESTING_TASK_BUDGET = 4
 const MOVING_TASK_BUDGET = 2
@@ -1758,7 +1758,7 @@ export class MaplibreStrategy extends MapStrategy {
   }
 
   private toMaplibreConfiguration(layer: Layer): any {
-    return (mapboxLayerToMaplibreLayer(themedStreetViewLayer(layer, primaryTextHex), this.options.theme === MapTheme.DARK) as any).configuration
+    return maplibreOverlayConfiguration(layer, { dark: this.options.theme === MapTheme.DARK, primary: primaryTextHex }) as any
   }
 
   /** Each overlay as `addLayer` drew it, so a theme switch can repaint it without a style reload. */

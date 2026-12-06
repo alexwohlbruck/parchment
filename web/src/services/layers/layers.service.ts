@@ -1,19 +1,8 @@
 import type { Layer } from '@/types/map.types'
-import { NON_OVERLAY_LAYER_TYPES } from '@/types/map.types'
 import { MapStrategy } from '@/services/map/strategies/map-strategy'
 import { toRaw } from 'vue'
 import { isTransitStopLayer } from '@/lib/transit/transitland-layers'
-
-/** Check if a layer is compatible with the current map engine */
-function isLayerCompatible(layer: Layer, mapStrategy: MapStrategy): boolean {
-  if (!layer.engine || layer.engine.length === 0) return true
-  return layer.engine.includes(mapStrategy.options.engine)
-}
-
-/** See `NON_OVERLAY_LAYER_TYPES`. */
-function isNonOverlay(layer: Layer): boolean {
-  return NON_OVERLAY_LAYER_TYPES.has(layer.type)
-}
+import { isOverlayLayer } from '@/lib/layers/overlay-layers'
 
 // Import specialized services
 import { useLayerCrudService } from '@/services/layers/core/layer-crud.service'
@@ -41,9 +30,7 @@ export function useLayersService() {
       // Convert reactive proxy to plain object to avoid proxy issues
       const plainLayer = toRaw(layer)
 
-      // Skip layers not compatible with the current map engine
-      if (!isLayerCompatible(plainLayer, mapStrategy)) return
-      if (isNonOverlay(plainLayer)) return
+      if (!isOverlayLayer(plainLayer, mapStrategy.options.engine)) return
 
       // Special handling for search results layer: source + symbol layer are
       // both added inside initializeSearchResultsLayer so they stay in sync.
@@ -71,8 +58,7 @@ export function useLayersService() {
   function addLayerToMap(layer: Layer, mapStrategy?: MapStrategy) {
     if (!mapStrategy) return
     const plainLayer = toRaw(layer)
-    if (!isLayerCompatible(plainLayer, mapStrategy)) return
-    if (isNonOverlay(plainLayer)) return
+    if (!isOverlayLayer(plainLayer, mapStrategy.options.engine)) return
 
     if (dayNightService.isDayNightLayer(plainLayer)) {
       dayNightService.initializeDayNightLayer(mapStrategy, plainLayer)

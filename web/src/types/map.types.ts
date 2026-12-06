@@ -286,18 +286,6 @@ export enum MapboxLayerType {
   SKY = 'sky',
 }
 
-export enum MaplibreLayerType {
-  SYMBOL = 'symbol',
-  RASTER = 'raster',
-  FILL = 'fill',
-  LINE = 'line',
-  CIRCLE = 'circle',
-  HEATMAP = 'heatmap',
-  FILL_EXTRUSION = 'fill-extrusion',
-  HILLSHADE = 'hillshade',
-  BACKGROUND = 'background',
-}
-
 /**
  * Layer types never added to the map as overlays. Friends, trackers and notes
  * are Vue markers drawn by their own services; imagery is drawn inside the

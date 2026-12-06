@@ -27,6 +27,7 @@ import app.parchment.router.LaunchOptions
 import app.parchment.router.TerrainPreview
 import app.parchment.styles.ParchmentTheme
 import app.parchment.views.auth.SigninScreen
+import app.parchment.views.debug.ItemIconGallery
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -40,6 +41,10 @@ fun App(launch: LaunchOptions) {
     val dark = colorScheme.isDark(isSystemInDarkTheme())
 
     ParchmentTheme(darkTheme = dark) {
+        if (launch.itemIconGallery) {
+            ItemIconGallery()
+            return@ParchmentTheme
+        }
         Crossfade(signedIn, label = "auth") { isSignedIn ->
             if (isSignedIn) Shell(launch, dark) else SigninScreen(launch.signin)
         }

@@ -8,7 +8,7 @@
 #                      [--avd <name>] [--wait <seconds>] [--headless]
 #
 # --url opens any web path (e.g. /place/node/1, /settings, /nope); --route and --sheet
-# open the app at a named state (settings, appearance, passkeys, signin-code,
+# open the app at a named state (settings, appearance, passkeys, signin-code, item-icons,
 # signin-servers, account-menu) or sheet height. All are for screenshots (debug builds only). --session-token stores a session for the selected server, to preview
 # signed-in screens; --signed-out clears the app's data first. --server selects a server
 # (and is the one --session-token signs in to). --camera opens the map there. --pitch-cycle

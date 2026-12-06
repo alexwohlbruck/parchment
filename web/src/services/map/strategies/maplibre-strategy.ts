@@ -1446,15 +1446,25 @@ export class MaplibreStrategy extends MapStrategy {
 
     const flavor = this.flavor
     this.groundPaint.clear()
-    this.applyGround()
-    this.applyBuildingShade()
-    this.objectLayer?.setFlavor(objectPalette(flavor), seasonRamps(flavor, this.seasons))
-    this.landmarkLayer?.setFlavor(this.landmarkFlavor(flavor))
-    this.deckLayer?.setPalette(this.deckPalette(flavor))
-    this.tunnelLayer?.setPalette(deckPalette(flavor, this.options.mapStyle))
-    this.indoorFlights?.restyle()
-    this.chartPaper?.restyle()
-    for (const { layer } of [...this.overlays.values()]) this.restyleLayer(layer)
+    // Isolated so a failing 3D layer cannot leave the overlays in the old theme.
+    const steps = [
+      () => this.applyGround(),
+      () => this.applyBuildingShade(),
+      () => this.objectLayer?.setFlavor(objectPalette(flavor), seasonRamps(flavor, this.seasons)),
+      () => this.landmarkLayer?.setFlavor(this.landmarkFlavor(flavor)),
+      () => this.deckLayer?.setPalette(this.deckPalette(flavor)),
+      () => this.tunnelLayer?.setPalette(deckPalette(flavor, this.options.mapStyle)),
+      () => this.indoorFlights?.restyle(),
+      () => this.chartPaper?.restyle(),
+      ...[...this.overlays.values()].map(({ layer }) => () => this.restyleLayer(layer)),
+    ]
+    for (const step of steps) {
+      try {
+        step()
+      } catch (error) {
+        console.error('[map] restyle step failed', error)
+      }
+    }
     map.triggerRepaint()
     mapEventBus.emit('restyle', map)
     return true

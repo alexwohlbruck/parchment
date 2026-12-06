@@ -1,7 +1,7 @@
 <script setup lang="ts">
+import { SearchInput } from '@/components/ui/search-input'
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { SearchIcon } from 'lucide-vue-next'
 import { useDebounceFn } from '@vueuse/core'
 import {
   Dialog,
@@ -202,17 +202,7 @@ async function onSelect(result: AutocompleteResult) {
         />
       </div>
 
-      <div class="relative">
-        <SearchIcon
-          class="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground"
-        />
-        <Input
-          v-model="query"
-          class="w-full pl-8"
-          :placeholder="t('dashboard.yourPlaces.searchPlaceholder')"
-          :autofocus="!isCustom"
-        />
-      </div>
+      <SearchInput v-model="query" :placeholder="t('dashboard.yourPlaces.searchPlaceholder')" :autofocus="!isCustom" />
 
       <div class="min-h-[8rem] max-h-[50vh] overflow-y-auto -mx-1 px-1">
         <div v-if="isLoading && results.length === 0" class="flex justify-center py-6">

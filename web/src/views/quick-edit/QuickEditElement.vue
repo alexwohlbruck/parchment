@@ -7,7 +7,6 @@ import PanelLayout from '@/components/sheet/layouts/PanelLayout.vue'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Spinner } from '@/components/ui/spinner'
 import {
-  PencilIcon,
   ClockIcon,
   InfoIcon,
   TriangleAlertIcon,
@@ -23,11 +22,10 @@ import { IntegrationId } from '@/types/integrations.types'
 import { LngLat } from '@/types/map.types'
 import ConnectPrompt from '@/components/quick-edit/ConnectPrompt.vue'
 import QuickEditMarker from '@/components/quick-edit/QuickEditMarker.vue'
-import PresetIcon from '@/components/quick-edit/PresetIcon.vue'
+import QuickEditHeader from '@/components/quick-edit/QuickEditHeader.vue'
 import PresetPicker from '@/components/quick-edit/PresetPicker.vue'
 import QuickEditForm from '@/components/quick-edit/QuickEditForm.vue'
 import ClosedForm from '@/components/quick-edit/ClosedForm.vue'
-import BrandLogo from '@/components/quick-edit/BrandLogo.vue'
 import { whenMapReady } from '@/composables/map/whenMapReady'
 import { retagForPreset } from '@/lib/quick-edit/preset-tags'
 import { isBusiness, markClosed } from '@/lib/quick-edit/lifecycle'
@@ -41,7 +39,7 @@ import type {
 } from '@/types/quick-edit.types'
 
 const props = defineProps<{
-  type: string
+  type: OsmElementType
   id: string
 }>()
 
@@ -100,7 +98,7 @@ const displayName = computed(
 onMounted(async () => {
   try {
     const [response, server] = await Promise.all([
-      quickEditService.getElement(props.type as OsmElementType, props.id),
+      quickEditService.getElement(props.type, props.id),
       quickEditService.getOsmServer(),
     ])
     element.value = response.element
@@ -318,58 +316,42 @@ async function submit(nextTags: Record<string, string>, comment: string) {
     />
 
     <template v-else-if="element">
-      <div class="mb-4 flex items-start gap-2">
-        <div class="flex min-w-0 items-center gap-2">
-          <BrandLogo
-            v-if="tags['brand:wikidata']"
-            :src="brandLogo"
-            :name="displayName"
-            size="sm"
-          />
-          <PresetIcon v-else-if="preset" :preset="preset" size="sm" />
-          <div
-            v-else
-            class="flex size-8 shrink-0 items-center justify-center rounded-full bg-emerald-600"
+      <QuickEditHeader
+        :title="displayName"
+        :preset="preset"
+        :brand="tags['brand:wikidata'] ? { logo: brandLogo, name: displayName } : null"
+      >
+        <span class="block text-xs text-muted-foreground">
+          {{
+            t('quickEdit.editingElement', {
+              element: `${element.type} ${element.id}`,
+            })
+          }}
+        </span>
+        <div class="flex gap-3 text-xs text-muted-foreground">
+          <button
+            type="button"
+            class="underline-offset-2 hover:text-foreground hover:underline"
+            @click="toggleTypePicker"
           >
-            <PencilIcon class="size-4 text-white" />
-          </div>
-          <div class="min-w-0">
-            <h2 class="truncate text-lg font-semibold leading-tight">
-              {{ displayName }}
-            </h2>
-            <span class="block text-xs text-muted-foreground">
-              {{
-                t('quickEdit.editingElement', {
-                  element: `${element.type} ${element.id}`,
-                })
-              }}
-            </span>
-            <div class="flex gap-3 text-xs text-muted-foreground">
-              <button
-                type="button"
-                class="underline-offset-2 hover:text-foreground hover:underline"
-                @click="toggleTypePicker"
-              >
-                {{
-                  choosingType ? t('general.cancel') : t('quickEdit.changeType')
-                }}
-              </button>
-              <button
-                v-if="canClose && !choosingType"
-                type="button"
-                class="underline-offset-2 hover:text-foreground hover:underline"
-                @click="toggleClosed"
-              >
-                {{
-                  markingClosed
-                    ? t('general.cancel')
-                    : t('quickEdit.closed.action')
-                }}
-              </button>
-            </div>
-          </div>
+            {{
+              choosingType ? t('general.cancel') : t('quickEdit.changeType')
+            }}
+          </button>
+          <button
+            v-if="canClose && !choosingType"
+            type="button"
+            class="underline-offset-2 hover:text-foreground hover:underline"
+            @click="toggleClosed"
+          >
+            {{
+              markingClosed
+                ? t('general.cancel')
+                : t('quickEdit.closed.action')
+            }}
+          </button>
         </div>
-      </div>
+      </QuickEditHeader>
 
       <PresetPicker
         v-if="choosingType"

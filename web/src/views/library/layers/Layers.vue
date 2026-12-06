@@ -7,6 +7,7 @@
  * for the case where they have removed every last one, and points at the
  * store rather than at "create", since that's where they come back from.
  */
+import { SearchInput } from '@/components/ui/search-input'
 import { computed, onMounted, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
@@ -16,13 +17,11 @@ import {
   Layers3Icon,
   LayersIcon,
   PlusIcon,
-  SearchIcon,
   StoreIcon,
 } from 'lucide-vue-next'
 import { EmptyState } from '@/components/ui/empty-state'
 import { useConnectivity } from '@/composables/useConnectivity'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
 import {
   DropdownMenu,
@@ -35,7 +34,7 @@ import { useAppService } from '@/services/app.service'
 import { useLayersStore } from '@/stores/layers/layers.store'
 import Layers from '@/components/library/layers/LayerList.vue'
 import LayerStoreDialog from '@/components/library/layers/LayerStoreDialog.vue'
-import LayerGroupConfiguration from '@/components/library/layers/LayerGroupConfiguration.vue'
+import LayerGroupForm from '@/components/library/layers/LayerGroupForm.vue'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -51,7 +50,7 @@ function newLayer() {
 
 function newGroup() {
   appService.componentDialog({
-    component: LayerGroupConfiguration,
+    component: LayerGroupForm,
     continueText: t('general.save'),
   })
 }
@@ -100,16 +99,7 @@ const showOffline = computed(() => isEmpty.value && isOffline.value)
 
   <div v-else class="min-h-full flex flex-col gap-2">
     <div class="flex items-center gap-2">
-      <div class="relative flex-1">
-        <SearchIcon
-          class="absolute left-2.5 top-3 size-4 text-muted-foreground"
-        />
-        <Input
-          v-model="searchQuery"
-          class="w-full pl-8"
-          :placeholder="t('layers.search.placeholder')"
-        />
-      </div>
+      <SearchInput class="flex-1" v-model="searchQuery" :placeholder="t('layers.search.placeholder')" />
       <Button
         variant="outline"
         size="icon"
@@ -122,7 +112,7 @@ const showOffline = computed(() => isEmpty.value && isOffline.value)
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger as-child>
-          <Button variant="outline" size="icon" class="h-10 w-10">
+          <Button variant="outline" size="icon" :aria-label="t('layers.actions.new')" class="h-10 w-10">
             <PlusIcon class="h-4 w-4" />
           </Button>
         </DropdownMenuTrigger>

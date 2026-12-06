@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, shallowRef, computed, provide, watch, useTemplateRef } from 'vue'
+import { ref, shallowRef, computed, provide, watch, useTemplateRef, type Component } from 'vue'
 import { useMediaQuery, useResizeObserver } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
 import { useIntegrationsStore } from '@/stores/integrations.store'
@@ -27,7 +27,7 @@ type StepId = 'welcome' | 'profile' | 'theme' | 'recovery-key' | 'passkey' | 'in
 
 interface StepDef {
   id: StepId
-  component: any
+  component: Component
   wide?: boolean
 }
 

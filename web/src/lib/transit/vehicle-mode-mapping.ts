@@ -33,3 +33,8 @@ export const VEHICLE_TYPE_LABELS: Record<VehicleType, string> = {
   scooter: 'Scooter',
   'e-scooter': 'E-scooter',
 }
+
+/** A vehicle's own name, else its type's label. */
+export function vehicleDisplayName(vehicle: { name?: string | null; type: VehicleType }): string {
+  return vehicle.name || VEHICLE_TYPE_LABELS[vehicle.type] || vehicle.type
+}

@@ -10,7 +10,7 @@ import { comfortableShare, legStretches, stretchAt, type Stretch } from '@/lib/d
 import { headsUpHazards, legHeadsUp } from '@/lib/directions/leg-heads-up'
 import { maneuverKind } from '@/lib/directions/maneuver'
 import { modeColor, movingDuration } from '@/lib/directions/trip-display'
-import { getSegmentIcon } from '@/components/directions/travel-mode-icons'
+import SegmentIcon from '@/components/directions/SegmentIcon.vue'
 import { hazardCounts } from '@/lib/guidance/hazards'
 import type { RouteProfileType } from '@/lib/directions/route-profile-colors'
 import { formatDurationLong } from '@/lib/time-format'
@@ -138,14 +138,14 @@ const turnText = (instruction: RouteInstruction, index: number) =>
 
     <div class="relative flex pl-2">
       <div class="flex w-7 shrink-0 justify-center">
-        <div
+        <SegmentIcon
           :data-node-segment="segmentIndex"
           data-node-at="start"
-          class="relative z-10 mt-2.5 flex size-7 items-center justify-center rounded-full text-white ring-2 ring-muted-light"
-          :class="rail"
-        >
-          <component :is="getSegmentIcon(segment.mode, segment.routeType)" class="size-3.5" />
-        </div>
+          class="relative z-10 mt-2.5 ring-2 ring-muted-light"
+          :mode="segment.mode"
+          :route-type="segment.routeType"
+          :color-class="rail"
+        />
       </div>
       <div class="min-w-0 flex-1 pl-6 pr-3.5 pt-3">
         <div class="flex items-baseline justify-between gap-3">

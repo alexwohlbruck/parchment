@@ -8,7 +8,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Span } from '@/components/ui/typography'
 import { Slider } from '@/components/ui/slider'
 import { Switch } from '@/components/ui/switch'
 import {
@@ -81,7 +80,7 @@ const updateRadius = (value: number[] | undefined) => {
 }
 
 // Function to handle theme color selection
-const handleColorChange = (value: any) => {
+const handleColorChange = (value: unknown) => {
   setAccentColor(value as (typeof allColors)[number])
 }
 </script>
@@ -132,9 +131,9 @@ const handleColorChange = (value: any) => {
                     class="w-2.5 h-2.5 rounded-full"
                     :style="{ backgroundColor: palette[color as PaletteColor]?.[500] }"
                   ></div>
-                  <Span>{{
+                  <span class="leading-7">{{
                     $t(`settings.appearance.appTheme.color.values.${color}`)
-                  }}</Span>
+                  }}</span>
                 </div>
               </SelectItem>
             </SelectGroup>
@@ -144,9 +143,9 @@ const handleColorChange = (value: any) => {
 
       <SettingsItem :title="$t('settings.appearance.appTheme.radius.title')" sync-key="app.theme.radius">
         <div class="flex min-w-0 items-center gap-2">
-          <Span class="text-sm text-muted-foreground font-medium">
+          <span class="text-sm text-muted-foreground font-medium">
             {{ sliderRadius[0] }}
-          </Span>
+          </span>
           <Slider
             v-model="sliderRadius"
             class="w-48 min-w-0"

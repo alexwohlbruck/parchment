@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, markRaw, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import {
   ArrowLeftIcon,
   PencilIcon,
@@ -37,6 +38,7 @@ import { getModeIcon } from '@/components/directions/travel-mode-icons'
 const props = defineProps<{ id: string }>()
 
 const router = useRouter()
+const { t } = useI18n()
 const routesService = useRoutesService()
 const builderStore = useRouteBuilderStore()
 const builder = useRouteBuilderService()
@@ -136,7 +138,7 @@ async function remove() {
 
     <template v-else-if="route">
       <div class="flex items-center gap-2 mb-3">
-        <Button variant="ghost" size="icon" @click="back">
+        <Button variant="ghost" size="icon" :aria-label="t('general.back')" @click="back">
           <ArrowLeftIcon class="size-4" />
         </Button>
         <component :is="modeIcon" class="size-5 text-cobalt-600" />

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
-import * as LucideIcons from 'lucide-vue-next'
 import {
   ArchiveRestoreIcon,
   FolderIcon,
@@ -9,6 +8,7 @@ import {
   MoreHorizontalIcon,
   TrashIcon,
 } from 'lucide-vue-next'
+import { resolveLucideIcon } from '@/lib/icons/lucide-icon'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -28,12 +28,9 @@ const archiveService = useArchiveService()
 
 const isGroup = computed(() => !('groupId' in props.item))
 
-const icon = computed<Component>(() => {
-  const name = props.item.icon
-  const own = name && LucideIcons[`${name.replace(/Icon$/, '')}Icon` as keyof typeof LucideIcons]
-  if (typeof own === 'function') return own as Component
-  return isGroup.value ? FolderIcon : LayersIcon
-})
+const icon = computed<Component>(
+  () => resolveLucideIcon(props.item.icon) ?? (isGroup.value ? FolderIcon : LayersIcon),
+)
 
 function remove() {
   return isGroup.value ? deleteGroup(props.item) : deleteLayer(props.item)
@@ -46,7 +43,7 @@ function remove() {
     <span class="flex-1 min-w-0 truncate text-sm font-medium">{{ item.name }}</span>
     <DropdownMenu>
       <DropdownMenuTrigger as-child>
-        <Button variant="ghost" size="icon" class="h-6 w-6 p-0">
+        <Button variant="ghost" size="icon" :aria-label="t('general.more')" class="h-6 w-6 p-0">
           <MoreHorizontalIcon class="size-3" />
         </Button>
       </DropdownMenuTrigger>

@@ -4,7 +4,7 @@ import dayjs from 'dayjs'
 import { useI18n } from 'vue-i18n'
 import { useUnits } from '@/composables/useUnits'
 import { getTravelModeCssClass } from '@/lib/directions/travel-mode-colors'
-import { getSegmentIcon } from '@/components/directions/travel-mode-icons'
+import SegmentIcon from '@/components/directions/SegmentIcon.vue'
 import { formatDurationParts } from '@/lib/time-format'
 import { tripBarScale } from '@/lib/directions/trip-bar-scale'
 import RouteBullet from '@/components/transit/bullets/RouteBullet.vue'
@@ -179,14 +179,15 @@ const isRide = (segment: BarSegment) => segment.mode !== 'walking' || isWalkingO
           :color="segment.lineColor ?? undefined"
           :text-color="segment.lineTextColor ?? undefined"
         />
-        <div
+        <SegmentIcon
           v-else
-          class="relative size-[22px] shrink-0 grid place-items-center rounded-full text-white depth-raised"
-          :class="!segment.lineColor && getTravelModeCssClass(segment.mode)"
-          :style="segment.lineColor ? { background: `#${segment.lineColor}` } : {}"
-        >
-          <component :is="getSegmentIcon(segment.mode, segment.routeType)" class="size-3" />
-        </div>
+          size="sm"
+          class="relative depth-raised"
+          :mode="segment.mode"
+          :route-type="segment.routeType"
+          :line-color="segment.lineColor"
+          :color-class="getTravelModeCssClass(segment.mode)"
+        />
       </div>
     </template>
 

@@ -22,7 +22,7 @@ const emit = defineEmits<{
 /** The key currently holding this field's value (fields may list fallbacks
  *  like contact:phone); writes go back to the same key. */
 const activeKey = computed(() => {
-  const keys = (props.field as any).keys as string[] | undefined
+  const keys = props.field.keys
   if (keys) {
     const present = keys.find((k) => props.tags[k] !== undefined)
     if (present) return present

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, type Component } from 'vue'
-import { ExternalLinkIcon } from 'lucide-vue-next'
-import CopyButton from '@/components/ui/copy-button/CopyButton.vue'
+import { useI18n } from 'vue-i18n'
 import { safeHref } from '@/lib/safe-href'
+import DetailActions from './DetailActions.vue'
 
 const props = defineProps<{
   icon: Component
@@ -17,7 +17,12 @@ const props = defineProps<{
   color?: string
 }>()
 
+const { t } = useI18n()
+
 const linkHref = computed(() => safeHref(props.href))
+const copyMessage = computed(() =>
+  props.label ? t('place.osmTags.copiedMessage', { label: props.label }) : undefined,
+)
 </script>
 
 <template>
@@ -53,29 +58,11 @@ const linkHref = computed(() => safeHref(props.href))
         </template>
       </slot>
     </div>
-    <div
-      v-if="copyValue || osmUrl"
-      class="flex opacity-0 group-hover:opacity-100 transition-opacity shrink-0"
-    >
-      <CopyButton
-        v-if="copyValue"
-        :text="copyValue"
-        :message="`${label || 'Value'} copied to clipboard`"
-      />
-      <a
-        v-if="osmUrl"
-        :href="
-          coordinates
-            ? `${osmUrl}#map=19/${coordinates.lat}/${coordinates.lng}`
-            : osmUrl
-        "
-        target="_blank"
-        rel="noopener noreferrer"
-        class="p-1 hover:bg-muted rounded"
-        :title="`View on OpenStreetMap`"
-      >
-        <ExternalLinkIcon class="w-4 h-4 text-muted-foreground" />
-      </a>
-    </div>
+    <DetailActions
+      :copy-value="copyValue"
+      :copy-message="copyMessage"
+      :osm-url="osmUrl"
+      :coordinates="coordinates"
+    />
   </div>
 </template>

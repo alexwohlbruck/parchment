@@ -3,6 +3,8 @@ import {
   alertRank,
   alertTone,
   alertEffectKey,
+  alertLabel,
+  alertToneText,
   alertStart,
   alertEnd,
   isUpcoming,
@@ -85,6 +87,30 @@ describe('alertEffectKey', () => {
 
   it('says nothing when neither field does', () => {
     expect(alertEffectKey(alert({ effect: 'OTHER_EFFECT', severity: 'INFO' }))).toBeNull()
+  })
+})
+
+describe('alertLabel', () => {
+  const t = (key: string) => key
+
+  it('labels the alert with its effect word', () => {
+    expect(alertLabel(alert({ effect: 'DETOUR' }), t)).toBe('place.transit.alerts.effect.DETOUR')
+  })
+
+  it('falls back to the generic title', () => {
+    expect(alertLabel(alert({ effect: 'OTHER_EFFECT', severity: 'INFO' }), t)).toBe('place.transit.alerts.title')
+  })
+})
+
+describe('alertToneText', () => {
+  it('draws a suspension in red at the requested shade', () => {
+    const suspended = alert({ effect: 'NO_SERVICE', severity: 'SEVERE' })
+    expect(alertToneText(suspended)).toBe('text-red-600 dark:text-red-400')
+    expect(alertToneText(suspended, 700)).toBe('text-red-700 dark:text-red-400')
+  })
+
+  it('keeps minor news muted', () => {
+    expect(alertToneText(alert({ effect: 'OTHER_EFFECT', severity: 'INFO' }))).toBe('text-muted-foreground')
   })
 })
 

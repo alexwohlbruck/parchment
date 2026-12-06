@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref, type Component } from 'vue'
 import { useRouter, onBeforeRouteLeave } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
 import {
   FootprintsIcon,
@@ -53,6 +54,7 @@ import { useUndoScope } from '@/composables/useUndoScope'
 const props = defineProps<{ id?: string }>()
 
 const router = useRouter()
+const { t } = useI18n()
 const store = useRouteBuilderStore()
 const builder = useRouteBuilderService()
 const routesService = useRoutesService()
@@ -165,7 +167,7 @@ async function confirmSave() {
       <h1 class="text-xl font-semibold">
         {{ store.editingRouteId ? 'Edit route' : 'Create a route' }}
       </h1>
-      <Button variant="ghost" size="icon" @click="close">
+      <Button variant="ghost" size="icon" :aria-label="t('general.close')" @click="close">
         <XIcon class="size-4" />
       </Button>
     </div>
@@ -196,20 +198,20 @@ async function confirmSave() {
         <TooltipTrigger as-child>
           <Button
             variant="outline"
-            size="icon"
+            size="icon" :aria-label="t('library.routeBuilder.reverse')"
             :disabled="!canRoute"
             @click="store.reverse()"
           >
             <ArrowLeftRightIcon class="size-4" />
           </Button>
         </TooltipTrigger>
-        <TooltipContent>Reverse</TooltipContent>
+        <TooltipContent>{{ t('library.routeBuilder.reverse') }}</TooltipContent>
       </Tooltip>
       <Tooltip>
         <TooltipTrigger as-child>
           <Button
             variant="outline"
-            size="icon"
+            size="icon" :aria-label="t('library.routeBuilder.outAndBack')"
             :disabled="!canRoute || isClosedLoop"
             @click="store.outAndBack()"
           >
@@ -217,14 +219,14 @@ async function confirmSave() {
           </Button>
         </TooltipTrigger>
         <TooltipContent>
-          {{ isClosedLoop ? 'Already a loop' : 'Out & back' }}
+          {{ t(isClosedLoop ? 'library.routeBuilder.alreadyLoop' : 'library.routeBuilder.outAndBack') }}
         </TooltipContent>
       </Tooltip>
       <Tooltip>
         <TooltipTrigger as-child>
           <Button
             variant="outline"
-            size="icon"
+            size="icon" :aria-label="t('library.routeBuilder.closeLoop')"
             :disabled="!canRoute || isClosedLoop"
             @click="store.closeLoop()"
           >
@@ -232,7 +234,7 @@ async function confirmSave() {
           </Button>
         </TooltipTrigger>
         <TooltipContent>
-          {{ isClosedLoop ? 'Already a loop' : 'Close loop' }}
+          {{ t(isClosedLoop ? 'library.routeBuilder.alreadyLoop' : 'library.routeBuilder.closeLoop') }}
         </TooltipContent>
       </Tooltip>
 
@@ -242,27 +244,27 @@ async function confirmSave() {
         <TooltipTrigger as-child>
           <Button
             variant="outline"
-            size="icon"
+            size="icon" :aria-label="t('general.undo')"
             :disabled="!canUndo"
             @click="store.undo()"
           >
             <Undo2Icon class="size-4" />
           </Button>
         </TooltipTrigger>
-        <TooltipContent>Undo</TooltipContent>
+        <TooltipContent>{{ t('general.undo') }}</TooltipContent>
       </Tooltip>
       <Tooltip>
         <TooltipTrigger as-child>
           <Button
             variant="outline"
-            size="icon"
+            size="icon" :aria-label="t('general.redo')"
             :disabled="!canRedo"
             @click="store.redo()"
           >
             <Redo2Icon class="size-4" />
           </Button>
         </TooltipTrigger>
-        <TooltipContent>Redo</TooltipContent>
+        <TooltipContent>{{ t('general.redo') }}</TooltipContent>
       </Tooltip>
 
       <div class="flex-1" />
@@ -271,27 +273,27 @@ async function confirmSave() {
         <TooltipTrigger as-child>
           <Button
             variant="ghost"
-            size="icon"
+            size="icon" :aria-label="t('library.routeBuilder.removeLastPoint')"
             :disabled="!hasWaypoints"
             @click="store.removeLastWaypoint()"
           >
             <CornerUpLeftIcon class="size-4" />
           </Button>
         </TooltipTrigger>
-        <TooltipContent>Remove last point</TooltipContent>
+        <TooltipContent>{{ t('library.routeBuilder.removeLastPoint') }}</TooltipContent>
       </Tooltip>
       <Tooltip>
         <TooltipTrigger as-child>
           <Button
             variant="ghost"
-            size="icon"
+            size="icon" :aria-label="t('library.routeBuilder.clearAll')"
             :disabled="!hasWaypoints"
             @click="store.clearWaypoints()"
           >
             <Trash2Icon class="size-4" />
           </Button>
         </TooltipTrigger>
-        <TooltipContent>Clear all</TooltipContent>
+        <TooltipContent>{{ t('library.routeBuilder.clearAll') }}</TooltipContent>
       </Tooltip>
     </div>
     </TooltipProvider>

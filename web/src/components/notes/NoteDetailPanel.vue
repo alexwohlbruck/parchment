@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import DetailPanelLayout from '@/components/sheet/layouts/DetailPanelLayout.vue'
 import SheetFooter from '@/components/sheet/SheetFooter.vue'
 import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
 import { Textarea } from '@/components/ui/textarea'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
@@ -107,24 +108,25 @@ function handleReopen() {
 
       <template #actions>
         <div class="flex items-center gap-2" v-if="!loading && note">
-          <span
-            class="text-xs px-1.5 py-0.5 rounded-full font-medium"
-            :class="
-              noteStatus === 'open'
-                ? 'bg-forest-100 text-forest-700 dark:bg-forest-900 dark:text-forest-300'
-                : 'bg-muted text-muted-foreground'
-            "
+          <Badge
+            :variant="noteStatus === 'open' ? 'success' : 'secondary'"
+            class="px-1.5 font-medium"
           >
             {{ noteStatus === 'open' ? t('notes.open') : t('notes.closed') }}
-          </span>
+          </Badge>
           <TooltipProvider>
             <Tooltip>
               <TooltipTrigger asChild>
-                <a :href="osmNoteUrl" target="_blank" rel="noopener noreferrer">
-                  <Button variant="ghost" size="icon" class="size-8">
+                <Button variant="ghost" size="icon" class="size-8" as-child>
+                  <a
+                    :href="osmNoteUrl"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    :aria-label="t('notes.viewOnOsm')"
+                  >
                     <ExternalLinkIcon class="size-4" />
-                  </Button>
-                </a>
+                  </a>
+                </Button>
               </TooltipTrigger>
               <TooltipContent side="bottom">
                 {{ t('notes.viewOnOsm') }}

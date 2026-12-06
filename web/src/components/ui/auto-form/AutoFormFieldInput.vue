@@ -89,7 +89,7 @@ function togglePasswordVisibility() {
               size="icon-sm"
               class="absolute right-2 top-1/2 -translate-y-1/2 h-6 w-6 text-muted-foreground hover:text-foreground"
               @click="togglePasswordVisibility"
-              :title="showPassword ? 'Hide password' : 'Show password'"
+              :title="showPassword ? $t('general.hidePassword') : $t('general.showPassword')"
             >
               <Eye v-if="!showPassword" class="h-4 w-4" />
               <EyeOff v-else class="h-4 w-4" />

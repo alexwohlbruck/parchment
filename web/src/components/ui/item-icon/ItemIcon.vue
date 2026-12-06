@@ -2,9 +2,10 @@
 import { computed } from 'vue'
 import { getThemeColorClasses, getThemeColorGhostClasses, type ThemeColor } from '@/lib/color/theme-color'
 import { getCustomColorTint } from '@/lib/color/color-tint'
-import * as LucideIcons from 'lucide-vue-next'
+import { resolveLucideIcon } from '@/lib/icons/lucide-icon'
 import { FolderIcon } from 'lucide-vue-next'
 import MakiIcon from './MakiIcon.vue'
+import { GLYPH_SIZE_CLASS, type ItemIconSize } from './icon-size'
 import { useThemeStore } from '@/stores/theme.store'
 import type { IconPack } from '@/types/icon.types'
 
@@ -14,7 +15,7 @@ const props = withDefaults(
   defineProps<{
     icon?: string
     color?: ThemeColor
-    size?: '2xs' | 'xs' | 'sm' | 'md' | 'lg'
+    size?: ItemIconSize
     variant?: 'solid' | 'ghost'
     plain?: boolean
     iconPack?: IconPack
@@ -33,24 +34,20 @@ const props = withDefaults(
   },
 )
 
+const CONTAINER_SIZE_CLASS: Record<ItemIconSize, string> = {
+  '2xs': 'size-4',
+  xs: 'size-5',
+  sm: 'size-8',
+  md: 'size-10',
+  lg: 'size-12',
+}
+
 const hasImage = computed(() => !!props.imageUrl)
 const isMaki = computed(() => props.iconPack === 'maki')
 
-const iconComponent = computed(() => {
-  if (isMaki.value) return null
-
-  const fullName = props.icon.endsWith('Icon')
-    ? props.icon
-    : `${props.icon}Icon`
-
-  const isValidIcon =
-    fullName !== 'icons' &&
-    typeof LucideIcons[fullName as keyof typeof LucideIcons] === 'function'
-
-  return isValidIcon
-    ? LucideIcons[fullName as keyof typeof LucideIcons]
-    : FolderIcon
-})
+const iconComponent = computed(() =>
+  isMaki.value ? null : (resolveLucideIcon(props.icon) ?? FolderIcon),
+)
 
 const useCustomColor = computed(() => !!props.customColor && !props.plain)
 
@@ -60,10 +57,10 @@ const colorClasses = computed(() => {
   if (props.plain || useCustomColor.value) return ''
 
   if (props.variant === 'ghost') {
-    return getThemeColorGhostClasses(props.color as ThemeColor)
+    return getThemeColorGhostClasses(props.color)
   }
 
-  return getThemeColorClasses(props.color as ThemeColor)
+  return getThemeColorClasses(props.color)
 })
 
 /**
@@ -95,44 +92,12 @@ const customColorStyle = computed(() => {
 const shapeClass = computed(() => {
   return props.shape === 'circle' ? 'rounded-full' : 'rounded-md'
 })
-
-const containerSizeClass = computed(() => {
-  switch (props.size) {
-    case '2xs':
-      return 'size-4'
-    case 'xs':
-      return 'size-5'
-    case 'sm':
-      return 'size-8'
-    case 'lg':
-      return 'size-12'
-    case 'md':
-    default:
-      return 'size-10'
-  }
-})
-
-const iconSizeClass = computed(() => {
-  switch (props.size) {
-    case '2xs':
-      return 'size-2.5'
-    case 'xs':
-      return 'size-3'
-    case 'sm':
-      return 'size-4'
-    case 'lg':
-      return 'size-6'
-    case 'md':
-    default:
-      return 'size-5'
-  }
-})
 </script>
 
 <template>
   <div
     class="flex items-center justify-center shrink-0"
-    :class="[containerSizeClass, colorClasses, shapeClass]"
+    :class="[CONTAINER_SIZE_CLASS[size], colorClasses, shapeClass]"
     :style="customColorStyle"
   >
     <img
@@ -149,8 +114,8 @@ const iconSizeClass = computed(() => {
     />
     <component
       v-else
-      :is="iconComponent as any"
-      :class="iconSizeClass"
+      :is="iconComponent"
+      :class="GLYPH_SIZE_CLASS[size]"
     />
   </div>
 </template>

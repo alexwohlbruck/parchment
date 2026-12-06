@@ -22,6 +22,7 @@ import {
 } from 'lucide-vue-next'
 import { Spinner } from '@/components/ui/spinner'
 import AskLoader from './AskLoader.vue'
+import AskInlineChip from './AskInlineChip.vue'
 import type { AskStep } from '@/types/ask.types'
 
 const props = defineProps<{
@@ -87,12 +88,12 @@ const seconds = computed(() =>
         <XIcon v-else-if="step.status === 'failed'" class="size-3.5 shrink-0 text-destructive" />
         <component :is="TOOL_ICONS[step.tool] ?? SearchIcon" v-else class="size-3.5 shrink-0 text-muted-foreground" />
         <span class="shrink-0 font-medium text-foreground">{{ step.label }}</span>
-        <span
+        <AskInlineChip
           v-if="step.detail"
-          class="min-w-0 max-w-full line-clamp-3 break-words rounded-md border border-border/60 bg-muted/60 px-1.5 py-px font-mono text-[11px] text-muted-foreground"
+          class="min-w-0 max-w-full line-clamp-3 break-words py-px font-mono text-[11px] text-muted-foreground"
         >
           {{ step.detail }}
-        </span>
+        </AskInlineChip>
         <span v-if="step.found !== undefined" class="shrink-0 text-muted-foreground">
           {{ t('ask.trace.found', { count: step.found }, step.found) }}
         </span>

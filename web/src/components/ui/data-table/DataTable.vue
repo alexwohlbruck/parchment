@@ -24,6 +24,9 @@ import {
   ChevronsRightIcon,
 } from 'lucide-vue-next'
 import { Caption } from '@/components/ui/typography'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 
 const props = withDefaults(
   defineProps<{
@@ -246,7 +249,7 @@ const compactRows = computed(() =>
             <TableHead
               v-for="header in headerGroup.headers"
               :key="header.id"
-              :class="(header.column.columnDef.meta as any)?.headerClass"
+              :class="header.column.columnDef.meta?.headerClass"
             >
               <FlexRender
                 v-if="!header.isPlaceholder"
@@ -269,7 +272,7 @@ const compactRows = computed(() =>
               <TableCell
                 v-for="cell in row.getVisibleCells()"
                 :key="cell.id"
-                :class="(cell.column.columnDef.meta as any)?.cellClass"
+                :class="cell.column.columnDef.meta?.cellClass"
               >
                 <FlexRender
                   :render="cell.column.columnDef.cell"
@@ -296,13 +299,14 @@ const compactRows = computed(() =>
       class="flex items-center justify-between px-1"
     >
       <Caption class="text-muted-foreground">
-        Page {{ currentPageIndex + 1 }} of {{ totalPages }}
+        {{ t('general.pagination.page', { page: currentPageIndex + 1, total: totalPages }) }}
       </Caption>
       <div class="flex items-center gap-1">
         <Button
           variant="outline"
           size="icon-sm"
           :disabled="!table.getCanPreviousPage()"
+          :label="t('general.pagination.first')"
           @click="goToPage(0)"
         >
           <ChevronsLeftIcon class="size-4" />
@@ -311,6 +315,7 @@ const compactRows = computed(() =>
           variant="outline"
           size="icon-sm"
           :disabled="!table.getCanPreviousPage()"
+          :label="t('general.pagination.previous')"
           @click="goToPage(currentPageIndex - 1)"
         >
           <ChevronLeftIcon class="size-4" />
@@ -319,6 +324,7 @@ const compactRows = computed(() =>
           variant="outline"
           size="icon-sm"
           :disabled="!table.getCanNextPage()"
+          :label="t('general.pagination.next')"
           @click="goToPage(currentPageIndex + 1)"
         >
           <ChevronRightIcon class="size-4" />
@@ -327,6 +333,7 @@ const compactRows = computed(() =>
           variant="outline"
           size="icon-sm"
           :disabled="!table.getCanNextPage()"
+          :label="t('general.pagination.last')"
           @click="goToPage(totalPages - 1)"
         >
           <ChevronsRightIcon class="size-4" />

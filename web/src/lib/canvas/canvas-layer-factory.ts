@@ -5,6 +5,7 @@ import {
   defaultStyleFor,
   inferRender,
 } from '@/lib/canvas/data-presets'
+import { autoDataStyle } from '@/lib/canvas/data-style/data-style-builders'
 import type {
   CanvasDataLayer,
   CanvasDataOrigin,
@@ -54,6 +55,6 @@ export function importedDataLayer(
     render,
     data: collection,
     origin: { format: format as CanvasDataOrigin['format'] },
-    style: defaultStyleFor(render),
+    style: autoDataStyle(collection.features, render, defaultStyleFor(render)),
   }
 }

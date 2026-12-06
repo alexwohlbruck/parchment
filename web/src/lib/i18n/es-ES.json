@@ -23,6 +23,20 @@
     "view": "Ver",
     "unsave": "Desguardar",
     "clearSearch": "Limpiar búsqueda",
+    "clear": "Borrar",
+    "copy": "Copiar",
+    "showPassword": "Mostrar contraseña",
+    "hidePassword": "Ocultar contraseña",
+    "hour": "Hora",
+    "minute": "Minuto",
+    "pagination": {
+      "page": "Página {page} de {total}",
+      "first": "Primera página",
+      "previous": "Página anterior",
+      "next": "Página siguiente",
+      "last": "Última página"
+    },
+    "sort": "Ordenar",
     "search": "Buscar",
     "create": "Crear",
     "add": "Añadir",
@@ -610,6 +624,13 @@
     "title": "Mapa",
     "searchThisArea": "Buscar en esta zona",
     "returnToPlace": "Volver al lugar",
+    "controls": {
+      "zoomIn": "Acercar",
+      "zoomOut": "Alejar",
+      "resetNorth": "Orientar al norte",
+      "mapInfo": "Información del mapa",
+      "swapViews": "Intercambiar vistas"
+    },
     "contextMenu": {
       "edit": "Editar mapa",
       "viewIn": "Ver en",
@@ -1243,6 +1264,14 @@
     }
   },
   "library": {
+    "routeBuilder": {
+      "reverse": "Invertir",
+      "outAndBack": "Ida y vuelta",
+      "closeLoop": "Cerrar circuito",
+      "alreadyLoop": "Ya es un circuito",
+      "removeLastPoint": "Quitar el último punto",
+      "clearAll": "Borrar todo"
+    },
     "title": "Biblioteca",
     "search": {
       "bookmarks": "Buscar marcadores...",
@@ -1268,7 +1297,8 @@
       "addedToCollection": "Añadido a {collection}",
       "failedToAddToCollection": "Error al añadir a la colección",
       "saveToCollection": "Guardar en {collection}",
-      "newCollection": "Nueva colección"
+      "newCollection": "Nueva colección",
+      "newRoute": "Nueva ruta"
     },
     "empty": {
       "message": "no hay {entityPlural} todavía",
@@ -1595,6 +1625,7 @@
     "removeFriend": "Eliminar amigo",
     "sendInvite": "Enviar invitación",
     "accept": "Aceptar",
+    "decline": "Rechazar",
     "cancel": "Cancelar",
     "done": "Listo",
     "locationSharing": "Compartir ubicación",
@@ -1711,11 +1742,7 @@
     "map": {
       "lastSeen": "Visto por última vez",
       "updated": "Actualizado",
-      "accuracy": "±{meters}m",
-      "justNow": "ahora",
-      "minutesAgo": "hace {n}m",
-      "hoursAgo": "hace {n}h",
-      "daysAgo": "hace {n}d"
+      "accuracy": "±{meters}m"
     },
     "locationSettings": {
       "title": "Compartir ubicación",
@@ -1795,10 +1822,15 @@
       "noResults": "No se encontraron lugares."
     }
   },
+  "about": {
+    "title": "Acerca de"
+  },
   "navigation": {
     "title": "Navegación",
     "minimize": "Minimizar",
     "maximize": "Maximizar",
+    "showPanel": "Mostrar panel",
+    "hidePanel": "Ocultar panel",
     "toggle": "Alternar navegación",
     "toggleDescription": "Alternar la barra lateral de navegación entre minimizada y expandida"
   },
@@ -2834,8 +2866,6 @@
       "temporarilyClosed": "Cerrado temporalmente",
       "temporarilyClosedUntil": "Cerrado temporalmente hasta {date}",
       "open247": "Abierto 24/7",
-      "open24hours": "Abierto 24 horas",
-      "openUntil": "Abierto hasta {time}",
       "opensAt": "Abre a las {time}",
       "opensDay": "Abre el {day} a las {time}",
       "closedToday": "Cerrado hoy",
@@ -4226,7 +4256,49 @@
         "lines": "Grosor de línea",
         "shapes": "Grosor del contorno",
         "heatmap": "Radio"
-      }
+      },
+      "colorModes": {
+        "simple": "Un color",
+        "category": "Por categoría",
+        "value": "Por valor"
+      },
+      "colorBy": "Colorear por",
+      "ramp": "Colores",
+      "classes": "Pasos",
+      "method": "Dividir",
+      "methods": {
+        "quantile": "Mismo número",
+        "equal": "Mismo rango",
+        "jenks": "Cortes naturales"
+      },
+      "ramps": {
+        "blues": "Azules",
+        "orange-red": "Rojos",
+        "greens": "Verdes",
+        "purples": "Morados",
+        "yellow-blue": "Amarillo a azul",
+        "viridis": "Viridis",
+        "blue-red": "Azul a rojo",
+        "purple-orange": "Morado a naranja",
+        "teal-brown": "Verde azulado a marrón",
+        "default": "Arcoíris",
+        "magma": "Magma"
+      },
+      "other": "Otros",
+      "noValue": "Sin valor",
+      "sizeBy": "Tamaño por",
+      "sameSize": "Mismo tamaño",
+      "sizeRange": "Del más pequeño al más grande",
+      "filter": "Mostrar",
+      "filterAll": "Todo",
+      "filterRange": "Entre",
+      "filterMin": "Mín.",
+      "filterMax": "Máx.",
+      "showAll": "Mostrar todo",
+      "cluster": "Agrupar puntos cercanos",
+      "zoom": "Visible con zoom",
+      "loading": "Leyendo datos…",
+      "more": "Más opciones"
     },
     "share": {
       "create": "Crear un enlace para compartir",
@@ -4359,7 +4431,13 @@
       "canvas": "Lienzo",
       "delete": "Eliminar grupo"
     },
-    "savedLocally": "Guardado en este dispositivo · se respaldará al reconectar"
+    "savedLocally": "Guardado en este dispositivo · se respaldará al reconectar",
+    "legend": {
+      "title": "Leyenda",
+      "other": "Otros",
+      "fewer": "Menos",
+      "more": "Más"
+    }
   },
   "colors": {
     "compass": "Brújula",

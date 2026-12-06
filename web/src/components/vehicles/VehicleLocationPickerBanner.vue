@@ -2,8 +2,7 @@
 import { storeToRefs } from 'pinia'
 import { useVehiclesStore } from '@/stores/vehicles.store'
 import { useVehicleLocationPicker } from '@/composables/vehicles/useVehicleLocationPicker'
-import { VEHICLE_TYPE_LABELS } from '@/lib/transit/vehicle-mode-mapping'
-import type { VehicleType } from '@/types/trip.types'
+import { vehicleDisplayName } from '@/lib/transit/vehicle-mode-mapping'
 import { Button } from '@/components/ui/button'
 import { MapPinIcon, XIcon } from 'lucide-vue-next'
 
@@ -28,12 +27,13 @@ const { cancel } = useVehicleLocationPicker()
       <MapPinIcon class="size-4 text-primary shrink-0" />
       <span class="text-sm font-medium whitespace-nowrap">
         Click to set location for
-        <strong>{{ pickingVehicle.name || VEHICLE_TYPE_LABELS[pickingVehicle.type as VehicleType] || pickingVehicle.type }}</strong>
+        <strong>{{ vehicleDisplayName(pickingVehicle) }}</strong>
       </span>
       <Button
         variant="ghost"
         size="icon"
         class="size-6 shrink-0"
+        :aria-label="$t('general.cancel')"
         @click="cancel()"
       >
         <XIcon class="size-3.5" />

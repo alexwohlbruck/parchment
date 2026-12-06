@@ -28,10 +28,11 @@ import {
 } from '@/lib/friends/share-duration'
 import { formatClock } from '@/lib/directions/trip-display'
 import ShareDurationMenu from '@/components/friends/ShareDurationMenu.vue'
+import LocationShareToggle from '@/components/friends/LocationShareToggle.vue'
+import UserAvatar from '@/components/identity/UserAvatar.vue'
+import { friendDisplayName } from '@/lib/identity/display-name'
 import { AppRoute } from '@/router/app-route'
-import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
-import { Switch } from '@/components/ui/switch'
 import { Separator } from '@/components/ui/separator'
 import {
   MapPinIcon,
@@ -109,31 +110,7 @@ const friendLocation = computed(() => {
 const formatTimeAgo = (input: Date | string | number) =>
   sharedTimeAgo(input, t, { absoluteAfterDays: Infinity })
 
-// Get initials from name or handle
-function getInitials(name?: string | null, handle?: string): string {
-  if (name) {
-    return name
-      .split(' ')
-      .map(n => n[0])
-      .slice(0, 2)
-      .join('')
-      .toUpperCase()
-  }
-  if (handle) {
-    const alias = handle.split('@')[0]
-    return alias.slice(0, 2).toUpperCase()
-  }
-  return '??'
-}
-
-// Get display name
-const displayName = computed(() => {
-  return (
-    friend.value?.friendName ||
-    friend.value?.friendHandle?.split('@')[0] ||
-    'Unknown'
-  )
-})
+const displayName = computed(() => (friend.value ? friendDisplayName(friend.value) : ''))
 
 const isLocationFresh = computed(
   () =>
@@ -308,16 +285,12 @@ watch([isLoading, friend], ([loading, f]) => {
 
     <!-- Hero profile -->
     <div class="flex flex-col items-center pt-2 pb-5">
-      <Avatar class="size-20 ring-4 ring-background shadow-lg">
-        <AvatarImage
-          v-if="friend.friendPicture"
-          :src="friend.friendPicture"
-          :alt="displayName"
-        />
-        <AvatarFallback class="text-2xl font-medium">
-          {{ getInitials(friend.friendName, friend.friendHandle) }}
-        </AvatarFallback>
-      </Avatar>
+      <UserAvatar
+        :name="displayName"
+        :picture="friend.friendPicture"
+        class="size-20 ring-4 ring-background shadow-lg"
+        fallback-class="text-2xl font-medium"
+      />
 
       <p class="text-xl font-semibold mt-3">{{ displayName }}</p>
 
@@ -356,7 +329,7 @@ watch([isLoading, friend], ([loading, f]) => {
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="icon" class="shrink-0">
+            <Button variant="outline" size="icon" class="shrink-0" :label="t('general.more')">
               <MoreHorizontalIcon class="size-4" />
             </Button>
           </DropdownMenuTrigger>
@@ -477,23 +450,12 @@ watch([isLoading, friend], ([loading, f]) => {
           <p v-else class="text-xs text-muted-foreground">{{ sharingStatus }}</p>
         </div>
       </div>
-      <Switch
-        v-if="isSharing"
-        :model-value="true"
-        :disabled="isSavingConfig"
-        @update:model-value="stopSharing"
+      <LocationShareToggle
+        :sharing="isSharing"
+        :disabled="isSavingConfig || (!isSharing && isOnOtherServer)"
+        @share="shareFor"
+        @stop="stopSharing"
       />
-      <ShareDurationMenu
-        v-else
-        :disabled="isSavingConfig || isOnOtherServer"
-        @select="shareFor"
-      >
-        <Switch
-          :model-value="false"
-          :disabled="isSavingConfig || isOnOtherServer"
-          class="data-[state=open]:bg-input"
-        />
-      </ShareDurationMenu>
     </div>
 
     <Separator />

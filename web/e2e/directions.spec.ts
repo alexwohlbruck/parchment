@@ -26,26 +26,25 @@ test.describe('Directions', () => {
 
   test('travel mode selector is visible', async ({ page }) => {
     await gotoApp(page, '/directions')
-    await page.waitForTimeout(1500)
-    const modeSelector = page.locator('[role="tablist"], [class*="tabs"], button[role="tab"]').first()
-    await expect(modeSelector).toBeVisible({ timeout: 8000 })
+    await expect(page.getByRole('group', { name: 'Modes' })).toBeVisible({ timeout: 8000 })
   })
 
-  test('can switch between travel modes', async ({ page }) => {
+  test('modes toggle on and off, back to every mode', async ({ page }) => {
     await gotoApp(page, '/directions')
-    await page.waitForTimeout(1500)
-    const modeTabs = page.locator('button[role="tab"]')
-    const tabCount = await modeTabs.count()
-    if (tabCount < 2) {
-      test.skip(true, 'Need at least 2 mode tabs')
-      return
-    }
-    const secondMode = modeTabs.nth(1)
-    await secondMode.click()
-    await page.waitForTimeout(500)
-    const isSelected = await secondMode.getAttribute('data-state')
-    const ariaSelected = await secondMode.getAttribute('aria-selected')
-    expect(isSelected === 'active' || ariaSelected === 'true').toBe(true)
+    const modes = page.getByRole('group', { name: 'Modes' })
+    const all = modes.getByRole('button', { name: 'All modes' })
+    const transit = modes.getByRole('button', { name: 'Transit' })
+    const cycling = modes.getByRole('button', { name: 'Cycling' })
+
+    await transit.click()
+    await cycling.click()
+    await expect(transit).toHaveAttribute('aria-pressed', 'true')
+    await expect(cycling).toHaveAttribute('aria-pressed', 'true')
+    await expect(all).toHaveAttribute('aria-pressed', 'false')
+
+    await transit.click()
+    await cycling.click()
+    await expect(all).toHaveAttribute('aria-pressed', 'true')
   })
 
   test('waypoint inputs accept text', async ({ page }) => {

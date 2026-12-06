@@ -448,8 +448,8 @@ app.group('/sessions', (app) => {
 
   app.delete(
     '/',
-    async ({ cookie, set }) => {
-      await destroySession(cookie)
+    async ({ request, cookie, set }) => {
+      await destroySession(getSessionId(request), cookie)
       set.status = 204
     },
     {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { CountBadge } from '@/components/ui/count-badge'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { MessageCircleQuestionIcon } from 'lucide-vue-next'
@@ -19,6 +20,7 @@ import {
 import { useCollectionsStore } from '@/stores/library/collections.store'
 import { useBookmarksService } from '@/services/library/bookmarks.service'
 import type { Place } from '@/types/place.types'
+import type { Bookmark } from '@/types/library.types'
 import { usePlaceService } from '@/services/place/place.service'
 import CollectionPicker from '@/components/library/collections/CollectionPicker.vue'
 import { ItemIcon } from '@/components/ui/item-icon'
@@ -34,7 +36,7 @@ import {
 } from '@/components/ui/tooltip'
 import { usePlaceCollections } from '@/composables/library/usePlaceCollections'
 import { usePlaceTravelTime } from '@/composables/directions/usePlaceTravelTime'
-import { MODE_ICONS } from '@/components/directions/mode-icons'
+import { MODE_ICONS } from '@/components/directions/travel-mode-icons'
 import { formatDurationLong } from '@/lib/time-format'
 import { isAskOffered } from '@/lib/ask/ask-access'
 
@@ -120,7 +122,7 @@ function onCollectionsChanged(ids: string[]) {
   setBookmarkStatus(current as any, ids)
 }
 
-function onBookmarkCreated(bookmark: any, ids: string[]) {
+function onBookmarkCreated(bookmark: Bookmark, ids: string[]) {
   setBookmarkStatus(bookmark, ids)
 }
 
@@ -175,12 +177,11 @@ function onBookmarkDeleted() {
                 <!-- Count badge: 2+ collections. Numeric, neutral
                      muted background so it stays legible across themes
                      without competing with the icon for attention. -->
-                <span
+                <CountBadge
                   v-if="collectionIds.length >= 2"
-                  class="absolute -top-1 -right-1 min-w-[1rem] h-4 px-1 bg-primary text-primary-foreground ring-2 ring-background rounded-full text-[10px] font-semibold leading-none flex items-center justify-center"
-                >
-                  {{ collectionIds.length }}
-                </span>
+                  variant="overlay"
+                  :count="collectionIds.length"
+                />
 
                 <!-- Single-collection badge: tiny colored swatch with
                      the collection's actual icon, so the user can tell

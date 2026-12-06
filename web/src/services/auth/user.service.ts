@@ -1,6 +1,16 @@
 import { api } from '@/lib/api'
 import type { AxiosRequestConfig } from 'axios'
-import type { AdminUser, Role, RoleDetail, User, UserDetail, UserSummary } from '@/types/auth.types'
+import type {
+  AdminUser,
+  Permission,
+  PermissionDetail,
+  Role,
+  RoleDetail,
+  User,
+  UserDetail,
+  UserSummary,
+} from '@/types/auth.types'
+import type { UserBilling } from '@server/types/subscription.types'
 import { createSharedComposable } from '@vueuse/core'
 
 export type PaginatedUsers = {
@@ -21,12 +31,12 @@ function userService() {
     return roles
   }
 
-  async function getPermissions() {
+  async function getPermissions(): Promise<Permission[]> {
     const { data: permissions } = await api.get('/users/permissions')
     return permissions
   }
 
-  async function getPermission(id: string) {
+  async function getPermission(id: string): Promise<PermissionDetail> {
     const { data } = await api.get(`/users/permissions/${id}`)
     return data
   }
@@ -119,7 +129,7 @@ function userService() {
     return data
   }
 
-  async function getUserBilling(id: string) {
+  async function getUserBilling(id: string): Promise<UserBilling> {
     const { data } = await api.get(`/users/${id}/billing`)
     return data
   }

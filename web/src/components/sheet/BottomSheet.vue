@@ -45,7 +45,9 @@ import {
   DrawerPortal,
   DrawerHandle,
   DrawerClose,
+  DrawerTitle,
 } from '@alexwohlbruck/vaul-vue'
+import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
 import { X } from 'lucide-vue-next'
 import { handleVaulRelease } from '@/components/sheet/vaul-chrome-workaround'
@@ -100,7 +102,7 @@ const props = withDefaults(
      * When true, the peek (first) snap point is sized to fit a registered
      * peek element instead of the static `peekHeight`. A hosted view marks
      * the bottom of its peek region with `useSheetPeek()` — or, more usually,
-     * just wraps it in `<SheetHeader>`; we measure from the drawer top to that
+     * just wraps it in `<SheetStickyHeader>`; we measure from the drawer top to that
      * element's bottom and drive the first snap point from it. Async content
      * that resizes the region re-snaps with the normal Vaul transition, so the
      * sheet glides between heights. Opt-in: views without a registered element
@@ -130,6 +132,8 @@ const props = withDefaults(
      * pushes the sheets beneath it back until it closes.
      */
     panel?: boolean
+    /** Accessible name for the sheet, for screen readers only. */
+    title?: string
   }>(),
   {
     open: true,
@@ -144,6 +148,8 @@ const props = withDefaults(
     restoreFocus: true,
   },
 )
+
+const { t } = useI18n()
 
 const emit = defineEmits<{
   (e: 'update:open', open: boolean): void
@@ -180,7 +186,7 @@ const { height: footerHeight } = useElementSize(footerHost, undefined, {
 // keep the original transparent chrome with content near the top.
 //
 // Two ways in: a view can drive the flag itself (a header that comes and goes
-// with its data), or `<SheetHeader>` claims the bar for as long as it is
+// with its data), or `<SheetStickyHeader>` claims the bar for as long as it is
 // mounted. The claims are counted, so a sub-page's header releasing the bar
 // can't switch it off underneath the view it was pushed from.
 const chromeBarEnabled = ref(false)
@@ -997,6 +1003,8 @@ function handleAnimationEnd(open: boolean) {
           <slot name="above" />
         </div>
 
+        <DrawerTitle v-if="props.title" class="sr-only">{{ props.title }}</DrawerTitle>
+
         <div
           :class="
             props.floating
@@ -1056,6 +1064,7 @@ function handleAnimationEnd(open: boolean) {
             <Button
               variant="secondary"
               size="icon-sm"
+              :label="t('general.close')"
               class="rounded-full absolute top-2 right-2 z-50"
             >
               <X class="size-4" />

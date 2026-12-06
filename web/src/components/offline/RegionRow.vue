@@ -151,7 +151,7 @@ async function remove() {
         <div class="shrink-0">
           <DropdownMenu>
             <DropdownMenuTrigger as-child @click.stop>
-              <Button variant="ghost" size="icon" class="shrink-0">
+              <Button variant="ghost" size="icon" class="shrink-0" :label="t('general.more')">
                 <MoreHorizontalIcon class="size-4" />
               </Button>
             </DropdownMenuTrigger>

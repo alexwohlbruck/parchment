@@ -12,8 +12,8 @@ import ServiceAlertRow from '@/components/transit/alerts/ServiceAlertRow.vue'
 import ServiceAlertCard from '@/components/transit/alerts/ServiceAlertCard.vue'
 import BoardingHint from './BoardingHint.vue'
 import LegCardSurface from '@/components/directions/trip/LegCardSurface.vue'
-import { TRIP_MODE_COLORS, formatClock, rideDirection, segmentRail } from '@/lib/directions/trip-display'
-import { getSegmentIcon } from '@/components/directions/travel-mode-icons'
+import { formatClock, modeColor, rideDirection, segmentRail } from '@/lib/directions/trip-display'
+import SegmentIcon from '@/components/directions/SegmentIcon.vue'
 import { formatDurationLong } from '@/lib/time-format'
 import type { ServiceAlert } from '@/types/transit.types'
 
@@ -79,20 +79,15 @@ function stopClass(index: number) {
           :color="segment.lineColor"
           :text-color="segment.lineTextColor"
         />
-        <div
+        <SegmentIcon
           v-else
-          class="relative z-10 size-7 rounded-full flex items-center justify-center text-white shrink-0"
-          :class="!segment.lineColor && (TRIP_MODE_COLORS[segment.mode as keyof typeof TRIP_MODE_COLORS] || 'bg-parchment-500')"
-          :style="segment.lineColor ? {
-            background: `#${segment.lineColor}`,
-            color: segment.lineTextColor ? `#${segment.lineTextColor}` : '#fff',
-          } : {}"
-        >
-          <component
-            :is="getSegmentIcon(segment.mode, segment.routeType)"
-            class="size-3.5"
-          />
-        </div>
+          class="relative z-10"
+          :mode="segment.mode"
+          :route-type="segment.routeType"
+          :line-color="segment.lineColor"
+          :line-text-color="segment.lineTextColor"
+          :color-class="modeColor(segment.mode)"
+        />
       </div>
       <div class="flex-1 min-w-0 flex items-center gap-2 pt-3 pb-1.5 pl-6 pr-3.5">
       <div

@@ -513,6 +513,11 @@ Save each one with its web reference under `/tmp/parchment-native/web/`.
 - **iOS: overlays go into the style JSON.** MapLibre Native has no runtime "add layer from JSON", so the drawn overlays and the imagery stack are inserted into the style before it loads (at their slot anchors), and switches then set `visibility` in place. A change to which overlays are drawn (a refreshed template set, a server switch) reloads the style.
 - **iOS: transit chips are text only**, as the web draws them; the Lucide icons in the chip table aren't shown on either.
 - **iOS: debug launch arguments.** Besides `--layers`, `--expand` and `--all-layers`, `--map-time <day>,<minutes>` fixes the map time for the `light-layers-time` shot, and `--sheet full` with `--layers` opens the selector at full height.
+- **Android: overlays go into the style JSON**, as on iOS: MapLibre Android has no runtime "add layer from JSON" either. The overlays, the imagery stack and the day/night layer are inserted before `setStyle`; switches, labels, indoor, basemap groups and 3D buildings then change in place.
+- **Android: day/night attribution.** An `ImageSource` can't take an attribution at runtime, so the day/night source is part of the built style, loading a PNG written to the cache just before; redraws then go to the source with `setImage`.
+- **Android: signed out.** The Android shell shows the sign-in screen without a session, so the signed-out sheet is reached with a session whose server can't be reached; the sheet then shows exactly the signed-out state.
+- **Android: Map style and Place icons** use an `ExposedDropdownMenuBox` anchor with a `DropdownMenu`, since the box's own `ExposedDropdownMenu` doesn't resolve in Material 3 1.5.0. The Experimental tag is a small secondary-container badge beside the row title.
+- **Android: debug launch extras.** Besides `layers <tab>`, `expand` and `all-layers`: `layers <tab>:full` opens at full height, and `layer-on`, `layer-appearance <group>=<id>`, `map-time <day>,<minutes>` and `basemap` set layer state as taps would (`scripts/preview.sh --layer-on …`).
 
 ## Known gaps
 

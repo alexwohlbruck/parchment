@@ -36,5 +36,7 @@ The iOS (`ios/`) and Android (`android/`) apps ship the same features with the s
 | 10 | Place detail | [10-place](features/10-place.md) | done | next |
 | 10b | Place widgets and reviews | [10b-place-widgets](features/10b-place-widgets.md) | | |
 | 10c | Place booking and listings | [10c-place-booking](features/10c-place-booking.md) | | |
+| 11 | Settings | [11-settings](features/11-settings.md) | | |
+| 11b | Settings sync | [11b-settings-sync](features/11b-settings-sync.md) | | |
 | 12 | Search | [12-search](features/12-search.md) | | |
 | 12b | Search filters | [12b-search-filters](features/12b-search-filters.md) | | |

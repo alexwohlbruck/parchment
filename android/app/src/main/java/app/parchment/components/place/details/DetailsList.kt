@@ -42,14 +42,9 @@ import androidx.compose.ui.unit.dp
 import app.parchment.LocalAppContainer
 import app.parchment.R
 import app.parchment.components.map.layers.rememberTranslate
-import app.parchment.components.place.header.coral500
-import app.parchment.components.place.header.compass500
-import app.parchment.components.place.header.forest500
 import app.parchment.components.ui.LucideIcon
 import app.parchment.lib.icons.kebabToPascal
-import app.parchment.lib.place.OpeningState
 import app.parchment.lib.place.Translate
-import app.parchment.lib.place.describeOpeningStatus
 import app.parchment.lib.place.formatClockTime
 import app.parchment.lib.place.formatRawHours
 import app.parchment.lib.place.getAddressDisplay
@@ -58,14 +53,13 @@ import app.parchment.lib.place.getFullAddress
 import app.parchment.lib.place.getLocalDayAndTime
 import app.parchment.lib.place.getTimezoneDifference
 import app.parchment.lib.place.getWifiStatus
-import app.parchment.lib.place.openingStatusLine
 import app.parchment.lib.place.parseCuisines
 import app.parchment.lib.place.placeWebsites
 import app.parchment.lib.place.plusCode
-import app.parchment.lib.place.resolveOpeningStatus
 import app.parchment.lib.safeHref
 import app.parchment.types.DisplayChip
 import app.parchment.types.OpeningHours
+import app.parchment.types.OpeningTime
 import app.parchment.types.Place
 import java.text.DateFormat as JavaDateFormat
 import java.time.Instant
@@ -73,7 +67,8 @@ import java.util.Date
 import java.util.Locale
 import kotlinx.serialization.json.booleanOrNull
 
-private val ROW_MIN_HEIGHT = 48.dp
+private val ONE_LINE_HEIGHT = 56.dp
+private val TWO_LINE_HEIGHT = 72.dp
 private val ICON = 24.dp
 private val SIDE = 16.dp
 
@@ -189,7 +184,7 @@ private fun DetailRow(
         Row(
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = ROW_MIN_HEIGHT)
+                .heightIn(min = if (supporting.isNullOrEmpty() && below == null) ONE_LINE_HEIGHT else TWO_LINE_HEIGHT)
                 .then(
                     if (tap != null || hasMenu) {
                         Modifier.combinedClickable(onClick = { tap?.invoke() }, onLongClick = if (hasMenu) ({ menuOpen = true }) else null)
@@ -315,30 +310,22 @@ private fun Disclosure(
 @Composable
 private fun HoursRow(place: Place, hours: OpeningHours, t: Translate, osmUrl: String?, handlers: DetailHandlers) {
     val use24Hour = DateFormat.is24HourFormat(LocalContext.current)
-    val status = resolveOpeningStatus(hours, place.timezone)
-    val title = status?.let { openingStatusLine(describeOpeningStatus(it, t, use24Hour = use24Hour)) } ?: formatRawHours(hours)
-    val color = when (status?.state) {
-        OpeningState.Open, OpeningState.Open24x7 -> forest500
-        OpeningState.OpensLater, OpeningState.TemporarilyClosed -> compass500
-        OpeningState.Closed, OpeningState.PermanentlyClosed -> coral500
-        null -> Color.Unspecified
-    }
+    val today = getLocalDayAndTime(place.timezone).day
+    val title = todaysHours(hours, today, t, use24Hour)
     val actions = RowActions(formatOpeningHours(hours, t).takeIf { it.isNotEmpty() }, stringResource(R.string.place_details_hoursCopied), osmUrl)
     if (hours.regularHours.isNotEmpty() && !hours.isPermanentlyClosed) {
-        Disclosure(R.drawable.ic_schedule, title, stringResource(R.string.place_hours_seeHours), actions, handlers, headlineColor = color) {
-            val today = getLocalDayAndTime(place.timezone).day
-            Column(Modifier.padding(start = NESTED_START, end = SIDE, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Disclosure(R.drawable.ic_schedule, title, stringResource(R.string.place_hours_seeHours), actions, handlers) {
+            Column(Modifier.padding(start = NESTED_START, end = SIDE, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 for (day in 0..6) {
                     // Matches the web, which lists the first span of each day.
                     val slot = hours.regularHours.firstOrNull { it.day == day }
                     val isToday = day == today
                     val rowColor = if (isToday) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
-                    val weight = if (isToday) FontWeight.Medium else FontWeight.Normal
+                    val weight = if (isToday) FontWeight.Bold else FontWeight.Normal
                     Row(Modifier.fillMaxWidth()) {
                         Text(t("place.hours.days.$day", emptyMap()), style = MaterialTheme.typography.bodyMedium, color = rowColor, fontWeight = weight, modifier = Modifier.weight(1f))
                         Text(
-                            slot?.let { "${formatClockTime(it.open, false, use24Hour = use24Hour)} – ${formatClockTime(it.close, false, use24Hour = use24Hour)}" }
-                                ?: stringResource(R.string.place_hours_closed),
+                            slot?.let { span(it, use24Hour) } ?: stringResource(R.string.place_hours_closed),
                             style = MaterialTheme.typography.bodyMedium,
                             color = rowColor,
                             fontWeight = weight,
@@ -355,8 +342,21 @@ private fun HoursRow(place: Place, hours: OpeningHours, t: Translate, osmUrl: St
             }
         }
     } else if (title.isNotEmpty()) {
-        DetailRow(R.drawable.ic_schedule, title, headlineColor = color, actions = actions, handlers = handlers)
+        DetailRow(R.drawable.ic_schedule, title, actions = actions, handlers = handlers)
     }
+}
+
+private fun span(slot: OpeningTime, use24Hour: Boolean) =
+    "${formatClockTime(slot.open, true, use24Hour = use24Hour)} – ${formatClockTime(slot.close, true, use24Hour = use24Hour)}"
+
+/** The hours row's headline: today's hours on the place's clock (the header already says whether it's open). */
+private fun todaysHours(hours: OpeningHours, today: Int, t: Translate, use24Hour: Boolean): String = when {
+    hours.isPermanentlyClosed -> t("place.hours.permanentlyClosed", emptyMap())
+    hours.isTemporarilyClosed -> t("place.hours.temporarilyClosed", emptyMap())
+    hours.isOpen24x7 -> t("place.hours.open247", emptyMap())
+    hours.regularHours.isEmpty() -> formatRawHours(hours)
+    else -> hours.regularHours.filter { it.day == today }.takeIf { it.isNotEmpty() }?.joinToString(", ") { span(it, use24Hour) }
+        ?: t("place.hours.closed", emptyMap())
 }
 
 /** The web's `formatOpeningHours`: the summary the hours row copies. */

@@ -67,6 +67,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -90,7 +91,11 @@ import app.parchment.types.DisplayChip
 import app.parchment.types.Place
 
 private val SIDE = 16.dp
-private val SECTION_GAP = 12.dp
+private val HEADER_GAP = 12.dp
+
+/** The action buttons' 48 dp touch targets add 4 dp above their 40 dp pills. */
+private val TOUCH_OVERHANG = 4.dp
+private val BLOCK_GAP = 16.dp
 
 /** Sheet left showing below the actions at peek. */
 private val PEEK_MARGIN = 12.dp
@@ -167,8 +172,14 @@ fun PlacePanel(
                 place != null -> {
                     item(key = "peek") {
                         Column(
-                            Modifier.onSizeChanged { onPeek(with(density) { it.height.toDp() } + PEEK_MARGIN) },
-                            verticalArrangement = Arrangement.spacedBy(SECTION_GAP),
+                            Modifier
+                                .onSizeChanged { onPeek(with(density) { it.height.toDp() } + PEEK_MARGIN) }
+                                .layout { measurable, constraints ->
+                                    // The next block's gap is measured from the pills, not their touch targets.
+                                    val placeable = measurable.measure(constraints)
+                                    layout(placeable.width, placeable.height - TOUCH_OVERHANG.roundToPx()) { placeable.place(0, 0) }
+                                },
+                            verticalArrangement = Arrangement.spacedBy(HEADER_GAP - TOUCH_OVERHANG),
                         ) {
                             PlaceHeader(
                                 place,
@@ -205,7 +216,7 @@ fun PlacePanel(
                                 item(key = "related-top") { Spacer(Modifier.height(4.dp)) }
                                 relatedPlacesTab(pager, actions.onOpenPlace)
                             }
-                            else -> overview(place, descriptors, widgetStates, related, metric, actions)
+                            else -> overview(place, descriptors, widgetStates, related, metric, actions, underTabs = tabs.size > 1)
                         }
                         section("sources") { PlaceSources(place.sources, actions.details.openUrl, Modifier.padding(horizontal = SIDE)) }
                     }
@@ -225,9 +236,9 @@ fun PlacePanel(
     }
 }
 
-/** An item [SECTION_GAP] below the one before it. */
+/** An item [BLOCK_GAP] below the one before it. */
 private fun LazyListScope.section(key: String, content: @Composable () -> Unit) = item(key = key) {
-    Box(Modifier.padding(top = SECTION_GAP)) { content() }
+    Box(Modifier.padding(top = BLOCK_GAP)) { content() }
 }
 
 /** Details, the server's widgets in its order, See all brand, then Find nearby, each group divided from the next. */
@@ -238,8 +249,13 @@ private fun LazyListScope.overview(
     related: List<RelatedWidget>,
     metric: Boolean,
     actions: PlacePanelActions,
+    underTabs: Boolean,
 ) {
-    section("details") { DetailsList(place, actions.details, actions.onChip) }
+    // The tab bar's own rule already divides Details from what's above.
+    item(key = "details") {
+        if (underTabs) Box(Modifier.padding(top = 8.dp)) { DetailsList(place, actions.details, actions.onChip) }
+        else DividedSection { DetailsList(place, actions.details, actions.onChip) }
+    }
     descriptors.forEach { descriptor ->
         val key = descriptorKey(descriptor)
         val content: (@Composable () -> Unit)? = when (val state = widgetStates[key]) {
@@ -274,7 +290,7 @@ private fun LazyListScope.overview(
 @Composable
 private fun DividedSection(content: @Composable () -> Unit) {
     Column {
-        HorizontalDivider(Modifier.padding(vertical = SECTION_GAP))
+        HorizontalDivider(Modifier.padding(top = BLOCK_GAP, bottom = 8.dp))
         content()
     }
 }
@@ -320,7 +336,7 @@ private fun TabBar(tabs: List<PlaceTab>, active: String, list: LazyListState, on
 
 @Composable
 private fun LoadingSkeleton() {
-    Column(verticalArrangement = Arrangement.spacedBy(SECTION_GAP)) {
+    Column(verticalArrangement = Arrangement.spacedBy(BLOCK_GAP)) {
         Box(Modifier.fillMaxWidth().height(192.dp).shimmer(RoundedCornerShape(8.dp)))
         Column(Modifier.padding(horizontal = SIDE), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(1f, 0.92f, 0.75f).forEach { Box(Modifier.fillMaxWidth(it).height(14.dp).shimmer(RoundedCornerShape(4.dp))) }

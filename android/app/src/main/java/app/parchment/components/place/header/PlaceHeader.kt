@@ -81,6 +81,15 @@ private val GEOMETRY_TYPES = setOf("Point", "LineString", "Polygon", "MultiPolyg
 private val DESCRIPTION_CLAMP = 128.dp
 private val LOGO_SIZE = 40.dp
 private val NAME_LINE = 32.dp
+private val NAME_GAP = 4.dp
+private val LINE_GAP = 2.dp
+
+/** Centres the element on the name's first line, letting it overhang the row rather than pad it. */
+private fun Modifier.onFirstLine() = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    val height = NAME_LINE.roundToPx()
+    layout(placeable.width, height) { placeable.place(0, (height - placeable.height) / 2) }
+}
 
 /** The palette colours the open status is drawn in. */
 internal val forest500 = Color(PaletteHue.Forest.shade(500))
@@ -110,9 +119,9 @@ fun PlaceHeader(
     val rating = place.ratings?.rating?.value
     val secondary = MaterialTheme.colorScheme.onSurfaceVariant
 
-    Column(modifier) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            getLogoPhoto(place)?.let { Logo(it.url) }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(LINE_GAP)) {
+        Row(Modifier.padding(bottom = NAME_GAP - LINE_GAP), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            getLogoPhoto(place)?.let { Box(Modifier.onFirstLine()) { Logo(it.url) } }
             Text(
                 name ?: type.orEmpty(),
                 style = MaterialTheme.typography.headlineSmall,
@@ -120,12 +129,7 @@ fun PlaceHeader(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
-            // Level with the name's first line; the buttons' touch targets overhang the row rather than pad it.
-            Box(Modifier.align(Alignment.Top).layout { measurable, constraints ->
-                val placeable = measurable.measure(constraints)
-                val height = minOf(placeable.height, NAME_LINE.roundToPx())
-                layout(placeable.width, height) { placeable.place(0, (height - placeable.height) / 2) }
-            }) { trailing() }
+            Box(Modifier.onFirstLine()) { trailing() }
         }
         if (rating != null) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -176,7 +180,7 @@ fun PlaceHeader(
                 }
             }
         }
-        place.description?.value?.takeIf { it.isNotBlank() }?.let { Description(it, Modifier.padding(top = 8.dp)) }
+        place.description?.value?.takeIf { it.isNotBlank() }?.let { Description(it, Modifier.padding(top = 8.dp - LINE_GAP)) }
     }
 }
 

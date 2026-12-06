@@ -47,7 +47,7 @@ import coil3.compose.AsyncImagePainter
 import coil3.compose.rememberAsyncImagePainter
 import kotlinx.coroutines.launch
 
-private val STRIP_HEIGHT = 192.dp
+private val STRIP_HEIGHT = 120.dp
 private const val DEFAULT_ASPECT = 4f / 3f
 private val PHOTO_SHAPE = RoundedCornerShape(12.dp)
 

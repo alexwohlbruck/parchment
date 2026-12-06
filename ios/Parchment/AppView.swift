@@ -9,7 +9,9 @@ struct AppView: View {
 
     var body: some View {
         Group {
-            if auth.isSignedIn {
+            if isGallery {
+                galleryRoute
+            } else if auth.isSignedIn {
                 MapView(controlsVisible: controlsVisible)
                     .overlay { fullScreenRoute }
                     .sheet(isPresented: .constant(showsSheets)) {
@@ -50,6 +52,21 @@ struct AppView: View {
         case .immersive, .page: MapRouteView(route: router.route)
         case .dashboard, .contentSheet, .settingsDialog, .hiddenUI: EmptyView()
         }
+    }
+
+    private var isGallery: Bool {
+        #if DEBUG
+        LaunchOptions.route == "item-icons"
+        #else
+        false
+        #endif
+    }
+
+    @ViewBuilder
+    private var galleryRoute: some View {
+        #if DEBUG
+        ItemIconGallery()
+        #endif
     }
 
     private static var initialDetent: PresentationDetent {

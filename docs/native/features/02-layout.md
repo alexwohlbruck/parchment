@@ -14,6 +14,8 @@ Every screen of the app, built as an empty placeholder in the container it will 
 A route always opens in the same kind of container.
 
 1. **Dashboard sheet** (exists already): the persistent home sheet with peek, half and full heights.
+   - **Half** rests just below the Library tiles (`libraryRef` in `DashboardHome.vue`), measured from the content, so the sections below it are hidden. They fade in as the sheet rises to full, and the Library fades in from peek.
+   - **Peek** shows the search row with even padding on all four sides. The row stays pinned to the top while the sheet is dragged.
 2. **Content sheet.**
    - **Holds:** every map child route that isn't a dialog or immersive (`isBottomSheetView` in `Map.vue`), for example Place, Search results, Directions, Library, Collection, Lookout, Timeline and Offline maps.
    - **On open:** it slides over the map above the dashboard sheet, and the dashboard drops to peek.

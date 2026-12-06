@@ -2,6 +2,16 @@ import SwiftUI
 
 extension PresentationDetent {
     static let peek = Self.height(MobileNavigation.peekHeight)
+    static let half = Self.custom(DashboardHalfDetent.self)
+}
+
+/// The dashboard's half height rests just below the library section, as the web's does.
+struct DashboardHalfDetent: CustomPresentationDetent {
+    @MainActor static var libraryBottom: CGFloat?
+
+    static func height(in context: Context) -> CGFloat? {
+        MainActor.assumeIsolated { libraryBottom.map { $0 + MobileNavigation.inset } } ?? context.maxDetentValue / 2
+    }
 }
 
 /// The persistent sheet over the map, hosting the dashboard. Content views and Settings stack above it.
@@ -9,8 +19,6 @@ struct MobileNavigation: View {
     static let inset: CGFloat = 12
     static let searchHeight: CGFloat = 48
     static let peekHeight = searchHeight + inset * 2
-    // iOS 26 lays a short sheet's content out this far below its visible centre.
-    static let peekContentDrop: CGFloat = 3
 
     @Binding var detent: PresentationDetent
     /// Where the dashboard was before a content view sent it down to peek.
@@ -21,11 +29,13 @@ struct MobileNavigation: View {
     var body: some View {
         DashboardHome(
             isCollapsed: detent == .peek,
-            onSearchFocus: { detent = .large }
+            isHalf: detent == .half,
+            onSearchFocus: { detent = .large },
+            onLibraryBottom: { DashboardHalfDetent.libraryBottom = $0 }
         )
-        .presentationDetents([.peek, .medium, .large], selection: $detent)
+        .presentationDetents([.peek, .half, .large], selection: $detent)
         .presentationDragIndicator(.hidden)
-        .presentationBackgroundInteraction(.enabled(upThrough: .medium))
+        .presentationBackgroundInteraction(.enabled(upThrough: .half))
         .interactiveDismissDisabled()
         .layerSelectorSheet(when: !router.isContentOpen && !router.isSettingsOpen)
         .sheet(isPresented: contentPresented) {

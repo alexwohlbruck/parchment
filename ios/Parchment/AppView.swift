@@ -24,9 +24,13 @@ struct AppView: View {
         }
         .tint(Theme.primary)
         .onAppear { ThemeStore.shared.apply() }
-        .onChange(of: servers.selected) { _, server in auth.restore(for: server) }
+        .onChange(of: servers.selected) { _, server in
+            auth.restore(for: server)
+            PlaceService.shared.clearCache()
+        }
         .onChange(of: auth.isSignedIn) { _, signedIn in
             if !signedIn {
+                PlaceService.shared.clearCache()
                 router.home()
                 LayersStore.shared.clear()
             }
@@ -75,7 +79,7 @@ struct AppView: View {
     private static var initialDetent: PresentationDetent {
         #if DEBUG
         switch LaunchOptions.sheet {
-        case "half": return .medium
+        case "half": return .half
         case "full": return .large
         default: break
         }

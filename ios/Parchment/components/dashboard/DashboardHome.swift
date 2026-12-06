@@ -2,10 +2,16 @@ import SwiftUI
 
 struct DashboardHome: View {
     var isCollapsed: Bool
+    /// At half height only the library shows; what follows fades in as the sheet rises.
+    var isHalf: Bool
     var onSearchFocus: () -> Void
+    /// Where the library section ends, measured from the top of the sheet.
+    var onLibraryBottom: (CGFloat) -> Void
 
     @State private var query = ""
     @FocusState private var searchFocused: Bool
+
+    private static let sectionsTop: CGFloat = 12
 
     private let router = Router.shared
 
@@ -29,21 +35,27 @@ struct DashboardHome: View {
         VStack(spacing: 0) {
             header
                 .padding(MobileNavigation.inset)
-                .offset(y: isCollapsed ? -MobileNavigation.peekContentDrop : 0)
-            if !isCollapsed {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 24) {
-                        section("library.title", tiles: libraryTiles)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    section("library.title", tiles: libraryTiles)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                            onLibraryBottom(MobileNavigation.peekHeight + Self.sectionsTop + height)
+                        }
+                        .opacity(isCollapsed ? 0 : 1)
+                    Group {
                         section("navigation.title", tiles: navigationTiles)
                         recents
                     }
-                    .padding(.horizontal, MobileNavigation.inset)
-                    .padding(.top, 12)
-                    .padding(.bottom, 24)
+                    .opacity(isCollapsed || isHalf ? 0 : 1)
                 }
-                .scrollBounceBehavior(.basedOnSize)
+                .animation(.easeOut(duration: 0.2), value: isCollapsed)
+                .animation(.easeOut(duration: 0.2), value: isHalf)
+                .padding(.horizontal, MobileNavigation.inset)
+                .padding(.top, Self.sectionsTop)
+                .padding(.bottom, 24)
             }
-            Spacer(minLength: 0)
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollDisabled(isCollapsed)
         }
         .ignoresSafeArea(edges: .bottom)
         .onChange(of: searchFocused) { _, focused in

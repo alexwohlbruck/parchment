@@ -1,29 +1,17 @@
 import SwiftUI
 
-/// The icon tile iOS Settings draws beside its rows: a white symbol on a solid system colour.
+/// The symbol beside a settings row, in the accent colour and in a fixed-width column so titles line up.
 struct SettingsIcon: View {
     let systemImage: String
-    var color: Color?
 
-    @Environment(\.settingsIconColor) private var pageColor
-    @ScaledMetric(relativeTo: .body) private var side = 29
-    @ScaledMetric(relativeTo: .body) private var glyph = 17
+    @ScaledMetric(relativeTo: .body) private var column = 28
 
     var body: some View {
-        RoundedRectangle(cornerRadius: side * 7 / 29, style: .continuous)
-            .fill((color ?? pageColor).gradient)
-            .frame(width: side, height: side)
-            .overlay {
-                Image(systemName: systemImage)
-                    .font(.system(size: glyph, weight: .medium))
-                    .symbolVariant(.fill)
-                    .foregroundStyle(.white)
-            }
+        Image(systemName: systemImage)
+            .font(.body)
+            .imageScale(.large)
+            .foregroundStyle(Theme.primary)
+            .frame(width: column)
             .accessibilityHidden(true)
     }
-}
-
-extension EnvironmentValues {
-    /// The tile colour of the settings page being shown, for its rows' icons.
-    @Entry var settingsIconColor: Color = .gray
 }

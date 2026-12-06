@@ -28,13 +28,11 @@ struct SettingsItem: View {
     }
 }
 
-/// A row naming a settings page or search result, as iOS Settings draws its own: an icon tile, the title, and a
-/// secondary line.
+/// A row naming a settings page or search result: its symbol, the title, and a secondary line.
 struct SettingsPageRow: View {
     let title: Text
     var subtitle: String?
     let systemImage: String
-    let color: Color
 
     var body: some View {
         Label {
@@ -46,7 +44,7 @@ struct SettingsPageRow: View {
                     .lineLimit(1)
             }
         } icon: {
-            SettingsIcon(systemImage: systemImage, color: color)
+            SettingsIcon(systemImage: systemImage)
         }
     }
 }

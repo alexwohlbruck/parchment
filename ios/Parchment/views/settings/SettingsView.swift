@@ -48,7 +48,7 @@ struct SettingsView: View {
                 ForEach(group.pages.filter { $0.route != .account() }, id: \.route) { page in
                     NavigationLink(value: page.route) {
                         SettingsPageRow(title: Text(LocalizedStringKey(page.titleKey)), subtitle: subtitle(of: page),
-                                        systemImage: page.systemImage, color: page.color)
+                                        systemImage: page.systemImage)
                     }
                 }
             } header: {
@@ -76,7 +76,7 @@ struct SettingsView: View {
                     } label: {
                         let page = SettingsIndex.page(id: entry.pageId)
                         SettingsPageRow(title: Text(verbatim: entry.title), subtitle: entry.subtitle,
-                                        systemImage: page?.systemImage ?? "gearshape", color: page?.color ?? .gray)
+                                        systemImage: page?.systemImage ?? "gearshape")
                     }
                     .tint(.primary)
                 }

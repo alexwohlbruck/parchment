@@ -6,8 +6,6 @@ struct SettingsPageDef: Equatable {
     let route: AppRoute
     let titleKey: String
     let systemImage: String
-    /// A system colour, as iOS Settings tints its icon tiles; each keeps the web page's hue family.
-    let color: Color
     var admin = false
     var permissions: PermissionRule?
     /// The page's section titles, for the row's subtitle.
@@ -24,29 +22,29 @@ enum SettingsIndex {
     static let pages: [SettingsPageDef] = {
         var pages = [
             // The subscription section is left out until billing comes to the apps.
-            SettingsPageDef(id: "account", route: .account(), titleKey: "settings.account.title", systemImage: "person", color: .blue,
+            SettingsPageDef(id: "account", route: .account(), titleKey: "settings.account.title", systemImage: "person",
                             sectionKeys: ["settings.account.user.title", "friends.identity.title", "friends.security.title"]),
-            SettingsPageDef(id: "behavior", route: .behavior(), titleKey: "settings.behavior.title", systemImage: "gearshape", color: .gray,
+            SettingsPageDef(id: "behavior", route: .behavior(), titleKey: "settings.behavior.title", systemImage: "gearshape",
                             sectionKeys: ["settings.behavior.language.title", "settings.behavior.mapBehavior.title", "settings.mapSettings.location.title"]),
-            SettingsPageDef(id: "navigation", route: .navigationSettings(), titleKey: "settings.navigation.title", systemImage: "point.topleft.down.to.point.bottomright.curvepath", color: .green,
+            SettingsPageDef(id: "navigation", route: .navigationSettings(), titleKey: "settings.navigation.title", systemImage: "point.topleft.down.to.point.bottomright.curvepath",
                             sectionKeys: ["settings.navigation.modes.title", "settings.navigation.tripPreference.title", "settings.navigation.routing.title"]),
-            SettingsPageDef(id: "ask", route: .askSettings, titleKey: "settings.ask.title", systemImage: "questionmark.bubble", color: .purple,
+            SettingsPageDef(id: "ask", route: .askSettings, titleKey: "settings.ask.title", systemImage: "questionmark.bubble",
                             sectionKeys: ["settings.ask.title", "settings.ask.data.title", "settings.ask.history.title"]),
-            SettingsPageDef(id: "connections", route: .connections, titleKey: "settings.connections.title", systemImage: "cable.connector", color: .blue,
+            SettingsPageDef(id: "connections", route: .connections, titleKey: "settings.connections.title", systemImage: "cable.connector",
                             sectionKeys: ["settings.connections.assistants.title", "settings.auth.tokens.title", "settings.connections.developers.title"]),
-            SettingsPageDef(id: "appearance", route: .appearance(), titleKey: "settings.appearance.title", systemImage: "paintbrush", color: .pink,
+            SettingsPageDef(id: "appearance", route: .appearance(), titleKey: "settings.appearance.title", systemImage: "paintbrush",
                             sectionKeys: ["settings.appearance.appTheme.title", "settings.mapSettings.configuration.title", "settings.mapSettings.controls.title"]),
-            SettingsPageDef(id: "integrations", route: .integrations, titleKey: "settings.integrations.title", systemImage: "square.grid.2x2", color: .orange,
+            SettingsPageDef(id: "integrations", route: .integrations, titleKey: "settings.integrations.title", systemImage: "square.grid.2x2",
                             permissions: .only(.integrationsReadUser), sectionKeys: ["settings.integrations.title"]),
-            SettingsPageDef(id: "system-integrations", route: .systemIntegrations, titleKey: "settings.system-integrations.title", systemImage: "server.rack", color: .orange,
+            SettingsPageDef(id: "system-integrations", route: .systemIntegrations, titleKey: "settings.system-integrations.title", systemImage: "server.rack",
                             admin: true, permissions: .any([.integrationsReadSystem, .integrationsWriteSystem]),
                             sectionKeys: ["settings.system-integrations.title"]),
-            SettingsPageDef(id: "users", route: .users, titleKey: "settings.users.title", systemImage: "person.2", color: .blue,
+            SettingsPageDef(id: "users", route: .users, titleKey: "settings.users.title", systemImage: "person.2",
                             admin: true, permissions: .any([.usersRead, .rolesRead, .permissionsRead]),
                             sectionKeys: ["settings.users.users.title", "settings.users.roles.title", "settings.users.permissions.title"]),
         ]
         #if DEBUG
-        pages.append(SettingsPageDef(id: "developer", route: .developer, titleKey: "settings.developer.title", systemImage: "chevron.left.forwardslash.chevron.right", color: .indigo,
+        pages.append(SettingsPageDef(id: "developer", route: .developer, titleKey: "settings.developer.title", systemImage: "chevron.left.forwardslash.chevron.right",
                                      admin: true, sectionKeys: ["settings.developer.gpxSimulator.title", "settings.developer.impersonation.title", "settings.developer.buildingShading.title"]))
         #endif
         return pages

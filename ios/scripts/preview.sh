@@ -48,6 +48,9 @@ while [[ $# -gt 0 ]]; do
     --expand) LAUNCH_ARGS+=(-expand "$2"); shift 2 ;;
     --all-layers) LAUNCH_ARGS+=(-all-layers YES); shift ;;
     --map-time) LAUNCH_ARGS+=(-map-time "$2"); shift 2 ;;
+    --time) LAUNCH_ARGS+=(-time "$2"); shift 2 ;;
+    --shadows) LAUNCH_ARGS+=(-map-shadows "$2"); shift 2 ;;
+    --buildings) LAUNCH_ARGS+=(-map-buildings3d "$([[ $2 == off ]] && echo NO || echo YES)"); shift 2 ;;
     --accent) LAUNCH_ARGS+=(-app.theme.accentColor "$2"); shift 2 ;;
     --device) DEVICE_NAME="$2"; shift 2 ;;
     --wait) WAIT="$2"; shift 2 ;;

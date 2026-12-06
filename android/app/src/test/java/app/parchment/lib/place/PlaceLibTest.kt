@@ -69,6 +69,7 @@ class PlaceLibTest {
         assertEquals(Route.TransitRoute("5", "7"), getPlaceRoute("transit-route/5:7"))
         assertEquals(Route.TransitRoute("mta", "A:express"), getPlaceRoute("transit-route/mta:A:express"))
         assertEquals(Route.PlaceProvider("google", "ChIJ123"), getPlaceRoute("ChIJ123"))
+        assertEquals(Route.Place("relation", "123"), getPlaceRoute("relation/123"))
     }
 
     @Test fun `each place route asks for its place`() {

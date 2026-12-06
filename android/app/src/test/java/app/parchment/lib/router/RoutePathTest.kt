@@ -1,6 +1,7 @@
 package app.parchment.lib.router
 
 import app.parchment.router.LibraryKind
+import app.parchment.router.PlaceQuery
 import app.parchment.router.Route
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -28,6 +29,10 @@ class RoutePathTest {
         "/place/provider/google/abc" to Route.PlaceProvider("google", "abc"),
         "/place/location/Home%20base/35.2/-80.8" to Route.PlaceLocation("Home base", 35.2, -80.8),
         "/place/coords/35.2/-80.8" to Route.PlaceCoords(35.2, -80.8),
+        "/place/way/7?tab=related%3Achildren" to Route.Place("way", "7", PlaceQuery(tab = "related:children")),
+        "/place/node/1?tab=reviews&complex=1" to Route.Place("node", "1", PlaceQuery(tab = "reviews", complex = true)),
+        "/search?brandKey=Q38076&brandName=McDonald%27s&lat=35.2&lng=-80.8" to
+            Route.SearchResults(brandKey = "Q38076", brandName = "McDonald's", lat = "35.2", lng = "-80.8"),
         "/location" to Route.MyLocation,
         "/transit/route/cats/9" to Route.TransitRoute("cats", "9"),
         "/note/create" to Route.NoteCreate,

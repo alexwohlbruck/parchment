@@ -278,6 +278,10 @@ As in 10, with the fixtures recorded there plus these, recorded here at the firs
 - **iOS: Find nearby is a scrolling row of glass capsules** and See all <brand> a grouped row with the logo and a chevron, rather than wrapping web chips ([Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons)).
 - **iOS: bike share uses SF Symbols and SF Rounded** (`bicycle`, `bolt.fill`, `scooter`, `parkingsign`; `.largeTitle.bold()` numbers) instead of Lucide glyphs and the display face. The count captions are `place.bikeshare.<name>.one` / `.other`, because a String Catalog plural must print its number and "Bike | Bikes" doesn't.
 - **iOS: long names truncate in the sheet title** (`.inlineLarge` navigation title, see 10), e.g. "Citi Bike - Broadway & W 48 St".
+- **Android: the tab bar sits under the actions,** as the Native design section of 10 asks, so the photos follow it and stay on every tab. It pins under the drag handle.
+- **Android: Overview sections are divided list groups, not cards.** OSM details are 48 dp label-and-value rows (40 % label column) under dividers; the related preview is a `LazyRow` of `OutlinedCard`s and its tab a list of rows with inset dividers ([Lists](https://m3.material.io/components/lists/overview), [Cards](https://m3.material.io/components/cards/overview)).
+- **Android: bike share uses Material Symbols and `displaySmall`** (`pedal_bike`, `electric_bolt`, `local_parking`) instead of Lucide glyphs and the display face, with no card around it.
+- **Android: review stars are whole** (`star` and its outline), since the web rounds the rating to whole stars and never draws a half.
 
 ## Open questions
 

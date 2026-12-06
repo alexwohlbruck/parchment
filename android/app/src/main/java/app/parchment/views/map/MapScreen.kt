@@ -56,6 +56,8 @@ import app.parchment.components.sheet.rememberBottomSheetState
 import app.parchment.components.shell.nav.MobileNavigation
 import app.parchment.router.LayersPreview
 import app.parchment.router.LocalAppNavigator
+import app.parchment.components.map.OffscreenMarkerHint
+import app.parchment.router.PlaceRoute
 import app.parchment.router.Route
 import app.parchment.router.sheet
 import app.parchment.components.sheet.of
@@ -94,7 +96,7 @@ fun MapScreen(
     val lastContent = remember { object { var routes = emptyList<Route>() } }
     if (contentOpen) lastContent.routes = content
     val contentShown = contentOpen || contentState.detent != SheetDetent.Hidden
-    val measuredPeeks = remember { mutableStateMapOf<Route, Dp>() }
+    val measuredPeeks = remember { mutableStateMapOf<Any, Dp>() }
 
     ContentSheetEffects(contentState, dashboardState, content.lastOrNull(), onDismissed = navigator::home)
 
@@ -111,6 +113,7 @@ fun MapScreen(
                 .collect { mapCanvasState.bottomPadding = min(it, containerHeight * MAX_OBSTRUCTING_RATIO).roundToInt() }
         }
         if (uiHidden) return@BoxWithConstraints
+        OffscreenMarkerHint(mapCanvasState)
 
         val sheetTop = { if (contentShown) min(contentState.top, dashboardState.top) else dashboardState.top }
         val alpha = { chromeAlpha(dashboardState, contentState.takeIf { contentShown }, containerHeight, fadeDistance) }
@@ -158,9 +161,9 @@ fun MapScreen(
                 closeOnBack = content.size == 1,
                 onBack = navigator::back,
                 onClose = navigator::home,
-                contentPeek = measuredPeeks[shown.last()],
+                contentPeek = measuredPeeks[sheetEntryKey(shown.last())],
             ) {
-                CompositionLocalProvider(LocalSheetPeek provides { route, peek -> measuredPeeks[route] = peek }) {
+                CompositionLocalProvider(LocalSheetPeek provides { route, peek -> measuredPeeks[sheetEntryKey(route)] = peek }) {
                 NavDisplay(
                     backStack = shown,
                     onBack = navigator::back,
@@ -224,7 +227,12 @@ val LocalSheetPeek = staticCompositionLocalOf<(Route, Dp) -> Unit> { { _, _ -> }
 private fun openingDetent(route: Route) = if (route.sheet.half == null) SheetDetent.Full else SheetDetent.Half
 
 /** The library's tabs share one entry, so switching tab doesn't animate like a new page. */
-private fun sheetEntryKey(route: Route): Any = if (route is Route.Library) "library" else route.toString()
+/** One sheet entry per view: the library's tabs and a place's query swap content within it. */
+private fun sheetEntryKey(route: Route): Any = when (route) {
+    is Route.Library -> "library"
+    is PlaceRoute -> route.placeKey.toString()
+    else -> route.toString()
+}
 
 /** Keeps the status bar legible over any map, like the web's `safe-area-blur`. */
 @Composable

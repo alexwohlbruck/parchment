@@ -18,6 +18,7 @@ import app.parchment.services.map.DayNightImages
 import app.parchment.services.map.LocalWebFileInterceptor
 import app.parchment.services.map.StyleCache
 import app.parchment.services.place.PlaceService
+import app.parchment.services.place.WhatFreeWordsService
 import app.parchment.services.system.HealthService
 import app.parchment.stores.AuthStore
 import app.parchment.stores.LayerAppearanceStore
@@ -80,6 +81,7 @@ class AppContainer(context: Context) {
     val placeService = PlaceService(api, scope)
     val placeStore = PlaceStore(scope, placeService, authStore, serverStore)
     val categoryPaletteStore = CategoryPaletteStore(storage, placeService)
+    val whatFreeWords = WhatFreeWordsService(context.assets)
 }
 
 val LocalAppContainer = staticCompositionLocalOf<AppContainer> {

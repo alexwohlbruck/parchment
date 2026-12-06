@@ -46,6 +46,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -77,6 +78,7 @@ import java.util.Locale
 private val GEOMETRY_TYPES = setOf("Point", "LineString", "Polygon", "MultiPolygon", "Line", "Area", "poi")
 private val DESCRIPTION_CLAMP = 128.dp
 private val LOGO_SIZE = 40.dp
+private val NAME_LINE = 32.dp
 
 /** The palette colours the open status is drawn in. */
 internal val forest500 = Color(PaletteHue.Forest.shade(500))
@@ -107,16 +109,21 @@ fun PlaceHeader(
     val secondary = MaterialTheme.colorScheme.onSurfaceVariant
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             getLogoPhoto(place)?.let { Logo(it.url) }
             Text(
                 name ?: type.orEmpty(),
                 style = MaterialTheme.typography.headlineSmall,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).padding(top = 4.dp).semantics { heading() },
+                modifier = Modifier.weight(1f).semantics { heading() },
             )
-            trailing()
+            // Level with the name's first line; the buttons' touch targets overhang the row rather than pad it.
+            Box(Modifier.align(Alignment.Top).layout { measurable, constraints ->
+                val placeable = measurable.measure(constraints)
+                val height = minOf(placeable.height, NAME_LINE.roundToPx())
+                layout(placeable.width, height) { placeable.place(0, (height - placeable.height) / 2) }
+            }) { trailing() }
         }
         if (rating != null) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {

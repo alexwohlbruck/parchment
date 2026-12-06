@@ -25,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -38,6 +39,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.parchment.LocalAppContainer
 import app.parchment.R
 import app.parchment.components.map.layers.rememberTranslate
 import app.parchment.components.place.header.coral500
@@ -98,6 +100,12 @@ fun DetailsList(place: Place, handlers: DetailHandlers, onSearch: (DisplayChip) 
     val osmUrl = place.sources.firstOrNull { it.id == "osm" }?.url?.takeIf { it.isNotEmpty() }
     val center = place.geometry?.value?.center
     val osmAtPoint = osmUrl?.let { url -> center?.let { "$url#map=19/${it.lat}/${it.lng}" } ?: url }
+    val whatFreeWords = LocalAppContainer.current.whatFreeWords
+    // Keyed on the point, so a result for the previous place is dropped.
+    val what3words by produceState<String?>(null, center) {
+        value = null
+        value = center?.let { whatFreeWords.words(it.lat, it.lng) }?.let { "///$it" }
+    }
     val groups = mutableListOf<@Composable () -> Unit>()
 
     val phone = place.contactInfo.phone?.value
@@ -114,6 +122,9 @@ fun DetailsList(place: Place, handlers: DetailHandlers, onSearch: (DisplayChip) 
                 Disclosure(R.drawable.ic_location_on, getAddressDisplay(address), getAddressSecondary(address), copy, handlers) {
                     NestedRow(R.drawable.ic_language, coordinates, stringResource(R.string.place_details_coordinates), copyActions(coordinates, R.string.place_details_coordinates, osmAtPoint, t), handlers)
                     NestedRow(R.drawable.ic_add_location, code, stringResource(R.string.place_details_plusCode), copyActions(code, R.string.place_details_plusCode, osmAtPoint, t), handlers)
+                    what3words?.let { words ->
+                        NestedRow(R.drawable.ic_grid_3x3, words, stringResource(R.string.place_details_what3words), copyActions(words, R.string.place_details_what3words, osmAtPoint, t), handlers)
+                    }
                 }
             } else {
                 DetailRow(R.drawable.ic_location_on, getAddressDisplay(address), getAddressSecondary(address), actions = copy, handlers = handlers)

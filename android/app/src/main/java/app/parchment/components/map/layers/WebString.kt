@@ -38,3 +38,9 @@ private val PLACEHOLDER_ORDER = mapOf(
     "place.hours.localTimeNotice" to listOf("time", "zone"),
     "place.gallery.viewPhoto" to listOf("n", "total"),
 )
+
+/** One of a web string's `singular | plural` forms, chosen as vue-i18n does for [count]. */
+fun Translate.plural(key: String, count: Number, args: Map<String, String> = emptyMap()): String {
+    val forms = this(key, args).split(" | ")
+    return forms[if (count.toDouble() == 1.0 || forms.size == 1) 0 else 1]
+}

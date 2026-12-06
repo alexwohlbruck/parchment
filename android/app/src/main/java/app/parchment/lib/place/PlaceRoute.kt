@@ -12,6 +12,8 @@ fun getPlaceRoute(placeId: String): Route {
         val sep = rest.indexOf(':')
         if (sep > 0) return Route.TransitRoute(rest.substring(0, sep), rest.substring(sep + 1))
     }
+    // Overpass's related parents carry bare OSM ids such as `relation/123`.
+    BARE_OSM_ID.matchEntire(placeId)?.let { return Route.Place(it.groupValues[1], it.groupValues[2]) }
     when {
         placeId.startsWith("osm/") -> {
             val parts = placeId.removePrefix("osm/").split('/')
@@ -36,6 +38,8 @@ fun getPlaceRoute(placeId: String): Route {
     }
     return Route.PlaceProvider("google", placeId)
 }
+
+private val BARE_OSM_ID = Regex("^(node|way|relation)/(\\d+)$")
 
 /** A saved place's route from its external ids: OSM first, then coordinates, then any provider. */
 fun getPlaceRouteFromExternalIds(externalIds: Map<String, String>?): Route? {

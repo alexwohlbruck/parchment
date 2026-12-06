@@ -25,3 +25,7 @@ fun formatDistance(metres: Double, metric: Boolean, locale: Locale = Locale.getD
 /** The device's measurement system, until the app has a units setting. */
 fun deviceUsesMetric(locale: Locale = Locale.getDefault()) =
     LocaleData.getMeasurementSystem(ULocale.forLocale(locale)) == LocaleData.MeasurementSystem.SI
+
+/** Like the web's `useUnits().formatElevation`: whole metres, or whole feet. */
+fun formatElevation(metres: Double, metric: Boolean): String =
+    if (metric) "${metres.roundToLong()} m" else "${(metres * FEET_PER_METRE).roundToLong()} ft"

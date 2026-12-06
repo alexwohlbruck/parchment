@@ -28,6 +28,18 @@ enum class RouteContainer {
     Page,
 }
 
+/** A place route's query: the open tab (null for Overview) and `complex`, which the transit widget reads. */
+data class PlaceQuery(val tab: String? = null, val complex: Boolean = false)
+
+/** The four routes that open a place. Changing only [query] keeps the same place open. */
+sealed interface PlaceRoute : Route {
+    val query: PlaceQuery
+    fun withQuery(query: PlaceQuery): PlaceRoute
+
+    /** The place this route opens, whatever its query. */
+    val placeKey: PlaceRoute get() = withQuery(PlaceQuery())
+}
+
 /** A route and its typed params. [name] is its web route name. */
 sealed interface Route {
     val name: AppRoute
@@ -36,10 +48,22 @@ sealed interface Route {
     data object Signin : Route { override val name = AppRoute.SIGNIN }
     data class OAuthConsent(val query: kotlin.collections.Map<String, String> = emptyMap()) : Route { override val name = AppRoute.OAUTH_CONSENT }
     data object Map : Route { override val name = AppRoute.MAP }
-    data class Place(val type: String, val id: String) : Route { override val name = AppRoute.PLACE }
-    data class PlaceProvider(val provider: String, val placeId: String) : Route { override val name = AppRoute.PLACE_PROVIDER }
-    data class PlaceLocation(val placeName: String, val lat: Double, val lng: Double) : Route { override val name = AppRoute.PLACE_LOCATION }
-    data class PlaceCoords(val lat: Double, val lng: Double) : Route { override val name = AppRoute.PLACE_COORDS }
+    data class Place(val type: String, val id: String, override val query: PlaceQuery = PlaceQuery()) : PlaceRoute {
+        override val name = AppRoute.PLACE
+        override fun withQuery(query: PlaceQuery) = copy(query = query)
+    }
+    data class PlaceProvider(val provider: String, val placeId: String, override val query: PlaceQuery = PlaceQuery()) : PlaceRoute {
+        override val name = AppRoute.PLACE_PROVIDER
+        override fun withQuery(query: PlaceQuery) = copy(query = query)
+    }
+    data class PlaceLocation(val placeName: String, val lat: Double, val lng: Double, override val query: PlaceQuery = PlaceQuery()) : PlaceRoute {
+        override val name = AppRoute.PLACE_LOCATION
+        override fun withQuery(query: PlaceQuery) = copy(query = query)
+    }
+    data class PlaceCoords(val lat: Double, val lng: Double, override val query: PlaceQuery = PlaceQuery()) : PlaceRoute {
+        override val name = AppRoute.PLACE_COORDS
+        override fun withQuery(query: PlaceQuery) = copy(query = query)
+    }
     data object MyLocation : Route { override val name = AppRoute.MY_LOCATION }
     data class Street(val id: String) : Route { override val name = AppRoute.STREET }
     data object Directions : Route { override val name = AppRoute.DIRECTIONS }
@@ -52,6 +76,10 @@ sealed interface Route {
         val categoryName: String? = null,
         val overpassQuery: String? = null,
         val categoryIconCategory: String? = null,
+        val brandKey: String? = null,
+        val brandName: String? = null,
+        val lat: String? = null,
+        val lng: String? = null,
     ) : Route { override val name = AppRoute.SEARCH_RESULTS }
     data class Ask(
         val question: String? = null,
@@ -134,6 +162,6 @@ val Route.sheet: SheetMeta
     get() = when (this) {
         Route.Directions -> SheetMeta(half = null)
         is Route.CanvasEditor -> SheetMeta(peekDp = 160, half = 0.4f, dismissable = false)
-        is Route.Place, is Route.PlaceProvider, is Route.PlaceLocation, is Route.PlaceCoords -> SheetMeta(headerControls = true)
+        is PlaceRoute -> SheetMeta(headerControls = true)
         else -> SheetMeta()
     }

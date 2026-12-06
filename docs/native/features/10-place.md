@@ -323,6 +323,47 @@ Clone the web's **content and behaviour**, not its look. Each app presents the p
 - **Density:** follows the parity rule: 48–56 dp rows.
 - M3: [Lists](https://m3.material.io/components/lists/overview), [Buttons](https://m3.material.io/components/buttons/overview), [Tabs](https://m3.material.io/components/tabs/overview), [Typography](https://m3.material.io/styles/typography/overview).
 
+### Layout metrics
+
+Exact spacing for both apps. These override any spacing implied elsewhere; screenshots are checked against them.
+
+**iOS** (8 pt grid, after Apple Maps):
+
+| Element | Metric |
+|---|---|
+| Content margin | 16 pt left and right |
+| Header top | 12 pt below the grabber area |
+| Name | `.title2.bold()`, up to 2 lines, wraps before the close button |
+| Close button | system 30 pt glass close, its centre on the name's first line, 16 pt from the edge |
+| Name → secondary lines | 4 pt |
+| Category and status lines | `.subheadline`, 2 pt apart |
+| Header → actions | 16 pt |
+| Action buttons | 52 pt tall, 12 pt continuous corners, 8 pt apart. Symbol `.body`; label `.caption.weight(.medium)`, one size for every button (never shrink one label alone; if a label doesn't fit, move that button into More) |
+| Between blocks (actions, at a glance, photos, Details, sources) | 24 pt |
+| Section header ("Details") | `.title3.bold()`, 8 pt above its card |
+| Details card | inset-grouped, 12 pt corners. Rows: 11 pt top and bottom padding, caption `.footnote` secondary, 2 pt, then value `.body`. A separator between every row |
+| Address row | address only. Coordinates and plus code are their own rows, revealed by the address row's disclosure |
+| Hours row | caption "Hours", value is today's hours (not the open status, which the header already shows). The disclosure reveals the week: `.subheadline`, 6 pt between days, today semibold |
+| Amenity rows | the same row style as the rest: a 28 pt symbol column in secondary colour, value `.body` |
+| Photos | 120 pt tall, 12 pt continuous corners, 8 pt apart |
+
+**Android** (4 dp grid, M3 and Google Maps):
+
+| Element | Metric |
+|---|---|
+| Content margin | 16 dp left and right |
+| Drag handle | M3 default (22 dp tall area) |
+| Title row | brand logo 40 dp, 12 dp to the name, centred on the name's first line. Close `IconButton` 48 dp touch target at the end |
+| Name | `headlineSmall`, up to 2 lines |
+| Name → secondary lines | 4 dp |
+| Rating, category and status lines | `bodyMedium`, 2 dp apart |
+| Header → actions | 12 dp |
+| Action buttons | 40 dp tall (M3 small), 8 dp apart; the row scrolls edge to edge with 16 dp content padding |
+| Between blocks | 16 dp, with a `HorizontalDivider` before Details |
+| Detail rows | M3 `ListItem`: 56 dp one-line, 72 dp two-line; leading icon 24 dp at 16 dp start, text at 56 dp |
+| Hours row | headline is today's hours, not the open status (the header shows it). Expanding lists the week in `bodyMedium`, 4 dp apart, today bold |
+| Photos | 120 dp tall, 12 dp corners, 8 dp apart |
+
 ### Both
 
 - The selected-place pin, outline, camera, loading and unavailable states stay as specified.

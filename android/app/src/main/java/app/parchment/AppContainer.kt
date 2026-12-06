@@ -10,6 +10,10 @@ import android.util.Log
 import androidx.lifecycle.ProcessLifecycleOwner
 import app.parchment.lib.api.ApiException
 import app.parchment.services.auth.AuthBootstrap
+import app.parchment.lib.geo.GriddedCity
+import app.parchment.lib.geo.parseGriddedCities
+import app.parchment.lib.settings.SettingsIndex
+import app.parchment.lib.settings.SettingsIndexPage
 import app.parchment.services.auth.AuthService
 import app.parchment.services.auth.BootstrapStep
 import app.parchment.services.auth.DeviceStore
@@ -37,7 +41,6 @@ import app.parchment.services.identity.PasskeySlotService
 import app.parchment.services.identity.PersonalBlobService
 import app.parchment.services.identity.SeedStorage
 import app.parchment.stores.ConnectivityStore
-import app.parchment.stores.DeviceIdStore
 import app.parchment.stores.identity.IdentityStore
 import app.parchment.stores.IntegrationsRealtime
 import app.parchment.stores.StoredSessionCache
@@ -51,7 +54,10 @@ import app.parchment.services.map.StyleCache
 import app.parchment.services.place.PlaceService
 import app.parchment.services.place.WhatFreeWordsService
 import app.parchment.services.system.HealthService
+import app.parchment.services.user.UserService
+import app.parchment.stores.AppStore
 import app.parchment.stores.AuthStore
+import app.parchment.stores.DeviceIdStore
 import app.parchment.stores.LayerAppearanceStore
 import app.parchment.stores.LayersStore
 import app.parchment.stores.MapStore
@@ -60,7 +66,13 @@ import app.parchment.stores.PreferenceStorage
 import app.parchment.stores.ServerStore
 import app.parchment.stores.ThemeStore
 import app.parchment.stores.place.CategoryPaletteStore
+import app.parchment.stores.place.CategoryStore
 import app.parchment.stores.place.PlaceStore
+import app.parchment.stores.search.SearchStore
+import app.parchment.services.search.SearchService
+import app.parchment.stores.preferences.AppPreferences
+import app.parchment.stores.preferences.DeviceOnlyStore
+import app.parchment.services.preferences.PreferencesService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import java.io.File
@@ -79,9 +91,10 @@ class AppContainer(context: Context) {
     val storage = PreferenceStorage(context.preferences, scope)
     private val deviceStore = DeviceStore(SecureStore.sessions(context))
     val secrets = SecureStore.secrets(context)
-    val api = ApiClient(AppInfo.defaultServer.url, deviceStore::token)
+    val api = ApiClient(AppInfo.defaultServer.url, AppInfo.userAgent, deviceStore::token)
     val healthService = HealthService(api)
     val authService = AuthService(api, PasskeyService())
+    val userService = UserService(api)
 
     val connectivity = ConnectivityService(scope, probe = ::probeServer, log = { if (realtimeLog) Log.d(CONNECTIVITY_TAG, it) })
     val connectivityStore = ConnectivityStore(connectivity)
@@ -124,6 +137,16 @@ class AppContainer(context: Context) {
         }
         .build()
 
+    /** The web's settings tree, for the Settings root and its search. */
+    val settingsIndex: List<SettingsIndexPage> by lazy {
+        basemapStyleService.bundledDataFile("settings-index.json")?.let(SettingsIndex::parse).orEmpty()
+    }
+
+    /** Cities whose street grid the map's rotation snaps to. */
+    val griddedCities: List<GriddedCity> by lazy {
+        basemapStyleService.bundledDataFile("gridded-cities.json")?.let(::parseGriddedCities).orEmpty()
+    }
+
     val dayNightImages = DayNightImages(File(context.cacheDir, "daynight"))
 
     /** The map engine's client: web files the device has are answered locally. */
@@ -133,6 +156,8 @@ class AppContainer(context: Context) {
 
     val themeStore = ThemeStore(storage)
     val mapStore = MapStore(storage)
+    val appStore = AppStore(storage)
+    val deviceIdStore = DeviceIdStore(storage)
     val serverStore = ServerStore(storage, api, healthService, AppInfo.defaultServer.url, AppInfo.presetServers.map { it.url })
     private val sessionCache = StoredSessionCache(storage)
     private val userCache = UserCacheService(realtime, accountScope, authService, deviceStore, sessionCache)
@@ -149,13 +174,12 @@ class AppContainer(context: Context) {
         queue = mutationQueue,
         scope = scope,
     )
-    val deviceIdStore = DeviceIdStore(storage)
     val identityService = IdentityService(api)
     val personalBlobService = PersonalBlobService(api, identityService)
     private val recoveryWords by lazy { RecoveryWords(context.assets.open("bip39-english.txt").bufferedReader().readLines().filter { it.isNotBlank() }) }
     val identityStore = IdentityStore(
         identityService,
-        SeedStorage(secrets, deviceIdStore::get, identityService::wrapSecret),
+        SeedStorage(secrets, deviceIdStore::deviceId, identityService::wrapSecret),
         PasskeySlotService(authService, identityService),
         personalBlobService,
         words = { recoveryWords },
@@ -173,6 +197,15 @@ class AppContainer(context: Context) {
     val placeStore = PlaceStore(scope, placeService)
     val categoryPaletteStore: CategoryPaletteStore = CategoryPaletteStore(scope, placeService, serverDocuments, serverStore)
     val whatFreeWords = WhatFreeWordsService(context.assets)
+    val searchService = SearchService(api)
+    val categoryStore = CategoryStore(storage, searchService)
+    val searchStore = SearchStore(scope, searchService).also { search ->
+        placeStore.seedLookup = { id -> search.state.value.results.firstOrNull { it.id == id } }
+    }
+    val appPreferences = AppPreferences(
+        scope, PreferencesService(api), authStore, themeStore, mapStore, appStore, layerAppearanceStore,
+        DeviceOnlyStore(storage), basemapStyleService.styleNames.keys,
+    )
 
     init {
         storage.update(::removeLegacyCaches)

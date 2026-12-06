@@ -40,7 +40,7 @@ nonisolated struct PlaceDisplay: Equatable {
             placeType = type.capitalizedFirst
         }
         self.address = address.isEmpty || address == title ? nil : address
-        summary = place.summary
+        summary = Self.summary(place, type: placeType)
         phone = place.contactInfo?.phone?.value
         if let rating = place.ratings?.rating.value, rating != 0 { self.rating = rating * 5 }
         reviewCount = place.ratings?.reviewCount?.value
@@ -48,6 +48,17 @@ nonisolated struct PlaceDisplay: Equatable {
             openState = status.isOpen ? .open : .closed
             hoursText = PlaceHours.describe(status, locale: locale).line
         }
+    }
+
+    /// The server's summary without the parts that name the category again: its type, or the cuisine it leads with
+    /// for food places ("Coffee Shop" under "Coffeehouse"). The type line is the row's one category, as in the header.
+    static func summary(_ place: Place, type: String?) -> String? {
+        let cuisine = place.tags?["cuisine"]?.split(separator: ";").first.map {
+            $0.trimmingCharacters(in: .whitespaces).replacing(/[-_]/, with: " ").capitalized
+        }
+        let repeats = Set([type, cuisine].compactMap { $0?.lowercased() })
+        let parts = (place.summary ?? "").components(separatedBy: " · ").filter { !$0.isEmpty && !repeats.contains($0.lowercased()) }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
     /// `getSearchResultName`: the name, else the type, else the address.

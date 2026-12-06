@@ -92,6 +92,14 @@ class AuthStore(
         }
     }
 
+    /** Applies a profile change the server accepted, so every view of the user updates at once. */
+    fun updateMe(change: (User) -> User) {
+        _me.value = _me.value?.let(change)
+    }
+
+    /** Clears this device's session after the server already ended it, without telling it again. */
+    fun endCurrentSession() = endSession(servers.selected.value)
+
     /** Debug launches inject a session so signed-in screens can be previewed without signing in. */
     fun useSession(token: String, forServer: String? = null) {
         storage.scope.launch {

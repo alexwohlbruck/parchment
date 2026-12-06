@@ -14,11 +14,11 @@ import java.security.GeneralSecurityException
  */
 class SeedStorage(
     private val secrets: SecureStore,
-    private val deviceId: () -> String,
+    private val deviceId: suspend () -> String,
     private val fetchWrapSecret: suspend (server: String, deviceId: String) -> ByteArray,
 ) {
     /** The stored seed, or null; an envelope that won't open is deleted. */
-    fun load(account: Account): ByteArray? {
+    suspend fun load(account: Account): ByteArray? {
         val envelope = secrets.readBytes(AccountSecrets.seed(account.id)) ?: return null
         val secret = secrets.readBytes(AccountSecrets.wrapSecret(account.id)) ?: return null.also { clear(account) }
         return try {

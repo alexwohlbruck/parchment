@@ -12,13 +12,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.parchment.R
+import app.parchment.lib.time.mediumDate
 import app.parchment.components.settings.SettingsRow
+import app.parchment.components.settings.SettingsIcon
 import app.parchment.components.settings.SettingsSection
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import app.parchment.types.Passkey
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 /** A passkey's recovery slot, for the Recovery column (13). */
 enum class PasskeyRecovery { On, Off, NeedsIdentity }
@@ -37,7 +38,7 @@ fun PasskeyList(
         passkeys.isEmpty() -> listOf(
             SettingsRow(
                 headline = stringResource(R.string.passkeys_empty),
-                leading = { Icon(painterResource(R.drawable.ic_passkey), contentDescription = null, tint = muted) },
+                leading = { Icon(painterResource(R.drawable.ic_passkey), contentDescription = null, tint = muted, modifier = Modifier.size(20.dp)) },
             ),
         )
         else -> passkeys.map { passkey -> passkeyRow(passkey, muted, onDelete, recovery(passkey), onTurnOnRecovery) }
@@ -51,9 +52,9 @@ private fun passkeyRow(passkey: Passkey, muted: Color, onDelete: (Passkey) -> Un
         headline = passkey.name,
         supporting = listOfNotNull(
             stringResource(if (passkey.backedUp) R.string.passkeys_synced else R.string.passkeys_not_synced),
-            addedDate(passkey.createdAt)?.let { stringResource(R.string.passkeys_added, it) },
+            mediumDate(passkey.createdAt)?.let { stringResource(R.string.passkeys_added, it) },
         ).joinToString(" · "),
-        leading = { Icon(painterResource(R.drawable.ic_passkey), contentDescription = null) },
+        leading = { SettingsIcon(painterResource(R.drawable.ic_passkey)) },
         trailing = {
             Row(verticalAlignment = Alignment.CenterVertically) {
             when (recovery) {
@@ -73,7 +74,3 @@ private fun passkeyRow(passkey: Passkey, muted: Color, onDelete: (Passkey) -> Un
             }
         },
     )
-
-private fun addedDate(createdAt: String): String? = runCatching {
-    DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).format(Instant.parse(createdAt).atZone(ZoneId.systemDefault()))
-}.getOrNull()

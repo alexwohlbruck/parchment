@@ -51,7 +51,7 @@ struct PlaceGlance: View {
             let meters = CLLocation(latitude: user.lat, longitude: user.lng)
                 .distance(from: CLLocation(latitude: center.lat, longitude: center.lng))
             columns.append(Column(id: "distance", caption: Text("measure.distance"),
-                                  value: Text(DistanceFormat.format(meters: meters, metric: DistanceFormat.usesMetric, locale: locale))))
+                                  value: Text(DistanceFormat.format(meters: meters, units: AppStore.shared.unitSystem, locale: locale))))
         }
         return columns
     }

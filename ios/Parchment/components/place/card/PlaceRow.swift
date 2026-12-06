@@ -5,6 +5,8 @@ import SwiftUI
 struct PlaceRow: View {
     let place: Place
     var density: Density = .rich
+    /// Where tapping goes; a related place's own route by default.
+    var route: AppRoute?
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.locale) private var locale
@@ -15,7 +17,7 @@ struct PlaceRow: View {
         let display = PlaceDisplay(place, locale: locale)
         let lines = Lines(display, density: density)
         Button {
-            PlaceService.shared.open(place, route: RelatedPlaces.route(place.id))
+            PlaceService.shared.open(place, route: route ?? RelatedPlaces.route(place.id))
         } label: {
             HStack(alignment: lines.count > 1 ? .top : .center, spacing: 12) {
                 ItemIcon(

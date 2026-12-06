@@ -31,11 +31,14 @@ enum AppRoute: Hashable {
     case routeBuilderEdit(id: String)
     case routeDetail(id: String)
     case settings
-    case account
+    /// `section` is the page's scroll target, the web's `#hash`.
+    case account(section: String? = nil)
     /// The account page's passkeys section, a page of its own here.
     case passkeys
-    case behavior
-    case appearance
+    /// The account page's sessions section, a page of its own here.
+    case sessions
+    case behavior(section: String? = nil)
+    case appearance(section: String? = nil)
     case users
     case userDetail(id: String)
     case roles
@@ -164,7 +167,7 @@ enum AppRoute: Hashable {
         case .routeBuilderEdit: .routeBuilderEdit
         case .routeDetail: .routeDetail
         case .settings: .settings
-        case .account, .passkeys: .account
+        case .account, .passkeys, .sessions: .account
         case .behavior: .behavior
         case .appearance: .appearance
         case .users: .users
@@ -216,7 +219,8 @@ nonisolated enum OsmElementType: String, Hashable, Sendable {
     case node, way, relation
 }
 
-/// The search view's query params.
+/// The search view's query params. The filter params (`sort`, `f.<id>`) ride along without changing which search
+/// the route names, as the web replaces them in place.
 struct SearchQuery: Hashable {
     var query: String?
     var categoryId: String?
@@ -227,6 +231,19 @@ struct SearchQuery: Hashable {
     var brandName: String?
     var lat: String?
     var lng: String?
+    var filterParams: [String: String] = [:]
+
+    static func == (a: SearchQuery, b: SearchQuery) -> Bool {
+        a.query == b.query && a.categoryId == b.categoryId && a.categoryName == b.categoryName
+            && a.categoryIconCategory == b.categoryIconCategory && a.overpassQuery == b.overpassQuery
+            && a.brandKey == b.brandKey && a.brandName == b.brandName && a.lat == b.lat && a.lng == b.lng
+    }
+
+    func hash(into hasher: inout Hasher) {
+        hasher.combine(query)
+        hasher.combine(categoryId)
+        hasher.combine(brandKey)
+    }
 }
 
 /// A place route's query: the open tab, and `complex` from a tapped station label. It rides along the route

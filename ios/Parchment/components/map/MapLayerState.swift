@@ -6,6 +6,7 @@ struct MapLayerState: Equatable {
     var basemapGroups: [String: Bool]
     var indoor: Bool
     var buildings3d: Bool
+    var shadows: ShadowMode
     /// Each overlay style layer's visibility, by layer id.
     var overlays: [String: Bool]
     var dayNight: Bool

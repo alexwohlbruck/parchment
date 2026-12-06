@@ -20,6 +20,8 @@ import app.parchment.components.dashboard.DashboardHome
 import app.parchment.components.dashboard.SEARCH_HEIGHT
 import app.parchment.components.identity.RecoveryWordsHint
 import app.parchment.components.sheet.BottomSheet
+import app.parchment.components.search.rememberSearchSession
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import app.parchment.components.sheet.BottomSheetState
 import app.parchment.components.sheet.SheetDetent
 import app.parchment.router.Route
@@ -35,16 +37,24 @@ fun MobileNavigation(
     modifier: Modifier = Modifier,
     covered: Boolean = false,
     accountMenuOpen: Boolean = false,
+    /** A debug launch's query, typed into the field as if by hand. */
+    initialSearch: String? = null,
 ) {
     val scope = rememberCoroutineScope()
     val scrollState = rememberScrollState()
     val focusManager = LocalFocusManager.current
+    val search = rememberSearchSession()
 
     LaunchedEffect(sheetState.detent) {
         if (sheetState.detent == SheetDetent.Peek) {
             focusManager.clearFocus()
+            search.end()
             scrollState.scrollTo(0)
         }
+    }
+    if (initialSearch != null) LaunchedEffect(Unit) {
+        search.focus.requestFocus()
+        search.query.setTextAndPlaceCursorAtEnd(initialSearch)
     }
 
     var libraryBottom by remember { mutableStateOf<Dp?>(null) }
@@ -54,7 +64,16 @@ fun MobileNavigation(
             libraryAlpha = { reveal(sheetState.offsets.peek, sheetState.offsets.half, sheetState.top) },
             restAlpha = { reveal(sheetState.offsets.half, sheetState.offsets.full, sheetState.top) },
             onLibraryBottom = { libraryBottom = it },
+            search = search,
             onSearchFocus = { scope.launch { sheetState.animateTo(SheetDetent.Full) } },
+            onSearchOpen = { route ->
+                focusManager.clearFocus()
+                search.end()
+                scope.launch {
+                    sheetState.snapTo(SheetDetent.Peek)
+                    onNavigate(route)
+                }
+            },
             onNavigate = onNavigate,
             account = { size ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

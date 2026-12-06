@@ -27,6 +27,8 @@ import app.parchment.components.place.widgets.PlaceBikeshare
 import app.parchment.components.place.widgets.RelatedPager
 import app.parchment.components.place.widgets.RelatedPlacesPreview
 import app.parchment.components.place.widgets.WidgetSkeleton
+import app.parchment.components.sheet.SheetHeaderControls
+import app.parchment.components.ui.EmptyState
 import app.parchment.components.place.widgets.WidgetState
 import app.parchment.components.place.widgets.hasResults
 import app.parchment.components.place.widgets.relatedHeading
@@ -174,7 +176,7 @@ fun PlacePanel(
                                 metric,
                                 onCategoryClick = actions.onCategory,
                                 modifier = Modifier.padding(start = SIDE, end = 4.dp),
-                                trailing = { SheetControlButtons() },
+                                trailing = { SheetHeaderControls() },
                             )
                             val phone = place.contactInfo.phone?.value
                             val website = placeWebsites(place).firstOrNull()
@@ -219,7 +221,7 @@ fun PlacePanel(
             }
             item(key = "bottom") { Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars)) }
         }
-        if (place == null) Box(Modifier.align(Alignment.TopEnd).padding(end = 4.dp)) { SheetControlButtons() }
+        if (place == null) Box(Modifier.align(Alignment.TopEnd).padding(end = 4.dp)) { SheetHeaderControls() }
     }
 }
 
@@ -315,19 +317,6 @@ private fun TabBar(tabs: List<PlaceTab>, active: String, list: LazyListState, on
     }
 }
 
-/** The content sheet's Back (when another view is under this one) and Close, as standard icon buttons. */
-@Composable
-private fun SheetControlButtons() {
-    val controls = LocalSheetControls.current
-    Row {
-        if (controls.canGoBack) IconButton(onClick = controls.onBack) {
-            Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back))
-        }
-        IconButton(onClick = controls.onClose) {
-            Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.close))
-        }
-    }
-}
 
 @Composable
 private fun LoadingSkeleton() {
@@ -344,30 +333,11 @@ private fun LoadingSkeleton() {
 
 @Composable
 private fun Unavailable(offline: Boolean, onRetry: () -> Unit) {
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+    EmptyState(
+        title = stringResource(if (offline) R.string.offline_emptyState_title else R.string.place_unavailable_title),
+        description = stringResource(if (offline) R.string.offline_emptyState_description else R.string.place_unavailable_description),
+        action = if (offline) stringResource(R.string.offline_retry) to onRetry else null,
     ) {
-        Icon(
-            painterResource(if (offline) R.drawable.ic_wifi_off else R.drawable.ic_location_off),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(32.dp),
-        )
-        Text(
-            stringResource(if (offline) R.string.offline_emptyState_title else R.string.place_unavailable_title),
-            style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            stringResource(if (offline) R.string.offline_emptyState_description else R.string.place_unavailable_description),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-        if (offline) OutlinedButton(onClick = onRetry, modifier = Modifier.padding(top = 8.dp)) {
-            Text(stringResource(R.string.offline_retry))
-        }
+        Icon(painterResource(if (offline) R.drawable.ic_wifi_off else R.drawable.ic_location_off), contentDescription = null, modifier = Modifier.size(32.dp))
     }
 }

@@ -43,6 +43,8 @@ android {
     androidResources {
         // Read with ranges by the bundled-asset interceptor, which needs a seekable file.
         noCompress += "pmtiles"
+        // Lists English and Español on the system's per-app language page.
+        generateLocaleConfig = true
     }
 
     testOptions {
@@ -60,6 +62,7 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.process)
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.androidx.datastore.preferences)
@@ -84,7 +87,6 @@ dependencies {
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)
-    implementation(libs.androidx.lifecycle.process)
     implementation(libs.tink.android)
 
     testImplementation(libs.junit)

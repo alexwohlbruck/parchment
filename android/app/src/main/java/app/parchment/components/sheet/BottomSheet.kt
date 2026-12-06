@@ -9,6 +9,7 @@ import androidx.compose.foundation.gestures.DraggableAnchors
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.anchoredDraggable
 import androidx.compose.foundation.gestures.animateTo
+import androidx.compose.foundation.gestures.snapTo
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -74,6 +75,12 @@ class BottomSheetState(initial: SheetDetent) {
     suspend fun animateTo(detent: SheetDetent) {
         snapshotFlow { draggable.anchors.hasPositionFor(detent) }.first { it }
         draggable.animateTo(detent)
+    }
+
+    /** Moves to [detent] without animating, as a search view closes when it opens what was picked. */
+    suspend fun snapTo(detent: SheetDetent) {
+        snapshotFlow { draggable.anchors.hasPositionFor(detent) }.first { it }
+        draggable.snapTo(detent)
     }
 }
 

@@ -39,6 +39,8 @@ nonisolated struct StyleManifest: Codable, Equatable, Sendable {
     var layerGroupsFile: String? { files["layer-groups.json"] }
     var controlsFile: String? { files["controls.json"] }
     var overlaysFile: String? { files["overlays.json"] }
+    var settingsIndexFile: String? { files["settings-index.json"] }
+    var griddedCitiesFile: String? { files["gridded-cities.json"] }
 
     /// Every file a variant loads, or nil when the manifest doesn't list it.
     func files(for variant: StyleVariant) -> [String]? {

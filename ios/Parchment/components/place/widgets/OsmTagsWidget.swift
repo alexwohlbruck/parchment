@@ -10,7 +10,7 @@ struct OsmTagsWidget: View {
     @Environment(\.openInApp) private var openInApp
 
     var body: some View {
-        let groups = OsmTagRows.groups(tags.map { ($0.key, $0.value) }, metric: DistanceFormat.usesMetric, locale: locale)
+        let groups = OsmTagRows.groups(tags.map { ($0.key, $0.value) }, metric: AppStore.shared.unitSystem == .metric, locale: locale)
         if !groups.isEmpty {
             PlaceSection {
                 ForEach(groups) { group in

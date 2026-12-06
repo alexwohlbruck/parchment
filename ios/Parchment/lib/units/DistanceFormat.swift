@@ -3,10 +3,10 @@ import Foundation
 /// Like the web's `useUnits().formatDistance`: whole metres below 1 km, then km to one decimal; whole feet
 /// below 528 ft, then miles to one decimal.
 nonisolated enum DistanceFormat {
-    static func format(meters: Double, metric: Bool, locale: Locale = .current) -> String {
+    static func format(meters: Double, units: UnitSystem, locale: Locale = .current) -> String {
         let measurement: Measurement<UnitLength>
         let digits: Int
-        if metric {
+        if units == .metric {
             (measurement, digits) = meters < 1000
                 ? (Measurement(value: meters.rounded(), unit: .meters), 0)
                 : (Measurement(value: meters / 1000, unit: .kilometers), 1)
@@ -20,7 +20,4 @@ nonisolated enum DistanceFormat {
                                                   numberFormatStyle: .number.precision(.fractionLength(digits)))
             .locale(locale))
     }
-
-    /// The device's measurement system, until the app has a units setting.
-    static var usesMetric: Bool { Locale.current.measurementSystem == .metric }
 }

@@ -3,6 +3,7 @@ package app.parchment.components.map
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Color
+import android.graphics.PointF
 import android.util.Log
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -24,7 +25,13 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.parchment.lib.map.DeckPlan
+import app.parchment.lib.map.ShadowMode
 import app.parchment.lib.map.camera.Padding
+import app.parchment.lib.map.camera.Rect
+import app.parchment.lib.map.camera.calculateFitPadding
+import app.parchment.types.MapBounds
+import app.parchment.stores.search.SearchMap
+import app.parchment.types.Place
 import app.parchment.lib.place.TappedPoi
 import app.parchment.types.Coordinates
 import app.parchment.types.GeometryBounds
@@ -38,6 +45,12 @@ import app.parchment.lib.map.setMap3dTerrain
 import app.parchment.lib.map.camera.BUILDING_ROOF_EDGE_LAYER
 import app.parchment.lib.map.camera.ORTHO_FOV
 import app.parchment.lib.map.camera.isTopDown
+import app.parchment.lib.map.camera.LOCATE_ZOOM
+import app.parchment.lib.map.camera.LocateFlySpeed
+import app.parchment.lib.map.camera.LocateMove
+import app.parchment.lib.map.camera.flyToDurationMs
+import app.parchment.lib.map.camera.locateMove
+import org.maplibre.android.gestures.RotateGestureDetector
 import app.parchment.lib.map.camera.planClipPlanes
 import app.parchment.lib.map.camera.roofEdgeOpacity
 import app.parchment.lib.mapstyle.MapControls
@@ -68,6 +81,8 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 
 private const val LOCATE_ZOOM = 15.0
+private const val DEFAULT_FIT_DURATION_MS = 1_000
+private const val SNAP_EASE_MS = 300
 
 /**
  * A style for the canvas, the terrain and collision settings it ships with, and the colour its terrain hazes
@@ -84,13 +99,18 @@ class MapCanvasStyle(
     val standard: Boolean = true,
     val dayNightDrawnAt: Long? = null,
     val clickableLayers: List<String> = emptyList(),
+    val flavor: String = "light",
+    val mapStyle: String = "",
 )
 
 internal class LoadedStyle(val style: Style, val source: MapCanvasStyle)
 
-/** The one handle the rest of the app has on the map engine. */
+/**
+ * The one handle the rest of the app has on the map engine. [initialCamera] is read once, when the
+ * engine is ready, so it can come from storage that loads after the first composition.
+ */
 @Stable
-class MapCanvasState(internal val initialCamera: MapCamera) {
+class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
     internal var map: MapLibreMap? by mutableStateOf(null)
     internal var planView: PlanViewProjection? = null
     internal var loadedStyle: LoadedStyle? by mutableStateOf(null)
@@ -98,6 +118,8 @@ class MapCanvasState(internal val initialCamera: MapCamera) {
 
     var bearing by mutableFloatStateOf(0f)
         internal set
+
+    val isStyleLoaded: Boolean get() = loadedStyle != null
 
     val isRotated: Boolean get() = abs(bearing) > 0.5f
 
@@ -128,6 +150,22 @@ class MapCanvasState(internal val initialCamera: MapCamera) {
     var cameraMoves by mutableIntStateOf(0)
         internal set
 
+    /** True when the move that last started was the user's own gesture, not the app's. */
+    var lastMoveByUser = false
+        internal set
+
+    /** Counts the times the camera came to rest. */
+    var cameraIdles by mutableIntStateOf(0)
+        internal set
+
+    /** The search results drawn as badges, or null when none show. */
+    var searchResults by mutableStateOf<List<Place>?>(null)
+
+    /** Called with a place id when a search result's badge is tapped. */
+    var onSearchResultTap: ((String) -> Unit)? = null
+
+    internal var density = 1f
+
     /** Re-frames the open place, as opening it did. */
     var returnToSelection: (() -> Unit)? by mutableStateOf(null)
 
@@ -140,6 +178,40 @@ class MapCanvasState(internal val initialCamera: MapCamera) {
 
     /** Called for a single tap on a basemap POI, once a double tap is ruled out. */
     var onPoiTap: ((TappedPoi, Coordinates) -> Unit)? = null
+
+    /** The map's centre, above any sheet. */
+    override fun center(): Coordinates? = map?.cameraPosition?.target?.let { Coordinates(it.latitude, it.longitude) }
+
+    /** The box around the area the sheet leaves visible; the whole map when that isn't known. */
+    override fun visibleBounds(): MapBounds? {
+        val map = map ?: return null
+        val (width, height) = size ?: return map.projection.visibleRegion.latLngBounds.toMapBounds()
+        val bottom = (height - bottomPadding).coerceAtLeast(1.0)
+        val corners = listOf(0.0 to 0.0, width to 0.0, 0.0 to bottom, width to bottom)
+            .map { (x, y) -> map.projection.fromScreenLocation(PointF(x.toFloat(), y.toFloat())) }
+        return MapBounds(corners.maxOf { it.latitude }, corners.minOf { it.latitude }, corners.maxOf { it.longitude }, corners.minOf { it.longitude })
+    }
+
+    /** Fits [bounds] into the area above the sheet with the place view's padding (`calculateFitPadding`). */
+    fun fitVisible(bounds: GeometryBounds, maxZoom: Double, durationMs: Int) {
+        val (width, height) = size ?: return
+        val dp = { px: Double -> px / density }
+        val fit = calculateFitPadding(Rect(0.0, 0.0, dp(width), dp(height - bottomPadding)), dp(width), dp(height))
+        fitBounds(bounds, Padding(fit.top * density, fit.right * density, fit.bottom * density, fit.left * density), maxZoom, durationMs)
+    }
+
+    /** Frames search results above the sheet over the default second. */
+    override fun fitBounds(bounds: GeometryBounds, maxZoom: Double) = fitVisible(bounds, maxZoom, DEFAULT_FIT_DURATION_MS)
+    /** Called whenever the map comes to rest, with where it rests. */
+    var onCameraIdle: ((MapCamera) -> Unit)? = null
+
+    /** The bearing a user's rotation should settle on, given where it ended; null leaves it. */
+    var rotationSnap: ((bearing: Double, center: Coordinates) -> Double?)? = null
+
+    /** How Locate moves the camera to the user. */
+    var locateSpeed: LocateFlySpeed = LocateFlySpeed.Normal
+
+    private var snapPending = false
 
     /** Flies to [center] at [zoom], keeping the bearing and pitch, centred above [bottomPadding]. */
     fun flyTo(center: Coordinates, zoom: Double) {
@@ -172,7 +244,22 @@ class MapCanvasState(internal val initialCamera: MapCamera) {
         map?.animateCamera(CameraUpdateFactory.bearingTo(0.0))
     }
 
-    /** Requires location permission to have been granted. */
+    internal fun rotationEnded() {
+        snapPending = true
+    }
+
+    /** Runs once after a user's rotation settles (`snapRotation`), never after a programmatic move. */
+    internal fun settled(map: MapLibreMap) {
+        val camera = map.cameraPosition
+        val target = camera.target ?: return
+        onCameraIdle?.invoke(MapCamera(target.latitude, target.longitude, camera.zoom, camera.bearing, camera.tilt))
+        if (!snapPending) return
+        snapPending = false
+        val bearing = rotationSnap?.invoke(camera.bearing, Coordinates(target.latitude, target.longitude)) ?: return
+        map.easeCamera(CameraUpdateFactory.bearingTo(bearing), SNAP_EASE_MS)
+    }
+
+    /** Requires location permission to have been granted. Moves at [locateSpeed] (`locateMove`). */
     @SuppressLint("MissingPermission")
     fun followUserLocation(context: Context) {
         val map = map ?: return
@@ -183,10 +270,25 @@ class MapCanvasState(internal val initialCamera: MapCamera) {
                 addOnCameraTrackingChangedListener(trackingListener)
             }
             isLocationComponentEnabled = true
-            cameraMode = CameraMode.TRACKING
-            zoomWhileTracking(LOCATE_ZOOM)
+            val location = lastKnownLocation
+            if (location == null) {
+                cameraMode = CameraMode.TRACKING
+                zoomWhileTracking(LOCATE_ZOOM)
+            } else {
+                setCameraMode(CameraMode.TRACKING, locateDurationMs(map, location.latitude, location.longitude), LOCATE_ZOOM, null, null, null)
+            }
         }
         isFollowingUser = true
+    }
+
+    private fun locateDurationMs(map: MapLibreMap, lat: Double, lng: Double): Long = when (val move = locateMove(locateSpeed, lat, lng)) {
+        is LocateMove.Jump -> 0
+        is LocateMove.Fly -> move.durationMs ?: run {
+            val camera = map.cameraPosition
+            val from = camera.target ?: return@run 0L
+            val (width, height) = size ?: return@run 0L
+            flyToDurationMs(from.latitude, from.longitude, camera.zoom, lat, lng, LOCATE_ZOOM, width, height).toLong()
+        }
     }
 
     /** Debug: animates the pitch 0 → 30 → 0 every 3 seconds, logging each frame's pitch under `PitchCycle`. */
@@ -221,7 +323,7 @@ class MapCanvasState(internal val initialCamera: MapCamera) {
 }
 
 @Composable
-fun rememberMapCanvasState(initialCamera: MapCamera) = remember { MapCanvasState(initialCamera) }
+fun rememberMapCanvasState(initialCamera: () -> MapCamera) = remember { MapCanvasState(initialCamera) }
 
 /**
  * The map. [layerVisibility] shows or hides style layers by id at runtime, without a style reload, after
@@ -237,6 +339,8 @@ fun MapCanvas(
     layerVisibility: Map<String, Boolean>,
     dayNight: DayNightState?,
     modifier: Modifier = Modifier,
+    shadows: ShadowMode = ShadowMode.DEFAULT,
+    now: () -> Long = System::currentTimeMillis,
 ) {
     val context = LocalContext.current
     val currentVisibility by rememberUpdatedState(layerVisibility)
@@ -266,9 +370,10 @@ fun MapCanvas(
     LaunchedEffect(mapView) {
         mapView.getMapAsync { map ->
             map.setMaxPitchPreference(MapCamera.MAX_PITCH)
-            map.cameraPosition = state.initialCamera.toCameraPosition()
+            val initial = state.initialCamera()
+            map.cameraPosition = initial.toCameraPosition()
             // CameraPosition.Builder clamps tilt to 60°; a tilt update takes the map's own maximum.
-            map.moveCamera(CameraUpdateFactory.tiltTo(state.initialCamera.pitch))
+            map.moveCamera(CameraUpdateFactory.tiltTo(initial.pitch))
             map.uiSettings.apply {
                 isCompassEnabled = false
                 isLogoEnabled = false
@@ -280,16 +385,33 @@ fun MapCanvas(
                 state.cameraMoves++
                 planView.update()
             }
-            map.addOnCameraMoveStartedListener { state.isMoving = true }
+            map.addOnCameraMoveStartedListener { reason ->
+                state.isMoving = true
+                state.lastMoveByUser = reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE
+            }
             map.addOnMapClickListener { latLng ->
-                val tap = map.poiAt(map.projection.toScreenLocation(latLng), mapView.resources.displayMetrics.density, state.clickableLayers)
+                val screen = map.projection.toScreenLocation(latLng)
+                val density = mapView.resources.displayMetrics.density
+                map.searchResultAt(screen, density)?.let { id ->
+                    state.onSearchResultTap?.invoke(id)
+                    return@addOnMapClickListener true
+                }
+                val tap = map.poiAt(screen, density, state.clickableLayers)
                 tap?.let { (poi, point) -> state.onPoiTap?.invoke(poi, point ?: Coordinates(latLng.latitude, latLng.longitude)) }
                 tap != null
             }
+            map.addOnRotateListener(object : MapLibreMap.OnRotateListener {
+                override fun onRotateBegin(detector: RotateGestureDetector) = Unit
+                override fun onRotate(detector: RotateGestureDetector) = Unit
+                override fun onRotateEnd(detector: RotateGestureDetector) = state.rotationEnded()
+            })
             map.addOnCameraIdleListener {
                 state.isMoving = false
                 state.cameraMoves++
+                state.cameraIdles++
+                state.settled(map)
             }
+            state.density = mapView.resources.displayMetrics.density
             state.size = mapView.width.toDouble() to mapView.height.toDouble()
             mapView.addOnLayoutChangeListener { _, left, top, right, bottom, _, oldTop, _, oldBottom ->
                 state.size = (right - left).toDouble() to (bottom - top).toDouble()
@@ -334,6 +456,8 @@ fun MapCanvas(
     }
 
     DayNightEffect(state, dayNight)
+    SearchResultsEffect(state)
+    BuildingShadeEffect(state, buildings3d, shadows, now)
 
     val accent = MaterialTheme.colorScheme.primary
     LaunchedEffect(state.loadedStyle, state.selection, accent) {
@@ -435,6 +559,8 @@ private fun DeckPlan.toDeckOptions() = DeckOptions(detailSource)
     .withHdRoads(hdRoads)
 
 private fun TunnelPlan.toTunnelOptions() = TunnelOptions(tilesUrl, null, null, null, null, objects)
+
+private fun LatLngBounds.toMapBounds() = MapBounds(latitudeNorth, latitudeSouth, longitudeEast, longitudeWest)
 
 private fun MapCamera.toCameraPosition() = CameraPosition.Builder()
     .target(LatLng(lat, lng))

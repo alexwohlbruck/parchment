@@ -6,7 +6,7 @@ import UIKit
 @MainActor
 final class SelectedPlaceLayers {
     static let pinImage = "selected-poi"
-    private static let pinLayerId = "selected-poi"
+    static let pinLayerId = "selected-poi"
     private static let pinSourceId = "selected-poi-source-internal"
     private static let sourceId = "place-polygon-source-internal"
     private static let fillId = "place-polygon-fill-internal"

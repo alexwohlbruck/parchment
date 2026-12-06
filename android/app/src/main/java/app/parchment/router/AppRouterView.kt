@@ -21,8 +21,10 @@ import app.parchment.components.identity.RecoveryWordsMode
 import app.parchment.components.identity.RestoreNoticeHost
 import app.parchment.components.map.MapCanvasState
 import app.parchment.components.settings.SettingsDialog
+import app.parchment.components.sheet.SheetDetent
 import app.parchment.lib.place.TappedPoi
 import app.parchment.lib.place.poiPartialPlace
+import app.parchment.stores.HomeSheetStart
 import app.parchment.stores.identity.IdentityStatus
 import app.parchment.stores.place.PlaceStore
 import app.parchment.types.Coordinates
@@ -44,17 +46,22 @@ fun AppRouterView(mapCanvasState: MapCanvasState, launch: LaunchOptions) {
         onDispose { mapCanvasState.onPoiTap = null }
     }
 
-    CompositionLocalProvider(LocalAppNavigator provides navigator, LocalMapCanvasState provides mapCanvasState) {
+    CompositionLocalProvider(
+        LocalAppNavigator provides navigator,
+        LocalMapCanvasState provides mapCanvasState,
+        LocalLaunchOptions provides launch,
+    ) {
         val base = navigator.backStack.last { it.container != RouteContainer.SettingsDialog }
         val settings = navigator.settingsStack
 
         MapScreen(
             mapCanvasState = mapCanvasState,
-            initialSheet = launch.sheet,
+            initialSheet = launch.sheet ?: homeSheetDetent(launch.route),
             uiHidden = base.container !in MAP_UI_CONTAINERS,
             routeContent = { RouteContent(it) },
             accountMenuOpen = launch.accountMenu,
             layersPreview = launch.layers,
+            initialSearch = launch.search,
         )
         if (base.container == RouteContainer.Immersive || base.container == RouteContainer.Page) RouteContent(base)
 
@@ -64,7 +71,7 @@ fun AppRouterView(mapCanvasState: MapCanvasState, launch: LaunchOptions) {
             SettingsDialog(settings, onBack = navigator::back, onDismiss = navigator::closeSettings) { RouteContent(it) }
         }
         Box(Modifier.fillMaxSize().navigationBarsPadding(), contentAlignment = Alignment.BottomCenter) {
-            RestoreNoticeHost(onManageIdentity = { navigator.navigate(Route.Account) })
+            RestoreNoticeHost(onManageIdentity = { navigator.navigate(Route.Account("identity")) })
         }
         launch.identityDialog?.let { mode -> LaunchIdentityDialog(mode) }
     }
@@ -77,6 +84,16 @@ private fun LaunchIdentityDialog(mode: RecoveryWordsMode) {
     var open by remember { mutableStateOf(true) }
     if (open && state.status != IdentityStatus.Loading) RecoveryWordsDialog(mode) { open = false }
 }
+
+/** The Home screen setting (`startIndex`): half for Library, unless the launch opens a routed view over the map. */
+@Composable
+private fun homeSheetDetent(route: Route?): SheetDetent {
+    val start = LocalAppContainer.current.appStore.homeSheetStart.value
+    val routed = route != null && route.container in ROUTED_CONTAINERS
+    return if (start == HomeSheetStart.Library && !routed) SheetDetent.Half else SheetDetent.Peek
+}
+
+private val ROUTED_CONTAINERS = setOf(RouteContainer.ContentSheet, RouteContainer.Immersive, RouteContainer.HiddenUi)
 
 /** The map views draw on, for views that put something on it such as a place's pin. */
 val LocalMapCanvasState = staticCompositionLocalOf<MapCanvasState> { error("MapCanvasState is provided by the shell") }

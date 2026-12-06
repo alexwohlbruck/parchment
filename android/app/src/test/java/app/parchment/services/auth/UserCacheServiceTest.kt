@@ -55,7 +55,7 @@ class UserCacheServiceTest {
         },
     )
     private val sessions = DeviceStore(store)
-    private val api = ApiClient(serverUrl, sessions::token)
+    private val api = ApiClient(serverUrl, sessionToken = sessions::token)
     private val accounts = AccountScope(
         object : AccountDatabases {
             override fun open(account: Account) = AccountDatabase.open(context, AccountDatabase.file(context, account.id))

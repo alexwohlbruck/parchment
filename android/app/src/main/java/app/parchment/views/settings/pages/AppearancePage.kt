@@ -1,29 +1,14 @@
 package app.parchment.views.settings.pages
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Row
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuAnchorType
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -31,9 +16,15 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.R
+import app.parchment.lib.map.ShadowMode
 import app.parchment.components.settings.SettingsPage
 import app.parchment.components.settings.SettingsRow
+import app.parchment.components.settings.SettingsIcon
 import app.parchment.components.settings.SettingsSection
+import app.parchment.components.settings.SyncScopeToggle
+import app.parchment.components.settings.menuRow
+import app.parchment.components.settings.switchRow
+import app.parchment.router.Route
 import app.parchment.components.map.layers.webString
 import app.parchment.stores.ColorSchemePreference
 import app.parchment.styles.AccentChoice
@@ -47,8 +38,11 @@ private val POI_STYLES = listOf(
     "glyph" to R.string.settings_mapSettings_style_poiStyleGlyph,
 )
 
+/** Sections in page order, for landing on one from search. */
+private val SECTIONS = listOf("app-theme", "theme", "configuration", "style")
+
 @Composable
-fun AppearancePage(onBack: () -> Unit) {
+fun AppearancePage(route: Route.Appearance, onBack: () -> Unit) {
     val container = LocalAppContainer.current
     val themeStore = container.themeStore
     val mapStore = container.mapStore
@@ -57,15 +51,18 @@ fun AppearancePage(onBack: () -> Unit) {
 
     val accent by themeStore.accent.collectAsStateWithLifecycle()
 
-    SettingsPage(stringResource(R.string.settings_appearance), onBack) {
+    val target = route.section
+    SettingsPage(stringResource(R.string.settings_appearance), onBack, scrollToItem = SECTIONS.indexOf(target).takeIf { it >= 0 }) {
         item {
             SettingsSection(
+                flash = target == "app-theme",
                 title = stringResource(R.string.settings_appearance_appTheme_title),
                 rows = listOf(
                     menuRow(
                         R.string.settings_appearance_appTheme_color_title, R.drawable.ic_palette,
                         options = AccentChoice.entries.map { it.id to it.label() },
                         selected = accent.id,
+                        syncPath = "app.theme.accentColor".takeIf { accent != AccentChoice.Wallpaper },
                         onSelect = { themeStore.setAccent(AccentChoice.parse(it)) },
                         optionIcon = { id -> AccentDot(AccentChoice.parse(id)) },
                     ),
@@ -75,10 +72,11 @@ fun AppearancePage(onBack: () -> Unit) {
         item {
             SettingsSection(
                 title = stringResource(R.string.appearance_theme),
+                titleAccessory = { SyncScopeToggle("app.theme.colorScheme") },
                 rows = ColorSchemePreference.entries.map { scheme ->
                     SettingsRow(
                         headline = scheme.label(),
-                        leading = { Icon(painterResource(scheme.icon), contentDescription = null) },
+                        leading = { SettingsIcon(painterResource(scheme.icon)) },
                         trailing = { RadioButton(selected = scheme == selected, onClick = null) },
                         onClick = { themeStore.setColorScheme(scheme) },
                     )
@@ -88,30 +86,37 @@ fun AppearancePage(onBack: () -> Unit) {
         item {
             val experimental = stringResource(R.string.settings_mapSettings_configuration_experimental)
             SettingsSection(
+                flash = target == "configuration",
                 title = stringResource(R.string.settings_mapSettings_configuration_title),
                 rows = listOf(
                     switchRow(R.string.settings_mapSettings_configuration_3dBuildings, R.drawable.ic_domain, settings.buildings3d, onChange = mapStore::setBuildings3d),
                     switchRow(R.string.settings_mapSettings_configuration_3dObjects, R.drawable.ic_park, settings.objects3d) { on ->
                         mapStore.update { it.copy(objects3d = on) }
                     },
-                    switchRow(R.string.settings_mapSettings_configuration_3dTerrain, R.drawable.ic_landscape, settings.terrain3d, badge = experimental, onChange = mapStore::setTerrain3d),
-                    switchRow(R.string.settings_mapSettings_configuration_hdRoads, R.drawable.ic_add_road, settings.hdRoadsOn, badge = experimental) { on ->
+                    menuRow(
+                        R.string.settings_mapSettings_configuration_shadows_title, R.drawable.ic_light_mode,
+                        options = ShadowMode.entries.map { it.id to stringResource(it.label) },
+                        selected = settings.shadowMode.id,
+                        onSelect = { mapStore.setShadowMode(ShadowMode.from(it)) },
+                    ),
+                    switchRow(R.string.settings_mapSettings_configuration_3dTerrain, R.drawable.ic_landscape, settings.terrain3d, supporting = experimental, onChange = mapStore::setTerrain3d),
+                    switchRow(R.string.settings_mapSettings_configuration_hdRoads, R.drawable.ic_add_road, settings.hdRoadsOn, supporting = experimental) { on ->
                         mapStore.update { it.copy(hdRoads = on) }
                     },
                     switchRow(
-                        R.string.settings_mapSettings_configuration_indoorMaps, R.drawable.ic_door_open, settings.indoorMaps,
+                        R.string.settings_mapSettings_configuration_indoorMaps, R.drawable.ic_door_open, settings.indoorMaps, syncPath = "app.map.indoorMaps",
                         supporting = stringResource(R.string.settings_mapSettings_configuration_indoorMapsDescription),
                     ) { on -> mapStore.update { it.copy(indoorMaps = on) } },
-                    switchRow(R.string.settings_mapSettings_configuration_poiLabels, R.drawable.ic_info, settings.poiLabels) { on ->
+                    switchRow(R.string.settings_mapSettings_configuration_poiLabels, R.drawable.ic_info, settings.poiLabels, syncPath = "app.map.poiLabels") { on ->
                         mapStore.update { it.copy(poiLabels = on) }
                     },
-                    switchRow(R.string.settings_mapSettings_configuration_roadLabels, R.drawable.ic_signpost, settings.roadLabels) { on ->
+                    switchRow(R.string.settings_mapSettings_configuration_roadLabels, R.drawable.ic_signpost, settings.roadLabels, syncPath = "app.map.roadLabels") { on ->
                         mapStore.update { it.copy(roadLabels = on) }
                     },
-                    switchRow(R.string.settings_mapSettings_configuration_transitLabels, R.drawable.ic_train, settings.transitLabels) { on ->
+                    switchRow(R.string.settings_mapSettings_configuration_transitLabels, R.drawable.ic_train, settings.transitLabels, syncPath = "app.map.transitLabels") { on ->
                         mapStore.update { it.copy(transitLabels = on) }
                     },
-                    switchRow(R.string.settings_mapSettings_configuration_placeLabels, R.drawable.ic_location_on, settings.placeLabels) { on ->
+                    switchRow(R.string.settings_mapSettings_configuration_placeLabels, R.drawable.ic_location_on, settings.placeLabels, syncPath = "app.map.placeLabels") { on ->
                         mapStore.update { it.copy(placeLabels = on) }
                     },
                 ),
@@ -119,6 +124,7 @@ fun AppearancePage(onBack: () -> Unit) {
         }
         item {
             SettingsSection(
+                flash = target == "style",
                 title = stringResource(R.string.settings_mapSettings_style_title),
                 rows = listOf(
                     menuRow(
@@ -126,12 +132,14 @@ fun AppearancePage(onBack: () -> Unit) {
                         options = container.basemapStyleService.styleNames.toList(),
                         selected = settings.mapStyle,
                         onSelect = mapStore::setMapStyle,
+                        syncPath = "app.map.mapStyle",
                     ),
                     menuRow(
                         R.string.settings_mapSettings_style_poiStyle, R.drawable.ic_pin_drop,
                         options = POI_STYLES.map { (id, label) -> id to stringResource(label) },
                         selected = settings.poiStyle,
                         onSelect = mapStore::setPoiStyle,
+                        syncPath = "app.map.poiStyle",
                     ),
                 ),
             )
@@ -139,74 +147,12 @@ fun AppearancePage(onBack: () -> Unit) {
     }
 }
 
-@Composable
-private fun switchRow(
-    title: Int,
-    icon: Int,
-    checked: Boolean,
-    badge: String? = null,
-    supporting: String? = null,
-    onChange: (Boolean) -> Unit,
-) = SettingsRow(
-    headline = stringResource(title),
-    supporting = supporting,
-    badge = badge,
-    leading = { Icon(painterResource(icon), contentDescription = null) },
-    trailing = { Switch(checked = checked, onCheckedChange = null) },
-    onClick = { onChange(!checked) },
-)
-
-/** A row whose value opens an exposed dropdown menu of [options], `id to label`. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun menuRow(
-    title: Int,
-    icon: Int,
-    options: List<Pair<String, String>>,
-    selected: String,
-    onSelect: (String) -> Unit,
-    optionIcon: (@Composable (String) -> Unit)? = null,
-): SettingsRow {
-    var expanded by remember { mutableStateOf(false) }
-    return SettingsRow(
-        headline = stringResource(title),
-        leading = { Icon(painterResource(icon), contentDescription = null) },
-        onClick = { expanded = true },
-        trailing = {
-            ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
-                Row(
-                    Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    optionIcon?.let { Box(Modifier.padding(end = 4.dp)) { it(selected) } }
-                    Text(
-                        options.find { it.first == selected }?.second.orEmpty(),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
-                }
-                DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                    for ((id, label) in options) {
-                        DropdownMenuItem(
-                            text = { Text(label) },
-                            leadingIcon = optionIcon?.let { { it(id) } },
-                            trailingIcon = if (id == selected) {
-                                { Icon(painterResource(R.drawable.ic_check), contentDescription = null) }
-                            } else null,
-                            onClick = {
-                                expanded = false
-                                onSelect(id)
-                            },
-                            contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
-                        )
-                    }
-                }
-            }
-        },
-    )
-}
+private val ShadowMode.label
+    get() = when (this) {
+        ShadowMode.Off -> R.string.settings_mapSettings_configuration_shadows_values_off
+        ShadowMode.Tilted -> R.string.settings_mapSettings_configuration_shadows_values_tilted
+        ShadowMode.Always -> R.string.settings_mapSettings_configuration_shadows_values_always
+    }
 
 private val ColorSchemePreference.icon
     get() = when (this) {

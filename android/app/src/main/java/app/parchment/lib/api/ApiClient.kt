@@ -16,6 +16,8 @@ import okhttp3.Cookie
 import okhttp3.CookieJar
 import okhttp3.HttpUrl
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.RequestBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -42,6 +44,7 @@ interface Reachability {
  */
 class ApiClient(
     @Volatile var baseUrl: String,
+    private val userAgent: String? = null,
     private val sessionToken: (server: String) -> String? = { null },
 ) {
     @PublishedApi internal val json = Json { ignoreUnknownKeys = true }
@@ -83,6 +86,15 @@ class ApiClient(
         allowOffline: Boolean = false,
     ): String = request(method, path, body, server, timeoutMs, allowOffline).body
 
+    /** Posts one file as `multipart/form-data` under [field]. */
+    suspend fun upload(path: String, field: String, fileName: String, bytes: ByteArray, mediaType: String): String {
+        val body = MultipartBody.Builder()
+            .setType(MultipartBody.FORM)
+            .addFormDataPart(field, fileName, bytes.toRequestBody(mediaType.toMediaType()))
+            .build()
+        return sendBody("POST", path, body).body
+    }
+
     /**
      * Sends a request and returns its status and body. While offline a GET fails at once with
      * [OfflineRequestException] unless [allowOffline]; writes go out anyway. A request that gets no
@@ -96,15 +108,20 @@ class ApiClient(
         timeoutMs: Long? = null,
         allowOffline: Boolean = false,
     ): ApiResponse {
-        val reachability = reachability
         if (method == "GET" && !allowOffline && reachability?.isOffline == true) throw OfflineRequestException()
+        return sendBody(method, path, body?.toRequestBody(JSON), server, timeoutMs)
+    }
+
+    private suspend fun sendBody(method: String, path: String, body: RequestBody?, server: String = baseUrl, timeoutMs: Long? = null): ApiResponse {
+        val reachability = reachability
         val token = sessionToken(server)
         val request = Request.Builder()
             .url(resolve(server, path))
             .header("Accept", "application/json")
             .header("Accept-Language", Locale.getDefault().toLanguageTag())
+            .apply { if (userAgent != null) header("User-Agent", userAgent) }
             .apply { if (token != null) header("Authorization", "Bearer $token") }
-            .method(method, body?.toRequestBody(JSON) ?: if (method == "GET") null else EMPTY_BODY)
+            .method(method, body ?: if (method == "GET") null else EMPTY_BODY)
             .build()
         val selected = isSelected(server)
         try {

@@ -7,7 +7,13 @@ enum LaunchOptions {
     static var url: String? { UserDefaults.standard.string(forKey: "url") }
     static var route: String? { UserDefaults.standard.string(forKey: "route") }
     static var sheet: String? { UserDefaults.standard.string(forKey: "sheet") }
+    /// Focuses the dashboard's search field and types this, for the suggestion screenshots.
+    static var search: String? { UserDefaults.standard.string(forKey: "search") }
     static var sessionToken: String? { UserDefaults.standard.string(forKey: "session-token") }
+    /// An image file to open in the avatar cropper, as if just picked.
+    static var avatarCrop: String? { UserDefaults.standard.string(forKey: "avatar-crop") }
+    /// Text typed into the Settings search.
+    static var settingsSearch: String? { UserDefaults.standard.string(forKey: "settings-search") }
     /// `lat,lng,zoom[,bearing,pitch]`.
     static var camera: MapCamera? { UserDefaults.standard.string(forKey: "camera").flatMap(MapCamera.init(argument:)) }
     /// Animates the pitch between 0 and 30 and back, to watch the plan view hand over to the perspective camera.
@@ -22,6 +28,8 @@ enum LaunchOptions {
     static var expand: String? { UserDefaults.standard.string(forKey: "expand") }
     /// Shows the layer selector rows the app can't draw yet.
     static var allLayers: Bool { UserDefaults.standard.bool(forKey: "all-layers") }
+    /// Fixes the clock the sun's shadows follow, as an ISO 8601 date and time, e.g. `2026-06-15T14:00:00-04:00`.
+    static var time: Date? { UserDefaults.standard.string(forKey: "time").flatMap { try? Date($0, strategy: .iso8601) } }
     /// Fixes the map time at `day,minutes`, Monday being day 0.
     static var mapTime: (day: Int, minutes: Int)? {
         guard let parts = UserDefaults.standard.string(forKey: "map-time")?.split(separator: ",").compactMap({ Int($0) }),

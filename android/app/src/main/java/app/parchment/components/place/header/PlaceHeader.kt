@@ -8,6 +8,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -108,7 +110,7 @@ fun PlaceHeader(
     val rating = place.ratings?.rating?.value
     val secondary = MaterialTheme.colorScheme.onSurfaceVariant
 
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(modifier) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             getLogoPhoto(place)?.let { Logo(it.url) }
             Text(
@@ -174,7 +176,7 @@ fun PlaceHeader(
                 }
             }
         }
-        place.description?.value?.takeIf { it.isNotBlank() }?.let { Description(it, Modifier.padding(top = 4.dp)) }
+        place.description?.value?.takeIf { it.isNotBlank() }?.let { Description(it, Modifier.padding(top = 8.dp)) }
     }
 }
 
@@ -228,7 +230,12 @@ private fun Description(text: String, modifier: Modifier = Modifier) {
                 ),
         )
         if (overflows) {
-            TextButton(onClick = { expanded = !expanded }, contentPadding = ButtonDefaults.TextButtonWithIconContentPadding) {
+            // The chevron lines up with the description's leading edge rather than the button's padding.
+            TextButton(
+                onClick = { expanded = !expanded },
+                contentPadding = PaddingValues(end = 12.dp),
+                modifier = Modifier.offset(x = (-4).dp),
+            ) {
                 Icon(
                     painterResource(R.drawable.ic_expand_more),
                     contentDescription = null,

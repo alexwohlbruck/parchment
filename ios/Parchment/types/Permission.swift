@@ -6,6 +6,7 @@ enum PermissionId: String, Codable, Sendable {
     case integrationsReadUser = "integrations:read:user"
     case integrationsReadSystem = "integrations:read:system"
     case integrationsWriteSystem = "integrations:write:system"
+    case searchAutoRefresh = "search:auto_refresh"
 }
 
 /// `GET auth/sessions/current/permissions`. Ids the app doesn't know are kept as strings.

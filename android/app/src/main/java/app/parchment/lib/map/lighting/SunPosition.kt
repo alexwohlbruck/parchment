@@ -28,6 +28,19 @@ private fun sunCoords(days: Double): Pair<Double, Double> {
 
 private fun siderealAngle(epochMillis: Long) = ((280.16 + 360.9856235 * toDays(epochMillis)) % 360) * RAD
 
+/** A body's place in the sky, in radians: [azimuth] from north clockwise, [altitude] above the horizon. */
+data class SkyPosition(val azimuth: Double, val altitude: Double)
+
+/** The sun over a place, as the web's `sunPosition`. */
+fun sunPosition(epochMillis: Long, lat: Double, lng: Double): SkyPosition {
+    val (declination, rightAscension) = sunCoords(toDays(epochMillis))
+    val hourAngle = siderealAngle(epochMillis) + lng * RAD - rightAscension
+    val phi = lat * RAD
+    val altitude = asin(sin(phi) * sin(declination) + cos(phi) * cos(declination) * cos(hourAngle))
+    val fromSouth = atan2(sin(hourAngle), cos(hourAngle) * sin(phi) - kotlin.math.tan(declination) * cos(phi))
+    return SkyPosition((fromSouth + PI) % (2 * PI), altitude)
+}
+
 /** Where the sun is directly overhead, in degrees. */
 fun subSolarPoint(epochMillis: Long): GeoPoint {
     val (declination, rightAscension) = sunCoords(toDays(epochMillis))

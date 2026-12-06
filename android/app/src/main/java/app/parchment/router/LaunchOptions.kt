@@ -1,6 +1,7 @@
 package app.parchment.router
 
 import android.content.Intent
+import androidx.compose.runtime.staticCompositionLocalOf
 import app.parchment.BuildConfig
 import app.parchment.components.identity.RecoveryWordsMode
 import app.parchment.components.map.layers.LayersTab
@@ -12,6 +13,15 @@ import app.parchment.styles.AccentChoice
 
 /** A sign-in state a debug launch can open at, for screenshots. */
 enum class SigninPreview { Code, Servers }
+
+/** A Settings menu or dialog a debug launch opens, for screenshots. */
+enum class SettingsPreview(val routeName: String) {
+    EditName("account-edit-name"),
+    PhotoMenu("account-photo-menu"),
+    SessionsConfirm("sessions-confirm"),
+    GridMenu("behavior-grid-menu"),
+    SyncScopeMenu("sync-scope-menu"),
+}
 
 /** How a debug launch overrides 3D terrain: off, or off and on every 4 seconds. */
 enum class TerrainPreview { Off, Cycle }
@@ -59,13 +69,15 @@ private val ROUTE_SHORTHANDS = mapOf(
  * `--es sheet peek|half|full`, `--es session-token <token>`, `--es server <url>` and
  * `--es camera <lat>,<lng>,<zoom>[,<bearing>,<pitch>]`, `--ez pitch-cycle true` and `--es terrain off|cycle`, and the
  * [LayersPreview] extras `layers <tab>[:full]`, `expand`, `all-layers`, `layer-on`, `layer-appearance <group>=<id>`,
- * `map-time <day>,<minutes>` and `basemap`, and `accent <id>`. Besides `settings`,
+ * `map-time <day>,<minutes>` and `basemap`, `accent <id>`, `time <ISO instant>` for the sun, `search <query>` typed into the
+ * search field, `settings-search <query>` and `preview <SettingsPreview>`. Besides `settings`,
  * `appearance` and `passkeys`, `route` takes `signin-code`, `signin-servers`, `account-menu` and `item-icons`, the
  * icon gallery.
  */
 data class LaunchOptions(
     val route: Route? = null,
-    val sheet: SheetDetent = SheetDetent.Peek,
+    /** The dashboard sheet's detent; null leaves it to the Home screen setting. */
+    val sheet: SheetDetent? = null,
     val signin: SigninPreview? = null,
     val accountMenu: Boolean = false,
     val itemIconGallery: Boolean = false,
@@ -81,14 +93,22 @@ data class LaunchOptions(
     val identityDialog: RecoveryWordsMode? = null,
     /** `--ez allow-screenshots true`: screens that set `FLAG_SECURE` don't, for screenshots. */
     val allowScreenshots: Boolean = false,
+    /** A fixed moment for the sun and moon, epoch milliseconds. */
+    val time: Long? = null,
+    /** A query to type into the search field at launch. */
+    val search: String? = null,
+    /** Typed into the Settings root's search. */
+    val settingsSearch: String? = null,
+    val settingsPreview: SettingsPreview? = null,
 ) {
     companion object {
         fun from(intent: Intent): LaunchOptions {
             if (!BuildConfig.DEBUG) return LaunchOptions()
             val sheet = when (intent.getStringExtra("sheet")) {
+                "peek" -> SheetDetent.Peek
                 "half" -> SheetDetent.Half
                 "full" -> SheetDetent.Full
-                else -> SheetDetent.Peek
+                else -> null
             }
             val routeName = intent.getStringExtra("route")
             val path = intent.getStringExtra("url") ?: ROUTE_SHORTHANDS[routeName]
@@ -126,6 +146,10 @@ data class LaunchOptions(
                     debugMutations = intent.getBooleanExtra("debug-mutations", false),
                     enqueueLabel = intent.getStringExtra("debug-enqueue"),
                 ),
+                time = intent.getStringExtra("time")?.let { runCatching { java.time.Instant.parse(it).toEpochMilli() }.getOrNull() },
+                search = intent.getStringExtra("search"),
+                settingsSearch = intent.getStringExtra("settings-search"),
+                settingsPreview = SettingsPreview.entries.find { it.routeName == intent.getStringExtra("preview") },
             )
         }
     }
@@ -148,3 +172,5 @@ private fun layersPreview(intent: Intent): LayersPreview {
         basemap = intent.getStringExtra("basemap")?.let(Basemap::from),
     )
 }
+
+val LocalLaunchOptions = staticCompositionLocalOf { LaunchOptions() }

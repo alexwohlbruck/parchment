@@ -37,7 +37,7 @@ enum RouteParser {
                 "categoryName": search.categoryName, "categoryIconCategory": search.categoryIconCategory,
                 "overpassQuery": search.overpassQuery, "brandKey": search.brandKey, "brandName": search.brandName,
                 "lat": search.lat, "lng": search.lng,
-            ])
+            ].merging(search.filterParams.mapValues { $0 }) { current, _ in current })
         case .ask(let ask):
             build("ask", query: [
                 "q": ask.question, "skill": ask.skill, "place": ask.placeId, "name": ask.placeName,
@@ -57,10 +57,11 @@ enum RouteParser {
         case .routeBuilderEdit(let id): build("routes", id, "edit")
         case .routeDetail(let id): build("routes", id)
         case .settings: build("settings")
-        case .account: build("settings", "account")
+        case .account(let section): build("settings", "account", fragment: section)
         case .passkeys: build("settings", "account", fragment: "passkeys")
-        case .behavior: build("settings", "behavior")
-        case .appearance: build("settings", "appearance")
+        case .sessions: build("settings", "account", fragment: "sessions")
+        case .behavior(let section): build("settings", "behavior", fragment: section)
+        case .appearance(let section): build("settings", "appearance", fragment: section)
         case .users: build("settings", "users")
         case .userDetail(let id): build("settings", "users", id)
         case .roles: build("settings", "roles")
@@ -104,7 +105,7 @@ enum RouteParser {
                 query: p.query["q"], categoryId: p.query["categoryId"],
                 categoryName: p.query["categoryName"], categoryIconCategory: p.query["categoryIconCategory"],
                 overpassQuery: p.query["overpassQuery"], brandKey: p.query["brandKey"], brandName: p.query["brandName"],
-                lat: p.query["lat"], lng: p.query["lng"]
+                lat: p.query["lat"], lng: p.query["lng"], filterParams: FilterQuery.params(in: p.query)
             ))
         }
         if p.match("connect", "openrouter") != nil { return .connectOpenrouter }
@@ -167,9 +168,15 @@ enum RouteParser {
     private static func settingsRoute(at p: Path) -> AppRoute? {
         guard p.segments.first?.lowercased() == "settings" else { return nil }
         if p.match("settings") != nil { return .settings }
-        if p.match("settings", "account") != nil { return p.fragment == "passkeys" ? .passkeys : .account }
-        if p.match("settings", "behavior") != nil { return .behavior }
-        if p.match("settings", "appearance") != nil || p.match("settings", "map") != nil { return .appearance }
+        if p.match("settings", "account") != nil {
+            switch p.fragment {
+            case "passkeys": return .passkeys
+            case "sessions": return .sessions
+            default: return .account(section: p.fragment)
+            }
+        }
+        if p.match("settings", "behavior") != nil { return .behavior(section: p.fragment) }
+        if p.match("settings", "appearance") != nil || p.match("settings", "map") != nil { return .appearance(section: p.fragment) }
         if p.match("settings", "navigation") != nil { return .navigationSettings(section: p.fragment) }
         if p.match("settings", "vehicles") != nil { return .navigationSettings(section: "vehicles") }
         if p.match("settings", "ask") != nil { return .askSettings }

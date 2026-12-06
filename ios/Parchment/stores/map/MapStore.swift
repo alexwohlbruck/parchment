@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 import Observation
 
 /// What the app asks of the map engine, so the engine can be swapped behind `MapCanvas`.
@@ -11,6 +12,8 @@ protocol MapEngine: AnyObject {
     func frame(_ framing: PlaceCamera.Framing, sheetCover: CGFloat)
     /// The user's last known position, without asking for one.
     var userLocation: Coordinates? { get }
+    var center: Coordinates? { get }
+    func visibleBounds(sheetCover: CGFloat?) -> MapBounds?
 }
 
 /// The open place as the map draws it: a pin at its centre and the outline of an area or line.
@@ -67,13 +70,45 @@ final class MapStore {
     var isCoveredPastHalf: Bool { contentSheetCover > screenHeight / 2 }
 
     @ObservationIgnored weak var engine: MapEngine?
+    /// Called when the camera comes to rest, with whether the user moved it.
+    @ObservationIgnored var onCameraIdle: ((_ byUser: Bool) -> Void)?
+    /// Called with a search result's place id when its badge is tapped.
+    @ObservationIgnored var onSearchResultTap: ((String) -> Void)?
 
-    /// Where the map opens.
+    /// Where the map opens: a launch camera, else where it last rested.
     var initialCamera: MapCamera {
+        launchCamera ?? persistedCamera ?? .default
+    }
+
+    /// A camera the launch asked for, which wins over the startup location.
+    var launchCamera: MapCamera? {
         #if DEBUG
-        if let camera = LaunchOptions.camera { return camera }
+        LaunchOptions.camera
+        #else
+        nil
         #endif
-        return .default
+    }
+
+    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private var persistTask: Task<Void, Never>?
+    private static let cameraKey = "map-camera"
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+    }
+
+    var persistedCamera: MapCamera? {
+        defaults.data(forKey: Self.cameraKey).flatMap { try? JSONDecoder().decode(MapCamera.self, from: $0) }
+    }
+
+    /// Kept once the map has been still for a moment, so a gesture's every frame isn't written.
+    func cameraDidRest(_ camera: MapCamera) {
+        persistTask?.cancel()
+        persistTask = Task { [defaults] in
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled else { return }
+            defaults.set(try? JSONEncoder().encode(camera), forKey: Self.cameraKey)
+        }
     }
 
     private static var opensLayerSelector: Bool {
@@ -87,6 +122,12 @@ final class MapStore {
     /// Frames against the sheet at its opening height, half the screen, rather than wherever it is mid-animation.
     func frame(_ framing: PlaceCamera.Framing) {
         engine?.frame(framing, sheetCover: screenHeight / 2)
+    }
+
+    /// Fits search results, nearest first, at zoom 15 or wider over the default second (`frameNearestResults`).
+    func fitResults(_ bounds: MapBounds) {
+        let box = PlaceGeometry.Bounds(minLat: bounds.south, minLng: bounds.west, maxLat: bounds.north, maxLng: bounds.east)
+        engine?.frame(.fit(box, maxZoom: 15, duration: 1), sheetCover: screenHeight / 2)
     }
 
     func resetNorth() { engine?.resetNorth() }

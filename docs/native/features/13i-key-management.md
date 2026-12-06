@@ -251,7 +251,7 @@ Nothing new. The seed changes in place (13's storage).
 
 ## Dependencies (outside the apps)
 
-1. **Web i18n:** keys for the rotation errors hard-coded in `key-rotation.service.ts` and `rebuild-records.ts` (remote recipients, missing friend key, unreadable record), and for "Your keys changed on another device. Unlock them here first."
+1. **Web i18n:** keys for the rotation errors hard-coded in `key-rotation.service.ts` and `rebuild-records.ts` (remote recipients, missing friend key, unreadable record), and for "Your keys changed on another device. Unlock them here first." Done: `friends.rotateKeys.errors.remoteRecipients` ({handles}), `.missingFriendKey` ({handle}), `.unreadable` ({what}, filled from `.records.collection` / `savedPlace` / `route` / `canvas` / `trip` / `blob` ({type})), and `.staleKeys`.
 2. **Android:** ZXing core or Google code scanner, and CameraX if ML Kit is used directly.
 
 ## Acceptance checks

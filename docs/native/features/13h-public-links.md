@@ -179,10 +179,10 @@ Nothing new. The public views hold their data in memory.
 
 ## Dependencies (outside the apps)
 
-1. **Domain files** on `map.parchment.app`, deployed with the web:
+1. **Domain files** on `map.parchment.app`, deployed with the web: Done: `applinks` with `/shared/*` and `/r/*` components for `QPNGAD5BD2.app.parchment`; `assetlinks.json` already listed `handle_all_urls`. `netlify.toml` still serves the Apple file as `application/json`, and `_redirects` doesn't shadow either file.
    - `/.well-known/apple-app-site-association` gains `applinks` for `QPNGAD5BD2.app.parchment`, with components for `/shared/*` and `/r/*`. Add `/c/*` once the Canvas editor ships.
    - `/.well-known/assetlinks.json` gains `delegate_permission/common.handle_all_urls` beside 01's `get_login_creds`.
-2. **Web i18n:** keys for the route link errors hard-coded in `routes.service.ts`, and for the canvas ones in `CanvasDialog.vue` ("Private canvases can't be shared by link", "Could not create a share link", "Could not revoke the share link").
+2. **Web i18n:** keys for the route link errors hard-coded in `routes.service.ts`, and for the canvas ones in `CanvasDialog.vue` ("Private canvases can't be shared by link", "Could not create a share link", "Could not revoke the share link"). Done: routes `library.routeDetail.linkPrivate` / `.linkCreateFailed` / `.linkRevokeFailed`; canvases `canvases.share.private` / `.createFailed` / `.revokeFailed`.
 3. **Self-hosted servers:** links on other domains aren't claimed by the apps; they open in the browser.
 
 ## Acceptance checks

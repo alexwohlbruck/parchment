@@ -79,15 +79,11 @@ fun RecoveryWordsDialog(mode: RecoveryWordsMode, onDismiss: () -> Unit) {
             },
         )
     }
+    remember(mode) { if (mode == RecoveryWordsMode.Setup && store.pending == null) store.startSetup() }
     LaunchedEffect(mode) {
-        when (mode) {
-            RecoveryWordsMode.Setup -> if (store.pending == null) store.startSetup()
-            RecoveryWordsMode.Import -> {
-                store.refreshSlots()
-                if (store.state.value.slotIds.isNotEmpty() && step == Step.TypeWords) step = Step.Choose
-            }
-            RecoveryWordsMode.View -> {}
-        }
+        if (mode != RecoveryWordsMode.Import) return@LaunchedEffect
+        store.refreshSlots()
+        if (store.state.value.slotIds.isNotEmpty() && step == Step.TypeWords) step = Step.Choose
     }
     val close = {
         if (mode == RecoveryWordsMode.Setup) store.cancelSetup()

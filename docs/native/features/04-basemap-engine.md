@@ -19,7 +19,7 @@ The engine is shared, so there's one implementation for both apps. Each feature 
 
 | Step | Feature | Depends on | Status |
 |---|---|---|---|
-| B1 | Upstream 3D terrain (`upstream/feature/terrain-3d`) merged into `parchment/main` | — | |
+| B1 | Upstream 3D terrain (`upstream/feature/terrain-3d`) merged into `parchment/main` | — | done (`…-terrain.2`) |
 | B1 | Line ext buffer: variable `line-offset` along `line-progress`, eased offset on vector tiles, clipped lines, `line-rounded-corner-distance` | — | |
 | B2 | Line elevation: profiles, datum heights, `line-pitch-alignment`, draw order, snapping and run paths | B1 lines, terrain | |
 | B2 | Symbol attributes: upstream `symbol-height-offset`/`-anchor`, `symbol-anchor-offset` (+ alignment), per-feature height anchor, `symbol-elevation-profile` | — | |
@@ -30,3 +30,8 @@ The engine is shared, so there's one implementation for both apps. Each feature 
 | B7 | Upstream globe (`upstream/feature/globe`) and the globe sky | terrain | |
 | B8 | Performance items | profile first | |
 | B9 | App-side 3D layers as shared C++ custom layers: objects and landmarks, vehicle puck, indoor terrain carving | B6 | |
+
+## App notes
+
+- **Terrain camera.** When the apps turn terrain on, they must also turn on `centerClampedToGround` (`MLNMapView.centerClampedToGround` on iOS, `MapLibreMap.setCenterClampedToGround(true)` on Android). GL JS clamps the camera centre to the ground by default; upstream Native leaves it off. With it on, horizon, scale and road placement match the web.
+- **Label density.** At pitched views, native places more labels than the web, for example creek names and repeated road shields. This should narrow once horizon fade, isolated collision layers and the placement changes are ported (B3 and B8).

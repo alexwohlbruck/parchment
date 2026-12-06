@@ -111,8 +111,8 @@ object SettingsIndex {
     }
 
     /**
-     * Up to [limit] entries, best first; ties keep index order. Letters in order are looked for in the
-     * title only: across the whole haystack they match nearly anything ("voice" in "behavior metric imperial").
+     * Up to [limit] entries, best first; ties keep index order. Letters in order are looked for within one title
+     * word: across more they match nearly anything ("roles" in "Road labels").
      */
     fun search(entries: List<SettingsSearchEntry>, query: String, limit: Int = 12): List<SettingsSearchEntry> {
         val q = fold(query.trim())
@@ -144,7 +144,7 @@ object SettingsIndex {
             title.split(WORD_BREAK).any { it.startsWith(q) } -> 2
             title.contains(q) -> 3
             words.all { haystack.contains(it) } -> 4
-            isSubsequence(q.replace(WHITESPACE, ""), title) -> 5
+            title.split(WORD_BREAK).any { isSubsequence(q.replace(WHITESPACE, ""), it) } -> 5
             else -> null
         }
     }

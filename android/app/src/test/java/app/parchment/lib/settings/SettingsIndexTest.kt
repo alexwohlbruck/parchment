@@ -89,8 +89,15 @@ class SettingsIndexTest {
             entry("Map style", "map style"),
         )
         assertEquals(listOf("Map style", "Road map", "Bitmap", "Keyword only"), titles("map", custom))
-        assertEquals(listOf("Fuzzy match"), titles("fzm", custom))
+        assertEquals(listOf("Fuzzy match"), titles("fzy", custom))
         assertTrue(titles("mpf", custom).isEmpty())
+    }
+
+    @Test
+    fun `looks for letters in order within one title word`() {
+        val custom = listOf(entry("Road labels", "road labels"), entry("3D terrain", "3d terrain"))
+        assertTrue(titles("roles", custom).isEmpty())
+        assertEquals(listOf("3D terrain"), titles("trrain", custom))
     }
 
     @Test

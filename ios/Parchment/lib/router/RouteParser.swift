@@ -34,7 +34,8 @@ enum RouteParser {
         case .searchResults(let search):
             build("search", query: [
                 "q": search.query, "categoryId": search.categoryId,
-                "categoryName": search.categoryName, "overpassQuery": search.overpassQuery,
+                "categoryName": search.categoryName, "categoryIconCategory": search.categoryIconCategory,
+                "overpassQuery": search.overpassQuery,
             ])
         case .ask(let ask):
             build("ask", query: [
@@ -100,7 +101,8 @@ enum RouteParser {
         if p.match("search") != nil {
             return .searchResults(SearchQuery(
                 query: p.query["q"], categoryId: p.query["categoryId"],
-                categoryName: p.query["categoryName"], overpassQuery: p.query["overpassQuery"]
+                categoryName: p.query["categoryName"], categoryIconCategory: p.query["categoryIconCategory"],
+                overpassQuery: p.query["overpassQuery"]
             ))
         }
         if p.match("connect", "openrouter") != nil { return .connectOpenrouter }
@@ -216,7 +218,7 @@ enum RouteParser {
         return components.string ?? components.percentEncodedPath
     }
 
-    private static func format(_ coordinate: Double) -> String {
+    static func format(_ coordinate: Double) -> String {
         coordinate == coordinate.rounded() && abs(coordinate) < 1e15 ? String(Int(coordinate)) : String(coordinate)
     }
 }

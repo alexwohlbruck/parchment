@@ -25,6 +25,11 @@ nonisolated enum LucideIcon {
         name.flatMap { codepoints[normalizedName($0)] }
     }
 
+    /// A kebab-case name (`credit-card`) as the PascalCase key the table uses (`CreditCard`).
+    static func pascalCase(_ kebab: String) -> String {
+        kebab.split(separator: "-").map { $0.prefix(1).uppercased() + $0.dropFirst() }.joined()
+    }
+
     /// The glyph as text in the Lucide font, `Folder` for a name the font lacks.
     static func glyph(_ name: String?) -> String {
         let scalar = (codepoint(name) ?? codepoints[fallback]).flatMap(Unicode.Scalar.init)

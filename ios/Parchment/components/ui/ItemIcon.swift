@@ -101,10 +101,11 @@ struct ItemIcon: View {
     @ViewBuilder
     private var content: some View {
         if let imageURL {
-            AsyncImage(url: imageURL) { image in
-                image.resizable().scaledToFit()
-            } placeholder: {
-                Color.clear
+            RemoteImage(url: imageURL) { (phase: RemoteImagePhase) in
+                switch phase {
+                case .success(let image): image.resizable().scaledToFit()
+                case .loading, .failure: Color.clear
+                }
             }
             .padding(2)
         } else {

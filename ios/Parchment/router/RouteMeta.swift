@@ -23,6 +23,8 @@ struct SheetMeta: Equatable {
 
     var snapPoints: [SnapPoint] = [.height(125), .fraction(0.5), .fraction(1)]
     var dismissable = true
+    /// The view measures its own peek, which replaces the first snap point once known (`dynamic-peek`).
+    var measuresPeek = false
 
     /// Every sheet opens at its second height, as the web's `MOBILE_DEFAULT_SNAP_INDEX`.
     var initial: SnapPoint { snapPoints[1] }
@@ -55,6 +57,8 @@ extension AppRoute {
         // A canvas is a workspace: the map is the work, and a stray swipe mustn't close it.
         case .canvasEditor:
             SheetMeta(snapPoints: [.height(160), .fraction(0.4), .fraction(1)], dismissable: false)
+        case .place, .placeProvider, .placeLocation, .placeCoords:
+            SheetMeta(measuresPeek: true)
         default:
             SheetMeta()
         }

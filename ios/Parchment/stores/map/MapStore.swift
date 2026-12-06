@@ -6,6 +6,19 @@ protocol MapEngine: AnyObject {
     func resetNorth()
     func locate()
     func setBottomPadding(_ padding: CGFloat)
+    func showSelectedPlace(_ place: SelectedPlace?)
+    /// Frames a place with the content sheet at `sheetCover` points tall.
+    func frame(_ framing: PlaceCamera.Framing, sheetCover: CGFloat)
+    /// The user's last known position, without asking for one.
+    var userLocation: Coordinates? { get }
+}
+
+/// The open place as the map draws it: a pin at its centre and the outline of an area or line.
+struct SelectedPlace: Equatable {
+    /// The place view that drew it, which alone clears it.
+    var owner: AppRoute
+    var center: Coordinates
+    var outline: PlaceGeometryGeoJSON.Feature?
 }
 
 @Observable
@@ -20,6 +33,9 @@ final class MapStore {
         didSet { engine?.setBottomPadding(bottomPadding) }
     }
     var screenHeight: CGFloat = 0
+    var selectedPlace: SelectedPlace? {
+        didSet { if selectedPlace != oldValue { engine?.showSelectedPlace(selectedPlace) } }
+    }
 
     var isRotated: Bool { abs(bearing) > 0.5 }
 
@@ -55,6 +71,11 @@ final class MapStore {
         #else
         false
         #endif
+    }
+
+    /// Frames against the sheet at its opening height, half the screen, rather than wherever it is mid-animation.
+    func frame(_ framing: PlaceCamera.Framing) {
+        engine?.frame(framing, sheetCover: screenHeight / 2)
     }
 
     func resetNorth() { engine?.resetNorth() }

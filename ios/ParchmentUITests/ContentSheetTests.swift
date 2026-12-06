@@ -11,12 +11,12 @@ nonisolated final class ContentSheetTests: XCTestCase {
         ]
         app.launch()
 
-        XCTAssertTrue(app.staticTexts["Place"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Place unavailable"].waitForExistence(timeout: 10))
 
         app.buttons["Layers"].tap()
         XCTAssertTrue(app.staticTexts["Base map"].waitForExistence(timeout: 5))
         app.buttons["Close"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["Place"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Place unavailable"].waitForExistence(timeout: 5))
 
         app.buttons["Close"].firstMatch.tap()
         XCTAssertTrue(app.textFields["Search nearby"].waitForExistence(timeout: 5))

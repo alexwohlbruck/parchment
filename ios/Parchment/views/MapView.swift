@@ -14,7 +14,7 @@ struct MapView: View {
     private let mapTime = MapTimeStore.shared
 
     var body: some View {
-        MapCanvas(basemap: basemap, terrain: terrain, objects: objects, layers: layerState)
+        MapCanvas(basemap: basemap, terrain: terrain, objects: objects, layers: layerState, accent: accent)
             .ignoresSafeArea()
             .overlay {
                 MapControls()
@@ -39,6 +39,10 @@ struct MapView: View {
     }
 
     private var flavor: MapFlavor { colorScheme == .dark ? .dark : .light }
+
+    private var accent: UIColor {
+        Theme.primaryUIColor.resolvedColor(with: UITraitCollection(userInterfaceStyle: colorScheme == .dark ? .dark : .light))
+    }
 
     private var imagery: [ImagerySource] {
         ImageryStack.resolve(settings.satelliteImagery, layers: ImageryStack.available(layers.library.layers))

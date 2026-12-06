@@ -7,6 +7,8 @@ struct MapCanvas: UIViewRepresentable {
     var terrain: Bool
     var objects: Bool
     var layers: MapLayerState
+    /// The accent as the current appearance resolves it, for the open place's outline.
+    var accent: UIColor
 
     func makeCoordinator() -> Coordinator {
         Coordinator(store: .shared, styles: .shared, settings: .shared)
@@ -24,6 +26,8 @@ struct MapCanvas: UIViewRepresentable {
         view.maximumPitch = MapCamera.maxPitch
         view.isolatedCollisionLayerIdentifiers = context.coordinator.styles.isolatedCollisionLayers()
         context.coordinator.mapView = view
+        context.coordinator.addTapRecognizer(to: view)
+        context.coordinator.selectedPlace.setAccent(accent)
         context.coordinator.store.engine = context.coordinator
         context.coordinator.setTerrain(terrain)
         context.coordinator.setObjects(objects)
@@ -33,6 +37,7 @@ struct MapCanvas: UIViewRepresentable {
     }
 
     func updateUIView(_ view: CanvasMapView, context: Context) {
+        context.coordinator.selectedPlace.setAccent(accent)
         context.coordinator.setTerrain(terrain)
         context.coordinator.setObjects(objects)
         context.coordinator.load(basemap)
@@ -59,6 +64,9 @@ struct MapCanvas: UIViewRepresentable {
         private var groupVisibility: [String: Bool] = [:]
         private var buildingsRaised: Bool?
         private let dayNight = DayNightOverlay()
+        private var isCameraMoving = false
+        private var pendingBottomPadding: CGFloat?
+        let selectedPlace = SelectedPlaceLayers()
 
         init(store: MapStore, styles: BasemapStyleService, settings: MapSettingsStore) {
             self.store = store
@@ -177,11 +185,87 @@ struct MapCanvas: UIViewRepresentable {
             mapView?.resetNorth()
         }
 
+        /// Setting the inset cancels a running camera animation, so a change waits for the camera to rest.
         func setBottomPadding(_ padding: CGFloat) {
+            guard !isCameraMoving else {
+                pendingBottomPadding = padding
+                return
+            }
             guard let mapView, mapView.contentInset.bottom != padding else { return }
             var inset = mapView.contentInset
             inset.bottom = padding
             mapView.setContentInset(inset, animated: false, completionHandler: nil)
+        }
+
+        func showSelectedPlace(_ place: SelectedPlace?) {
+            selectedPlace.show(place)
+        }
+
+        var userLocation: Coordinates? {
+            guard let mapView, mapView.showsUserLocation, let location = mapView.userLocation?.location else { return nil }
+            return Coordinates(lat: location.coordinate.latitude, lng: location.coordinate.longitude)
+        }
+
+        func frame(_ framing: PlaceCamera.Framing, sheetCover: CGFloat) {
+            guard let mapView, mapView.bounds.height > 0 else { return }
+            let size = mapView.bounds.size
+            let inset = mapView.contentInset
+            let engineInset = MapPadding.Insets(top: inset.top, right: inset.right, bottom: inset.bottom, left: inset.left)
+            let visible = CGRect(x: 0, y: mapView.safeAreaInsets.top, width: size.width,
+                                 height: size.height - mapView.safeAreaInsets.top - sheetCover)
+            let target: FitCamera.Target
+            let duration: TimeInterval
+            switch framing {
+            case .fit(let bounds):
+                target = FitCamera.fit(bounds, viewport: size, padding: MapPadding.fit(visible: visible, width: size.width, height: size.height),
+                                       contentInset: engineInset, maxZoom: PlaceCamera.fitMaxZoom, bearing: mapView.direction)
+                duration = PlaceCamera.fitDuration
+            case .fly(let center, let zoom):
+                target = FitCamera.center(center, at: CGPoint(x: visible.midX, y: visible.midY), zoom: zoom, viewport: size,
+                                          contentInset: engineInset, bearing: mapView.direction)
+                duration = 0
+            }
+            let camera = mapView.camera.copy() as! MLNMapCamera
+            let latitude = mapView.centerCoordinate.latitude
+            camera.altitude *= pow(2, mapView.zoomLevel - target.zoom)
+                * cos(target.center.lat * .pi / 180) / cos(latitude * .pi / 180)
+            camera.centerCoordinate = CLLocationCoordinate2D(latitude: target.center.lat, longitude: target.center.lng)
+            if duration > 0 {
+                // easeOutQuad, `t × (2 − t)`.
+                let easing = CAMediaTimingFunction(controlPoints: 0.25, 0.46, 0.45, 0.94)
+                mapView.setCamera(camera, withDuration: duration, animationTimingFunction: easing)
+            } else {
+                mapView.fly(to: camera, completionHandler: nil)
+            }
+        }
+
+        func addTapRecognizer(to mapView: MLNMapView) {
+            let tap = UITapGestureRecognizer(target: self, action: #selector(handleTap(_:)))
+            for recognizer in mapView.gestureRecognizers ?? [] {
+                if let other = recognizer as? UITapGestureRecognizer, other.numberOfTapsRequired == 2 {
+                    tap.require(toFail: other)
+                }
+            }
+            mapView.addGestureRecognizer(tap)
+        }
+
+        /// A single tap on a basemap POI opens its place; a tap anywhere else does nothing.
+        @objc private func handleTap(_ recognizer: UITapGestureRecognizer) {
+            guard recognizer.state == .ended, let mapView, let style = mapView.style,
+                  let clickable = styles.layerGroups()?.clickable["poi"]
+            else { return }
+            let ids = Set(clickable.filter { style.layer(withIdentifier: $0) != nil })
+            guard !ids.isEmpty else { return }
+            let point = recognizer.location(in: mapView)
+            let box = CGRect(x: point.x - PoiTap.hitSize / 2, y: point.y - PoiTap.hitSize / 2, width: PoiTap.hitSize, height: PoiTap.hitSize)
+            guard let feature = mapView.visibleFeatures(in: box, styleLayerIdentifiers: ids).first,
+                  let (type, osmId) = OsmFeatureId.parse(feature.identifier)
+            else { return }
+            let coordinate = (feature as? MLNPointFeature)?.coordinate ?? mapView.convert(point, toCoordinateFrom: mapView)
+            PlaceService.shared.openPoi(
+                TappedPoi(type: type, osmId: osmId, name: feature.attribute(forKey: "name") as? String),
+                at: Coordinates(lat: coordinate.latitude, lng: coordinate.longitude)
+            )
         }
 
         func locate() {
@@ -201,6 +285,8 @@ struct MapCanvas: UIViewRepresentable {
             applyDecks()
             updateCameraProjection()
             dayNight.attach(to: style)
+            selectedPlace.attach(to: style, styleJSON: styleJSON)
+            selectedPlace.show(store.selectedPlace)
             if let layers { apply(layers, force: true) }
         }
 
@@ -235,6 +321,7 @@ struct MapCanvas: UIViewRepresentable {
         }
 
         func mapView(_ mapView: MLNMapView, regionWillChangeWith reason: MLNCameraChangeReason, animated: Bool) {
+            isCameraMoving = animated
             dayNight.setMoving(true)
         }
 
@@ -244,6 +331,11 @@ struct MapCanvas: UIViewRepresentable {
         }
 
         func mapView(_ mapView: MLNMapView, regionDidChangeWith reason: MLNCameraChangeReason, animated: Bool) {
+            isCameraMoving = false
+            if let padding = pendingBottomPadding {
+                pendingBottomPadding = nil
+                setBottomPadding(padding)
+            }
             dayNight.setMoving(false)
             store.bearing = mapView.direction
             updateCameraProjection()
@@ -350,6 +442,11 @@ private final class EngineDeckMap: DeckMap {
             return options
         }
     }
+}
+
+private enum PoiTap {
+    /// The HIG's minimum touch target, centred on the finger.
+    static let hitSize: CGFloat = 44
 }
 
 /// Reports size changes, which the plan view's clip planes scale with.

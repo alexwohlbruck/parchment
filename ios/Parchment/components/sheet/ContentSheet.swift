@@ -6,23 +6,41 @@ struct ContentSheet: View {
     @State private var detent: PresentationDetent
 
     private let map = MapStore.shared
+    private let sheets = SheetStore.shared
 
     init() {
-        _detent = State(initialValue: Router.shared.route.sheet.initial.detent)
+        _detent = State(initialValue: Self.launchDetent ?? Router.shared.route.sheet.initial.detent)
+    }
+
+    /// `--sheet` opens a content view at that height too, for screenshots.
+    private static var launchDetent: PresentationDetent? {
+        #if DEBUG
+        let points = Router.shared.route.sheet.snapPoints
+        switch LaunchOptions.sheet {
+        case "peek": return points.first?.detent
+        case "full": return .large
+        default: break
+        }
+        #endif
+        return nil
     }
 
     var body: some View {
         let meta = router.route.sheet
+        let snapPoints = snapPoints(router.route)
         NavigationStack(path: path) {
             page(router.contentStack.first ?? .map)
                 .navigationDestination(for: AppRoute.self, destination: page)
         }
-        .presentationDetents(Set(meta.snapPoints.map(\.detent)), selection: $detent)
+        .presentationDetents(Set(snapPoints.map(\.detent)), selection: $detent)
         .presentationBackgroundInteraction(.enabled(upThrough: meta.lastBelowFull.detent))
         .presentationDragIndicator(.visible)
         .interactiveDismissDisabled(!meta.dismissable)
         .onChange(of: router.route) { _, route in
             if route.container == .contentSheet { detent = route.sheet.initial.detent }
+        }
+        .onChange(of: snapPoints[0]) { old, new in
+            if detent == old.detent { detent = new.detent }
         }
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { top in
             map.contentSheetTop = top
@@ -31,9 +49,17 @@ struct ContentSheet: View {
         .layerSelectorSheet()
     }
 
+    /// The route's heights, with its measured peek in place of the first once it has one.
+    private func snapPoints(_ route: AppRoute) -> [SheetMeta.SnapPoint] {
+        var points = route.sheet.snapPoints
+        if route.sheet.measuresPeek, let peek = sheets.measuredPeek[route] { points[0] = .height(peek) }
+        return points
+    }
+
     private func page(_ route: AppRoute) -> some View {
         MapRouteView(route: route)
             .toolbarTitleDisplayMode(.inlineLarge)
+            .toolbar(route.sheet.measuresPeek ? .hidden : .automatic, for: .navigationBar)
             .sheetActionButtons()
     }
 

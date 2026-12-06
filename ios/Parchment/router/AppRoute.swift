@@ -212,7 +212,7 @@ enum LibraryKind: String, CaseIterable, Hashable {
     }
 }
 
-enum OsmElementType: String, Hashable {
+nonisolated enum OsmElementType: String, Hashable, Sendable {
     case node, way, relation
 }
 
@@ -221,6 +221,7 @@ struct SearchQuery: Hashable {
     var query: String?
     var categoryId: String?
     var categoryName: String?
+    var categoryIconCategory: String?
     var overpassQuery: String?
 }
 

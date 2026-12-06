@@ -412,10 +412,10 @@ Phone portrait, the sheet at half unless noted. Web references at 390 × 844 wit
 
 | Fixture | Needs | Id |
 |---|---|---|
-| `cafe` | photos, hours, phone, website, display chips, a cuisine | *to record* |
-| `brand` | a brand logo and a rating (premium account) | *to record* |
-| `park` | a `way` with a polygon outline | *to record* |
-| `closed` | closed at screenshot time, ideally with a time zone notice (pick one outside the device's zone) | *to record* |
+| `cafe` | photos, hours, phone, website, display chips, a cuisine | `node/12277427942` (Waterbean Coffee). Signed out it has no photos or cuisine: those come from premium providers |
+| `brand` | a brand logo and a rating (premium account) | `node/10965747084` (Chick-fil-A). The rating needs a premium account |
+| `park` | a `way` with a polygon outline | `way/1004216938` (First Ward Park), which also has 10 photos |
+| `closed` | closed at screenshot time, ideally with a time zone notice (pick one outside the device's zone) | `node/5444052489` (Cafe Julia, Honolulu), closed at weekends. The server has no places outside the US |
 
 | Name | State | Route |
 |---|---|---|
@@ -443,6 +443,11 @@ Save each one with its web reference under `/tmp/parchment-native/web/`.
 - **Distances (both):** the apps have no units setting yet, so they follow the device's measurement system (`Locale.measurementSystem` / `LocaleData.getMeasurementSystem`). The web defaults to metric for everyone.
 - **Directions icon:** iOS `arrow.turn.up.right`, Android `directions`. Both are the system's own symbol for directions; the web turns a Lucide arrow.
 - **Copy confirmation (Android 13+):** the system's clipboard preview replaces the app's snackbar, as Material advises.
+- **iOS: the sheet's controls sit in the header.** The place view hides the navigation bar: Close (and Back, when another view is under it) are glass circles at the trailing end of the category line, as a Maps place card's are, and the name wraps before them. The header starts at the sheet's 12-point inset. With no bar, the name doesn't move into a bar title on scroll ([Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets)).
+- **iOS: the name is in New York**, the system serif, at 28 points. The app doesn't bundle the web's display face.
+- **iOS: no emissive strength on the outline.** MapLibre Native has no `fill-emissive-strength` or `line-emissive-strength`, and draws no 3D lighting that would dim them.
+- **iOS: SVG brand logos are drawn with WebKit.** Barrelman serves Wikidata logos as SVG, which UIKit can't decode, so the image loader rasterises them at 192 points.
+- **iOS: five strings fall back to English in Spanish.** `place.hours.openNow`, `place.hours.closesAt`, `place.hours.distanceAway`, `place.sources.dataFrom` and `place.sources.and` are missing from the web's `es-ES.json`.
 - **Android: the sheet's controls stay in the drag-handle row.** Close (and Back) are the content sheet's own buttons (02), level with the handle, so the header starts just below it at the 12 dp inset. Once the name scrolls under the top, a `SheetHeader` with the name fades in over the content.
 - **Android: the name is in the system serif** (`FontFamily.Serif`) at 28 sp. The app doesn't bundle the web's display face.
 - **Android: no emissive strength on the outline.** MapLibre Native has neither `fill-emissive-strength` nor `line-emissive-strength`.

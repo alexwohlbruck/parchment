@@ -1,0 +1,174 @@
+import Foundation
+
+/// Opens places: seeds the first paint, fetches the details through a cache, and keeps the map's pin,
+/// outline and camera in step, as `place.service.ts` and `views/place/Place.vue` do.
+final class PlaceService {
+    static let shared = PlaceService()
+
+    private let api: ApiClient
+    private let store: PlaceStore
+    private let map: MapStore
+    let cache: PlaceCache
+    private var inFlight: [String: Task<Place, Error>] = [:]
+
+    init(api: ApiClient = .shared, store: PlaceStore = .shared, map: MapStore = .shared, cache: PlaceCache = PlaceCache()) {
+        self.api = api
+        self.store = store
+        self.map = map
+        self.cache = cache
+    }
+
+    /// A tap on a basemap POI: show what the tile knows, then open its route. Tapping the open place does nothing.
+    func openPoi(_ poi: TappedPoi, at point: Coordinates, router: Router = .shared) {
+        let route = AppRoute.place(type: poi.type.rawValue, id: poi.osmId)
+        guard router.route != route else { return }
+        if store.currentPlace?.id != "osm/\(poi.type.rawValue)/\(poi.osmId)" {
+            store.route = nil
+            store.currentPlace = PoiPlace.partial(poi, at: point, timestamp: ISO8601DateFormatter().string(from: .now))
+        }
+        router.push(route)
+    }
+
+    /// Loads the place a route names. Cancelling the calling task supersedes it.
+    func load(_ route: AppRoute) async {
+        map.selectedPlace = nil
+        let seed = seed(for: route)
+        store.route = route
+        store.failure = nil
+        store.currentPlace = seed
+        if let seed { show(seed, owner: route) }
+        guard let params = Self.requestParams(route) else { return }
+
+        let place = await fetch(params, route: route, hasSeed: seed != nil)
+        guard !Task.isCancelled, store.route == route else { return }
+        if place == nil, let seed { store.currentPlace = seed }
+        if let current = store.currentPlace, current != seed { show(current, owner: route) }
+    }
+
+    /// Clears the map when the place view that drew it closes.
+    func close(_ route: AppRoute) {
+        if map.selectedPlace?.owner == route { map.selectedPlace = nil }
+    }
+
+    /// Places carry the user's bookmarks and the server's photo URLs.
+    func clearCache() {
+        cache.clear()
+        inFlight.values.forEach { $0.cancel() }
+        inFlight = [:]
+    }
+
+    static func requestParams(_ route: AppRoute) -> [String: String]? {
+        switch route {
+        case .place(let type, let id): ["source": "osm", "id": "\(type)/\(id)"]
+        case .placeProvider(let provider, let placeId): ["source": provider, "id": placeId]
+        case .placeLocation(let name, let lat, let lng): ["name": name, "lat": String(lat), "lng": String(lng)]
+        case .placeCoords(let lat, let lng): ["lat": String(lat), "lng": String(lng)]
+        default: nil
+        }
+    }
+
+    /// The id the device may already hold a copy under.
+    static func seedId(_ route: AppRoute) -> String? {
+        switch route {
+        case .place(let type, let id): "osm/\(type)/\(id)"
+        case .placeProvider(let provider, let placeId): "\(provider)/\(placeId)"
+        case .placeCoords(let lat, let lng): "coords/\(RouteParser.format(lat))/\(RouteParser.format(lng))"
+        default: nil
+        }
+    }
+
+    // MARK: - Seeding
+
+    /// Lookups in order; Search and Library add theirs here.
+    private var seedLookups: [(String) -> Place?] {
+        [currentPlaceSeed, Self.coordinateSeed]
+    }
+
+    private func seed(for route: AppRoute) -> Place? {
+        if case .placeProvider("pelias", let placeId) = route {
+            return store.currentPlace?.id == "pelias/\(placeId)" ? store.currentPlace : nil
+        }
+        guard let id = Self.seedId(route) else { return nil }
+        return seedLookups.lazy.compactMap { $0(id) }.first
+    }
+
+    private func currentPlaceSeed(_ id: String) -> Place? {
+        guard let current = store.currentPlace, current.id == id, current.geometry != nil else { return nil }
+        return current
+    }
+
+    static func coordinateSeed(_ id: String) -> Place? {
+        guard id.hasPrefix("coords/") else { return nil }
+        let parts = id.dropFirst("coords/".count).split(separator: "/")
+        guard parts.count == 2, let lat = Double(parts[0]), let lng = Double(parts[1]), lat.isFinite, lng.isFinite else { return nil }
+        var place = Place(id: id)
+        place.externalIds = ["coords": "\(parts[0])/\(parts[1])"]
+        place.name = AttributedValue(value: "\(parts[0]), \(parts[1])", sourceId: "local")
+        place.placeType = AttributedValue(value: "Coordinates", sourceId: "local")
+        place.geometry = AttributedValue(value: PlaceGeometry(type: .point, center: Coordinates(lat: lat, lng: lng)), sourceId: "local")
+        return place
+    }
+
+    // MARK: - Fetching
+
+    /// Stale-while-revalidate: a cached copy shows at once and refreshes in the background when stale.
+    private func fetch(_ params: [String: String], route: AppRoute, hasSeed: Bool) async -> Place? {
+        let key = PlaceCache.key(params)
+        if let cached = cache.get(key) {
+            store.currentPlace = cached.place
+            store.loading = false
+            if cache.isStale(cached) {
+                Task { [weak self] in
+                    guard let self, let fresh = try? await self.request(key, params), self.store.route == route else { return }
+                    self.store.currentPlace = fresh
+                    self.show(fresh, owner: route)
+                }
+            }
+            return cached.place
+        }
+
+        store.loading = true
+        defer { if store.route == route { store.loading = false } }
+        do {
+            let place = try await request(key, params)
+            guard store.route == route else { return nil }
+            store.currentPlace = place
+            return place
+        } catch {
+            guard !Task.isCancelled, store.route == route else { return nil }
+            store.currentPlace = nil
+            if !hasSeed { store.failure = Self.isOffline(error) ? .offline : .unavailable }
+            return nil
+        }
+    }
+
+    /// One request per key: a second caller joins the first.
+    private func request(_ key: String, _ params: [String: String]) async throws -> Place {
+        if let pending = inFlight[key] { return try await withTaskCancellationHandler {
+            try await pending.value
+        } onCancel: {} }
+        let task = Task { [api] in try await api.get("/places/details", query: params) as Place }
+        inFlight[key] = task
+        defer { inFlight[key] = nil }
+        let place = try await withTaskCancellationHandler {
+            try await task.value
+        } onCancel: {
+            task.cancel()
+        }
+        cache.set(key, place)
+        return place
+    }
+
+    static func isOffline(_ error: Error) -> Bool {
+        guard let code = (error as? URLError)?.code else { return false }
+        return [.notConnectedToInternet, .networkConnectionLost, .dataNotAllowed, .internationalRoamingOff].contains(code)
+    }
+
+    // MARK: - Map
+
+    private func show(_ place: Place, owner: AppRoute) {
+        guard let geometry = place.geometry?.value else { return }
+        map.selectedPlace = SelectedPlace(owner: owner, center: geometry.center, outline: PlaceGeometryGeoJSON.feature(place))
+        map.frame(PlaceCamera.framing(geometry))
+    }
+}

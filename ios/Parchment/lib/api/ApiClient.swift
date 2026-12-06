@@ -51,8 +51,9 @@ final class ApiClient {
         sessionTokens[server]
     }
 
-    func get<Response: Decodable>(_ path: String, server: URL? = nil, timeout: TimeInterval? = nil) async throws -> Response {
-        try decode(await send("GET", path, server: server, timeout: timeout))
+    func get<Response: Decodable>(_ path: String, query: [String: String] = [:], server: URL? = nil,
+                                  timeout: TimeInterval? = nil) async throws -> Response {
+        try decode(await send("GET", path, query: query, server: server, timeout: timeout))
     }
 
     /// For endpoints that answer 204 when there is nothing to return.
@@ -86,12 +87,16 @@ final class ApiClient {
     private func send(
         _ method: String,
         _ path: String,
+        query: [String: String] = [:],
         body: Data? = nil,
         server: URL? = nil,
         timeout: TimeInterval? = nil
     ) async throws -> Data? {
         let server = server ?? baseURL
-        let url = server.appending(path: path)
+        var url = server.appending(path: path)
+        if !query.isEmpty {
+            url.append(queryItems: query.keys.sorted().map { URLQueryItem(name: $0, value: query[$0]) })
+        }
         var request = URLRequest(url: url)
         request.httpMethod = method
         request.setValue(Locale.preferredLanguages.first, forHTTPHeaderField: "Accept-Language")

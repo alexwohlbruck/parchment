@@ -1,5 +1,5 @@
 import type { SourceSpecification, StyleSpecification } from 'maplibre-gl'
-import { MAP_STYLE_IDS, type MapStyleId, type PoiStyleId } from '@/types/map.types'
+import { MAP_STYLE_IDS, type Basemap, type MapStyleId, type PoiStyleId } from '@/types/map.types'
 import { POI_STYLES } from './build'
 import { GLOBE_PROTOCOL } from './globe-layers'
 import type { FlavorId } from './tokens'
@@ -15,14 +15,18 @@ export const FLAVORS: FlavorId[] = ['light', 'dark']
 
 export interface StyleVariant {
   key: string
+  basemap: Basemap
   mapStyle: MapStyleId
+  /** The flavor its labels and sprite are drawn in: always dark on hybrid, light on aerial. */
   flavor: FlavorId
-  poiStyle: PoiStyleId
-  hdRoads: boolean
+  /** Absent on aerial, which draws no POIs or roads. */
+  poiStyle?: PoiStyleId
+  hdRoads?: boolean
 }
 
-export function variantKey({ mapStyle, flavor, poiStyle, hdRoads }: Omit<StyleVariant, 'key'>): string {
-  return `${mapStyle}-${flavor}-${poiStyle}-${hdRoads ? 'hd' : 'sd'}`
+export function variantKey({ basemap, mapStyle, flavor, poiStyle, hdRoads }: Omit<StyleVariant, 'key'>): string {
+  if (basemap === 'satellite') return `${mapStyle}-aerial`
+  return `${mapStyle}-${basemap === 'hybrid' ? 'hybrid' : flavor}-${poiStyle}-${hdRoads ? 'hd' : 'sd'}`
 }
 
 /** One sprite serves every variant of a map style and flavor. */
@@ -30,14 +34,21 @@ export function spriteKey({ mapStyle, flavor }: Pick<StyleVariant, 'mapStyle' | 
   return `${mapStyle}-${flavor}`
 }
 
+const withKey = (variant: Omit<StyleVariant, 'key'>): StyleVariant => ({ key: variantKey(variant), ...variant })
+
+const looks = (build: (poiStyle: PoiStyleId, hdRoads: boolean) => Omit<StyleVariant, 'key'>) =>
+  POI_STYLES.flatMap(poiStyle => [true, false].map(hdRoads => withKey(build(poiStyle, hdRoads))))
+
+/** Every exported style: standard in both flavors, hybrid, then aerial. */
 export function styleVariants(): StyleVariant[] {
-  return MAP_STYLE_IDS.flatMap(mapStyle =>
-    FLAVORS.flatMap(flavor =>
-      POI_STYLES.flatMap(poiStyle =>
-        [true, false].map(hdRoads => ({ key: variantKey({ mapStyle, flavor, poiStyle, hdRoads }), mapStyle, flavor, poiStyle, hdRoads })),
-      ),
-    ),
+  const standard = MAP_STYLE_IDS.flatMap(mapStyle =>
+    FLAVORS.flatMap(flavor => looks((poiStyle, hdRoads) => ({ basemap: 'standard', mapStyle, flavor, poiStyle, hdRoads }))),
   )
+  const hybrid = MAP_STYLE_IDS.flatMap(mapStyle =>
+    looks((poiStyle, hdRoads) => ({ basemap: 'hybrid', mapStyle, flavor: 'dark', poiStyle, hdRoads })),
+  )
+  const aerial = MAP_STYLE_IDS.map(mapStyle => withKey({ basemap: 'satellite', mapStyle, flavor: 'light' }))
+  return [...standard, ...hybrid, ...aerial]
 }
 
 /** A tile server or web-origin URL, with its origin swapped for a placeholder. */

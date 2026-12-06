@@ -1,16 +1,31 @@
 import { describe, expect, it } from 'vitest'
 import type { StyleSpecification } from 'maplibre-gl'
 import { MAP_STYLE_IDS } from '@/types/map.types'
-import { placeholderUrl, styleVariants, withPlaceholders } from './style-export'
+import { placeholderUrl, spriteKey, styleVariants, withPlaceholders } from './style-export'
 
 const TILES = 'https://tiles.example'
 
 describe('styleVariants', () => {
-  it('covers every style, flavor, POI style and road setting once', () => {
-    const variants = styleVariants()
-    expect(variants).toHaveLength(MAP_STYLE_IDS.length * 2 * 2 * 2)
+  const variants = styleVariants()
+  const of = (basemap: string) => variants.filter(v => v.basemap === basemap)
+
+  it('covers every style, flavor, POI style and road setting once on standard', () => {
+    expect(of('standard')).toHaveLength(MAP_STYLE_IDS.length * 2 * 2 * 2)
+    expect(variants).toContainEqual({ key: 'charlotte-dark-glyph-sd', basemap: 'standard', mapStyle: 'charlotte', flavor: 'dark', poiStyle: 'glyph', hdRoads: false })
+  })
+
+  it('draws hybrid in the dark flavor, once per POI style and road setting', () => {
+    expect(of('hybrid')).toHaveLength(MAP_STYLE_IDS.length * 2 * 2)
+    expect(variants).toContainEqual({ key: 'chart-hybrid-badge-hd', basemap: 'hybrid', mapStyle: 'chart', flavor: 'dark', poiStyle: 'badge', hdRoads: true })
+    expect(spriteKey(of('hybrid')[0])).toBe(`${of('hybrid')[0].mapStyle}-dark`)
+  })
+
+  it('has one aerial per style', () => {
+    expect(of('satellite').map(v => v.key)).toEqual(MAP_STYLE_IDS.map(id => `${id}-aerial`))
+  })
+
+  it('never repeats a key', () => {
     expect(new Set(variants.map(v => v.key)).size).toBe(variants.length)
-    expect(variants).toContainEqual({ key: 'charlotte-dark-glyph-sd', mapStyle: 'charlotte', flavor: 'dark', poiStyle: 'glyph', hdRoads: false })
   })
 })
 

@@ -53,15 +53,6 @@ export const useIntegrationsStore = defineStore('integrations', () => {
     () => Array.isArray(integrationConfigurations.value) && Array.isArray(availableIntegrations.value)
   )
 
-  const configuredIntegrations = computed(() => {
-    return safeAvailableArray().map(integration => ({
-      ...integration,
-      configuration: safeConfigurationsArray().filter(
-        config => config.integrationId === integration.id,
-      ),
-    }))
-  })
-
   /** One entry per stored record, plus an empty one for each scope still unconfigured. */
   const allIntegrations = computed<
     {
@@ -264,7 +255,6 @@ export const useIntegrationsStore = defineStore('integrations', () => {
     configurations,
     availableIntegrations,
     allIntegrations,
-    configuredIntegrations,
     getConfigurationsForIntegration,
     getConfigurationForScheme,
     mapboxAccessToken,

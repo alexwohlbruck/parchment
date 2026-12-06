@@ -306,15 +306,13 @@ export const useLayersStore = defineStore('layers', () => {
     return [...projected, ...customs]
   })
 
-  // Lowercased ids of configured integrations, computed once per change rather
-  // than scanned for every layer on every merge.
-  const configuredIntegrationSet = computed(() => {
-    const set = new Set<string>()
-    for (const i of integrationsStore.configuredIntegrations) {
-      set.add(i.id.toLowerCase())
-    }
-    return set
-  })
+  // Configured on this server or by the user, whoever may see it in settings.
+  const configuredIntegrationSet = computed(
+    () =>
+      new Set(
+        integrationsStore.configurations.map(c => c.integrationId.toLowerCase()),
+      ),
+  )
 
   function isIntegrationAvailable(integrationId?: string | null) {
     if (!integrationId) return true

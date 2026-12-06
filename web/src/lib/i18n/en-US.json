@@ -1558,7 +1558,8 @@
         "title": {
           "singular": "route",
           "plural": "routes"
-        }
+        },
+        "untitled": "Untitled route"
       },
       "layers": {
         "title": {
@@ -1596,6 +1597,14 @@
       "deleteCollection": {
         "title": "Delete \"{name}\"?",
         "description": "Its places stay saved. Anyone you shared it with loses access."
+      },
+      "deleteRoute": {
+        "title": "Delete \"{name}\"?",
+        "description": "This route will be removed from your library. This can't be undone."
+      },
+      "deleteTrip": {
+        "title": "Delete \"{name}\"?",
+        "description": "This trip will be removed from your library. This can't be undone."
       }
     },
     "form": {
@@ -1692,7 +1701,14 @@
       "turnOffLink": "Turn off link",
       "linkOff": "Link turned off",
       "gpx": "GPX",
-      "deleteRoute": "Delete route"
+      "deleteRoute": "Delete route",
+      "notFound": "Route not found",
+      "deleted": "Route deleted",
+      "unreadable": "Can't open this route on this device",
+      "copyShareLink": "Copy share link",
+      "linkPrivate": "Private (end-to-end encrypted) routes can’t be shared by link",
+      "linkCreateFailed": "Failed to create share link",
+      "linkRevokeFailed": "Failed to revoke share link"
     },
     "routeImport": {
       "draw": "Draw a route",
@@ -1930,7 +1946,8 @@
       "restoreIdentityDescription": "Restore your handle on this device to see your friends",
       "staleTitle": "This device is out of sync",
       "staleDescription": "Your keys were rotated on another device. Tap a passkey to sync this device — until you do, your saved data here won't match what's on your other devices.",
-      "syncWithPasskey": "Sync with passkey"
+      "syncWithPasskey": "Sync with passkey",
+      "syncFailed": "Couldn't sync. Try again."
     },
     "rotateKeys": {
       "title": "Rotate all keys",
@@ -1967,7 +1984,21 @@
         "confirmingRecoveryWords": "Waiting for you to save your new recovery words"
       },
       "recoveryWordsTitle": "Save your new recovery words",
-      "recoveryWordsDescription": "Your old words stop working once this finishes. Write these down and keep them somewhere safe."
+      "recoveryWordsDescription": "Your old words stop working once this finishes. Write these down and keep them somewhere safe.",
+      "errors": {
+        "staleKeys": "Your keys changed on another device. Unlock them here first.",
+        "remoteRecipients": "Stop sharing your private collections with {handles} first. They're on another server, so new keys can't reach them.",
+        "missingFriendKey": "Couldn't find {handle}'s keys, so nothing was changed. Open your friends list to refresh them, then try again.",
+        "unreadable": "Couldn't read {what} with your current keys, so nothing was changed. Sign out and back in on this device, then try again.",
+        "records": {
+          "collection": "a collection",
+          "savedPlace": "a saved place",
+          "route": "a route",
+          "canvas": "a canvas",
+          "trip": "a trip",
+          "blob": "your {type} data"
+        }
+      }
     },
     "security": {
       "title": "Encryption keys",
@@ -3485,7 +3516,8 @@
           "importantDescription": "If you lose every device and passkey, these words are your only way to restore encrypted data.",
           "generating": "Generating...",
           "keyCopiedToast": "Recovery words copied. Paste them into your password manager.",
-          "failedFallback": "Setup failed"
+          "failedFallback": "Setup failed",
+          "alreadyHasKeys": "Your account already has keys. Restore them with your recovery words or a passkey instead."
         },
         "passkeyOffer": {
           "title": "Add a passkey for recovery?",
@@ -3526,7 +3558,9 @@
           "wordCount": "Enter all 24 words",
           "wrongOrder": "Those words don't fit together. Check their order",
           "oldKey": "Old recovery keys no longer work. Open Parchment on a device that's still signed in to see your 24 words",
-          "failed": "Couldn't restore. Check your connection and try again"
+          "failed": "Couldn't restore. Check your connection and try again",
+          "noPrfOutput": "This passkey doesn't support PRF, or your browser didn't return a PRF output. Try a different passkey or use your recovery words.",
+          "noSlotForPasskey": "The passkey you tapped has no recovery slot. Use a different passkey or use your recovery words."
         },
         "reset": {
           "confirmTitle": "Reset your account?",
@@ -4744,7 +4778,10 @@
       "revokeConfirm": {
         "title": "Revoke this link?",
         "description": "Anyone holding it will stop being able to open this canvas."
-      }
+      },
+      "private": "Private canvases can’t be shared by link",
+      "createFailed": "Could not create a share link",
+      "revokeFailed": "Could not revoke the share link"
     },
     "public": {
       "subtitle": "Shared with you",
@@ -4911,7 +4948,9 @@
       "other": "Other",
       "fewer": "Fewer",
       "more": "More"
-    }
+    },
+    "untitled": "Untitled canvas",
+    "loadFailed": "Failed to load canvas"
   },
   "colors": {
     "compass": "Compass",
@@ -5292,7 +5331,8 @@
     "saveFailed": "Couldn't update your photo"
   },
   "recents": {
-    "remove": "Remove from recents"
+    "remove": "Remove from recents",
+    "untitledPlace": "Location"
   },
   "oauthConsent": {
     "title": "{name} wants to use your account",

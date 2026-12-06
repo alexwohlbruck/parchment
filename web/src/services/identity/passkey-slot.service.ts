@@ -1,4 +1,5 @@
 import { api } from '@/lib/api'
+import { translate } from '@/lib/i18n'
 import {
   deriveAllKeys,
   exportPublicKey,
@@ -249,19 +250,13 @@ export async function unlockSeedWithPasskey(params: {
     credentialId = assertion.id
   }
   if (!prfOutput) {
-    throw new Error(
-      "This passkey doesn't support PRF, or your browser didn't return " +
-        'a PRF output. Try a different passkey or use your recovery words.',
-    )
+    throw new Error(translate('settings.identity.recoveryKey.import.noPrfOutput'))
   }
 
   // Match tapped credential to a slot.
   const slot = slots.find(s => s.credentialId === credentialId)
   if (!slot) {
-    throw new Error(
-      'The passkey you tapped has no recovery slot. Use a different ' +
-        'passkey or use your recovery words.',
-    )
+    throw new Error(translate('settings.identity.recoveryKey.import.noSlotForPasskey'))
   }
 
   const serverSigningPubKey = importPublicKey(serverIdentity.signingKey)

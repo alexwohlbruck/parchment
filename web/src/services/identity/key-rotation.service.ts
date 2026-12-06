@@ -67,6 +67,7 @@ import {
   type PrfExtensionResponse,
 } from '@/lib/identity/passkey-prf-support'
 import { storeSeed } from '@/lib/identity/key-storage'
+import { translate } from '@/lib/i18n'
 import { keepPinsAcrossSeedChange } from '@/lib/identity/key-pinning'
 import {
   type KeyRotationPhase,
@@ -408,7 +409,7 @@ async function rebuildCollectionPoints(params: {
         keyVersion: params.keyVersion,
       })
     } catch {
-      throw unreadable('a saved place')
+      throw unreadable('savedPlace')
     }
     const { id, ...point } = decrypted
     return {
@@ -445,14 +446,14 @@ async function resealOutgoingShares(params: {
   const remote = live.filter(s => !s.recipientUserId).map(s => s.recipientHandle)
   if (remote.length) {
     throw new RotationAbortedError(
-      `Stop sharing your private collections with ${remote.join(', ')} first. They're on another server, so new keys can't reach them.`,
+      translate('friends.rotateKeys.errors.remoteRecipients', { handles: remote.join(', ') }),
     )
   }
   return live.map(s => {
     const recipientKey = params.friendEncryptionKey(s.recipientHandle)
     if (!recipientKey) {
       throw new RotationAbortedError(
-        `Couldn't find ${s.recipientHandle}'s keys, so nothing was changed. Open your friends list to refresh them, then try again.`,
+        translate('friends.rotateKeys.errors.missingFriendKey', { handle: s.recipientHandle }),
       )
     }
     const collection = byId.get(s.resourceId)!
@@ -536,7 +537,7 @@ async function rebuildPersonalBlob(params: {
       aad: personalBlobAad(params.userId, params.blobType),
     })
   } catch {
-    throw unreadable(`your ${params.blobType} data`)
+    throw unreadable('blob', { type: params.blobType })
   }
   const newEnvelope = encryptEnvelopeString({
     plaintext,

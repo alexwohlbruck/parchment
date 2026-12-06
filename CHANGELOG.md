@@ -44,6 +44,7 @@
 * The satellite and hybrid maps show imagery on shared links when you're signed out, instead of a blank map.
 * Search results, their sort and filter menus, and the hours picker now appear in Spanish when the app is in Spanish.
 * Trips now say "1 stop" and "1 turn" instead of "1 stops" and "All 1 turns".
+* Library routes, canvases, layer groups and recovery messages now appear in Spanish when the app is in Spanish.
 
 ## [0.28.5] - 2026-12-05
 

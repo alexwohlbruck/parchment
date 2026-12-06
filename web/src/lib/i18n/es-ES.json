@@ -733,6 +733,8 @@
         "engine": "Motores compatibles",
         "id": "ID de la capa",
         "name": "Nombre",
+        "icon": "Icono de la capa",
+        "iconPlaceholder": "Elige un icono",
         "showInLayerSelector": "Mostrar en selector de capas",
         "fadeBasemap": "Atenuar mapa base",
         "type": {
@@ -758,6 +760,17 @@
           "title": "Configuración personalizada",
           "placeholder": "Ingrese configuración personalizada de capa de Mapbox"
         }
+      }
+    },
+    "groups": {
+      "create": "Crear grupo de capas",
+      "edit": "Editar grupo de capas",
+      "fields": {
+        "name": "Nombre del grupo",
+        "namePlaceholder": "Escribe el nombre del grupo",
+        "visible": "Visible",
+        "icon": "Icono del grupo",
+        "iconPlaceholder": "Elige un icono"
       }
     },
     "configuration": {
@@ -971,6 +984,10 @@
         "live": "En vivo",
         "fullService": "Servicio completo"
       }
+    },
+    "delete": {
+      "title": "¿Eliminar «{name}»?",
+      "groupDescription": "Las capas que contiene saldrán del grupo."
     }
   },
   "directions": {
@@ -1065,6 +1082,13 @@
       "fewest_transfers": "Menos transbordos",
       "least_walking": "Menos caminata",
       "greenest": "Más ecológico"
+    },
+    "modes": {
+      "walking": "A pie",
+      "cycling": "En bicicleta",
+      "transit": "Transporte público",
+      "driving": "En coche",
+      "rideshare": "Viaje compartido"
     },
     "preferences": {
       "general": "General",
@@ -1399,7 +1423,11 @@
     "search": {
       "bookmarks": "Buscar marcadores...",
       "collections": "Buscar colecciones...",
+      "routes": "Buscar rutas…",
       "trips": "Buscar viajes…"
+    },
+    "sort": {
+      "distance": "Distancia"
     },
     "collections": {
       "filter": {
@@ -1429,7 +1457,8 @@
       "searchResults": "No hay {entityPlural} que coincidan con tu búsqueda",
       "collectionBookmarks": "No hay marcadores en esta colección todavía",
       "noCollections": "No hay colecciones disponibles.",
-      "noCollectionsFound": "No se encontraron colecciones"
+      "noCollectionsFound": "No se encontraron colecciones",
+      "noRoutes": "Aún no hay rutas"
     },
     "entities": {
       "bookmarks": {
@@ -1467,7 +1496,8 @@
         "title": {
           "singular": "ruta",
           "plural": "rutas"
-        }
+        },
+        "untitled": "Ruta sin título"
       },
       "layers": {
         "title": {
@@ -1505,6 +1535,14 @@
       "deleteCollection": {
         "title": "Eliminar Colección",
         "description": "¿Estás seguro de que deseas eliminar \"{name}\"? Esta acción no se puede deshacer."
+      },
+      "deleteRoute": {
+        "title": "¿Eliminar «{name}»?",
+        "description": "Esta ruta se quitará de tu biblioteca. Esto no se puede deshacer."
+      },
+      "deleteTrip": {
+        "title": "¿Eliminar «{name}»?",
+        "description": "Este viaje se quitará de tu biblioteca. Esto no se puede deshacer."
       }
     },
     "form": {
@@ -1601,7 +1639,14 @@
       "turnOffLink": "Desactivar enlace",
       "linkOff": "Enlace desactivado",
       "gpx": "GPX",
-      "deleteRoute": "Eliminar ruta"
+      "deleteRoute": "Eliminar ruta",
+      "notFound": "Ruta no encontrada",
+      "deleted": "Ruta eliminada",
+      "unreadable": "No se puede abrir esta ruta en este dispositivo",
+      "copyShareLink": "Copiar enlace para compartir",
+      "linkPrivate": "Las rutas privadas (cifradas de extremo a extremo) no se pueden compartir con un enlace",
+      "linkCreateFailed": "No se pudo crear el enlace para compartir",
+      "linkRevokeFailed": "No se pudo desactivar el enlace para compartir"
     },
     "routeImport": {
       "draw": "Dibujar una ruta",
@@ -1841,7 +1886,8 @@
       "restoreIdentityDescription": "Tu cuenta tiene una identidad federada — restáurala aquí para conectar con amigos.",
       "staleTitle": "Este dispositivo está desincronizado",
       "staleDescription": "Tus claves se rotaron en otro dispositivo. Toca una clave de acceso para sincronizar este dispositivo — hasta que lo hagas, tus datos guardados aquí no coincidirán con los de tus otros dispositivos.",
-      "syncWithPasskey": "Sincronizar con clave de acceso"
+      "syncWithPasskey": "Sincronizar con clave de acceso",
+      "syncFailed": "No se pudo sincronizar. Inténtalo de nuevo."
     },
     "rotateKeys": {
       "title": "Rotar todas las claves",
@@ -1878,7 +1924,21 @@
         "confirmingRecoveryWords": "Esperando a que guardes tus nuevas palabras de recuperación"
       },
       "recoveryWordsTitle": "Guarda tus nuevas palabras de recuperación",
-      "recoveryWordsDescription": "Tus palabras anteriores dejan de funcionar al terminar. Anota estas y guárdalas en un lugar seguro."
+      "recoveryWordsDescription": "Tus palabras anteriores dejan de funcionar al terminar. Anota estas y guárdalas en un lugar seguro.",
+      "errors": {
+        "staleKeys": "Tus claves cambiaron en otro dispositivo. Desbloquéalas aquí primero.",
+        "remoteRecipients": "Primero deja de compartir tus colecciones privadas con {handles}. Están en otro servidor, así que las claves nuevas no pueden llegarles.",
+        "missingFriendKey": "No se encontraron las claves de {handle}, así que no se cambió nada. Abre tu lista de amigos para actualizarlas y vuelve a intentarlo.",
+        "unreadable": "No se pudo leer {what} con tus claves actuales, así que no se cambió nada. Cierra sesión y vuelve a entrar en este dispositivo, y luego inténtalo de nuevo.",
+        "records": {
+          "collection": "una colección",
+          "savedPlace": "un lugar guardado",
+          "route": "una ruta",
+          "canvas": "un lienzo",
+          "trip": "un viaje",
+          "blob": "tus datos de {type}"
+        }
+      }
     },
     "security": {
       "title": "Claves de cifrado",
@@ -3378,7 +3438,8 @@
           "importantDescription": "Si pierdes todos tus dispositivos y claves de acceso, estas palabras serán la única forma de restaurar tus datos cifrados.",
           "generating": "Generando...",
           "keyCopiedToast": "Palabras de recuperación copiadas. Pégalas en tu gestor de contraseñas.",
-          "failedFallback": "Error de configuración"
+          "failedFallback": "Error de configuración",
+          "alreadyHasKeys": "Tu cuenta ya tiene claves. Restáuralas con tus palabras de recuperación o una clave de acceso."
         },
         "passkeyOffer": {
           "title": "¿Añadir una clave de acceso para recuperación?",
@@ -3419,7 +3480,9 @@
           "wordCount": "Introduce las 24 palabras",
           "wrongOrder": "Esas palabras no encajan. Revisa su orden",
           "oldKey": "Las claves de recuperación antiguas ya no sirven. Abre Parchment en un dispositivo con la sesión iniciada para ver tus 24 palabras",
-          "failed": "No se pudo restaurar. Revisa tu conexión e inténtalo de nuevo"
+          "failed": "No se pudo restaurar. Revisa tu conexión e inténtalo de nuevo",
+          "noPrfOutput": "Esta clave de acceso no admite PRF, o tu navegador no devolvió un resultado PRF. Prueba con otra clave de acceso o usa tus palabras de recuperación.",
+          "noSlotForPasskey": "La clave de acceso que tocaste no tiene recuperación activada. Usa otra clave de acceso o tus palabras de recuperación."
         },
         "reset": {
           "confirmTitle": "¿Restablecer tu cuenta?",
@@ -4552,7 +4615,10 @@
       "revokeConfirm": {
         "title": "¿Revocar este enlace?",
         "description": "Quien lo tenga dejará de poder abrir este lienzo."
-      }
+      },
+      "private": "Los lienzos privados no se pueden compartir con un enlace",
+      "createFailed": "No se pudo crear un enlace para compartir",
+      "revokeFailed": "No se pudo revocar el enlace para compartir"
     },
     "public": {
       "subtitle": "Compartido contigo",
@@ -4719,7 +4785,9 @@
       "other": "Otros",
       "fewer": "Menos",
       "more": "Más"
-    }
+    },
+    "untitled": "Lienzo sin título",
+    "loadFailed": "No se pudo cargar el lienzo"
   },
   "colors": {
     "compass": "Brújula",
@@ -5099,7 +5167,8 @@
     "saveFailed": "No se pudo actualizar tu foto"
   },
   "recents": {
-    "remove": "Quitar de recientes"
+    "remove": "Quitar de recientes",
+    "untitledPlace": "Ubicación"
   },
   "oauthConsent": {
     "title": "{name} quiere usar tu cuenta",

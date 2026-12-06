@@ -17,7 +17,11 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.unit.Dp
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -54,6 +58,8 @@ import app.parchment.router.LayersPreview
 import app.parchment.router.LocalAppNavigator
 import app.parchment.router.Route
 import app.parchment.router.sheet
+import app.parchment.components.sheet.of
+import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -88,14 +94,20 @@ fun MapScreen(
     val lastContent = remember { object { var routes = emptyList<Route>() } }
     if (contentOpen) lastContent.routes = content
     val contentShown = contentOpen || contentState.detent != SheetDetent.Hidden
+    val measuredPeeks = remember { mutableStateMapOf<Route, Dp>() }
 
     ContentSheetEffects(contentState, dashboardState, content.lastOrNull(), onDismissed = navigator::home)
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val containerHeight = constraints.maxHeight.toFloat()
         SideEffect { mapCanvasState.bottomInset = (containerHeight - dashboardState.offsets.peek).roundToInt() }
+        LaunchedEffect(contentState) {
+            snapshotFlow { contentState.detent != SheetDetent.Hidden && abs(contentState.top - contentState.offsets.of(contentState.detent)) < 1f }
+                .collect { mapCanvasState.contentSheetAtRest = it }
+        }
+        val contentCovers by rememberUpdatedState(contentShown)
         LaunchedEffect(containerHeight) {
-            snapshotFlow { if (contentShown) containerHeight - contentState.top else 0f }
+            snapshotFlow { if (contentCovers) containerHeight - contentState.top else 0f }
                 .collect { mapCanvasState.bottomPadding = min(it, containerHeight * MAX_OBSTRUCTING_RATIO).roundToInt() }
         }
         if (uiHidden) return@BoxWithConstraints
@@ -146,12 +158,15 @@ fun MapScreen(
                 closeOnBack = content.size == 1,
                 onBack = navigator::back,
                 onClose = navigator::home,
+                contentPeek = measuredPeeks[shown.last()],
             ) {
+                CompositionLocalProvider(LocalSheetPeek provides { route, peek -> measuredPeeks[route] = peek }) {
                 NavDisplay(
                     backStack = shown,
                     onBack = navigator::back,
                     entryProvider = { route -> NavEntry(route, contentKey = sheetEntryKey(route)) { routeContent(route) } },
                 )
+                }
             }
         }
 
@@ -201,6 +216,9 @@ private fun ContentSheetEffects(
         }
     }
 }
+
+/** Reports a content view's measured peek: the height of what it shows collapsed, below the drag handle. */
+val LocalSheetPeek = staticCompositionLocalOf<(Route, Dp) -> Unit> { { _, _ -> } }
 
 /** One step up from the peek, like the web's default snap index. */
 private fun openingDetent(route: Route) = if (route.sheet.half == null) SheetDetent.Full else SheetDetent.Half

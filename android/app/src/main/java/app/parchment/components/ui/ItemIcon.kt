@@ -103,6 +103,19 @@ fun ItemIcon(
 
 private val lucideFont = FontFamily(Font(R.font.lucide))
 
+/** A Lucide glyph by its stored name, outside any tile, for icons whose name comes from data. */
+@Composable
+fun LucideIcon(
+    name: String,
+    size: Dp,
+    modifier: Modifier = Modifier,
+    tint: Color = LocalContentColor.current,
+    fallback: String = "Folder",
+) {
+    val context = LocalContext.current
+    Box(modifier) { LucideGlyph(IconResources.lucide(context).glyph(name, fallback), size, tint) }
+}
+
 @Composable
 private fun LucideGlyph(glyph: String, size: Dp, tint: Color) {
     val fontSize = with(LocalDensity.current) { size.toSp() }

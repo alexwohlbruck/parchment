@@ -72,6 +72,9 @@ dependencies {
     implementation(libs.androidx.credentials.play.services)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
+    implementation(libs.coil.svg)
+    implementation(libs.androidx.browser)
+    implementation(libs.openlocationcode)
 
     testImplementation(libs.junit)
     testImplementation(libs.okhttp.mockwebserver)

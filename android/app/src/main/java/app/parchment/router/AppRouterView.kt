@@ -7,6 +7,14 @@ import androidx.compose.runtime.remember
 import app.parchment.components.map.MapCanvasState
 import app.parchment.components.settings.SettingsDialog
 import app.parchment.views.map.MapScreen
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.staticCompositionLocalOf
+import app.parchment.LocalAppContainer
+import app.parchment.lib.place.TappedPoi
+import app.parchment.lib.place.poiPartialPlace
+import app.parchment.stores.place.PlaceStore
+import app.parchment.types.Coordinates
+import java.time.Instant
 
 private val MAP_UI_CONTAINERS = setOf(RouteContainer.Dashboard, RouteContainer.ContentSheet)
 
@@ -17,8 +25,13 @@ private val MAP_UI_CONTAINERS = setOf(RouteContainer.Dashboard, RouteContainer.C
 @Composable
 fun AppRouterView(mapCanvasState: MapCanvasState, launch: LaunchOptions) {
     val navigator = remember { AppNavigator(launch.route) }
+    val placeStore = LocalAppContainer.current.placeStore
+    DisposableEffect(mapCanvasState, navigator) {
+        mapCanvasState.onPoiTap = { poi, at -> openPoi(navigator, placeStore, poi, at) }
+        onDispose { mapCanvasState.onPoiTap = null }
+    }
 
-    CompositionLocalProvider(LocalAppNavigator provides navigator) {
+    CompositionLocalProvider(LocalAppNavigator provides navigator, LocalMapCanvasState provides mapCanvasState) {
         val base = navigator.backStack.last { it.container != RouteContainer.SettingsDialog }
         val settings = navigator.settingsStack
 
@@ -38,4 +51,15 @@ fun AppRouterView(mapCanvasState: MapCanvasState, launch: LaunchOptions) {
             SettingsDialog(settings, onBack = navigator::back, onDismiss = navigator::closeSettings) { RouteContent(it) }
         }
     }
+}
+
+/** The map views draw on, for views that put something on it such as a place's pin. */
+val LocalMapCanvasState = staticCompositionLocalOf<MapCanvasState> { error("MapCanvasState is provided by the shell") }
+
+/** A POI tap shows what the tile knew straight away, then opens the place on top of whatever is open. */
+private fun openPoi(navigator: AppNavigator, placeStore: PlaceStore, poi: TappedPoi, at: Coordinates) {
+    val route = Route.Place(poi.poiType, poi.osmId.toString())
+    if (navigator.current == route) return
+    placeStore.seed(poiPartialPlace(poi, at, Instant.now().toString()))
+    navigator.navigate(route)
 }

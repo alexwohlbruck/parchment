@@ -443,6 +443,15 @@ Save each one with its web reference under `/tmp/parchment-native/web/`.
 - **Distances (both):** the apps have no units setting yet, so they follow the device's measurement system (`Locale.measurementSystem` / `LocaleData.getMeasurementSystem`). The web defaults to metric for everyone.
 - **Directions icon:** iOS `arrow.turn.up.right`, Android `directions`. Both are the system's own symbol for directions; the web turns a Lucide arrow.
 - **Copy confirmation (Android 13+):** the system's clipboard preview replaces the app's snackbar, as Material advises.
+- **Android: the sheet's controls stay in the drag-handle row.** Close (and Back) are the content sheet's own buttons (02), level with the handle, so the header starts just below it at the 12 dp inset. Once the name scrolls under the top, a `SheetHeader` with the name fades in over the content.
+- **Android: the name is in the system serif** (`FontFamily.Serif`) at 28 sp. The app doesn't bundle the web's display face.
+- **Android: no emissive strength on the outline.** MapLibre Native has neither `fill-emissive-strength` nor `line-emissive-strength`.
+- **Android: camera easing.** Fit-bounds uses `easeCamera` over 1,200 ms with the SDK's own ease curve, which can't be set to ease-out-quad; fly-to is `animateCamera` at its default duration. Both wait for the content sheet to rest at its opening height, then frame against it.
+- **Android: compact rows and chips** (parity step 4). Detail rows are 16 dp glyphs with 12 dp gaps inside the `OutlinedCard`s rather than 56 dp `ListItem`s, and chips are 28 dp capsules drawn with `Surface` (clickable ones keep the 48 dp touch target), since Material has no non-clickable `SuggestionChip`.
+- **Android 12: the copy confirmation is a toast.** At half height the sheet's bottom edge is off screen, so a snackbar anchored to it wouldn't be seen. Android 13+ shows the system's clipboard preview instead.
+- **Android: the photo viewer opens without a shared-element transition**, because a full-screen `Dialog` is its own window. Closing it scrolls the strip to the photo it was on.
+- **Android: images name the app.** Wikimedia refuses OkHttp's default User-Agent, so the shared image loader sends `Parchment/<version> (Android)`, and decodes the SVG brand logos with `coil-svg`.
+- **Android: five strings fall back to English in Spanish:** `place.hours.openNow`, `place.hours.closesAt`, `place.hours.distanceAway`, `place.sources.dataFrom` and `place.sources.and` are missing from the web's `es-ES.json`.
 
 ## Known gaps
 

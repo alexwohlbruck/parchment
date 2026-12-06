@@ -4,10 +4,10 @@ import kotlinx.serialization.json.Json
 
 /** The generated `lucide-names.json`: every name the web's `resolveLucideIcon` accepts, to its font codepoint. */
 class LucideNames(private val codepoints: Map<String, Int>) {
-    /** `TrainFront`, `TrainFrontIcon` and `LucideTrainFront` are one glyph; anything unknown draws `Folder`. */
-    fun glyph(name: String?): String {
+    /** `TrainFront`, `TrainFrontIcon` and `LucideTrainFront` are one glyph; anything unknown draws [fallback]. */
+    fun glyph(name: String?, fallback: String = FALLBACK): String {
         val key = name?.removeSuffix("Icon")?.removePrefix("Lucide")
-        val codepoint = codepoints[key] ?: codepoints.getValue(FALLBACK)
+        val codepoint = codepoints[key] ?: codepoints[fallback] ?: codepoints.getValue(FALLBACK)
         return String(Character.toChars(codepoint))
     }
 
@@ -17,3 +17,6 @@ class LucideNames(private val codepoints: Map<String, Int>) {
         fun parse(json: String) = LucideNames(Json.decodeFromString<Map<String, Int>>(json))
     }
 }
+
+/** A server's kebab-case Lucide name as the PascalCase the table holds: `credit-card` → `CreditCard`. */
+fun kebabToPascal(name: String) = name.split('-').joinToString("") { part -> part.replaceFirstChar(Char::uppercaseChar) }

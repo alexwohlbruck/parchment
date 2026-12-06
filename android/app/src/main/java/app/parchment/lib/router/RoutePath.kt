@@ -41,6 +41,7 @@ object RoutePath {
             "categoryId" to route.categoryId,
             "categoryName" to route.categoryName,
             "overpassQuery" to route.overpassQuery,
+            "categoryIconCategory" to route.categoryIconCategory,
         )
         is Route.Ask -> "/ask" + queryString(
             "q" to route.question,
@@ -114,7 +115,7 @@ object RoutePath {
             at("dashboard") -> Route.Dashboard
             at("directions") -> Route.Directions
             at("directions", "trip", null) -> Route.Trip(s[2])
-            at("search") -> Route.SearchResults(query["q"], query["categoryId"], query["categoryName"], query["overpassQuery"])
+            at("search") -> Route.SearchResults(query["q"], query["categoryId"], query["categoryName"], query["overpassQuery"], query["categoryIconCategory"])
             at("connect", "openrouter") -> Route.ConnectOpenRouter
             at("ask") -> Route.Ask(
                 question = query["q"],

@@ -17,6 +17,7 @@ import app.parchment.services.map.BundledWebFiles
 import app.parchment.services.map.DayNightImages
 import app.parchment.services.map.LocalWebFileInterceptor
 import app.parchment.services.map.StyleCache
+import app.parchment.services.place.PlaceService
 import app.parchment.services.system.HealthService
 import app.parchment.stores.AuthStore
 import app.parchment.stores.LayerAppearanceStore
@@ -26,6 +27,8 @@ import app.parchment.stores.MapTimeStore
 import app.parchment.stores.PreferenceStorage
 import app.parchment.stores.ServerStore
 import app.parchment.stores.ThemeStore
+import app.parchment.stores.place.CategoryPaletteStore
+import app.parchment.stores.place.PlaceStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import java.io.File
@@ -53,6 +56,13 @@ class AppContainer(context: Context) {
         http,
     )
 
+    /** Images from anywhere on the web, sent with a User-Agent naming the app. */
+    val imageHttpClient: OkHttpClient = http.newBuilder()
+        .addInterceptor { chain ->
+            chain.proceed(chain.request().newBuilder().header("User-Agent", "${AppInfo.NAME_SHORT}/${AppInfo.VERSION} (Android)").build())
+        }
+        .build()
+
     val dayNightImages = DayNightImages(File(context.cacheDir, "daynight"))
 
     /** The map engine's client: web files the device has are answered locally. */
@@ -67,6 +77,9 @@ class AppContainer(context: Context) {
     val layersStore = LayersStore(storage, LayersService(api), authStore, serverStore)
     val layerAppearanceStore = LayerAppearanceStore(storage, layersStore)
     val mapTimeStore = MapTimeStore(scope, layersStore, layerAppearanceStore)
+    val placeService = PlaceService(api, scope)
+    val placeStore = PlaceStore(scope, placeService, authStore, serverStore)
+    val categoryPaletteStore = CategoryPaletteStore(storage, placeService)
 }
 
 val LocalAppContainer = staticCompositionLocalOf<AppContainer> {

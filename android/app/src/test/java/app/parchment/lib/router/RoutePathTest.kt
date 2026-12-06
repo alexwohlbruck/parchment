@@ -16,6 +16,8 @@ class RoutePathTest {
         "/dashboard" to Route.Dashboard,
         "/directions" to Route.Directions,
         "/search?q=coffee%20shop&categoryId=amenity%2Fcafe" to Route.SearchResults(query = "coffee shop", categoryId = "amenity/cafe"),
+        "/search?categoryId=amenity%2Fcafe&categoryName=Coffeehouse&categoryIconCategory=food_and_drink" to
+            Route.SearchResults(categoryId = "amenity/cafe", categoryName = "Coffeehouse", categoryIconCategory = "food_and_drink"),
         "/connect/openrouter" to Route.ConnectOpenRouter,
         "/ask?q=Where&place=node%2F1&name=Caf%C3%A9&lat=35.2&lng=-80.8" to
             Route.Ask(question = "Where", placeId = "node/1", placeName = "Café", lat = "35.2", lng = "-80.8"),

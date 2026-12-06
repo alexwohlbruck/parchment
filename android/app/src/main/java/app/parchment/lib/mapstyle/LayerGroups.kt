@@ -9,6 +9,8 @@ data class LayerGroups(
     val labels: Map<String, List<String>>,
     val basemap: Map<String, List<String>>,
     val indoor: List<String>,
+    /** Layers a tap opens something from: `poi` holds the basemap's places. */
+    val clickable: Map<String, List<String>> = emptyMap(),
 ) {
     companion object {
         private val json = Json { ignoreUnknownKeys = true }

@@ -51,6 +51,7 @@ sealed interface Route {
         val categoryId: String? = null,
         val categoryName: String? = null,
         val overpassQuery: String? = null,
+        val categoryIconCategory: String? = null,
     ) : Route { override val name = AppRoute.SEARCH_RESULTS }
     data class Ask(
         val question: String? = null,

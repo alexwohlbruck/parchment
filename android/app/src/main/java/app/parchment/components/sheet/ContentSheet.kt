@@ -11,7 +11,19 @@ import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,8 +53,12 @@ fun ContentSheet(
     onBack: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    /** The view's own peek, measured from below the drag handle; null keeps the route's fixed peek. */
+    contentPeek: Dp? = null,
     content: @Composable () -> Unit,
 ) {
+    var handleHeight by remember { mutableStateOf(0.dp) }
+    val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val backProgress = remember { Animatable(0f) }
 
@@ -61,7 +77,7 @@ fun ContentSheet(
 
     BottomSheet(
         state = state,
-        peekHeight = meta.peekDp.dp,
+        peekHeight = contentPeek?.let { it + handleHeight } ?: meta.peekDp.dp,
         halfRatio = meta.half,
         hideable = hideable,
         collapseOnBack = false,
@@ -76,7 +92,9 @@ fun ContentSheet(
     ) {
         Box(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth()) {
-                BottomSheetDefaults.DragHandle(Modifier.align(Alignment.CenterHorizontally))
+                BottomSheetDefaults.DragHandle(
+                    Modifier.align(Alignment.CenterHorizontally).onSizeChanged { handleHeight = with(density) { it.height.toDp() } },
+                )
                 content()
             }
             SheetActionButtons(

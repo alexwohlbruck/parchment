@@ -97,6 +97,7 @@ fun rememberMapStyleSource(
                 deckPieces = style.deckPieces,
                 standard = basemap == Basemap.Standard,
                 dayNightDrawnAt = dayNightAt,
+                clickableLayers = style.layerGroups.clickable["poi"].orEmpty(),
             ),
             layerGroups = style.layerGroups,
             overlayLayerIds = composed.second,

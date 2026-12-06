@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Color
 import android.util.Log
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -23,6 +24,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.parchment.lib.map.DeckPlan
+import app.parchment.lib.map.camera.Padding
+import app.parchment.lib.place.TappedPoi
+import app.parchment.types.Coordinates
+import app.parchment.types.GeometryBounds
+import kotlin.math.roundToInt
 import app.parchment.lib.map.MapCamera
 import app.parchment.lib.map.TunnelPlan
 import app.parchment.lib.map.deckPlan
@@ -40,6 +46,7 @@ import app.parchment.lib.mapstyle.TerrainSpec
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.location.LocationComponentActivationOptions
 import org.maplibre.android.location.OnCameraTrackingChangedListener
 import org.maplibre.android.location.modes.CameraMode
@@ -76,6 +83,7 @@ class MapCanvasStyle(
     val deckPieces: Boolean = false,
     val standard: Boolean = true,
     val dayNightDrawnAt: Long? = null,
+    val clickableLayers: List<String> = emptyList(),
 )
 
 internal class LoadedStyle(val style: Style, val source: MapCanvasStyle)
@@ -86,6 +94,7 @@ class MapCanvasState(internal val initialCamera: MapCamera) {
     internal var map: MapLibreMap? by mutableStateOf(null)
     internal var planView: PlanViewProjection? = null
     internal var loadedStyle: LoadedStyle? by mutableStateOf(null)
+    internal var clickableLayers: List<String> = emptyList()
 
     var bearing by mutableFloatStateOf(0f)
         internal set
@@ -104,6 +113,46 @@ class MapCanvasState(internal val initialCamera: MapCamera) {
 
     /** Pixels a sheet covers at the bottom, which the camera centres above. */
     var bottomPadding by mutableIntStateOf(0)
+
+    /** The map view's size in pixels, once laid out. */
+    var size: Pair<Double, Double>? = null
+        internal set
+
+    /** Whether the content sheet is open and resting at a detent, so the padding under it is final. */
+    var contentSheetAtRest by mutableStateOf(false)
+
+    /** The open place's pin and outline, redrawn on every style load. */
+    var selection by mutableStateOf<MapSelection?>(null)
+
+    /** Called for a single tap on a basemap POI, once a double tap is ruled out. */
+    var onPoiTap: ((TappedPoi, Coordinates) -> Unit)? = null
+
+    /** Flies to [center] at [zoom], keeping the bearing and pitch, centred above [bottomPadding]. */
+    fun flyTo(center: Coordinates, zoom: Double) {
+        val map = map ?: return
+        val camera = map.cameraPosition
+        map.animateCamera(
+            CameraUpdateFactory.newCameraPosition(
+                CameraPosition.Builder(camera).target(LatLng(center.lat, center.lng)).zoom(zoom).build(),
+            ),
+        )
+    }
+
+    /** Fits [bounds] inside [padding] (pixels, obstruction included), no closer than [maxZoom]. */
+    fun fitBounds(bounds: GeometryBounds, padding: Padding, maxZoom: Double, durationMs: Int) {
+        val map = map ?: return
+        val camera = map.cameraPosition
+        val latLngBounds = LatLngBounds.from(bounds.maxLat, bounds.maxLng, bounds.minLat, bounds.minLng)
+        val edges = intArrayOf(padding.left.roundToInt(), padding.top.roundToInt(), padding.right.roundToInt(), padding.bottom.roundToInt())
+        val fitted = map.getCameraForLatLngBounds(latLngBounds, edges, camera.bearing, camera.tilt) ?: return
+        // The fit's own padding is symmetric about the area above the sheet, so its target stays put under the map's padding.
+        map.easeCamera(
+            CameraUpdateFactory.newCameraPosition(
+                CameraPosition.Builder(camera).target(fitted.target).zoom(minOf(fitted.zoom, maxZoom)).build(),
+            ),
+            durationMs,
+        )
+    }
 
     fun resetNorth() {
         map?.animateCamera(CameraUpdateFactory.bearingTo(0.0))
@@ -217,8 +266,15 @@ fun MapCanvas(
                 planView.update()
             }
             map.addOnCameraMoveStartedListener { state.isMoving = true }
+            map.addOnMapClickListener { latLng ->
+                val tap = map.poiAt(map.projection.toScreenLocation(latLng), mapView.resources.displayMetrics.density, state.clickableLayers)
+                tap?.let { (poi, point) -> state.onPoiTap?.invoke(poi, point ?: Coordinates(latLng.latitude, latLng.longitude)) }
+                tap != null
+            }
             map.addOnCameraIdleListener { state.isMoving = false }
-            mapView.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+            state.size = mapView.width.toDouble() to mapView.height.toDouble()
+            mapView.addOnLayoutChangeListener { _, left, top, right, bottom, _, oldTop, _, oldBottom ->
+                state.size = (right - left).toDouble() to (bottom - top).toDouble()
                 if (bottom - top != oldBottom - oldTop) planView.update()
             }
             state.planView = planView
@@ -230,6 +286,7 @@ fun MapCanvas(
         val map = state.map ?: return@LaunchedEffect
         if (style == null) return@LaunchedEffect
         state.loadedStyle = null
+        state.clickableLayers = style.clickableLayers
         map.setIsolatedCollisionLayers(style.controls.isolatedCollisionLayers)
         map.setStyle(Style.Builder().fromJson(style.json)) { loaded ->
             map.terrainHazeColor = style.fogColor ?: Color.TRANSPARENT
@@ -259,6 +316,11 @@ fun MapCanvas(
     }
 
     DayNightEffect(state, dayNight)
+
+    val accent = MaterialTheme.colorScheme.primary
+    LaunchedEffect(state.loadedStyle, state.selection, accent) {
+        state.loadedStyle?.style?.showSelection(state.selection, accent)
+    }
 
     LaunchedEffect(state.map, state.bottomInset) {
         val map = state.map ?: return@LaunchedEffect

@@ -1,9 +1,12 @@
 package app.parchment.components.map.layers
 
 import android.annotation.SuppressLint
+import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import app.parchment.lib.place.Translate
 
 /** The string for a web i18n key that comes from data, named as Android names it (`.` → `_`); the key itself if there's none. */
 @SuppressLint("DiscouragedApi", "LocalContextGetResourceValueCall")
@@ -13,3 +16,25 @@ fun webString(key: String): String {
     val id = context.resources.getIdentifier(key.replace('.', '_'), "string", context.packageName)
     return if (id == 0) key else stringResource(id)
 }
+
+/** [Translate] over the app's copies of the web's strings, which number named placeholders in the English order. */
+@Composable
+fun rememberTranslate(): Translate {
+    val context = LocalContext.current
+    return remember(context) { { key, args -> context.webString(key, args) } }
+}
+
+@SuppressLint("DiscouragedApi")
+fun Context.webString(key: String, args: Map<String, String> = emptyMap()): String {
+    val id = resources.getIdentifier(key.replace('.', '_'), "string", packageName)
+    if (id == 0) return key
+    val order = PLACEHOLDER_ORDER[key] ?: args.keys.toList()
+    return getString(id, *order.map { args[it].orEmpty() }.toTypedArray())
+}
+
+/** Strings with more than one placeholder, by their names in order. */
+private val PLACEHOLDER_ORDER = mapOf(
+    "place.hours.opensDay" to listOf("day", "time"),
+    "place.hours.localTimeNotice" to listOf("time", "zone"),
+    "place.gallery.viewPhoto" to listOf("n", "total"),
+)

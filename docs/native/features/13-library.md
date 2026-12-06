@@ -554,6 +554,8 @@ Debug launch arguments: `--route identity-setup|identity-restore|identity-words`
 - **Reminder (both):** a chip beside the account button instead of the web's sidebar footer row.
 - **Copying the words (iOS):** iOS has no "sensitive" clip flag, so the copy is marked `localOnly`: it stays off Universal Clipboard and other devices.
 - **Restore without slots (iOS):** when the account has no passkey slots, the Restore sheet opens straight on the words step rather than showing an empty choice.
+- **iOS storage keys match Android's.** The last identity response is the account `documents` row `identity`; "words saved for" and "remind after" (epoch ms) are the `settings` rows `app.security.recoveryWordsSavedFor` and `app.security.recoveryWordsRemindAfter`. 11b syncs both through `app.security`, sending "remind after" as an ISO string as the web does.
+- **iOS also verifies a slot with the open account's user id,** not a second `GET auth/sessions/current`.
 
 ## Known gaps
 

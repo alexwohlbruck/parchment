@@ -7,6 +7,7 @@ enum RealtimeBootstrap {
         if LaunchOptions.realtimeThrowingHandler { registerThrowingOwner(events) }
         #endif
         IntegrationsRealtime.register(events: events)
+        PreferencesRealtime.register(events: events)
     }
 
     #if DEBUG

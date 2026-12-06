@@ -11,6 +11,7 @@ struct PreferencesSyncTests {
     private let app: AppStore
     private let deviceOnly: DeviceOnlyStore
     private let appearances: LayerAppearanceStore
+    private let identity = IdentityStore()
     private let store: PreferencesStore
     private let saved: Saved
 
@@ -41,7 +42,7 @@ struct PreferencesSyncTests {
             return .init(json: "{}")
         }
         client.baseURL = URL(string: "https://test.parchment.app")!
-        store = PreferencesStore(theme: theme, map: map, app: app, appearances: appearances, deviceOnly: deviceOnly,
+        store = PreferencesStore(theme: theme, map: map, app: app, appearances: appearances, identity: identity, deviceOnly: deviceOnly,
                                  service: PreferencesService(api: client), debounce: .seconds(3600))
     }
 
@@ -179,6 +180,74 @@ struct PreferencesSyncTests {
         await settle()
         await store.sync.flush()
         #expect(saved.bodies.isEmpty)
+    }
+
+    @Test func adoptsAnotherDevicesPushButNotItsOwnEcho() {
+        store.adopt(full)
+        var pushed = full.objectValue!
+        pushed["unitSystem"] = .string("metric")
+        pushed["origin"] = .string(PreferencesService.origin)
+        store.adoptPushed(.object(pushed))
+        #expect(app.unitSystem == .imperial)
+
+        pushed["origin"] = .string("another-device")
+        store.adoptPushed(.object(pushed))
+        #expect(app.unitSystem == .metric)
+        #expect(store.sync.account["account.unitSystem"] == .string("metric"))
+    }
+
+    @Test func theRealtimeOwnerAdoptsOnlyWhileSignedIn() async throws {
+        let events = RealtimeEvents()
+        let (api, _) = StubServer.client { _ in
+            .init(json: #"{"token":"t","user":{"id":"1","email":"a@b.c","firstName":null,"lastName":null,"alias":null,"picture":null}}"#)
+        }
+        let server = URL(string: "https://test.parchment.app")!
+        api.baseURL = server
+        let auth = AuthStore(server: server, storage: MemorySessionStorage(), api: api, defaults: ephemeralDefaults(),
+                             scope: AccountScope(paths: temporaryPaths(), secure: MemorySecureStore()),
+                             realtime: RealtimeService(mintTicket: { _ in "t" }, isOffline: { true }))
+        PreferencesRealtime.register(events: events, preferences: store, auth: auth)
+        store.adopt(full)
+        var pushed = full.objectValue!
+        pushed["unitSystem"] = .string("metric")
+
+        events.dispatch("preferences:updated", .object(pushed))
+        #expect(app.unitSystem == .imperial)
+
+        try await auth.signIn(email: "a@b.c", code: "12345678")
+        events.dispatch("preferences:updated", .object(pushed))
+        #expect(app.unitSystem == .metric)
+    }
+
+    @Test func syncsTheRecoveryWordsStateThroughTheIdentity() async {
+        var account = full.objectValue!
+        var app = account["app"]!.objectValue!
+        app["security"] = json(#"{"recoveryWordsSavedFor":"key-a","recoveryWordsRemindAfter":"2027-04-05T12:00:00.000Z"}"#)
+        account["app"] = .object(app)
+        store.adopt(.object(account))
+        #expect(identity.recoveryWordsSavedFor == "key-a")
+        #expect(identity.recoveryWordsRemindAfter == ISODate.parse("2027-04-05T12:00:00.000Z"))
+        await settle()
+        await store.sync.flush()
+        #expect(saved.bodies.isEmpty)
+
+        identity.snoozeReminder()
+        await settle()
+        await store.sync.flush()
+        let sent = lastApp?["security"]
+        #expect(sent?["recoveryWordsSavedFor"] == .string("key-a"))
+        #expect(sent?["recoveryWordsRemindAfter"]?.stringValue.flatMap(ISODate.parse).map { $0 > .now } == true)
+    }
+
+    @Test func neverSendsSecurityThisDeviceHasNotSet() async {
+        store.adopt(full)
+        await settle()
+        await store.sync.flush()
+        theme.accentColor = .moss
+        await settle()
+        await store.sync.flush()
+        #expect(lastApp?["security"] == nil)
+        #expect(saved.bodies.allSatisfy { $0["app"]?["security"] == nil })
     }
 
     @Test func splitsAndJoinsTheWireFormat() {

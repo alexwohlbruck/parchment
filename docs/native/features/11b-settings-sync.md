@@ -5,7 +5,7 @@ On the web, most settings follow the account: change the accent on a laptop and 
 It clones:
 
 - `web/src/services/preferences.service.ts`
-- `stores/preferences/account-sync.ts`, `account-preferences.ts`, `app-preferences.store.ts`, `device-only.store.ts` and `preferences-realtime.ts`
+- `stores/preferences/account-sync.ts`, `account-preferences.ts`, `app-preferences.store.ts`, `device-only.store.ts` and `preferences-realtime.ts` (registered through 13a's realtime layer)
 - `lib/preferences/sync-scope.ts` and `setting-validators.ts`
 - `components/settings/SyncScopeToggle.vue`, and the `syncKey` props on `SettingsItem.vue` and `SettingsSection.vue`
 - `stores/layers/layer-appearance.store.ts` (`adopt`)
@@ -19,16 +19,15 @@ It clones:
 1. Loading the account's settings and adopting them on the device.
 2. Saving the device's changes back, debounced, per section.
 3. The device-only choice per setting, with its control on every synced row the apps have.
-4. Refreshing from the account when the app comes back to the foreground.
+4. Live updates: adopting `preferences:updated` from other devices, and refetching on `realtime:reconnected` (13a).
+5. Refreshing from the account when the app comes back to the foreground, as a fallback for a socket that can't reopen.
 
 **Deferred:**
 
 | What | Waits for | Why |
 |---|---|---|
-| Live updates (`preferences:updated` over the WebSocket) | Realtime | The apps have no WebSocket client or ticket flow (`POST /realtime/ticket`) yet. Until then, the foreground refresh stands in for `realtime:reconnected`. |
 | `navigation` (modes, trip order, routing, speech, guidance) | Directions and Guidance | The apps have none of those settings yet |
 | `ask` | Ask | |
-| `app.security` (recovery words saved or snoozed) | Library | Part of the encryption identity. The apps never send it. |
 | `app.general.floorNumbering`, `app.theme.radius`, `app.theme.uiTheme` | Indoor floor selector; not planned | Carried through untouched (see *Keys the app doesn't own*) |
 | `language` | — | Not synced in the apps (11, *Platform differences*) |
 
@@ -62,6 +61,7 @@ Each `app` section is absent until some client first saves it. The apps sync:
 | `app.map` | `map` | `basemap`, `mapStyle`, `poiStyle`, `projection`, `poiLabels`, `roadLabels`, `transitLabels`, `placeLabels`, `indoorMaps`, `northUpSnap`, `gridSnapMode`, `locateFlySpeed`, `startupLocation`, `satelliteImagery` | `BASEMAPS`, `MAP_STYLE_IDS`, `POI_STYLES`, the MapLibre projections, booleans, the enums in 11, string array |
 | `app.general` | `general` | `homeSheetStart` | `search` \| `library` |
 | `app.layerAppearances` | `layerAppearances` | the whole map of group id → appearance id | an id that exists in `LAYER_APPEARANCES` for that group |
+| `app.security` | `security` | `recoveryWordsSavedFor`, `recoveryWordsRemindAfter` (13), held by the identity store in the account database | strings; anything else clears the value. Sent only once set on this device, so loading never writes over another device's. |
 
 **Device-only by nature** (never synced, no scope control): `terrain3d`, `buildings3d`, `objects3d`, `hdRoads`, the layer visibility maps, the map camera, the map time, the per-app language, and the device id. These match the web's `SyncedMapSettings`, which leaves out what depends on what the device can draw.
 
@@ -90,6 +90,8 @@ The app keeps the account's copy of each section from the last fetch or save, as
 - after `GET auth/sessions/current` returns a user, at launch and after sign-in (`setAuthenticatedUser` → `syncPreferences`)
 - when the app returns to the foreground, while signed in
 - after switching server, once the new session's user loads
+- when another device saves: `preferences:updated` is adopted at once, unless its `origin` is this launch's or nobody is signed in
+- when the socket reopens (`realtime:reconnected`)
 
 A failed or offline fetch (`fetchPreferences` returns null) changes nothing.
 
@@ -161,7 +163,8 @@ All three exist in `en-US.json` and `es-ES.json`.
 ### iOS
 
 - **Scope control:** a borderless `Menu` holding an inline `Picker` of the two choices, labelled with `icloud` or `iphone` at `.caption` size, inside the row's label after the title. Give it a 44-point hit area without growing the row (`contentShape` with negative padding), and `.buttonStyle(.borderless)` so it doesn't take over the row's own tap. HIG: [Menus](https://developer.apple.com/design/human-interface-guidelines/menus), [Pull-down buttons](https://developer.apple.com/design/human-interface-guidelines/pull-down-buttons).
-- **Foreground refresh:** `scenePhase` becoming `.active`.
+- **Live updates:** `stores/preferences/PreferencesRealtime.swift`, registered in `RealtimeBootstrap.registerAll()`.
+- **Foreground refresh:** `AuthBootstrap.onForeground` (`scenePhase` becoming `.active` after `.background`).
 - **Off the main actor:** the fetch and save run in a task; applying runs on the main actor so `@Observable` stores update the UI.
 
 ### Android
@@ -172,7 +175,7 @@ All three exist in `en-US.json` and `es-ES.json`.
 
 ## Acceptance checks
 
-1. **Web → app:** change the accent, map style, Snap to street grid and unit system on the web; bring the app to the foreground. The app shows all four without a relaunch.
+1. **Web → app:** change the accent, map style, Snap to street grid and unit system on the web. The open app shows each as it's saved, without a relaunch; with its socket suspended, it shows all four on returning to the foreground.
 2. **App → web:** change the same four in the app; reload the web. It shows them.
 3. **Nothing lost:** with a radius and the Parchment UI theme set on the web, change the accent in the app. `GET /users/me/preferences` still has the radius and UI theme.
 4. **Device-only:** set Map style to "Only this device" in the app and pick Chart; pick Cupertino on the web and foreground the app. The app keeps Chart and the web keeps Cupertino. Switching the app back to "All your devices" sends Chart to the account.
@@ -198,7 +201,7 @@ Save each with its web reference under `/tmp/parchment-native/web/`.
 
 ## Platform differences
 
-- **No live push yet.** The web adopts another device's change the moment it's saved; the apps adopt it at the next foreground until Realtime lands.
+- **Foreground refresh (both):** on top of the web's live push and reconnect fetch, the apps also refetch when they return to the foreground, since their socket is suspended in the background (13a).
 - **The scope control is a menu on both**, as on the web: a two-choice inline picker in a `Menu` on iOS, a `DropdownMenu` on Android.
 - **Android's scope icon sits inline after the title's last word** (`InlineTextContent`), so a title that wraps keeps the icon beside its text instead of at the column's edge. Its button is 24 dp in layout, with Compose's touch expansion making the target 48 dp, so the row keeps its height.
 - **Android's adopted accent while on Wallpaper is kept only in the account copy.** The device's choice stays Wallpaper and the account's accent is sent back unchanged; picking an accent again is an explicit choice from the menu, so nothing extra is stored on the device.

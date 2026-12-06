@@ -42,6 +42,7 @@ final class AuthBootstrap {
 
         for member: AccountScoped in [layers, sync, PlaceService.shared, IdentityStore.shared] { scope.register(member) }
         auth.onPasskeySignIn = { IdentityStore.shared.queueAutoUnlock($0) }
+        PreferencesStore.shared.follow(auth)
         RealtimeBootstrap.registerAll()
         MutationHandlers.registerAll()
 
@@ -137,10 +138,12 @@ final class AuthBootstrap {
         if auth.isSignedIn, auth.me == nil { Task { await auth.refresh() } }
     }
 
-    /// Lists with no realtime events refetch; the queue flushes; the server gets a fresh look.
+    /// Lists with no realtime events refetch; the queue flushes; the server gets a fresh look. Preferences refetch
+    /// too, in case the socket can't reopen, which also resends a save that failed.
     private func foregroundRefresh() {
         connectivity.checkSoon()
         sync.flush()
+        if auth.me != nil { Task { await PreferencesStore.shared.refresh() } }
         if let account = scope.current { Task { await layers.load(server: account.server, account: account) } }
     }
 }

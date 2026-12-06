@@ -54,6 +54,9 @@ final class IdentityStore: AccountScoped {
     @ObservationIgnored private var account: AccountSession?
     @ObservationIgnored private var queuedUnlock: PrfAssertion?
     @ObservationIgnored private var initializing: Task<Void, Never>?
+    /// `app.security` adopted before the account's own values loaded, kept until `open` can store it.
+    @ObservationIgnored private var adoptedSecurity: JSONValue??
+    @ObservationIgnored private var securityLoaded = false
     @ObservationIgnored private let seeds: SeedStorage
     @ObservationIgnored private let service: IdentityService
     @ObservationIgnored private let slots: PasskeySlotService
@@ -63,7 +66,13 @@ final class IdentityStore: AccountScoped {
     @ObservationIgnored private let now: () -> Date
 
     private enum Key {
-        static let identity = "identity:me"
+        static let identity = "identity"
+        static let savedFor = "app.security.recoveryWordsSavedFor"
+        static let remindAfter = "app.security.recoveryWordsRemindAfter"
+    }
+
+    /// `app.security`'s fields, as the account syncs them.
+    private enum SecurityField {
         static let savedFor = "recoveryWordsSavedFor"
         static let remindAfter = "recoveryWordsRemindAfter"
     }
@@ -122,7 +131,9 @@ final class IdentityStore: AccountScoped {
         keys = seed.flatMap { try? KeyDerivation.keys(seed: $0) }
         identity = try? await account.database.document(Key.identity, as: Identity.self)
         recoveryWordsSavedFor = try? await account.database.setting(Key.savedFor)
-        recoveryWordsRemindAfter = (try? await account.database.setting(Key.remindAfter)).flatMap { try? Date($0, strategy: .iso8601) }
+        recoveryWordsRemindAfter = (try? await account.database.setting(Key.remindAfter)).flatMap(Self.storedDate)
+        securityLoaded = true
+        if let adopted = adoptedSecurity { adoptSecurity(adopted) }
         initializing = Task { await initialize(account) }
     }
 
@@ -145,6 +156,8 @@ final class IdentityStore: AccountScoped {
         slotsLoaded = false
         recoveryWordsSavedFor = nil
         recoveryWordsRemindAfter = nil
+        adoptedSecurity = nil
+        securityLoaded = false
         cancelSetup()
         blobs.resetKeyVersion()
     }
@@ -268,7 +281,7 @@ final class IdentityStore: AccountScoped {
         guard let account else { throw Failure.noAccount }
         isLoading = true
         defer { isLoading = false }
-        let seed = try await slots.unlock(server: account.server, prefetched: prefetched) {
+        let seed = try await slots.unlock(server: account.server, userId: account.userId, prefetched: prefetched) {
             try await auth.assertForPrf(using: authorization)
         }
         try await seeds.store(seed, account: account)
@@ -375,7 +388,38 @@ final class IdentityStore: AccountScoped {
     func snoozeReminder() {
         let date = now().addingTimeInterval(Self.reminderInterval)
         recoveryWordsRemindAfter = date
-        persist(Key.remindAfter, date.formatted(.iso8601))
+        persist(Key.remindAfter, Self.stored(date))
+    }
+
+    /// `app.security` as the account syncs it: absent until set on some device, so loading never writes over
+    /// another device's.
+    var securitySection: JSONValue? {
+        var fields: [String: JSONValue] = [:]
+        if let recoveryWordsSavedFor { fields[SecurityField.savedFor] = .string(recoveryWordsSavedFor) }
+        if let recoveryWordsRemindAfter { fields[SecurityField.remindAfter] = .string(ISODate.format(recoveryWordsRemindAfter)) }
+        return fields.isEmpty ? nil : .object(fields)
+    }
+
+    /// The account's `app.security`; a field that isn't a string clears the value, as the web's `adopt`.
+    func adoptSecurity(_ section: JSONValue?) {
+        recoveryWordsSavedFor = section?[SecurityField.savedFor]?.stringValue
+        recoveryWordsRemindAfter = section?[SecurityField.remindAfter]?.stringValue.flatMap(ISODate.parse)
+        guard securityLoaded else {
+            adoptedSecurity = .some(section)
+            return
+        }
+        adoptedSecurity = nil
+        persist(Key.savedFor, recoveryWordsSavedFor)
+        persist(Key.remindAfter, recoveryWordsRemindAfter.map(Self.stored))
+    }
+
+    /// Epoch milliseconds, as Android stores it.
+    private static func stored(_ date: Date) -> String {
+        String(Int64((date.timeIntervalSince1970 * 1000).rounded()))
+    }
+
+    private static func storedDate(_ text: String) -> Date? {
+        Double(text).map { Date(timeIntervalSince1970: $0 / 1000) }
     }
 
     // MARK: personal blobs

@@ -225,10 +225,10 @@ struct IdentityStoreTests {
         let (api, _) = StubServer.client { fake.reply($0) }
         let service = PasskeySlotService(api: api, identity: IdentityService(api: api))
         await #expect(throws: PasskeySlotService.Failure.noPrfOutput) {
-            _ = try await service.unlock(server: api.baseURL, prefetched: nil) { PrfAssertion(credentialId: "cred-1", prfOutput: nil) }
+            _ = try await service.unlock(server: api.baseURL, userId: FakeIdentityServer.userId, prefetched: nil) { PrfAssertion(credentialId: "cred-1", prfOutput: nil) }
         }
         await #expect(throws: PasskeySlotService.Failure.noSlotForPasskey) {
-            _ = try await service.unlock(server: api.baseURL, prefetched: nil) { PrfAssertion(credentialId: "cred-2", prfOutput: Data(count: 32)) }
+            _ = try await service.unlock(server: api.baseURL, userId: FakeIdentityServer.userId, prefetched: nil) { PrfAssertion(credentialId: "cred-2", prfOutput: Data(count: 32)) }
         }
     }
 

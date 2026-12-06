@@ -38,8 +38,9 @@ final class PasskeySlotService {
     }
 
     /// Steps 1–7 of *Unlocking*: the seed comes back only when the slot is signed by the server's identity
-    /// key and unwraps to that same identity. `assert` runs the PRF ceremony when nothing was prefetched.
-    func unlock(server: URL, prefetched: PrfAssertion?, assert: () async throws -> PrfAssertion) async throws -> Data {
+    /// key and unwraps to that same identity. `userId` is the open account's, which its session vouched for.
+    /// `assert` runs the PRF ceremony when nothing was prefetched.
+    func unlock(server: URL, userId: String, prefetched: PrfAssertion?, assert: () async throws -> PrfAssertion) async throws -> Data {
         let serverIdentity = try await identity.identity(server: server)
         guard let signingKey = serverIdentity.signingKey, let signingPublicKey = Data(base64Encoded: signingKey) else { throw Failure.noIdentity }
         let slots = try await slots(server: server)
@@ -53,7 +54,6 @@ final class PasskeySlotService {
         guard let prfOutput = assertion.prfOutput else { throw Failure.noPrfOutput }
         guard let slot = slots.first(where: { $0.credentialId == assertion.credentialId }) else { throw Failure.noSlotForPasskey }
 
-        let userId = try await identity.sessionUserId(server: server)
         guard PasskeyPRF.verify(slot, userId: userId, signingPublicKey: signingPublicKey) else { throw Failure.badSignature }
         let seed = try PasskeyPRF.unwrap(slot, prfOutput: prfOutput, userId: userId)
         guard try KeyDerivation.keys(seed: seed).signingPublicKeyBase64 == signingKey else { throw Failure.wrongIdentity }

@@ -43,12 +43,4 @@ final class IdentityService {
         let response: Response = try await api.get("users/alias/check", query: ["alias": alias], server: server)
         return response.available
     }
-
-    /// The user id a slot signature binds, from the session itself.
-    func sessionUserId(server: URL) async throws -> String {
-        guard let current: CurrentSession = try await api.getIfPresent("auth/sessions/current", server: server) else {
-            throw ApiError.status(401, message: nil)
-        }
-        return current.user.id
-    }
 }

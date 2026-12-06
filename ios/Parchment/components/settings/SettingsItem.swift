@@ -19,7 +19,7 @@ struct SettingsItem<Value: View>: View {
                         .lineLimit(1)
                 }
             } icon: {
-                ItemIcon(systemImage: systemImage, color: color, variant: .solid, size: 30)
+                ItemIcon(systemImage: systemImage, color: color)
             }
         }
     }

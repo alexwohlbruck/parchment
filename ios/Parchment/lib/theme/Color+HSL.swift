@@ -15,6 +15,10 @@ extension UIColor {
             alpha: 1
         )
     }
+
+    convenience init(css color: CSSColor) {
+        self.init(red: color.red, green: color.green, blue: color.blue, alpha: color.alpha)
+    }
 }
 
 extension Color {

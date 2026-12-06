@@ -1,34 +1,47 @@
 import SwiftUI
 
-/// The web palette's named hues (`lib/color/palette.ts`), for decorative icon tiles.
-enum ThemeColor {
-    case parchment, cobalt, sky, teal, forest, coral, iris, violet, indigo, magenta, amber
+/// The web's `ThemeColor` (`lib/color/theme-color.ts`): a palette hue, or the app's accent.
+enum ThemeColor: String, CaseIterable, Sendable {
+    case parchment, ink, compass, coral, amber, peach, citrine, olive, forest, moss, teal, sky, cobalt, periwinkle, indigo, violet, iris, magenta, primary
 
-    private var swatch: (light: UInt32, base: UInt32, dark: UInt32) {
-        switch self {
-        case .parchment: (0xDEC8A6, 0xA18559, 0x654F2C)
-        case .cobalt: (0x51C9FF, 0x0089E9, 0x00519E)
-        case .sky: (0x52CFF3, 0x0093C1, 0x005B7F)
-        case .teal: (0x5ED3D3, 0x00989A, 0x005F61)
-        case .forest: (0xA3C095, 0x5A7E47, 0x314D21)
-        case .coral: (0xFF9C75, 0xD84A00, 0x8F1900)
-        case .iris: (0xE89CF9, 0xB24DC8, 0x731F85)
-        case .violet: (0xB4AEFF, 0x7965F0, 0x4934A3)
-        case .indigo: (0xA5B6FF, 0x6471E9, 0x393E9E)
-        case .magenta: (0xFF90DF, 0xCE35A8, 0x88006C)
-        case .amber: (0xFDA85D, 0xCA5D00, 0x852E00)
-        }
+    /// A stored value; one the app no longer offers draws as cobalt, as on the web.
+    init(stored: String?) {
+        self = stored.flatMap(Self.init(rawValue:)) ?? .cobalt
     }
 
-    var base: Color { Color(uiColor: UIColor(hex: swatch.base)) }
+    var hue: PaletteHue? { PaletteHue(rawValue: rawValue) }
 
-    /// Ghost tiles: the 700 shade on light, 300 on dark, over a faint wash of the base.
-    var ghostForeground: Color {
-        Color(light: UIColor(hex: swatch.dark), dark: UIColor(hex: swatch.light))
+    /// Background shade 200 and glyph 800, swapped in dark mode.
+    var solid: (background: Color, foreground: Color) {
+        guard let hue else { return accentTile }
+        return (
+            Color(light: hue.shade(200), dark: hue.shade(800)),
+            Color(light: hue.shade(800), dark: hue.shade(200))
+        )
     }
 
-    var ghostBackground: Color {
-        let base = UIColor(hex: swatch.base)
-        return Color(light: base.withAlphaComponent(0.1), dark: base.withAlphaComponent(0.2))
+    /// Shade 500 at 10 % (20 % dark) behind glyph 700 (300 dark).
+    var ghost: (background: Color, foreground: Color) {
+        guard let hue else { return accentTile }
+        let wash = hue.shade(500)
+        return (
+            Color(light: wash.withAlphaComponent(0.1), dark: wash.withAlphaComponent(0.2)),
+            Color(light: hue.shade(700), dark: hue.shade(300))
+        )
+    }
+
+    private var accentTile: (background: Color, foreground: Color) {
+        let accent = Theme.primaryUIColor
+        return (
+            Color(uiColor: UIColor { accent.resolvedColor(with: $0).withAlphaComponent($0.userInterfaceStyle == .dark ? 0.2 : 0.1) }),
+            Theme.primary
+        )
+    }
+}
+
+extension PaletteHue {
+    func shade(_ shade: Int) -> UIColor {
+        let argb = ramp[Self.shades.firstIndex(of: shade)!]
+        return UIColor(hex: argb & 0xFFFFFF)
     }
 }

@@ -313,12 +313,6 @@ private final class EngineDeckMap: DeckMap {
     }
 }
 
-private extension UIColor {
-    convenience init(css color: CSSColor) {
-        self.init(red: color.red, green: color.green, blue: color.blue, alpha: color.alpha)
-    }
-}
-
 /// Reports size changes, which the plan view's clip planes scale with.
 final class CanvasMapView: MLNMapView {
     var onResize: (() -> Void)?

@@ -6,6 +6,9 @@
 * Size dots by a number, label lines and shapes, and filter a data layer to the features you want to show.
 * Canvases show a legend for their data layers, on your map and on shared links.
 * Group dense points into clusters, pick a heatmap's colors, and choose the zoom levels a data layer shows at.
+* Saved routes show their climbs, with length, grade and category, and a list of turns you can tap to see on the map.
+* A route's elevation chart is coloured by grade, shows its highest point, lowest point and steepest stretch, and how much of it is paved.
+* Moving along a route's elevation chart, with a mouse or a finger, shows that spot on the map.
 
 ### Changed
 

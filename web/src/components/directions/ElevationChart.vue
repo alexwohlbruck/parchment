@@ -23,6 +23,8 @@ import {
 import { profileStats, profileSummary } from '@/lib/directions/route-profile-stats'
 import {
   coloredProfilePaths,
+  edgesForProfile,
+  findEdgeIndex,
   elevationDomain,
   elevationProfile,
   type ChartDataPoint,
@@ -41,22 +43,41 @@ interface Props {
   /** Shown inline with the summary title */
   totalElevationGain?: number
   totalElevationLoss?: number
+  /** The tab to open on, when the mode's usual one is not wanted. */
+  defaultProfile?: RouteProfileType
+  /** Stretches shaded behind the profile, e.g. climbs. */
+  bands?: ChartBand[]
+  /** Index into `bands` drawn stronger than the rest. */
+  highlightedBand?: number | null
+  /** Hides the summary header, for a parent that shows its own. */
+  bare?: boolean
+}
+
+export interface ChartBand {
+  startDistance: number
+  endDistance: number
+  label?: string
 }
 
 const props = defineProps<Props>()
 const emit = defineEmits<{
   (e: 'update:routeProfile', segmentIndex: number, profile: RouteProfileType | null): void
+  /** Metres along the profile under the pointer, or null when it leaves. */
+  (e: 'hover', distance: number | null): void
 }>()
 const { formatDistance, formatElevation } = useUnits()
+const formatGrade = (grade: number) => `${grade > 0 ? '+' : ''}${grade.toFixed(1)}%`
 
 const visibleTabs = computed(() => {
   const m = props.mode || 'driving'
-  return PROFILE_TABS.filter(tab => tab.modes.includes(m as TravelMode))
+  const forMode = PROFILE_TABS.filter(tab => tab.modes.includes(m as TravelMode))
+  return props.edgeSegments?.length ? forMode : forMode.filter(tab => tab.id === 'incline')
 })
 
 /** Pick the best default tab for the current mode */
 function defaultProfileForMode(mode?: string): RouteProfileType {
   const available = visibleTabs.value.map(t => t.id)
+  if (props.defaultProfile && available.includes(props.defaultProfile)) return props.defaultProfile
   // Cycling → stress first; others → first available (surface)
   if (mode === 'cycling' && available.includes('stress')) return 'stress'
   return available[0] || 'surface'
@@ -64,11 +85,10 @@ function defaultProfileForMode(mode?: string): RouteProfileType {
 
 const activeProfile = ref<RouteProfileType>(defaultProfileForMode(props.mode))
 
-// When mode changes, reset to best default if current tab isn't available
-watch(() => props.mode, (mode) => {
-  const available = visibleTabs.value.map(t => t.id)
-  if (!available.includes(activeProfile.value)) {
-    activeProfile.value = defaultProfileForMode(mode)
+// When mode or the data changes, reset to best default if current tab isn't available
+watch(visibleTabs, (tabs) => {
+  if (!tabs.some(t => t.id === activeProfile.value)) {
+    activeProfile.value = defaultProfileForMode(props.mode)
   }
 })
 
@@ -89,9 +109,12 @@ const hasElevationData = computed(() =>
   chartData.value.length > 0 && chartData.value.some(d => d.elevation !== undefined),
 )
 
-const hasEdgeData = computed(() =>
-  props.edgeSegments != null && props.edgeSegments.length > 0,
-)
+const gradeEdges = computed(() => edgesForProfile('incline', props.edgeSegments, chartData.value))
+const edgesFor = (profile: RouteProfileType) =>
+  profile === 'incline' ? gradeEdges.value : (props.edgeSegments ?? [])
+const profileEdges = computed(() => edgesFor(activeProfile.value))
+
+const hasEdgeData = computed(() => profileEdges.value.length > 0)
 
 const showChart = computed(() => hasElevationData.value || hasEdgeData.value)
 
@@ -142,15 +165,15 @@ function yScale(e: number): number {
 const PRIMARY_COLOR = 'hsl(var(--primary))'
 
 function getEdgeColorByIndex(idx: number): string {
-  if (!props.edgeSegments || idx < 0) return PRIMARY_COLOR
-  const edge = props.edgeSegments[idx]
+  const edge = profileEdges.value[idx]
+  if (!edge) return PRIMARY_COLOR
   const cat = getEdgeCategory(activeProfile.value, edge)
   if (cat.group === 'unknown') return PRIMARY_COLOR
   return cat.color
 }
 
 const coloredPaths = computed<ColoredPath[]>(() =>
-  coloredProfilePaths(chartData.value, props.edgeSegments, {
+  coloredProfilePaths(chartData.value, profileEdges.value, {
     x: xScale,
     y: yScale,
     height: CHART_HEIGHT,
@@ -177,15 +200,15 @@ const hoveredData = ref<HoveredInfo | null>(null)
 /** Fixed-position coordinates for the teleported tooltip */
 const tooltipPos = ref<{ x: number; y: number }>({ x: 0, y: 0 })
 
-function onMouseMove(e: MouseEvent) {
+function onPointerMove(e: PointerEvent) {
   if (rafId !== null) return
   rafId = requestAnimationFrame(() => {
     rafId = null
-    _handleMouseMove(e)
+    handlePointer(e)
   })
 }
 
-function _handleMouseMove(e: MouseEvent) {
+function handlePointer(e: PointerEvent) {
   const el = chartContainerRef.value
   if (!el || chartData.value.length === 0) return
   const rect = el.getBoundingClientRect()
@@ -212,26 +235,28 @@ function _handleMouseMove(e: MouseEvent) {
   // Build profile items for every visible tab automatically
   const profiles: HoveredProfileItem[] = []
 
-  if (props.edgeSegments) {
-    for (const seg of props.edgeSegments) {
-      if (distance >= seg.startDistance && distance <= seg.endDistance) {
-        for (const tab of visibleTabs.value) {
-          const cat = getEdgeCategory(tab.id, seg)
-          if (cat.group !== 'unknown') {
-            profiles.push({ label: cat.label, color: cat.color })
-          }
-        }
-        break
-      }
-    }
+  for (const tab of visibleTabs.value) {
+    const edges = edgesFor(tab.id)
+    const seg = edges[findEdgeIndex(edges, distance)]
+    if (!seg) continue
+    const cat = getEdgeCategory(tab.id, seg)
+    if (cat.group === 'unknown') continue
+    const grade = tab.id === 'incline' && seg.averageSlope != null ? ` · ${formatGrade(seg.averageSlope)}` : ''
+    profiles.push({ label: cat.label + grade, color: cat.color })
   }
 
   hoveredData.value = { distance, elevation: nearest.elevation, profiles }
+  emit('hover', distance)
 }
 
-function onMouseLeave() {
+function onPointerLeave() {
+  if (rafId !== null) {
+    cancelAnimationFrame(rafId)
+    rafId = null
+  }
   mouseX.value = null
   hoveredData.value = null
+  emit('hover', null)
 }
 
 const tooltipStyle = computed(() => {
@@ -249,7 +274,14 @@ const tooltipStyle = computed(() => {
   }
 })
 
-const activeStats = computed(() => (props.edgeSegments ? profileStats(props.edgeSegments, activeProfile.value) : []))
+const activeStats = computed(() => profileStats(profileEdges.value, activeProfile.value))
+
+const visibleBands = computed(() =>
+  (props.bands ?? []).map((band, index) => {
+    const x = xScale(band.startDistance)
+    return { ...band, index, x, width: Math.max(1, xScale(band.endDistance) - x) }
+  }),
+)
 const activeSummary = computed(() => profileSummary(activeStats.value, activeProfile.value))
 </script>
 
@@ -257,7 +289,7 @@ const activeSummary = computed(() => profileSummary(activeStats.value, activePro
   <div v-if="showChart" class="space-y-2">
     <!-- Summary header: title + elevation chips + (optional) profile dropdown -->
     <div
-      v-if="hasEdgeData || totalElevationGain || totalElevationLoss"
+      v-if="!bare && (hasEdgeData || totalElevationGain || totalElevationLoss)"
       class="flex items-start justify-between gap-3"
     >
       <div class="min-w-0 flex-1">
@@ -282,7 +314,7 @@ const activeSummary = computed(() => profileSummary(activeStats.value, activePro
         </div>
         <div v-if="hasEdgeData" class="mt-1 flex flex-wrap gap-x-3 gap-y-1">
           <div
-            v-for="stat in activeStats"
+            v-for="stat in activeStats.slice(0, 4)"
             :key="stat.key"
             class="flex items-center gap-1.5"
           >
@@ -324,9 +356,13 @@ const activeSummary = computed(() => profileSummary(activeStats.value, activePro
     <div
       v-if="hasElevationData"
       ref="chartContainerRef"
-      class="relative isolate cursor-crosshair select-none rounded-lg bg-muted/30 overflow-hidden"
-      @mousemove="onMouseMove"
-      @mouseleave="onMouseLeave"
+      class="relative isolate cursor-crosshair select-none touch-pan-y rounded-lg bg-muted/30 overflow-hidden"
+      data-vaul-no-drag
+      @pointerdown="handlePointer"
+      @pointermove="onPointerMove"
+      @pointerleave="onPointerLeave"
+      @pointercancel="onPointerLeave"
+      @pointerup="(e) => e.pointerType !== 'mouse' && onPointerLeave()"
     >
       <!-- SVG chart -->
       <svg
@@ -336,13 +372,23 @@ const activeSummary = computed(() => profileSummary(activeStats.value, activePro
         :viewBox="`0 0 ${containerWidth} ${CHART_HEIGHT}`"
         preserveAspectRatio="none"
       >
+        <rect
+          v-for="band in visibleBands"
+          :key="'band-' + band.index"
+          :x="band.x"
+          y="0"
+          :width="band.width"
+          :height="CHART_HEIGHT"
+          class="fill-foreground transition-opacity"
+          :opacity="band.index === highlightedBand ? 0.12 : 0.04"
+        />
         <!-- Colored fill areas -->
         <path
           v-for="(seg, i) in coloredPaths"
           :key="'fill-' + i + '-' + activeProfile"
           :d="seg.fillD"
           :fill="seg.color"
-          opacity="0.12"
+          opacity="0.2"
         />
         <!-- Colored line segments -->
         <path
@@ -357,6 +403,17 @@ const activeSummary = computed(() => profileSummary(activeStats.value, activePro
           vector-effect="non-scaling-stroke"
         />
       </svg>
+
+      <div
+        v-for="band in visibleBands"
+        v-show="band.label && band.width >= 18"
+        :key="'band-label-' + band.index"
+        class="absolute top-1.5 z-10 -translate-x-1/2 pointer-events-none text-[10px] font-medium tabular-nums"
+        :class="band.index === highlightedBand ? 'text-foreground' : 'text-muted-foreground'"
+        :style="{ left: band.x + band.width / 2 + 'px' }"
+      >
+        {{ band.label }}
+      </div>
 
       <!-- Floating Y-axis label -->
       <div class="absolute left-2 top-2 z-20 pointer-events-none">

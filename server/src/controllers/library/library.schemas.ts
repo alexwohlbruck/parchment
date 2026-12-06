@@ -18,7 +18,8 @@ import type {
 } from '../../types/library.types'
 import type { EncryptedPoint } from '../../schema/library.schema'
 import type { SavedTrip } from '../../schema/saved-trips.schema'
-import type { Route } from '../../schema/routes.schema'
+import type { Route, RouteCue, RouteEdge } from '../../schema/routes.schema'
+import { INSTRUCTION_MODIFIERS, INSTRUCTION_TYPES, SURFACE_CATEGORIES } from '../../types/unified-routing.types'
 import type { Canvas } from '../../schema/canvases.schema'
 import type { CanvasBody } from '../../types/canvas.types'
 import type { CanvasSummary } from '../../services/library/canvases.service'
@@ -62,6 +63,31 @@ export const bookmarkWithCollectionsSchema = t.Object({
 })
 inSync<InSync<typeof bookmarkWithCollectionsSchema, BookmarkWithCollections>>()
 
+const routeEdgeSchema = t.Object({
+  startDistance: t.Number({ description: 'Metres from the start of the leg.' }),
+  endDistance: t.Number({ description: 'Metres from the start of the leg.' }),
+  surface: t.Optional(literals(SURFACE_CATEGORIES)),
+  roadClass: t.Optional(t.String()),
+  averageSlope: t.Optional(t.Number({ description: 'Percent, positive uphill.' })),
+  maxSlope: t.Optional(t.Number({ description: 'Percent, positive uphill.' })),
+  bikeSuitability: t.Optional(t.Number({ description: '0–100 comfort score.' })),
+  bikePriority: t.Optional(t.Number()),
+  bikeFacility: t.Optional(t.String()),
+  getOffBike: t.Optional(t.Boolean()),
+})
+inSync<InSync<typeof routeEdgeSchema, RouteEdge>>()
+
+const routeCueSchema = t.Object({
+  type: literals(INSTRUCTION_TYPES),
+  modifier: t.Optional(literals(INSTRUCTION_MODIFIERS)),
+  exitNumber: t.Optional(t.Number()),
+  text: t.String(),
+  streetName: t.Optional(t.String()),
+  coordinate: lngLat(),
+  startDistance: t.Number({ description: 'Metres from the start of the leg.' }),
+})
+inSync<InSync<typeof routeCueSchema, RouteCue>>()
+
 export const routeBodySchema = t.Object({
   waypoints: t.Array(
     t.Object({ lat: t.Number(), lng: t.Number(), name: t.Optional(t.String()) }),
@@ -76,6 +102,10 @@ export const routeBodySchema = t.Object({
         geometry: t.Array(lngLat()),
         distance: t.Number(),
         duration: t.Number(),
+        edges: t.Optional(t.Array(routeEdgeSchema, {
+          description: 'Surface, road class and slope along the leg, merged where neighbours match.',
+        })),
+        cues: t.Optional(t.Array(routeCueSchema, { description: 'Turn-by-turn cue sheet for the leg.' })),
       }),
     ),
   ),

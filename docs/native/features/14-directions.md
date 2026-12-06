@@ -469,11 +469,11 @@ Files mirror the web's: `views/directions/`, `components/directions/`, `services
 ## Dependencies (outside the apps)
 
 1. **Router query arrays.** Both route parsers keep only the first value of a repeated query name. Directions needs ordered `wp` and `wpid` arrays; extend `RouteParser.swift` and `RoutePath.kt` (and their tests) so a route can carry `[String]` values, and serialise them back in order.
-2. **Style export** (`web/scripts/export-map-styles.ts`): add the `route` slot's static anchor to `metadata["parchment:slots"]` (the first overlay or symbol layer, `belowLabelsBeforeId`), since the apps can't run `aboveTransitBeforeId` until Portolan is ported.
+2. **Style export** (`web/scripts/export-map-styles.ts`): add the `route` slot's static anchor to `metadata["parchment:slots"]` (the first overlay or symbol layer, `belowLabelsBeforeId`), since the apps can't run `aboveTransitBeforeId` until Portolan is ported. Done: `slotAnchors` in `layer-slots.ts` now exports `route` too (`aboveTransitBeforeId`, which on a basemap with no transit resolves to `belowLabelsBeforeId`); `null` on aerial.
 3. **Search (12)** for the suggestions and `autocompleteResultToPlace`, `getSearchResultName`.
 4. **Place (10)** for the clickable POI layers, `parsePlanetilerOsmId`, `calculateFitPadding`, `fitBounds` and the place service.
 5. **Transit bullets:** `RouteBullet` and `lib/transit/transit-bullets.ts` (shape, glyph colour). If the Transit feature hasn't ported them, port them here into `components/transit/bullets/`.
-6. **Web i18n:** add keys for "No routes found", "No results found.", "Swap" and "Route preferences" (and use `general.clear` for the mobile Clear item) so the apps have nothing hard-coded.
+6. **Web i18n:** add keys for "No routes found", "No results found.", "Swap" and "Route preferences" (and use `general.clear` for the mobile Clear item) so the apps have nothing hard-coded. Done: `directions.noRoutes`, `directions.noResults`, `directions.swap`, `directions.preferences.title`; the heading uses `directions.title` and the Clear item `general.clear`.
 7. **Location:** when-in-use permission only. No background location in this phase.
 
 ## Acceptance checks

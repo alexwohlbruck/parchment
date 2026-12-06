@@ -278,7 +278,7 @@ Creating it hides 14's trip lines.
 1. **04b P7** (engine route overlay: `setDeckRoute`, `setDeckRouteTravelled`, laid-route events) for the deck overlay. **Not done yet** in the native fork; until it lands, the flat line draws everywhere.
 2. **`line-rounded-corner-distance`, `line-gradient`, `line-offset`** in the native fork: done (FORK.md). `line-elevation-profile` is done on iOS only.
 3. **Motion permission:** iOS `NSMotionUsageDescription` in `project.yml` (new). Android `ACTIVITY_RECOGNITION` for the step detector (new, runtime permission).
-4. **Web i18n:** `guidance.settings.speechFallback` says "browser"; add a device-voice string for the apps.
+4. **Web i18n:** `guidance.settings.speechFallback` says "browser"; add a device-voice string for the apps. Done: `guidance.settings.speechFallbackDevice` ("Uses your device's voice"); the web keeps `speechFallback`.
 5. **Fixtures:** the GPX and expected-progress fixtures in `web/src/test/fixtures/guidance` copied into each app's test resources by the export script.
 
 ## Acceptance checks

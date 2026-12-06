@@ -24,6 +24,13 @@ fun rememberTranslate(): Translate {
     return remember(context) { { key, args -> context.webString(key, args) } }
 }
 
+/** The string for a web i18n key, or null when the app has none. */
+@SuppressLint("DiscouragedApi")
+fun Context.webStringOrNull(key: String): String? {
+    val id = resources.getIdentifier(key.replace('.', '_'), "string", packageName)
+    return if (id == 0) null else getString(id)
+}
+
 @SuppressLint("DiscouragedApi")
 fun Context.webString(key: String, args: Map<String, String> = emptyMap()): String {
     val id = resources.getIdentifier(key.replace('.', '_'), "string", packageName)

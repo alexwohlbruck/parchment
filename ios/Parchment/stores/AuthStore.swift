@@ -14,6 +14,9 @@ final class AuthStore {
     /// The session's permission ids, cached so admin pages don't flicker in on launch.
     private(set) var permissions: Set<String> = []
 
+    /// Told when the server confirms the session's user, and with nil when the session ends or the server changes.
+    @ObservationIgnored var onUser: ((User?) -> Void)?
+
     @ObservationIgnored private let storage: SessionStorage
     @ObservationIgnored private let api: ApiClient
     @ObservationIgnored private let service: AuthService
@@ -44,11 +47,13 @@ final class AuthStore {
             isSignedIn = true
             me = cachedUser
             permissions = cachedPermissions
+            if let me { loadPicture(of: me) }
         }
         #endif
     }
 
     func restore(for server: URL) {
+        if server != self.server { onUser?(nil) }
         self.server = server
         let token = storage.token(for: server)
         api.setSessionToken(token, for: server)
@@ -67,6 +72,7 @@ final class AuthStore {
             guard let user = try await service.currentUser() else { return end() }
             guard server == self.server, isSignedIn else { return }
             setUser(user)
+            onUser?(user)
             setPermissions(try await service.permissions())
         } catch {
             // A 401 already ended the session through `unauthorized(by:)`.
@@ -99,11 +105,32 @@ final class AuthStore {
         if server == self.server { forget() }
     }
 
+    /// Ends the session here without asking the server, for a session already signed out there.
+    func endLocalSession() {
+        end()
+    }
+
+    /// The profile after an edit, so every view showing it changes at once.
+    func updateName(firstName: String?, lastName: String?) {
+        guard let me else { return }
+        setUser(User(id: me.id, email: me.email, firstName: firstName, lastName: lastName, alias: me.alias, picture: me.picture))
+    }
+
+    /// The new photo, shown at once rather than fetched back; nil removes it.
+    func updatePicture(_ url: String?, image: UIImage?) {
+        guard let me else { return }
+        let user = User(id: me.id, email: me.email, firstName: me.firstName, lastName: me.lastName, alias: me.alias, picture: url)
+        self.me = user
+        cachedUser = user
+        picture = image
+    }
+
     private func begin(_ session: SignedIn) {
         storage.setToken(session.token, for: server)
         api.setSessionToken(session.token, for: server)
         isSignedIn = true
         setUser(session.user)
+        onUser?(session.user)
         Task { if let ids = try? await service.permissions() { setPermissions(ids) } }
     }
 
@@ -118,6 +145,7 @@ final class AuthStore {
         me = nil
         picture = nil
         isSignedIn = false
+        onUser?(nil)
     }
 
     /// A 401 from any other server changes nothing.

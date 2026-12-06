@@ -9,6 +9,8 @@ struct DashboardHome: View {
     var onLibraryBottom: (CGFloat) -> Void
 
     @State private var query = ""
+    @State private var isSearching = false
+    @State private var suggestions = SearchSuggestionsModel()
     @FocusState private var searchFocused: Bool
 
     private static let sectionsTop: CGFloat = 12
@@ -35,6 +37,26 @@ struct DashboardHome: View {
         VStack(spacing: 0) {
             header
                 .padding(MobileNavigation.inset)
+            if isSearching {
+                SearchSuggestionList(model: suggestions, onOpen: endSearch)
+            } else {
+                home
+            }
+        }
+        .ignoresSafeArea(edges: .bottom)
+        .onChange(of: searchFocused) { _, focused in
+            guard focused else { return }
+            isSearching = true
+            onSearchFocus()
+        }
+        .onChange(of: query) { _, query in suggestions.update(query) }
+        .onChange(of: isCollapsed) { _, collapsed in
+            if collapsed { endSearch() }
+        }
+        .onAppear(perform: launchSearch)
+    }
+
+    private var home: some View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
                     section("library.title", tiles: libraryTiles)
@@ -56,14 +78,32 @@ struct DashboardHome: View {
             }
             .scrollBounceBehavior(.basedOnSize)
             .scrollDisabled(isCollapsed)
-        }
-        .ignoresSafeArea(edges: .bottom)
-        .onChange(of: searchFocused) { _, focused in
-            if focused { onSearchFocus() }
-        }
-        .onChange(of: isCollapsed) { _, collapsed in
-            if collapsed { searchFocused = false }
-        }
+    }
+
+    /// Leaving search clears the query and brings the dashboard back.
+    private func endSearch() {
+        query = ""
+        searchFocused = false
+        isSearching = false
+        suggestions.update("")
+    }
+
+    /// The keyboard's Search commits the query as typed; an empty one does nothing.
+    private func commit() {
+        guard !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        let route = SearchResults.route(query: query)
+        endSearch()
+        router.push(route)
+    }
+
+    private func launchSearch() {
+        #if DEBUG
+        guard let text = LaunchOptions.search else { return }
+        isSearching = true
+        onSearchFocus()
+        query = text
+        searchFocused = true
+        #endif
     }
 
     private var header: some View {
@@ -71,17 +111,37 @@ struct DashboardHome: View {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass")
                     .foregroundStyle(.secondary)
-                TextField("dashboard.searchPlaceholder", text: $query)
+                TextField("palette.placeholder.default", text: $query)
                     .focused($searchFocused)
                     .submitLabel(.search)
                     .autocorrectionDisabled()
+                    .onSubmit(commit)
+                if !query.isEmpty {
+                    Button { query = "" } label: {
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text("general.clear"))
+                }
             }
-            .padding(.horizontal, 16)
+            .padding(.leading, 16)
+            .padding(.trailing, 12)
             .frame(height: MobileNavigation.searchHeight)
             .background(.fill.tertiary, in: .capsule)
 
-            RecoveryWordsHint(size: MobileNavigation.searchHeight)
-            AccountMenu(size: MobileNavigation.searchHeight)
+            if isSearching {
+                Button(action: endSearch) {
+                    Image(systemName: "xmark")
+                        .font(.body.weight(.semibold))
+                        .frame(width: MobileNavigation.searchHeight, height: MobileNavigation.searchHeight)
+                }
+                .buttonStyle(.glass)
+                .buttonBorderShape(.circle)
+                .accessibilityLabel(Text("general.close"))
+            } else {
+                RecoveryWordsHint(size: MobileNavigation.searchHeight)
+                AccountMenu(size: MobileNavigation.searchHeight)
+            }
         }
     }
 

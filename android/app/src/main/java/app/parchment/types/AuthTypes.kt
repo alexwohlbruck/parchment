@@ -36,6 +36,21 @@ data class Passkey(
     val createdAt: String,
 )
 
+/** `GET auth/sessions`, newest first. [id] is a hash of the session, never its token. */
+@Serializable
+data class SessionSummary(
+    val id: String,
+    val current: Boolean = false,
+    val createdAt: String,
+    val expiresAt: String? = null,
+    val ipv4: String? = null,
+    val userAgent: String? = null,
+)
+
+/** `POST users/me/avatar`: the new picture's absolute URL. */
+@Serializable
+data class AvatarUpload(val picture: String)
+
 /** `GET auth/sessions/current/permissions`: the user's permission ids and role names. */
 @Serializable
 data class SessionPermissions(val permissions: List<String> = emptyList(), val roles: List<String> = emptyList())

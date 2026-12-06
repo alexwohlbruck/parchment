@@ -7,7 +7,8 @@
 #                      [--camera <lat>,<lng>,<zoom>[,<bearing>,<pitch>]] [--pitch-cycle] [--terrain off|cycle]
 #                      [--layers map|collections|canvases[:full]] [--expand <groupId>[,…]] [--all-layers]
 #                      [--layer-on <groupId>[,…]] [--layer-appearance <groupId>=<id>] [--map-time <day>,<minutes>]
-#                      [--basemap standard|hybrid|satellite] [--accent <id>|wallpaper] [--time <ISO instant>]
+#                      [--basemap standard|hybrid|satellite] [--accent <id>|wallpaper] [--time <ISO instant>] [--search <query>]
+#                      [--settings-search <query>] [--preview <settings-preview>]
 #                      [--avd <name>] [--wait <seconds>] [--headless]
 #
 # --url opens any web path (e.g. /place/node/1, /settings, /nope); --route and --sheet
@@ -19,7 +20,9 @@
 # off opens with 3D terrain off; cycle turns it off and on every 4 seconds. --layers opens the layers sheet on a
 # tab (at full height with :full), --expand expands its rows and --all-layers shows the rows the app can't draw
 # yet; --layer-on, --layer-appearance, --map-time (Monday-first day 0–6) and --basemap set layer state as taps
-# would. --accent picks the app's accent colour. --time fixes the moment the buildings' sun and moon are for. --wait is how long to let
+# would. --accent picks the app's accent colour. --time fixes the moment the buildings' sun and moon are for. --search
+# focuses the search field and types the query. --settings-search types into Settings' search; --preview opens a
+# Settings menu or dialog (account-edit-name, account-photo-menu, sessions-confirm, behavior-grid-menu, sync-scope-menu). --wait is how long to let
 # the map load before a screenshot (default 4). --headless boots the emulator
 # without a window when none is running.
 set -euo pipefail
@@ -63,11 +66,14 @@ while [[ $# -gt 0 ]]; do
     --basemap) EXTRAS+=(--es basemap "$2"); shift 2 ;;
     --accent) EXTRAS+=(--es accent "$2"); shift 2 ;;
     --time) EXTRAS+=(--es time "$2"); shift 2 ;;
+    --search) EXTRAS+=(--es search "'$2'"); shift 2 ;;
+    --settings-search) EXTRAS+=(--es settings-search "'$2'"); shift 2 ;;
+    --preview) EXTRAS+=(--es preview "$2"); shift 2 ;;
     --signed-out) SIGNED_OUT=true; shift ;;
     --avd) AVD="$2"; shift 2 ;;
     --wait) WAIT="$2"; shift 2 ;;
     --headless) HEADLESS=true; shift ;;
-    -h|--help) sed -n '2,24p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,25p' "$0"; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 1 ;;
   esac
 done

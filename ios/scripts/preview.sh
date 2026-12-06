@@ -2,12 +2,13 @@
 # Build, install and launch Parchment in the iOS simulator.
 #
 #   scripts/preview.sh [--screenshot <path>] [--appearance dark|light]
-#                      [--url <path>] [--route <app-route>] [--sheet peek|half|full]
+#                      [--url <path>] [--search <query>] [--route <app-route>] [--sheet peek|half|full]
 #                      [--session-token <token>] [--server <url>]
 #                      [--camera <lat>,<lng>,<zoom>[,<bearing>,<pitch>]] [--pitch-cycle]
 #                      [--terrain off|cycle] [--objects off|cycle]
 #                      [--layers map|collections|canvases] [--expand <groupId>] [--all-layers]
-#                      [--map-time <day>,<minutes>] [--accent <accent>]
+#                      [--map-time <day>,<minutes>] [--accent <accent>] [--settings-search <query>]
+#                      [--avatar-crop <image path>]
 #                      [--realtime-log] [--realtime-throwing-handler] [--debug-mutations] [--debug-enqueue <n>]
 #                      [--device <name>] [--wait <seconds>]
 #
@@ -19,10 +20,11 @@
 # 4 seconds. --objects does the same for 3D objects (bridge decks, tunnel cuts). --layers opens the
 # layer selector on a tab, --expand opens one of its rows, and --all-layers shows the rows the app
 # can't draw yet. --map-time fixes the layers' time (day 0 is Monday). --accent launches with that
-# accent colour (e.g. cobalt) without storing it. --realtime-log prints the socket's state and frames,
-# --realtime-throwing-handler registers a realtime owner that throws, --debug-mutations registers the
-# debug:echo queued write and --debug-enqueue queues that many of them when the account opens.
-# --wait is how long to let the map load before a screenshot (default 4).
+# accent colour (e.g. cobalt) without storing it. --settings-search types into Settings' search.
+# --avatar-crop opens Account's photo cropper on that image. --realtime-log prints the socket's state
+# and frames, --realtime-throwing-handler registers a realtime owner that throws, --debug-mutations
+# registers the debug:echo queued write and --debug-enqueue queues that many of them when the account
+# opens. --wait is how long to let the map load before a screenshot (default 4).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -40,6 +42,7 @@ while [[ $# -gt 0 ]]; do
     --screenshot) SCREENSHOT="$2"; shift 2 ;;
     --appearance) APPEARANCE="$2"; shift 2 ;;
     --url) LAUNCH_ARGS+=(-url "$2"); shift 2 ;;
+    --search) LAUNCH_ARGS+=(-search "$2"); shift 2 ;;
     --route) LAUNCH_ARGS+=(-route "$2"); shift 2 ;;
     --sheet) LAUNCH_ARGS+=(-sheet "$2"); shift 2 ;;
     --session-token) LAUNCH_ARGS+=(-session-token "$2"); shift 2 ;;
@@ -56,6 +59,8 @@ while [[ $# -gt 0 ]]; do
     --shadows) LAUNCH_ARGS+=(-map-shadows "$2"); shift 2 ;;
     --buildings) LAUNCH_ARGS+=(-map-buildings3d "$([[ $2 == off ]] && echo NO || echo YES)"); shift 2 ;;
     --accent) LAUNCH_ARGS+=(-app.theme.accentColor "$2"); shift 2 ;;
+    --settings-search) LAUNCH_ARGS+=(-settings-search "$2"); shift 2 ;;
+    --avatar-crop) LAUNCH_ARGS+=(-avatar-crop "$2"); shift 2 ;;
     --realtime-log) LAUNCH_ARGS+=(-realtime-log YES); shift ;;
     --realtime-throwing-handler) LAUNCH_ARGS+=(-realtime-throwing-handler YES); shift ;;
     --debug-mutations) LAUNCH_ARGS+=(-debug-mutations YES); shift ;;

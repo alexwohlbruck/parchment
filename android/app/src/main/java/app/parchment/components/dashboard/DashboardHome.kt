@@ -20,7 +20,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalFocusManager
+import app.parchment.components.search.SearchSession
+import app.parchment.components.search.SearchSuggestionList
+import app.parchment.components.search.rememberSearchRoutes
+import app.parchment.components.search.rememberSearchSuggestions
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.verticalScroll
@@ -84,14 +93,29 @@ fun DashboardHome(
     restAlpha: () -> Float,
     /** Where the library section ends, from the top of the sheet, which the half height rests just below. */
     onLibraryBottom: (Dp) -> Unit,
+    search: SearchSession,
     onSearchFocus: () -> Unit,
+    /** Opens what search picked or committed, ending search. */
+    onSearchOpen: (Route) -> Unit,
     onNavigate: (Route) -> Unit,
     account: @Composable (size: Dp) -> Unit,
     modifier: Modifier = Modifier,
     askOffered: Boolean = false,
 ) {
+    val routes = rememberSearchRoutes()
+    BackHandler(enabled = search.active) { search.end() }
     Column(modifier.fillMaxSize()) {
-        SearchRow(onSearchFocus, account, Modifier.padding(DASHBOARD_INSET))
+        SearchRow(
+            search,
+            onFocus = onSearchFocus,
+            onSubmit = { text -> if (text.isNotBlank()) onSearchOpen(routes.query(text)) },
+            account = account,
+            modifier = Modifier.padding(DASHBOARD_INSET),
+        )
+        if (search.active) {
+            SearchSuggestionList(rememberSearchSuggestions(search), onOpen = { onSearchOpen(routes.suggestion(it)) }, Modifier.weight(1f))
+            return@Column
+        }
         val density = LocalDensity.current
         Column(
             modifier = Modifier
@@ -117,48 +141,83 @@ fun DashboardHome(
 }
 
 @Composable
-private fun SearchRow(onSearchFocus: () -> Unit, account: @Composable (size: Dp) -> Unit, modifier: Modifier = Modifier) {
+private fun SearchRow(
+    search: SearchSession,
+    onFocus: () -> Unit,
+    onSubmit: (String) -> Unit,
+    account: @Composable (size: Dp) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Row(
         modifier = modifier.fillMaxWidth().height(SEARCH_HEIGHT),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        SearchField(onSearchFocus, Modifier.weight(1f))
-        account(SEARCH_HEIGHT)
+        SearchField(search, onFocus, onSubmit, Modifier.weight(1f))
+        if (!search.active) account(SEARCH_HEIGHT)
     }
 }
 
-/** The search bar's field at the sheet's compact 48dp height; the stock input field is fixed at 56dp. */
+/**
+ * The search bar's field at the sheet's compact 48dp height; the stock input field is fixed at 56dp. While searching, its
+ * leading icon is a back arrow that leaves search and a trailing clear button empties it, as Material's search view has.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SearchField(onFocus: () -> Unit, modifier: Modifier = Modifier) {
-    val query = rememberTextFieldState()
+private fun SearchField(search: SearchSession, onFocus: () -> Unit, onSubmit: (String) -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface)
+    val focusManager = LocalFocusManager.current
     Surface(
         shape = SearchBarDefaults.inputFieldShape,
         color = SearchBarDefaults.colors().containerColor,
         modifier = modifier.fillMaxHeight(),
     ) {
         BasicTextField(
-            state = query,
+            state = search.query,
             textStyle = textStyle,
             cursorBrush = SolidColor(colors.primary),
             lineLimits = TextFieldLineLimits.SingleLine,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            modifier = Modifier.fillMaxSize().onFocusChanged { if (it.isFocused) onFocus() },
+            onKeyboardAction = { onSubmit(search.query.text.toString()) },
+            modifier = Modifier
+                .fillMaxSize()
+                .focusRequester(search.focus)
+                .onFocusChanged {
+                    if (it.isFocused) {
+                        search.active = true
+                        onFocus()
+                    }
+                },
             decorator = { field ->
-                Row(
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Icon(painterResource(R.drawable.ic_search), contentDescription = null, tint = colors.onSurfaceVariant)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (search.active) {
+                        IconButton(onClick = {
+                            focusManager.clearFocus()
+                            search.end()
+                        }) {
+                            Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back), tint = colors.onSurfaceVariant)
+                        }
+                    } else {
+                        Icon(
+                            painterResource(R.drawable.ic_search),
+                            contentDescription = null,
+                            tint = colors.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 16.dp, end = 12.dp),
+                        )
+                    }
                     Box(Modifier.weight(1f)) {
-                        if (query.text.isEmpty()) {
-                            Text(stringResource(R.string.search_placeholder), style = textStyle, color = colors.onSurfaceVariant)
+                        if (search.query.text.isEmpty()) {
+                            Text(stringResource(R.string.palette_placeholder_default), style = textStyle, color = colors.onSurfaceVariant, maxLines = 1)
                         }
                         field()
+                    }
+                    if (search.query.text.isNotEmpty()) {
+                        IconButton(onClick = { search.query.clearText() }) {
+                            Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.general_clearSearch), tint = colors.onSurfaceVariant)
+                        }
+                    } else {
+                        Spacer(Modifier.width(16.dp))
                     }
                 }
             },

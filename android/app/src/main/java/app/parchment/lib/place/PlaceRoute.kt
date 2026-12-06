@@ -1,6 +1,8 @@
 package app.parchment.lib.place
 
+import app.parchment.router.PlaceQuery
 import app.parchment.router.Route
+import app.parchment.types.Place
 
 // The web's lib/place/place-route.ts, and the request each place route makes (views/place/Place.vue).
 
@@ -37,6 +39,16 @@ fun getPlaceRoute(placeId: String): Route {
         }
     }
     return Route.PlaceProvider("google", placeId)
+}
+
+/** A GTFS stop opens by its name and point as a station complex. */
+fun getTransitStopRoute(name: String, lat: Double, lng: Double): Route =
+    Route.PlaceLocation(name.ifEmpty { "Station" }, lat, lng, PlaceQuery(complex = true))
+
+/** A result's place view: a GTFS stop by name and point, anything else by its id. */
+fun getResultPlaceRoute(place: Place, name: String): Route {
+    val center = place.geometry?.value?.center
+    return if (place.transitStop != null) getTransitStopRoute(name, center?.lat ?: 0.0, center?.lng ?: 0.0) else getPlaceRoute(place.id)
 }
 
 private val BARE_OSM_ID = Regex("^(node|way|relation)/(\\d+)$")

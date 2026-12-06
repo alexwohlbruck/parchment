@@ -89,6 +89,17 @@ final class BasemapStyleService {
         return try? JSONDecoder().decode(LayerGroups.self, from: data)
     }
 
+    /// The POI badge colours by flavour, then category (`poi-badge-colors.json`).
+    func poiBadgeColors() -> [String: [String: PoiBadgeColors]] {
+        guard let file = cache.file({ $0.files["poi-badge-colors.json"] }), let data = try? Data(contentsOf: file) else { return [:] }
+        return (try? JSONDecoder().decode([String: [String: PoiBadgeColors]].self, from: data)) ?? [:]
+    }
+
+    func poiBadgeMetrics() -> PoiBadgeMetrics {
+        guard let file = cache.file({ $0.files["poi-badge-metrics.json"] }), let data = try? Data(contentsOf: file) else { return .fallback }
+        return (try? JSONDecoder().decode(PoiBadgeMetrics.self, from: data)) ?? .fallback
+    }
+
     func terrainControls() -> TerrainControls? {
         controls().flatMap { try? TerrainControls.parse(controls: $0) }
     }
@@ -119,6 +130,20 @@ final class BasemapStyleService {
 
     func isolatedCollisionLayers() -> [String] {
         controls().flatMap { try? IsolatedCollision.layers(controls: $0) } ?? []
+    }
+
+    /// `settings-index.json`: every settings page's sections and items, for search.
+    func settingsIndex() -> [SettingsIndexPage] {
+        decode(\.settingsIndexFile) ?? []
+    }
+
+    /// `gridded-cities.json`: the cities whose street grids rotation can snap to.
+    func griddedCities() -> [GriddedCity] {
+        decode(\.griddedCitiesFile) ?? []
+    }
+
+    private func decode<Value: Decodable>(_ file: (StyleManifest) -> String?) -> Value? {
+        cache.file(file).flatMap { try? Data(contentsOf: $0) }.flatMap { try? JSONDecoder().decode(Value.self, from: $0) }
     }
 
     private func controls() -> Data? {

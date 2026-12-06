@@ -55,6 +55,12 @@ nonisolated enum JSONValue: Codable, Hashable, Sendable {
         if case .bool(let value) = self { value } else { nil }
     }
 
+    var stringArrayValue: [String]? {
+        guard let items = arrayValue else { return nil }
+        let strings = items.compactMap(\.stringValue)
+        return strings.count == items.count ? strings : nil
+    }
+
     init(data: Data) throws {
         self = try JSONDecoder().decode(JSONValue.self, from: data)
     }

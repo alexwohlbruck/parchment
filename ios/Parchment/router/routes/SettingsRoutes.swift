@@ -5,11 +5,17 @@ struct SettingsRouteView: View {
     let route: AppRoute
 
     var body: some View {
+        page
+    }
+
+    @ViewBuilder
+    private var page: some View {
         switch route {
-        case .account: AccountPage()
+        case .account(let section): AccountPage(section: section)
         case .passkeys: PasskeysPage()
-        case .behavior: BehaviorPage(route: route)
-        case .appearance: AppearancePage()
+        case .sessions: SessionsPage()
+        case .behavior(let section): BehaviorPage(section: section)
+        case .appearance(let section): AppearancePage(section: section)
         case .navigationSettings: NavigationPage(route: route)
         case .askSettings: AskPage(route: route)
         case .connections: ConnectionsPage(route: route)

@@ -84,6 +84,7 @@ fun MapScreen(
     routeContent: @Composable (Route) -> Unit,
     accountMenuOpen: Boolean = false,
     layersPreview: LayersPreview = LayersPreview(),
+    initialSearch: String? = null,
 ) {
     val navigator = LocalAppNavigator.current
     val dashboardState = rememberBottomSheetState(initialSheet)
@@ -148,7 +149,7 @@ fun MapScreen(
         }
 
         StatusBarScrim()
-        MobileNavigation(dashboardState, navigator::navigate, Modifier.fillMaxSize(), covered = contentOpen, accountMenuOpen = accountMenuOpen)
+        MobileNavigation(dashboardState, navigator::navigate, Modifier.fillMaxSize(), covered = contentOpen, accountMenuOpen = accountMenuOpen, initialSearch = initialSearch)
 
         val shown = if (contentOpen) content else lastContent.routes
         if (contentShown && shown.isNotEmpty()) {

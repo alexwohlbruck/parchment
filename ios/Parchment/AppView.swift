@@ -89,6 +89,7 @@ struct AppView: View {
         default: break
         }
         #endif
-        return .peek
+        // A launch that opens a routed view keeps the sheet down, as the web's `startIndex`.
+        return AppStore.shared.homeSheetStart == .library && Router.shared.route == .map ? .half : .peek
     }
 }

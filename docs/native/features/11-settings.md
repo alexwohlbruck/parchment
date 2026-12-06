@@ -78,7 +78,7 @@ Every settings page, including Appearance and Passkeys, uses these rows. The web
 |---|---|---|
 | Height | 44 pt minimum (the system `Form` row) | **48 dp minimum.** Rows with a description grow to fit it, with 8 dp above and below. Not `ListItem`'s 56 / 72 dp. |
 | Padding | system | 16 dp horizontal |
-| Leading icon | SF Symbol, plain, in the foreground colour (`.foregroundStyle(.primary)`, not the tint), at the system `Label` size | Material Symbol, plain, 20 dp, `onSurface`, 12 dp before the text |
+| Leading icon | `SettingsIcon`: the page's symbol in the accent colour (see *Platform differences*) | Material Symbol, plain, 20 dp, `onSurface`, 12 dp before the text |
 | Title | `.body` | `bodyLarge` |
 | Description | `.footnote`, secondary | `bodyMedium`, `onSurfaceVariant` |
 | Trailing | the control (`Toggle`, `Picker`, chevron) | the control (`Switch`, value + menu, chevron) |
@@ -86,6 +86,8 @@ Every settings page, including Appearance and Passkeys, uses these rows. The web
 Keep the segmented, rounded-group look on Android, but give the row the height above. If `SegmentedListItem` can't go below 56 dp, draw the row as a `Row` inside the segment's shaped `Surface`.
 
 **Root rows** (one per page, `SettingsNavigation.vue` mobile list): an `md` ghost `ItemIcon` (40, the web's `size-10` tile), then the page title (15 px semibold on the web: `.body.weight(.semibold)` / `titleSmall`) over the subtitle of its first three section names (`subtitleFor`, small secondary). Rows are **60** pt/dp tall, as the web's (`py-2.5` around the 40 px tile). This replaces the `sm` tiles 09a chose for these rows.
+
+**Which pages are listed** follows the web's `pageGroups`, the same on both apps: Account, Behavior, Navigation, Ask, Connections and Appearance always; Integrations with `integrations:read:user`; System integrations and Users under Administration with their permissions; Developer under Administration in debug builds only. Release builds have neither the Developer row nor its `/settings/developer` route, as the web's `import.meta.env.DEV` gate.
 
 ## Settings search
 
@@ -103,7 +105,7 @@ Keep the segmented, rounded-group look on Android, but give the row the height a
 2. a word in the title starts with the query
 3. the title contains the query
 4. the haystack contains every word of the query
-5. the query's letters appear in order in the haystack
+5. the query's letters appear in order within one word of the title (so "trrain" finds 3D terrain, but "roles" doesn't find Road labels)
 
 Matching ignores case and diacritics. Ties keep index order. No results: `settings.search.noResults`.
 
@@ -388,6 +390,16 @@ Save each with its web reference under `/tmp/parchment-native/web/`.
 - **No success toast** for the name: the change is visible at once. The web's "Name updated" toast is dropped on both.
 - **Name editing** is a sheet (iOS) or dialog (Android) rather than inline fields, since two fields don't fit beside the avatar on a phone.
 - **Sessions on iOS** can also be swiped to sign out, as in iOS lists.
+- **Imagery isn't searchable** in this phase: its row (`settings.mapSettings.style.imagery`) isn't drawn until the imagery editor lands, so it joins the left-out items under *Only what the app renders*.
+- **The section flash on iOS tints the section's rows** with the primary colour at 18 % rather than drawing a ring: a `Form` section is a set of separate rows, with no view around the group to ring. It shows for 1.2 s, then fades over 0.5 s, as the web's `FLASH_DURATION_MS` and transition.
+- **Clearing search on iOS** uses the search field's own clear button, whose label the system provides, so `settings.search.clear` isn't used there.
+- **Rotation snapping on iOS** runs only after a rotation gesture: the iOS compass is a button that faces north, not a dial that can be dragged.
+- **iOS settings icons are plain symbols** (the user's choice after reviewing coloured tiles). Every icon in Settings (root rows, page rows and search results) is `SettingsIcon`: the page's SF Symbol at body size, large scale and regular weight, in the accent colour, centred in a 28 pt column that scales with Dynamic Type so titles line up. No tiles. Root rows and results are standard rows at the system height, the title over the secondary line, which stays. `ItemIcon` stays the web's tile for user content.
+- **Account on the Settings root** is a header card with the photo, name and email above the page groups on iOS, as iOS Settings shows the Apple Account. Android lists it as the first Personal row, as Android Settings lists the Google account.
+- **Account on iOS** centres the photo, name and email as iOS shows an account. The photo's action is a text button under it ("Edit photo" opening the menu, or "Add a photo" opening the picker) instead of the web's outlined camera button, and Edit is in the navigation bar, as on a Contacts card.
+- **Sessions on iOS** show "This device" in the row's second line ("This device · Signed in Dec 4, 2026") instead of a coloured tag, and sign out by swipe or context menu instead of a trailing trash button, as iOS lists an account's devices.
+- **Language on Android uses the platform `LocaleManager`, not `AppCompatDelegate`.** On Android 13+ `AppCompatDelegate.setApplicationLocales` finds the locale service through a registered `AppCompatActivity`, and `MainActivity` is a `ComponentActivity`, so the call silently does nothing. The app sets `LocaleManager.applicationLocales` directly and handles `locale|layoutDirection` itself, so it re-renders in place. Android 12 has no per-app language API, so the Language section is hidden there.
+- **Android presents tags and tiles as Android Settings does** (parity step 4). Root rows keep the 40 dp ghost icon in a circle, as Pixel Settings draws its page icons, instead of the web's rounded square. The web's chips become supporting text: Sessions reads "This device · Signed in Dec 1, 2026" in place of the green "This device" badge, and Appearance's 3D terrain and Lanes rows say "Experimental" on their second line.
 
 ## Known gaps
 

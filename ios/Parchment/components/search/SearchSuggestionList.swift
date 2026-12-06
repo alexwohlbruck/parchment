@@ -1,0 +1,199 @@
+import SwiftUI
+
+/// What the search field suggests, as the palette's Search command lists it: category chips for an empty query, then
+/// Browse, Brands, Categories and Places as the user types. A plain list, as Apple Maps' suggestions are.
+struct SearchSuggestionList: View {
+    let model: SearchSuggestionsModel
+    /// Opening anything ends search.
+    var onOpen: () -> Void
+
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.locale) private var locale
+
+    private let palette = CategoryPaletteStore.shared
+    private let categories = CategoryStore.shared
+    private let router = Router.shared
+
+    var body: some View {
+        Group {
+            if model.isLoading {
+                ProgressView { Text("palette.commands.search.loading") }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if model.isEmpty {
+                ContentUnavailableView("palette.commands.search.noResults", systemImage: "magnifyingglass")
+            } else {
+                list
+            }
+        }
+        .task { await categories.load() }
+    }
+
+    private var list: some View {
+        List {
+            if let browse = model.browse, let title = QueryIntentFilters.browseTitle(for: browse, locale: locale) {
+                Section {
+                    row(icon: "ListFilter", category: "default", title: title, subtitle: nil) { openBrowse(browse) }
+                } header: {
+                    header("palette.commands.search.groups.browse")
+                }
+            }
+            ForEach(model.groups, id: \.kind) { group in
+                Section {
+                    if group.kind.isChips {
+                        chips(group.items)
+                            .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 8, trailing: 0))
+                            .listRowSeparator(.hidden)
+                    } else {
+                        ForEach(group.items.compactMap(\.result), id: \.id) { result in resultRow(result) }
+                    }
+                } header: {
+                    header(LocalizedStringKey(group.kind.headingKey))
+                }
+            }
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .scrollDismissesKeyboard(.immediately)
+        .environment(\.defaultMinListRowHeight, 44)
+    }
+
+    private func header(_ title: LocalizedStringKey) -> some View {
+        Text(title)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.secondary)
+    }
+
+    // MARK: Rows
+
+    private func resultRow(_ result: AutocompleteResult) -> some View {
+        let subtitle: String? = switch SearchSuggestions.secondLine(result) {
+        case .text(let text): text
+        case .locations(let count): String(localized: "palette.commands.search.brand.locationsCount \(Int(count).formatted(.number.locale(locale)))")
+        case .seeAllLocations: String(localized: "palette.commands.search.brand.seeAll")
+        case nil: nil
+        }
+        return row(
+            icon: SearchSuggestions.iconName(result), pack: result.iconPack == "maki" ? .maki : .lucide,
+            category: SearchSuggestions.iconCategory(result), title: SearchSuggestions.title(result), subtitle: subtitle,
+            imageURL: result.brand?.logoUrl.flatMap(URL.init(string:))
+        ) { open(result) }
+    }
+
+    private func row(icon: String, pack: IconPack = .lucide, category: String, title: String, subtitle: String?,
+                     imageURL: URL? = nil, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                ItemIcon(icon, iconPack: pack, size: .sm, variant: .solid,
+                         customColor: palette.color(category, dark: colorScheme == .dark), shape: .circle, imageURL: imageURL)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(verbatim: title)
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                    if let subtitle {
+                        Text(verbatim: subtitle)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .contentShape(.rect)
+        }
+        .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+        .alignmentGuide(.listRowSeparatorLeading) { _ in 60 }
+    }
+
+    // MARK: Chips
+
+    private struct Chip: Identifiable {
+        var id: String
+        var title: String
+        var icon: String
+        var pack: IconPack
+        var category: String
+        var route: AppRoute
+    }
+
+    private func chips(_ items: [SearchSuggestions.Item]) -> some View {
+        let rows = ChipRows.rows(items.map(chip))
+        return ScrollView(.horizontal) {
+            VStack(alignment: .leading, spacing: 8) {
+                ForEach(rows.indices, id: \.self) { index in
+                    HStack(spacing: 8) {
+                        ForEach(rows[index]) { chip in
+                            Button {
+                                onOpen()
+                                router.push(chip.route)
+                            } label: {
+                                HStack(spacing: 6) {
+                                    ItemIcon(chip.icon, iconPack: chip.pack, size: .xs, variant: .solid,
+                                             customColor: palette.color(chip.category, dark: colorScheme == .dark), shape: .circle)
+                                    Text(verbatim: chip.title).lineLimit(1)
+                                }
+                            }
+                            .buttonStyle(.bordered)
+                            .buttonBorderShape(.capsule)
+                            .controlSize(.small)
+                            .tint(.primary)
+                        }
+                    }
+                }
+            }
+        }
+        .contentMargins(.horizontal, 16, for: .scrollContent)
+        .scrollIndicators(.hidden)
+    }
+
+    /// The category store's name and colour first, then the common list's, then the result's own.
+    private func chip(_ item: SearchSuggestions.Item) -> Chip {
+        switch item {
+        case .common(let common):
+            let stored = categories.category(id: common.id)
+            let label = String(localized: String.LocalizationValue(common.labelKey))
+            return Chip(id: common.id, title: label, icon: common.icon, pack: .lucide, category: common.category,
+                        route: SearchResults.route(categoryId: common.id, categoryName: stored?.name ?? label,
+                                                   categoryIconCategory: stored?.iconCategory ?? common.category))
+        case .result(let result):
+            let stored = categories.category(id: result.id)
+            let common = CommonCategories.category(id: result.id)
+            let commonLabel = common.map { String(localized: String.LocalizationValue($0.labelKey)) }
+            return Chip(id: result.id, title: result.title, icon: SearchSuggestions.iconName(result),
+                        pack: result.iconPack == "maki" ? .maki : .lucide, category: SearchSuggestions.iconCategory(result),
+                        route: SearchResults.route(categoryId: result.id, categoryName: stored?.name ?? commonLabel ?? result.title,
+                                                   categoryIconCategory: stored?.iconCategory ?? common?.category ?? result.iconCategory))
+        }
+    }
+
+    // MARK: Opening
+
+    private func open(_ result: AutocompleteResult) {
+        onOpen()
+        switch result.type {
+        case .brand:
+            router.push(SearchResults.brandRoute(brandKey: result.brand?.brandKey ?? result.id, brandName: result.brand?.name ?? result.title))
+        case .transitStop:
+            router.push(PlaceRoute.transitStopRoute(name: result.title, lat: result.lat ?? 0, lng: result.lng ?? 0))
+        case .place:
+            PlaceService.shared.open(SearchResults.place(from: result), route: PlaceRoute.route(for: result.id), router: router)
+        default:
+            router.push(PlaceRoute.route(for: result.id))
+        }
+    }
+
+    private func openBrowse(_ intent: QueryIntent) {
+        guard let category = intent.category,
+              case .searchResults(var query) = SearchResults.route(categoryId: category.id, categoryName: category.name)
+        else { return }
+        onOpen()
+        query.filterParams = FilterQuery.prefixed(QueryIntentFilters.filters(for: intent))
+        router.push(.searchResults(query))
+    }
+}
+
+private extension SearchSuggestions.Item {
+    var result: AutocompleteResult? {
+        if case .result(let result) = self { result } else { nil }
+    }
+}

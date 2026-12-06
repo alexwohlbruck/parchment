@@ -9,6 +9,8 @@ struct MapCanvas: UIViewRepresentable {
     var layers: MapLayerState
     /// The accent as the current appearance resolves it, for the open place's outline.
     var accent: UIColor
+    /// What the open results view shows on the map, empty while none does.
+    var searchResults: [Place] = []
 
     func makeCoordinator() -> Coordinator {
         Coordinator(store: .shared, styles: .shared, settings: .shared)
@@ -24,15 +26,19 @@ struct MapCanvas: UIViewRepresentable {
         view.attributionButtonPosition = .bottomLeft
         view.attributionButtonMargins = CGPoint(x: 16, y: MobileNavigation.peekHeight)
         view.maximumPitch = MapCamera.maxPitch
+        // Rotation snapping is the settings' to decide (`RotationSnap`).
+        view.toleranceForSnappingToNorth = 0
         view.isolatedCollisionLayerIdentifiers = context.coordinator.styles.isolatedCollisionLayers()
         context.coordinator.mapView = view
         context.coordinator.addTapRecognizer(to: view)
+        context.coordinator.observeRotation(of: view)
         context.coordinator.selectedPlace.setAccent(accent)
         context.coordinator.store.engine = context.coordinator
         context.coordinator.setTerrain(terrain)
         context.coordinator.setObjects(objects)
         context.coordinator.load(basemap)
         context.coordinator.apply(layers)
+        context.coordinator.searchResults.show(searchResults)
         return view
     }
 
@@ -42,6 +48,7 @@ struct MapCanvas: UIViewRepresentable {
         context.coordinator.setObjects(objects)
         context.coordinator.load(basemap)
         context.coordinator.apply(layers)
+        context.coordinator.searchResults.show(searchResults)
     }
 
     final class Coordinator: NSObject, @preconcurrency MLNMapViewDelegate, MapEngine {
@@ -67,7 +74,12 @@ struct MapCanvas: UIViewRepresentable {
         private let dayNight = DayNightOverlay()
         private var isCameraMoving = false
         private var pendingBottomPadding: CGFloat?
+        private var hasLoadedStyle = false
+        /// Locate was asked for before the first fix.
+        private var locatesOnFix = false
+        private lazy var griddedCities = styles.griddedCities()
         let selectedPlace = SelectedPlaceLayers()
+        let searchResults = SearchResultsLayers()
 
         init(store: MapStore, styles: BasemapStyleService, settings: MapSettingsStore) {
             self.store = store
@@ -215,6 +227,25 @@ struct MapCanvas: UIViewRepresentable {
             if store.screenWidth != mapView.bounds.width { store.screenWidth = mapView.bounds.width }
         }
 
+        var center: Coordinates? {
+            guard let mapView, mapView.bounds.height > 0 else { return nil }
+            return Coordinates(lat: mapView.centerCoordinate.latitude, lng: mapView.centerCoordinate.longitude)
+        }
+
+        /// `getVisibleBounds`: the box of the four corners of the map left visible by the sheet (at `sheetCover` points tall
+        /// when given), else the whole map's.
+        func visibleBounds(sheetCover: CGFloat?) -> MapBounds? {
+            guard let mapView, mapView.bounds.height > 0 else { return nil }
+            var area = store.visibleArea
+            if let sheetCover { area.size.height = max(mapView.bounds.height - sheetCover - area.minY, 0) }
+            let rect = area.width > 0 && area.height > 0 ? area : mapView.bounds
+            let corners = [CGPoint(x: rect.minX, y: rect.minY), CGPoint(x: rect.maxX, y: rect.minY),
+                           CGPoint(x: rect.minX, y: rect.maxY), CGPoint(x: rect.maxX, y: rect.maxY)]
+                .map { mapView.convert($0, toCoordinateFrom: mapView) }
+                .map { Coordinates(lat: $0.latitude, lng: $0.longitude) }
+            return MapBoundsMath.boundsOfPoints(corners)
+        }
+
         var userLocation: Coordinates? {
             guard let mapView, mapView.showsUserLocation, let location = mapView.userLocation?.location else { return nil }
             return Coordinates(lat: location.coordinate.latitude, lng: location.coordinate.longitude)
@@ -230,20 +261,16 @@ struct MapCanvas: UIViewRepresentable {
             let target: FitCamera.Target
             let duration: TimeInterval
             switch framing {
-            case .fit(let bounds):
+            case .fit(let bounds, let maxZoom, let fitDuration):
                 target = FitCamera.fit(bounds, viewport: size, padding: MapPadding.fit(visible: visible, width: size.width, height: size.height),
-                                       contentInset: engineInset, maxZoom: PlaceCamera.fitMaxZoom, bearing: mapView.direction)
-                duration = PlaceCamera.fitDuration
+                                       contentInset: engineInset, maxZoom: maxZoom, bearing: mapView.direction)
+                duration = fitDuration
             case .fly(let center, let zoom):
                 target = FitCamera.center(center, at: CGPoint(x: visible.midX, y: visible.midY), zoom: zoom, viewport: size,
                                           contentInset: engineInset, bearing: mapView.direction)
                 duration = 0
             }
-            let camera = mapView.camera.copy() as! MLNMapCamera
-            let latitude = mapView.centerCoordinate.latitude
-            camera.altitude *= pow(2, mapView.zoomLevel - target.zoom)
-                * cos(target.center.lat * .pi / 180) / cos(latitude * .pi / 180)
-            camera.centerCoordinate = CLLocationCoordinate2D(latitude: target.center.lat, longitude: target.center.lng)
+            let camera = camera(at: target.center, zoom: target.zoom)
             if duration > 0 {
                 // easeOutQuad, `t × (2 − t)`.
                 let easing = CAMediaTimingFunction(controlPoints: 0.25, 0.46, 0.45, 0.94)
@@ -263,14 +290,16 @@ struct MapCanvas: UIViewRepresentable {
             mapView.addGestureRecognizer(tap)
         }
 
-        /// A single tap on a basemap POI opens its place; a tap anywhere else does nothing.
+        /// A single tap on a search result's badge or a basemap POI opens its place; a tap anywhere else does nothing.
         @objc private func handleTap(_ recognizer: UITapGestureRecognizer) {
-            guard recognizer.state == .ended, let mapView, let style = mapView.style,
-                  let clickable = styles.layerGroups()?.clickable["poi"]
-            else { return }
+            guard recognizer.state == .ended, let mapView, let style = mapView.style else { return }
+            let point = recognizer.location(in: mapView)
+            if let id = searchResults.placeId(at: point, in: mapView, hitSize: PoiTap.hitSize) {
+                return store.onSearchResultTap?(id) ?? ()
+            }
+            guard let clickable = styles.layerGroups()?.clickable["poi"] else { return }
             let ids = Set(clickable.filter { style.layer(withIdentifier: $0) != nil })
             guard !ids.isEmpty else { return }
-            let point = recognizer.location(in: mapView)
             let box = CGRect(x: point.x - PoiTap.hitSize / 2, y: point.y - PoiTap.hitSize / 2, width: PoiTap.hitSize, height: PoiTap.hitSize)
             guard let feature = mapView.visibleFeatures(in: box, styleLayerIdentifiers: ids).first,
                   let (type, osmId) = OsmFeatureId.parse(feature.identifier)
@@ -282,10 +311,69 @@ struct MapCanvas: UIViewRepresentable {
             )
         }
 
+        /// Shows the user's position and goes there at the chosen speed, waiting for the first fix if need be.
         func locate() {
             guard let mapView else { return }
             mapView.showsUserLocation = true
-            mapView.setUserTrackingMode(.follow, animated: true, completionHandler: nil)
+            if let location = mapView.userLocation?.location {
+                move(to: location.coordinate)
+            } else {
+                locatesOnFix = true
+            }
+        }
+
+        func mapView(_ mapView: MLNMapView, didUpdate userLocation: MLNUserLocation?) {
+            guard locatesOnFix, let coordinate = userLocation?.location?.coordinate else { return }
+            locatesOnFix = false
+            move(to: coordinate)
+        }
+
+        private func move(to coordinate: CLLocationCoordinate2D) {
+            guard let mapView else { return }
+            let move = LocateMove(speed: settings.locateFlySpeed, to: Coordinates(lat: coordinate.latitude, lng: coordinate.longitude))
+            store.isFollowingUser = true
+            switch move.kind {
+            case .jump:
+                mapView.setCenter(coordinate, zoomLevel: move.zoom, animated: false)
+            case .fly(let duration):
+                // A negative duration lets the engine pace the flight by distance.
+                mapView.fly(to: camera(at: move.center, zoom: move.zoom), withDuration: duration ?? -1, completionHandler: nil)
+            }
+        }
+
+        /// The current camera moved to `center` at `zoom`, keeping its pitch and heading.
+        private func camera(at center: Coordinates, zoom: Double) -> MLNMapCamera {
+            let mapView = mapView!
+            let camera = mapView.camera.copy() as! MLNMapCamera
+            let latitude = mapView.centerCoordinate.latitude
+            camera.altitude *= pow(2, mapView.zoomLevel - zoom) * cos(center.lat * .pi / 180) / cos(latitude * .pi / 180)
+            camera.centerCoordinate = CLLocationCoordinate2D(latitude: center.lat, longitude: center.lng)
+            return camera
+        }
+
+        func observeRotation(of mapView: MLNMapView) {
+            for case let rotation as UIRotationGestureRecognizer in mapView.gestureRecognizers ?? [] {
+                rotation.addTarget(self, action: #selector(handleRotation(_:)))
+            }
+        }
+
+        /// Snaps once the user's rotation settles, after the engine's drift when there is one (a velocity over 3).
+        @objc private func handleRotation(_ recognizer: UIRotationGestureRecognizer) {
+            guard recognizer.state == .ended || recognizer.state == .cancelled, let mapView else { return }
+            let drift = abs(recognizer.velocity) > 3 ? mapView.decelerationRate : 0
+            DispatchQueue.main.asyncAfter(deadline: .now() + drift) { [weak self] in self?.snapRotation() }
+        }
+
+        private func snapRotation() {
+            guard let mapView else { return }
+            let center = mapView.centerCoordinate
+            guard let bearing = RotationSnap.bearing(
+                mapView.direction, center: Coordinates(lat: center.latitude, lng: center.longitude),
+                northUpSnap: settings.northUpSnap, gridSnapMode: settings.gridSnapMode, cities: griddedCities
+            ) else { return }
+            let camera = mapView.camera.copy() as! MLNMapCamera
+            camera.heading = bearing
+            mapView.setCamera(camera, withDuration: RotationSnap.duration, animationTimingFunction: CAMediaTimingFunction(name: .easeOut))
         }
 
         /// A new style brings every layer back as exported, so everything over it is applied again, as `map.service.ts` does.
@@ -298,9 +386,14 @@ struct MapCanvas: UIViewRepresentable {
             applyTerrain()
             applyDecks()
             updateCameraProjection()
+            if !hasLoadedStyle {
+                hasLoadedStyle = true
+                if settings.startupLocation.locatesAtLaunch && store.launchCamera == nil { locate() }
+            }
             dayNight.attach(to: style)
             selectedPlace.attach(to: style, styleJSON: styleJSON)
             selectedPlace.show(store.selectedPlace)
+            searchResults.attach(to: style, styleJSON: styleJSON, dark: basemap?.variant.flavor == .dark)
             if let layers { apply(layers, force: true) }
         }
 
@@ -388,6 +481,7 @@ struct MapCanvas: UIViewRepresentable {
 
         func mapView(_ mapView: MLNMapView, regionWillChangeWith reason: MLNCameraChangeReason, animated: Bool) {
             isCameraMoving = animated
+            if reason.contains(.gesturePan) { store.isFollowingUser = false }
             dayNight.setMoving(true)
         }
 
@@ -408,6 +502,13 @@ struct MapCanvas: UIViewRepresentable {
             updateCameraProjection()
             updateSelectedPlacePoint()
             applyShading()
+            store.onCameraIdle?(!reason.contains(.programmatic))
+            if hasPlacedCamera { store.cameraDidRest(currentCamera(mapView)) }
+        }
+
+        private func currentCamera(_ mapView: MLNMapView) -> MapCamera {
+            MapCamera(latitude: mapView.centerCoordinate.latitude, longitude: mapView.centerCoordinate.longitude,
+                      zoom: mapView.zoomLevel, bearing: mapView.direction, pitch: Double(mapView.camera.pitch))
         }
 
         /// The plan view, as `maplibre-strategy.ts` applies it: a near-orthographic camera when flat on, the
@@ -443,9 +544,6 @@ struct MapCanvas: UIViewRepresentable {
             layer.lineOpacity = NSExpression(forConstantValue: opacity)
         }
 
-        func mapView(_ mapView: MLNMapView, didChange mode: MLNUserTrackingMode, animated: Bool) {
-            store.isFollowingUser = mode != .none
-        }
     }
 }
 

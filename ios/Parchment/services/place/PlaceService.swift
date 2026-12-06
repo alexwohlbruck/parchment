@@ -93,9 +93,9 @@ final class PlaceService {
 
     // MARK: - Seeding
 
-    /// Lookups in order; Search and Library add theirs here.
+    /// Lookups in order; Library adds its own here.
     private var seedLookups: [(String) -> Place?] {
-        [currentPlaceSeed, Self.coordinateSeed]
+        [currentPlaceSeed, SearchStore.shared.place(id:), Self.coordinateSeed]
     }
 
     private func seed(for route: AppRoute) -> Place? {

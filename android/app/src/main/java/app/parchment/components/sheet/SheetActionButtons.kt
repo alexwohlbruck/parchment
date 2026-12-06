@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -40,6 +41,20 @@ fun SheetActionButtons(
         }
         FilledTonalIconButton(onClick = onClose, modifier = Modifier.size(size), shapes = IconButtonDefaults.shapes()) {
             Icon(painterResource(R.drawable.ic_close), stringResource(R.string.close), Modifier.size(20.dp))
+        }
+    }
+}
+
+/** The content sheet's Back (when another view is under this one) and Close as standard icon buttons, for a view's own header. */
+@Composable
+fun SheetHeaderControls() {
+    val controls = LocalSheetControls.current
+    Row {
+        if (controls.canGoBack) IconButton(onClick = controls.onBack) {
+            Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back))
+        }
+        IconButton(onClick = controls.onClose) {
+            Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.close))
         }
     }
 }

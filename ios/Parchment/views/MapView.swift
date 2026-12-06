@@ -12,9 +12,11 @@ struct MapView: View {
     private let styles = BasemapStyleService.shared
     private let layers = LayersStore.shared
     private let mapTime = MapTimeStore.shared
+    private let search = SearchStore.shared
 
     var body: some View {
-        MapCanvas(basemap: basemap, terrain: terrain, objects: objects, layers: layerState, accent: accent)
+        MapCanvas(basemap: basemap, terrain: terrain, objects: objects, layers: layerState, accent: accent,
+                  searchResults: search.showsOnMap ? search.filteredResults : [])
             .ignoresSafeArea()
             .overlay {
                 MapControls()
@@ -23,6 +25,7 @@ struct MapView: View {
                     .animation(.smooth, value: showsControls)
             }
             .overlay { OffscreenMarkerHint().ignoresSafeArea() }
+            .overlay { SearchThisAreaButton().ignoresSafeArea() }
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { bottom in
                 map.screenHeight = bottom
             }
@@ -69,7 +72,7 @@ struct MapView: View {
 
     private var layerState: MapLayerState {
         MapLayerState(
-            labels: settings.labelGroups,
+            labels: settings.labelGroups.merging(["poi": settings.poiLabels && !search.showsOnMap]) { $1 },
             basemapGroups: LayerGroups.defaultBasemapGroups.merging(layers.library.basemapGroups) { $1 },
             indoor: settings.indoorMaps,
             buildings3d: settings.buildings3d,

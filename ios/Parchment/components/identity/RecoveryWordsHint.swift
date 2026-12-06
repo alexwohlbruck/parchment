@@ -55,7 +55,7 @@ struct RestoreNoticeBanner: View {
                         Label("auth.passkey.restoreFailed", systemImage: "exclamationmark.triangle.fill").font(.subheadline.weight(.medium))
                         Button("notifications.manageIdentity") {
                             identity.restoreNotice = nil
-                            router.push(.account)
+                            router.push(.account())
                         }
                         .buttonStyle(.borderless)
                     }

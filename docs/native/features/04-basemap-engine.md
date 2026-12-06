@@ -30,7 +30,8 @@ The engine is shared, so there's one implementation for both apps. Each feature 
 | B6 | Shading: sun shadows, ground occlusion, lamplight, terrain relief shading | B4, B5 | |
 | B7 | Upstream globe (`upstream/feature/globe`) and the globe sky | terrain | |
 | B8 | Performance items | profile first | |
-| B9 | App-side 3D layers as shared C++ custom layers: objects and landmarks, vehicle puck, indoor terrain carving | B6 | |
+| B9a | 3D bridge decks and tunnel cuts (`web/src/lib/map-decks`, `BakedBridgeLayer`, `TunnelLayer`) as shared C++ layers, with terrain carving under decks and `elevateLines` in the apps once decks draw. This is what raises bridges and roads in 3D on the web. | terrain, B5 (muted layers) | next |
+| B9 | Other app-side 3D layers as shared C++ custom layers: objects and landmarks, vehicle puck, indoor terrain carving | B6 | |
 
 ## App notes
 

@@ -66,3 +66,9 @@ A debug-only gallery route `item-icons` (launch with `--route item-icons`) shows
 - a circle, a plain icon, and an unknown name
 
 Compare with the web components by eye: there's no web page for this, so check the colours against `theme-color.ts`.
+
+## Platform differences
+
+- **iOS: `2xs` is `.xxs`**, since a Swift case can't start with a digit.
+- **iOS: chrome tiles.** The dashboard and settings rows draw SF Symbols, so `ItemIcon` has a second initializer, `ItemIcon(systemImage:color:size = .sm, variant = .ghost)`, that puts an SF Symbol (semibold, glyph-box sized) in the same tile. The settings rows were 30-point solid tiles with a white glyph; they're now `sm` ghost tiles like the dashboard's.
+- **iOS: unparseable custom colour.** The raw colour is parsed with the app's CSS parser (hex, `rgb()`, `hsl()`). CSS colour names like `rebeccapurple` don't parse, so the tile has no background and only the white glyph shows. On the web the browser paints the named colour.

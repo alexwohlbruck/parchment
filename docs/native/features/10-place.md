@@ -346,6 +346,10 @@ Exact spacing for both apps. These override any spacing implied elsewhere; scree
 | Hours row | caption "Hours", value is today's hours (not the open status, which the header already shows). The disclosure reveals the week: `.subheadline`, 6 pt between days, today semibold |
 | Amenity rows | the same row style as the rest: a 28 pt symbol column in secondary colour, value `.body` |
 | Photos | 120 pt tall, 12 pt continuous corners, 8 pt apart |
+| Directions | `.glassProminent` tinted with the accent; label and symbol in the accent's `primaryForeground`, so it never reads as disabled in dark mode |
+| Secondary actions | `.glass`; symbol in the accent, label in `.primary` |
+| Related groups (10b) | no tab bar on iOS. Each group is a section with a header and "See All", which pushes the full paged list; `?tab=<id>` pushes that list |
+| Sheet background | the standard sheet background or a thick material, so the map doesn't show through behind text |
 
 **Android** (4 dp grid, M3 and Google Maps):
 

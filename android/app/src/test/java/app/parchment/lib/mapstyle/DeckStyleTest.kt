@@ -7,7 +7,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 
@@ -50,18 +49,6 @@ class DeckStyleTest {
     }
 
     @Test
-    fun `reads the tunnel colours from the deck palette`() {
-        val style = """{"metadata":{"parchment:deck-palette":{"surface":[0,0,0],"concrete":[1,1,1],"parapet":[1,0,0.5]}}}"""
-        assertEquals(TunnelColors(0xFF000000.toInt(), 0xFFFFFFFF.toInt(), 0xFFFF0080.toInt()), tunnelColors(style))
-    }
-
-    @Test
-    fun `no tunnel colours without a palette`() {
-        assertNull(tunnelColors("""{"version":8}"""))
-        assertNull(tunnelColors("""{"metadata":{"parchment:deck-palette":{"surface":[0,0,0]}}}"""))
-    }
-
-    @Test
     fun `reads the decks and tunnels from controls json`() {
         val controls = MapControls.parse(
             """{"terrain3d":{"sourceId":"dem","source":{"tiles":[],"encoding":"terrarium","tileSize":512,"maxzoom":15,"attribution":""},"terrain":{"source":"dem"}},
@@ -73,7 +60,7 @@ class DeckStyleTest {
     }
 
     @Test
-    fun `the export carries the decks, the tunnels and every style's palette`() {
+    fun `the export carries the decks and the tunnels`() {
         val manifest = File(exportDirectory, "manifest.json").takeIf { it.exists() }?.let { StyleManifest.parse(it.readText()) }
         assumeTrue(manifest != null)
         val controls = MapControls.parse(File(exportDirectory, manifest!!.controlsFile!!).readText())
@@ -81,7 +68,6 @@ class DeckStyleTest {
         assertNotNull(controls.tunnels)
         for ((key, name) in manifest.styles) {
             val style = File(exportDirectory, name).readText()
-            assertNotNull("$key has no deck palette", tunnelColors(style))
             assertEquals("$key's detail source", 1, detailTiles(withDeckTiles(style, DECKS, on = true)).count { it.endsWith("&decks=1") })
         }
     }

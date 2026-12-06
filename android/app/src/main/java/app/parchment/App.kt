@@ -96,7 +96,6 @@ private fun basemapStyle(dark: Boolean, decks: Boolean): MapCanvasStyle? {
             basemap.fogColor,
             hdRoads = variant.hdRoads,
             deckPieces = basemap.deckPieces,
-            tunnelColors = basemap.tunnelColors,
         )
     }
 

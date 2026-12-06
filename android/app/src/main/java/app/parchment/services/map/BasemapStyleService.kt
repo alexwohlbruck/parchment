@@ -6,10 +6,8 @@ import app.parchment.lib.mapstyle.MapControls
 import app.parchment.lib.mapstyle.MapProjection
 import app.parchment.lib.mapstyle.MapStyleVariant
 import app.parchment.lib.mapstyle.StyleManifest
-import app.parchment.lib.mapstyle.TunnelColors
 import app.parchment.lib.mapstyle.resolvePlaceholders
 import app.parchment.lib.mapstyle.skyFogColor
-import app.parchment.lib.mapstyle.tunnelColors
 import app.parchment.lib.mapstyle.withDeckTiles
 import app.parchment.lib.mapstyle.withProjection
 import java.io.IOException
@@ -32,7 +30,6 @@ class BasemapStyle(
     val controls: MapControls,
     val fogColor: Int?,
     val deckPieces: Boolean,
-    val tunnelColors: TunnelColors?,
 )
 
 /**
@@ -72,7 +69,6 @@ class BasemapStyleService(
                 layerGroups = LayerGroups.parse(read(manifest.layerGroupsFile!!)),
                 controls = controls,
                 deckPieces = deckPieces,
-                tunnelColors = tunnelColors(style),
             )
         }
 

@@ -36,7 +36,6 @@ import app.parchment.lib.map.camera.roofEdgeOpacity
 import app.parchment.lib.mapstyle.MapControls
 import app.parchment.lib.mapstyle.TerrainSource
 import app.parchment.lib.mapstyle.TerrainSpec
-import app.parchment.lib.mapstyle.TunnelColors
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
@@ -74,7 +73,6 @@ class MapCanvasStyle(
     val fogColor: Int?,
     val hdRoads: Boolean = true,
     val deckPieces: Boolean = false,
-    val tunnelColors: TunnelColors? = null,
 )
 
 internal class LoadedStyle(val style: Style, val source: MapCanvasStyle)
@@ -230,7 +228,7 @@ fun MapCanvas(
         val source = loaded.source
         setMap3dTerrain(EngineTerrainMap(map, loaded.style), source.controls.terrain3d, terrain3d)
         map.setDecks(deckPlan(source.controls, source.deckPieces, terrain3d, objects3d, source.hdRoads)?.toDeckOptions())
-        map.setTunnels(tunnelPlan(source.controls, terrain3d, objects3d, source.tunnelColors)?.toTunnelOptions())
+        map.setTunnels(tunnelPlan(source.controls, terrain3d, objects3d)?.toTunnelOptions())
     }
 
     LaunchedEffect(state.map, state.bottomInset) {
@@ -327,14 +325,7 @@ private fun DeckPlan.toDeckOptions() = DeckOptions(detailSource)
     .withDrawn(drawn)
     .withHdRoads(hdRoads)
 
-private fun TunnelPlan.toTunnelOptions() = TunnelOptions(
-    tilesUrl,
-    null,
-    colors?.surface ?: TunnelOptions.DEFAULT_SURFACE_COLOR,
-    colors?.concrete ?: TunnelOptions.DEFAULT_CONCRETE_COLOR,
-    colors?.parapet ?: TunnelOptions.DEFAULT_PARAPET_COLOR,
-    objects,
-)
+private fun TunnelPlan.toTunnelOptions() = TunnelOptions(tilesUrl, null, null, null, null, objects)
 
 private fun MapCamera.toCameraPosition() = CameraPosition.Builder()
     .target(LatLng(lat, lng))

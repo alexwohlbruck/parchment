@@ -1,7 +1,6 @@
 package app.parchment.lib.map
 
 import app.parchment.lib.mapstyle.MapControls
-import app.parchment.lib.mapstyle.TunnelColors
 
 /** Bridges stand on the terrain as decks and tunnels cut into it, so both need the terrain and the 3D objects. */
 fun decksWanted(terrain3d: Boolean, objects3d: Boolean) = terrain3d && objects3d
@@ -9,8 +8,8 @@ fun decksWanted(terrain3d: Boolean, objects3d: Boolean) = terrain3d && objects3d
 /** What the engine's decks are set to; the palette is left to the style's metadata. */
 data class DeckPlan(val detailSource: String, val deckSourceLayer: String, val drawn: Boolean, val hdRoads: Boolean)
 
-/** What the engine's tunnels are set to; [colors] null keeps the engine's defaults. */
-data class TunnelPlan(val tilesUrl: String, val objects: Boolean, val colors: TunnelColors?)
+/** What the engine's tunnels are set to; the colours are left to the style's metadata. */
+data class TunnelPlan(val tilesUrl: String, val objects: Boolean)
 
 /**
  * The decks for a style whose detail tiles carry [deckPieces], as the web's `applyDecks`; null clears them.
@@ -23,8 +22,8 @@ fun deckPlan(controls: MapControls, deckPieces: Boolean, terrain3d: Boolean, obj
 }
 
 /** The tunnels, on the same gate as the decks; null clears them. */
-fun tunnelPlan(controls: MapControls, terrain3d: Boolean, objects3d: Boolean, colors: TunnelColors?): TunnelPlan? {
+fun tunnelPlan(controls: MapControls, terrain3d: Boolean, objects3d: Boolean): TunnelPlan? {
     val tunnels = controls.tunnels ?: return null
     if (!decksWanted(terrain3d, objects3d)) return null
-    return TunnelPlan(tunnels.tiles, objects = objects3d, colors = colors)
+    return TunnelPlan(tunnels.tiles, objects = objects3d)
 }

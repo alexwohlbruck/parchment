@@ -1,13 +1,14 @@
 // Copies the web's icon packs and colours into the native apps: Lucide as its font plus a name → codepoint table
 // keyed by every name the web's `resolveLucideIcon` accepts, Maki as vector assets, and as source the colour ramps
-// (`lib/color/palette.ts`), each accent's surface tokens (`styles/themes.css`) and the what3words data the server's
-// encoder reads. Run from the repo root:
+// (`lib/color/palette.ts`), each accent's surface tokens (`styles/themes.css`), the what3words data the server's
+// encoder reads and the BIP-39 list the recovery words use. Run from the repo root:
 //   bun scripts/export-native-assets.ts
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { palette } from '../web/src/lib/color/palette'
 import { hslToHex } from '../web/src/lib/color/color-tint'
 import { ACCENT_COLORS } from '../web/src/lib/theme/themes'
+import { wordlist } from '../web/node_modules/@scure/bip39/wordlists/english.js'
 
 const root = join(import.meta.dir, '..')
 const modules = join(root, 'web/node_modules')
@@ -174,6 +175,13 @@ function copyWhatFreeWords() {
   }
 }
 
+function writeRecoveryWordList() {
+  if (wordlist.length !== 2048) throw new Error(`BIP-39 list has ${wordlist.length} words`)
+  const text = `${wordlist.join('\n')}\n`
+  writeFileSync(join(ios, 'Resources/bip39-english.txt'), text)
+  writeFileSync(join(android, 'assets/bip39-english.txt'), text)
+}
+
 const names = lucideNames()
 const maki = makiIcons()
 writeIos(names, maki)
@@ -181,4 +189,5 @@ writeAndroid(names, maki)
 writePalette()
 writeAccentThemes()
 copyWhatFreeWords()
+writeRecoveryWordList()
 console.log(`Lucide: ${Object.keys(names).length} names. Maki: ${maki.length} icons.`)

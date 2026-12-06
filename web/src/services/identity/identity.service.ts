@@ -9,6 +9,7 @@
  */
 
 import { api } from '@/lib/api'
+import { translate } from '@/lib/i18n'
 import {
   generateSeed,
   deriveAllKeys,
@@ -84,9 +85,7 @@ export async function completeIdentitySetup(
     })
   } catch (err) {
     if ((err as { response?: { status?: number } })?.response?.status === 409) {
-      throw new Error(
-        'Your account already has keys. Restore them with your recovery words or a passkey instead.',
-      )
+      throw new Error(translate('settings.identity.recoveryKey.setup.alreadyHasKeys'))
     }
     throw err
   }

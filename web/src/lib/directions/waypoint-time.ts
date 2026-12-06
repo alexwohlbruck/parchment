@@ -1,6 +1,7 @@
 import dayjs, { type Dayjs } from 'dayjs'
 import { formatDurationLong } from '@/lib/time-format'
 import type { WaypointTimeConstraint } from '@/types/map.types'
+import type { Translate } from '@/lib/i18n/translate.types'
 
 /** Where a stop sits in the trip, which decides what can be asked of it. */
 export type WaypointRole = 'origin' | 'stop' | 'destination'
@@ -39,6 +40,7 @@ export function roundUpToFive(time: Dayjs): Dayjs {
 export function constraintSummary(
   constraint: WaypointTimeConstraint | null | undefined,
   arrivesAt: Date | null | undefined,
+  t: Translate,
   now: Dayjs = dayjs(),
 ): { text: string; tone: 'set' | 'derived' } | null {
   if (constraint?.time) {
@@ -47,8 +49,8 @@ export function constraintSummary(
     const when = at.isSame(now, 'day')
       ? at.format('h:mm A')
       : `${at.format('D MMM')}, ${at.format('h:mm A')}`
-    const verb = constraint.mode === 'arriveBy' ? 'By' : 'From'
-    return { text: `${verb} ${when}`, tone: 'set' }
+    const key = constraint.mode === 'arriveBy' ? 'directions.waypointTime.by' : 'directions.waypointTime.from'
+    return { text: t(key, { time: when }), tone: 'set' }
   }
   if (constraint?.dwellTime) {
     return { text: formatDwell(constraint.dwellTime), tone: 'set' }
@@ -86,15 +88,15 @@ export function constraintWarning({
   previous,
   next,
   now = dayjs(),
-}: ConstraintCheck): string | null {
+}: ConstraintCheck, t: Translate): string | null {
   if (!time?.isValid()) return null
 
-  if (time.isBefore(now)) return 'That time has passed.'
+  if (time.isBefore(now)) return t('directions.waypointTime.warning.passed')
 
   if (previous?.time) {
     const earliest = dayjs(previous.time).add(previous.dwellTime ?? 0, 'minute')
     if (time.isBefore(earliest)) {
-      return `The stop before this one isn't free until ${earliest.format('h:mm A')}.`
+      return t('directions.waypointTime.warning.previousBusy', { time: earliest.format('h:mm A') })
     }
   }
 
@@ -103,7 +105,7 @@ export function constraintWarning({
   if (next?.time && next.mode === 'arriveBy') {
     const leaving = time.add(Math.max(0, dwellMinutes ?? 0), 'minute')
     if (leaving.isAfter(dayjs(next.time))) {
-      return `Leaving at ${leaving.format('h:mm A')} misses the next stop.`
+      return t('directions.waypointTime.warning.missesNext', { time: leaving.format('h:mm A') })
     }
   }
 

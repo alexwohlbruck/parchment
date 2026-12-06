@@ -351,7 +351,7 @@ Tab labels come from `palette.commands.goto.pages.{collections,routes,trips,laye
 
 ## Dependencies (outside the apps)
 
-1. **Web i18n:** a key for the Library title (`library.title`, "Library"), used on the web too.
+1. **Web i18n:** a key for the Library title (`library.title`, "Library"), used on the web too. Done: the key already existed (Biblioteca in Spanish); `Library.vue` now uses it.
 2. **Search (12):** the badge renderer, the category store (place-type labels) and `basemapPoiLook`. This phase reuses them.
 3. **Layers (09):** the visibility overrides and the Collections tab slot.
 

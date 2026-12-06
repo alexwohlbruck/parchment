@@ -248,7 +248,7 @@ Canvases have no recipients, so there's nothing to re-seal. A public link is rev
 ## Dependencies
 
 1. **Friends:** the friend list (`GET /friends`, with `friendSigningKey` and `friendEncryptionKey`), key sync, and the pin store with `trustedKeys`. If Friends ships after this phase, port `key-pinning.ts` and `friend-key-pins.store.ts` here and hand them over.
-2. **Web i18n:** none beyond 13b's.
+2. **Web i18n:** none beyond 13b's. Done: nothing to add.
 
 ## Acceptance checks
 

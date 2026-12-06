@@ -263,7 +263,7 @@ async function remove() {
     </template>
 
     <div v-else class="text-center text-muted-foreground py-20">
-      Route not found
+      {{ t('library.routeDetail.notFound') }}
     </div>
   </PanelLayout>
 </template>

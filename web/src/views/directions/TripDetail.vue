@@ -444,6 +444,7 @@ function depCard(segment: TripSegmentView, segmentIndex: number, dep: DepartureO
     state,
     nowMs.value,
     runAlert(segmentAlerts.value[segmentIndex] ?? [], dep.tripId),
+    translate,
     runMayNotRun(segmentIndex, dep),
   )
 }

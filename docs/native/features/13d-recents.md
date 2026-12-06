@@ -167,7 +167,7 @@ Without `library:read`, recents stay local only and nothing syncs. That matches 
 
 ## Dependencies (outside the apps)
 
-1. **Web i18n:** a key for the `Location` fallback title in `toRecentPlaceEntry` (`recents.untitledPlace`), used on the web too.
+1. **Web i18n:** a key for the `Location` fallback title in `toRecentPlaceEntry` (`recents.untitledPlace`), used on the web too. Done: `recents.untitledPlace` (Ubicación). `toRecentPlaceEntry(place, untitled)` takes the label, and the recents store passes it.
 2. **12's hook** in `performSearch`, and its suggestion groups in `SEARCH_GROUP_ORDER` order.
 
 ## Acceptance checks

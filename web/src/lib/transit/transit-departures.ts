@@ -1,4 +1,5 @@
 import type dayjs from 'dayjs'
+import type { Translate } from '@/lib/i18n/translate.types'
 import type { TransitDeparture } from '@/types/place.types'
 import { orderBullets } from './transit-bullets'
 import { getMinutesUntil, formatDepartureTime } from '@/lib/transit/departure-time'
@@ -256,3 +257,10 @@ export function formatCountdown(dep: BoardDeparture, now: Date | dayjs.Dayjs): s
 
 /** A departure this many seconds off schedule is worth telling the rider about. */
 export const DELAY_NOTICE_SEC = 60
+
+/** "4 min late" / "2 min early", or null while the run is close enough to its timetable. */
+export function delayPhrase(delaySec: number | null | undefined, t: Translate): string | null {
+  if (delaySec == null || Math.abs(delaySec) < DELAY_NOTICE_SEC) return null
+  const n = Math.round(Math.abs(delaySec) / 60)
+  return t(delaySec > 0 ? 'directions.departure.late' : 'directions.departure.early', { n })
+}

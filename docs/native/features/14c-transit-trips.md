@@ -163,7 +163,7 @@ All exist in both locales except where noted.
 ## Dependencies
 
 1. **Transit feature:** `RouteBullet`, the departures service, the alerts store and `ServiceAlertRow` / `ServiceAlertCard`.
-2. **Web i18n:** keys for the chip countdown and tooltips (`trip-display.ts`, `departure-board.ts`), "N min late/early" (`RealtimeIndicator.vue`, `departure-board.ts`), and "Switch to the {name} at {label}".
+2. **Web i18n:** keys for the chip countdown and tooltips (`trip-display.ts`, `departure-board.ts`), "N min late/early" (`RealtimeIndicator.vue`, `departure-board.ts`), and "Switch to the {name} at {label}". Done: `directions.departure.now` / `departed` / `minutes` / `hours` / `hoursMinutes` (and `general.timeAgo.minutesAgo`), `directions.departure.late` / `early` via `delayPhrase` in `transit-departures.ts`, and `directions.departure.title.<state>` with `{line}` and `{time}`. `depCountdown` now also returns `now`.
 3. **Location:** when-in-use only, for the walk left and the aboard check.
 
 ## Acceptance checks

@@ -240,7 +240,7 @@ Each is in its group by `order`. Archived items are left out. The virtual groups
 
 ## Dependencies (outside the apps)
 
-1. **Web i18n:**
+1. **Web i18n:** Done: Spanish for `layers.groups.*`, `layers.delete.*` and `layers.meta.fields.icon` / `.iconPlaceholder`; `canvases.untitled` and `canvases.loadFailed`.
    - The missing Spanish `layers.*` keys above.
    - A key for "Untitled canvas" (`canvases.untitled`), and for the canvas load error "Failed to load canvas".
 2. **Layers (09):** the merge, the caches and `GET /library/layers/default-state`.

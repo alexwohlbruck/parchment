@@ -211,7 +211,7 @@ Decode `trip` leniently: only `id`, `startTime` and `endTime` are needed in this
 
 ## Dependencies (outside the apps)
 
-1. **Web i18n:**
+1. **Web i18n:** Done: `library.entities.routes.untitled`; `library.routeDetail.notFound` / `.deleted` / `.unreadable` / `.copyShareLink` (the other menu items use `general.edit` / `general.delete`); Spanish for `directions.modes.*`, `library.search.routes`, `library.sort.distance`, `library.empty.noRoutes`; `library.dialog.deleteRoute.title` / `.description` and `library.dialog.deleteTrip.title` / `.description`. The web doesn't confirm deletes or translate the mode yet (*Open questions*), so it doesn't use those, nor `.unreadable`.
    - Keys for the route strings hard-coded on the web: "Untitled route", "Route not found", "Route deleted", and the RouteCard menu items. Suggested keys: `library.entities.routes.untitled`, `library.routeDetail.notFound`, `library.routeDetail.deleted`, `library.routeDetail.unreadable`.
    - Translated mode names (`directions.modes.walking` etc. if they exist, else new keys).
    - The three missing Spanish keys above.

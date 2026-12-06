@@ -255,8 +255,8 @@ Snapshots aren't encrypted: anyone with the link can read the trip, including it
 
 1. **14** for the store, the trip types and `RouteBullet`.
 2. **10b's `PlaceCard`** for stop rows. If 10b hasn't shipped, a compact name-and-icon row stands in.
-3. **Web i18n:** keys for the colour-by profile and category labels and the legend summaries (`route-profile-colors.ts`, `route-profile-stats.ts`), the fare strings in `trip-display.ts`, "Origin" / "Destination" / "Stop N" in `useTripWaypoints.ts`, and "Stop" in `trip-stops.ts`.
-4. **Pluralised keys:** `directions.leg.stops` and `directions.leg.allTurns` need plural forms (see *Open questions*).
+3. **Web i18n:** keys for the colour-by profile and category labels and the legend summaries (`route-profile-colors.ts`, `route-profile-stats.ts`), the fare strings in `trip-display.ts`, "Origin" / "Destination" / "Stop N" in `useTripWaypoints.ts`, and "Stop" in `trip-stops.ts`. Done: tabs `directions.colorBy.profiles.<profile>`; categories `directions.colorBy.<profile>.<category>` (`ProfileCategory.labelKey`, `ProfileTabDef.labelKey`) and `directions.colorBy.unknown`; summaries `directions.colorBy.mostly` / `pair` / `mixed.<profile>` (`profileSummary(stats, profile, t)`); fares `directions.fare.estimate` / `unlock` / `perMinute`; stop names `directions.waypointName.origin` / `destination` / `numbered` / `stop`.
+4. **Pluralised keys:** `directions.leg.stops` and `directions.leg.allTurns` need plural forms (see *Open questions*). Done: `"{n} stop | {n} stops"` and `"{n} turn | All {n} turns"`, called as `t(key, n)`.
 
 ## Acceptance checks
 

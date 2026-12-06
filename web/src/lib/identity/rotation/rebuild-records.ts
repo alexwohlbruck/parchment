@@ -5,6 +5,7 @@ import {
   decryptCollectionMetadata,
 } from '@/lib/identity/library-crypto'
 import { RotationAbortedError } from '@/lib/identity/rotation/rotation-errors'
+import { translate } from '@/lib/i18n'
 
 export interface ServerCollection {
   id: string
@@ -40,10 +41,11 @@ export function personalBlobAad(userId: string, blobType: string): AAD {
   }
 }
 
-export function unreadable(what: string): RotationAbortedError {
-  return new RotationAbortedError(
-    `Couldn't read ${what} with your current keys, so nothing was changed. Sign out and back in on this device, then try again.`,
-  )
+export type UnreadableRecord = 'collection' | 'savedPlace' | 'route' | 'canvas' | 'trip' | 'blob'
+
+export function unreadable(record: UnreadableRecord, params?: { type: string }): RotationAbortedError {
+  const what = translate(`friends.rotateKeys.errors.records.${record}`, params ?? {})
+  return new RotationAbortedError(translate('friends.rotateKeys.errors.unreadable', { what }))
 }
 
 export function rebuildCollectionMetadata(params: {
@@ -64,7 +66,7 @@ export function rebuildCollectionMetadata(params: {
       keyVersion: params.keyVersion,
     })
   } catch {
-    throw unreadable('a collection')
+    throw unreadable('collection')
   }
   return encryptCollectionMetadata({
     metadata,
@@ -78,7 +80,7 @@ export function rebuildCollectionMetadata(params: {
 /** Re-encrypt a route's, canvas's or trip's sealed fields; empty when it has none. */
 export function rebuildSealedRecord(
   record: ServerSealedRecord,
-  label: string,
+  label: 'route' | 'canvas' | 'trip',
   reencrypt: Record<'metadata' | 'body', (envelope: string) => string>,
 ): Array<{ id: string; metadataEncrypted?: string; bodyEncrypted?: string }> {
   if (!record.metadataEncrypted && !record.bodyEncrypted) return []
@@ -95,6 +97,6 @@ export function rebuildSealedRecord(
       },
     ]
   } catch {
-    throw unreadable(`a ${label}`)
+    throw unreadable(label)
   }
 }

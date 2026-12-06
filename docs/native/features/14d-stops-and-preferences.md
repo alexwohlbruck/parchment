@@ -203,7 +203,7 @@ Once Vehicles has shipped, send `availableVehicles` = the active vehicles with a
 
 ## Dependencies
 
-1. **Web i18n** for the hard-coded strings: "Set time", "Edit time", the time warnings and "From"/"By" in `waypoint-time.ts`, and "Route preferences".
+1. **Web i18n** for the hard-coded strings: "Set time", "Edit time", the time warnings and "From"/"By" in `waypoint-time.ts`, and "Route preferences". Done: `directions.waypointTime.setTime` / `editTime` / `from` / `by`, `directions.waypointTime.warning.passed` / `previousBusy` / `missesNext`, and `directions.preferences.title`.
 2. **Integrations list** in the apps (which routing engines are active and their `supportedPreferences`).
 3. **11b** to sync the `navigation` section; until then these stay on the device.
 

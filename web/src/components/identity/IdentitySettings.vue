@@ -62,7 +62,7 @@ async function syncWithPasskey() {
     const result = await identityStore.unlockWithPasskey()
     if (result.cancelled) return
     if (!result.success) {
-      syncError.value = result.error ?? "Couldn't sync. Try again."
+      syncError.value = result.error ?? t('friends.identity.syncFailed')
     }
   } finally {
     isSyncing.value = false

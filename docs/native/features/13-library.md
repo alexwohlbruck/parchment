@@ -503,9 +503,9 @@ Files mirror the web's: `lib/identity/`, `services/identity/`, `stores/identity/
 
 ## Dependencies (outside the apps)
 
-1. **Word list.** `scripts/export-native-assets.ts` exports the BIP-39 English list to `ios/Parchment/Resources/bip39-english.txt` and `android/app/src/main/assets/bip39-english.txt`, one word per line.
-2. **Web i18n.** New keys for the hard-coded strings in *Copy*: `settings.identity.recoveryKey.setup.alreadyHasKeys`, `settings.identity.recoveryKey.import.noPrfOutput`, `settings.identity.recoveryKey.import.noSlotForPasskey`, `friends.identity.syncFailed`. Use them on the web too.
-3. **Vectors.** No change. The apps copy the file.
+1. **Word list.** `scripts/export-native-assets.ts` exports the BIP-39 English list to `ios/Parchment/Resources/bip39-english.txt` and `android/app/src/main/assets/bip39-english.txt`, one word per line. Done: `writeRecoveryWordList` writes the 2048 words of the web's `@scure/bip39` English list (the one `recovery-words.ts` uses), `\n`-separated with a trailing newline, to both paths. iOS picks the file up on the next `xcodegen`.
+2. **Web i18n.** New keys for the hard-coded strings in *Copy*: `settings.identity.recoveryKey.setup.alreadyHasKeys`, `settings.identity.recoveryKey.import.noPrfOutput`, `settings.identity.recoveryKey.import.noSlotForPasskey`, `friends.identity.syncFailed`. Use them on the web too. Done: all four, used by `identity.service.ts`, `passkey-slot.service.ts` and `IdentitySettings.vue`.
+3. **Vectors.** No change. The apps copy the file. Done: nothing exported; `web/src/test/fixtures/identity/vectors.json` is the file to copy.
 4. **Domain files.** Passkeys stay limited to the linked domain (01), so PRF unlock works against Production only. Dev builds test it there.
 
 ## Acceptance checks

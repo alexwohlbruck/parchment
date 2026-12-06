@@ -1,0 +1,71 @@
+# 14g · Transit guidance
+
+Guidance through a transit trip: walking to the stop with a countdown to the bus, waiting with where the bus is, riding with the stops left and when to get off, finding your way through a station, and what to do when you miss it. Last of seven Directions phases ([14](14-directions.md)); needs [14c](14c-transit-trips.md) and [14e](14e-guidance.md).
+
+It clones:
+
+- `components/guidance/transit/`: `TransitApproach.vue`, `ApproachRace.vue`, `TransitStageCard.vue`, `AfterRide.vue`, `RunPicker.vue`, `MissedRecovery.vue`, `VehicleQuestion.vue`, `StationStepCard.vue`; `LiveTripTimeline.vue`; the transit paths of `InstructionCard.vue` (`findAnotherWay`, `catchNextRun`) and `GuidanceReturnBar.vue` (the ride)
+- `composables/guidance/`: `useRunChoices`, `useMissedRecovery`, `useVehicleSwitch`, `useBetterItinerary`
+- `services/guidance/vehicle-candidates.service.ts`, `reroute.service.ts` (transit itineraries)
+- `lib/guidance/`: `transit-progress`, `transit-stage-text`, `transit-announcement`, `vehicle-approach`, `vehicle-switch`, `ride-estimator`, `aboard`, `alight-watch`, `after-ride`, `run-choices`, `missed-recovery`, `better-itinerary`, `station-guide`, `station-progress`, `station-steps`, `line-sequence`, `timeline-position`, `pedometer`
+
+## Scope
+
+1. **Approach:** walking to the stop (`TransitApproach`): the countdown to departure, whether you'll make it (the 14c reachability word), and the later runs. `ApproachRace`: a timeline from +10 to −5 min with the spare-time zones and your walk at your run pace (`guidance.transit.*`, `directions.advice.race.label`).
+2. **Waiting** (`TransitStageCard`): the countdown and where the vehicle is now (`vehicle-approach.ts`).
+3. **Which vehicle you boarded** (`useVehicleSwitch`, `lib/guidance/vehicle-switch.ts`): `GET /transit/boarding-candidates?stopId&stops&departure&arrival&routes&directionId&earliest&latest` every 30 s, every 15 s while waiting or just after a miss; when unsure, ask (`VehicleQuestion`, `guidance.transit.*`); give up after 15 min.
+4. **Riding:** stops left, the next stop, the get-off alert (`alight-watch.ts`), and after getting off what's next (`AfterRide`). The GPS cadence drops to 5 s while riding with more than one stop and 800 m left (`gps-cadence.ts`).
+5. **Station steps** (`StationStepCard`, `station-guide.ts`, `station-progress.ts`): the in-station steps one at a time, advanced by Next or by the pedometer and, for climbs, the barometer.
+6. **Run picker** (`RunPicker`, `useRunChoices`): up to 8 runs, including getting off early and walking.
+7. **Missed** (`MissedRecovery`, `lib/guidance/missed-recovery.ts`): pending; retimed (the same line's next run taken automatically, `GET /transit/departures`); or choose. **Find another way** replans from your position to the end in `multi` and replaces the route with `/directions?…`.
+8. **Better itinerary** (`useBetterItinerary`, `lib/guidance/better-itinerary.ts`): for a transit-only remainder, every 120 s `POST /directions/` with `selectedMode: transit`; offer one that gains at least 3 min and 10 %, with a 12 s countdown; never while riding, missed or recovering. Takes precedence over faster-route offers (14f).
+9. **Live timeline** in the menu (`LiveTripTimeline`) for trips with more than one segment.
+10. **Return bar** while riding shows the line's bullet and the stage text.
+11. **Transit announcements** (`transit-announcement.ts`): boarding, stops left, get off, missed, vehicle question, station step.
+
+## Data
+
+| Call | Auth |
+|---|---|
+| `GET /transit/boarding-candidates` | Optional, 300/min |
+| `GET /transit/departures` | Optional, 300/min |
+| `POST /directions/` (transit only) | Optional |
+| `POST /directions/reroute` (walks between choices) | Optional |
+
+## Copy
+
+`guidance.transit.*` (66), `guidance.recovery.*` (9), `guidance.itinerary.*` (3), `guidance.voice.*` (the transit phrases), and `directions.advice.status.*`, `directions.advice.race.label`, `directions.goTo`, `directions.currentLocation`.
+
+## Dependencies
+
+1. **14c** (advice, reachability, departures, rebooking) and **14e** (engine, voice, layout).
+2. **Transit feature** for vehicles on the map and bullets.
+3. **Barometer:** `CMAltimeter` on iOS; `Sensor.TYPE_PRESSURE` on Android when present. The web never gets pressure (`position-source.ts` sets none), so its climb detection falls back to the pedometer; the apps use both.
+
+## Acceptance checks
+
+Using the simulator's transit scenarios (the web's `dev/guidance/miss-scenarios.ts` and `vehicle-scenarios.ts`, ported to debug builds):
+
+1. Walking to the stop shows the countdown and "Hurry" as the margin shrinks; the race view shows the walk against the departure.
+2. Boarding the planned run moves to riding with stops left; the wrong line triggers the vehicle question.
+3. Missing the train retimes to the same line's next run automatically and announces it; with no later run, Find another way opens Directions from here.
+4. A station transfer steps through the in-station steps, advancing on walking.
+5. A better itinerary 5 min faster is offered with a 12 s countdown and taken on tap.
+6. Unit tests port every `lib/guidance` transit file with the web's cases.
+
+## Screenshots
+
+| Name | State |
+|---|---|
+| `light-guidance-transit-approach` | walking to the stop, race view |
+| `light-guidance-transit-waiting` | waiting, vehicle 2 stops away |
+| `light-guidance-transit-riding` | riding, 3 stops left |
+| `dark-guidance-transit-riding` | as above, dark |
+| `light-guidance-transit-station` | a station step |
+| `light-guidance-transit-missed` | missed, retimed |
+
+## Open questions
+
+1. **`AT_STOP_METERS`** is 60 in `TransitStageCard.vue` and 40 in `transit-progress.ts`. Which is right? The apps use the lib's 40 until decided.
+2. **Barometer dead on web** (above): should `position-source.ts` read pressure in the Tauri shell?
+3. **Station steps without indoor maps** draw no floor context on the map; they wait for Indoor maps for that.

@@ -41,3 +41,10 @@ The iOS (`ios/`) and Android (`android/`) apps ship the same features with the s
 | 11b | Settings sync | [11b-settings-sync](features/11b-settings-sync.md) | | |
 | 12 | Search | [12-search](features/12-search.md) | | |
 | 12b | Search filters | [12b-search-filters](features/12b-search-filters.md) | | |
+| 14 | Directions | [14-directions](features/14-directions.md) | | |
+| 14b | Trip detail | [14b-trip-detail](features/14b-trip-detail.md) | | |
+| 14c | Transit trips | [14c-transit-trips](features/14c-transit-trips.md) | | |
+| 14d | Stops and route preferences | [14d-stops-and-preferences](features/14d-stops-and-preferences.md) | | |
+| 14e | Guidance | [14e-guidance](features/14e-guidance.md) | | |
+| 14f | Guidance extras | [14f-guidance-extras](features/14f-guidance-extras.md) | | |
+| 14g | Transit guidance | [14g-transit-guidance](features/14g-transit-guidance.md) | | |

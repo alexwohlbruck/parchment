@@ -50,6 +50,7 @@ import { packSprite, spritePng } from './lib/sprite-sheet.mjs'
 import { styleImageNames } from './lib/style-images'
 import { writePmTiles } from './lib/pmtiles'
 import { checkNative, loadNativeSpec } from './lib/native-check'
+import { selectedPinImages } from './lib/selected-pin'
 
 const WEB = resolve(import.meta.dir, '..')
 const OUT = join(WEB, 'public/styles/v1')
@@ -171,8 +172,8 @@ function drawRuntimeImage(name: string, base: Sheet, ratio: number): RuntimeImag
   return { width: image.image.width, height: image.image.height, data: new Uint8Array(image.image.data.buffer), meta: { sdf: false, ...image.options } }
 }
 
-/** The base sheet, repacked with every runtime image the given styles can name. */
-async function bakeSprite(base: Sheet, names: string[], ratio: number) {
+/** The base sheet, repacked with every runtime image the given styles can name, plus `extra`. */
+async function bakeSprite(base: Sheet, names: string[], ratio: number, extra: RuntimeImage & { name: string }) {
   const boxes = new Map<string, string[]>()
   for (const [name, entry] of Object.entries(base.manifest)) {
     const box = `${entry.x},${entry.y},${entry.width},${entry.height}`
@@ -182,6 +183,7 @@ async function bakeSprite(base: Sheet, names: string[], ratio: number) {
     const { x, y, width, height, ...meta } = base.manifest[name]
     return { name, width, height, data: crop(base, base.manifest[name]), meta }
   })
+  images.push(extra)
   const unresolved: string[] = []
   for (const name of names) {
     if (base.manifest[name]) continue
@@ -193,7 +195,7 @@ async function bakeSprite(base: Sheet, names: string[], ratio: number) {
   const sheet = packSprite(images)
   for (const [first, ...aliases] of boxes.values()) for (const alias of aliases) sheet.manifest[alias] = sheet.manifest[first]
   const manifest = Object.fromEntries(Object.keys(sheet.manifest).sort().map(k => [k, sheet.manifest[k]]))
-  return { png: await spritePng(sheet), json: pretty(manifest), added: images.length - boxes.size, unresolved }
+  return { png: await spritePng(sheet), json: pretty(manifest), added: images.length - boxes.size - 1, unresolved }
 }
 
 async function globeArchive(attribution: string): Promise<Uint8Array> {
@@ -214,6 +216,7 @@ function layerGroupsFile(styles: StyleSpecification[]) {
   for (const style of styles) for (const l of style.layers) if (l.id.startsWith(INDOOR_LAYER_PREFIX)) indoor.add(l.id)
   return {
     labels: labelGroups,
+    clickable: { poi: layerGroups.poi },
     basemap: Object.fromEntries(Object.keys(layerGroups).flatMap(name => {
       const ids = basemapGroup(name)
       return ids ? [[name, ids]] : []
@@ -270,13 +273,14 @@ async function exportStyles() {
   await addFile('globe.pmtiles', await globeArchive(globe.attribution))
 
   const bases = await Promise.all(RATIOS.map(loadBaseSprite))
+  const pins = await selectedPinImages(RATIOS)
   const sprites: Record<string, string> = {}
   const bySprite = new Map<string, StyleVariant[]>()
   for (const variant of built.keys()) bySprite.set(spriteKey(variant), [...(bySprite.get(spriteKey(variant)) ?? []), variant])
   for (const [key, variants] of bySprite) {
     const named = styleImageNames([...variants.map(v => built.get(v)!), overlayStyle(overlays)], Object.keys(bases[0].manifest))
     const names = [...named.keys()].sort()
-    const baked = await Promise.all(bases.map((base, i) => bakeSprite(base, names, RATIOS[i])))
+    const baked = await Promise.all(bases.map((base, i) => bakeSprite(base, names, RATIOS[i], pins[i])))
     const id = `sprite-${key}.${hash(...baked.flatMap(b => [b.json, b.png]))}`
     for (const [i, b] of baked.entries()) {
       const suffix = RATIOS[i] === 1 ? '' : `@${RATIOS[i]}x`

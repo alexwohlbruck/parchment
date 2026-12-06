@@ -18,6 +18,8 @@ import sharp from 'sharp'
 import { Compression, TileType } from 'pmtiles'
 import type { StyleSpecification } from 'maplibre-gl'
 import { buildMapStyle } from '@/lib/map-style/build'
+import { deckPalette } from '@/lib/map-decks/deck-palette'
+import { BRIDGE_DECK_TILES, DETAIL_SOURCE } from '@/lib/map-style/detail-layers'
 import { setBarrelmanBuildingsReady } from '@/lib/map-style/barrelman-buildings'
 import { buildings3dPaint } from '@/lib/map-style/building-paint'
 import { chartPattern } from '@/lib/map-style/chart-engraving'
@@ -62,9 +64,8 @@ const pretty = (value: unknown) => Buffer.from(`${JSON.stringify(value, null, 2)
 function buildStyles(): Map<StyleVariant, StyleSpecification> {
   setBarrelmanBuildingsReady(true, 'detail')
   return new Map(
-    styleVariants().map(variant => [
-      variant,
-      buildMapStyle({
+    styleVariants().map(variant => {
+      const style = buildMapStyle({
         tileServerUrl: TILE_SERVER,
         theme: variant.flavor,
         mapStyle: variant.mapStyle,
@@ -72,8 +73,10 @@ function buildStyles(): Map<StyleVariant, StyleSpecification> {
         hdRoads: variant.hdRoads,
         categoryColors: Object.fromEntries(categoryPalette.map(c => [c.id, c.colors[variant.flavor]])),
         decks: false,
-      }),
-    ]),
+      })
+      style.metadata = { ...(style.metadata as object), 'parchment:deck-palette': deckPalette(variant.flavor, variant.mapStyle) }
+      return [variant, style]
+    }),
   )
 }
 
@@ -175,6 +178,7 @@ function controlsFile() {
   return {
     buildings3d: { layer: layerGroups.building3d, on: buildings3dPaint(true), off: buildings3dPaint(false) },
     isolatedCollisionLayers: ISOLATED_COLLISION_LAYERS,
+    decks: { detailSource: DETAIL_SOURCE, deckSourceLayer: BRIDGE_DECK_TILES, tileParam: 'decks=1' },
     terrain3d: {
       sourceId: TERRAIN_SOURCE_ID,
       source: terrainSource(),

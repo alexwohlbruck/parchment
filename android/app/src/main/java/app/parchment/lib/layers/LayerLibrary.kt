@@ -1,0 +1,52 @@
+package app.parchment.lib.layers
+
+/** Everything the store derives from the templates, the sidecar state and the overrides, as the web's layers store does. */
+data class LayerLibrary(
+    val layers: List<Layer> = emptyList(),
+    val groups: List<LayerGroup> = emptyList(),
+) {
+    val tree: List<GroupTreeNode> by lazy { buildGroupTree(layers, groups) }
+    val mainItems: List<LibraryItem> by lazy { mainReorderableItems(layers, groups) }
+    private val counts by lazy { buildGroupLayerCounts(layers, groups) }
+
+    fun groupTotalLayerCount(groupId: String) = counts[groupId] ?: 0
+
+    fun group(id: String) = groups.find { it.id == id }
+
+    fun layer(id: String) = layers.find { it.id == id }
+}
+
+/** The inputs a [LayerLibrary] is built from. */
+data class LayerSources(
+    val templates: DefaultTemplates = DefaultTemplates(),
+    val state: List<DefaultStateRow> = emptyList(),
+    val layerOverrides: Map<String, Boolean> = emptyMap(),
+    val groupOverrides: Map<String, Boolean> = emptyMap(),
+    val availableIntegrations: Set<String> = emptySet(),
+)
+
+/** Membership, projection, the integration filter and the archive, in the web's order. */
+fun buildLayerLibrary(sources: LayerSources): LayerLibrary {
+    val index = sources.state.associateBy { it.templateId to it.type }
+    val layerState: StateLookup = { index[it to "layer"] }
+    val groupState: StateLookup = { index[it to "group"] }
+    val groupTemplates = sources.templates.groups
+    val addedGroups = resolveAddedGroupIds(groupTemplates, groupState)
+    val groupTemplateIds = groupTemplates.map { it.templateId }.toSet()
+
+    val layers = sources.templates.layers
+        .filter { isLayerTemplateAdded(it, layerState, addedGroups, groupTemplateIds) }
+        .map { projectTemplateLayer(it, layerState(it.templateId), sources.layerOverrides[it.templateId]) }
+    val groups = groupTemplates
+        .filter { it.templateId in addedGroups }
+        .map { projectTemplateGroup(it, groupState(it.templateId), sources.groupOverrides[it.templateId]) }
+
+    val available = sources.availableIntegrations.map { it.lowercase() }.toSet()
+    fun isAvailable(integrationId: String?) = integrationId == null || integrationId.lowercase() in available
+
+    val partition = partitionArchived(
+        layers.filter { isAvailable(it.integrationId) },
+        groups.filter { isAvailable(it.integrationId) },
+    )
+    return LayerLibrary(partition.layers, partition.groups)
+}

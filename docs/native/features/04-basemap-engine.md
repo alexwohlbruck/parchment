@@ -29,9 +29,9 @@ The fork's `FORK.md` feature table is the detailed record; this table tracks the
 | B3 | Horizon fade, then terrain haze; decal icons, distant label gamma, tile fade-in | B1, B2 | done on Metal; GL ES not yet checked |
 | B4 | Terrain draping (drape beneath), terrain worker, elevation-range cache, building ground buffer, `fill-extrusion-ground`, GPU anchors, depth range, `setNearFarZ` | terrain | partly: depth range and `setNearFarZ` done; drape beneath, terrain worker, range cache, building ground buffer and `fill-extrusion-ground` not started |
 | B5 | Hiding without reload: muted layers, symbol clip, negative-height extrusions | — | done |
-| B6 | Shading: sun shadows, ground occlusion, lamplight, terrain relief shading | B4, B5 | in progress |
-| B7 | Upstream globe (`upstream/feature/globe`) and the globe sky | terrain | |
-| B8 | Performance items | profile first | |
+| B6 | Shading: sun shadows, ground occlusion, lamplight, terrain relief shading | B4, B5 | done (`…-terrain.14` relief, `…-terrain.15` shadows and lamplight) |
+| B7 | Upstream globe (`upstream/feature/globe`) and the globe sky | terrain | done (`…-terrain.16`); terrain and shading pause on the globe |
+| B8 | Performance items | profile first | in progress (label placement) |
 | B9a | 3D bridge decks and tunnel cuts: plan in [04b-decks-tunnels](04b-decks-tunnels.md) | terrain, B5 | P0–P4 done (`…-terrain.13`); P5–P9 open |
 | B9 | Other app-side 3D layers as shared C++ custom layers: objects and landmarks, vehicle puck, indoor terrain carving | B6 | |
 

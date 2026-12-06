@@ -41,11 +41,12 @@ import kotlinx.coroutines.withTimeoutOrNull
 fun App(launch: LaunchOptions) {
     val container = LocalAppContainer.current
     val colorScheme by container.themeStore.colorScheme.collectAsStateWithLifecycle()
+    val accent by container.themeStore.accent.collectAsStateWithLifecycle()
     val signedIn by container.authStore.signedIn.collectAsStateWithLifecycle()
 
     val dark = colorScheme.isDark(isSystemInDarkTheme())
 
-    ParchmentTheme(darkTheme = dark) {
+    ParchmentTheme(darkTheme = dark, accent = accent) {
         if (launch.itemIconGallery) {
             ItemIconGallery()
             return@ParchmentTheme

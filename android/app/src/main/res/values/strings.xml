@@ -217,4 +217,25 @@
     <string name="settings_mapSettings_style_poiStyle">Place icons</string>
     <string name="settings_mapSettings_style_poiStyleBadge">Colored badges</string>
     <string name="settings_mapSettings_style_poiStyleGlyph">Icons only</string>
+    <string name="settings_appearance_appTheme_title">App theme</string>
+    <string name="settings_appearance_appTheme_color_title">Color</string>
+    <string name="settings_appearance_appTheme_color_values_parchment">Parchment</string>
+    <string name="settings_appearance_appTheme_color_values_ink">Ink</string>
+    <string name="settings_appearance_appTheme_color_values_compass">Compass</string>
+    <string name="settings_appearance_appTheme_color_values_coral">Coral</string>
+    <string name="settings_appearance_appTheme_color_values_amber">Amber</string>
+    <string name="settings_appearance_appTheme_color_values_peach">Peach</string>
+    <string name="settings_appearance_appTheme_color_values_citrine">Citrine</string>
+    <string name="settings_appearance_appTheme_color_values_olive">Olive</string>
+    <string name="settings_appearance_appTheme_color_values_forest">Forest</string>
+    <string name="settings_appearance_appTheme_color_values_moss">Moss</string>
+    <string name="settings_appearance_appTheme_color_values_teal">Teal</string>
+    <string name="settings_appearance_appTheme_color_values_sky">Sky</string>
+    <string name="settings_appearance_appTheme_color_values_cobalt">Cobalt</string>
+    <string name="settings_appearance_appTheme_color_values_periwinkle">Periwinkle</string>
+    <string name="settings_appearance_appTheme_color_values_indigo">Indigo</string>
+    <string name="settings_appearance_appTheme_color_values_violet">Violet</string>
+    <string name="settings_appearance_appTheme_color_values_iris">Iris</string>
+    <string name="settings_appearance_appTheme_color_values_magenta">Magenta</string>
+    <string name="settings_appearance_app_theme_color_wallpaper">Wallpaper</string>
 </resources>

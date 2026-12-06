@@ -7,6 +7,7 @@ import app.parchment.components.sheet.SheetDetent
 import app.parchment.lib.map.MapCamera
 import app.parchment.lib.mapstyle.Basemap
 import app.parchment.lib.router.RoutePath
+import app.parchment.styles.AccentChoice
 
 /** A sign-in state a debug launch can open at, for screenshots. */
 enum class SigninPreview { Code, Servers }
@@ -43,7 +44,7 @@ private val ROUTE_SHORTHANDS = mapOf(
  * `--es sheet peek|half|full`, `--es session-token <token>`, `--es server <url>` and
  * `--es camera <lat>,<lng>,<zoom>[,<bearing>,<pitch>]`, `--ez pitch-cycle true` and `--es terrain off|cycle`, and the
  * [LayersPreview] extras `layers <tab>[:full]`, `expand`, `all-layers`, `layer-on`, `layer-appearance <group>=<id>`,
- * `map-time <day>,<minutes>` and `basemap`. Besides `settings`,
+ * `map-time <day>,<minutes>` and `basemap`, and `accent <id>`. Besides `settings`,
  * `appearance` and `passkeys`, `route` takes `signin-code`, `signin-servers`, `account-menu` and `item-icons`, the
  * icon gallery.
  */
@@ -59,6 +60,7 @@ data class LaunchOptions(
     val pitchCycle: Boolean = false,
     val terrain: TerrainPreview? = null,
     val layers: LayersPreview = LayersPreview(),
+    val accent: AccentChoice? = null,
 ) {
     companion object {
         fun from(intent: Intent): LaunchOptions {
@@ -90,6 +92,7 @@ data class LaunchOptions(
                     else -> null
                 },
                 layers = layersPreview(intent),
+                accent = intent.getStringExtra("accent")?.let(AccentChoice::parse),
             )
         }
     }

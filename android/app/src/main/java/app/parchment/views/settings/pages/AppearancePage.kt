@@ -1,6 +1,11 @@
 package app.parchment.views.settings.pages
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -29,7 +34,13 @@ import app.parchment.R
 import app.parchment.components.settings.SettingsPage
 import app.parchment.components.settings.SettingsRow
 import app.parchment.components.settings.SettingsSection
+import app.parchment.components.map.layers.webString
 import app.parchment.stores.ColorSchemePreference
+import app.parchment.styles.AccentChoice
+import app.parchment.styles.LocalDarkTheme
+import app.parchment.styles.id
+import app.parchment.styles.swatch
+import app.parchment.styles.wallpaperColorScheme
 
 private val POI_STYLES = listOf(
     "badge" to R.string.settings_mapSettings_style_poiStyleBadge,
@@ -44,7 +55,23 @@ fun AppearancePage(onBack: () -> Unit) {
     val selected by themeStore.colorScheme.collectAsStateWithLifecycle()
     val settings by mapStore.settings.collectAsStateWithLifecycle()
 
+    val accent by themeStore.accent.collectAsStateWithLifecycle()
+
     SettingsPage(stringResource(R.string.settings_appearance), onBack) {
+        item {
+            SettingsSection(
+                title = stringResource(R.string.settings_appearance_appTheme_title),
+                rows = listOf(
+                    menuRow(
+                        R.string.settings_appearance_appTheme_color_title, R.drawable.ic_palette,
+                        options = AccentChoice.entries.map { it.id to it.label() },
+                        selected = accent.id,
+                        onSelect = { themeStore.setAccent(AccentChoice.parse(it)) },
+                        optionIcon = { id -> AccentDot(AccentChoice.parse(id)) },
+                    ),
+                ),
+            )
+        }
         item {
             SettingsSection(
                 title = stringResource(R.string.appearance_theme),
@@ -138,6 +165,7 @@ private fun menuRow(
     options: List<Pair<String, String>>,
     selected: String,
     onSelect: (String) -> Unit,
+    optionIcon: (@Composable (String) -> Unit)? = null,
 ): SettingsRow {
     var expanded by remember { mutableStateOf(false) }
     return SettingsRow(
@@ -151,6 +179,7 @@ private fun menuRow(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
+                    optionIcon?.let { Box(Modifier.padding(end = 4.dp)) { it(selected) } }
                     Text(
                         options.find { it.first == selected }?.second.orEmpty(),
                         style = MaterialTheme.typography.bodyMedium,
@@ -162,6 +191,10 @@ private fun menuRow(
                     for ((id, label) in options) {
                         DropdownMenuItem(
                             text = { Text(label) },
+                            leadingIcon = optionIcon?.let { { it(id) } },
+                            trailingIcon = if (id == selected) {
+                                { Icon(painterResource(R.drawable.ic_check), contentDescription = null) }
+                            } else null,
                             onClick = {
                                 expanded = false
                                 onSelect(id)
@@ -190,3 +223,20 @@ private fun ColorSchemePreference.label() = stringResource(
         ColorSchemePreference.Dark -> R.string.appearance_theme_dark
     },
 )
+
+@Composable
+private fun AccentChoice.label() = when (this) {
+    AccentChoice.Wallpaper -> stringResource(R.string.settings_appearance_app_theme_color_wallpaper)
+    is AccentChoice.Accent -> webString("settings.appearance.appTheme.color.values.${color.id}")
+}
+
+@Composable
+private fun AccentDot(accent: AccentChoice) {
+    val color = when (accent) {
+        AccentChoice.Wallpaper -> wallpaperColorScheme(LocalDarkTheme.current).primary
+        is AccentChoice.Accent -> accent.color.swatch
+    }
+    Box(Modifier.size(ACCENT_DOT).background(color, CircleShape))
+}
+
+private val ACCENT_DOT = 12.dp

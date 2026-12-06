@@ -202,4 +202,25 @@
     <string name="settings_mapSettings_style_poiStyle">Iconos de lugares</string>
     <string name="settings_mapSettings_style_poiStyleBadge">Insignias de color</string>
     <string name="settings_mapSettings_style_poiStyleGlyph">Solo iconos</string>
+    <string name="settings_appearance_appTheme_title">Tema de la aplicación</string>
+    <string name="settings_appearance_appTheme_color_title">Color</string>
+    <string name="settings_appearance_appTheme_color_values_parchment">Pergamino</string>
+    <string name="settings_appearance_appTheme_color_values_ink">Tinta</string>
+    <string name="settings_appearance_appTheme_color_values_compass">Brújula</string>
+    <string name="settings_appearance_appTheme_color_values_coral">Coral</string>
+    <string name="settings_appearance_appTheme_color_values_amber">Ámbar</string>
+    <string name="settings_appearance_appTheme_color_values_peach">Melocotón</string>
+    <string name="settings_appearance_appTheme_color_values_citrine">Citrino</string>
+    <string name="settings_appearance_appTheme_color_values_olive">Oliva</string>
+    <string name="settings_appearance_appTheme_color_values_forest">Bosque</string>
+    <string name="settings_appearance_appTheme_color_values_moss">Musgo</string>
+    <string name="settings_appearance_appTheme_color_values_teal">Verde azulado</string>
+    <string name="settings_appearance_appTheme_color_values_sky">Cielo</string>
+    <string name="settings_appearance_appTheme_color_values_cobalt">Cobalto</string>
+    <string name="settings_appearance_appTheme_color_values_periwinkle">Bígaro</string>
+    <string name="settings_appearance_appTheme_color_values_indigo">Índigo</string>
+    <string name="settings_appearance_appTheme_color_values_violet">Violeta</string>
+    <string name="settings_appearance_appTheme_color_values_iris">Iris</string>
+    <string name="settings_appearance_appTheme_color_values_magenta">Magenta</string>
+    <string name="settings_appearance_app_theme_color_wallpaper">Fondo de pantalla</string>
 </resources>

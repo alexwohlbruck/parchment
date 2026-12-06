@@ -16,6 +16,7 @@ class MainActivity : ComponentActivity() {
         val container = (application as ParchmentApp).container
         val launch = LaunchOptions.from(intent)
         launch.server?.let(container.serverStore::select)
+        launch.accent?.let(container.themeStore::setAccent)
         launch.sessionToken?.let { container.authStore.useSession(it, launch.server) }
         holdFirstFrameUntil { container.storage.isLoaded }
         setContent {

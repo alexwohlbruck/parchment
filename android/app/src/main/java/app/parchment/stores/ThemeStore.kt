@@ -1,6 +1,7 @@
 package app.parchment.stores
 
 import androidx.datastore.preferences.core.stringPreferencesKey
+import app.parchment.styles.AccentChoice
 import kotlinx.coroutines.flow.StateFlow
 
 /** Stored as the web's `auto | light | dark`. */
@@ -21,7 +22,12 @@ class ThemeStore(private val storage: PreferenceStorage) {
 
     fun setColorScheme(scheme: ColorSchemePreference) = storage.set(COLOR_SCHEME, scheme.id)
 
+    val accent: StateFlow<AccentChoice> = storage.state(ACCENT_COLOR, AccentChoice::parse)
+
+    fun setAccent(accent: AccentChoice) = storage.set(ACCENT_COLOR, accent.id)
+
     private companion object {
         val COLOR_SCHEME = stringPreferencesKey("color-scheme")
+        val ACCENT_COLOR = stringPreferencesKey("app.theme.accentColor")
     }
 }

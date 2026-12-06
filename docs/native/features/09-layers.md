@@ -518,6 +518,7 @@ Save each one with its web reference under `/tmp/parchment-native/web/`.
 - **Android: signed out.** The Android shell shows the sign-in screen without a session, so the signed-out sheet is reached with a session whose server can't be reached; the sheet then shows exactly the signed-out state.
 - **Android: Map style and Place icons** use an `ExposedDropdownMenuBox` anchor with a `DropdownMenu`, since the box's own `ExposedDropdownMenu` doesn't resolve in Material 3 1.5.0. The Experimental tag is a small secondary-container badge beside the row title.
 - **Android: debug launch extras.** Besides `layers <tab>`, `expand` and `all-layers`: `layers <tab>:full` opens at full height, and `layer-on`, `layer-appearance <group>=<id>`, `map-time <day>,<minutes>` and `basemap` set layer state as taps would (`scripts/preview.sh --layer-on …`).
+- **Sheet title.** iOS shows `layers.title` as the sheet's navigation title, as [Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets) suggests; the Android bottom sheet has no title, as on the web, and its tab row comes first.
 
 ## Known gaps
 

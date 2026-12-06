@@ -4,31 +4,25 @@ import android.text.format.DateFormat
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,7 +30,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -45,13 +38,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.parchment.R
 import app.parchment.components.map.layers.rememberTranslate
 import app.parchment.components.place.header.coral500
 import app.parchment.components.place.header.compass500
 import app.parchment.components.place.header.forest500
 import app.parchment.components.ui.LucideIcon
+import app.parchment.lib.icons.kebabToPascal
 import app.parchment.lib.place.OpeningState
 import app.parchment.lib.place.Translate
 import app.parchment.lib.place.describeOpeningStatus
@@ -78,8 +71,12 @@ import java.util.Date
 import java.util.Locale
 import kotlinx.serialization.json.booleanOrNull
 
-private val ROW_GAP = 12.dp
-private val GLYPH = 16.dp
+private val ROW_MIN_HEIGHT = 48.dp
+private val ICON = 24.dp
+private val SIDE = 16.dp
+
+/** Where a disclosure's rows start: past the leading icon, aligned with the headline. */
+private val NESTED_START = SIDE + ICON + 16.dp
 
 /** What a row's long press offers: its copy value and confirmation, and its OpenStreetMap link. */
 class RowActions(val copy: String? = null, val copiedMessage: String? = null, val osmUrl: String? = null)
@@ -90,49 +87,65 @@ class RowActions(val copy: String? = null, val copiedMessage: String? = null, va
  */
 class DetailHandlers(val openUrl: (String) -> Unit, val openLink: (String) -> Unit, val copy: (text: String, message: String) -> Unit)
 
-/** The web's `DetailsList`: contact, food and amenity cards. */
+/**
+ * The web's `DetailsList` as Material list rows, Google Maps style: contact, food, then amenities (with the
+ * server's display chips), each group divided from the next. Rows have a leading Material Symbol, the value as
+ * headline and a label or detail as supporting text.
+ */
 @Composable
 fun DetailsList(place: Place, handlers: DetailHandlers, onSearch: (DisplayChip) -> Unit, modifier: Modifier = Modifier) {
     val t = rememberTranslate()
     val osmUrl = place.sources.firstOrNull { it.id == "osm" }?.url?.takeIf { it.isNotEmpty() }
     val center = place.geometry?.value?.center
-    val mapAnchor = center?.let { "#map=19/${it.lat}/${it.lng}" }.orEmpty()
-    val osmAtPoint = osmUrl?.let { it + mapAnchor }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        val phone = place.contactInfo.phone?.value
-        val email = place.contactInfo.email?.value
-        val websites = placeWebsites(place)
-        val hours = place.openingHours?.value
-        val address = place.address?.value
-        if (address != null || phone != null || websites.isNotEmpty() || email != null || hours != null) {
-            DetailCard {
-                if (address != null) {
-                    val copy = RowActions(address.formatted ?: getFullAddress(address), stringResource(R.string.place_details_addressCopied), osmAtPoint)
-                    if (center != null) {
-                        val coordinates = String.format(Locale.US, "%.6f, %.6f", center.lat, center.lng)
-                        val code = plusCode(center.lat, center.lng)
-                        Disclosure("MapPin", getAddressDisplay(address), getAddressSecondary(address), copy, handlers) {
-                            DetailRow("Globe", coordinates, actions = RowActions(coordinates, t("place.osmTags.copiedMessage", mapOf("label" to stringResource(R.string.place_details_coordinates))), osmAtPoint), handlers = handlers)
-                            DetailRow("Plus", code, actions = RowActions(code, t("place.osmTags.copiedMessage", mapOf("label" to stringResource(R.string.place_details_plusCode))), osmAtPoint), handlers = handlers)
-                        }
-                    } else {
-                        DetailRow("MapPin", getAddressDisplay(address), getAddressSecondary(address), actions = copy, handlers = handlers)
-                    }
+    val osmAtPoint = osmUrl?.let { url -> center?.let { "$url#map=19/${it.lat}/${it.lng}" } ?: url }
+    val groups = mutableListOf<@Composable () -> Unit>()
+
+    val phone = place.contactInfo.phone?.value
+    val email = place.contactInfo.email?.value
+    val websites = placeWebsites(place)
+    val hours = place.openingHours?.value
+    val address = place.address?.value
+    if (address != null || phone != null || websites.isNotEmpty() || email != null || hours != null) groups += {
+        if (address != null) {
+            val copy = RowActions(address.formatted ?: getFullAddress(address), stringResource(R.string.place_details_addressCopied), osmAtPoint)
+            if (center != null) {
+                val coordinates = String.format(Locale.US, "%.6f, %.6f", center.lat, center.lng)
+                val code = plusCode(center.lat, center.lng)
+                Disclosure(R.drawable.ic_location_on, getAddressDisplay(address), getAddressSecondary(address), copy, handlers) {
+                    NestedRow(R.drawable.ic_language, coordinates, stringResource(R.string.place_details_coordinates), copyActions(coordinates, R.string.place_details_coordinates, osmAtPoint, t), handlers)
+                    NestedRow(R.drawable.ic_add_location, code, stringResource(R.string.place_details_plusCode), copyActions(code, R.string.place_details_plusCode, osmAtPoint, t), handlers)
                 }
-                if (hours != null) HoursRow(place, hours, t, osmUrl, handlers)
-                phone?.let { DetailRow("Phone", it, link = "tel:$it", actions = copyActions(it, R.string.place_details_phoneNumber, osmUrl, t), handlers = handlers) }
-                websites.forEach { url ->
-                    DetailRow("Link", url, link = url, external = true, actions = copyActions(url, R.string.place_details_website, osmUrl, t), handlers = handlers)
-                }
-                email?.let { DetailRow("Mail", it, link = "mailto:$it", actions = copyActions(it, R.string.place_details_emailAddress, osmUrl, t), handlers = handlers) }
+            } else {
+                DetailRow(R.drawable.ic_location_on, getAddressDisplay(address), getAddressSecondary(address), actions = copy, handlers = handlers)
             }
         }
+        if (hours != null) HoursRow(place, hours, t, osmUrl, handlers)
+        phone?.let { DetailRow(R.drawable.ic_call, it, link = "tel:$it", actions = copyActions(it, R.string.place_details_phoneNumber, osmUrl, t), handlers = handlers) }
+        websites.forEach { url ->
+            DetailRow(R.drawable.ic_public, url, link = url, external = true, actions = copyActions(url, R.string.place_details_website, osmUrl, t), handlers = handlers)
+        }
+        email?.let { DetailRow(R.drawable.ic_mail, it, link = "mailto:$it", actions = copyActions(it, R.string.place_details_emailAddress, osmUrl, t), handlers = handlers) }
+    }
 
-        val cuisines = parseCuisines(place.amenities["cuisine"]?.value?.content).orEmpty()
-        val diet = place.displayChips.orEmpty().filter { it.section == "diet" }
-        if (cuisines.isNotEmpty() || diet.isNotEmpty()) DetailCard { FoodRows(cuisines, diet, onSearch) }
+    val cuisines = parseCuisines(place.amenities["cuisine"]?.value?.content).orEmpty()
+    val diet = place.displayChips.orEmpty().filter { it.section == "diet" }
+    if (cuisines.isNotEmpty() || diet.isNotEmpty()) groups += {
+        if (cuisines.isNotEmpty()) DetailRow(R.drawable.ic_restaurant, cuisines.joinToString(", "), handlers = handlers)
+        diet.forEach { ChipRow(it, onSearch) }
+    }
 
-        AmenitiesCard(place, t, osmAtPoint, handlers)
+    val chips = place.displayChips.orEmpty().filter { it.section == null }
+    val amenities = amenityRows(place, t, osmAtPoint, handlers)
+    if (chips.isNotEmpty() || amenities != null) groups += {
+        chips.forEach { ChipRow(it, onSearch) }
+        amenities?.invoke()
+    }
+
+    Column(modifier.fillMaxWidth()) {
+        groups.forEachIndexed { i, group ->
+            if (i > 0) HorizontalDivider(Modifier.padding(vertical = 4.dp))
+            group()
+        }
     }
 }
 
@@ -140,72 +153,92 @@ fun DetailsList(place: Place, handlers: DetailHandlers, onSearch: (DisplayChip) 
 private fun copyActions(value: String, label: Int, osmUrl: String?, t: Translate) =
     RowActions(value, t("place.osmTags.copiedMessage", mapOf("label" to stringResource(label))), osmUrl)
 
-@Composable
-private fun DetailCard(content: @Composable () -> Unit) {
-    OutlinedCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(ROW_GAP)) { content() }
-    }
-}
-
-/** A row's glyph, text and long-press menu. A [link] opens on tap: in the in-app browser when [external]. */
+/** A list row: leading symbol, headline and supporting text, [trailing] content, and a long-press menu. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun DetailRow(
-    icon: String,
-    title: String,
-    subtitle: String? = null,
+    icon: Int?,
+    headline: String,
+    supporting: String? = null,
     link: String? = null,
     external: Boolean = false,
-    titleColor: Color = Color.Unspecified,
+    headlineColor: Color = Color.Unspecified,
     actions: RowActions? = null,
     handlers: DetailHandlers,
-    content: (@Composable () -> Unit)? = null,
+    onClick: (() -> Unit)? = null,
+    leading: (@Composable () -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
+    below: (@Composable () -> Unit)? = null,
 ) {
     val href = safeHref(link)
     var menuOpen by remember { mutableStateOf(false) }
     val hasMenu = actions != null && (actions.copy != null || actions.osmUrl != null)
+    val tap = onClick ?: href?.let { { if (external) handlers.openUrl(it) else handlers.openLink(it) } }
     Box {
         Row(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(4.dp))
+                .heightIn(min = ROW_MIN_HEIGHT)
                 .then(
-                    if (href != null || hasMenu) {
-                        Modifier.combinedClickable(
-                            enabled = true,
-                            onClick = { href?.let { if (external) handlers.openUrl(it) else handlers.openLink(it) } },
-                            onLongClick = if (hasMenu) ({ menuOpen = true }) else null,
-                        )
+                    if (tap != null || hasMenu) {
+                        Modifier.combinedClickable(onClick = { tap?.invoke() }, onLongClick = if (hasMenu) ({ menuOpen = true }) else null)
                     } else {
                         Modifier
                     },
-                ),
+                )
+                .padding(horizontal = SIDE, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            LucideIcon(icon, GLYPH, tint = if (titleColor.isSpecified()) titleColor else MaterialTheme.colorScheme.onSurfaceVariant)
+            when {
+                leading != null -> Box(Modifier.size(ICON), contentAlignment = Alignment.Center) { leading() }
+                icon != null -> Icon(painterResource(icon), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(ICON))
+            }
+            Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
-                content?.invoke() ?: Text(
-                    title,
-                    style = MaterialTheme.typography.bodyMedium,
+                Text(
+                    headline,
+                    style = MaterialTheme.typography.bodyLarge,
                     color = when {
-                        titleColor.isSpecified() -> titleColor
+                        headlineColor != Color.Unspecified -> headlineColor
                         href != null -> MaterialTheme.colorScheme.primary
-                        else -> LocalContentColor.current
+                        else -> MaterialTheme.colorScheme.onSurface
                     },
-                    maxLines = 1,
+                    maxLines = if (href != null) 1 else 3,
                     overflow = TextOverflow.Ellipsis,
                 )
-                subtitle?.takeIf { it.isNotEmpty() }?.let {
-                    Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                supporting?.takeIf { it.isNotEmpty() }?.let {
+                    Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
+                below?.invoke()
             }
+            trailing?.invoke()
         }
         if (actions != null) ActionsMenu(menuOpen, actions, handlers) { menuOpen = false }
     }
 }
 
-private fun Color.isSpecified() = this != Color.Unspecified
+/** A row inside an expanded disclosure, indented to the headline. */
+@Composable
+private fun NestedRow(icon: Int, headline: String, supporting: String, actions: RowActions, handlers: DetailHandlers) {
+    Box(Modifier.padding(start = ICON + 16.dp)) {
+        DetailRow(icon, headline, supporting, actions = actions, handlers = handlers)
+    }
+}
+
+/** A display chip as a row: its Lucide glyph and label, browsing places like it when it has a search. */
+@Composable
+private fun ChipRow(chip: DisplayChip, onSearch: (DisplayChip) -> Unit) {
+    val negative = chip.sentiment == "negative"
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    DetailRow(
+        icon = null,
+        headline = chip.label,
+        headlineColor = if (negative) color else MaterialTheme.colorScheme.onSurface,
+        handlers = DetailHandlers({}, {}, { _, _ -> }),
+        onClick = chip.searchId?.let { { onSearch(chip) } },
+        leading = { LucideIcon(kebabToPascal(chip.icon), 20.dp, tint = color, fallback = "Info") },
+    )
+}
 
 @Composable
 private fun ActionsMenu(open: Boolean, actions: RowActions, handlers: DetailHandlers, onDismiss: () -> Unit) {
@@ -233,57 +266,38 @@ private fun ActionsMenu(open: Boolean, actions: RowActions, handlers: DetailHand
     }
 }
 
-/** A row that expands into a muted inset panel, its chevron at the trailing end. */
-@OptIn(ExperimentalFoundationApi::class)
+/** A row that expands its nested rows below it, with a rotating chevron at the end. */
 @Composable
 private fun Disclosure(
-    icon: String,
-    title: String,
-    subtitle: String?,
+    icon: Int,
+    headline: String,
+    supporting: String?,
     actions: RowActions?,
     handlers: DetailHandlers,
-    titleColor: Color = Color.Unspecified,
+    headlineColor: Color = Color.Unspecified,
     content: @Composable () -> Unit,
 ) {
-    var open by rememberSaveable(title) { mutableStateOf(false) }
-    var menuOpen by remember { mutableStateOf(false) }
+    var open by rememberSaveable(headline) { mutableStateOf(false) }
     val rotation by animateFloatAsState(if (open) 180f else 0f, label = "chevron")
     Column {
-        Box {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(4.dp))
-                    .combinedClickable(onClick = { open = !open }, onLongClick = actions?.let { { menuOpen = true } }),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                LucideIcon(icon, GLYPH, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                Column(Modifier.weight(1f)) {
-                    Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = titleColor)
-                    subtitle?.takeIf { it.isNotEmpty() }?.let {
-                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
+        DetailRow(
+            icon,
+            headline,
+            supporting,
+            headlineColor = headlineColor,
+            actions = actions,
+            handlers = handlers,
+            onClick = { open = !open },
+            trailing = {
                 Icon(
                     painterResource(R.drawable.ic_expand_more),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp).rotate(rotation),
+                    modifier = Modifier.rotate(rotation),
                 )
-            }
-            if (actions != null) ActionsMenu(menuOpen, actions, handlers) { menuOpen = false }
-        }
-        AnimatedVisibility(open) {
-            Column(
-                Modifier
-                    .padding(top = 12.dp)
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f), RoundedCornerShape(6.dp))
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) { content() }
-        }
+            },
+        )
+        AnimatedVisibility(open) { Column { content() } }
     }
 }
 
@@ -300,34 +314,37 @@ private fun HoursRow(place: Place, hours: OpeningHours, t: Translate, osmUrl: St
     }
     val actions = RowActions(formatOpeningHours(hours, t).takeIf { it.isNotEmpty() }, stringResource(R.string.place_details_hoursCopied), osmUrl)
     if (hours.regularHours.isNotEmpty() && !hours.isPermanentlyClosed) {
-        Disclosure("Clock", title, stringResource(R.string.place_hours_seeHours), actions, handlers, titleColor = color) {
+        Disclosure(R.drawable.ic_schedule, title, stringResource(R.string.place_hours_seeHours), actions, handlers, headlineColor = color) {
             val today = getLocalDayAndTime(place.timezone).day
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { for (day in 0..6) {
-                // Matches the web, which lists the first span of each day.
-                val slot = hours.regularHours.firstOrNull { it.day == day }
-                val isToday = day == today
-                val style = MaterialTheme.typography.bodyMedium
-                val rowColor = if (isToday) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
-                val weight = if (isToday) FontWeight.Medium else FontWeight.Normal
-                Row(Modifier.fillMaxWidth()) {
-                    Text(t("place.hours.days.$day", emptyMap()), style = style, color = rowColor, fontWeight = weight, modifier = Modifier.weight(1f))
+            Column(Modifier.padding(start = NESTED_START, end = SIDE, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (day in 0..6) {
+                    // Matches the web, which lists the first span of each day.
+                    val slot = hours.regularHours.firstOrNull { it.day == day }
+                    val isToday = day == today
+                    val rowColor = if (isToday) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+                    val weight = if (isToday) FontWeight.Medium else FontWeight.Normal
+                    Row(Modifier.fillMaxWidth()) {
+                        Text(t("place.hours.days.$day", emptyMap()), style = MaterialTheme.typography.bodyMedium, color = rowColor, fontWeight = weight, modifier = Modifier.weight(1f))
+                        Text(
+                            slot?.let { "${formatClockTime(it.open, false, use24Hour = use24Hour)} – ${formatClockTime(it.close, false, use24Hour = use24Hour)}" }
+                                ?: stringResource(R.string.place_hours_closed),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = rowColor,
+                            fontWeight = weight,
+                        )
+                    }
+                }
+                getTimezoneDifference(place.timezone, use24Hour = use24Hour)?.let { notice ->
                     Text(
-                        slot?.let { "${formatClockTime(it.open, false, use24Hour = use24Hour)} – ${formatClockTime(it.close, false, use24Hour = use24Hour)}" }
-                            ?: stringResource(R.string.place_hours_closed),
-                        style = style, color = rowColor, fontWeight = weight,
+                        t("place.hours.localTimeNotice", mapOf("time" to notice.localTime, "zone" to notice.label)),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-            } }
-            getTimezoneDifference(place.timezone, use24Hour = use24Hour)?.let { notice ->
-                Text(
-                    t("place.hours.localTimeNotice", mapOf("time" to notice.localTime, "zone" to notice.label)),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
         }
     } else if (title.isNotEmpty()) {
-        DetailRow("Clock", title, titleColor = color, actions = actions, handlers = handlers)
+        DetailRow(R.drawable.ic_schedule, title, headlineColor = color, actions = actions, handlers = handlers)
     }
 }
 
@@ -345,36 +362,8 @@ private fun formatOpeningHours(hours: OpeningHours, t: Translate): String {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun FoodRows(cuisines: List<String>, diet: List<DisplayChip>, onSearch: (DisplayChip) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (cuisines.isNotEmpty()) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                LucideIcon("UtensilsCrossed", GLYPH, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    cuisines.forEach { cuisine ->
-                        Text(
-                            cuisine,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier
-                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f), CircleShape)
-                                .padding(horizontal = 10.dp, vertical = 2.dp),
-                        )
-                    }
-                }
-            }
-        }
-        if (diet.isNotEmpty()) {
-            PlaceDisplayChips(diet, onSearch, Modifier.padding(start = if (cuisines.isNotEmpty()) GLYPH + 12.dp else 0.dp))
-        }
-    }
-}
-
-@Composable
-private fun AmenitiesCard(place: Place, t: Translate, osmUrl: String?, handlers: DetailHandlers) {
+/** The amenity rows the place's tags support, or null when there are none. */
+private fun amenityRows(place: Place, t: Translate, osmUrl: String?, handlers: DetailHandlers): (@Composable () -> Unit)? {
     fun amenity(key: String) = place.amenities[key]?.value?.let { if (it.isString) it.content else it.booleanOrNull?.let { b -> if (b) "yes" else "no" } ?: it.content }
     val wifi = getWifiStatus(
         listOf("internet_access", "internet_access:ssid", "internet_access:fee", "internet_access:password").associateWith(::amenity),
@@ -384,32 +373,42 @@ private fun AmenitiesCard(place: Place, t: Translate, osmUrl: String?, handlers:
     val smoking = amenity("smoking")
     val toilets = amenity("toilets")
     val wheelchairToilets = amenity("toilets:wheelchair")
-    if (wifi == null && !outdoorSeating && wheelchair == null && smoking == null && toilets == null && wheelchairToilets == null) return
-    DetailCard {
+    if (wifi == null && !outdoorSeating && wheelchair == null && smoking == null && toilets == null && wheelchairToilets == null) return null
+    return {
         if (wifi != null) {
-            DetailRow("Wifi", "", actions = RowActions(osmUrl = osmUrl), handlers = handlers) {
-                Text(t("place.osmTags.labels.internet_access", emptyMap()), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(t(wifi.labelKey, emptyMap()), style = MaterialTheme.typography.bodyMedium)
-                listOfNotNull(
-                    wifi.ssid?.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.place_osmTags_labels_internet_access_ssid) to it },
-                    wifi.password?.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.place_osmTags_labels_internet_access_password) to it },
-                ).forEach { (label, value) ->
-                    Row(Modifier.fillMaxWidth().heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(label, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, modifier = Modifier.width(96.dp))
-                        Text(value, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                        val message = t("place.osmTags.copiedMessage", mapOf("label" to label))
-                        IconButton(onClick = { handlers.copy(value, message) }, modifier = Modifier.size(32.dp)) {
-                            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
-                                Icon(painterResource(R.drawable.ic_content_copy), contentDescription = stringResource(R.string.general_copy), modifier = Modifier.size(16.dp))
+            DetailRow(
+                R.drawable.ic_wifi,
+                t(wifi.labelKey, emptyMap()),
+                t("place.osmTags.labels.internet_access", emptyMap()),
+                actions = RowActions(osmUrl = osmUrl),
+                handlers = handlers,
+                below = {
+                    listOfNotNull(
+                        wifi.ssid?.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.place_osmTags_labels_internet_access_ssid) to it },
+                        wifi.password?.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.place_osmTags_labels_internet_access_password) to it },
+                    ).forEach { (label, value) ->
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(value, style = MaterialTheme.typography.bodyMedium)
+                            }
+                            val message = t("place.osmTags.copiedMessage", mapOf("label" to label))
+                            IconButton(onClick = { handlers.copy(value, message) }) {
+                                Icon(painterResource(R.drawable.ic_content_copy), contentDescription = stringResource(R.string.general_copy), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
                             }
                         }
                     }
-                }
-            }
+                },
+            )
         }
-        if (outdoorSeating) DetailRow("Trees", stringResource(R.string.place_details_outdoorSeating), handlers = handlers)
+        if (outdoorSeating) DetailRow(R.drawable.ic_deck, stringResource(R.string.place_details_outdoorSeating), handlers = handlers)
         wheelchair?.let {
-            DetailRow("Accessibility", stringResource(if (it == "yes") R.string.place_details_wheelchairAccessible else R.string.place_details_notWheelchairAccessible), handlers = handlers)
+            val yes = it == "yes"
+            DetailRow(
+                if (yes) R.drawable.ic_accessible else R.drawable.ic_not_accessible,
+                stringResource(if (yes) R.string.place_details_wheelchairAccessible else R.string.place_details_notWheelchairAccessible),
+                handlers = handlers,
+            )
         }
         smoking?.let {
             val text = when (it) {
@@ -417,7 +416,7 @@ private fun AmenitiesCard(place: Place, t: Translate, osmUrl: String?, handlers:
                 "outside" -> R.string.place_details_smokingOutside
                 else -> R.string.place_details_smokingAllowed
             }
-            DetailRow("Cigarette", stringResource(text), handlers = handlers)
+            DetailRow(if (it == "no") R.drawable.ic_smoke_free else R.drawable.ic_smoking_rooms, stringResource(text), handlers = handlers)
         }
         if (toilets != null || wheelchairToilets != null) {
             val text = when {
@@ -425,7 +424,7 @@ private fun AmenitiesCard(place: Place, t: Translate, osmUrl: String?, handlers:
                 toilets == "yes" -> R.string.place_details_hasRestroom
                 else -> R.string.place_details_noRestroom
             }
-            DetailRow("Toilet", stringResource(text), handlers = handlers)
+            DetailRow(R.drawable.ic_wc, stringResource(text), handlers = handlers)
         }
     }
 }

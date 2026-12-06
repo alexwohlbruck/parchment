@@ -49,7 +49,7 @@ import kotlinx.coroutines.launch
 
 private val STRIP_HEIGHT = 192.dp
 private const val DEFAULT_ASPECT = 4f / 3f
-private val PHOTO_SHAPE = RoundedCornerShape(8.dp)
+private val PHOTO_SHAPE = RoundedCornerShape(12.dp)
 
 /** The web's `PlaceGallery`: a snapping strip of photos at their own aspect, opening a full-screen viewer. */
 @Composable
@@ -60,10 +60,10 @@ fun PlaceGallery(photos: List<PlacePhoto>, placeName: String, modifier: Modifier
     var viewing by remember { mutableStateOf<Int?>(null) }
     LazyRow(
         state = listState,
-        flingBehavior = rememberSnapFlingBehavior(listState, SnapPosition.Center),
-        contentPadding = PaddingValues(horizontal = 12.dp),
+        flingBehavior = rememberSnapFlingBehavior(listState, SnapPosition.Start),
+        contentPadding = PaddingValues(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = modifier.fillMaxWidth().height(STRIP_HEIGHT + 8.dp),
+        modifier = modifier.fillMaxWidth().height(STRIP_HEIGHT),
     ) {
         itemsIndexed(photos, key = { index, photo -> "$index:${photo.url}" }) { index, photo ->
             val label = stringResource(R.string.place_gallery_viewPhoto, (index + 1).toString(), photos.size.toString())
@@ -82,21 +82,15 @@ fun PlaceGallery(photos: List<PlacePhoto>, placeName: String, modifier: Modifier
 private fun Thumbnail(photo: PlacePhoto, label: String, onClick: () -> Unit) {
     val painter = rememberAsyncImagePainter(photo.url)
     val state by painter.state.collectAsState()
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.985f else 1f, label = "press")
     val known = photo.width?.let { w -> photo.height?.takeIf { it > 0 }?.let { h -> (w / h).toFloat() } }
     val loaded = (state as? AsyncImagePainter.State.Success)?.painter?.intrinsicSize?.let { it.width / it.height }?.takeIf { it.isFinite() && it > 0 }
     Box(
         Modifier
-            .padding(vertical = 4.dp)
             .height(STRIP_HEIGHT)
             .aspectRatio(known ?: loaded ?: DEFAULT_ASPECT)
-            .scale(scale)
-            .shadow(4.dp, PHOTO_SHAPE)
             .clip(PHOTO_SHAPE)
             .background(MaterialTheme.colorScheme.surfaceVariant)
-            .clickable(interaction, indication = null, onClick = onClick)
+            .clickable(onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {

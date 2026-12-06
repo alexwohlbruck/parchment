@@ -18,10 +18,8 @@ struct PlacePanel: View {
 
     private let sheets = SheetStore.shared
     private let map = MapStore.shared
-    private let router = Router.shared
 
-    private static let inset: CGFloat = 12
-    private static let controlSize: CGFloat = 36
+    private static let inset: CGFloat = 16
     /// Below the actions, inside the sheet's floating edge.
     private static let peekMargin: CGFloat = 12
 
@@ -31,12 +29,11 @@ struct PlacePanel: View {
                 content(place)
             } else if loading {
                 ScrollView { loadingSkeleton.padding(Self.inset) }
-                    .overlay(alignment: .topTrailing) { sheetControls.padding(Self.inset) }
             } else {
                 unavailable
-                    .overlay(alignment: .topTrailing) { sheetControls.padding(Self.inset) }
             }
         }
+        .navigationTitle(place.map(PlaceHeader.title) ?? "")
         .environment(\.copyText) { text, message in
             UIPasteboard.general.string = text
             copyCount += 1
@@ -55,20 +52,16 @@ struct PlacePanel: View {
 
     private func content(_ place: Place) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 12) {
-                    PlaceHeader(place: place, trailingInset: controlsWidth + 8)
-                        .overlay(alignment: .topTrailing) {
-                            // Centred on the category line's 20 points.
-                            sheetControls.offset(y: (20 - Self.controlSize) / 2)
-                        }
+                    PlaceHeader(place: place)
                     PlaceActions(place: place, route: route)
                 }
                 .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.space)).maxY } action: { bottom in
                     headerBottom = bottom
                     updatePeek()
                 }
-                PlaceDisplayChips(place: place)
+                PlaceGlance(place: place)
                 if loading {
                     loadingSkeleton
                 } else {
@@ -78,11 +71,10 @@ struct PlacePanel: View {
                     PlaceSources(place: place)
                 }
             }
-            .padding(Self.inset)
+            .padding(.horizontal, Self.inset)
+            .padding(.bottom, Self.inset)
             .coordinateSpace(.named(Self.space))
         }
-        // The panel's own inset is the sheet's top margin, as the dashboard's search row has.
-        .ignoresSafeArea(.container, edges: .top)
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: {
             navigationInset = $0
             updatePeek()
@@ -90,29 +82,6 @@ struct PlacePanel: View {
     }
 
     private static let space = "place-panel"
-
-    /// Back, when another view sits under this one, and Close. The sheet has no navigation bar, so they sit in the
-    /// header beside the category line, as a Maps place card's do.
-    private var sheetControls: some View {
-        HStack(spacing: 8) {
-            if router.canGoBack {
-                Button { router.back() } label: {
-                    Image(systemName: "chevron.left").frame(width: Self.controlSize - 12, height: Self.controlSize - 12)
-                }
-                .accessibilityLabel(Text("general.back"))
-            }
-            Button(role: .close) { router.home() } label: {
-                Image(systemName: "xmark").frame(width: Self.controlSize - 12, height: Self.controlSize - 12)
-            }
-        }
-        .buttonStyle(.glass)
-        .buttonBorderShape(.circle)
-        .fontWeight(.semibold)
-    }
-
-    private var controlsWidth: CGFloat {
-        router.canGoBack ? Self.controlSize * 2 + 8 : Self.controlSize
-    }
 
     private static func launchExpanded(_ row: String) -> Bool {
         #if DEBUG

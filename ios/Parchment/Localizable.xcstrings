@@ -1549,6 +1549,23 @@
         }
       }
     },
+    "measure.distance": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distance"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distancia"
+          }
+        }
+      }
+    },
     "messages.error.network.title": {
       "extractionState": "manual",
       "localizations": {
@@ -1974,6 +1991,23 @@
         }
       }
     },
+    "palette.commands.place.call.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Call"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Llamar"
+          }
+        }
+      }
+    },
     "palette.commands.signOut.confirmDescription": {
       "extractionState": "manual",
       "localizations": {
@@ -2259,6 +2293,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fumar permitido en exterior"
+          }
+        }
+      }
+    },
+    "place.details.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Details"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detalles"
           }
         }
       }
@@ -2840,6 +2891,23 @@
         }
       }
     },
+    "place.osmTags.labels.cuisine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuisine"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cocina"
+          }
+        }
+      }
+    },
     "place.osmTags.labels.internet_access": {
       "extractionState": "manual",
       "localizations": {
@@ -2887,6 +2955,64 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nombre de red"
+          }
+        }
+      }
+    },
+    "place.reviews.ratings %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld rating"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld ratings"
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld valoración"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld valoraciones"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "place.reviews.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reviews"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opiniones"
           }
         }
       }
@@ -2994,6 +3120,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sugerir un cambio"
+          }
+        }
+      }
+    },
+    "search.hours.label": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hours"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horario"
           }
         }
       }

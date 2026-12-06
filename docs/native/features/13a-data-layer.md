@@ -796,7 +796,7 @@ The files mirror the web's modules. Each platform has the same set.
 
 ## Dependencies (outside the apps)
 
-1. **Realtime fixture server**, `scripts/native/realtime-fixture.ts` (Bun, about 120 lines), on port 5055.
+1. **Realtime fixture server**, `scripts/native/realtime-fixture.ts` (Bun), on port 5055. Done in `da77c91e7`; its file header is the full control reference.
    - Proxies every HTTP request to the local API (`http://localhost:5000`), except the ones below.
    - Answers `POST /realtime/ticket` itself, with tickets that work once and last 30 s, and serves `GET /realtime?ticket=`.
    - Logs every ticket, upgrade, close, ping and frame.
@@ -806,7 +806,11 @@ The files mirror the web's modules. Each platform has the same set.
      |---|---|
      | `POST /__fixture/emit { event, payload }` | sends a frame to every socket |
      | `POST /__fixture/close { code, reason }` | closes them |
-     | `POST /__fixture/stall` | stops answering pings and sending anything, without closing |
+     | `POST /__fixture/stall { on? }` | stops answering pings and sending anything, without closing; `{ on: false }` resumes |
+     | `POST /__fixture/end-session` | closes with 4001 and rejects the next ticket, as the server does when a session ends |
+     | `POST /__fixture/drop` | cuts every socket without a close frame |
+     | `POST /__fixture/echo-mode { status?, delayMs? }` | sets how `/__fixture/echo` answers, for the queue's 400 and timeout checks |
+     | `GET /__fixture/state` | open sockets and current flags |
      | `POST /__fixture/reject-upgrades { on }` | answers upgrades with 401 |
      | `POST /__fixture/reject-tickets { on }` | answers the ticket call with 401 |
 

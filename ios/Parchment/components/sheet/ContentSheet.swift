@@ -59,7 +59,6 @@ struct ContentSheet: View {
     private func page(_ route: AppRoute) -> some View {
         MapRouteView(route: route)
             .toolbarTitleDisplayMode(.inlineLarge)
-            .toolbar(route.sheet.measuresPeek ? .hidden : .automatic, for: .navigationBar)
             .sheetActionButtons()
     }
 

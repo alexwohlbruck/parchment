@@ -239,6 +239,8 @@
           "askLast": "Ask",
           "browse": "Browse"
         },
+        "loading": "Loading suggestions…",
+        "noResults": "No results found",
         "commonCategories": {
           "restaurants": "Restaurants",
           "coffee": "Coffee",
@@ -3297,6 +3299,65 @@
       "notRenting": "Not renting",
       "noOpenDocks": "No open docks",
       "updated": "Updated {time}"
+    }
+  },
+  "search": {
+    "results": {
+      "title": "Search results",
+      "updating": "Updating…"
+    },
+    "error": {
+      "title": "Search error",
+      "description": "Search failed"
+    },
+    "sort": {
+      "title": "Sort",
+      "relevance": "Best match",
+      "distance": "Distance",
+      "rating": "Top rated"
+    },
+    "context": {
+      "thisArea": "This area",
+      "nearMe": "Near me"
+    },
+    "filters": {
+      "title": "Filters",
+      "clearAll": "Clear all",
+      "access": {
+        "public": "Public",
+        "private": "Private",
+        "permissive": "Permissive",
+        "customers": "Customers",
+        "permit": "Permit only",
+        "destination": "Destination only"
+      },
+      "fee": {
+        "free": "Free",
+        "paid": "Paid"
+      }
+    },
+    "hours": {
+      "label": "Hours",
+      "modes": {
+        "now": "Open now",
+        "at": "Open at",
+        "until": "Open until"
+      },
+      "openNow": "Open now",
+      "at": "At {time}",
+      "until": "Until {time}",
+      "dayAt": "{day} at {time}",
+      "dayUntil": "{day} until {time}",
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "preview": {
+        "open": "{count} open",
+        "none": "None open",
+        "noHours": "{count} no hours"
+      },
+      "clear": "Clear",
+      "apply": "Apply",
+      "notListed": "Hours not listed"
     }
   },
   "settings": {

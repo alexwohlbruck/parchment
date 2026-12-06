@@ -237,6 +237,8 @@
           "askLast": "Preguntar",
           "browse": "Explorar"
         },
+        "loading": "Cargando sugerencias…",
+        "noResults": "No se encontraron resultados",
         "commonCategories": {
           "restaurants": "Restaurantes",
           "coffee": "Café",
@@ -3137,6 +3139,10 @@
       "title": "Lugar no disponible",
       "description": "No pudimos cargar este lugar"
     },
+    "list": {
+      "empty": "No se encontraron lugares",
+      "emptyDescription": "Prueba otra búsqueda u otra zona"
+    },
     "unmapped": {
       "title": "Aún no está en el mapa",
       "opensSoonTitle": "Abre pronto, aún no está en el mapa",
@@ -3174,6 +3180,65 @@
       "notRenting": "Sin alquiler",
       "noOpenDocks": "Sin anclajes libres",
       "updated": "Actualizado {time}"
+    }
+  },
+  "search": {
+    "results": {
+      "title": "Resultados de búsqueda",
+      "updating": "Actualizando…"
+    },
+    "error": {
+      "title": "Error de búsqueda",
+      "description": "No se pudo completar la búsqueda"
+    },
+    "sort": {
+      "title": "Ordenar",
+      "relevance": "Más relevantes",
+      "distance": "Distancia",
+      "rating": "Mejor valorados"
+    },
+    "context": {
+      "thisArea": "Esta zona",
+      "nearMe": "Cerca de mí"
+    },
+    "filters": {
+      "title": "Filtros",
+      "clearAll": "Quitar todos",
+      "access": {
+        "public": "Público",
+        "private": "Privado",
+        "permissive": "Permitido",
+        "customers": "Clientes",
+        "permit": "Solo con permiso",
+        "destination": "Solo destino"
+      },
+      "fee": {
+        "free": "Gratis",
+        "paid": "De pago"
+      }
+    },
+    "hours": {
+      "label": "Horario",
+      "modes": {
+        "now": "Abierto ahora",
+        "at": "Abierto a las",
+        "until": "Abierto hasta"
+      },
+      "openNow": "Abierto ahora",
+      "at": "A las {time}",
+      "until": "Hasta las {time}",
+      "dayAt": "{day} a las {time}",
+      "dayUntil": "{day} hasta las {time}",
+      "today": "Hoy",
+      "tomorrow": "Mañana",
+      "preview": {
+        "open": "{count} abiertos",
+        "none": "Ninguno abierto",
+        "noHours": "{count} sin horario"
+      },
+      "clear": "Borrar",
+      "apply": "Aplicar",
+      "notListed": "Horario no indicado"
     }
   },
   "settings": {

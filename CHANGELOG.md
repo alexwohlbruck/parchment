@@ -39,6 +39,7 @@
 * Measuring distances and drawing areas now use your accent colour, instead of an older shade that didn't match the rest of the app.
 * WiFi details, bike share counts and suggesting an edit to a place now appear in Spanish when the app is in Spanish.
 * The satellite and hybrid maps show imagery on shared links when you're signed out, instead of a blank map.
+* Search results, their sort and filter menus, and the hours picker now appear in Spanish when the app is in Spanish.
 
 ## [0.28.5] - 2026-12-05
 

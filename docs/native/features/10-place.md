@@ -376,14 +376,14 @@ Files mirror the web's: `views/place/`, `components/place/{header,details,galler
 ## Dependencies (outside the apps)
 
 1. **Style export** (`web/scripts/export-map-styles.ts`):
-   - Add `clickable: { poi: layerGroups.poi }` to `layer-groups.json`, so the apps know which layers open a place (the existing `labels.poi` also holds `detailLabels`).
-   - Add the selected-place pin as an image in the sprites (`selected-poi`, 1× and 2×): the MapLibre default marker in `SELECTED_MARKER_COLOR`.
+   - Done: `layer-groups.json` has `clickable.poi` (`layerGroups.poi`), the layers that open a place (`labels.poi` also holds `detailLabels`).
+   - Done: every sprite has `selected-poi` (27 × 41 pt, 1× and 2×), the MapLibre default marker in `SELECTED_MARKER_COLOR`. Its tip is 34.8 pt down, so anchor it at the bottom with a 6.2 pt downward offset.
    - Needs 09's `metadata["parchment:slots"]` for the outline's `middle` and `top` slots.
 2. **Accent colour (09b)** for the outline.
 3. **Web i18n:**
-   - Add `place.details.wifi.available`, `.free`, `.customers` and `.paid`, and use them in `getWifiStatus` (`lib/place/place-details.ts`), which returns English literals today.
-   - Add `place.osmTags.labels.internet_access_password` to `en-US.json`; the web falls back to an English literal.
-   - Add the `quickEdit` block to `es-ES.json` (it's missing entirely).
+   - Done: `getWifiStatus` (`lib/place/place-details.ts`) returns `labelKey`, one of `place.details.wifi.available`, `.free`, `.customers` and `.paid`.
+   - Done: `place.osmTags.labels.internet_access_password` in both locales.
+   - Done: the `quickEdit` block in `es-ES.json`.
 4. **Open Location Code:** port `encode` at length 10 on both platforms, tested against the reference `encoding.csv` vectors from the open-location-code project. Android may use `com.google.openlocationcode:openlocationcode` instead.
 5. **`SearchQuery` / search route:** add `categoryIconCategory` to the parser and the type (the web's `createSearchResultsRoute`), so the category line opens Search with its colour.
 

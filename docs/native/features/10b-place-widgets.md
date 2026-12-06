@@ -125,9 +125,9 @@ An async widget for rental docks, giving `BikeshareStatus`.
   - available vehicles' glyphs are in the accent; docks' in secondary. A zero is drawn in secondary.
 - **Footer** under a hairline, 12 pt secondary, parts joined by ` · `:
   - a warning in the destructive colour with a triangle: "Out of service" (not renting or returning), "Not renting", or "No open docks"
-  - "Updated N min ago" from `lastReported`, refreshed every minute (just now, 1 min, N min, 1 hr, N hr)
+  - `place.bikeshare.updated` with `general.timeAgo.*` from `lastReported` ("Updated 5m ago"), refreshed every minute
   - the network (`systemName`, else `operator`)
-- **Copy:** every string here is an English literal on the web. See *Dependencies*.
+- **Copy:** `place.bikeshare.*`: the four captions take the count for their plural; `outOfService`, `notRenting`, `noOpenDocks`; `updated` with `{time}`.
 
 ## Brand and nearby
 
@@ -199,9 +199,9 @@ The web shows reviews only inside the Reviews tab, always expanded (`ReviewsSect
 | `place.osmTags.labels.*` (106 keys), `place.osmTags.values.*`, `place.osmTags.speedLimit` | per `en-US.json` |
 | `general.yes` / `general.no` | Yes / No |
 | `place.reviews.title` / `.ratings` / `.empty` / `.writeOnMangrove` | Reviews / {count} rating \| {count} ratings / No reviews yet. / Write a review on Mangrove |
-| `place.bikeshare.*` | **new keys**, see *Dependencies* |
+| `place.bikeshare.*` | Bike \| Bikes, E-bike \| E-bikes, Scooter \| Scooters, Dock \| Docks, Out of service, Not renting, No open docks, Updated {time} |
 
-All exist in English and Spanish except the new ones.
+All exist in English and Spanish.
 
 ## Components
 
@@ -229,7 +229,7 @@ All exist in English and Spanish except the new ones.
 
 ## Dependencies (outside the apps)
 
-1. **Web i18n for bike share.** `PlaceBikeshare.vue` writes its labels in English (Bike, E-bike, Scooter, Dock, their plurals, Out of service, Not renting, No open docks, Updated…). Add `place.bikeshare.*` keys with plurals to both locales and use them on the web, then in the apps.
+1. ~~**Web i18n for bike share.**~~ Done: `place.bikeshare.*` in both locales, used by `PlaceBikeshare.vue`.
 2. **Assets:** copy the two what3words data files into each app's resources from `server/src/lib/whatfreewords/` in `scripts/export-native-assets.ts`, so they stay in step.
 
 ## Acceptance checks

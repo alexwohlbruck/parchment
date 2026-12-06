@@ -37,6 +37,10 @@ struct SessionLabelTests {
         #expect(SessionLabel.parse(nil) == SessionLabel.Parts())
     }
 
+    @Test func anotherAppsParchmentTokenIsntOurs() {
+        #expect(SessionLabel.parse("Parchment/1.0 (Windows NT 10.0)").client != "Parchment")
+    }
+
     @Test func theAppsOwnAgentReadsAsParchment() {
         #expect(SessionLabel.label(AppInfo.userAgent) == "iOS · Parchment")
     }

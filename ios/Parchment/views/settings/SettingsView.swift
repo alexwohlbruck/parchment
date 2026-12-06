@@ -30,7 +30,7 @@ struct SettingsView: View {
             }
             .task(id: auth.permissions) {
                 searchEntries = SettingsSearch.entries(
-                    BasemapStyleService.shared.settingsIndex(), granted: auth.permissions, translate: Self.translate
+                    BasemapStyleService.shared.settingsIndex(), granted: auth.permissions, translate: { Localized.string($0) }
                 )
             }
         }
@@ -50,7 +50,6 @@ struct SettingsView: View {
                         SettingsPageRow(title: LocalizedStringKey(page.titleKey), subtitle: subtitle(of: page),
                                         systemImage: page.systemImage, color: page.color)
                     }
-                    .listRowInsets(.vertical, 0)
                 }
             } header: {
                 if let titleKey = group.titleKey { Text(LocalizedStringKey(titleKey)) }
@@ -77,15 +76,12 @@ struct SettingsView: View {
                     } label: {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(verbatim: entry.title)
-                                .foregroundStyle(.primary)
                             Text(verbatim: entry.subtitle)
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }
-                        .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
-                        .contentShape(.rect)
                     }
-                    .listRowInsets(.vertical, 0)
+                    .tint(.primary)
                 }
             }
         }
@@ -96,13 +92,6 @@ struct SettingsView: View {
             sections: page.sectionKeys.map { String(localized: String.LocalizationValue($0)) },
             pageTitle: String(localized: String.LocalizationValue(page.titleKey))
         )
-    }
-
-    /// The key's text, or nil when the app has no translation for it, as the web's `te`.
-    private static func translate(_ key: String) -> String? {
-        let missing = "\u{0}"
-        let text = Bundle.main.localizedString(forKey: key, value: missing, table: nil)
-        return text == missing ? nil : text
     }
 
     private static var initialQuery: String {

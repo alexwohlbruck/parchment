@@ -15,8 +15,8 @@ nonisolated final class SettingsScreenshots: XCTestCase {
         return app
     }
 
-    @MainActor private func save(_ name: String) throws {
-        sleep(1)
+    @MainActor private func save(_ name: String, settle: UInt32 = 1) throws {
+        sleep(settle)
         let screenshot = XCUIScreen.main.screenshot()
         if let dir = ProcessInfo.processInfo.environment["SCREENSHOT_DIR"] {
             try screenshot.pngRepresentation.write(to: URL(fileURLWithPath: dir).appending(path: "\(name).png"))
@@ -35,7 +35,7 @@ nonisolated final class SettingsScreenshots: XCTestCase {
 
     @MainActor func testPhotoMenu() throws {
         let app = launch("/settings/account")
-        let photo = app.buttons["Edit photo"]
+        let photo = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Edit photo")).firstMatch
         XCTAssertTrue(photo.waitForExistence(timeout: 10))
         photo.tap()
         XCTAssertTrue(app.buttons["Change photo"].waitForExistence(timeout: 5))
@@ -44,9 +44,10 @@ nonisolated final class SettingsScreenshots: XCTestCase {
 
     @MainActor func testSessionsConfirm() throws {
         let app = launch("/settings/account#sessions")
-        let trash = app.buttons.matching(identifier: "Sign out this session").element(boundBy: 1)
-        XCTAssertTrue(trash.waitForExistence(timeout: 10))
-        trash.tap()
+        let row = app.staticTexts["Mac OS · Chrome"]
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        row.swipeLeft()
+        app.buttons["Sign out this session"].tap()
         XCTAssertTrue(app.buttons["Sign out"].waitForExistence(timeout: 5))
         try save("light-sessions-confirm")
     }
@@ -58,5 +59,20 @@ nonisolated final class SettingsScreenshots: XCTestCase {
         grid.tap()
         XCTAssertTrue(app.buttons["All 90° rotations"].waitForExistence(timeout: 5))
         try save("light-behavior-grid-menu")
+    }
+
+    /// Acceptance: choosing a result opens its page at the section, which flashes.
+    @MainActor func testSearchOpensTheSection() throws {
+        let app = launch("/settings")
+        let field = app.searchFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText("terrain")
+        let result = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "3D terrain")).firstMatch
+        XCTAssertTrue(result.waitForExistence(timeout: 5))
+        result.tap()
+        XCTAssertTrue(app.navigationBars["Appearance"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["3D terrain"].waitForExistence(timeout: 1))
+        try save("check-search-landing", settle: 0)
     }
 }

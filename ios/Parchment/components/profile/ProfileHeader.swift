@@ -1,37 +1,22 @@
 import SwiftUI
 
-/// The account's photo and name, each editable, as the web's `AccountPage.vue` `#user` section.
+/// The account's photo, name and email, centred as iOS shows an account, as the web's `AccountPage.vue` `#user`.
 struct ProfileHeader: View {
-    @State private var editingName = false
-
     private let auth = AuthStore.shared
 
     var body: some View {
-        let me = auth.me
-        HStack(spacing: 14) {
+        VStack(spacing: 6) {
             AvatarPicker()
-            VStack(alignment: .leading, spacing: 2) {
-                name
-                    .font(.headline)
-                Text(verbatim: me?.email ?? "magellan@parchment.app")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-            .redacted(reason: me == nil ? .placeholder : [])
-            Spacer(minLength: 0)
-            Button {
-                editingName = true
-            } label: {
-                Label("general.edit", systemImage: "pencil")
-                    .labelStyle(.iconOnly)
-            }
-            .buttonStyle(.borderless)
-            .disabled(me == nil)
+            name
+                .font(.title2.weight(.semibold))
+                .padding(.top, 4)
+            Text(verbatim: auth.me?.email ?? "magellan@parchment.app")
+                .foregroundStyle(.secondary)
         }
-        .padding(.vertical, 4)
-        .sheet(isPresented: $editingName) {
-            ProfileNameEditor()
-        }
+        .redacted(reason: auth.me == nil ? .placeholder : [])
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .listRowBackground(Color.clear)
     }
 
     private var name: Text {

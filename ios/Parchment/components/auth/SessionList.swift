@@ -69,42 +69,34 @@ struct SessionList: View {
     }
 
     private func row(for session: SessionSummary) -> some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 8) {
-                    label(of: session)
-                    if session.current {
-                        Text("settings.auth.sessions.thisDevice")
-                            .font(.caption.weight(.medium))
-                            .foregroundStyle(.green)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 1)
-                            .background(.green.opacity(0.15), in: .capsule)
-                    }
-                }
-                if let created = session.created {
-                    Text("settings.auth.sessions.columns.signedIn \(created.formatted(date: .abbreviated, time: .omitted))")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            Spacer()
-            Button {
-                pendingSignOut = session
-            } label: {
-                Image(systemName: "trash")
-                    .foregroundStyle(.secondary)
-            }
-            .buttonStyle(.borderless)
-            .accessibilityLabel(Text("settings.auth.sessions.signOutThisSession"))
+        VStack(alignment: .leading, spacing: 2) {
+            label(of: session)
+            details(of: session)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
         }
         .swipeActions {
             Button(role: .destructive) {
                 pendingSignOut = session
             } label: {
-                Label("settings.auth.sessions.signOutAction", systemImage: "trash")
+                Label("settings.auth.sessions.signOutThisSession", systemImage: "rectangle.portrait.and.arrow.right")
             }
         }
+        .contextMenu {
+            Button("settings.auth.sessions.signOutThisSession", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
+                pendingSignOut = session
+            }
+        }
+    }
+
+    /// "This device · Signed in Nov 17, 2026", as iOS lists an account's devices.
+    private func details(of session: SessionSummary) -> Text {
+        let signedIn = session.created.map {
+            Text("settings.auth.sessions.columns.signedIn \($0.formatted(date: .abbreviated, time: .omitted))")
+        }
+        guard session.current else { return signedIn ?? Text(verbatim: "") }
+        let thisDevice = Text("settings.auth.sessions.thisDevice")
+        return signedIn.map { Text("\(thisDevice) · \($0)") } ?? thisDevice
     }
 
     private func label(of session: SessionSummary) -> Text {

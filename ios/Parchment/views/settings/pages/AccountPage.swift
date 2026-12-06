@@ -4,6 +4,9 @@ struct AccountPage: View {
     var section: String?
 
     @State private var confirmingSignOut = false
+    @State private var editingName = false
+
+    private let auth = AuthStore.shared
 
     var body: some View {
         SettingsForm(section: section) {
@@ -29,6 +32,15 @@ struct AccountPage: View {
             }
         }
         .navigationTitle("settings.account.title")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("general.edit") { editingName = true }
+                    .disabled(auth.me == nil)
+            }
+        }
+        .sheet(isPresented: $editingName) {
+            ProfileNameEditor()
+        }
         .signOutConfirmation(isPresented: $confirmingSignOut)
     }
 }

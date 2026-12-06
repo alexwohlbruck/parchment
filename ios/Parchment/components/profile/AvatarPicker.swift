@@ -16,23 +16,24 @@ struct AvatarPicker: View {
     private let service = UserService()
 
     var body: some View {
-        Group {
+        VStack(spacing: 8) {
             if auth.me?.picture != nil {
                 Menu {
                     Button("profilePhoto.change", systemImage: "camera") { picking = true }
                     Button("profilePhoto.remove", systemImage: "trash", role: .destructive, action: remove)
                 } label: {
-                    avatar
+                    VStack(spacing: 8) {
+                        avatar
+                        Text("profilePhoto.edit").font(.footnote)
+                    }
                 }
-                .accessibilityLabel(Text("profilePhoto.edit"))
             } else {
                 Button { picking = true } label: {
-                    Image(systemName: "camera")
-                        .font(.title3)
-                        .frame(width: Self.size, height: Self.size)
-                        .overlay(Circle().strokeBorder(.separator))
+                    VStack(spacing: 8) {
+                        avatar
+                        Text("profilePhoto.add").font(.footnote)
+                    }
                 }
-                .accessibilityLabel(Text("profilePhoto.add"))
             }
         }
         .buttonStyle(.borderless)

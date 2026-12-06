@@ -20,11 +20,10 @@ nonisolated enum SessionLabel {
         return Parts(os: first(osRules, in: ua), client: first(browserRules, in: ua))
     }
 
-    /// The apps' own `Parchment/<version> (<OS> <version>; <model>)`.
+    /// The apps' own `Parchment/<version> (<OS> <version>; <model>)`, as the web's `sessionDevice`.
     private static func appParts(_ ua: String) -> Parts? {
-        guard ua.hasPrefix("Parchment/") else { return nil }
-        let os = ua.firstMatch(of: /\((iOS|Android)[ ;)]/).map { String($0.1) }
-        return Parts(os: os, client: "Parchment")
+        guard let match = ua.firstMatch(of: /^Parchment\/\S+ \((iOS|Android)\b/) else { return nil }
+        return Parts(os: String(match.1), client: "Parchment")
     }
 
     private typealias Rule = (pattern: String, name: String)

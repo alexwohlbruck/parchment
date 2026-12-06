@@ -14,7 +14,8 @@ struct SettingsForm<Content: View>: View {
                 .environment(\.flashingSection, flashing)
                 .task(id: section) {
                     guard let section else { return }
-                    try? await Task.sleep(for: .milliseconds(100))
+                    // After the push, so the large title has settled before the page scrolls under it.
+                    try? await Task.sleep(for: .milliseconds(400))
                     withAnimation { proxy.scrollTo(section, anchor: .top) }
                     flashing = section
                     try? await Task.sleep(for: .milliseconds(1200))
@@ -35,10 +36,10 @@ struct SettingsSection<Content: View, Header: View>: View {
     var body: some View {
         Section {
             content
+                .listRowBackground(flashing == id ? Color(uiColor: .secondarySystemGroupedBackground).overlay(Theme.primary.opacity(0.18)) : nil)
         } header: {
             header.id(id)
         }
-        .listRowBackground(flashing == id ? Color(uiColor: .secondarySystemGroupedBackground).overlay(Theme.primary.opacity(0.18)) : nil)
     }
 }
 

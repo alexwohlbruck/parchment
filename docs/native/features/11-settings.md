@@ -393,6 +393,9 @@ Save each with its web reference under `/tmp/parchment-native/web/`.
 - **The section flash on iOS tints the section's rows** with the primary colour at 18 % rather than drawing a ring: a `Form` section is a set of separate rows, with no view around the group to ring. It shows for 1.2 s, then fades over 0.5 s, as the web's `FLASH_DURATION_MS` and transition.
 - **Clearing search on iOS** uses the search field's own clear button, whose label the system provides, so `settings.search.clear` isn't used there.
 - **Rotation snapping on iOS** runs only after a rotation gesture: the iOS compass is a button that faces north, not a dial that can be dragged.
+- **iOS draws Settings as iOS Settings does** (parity step 4): root rows are standard rows with a solid `sm` icon tile and the title in body weight over the sections line, at the system row height, rather than the web's 60 pt rows with `md` ghost tiles; search results are standard two-line rows.
+- **Account on iOS** centres the photo, name and email as iOS shows an account. The photo's action is a text button under it ("Edit photo" opening the menu, or "Add a photo" opening the picker) instead of the web's outlined camera button, and Edit is in the navigation bar, as on a Contacts card.
+- **Sessions on iOS** show "This device" in the row's second line ("This device · Signed in Dec 4, 2026") instead of a coloured tag, and sign out by swipe or context menu instead of a trailing trash button, as iOS lists an account's devices.
 
 ## Known gaps
 

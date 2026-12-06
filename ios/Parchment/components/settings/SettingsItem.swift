@@ -22,29 +22,25 @@ struct SettingsItem: View {
     }
 }
 
-/// A root row naming a settings page: an `md` tile, the title, and the page's first sections.
+/// A root row naming a settings page, as iOS Settings draws its own: a solid icon tile, the title, and the page's
+/// first sections.
 struct SettingsPageRow: View {
-    static let height: CGFloat = 60
-
     let title: LocalizedStringKey
     var subtitle: String?
     let systemImage: String
     let color: ThemeColor
 
     var body: some View {
-        HStack(spacing: 12) {
-            ItemIcon(systemImage: systemImage, color: color, size: .md)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title)
-                    .font(.body.weight(.semibold))
-                if let subtitle {
-                    Text(verbatim: subtitle)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
+        Label {
+            Text(title)
+            if let subtitle {
+                Text(verbatim: subtitle)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
+        } icon: {
+            ItemIcon(systemImage: systemImage, color: color, size: .sm, variant: .solid)
         }
-        .frame(minHeight: Self.height)
     }
 }

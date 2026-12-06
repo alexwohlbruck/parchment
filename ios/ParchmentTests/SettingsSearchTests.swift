@@ -97,4 +97,22 @@ struct SettingsSearchTests {
         let many = (0..<20).map { SettingsSearchEntry(pageId: "p", sectionId: "s", title: "Item \($0)", subtitle: "", haystack: "item \($0)") }
         #expect(SettingsSearch.search("item", in: many).count == 12)
     }
+
+    @Test func theExportedIndexAnswersTheAcceptanceChecks() throws {
+        let pages = BasemapStyleService.shared.settingsIndex()
+        try #require(!pages.isEmpty)
+        let entries = SettingsSearch.entries(pages, granted: [], translate: { Localized.string($0) })
+        func search(_ query: String) -> [SettingsSearchEntry] { SettingsSearch.search(query, in: entries) }
+
+        let terrain = try #require(search("terrain").first)
+        #expect(terrain.title == "3D terrain")
+        #expect(terrain.subtitle == "Appearance · Map configuration")
+        #expect(RouteParser.route(from: terrain.path) == .appearance(section: "configuration"))
+        #expect(RouteParser.route(from: try #require(search("passkey").first).path) == .passkeys)
+        #expect(search("metric").contains { $0.title == "Units" })
+        #expect(search("voice").isEmpty)
+        #expect(search("radius").isEmpty)
+        #expect(search("roles").isEmpty)
+        #expect(entries.allSatisfy { !$0.title.contains(".") || $0.title.first?.isNumber == true })
+    }
 }

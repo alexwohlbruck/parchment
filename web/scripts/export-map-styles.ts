@@ -35,6 +35,8 @@ import {
   POI_BADGE_METRICS,
   categoryColors,
   poiBadgeColorsFile,
+  shadingFile,
+  shadowModesFile,
   spriteKey,
   styleVariants,
   withPlaceholders,
@@ -242,6 +244,8 @@ function controlsFile() {
       source: terrainSource(),
       terrain: { source: TERRAIN_SOURCE_ID, exaggeration: TERRAIN_EXAGGERATION, shading: TERRAIN_SHADING },
     },
+    shading: shadingFile(),
+    shadowModes: shadowModesFile(),
     layerAppearances: { paths: PREVIEW_PATHS, groups: hexAppearances() },
     temporalLayers: TEMPORAL_LAYERS,
   }

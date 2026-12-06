@@ -111,6 +111,7 @@ import {
 } from '@/services/map/barrelman-buildings.service'
 import {
   OBJECT_FLAT_LAYERS,
+  objectLabelAnchor,
   GOLF_PIN_LAYER,
   golfPinOpacity,
   golfFlagStanding,
@@ -210,18 +211,8 @@ const DECK_BEDS = 'deck-beds'
 /** Longest the object models wait for the first tiles; see `firstTilesLaidOut`. */
 const FIRST_TILES_WAIT_MS = 3000
 
-/**
- * The first label layer the 3D objects must stay behind: the first symbol layer
- * past the last flat form of those objects. Undefined (on top) if the style has none.
- */
 function firstLabelLayer(map: MaplibreMap): string | undefined {
-  const layers = map.getStyle()?.layers ?? []
-  let after = -1
-  layers.forEach((layer, i) => {
-    if (OBJECT_FLAT_LAYERS.includes(layer.id)) after = i
-  })
-  if (after < 0) return undefined
-  return layers.slice(after + 1).find(layer => layer.type === 'symbol')?.id
+  return objectLabelAnchor(map.getStyle()?.layers ?? [])
 }
 
 /**

@@ -2917,7 +2917,13 @@
       "noRestroom": "Sin baño",
       "viewOnOpenStreetMap": "Ver en OpenStreetMap",
       "addressCopied": "Dirección copiada al portapapeles",
-      "hoursCopied": "Horario copiado al portapapeles"
+      "hoursCopied": "Horario copiado al portapapeles",
+      "wifi": {
+        "available": "WiFi disponible",
+        "free": "WiFi gratis",
+        "customers": "WiFi para clientes",
+        "paid": "WiFi de pago"
+      }
     },
     "hours": {
       "permanentlyClosed": "Cerrado permanentemente",
@@ -3088,6 +3094,7 @@
         "internet_access": "Acceso a internet",
         "internet_access_fee": "Tarifa",
         "internet_access_ssid": "Nombre de red",
+        "internet_access_password": "Contraseña",
         "smoking": "Fumar",
         "smoking_outside": "Fumar en exterior",
         "voltage": "Voltaje",
@@ -4596,6 +4603,98 @@
     "viewUnavailable": {
       "title": "Esta vista debe cargarse primero",
       "description": "No se pudo cargar. Inténtalo de nuevo cuando vuelvas a estar en línea"
+    }
+  },
+  "quickEdit": {
+    "addPlace": "Añadir un lugar",
+    "editPlace": "Sugerir un cambio",
+    "addTitle": "Añadir un lugar",
+    "addDescription": "¿Qué tipo de lugar es? Busca un tipo: un negocio, un banco, un aparcabicis, cualquier cosa del mapa.",
+    "presetSearchPlaceholder": "Buscar tipos de lugar…",
+    "presetSearchEmpty": "Ningún tipo coincide",
+    "changeType": "Cambiar tipo",
+    "editingElement": "Editando {element} en OpenStreetMap",
+    "dragHint": "Arrastra el marcador para corregir la ubicación.",
+    "geometryNotice": "La forma de este elemento no se puede editar aquí, solo sus datos.",
+    "pendingNotice": "Tienes un cambio pendiente en este lugar. Ya está en OpenStreetMap y aparecerá en el mapa tras la próxima actualización de datos.",
+    "duplicatesTitle": "Lugares parecidos cerca",
+    "duplicatesHint": "Hay lugares parecidos cerca. Si alguno es el que vas a añadir, edítalo en lugar de crear un duplicado.",
+    "editThisInstead": "Editar",
+    "allTags": "Todas las etiquetas",
+    "changesetComment": "Nota del cambio",
+    "commentPlaceholder": "Describe brevemente tu cambio (opcional)",
+    "sandboxNotice": "Modo de prueba: los cambios van a {server}, no al mapa real.",
+    "submitAdd": "Añadir a OpenStreetMap",
+    "submitEdit": "Guardar en OpenStreetMap",
+    "submitted": "Guardado en OpenStreetMap",
+    "submitError": "No se pudo guardar tu cambio. Inténtalo de nuevo.",
+    "conflictError": "Este lugar cambió en OpenStreetMap mientras lo editabas. Se ha cargado la versión más reciente.",
+    "loadError": "No se pudo cargar este lugar de OpenStreetMap.",
+    "loadErrorTitle": "No disponible",
+    "defaultAddComment": "Añadir {name}",
+    "defaultEditComment": "Actualizar {name}",
+    "connectTitle": "Conecta tu cuenta de OpenStreetMap",
+    "connectDescription": "Los cambios rápidos se publican con tu propia cuenta de OpenStreetMap. Conéctala una vez en los ajustes para empezar a editar el mapa.",
+    "connectAction": "Conectar cuenta",
+    "rawKey": "clave",
+    "rawValue": "valor",
+    "address": {
+      "housenumber": "N.º",
+      "street": "Calle",
+      "city": "Ciudad",
+      "postcode": "Código postal",
+      "searchPlaceholder": "Buscar una dirección",
+      "usePin": "Usar la dirección del marcador",
+      "editManually": "Introducir a mano"
+    },
+    "hours": {
+      "alwaysOpen": "Abierto 24/7",
+      "copyToAll": "Copiar a todos los días",
+      "rawPlaceholder": "p. ej. Mo-Fr 09:00-17:00",
+      "rawNote": "Este horario usa sintaxis avanzada de OpenStreetMap, así que se edita como texto para conservarlo intacto.",
+      "mo": "Lun",
+      "tu": "Mar",
+      "we": "Mié",
+      "th": "Jue",
+      "fr": "Vie",
+      "sa": "Sáb",
+      "su": "Dom",
+      "closed": "Cerrado",
+      "addInterval": "Añadir otro horario",
+      "removeInterval": "Quitar"
+    },
+    "brand": {
+      "isThis": "Cadenas que coinciden",
+      "addsTags": "Completa {count} dato | Completa {count} dato | Completa {count} datos",
+      "chainsHeading": "Cadenas"
+    },
+    "upgrade": {
+      "title": "Algunas etiquetas están desactualizadas",
+      "hint": "¿Actualizarlas a las convenciones actuales de OpenStreetMap?",
+      "brandTitle": "Parece {brand}",
+      "brandHint": "Las cadenas se etiquetan igual en todas partes. ¿Aplicar los datos estándar?",
+      "apply": "Aplicar cambios",
+      "decline": "No es {brand}",
+      "ignore": "Ignorar"
+    },
+    "section": {
+      "basics": "Datos",
+      "features": "Características",
+      "hours": "Horario",
+      "address": "Dirección",
+      "contact": "Contacto",
+      "more": "Más datos"
+    },
+    "wikiLink": "Sobre {label} en la wiki de OpenStreetMap",
+    "viewChangeset": "Ver",
+    "closed": {
+      "action": "Marcar como cerrado",
+      "title": "{name} ha cerrado definitivamente",
+      "description": "Desaparecerá del mapa tras la próxima actualización de datos. El edificio y la dirección se mantienen.",
+      "replaced": "Ahora hay otra cosa aquí",
+      "tagChanges": "Cambios de etiquetas",
+      "submit": "Marcar como cerrado",
+      "defaultComment": "Marcar {name} como cerrado"
     }
   },
   "myLocation": {

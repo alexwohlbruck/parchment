@@ -3031,7 +3031,13 @@
       "noRestroom": "No restroom",
       "viewOnOpenStreetMap": "View on OpenStreetMap",
       "addressCopied": "Address copied to clipboard",
-      "hoursCopied": "Hours copied to clipboard"
+      "hoursCopied": "Hours copied to clipboard",
+      "wifi": {
+        "available": "WiFi available",
+        "free": "Free WiFi available",
+        "customers": "WiFi for customers",
+        "paid": "Paid WiFi available"
+      }
     },
     "hours": {
       "permanentlyClosed": "Permanently closed",
@@ -3207,6 +3213,7 @@
         "internet_access": "Internet access",
         "internet_access_fee": "Fee",
         "internet_access_ssid": "Network name",
+        "internet_access_password": "Password",
         "smoking": "Smoking",
         "smoking_outside": "Outdoor smoking",
         "voltage": "Voltage",

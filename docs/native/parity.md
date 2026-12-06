@@ -29,3 +29,5 @@ The iOS (`ios/`) and Android (`android/`) apps ship the same features with the s
 | 6 | Terrain and 3D roads | [06-terrain](features/06-terrain.md) | done | done |
 | 7 | Engine hookups | [07-engine-hookups](features/07-engine-hookups.md) | done | done |
 | 8 | 3D bridges and tunnels | [08-decks](features/08-decks.md) | done | done |
+| 9a | Item icons | [09a-item-icons](features/09a-item-icons.md) | done | done |
+| 9 | Map style and layers | [09-layers](features/09-layers.md) | in progress | in progress |

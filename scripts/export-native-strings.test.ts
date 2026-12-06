@@ -1,0 +1,33 @@
+import { expect, test } from 'bun:test'
+import { androidCollisions, androidName, escapeAndroid, flatten, locales, renderStringsXml } from './export-native-strings'
+
+test('flattens nested keys and reports values that are not strings', () => {
+  const errors: string[] = []
+  expect(flatten({ a: { b: 'x', c: { d: 'y' } }, n: 1, l: ['z'] }, '', {}, errors)).toEqual({ 'a.b': 'x', 'a.c.d': 'y' })
+  expect(errors).toEqual(['n is number, not a string', 'l is an array, not a string'])
+})
+
+test('names resources from keys and finds names two keys share', () => {
+  expect(androidName('settings.auth.scopes.places:read.title')).toBe('settings__auth__scopes__places_read__title')
+  expect(androidName('guidance.voice.maneuvers.slight-left')).toBe('guidance__voice__maneuvers__slight_left')
+  expect(androidCollisions(['a.b-c', 'a.b_c', 'a.d'])).toEqual([['a.b-c', 'a.b_c']])
+})
+
+test('escapes values so Android reads them back verbatim', () => {
+  expect(escapeAndroid(`Delete "{name}"? It's gone`)).toBe(`Delete \\"{name}\\"? It\\'s gone`)
+  expect(escapeAndroid('@:general.cancel')).toBe('\\@:general.cancel')
+  expect(escapeAndroid('?')).toBe('\\?')
+  expect(escapeAndroid('a\nb & <c> \\')).toBe('a\\nb &amp; &lt;c&gt; \\\\')
+  expect(escapeAndroid(' a  b ')).toBe('\\u0020a \\u0020b\\u0020')
+})
+
+test('marks values with percent signs as unformatted', () => {
+  const xml = renderStringsXml(['a.pct', 'a.plain'], { 'a.pct': '{pct}% done', 'a.plain': 'Done' }, false)
+  expect(xml).toContain('<string name="a__pct" formatted="false">{pct}% done</string>')
+  expect(xml).toContain('<string name="a__plain">Done</string>')
+})
+
+test('qualifies locales by region only when a language ships twice', () => {
+  expect(locales(['en-US', 'es-ES']).map(l => [l.ios, l.androidQualifier])).toEqual([['en', 'en'], ['es', 'es']])
+  expect(locales(['en-US', 'en-GB']).map(l => [l.ios, l.androidQualifier])).toEqual([['en-US', 'b+en+US'], ['en-GB', 'b+en+GB']])
+})

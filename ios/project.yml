@@ -15,11 +15,6 @@ settings:
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
 
-packages:
-  MapLibre:
-    url: https://github.com/maplibre/maplibre-gl-native-distribution
-    exactVersion: 6.31.0
-
 targets:
   Parchment:
     type: application
@@ -29,7 +24,13 @@ targets:
         excludes:
           - Info.plist
     dependencies:
-      - package: MapLibre
+      # The fork's prebuilt engine; see ~/Documents/code/maplibre-native/FORK.md.
+      - framework: ../../maplibre-native/dist-parchment/ios/MapLibre.xcframework
+        embed: true
+    preBuildScripts:
+      - name: Bundle basemap styles
+        script: exec "$SRCROOT/scripts/bundle-basemap.sh"
+        basedOnDependencyAnalysis: false
     entitlements:
       path: Parchment/Parchment.entitlements
       properties:
@@ -58,6 +59,7 @@ targets:
         TARGETED_DEVICE_FAMILY: "1,2"
         CODE_SIGN_STYLE: Automatic
         ASSETCATALOG_COMPILER_APPICON_NAME: ""
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
 
   ParchmentTests:
     type: bundle.unit-test

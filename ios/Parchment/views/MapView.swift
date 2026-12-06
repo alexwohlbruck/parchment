@@ -3,10 +3,16 @@ import SwiftUI
 struct MapView: View {
     var controlsVisible: Bool
 
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.scenePhase) private var scenePhase
+
     private let map = MapStore.shared
+    private let settings = MapSettingsStore.shared
+    private let servers = ServerStore.shared
+    private let styles = BasemapStyleService.shared
 
     var body: some View {
-        MapCanvas()
+        MapCanvas(basemap: basemap)
             .ignoresSafeArea()
             .overlay {
                 MapControls()
@@ -17,6 +23,17 @@ struct MapView: View {
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { bottom in
                 map.screenHeight = bottom
             }
+            .onChange(of: scenePhase, initial: true) { _, phase in
+                if phase == .active { styles.refresh(for: basemap) }
+            }
+    }
+
+    private var basemap: BasemapSelection {
+        BasemapSelection(
+            variant: settings.variant(colorScheme == .dark ? .dark : .light),
+            server: servers.selected,
+            projection: settings.projection
+        )
     }
 
     private var showsControls: Bool { controlsVisible && !map.isCoveredPastHalf }

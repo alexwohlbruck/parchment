@@ -20,13 +20,23 @@ nonisolated final class StubServer: URLProtocol, @unchecked Sendable {
     private static let lock = NSLock()
 
     @MainActor static func client(answering reply: @escaping (URLRequest) -> Reply) -> (ApiClient, Stub) {
+        let (configuration, stub) = configuration(answering: reply)
+        return (ApiClient(configuration: configuration), stub)
+    }
+
+    static func session(answering reply: @escaping (URLRequest) -> Reply) -> (URLSession, Stub) {
+        let (configuration, stub) = configuration(answering: reply)
+        return (URLSession(configuration: configuration), stub)
+    }
+
+    private static func configuration(answering reply: @escaping (URLRequest) -> Reply) -> (URLSessionConfiguration, Stub) {
         let id = UUID().uuidString
         let stub = Stub(reply: reply)
         lock.withLock { stubs[id] = stub }
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [StubServer.self]
         configuration.httpAdditionalHeaders = [header: id]
-        return (ApiClient(configuration: configuration), stub)
+        return (configuration, stub)
     }
 
     override class func canInit(with request: URLRequest) -> Bool { true }

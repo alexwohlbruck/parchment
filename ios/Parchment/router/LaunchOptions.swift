@@ -8,5 +8,7 @@ enum LaunchOptions {
     static var route: String? { UserDefaults.standard.string(forKey: "route") }
     static var sheet: String? { UserDefaults.standard.string(forKey: "sheet") }
     static var sessionToken: String? { UserDefaults.standard.string(forKey: "session-token") }
+    /// `lat,lng,zoom[,bearing,pitch]`.
+    static var camera: MapCamera? { UserDefaults.standard.string(forKey: "camera").flatMap(MapCamera.init(argument:)) }
 }
 #endif

@@ -1,0 +1,93 @@
+import Foundation
+
+/// Which basemap to draw, and from which server.
+struct BasemapSelection: Equatable {
+    var variant: StyleVariant
+    var server: URL
+    var projection: MapProjection
+
+    var webOrigin: URL { ServerPreset.webOrigin(for: server) }
+}
+
+/// Delivers the web's exported styles: from the refreshed cache, else the bundle, with origins filled in.
+final class BasemapStyleService {
+    static let shared = BasemapStyleService()
+
+    let cache: BasemapCache
+    private let session: URLSession
+    private var refreshing: Task<Void, Never>?
+
+    init(cache: BasemapCache = .live, session: URLSession = .shared) {
+        self.cache = cache
+        self.session = session
+    }
+
+    /// Every origin the app may load map assets from.
+    nonisolated static let webOrigins = ServerPreset.allCases.map(\.webOrigin)
+
+    /// The style JSON ready for the engine, or nil when neither copy has the variant.
+    func style(for selection: BasemapSelection) -> String? {
+        guard let file = cache.file({ $0.styles[selection.variant.key] }),
+              let raw = try? String(contentsOf: file, encoding: .utf8)
+        else { return nil }
+        let style = StylePlaceholders.substitute(
+            raw,
+            tiles: StylePlaceholders.tilesURL(server: selection.server),
+            assets: selection.webOrigin,
+            localFile: cache.localFile
+        )
+        return selection.projection.applied(to: style)
+    }
+
+    func layerGroups() -> LayerGroups? {
+        guard let file = cache.file(\.layerGroupsFile), let data = try? Data(contentsOf: file) else { return nil }
+        return try? JSONDecoder().decode(LayerGroups.self, from: data)
+    }
+
+    /// Checks the manifest and caches any changed files for this variant, for the next style load.
+    func refresh(for selection: BasemapSelection) {
+        guard refreshing == nil else { return }
+        refreshing = Task {
+            defer { refreshing = nil }
+            try? await update(variant: selection.variant, origin: selection.webOrigin)
+        }
+    }
+
+    func update(variant: StyleVariant, origin: URL) async throws {
+        let stylesURL = origin.appending(path: BasemapCache.stylesPath)
+        var request = URLRequest(url: stylesURL.appending(path: StyleManifest.fileName))
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        let cached = cache.cachedManifest
+        if cached != nil, let etag = cache.etag { request.setValue(etag, forHTTPHeaderField: "If-None-Match") }
+
+        let (data, response) = try await session.data(for: request)
+        guard let http = response as? HTTPURLResponse else { return }
+        let manifestData: Data?
+        let manifest: StyleManifest
+        switch http.statusCode {
+        case 304:
+            guard let cached else { return }
+            manifestData = nil
+            manifest = cached
+        case 200:
+            // An HTML fallback page or a newer schema leaves the current copy in use, as a 404 does.
+            guard let parsed = try? StyleManifest.parse(data) else { return }
+            manifestData = data
+            manifest = parsed
+        default:
+            return
+        }
+
+        guard let names = manifest.files(for: variant) else { return }
+        let missing = names.filter { cache.exportFile($0) == nil }
+        if manifestData == nil && missing.isEmpty { return }
+
+        var downloads: [String: URL] = [:]
+        for name in missing {
+            let (file, response) = try await session.download(from: stylesURL.appending(path: name))
+            guard (response as? HTTPURLResponse)?.statusCode == 200 else { return }
+            downloads[name] = file
+        }
+        try cache.commit(manifest: manifestData, etag: http.value(forHTTPHeaderField: "ETag"), downloads: downloads)
+    }
+}

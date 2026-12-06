@@ -36,6 +36,14 @@ final class MapStore {
 
     @ObservationIgnored weak var engine: MapEngine?
 
+    /// Where the map opens.
+    var initialCamera: MapCamera {
+        #if DEBUG
+        if let camera = LaunchOptions.camera { return camera }
+        #endif
+        return .default
+    }
+
     func resetNorth() { engine?.resetNorth() }
     func locate() { engine?.locate() }
 }

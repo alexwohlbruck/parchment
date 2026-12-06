@@ -4,7 +4,9 @@ Native SwiftUI app (Swift 6, iOS 26). The web app in `web/src` is the reference 
 
 ## Build and preview
 
-Requires Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`). The `.xcodeproj` is generated from `project.yml` and not committed.
+Requires Xcode 26, [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`) and Bun. The `.xcodeproj` is generated from `project.yml` and not committed.
+
+The map engine is our MapLibre Native fork, prebuilt: `project.yml` links `../../maplibre-native/dist-parchment/ios/MapLibre.xcframework`, so check the fork out next to this repo and build its `dist-parchment` first. A pre-build step, `scripts/bundle-basemap.sh`, runs `bun run export:styles` in `web/` when the export is missing or older than its sources, then copies the styles, the Latin glyph ranges of the fonts they name and the globe relief into the app under `basemap/`.
 
 ```sh
 scripts/preview.sh                                   # build, install, launch in the iPhone 17 Pro simulator
@@ -12,6 +14,7 @@ scripts/preview.sh --appearance dark --screenshot /tmp/map.png
 scripts/preview.sh --url /place/node/1               # open any web path (Debug only)
 scripts/preview.sh --route passkeys --sheet half     # open a debug route or sheet height (Debug only)
 scripts/preview.sh --server http://localhost:5000 --session-token <token> --route passkeys
+scripts/preview.sh --camera 35.2271,-80.8431,15 --url /street/0   # open the map at lat,lng,zoom[,bearing,pitch], sheets hidden
 ```
 
 The script regenerates the project only when `project.yml` or the file list changes, builds incrementally into `build/DerivedData`, then installs and launches. Other flags: `--device <name>`, `--wait <seconds>` before a screenshot.

@@ -20,6 +20,7 @@ import app.parchment.components.map.MapCanvas
 import app.parchment.components.map.MapCanvasStyle
 import app.parchment.components.map.rememberMapCanvasState
 import app.parchment.lib.map.MapCamera
+import app.parchment.lib.map.decksWanted
 import app.parchment.lib.mapstyle.groupedLayerVisibility
 import app.parchment.router.AppRouterView
 import app.parchment.router.LaunchOptions
@@ -48,8 +49,11 @@ fun App(launch: LaunchOptions) {
 @Composable
 private fun Shell(launch: LaunchOptions, dark: Boolean) {
     val mapCanvasState = rememberMapCanvasState(launch.camera ?: MapCamera.Default)
+    val settings by LocalAppContainer.current.mapStore.settings.collectAsStateWithLifecycle()
+    val terrain3d = terrain3d(launch.terrain)
+    val style = basemapStyle(dark, decks = decksWanted(terrain3d, settings.objects3d))
     Box(Modifier.fillMaxSize()) {
-        MapCanvas(mapCanvasState, basemapStyle(dark), terrain3d(launch.terrain), Modifier.fillMaxSize())
+        MapCanvas(mapCanvasState, style, terrain3d, settings.objects3d, Modifier.fillMaxSize())
         if (launch.pitchCycle) LaunchedEffect(Unit) { mapCanvasState.cyclePitch() }
         AppRouterView(mapCanvasState, launch)
     }
@@ -70,9 +74,12 @@ private fun terrain3d(preview: TerrainPreview?): Boolean {
     return settings.terrain3d && preview != TerrainPreview.Off && !cycledOff
 }
 
-/** The exported web style for the map settings, theme and server; refreshed on every return to the app. */
+/**
+ * The exported web style for the map settings, theme and server; refreshed on every return to the app.
+ * Rebuilt when [decks] changes, since the detail tiles ask for the decks before the style loads.
+ */
 @Composable
-private fun basemapStyle(dark: Boolean): MapCanvasStyle? {
+private fun basemapStyle(dark: Boolean, decks: Boolean): MapCanvasStyle? {
     val container = LocalAppContainer.current
     val service = container.basemapStyleService
     val settings by container.mapStore.settings.collectAsStateWithLifecycle()
@@ -80,13 +87,16 @@ private fun basemapStyle(dark: Boolean): MapCanvasStyle? {
     val variant = settings.variant(dark)
     var style by remember { mutableStateOf<MapCanvasStyle?>(null) }
 
-    LaunchedEffect(variant, server, settings.mapProjection, settings.labels, settings.indoorMaps) {
-        val basemap = service.load(variant, server, settings.mapProjection)
+    LaunchedEffect(variant, server, settings.mapProjection, settings.labels, settings.indoorMaps, decks) {
+        val basemap = service.load(variant, server, settings.mapProjection, decks)
         style = MapCanvasStyle(
             basemap.json,
             groupedLayerVisibility(basemap.layerGroups, settings.labels, settings.indoorMaps),
             basemap.controls,
             basemap.fogColor,
+            hdRoads = variant.hdRoads,
+            deckPieces = basemap.deckPieces,
+            tunnelColors = basemap.tunnelColors,
         )
     }
 

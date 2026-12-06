@@ -12,6 +12,8 @@ import kotlinx.serialization.json.Json
 data class MapControls(
     val terrain3d: Terrain3dControls,
     val isolatedCollisionLayers: List<String> = emptyList(),
+    val decks: DeckControls? = null,
+    val tunnels: TunnelControls? = null,
 ) {
     companion object {
         private val json = Json { ignoreUnknownKeys = true }
@@ -43,3 +45,15 @@ data class TerrainSpec(
     val exaggeration: Double = 1.0,
     val shading: Double = 0.0,
 )
+
+/** Where the detail tiles carry the bridge decks, and the parameter that asks for them, as `lib/map-style` exports them. */
+@Serializable
+data class DeckControls(
+    val detailSource: String,
+    val deckSourceLayer: String,
+    val tileParam: String,
+)
+
+/** Barrelman's `tunnel_cuts` tile URL. */
+@Serializable
+data class TunnelControls(val tiles: String)

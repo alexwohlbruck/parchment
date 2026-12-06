@@ -6,8 +6,11 @@ import app.parchment.lib.mapstyle.MapControls
 import app.parchment.lib.mapstyle.MapProjection
 import app.parchment.lib.mapstyle.MapStyleVariant
 import app.parchment.lib.mapstyle.StyleManifest
+import app.parchment.lib.mapstyle.TunnelColors
 import app.parchment.lib.mapstyle.resolvePlaceholders
 import app.parchment.lib.mapstyle.skyFogColor
+import app.parchment.lib.mapstyle.tunnelColors
+import app.parchment.lib.mapstyle.withDeckTiles
 import app.parchment.lib.mapstyle.withProjection
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
@@ -21,9 +24,16 @@ private const val STYLES_PATH = "styles/v1"
 
 /**
  * A style ready for the engine, the layer groups its toggles switch, the sources its other toggles add,
- * and its `sky.fog-color` as an ARGB colour int.
+ * and its `sky.fog-color` as an ARGB colour int. [deckPieces] is whether its detail tiles carry the bridge decks.
  */
-class BasemapStyle(val json: String, val layerGroups: LayerGroups, val controls: MapControls, val fogColor: Int?)
+class BasemapStyle(
+    val json: String,
+    val layerGroups: LayerGroups,
+    val controls: MapControls,
+    val fogColor: Int?,
+    val deckPieces: Boolean,
+    val tunnelColors: TunnelColors?,
+)
 
 /**
  * The web's exported basemap styles (`web/scripts/export-map-styles.ts`): the copy refreshed
@@ -48,15 +58,21 @@ class BasemapStyleService(
         return cached ?: bundle.find(path)
     }
 
-    suspend fun load(variant: MapStyleVariant, server: String, projection: MapProjection): BasemapStyle =
+    /** The style for [variant]; with [decks], its detail tiles ask for the bridge decks. */
+    suspend fun load(variant: MapStyleVariant, server: String, projection: MapProjection, decks: Boolean = false): BasemapStyle =
         withContext(Dispatchers.IO) {
             val manifest = manifestFor(variant)
             val style = read(manifest.styleFile(variant)!!)
+            val controls = MapControls.parse(resolvePlaceholders(read(manifest.controlsFile!!), server, webOrigin(server)))
+            val resolved = withProjection(resolvePlaceholders(style, server, webOrigin(server)), projection)
+            val deckPieces = decks && controls.decks != null
             BasemapStyle(
-                json = withProjection(resolvePlaceholders(style, server, webOrigin(server)), projection),
+                json = controls.decks?.let { withDeckTiles(resolved, it, deckPieces) } ?: resolved,
                 fogColor = skyFogColor(style),
                 layerGroups = LayerGroups.parse(read(manifest.layerGroupsFile!!)),
-                controls = MapControls.parse(read(manifest.controlsFile!!)),
+                controls = controls,
+                deckPieces = deckPieces,
+                tunnelColors = tunnelColors(style),
             )
         }
 

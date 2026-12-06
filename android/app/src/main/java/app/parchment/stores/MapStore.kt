@@ -21,6 +21,7 @@ data class MapSettings(
     val placeLabels: Boolean = true,
     val indoorMaps: Boolean = true,
     val terrain3d: Boolean = true,
+    val objects3d: Boolean = true,
 ) {
     fun variant(dark: Boolean) = MapStyleVariant(mapStyle, dark, poiStyle, hdRoads = hdRoads ?: true)
 

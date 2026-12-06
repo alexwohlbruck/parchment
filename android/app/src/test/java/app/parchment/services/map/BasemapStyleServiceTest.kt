@@ -20,7 +20,7 @@ import org.junit.Test
 
 private val VARIANT = MapStyleVariant("charlotte", dark = false, poiStyle = "badge", hdRoads = true)
 private const val GROUPS = """{"labels":{"poi":["POI"]},"basemap":{},"indoor":[]}"""
-private const val CONTROLS = """{"terrain3d":{"sourceId":"dem","source":{"type":"raster-dem","tiles":["t"],"encoding":"terrarium","tileSize":512,"maxzoom":15,"attribution":"a"},"terrain":{"source":"dem","exaggeration":1}}}"""
+private const val CONTROLS = """{"terrain3d":{"sourceId":"dem","source":{"type":"raster-dem","tiles":["t"],"encoding":"terrarium","tileSize":512,"maxzoom":15,"attribution":"a"},"terrain":{"source":"dem","exaggeration":1}},"decks":{"detailSource":"detail","deckSourceLayer":"bridge_decks","tileParam":"decks=1"},"tunnels":{"tiles":"{{tiles}}/tunnel_cuts/{z}/{x}/{y}?v=1"}}"""
 
 private fun manifest(style: String, sprite: String = "sprite-charlotte-light.1") = """
     {"schema":1,"styles":{"charlotte-light-badge-hd":"$style"},"sprites":{"charlotte-light":"$sprite"},
@@ -33,7 +33,7 @@ private fun spriteFiles(base: String) =
 /** A bundle holding style `.1` and everything it needs. */
 private fun bundle() = mapOf(
     "styles/v1/manifest.json" to manifest("charlotte-light-badge-hd.1.json"),
-    "styles/v1/charlotte-light-badge-hd.1.json" to """{"version":8,"sprite":"{{assets}}/styles/v1/x","tiles":"{{tiles}}","n":1}""",
+    "styles/v1/charlotte-light-badge-hd.1.json" to """{"version":8,"sprite":"{{assets}}/styles/v1/x","tiles":"{{tiles}}","sources":{"detail":{"tiles":["{{tiles}}/detail?v=1"]}},"n":1}""",
     "styles/v1/globe.1.pmtiles" to "pmtiles",
     "styles/v1/layer-groups.1.json" to GROUPS,
     "styles/v1/controls.1.json" to CONTROLS,
@@ -65,6 +65,15 @@ class BasemapStyleServiceTest {
     }
 
     private fun load() = runBlocking { service.load(VARIANT, "https://api.example.com", MapProjection.Globe) }
+
+    @Test
+    fun `asks the detail tiles for the decks and fills in the tunnel tiles`() {
+        val style = runBlocking { service.load(VARIANT, "https://api.example.com", MapProjection.Globe, decks = true) }
+        assertTrue(style.deckPieces)
+        assertTrue(style.json.contains(""""https://api.example.com/proxy/barrelman/detail?v=1&decks=1""""))
+        assertEquals("https://api.example.com/proxy/barrelman/tunnel_cuts/{z}/{x}/{y}?v=1", style.controls.tunnels?.tiles)
+        assertTrue(!load().json.contains("decks=1"))
+    }
 
     @Test
     fun `loads the bundled style with its origins and projection filled in`() {

@@ -21,7 +21,11 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import app.parchment.lib.map.DeckPlan
 import app.parchment.lib.map.MapCamera
+import app.parchment.lib.map.TunnelPlan
+import app.parchment.lib.map.deckPlan
+import app.parchment.lib.map.tunnelPlan
 import app.parchment.lib.map.TerrainMap
 import app.parchment.lib.map.setMap3dTerrain
 import app.parchment.lib.map.camera.BUILDING_ROOF_EDGE_LAYER
@@ -32,16 +36,19 @@ import app.parchment.lib.map.camera.roofEdgeOpacity
 import app.parchment.lib.mapstyle.MapControls
 import app.parchment.lib.mapstyle.TerrainSource
 import app.parchment.lib.mapstyle.TerrainSpec
+import app.parchment.lib.mapstyle.TunnelColors
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.location.LocationComponentActivationOptions
 import org.maplibre.android.location.OnCameraTrackingChangedListener
 import org.maplibre.android.location.modes.CameraMode
+import org.maplibre.android.maps.DeckOptions
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.NearFarZ
 import org.maplibre.android.maps.Style
+import org.maplibre.android.maps.TunnelOptions
 import org.maplibre.android.style.layers.LineLayer
 import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory
@@ -57,13 +64,17 @@ private const val LOCATE_ZOOM = 15.0
 
 /**
  * A style for the canvas, whether each of its grouped layers shows once it loads, the terrain and collision
- * settings it ships with, and the colour its terrain hazes into at the horizon.
+ * settings it ships with, and the colour its terrain hazes into at the horizon. [hdRoads] and [deckPieces]
+ * are what it was built with: lane-level roads, and detail tiles that carry the bridge decks.
  */
 class MapCanvasStyle(
     val json: String,
     val layerVisibility: Map<String, Boolean>,
     val controls: MapControls,
     val fogColor: Int?,
+    val hdRoads: Boolean = true,
+    val deckPieces: Boolean = false,
+    val tunnelColors: TunnelColors? = null,
 )
 
 internal class LoadedStyle(val style: Style, val source: MapCanvasStyle)
@@ -145,7 +156,13 @@ class MapCanvasState(internal val initialCamera: MapCamera) {
 fun rememberMapCanvasState(initialCamera: MapCamera) = remember { MapCanvasState(initialCamera) }
 
 @Composable
-fun MapCanvas(state: MapCanvasState, style: MapCanvasStyle?, terrain3d: Boolean, modifier: Modifier = Modifier) {
+fun MapCanvas(
+    state: MapCanvasState,
+    style: MapCanvasStyle?,
+    terrain3d: Boolean,
+    objects3d: Boolean,
+    modifier: Modifier = Modifier,
+) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val mapView = remember { MapView(context).apply { onCreate(null) } }
@@ -207,10 +224,13 @@ fun MapCanvas(state: MapCanvasState, style: MapCanvasStyle?, terrain3d: Boolean,
         }
     }
 
-    LaunchedEffect(state.loadedStyle, terrain3d) {
+    LaunchedEffect(state.loadedStyle, terrain3d, objects3d) {
         val loaded = state.loadedStyle ?: return@LaunchedEffect
         val map = state.map ?: return@LaunchedEffect
-        setMap3dTerrain(EngineTerrainMap(map, loaded.style), loaded.source.controls.terrain3d, terrain3d)
+        val source = loaded.source
+        setMap3dTerrain(EngineTerrainMap(map, loaded.style), source.controls.terrain3d, terrain3d)
+        map.setDecks(deckPlan(source.controls, source.deckPieces, terrain3d, objects3d, source.hdRoads)?.toDeckOptions())
+        map.setTunnels(tunnelPlan(source.controls, terrain3d, objects3d, source.tunnelColors)?.toTunnelOptions())
     }
 
     LaunchedEffect(state.map, state.bottomInset) {
@@ -301,6 +321,20 @@ private class EngineTerrainMap(private val map: MapLibreMap, private val style: 
         map.centerClampedToGround = clamped
     }
 }
+
+private fun DeckPlan.toDeckOptions() = DeckOptions(detailSource)
+    .withDeckSourceLayer(deckSourceLayer)
+    .withDrawn(drawn)
+    .withHdRoads(hdRoads)
+
+private fun TunnelPlan.toTunnelOptions() = TunnelOptions(
+    tilesUrl,
+    null,
+    colors?.surface ?: TunnelOptions.DEFAULT_SURFACE_COLOR,
+    colors?.concrete ?: TunnelOptions.DEFAULT_CONCRETE_COLOR,
+    colors?.parapet ?: TunnelOptions.DEFAULT_PARAPET_COLOR,
+    objects,
+)
 
 private fun MapCamera.toCameraPosition() = CameraPosition.Builder()
     .target(LatLng(lat, lng))

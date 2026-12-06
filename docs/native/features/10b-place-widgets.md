@@ -230,7 +230,7 @@ All exist in English and Spanish.
 ## Dependencies (outside the apps)
 
 1. ~~**Web i18n for bike share.**~~ Done: `place.bikeshare.*` in both locales, used by `PlaceBikeshare.vue`.
-2. **Assets:** copy the two what3words data files into each app's resources from `server/src/lib/whatfreewords/` in `scripts/export-native-assets.ts`, so they stay in step.
+2. ~~**Assets:**~~ Done: `scripts/export-native-assets.ts` copies the two what3words data files from `server/src/lib/whatfreewords/` into `ios/Parchment/Resources/whatfreewords/` and `android/app/src/main/assets/`.
 
 ## Acceptance checks
 

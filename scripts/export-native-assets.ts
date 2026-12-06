@@ -1,6 +1,7 @@
 // Copies the web's icon packs and colours into the native apps: Lucide as its font plus a name → codepoint table
 // keyed by every name the web's `resolveLucideIcon` accepts, Maki as vector assets, and as source the colour ramps
-// (`lib/color/palette.ts`) and each accent's surface tokens (`styles/themes.css`). Run from the repo root:
+// (`lib/color/palette.ts`), each accent's surface tokens (`styles/themes.css`) and the what3words data the server's
+// encoder reads. Run from the repo root:
 //   bun scripts/export-native-assets.ts
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -163,10 +164,21 @@ function writeAccentThemes() {
   )
 }
 
+const WHATFREEWORDS = ['whatfreewords-words.txt', 'whatfreewords-regions.bin']
+
+function copyWhatFreeWords() {
+  const source = join(root, 'server/src/lib/whatfreewords')
+  for (const dir of [join(ios, 'Resources/whatfreewords'), join(android, 'assets')]) {
+    mkdirSync(dir, { recursive: true })
+    for (const file of WHATFREEWORDS) cpSync(join(source, file), join(dir, file))
+  }
+}
+
 const names = lucideNames()
 const maki = makiIcons()
 writeIos(names, maki)
 writeAndroid(names, maki)
 writePalette()
 writeAccentThemes()
+copyWhatFreeWords()
 console.log(`Lucide: ${Object.keys(names).length} names. Maki: ${maki.length} icons.`)

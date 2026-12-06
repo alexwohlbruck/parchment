@@ -41,6 +41,16 @@ The iOS (`ios/`) and Android (`android/`) apps ship the same features with the s
 | 11b | Settings sync | [11b-settings-sync](features/11b-settings-sync.md) | | |
 | 12 | Search | [12-search](features/12-search.md) | | |
 | 12b | Search filters | [12b-search-filters](features/12b-search-filters.md) | | |
+| 13 | Library: identity and encryption | [13-library](features/13-library.md) | | |
+| 13a | Data layer and realtime | [13a-data-layer](features/13a-data-layer.md) | | |
+| 13b | Collections | [13b-collections](features/13b-collections.md) | | |
+| 13c | Saving places | [13c-saving-places](features/13c-saving-places.md) | | |
+| 13d | Recents | [13d-recents](features/13d-recents.md) | | |
+| 13e | Routes and trips | [13e-routes-trips](features/13e-routes-trips.md) | | |
+| 13f | Layers and canvases | [13f-layers-canvases](features/13f-layers-canvases.md) | | |
+| 13g | Sharing | [13g-sharing](features/13g-sharing.md) | | |
+| 13h | Public links | [13h-public-links](features/13h-public-links.md) | | |
+| 13i | Key management | [13i-key-management](features/13i-key-management.md) | | |
 | 14 | Directions | [14-directions](features/14-directions.md) | | |
 | 14b | Trip detail | [14b-trip-detail](features/14b-trip-detail.md) | | |
 | 14c | Transit trips | [14c-transit-trips](features/14c-transit-trips.md) | | |

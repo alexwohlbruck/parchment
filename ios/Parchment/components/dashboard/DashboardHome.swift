@@ -26,26 +26,24 @@ struct DashboardHome: View {
     ]
 
     var body: some View {
-        GeometryReader { geometry in
-            let edge = headerInset(sheetHeight: geometry.size.height)
-            VStack(spacing: 0) {
-                header
-                    .padding(edge)
-                    .offset(y: isCollapsed ? -MobileNavigation.peekContentDrop : 0)
-                if !isCollapsed {
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 24) {
-                            section("library.title", tiles: libraryTiles)
-                            section("navigation.title", tiles: navigationTiles)
-                            recents
-                        }
-                        .padding(.horizontal, edge)
-                        .padding(.top, 12)
-                        .padding(.bottom, 24)
+        VStack(spacing: 0) {
+            header
+                .padding(MobileNavigation.inset)
+                .offset(y: isCollapsed ? -MobileNavigation.peekContentDrop : 0)
+            if !isCollapsed {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 24) {
+                        section("library.title", tiles: libraryTiles)
+                        section("navigation.title", tiles: navigationTiles)
+                        recents
                     }
-                    .scrollBounceBehavior(.basedOnSize)
+                    .padding(.horizontal, MobileNavigation.inset)
+                    .padding(.top, 12)
+                    .padding(.bottom, 24)
                 }
+                .scrollBounceBehavior(.basedOnSize)
             }
+            Spacer(minLength: 0)
         }
         .ignoresSafeArea(edges: .bottom)
         .onChange(of: searchFocused) { _, focused in
@@ -54,11 +52,6 @@ struct DashboardHome: View {
         .onChange(of: isCollapsed) { _, collapsed in
             if collapsed { searchFocused = false }
         }
-    }
-
-    private func headerInset(sheetHeight: CGFloat) -> CGFloat {
-        guard isCollapsed else { return MobileNavigation.inset }
-        return max((sheetHeight - MobileNavigation.searchHeight) / 2, 0)
     }
 
     private var header: some View {

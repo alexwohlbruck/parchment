@@ -357,7 +357,7 @@ Exact spacing for both apps. These override any spacing implied elsewhere; scree
 |---|---|
 | Content margin | 16 dp left and right |
 | Drag handle | M3 default (22 dp tall area) |
-| Title row | brand logo 40 dp, 12 dp to the name, centred on the name's first line. Close `IconButton` 48 dp touch target at the end |
+| Title row | brand logo 32 dp (the height of the name's first line), 12 dp to the name, centred on that line. Close `IconButton` 48 dp touch target at the end |
 | Name | `headlineSmall`, up to 2 lines |
 | Name → secondary lines | 4 dp |
 | Rating, category and status lines | `bodyMedium`, 2 dp apart |

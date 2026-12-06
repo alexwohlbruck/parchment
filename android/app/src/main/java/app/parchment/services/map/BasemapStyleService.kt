@@ -2,6 +2,7 @@ package app.parchment.services.map
 
 import app.parchment.lib.api.ServerPreset
 import app.parchment.lib.mapstyle.LayerGroups
+import app.parchment.lib.mapstyle.MapControls
 import app.parchment.lib.mapstyle.MapProjection
 import app.parchment.lib.mapstyle.MapStyleVariant
 import app.parchment.lib.mapstyle.StyleManifest
@@ -17,8 +18,8 @@ import okhttp3.Request
 
 private const val STYLES_PATH = "styles/v1"
 
-/** A style ready for the engine, and the layer groups its toggles switch. */
-class BasemapStyle(val json: String, val layerGroups: LayerGroups)
+/** A style ready for the engine, the layer groups its toggles switch, and the sources its other toggles add. */
+class BasemapStyle(val json: String, val layerGroups: LayerGroups, val controls: MapControls)
 
 /**
  * The web's exported basemap styles (`web/scripts/export-map-styles.ts`): the copy refreshed
@@ -50,6 +51,7 @@ class BasemapStyleService(
             BasemapStyle(
                 json = withProjection(resolvePlaceholders(style, server, webOrigin(server)), projection),
                 layerGroups = LayerGroups.parse(read(manifest.layerGroupsFile!!)),
+                controls = MapControls.parse(read(manifest.controlsFile!!)),
             )
         }
 

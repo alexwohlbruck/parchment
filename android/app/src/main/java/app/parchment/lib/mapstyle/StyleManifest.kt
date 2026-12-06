@@ -19,13 +19,16 @@ data class StyleManifest(
 
     val layerGroupsFile: String? get() = files["layer-groups.json"]
 
+    val controlsFile: String? get() = files["controls.json"]
+
     /** Every file a variant needs to render, or null when the manifest lacks one. */
     fun filesFor(variant: MapStyleVariant): List<String>? {
         val style = styleFile(variant) ?: return null
         val sprite = sprites[variant.spriteKey] ?: return null
         val globe = files["globe.pmtiles"] ?: return null
         val layerGroups = layerGroupsFile ?: return null
-        return listOf(style, globe, layerGroups) + spriteFiles(sprite)
+        val controls = controlsFile ?: return null
+        return listOf(style, globe, layerGroups, controls) + spriteFiles(sprite)
     }
 
     /** Every file the manifest names, across all variants. */

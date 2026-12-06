@@ -20,6 +20,7 @@ import org.junit.Test
 
 private val VARIANT = MapStyleVariant("charlotte", dark = false, poiStyle = "badge", hdRoads = true)
 private const val GROUPS = """{"labels":{"poi":["POI"]},"basemap":{},"indoor":[]}"""
+private const val CONTROLS = """{"terrain3d":{"sourceId":"dem","source":{"type":"raster-dem","tiles":["t"],"encoding":"terrarium","tileSize":512,"maxzoom":15,"attribution":"a"},"terrain":{"source":"dem","exaggeration":1}}}"""
 
 private fun manifest(style: String, sprite: String = "sprite-charlotte-light.1") = """
     {"schema":1,"styles":{"charlotte-light-badge-hd":"$style"},"sprites":{"charlotte-light":"$sprite"},
@@ -35,6 +36,7 @@ private fun bundle() = mapOf(
     "styles/v1/charlotte-light-badge-hd.1.json" to """{"version":8,"sprite":"{{assets}}/styles/v1/x","tiles":"{{tiles}}","n":1}""",
     "styles/v1/globe.1.pmtiles" to "pmtiles",
     "styles/v1/layer-groups.1.json" to GROUPS,
+    "styles/v1/controls.1.json" to CONTROLS,
     "fonts/Geist Regular/0-255.pbf" to "glyphs",
 ) + spriteFiles("sprite-charlotte-light.1")
 
@@ -72,6 +74,7 @@ class BasemapStyleServiceTest {
         assertTrue(style.json.contains(""""tiles":"https://api.example.com/proxy/barrelman""""))
         assertTrue(style.json.contains(""""projection":{"type":"globe"}"""))
         assertEquals(listOf("POI"), style.layerGroups.labels["poi"])
+        assertEquals("dem", style.controls.terrain3d.sourceId)
     }
 
     @Test

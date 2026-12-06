@@ -15,9 +15,10 @@ scripts/preview.sh --signed-out --route signin-code  # clear the app's data, the
 scripts/preview.sh --session-token <token> --route passkeys  # preview signed-in screens without signing in
 scripts/preview.sh --camera 35.2271,-80.8431,15 --url /street/0  # open the map at a camera, with the sheets hidden
 scripts/preview.sh --camera 35.2271,-80.8431,16 --pitch-cycle    # animate the pitch 0 → 30 → 0 every 3 seconds (debug only)
+scripts/preview.sh --camera 36.1,-81.81,13,0,60 --terrain cycle  # turn 3D terrain off and on every 4 seconds; `off` opens without it (debug only)
 ```
 
-`--server <url>` selects a server, and is the one `--session-token` signs in to. Other flags: `--headless` boots the emulator without a window, `--avd <name>` picks another emulator, `--wait <seconds>` before a screenshot. `--url`, `--route`, `--sheet`, `--session-token`, `--server`, `--camera` and `--pitch-cycle` are passed as intent extras (`--es url /directions`), so `adb shell am start` takes them too. `--url` takes any path the web app has, parsed by `lib/router/RoutePath`; an unknown one opens Not found. `--route` takes `settings`, `appearance`, `passkeys`, `signin-code`, `signin-servers` and `account-menu`.
+`--server <url>` selects a server, and is the one `--session-token` signs in to. Other flags: `--headless` boots the emulator without a window, `--avd <name>` picks another emulator, `--wait <seconds>` before a screenshot. `--url`, `--route`, `--sheet`, `--session-token`, `--server`, `--camera`, `--pitch-cycle` and `--terrain` are passed as intent extras (`--es url /directions`), so `adb shell am start` takes them too. `--url` takes any path the web app has, parsed by `lib/router/RoutePath`; an unknown one opens Not found. `--route` takes `settings`, `appearance`, `passkeys`, `signin-code`, `signin-servers` and `account-menu`.
 
 Run the tests with `./gradlew :app:testDebugUnitTest`.
 
@@ -63,6 +64,8 @@ Every route opens in the container the web's mobile layout gives it (`Route.cont
 The engine is our fork of MapLibre Native (`org.maplibre.gl:android-sdk-opengl`), from the local Maven repo its `scripts/parchment/build-android.sh` writes to `~/Documents/code/maplibre-native/dist-parchment/android/maven`; pass `-Pparchment.maplibreMaven=<dir>` to use another.
 
 The basemap is the web's own style, exported by `bun run export:styles` in `web/` (see `docs/native/features/03-basemap.md`). The `exportMapStyles` Gradle task reruns it when its inputs change, and `bundleMapStyles` copies the styles, sprites, globe, relief and Latin glyphs into the APK under `assets/web/`, so the first launch works offline. `services/map/BasemapStyleService` loads the variant for the map settings, theme and server, and refreshes it from the web origin's `manifest.json` each time the app comes to the foreground. `LocalWebFileInterceptor`, on the engine's OkHttp client, answers requests for files the device has.
+
+3D terrain is on by default (the `terrain3d` map setting). After each style load, `MapCanvas` adds the raster-dem source and terrain from the exported `controls.json`, through `lib/map/Terrain3d`, which clones the web's `setMap3dTerrain`.
 
 The map engine sits behind `components/map/MapCanvas.kt`. Nothing else imports MapLibre; the rest of the app reaches the map through `MapCanvasState`.
 

@@ -20,6 +20,7 @@ data class MapSettings(
     val transitLabels: Boolean = true,
     val placeLabels: Boolean = true,
     val indoorMaps: Boolean = true,
+    val terrain3d: Boolean = true,
 ) {
     fun variant(dark: Boolean) = MapStyleVariant(mapStyle, dark, poiStyle, hdRoads = hdRoads ?: true)
 

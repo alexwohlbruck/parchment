@@ -65,6 +65,7 @@ class StyleManifestTest {
                 "charlotte-light-badge-hd.111.json",
                 "globe.333.pmtiles",
                 "layer-groups.444.json",
+                "controls.555.json",
                 "sprite-charlotte-light.222.json",
                 "sprite-charlotte-light.222.png",
                 "sprite-charlotte-light.222@2x.json",

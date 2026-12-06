@@ -4,7 +4,7 @@
 #   scripts/preview.sh [--screenshot <path>] [--appearance dark|light]
 #                      [--url <web-path>] [--route <app-route>] [--sheet peek|half|full]
 #                      [--session-token <token>] [--signed-out] [--server <url>]
-#                      [--camera <lat>,<lng>,<zoom>[,<bearing>,<pitch>]] [--pitch-cycle]
+#                      [--camera <lat>,<lng>,<zoom>[,<bearing>,<pitch>]] [--pitch-cycle] [--terrain off|cycle]
 #                      [--avd <name>] [--wait <seconds>] [--headless]
 #
 # --url opens any web path (e.g. /place/node/1, /settings, /nope); --route and --sheet
@@ -12,7 +12,8 @@
 # signin-servers, account-menu) or sheet height. All are for screenshots (debug builds only). --session-token stores a session for the selected server, to preview
 # signed-in screens; --signed-out clears the app's data first. --server selects a server
 # (and is the one --session-token signs in to). --camera opens the map there. --pitch-cycle
-# animates the pitch 0 → 30 → 0 every 3 seconds, logging each frame under `PitchCycle`. --wait is how long to let
+# animates the pitch 0 → 30 → 0 every 3 seconds, logging each frame under `PitchCycle`. --terrain
+# off opens with 3D terrain off; cycle turns it off and on every 4 seconds. --wait is how long to let
 # the map load before a screenshot (default 4). --headless boots the emulator
 # without a window when none is running.
 set -euo pipefail
@@ -46,11 +47,12 @@ while [[ $# -gt 0 ]]; do
     --server) EXTRAS+=(--es server "$2"); shift 2 ;;
     --camera) EXTRAS+=(--es camera "$2"); shift 2 ;;
     --pitch-cycle) EXTRAS+=(--ez pitch-cycle true); shift ;;
+    --terrain) EXTRAS+=(--es terrain "$2"); shift 2 ;;
     --signed-out) SIGNED_OUT=true; shift ;;
     --avd) AVD="$2"; shift 2 ;;
     --wait) WAIT="$2"; shift 2 ;;
     --headless) HEADLESS=true; shift ;;
-    -h|--help) sed -n '2,19p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 1 ;;
   esac
 done

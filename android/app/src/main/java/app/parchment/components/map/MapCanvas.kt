@@ -21,11 +21,16 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.parchment.lib.map.MapCamera
+import app.parchment.lib.map.TerrainMap
+import app.parchment.lib.map.setMap3dTerrain
 import app.parchment.lib.map.camera.BUILDING_ROOF_EDGE_LAYER
 import app.parchment.lib.map.camera.ORTHO_FOV
 import app.parchment.lib.map.camera.isTopDown
 import app.parchment.lib.map.camera.planClipPlanes
 import app.parchment.lib.map.camera.roofEdgeOpacity
+import app.parchment.lib.mapstyle.Terrain3dControls
+import app.parchment.lib.mapstyle.TerrainSource
+import app.parchment.lib.mapstyle.TerrainSpec
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
@@ -39,6 +44,9 @@ import org.maplibre.android.maps.Style
 import org.maplibre.android.style.layers.LineLayer
 import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory
+import org.maplibre.android.style.sources.RasterDemSource
+import org.maplibre.android.style.sources.TileSet
+import org.maplibre.android.style.terrain.Terrain
 import kotlin.math.abs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
@@ -46,14 +54,17 @@ import kotlinx.coroutines.flow.first
 
 private const val LOCATE_ZOOM = 15.0
 
-/** A style for the canvas, and whether each of its grouped layers shows once it loads. */
-class MapCanvasStyle(val json: String, val layerVisibility: Map<String, Boolean>)
+/** A style for the canvas, whether each of its grouped layers shows once it loads, and the terrain it can add. */
+class MapCanvasStyle(val json: String, val layerVisibility: Map<String, Boolean>, val terrain: Terrain3dControls)
+
+internal class LoadedStyle(val style: Style, val source: MapCanvasStyle)
 
 /** The one handle the rest of the app has on the map engine. */
 @Stable
 class MapCanvasState(internal val initialCamera: MapCamera) {
     internal var map: MapLibreMap? by mutableStateOf(null)
     internal var planView: PlanViewProjection? = null
+    internal var loadedStyle: LoadedStyle? by mutableStateOf(null)
 
     var bearing by mutableFloatStateOf(0f)
         internal set
@@ -125,7 +136,7 @@ class MapCanvasState(internal val initialCamera: MapCamera) {
 fun rememberMapCanvasState(initialCamera: MapCamera) = remember { MapCanvasState(initialCamera) }
 
 @Composable
-fun MapCanvas(state: MapCanvasState, style: MapCanvasStyle?, modifier: Modifier = Modifier) {
+fun MapCanvas(state: MapCanvasState, style: MapCanvasStyle?, terrain3d: Boolean, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val mapView = remember { MapView(context).apply { onCreate(null) } }
@@ -145,6 +156,7 @@ fun MapCanvas(state: MapCanvasState, style: MapCanvasStyle?, modifier: Modifier 
             lifecycle.removeObserver(observer)
             state.map = null
             state.planView = null
+            state.loadedStyle = null
             mapView.onDestroy()
         }
     }
@@ -173,10 +185,18 @@ fun MapCanvas(state: MapCanvasState, style: MapCanvasStyle?, modifier: Modifier 
     LaunchedEffect(state.map, style) {
         val map = state.map ?: return@LaunchedEffect
         if (style == null) return@LaunchedEffect
+        state.loadedStyle = null
         map.setStyle(Style.Builder().fromJson(style.json)) { loaded ->
             loaded.applyLayerVisibility(style.layerVisibility)
             state.planView?.styleLoaded()
+            state.loadedStyle = LoadedStyle(loaded, style)
         }
+    }
+
+    LaunchedEffect(state.loadedStyle, terrain3d) {
+        val loaded = state.loadedStyle ?: return@LaunchedEffect
+        val map = state.map ?: return@LaunchedEffect
+        setMap3dTerrain(EngineTerrainMap(map, loaded.style), loaded.source.terrain, terrain3d)
     }
 
     LaunchedEffect(state.map, state.bottomInset) {
@@ -241,6 +261,32 @@ internal class PlanViewProjection(private val map: MapLibreMap, private val view
     }
 
     private fun viewHeightDp() = view.height / view.resources.displayMetrics.density.toDouble()
+}
+
+private class EngineTerrainMap(private val map: MapLibreMap, private val style: Style) : TerrainMap {
+    override fun hasSource(id: String) = style.getSource(id) != null
+
+    override fun addTerrainSource(id: String, source: TerrainSource) {
+        val tiles = TileSet("2.2.0", *source.tiles.toTypedArray()).apply {
+            encoding = source.encoding
+            maxZoom = source.maxzoom.toFloat()
+            attribution = source.attribution
+        }
+        style.addSource(RasterDemSource(id, tiles, source.tileSize))
+    }
+
+    override fun removeSource(id: String) {
+        style.removeSource(id)
+    }
+
+    // The Android binding has no shading parameter yet; the engine doesn't draw it either (step B6).
+    override fun setTerrain(spec: TerrainSpec?) {
+        style.setTerrain(spec?.let { Terrain(it.source, it.exaggeration.toFloat()) })
+    }
+
+    override fun setCenterClampedToGround(clamped: Boolean) {
+        map.centerClampedToGround = clamped
+    }
 }
 
 private fun MapCamera.toCameraPosition() = CameraPosition.Builder()

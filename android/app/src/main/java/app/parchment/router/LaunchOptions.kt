@@ -9,6 +9,9 @@ import app.parchment.lib.router.RoutePath
 /** A sign-in state a debug launch can open at, for screenshots. */
 enum class SigninPreview { Code, Servers }
 
+/** How a debug launch overrides 3D terrain: off, or off and on every 4 seconds. */
+enum class TerrainPreview { Off, Cycle }
+
 /** Shorthands `--route` keeps from before `--url`, each a web path. */
 private val ROUTE_SHORTHANDS = mapOf(
     "settings" to "/settings",
@@ -19,7 +22,7 @@ private val ROUTE_SHORTHANDS = mapOf(
 /**
  * Where a debug launch opens, from `--es url <path>` (any web path), `--es route <name>`,
  * `--es sheet peek|half|full`, `--es session-token <token>`, `--es server <url>` and
- * `--es camera <lat>,<lng>,<zoom>[,<bearing>,<pitch>]` and `--ez pitch-cycle true`. Besides `settings`,
+ * `--es camera <lat>,<lng>,<zoom>[,<bearing>,<pitch>]`, `--ez pitch-cycle true` and `--es terrain off|cycle`. Besides `settings`,
  * `appearance` and `passkeys`, `route` takes `signin-code`, `signin-servers` and `account-menu`.
  */
 data class LaunchOptions(
@@ -31,6 +34,7 @@ data class LaunchOptions(
     val server: String? = null,
     val camera: MapCamera? = null,
     val pitchCycle: Boolean = false,
+    val terrain: TerrainPreview? = null,
 ) {
     companion object {
         fun from(intent: Intent): LaunchOptions {
@@ -55,6 +59,11 @@ data class LaunchOptions(
                 server = intent.getStringExtra("server"),
                 camera = intent.getStringExtra("camera")?.let(MapCamera::parse),
                 pitchCycle = intent.getBooleanExtra("pitch-cycle", false),
+                terrain = when (intent.getStringExtra("terrain")) {
+                    "off" -> TerrainPreview.Off
+                    "cycle" -> TerrainPreview.Cycle
+                    else -> null
+                },
             )
         }
     }

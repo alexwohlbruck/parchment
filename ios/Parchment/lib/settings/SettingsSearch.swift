@@ -124,7 +124,7 @@ nonisolated enum SettingsSearch {
         if title.contains(needle) { return 3 }
         if needle.split(separator: " ").allSatisfy({ haystack.contains($0) }) { return 4 }
         let letters = needle.filter { $0 != " " }
-        if words(haystack).contains(where: { $0.first == letters.first && isSubsequence(letters, of: $0) }) { return 5 }
+        if words(title).contains(where: { isSubsequence(letters, of: $0) }) { return 5 }
         return nil
     }
 
@@ -132,7 +132,6 @@ nonisolated enum SettingsSearch {
         text.split { !$0.isLetter && !$0.isNumber }
     }
 
-    /// Within one word, so a query's letters scattered across a long haystack don't match.
     private static func isSubsequence(_ needle: String, of haystack: Substring) -> Bool {
         var rest = needle[...]
         for character in haystack where character == rest.first {

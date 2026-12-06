@@ -274,7 +274,7 @@ describe('a trip line over the transit network', () => {
 })
 
 describe('slotAnchors', () => {
-  test('names the beforeId of every overlay slot, null for the top', () => {
+  test('names the beforeId of every anchored slot, null for the top', () => {
     const style = [
       { id: 'Background', type: 'background' },
       { id: 'River', type: 'line' },
@@ -288,6 +288,7 @@ describe('slotAnchors', () => {
       grade: 'Road labels',
       bridge: 'Road labels',
       tunnel: 'River',
+      route: 'Road labels',
     })
   })
 

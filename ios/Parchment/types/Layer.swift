@@ -54,9 +54,9 @@ nonisolated struct DefaultStateRow: Codable, Hashable, Sendable {
     var archivedAt: String?
 }
 
-/// An integration the user may see, from `GET /integrations/available`.
-nonisolated struct AvailableIntegration: Codable, Hashable, Sendable {
-    var id: String
+/// An integration configured on the server, from the public `GET /integrations/configured`.
+nonisolated struct ConfiguredIntegration: Codable, Hashable, Sendable {
+    var integrationId: String
 }
 
 /// The layer type values from the server's `LayerType`.

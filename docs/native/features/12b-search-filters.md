@@ -220,6 +220,7 @@ Weekday short names come from the platform's locale (`shortWeekdaySymbols` / `Da
 
 1. **12** (results view, store and route parsing) and 10's hours port and clock.
 2. **Web i18n:** the keys under *Copy* in both locales, used by `SearchFilterChips.vue`, `HoursFilter.vue`, `search-filters.ts` (labels, options, sorts), `hours-filter.ts` (`hoursFilterLabel`, `WEEKDAY_LABELS`) and `Search.vue` ("Hours not listed"). Today all of them are English literals.
+   - *Done:* every new key under *Copy* is in `en-US.json` and `es-ES.json`. `search-filters.ts` now exports `filterDefinitions(t)` and `sortDefinitions(t)` in place of `FILTER_DEFINITIONS` and `SORT_DEFINITIONS`; Access and Fee take `place.osmTags.labels.*`. `hours-filter.ts`: `hoursFilterLabel(filter, t, locale)`, and `weekdayLabel(day, locale)` (`Intl`, short weekday) replaces `WEEKDAY_LABELS`. Generated combo filters still label from `getOsmTagLabel` (English), not the server's `field.label`.
 3. **Category field labels** come from the server in the request language already (`getPresetFields(preset, language)`), so the generated filters are localised without app work.
 
 ## Acceptance checks

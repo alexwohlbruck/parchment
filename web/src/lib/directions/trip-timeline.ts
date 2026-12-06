@@ -49,9 +49,9 @@ export function tripTimelineEntries<W extends { role: string }>(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   segs: any[],
   wps: W[],
-  fallback: { origin: () => W; destination: () => W },
+  fallback: { origin: () => W; destination: () => W; stopLabel: string },
 ): TimelineEntry<W>[] {
-  const placeStops = new Map(tripPlaceStops(segs).map(s => [s.segmentIndex, s]))
+  const placeStops = new Map(tripPlaceStops(segs, fallback.stopLabel).map(s => [s.segmentIndex, s]))
 
   const origin = wps.find(w => w.role === 'origin')
   const list: TimelineEntry<W>[] = [{

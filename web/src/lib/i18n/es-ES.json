@@ -237,6 +237,8 @@
           "askLast": "Preguntar",
           "browse": "Explorar"
         },
+        "loading": "Cargando sugerencias…",
+        "noResults": "No se encontraron resultados",
         "commonCategories": {
           "restaurants": "Restaurantes",
           "coffee": "Café",
@@ -731,6 +733,8 @@
         "engine": "Motores compatibles",
         "id": "ID de la capa",
         "name": "Nombre",
+        "icon": "Icono de la capa",
+        "iconPlaceholder": "Elige un icono",
         "showInLayerSelector": "Mostrar en selector de capas",
         "fadeBasemap": "Atenuar mapa base",
         "type": {
@@ -756,6 +760,17 @@
           "title": "Configuración personalizada",
           "placeholder": "Ingrese configuración personalizada de capa de Mapbox"
         }
+      }
+    },
+    "groups": {
+      "create": "Crear grupo de capas",
+      "edit": "Editar grupo de capas",
+      "fields": {
+        "name": "Nombre del grupo",
+        "namePlaceholder": "Escribe el nombre del grupo",
+        "visible": "Visible",
+        "icon": "Icono del grupo",
+        "iconPlaceholder": "Elige un icono"
       }
     },
     "configuration": {
@@ -969,6 +984,10 @@
         "live": "En vivo",
         "fullService": "Servicio completo"
       }
+    },
+    "delete": {
+      "title": "¿Eliminar «{name}»?",
+      "groupDescription": "Las capas que contiene saldrán del grupo."
     }
   },
   "directions": {
@@ -1063,6 +1082,13 @@
       "fewest_transfers": "Menos transbordos",
       "least_walking": "Menos caminata",
       "greenest": "Más ecológico"
+    },
+    "modes": {
+      "walking": "A pie",
+      "cycling": "En bicicleta",
+      "transit": "Transporte público",
+      "driving": "En coche",
+      "rideshare": "Viaje compartido"
     },
     "preferences": {
       "general": "General",
@@ -1163,7 +1189,8 @@
           "3": "Bien",
           "4": "Preferir"
         }
-      }
+      },
+      "title": "Preferencias de ruta"
     },
     "refresh": "Actualizar",
     "view": {
@@ -1234,7 +1261,7 @@
       },
       "yourVehicle": "tu {vehicle}",
       "route": "Ruta",
-      "allTurns": "Las {n} indicaciones",
+      "allTurns": "{n} indicación | Las {n} indicaciones",
       "hideTurns": "Ocultar indicaciones",
       "showCompleted": "Mostrar completado",
       "hideCompleted": "Ocultar completado",
@@ -1265,7 +1292,102 @@
         "park": "Aparca",
         "pickUp": "Recoge {vehicle}"
       },
-      "stops": "{n} paradas"
+      "stops": "{n} parada | {n} paradas"
+    },
+    "noRoutes": "No se encontraron rutas",
+    "noResults": "No se encontraron resultados.",
+    "swap": "Intercambiar",
+    "waypointTime": {
+      "setTime": "Fijar hora",
+      "editTime": "Editar hora",
+      "from": "Desde {time}",
+      "by": "Antes de {time}",
+      "warning": {
+        "passed": "Esa hora ya ha pasado.",
+        "previousBusy": "La parada anterior no queda libre hasta las {time}.",
+        "missesNext": "Si sales a las {time}, no llegas a la siguiente parada."
+      }
+    },
+    "waypointName": {
+      "origin": "Origen",
+      "destination": "Destino",
+      "stop": "Parada",
+      "numbered": "Parada {n}"
+    },
+    "colorBy": {
+      "label": "Colorear por",
+      "mode": "Modo de transporte",
+      "profiles": {
+        "stress": "Comodidad",
+        "infrastructure": "Infraestructura",
+        "surface": "Superficie",
+        "incline": "Pendiente"
+      },
+      "surface": {
+        "paved": "Asfaltado",
+        "roughPaved": "Asfalto irregular",
+        "compacted": "Compactado",
+        "gravel": "Grava",
+        "dirt": "Tierra",
+        "path": "Sendero",
+        "impassable": "Intransitable"
+      },
+      "incline": {
+        "steepUp": "Subida pronunciada",
+        "up": "Subida",
+        "gentleUp": "Subida suave",
+        "flat": "Llano",
+        "gentleDown": "Bajada suave",
+        "down": "Bajada",
+        "steepDown": "Bajada pronunciada"
+      },
+      "stress": {
+        "veryComfortable": "Muy cómodo",
+        "comfortable": "Cómodo",
+        "moderate": "Moderado",
+        "stressful": "Estresante",
+        "veryStressful": "Muy estresante"
+      },
+      "infrastructure": {
+        "path": "Vía ciclista",
+        "protected": "Carril protegido",
+        "lane": "Carril bici",
+        "shared": "Compartido",
+        "none": "Con tráfico"
+      },
+      "unknown": "Desconocido",
+      "mixed": {
+        "surface": "Superficies variadas",
+        "incline": "Terreno variado",
+        "stress": "Comodidad variada",
+        "infrastructure": "Infraestructura variada"
+      },
+      "mostly": "Mayormente {label}",
+      "pair": "{first} y {second}"
+    },
+    "fare": {
+      "estimate": "≈ {price}",
+      "unlock": "{price} de desbloqueo",
+      "perMinute": "{unlock} + {price}/min"
+    },
+    "departure": {
+      "now": "ahora",
+      "departed": "salió",
+      "minutes": "{n} min",
+      "hours": "{h} h",
+      "hoursMinutes": "{h} h {m} min",
+      "late": "{n} min tarde",
+      "early": "{n} min antes",
+      "title": {
+        "cancelled": "Cancelado: el {line} de las {time} no circula",
+        "mayNotRun": "Puede que no pase: se sigue un {line} posterior, pero este no",
+        "planned": "Salida prevista",
+        "departed": "Salió a las {time}",
+        "unreachable": "Puede que lo pierdas: el {line} sale a las {time}, antes de que llegues a la parada. Elígelo igualmente si estás más cerca de lo que creemos",
+        "run": "Puedes alcanzarlo si corres: el {line} sale a las {time}",
+        "hurry": "Puedes alcanzarlo si te das prisa: el {line} sale a las {time}",
+        "switchTo": "Cambiar al {line} de las {time}"
+      }
     }
   },
   "library": {
@@ -1301,7 +1423,11 @@
     "search": {
       "bookmarks": "Buscar marcadores...",
       "collections": "Buscar colecciones...",
+      "routes": "Buscar rutas…",
       "trips": "Buscar viajes…"
+    },
+    "sort": {
+      "distance": "Distancia"
     },
     "collections": {
       "filter": {
@@ -1331,7 +1457,8 @@
       "searchResults": "No hay {entityPlural} que coincidan con tu búsqueda",
       "collectionBookmarks": "No hay marcadores en esta colección todavía",
       "noCollections": "No hay colecciones disponibles.",
-      "noCollectionsFound": "No se encontraron colecciones"
+      "noCollectionsFound": "No se encontraron colecciones",
+      "noRoutes": "Aún no hay rutas"
     },
     "entities": {
       "bookmarks": {
@@ -1369,7 +1496,8 @@
         "title": {
           "singular": "ruta",
           "plural": "rutas"
-        }
+        },
+        "untitled": "Ruta sin título"
       },
       "layers": {
         "title": {
@@ -1407,6 +1535,14 @@
       "deleteCollection": {
         "title": "Eliminar Colección",
         "description": "¿Estás seguro de que deseas eliminar \"{name}\"? Esta acción no se puede deshacer."
+      },
+      "deleteRoute": {
+        "title": "¿Eliminar «{name}»?",
+        "description": "Esta ruta se quitará de tu biblioteca. Esto no se puede deshacer."
+      },
+      "deleteTrip": {
+        "title": "¿Eliminar «{name}»?",
+        "description": "Este viaje se quitará de tu biblioteca. Esto no se puede deshacer."
       }
     },
     "form": {
@@ -1503,7 +1639,14 @@
       "turnOffLink": "Desactivar enlace",
       "linkOff": "Enlace desactivado",
       "gpx": "GPX",
-      "deleteRoute": "Eliminar ruta"
+      "deleteRoute": "Eliminar ruta",
+      "notFound": "Ruta no encontrada",
+      "deleted": "Ruta eliminada",
+      "unreadable": "No se puede abrir esta ruta en este dispositivo",
+      "copyShareLink": "Copiar enlace para compartir",
+      "linkPrivate": "Las rutas privadas (cifradas de extremo a extremo) no se pueden compartir con un enlace",
+      "linkCreateFailed": "No se pudo crear el enlace para compartir",
+      "linkRevokeFailed": "No se pudo desactivar el enlace para compartir"
     },
     "routeImport": {
       "draw": "Dibujar una ruta",
@@ -1743,7 +1886,8 @@
       "restoreIdentityDescription": "Tu cuenta tiene una identidad federada — restáurala aquí para conectar con amigos.",
       "staleTitle": "Este dispositivo está desincronizado",
       "staleDescription": "Tus claves se rotaron en otro dispositivo. Toca una clave de acceso para sincronizar este dispositivo — hasta que lo hagas, tus datos guardados aquí no coincidirán con los de tus otros dispositivos.",
-      "syncWithPasskey": "Sincronizar con clave de acceso"
+      "syncWithPasskey": "Sincronizar con clave de acceso",
+      "syncFailed": "No se pudo sincronizar. Inténtalo de nuevo."
     },
     "rotateKeys": {
       "title": "Rotar todas las claves",
@@ -1780,7 +1924,21 @@
         "confirmingRecoveryWords": "Esperando a que guardes tus nuevas palabras de recuperación"
       },
       "recoveryWordsTitle": "Guarda tus nuevas palabras de recuperación",
-      "recoveryWordsDescription": "Tus palabras anteriores dejan de funcionar al terminar. Anota estas y guárdalas en un lugar seguro."
+      "recoveryWordsDescription": "Tus palabras anteriores dejan de funcionar al terminar. Anota estas y guárdalas en un lugar seguro.",
+      "errors": {
+        "staleKeys": "Tus claves cambiaron en otro dispositivo. Desbloquéalas aquí primero.",
+        "remoteRecipients": "Primero deja de compartir tus colecciones privadas con {handles}. Están en otro servidor, así que las claves nuevas no pueden llegarles.",
+        "missingFriendKey": "No se encontraron las claves de {handle}, así que no se cambió nada. Abre tu lista de amigos para actualizarlas y vuelve a intentarlo.",
+        "unreadable": "No se pudo leer {what} con tus claves actuales, así que no se cambió nada. Cierra sesión y vuelve a entrar en este dispositivo, y luego inténtalo de nuevo.",
+        "records": {
+          "collection": "una colección",
+          "savedPlace": "un lugar guardado",
+          "route": "una ruta",
+          "canvas": "un lienzo",
+          "trip": "un viaje",
+          "blob": "tus datos de {type}"
+        }
+      }
     },
     "security": {
       "title": "Claves de cifrado",
@@ -1942,7 +2100,8 @@
           "female": "Femenina",
           "male": "Masculina"
         }
-      }
+      },
+      "speechFallbackDevice": "Usa la voz de tu dispositivo"
     },
     "exitShort": "Terminar",
     "banner": {
@@ -2929,8 +3088,10 @@
       "permanentlyClosed": "Cerrado permanentemente",
       "temporarilyClosed": "Cerrado temporalmente",
       "temporarilyClosedUntil": "Cerrado temporalmente hasta {date}",
+      "openNow": "Abierto ahora",
       "open247": "Abierto 24/7",
       "opensAt": "Abre a las {time}",
+      "closesAt": "Cierra a las {time}",
       "opensDay": "Abre el {day} a las {time}",
       "closedToday": "Cerrado hoy",
       "closed": "Cerrado",
@@ -2944,7 +3105,8 @@
         "5": "Viernes",
         "6": "Sábado"
       },
-      "localTimeNotice": "{time} hora local ({zone})"
+      "localTimeNotice": "{time} hora local ({zone})",
+      "distanceAway": "a {distance}"
     },
     "listItem": {
       "openNow": "Abierto ahora"
@@ -2952,7 +3114,9 @@
     "sources": {
       "lastUpdated": "Actualizado {date}",
       "lastUpdatedBy": "Actualizado {date} por {updatedBy}",
-      "viewOn": "Ver en {name}"
+      "viewOn": "Ver en {name}",
+      "dataFrom": "Datos de {sources}",
+      "and": "y"
     },
     "related": {
       "insideName": "Dentro de {name}",
@@ -3137,6 +3301,10 @@
       "title": "Lugar no disponible",
       "description": "No pudimos cargar este lugar"
     },
+    "list": {
+      "empty": "No se encontraron lugares",
+      "emptyDescription": "Prueba otra búsqueda u otra zona"
+    },
     "unmapped": {
       "title": "Aún no está en el mapa",
       "opensSoonTitle": "Abre pronto, aún no está en el mapa",
@@ -3176,6 +3344,65 @@
       "updated": "Actualizado {time}"
     }
   },
+  "search": {
+    "results": {
+      "title": "Resultados de búsqueda",
+      "updating": "Actualizando…"
+    },
+    "error": {
+      "title": "Error de búsqueda",
+      "description": "No se pudo completar la búsqueda"
+    },
+    "sort": {
+      "title": "Ordenar",
+      "relevance": "Más relevantes",
+      "distance": "Distancia",
+      "rating": "Mejor valorados"
+    },
+    "context": {
+      "thisArea": "Esta zona",
+      "nearMe": "Cerca de mí"
+    },
+    "filters": {
+      "title": "Filtros",
+      "clearAll": "Quitar todos",
+      "access": {
+        "public": "Público",
+        "private": "Privado",
+        "permissive": "Permitido",
+        "customers": "Clientes",
+        "permit": "Solo con permiso",
+        "destination": "Solo destino"
+      },
+      "fee": {
+        "free": "Gratis",
+        "paid": "De pago"
+      }
+    },
+    "hours": {
+      "label": "Horario",
+      "modes": {
+        "now": "Abierto ahora",
+        "at": "Abierto a las",
+        "until": "Abierto hasta"
+      },
+      "openNow": "Abierto ahora",
+      "at": "A las {time}",
+      "until": "Hasta las {time}",
+      "dayAt": "{day} a las {time}",
+      "dayUntil": "{day} hasta las {time}",
+      "today": "Hoy",
+      "tomorrow": "Mañana",
+      "preview": {
+        "open": "{count} abiertos",
+        "none": "Ninguno abierto",
+        "noHours": "{count} sin horario"
+      },
+      "clear": "Borrar",
+      "apply": "Aplicar",
+      "notListed": "Horario no indicado"
+    }
+  },
   "settings": {
     "title": "Configuración",
     "groups": {
@@ -3192,7 +3419,9 @@
     "account": {
       "title": "Cuenta",
       "user": {
-        "title": "Usuario"
+        "title": "Usuario",
+        "setName": "Añade tu nombre",
+        "nameFailed": "No se pudo actualizar tu nombre"
       },
       "sessions": {
         "title": "Sesiones"
@@ -3209,7 +3438,8 @@
           "importantDescription": "Si pierdes todos tus dispositivos y claves de acceso, estas palabras serán la única forma de restaurar tus datos cifrados.",
           "generating": "Generando...",
           "keyCopiedToast": "Palabras de recuperación copiadas. Pégalas en tu gestor de contraseñas.",
-          "failedFallback": "Error de configuración"
+          "failedFallback": "Error de configuración",
+          "alreadyHasKeys": "Tu cuenta ya tiene claves. Restáuralas con tus palabras de recuperación o una clave de acceso."
         },
         "passkeyOffer": {
           "title": "¿Añadir una clave de acceso para recuperación?",
@@ -3250,7 +3480,9 @@
           "wordCount": "Introduce las 24 palabras",
           "wrongOrder": "Esas palabras no encajan. Revisa su orden",
           "oldKey": "Las claves de recuperación antiguas ya no sirven. Abre Parchment en un dispositivo con la sesión iniciada para ver tus 24 palabras",
-          "failed": "No se pudo restaurar. Revisa tu conexión e inténtalo de nuevo"
+          "failed": "No se pudo restaurar. Revisa tu conexión e inténtalo de nuevo",
+          "noPrfOutput": "Esta clave de acceso no admite PRF, o tu navegador no devolvió un resultado PRF. Prueba con otra clave de acceso o usa tus palabras de recuperación.",
+          "noSlotForPasskey": "La clave de acceso que tocaste no tiene recuperación activada. Usa otra clave de acceso o tus palabras de recuperación."
         },
         "reset": {
           "confirmTitle": "¿Restablecer tu cuenta?",
@@ -4383,7 +4615,10 @@
       "revokeConfirm": {
         "title": "¿Revocar este enlace?",
         "description": "Quien lo tenga dejará de poder abrir este lienzo."
-      }
+      },
+      "private": "Los lienzos privados no se pueden compartir con un enlace",
+      "createFailed": "No se pudo crear un enlace para compartir",
+      "revokeFailed": "No se pudo revocar el enlace para compartir"
     },
     "public": {
       "subtitle": "Compartido contigo",
@@ -4550,7 +4785,9 @@
       "other": "Otros",
       "fewer": "Menos",
       "more": "Más"
-    }
+    },
+    "untitled": "Lienzo sin título",
+    "loadFailed": "No se pudo cargar el lienzo"
   },
   "colors": {
     "compass": "Brújula",
@@ -4930,7 +5167,8 @@
     "saveFailed": "No se pudo actualizar tu foto"
   },
   "recents": {
-    "remove": "Quitar de recientes"
+    "remove": "Quitar de recientes",
+    "untitledPlace": "Ubicación"
   },
   "oauthConsent": {
     "title": "{name} quiere usar tu cuenta",

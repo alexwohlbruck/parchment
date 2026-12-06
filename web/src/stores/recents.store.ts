@@ -12,6 +12,7 @@ import { ref } from 'vue'
 import type { Place } from '@/types/place.types'
 import type { RouteDetail } from '@/types/transit.types'
 import { useAuthStore } from '@/stores/auth.store'
+import { translate } from '@/lib/i18n'
 import { recentSearches, recentPlaces } from '@/services/recents/recents.service'
 import {
   recentPlaceIdentity,
@@ -162,7 +163,7 @@ export const useRecentsStore = defineStore('recents', () => {
   function recordPlace(place: Partial<Place>) {
     const userId = currentUserId()
     if (!userId) return
-    const entry = toRecentPlaceEntry(place)
+    const entry = toRecentPlaceEntry(place, translate('recents.untitledPlace'))
     if (!entry) return
     recentPlaces.record(entry, userId)
     places.value = recentPlaces.list()

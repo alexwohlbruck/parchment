@@ -130,8 +130,8 @@ struct IntegrationFilterTests {
 
     @Test func libraryDropsGroupsWhoseIntegrationIsMissing() {
         let templates = DefaultTemplates(layers: layers, groups: groups)
-        let without = LayerLibrary(templates: templates, state: [], availableIntegrations: [], layerOverrides: [:], groupOverrides: [:])
-        let with = LayerLibrary(templates: templates, state: [], availableIntegrations: ["LOOM"], layerOverrides: [:], groupOverrides: [:])
+        let without = LayerLibrary(templates: templates, state: [], configuredIntegrations: [], layerOverrides: [:], groupOverrides: [:])
+        let with = LayerLibrary(templates: templates, state: [], configuredIntegrations: ["LOOM"], layerOverrides: [:], groupOverrides: [:])
         #expect(without.group("g:loom") == nil)
         #expect(with.group("g:loom") != nil)
     }

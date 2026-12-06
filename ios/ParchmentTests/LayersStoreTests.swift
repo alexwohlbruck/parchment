@@ -25,7 +25,7 @@ struct LayersStoreTests {
         }
         let sources = LayerSources(
             server: server,
-            availableIntegrations: [],
+            configuredIntegrations: [],
             templates: DefaultTemplates(
                 layers: [layer("lanes", "default:group:cycling:cycleways"), layer("comfort", "default:group:bike-suitability")],
                 groups: [
@@ -39,7 +39,7 @@ struct LayersStoreTests {
         try FileManager.default.createDirectory(at: cacheFile.deletingLastPathComponent(), withIntermediateDirectories: true)
         try JSONEncoder().encode(sources).write(to: cacheFile)
         let layers = LayersStore(service: LayersService(api: ApiClient(timeout: 1), cacheFile: cacheFile), defaults: defaults)
-        await layers.load(server: server)
+        await layers.load(server: server, signedIn: true)
         let table: LayerAppearanceTable = [
             "default:group:cycling": [
                 LayerAppearance(id: "infrastructure", name: "i", groupIds: ["default:group:cycling:cycleways"], swatch: []),
@@ -79,13 +79,13 @@ struct LayersStoreTests {
         let (layers, _) = try await store()
         layers.setGroupVisible("default:group:cycling", true)
         let relaunched = LayersStore(service: LayersService(api: ApiClient(timeout: 1), cacheFile: cacheFile), defaults: defaults)
-        await relaunched.load(server: server)
+        await relaunched.load(server: server, signedIn: true)
         #expect(relaunched.isVisible(groupId: "default:group:cycling:cycleways"))
     }
 
     @Test func theCacheBelongsToItsServer() async throws {
         let (layers, _) = try await store()
-        await layers.load(server: URL(string: "http://127.0.0.1:8")!)
+        await layers.load(server: URL(string: "http://127.0.0.1:8")!, signedIn: true)
         #expect(layers.library.groups.isEmpty)
     }
 }
@@ -120,5 +120,39 @@ struct MapSettingsTests {
         let relaunched = MapSettingsStore(defaults: defaults)
         #expect(relaunched.basemap == .hybrid)
         #expect(!relaunched.indoorMaps)
+    }
+}
+
+/// Which endpoints the layers come from, signed in and out (09 · *Layer templates*).
+@MainActor
+struct LayersServiceTests {
+    private let server = URL(string: "http://layers.test")!
+    private let cacheFile = FileManager.default.temporaryDirectory.appending(path: "layers-service-\(UUID().uuidString)/sources.json")
+
+    private func service() -> (LayersService, StubServer.Stub) {
+        let (api, stub) = StubServer.client { request in
+            switch request.url?.path() {
+            case "/integrations/configured": StubServer.Reply(json: #"[{"id":"sys-1","integrationId":"esri","scheme":"system"}]"#)
+            case "/library/layers/defaults": StubServer.Reply(json: #"{"layers":[],"groups":[]}"#)
+            case "/library/layers/default-state": StubServer.Reply(json: "[]")
+            default: StubServer.Reply(status: 404)
+            }
+        }
+        return (LayersService(api: api, cacheFile: cacheFile), stub)
+    }
+
+    @Test func signedOutFetchesOnlyThePublicEndpoints() async throws {
+        let (service, stub) = service()
+        let sources = try await service.fetch(server: server, signedIn: false)
+        #expect(sources.configuredIntegrations == ["esri"])
+        #expect(sources.state.isEmpty)
+        #expect(Set(stub.requests.compactMap { $0.url?.path() }) == ["/integrations/configured", "/library/layers/defaults"])
+    }
+
+    @Test func signedInAlsoFetchesTheState() async throws {
+        let (service, stub) = service()
+        _ = try await service.fetch(server: server, signedIn: true)
+        #expect(stub.requests.contains { $0.url?.path() == "/library/layers/default-state" })
+        #expect(!stub.requests.contains { $0.url?.path() == "/integrations/available" })
     }
 }

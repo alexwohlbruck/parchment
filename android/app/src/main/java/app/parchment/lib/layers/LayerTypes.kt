@@ -70,9 +70,9 @@ data class DefaultStateRow(
     val archivedAt: String? = null,
 )
 
-/** An integration the user may see, from `GET /integrations/available`. */
+/** An integration configured on the server (or the user's own), from `GET /integrations/configured`. */
 @Serializable
-data class IntegrationDefinition(val id: String)
+data class ConfiguredIntegration(val integrationId: String)
 
 object LayerType {
     const val CUSTOM = "custom"

@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest'
-import { groupDepartures } from './transit-departures'
+import { delayPhrase, groupDepartures } from './transit-departures'
+import en from '@/lib/i18n/en-US.json'
+import es from '@/lib/i18n/es-ES.json'
+import { translator } from '@/test/fixtures/guidance/nav-routes'
 import type { TransitDeparture } from '@/types/place.types'
 
 const NOW = new Date('2026-08-03T12:00:00Z')
@@ -240,5 +243,21 @@ describe('day labels', () => {
     const source = at('2026-08-14T10:00:00Z', { serviceDate: '2026-08-14' })
     groupDepartures([source], EVENING, LABEL_OPTS)
     expect((source as { dayLabel?: string }).dayLabel).toBeUndefined()
+  })
+})
+
+describe('delayPhrase', () => {
+  const t = translator(en)
+
+  it('says how late or early a run is, to the minute', () => {
+    expect(delayPhrase(240, t)).toBe('4 min late')
+    expect(delayPhrase(-130, t)).toBe('2 min early')
+    expect(delayPhrase(180, translator(es))).toBe('3 min tarde')
+  })
+
+  it('stays quiet within a minute of the timetable', () => {
+    expect(delayPhrase(59, t)).toBeNull()
+    expect(delayPhrase(-30, t)).toBeNull()
+    expect(delayPhrase(undefined, t)).toBeNull()
   })
 })

@@ -45,7 +45,7 @@ export const useRoutesService = createSharedComposable(() => {
 
   function getRouteDisplayName(route: Route | null | undefined): string {
     if (!route) return ''
-    return route.name || 'Untitled route'
+    return route.name || t('library.entities.routes.untitled')
   }
 
   async function buildMetadataEnvelope(
@@ -367,7 +367,7 @@ export const useRoutesService = createSharedComposable(() => {
           t('offline.sync.labels.delete', { name: existing?.name ?? '' }),
         )
       }
-      toast.success('Route deleted')
+      toast.success(t('library.routeDetail.deleted'))
       return true
     }
 
@@ -377,7 +377,7 @@ export const useRoutesService = createSharedComposable(() => {
       const deleted = existing?.body ? existing : await fetchRouteById(id)
       await replayDelete(id)
       if (deleted?.body) recordDelete(id, paramsOf(deleted))
-      else toast.success('Route deleted')
+      else toast.success(t('library.routeDetail.deleted'))
       return true
     } catch (error) {
       if (isRetriableNetworkError(getNetworkErrorKind(error))) {
@@ -417,9 +417,9 @@ export const useRoutesService = createSharedComposable(() => {
     } catch (caught) {
       const err = caught as ResponseError
       if (err?.response?.status === 400) {
-        toast.error('Private (end-to-end encrypted) routes can’t be shared by link', { cause: err })
+        toast.error(t('library.routeDetail.linkPrivate'), { cause: err })
       } else {
-        toast.error('Failed to create share link', { cause: err })
+        toast.error(t('library.routeDetail.linkCreateFailed'), { cause: err })
       }
       return null
     }
@@ -434,7 +434,7 @@ export const useRoutesService = createSharedComposable(() => {
       }
       return true
     } catch (error) {
-      toast.error('Failed to revoke share link', { cause: error })
+      toast.error(t('library.routeDetail.linkRevokeFailed'), { cause: error })
       return false
     }
   }

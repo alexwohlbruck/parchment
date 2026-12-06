@@ -13,7 +13,10 @@ import {
 import { alertQueryForSegment } from '@/lib/transit/alert-query'
 import type { DepartureOption } from '@/lib/transit/departure-board.types'
 import type { ServiceAlert } from '@/types/transit.types'
+import en from '@/lib/i18n/en-US.json'
+import { translator } from '@/test/fixtures/guidance/nav-routes'
 
+const t = translator(en)
 const T0 = Date.parse('2026-06-12T12:00:00Z')
 const iso = (min: number) => new Date(T0 + min * 60_000).toISOString()
 const dep = (min: number, extra: object = {}) => ({
@@ -129,6 +132,7 @@ describe('departureCard', () => {
       'ok',
       T0,
       undefined,
+      t,
     )
     expect(card).toMatchObject({ planned: true, clickable: false, live: true, delaySec: 180 })
     expect(card.title).toBe('Planned departure — 3 min late')
@@ -136,7 +140,7 @@ describe('departureCard', () => {
   })
   test('other runs describe their reachability and stay selectable', () => {
     const at = (state: Parameters<typeof departureCard>[2], extra = {}) =>
-      departureCard(seg, run(9, { label: '12:09', ...extra }), state, T0, undefined)
+      departureCard(seg, run(9, { label: '12:09', ...extra }), state, T0, undefined, t)
     expect(at('ok').title).toBe('Switch to the 4 at 12:09')
     expect(at('hurry')).toMatchObject({ hurry: true, clickable: true })
     expect(at('run').title).toBe('Catchable if you run — the 4 leaves at 12:09')
@@ -147,7 +151,7 @@ describe('departureCard', () => {
 
   test('a doubted run says so, unless it has already left or been cancelled', () => {
     const at = (state: Parameters<typeof departureCard>[2], extra = {}) =>
-      departureCard(seg, run(9, { label: '12:09', ...extra }), state, T0, undefined, true)
+      departureCard(seg, run(9, { label: '12:09', ...extra }), state, T0, undefined, t, true)
     expect(at('hurry')).toMatchObject({ mayNotRun: true })
     expect(at('ok').title).toMatch(/^May not run/)
     expect(at('departed').mayNotRun).toBe(false)

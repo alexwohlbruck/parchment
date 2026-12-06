@@ -1,8 +1,15 @@
 import type { SourceSpecification, StyleSpecification } from 'maplibre-gl'
-import { MAP_STYLE_IDS, type Basemap, type MapStyleId, type PoiStyleId } from '@/types/map.types'
+import { MAP_STYLE_IDS, ShadowMode, type Basemap, type MapStyleId, type PoiStyleId } from '@/types/map.types'
 import { POI_STYLES } from './build'
 import { GLOBE_PROTOCOL } from './globe-layers'
-import type { FlavorId } from './tokens'
+import type { PlaceCategoryDefinition } from '@server/lib/category/category-palette'
+import { MARKER_BADGE_RING_WIDTH, MARKER_GLYPH_RATIO, MARKER_PLATE_SIZE } from '@/lib/map-marker/marker-metrics.mjs'
+import { LIFT_BLUR, LIFT_DROP } from './poi-badge'
+import { poiBadgeColors, type FlavorId, type PoiBadgeColors } from './tokens'
+import { themeShading } from './themes'
+import { LIGHT_INTENSITY, flavorShading } from '@/lib/map/lighting/building-shade'
+import { FACADE_FLAVOR } from '@/lib/map/lighting/facade-shader'
+import { shadowModeShading } from '@/lib/map/lighting/shadow-mode'
 
 /** Stands for `<server>/proxy/barrelman`; the native app substitutes it per server. */
 export const TILES_PLACEHOLDER = '{{tiles}}'
@@ -91,4 +98,50 @@ export function withPlaceholders(
       Object.entries(style.sources).map(([id, source]) => [id, placeholderSource(source, tileServerUrl, globeFile)]),
     ),
   }
+}
+
+/** The palette's colour for each category in `flavor`. */
+export function categoryColors(palette: PlaceCategoryDefinition[], flavor: FlavorId): Record<string, string> {
+  return Object.fromEntries(palette.map(c => [c.id, c.colors[flavor]]))
+}
+
+/** Every category's badge colours in each flavor, as the basemap paints its POIs. */
+export function poiBadgeColorsFile(palette: PlaceCategoryDefinition[]): Record<FlavorId, Record<string, PoiBadgeColors>> {
+  return Object.fromEntries(
+    FLAVORS.map(flavor => {
+      const colors = categoryColors(palette, flavor)
+      return [flavor, Object.fromEntries(palette.map(c => [c.id, poiBadgeColors(c.id, flavor, colors)]))]
+    }),
+  ) as Record<FlavorId, Record<string, PoiBadgeColors>>
+}
+
+/** What `composeBadge` draws a badge from, in CSS pixels; the glyph is a fraction of the plate. */
+export const POI_BADGE_METRICS = {
+  plateSize: MARKER_PLATE_SIZE,
+  glyphRatio: MARKER_GLYPH_RATIO,
+  ringWidth: MARKER_BADGE_RING_WIDTH,
+  liftBlur: LIFT_BLUR,
+  liftDrop: LIFT_DROP,
+}
+
+/**
+ * Each flavor's building shading as the engine takes it, with `edgeWidth` in CSS pixels, each map style's overrides on
+ * top, and the style light's intensity for `shadeLight`.
+ */
+export function shadingFile() {
+  return Object.fromEntries(
+    FLAVORS.map(flavor => [
+      flavor,
+      {
+        options: { ...flavorShading(flavor), facades: FACADE_FLAVOR[flavor] },
+        themes: Object.fromEntries(MAP_STYLE_IDS.map(style => [style, themeShading(style, flavor) ?? {}])),
+        styleLightIntensity: LIGHT_INTENSITY[flavor],
+      },
+    ]),
+  )
+}
+
+/** Each shadow mode as the engine's visibility settings. */
+export function shadowModesFile() {
+  return Object.fromEntries(Object.values(ShadowMode).map(mode => [mode, shadowModeShading(mode)]))
 }

@@ -212,7 +212,7 @@ function stopClass(index: number) {
         <CollapsibleTrigger data-stop-fold class="group/stops flex w-full cursor-pointer select-none">
           <div class="w-7 shrink-0" />
           <span class="ml-3.5 -mr-3.5 flex h-11 flex-1 items-center gap-2 border-y px-2.5 text-[13px] transition-colors group-hover/stops:bg-muted/40">
-            <span class="font-medium text-foreground">{{ t('directions.leg.stops', { n: segment.intermediateStops.length }) }}</span>
+            <span class="font-medium text-foreground">{{ t('directions.leg.stops', segment.intermediateStops.length) }}</span>
             <span class="flex-1 text-left tabular-nums text-muted-foreground">{{ formatDurationLong(segment.duration) }}</span>
             <span class="flex size-6 items-center justify-center rounded-full bg-muted text-muted-foreground">
               <ChevronDownIcon class="size-3.5 transition-transform" :class="stopsOpen && 'rotate-180'" />

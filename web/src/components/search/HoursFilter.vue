@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ClockIcon } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { TimePicker } from '@/components/ui/time-picker'
 import ResponsivePopover from '@/components/responsive/ResponsivePopover.vue'
 import {
-  WEEKDAY_LABELS,
   hoursFilterLabel,
   parseHoursFilter,
   serializeHoursFilter,
+  weekdayLabel,
   type HoursFilterMode,
 } from '@/lib/search/hours-filter'
 
@@ -23,6 +24,8 @@ const props = defineProps<{
 
 const emit = defineEmits<{ 'update:modelValue': [value: string | null] }>()
 
+const { t, locale } = useI18n()
+
 const open = ref(false)
 const current = computed(() => parseHoursFilter(props.modelValue))
 
@@ -30,11 +33,7 @@ const mode = ref<HoursFilterMode>('now')
 const day = ref<number | null>(null)
 const time = ref('')
 
-const MODES: { value: HoursFilterMode; label: string }[] = [
-  { value: 'now', label: 'Open now' },
-  { value: 'at', label: 'Open at' },
-  { value: 'until', label: 'Open until' },
-]
+const MODES: HoursFilterMode[] = ['now', 'at', 'until']
 
 /** The dial only has a row every few minutes; a time between them has nowhere to rest. */
 function onDial(clock: string): string {
@@ -85,8 +84,8 @@ const days = computed(() => {
   return Array.from({ length: 7 }, (_, offset) => {
     const weekday = (first + offset) % 7
     return offset === 0
-      ? { value: null, label: isTomorrow.value ? 'Tomorrow' : 'Today' }
-      : { value: weekday, label: WEEKDAY_LABELS[weekday] }
+      ? { value: null, label: t(isTomorrow.value ? 'search.hours.tomorrow' : 'search.hours.today') }
+      : { value: weekday, label: weekdayLabel(weekday, locale.value) }
   })
 })
 
@@ -94,8 +93,8 @@ const outcome = computed(() => {
   if (!open.value) return ''
   const { matches, unlisted } = props.preview(draft.value)
   return [
-    matches ? `${matches} open` : 'None open',
-    ...(unlisted ? [`${unlisted} no hours`] : []),
+    matches ? t('search.hours.preview.open', { count: matches }) : t('search.hours.preview.none'),
+    ...(unlisted ? [t('search.hours.preview.noHours', { count: unlisted })] : []),
   ].join(' · ')
 })
 </script>
@@ -117,26 +116,26 @@ const outcome = computed(() => {
         :class="current && 'border-primary/60 bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary'"
       >
         <ClockIcon class="size-3.5" />
-        <span>{{ current ? hoursFilterLabel(current) : 'Hours' }}</span>
+        <span>{{ current ? hoursFilterLabel(current, t, locale) : t('search.hours.label') }}</span>
       </Button>
     </template>
 
     <template #content>
       <div class="p-4 space-y-3">
-        <div role="radiogroup" aria-label="Hours" class="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1">
+        <div role="radiogroup" :aria-label="t('search.hours.label')" class="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1">
           <button
             v-for="option in MODES"
-            :key="option.value"
+            :key="option"
             type="button"
             role="radio"
-            :aria-checked="mode === option.value"
+            :aria-checked="mode === option"
             class="h-9 rounded-md text-sm font-medium whitespace-nowrap transition-colors cursor-pointer"
-            :class="mode === option.value
+            :class="mode === option
               ? 'bg-background text-foreground shadow-sm'
               : 'text-muted-foreground hover:text-foreground'"
-            @click="mode = option.value"
+            @click="mode = option"
           >
-            {{ option.label }}
+            {{ t(`search.hours.modes.${option}`) }}
           </button>
         </div>
 
@@ -173,9 +172,9 @@ const outcome = computed(() => {
             class="h-9 rounded-full px-3 text-muted-foreground"
             @click="clear"
           >
-            Clear
+            {{ t('search.hours.clear') }}
           </Button>
-          <Button size="sm" class="h-9 rounded-full px-5" @click="apply">Apply</Button>
+          <Button size="sm" class="h-9 rounded-full px-5" @click="apply">{{ t('search.hours.apply') }}</Button>
         </div>
       </div>
     </template>

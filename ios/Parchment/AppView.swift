@@ -32,7 +32,7 @@ struct AppView: View {
             if !signedIn {
                 PlaceService.shared.clearCache()
                 router.home()
-                LayersStore.shared.clear()
+                Task { await LayersStore.shared.signOut(server: servers.selected) }
             }
         }
     }

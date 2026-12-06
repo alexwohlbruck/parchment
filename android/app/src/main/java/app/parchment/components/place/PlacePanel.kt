@@ -1,8 +1,5 @@
 package app.parchment.components.place
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,20 +15,17 @@ import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.offset
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -46,7 +40,8 @@ import app.parchment.components.place.gallery.PlaceGallery
 import app.parchment.components.place.header.PlaceActions
 import app.parchment.components.place.header.PlaceHeader
 import app.parchment.components.place.sources.PlaceSources
-import app.parchment.components.sheet.SheetHeader
+import app.parchment.components.sheet.LocalSheetControls
+import app.parchment.components.sheet.SheetActionButtons
 import app.parchment.components.ui.shimmer
 import app.parchment.lib.place.galleryPhotos
 import app.parchment.stores.place.PlaceFailure
@@ -55,6 +50,11 @@ import app.parchment.types.Place
 
 private val SIDE = 12.dp
 private val SECTION_GAP = 12.dp
+private val CONTROLS_GAP = 8.dp
+private val CATEGORY_LINE = 20.dp
+
+/** Sheet left showing below the actions at peek. */
+private val PEEK_MARGIN = 12.dp
 
 /** What the panel's controls do, supplied by the view that owns the route and the map. */
 class PlacePanelActions(
@@ -69,9 +69,11 @@ class PlacePanelActions(
 )
 
 /**
- * The web's `PlacePanel` outside its tabs: header and actions (the peek, reported through [onPeek]), chips,
- * then skeletons while loading, or the gallery, details and sources.
+ * The web's `PlacePanel` outside its tabs: header and actions (the peek, reported through [onPeek]), with the
+ * sheet's back and close beside the category line, chips, then skeletons while loading, or the gallery, details
+ * and sources.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun PlacePanel(
     place: Place?,
@@ -82,27 +84,31 @@ fun PlacePanel(
     actions: PlacePanelActions,
     onPeek: (Dp) -> Unit,
 ) {
-    val scroll = rememberScrollState()
     val density = LocalDensity.current
-    var panelTop by remember { mutableFloatStateOf(0f) }
-    var nameBottom by remember { mutableFloatStateOf(Float.MAX_VALUE) }
-    Box(Modifier.fillMaxSize().onGloballyPositioned { panelTop = it.positionInRoot().y }) {
-        Column(Modifier.fillMaxSize().verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(SECTION_GAP)) {
+    val controls = LocalSheetControls.current
+    val controlsSize = IconButtonDefaults.extraSmallContainerSize().height
+    val controlsWidth = if (controls.canGoBack) controlsSize * 2 + CONTROLS_GAP else controlsSize
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(SECTION_GAP)) {
             when {
                 place != null -> {
                     Column(
                         Modifier
                             .padding(horizontal = SIDE)
-                            .onGloballyPositioned { onPeek(with(density) { it.size.height.toDp() }) },
+                            .onSizeChanged { onPeek(with(density) { it.height.toDp() } + PEEK_MARGIN) },
                         verticalArrangement = Arrangement.spacedBy(SECTION_GAP),
                     ) {
-                        PlaceHeader(
-                            place,
-                            distanceMetres,
-                            metric,
-                            onCategoryClick = actions.onCategory,
-                            onNamePositioned = { nameBottom = it + scroll.value },
-                        )
+                        Box {
+                            PlaceHeader(
+                                place,
+                                distanceMetres,
+                                metric,
+                                onCategoryClick = actions.onCategory,
+                                trailingInset = controlsWidth + CONTROLS_GAP,
+                            )
+                            // Centred on the category line's 20 dp.
+                            SheetControlButtons(Modifier.align(Alignment.TopEnd).offset(y = (CATEGORY_LINE - controlsSize) / 2))
+                        }
                         PlaceActions(
                             canRoute = place.geometry != null,
                             shareUrl = actions.shareUrl,
@@ -126,13 +132,14 @@ fun PlacePanel(
             }
             Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
         }
-        val titleShown = place != null && nameBottom - scroll.value < panelTop
-        AnimatedVisibility(titleShown, enter = fadeIn(), exit = fadeOut()) {
-            Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
-                SheetHeader(place?.name?.value ?: place?.placeType?.value.orEmpty())
-            }
-        }
+        if (place == null) SheetControlButtons(Modifier.align(Alignment.TopEnd).padding(end = SIDE))
     }
+}
+
+@Composable
+private fun SheetControlButtons(modifier: Modifier) {
+    val controls = LocalSheetControls.current
+    SheetActionButtons(controls.canGoBack, controls.onBack, controls.onClose, modifier)
 }
 
 @Composable

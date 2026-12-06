@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { StyleSpecification } from 'maplibre-gl'
-import { MAP_STYLE_IDS } from '@/types/map.types'
-import { placeholderUrl, spriteKey, styleVariants, withPlaceholders } from './style-export'
+import { MAP_STYLE_IDS, ShadowMode } from '@/types/map.types'
+import { TILT_FADE_PITCH } from '@/lib/map/lighting/shadow-mode'
+import { categoryPalette } from '@server/lib/category/category-palette'
+import { placeholderUrl, poiBadgeColorsFile, shadingFile, shadowModesFile, spriteKey, styleVariants, withPlaceholders } from './style-export'
+import { poiBadgeColors } from './tokens'
 
 const TILES = 'https://tiles.example'
 
@@ -68,5 +71,55 @@ describe('withPlaceholders', () => {
     expect(out.sources.relief).toMatchObject({ tiles: ['{{assets}}/globe/v2/relief/{z}/{x}/{y}.webp'] })
     expect(out.sources.pins).toEqual(style.sources.pins)
     expect(out.layers).toBe(style.layers)
+  })
+})
+
+describe('poiBadgeColorsFile', () => {
+  const file = poiBadgeColorsFile(categoryPalette)
+
+  it('has every category in both flavors', () => {
+    for (const flavor of ['light', 'dark'] as const) {
+      expect(Object.keys(file[flavor])).toEqual(categoryPalette.map(c => c.id))
+    }
+  })
+
+  it('matches what the web paints with the palette the server serves', () => {
+    const colors = Object.fromEntries(categoryPalette.map(c => [c.id, c.colors.dark]))
+    expect(file.dark.food_and_drink).toEqual(poiBadgeColors('food_and_drink', 'dark', colors))
+    expect(file.light.park.plate).not.toBe(file.dark.park.plate)
+  })
+})
+
+describe('shadingFile', () => {
+  const file = shadingFile()
+
+  it('holds every flavor with each map style, plain enough for JSON', () => {
+    for (const flavor of ['light', 'dark'] as const) {
+      expect(Object.keys(file[flavor].themes)).toEqual([...MAP_STYLE_IDS])
+      expect(JSON.parse(JSON.stringify(file[flavor]))).toEqual(file[flavor])
+    }
+  })
+
+  it('keeps the edge width in CSS pixels, whatever the screen', () => {
+    vi.stubGlobal('devicePixelRatio', 3)
+    expect(shadingFile().light.options.edgeWidth).toBe(file.light.options.edgeWidth)
+    vi.unstubAllGlobals()
+  })
+
+  it('lights only the dark flavor at night', () => {
+    expect(file.light.options.facades.night).toBe(0)
+    expect(file.dark.options.facades.night).toBe(1)
+    expect(file.light.options.lightIntensity).toBe(0)
+    expect(file.dark.options.lightIntensity).toBeGreaterThan(0)
+  })
+})
+
+describe('shadowModesFile', () => {
+  it('maps each mode to the engine visibility', () => {
+    expect(shadowModesFile()).toEqual({
+      [ShadowMode.OFF]: { visibility: 0 },
+      [ShadowMode.TILTED]: { visibilityPitchRamp: [...TILT_FADE_PITCH] },
+      [ShadowMode.ALWAYS]: {},
+    })
   })
 })

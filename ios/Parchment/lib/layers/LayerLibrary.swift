@@ -14,7 +14,7 @@ nonisolated struct LayerLibrary: Equatable, Sendable {
     init(
         templates: DefaultTemplates,
         state: [DefaultStateRow],
-        availableIntegrations: [String],
+        configuredIntegrations: [String],
         layerOverrides: [String: Bool],
         groupOverrides: [String: Bool]
     ) {
@@ -33,7 +33,7 @@ nonisolated struct LayerLibrary: Equatable, Sendable {
             .filter { addedGroups.contains($0.templateId) }
             .map { DefaultLayerState.project($0, state: groupState($0.templateId), visibilityOverride: groupOverrides[$0.templateId]) }
 
-        let available = Self.integrationFilter(availableIntegrations)
+        let available = Self.integrationFilter(configuredIntegrations)
         let kept = LayerArchive.partition(
             layers: layers.filter { available($0.integrationId) },
             groups: groups.filter { available($0.integrationId) }
@@ -41,9 +41,10 @@ nonisolated struct LayerLibrary: Equatable, Sendable {
         self.init(layers: kept.layers, groups: kept.groups)
     }
 
-    /// Keeps whatever needs no integration, and what needs one the user may see. Ids compare case-insensitively.
-    static func integrationFilter(_ available: [String]) -> (String?) -> Bool {
-        let ids = Set(available.map { $0.lowercased() })
+    /// Keeps whatever needs no integration, and what needs one configured on the server, whatever the user's role.
+    /// Ids compare case-insensitively.
+    static func integrationFilter(_ configured: [String]) -> (String?) -> Bool {
+        let ids = Set(configured.map { $0.lowercased() })
         return { id in id.map { ids.contains($0.lowercased()) } ?? true }
     }
 

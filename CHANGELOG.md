@@ -28,6 +28,9 @@
 * The departure button and every stop share one time picker, with Leave at and Arrive by, and times that can't work are greyed out.
 * A place's opening hours read the same everywhere: "Open now · Closes 5 PM" in the header, the details and on cards.
 * Ask and connected assistants like Claude can now read every place in a collection, all your saved places, collections shared with you, archived routes and canvases, and what's on a canvas.
+* Your sessions list shows sessions from the Parchment app as "iOS · Parchment" or "Android · Parchment".
+* Your name, its edit button and Sign out on the Account page are now in your language.
+* Directions, trip details and departure times are now in Spanish when that's your language.
 
 ### Fixed
 
@@ -39,6 +42,9 @@
 * Measuring distances and drawing areas now use your accent colour, instead of an older shade that didn't match the rest of the app.
 * WiFi details, bike share counts and suggesting an edit to a place now appear in Spanish when the app is in Spanish.
 * The satellite and hybrid maps show imagery on shared links when you're signed out, instead of a blank map.
+* Search results, their sort and filter menus, and the hours picker now appear in Spanish when the app is in Spanish.
+* Trips now say "1 stop" and "1 turn" instead of "1 stops" and "All 1 turns".
+* Library routes, canvases, layer groups and recovery messages now appear in Spanish when the app is in Spanish.
 
 ## [0.28.5] - 2026-12-05
 

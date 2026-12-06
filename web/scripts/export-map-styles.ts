@@ -2,7 +2,8 @@
 /**
  * Exports every basemap variant as static files the native apps bundle and
  * refresh: styles with placeholder origins, baked sprites, the globe tiles, the
- * overlays and the manifest. See `docs/native/features/03-basemap.md` and `09-layers.md`.
+ * overlays, the settings search index, the gridded cities and the manifest. See
+ * `docs/native/features/03-basemap.md`, `09-layers.md` and `11-settings.md`.
  *
  *   bun run export:styles            write web/public/styles/v1/
  *   bun run export:styles --check    list what MapLibre Native would drop from any variant or overlay, and fail if anything
@@ -31,6 +32,11 @@ import { ISOLATED_COLLISION_LAYERS } from '@/lib/map-style/poi-dots'
 import { TERRAIN_EXAGGERATION, TERRAIN_SHADING, TERRAIN_SOURCE_ID, terrainSource } from '@/lib/map-style/terrain'
 import { composeBadge, parseBadgeName } from '@/lib/map-style/poi-badge'
 import {
+  POI_BADGE_METRICS,
+  categoryColors,
+  poiBadgeColorsFile,
+  shadingFile,
+  shadowModesFile,
   spriteKey,
   styleVariants,
   withPlaceholders,
@@ -40,6 +46,8 @@ import { slotAnchors } from '@/lib/map/style/layer-slots'
 import { PREVIEW_PATHS, hexAppearances } from '@/lib/layers/layer-appearances'
 import { overlayConfigurations } from '@/lib/layers/overlay-layers'
 import { TEMPORAL_LAYERS } from '@/lib/map-time/temporal-layers'
+import { settingsIndex } from '@/lib/settings/settings-index'
+import { GRIDDED_CITIES } from '@/lib/geo/gridded-cities'
 import { themeHslToHex } from '@/lib/color/color-convert'
 import { DEFAULT_ACCENT_COLOR } from '@/lib/theme/themes'
 import type { FlavorId } from '@/lib/map-style/tokens'
@@ -83,7 +91,7 @@ function buildStyles(): Map<StyleVariant, StyleSpecification> {
         mapStyle: variant.mapStyle,
         poiStyle: variant.poiStyle,
         hdRoads: variant.hdRoads,
-        categoryColors: Object.fromEntries(categoryPalette.map(c => [c.id, c.colors[variant.flavor]])),
+        categoryColors: categoryColors(categoryPalette, variant.flavor),
         decks: false,
       }
       const style =
@@ -236,9 +244,21 @@ function controlsFile() {
       source: terrainSource(),
       terrain: { source: TERRAIN_SOURCE_ID, exaggeration: TERRAIN_EXAGGERATION, shading: TERRAIN_SHADING },
     },
+    shading: shadingFile(),
+    shadowModes: shadowModesFile(),
     layerAppearances: { paths: PREVIEW_PATHS, groups: hexAppearances() },
     temporalLayers: TEMPORAL_LAYERS,
   }
+}
+
+function settingsIndexFile() {
+  if (settingsIndex.some(page => page.pageId === 'developer')) throw new Error('The DEV-only Developer page would ship')
+  return settingsIndex.map(({ pageId, permissions, admin, sections }) => ({
+    pageId,
+    permissions,
+    admin,
+    sections: sections.map(({ id, titleKey, descriptionKey, keywords, items }) => ({ id, titleKey, descriptionKey, keywords, items })),
+  }))
 }
 
 function commit(): string {
@@ -304,6 +324,10 @@ async function exportStyles() {
   await addFile('layer-groups.json', pretty(layerGroupsFile([...built.values()])))
   await addFile('controls.json', pretty(controlsFile()))
   await addFile('overlays.json', json(overlays))
+  await addFile('settings-index.json', pretty(settingsIndexFile()))
+  await addFile('gridded-cities.json', pretty(GRIDDED_CITIES))
+  await addFile('poi-badge-colors.json', pretty(poiBadgeColorsFile(categoryPalette)))
+  await addFile('poi-badge-metrics.json', pretty(POI_BADGE_METRICS))
   await write('manifest.json', pretty({ schema: MANIFEST_SCHEMA, commit: commit(), styleNames: MAP_STYLE_NAMES, styles, sprites, files }))
 
   let total = 0

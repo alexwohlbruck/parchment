@@ -108,7 +108,7 @@ class LayerLibraryTest {
 
     @Test
     fun `visibility is the override, then the user's state, then the template`() {
-        val fromTemplate = buildLayerLibrary(LayerSources(templates, availableIntegrations = setOf("barrelman")))
+        val fromTemplate = buildLayerLibrary(LayerSources(templates, configuredIntegrations = setOf("barrelman")))
         assertTrue(fromTemplate.layer("l:notes")!!.visible)
         val fromState = buildLayerLibrary(LayerSources(templates, state = listOf(DefaultStateRow("l:notes", "layer", visible = false))))
         assertFalse(fromState.layer("l:notes")!!.visible)
@@ -125,7 +125,7 @@ class LayerLibraryTest {
         assertNull(without.group("g:cycling:lanes"))
         assertEquals(0, without.groupTotalLayerCount("g:cycling"))
 
-        val with = buildLayerLibrary(LayerSources(templates, availableIntegrations = setOf("BARRELMAN")))
+        val with = buildLayerLibrary(LayerSources(templates, configuredIntegrations = setOf("BARRELMAN")))
         assertEquals(1, with.groupTotalLayerCount("g:cycling"))
     }
 
@@ -140,7 +140,7 @@ class LayerLibraryTest {
 
     @Test
     fun `a group switch writes the group, its descendants and their layers`() {
-        val library = buildLayerLibrary(LayerSources(templates, availableIntegrations = setOf("barrelman")))
+        val library = buildLayerLibrary(LayerSources(templates, configuredIntegrations = setOf("barrelman")))
         val change = groupVisibilityChange("g:cycling", library)
         assertEquals(setOf("g:cycling", "g:cycling:lanes"), change.groupIds)
         assertEquals(listOf("l:lanes"), change.layerIds)
@@ -148,17 +148,17 @@ class LayerLibraryTest {
 
     @Test
     fun `a basemap group shows while a visible group draws with it`() {
-        val off = buildLayerLibrary(LayerSources(templates, availableIntegrations = setOf("barrelman")))
+        val off = buildLayerLibrary(LayerSources(templates, configuredIntegrations = setOf("barrelman")))
         assertEquals(mapOf("cycling" to false), basemapGroupVisibility(off))
         val on = buildLayerLibrary(
-            LayerSources(templates, groupOverrides = mapOf("g:cycling:lanes" to true), availableIntegrations = setOf("barrelman")),
+            LayerSources(templates, groupOverrides = mapOf("g:cycling:lanes" to true), configuredIntegrations = setOf("barrelman")),
         )
         assertEquals(mapOf("cycling" to true), basemapGroupVisibility(on))
     }
 
     @Test
     fun `draws only overlays under a drawable top-level group, in the API's order`() {
-        val library = buildLayerLibrary(LayerSources(templates, availableIntegrations = setOf("barrelman")))
+        val library = buildLayerLibrary(LayerSources(templates, configuredIntegrations = setOf("barrelman")))
         assertEquals("g:cycling", library.rootOf(library.layer("l:lanes")!!))
         assertEquals(listOf("l:lanes"), library.overlayLayers(drawable = setOf("g:cycling")).ids())
         assertEquals(listOf("l:lanes", "l:notes"), library.overlayLayers(drawable = setOf("g:cycling", "l:notes")).ids())

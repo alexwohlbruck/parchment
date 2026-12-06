@@ -100,7 +100,7 @@ function handleTabChange(tabId: string | number) {
 <template>
   <PanelLayout>
     <template v-if="canAccessLibrary">
-      <h1 class="text-2xl font-semibold mb-3">Library</h1>
+      <h1 class="text-2xl font-semibold mb-3">{{ t('library.title') }}</h1>
       <Tabs
         :model-value="tabValue"
         @update:model-value="handleTabChange"

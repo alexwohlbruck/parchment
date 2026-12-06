@@ -9,6 +9,8 @@ import androidx.compose.foundation.gestures.DraggableAnchors
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.anchoredDraggable
 import androidx.compose.foundation.gestures.animateTo
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -96,6 +98,8 @@ fun BottomSheet(
     halfHeight: Dp? = null,
     hideable: Boolean = false,
     collapseOnBack: Boolean = true,
+    /** Keeps content out of the navigation bar's band, so the peek ends where its content does. */
+    protectNavigationBar: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val density = LocalDensity.current
@@ -161,7 +165,16 @@ fun BottomSheet(
             color = MaterialTheme.colorScheme.surfaceContainerLow,
             shadowElevation = 6.dp,
         ) {
-            Column(content = content)
+            Box {
+                Column(content = content)
+                if (protectNavigationBar) Box(
+                    Modifier
+                        .offset { IntOffset(0, (containerHeight - state.top - bottomInset).roundToInt()) }
+                        .fillMaxWidth()
+                        .height(with(density) { bottomInset.toDp() })
+                        .background(MaterialTheme.colorScheme.surfaceContainerLow),
+                )
+            }
         }
     }
 }

@@ -702,7 +702,7 @@ defineExpose({
                             @click="openTimePopoverIndex = index"
                           >
                             <ClockIcon class="size-4 mr-2" />
-                            {{ constraints[index] ? 'Edit time' : 'Set time' }}
+                            {{ constraints[index] ? $t('directions.waypointTime.editTime') : $t('directions.waypointTime.setTime') }}
                           </DropdownMenuItem>
                           <DropdownMenuItem
                             v-if="!inputTexts[index]"
@@ -714,7 +714,7 @@ defineExpose({
                           <DropdownMenuSeparator v-if="element.lngLat || !inputTexts[index]" />
                           <DropdownMenuItem @click="clearWaypoint(index)">
                             <XIcon class="size-4 mr-2" />
-                            Clear
+                            {{ $t('general.clear') }}
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -800,7 +800,7 @@ defineExpose({
                   </div>
 
                   <ComboboxEmpty v-else-if="!isLoading && combinedResults.length === 0">
-                    No results found.
+                    {{ $t('directions.noResults') }}
                   </ComboboxEmpty>
 
                   <ComboboxGroup v-if="!isLoading || combinedResults.length > 0">
@@ -868,7 +868,7 @@ defineExpose({
             size="icon-sm"
             class="absolute -bottom-4 left-8 z-10 rounded-full size-7 bg-background shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"
             @click.stop="swapAdjacentWaypoints(index)"
-            title="Swap"
+            :title="$t('directions.swap')"
           >
             <ArrowUpDownIcon class="size-3.5 transition-transform duration-300" :style="{ transform: `rotate(${swapRotations[index] || 0}deg)` }" />
           </Button>

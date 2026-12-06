@@ -76,7 +76,7 @@ fun MobileNavigation(
             },
             onNavigate = onNavigate,
             account = { size ->
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     RecoveryWordsHint()
                     AccountDropdown(size, { onNavigate(Route.Settings) }, initiallyOpen = accountMenuOpen)
                 }

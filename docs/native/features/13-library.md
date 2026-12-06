@@ -557,6 +557,7 @@ Debug launch arguments: `--route identity-setup|identity-restore|identity-words`
   - "Words saved for" and "remind after" (epoch ms) are account `settings` rows under `app.security.recoveryWordsSavedFor` and `app.security.recoveryWordsRemindAfter`, ready for 11b.
 - **Android verifies a slot with the open account's user id,** which `GET auth/sessions/current` returned when the account opened. It doesn't fetch the session again at unlock.
 - **Android debug flag:** `--ez allow-screenshots true` drops `FLAG_SECURE` from the words screens so their screenshots can be taken.
+- **Android reminder is icon-only:** a key with a primary badge dot (the web's collapsed `RecoveryWordsHint`) in a 48 dp target, labelled with `hint.title`, so the dashboard search field keeps its placeholder on one line. Long press offers `hint.later`. M3: [Badges](https://m3.material.io/components/badges/overview), [Icon buttons](https://m3.material.io/components/icon-buttons/overview).
 
 ## Known gaps
 

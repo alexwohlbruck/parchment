@@ -16,6 +16,7 @@ struct AppView: View {
             } else if auth.isSignedIn {
                 MapView(controlsVisible: controlsVisible)
                     .overlay { fullScreenRoute }
+                    .overlay(alignment: .top) { RestoreNoticeBanner() }
                     .sheet(isPresented: .constant(showsSheets)) {
                         MobileNavigation(detent: $sheetDetent)
                     }

@@ -80,6 +80,7 @@ struct DashboardHome: View {
             .frame(height: MobileNavigation.searchHeight)
             .background(.fill.tertiary, in: .capsule)
 
+            RecoveryWordsHint(size: MobileNavigation.searchHeight)
             AccountMenu(size: MobileNavigation.searchHeight)
         }
     }

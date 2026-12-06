@@ -172,6 +172,74 @@
         }
       }
     },
+    "auth.passkey.restoreFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't restore your data — try again from Settings → Encryption keys."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudieron restaurar tus datos — inténtalo de nuevo desde Configuración → Claves de cifrado."
+          }
+        }
+      }
+    },
+    "auth.passkey.restoredSuccess": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your data is ready."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus datos están listos."
+          }
+        }
+      }
+    },
+    "auth.passkey.restoringDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap your passkey one more time to unlock your encrypted data."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca tu clave de acceso una vez más para desbloquear tus datos cifrados."
+          }
+        }
+      }
+    },
+    "auth.passkey.restoringTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restoring your data…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurando tus datos…"
+          }
+        }
+      }
+    },
     "auth.passkey.signInFailed": {
       "extractionState": "manual",
       "localizations": {
@@ -563,6 +631,261 @@
         }
       }
     },
+    "friends.identity.configuredDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How other people find and verify you"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cómo otras personas te encuentran y verifican"
+          }
+        }
+      }
+    },
+    "friends.identity.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How friends find you"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu identidad para conectar con amigos en otros servidores"
+          }
+        }
+      }
+    },
+    "friends.identity.edit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editar"
+          }
+        }
+      }
+    },
+    "friends.identity.importButton": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter recovery words"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Introducir palabras de recuperación"
+          }
+        }
+      }
+    },
+    "friends.identity.importDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your identity exists on this server, but you need to enter your recovery words to use it on this device."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu identidad existe en este servidor, pero necesitas introducir tus palabras de recuperación para usarla en este dispositivo."
+          }
+        }
+      }
+    },
+    "friends.identity.server": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Servidor"
+          }
+        }
+      }
+    },
+    "friends.identity.serverDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server hosting your identity"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor que aloja tu identidad"
+          }
+        }
+      }
+    },
+    "friends.identity.set": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configurar"
+          }
+        }
+      }
+    },
+    "friends.identity.setupButton": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set up identity"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configurar identidad"
+          }
+        }
+      }
+    },
+    "friends.identity.setupDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set up a handle so friends can find you"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configura tu identidad federada para conectar con amigos y compartir datos de forma segura entre servidores de Parchment."
+          }
+        }
+      }
+    },
+    "friends.identity.shareHandleHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share this with friends so they can add you."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comparte esto con amigos para que puedan añadirte."
+          }
+        }
+      }
+    },
+    "friends.identity.staleDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your keys were rotated on another device. Tap a passkey to sync this device — until you do, your saved data here won't match what's on your other devices."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus claves se rotaron en otro dispositivo. Toca una clave de acceso para sincronizar este dispositivo — hasta que lo hagas, tus datos guardados aquí no coincidirán con los de tus otros dispositivos."
+          }
+        }
+      }
+    },
+    "friends.identity.staleTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This device is out of sync"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este dispositivo está desincronizado"
+          }
+        }
+      }
+    },
+    "friends.identity.syncFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't sync. Try again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo sincronizar. Inténtalo de nuevo."
+          }
+        }
+      }
+    },
+    "friends.identity.syncWithPasskey": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync with passkey"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sincronizar con clave de acceso"
+          }
+        }
+      }
+    },
     "friends.identity.title": {
       "extractionState": "manual",
       "localizations": {
@@ -580,6 +903,159 @@
         }
       }
     },
+    "friends.identity.unavailableDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't load your identity. Check your connection and try again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo cargar tu identidad. Revisa tu conexión e inténtalo de nuevo."
+          }
+        }
+      }
+    },
+    "friends.identity.updateFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to update alias"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Error al actualizar alias"
+          }
+        }
+      }
+    },
+    "friends.identity.username": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Username"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombre de usuario"
+          }
+        }
+      }
+    },
+    "friends.identity.usernameDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your unique name on this server"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu nombre único en este servidor"
+          }
+        }
+      }
+    },
+    "friends.security.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your private keys encrypt your data end-to-end"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus claves privadas cifran tus datos de extremo a extremo"
+          }
+        }
+      }
+    },
+    "friends.security.recoveryKey": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recovery words"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Palabras de recuperación"
+          }
+        }
+      }
+    },
+    "friends.security.recoveryKeyDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A backup of your encryption keys. Save them to restore access if you lose every device."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un respaldo de tus claves de cifrado. Guárdalas para restaurar el acceso si pierdes todos los dispositivos."
+          }
+        }
+      }
+    },
+    "friends.security.recoveryKeyUnsavedDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your recovery key is now 24 words. Save them to restore access if you lose every device."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu clave de recuperación ahora son 24 palabras. Guárdalas para restaurar el acceso si pierdes todos los dispositivos."
+          }
+        }
+      }
+    },
+    "friends.security.saveWords": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save words"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar palabras"
+          }
+        }
+      }
+    },
     "friends.security.title": {
       "extractionState": "manual",
       "localizations": {
@@ -593,6 +1069,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Claves de cifrado"
+          }
+        }
+      }
+    },
+    "friends.security.viewKey": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View words"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver palabras"
           }
         }
       }
@@ -814,6 +1307,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quitar"
+          }
+        }
+      }
+    },
+    "general.save": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar"
           }
         }
       }
@@ -1753,6 +2263,23 @@
         }
       }
     },
+    "notifications.manageIdentity": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manage identity"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gestionar identidad"
+          }
+        }
+      }
+    },
     "oauthConsent.title %@": {
       "extractionState": "manual",
       "localizations": {
@@ -1885,6 +2412,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mapas sin conexión"
+          }
+        }
+      }
+    },
+    "onboarding.alias.aliasTaken": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This username is already taken."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este nombre de usuario ya está en uso."
+          }
+        }
+      }
+    },
+    "onboarding.alias.hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3-30 characters, letters, numbers, and underscores only."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3-30 caracteres, letras, números y guiones bajos."
+          }
+        }
+      }
+    },
+    "onboarding.alias.placeholder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "username"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "usuario"
           }
         }
       }
@@ -3736,6 +4314,23 @@
         }
       }
     },
+    "settings.auth.passkeys.addNoRecoveryFallback": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passkey added for sign-in only. It can't unlock your encrypted data, so keep your recovery words safe."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clave de acceso añadida solo para iniciar sesión. No puede desbloquear tus datos cifrados, así que conserva tus palabras de recuperación."
+          }
+        }
+      }
+    },
     "settings.auth.passkeys.addPasskey": {
       "extractionState": "manual",
       "localizations": {
@@ -3766,6 +4361,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Añadida %@"
+          }
+        }
+      }
+    },
+    "settings.auth.passkeys.cannotUseForRecovery": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This passkey can't be used for recovery."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta clave de acceso no se puede usar para recuperación."
+          }
+        }
+      }
+    },
+    "settings.auth.passkeys.columns.recovery": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recovery"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recuperación"
           }
         }
       }
@@ -3868,6 +4497,125 @@
           "stringUnit": {
             "state": "translated",
             "value": "No sincronizada"
+          }
+        }
+      }
+    },
+    "settings.auth.passkeys.recoveryFailedFallback": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't turn on recovery."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo activar la recuperación."
+          }
+        }
+      }
+    },
+    "settings.auth.passkeys.recoveryOn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recovery on"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recuperación activada"
+          }
+        }
+      }
+    },
+    "settings.auth.passkeys.recoveryOnSuccess": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recovery on. Use this passkey on any device."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recuperación activada. Usa esta clave de acceso en cualquier dispositivo."
+          }
+        }
+      }
+    },
+    "settings.auth.passkeys.secondTapToast": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One more tap to finish setup."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un toque más para terminar la configuración."
+          }
+        }
+      }
+    },
+    "settings.auth.passkeys.setupIdentityFirst": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set up identity first"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configura primero tu identidad"
+          }
+        }
+      }
+    },
+    "settings.auth.passkeys.turnOn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activar"
+          }
+        }
+      }
+    },
+    "settings.auth.passkeys.turnOnRecovery": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on recovery"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activar recuperación"
           }
         }
       }
@@ -4089,6 +4837,907 @@
           "stringUnit": {
             "state": "translated",
             "value": "Personal"
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.check.prompt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type this word from your saved copy"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribe esta palabra de tu copia guardada"
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.check.savedToast": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recovery words saved"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Palabras de recuperación guardadas"
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.check.showAgain": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show my words again"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar mis palabras otra vez"
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.check.start": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check my copy"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprobar mi copia"
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.check.wordLabel %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Word %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Palabra %@"
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.hint.later": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remind me later"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recordármelo más tarde"
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.hint.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save recovery words"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guarda tus palabras"
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.import.chooseDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap one of your registered passkeys to recover your identity on this device."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca una de tus claves de acceso registradas para recuperar tu identidad en este dispositivo."
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.import.chooseTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore your identity"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurar tu identidad"
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.import.failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't restore. Check your connection and try again"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo restaurar. Revisa tu conexión e inténtalo de nuevo"
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.import.importAction": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurar"
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.import.invalidKey": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Those words don't match this account"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esas palabras no coinciden con esta cuenta"
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.import.noPrfOutput": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This passkey doesn't support PRF, or your browser didn't return a PRF output. Try a different passkey or use your recovery words."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta clave de acceso no admite PRF, o tu navegador no devolvió un resultado PRF. Prueba con otra clave de acceso o usa tus palabras de recuperación."
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.import.noSlotForPasskey": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The passkey you tapped has no recovery slot. Use a different passkey or use your recovery words."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La clave de acceso que tocaste no tiene recuperación activada. Usa otra clave de acceso o tus palabras de recuperación."
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.import.oldKey": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Old recovery keys no longer work. Open Parchment on a device that's still signed in to see your 24 words"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las claves de recuperación antiguas ya no sirven. Abre Parchment en un dispositivo con la sesión iniciada para ver tus 24 palabras"
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.import.recoveryKeyLabel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recovery words"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Palabras de recuperación"
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.import.recoveryKeyPlaceholder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type or paste your 24 words"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribe o pega tus 24 palabras"
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.import.typeKeyDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The 24 words you saved during setup."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las 24 palabras que guardaste al configurar tu cuenta."
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.import.typeKeyTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter your recovery words"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Introduce tus palabras de recuperación"
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.import.unknownWord %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” isn't a recovery word. Check the spelling"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%@» no es una palabra de recuperación. Revisa la ortografía"
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.import.unlockFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not unlock with passkey"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo desbloquear con la clave de acceso"
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.import.unlockWithPasskey": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlock with passkey"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desbloquear con clave de acceso"
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.import.usePasskeyInstead": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use a passkey"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar una clave de acceso"
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.import.useRecoveryKeyInstead": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use recovery words instead"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar palabras de recuperación en su lugar"
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.import.wordCount": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter all 24 words"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Introduce las 24 palabras"
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.import.wrongOrder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Those words don't fit together. Check their order"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esas palabras no encajan. Revisa su orden"
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.passkeyOffer.addNewInstead": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create a new passkey"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crear una nueva clave de acceso"
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.passkeyOffer.addPasskey": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add passkey"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir clave de acceso"
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.passkeyOffer.alertDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your recovery words are already safe. Adding a passkey is optional but strongly recommended."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus palabras de recuperación ya están a salvo. Añadir una clave de acceso es opcional pero muy recomendable."
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.passkeyOffer.cannotUseError": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This passkey can't be used for recovery. Try adding a new one."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta clave de acceso no se puede usar para recuperación. Prueba añadiendo una nueva."
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.passkeyOffer.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passkeys let you recover your identity on a new device with a single tap, no recovery words required. You can always add more later from Settings."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las claves de acceso te permiten recuperar tu identidad en un nuevo dispositivo con un solo toque, sin necesidad de palabras de recuperación. Siempre puedes añadir más desde Configuración."
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.passkeyOffer.enableFailedError": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not enable passkey recovery. You can still finish setup using your recovery words."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo habilitar la recuperación con clave de acceso. Aún puedes terminar la configuración usando tus palabras de recuperación."
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.passkeyOffer.existingHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use it for recovery, too."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Úsala también para recuperar tus datos."
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.passkeyOffer.existingLabel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your existing passkey"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu clave de acceso actual"
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.passkeyOffer.skipForNow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip for now"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Omitir por ahora"
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.passkeyOffer.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a passkey for recovery?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Añadir una clave de acceso para recuperación?"
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.passkeyOffer.useExisting": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use this passkey"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar esta clave de acceso"
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.setup.alreadyHasKeys": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your account already has keys. Restore them with your recovery words or a passkey instead."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu cuenta ya tiene claves. Restáuralas con tus palabras de recuperación o una clave de acceso."
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.setup.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your 24 recovery words are your last-resort way back in if you lose every device. Write them down or keep them in a password manager. We'll offer to set up a passkey for everyday recovery in the next step."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus 24 palabras de recuperación son tu último recurso para volver a entrar si pierdes todos los dispositivos. Anótalas o guárdalas en un gestor de contraseñas. En el siguiente paso te ofreceremos configurar una clave de acceso para la recuperación diaria."
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.setup.failedFallback": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Setup failed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Error de configuración"
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.setup.generating": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generating..."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generando..."
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.setup.importantDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you lose every device and passkey, these words are your only way to restore encrypted data."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si pierdes todos tus dispositivos y claves de acceso, estas palabras serán la única forma de restaurar tus datos cifrados."
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.setup.keyCopiedToast": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recovery words copied. Paste them into your password manager."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Palabras de recuperación copiadas. Pégalas en tu gestor de contraseñas."
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.setup.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set Up Federation Identity"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configurar identidad federada"
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.view.copied": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copied"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiado"
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.view.copyToClipboard": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy to clipboard"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiar al portapapeles"
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.view.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A backup for your account. Keep them somewhere safe."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un respaldo para tu cuenta. Guárdalas en un lugar seguro."
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.view.descriptionUnsaved": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These 24 words replace your old recovery key. Write them down and keep them somewhere safe."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estas 24 palabras sustituyen a tu antigua clave de recuperación. Anótalas y guárdalas en un lugar seguro."
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.view.federationIdLabel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your federation ID — share with friends"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu ID de federación — compártelo con amigos"
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.view.keepSecretDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anyone with these words can sign in as you on any device."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cualquiera con estas palabras puede iniciar sesión como tú en cualquier dispositivo."
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.view.keepSecretTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep this secret"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantén esto en secreto"
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.view.keyLabel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recovery words — write them down or save them in a password manager"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Palabras de recuperación — anótalas o guárdalas en un gestor de contraseñas"
+          }
+        }
+      }
+    },
+    "settings.identity.recoveryKey.view.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your recovery words"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus palabras de recuperación"
           }
         }
       }

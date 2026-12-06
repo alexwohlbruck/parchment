@@ -10,8 +10,11 @@ struct PasskeyList: View {
     @State private var authorization = PasskeyAuthorization()
     @State private var pendingDelete: Passkey?
     @State private var addFailed = false
+    @State private var enabling: String?
+    @State private var banner: BannerMessage?
 
     private let service = AuthService()
+    private let identity = IdentityStore.shared
 
     private var canAdd: Bool { PasskeyDomain.relyingParty(for: ServerStore.shared.selected) != nil }
 
@@ -42,6 +45,7 @@ struct PasskeyList: View {
         }
         .task { await load() }
         .refreshable { await load() }
+        .transientBanner($banner)
         .alert(
             "settings.auth.passkeys.deleteConfirmTitle",
             isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
@@ -74,11 +78,15 @@ struct PasskeyList: View {
     }
 
     private func row(for passkey: Passkey) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(verbatim: passkey.name)
-            Text(details(for: passkey))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: passkey.name)
+                Text(details(for: passkey))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            recovery(for: passkey)
         }
         .swipeActions {
             Button(role: .destructive) {
@@ -87,6 +95,29 @@ struct PasskeyList: View {
                 Label("general.delete", systemImage: "trash")
             }
             .accessibilityLabel(Text("settings.auth.passkeys.deleteAction"))
+        }
+    }
+
+    /// The Recovery column: on, a Turn on action, or nothing to do until the identity is ready.
+    @ViewBuilder
+    private func recovery(for passkey: Passkey) -> some View {
+        if identity.status != .ready {
+            Text("settings.auth.passkeys.setupIdentityFirst")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        } else if identity.slotCredentialIds.contains(passkey.id) {
+            Label("settings.auth.passkeys.recoveryOn", systemImage: "checkmark.shield.fill")
+                .font(.footnote)
+                .foregroundStyle(.green)
+        } else if enabling == passkey.id {
+            ProgressView()
+        } else if identity.slotsLoaded {
+            Button("settings.auth.passkeys.turnOn") { turnOnRecovery(passkey) }
+                .font(.footnote)
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .disabled(enabling != nil)
+                .accessibilityLabel(Text("settings.auth.passkeys.turnOnRecovery"))
         }
     }
 
@@ -100,6 +131,7 @@ struct PasskeyList: View {
 
     private func load() async {
         if passkeys.isEmpty { loadState = .loading }
+        Task { await identity.refreshSlots() }
         do {
             passkeys = try await service.passkeys()
             loadState = .loaded
@@ -108,15 +140,45 @@ struct PasskeyList: View {
         }
     }
 
+    /// Also builds a recovery slot when the identity is ready (`enrollPasskeySlot`).
     private func add() {
         adding = true
         Task {
             defer { adding = false }
             do {
-                passkeys.append(try await service.registerPasskey(using: authorization))
+                guard identity.status == .ready else {
+                    passkeys.append(try await service.registerPasskey(using: authorization).0)
+                    return
+                }
+                let (passkey, outcome) = try await identity.addPasskey {
+                    banner = BannerMessage(text: String(localized: "settings.auth.passkeys.secondTapToast"), systemImage: "hand.tap")
+                }
+                passkeys.append(passkey)
+                if outcome != .recoveryOn {
+                    banner = BannerMessage(text: String(localized: "settings.auth.passkeys.addNoRecoveryFallback"),
+                                           systemImage: "info.circle", duration: .seconds(5))
+                }
             } catch PasskeyError.cancelled {
             } catch {
                 addFailed = true
+            }
+        }
+    }
+
+    private func turnOnRecovery(_ passkey: Passkey) {
+        enabling = passkey.id
+        Task {
+            defer { enabling = nil }
+            do {
+                let message: LocalizedStringResource = switch try await identity.turnOnRecovery(credentialId: passkey.id) {
+                case .recoveryOn: "settings.auth.passkeys.recoveryOnSuccess"
+                case .prfUnavailable: "settings.auth.passkeys.cannotUseForRecovery"
+                case .uploadFailed: "settings.auth.passkeys.recoveryFailedFallback"
+                }
+                banner = BannerMessage(text: String(localized: message))
+            } catch PasskeyError.cancelled {
+            } catch {
+                banner = BannerMessage(text: String(localized: "settings.auth.passkeys.recoveryFailedFallback"), systemImage: "exclamationmark.triangle")
             }
         }
     }

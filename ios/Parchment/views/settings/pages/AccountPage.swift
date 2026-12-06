@@ -13,6 +13,8 @@ struct AccountPage: View {
                 }
             }
 
+            IdentitySettings()
+
             Section {
                 Button("palette.commands.signOut.name", role: .destructive) {
                     confirmingSignOut = true

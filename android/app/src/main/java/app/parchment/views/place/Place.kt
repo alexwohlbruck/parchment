@@ -16,7 +16,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -28,9 +27,6 @@ import app.parchment.components.place.PlacePanelActions
 import app.parchment.components.place.details.DetailHandlers
 import app.parchment.components.place.header.editableElement
 import app.parchment.lib.api.ServerPreset
-import app.parchment.lib.map.camera.Rect
-import app.parchment.lib.map.camera.calculateFitPadding
-import app.parchment.lib.map.camera.Padding
 import app.parchment.lib.place.PLACE_FIT_DURATION_MS
 import app.parchment.lib.place.PLACE_FIT_MAX_ZOOM
 import app.parchment.lib.place.createGeometryGeoJSON
@@ -62,7 +58,6 @@ fun Place(route: PlaceRoute) {
     val canvas = LocalMapCanvasState.current
     val reportPeek = LocalSheetPeek.current
     val context = LocalContext.current
-    val density = LocalDensity.current
     val uriHandler = LocalUriHandler.current
     val store = container.placeStore
     val state by store.state.collectAsStateWithLifecycle()
@@ -82,7 +77,7 @@ fun Place(route: PlaceRoute) {
     }
     val geometry = place?.geometry?.value
     DisposableEffect(key, geometry) {
-        if (geometry != null) canvas.returnToSelection = { framePlace(canvas, geometry, density.density) }
+        if (geometry != null) canvas.returnToSelection = { framePlace(canvas, geometry) }
         onDispose {
             if (canvas.selection?.owner == key) {
                 canvas.selection = null
@@ -95,7 +90,7 @@ fun Place(route: PlaceRoute) {
         snapshotFlow { canvas.contentSheetAtRest && canvas.bottomPadding > 0 }.first { it }
         // Lets the map take the settled padding first: setting padding cancels a camera animation.
         repeat(2) { withFrameNanos {} }
-        framePlace(canvas, geometry, density.density)
+        framePlace(canvas, geometry)
     }
 
     val actions = remember(route, place, server) {
@@ -157,14 +152,10 @@ private fun selectionFor(route: Route, place: Place): MapSelection? {
 }
 
 /** Fits an area or line with bounds; flies to anything else. */
-private fun framePlace(canvas: MapCanvasState, geometry: PlaceGeometry, density: Float) {
+private fun framePlace(canvas: MapCanvasState, geometry: PlaceGeometry) {
     val bounds = geometry.bounds
     if (bounds != null && fitsBounds(geometry.type, hasBounds = true)) {
-        val (width, height) = canvas.size ?: return
-        val dp = { px: Double -> px / density }
-        val fit = calculateFitPadding(Rect(0.0, 0.0, dp(width), dp(height - canvas.bottomPadding)), dp(width), dp(height))
-        val px = Padding(fit.top * density, fit.right * density, fit.bottom * density, fit.left * density)
-        canvas.fitBounds(bounds, px, PLACE_FIT_MAX_ZOOM, PLACE_FIT_DURATION_MS)
+        canvas.fitVisible(bounds, PLACE_FIT_MAX_ZOOM, PLACE_FIT_DURATION_MS)
     } else {
         canvas.flyTo(geometry.center, placeZoom(geometry.type))
     }

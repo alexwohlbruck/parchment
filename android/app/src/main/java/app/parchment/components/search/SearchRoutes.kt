@@ -1,0 +1,51 @@
+package app.parchment.components.search
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import app.parchment.LocalAppContainer
+import app.parchment.components.map.layers.rememberTranslate
+import app.parchment.lib.place.commonCategory
+import app.parchment.lib.place.getPlaceRoute
+import app.parchment.lib.place.getTransitStopRoute
+import app.parchment.lib.search.Suggestion
+import app.parchment.lib.search.SuggestionTarget
+import app.parchment.lib.search.autocompleteResultToPlace
+import app.parchment.lib.search.categoryChipRoute
+import app.parchment.lib.search.createBrandResultsRoute
+import app.parchment.lib.search.createSearchResultsRoute
+import app.parchment.router.Route
+
+/**
+ * The route a suggestion opens, like the palette's search actions: a brand's or category's results, or the place, seeded with
+ * what the row knows so its name and pin show at once. [query] commits a text search.
+ */
+@Composable
+fun rememberSearchRoutes(): SearchRoutes {
+    val container = LocalAppContainer.current
+    val t = rememberTranslate()
+    return remember(container, t) {
+        SearchRoutes(
+            suggestion = { suggestion ->
+                when (val target = suggestion.target) {
+                    is SuggestionTarget.Brand -> createBrandResultsRoute(target.brandKey, target.name)
+                    is SuggestionTarget.TransitStop -> getTransitStopRoute(target.name, target.lat, target.lng)
+                    is SuggestionTarget.Place -> {
+                        container.placeStore.seed(autocompleteResultToPlace(target.result))
+                        getPlaceRoute(target.result.id)
+                    }
+                    is SuggestionTarget.Category -> {
+                        container.categoryStore.load()
+                        categoryChipRoute(
+                            target,
+                            container.categoryStore.categories.value[target.id],
+                            commonCategory(target.id)?.let { t(it.labelKey, emptyMap()) },
+                        )
+                    }
+                }
+            },
+            query = { text -> createSearchResultsRoute(query = text) },
+        )
+    }
+}
+
+class SearchRoutes(val suggestion: (Suggestion) -> Route, val query: (String) -> Route)

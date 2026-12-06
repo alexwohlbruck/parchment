@@ -44,7 +44,7 @@ private val ROUTE_SHORTHANDS = mapOf(
  * `--es sheet peek|half|full`, `--es session-token <token>`, `--es server <url>` and
  * `--es camera <lat>,<lng>,<zoom>[,<bearing>,<pitch>]`, `--ez pitch-cycle true` and `--es terrain off|cycle`, and the
  * [LayersPreview] extras `layers <tab>[:full]`, `expand`, `all-layers`, `layer-on`, `layer-appearance <group>=<id>`,
- * `map-time <day>,<minutes>` and `basemap`, `accent <id>`, and `time <ISO instant>` for the sun. Besides `settings`,
+ * `map-time <day>,<minutes>` and `basemap`, `accent <id>`, `time <ISO instant>` for the sun, and `search <query>` typed into the search field. Besides `settings`,
  * `appearance` and `passkeys`, `route` takes `signin-code`, `signin-servers`, `account-menu` and `item-icons`, the
  * icon gallery.
  */
@@ -63,6 +63,8 @@ data class LaunchOptions(
     val accent: AccentChoice? = null,
     /** A fixed moment for the sun and moon, epoch milliseconds. */
     val time: Long? = null,
+    /** A query to type into the search field at launch. */
+    val search: String? = null,
 ) {
     companion object {
         fun from(intent: Intent): LaunchOptions {
@@ -96,6 +98,7 @@ data class LaunchOptions(
                 layers = layersPreview(intent),
                 accent = intent.getStringExtra("accent")?.let(AccentChoice::parse),
                 time = intent.getStringExtra("time")?.let { runCatching { java.time.Instant.parse(it).toEpochMilli() }.getOrNull() },
+                search = intent.getStringExtra("search"),
             )
         }
     }

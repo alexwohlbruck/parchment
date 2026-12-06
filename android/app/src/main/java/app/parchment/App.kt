@@ -73,7 +73,11 @@ private fun Shell(launch: LaunchOptions, dark: Boolean) {
         settings, dark, basemap, imagery, library,
         decks = decksWanted(terrain3d, settings.objects3d, basemap == Basemap.Standard),
     )
-    val visibility = remember(source, settings, library) { source?.let { layerVisibility(it, settings, library) }.orEmpty() }
+    // The basemap's own POIs stand down while search results show (`effectivePoiLabels`); the setting itself never changes.
+    val resultsShown = !mapCanvasState.searchResults.isNullOrEmpty()
+    val visibility = remember(source, settings, library, resultsShown) {
+        source?.let { layerVisibility(it, settings.copy(poiLabels = settings.poiLabels && !resultsShown), library) }.orEmpty()
+    }
     val dayNight = source?.canvas?.dayNightDrawnAt?.let {
         DayNightState(library.layer(DAYNIGHT_TEMPLATE_ID)?.visible == true, mapTime.toInstant().toEpochMilli(), container.dayNightImages)
     }

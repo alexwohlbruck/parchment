@@ -42,6 +42,7 @@ fun AppRouterView(mapCanvasState: MapCanvasState, launch: LaunchOptions) {
             routeContent = { RouteContent(it) },
             accountMenuOpen = launch.accountMenu,
             layersPreview = launch.layers,
+            initialSearch = launch.search,
         )
         if (base.container == RouteContainer.Immersive || base.container == RouteContainer.Page) RouteContent(base)
 

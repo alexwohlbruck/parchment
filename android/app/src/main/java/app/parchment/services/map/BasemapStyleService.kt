@@ -133,6 +133,13 @@ class BasemapStyleService(
         return if (complete) cached!! else bundledManifest
     }
 
+    /** A data file the export lists under `files` (`poi-badge-colors.json`, …): the refreshed copy when the device has it, else the bundled one. */
+    suspend fun dataFile(key: String): String? = withContext(Dispatchers.IO) {
+        listOfNotNull(cache.manifest(), bundledManifest).firstNotNullOfOrNull { manifest ->
+            manifest.files[key]?.let { find("$STYLES_PATH/$it") }
+        }?.open()?.use { it.reader().readText() }
+    }
+
     private fun parseOverlays(text: String, flavor: String): Map<String, JsonObject> =
         Json.parseToJsonElement(text).jsonObject.mapNotNull { (templateId, flavors) ->
             ((flavors as? JsonObject)?.get(flavor) as? JsonObject)?.let { templateId to it }

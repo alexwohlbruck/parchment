@@ -195,7 +195,8 @@ private fun customTileColors(customColor: String, variant: ItemIconVariant, dark
     }
 }
 
-private object IconResources {
+/** The icon fonts and drawables an [ItemIcon] draws from, shared with the map's badges. */
+internal object IconResources {
     @Volatile private var lucideNames: LucideNames? = null
     private val makiIds = ConcurrentHashMap<String, Int>()
 

@@ -29,7 +29,10 @@ import app.parchment.stores.PreferenceStorage
 import app.parchment.stores.ServerStore
 import app.parchment.stores.ThemeStore
 import app.parchment.stores.place.CategoryPaletteStore
+import app.parchment.stores.place.CategoryStore
 import app.parchment.stores.place.PlaceStore
+import app.parchment.stores.search.SearchStore
+import app.parchment.services.search.SearchService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import java.io.File
@@ -81,6 +84,11 @@ class AppContainer(context: Context) {
     val placeService = PlaceService(api, scope)
     val placeStore = PlaceStore(scope, placeService, authStore, serverStore)
     val categoryPaletteStore = CategoryPaletteStore(storage, placeService)
+    val searchService = SearchService(api)
+    val categoryStore = CategoryStore(storage, searchService)
+    val searchStore = SearchStore(scope, searchService).also { search ->
+        placeStore.seedLookup = { id -> search.state.value.results.firstOrNull { it.id == id } }
+    }
     val whatFreeWords = WhatFreeWordsService(context.assets)
 }
 

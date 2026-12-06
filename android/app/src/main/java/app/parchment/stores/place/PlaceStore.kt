@@ -59,6 +59,9 @@ class PlaceStore(
 
     private var pendingSeed: Place? = null
 
+    /** Places other views already hold, such as the listed search results, that a place opening by id can paint from. */
+    var seedLookup: (String) -> Place? = { null }
+
     /** What a POI tap or a place row already knows, shown while [open] loads the rest. */
     fun seed(place: Place) {
         pendingSeed = place
@@ -104,7 +107,7 @@ class PlaceStore(
 
     private fun seedFor(id: String): Place? {
         val pending = pendingSeed.also { pendingSeed = null }
-        listOfNotNull(pending, _state.value.place).firstOrNull { it.id == id && it.geometry != null }?.let { return it }
+        listOfNotNull(pending, _state.value.place, seedLookup(id)).firstOrNull { it.id == id && it.geometry != null }?.let { return it }
         if (id.startsWith("coords/")) {
             val (lat, lng) = id.removePrefix("coords/").split('/').map { it.toDoubleOrNull() ?: return null }
             return coordinatePlace(id, lat, lng)

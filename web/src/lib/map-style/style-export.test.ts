@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { StyleSpecification } from 'maplibre-gl'
 import { MAP_STYLE_IDS } from '@/types/map.types'
-import { placeholderUrl, spriteKey, styleVariants, withPlaceholders } from './style-export'
+import { categoryPalette } from '@server/lib/category/category-palette'
+import { placeholderUrl, poiBadgeColorsFile, spriteKey, styleVariants, withPlaceholders } from './style-export'
+import { poiBadgeColors } from './tokens'
 
 const TILES = 'https://tiles.example'
 
@@ -68,5 +70,21 @@ describe('withPlaceholders', () => {
     expect(out.sources.relief).toMatchObject({ tiles: ['{{assets}}/globe/v2/relief/{z}/{x}/{y}.webp'] })
     expect(out.sources.pins).toEqual(style.sources.pins)
     expect(out.layers).toBe(style.layers)
+  })
+})
+
+describe('poiBadgeColorsFile', () => {
+  const file = poiBadgeColorsFile(categoryPalette)
+
+  it('has every category in both flavors', () => {
+    for (const flavor of ['light', 'dark'] as const) {
+      expect(Object.keys(file[flavor])).toEqual(categoryPalette.map(c => c.id))
+    }
+  })
+
+  it('matches what the web paints with the palette the server serves', () => {
+    const colors = Object.fromEntries(categoryPalette.map(c => [c.id, c.colors.dark]))
+    expect(file.dark.food_and_drink).toEqual(poiBadgeColors('food_and_drink', 'dark', colors))
+    expect(file.light.park.plate).not.toBe(file.dark.park.plate)
   })
 })

@@ -31,6 +31,9 @@ import { ISOLATED_COLLISION_LAYERS } from '@/lib/map-style/poi-dots'
 import { TERRAIN_EXAGGERATION, TERRAIN_SHADING, TERRAIN_SOURCE_ID, terrainSource } from '@/lib/map-style/terrain'
 import { composeBadge, parseBadgeName } from '@/lib/map-style/poi-badge'
 import {
+  POI_BADGE_METRICS,
+  categoryColors,
+  poiBadgeColorsFile,
   spriteKey,
   styleVariants,
   withPlaceholders,
@@ -83,7 +86,7 @@ function buildStyles(): Map<StyleVariant, StyleSpecification> {
         mapStyle: variant.mapStyle,
         poiStyle: variant.poiStyle,
         hdRoads: variant.hdRoads,
-        categoryColors: Object.fromEntries(categoryPalette.map(c => [c.id, c.colors[variant.flavor]])),
+        categoryColors: categoryColors(categoryPalette, variant.flavor),
         decks: false,
       }
       const style =
@@ -304,6 +307,8 @@ async function exportStyles() {
   await addFile('layer-groups.json', pretty(layerGroupsFile([...built.values()])))
   await addFile('controls.json', pretty(controlsFile()))
   await addFile('overlays.json', json(overlays))
+  await addFile('poi-badge-colors.json', pretty(poiBadgeColorsFile(categoryPalette)))
+  await addFile('poi-badge-metrics.json', pretty(POI_BADGE_METRICS))
   await write('manifest.json', pretty({ schema: MANIFEST_SCHEMA, commit: commit(), styleNames: MAP_STYLE_NAMES, styles, sprites, files }))
 
   let total = 0

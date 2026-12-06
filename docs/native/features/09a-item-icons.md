@@ -72,3 +72,7 @@ Compare with the web components by eye: there's no web page for this, so check t
 - **iOS: `2xs` is `.xxs`**, since a Swift case can't start with a digit.
 - **iOS: chrome tiles.** The dashboard and settings rows draw SF Symbols, so `ItemIcon` has a second initializer, `ItemIcon(systemImage:color:size = .sm, variant = .ghost)`, that puts an SF Symbol (semibold, glyph-box sized) in the same tile. The settings rows were 30-point solid tiles with a white glyph; they're now `sm` ghost tiles like the dashboard's.
 - **iOS: unparseable custom colour.** The raw colour is parsed with the app's CSS parser (hex, `rgb()`, `hsl()`). CSS colour names like `rebeccapurple` don't parse, so the tile has no background and only the white glyph shows. On the web the browser paints the named colour.
+- **Android: `2xs` is `Xxs`**, since a Kotlin enum entry can't start with a digit.
+- **Android: chrome tiles.** A second overload, `ItemIcon(icon: Painter, color, size, variant, shape)`, puts a Material Symbol in the same tile for the dashboard and settings rows. The settings rows were solid 500 tiles with a white glyph; they're now `Sm` ghost tiles like the dashboard's.
+- **Android: unparseable custom colour.** Same as iOS: CSS colour names don't parse, so only the white glyph shows.
+- **Android: Maki drawables are lowercase.** Resource names can't hold capitals, so the export writes `maki_<name>` lowercased (`bank-JP` → `maki_bank_jp`) and the lookup lowercases the stored name to match.

@@ -1,4 +1,4 @@
-package app.parchment.lib.platform
+package app.parchment.services.storage
 
 import android.content.SharedPreferences
 import android.security.keystore.KeyGenParameterSpec
@@ -11,8 +11,8 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-/** AES-GCM with a key that never leaves the Android Keystore. */
-class KeystoreCipher(private val alias: String = "parchment-session") : TokenCipher {
+/** AES-GCM with a non-exportable key that never leaves the Android Keystore. */
+class KeystoreCipher(private val alias: String) : TokenCipher {
     override fun encrypt(plain: String): String {
         val cipher = Cipher.getInstance(TRANSFORMATION).apply { init(Cipher.ENCRYPT_MODE, key()) }
         val sealed = cipher.iv + cipher.doFinal(plain.toByteArray())
@@ -35,6 +35,7 @@ class KeystoreCipher(private val alias: String = "parchment-session") : TokenCip
         val keyStore = KeyStore.getInstance(KEYSTORE).apply { load(null) }
         (keyStore.getKey(alias, null) as? SecretKey)?.let { return it }
         val spec = KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+            .setKeySize(256)
             .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
             .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
             .build()
@@ -49,8 +50,13 @@ class KeystoreCipher(private val alias: String = "parchment-session") : TokenCip
     }
 }
 
+/** Writes commit before returning, so a secret is on disk before anything sealed under it is. */
 class SharedPreferencesStorage(private val preferences: SharedPreferences) : SecureStorage {
     override fun read(key: String): String? = preferences.getString(key, null)
-    override fun write(key: String, value: String) = preferences.edit().putString(key, value).apply()
-    override fun remove(key: String) = preferences.edit().remove(key).apply()
+    override fun write(key: String, value: String) {
+        preferences.edit().putString(key, value).commit()
+    }
+    override fun remove(key: String) {
+        preferences.edit().remove(key).commit()
+    }
 }

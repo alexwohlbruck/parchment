@@ -1,5 +1,8 @@
-package app.parchment.lib.platform
+package app.parchment.services.auth
 
+import app.parchment.services.storage.SecureStorage
+import app.parchment.services.storage.SecureStore
+import app.parchment.services.storage.TokenCipher
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -7,7 +10,7 @@ import org.junit.Test
 
 class DeviceStoreTest {
     private val storage = MapStorage()
-    private val store = DeviceStore(storage, ReversingCipher())
+    private val store = DeviceStore(SecureStore(storage, ReversingCipher()))
 
     @Test
     fun `each server keeps its own session`() {

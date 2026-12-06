@@ -91,6 +91,7 @@ dependencies {
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.room.testing)
     testImplementation(libs.robolectric)
+    testImplementation(libs.kotlinx.coroutines.test)
 }
 
 /** Runs the web's `bun run export:styles` when its inputs change; see docs/native/features/03-basemap.md. */

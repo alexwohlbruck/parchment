@@ -8,6 +8,7 @@ struct DetailsList: View {
     @Binding var isHoursExpanded: Bool
 
     @Environment(\.locale) private var locale
+    @State private var what3words: String?
 
     var body: some View {
         if hasContact || hasFood || hasAmenities || !chips.isEmpty {
@@ -16,6 +17,12 @@ struct DetailsList: View {
                 foodRows
                 amenityRows
                 ForEach(chips, id: \.id) { DisplayChipRow(chip: $0) }
+            }
+            .task(id: center) {
+                what3words = nil
+                guard let center else { return }
+                let address = await WhatFreeWordsService.shared.address(at: center)
+                if !Task.isCancelled { what3words = address }
             }
         }
     }
@@ -88,6 +95,10 @@ struct DetailsList: View {
                 let plusCode = OpenLocationCode.encode(latitude: center.lat, longitude: center.lng)
                 DetailRow(label: String(localized: "place.details.plusCode"), value: plusCode,
                           actions: copyActions(plusCode, label: "place.details.plusCode", at: center))
+                if let what3words {
+                    DetailRow(label: String(localized: "place.details.what3words"), value: what3words,
+                              actions: copyActions(what3words, label: "place.details.what3words", at: center))
+                }
             }
         } else {
             DetailRow(label: String(localized: "place.details.address"), value: AddressLines.display(address),

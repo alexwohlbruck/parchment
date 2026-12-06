@@ -111,6 +111,7 @@ struct MapCanvas: UIViewRepresentable {
                 #endif
             }
             updateCameraProjection()
+            updateSelectedPlacePoint()
         }
 
         #if DEBUG
@@ -199,6 +200,18 @@ struct MapCanvas: UIViewRepresentable {
 
         func showSelectedPlace(_ place: SelectedPlace?) {
             selectedPlace.show(place)
+            updateSelectedPlacePoint()
+        }
+
+        /// Where the pin sits on screen, for the off-screen hint.
+        private func updateSelectedPlacePoint() {
+            guard let mapView else { return }
+            let point = store.selectedPlace.map {
+                mapView.convert(CLLocationCoordinate2D(latitude: $0.center.lat, longitude: $0.center.lng), toPointTo: mapView)
+            }
+            if point != store.selectedPlacePoint { store.selectedPlacePoint = point }
+            if store.topInset != mapView.safeAreaInsets.top { store.topInset = mapView.safeAreaInsets.top }
+            if store.screenWidth != mapView.bounds.width { store.screenWidth = mapView.bounds.width }
         }
 
         var userLocation: Coordinates? {
@@ -328,6 +341,7 @@ struct MapCanvas: UIViewRepresentable {
         func mapView(_ mapView: MLNMapView, regionIsChangingWith reason: MLNCameraChangeReason) {
             store.bearing = mapView.direction
             updateCameraProjection()
+            updateSelectedPlacePoint()
         }
 
         func mapView(_ mapView: MLNMapView, regionDidChangeWith reason: MLNCameraChangeReason, animated: Bool) {
@@ -339,6 +353,7 @@ struct MapCanvas: UIViewRepresentable {
             dayNight.setMoving(false)
             store.bearing = mapView.direction
             updateCameraProjection()
+            updateSelectedPlacePoint()
         }
 
         /// The plan view, as `maplibre-strategy.ts` applies it: a near-orthographic camera when flat on, the

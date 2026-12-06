@@ -35,6 +35,27 @@ nonisolated enum PlaceDetails {
         return Wifi(access: kind, ssid: tags["internet_access:ssid"], password: tags["internet_access:password"])
     }
 
+    /// One line: the street, then the neighbourhood and city, then the postcode or region when there's no street.
+    static func formatAddress(_ address: Address?) -> String {
+        guard let address else { return "" }
+        var parts: [String] = []
+        let street = [address.street1, address.street2].compactMap { $0?.nilIfEmpty }
+        if !street.isEmpty { parts.append(street.joined(separator: " ")) }
+        let neighborhood = address.neighborhood?.nilIfEmpty
+        let locality = address.locality?.nilIfEmpty
+        if let neighborhood, let locality {
+            parts.append("\(neighborhood), \(locality)")
+        } else if let place = neighborhood ?? locality {
+            parts.append(place)
+        }
+        if let postalCode = address.postalCode?.nilIfEmpty, street.isEmpty {
+            parts.append(postalCode)
+        } else if let region = address.region?.nilIfEmpty, street.isEmpty, address.postalCode?.nilIfEmpty == nil {
+            parts.append(region)
+        }
+        return parts.joined(separator: ", ")
+    }
+
     /// The first photo marked as the brand's logo.
     static func logo(_ place: Place?) -> PlacePhoto? {
         place?.photos.first { $0.value.isLogo == true }?.value

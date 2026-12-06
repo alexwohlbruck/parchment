@@ -63,6 +63,13 @@ final class Router {
         contentStack[contentStack.count - 1] = next
     }
 
+    /// Rewrites a place view's query in place, as the web's `router.replace` of the query: no history entry and no
+    /// reload, since a query never changes which place a route names.
+    func setQuery(_ query: PlaceQuery, for route: AppRoute) {
+        guard let index = contentStack.lastIndex(of: route) else { return }
+        contentStack[index] = contentStack[index].with(query)
+    }
+
     func back() {
         guard canGoBack else { return home() }
         contentStack.removeLast()

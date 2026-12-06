@@ -195,6 +195,25 @@ class RealtimeServiceTest {
     }
 
     @Test
+    fun `a socket lost in the background waits for the foreground`() = runTest {
+        val h = Harness(this)
+        h.service.connect()
+        runCurrent()
+        h.last.listener.onOpen()
+        runCurrent()
+        h.service.enterBackground()
+        h.last.listener.onClosed()
+        advanceTimeBy(60_000)
+        assertEquals(1, h.sockets.size)
+        h.service.enterForeground()
+        runCurrent()
+        h.last.listener.onOpen()
+        runCurrent()
+        assertEquals(2, h.sockets.size)
+        assertEquals(1, h.reconnects.size)
+    }
+
+    @Test
     fun `frames dispatch in order and send needs an open socket`() = runTest {
         val h = Harness(this)
         val seen = mutableListOf<String>()

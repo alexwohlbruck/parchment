@@ -4,6 +4,7 @@ import app.parchment.lib.realtime.RealtimeFrame
 import app.parchment.lib.realtime.backoffMs
 import app.parchment.lib.realtime.buildWsUrl
 import app.parchment.services.connectivity.ConnectivityService
+import app.parchment.services.connectivity.ConnectivityStatus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -70,6 +71,9 @@ class RealtimeService(
 
     init {
         connectivity.onReconnected { scope.launch { networkBack() } }
+        scope.launch {
+            connectivity.status.collect { if (it != ConnectivityStatus.Online) cancelReconnect() }
+        }
     }
 
     /** Idempotent. Opens now in the foreground; in the background, when the app returns. */
@@ -168,6 +172,7 @@ class RealtimeService(
         }
     }
 
+    /** Not while offline: [networkBack] opens the moment the network returns. */
     private fun scheduleReconnect() {
         if (!desiredConnected || reconnectJob != null || suspended || connectivity.isOffline) return
         val wait = backoffMs(reconnectAttempts, random())
@@ -221,12 +226,15 @@ class RealtimeService(
             }
         }
 
+        /** A close in the background suspends: Android cuts a background app's network within seconds anyway. */
         override fun onClosed() {
             scope.launch {
                 if (current !== this@Connection) return@launch
                 current = null
                 setState(ConnectionState.Closed)
-                scheduleReconnect()
+                if (foreground) return@launch scheduleReconnect()
+                suspended = true
+                log("closed in the background; reopening in the foreground")
             }
         }
     }

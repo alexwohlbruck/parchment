@@ -90,4 +90,9 @@ Each is paired with a web screenshot at the same camera, under `/tmp/parchment-n
 
 ## Platform differences
 
-None expected: the map is the same engine on both.
+None in behaviour: the map is the same engine on both. Implementation notes:
+
+- **iOS: the globe archive skips the URL transform.** The Darwin HTTP source reads a `file://` URL whole and ignores the byte range PMTiles asks for, so `BasemapStyleService` writes a bundled or cached archive into the style as `pmtiles://file://…` before `setStyle`. Glyphs, sprites and the globe relief go through the `MLNOfflineStorage` delegate as specified.
+- **Android: the globe archive goes through the interceptor.** OkHttp passes the `Range` header through, so the interceptor answers PMTiles reads with `206 Partial Content` from the bundled (uncompressed) or cached archive, and the style keeps the web origin's `pmtiles://https://…` URL.
+- **Both apps: groups hide by `visibility`, not by filter.** The web hides a group with a never-matching filter because GL JS slices overzoomed tiles down to the source layers visible layers read. Native keeps the whole tile, so the apps set `visibility` instead; the rule is unchanged: a layer stays hidden while any of its groups is off.
+- **Bundled glyphs are Latin only (both apps).** For each font stack the styles name, the bundle holds only `0-255.pbf` and `256-511.pbf` (Latin and Latin Extended); every other range loads from the network as usual. Every style variant, sprite, the globe archive and the relief are bundled whole, under `basemap/` laid out as the web origin serves them (about 34 MB on iOS; on Android under `assets/web/`, which the debug APK carries as 21 MB compressed).

@@ -1,0 +1,32 @@
+# 04 · Basemap, phase B: porting the fork's rendering
+
+Phase A gave the native apps the web's style, with every fork property parsed but not drawn. Phase B ports the drawing into our MapLibre Native fork (`alexwohlbruck/maplibre-native`, branch `parchment/main`), following the porting order at the end of the web fork's `FORK.md` (`maplibre-gl-js` tag `v6.20.0-transit.1-terrain.7`).
+
+The engine is shared, so there's one implementation for both apps. Each feature is written for both renderers we ship: Metal on iOS and OpenGL ES on Android.
+
+## Rules for every port
+
+- **Behaviour is defined by the web fork's `FORK.md`:** formulas, constants, pass order and defaults. Port the behaviour, not the GL JS code structure.
+- **Render tests are the parity check.**
+  - Port the web fork's render tests for the feature: `test/integration/render/tests/<feature>/…` with the same `style.json` and `expected.png`.
+  - Add them to Native's render-test suite, and they must pass on the macOS Metal test runner.
+  - Where Native's anti-aliasing differs, set a per-test `allowed` threshold and justify it in the test's metadata. Never replace `expected.png` with a native render.
+- **Document the port.** Each feature's row in our `FORK.md` moves from "parsed, not rendered" to "done", with a short section covering the shaders and buffers touched and anything that differs from GL JS.
+- **Merge and rebuild.** Each feature lands on `parchment/main` as its own merge. Then rebuild `dist-parchment` for both platforms and bump the tag's last number (`…-terrain.N`).
+- **Check in the apps.** After the rebuild, take the basemap screenshots from phase A again on both apps and compare them with the web reference renders (`/tmp/parchment-ref/render.mjs`).
+
+## Order and status
+
+| Step | Feature | Depends on | Status |
+|---|---|---|---|
+| B1 | Upstream 3D terrain (`upstream/feature/terrain-3d`) merged into `parchment/main` | — | |
+| B1 | Line ext buffer: variable `line-offset` along `line-progress`, eased offset on vector tiles, clipped lines, `line-rounded-corner-distance` | — | |
+| B2 | Line elevation: profiles, datum heights, `line-pitch-alignment`, draw order, snapping and run paths | B1 lines, terrain | |
+| B2 | Symbol attributes: upstream `symbol-height-offset`/`-anchor`, `symbol-anchor-offset` (+ alignment), per-feature height anchor, `symbol-elevation-profile` | — | |
+| B3 | Horizon fade, then terrain haze; decal icons, distant label gamma, tile fade-in | B1, B2 | |
+| B4 | Terrain draping (drape beneath), terrain worker, elevation-range cache, building ground buffer, `fill-extrusion-ground`, GPU anchors, depth range, `setNearFarZ` | terrain | |
+| B5 | Hiding without reload: muted layers, symbol clip, negative-height extrusions | — | |
+| B6 | Shading: sun shadows, ground occlusion, lamplight, terrain relief shading | B4, B5 | |
+| B7 | Upstream globe (`upstream/feature/globe`) and the globe sky | terrain | |
+| B8 | Performance items | profile first | |
+| B9 | App-side 3D layers as shared C++ custom layers: objects and landmarks, vehicle puck, indoor terrain carving | B6 | |

@@ -2,8 +2,11 @@ package app.parchment.lib.map
 
 import app.parchment.lib.mapstyle.MapControls
 
-/** Bridges stand on the terrain as decks and tunnels cut into it, so both need the terrain and the 3D objects. */
-fun decksWanted(terrain3d: Boolean, objects3d: Boolean) = terrain3d && objects3d
+/**
+ * Bridges stand on the terrain as decks and tunnels cut into it, so both need the terrain and the 3D objects.
+ * Over aerial imagery they would stand on top of the photographed ones, so only the Standard basemap has them.
+ */
+fun decksWanted(terrain3d: Boolean, objects3d: Boolean, standard: Boolean = true) = terrain3d && objects3d && standard
 
 /** What the engine's decks are set to; the palette is left to the style's metadata. */
 data class DeckPlan(val detailSource: String, val deckSourceLayer: String, val drawn: Boolean, val hdRoads: Boolean)
@@ -22,8 +25,8 @@ fun deckPlan(controls: MapControls, deckPieces: Boolean, terrain3d: Boolean, obj
 }
 
 /** The tunnels, on the same gate as the decks; null clears them. */
-fun tunnelPlan(controls: MapControls, terrain3d: Boolean, objects3d: Boolean): TunnelPlan? {
+fun tunnelPlan(controls: MapControls, terrain3d: Boolean, objects3d: Boolean, standard: Boolean = true): TunnelPlan? {
     val tunnels = controls.tunnels ?: return null
-    if (!decksWanted(terrain3d, objects3d)) return null
+    if (!decksWanted(terrain3d, objects3d, standard)) return null
     return TunnelPlan(tunnels.tiles, objects = objects3d)
 }

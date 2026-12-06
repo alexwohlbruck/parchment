@@ -8,7 +8,7 @@ import org.junit.Test
 
 private val CONTROLS = MapControls.parse(
     """
-    {"buildings3d":{},
+    {"buildings3d":{"layer":"Building 3D","on":{},"off":{}},
      "terrain3d":{"sourceId":"terrain-dem",
       "source":{"type":"raster-dem","tiles":["https://tiles.mapterhorn.com/{z}/{x}/{y}.webp"],"encoding":"terrarium",
                 "tileSize":512,"maxzoom":15,"attribution":"© Mapterhorn"},

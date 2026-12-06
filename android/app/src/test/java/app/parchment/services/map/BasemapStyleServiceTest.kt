@@ -24,7 +24,7 @@ private const val CONTROLS = """{"terrain3d":{"sourceId":"dem","source":{"type":
 
 private fun manifest(style: String, sprite: String = "sprite-charlotte-light.1") = """
     {"schema":1,"styles":{"charlotte-light-badge-hd":"$style"},"sprites":{"charlotte-light":"$sprite"},
-     "files":{"globe.pmtiles":"globe.1.pmtiles","layer-groups.json":"layer-groups.1.json","controls.json":"controls.1.json"}}
+     "files":{"globe.pmtiles":"globe.1.pmtiles","layer-groups.json":"layer-groups.1.json","controls.json":"controls.1.json","overlays.json":"overlays.1.json"}}
 """.trimIndent()
 
 private fun spriteFiles(base: String) =
@@ -37,6 +37,7 @@ private fun bundle() = mapOf(
     "styles/v1/globe.1.pmtiles" to "pmtiles",
     "styles/v1/layer-groups.1.json" to GROUPS,
     "styles/v1/controls.1.json" to CONTROLS,
+    "styles/v1/overlays.1.json" to "{}",
     "fonts/Geist Regular/0-255.pbf" to "glyphs",
 ) + spriteFiles("sprite-charlotte-light.1")
 

@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
@@ -62,17 +63,19 @@ import kotlinx.coroutines.flow.first
 private const val LOCATE_ZOOM = 15.0
 
 /**
- * A style for the canvas, whether each of its grouped layers shows once it loads, the terrain and collision
- * settings it ships with, and the colour its terrain hazes into at the horizon. [hdRoads] and [deckPieces]
- * are what it was built with: lane-level roads, and detail tiles that carry the bridge decks.
+ * A style for the canvas, the terrain and collision settings it ships with, and the colour its terrain hazes
+ * into at the horizon. [hdRoads] and [deckPieces] are what it was built with: lane-level roads, and detail
+ * tiles that carry the bridge decks. [standard] is false for the Hybrid and Aerial basemaps.
+ * [dayNightDrawnAt] is the moment its day/night image shows, when it draws one.
  */
 class MapCanvasStyle(
     val json: String,
-    val layerVisibility: Map<String, Boolean>,
     val controls: MapControls,
     val fogColor: Int?,
     val hdRoads: Boolean = true,
     val deckPieces: Boolean = false,
+    val standard: Boolean = true,
+    val dayNightDrawnAt: Long? = null,
 )
 
 internal class LoadedStyle(val style: Style, val source: MapCanvasStyle)
@@ -90,6 +93,10 @@ class MapCanvasState(internal val initialCamera: MapCamera) {
     val isRotated: Boolean get() = abs(bearing) > 0.5f
 
     var isFollowingUser by mutableStateOf(false)
+        internal set
+
+    /** True from a camera move's start until the map comes to rest. */
+    var isMoving by mutableStateOf(false)
         internal set
 
     /** Pixels of map hidden under UI at the bottom edge; keeps the attribution in view. */
@@ -153,15 +160,23 @@ class MapCanvasState(internal val initialCamera: MapCamera) {
 @Composable
 fun rememberMapCanvasState(initialCamera: MapCamera) = remember { MapCanvasState(initialCamera) }
 
+/**
+ * The map. [layerVisibility] shows or hides style layers by id at runtime, without a style reload, after
+ * every load; [dayNight] is the day/night overlay's state while the style draws one.
+ */
 @Composable
 fun MapCanvas(
     state: MapCanvasState,
     style: MapCanvasStyle?,
     terrain3d: Boolean,
     objects3d: Boolean,
+    buildings3d: Boolean,
+    layerVisibility: Map<String, Boolean>,
+    dayNight: DayNightState?,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val currentVisibility by rememberUpdatedState(layerVisibility)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val mapView = remember { MapView(context).apply { onCreate(null) } }
 
@@ -201,6 +216,8 @@ fun MapCanvas(
                 state.bearing = map.cameraPosition.bearing.toFloat()
                 planView.update()
             }
+            map.addOnCameraMoveStartedListener { state.isMoving = true }
+            map.addOnCameraIdleListener { state.isMoving = false }
             mapView.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
                 if (bottom - top != oldBottom - oldTop) planView.update()
             }
@@ -216,7 +233,7 @@ fun MapCanvas(
         map.setIsolatedCollisionLayers(style.controls.isolatedCollisionLayers)
         map.setStyle(Style.Builder().fromJson(style.json)) { loaded ->
             map.terrainHazeColor = style.fogColor ?: Color.TRANSPARENT
-            loaded.applyLayerVisibility(style.layerVisibility)
+            loaded.applyLayerVisibility(currentVisibility)
             state.planView?.styleLoaded()
             state.loadedStyle = LoadedStyle(loaded, style)
         }
@@ -228,8 +245,20 @@ fun MapCanvas(
         val source = loaded.source
         setMap3dTerrain(EngineTerrainMap(map, loaded.style), source.controls.terrain3d, terrain3d)
         map.setDecks(deckPlan(source.controls, source.deckPieces, terrain3d, objects3d, source.hdRoads)?.toDeckOptions())
-        map.setTunnels(tunnelPlan(source.controls, terrain3d, objects3d)?.toTunnelOptions())
+        map.setTunnels(tunnelPlan(source.controls, terrain3d, objects3d, source.standard)?.toTunnelOptions())
     }
+
+    LaunchedEffect(state.loadedStyle, layerVisibility) {
+        state.loadedStyle?.style?.applyLayerVisibility(layerVisibility)
+    }
+
+    LaunchedEffect(state.loadedStyle, buildings3d) {
+        val loaded = state.loadedStyle ?: return@LaunchedEffect
+        val controls = loaded.source.controls.buildings3d ?: return@LaunchedEffect
+        loaded.style.getLayer(controls.layer)?.setProperties(*paintValues(if (buildings3d) controls.on else controls.off))
+    }
+
+    DayNightEffect(state, dayNight)
 
     LaunchedEffect(state.map, state.bottomInset) {
         val map = state.map ?: return@LaunchedEffect

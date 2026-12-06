@@ -11,6 +11,8 @@ const val STYLE_MANIFEST_SCHEMA = 1
 data class StyleManifest(
     val schema: Int,
     val commit: String = "",
+    /** Each map style's proper name, which isn't translated. */
+    val styleNames: Map<String, String> = emptyMap(),
     val styles: Map<String, String>,
     val sprites: Map<String, String>,
     val files: Map<String, String>,
@@ -21,6 +23,8 @@ data class StyleManifest(
 
     val controlsFile: String? get() = files["controls.json"]
 
+    val overlaysFile: String? get() = files["overlays.json"]
+
     /** Every file a variant needs to render, or null when the manifest lacks one. */
     fun filesFor(variant: MapStyleVariant): List<String>? {
         val style = styleFile(variant) ?: return null
@@ -28,7 +32,8 @@ data class StyleManifest(
         val globe = files["globe.pmtiles"] ?: return null
         val layerGroups = layerGroupsFile ?: return null
         val controls = controlsFile ?: return null
-        return listOf(style, globe, layerGroups, controls) + spriteFiles(sprite)
+        val overlays = overlaysFile ?: return null
+        return listOf(style, globe, layerGroups, controls, overlays) + spriteFiles(sprite)
     }
 
     /** Every file the manifest names, across all variants. */

@@ -1,12 +1,15 @@
 package app.parchment.lib.mapstyle
 
+import app.parchment.lib.layers.LayerAppearanceCatalog
+import app.parchment.lib.maptime.TemporalLayer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 
 /**
  * `controls.json`: the sources and settings the map's toggles add at runtime, from the web's `lib/map-style`.
  * [isolatedCollisionLayers] are the symbol layers that declutter only among themselves, the web's
- * `ISOLATED_COLLISION_LAYERS` map option.
+ * `ISOLATED_COLLISION_LAYERS` map option. [layerAppearances] and [temporalLayers] describe the built-in layers.
  */
 @Serializable
 data class MapControls(
@@ -14,6 +17,9 @@ data class MapControls(
     val isolatedCollisionLayers: List<String> = emptyList(),
     val decks: DeckControls? = null,
     val tunnels: TunnelControls? = null,
+    val buildings3d: Buildings3dControls? = null,
+    val layerAppearances: LayerAppearanceCatalog = LayerAppearanceCatalog(),
+    val temporalLayers: List<TemporalLayer> = emptyList(),
 ) {
     companion object {
         private val json = Json { ignoreUnknownKeys = true }
@@ -57,3 +63,7 @@ data class DeckControls(
 /** Barrelman's `tunnel_cuts` tile URL. */
 @Serializable
 data class TunnelControls(val tiles: String)
+
+/** The 3D buildings layer and the paint that raises or flattens it. */
+@Serializable
+data class Buildings3dControls(val layer: String, val on: JsonObject, val off: JsonObject)

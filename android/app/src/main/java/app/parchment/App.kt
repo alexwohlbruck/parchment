@@ -10,26 +10,31 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.parchment.components.map.DayNightState
 import app.parchment.components.map.MapCanvas
-import app.parchment.components.map.MapCanvasStyle
+import app.parchment.components.map.layerVisibility
 import app.parchment.components.map.rememberMapCanvasState
+import app.parchment.components.map.rememberMapStyleSource
+import app.parchment.lib.imagery.availableImagery
+import app.parchment.lib.imagery.drawnBasemap
+import app.parchment.lib.imagery.resolveImageryStack
 import app.parchment.lib.map.MapCamera
 import app.parchment.lib.map.decksWanted
-import app.parchment.lib.mapstyle.groupedLayerVisibility
+import app.parchment.lib.mapdaynight.DAYNIGHT_TEMPLATE_ID
+import app.parchment.lib.mapstyle.Basemap
 import app.parchment.router.AppRouterView
 import app.parchment.router.LaunchOptions
+import app.parchment.router.LayersPreview
 import app.parchment.router.TerrainPreview
 import app.parchment.styles.ParchmentTheme
 import app.parchment.views.auth.SigninScreen
 import app.parchment.views.debug.ItemIconGallery
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Every route needs a session, so signed out the sign-in screen stands in for the whole shell. */
 @Composable
@@ -53,13 +58,31 @@ fun App(launch: LaunchOptions) {
 
 @Composable
 private fun Shell(launch: LaunchOptions, dark: Boolean) {
+    val container = LocalAppContainer.current
     val mapCanvasState = rememberMapCanvasState(launch.camera ?: MapCamera.Default)
-    val settings by LocalAppContainer.current.mapStore.settings.collectAsStateWithLifecycle()
+    val settings by container.mapStore.settings.collectAsStateWithLifecycle()
+    val library by container.layersStore.library.collectAsStateWithLifecycle()
+    val mapTime by container.mapTimeStore.time.collectAsStateWithLifecycle()
     val terrain3d = terrain3d(launch.terrain)
-    val style = basemapStyle(dark, decks = decksWanted(terrain3d, settings.objects3d))
+    val imagery = remember(settings.satelliteImagery, library) {
+        resolveImageryStack(settings.satelliteImagery, availableImagery(library.layers, photorealistic = false))
+    }
+    val basemap = drawnBasemap(settings.storedBasemap, imagery)
+    val source = rememberMapStyleSource(
+        settings, dark, basemap, imagery, library,
+        decks = decksWanted(terrain3d, settings.objects3d, basemap == Basemap.Standard),
+    )
+    val visibility = remember(source, settings, library) { source?.let { layerVisibility(it, settings, library) }.orEmpty() }
+    val dayNight = source?.canvas?.dayNightDrawnAt?.let {
+        DayNightState(library.layer(DAYNIGHT_TEMPLATE_ID)?.visible == true, mapTime.toInstant().toEpochMilli(), container.dayNightImages)
+    }
     Box(Modifier.fillMaxSize()) {
-        MapCanvas(mapCanvasState, style, terrain3d, settings.objects3d, Modifier.fillMaxSize())
+        MapCanvas(
+            mapCanvasState, source?.canvas, terrain3d, settings.objects3d, settings.buildings3d,
+            visibility, dayNight, Modifier.fillMaxSize(),
+        )
         if (launch.pitchCycle) LaunchedEffect(Unit) { mapCanvasState.cyclePitch() }
+        LaunchedEffect(Unit) { applyLayersPreview(container, launch.layers) }
         AppRouterView(mapCanvasState, launch)
     }
 }
@@ -79,37 +102,15 @@ private fun terrain3d(preview: TerrainPreview?): Boolean {
     return settings.terrain3d && preview != TerrainPreview.Off && !cycledOff
 }
 
-/**
- * The exported web style for the map settings, theme and server; refreshed on every return to the app.
- * Rebuilt when [decks] changes, since the detail tiles ask for the decks before the style loads.
- */
-@Composable
-private fun basemapStyle(dark: Boolean, decks: Boolean): MapCanvasStyle? {
-    val container = LocalAppContainer.current
-    val service = container.basemapStyleService
-    val settings by container.mapStore.settings.collectAsStateWithLifecycle()
-    val server by container.serverStore.selected.collectAsStateWithLifecycle()
-    val variant = settings.variant(dark)
-    var style by remember { mutableStateOf<MapCanvasStyle?>(null) }
-
-    LaunchedEffect(variant, server, settings.mapProjection, settings.labels, settings.indoorMaps, decks) {
-        val basemap = service.load(variant, server, settings.mapProjection, decks)
-        style = MapCanvasStyle(
-            basemap.json,
-            groupedLayerVisibility(basemap.layerGroups, settings.labels, settings.indoorMaps),
-            basemap.controls,
-            basemap.fogColor,
-            hdRoads = variant.hdRoads,
-            deckPieces = basemap.deckPieces,
-        )
-    }
-
-    val scope = rememberCoroutineScope()
-    val currentVariant by rememberUpdatedState(variant)
-    val currentServer by rememberUpdatedState(server)
-    LifecycleStartEffect(service) {
-        scope.launch { service.refresh(currentVariant, currentServer) }
-        onStopOrDispose {}
-    }
-    return style
+/** Sets the layer state a debug launch asks for, as taps would, once the library and the style's appearances load. */
+private suspend fun applyLayersPreview(container: AppContainer, preview: LayersPreview) {
+    preview.basemap?.let(container.mapStore::setBasemap)
+    preview.mapTime?.let { (day, minutes) -> container.mapTimeStore.setFixedTime(day, minutes) }
+    if (preview.layersOn.isEmpty() && preview.appearances.isEmpty()) return
+    withTimeoutOrNull(30_000) {
+        container.layerAppearanceStore.catalog.first { it.groups.isNotEmpty() }
+        container.layersStore.library.first { library -> preview.layersOn.all { library.group(it) != null } }
+    } ?: return
+    for ((group, appearance) in preview.appearances) container.layerAppearanceStore.setAppearance(group, appearance)
+    for (group in preview.layersOn) container.layerAppearanceStore.setLayerVisible(group, true)
 }

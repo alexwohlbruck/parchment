@@ -11,6 +11,9 @@ import app.parchment.lib.mapstyle.skyFogColor
 import app.parchment.lib.mapstyle.withDeckTiles
 import app.parchment.lib.mapstyle.withProjection
 import java.io.IOException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -23,6 +26,8 @@ private const val STYLES_PATH = "styles/v1"
 /**
  * A style ready for the engine, the layer groups its toggles switch, the sources its other toggles add,
  * and its `sky.fog-color` as an ARGB colour int. [deckPieces] is whether its detail tiles carry the bridge decks.
+ * [overlays] is each template layer's draw-ready configuration for the app's flavor, keyed by template id,
+ * with the template placeholders still in it.
  */
 class BasemapStyle(
     val json: String,
@@ -30,6 +35,7 @@ class BasemapStyle(
     val controls: MapControls,
     val fogColor: Int?,
     val deckPieces: Boolean,
+    val overlays: Map<String, JsonObject> = emptyMap(),
 )
 
 /**
@@ -55,6 +61,10 @@ class BasemapStyleService(
         return cached ?: bundle.find(path)
     }
 
+    /** Each map style's proper name, by id, in the export's order. */
+    val styleNames: Map<String, String>
+        get() = cache.manifest()?.styleNames?.takeIf { it.isNotEmpty() } ?: bundledManifest.styleNames
+
     /** The style for [variant]; with [decks], its detail tiles ask for the bridge decks. */
     suspend fun load(variant: MapStyleVariant, server: String, projection: MapProjection, decks: Boolean = false): BasemapStyle =
         withContext(Dispatchers.IO) {
@@ -69,6 +79,7 @@ class BasemapStyleService(
                 layerGroups = LayerGroups.parse(read(manifest.layerGroupsFile!!)),
                 controls = controls,
                 deckPieces = deckPieces,
+                overlays = manifest.overlaysFile?.let { parseOverlays(read(it), if (variant.dark) "dark" else "light") }.orEmpty(),
             )
         }
 
@@ -121,6 +132,11 @@ class BasemapStyleService(
         val complete = cached?.filesFor(variant)?.all { find("$STYLES_PATH/$it") != null } == true
         return if (complete) cached!! else bundledManifest
     }
+
+    private fun parseOverlays(text: String, flavor: String): Map<String, JsonObject> =
+        Json.parseToJsonElement(text).jsonObject.mapNotNull { (templateId, flavors) ->
+            ((flavors as? JsonObject)?.get(flavor) as? JsonObject)?.let { templateId to it }
+        }.toMap()
 
     private fun read(name: String): String =
         (find("$STYLES_PATH/$name") ?: throw IOException("Missing $name")).open().use { it.reader().readText() }

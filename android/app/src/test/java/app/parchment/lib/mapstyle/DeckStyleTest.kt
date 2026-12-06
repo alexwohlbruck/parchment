@@ -66,7 +66,7 @@ class DeckStyleTest {
         val controls = MapControls.parse(File(exportDirectory, manifest!!.controlsFile!!).readText())
         assertEquals(DECKS, controls.decks)
         assertNotNull(controls.tunnels)
-        for ((key, name) in manifest.styles) {
+        for ((key, name) in manifest.styles.filterKeys { "-hybrid-" !in it && !it.endsWith("-aerial") }) {
             val style = File(exportDirectory, name).readText()
             assertEquals("$key's detail source", 1, detailTiles(withDeckTiles(style, DECKS, on = true)).count { it.endsWith("&decks=1") })
         }

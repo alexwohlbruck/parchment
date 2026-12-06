@@ -34,14 +34,22 @@ data class LabelSettings(
 }
 
 /**
- * Whether each grouped layer shows, as the web's `setLayerGroupVisibility` decides after a style
- * load: a layer in several groups stays hidden while any of them is off.
+ * Whether each grouped layer shows, as the web's `setLayerGroupVisibility` decides: a layer in several
+ * groups stays hidden while any of them is off. [basemapGroups] switches the `basemap` groups a library group
+ * draws with; the rest keep the style's own visibility.
  */
-fun groupedLayerVisibility(groups: LayerGroups, labels: LabelSettings, indoorMaps: Boolean): Map<String, Boolean> {
+fun groupedLayerVisibility(
+    groups: LayerGroups,
+    labels: LabelSettings,
+    indoorMaps: Boolean,
+    basemapGroups: Map<String, Boolean> = emptyMap(),
+): Map<String, Boolean> {
     val visible = mutableMapOf<String, Boolean>()
-    for ((group, ids) in groups.labels) {
-        for (id in ids) visible[id] = (visible[id] ?: true) && labels.isOn(group)
+    fun apply(ids: List<String>, on: Boolean) {
+        for (id in ids) visible[id] = (visible[id] ?: true) && on
     }
+    for ((group, ids) in groups.labels) apply(ids, labels.isOn(group))
+    for ((group, on) in basemapGroups) apply(groups.basemap[group].orEmpty(), on)
     for (id in groups.indoor) visible[id] = indoorMaps
     return visible
 }

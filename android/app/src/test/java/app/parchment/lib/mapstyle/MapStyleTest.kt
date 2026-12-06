@@ -16,6 +16,16 @@ class MapStyleVariantTest {
     }
 
     @Test
+    fun `names the hybrid and aerial variants, with their fixed sprites`() {
+        val hybrid = MapStyleVariant("chart", dark = false, poiStyle = "glyph", hdRoads = false, basemap = Basemap.Hybrid)
+        assertEquals("chart-hybrid-glyph-sd", hybrid.key)
+        assertEquals("chart-dark", hybrid.spriteKey)
+        val aerial = MapStyleVariant("chart", dark = true, poiStyle = "badge", hdRoads = true, basemap = Basemap.Satellite)
+        assertEquals("chart-aerial", aerial.key)
+        assertEquals("chart-light", aerial.spriteKey)
+    }
+
+    @Test
     fun `shares one sprite across POI styles and road settings`() {
         val badge = MapStyleVariant("chart", dark = true, poiStyle = "badge", hdRoads = true)
         val glyph = MapStyleVariant("chart", dark = true, poiStyle = "glyph", hdRoads = false)
@@ -52,7 +62,7 @@ class StyleManifestTest {
     private fun manifest(schema: Int = 1, style: String = "charlotte-light-badge-hd.111.json") = """
         {"schema":$schema,"commit":"abc","styles":{"charlotte-light-badge-hd":"$style"},
          "sprites":{"charlotte-light":"sprite-charlotte-light.222"},
-         "files":{"globe.pmtiles":"globe.333.pmtiles","layer-groups.json":"layer-groups.444.json","controls.json":"controls.555.json"},
+         "files":{"globe.pmtiles":"globe.333.pmtiles","layer-groups.json":"layer-groups.444.json","controls.json":"controls.555.json","overlays.json":"overlays.666.json"},
          "future":true}
     """.trimIndent()
 
@@ -66,6 +76,7 @@ class StyleManifestTest {
                 "globe.333.pmtiles",
                 "layer-groups.444.json",
                 "controls.555.json",
+                "overlays.666.json",
                 "sprite-charlotte-light.222.json",
                 "sprite-charlotte-light.222.png",
                 "sprite-charlotte-light.222@2x.json",
@@ -121,7 +132,9 @@ class LayerGroupsTest {
     }
 
     @Test
-    fun `leaves library groups to the layers feature`() {
+    fun `switches a basemap group only when a library group draws with it`() {
         assertNull(groupedLayerVisibility(groups, LabelSettings(), indoorMaps = true)["Path (cycling)"])
+        assertEquals(false, groupedLayerVisibility(groups, LabelSettings(), true, mapOf("cycling" to false))["Path (cycling)"])
+        assertEquals(true, groupedLayerVisibility(groups, LabelSettings(), true, mapOf("cycling" to true))["Path (cycling)"])
     }
 }

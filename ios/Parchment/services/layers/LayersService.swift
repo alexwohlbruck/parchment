@@ -3,7 +3,8 @@ import Foundation
 /// Everything the layer list is built from, for one server.
 nonisolated struct LayerSources: Codable, Equatable, Sendable {
     var server: URL
-    var availableIntegrations: [String]
+    /// The `integrationId`s configured on the server.
+    var configuredIntegrations: [String]
     var templates: DefaultTemplates
     var state: [DefaultStateRow]
 }
@@ -23,16 +24,17 @@ final class LayersService {
         self.cacheFile = cacheFile
     }
 
-    /// In `bootstrapAuthenticatedUser`'s order: the integrations, then the layers.
-    func fetch(server: URL) async throws -> LayerSources {
-        let integrations: [AvailableIntegration] = try await api.get("integrations/available", server: server)
+    /// In `App.vue`'s order: the integrations, then the layers. The first two are public; signed out the
+    /// defaults hold only the imagery templates, and there is no state.
+    func fetch(server: URL, signedIn: Bool) async throws -> LayerSources {
+        let integrations: [ConfiguredIntegration] = try await api.get("integrations/configured", server: server)
         async let templates: DefaultTemplates = api.get("library/layers/defaults", server: server)
-        async let state: [DefaultStateRow] = api.get("library/layers/default-state", server: server)
+        let state: [DefaultStateRow] = signedIn ? try await api.get("library/layers/default-state", server: server) : []
         let sources = LayerSources(
             server: server,
-            availableIntegrations: integrations.map(\.id),
+            configuredIntegrations: integrations.map(\.integrationId),
             templates: try await templates,
-            state: try await state
+            state: state
         )
         try? save(sources)
         return sources

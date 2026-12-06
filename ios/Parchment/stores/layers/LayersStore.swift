@@ -34,15 +34,16 @@ final class LayersStore {
     }
 
     /// Serves the cached copy first, then refreshes it (`loadLayers`).
-    func load(server: URL) async {
+    func load(server: URL, signedIn: Bool) async {
         if sources?.server != server { sources = service.cached(server: server) }
-        if let fresh = try? await service.fetch(server: server) { sources = fresh }
+        if let fresh = try? await service.fetch(server: server, signedIn: signedIn) { sources = fresh }
     }
 
-    /// Signed out: the list holds only what needs no account.
-    func clear() {
+    /// Signing out drops the account's copy; the public defaults then bring back the imagery.
+    func signOut(server: URL) async {
         service.clearCache()
         sources = nil
+        await load(server: server, signedIn: false)
     }
 
     func isVisible(groupId: String) -> Bool {
@@ -72,7 +73,7 @@ final class LayersStore {
         library = LayerLibrary(
             templates: sources.templates,
             state: sources.state,
-            availableIntegrations: sources.availableIntegrations,
+            configuredIntegrations: sources.configuredIntegrations,
             layerOverrides: layerOverrides,
             groupOverrides: groupOverrides
         )

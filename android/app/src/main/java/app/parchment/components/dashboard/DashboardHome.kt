@@ -43,6 +43,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.parchment.R
 import app.parchment.components.ui.ItemIcon
+import app.parchment.components.ui.ItemIconVariant
+import app.parchment.components.ui.ItemIconSize
 import app.parchment.components.ui.SectionHeader
 import app.parchment.lib.color.ThemeColor
 import app.parchment.router.LibraryKind
@@ -177,7 +179,7 @@ private fun TileCard(tile: DashboardTile, onClick: () -> Unit, modifier: Modifie
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            ItemIcon(tile.icon, tile.color)
+            ItemIcon(painterResource(tile.icon), color = tile.color, size = ItemIconSize.Sm, variant = ItemIconVariant.Ghost)
             Text(stringResource(tile.title), style = MaterialTheme.typography.titleSmall)
         }
     }

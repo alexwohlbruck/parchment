@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
@@ -16,6 +17,7 @@ import app.parchment.components.settings.SettingsRow
 import app.parchment.components.settings.SettingsSection
 import app.parchment.components.ui.Avatar
 import app.parchment.components.ui.ItemIcon
+import app.parchment.components.ui.ItemIconSize
 import app.parchment.components.ui.ItemIconVariant
 import app.parchment.lib.color.ThemeColor
 import app.parchment.router.Route
@@ -37,7 +39,7 @@ fun AccountPage(onNavigate: (Route) -> Unit, onBack: () -> Unit) {
                     ),
                     SettingsRow(
                         headline = stringResource(R.string.passkeys_title),
-                        leading = { ItemIcon(R.drawable.ic_passkey, ThemeColor.Cobalt, variant = ItemIconVariant.Solid) },
+                        leading = { ItemIcon(painterResource(R.drawable.ic_passkey), color = ThemeColor.Cobalt, size = ItemIconSize.Sm, variant = ItemIconVariant.Ghost) },
                         trailing = { SettingsChevron() },
                         onClick = { onNavigate(Route.Passkeys) },
                     ),

@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.BuildConfig
@@ -14,6 +15,7 @@ import app.parchment.components.settings.SettingsPage
 import app.parchment.components.settings.SettingsRow
 import app.parchment.components.settings.SettingsSection
 import app.parchment.components.ui.ItemIcon
+import app.parchment.components.ui.ItemIconSize
 import app.parchment.components.ui.ItemIconVariant
 import app.parchment.lib.AppInfo
 import app.parchment.lib.color.ThemeColor
@@ -83,7 +85,7 @@ fun SettingsScreen(onNavigate: (Route) -> Unit, onClose: () -> Unit) {
         SettingsRow(
             headline = stringResource(entry.title),
             supporting = entry.sections.map { stringResource(it) }.joinToString(" · ").ifEmpty { null },
-            leading = { ItemIcon(entry.icon, entry.color, variant = ItemIconVariant.Solid) },
+            leading = { ItemIcon(painterResource(entry.icon), color = entry.color, size = ItemIconSize.Sm, variant = ItemIconVariant.Ghost) },
             trailing = { SettingsChevron() },
             onClick = { onNavigate(entry.route) },
         )

@@ -1,4 +1,15 @@
 {
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["QPNGAD5BD2.app.parchment"],
+        "components": [
+          { "/": "/shared/*" },
+          { "/": "/r/*" }
+        ]
+      }
+    ]
+  },
   "webcredentials": {
     "apps": ["QPNGAD5BD2.app.parchment"]
   }

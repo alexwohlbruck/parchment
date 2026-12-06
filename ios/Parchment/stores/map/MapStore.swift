@@ -14,6 +14,7 @@ final class MapStore {
 
     var bearing: Double = 0
     var isFollowingUser = false
+    var isLayerSelectorOpen = MapStore.opensLayerSelector
     /// The content sheet's top edge in screen points, while it is open.
     var contentSheetTop: CGFloat? {
         didSet { engine?.setBottomPadding(bottomPadding) }
@@ -46,6 +47,14 @@ final class MapStore {
         if let camera = LaunchOptions.camera { return camera }
         #endif
         return .default
+    }
+
+    private static var opensLayerSelector: Bool {
+        #if DEBUG
+        LaunchOptions.layers != nil
+        #else
+        false
+        #endif
     }
 
     func resetNorth() { engine?.resetNorth() }

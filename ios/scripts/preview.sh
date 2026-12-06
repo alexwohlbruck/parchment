@@ -6,6 +6,8 @@
 #                      [--session-token <token>] [--server <url>]
 #                      [--camera <lat>,<lng>,<zoom>[,<bearing>,<pitch>]] [--pitch-cycle]
 #                      [--terrain off|cycle] [--objects off|cycle]
+#                      [--layers map|collections|canvases] [--expand <groupId>] [--all-layers]
+#                      [--map-time <day>,<minutes>]
 #                      [--device <name>] [--wait <seconds>]
 #
 # --url opens any web path (e.g. /place/node/1, /settings, /nope). --route and --sheet
@@ -13,8 +15,9 @@
 # --session-token signs in with that session without storing it. --server selects a
 # server. --camera opens the map at that camera. --pitch-cycle animates the pitch 0 → 30 → 0
 # every 3 seconds. --terrain off launches with 3D terrain off; cycle turns it off and on every
-# 4 seconds. --objects does the same for 3D objects (bridge decks, tunnel cuts). --wait is how
-# long to let the map load before a screenshot (default 4).
+# 4 seconds. --objects does the same for 3D objects (bridge decks, tunnel cuts). --layers opens the
+# layer selector on a tab, --expand opens one of its rows, and --all-layers shows the rows the app
+# can't draw yet. --map-time fixes the layers' time (day 0 is Monday). --wait is how long to let the map load before a screenshot (default 4).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -40,9 +43,13 @@ while [[ $# -gt 0 ]]; do
     --pitch-cycle) LAUNCH_ARGS+=(-pitch-cycle YES); shift ;;
     --terrain) LAUNCH_ARGS+=(-terrain "$2"); shift 2 ;;
     --objects) LAUNCH_ARGS+=(-objects "$2"); shift 2 ;;
+    --layers) LAUNCH_ARGS+=(-layers "$2"); shift 2 ;;
+    --expand) LAUNCH_ARGS+=(-expand "$2"); shift 2 ;;
+    --all-layers) LAUNCH_ARGS+=(-all-layers YES); shift ;;
+    --map-time) LAUNCH_ARGS+=(-map-time "$2"); shift 2 ;;
     --device) DEVICE_NAME="$2"; shift 2 ;;
     --wait) WAIT="$2"; shift 2 ;;
-    -h|--help) sed -n '2,17p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 1 ;;
   esac
 done

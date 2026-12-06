@@ -16,5 +16,18 @@ enum LaunchOptions {
     static var terrain: String? { UserDefaults.standard.string(forKey: "terrain") }
     /// `off` launches with 3D objects off; `cycle` turns them off and on every 4 seconds.
     static var objects: String? { UserDefaults.standard.string(forKey: "objects") }
+    /// Opens the layer selector on this tab: `map`, `collections` or `canvases`.
+    static var layers: String? { UserDefaults.standard.string(forKey: "layers") }
+    /// A layer selector row to open expanded, by group id.
+    static var expand: String? { UserDefaults.standard.string(forKey: "expand") }
+    /// Shows the layer selector rows the app can't draw yet.
+    static var allLayers: Bool { UserDefaults.standard.bool(forKey: "all-layers") }
+    /// Fixes the map time at `day,minutes`, Monday being day 0.
+    static var mapTime: (day: Int, minutes: Int)? {
+        guard let parts = UserDefaults.standard.string(forKey: "map-time")?.split(separator: ",").compactMap({ Int($0) }),
+              parts.count == 2
+        else { return nil }
+        return (parts[0], parts[1])
+    }
 }
 #endif

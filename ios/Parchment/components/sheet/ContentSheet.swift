@@ -28,6 +28,7 @@ struct ContentSheet: View {
             map.contentSheetTop = top
         }
         .onDisappear { map.contentSheetTop = nil }
+        .layerSelectorSheet()
     }
 
     private func page(_ route: AppRoute) -> some View {

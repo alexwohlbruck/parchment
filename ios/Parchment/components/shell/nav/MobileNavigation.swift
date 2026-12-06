@@ -27,6 +27,7 @@ struct MobileNavigation: View {
         .presentationDragIndicator(.hidden)
         .presentationBackgroundInteraction(.enabled(upThrough: .medium))
         .interactiveDismissDisabled()
+        .layerSelectorSheet(when: !router.isContentOpen && !router.isSettingsOpen)
         .sheet(isPresented: contentPresented) {
             ContentSheet()
         }

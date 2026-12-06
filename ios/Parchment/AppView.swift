@@ -26,7 +26,10 @@ struct AppView: View {
         .onAppear { ThemeStore.shared.apply() }
         .onChange(of: servers.selected) { _, server in auth.restore(for: server) }
         .onChange(of: auth.isSignedIn) { _, signedIn in
-            if !signedIn { router.home() }
+            if !signedIn {
+                router.home()
+                LayersStore.shared.clear()
+            }
         }
     }
 

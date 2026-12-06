@@ -30,8 +30,12 @@ export type {
   CanvasAnnotation,
   CanvasBody,
   CanvasCamera,
+  CanvasCategoryColor,
+  CanvasClassMethod,
   CanvasCollectionLayer,
+  CanvasColorBy,
   CanvasDataLayer,
+  CanvasDataFilter,
   CanvasDataOrigin,
   CanvasDataRender,
   CanvasDataStyle,
@@ -41,6 +45,7 @@ export type {
   CanvasMapSettings,
   CanvasPeopleLayer,
   CanvasRouteLayer,
+  CanvasSizeBy,
   CanvasStyleLayer,
 } from '@server/types/canvas.types'
 
@@ -49,6 +54,7 @@ export {
   ANNOTATION_STROKE_CAPS,
   ANNOTATION_STROKE_STYLES,
   ANNOTATION_TEXT_BACKGROUNDS,
+  CANVAS_CLASS_METHODS,
   CANVAS_MAP_SETTING_KEYS,
 } from '@server/types/canvas.types'
 

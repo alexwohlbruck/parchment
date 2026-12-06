@@ -4256,7 +4256,49 @@
         "lines": "Grosor de línea",
         "shapes": "Grosor del contorno",
         "heatmap": "Radio"
-      }
+      },
+      "colorModes": {
+        "simple": "Un color",
+        "category": "Por categoría",
+        "value": "Por valor"
+      },
+      "colorBy": "Colorear por",
+      "ramp": "Colores",
+      "classes": "Pasos",
+      "method": "Dividir",
+      "methods": {
+        "quantile": "Mismo número",
+        "equal": "Mismo rango",
+        "jenks": "Cortes naturales"
+      },
+      "ramps": {
+        "blues": "Azules",
+        "orange-red": "Rojos",
+        "greens": "Verdes",
+        "purples": "Morados",
+        "yellow-blue": "Amarillo a azul",
+        "viridis": "Viridis",
+        "blue-red": "Azul a rojo",
+        "purple-orange": "Morado a naranja",
+        "teal-brown": "Verde azulado a marrón",
+        "default": "Arcoíris",
+        "magma": "Magma"
+      },
+      "other": "Otros",
+      "noValue": "Sin valor",
+      "sizeBy": "Tamaño por",
+      "sameSize": "Mismo tamaño",
+      "sizeRange": "Del más pequeño al más grande",
+      "filter": "Mostrar",
+      "filterAll": "Todo",
+      "filterRange": "Entre",
+      "filterMin": "Mín.",
+      "filterMax": "Máx.",
+      "showAll": "Mostrar todo",
+      "cluster": "Agrupar puntos cercanos",
+      "zoom": "Visible con zoom",
+      "loading": "Leyendo datos…",
+      "more": "Más opciones"
     },
     "share": {
       "create": "Crear un enlace para compartir",
@@ -4427,6 +4469,12 @@
       "count": "{count} elemento | {count} elementos",
       "matching": "{count} de {total}",
       "empty": "Nada coincide"
+    },
+    "legend": {
+      "title": "Leyenda",
+      "other": "Otros",
+      "fewer": "Menos",
+      "more": "Más"
     }
   },
   "colors": {

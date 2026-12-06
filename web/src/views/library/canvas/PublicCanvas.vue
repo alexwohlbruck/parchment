@@ -18,6 +18,7 @@ import { useCanvasCamera } from '@/composables/canvas/useCanvasCamera'
 import { useHotkeys } from '@/composables/useHotkeys'
 import { mapEventBus } from '@/lib/event-bus'
 import DetailPanelLayout from '@/components/sheet/layouts/DetailPanelLayout.vue'
+import CanvasLegend from '@/components/library/canvas/data-layer/CanvasLegend.vue'
 import CanvasLayerRow from '@/components/library/canvas/CanvasLayerRow.vue'
 import CanvasFeaturePopup from '@/components/library/canvas/CanvasFeaturePopup.vue'
 import { ItemIcon } from '@/components/ui/item-icon'
@@ -196,5 +197,6 @@ function markColor(mark: CanvasAnnotation) {
       :inspected="inspection.inspected.value"
       @close="inspection.close"
     />
+    <CanvasLegend :body="canvas?.body" />
   </DetailPanelLayout>
 </template>

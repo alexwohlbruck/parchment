@@ -30,6 +30,7 @@
 * Ask and connected assistants like Claude can now read every place in a collection, all your saved places, collections shared with you, archived routes and canvases, and what's on a canvas.
 * Your sessions list shows sessions from the Parchment app as "iOS · Parchment" or "Android · Parchment".
 * Your name, its edit button and Sign out on the Account page are now in your language.
+* Directions, trip details and departure times are now in Spanish when that's your language.
 
 ### Fixed
 
@@ -42,6 +43,7 @@
 * WiFi details, bike share counts and suggesting an edit to a place now appear in Spanish when the app is in Spanish.
 * The satellite and hybrid maps show imagery on shared links when you're signed out, instead of a blank map.
 * Search results, their sort and filter menus, and the hours picker now appear in Spanish when the app is in Spanish.
+* Trips now say "1 stop" and "1 turn" instead of "1 stops" and "All 1 turns".
 
 ## [0.28.5] - 2026-12-05
 

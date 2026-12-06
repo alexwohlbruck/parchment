@@ -273,9 +273,13 @@ export function startFixture({ port = 5055, upstream = 'http://localhost:5000', 
       const [requestLine = '', ...lines] = head.subarray(0, Math.max(end, 0)).toString().split('\r\n')
       const headers = new Map(lines.map((line) => [line.slice(0, line.indexOf(':')).trim().toLowerCase(), line.slice(line.indexOf(':') + 1).trim()]))
       if (headers.get('upgrade')?.toLowerCase() === 'websocket') return upgrade(socket, requestLine.split(' ')[1] ?? '/', headers, head.subarray(end + 4))
-      const inner = connect(http.port!, '127.0.0.1', () => inner.write(head))
+      socket.pause()
+      const inner = connect(http.port!, '127.0.0.1', () => {
+        inner.write(head)
+        socket.pipe(inner)
+      })
       inner.on('error', () => socket.destroy())
-      socket.pipe(inner).pipe(socket)
+      inner.pipe(socket)
     }
     socket.on('data', onData)
   })

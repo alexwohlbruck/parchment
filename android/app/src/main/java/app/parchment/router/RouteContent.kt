@@ -19,6 +19,7 @@ import app.parchment.views.library.canvas.PublicCanvas
 import app.parchment.views.library.collections.Collection
 import app.parchment.views.library.collections.PublicCollection
 import app.parchment.views.library.layers.LayerEditor
+import app.parchment.views.library.routes.PublicRoute
 import app.parchment.views.library.routes.RouteBuilder
 import app.parchment.views.library.routes.RouteDetail
 import app.parchment.views.lookout.Lookout
@@ -75,6 +76,7 @@ fun RouteContent(route: Route) {
         Route.LayerEditorNew, is Route.LayerEditor -> LayerEditor(route)
         is Route.CanvasEditor -> CanvasEditor(route)
         is Route.CanvasPublic -> PublicCanvas(route)
+        is Route.RoutePublic -> PublicRoute(route)
         is Route.CollectionPublic -> PublicCollection(route)
         is Route.Collection -> Collection(route)
         Route.RouteBuilder, is Route.RouteBuilderEdit -> RouteBuilder(route)

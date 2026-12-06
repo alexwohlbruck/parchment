@@ -58,6 +58,7 @@ object RoutePath {
         is Route.LayerEditor -> path("layers", route.id, "edit")
         is Route.CanvasEditor -> path("canvases", route.id)
         is Route.CanvasPublic -> path("c", route.token)
+        is Route.RoutePublic -> path("r", route.token)
         is Route.CollectionPublic -> path("shared", route.token)
         is Route.Collection -> path("library", "collections", route.id)
         Route.RouteBuilder -> "/routes/new"
@@ -144,6 +145,7 @@ object RoutePath {
             at("layers", null, "edit") -> Route.LayerEditor(s[1])
             at("canvases", null) -> Route.CanvasEditor(s[1])
             at("c", null) -> Route.CanvasPublic(s[1])
+            at("r", null) -> Route.RoutePublic(s[1])
             at("shared", null) -> Route.CollectionPublic(s[1])
             at("routes", "new") -> Route.RouteBuilder
             at("routes", null, "edit") -> Route.RouteBuilderEdit(s[1])

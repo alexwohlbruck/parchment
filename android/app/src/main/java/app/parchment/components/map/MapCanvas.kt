@@ -19,6 +19,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.parchment.lib.map.MapCamera
+import app.parchment.lib.map.camera.BUILDING_ROOF_EDGE_LAYER
+import app.parchment.lib.map.camera.ORTHO_FOV
+import app.parchment.lib.map.camera.isTopDown
+import app.parchment.lib.map.camera.planClipPlanes
+import app.parchment.lib.map.camera.roofEdgeOpacity
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
@@ -27,7 +32,9 @@ import org.maplibre.android.location.OnCameraTrackingChangedListener
 import org.maplibre.android.location.modes.CameraMode
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
+import org.maplibre.android.maps.NearFarZ
 import org.maplibre.android.maps.Style
+import org.maplibre.android.style.layers.LineLayer
 import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory
 import kotlin.math.abs
@@ -41,6 +48,7 @@ class MapCanvasStyle(val json: String, val layerVisibility: Map<String, Boolean>
 @Stable
 class MapCanvasState(internal val initialCamera: MapCamera) {
     internal var map: MapLibreMap? by mutableStateOf(null)
+    internal var planView: PlanViewProjection? = null
 
     var bearing by mutableFloatStateOf(0f)
         internal set
@@ -111,6 +119,7 @@ fun MapCanvas(state: MapCanvasState, style: MapCanvasStyle?, modifier: Modifier 
         onDispose {
             lifecycle.removeObserver(observer)
             state.map = null
+            state.planView = null
             mapView.onDestroy()
         }
     }
@@ -122,7 +131,16 @@ fun MapCanvas(state: MapCanvasState, style: MapCanvasStyle?, modifier: Modifier 
                 isCompassEnabled = false
                 isLogoEnabled = false
             }
-            map.addOnCameraMoveListener { state.bearing = map.cameraPosition.bearing.toFloat() }
+            val planView = PlanViewProjection(map, mapView)
+            planView.update()
+            map.addOnCameraMoveListener {
+                state.bearing = map.cameraPosition.bearing.toFloat()
+                planView.update()
+            }
+            mapView.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+                if (bottom - top != oldBottom - oldTop) planView.update()
+            }
+            state.planView = planView
             state.map = map
         }
     }
@@ -130,7 +148,10 @@ fun MapCanvas(state: MapCanvasState, style: MapCanvasStyle?, modifier: Modifier 
     LaunchedEffect(state.map, style) {
         val map = state.map ?: return@LaunchedEffect
         if (style == null) return@LaunchedEffect
-        map.setStyle(Style.Builder().fromJson(style.json)) { loaded -> loaded.applyLayerVisibility(style.layerVisibility) }
+        map.setStyle(Style.Builder().fromJson(style.json)) { loaded ->
+            loaded.applyLayerVisibility(style.layerVisibility)
+            state.planView?.styleLoaded()
+        }
     }
 
     LaunchedEffect(state.map, state.bottomInset) {
@@ -144,6 +165,57 @@ fun MapCanvas(state: MapCanvasState, style: MapCanvasStyle?, modifier: Modifier 
     }
 
     AndroidView(factory = { mapView }, modifier = modifier)
+}
+
+/** The plan view's camera: a near-orthographic field of view and tight clip planes when flat on, the default otherwise. */
+internal class PlanViewProjection(private val map: MapLibreMap, private val view: MapView) {
+    private val defaultFov = map.fieldOfView
+    private var lastRoofEdgeOpacity = -1.0
+    private var updating = false
+    private var stale = false
+
+    fun update() {
+        // Setting the field of view can end a camera animation, whose move event calls back in here.
+        if (updating) {
+            stale = true
+            return
+        }
+        updating = true
+        try {
+            do {
+                stale = false
+                applyCamera()
+            } while (stale)
+        } finally {
+            updating = false
+        }
+    }
+
+    private fun applyCamera() {
+        // Native has no globe render path yet, so only pitch decides.
+        val topDown = isTopDown(map.cameraPosition.tilt, globeRendering = false)
+        updateRoofEdge()
+        val wanted = if (topDown) ORTHO_FOV else defaultFov
+        if (abs(map.fieldOfView - wanted) >= 0.001) map.fieldOfView = wanted
+        // After the field of view: the planes scale with the camera distance it sets.
+        val planes = if (topDown && view.height > 0) planClipPlanes(map.fieldOfView, viewHeightDp()) else null
+        map.setNearFarZ(planes?.let { NearFarZ(it.nearZ, it.farZ) })
+    }
+
+    fun styleLoaded() {
+        lastRoofEdgeOpacity = -1.0
+        update()
+    }
+
+    private fun updateRoofEdge() {
+        val layer = map.style?.getLayerAs<LineLayer>(BUILDING_ROOF_EDGE_LAYER) ?: return
+        val opacity = roofEdgeOpacity(map.cameraPosition.tilt)
+        if (opacity == lastRoofEdgeOpacity) return
+        lastRoofEdgeOpacity = opacity
+        layer.setProperties(PropertyFactory.lineOpacity(opacity.toFloat()))
+    }
+
+    private fun viewHeightDp() = view.height / view.resources.displayMetrics.density.toDouble()
 }
 
 private fun MapCamera.toCameraPosition() = CameraPosition.Builder()

@@ -44,6 +44,7 @@ class RoutePathTest {
         "/layers/l1/edit" to Route.LayerEditor("l1"),
         "/canvases/cv1" to Route.CanvasEditor("cv1"),
         "/c/tok" to Route.CanvasPublic("tok"),
+        "/r/tok" to Route.RoutePublic("tok"),
         "/shared/tok" to Route.CollectionPublic("tok"),
         "/routes/new" to Route.RouteBuilder,
         "/routes/r1/edit" to Route.RouteBuilderEdit("r1"),

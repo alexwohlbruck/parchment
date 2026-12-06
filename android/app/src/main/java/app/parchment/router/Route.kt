@@ -70,6 +70,7 @@ sealed interface Route {
     data class LayerEditor(val id: String) : Route { override val name = AppRoute.LAYER_EDITOR }
     data class CanvasEditor(val id: String) : Route { override val name = AppRoute.CANVAS_EDITOR }
     data class CanvasPublic(val token: String) : Route { override val name = AppRoute.CANVAS_PUBLIC }
+    data class RoutePublic(val token: String) : Route { override val name = AppRoute.ROUTE_PUBLIC }
     data class CollectionPublic(val token: String) : Route { override val name = AppRoute.COLLECTION_PUBLIC }
     data class Collection(val id: String) : Route { override val name = AppRoute.COLLECTION }
     data object RouteBuilder : Route { override val name = AppRoute.ROUTE_BUILDER }

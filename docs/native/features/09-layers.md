@@ -109,7 +109,7 @@ Its sections, in order:
       - its template isn't in `drawableTemplates`
 3. **Time** (`layers.time.title`). Shown only while map time is active (see *Map time*).
 
-**Signed out**, the API isn't called, so Overlays holds only POIs and Labels, as on the web.
+**Signed out**, the defaults hold only the imagery templates, which never show in the selector, so Overlays holds only POIs and Labels, as on the web.
 
 ### Rows (`LayerSelectorRow.vue`)
 
@@ -186,26 +186,28 @@ The Library feature fills both tabs: a master row (`layers.selector.savedPlaces`
 
 ## Data
 
-### Layer templates (signed in)
+### Layer templates
 
-**Fetching.** After sign-in, with the same order as `bootstrapAuthenticatedUser` in `App.vue`, fetch:
+**Fetching.** At launch and after sign-in, with the same order as `App.vue` and `loadLayers`, fetch:
 
 | Call | Auth | Returns |
 |---|---|---|
-| `GET /integrations/available` | session | the integration ids this user may see |
-| `GET /library/layers/defaults` | `layers:read` (every role) | `{ layers, groups }`, with tile URLs already resolved for the server |
-| `GET /library/layers/default-state` | `layers:read` | the user's sidecar rows: `hidden`, `order`, `enabled`, `groupId`, `parentGroupId`, `showInLayerSelector` and `archivedAt` |
+| `GET /integrations/configured` | public | the integrations configured on this server, plus the user's own when signed in |
+| `GET /library/layers/defaults` | public | `{ layers, groups }`, with tile URLs already resolved for the server. Signed out, only the `imagery` templates and their group. |
+| `GET /library/layers/default-state` | `layers:read`, signed in only | the user's sidecar rows: `hidden`, `order`, `enabled`, `groupId`, `parentGroupId`, `showInLayerSelector` and `archivedAt` |
+
+Don't use `/integrations/available` for layers. It lists what a user may *see in Settings*, which leaves system integrations out for most roles.
 
 **Caching.** Cache all three responses and serve from the cache first, then refresh in the background (`loadLayers`):
 
 - Re-fetch the defaults when the server changes, because their proxy URLs name it.
-- Clear the cache on sign-out.
+- On sign-out, clear the cache, then fetch the signed-out defaults.
 
 **Building the list.** Port these pure functions, each with its web tests as fixtures:
 
 1. **Membership:** `isTemplateAdded`, `resolveAddedGroupIds` and `isLayerTemplateAdded`, from `layer-templates.ts`. `installedByDefault` decides whether a template is in the library until the user's own `hidden` overrides it.
 2. **Projection:** `projectTemplateLayer` and `projectTemplateGroup`, from `default-layer-state.ts`, with `visible` = override ?? state ?? template.
-3. **Integration filter:** drop every layer and group whose `integrationId` isn't in the available list. Compare case-insensitively.
+3. **Integration filter:** drop every layer and group whose `integrationId` isn't the `integrationId` of a record from `/integrations/configured`. Compare case-insensitively.
 4. **Archive:** `partitionArchived` (`layer-archive.ts`); archived items leave the list.
 5. **Tree:** `buildGroupTree`, `buildGroupLayerCounts` and `mainReorderableItems` (`layer-tree.ts`).
 
@@ -268,7 +270,8 @@ For Hybrid and Aerial:
 - `resolveImageryStack(satelliteImagery, availableImagery(layers, photorealistic: false))`.
 - Imagery templates are layers of type `imagery`, with their tile URLs already resolved by the API.
 - Photorealistic 3D sources are skipped.
-- **When the stack resolves to nothing** (signed out, or no source available), Hybrid and Aerial are disabled in the picker. If either one is the stored basemap, the map draws Standard until a source resolves. The stored choice is never overwritten. See *Open questions*.
+- **Signed out**, the public defaults carry the imagery templates, so the default stack resolves to NAIP, plus Esri when the server has it configured.
+- **When the stack resolves to nothing** (no defaults fetched yet and none cached, or no source available), Hybrid and Aerial are disabled in the picker. If either one is the stored basemap, the map draws Standard until a source resolves. The stored choice is never overwritten.
 
 ### Overlays
 
@@ -443,7 +446,7 @@ These are used by the deferred Library content and aren't needed yet: `layers.se
 
 ## Acceptance checks
 
-1. **Signed out:** the Map tab shows the base map picker and only POIs and Labels. Hybrid and Aerial are disabled. Collections and Canvases show their empty states.
+1. **Signed out:** the Map tab shows the base map picker and only POIs and Labels. Hybrid and Aerial draw the public imagery. Collections and Canvases show their empty states.
 2. **Signed in as admin** (`bun run dev:sign-in`): the Overlays list matches the web's at the same account, in the same order. It leaves out only the rows this spec defers. With `--all-layers`, it matches exactly.
 3. **Cycling:**
    - Turning Cycling on expands it, shows Infrastructure selected, and draws the green lane surface and the cycle network.
@@ -527,14 +530,8 @@ Save each one with its web reference under `/tmp/parchment-native/web/`.
 
 ## Open questions
 
-1. **Integration gating hides most groups from regular users.**
-   - The layers store filters templates by `/integrations/available`, which lists only the integrations a user may *see in settings*.
-   - Barrelman (cycling, comfort, transit stations), Mapillary and Esri are system-scoped, so only `alpha` and `admin` roles get them.
-   - So a regular user never sees Cycling, Transit or Street imagery, and their default imagery stack loses Esri, leaving NAIP only: blank outside the contiguous US and below z13.
-   - The apps copy the rule for parity. Should availability instead mean "configured on this server"?
-2. **Hybrid and Aerial with no imagery.**
-   - Signed out, the web resolves an empty stack, so Hybrid shows labels on nothing and Aerial a blank map.
-   - This spec disables both tiles instead. Should the web do the same, or should signed-out users get the public sources (NAIP, USGS, Sentinel-2)?
+1. **Integration gating.** Settled: a layer is available when its integration is configured on the server, whatever the user's role. The web filters by `/integrations/configured` rather than the settings list `/integrations/available`, so every user gets Cycling, Transit, Street imagery and Esri. Settings is unchanged.
+2. **Hybrid and Aerial signed out.** Settled: `/library/layers/defaults` is public, and signed out it serves the imagery templates, so Hybrid and Aerial draw the public sources. The web fetches them at launch and after sign-out.
 3. **Master switch or cascade?** Settled: a group switch turns every child on or off, as the code does. The web's comment now says so.
 4. **Untranslated names.**
    - Base map names are English literals in `basemap-options.ts`. Dependency 2 adds keys.

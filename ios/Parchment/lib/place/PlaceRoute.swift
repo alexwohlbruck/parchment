@@ -41,6 +41,23 @@ enum PlaceRoute {
         return location.map { .placeCoords(lat: $0.lat, lng: $0.lng) }
     }
 
+    /// A GTFS-only stop: the location view at its point with the transit widget expanded.
+    static func transitStopRoute(name: String, lat: Double, lng: Double) -> AppRoute {
+        .placeLocation(name: name.isEmpty ? "Station" : name, lat: lat, lng: lng, query: PlaceQuery(complex: true))
+    }
+
+    /// `getResultPlaceRoute`: a search result's place, opening a GTFS-only stop by name and point.
+    static func resultRoute(_ place: Place, name: String, isTransitStop: Bool) -> AppRoute {
+        guard isTransitStop else { return route(for: place.id) }
+        let center = place.geometry?.value.center
+        return transitStopRoute(name: name, lat: center?.lat ?? 0, lng: center?.lng ?? 0)
+    }
+
+    /// A listed place's route (`getResultPlaceRoute` with the place's own name).
+    static func resultRoute(_ place: Place) -> AppRoute {
+        resultRoute(place, name: PlaceDisplay.name(place), isTransitStop: place.transitStop != nil)
+    }
+
     static func primaryPlaceId(_ externalIds: [String: String]?) -> String? {
         let ids = externalIds ?? [:]
         let entry = ids["osm"].map { ("osm", $0) } ?? ids["coords"].map { ("coords", $0) } ?? ids.sorted { $0.key < $1.key }.first

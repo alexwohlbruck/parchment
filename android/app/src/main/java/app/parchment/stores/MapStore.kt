@@ -2,6 +2,7 @@ package app.parchment.stores
 
 import androidx.datastore.preferences.core.stringPreferencesKey
 import app.parchment.lib.imagery.DEFAULT_IMAGERY_STACK
+import app.parchment.lib.map.ShadowMode
 import app.parchment.lib.mapstyle.Basemap
 import app.parchment.lib.mapstyle.LabelSettings
 import app.parchment.lib.mapstyle.MapProjection
@@ -26,7 +27,10 @@ data class MapSettings(
     val buildings3d: Boolean = true,
     val objects3d: Boolean = true,
     val satelliteImagery: List<String> = DEFAULT_IMAGERY_STACK,
+    val shadows: String = ShadowMode.DEFAULT.id,
 ) {
+    val shadowMode get() = ShadowMode.from(shadows)
+
     val hdRoadsOn get() = hdRoads ?: true
 
     fun variant(dark: Boolean, basemap: Basemap = Basemap.Standard) =
@@ -63,6 +67,8 @@ class MapStore(storage: PreferenceStorage) {
     fun setTerrain3d(on: Boolean) = update { it.withTerrain3d(on) }
 
     fun setBuildings3d(on: Boolean) = update { it.withBuildings3d(on) }
+
+    fun setShadowMode(mode: ShadowMode) = update { it.copy(shadows = mode.id) }
 
     /** The layers sheet's Labels row: road and place labels together, transit labels untouched. */
     fun setLabels(on: Boolean) = update { it.copy(roadLabels = on, placeLabels = on) }

@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.R
+import app.parchment.lib.map.ShadowMode
 import app.parchment.components.settings.SettingsPage
 import app.parchment.components.settings.SettingsRow
 import app.parchment.components.settings.SettingsSection
@@ -94,6 +95,12 @@ fun AppearancePage(onBack: () -> Unit) {
                     switchRow(R.string.settings_mapSettings_configuration_3dObjects, R.drawable.ic_park, settings.objects3d) { on ->
                         mapStore.update { it.copy(objects3d = on) }
                     },
+                    menuRow(
+                        R.string.settings_mapSettings_configuration_shadows_title, R.drawable.ic_light_mode,
+                        options = ShadowMode.entries.map { it.id to stringResource(it.label) },
+                        selected = settings.shadowMode.id,
+                        onSelect = { mapStore.setShadowMode(ShadowMode.from(it)) },
+                    ),
                     switchRow(R.string.settings_mapSettings_configuration_3dTerrain, R.drawable.ic_landscape, settings.terrain3d, badge = experimental, onChange = mapStore::setTerrain3d),
                     switchRow(R.string.settings_mapSettings_configuration_hdRoads, R.drawable.ic_add_road, settings.hdRoadsOn, badge = experimental) { on ->
                         mapStore.update { it.copy(hdRoads = on) }
@@ -207,6 +214,13 @@ private fun menuRow(
         },
     )
 }
+
+private val ShadowMode.label
+    get() = when (this) {
+        ShadowMode.Off -> R.string.settings_mapSettings_configuration_shadows_values_off
+        ShadowMode.Tilted -> R.string.settings_mapSettings_configuration_shadows_values_tilted
+        ShadowMode.Always -> R.string.settings_mapSettings_configuration_shadows_values_always
+    }
 
 private val ColorSchemePreference.icon
     get() = when (this) {

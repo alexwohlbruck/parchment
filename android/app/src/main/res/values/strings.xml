@@ -443,4 +443,8 @@
     <string name="general_timeAgo_hoursAgo">%1$sh ago</string>
     <string name="general_timeAgo_daysAgo">%1$sd ago</string>
     <string name="palette_commands_place_call_name">Call</string>
+    <string name="settings_mapSettings_configuration_shadows_title">Shadows</string>
+    <string name="settings_mapSettings_configuration_shadows_values_off">Off</string>
+    <string name="settings_mapSettings_configuration_shadows_values_tilted">In 3D view</string>
+    <string name="settings_mapSettings_configuration_shadows_values_always">Always</string>
 </resources>

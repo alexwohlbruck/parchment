@@ -135,7 +135,7 @@ data class Place(
     val lastUpdated: String? = null,
     val createdAt: String? = null,
     val summary: String? = null,
-    val reviews: JsonElement? = null,
+    val reviews: List<AttributedValue<Review>>? = null,
     val popularity: JsonElement? = null,
     val popularHours: JsonElement? = null,
     val placeActions: JsonElement? = null,
@@ -144,9 +144,9 @@ data class Place(
     val transitLine: JsonElement? = null,
     val transitStop: JsonElement? = null,
     val tags: Map<String, String>? = null,
-    val widgets: JsonElement? = null,
-    val nearbyCategories: JsonElement? = null,
-    val brand: JsonElement? = null,
+    val widgets: List<WidgetDescriptor>? = null,
+    val nearbyCategories: List<NearbyCategory>? = null,
+    val brand: PlaceBrand? = null,
     val unmapped: JsonElement? = null,
     val bookmark: JsonElement? = null,
     val collectionIds: List<String>? = null,
@@ -158,3 +158,36 @@ data class CategoryColors(val light: String, val dark: String)
 
 @Serializable
 data class CategoryPaletteEntry(val id: String, val label: String = "", val colors: CategoryColors)
+
+@Serializable
+data class Review(
+    val id: String,
+    val text: String = "",
+    /** 0–1; absent for unrated tips. */
+    val rating: Double? = null,
+    val authorName: String? = null,
+    val authorUrl: String? = null,
+    val createdAt: String? = null,
+    val language: String? = null,
+    val helpfulCount: Double? = null,
+    val url: String? = null,
+)
+
+@Serializable
+data class NearbyCategory(
+    val presetId: String,
+    val name: String,
+    val icon: String? = null,
+    val iconPack: String? = null,
+    val iconCategory: String? = null,
+)
+
+@Serializable
+data class PlaceBrand(
+    val brandKey: String,
+    val name: String,
+    val wikidata: String? = null,
+    val locationCount: Double? = null,
+    val category: String? = null,
+    val logoUrl: String? = null,
+)

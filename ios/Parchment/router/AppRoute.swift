@@ -4,10 +4,10 @@ enum AppRoute: Hashable {
     case signin
     case oauthConsent(query: [String: String] = [:])
     case map
-    case place(type: String, id: String)
-    case placeProvider(provider: String, placeId: String)
-    case placeLocation(name: String, lat: Double, lng: Double)
-    case placeCoords(lat: Double, lng: Double)
+    case place(type: String, id: String, query: PlaceQuery = PlaceQuery())
+    case placeProvider(provider: String, placeId: String, query: PlaceQuery = PlaceQuery())
+    case placeLocation(name: String, lat: Double, lng: Double, query: PlaceQuery = PlaceQuery())
+    case placeCoords(lat: Double, lng: Double, query: PlaceQuery = PlaceQuery())
     case myLocation
     case street(id: String)
     case directions
@@ -216,13 +216,62 @@ nonisolated enum OsmElementType: String, Hashable, Sendable {
     case node, way, relation
 }
 
-/// The search view's query params.
+/// The search view's query params. The filter params (`sort`, `f.<id>`) ride along without changing which search
+/// the route names, as the web replaces them in place.
 struct SearchQuery: Hashable {
     var query: String?
     var categoryId: String?
     var categoryName: String?
     var categoryIconCategory: String?
     var overpassQuery: String?
+    var brandKey: String?
+    var brandName: String?
+    var lat: String?
+    var lng: String?
+    var filterParams: [String: String] = [:]
+
+    static func == (a: SearchQuery, b: SearchQuery) -> Bool {
+        a.query == b.query && a.categoryId == b.categoryId && a.categoryName == b.categoryName
+            && a.categoryIconCategory == b.categoryIconCategory && a.overpassQuery == b.overpassQuery
+            && a.brandKey == b.brandKey && a.brandName == b.brandName && a.lat == b.lat && a.lng == b.lng
+    }
+
+    func hash(into hasher: inout Hasher) {
+        hasher.combine(query)
+        hasher.combine(categoryId)
+        hasher.combine(brandKey)
+    }
+}
+
+/// A place route's query: the open tab, and `complex` from a tapped station label. It rides along the route
+/// without changing which place it names, as the web keeps the place view mounted across query changes.
+struct PlaceQuery: Hashable {
+    var tab: String?
+    var complex = false
+
+    static func == (_: PlaceQuery, _: PlaceQuery) -> Bool { true }
+    func hash(into _: inout Hasher) {}
+}
+
+extension AppRoute {
+    var placeQuery: PlaceQuery? {
+        switch self {
+        case .place(_, _, let query), .placeProvider(_, _, let query), .placeLocation(_, _, _, let query),
+             .placeCoords(_, _, let query): query
+        default: nil
+        }
+    }
+
+    /// The same place with another query.
+    func with(_ query: PlaceQuery) -> AppRoute {
+        switch self {
+        case .place(let type, let id, _): .place(type: type, id: id, query: query)
+        case .placeProvider(let provider, let placeId, _): .placeProvider(provider: provider, placeId: placeId, query: query)
+        case .placeLocation(let name, let lat, let lng, _): .placeLocation(name: name, lat: lat, lng: lng, query: query)
+        case .placeCoords(let lat, let lng, _): .placeCoords(lat: lat, lng: lng, query: query)
+        default: self
+        }
+    }
 }
 
 /// The Ask view's query params.

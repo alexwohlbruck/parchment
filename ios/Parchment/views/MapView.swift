@@ -22,6 +22,7 @@ struct MapView: View {
                     .allowsHitTesting(showsControls)
                     .animation(.smooth, value: showsControls)
             }
+            .overlay { OffscreenMarkerHint().ignoresSafeArea() }
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { bottom in
                 map.screenHeight = bottom
             }
@@ -72,6 +73,7 @@ struct MapView: View {
             basemapGroups: LayerGroups.defaultBasemapGroups.merging(layers.library.basemapGroups) { $1 },
             indoor: settings.indoorMaps,
             buildings3d: settings.buildings3d,
+            shadows: settings.shadows,
             overlays: Dictionary(basemap.overlays.map { ($0.id, $0.visible) }, uniquingKeysWith: { $1 }),
             dayNight: layers.isVisible(groupId: DayNight.groupId),
             time: mapTime.time

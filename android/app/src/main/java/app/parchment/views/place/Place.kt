@@ -41,7 +41,9 @@ import app.parchment.lib.router.RoutePath
 import app.parchment.lib.units.deviceUsesMetric
 import app.parchment.router.LocalAppNavigator
 import app.parchment.router.LocalMapCanvasState
+import app.parchment.router.PlaceRoute
 import app.parchment.router.Route
+import app.parchment.lib.place.getPlaceRoute
 import app.parchment.types.Place
 import app.parchment.types.PlaceGeometry
 import app.parchment.views.map.LocalSheetPeek
@@ -54,7 +56,7 @@ import androidx.compose.runtime.withFrameNanos
  * it above the sheet, and shows the panel.
  */
 @Composable
-fun Place(route: Route) {
+fun Place(route: PlaceRoute) {
     val container = LocalAppContainer.current
     val navigator = LocalAppNavigator.current
     val canvas = LocalMapCanvasState.current
@@ -66,20 +68,29 @@ fun Place(route: Route) {
     val state by store.state.collectAsStateWithLifecycle()
     val server by container.serverStore.selected.collectAsStateWithLifecycle()
 
-    LaunchedEffect(route) {
+    // The query (`?tab=`) changes without reloading the place.
+    val key = route.placeKey
+    LaunchedEffect(key) {
         container.categoryPaletteStore.refresh()
-        store.open(route)
+        store.open(key)
     }
-    val current = state.takeIf { it.route == route }
+    val current = state.takeIf { it.route == key }
     val place = current?.place
 
-    LaunchedEffect(route, place) {
-        if (current != null) canvas.selection = place?.let { selectionFor(route, it) }
+    LaunchedEffect(key, place) {
+        if (current != null) canvas.selection = place?.let { selectionFor(key, it) }
     }
-    DisposableEffect(route) {
-        onDispose { if (canvas.selection?.owner == route) canvas.selection = null }
+    val geometry = place?.geometry?.value
+    DisposableEffect(key, geometry) {
+        if (geometry != null) canvas.returnToSelection = { framePlace(canvas, geometry, density.density) }
+        onDispose {
+            if (canvas.selection?.owner == key) {
+                canvas.selection = null
+                canvas.returnToSelection = null
+            }
+        }
     }
-    LaunchedEffect(route, current?.frame) {
+    LaunchedEffect(key, current?.frame) {
         val geometry = place?.geometry?.value ?: return@LaunchedEffect
         snapshotFlow { canvas.contentSheetAtRest && canvas.bottomPadding > 0 }.first { it }
         // Lets the map take the settled padding first: setting padding cancels a camera animation.
@@ -87,8 +98,8 @@ fun Place(route: Route) {
         framePlace(canvas, geometry, density.density)
     }
 
-    val webPath = RoutePath.format(route)
     val actions = remember(route, place, server) {
+        val center = place?.geometry?.value?.center
         val osm = editableElement(place?.externalIds?.get("osm"))
         val presetId = place?.icon?.presetId
         PlacePanelActions(
@@ -104,12 +115,25 @@ fun Place(route: Route) {
             },
             onChip = { chip -> chip.searchId?.let { navigator.navigate(Route.SearchResults(categoryId = it, categoryName = chip.label)) } },
             onRetry = { store.open(route, retry = true) },
-            shareUrl = ServerPreset.webOriginFor(server) + webPath,
+            shareUrl = ServerPreset.webOriginFor(server) + RoutePath.format(route),
             details = DetailHandlers(
                 openUrl = { url -> CustomTabsIntent.Builder().build().launchUrl(context, Uri.parse(url)) },
                 openLink = { uri -> runCatching { uriHandler.openUri(uri) } },
                 copy = { text, message -> copy(context, text, message) },
             ),
+            onSelectTab = { tab -> navigator.replace(route.withQuery(route.query.copy(tab = tab.takeIf { it != "overview" }))) },
+            onOpenPlace = { related ->
+                store.seed(related)
+                navigator.navigate(getPlaceRoute(related.id))
+            },
+            onBrand = { brand ->
+                navigator.navigate(
+                    Route.SearchResults(brandKey = brand.brandKey, brandName = brand.name, lat = center?.lat?.toString(), lng = center?.lng?.toString()),
+                )
+            },
+            onNearby = { category ->
+                navigator.navigate(Route.SearchResults(categoryId = category.presetId, categoryName = category.name, categoryIconCategory = category.iconCategory))
+            },
         )
     }
 
@@ -119,6 +143,8 @@ fun Place(route: Route) {
         failure = current?.failure,
         distanceMetres = place?.geometry?.value?.center?.let { center -> lastKnownLocation(context)?.distanceTo(center.lat, center.lng) },
         metric = remember { deviceUsesMetric() },
+        tab = route.query.tab,
+        complex = route.query.complex,
         actions = actions,
         onPeek = { reportPeek(route, it) },
     )

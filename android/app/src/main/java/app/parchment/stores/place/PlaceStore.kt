@@ -57,8 +57,12 @@ class PlaceStore(
         }
     }
 
-    /** What a POI tap already knows, shown while [open] loads the rest. */
-    fun seed(place: Place) = _state.update { it.copy(place = place) }
+    private var pendingSeed: Place? = null
+
+    /** What a POI tap or a place row already knows, shown while [open] loads the rest. */
+    fun seed(place: Place) {
+        pendingSeed = place
+    }
 
     /** Loads the place for a place route; does nothing when it is already the open one, unless [retry]. */
     fun open(route: Route, retry: Boolean = false) {
@@ -99,7 +103,8 @@ class PlaceStore(
     private fun isOpen(route: Route) = _state.value.route == route
 
     private fun seedFor(id: String): Place? {
-        _state.value.place?.takeIf { it.id == id && it.geometry != null }?.let { return it }
+        val pending = pendingSeed.also { pendingSeed = null }
+        listOfNotNull(pending, _state.value.place).firstOrNull { it.id == id && it.geometry != null }?.let { return it }
         if (id.startsWith("coords/")) {
             val (lat, lng) = id.removePrefix("coords/").split('/').map { it.toDoubleOrNull() ?: return null }
             return coordinatePlace(id, lat, lng)

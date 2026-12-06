@@ -18,6 +18,7 @@ scripts/preview.sh --camera 35.2271,-80.8431,15 --url /street/0   # open the map
 scripts/preview.sh --camera 35.2271,-80.8431,16 --pitch-cycle    # animate the pitch 0 → 30 → 0 every 3 seconds (Debug only)
 scripts/preview.sh --terrain off                     # launch with 3D terrain off; `cycle` toggles it every 4 seconds (Debug only)
 scripts/preview.sh --objects off                     # launch with 3D objects (bridge decks, tunnel cuts) off; `cycle` toggles them (Debug only)
+scripts/preview.sh --camera 40.7075,-74.0110,16,30,60 --time 2026-06-15T14:00:00-04:00   # the sun's shadows at that moment; --shadows off|tilted|always, --buildings off (Debug only)
 scripts/preview.sh --layers map --expand default:group:cycling   # open the layer selector on a tab with a row expanded; --all-layers, --map-time 2,1140 (Debug only)
 ```
 

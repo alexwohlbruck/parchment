@@ -18,6 +18,10 @@ data class MapControls(
     val decks: DeckControls? = null,
     val tunnels: TunnelControls? = null,
     val buildings3d: Buildings3dControls? = null,
+    /** The building shading per flavor (`light`, `dark`), from the web's `building-shade.ts`. */
+    val shading: Map<String, FlavorShading> = emptyMap(),
+    /** Each shadow mode as the engine's visibility settings, keyed by the stored mode. */
+    val shadowModes: Map<String, ShadowModeShading> = emptyMap(),
     val layerAppearances: LayerAppearanceCatalog = LayerAppearanceCatalog(),
     val temporalLayers: List<TemporalLayer> = emptyList(),
 ) {
@@ -67,3 +71,78 @@ data class TunnelControls(val tiles: String)
 /** The 3D buildings layer and the paint that raises or flattens it. */
 @Serializable
 data class Buildings3dControls(val layer: String, val on: JsonObject, val off: JsonObject)
+
+/**
+ * A flavor's building shading: the engine's options (`edgeWidth` in CSS pixels), each map style's tints over them,
+ * and the style light's intensity.
+ */
+@Serializable
+data class FlavorShading(
+    val options: ShadingTuning,
+    val themes: Map<String, ShadingTuning> = emptyMap(),
+    val styleLightIntensity: Double = 0.5,
+)
+
+/** The engine's shading options the web tunes, each unset where the engine's default stands. */
+@Serializable
+data class ShadingTuning(
+    val shadowOffset: List<Double>? = null,
+    val edgeWidth: Double? = null,
+    val band: Double? = null,
+    val fadeZoom: Double? = null,
+    val topDownOpacity: Double? = null,
+    val aoRadiusMin: Double? = null,
+    val aoRadiusMax: Double? = null,
+    val shadowAlpha: Double? = null,
+    val aoIntensity: Double? = null,
+    val strength: Double? = null,
+    val edge: Double? = null,
+    val sunTint: List<Double>? = null,
+    val skyTint: List<Double>? = null,
+    val shadowColor: List<Double>? = null,
+    val wallRise: Double? = null,
+    val roofLift: Double? = null,
+    val lightIntensity: Double? = null,
+    val spillColor: List<Double>? = null,
+    val lightBlur: Double? = null,
+    val facades: FacadeTuning? = null,
+) {
+    /** These options with every field [over] sets taken from it. */
+    fun overlaid(over: ShadingTuning) = ShadingTuning(
+        shadowOffset = over.shadowOffset ?: shadowOffset,
+        edgeWidth = over.edgeWidth ?: edgeWidth,
+        band = over.band ?: band,
+        fadeZoom = over.fadeZoom ?: fadeZoom,
+        topDownOpacity = over.topDownOpacity ?: topDownOpacity,
+        aoRadiusMin = over.aoRadiusMin ?: aoRadiusMin,
+        aoRadiusMax = over.aoRadiusMax ?: aoRadiusMax,
+        shadowAlpha = over.shadowAlpha ?: shadowAlpha,
+        aoIntensity = over.aoIntensity ?: aoIntensity,
+        strength = over.strength ?: strength,
+        edge = over.edge ?: edge,
+        sunTint = over.sunTint ?: sunTint,
+        skyTint = over.skyTint ?: skyTint,
+        shadowColor = over.shadowColor ?: shadowColor,
+        wallRise = over.wallRise ?: wallRise,
+        roofLift = over.roofLift ?: roofLift,
+        lightIntensity = over.lightIntensity ?: lightIntensity,
+        spillColor = over.spillColor ?: spillColor,
+        lightBlur = over.lightBlur ?: lightBlur,
+        facades = over.facades ?: facades,
+    )
+}
+
+/** The web app's facade wall shader for a flavor; colours are sRGB 0–1. */
+@Serializable
+data class FacadeTuning(
+    val glass: List<Double>,
+    val glassMix: Double,
+    val night: Double,
+    val windowLight: List<Double>,
+    val windowGlow: Double,
+    val litScale: Double,
+)
+
+/** A shadow mode as the engine sees it: a fixed visibility, or the pitches in degrees it eases in over. */
+@Serializable
+data class ShadowModeShading(val visibility: Double? = null, val visibilityPitchRamp: List<Double>? = null)

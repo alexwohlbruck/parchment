@@ -85,6 +85,12 @@ final class ApiClient {
         try decode(await send("GET", path, query: query, server: server, timeout: timeout, allowOffline: allowOffline).data)
     }
 
+    /// The raw body, for a caller that needs more than `Decodable` keeps, such as key order.
+    func getData(_ path: String, query: [String: String] = [:]) async throws -> Data {
+        guard let data = try await send("GET", path, query: query) else { throw ApiError.emptyResponse }
+        return data
+    }
+
     /// For endpoints that answer 204 when there is nothing to return.
     func getIfPresent<Response: Decodable>(_ path: String, server: URL? = nil) async throws -> Response? {
         guard let data = try await send("GET", path, server: server).data else { return nil }

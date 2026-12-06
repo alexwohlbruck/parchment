@@ -73,6 +73,61 @@ nonisolated enum PlaceHours {
         return OpeningStatus(isOpen: false, state: .opensLater, opensAt: clock(next.start), opensDay: opensDay == day ? nil : opensDay)
     }
 
+    /// nil when there is no schedule to check, so filters pass the place through.
+    static func isOpenNow(_ hours: OpeningHours?, timezone: String?, now: Date = .now, deviceZone: TimeZone = .current) -> Bool? {
+        resolve(hours, timezone: timezone, now: now, deviceZone: deviceZone)?.isOpen
+    }
+
+    /// Open when the place's clock reads `time` ("HH:mm") on `day` (0 = Sunday), or next reads it when `day` is nil.
+    static func isOpenAt(_ hours: OpeningHours?, time: String, day: Int?, timezone: String?,
+                         now: Date = .now, deviceZone: TimeZone = .current) -> Bool? {
+        guard let hours else { return nil }
+        if let fixed = fixedStatus(hours) { return fixed }
+        guard !hours.regularHours.isEmpty else { return nil }
+        let day = day ?? nextDay(at: time, timezone: timezone, now: now, deviceZone: deviceZone)
+        let at = (day * minutesPerDay + minutes(time)) % minutesPerWeek
+        return hours.regularHours.map(weekSpan).contains { forwardDistance($0.start, at) < $0.duration }
+    }
+
+    /// Without a `day`: open now and staying open until `time`. With one: hours starting that day run to `time`
+    /// or later, a time before opening counting as past midnight.
+    static func isOpenUntil(_ hours: OpeningHours?, time: String, day: Int?, timezone: String?,
+                            now: Date = .now, deviceZone: TimeZone = .current) -> Bool? {
+        guard let hours else { return nil }
+        if let fixed = fixedStatus(hours) { return fixed }
+        guard !hours.regularHours.isEmpty else { return nil }
+        let spans = hours.regularHours.map(weekSpan)
+        let until = minutes(time)
+
+        guard let day else {
+            let local = localDayAndTime(timezone: timezone, now: now, deviceZone: deviceZone)
+            let nowMinutes = minutes(local.time)
+            let wait = (until - nowMinutes + minutesPerDay) % minutesPerDay
+            let nowInWeek = local.day * minutesPerDay + nowMinutes
+            return spans.contains { span in
+                let elapsed = forwardDistance(span.start, nowInWeek)
+                return elapsed < span.duration && wait <= span.duration - elapsed
+            }
+        }
+
+        return spans.contains { span in
+            guard span.start / minutesPerDay == day else { return false }
+            let sinceOpening = (until - span.start % minutesPerDay + minutesPerDay) % minutesPerDay
+            return (sinceOpening == 0 ? minutesPerDay : sinceOpening) <= span.duration
+        }
+    }
+
+    private static func fixedStatus(_ hours: OpeningHours) -> Bool? {
+        if hours.isPermanentlyClosed || hours.isTemporarilyClosed { return false }
+        return hours.isOpen24_7 ? true : nil
+    }
+
+    /// The day the place's clock next reads `time`: today, or tomorrow once it has passed.
+    private static func nextDay(at time: String, timezone: String?, now: Date, deviceZone: TimeZone) -> Int {
+        let local = localDayAndTime(timezone: timezone, now: now, deviceZone: deviceZone)
+        return minutes(time) >= minutes(local.time) ? local.day : (local.day + 1) % 7
+    }
+
     static func describe(_ status: OpeningStatus, locale: Locale = .current) -> OpeningStatusText {
         let time = { (time: String) in TimeFormat.clock(time, omitZeroMinutes: true, locale: locale) }
         switch status.state {

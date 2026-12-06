@@ -5,6 +5,28 @@ import app.parchment.types.PlacePhoto
 
 // The web's lib/place/place-details.ts and place-photos.ts.
 
+/** The address on one line, as list rows show it. */
+fun formatAddress(place: Place): String {
+    val address = place.address?.value ?: return ""
+    val parts = mutableListOf<String>()
+    val street = listOfNotNull(address.street1, address.street2).filter { it.isNotEmpty() }
+    if (street.isNotEmpty()) parts += street.joinToString(" ")
+    val neighborhood = address.neighborhood?.takeIf { it.isNotEmpty() }
+    val locality = address.locality?.takeIf { it.isNotEmpty() }
+    when {
+        neighborhood != null && locality != null -> parts += "$neighborhood, $locality"
+        neighborhood != null -> parts += neighborhood
+        locality != null -> parts += locality
+    }
+    val postalCode = address.postalCode?.takeIf { it.isNotEmpty() }
+    val region = address.region?.takeIf { it.isNotEmpty() }
+    when {
+        postalCode != null && street.isEmpty() -> parts += postalCode
+        region != null && street.isEmpty() && postalCode == null -> parts += region
+    }
+    return parts.joinToString(", ")
+}
+
 fun placeWebsites(place: Place?): List<String> {
     val all = place?.contactInfo?.websites?.value
     if (!all.isNullOrEmpty()) return all

@@ -8,6 +8,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -46,6 +48,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -77,6 +80,7 @@ import java.util.Locale
 private val GEOMETRY_TYPES = setOf("Point", "LineString", "Polygon", "MultiPolygon", "Line", "Area", "poi")
 private val DESCRIPTION_CLAMP = 128.dp
 private val LOGO_SIZE = 40.dp
+private val NAME_LINE = 32.dp
 
 /** The palette colours the open status is drawn in. */
 internal val forest500 = Color(PaletteHue.Forest.shade(500))
@@ -106,17 +110,22 @@ fun PlaceHeader(
     val rating = place.ratings?.rating?.value
     val secondary = MaterialTheme.colorScheme.onSurfaceVariant
 
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             getLogoPhoto(place)?.let { Logo(it.url) }
             Text(
                 name ?: type.orEmpty(),
                 style = MaterialTheme.typography.headlineSmall,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).padding(top = 4.dp).semantics { heading() },
+                modifier = Modifier.weight(1f).semantics { heading() },
             )
-            trailing()
+            // Level with the name's first line; the buttons' touch targets overhang the row rather than pad it.
+            Box(Modifier.align(Alignment.Top).layout { measurable, constraints ->
+                val placeable = measurable.measure(constraints)
+                val height = minOf(placeable.height, NAME_LINE.roundToPx())
+                layout(placeable.width, height) { placeable.place(0, (height - placeable.height) / 2) }
+            }) { trailing() }
         }
         if (rating != null) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -167,7 +176,7 @@ fun PlaceHeader(
                 }
             }
         }
-        place.description?.value?.takeIf { it.isNotBlank() }?.let { Description(it, Modifier.padding(top = 4.dp)) }
+        place.description?.value?.takeIf { it.isNotBlank() }?.let { Description(it, Modifier.padding(top = 8.dp)) }
     }
 }
 
@@ -221,7 +230,12 @@ private fun Description(text: String, modifier: Modifier = Modifier) {
                 ),
         )
         if (overflows) {
-            TextButton(onClick = { expanded = !expanded }, contentPadding = ButtonDefaults.TextButtonWithIconContentPadding) {
+            // The chevron lines up with the description's leading edge rather than the button's padding.
+            TextButton(
+                onClick = { expanded = !expanded },
+                contentPadding = PaddingValues(end = 12.dp),
+                modifier = Modifier.offset(x = (-4).dp),
+            ) {
                 Icon(
                     painterResource(R.drawable.ic_expand_more),
                     contentDescription = null,

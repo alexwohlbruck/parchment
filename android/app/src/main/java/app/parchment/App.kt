@@ -81,6 +81,8 @@ private fun Shell(launch: LaunchOptions, dark: Boolean) {
         MapCanvas(
             mapCanvasState, source?.canvas, terrain3d, settings.objects3d, settings.buildings3d,
             visibility, dayNight, Modifier.fillMaxSize(),
+            shadows = settings.shadowMode,
+            now = launch.time?.let { fixed -> { fixed } } ?: System::currentTimeMillis,
         )
         if (launch.pitchCycle) LaunchedEffect(Unit) { mapCanvasState.cyclePitch() }
         LaunchedEffect(Unit) { applyLayersPreview(container, launch.layers) }

@@ -3,6 +3,7 @@ package app.parchment.services.place
 import app.parchment.lib.api.ApiClient
 import app.parchment.types.CategoryPaletteEntry
 import app.parchment.types.Place
+import app.parchment.types.WidgetResponse
 import java.net.URLEncoder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -30,6 +31,10 @@ class PlaceService(private val api: ApiClient, private val scope: CoroutineScope
         }
         return request.await()
     }
+
+    /** `GET /places/widgets/<type>`: an async widget's data, or a further page of related places. */
+    suspend fun widget(type: String, params: Map<String, String>): WidgetResponse =
+        api.get("/places/widgets/${URLEncoder.encode(type, Charsets.UTF_8)}?" + query(params))
 
     suspend fun categoryPalette(): List<CategoryPaletteEntry> = api.get("/search/categories/palette")
 

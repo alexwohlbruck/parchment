@@ -87,7 +87,7 @@ final class ApiClient {
 
     /// The raw body, for a caller that needs more than `Decodable` keeps, such as key order.
     func getData(_ path: String, query: [String: String] = [:]) async throws -> Data {
-        guard let data = try await send("GET", path, query: query) else { throw ApiError.emptyResponse }
+        guard let data = try await send("GET", path, query: query).data else { throw ApiError.emptyResponse }
         return data
     }
 

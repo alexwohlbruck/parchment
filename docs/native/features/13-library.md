@@ -552,6 +552,8 @@ Debug launch arguments: `--route identity-setup|identity-restore|identity-words`
 - **Words view (both):** hidden from screenshots and the app switcher (`privacySensitive` / `FLAG_SECURE`), and copies are marked sensitive. The web can't do either.
 - **Passkey names:** the web names a new passkey after the browser; the apps use the device model.
 - **Reminder (both):** a chip beside the account button instead of the web's sidebar footer row.
+- **Copying the words (iOS):** iOS has no "sensitive" clip flag, so the copy is marked `localOnly`: it stays off Universal Clipboard and other devices.
+- **Restore without slots (iOS):** when the account has no passkey slots, the Restore sheet opens straight on the words step rather than showing an empty choice.
 
 ## Known gaps
 

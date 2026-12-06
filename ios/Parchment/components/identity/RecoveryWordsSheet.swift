@@ -80,11 +80,13 @@ private struct StepLayout<Content: View, Actions: View>: View {
                 .padding(20)
         }
         .safeAreaInset(edge: .bottom) {
-            VStack(spacing: 8) { actions }
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal, 20)
-                .padding(.vertical, 12)
-                .background(.bar)
+            if Actions.self != EmptyView.self {
+                VStack(spacing: 8) { actions }
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 12)
+                    .background(.bar)
+            }
         }
     }
 }

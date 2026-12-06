@@ -10,6 +10,8 @@ nonisolated struct StyleManifest: Codable, Equatable, Sendable {
     var styles: [String: String]
     var sprites: [String: String]
     var files: [String: String]
+    /// Each map style's proper name, by id, in the web's order.
+    var styleNames: [String: String]?
 
     enum ParseError: Error, Equatable {
         case unsupportedSchema(Int)
@@ -23,8 +25,20 @@ nonisolated struct StyleManifest: Codable, Equatable, Sendable {
         return try JSONDecoder().decode(StyleManifest.self, from: data)
     }
 
+    /// `styleNames` in the order the manifest lists them, which a decoded dictionary loses.
+    static func orderedStyleNames(_ data: Data) -> [(id: String, name: String)] {
+        guard let names = (try? JSONDecoder().decode(StyleManifest.self, from: data))?.styleNames else { return [] }
+        let text = String(decoding: data, as: UTF8.self)
+        guard let start = text.range(of: "\"styleNames\"")?.upperBound else { return [] }
+        func position(_ id: String) -> String.Index {
+            text.range(of: "\"\(id)\"", range: start..<text.endIndex)?.lowerBound ?? text.endIndex
+        }
+        return names.sorted { position($0.key) < position($1.key) }.map { ($0.key, $0.value) }
+    }
+
     var layerGroupsFile: String? { files["layer-groups.json"] }
     var controlsFile: String? { files["controls.json"] }
+    var overlaysFile: String? { files["overlays.json"] }
 
     /// Every file a variant loads, or nil when the manifest doesn't list it.
     func files(for variant: StyleVariant) -> [String]? {

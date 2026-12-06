@@ -6,6 +6,7 @@ struct MapCanvas: UIViewRepresentable {
     var basemap: BasemapSelection
     var terrain: Bool
     var objects: Bool
+    var layers: MapLayerState
 
     func makeCoordinator() -> Coordinator {
         Coordinator(store: .shared, styles: .shared, settings: .shared)
@@ -27,6 +28,7 @@ struct MapCanvas: UIViewRepresentable {
         context.coordinator.setTerrain(terrain)
         context.coordinator.setObjects(objects)
         context.coordinator.load(basemap)
+        context.coordinator.apply(layers)
         return view
     }
 
@@ -34,6 +36,7 @@ struct MapCanvas: UIViewRepresentable {
         context.coordinator.setTerrain(terrain)
         context.coordinator.setObjects(objects)
         context.coordinator.load(basemap)
+        context.coordinator.apply(layers)
     }
 
     final class Coordinator: NSObject, @preconcurrency MLNMapViewDelegate, MapEngine {
@@ -51,6 +54,11 @@ struct MapCanvas: UIViewRepresentable {
         private var terrainOn = false
         private var objectsOn = false
         private var styleHasDecks = false
+        private var layers: MapLayerState?
+        /// The grouped layers' visibility as last set, so a change touches only what moved.
+        private var groupVisibility: [String: Bool] = [:]
+        private var buildingsRaised: Bool?
+        private let dayNight = DayNightOverlay()
 
         init(store: MapStore, styles: BasemapStyleService, settings: MapSettingsStore) {
             self.store = store
@@ -58,11 +66,12 @@ struct MapCanvas: UIViewRepresentable {
             self.settings = settings
         }
 
-        private var decksWanted: Bool { Decks3d.wanted(terrain: terrainOn, objects: objectsOn) }
+        /// Trees, furniture and raised decks belong to the drawn map, not to aerial imagery.
+        private var objectsShown: Bool { objectsOn && basemap?.variant.basemap ?? .standard == .standard }
 
         func load(_ selection: BasemapSelection) {
-            let decks = decksWanted
-            guard selection != basemap || decks != styleHasDecks,
+            let decks = Decks3d.wanted(terrain: terrainOn, objects: objectsOn && selection.variant.basemap == .standard)
+            guard selection.loaded != basemap?.loaded || decks != styleHasDecks,
                   let mapView,
                   let style = styles.style(for: selection, decks: decks)
             else { return }
@@ -150,7 +159,7 @@ struct MapCanvas: UIViewRepresentable {
             guard let mapView, let basemap, let controls = styles.deckControls() else { return }
             Decks3d.apply(
                 terrain: terrainOn,
-                objects: objectsOn,
+                objects: objectsShown,
                 hdRoads: basemap.variant.hdRoads,
                 controls: controls,
                 tiles: StylePlaceholders.tilesURL(server: basemap.server),
@@ -181,23 +190,52 @@ struct MapCanvas: UIViewRepresentable {
             mapView.setUserTrackingMode(.follow, animated: true, completionHandler: nil)
         }
 
-        /// A new style brings every layer back as exported, so the groups are applied again, as `map.service.ts` does.
+        /// A new style brings every layer back as exported, so everything over it is applied again, as `map.service.ts` does.
         func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) {
             roofEdgeOpacity = nil
             isStyleLoaded = true
+            groupVisibility = [:]
+            buildingsRaised = nil
             mapView.terrainHazeColor = styleJSON.flatMap(SkyFog.color(style:)).map(UIColor.init(css:))
             applyTerrain()
             applyDecks()
             updateCameraProjection()
-            guard let groups = styles.layerGroups() else { return }
-            let visibility = groups.visibility(
-                labels: settings.labelGroups,
-                basemap: settings.basemapGroups,
-                indoor: settings.indoorMaps
-            )
-            for (id, visible) in visibility {
+            dayNight.attach(to: style)
+            if let layers { apply(layers, force: true) }
+        }
+
+        /// Labels, basemap groups, indoor maps, 3D buildings and the day and night shading follow their settings
+        /// without a style reload.
+        func apply(_ state: MapLayerState, force: Bool = false) {
+            guard force || state != layers else { return }
+            layers = state
+            guard isStyleLoaded, let style = mapView?.style else { return }
+            if let groups = styles.layerGroups() {
+                let visibility = groups.visibility(labels: state.labels, basemap: state.basemapGroups, indoor: state.indoor)
+                for (id, visible) in visibility where groupVisibility[id] != visible {
+                    style.layer(withIdentifier: id)?.isVisible = visible
+                }
+                groupVisibility = visibility
+            }
+            for (id, visible) in state.overlays {
                 style.layer(withIdentifier: id)?.isVisible = visible
             }
+            applyBuildings(state.buildings3d, style: style)
+            dayNight.update(visible: state.dayNight, time: state.time)
+        }
+
+        private func applyBuildings(_ raised: Bool, style: MLNStyle) {
+            guard raised != buildingsRaised, let controls = styles.buildingControls(),
+                  let layer = style.layer(withIdentifier: controls.layer)
+            else { return }
+            buildingsRaised = raised
+            for (property, value) in controls.paint(raised) {
+                layer.setValue(NSExpression(mglJSONObject: value.foundationValue), forKey: BuildingControls.engineKey(property))
+            }
+        }
+
+        func mapView(_ mapView: MLNMapView, regionWillChangeWith reason: MLNCameraChangeReason, animated: Bool) {
+            dayNight.setMoving(true)
         }
 
         func mapView(_ mapView: MLNMapView, regionIsChangingWith reason: MLNCameraChangeReason) {
@@ -206,6 +244,7 @@ struct MapCanvas: UIViewRepresentable {
         }
 
         func mapView(_ mapView: MLNMapView, regionDidChangeWith reason: MLNCameraChangeReason, animated: Bool) {
+            dayNight.setMoving(false)
             store.bearing = mapView.direction
             updateCameraProjection()
         }

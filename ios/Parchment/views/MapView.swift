@@ -10,9 +10,11 @@ struct MapView: View {
     private let settings = MapSettingsStore.shared
     private let servers = ServerStore.shared
     private let styles = BasemapStyleService.shared
+    private let layers = LayersStore.shared
+    private let mapTime = MapTimeStore.shared
 
     var body: some View {
-        MapCanvas(basemap: basemap, terrain: terrain, objects: objects)
+        MapCanvas(basemap: basemap, terrain: terrain, objects: objects, layers: layerState)
             .ignoresSafeArea()
             .overlay {
                 MapControls()
@@ -26,13 +28,50 @@ struct MapView: View {
             .onChange(of: scenePhase, initial: true) { _, phase in
                 if phase == .active { styles.refresh(for: basemap) }
             }
+            .task(id: servers.selected) { await layers.load(server: servers.selected) }
+            .task(id: mapTime.isActive && mapTime.isLive) {
+                guard mapTime.isActive && mapTime.isLive else { return }
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: MapTimeStore.tick)
+                    mapTime.advance()
+                }
+            }
     }
 
+    private var flavor: MapFlavor { colorScheme == .dark ? .dark : .light }
+
+    private var imagery: [ImagerySource] {
+        ImageryStack.resolve(settings.satelliteImagery, layers: ImageryStack.available(layers.library.layers))
+    }
+
+    /// Hybrid and Aerial draw Standard while no imagery resolves, without overwriting the stored choice.
     private var basemap: BasemapSelection {
-        BasemapSelection(
-            variant: settings.variant(colorScheme == .dark ? .dark : .light),
+        var variant = settings.variant(flavor)
+        variant.basemap = settings.basemap
+        variant.basemap = ImageryStack.drawnBasemap(settings.basemap, stack: imagery, hasStyle: styles.hasStyle(variant))
+        return BasemapSelection(
+            variant: variant,
             server: servers.selected,
-            projection: settings.projection
+            projection: settings.projection,
+            imagery: imagery,
+            overlays: OverlayLayers.resolve(
+                OverlayLayers.drawn(layers.library),
+                overlays: styles.overlays(),
+                flavor: flavor,
+                server: servers.selected
+            )
+        )
+    }
+
+    private var layerState: MapLayerState {
+        MapLayerState(
+            labels: settings.labelGroups,
+            basemapGroups: LayerGroups.defaultBasemapGroups.merging(layers.library.basemapGroups) { $1 },
+            indoor: settings.indoorMaps,
+            buildings3d: settings.buildings3d,
+            overlays: Dictionary(basemap.overlays.map { ($0.id, $0.visible) }, uniquingKeysWith: { $1 }),
+            dayNight: layers.isVisible(groupId: DayNight.groupId),
+            time: mapTime.time
         )
     }
 

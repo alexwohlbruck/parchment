@@ -43,12 +43,13 @@ struct DeckControlsTests {
         #expect(try DeckControls.parse(controls: Data(#"{ "terrain3d": {} }"#.utf8)) == nil)
     }
 
-    @Test func theExportNamesASourceEveryStyleHas() throws {
+    @Test func theExportNamesASourceEveryStandardStyleHas() throws {
         guard let data = try? Data(contentsOf: exportDirectory.appending(path: StyleManifest.fileName)) else { return }
         let manifest = try StyleManifest.parse(data)
         let name = try #require(manifest.controlsFile)
         let deck = try #require(try DeckControls.parse(controls: Data(contentsOf: exportDirectory.appending(path: name))))
-        for (key, file) in manifest.styles {
+        // Decks are drawn on the standard basemap only.
+        for (key, file) in manifest.styles where !key.contains("-hybrid-") && !key.hasSuffix("-aerial") {
             let style = try String(contentsOf: exportDirectory.appending(path: file), encoding: .utf8)
             let decked = Decks3d.style(style, controls: deck.decks, wanted: true)
             #expect(decked.contains("\(deck.decks.tileParam)\""), "\(key) has no detail tiles to add decks to")

@@ -5,8 +5,18 @@ struct BasemapSelection: Equatable {
     var variant: StyleVariant
     var server: URL
     var projection: MapProjection
+    /// The aerial imagery under Hybrid and Aerial, top first.
+    var imagery: [ImagerySource] = []
+    var overlays: [OverlayLayer] = []
 
     var webOrigin: URL { ServerPreset.webOrigin(for: server) }
+
+    /// What needs a style load to change: everything but the overlays' visibility, which toggles in place.
+    var loaded: BasemapSelection {
+        var selection = self
+        selection.overlays = overlays.map { OverlayLayer(id: $0.id, configuration: $0.configuration, visible: false) }
+        return selection
+    }
 }
 
 /// Delivers the web's exported styles: from the refreshed cache, else the bundle, with origins filled in.
@@ -16,6 +26,7 @@ final class BasemapStyleService {
     let cache: BasemapCache
     private let session: URLSession
     private var refreshing: Task<Void, Never>?
+    private var overlaysCache: (file: URL, overlays: [String: [String: JSONValue]])?
 
     init(cache: BasemapCache = .live, session: URLSession = .shared) {
         self.cache = cache
@@ -38,7 +49,39 @@ final class BasemapStyleService {
             localFile: cache.localFile
         )
         let decked = deckControls().map { Decks3d.style(style, controls: $0.decks, wanted: decks) } ?? style
-        return selection.projection.applied(to: decked)
+        return selection.projection.applied(to: Self.layered(decked, selection: selection))
+    }
+
+    /// The imagery under everything for Hybrid and Aerial, and the overlays at their slots.
+    private static func layered(_ styleJSON: String, selection: BasemapSelection) -> String {
+        let imagery = selection.variant.basemap == .standard ? [] : selection.imagery
+        guard !imagery.isEmpty || !selection.overlays.isEmpty,
+              var style = (try? JSONSerialization.jsonObject(with: Data(styleJSON.utf8))) as? [String: Any]
+        else { return styleJSON }
+        ImageryStack.insert(imagery, into: &style)
+        OverlayLayers.insert(selection.overlays, into: &style)
+        guard let data = try? JSONSerialization.data(withJSONObject: style) else { return styleJSON }
+        return String(decoding: data, as: UTF8.self)
+    }
+
+    /// The map styles by their proper names, in the export's order (`MAP_STYLE_NAMES`).
+    func styleNames() -> [(id: String, name: String)] {
+        guard let file = cache.file({ _ in StyleManifest.fileName }), let data = try? Data(contentsOf: file) else { return [] }
+        return StyleManifest.orderedStyleNames(data)
+    }
+
+    /// Whether the export has this variant, in the cache or the bundle.
+    func hasStyle(_ variant: StyleVariant) -> Bool {
+        cache.file { $0.styles[variant.key] } != nil
+    }
+
+    /// `overlays.json`: each template layer's configuration in both flavors, keyed by template id.
+    func overlays() -> [String: [String: JSONValue]] {
+        guard let file = cache.file(\.overlaysFile) else { return [:] }
+        if let overlaysCache, overlaysCache.file == file { return overlaysCache.overlays }
+        let overlays = (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode([String: [String: JSONValue]].self, from: $0) } ?? [:]
+        overlaysCache = (file, overlays)
+        return overlays
     }
 
     func layerGroups() -> LayerGroups? {
@@ -52,6 +95,22 @@ final class BasemapStyleService {
 
     func deckControls() -> DeckControls? {
         controls().flatMap { try? DeckControls.parse(controls: $0) }
+    }
+
+    func buildingControls() -> BuildingControls? {
+        controls().flatMap { try? BuildingControls.parse(controls: $0) }
+    }
+
+    func layerAppearances() -> LayerAppearanceTable {
+        controls().flatMap { try? LayerAppearanceControls.parse(controls: $0).table } ?? [:]
+    }
+
+    func appearancePreviewPaths() -> [LayerAppearanceControls.PreviewPath] {
+        controls().flatMap { try? LayerAppearanceControls.parse(controls: $0).paths } ?? []
+    }
+
+    func temporalLayers() -> [TemporalLayer] {
+        controls().flatMap { try? LayerAppearanceControls.parse(controls: $0).temporalLayers } ?? []
     }
 
     func isolatedCollisionLayers() -> [String] {

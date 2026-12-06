@@ -11,12 +11,17 @@ export PATH="$HOME/.bun/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 
 inputs=(
   "$WEB/src/lib/map-style"
+  "$WEB/src/lib/map/style"
+  "$WEB/src/lib/layers"
+  "$WEB/src/lib/map-time"
+  "$WEB/src/styles/themes.css"
   "$WEB/src/types/map.types.ts"
   "$WEB/scripts/export-map-styles.ts"
   "$WEB/scripts/lib"
   "$WEB/public/sprites"
   "$WEB/public/globe/v2/vector"
   "$SRCROOT/../server/src/lib/category"
+  "$SRCROOT/../server/src/constants/default-layers"
 )
 if [[ ! -f "$OUT/manifest.json" || -n "$(find "${inputs[@]}" -newer "$OUT/manifest.json" -print -quit)" ]]; then
   echo "Exporting map styles"

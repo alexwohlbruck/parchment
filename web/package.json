@@ -136,6 +136,7 @@
     "@vitest/ui": "^4.0.18",
     "@vue/test-utils": "^2.4.6",
     "drizzle-orm": "^0.44.2",
+    "fake-indexeddb": "^6.2.9",
     "fontnik": "^0.7.7",
     "happy-dom": "^20.1.0",
     "i18next": "^25.3.6",

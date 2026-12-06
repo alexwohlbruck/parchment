@@ -8,8 +8,8 @@
  * across dependent entries.
  */
 
+import 'fake-indexeddb/auto'
 import { describe, test, expect, beforeEach, vi } from 'vitest'
-import { nextTick } from 'vue'
 import { setActivePinia, createPinia } from 'pinia'
 import { AxiosError, type InternalAxiosRequestConfig } from 'axios'
 import {
@@ -58,6 +58,7 @@ function uniqueType() {
 describe('sync store', () => {
   beforeEach(() => {
     localStorage.clear()
+    localStorage.setItem('parchment-user', JSON.stringify({ id: 'user-1' }))
     setActivePinia(createPinia())
     _resetConnectivityForTests()
   })
@@ -229,17 +230,19 @@ describe('sync store', () => {
   test('queue entries persist across store instances', async () => {
     reportServerUnreachable()
     const store = useSyncStore()
-    store.enqueue(uniqueType(), { x: 1 }, 'A')
-    // useStorage writes on the pre-flush tick; let it land before "reloading".
-    await nextTick()
+    store.enqueue(uniqueType(), { name: 'Secret garden' }, 'Save "Secret garden"')
+    await vi.waitFor(() =>
+      expect(localStorage.getItem('parchment-sync-queue')).toMatch(/^sealed:v1:/),
+    )
+    expect(localStorage.getItem('parchment-sync-queue')).not.toContain('Secret garden')
 
     setActivePinia(createPinia())
     const reloaded = useSyncStore()
-    expect(reloaded.queue).toHaveLength(1)
-    expect(reloaded.queue[0].label).toBe('A')
+    await vi.waitFor(() => expect(reloaded.queue).toHaveLength(1))
+    expect(reloaded.queue[0].label).toBe('Save "Secret garden"')
   })
 
-  test('interrupted syncing entries resume as pending', () => {
+  test('interrupted syncing entries resume as pending', async () => {
     localStorage.setItem(
       'parchment-sync-queue',
       JSON.stringify([
@@ -257,7 +260,7 @@ describe('sync store', () => {
     reportServerUnreachable()
     setActivePinia(createPinia())
     const store = useSyncStore()
-    expect(store.queue[0].status).toBe('pending')
+    await vi.waitFor(() => expect(store.queue[0]?.status).toBe('pending'))
   })
 
   test('enqueueLatest coalesces repeated saves of the same thing', async () => {

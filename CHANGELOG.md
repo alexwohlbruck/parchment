@@ -48,6 +48,7 @@
 * Library routes, canvases, layer groups and recovery messages now appear in Spanish when the app is in Spanish.
 * Signing out now removes your saved places, routes and other account data from the browser, so the next person to sign in never sees them.
 * Signing out warns you first when changes you made offline haven't synced yet.
+* Your routes, canvases, recent searches and unsynced offline changes are now encrypted in your browser, and can't be read once you sign out.
 
 ## [0.28.5] - 2026-12-05
 

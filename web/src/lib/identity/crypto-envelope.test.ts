@@ -17,6 +17,8 @@ import {
   decryptEnvelopeBytes,
   encryptEnvelopeString,
   decryptEnvelopeString,
+  encryptEnvelopeWithCryptoKey,
+  decryptEnvelopeWithCryptoKey,
   decryptAny,
   encodeAAD,
   readEnvelopeVersion,
@@ -294,5 +296,40 @@ describe('envelope version inspection', () => {
   test('isV2Envelope returns false for non-v2 bytes', () => {
     expect(isV2Envelope(new Uint8Array([0x01, 0x01, 0x00]))).toBe(false)
     expect(isV2Envelope(base64ToBytes('YWJj'))).toBe(false)
+  })
+})
+
+describe('WebCrypto key envelopes', () => {
+  const cryptoKey = (bytes: Uint8Array) =>
+    crypto.subtle.importKey('raw', new Uint8Array(bytes), 'AES-GCM', false, ['encrypt', 'decrypt'])
+  const plaintext = new TextEncoder().encode('sealed at rest')
+
+  test('produce the same format the byte-key path reads', async () => {
+    const envelope = await encryptEnvelopeWithCryptoKey({
+      plaintext,
+      key: await cryptoKey(key(7)),
+      aad: aadFixture,
+    })
+    expect(envelope[0]).toBe(ENVELOPE_VERSION_V2)
+    expect(envelope[1]).toBe(ALGO_AES_256_GCM)
+    expect(decryptEnvelopeBytes({ envelope, key: key(7), aad: aadFixture })).toEqual(plaintext)
+  })
+
+  test('open envelopes the byte-key path wrote', async () => {
+    const envelope = encryptEnvelopeBytes({ plaintext, key: key(8), aad: aadFixture })
+    const opened = await decryptEnvelopeWithCryptoKey({
+      envelope,
+      key: await cryptoKey(key(8)),
+      aad: aadFixture,
+    })
+    expect(opened).toEqual(plaintext)
+  })
+
+  test('reject a different AAD', async () => {
+    const k = await cryptoKey(key(9))
+    const envelope = await encryptEnvelopeWithCryptoKey({ plaintext, key: k, aad: aadFixture })
+    await expect(
+      decryptEnvelopeWithCryptoKey({ envelope, key: k, aad: { ...aadFixture, recordId: 'other' } }),
+    ).rejects.toThrow()
   })
 })

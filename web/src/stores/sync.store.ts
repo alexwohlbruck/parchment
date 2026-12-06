@@ -15,6 +15,13 @@ import type {
   QueuedMutation,
 } from '@/lib/sync/sync.types'
 import type { AccountScope } from '@/types/account-scope.types'
+import { useAuthStore } from '@/stores/auth.store'
+import { persistSealed } from '@/services/storage/sealed-state.service'
+
+// A reload can leave an entry stuck in `syncing`: its request either landed (replay is idempotent) or died with the page.
+function resumeInterrupted(queue: QueuedMutation[]): QueuedMutation[] {
+  return queue.map(item => (item.status === 'syncing' ? { ...item, status: 'pending' as const } : item))
+}
 
 /**
  * The offline mutation queue.
@@ -30,16 +37,11 @@ import type { AccountScope } from '@/types/account-scope.types'
  * the entry visible in the sync UI for retry or dismissal.
  */
 export const useSyncStore = defineStore('sync', () => {
-  const queue = useStorage<QueuedMutation[]>('parchment-sync-queue', [])
+  const authStore = useAuthStore()
+  const queue = ref<QueuedMutation[]>([])
   // offline temp id → server id, persisted so a flush interrupted mid-way
   // (reload, crash) can still resolve references on the next attempt.
   const idMap = useStorage<Record<string, string>>('parchment-sync-id-map', {})
-
-  // A reload can leave an entry stuck in `syncing` — its request either
-  // landed (replay is idempotent) or died with the page. Resume as pending.
-  queue.value = queue.value.map(item =>
-    item.status === 'syncing' ? { ...item, status: 'pending' as const } : item,
-  )
 
   const isFlushing = ref(false)
   const reviewOpen = ref(false)
@@ -239,11 +241,22 @@ export const useSyncStore = defineStore('sync', () => {
     reviewOpen.value = false
   }
 
+  persistSealed({
+    storageKey: 'parchment-sync-queue',
+    state: queue,
+    userId: () => authStore.me?.id,
+    isEmpty: list => list.length === 0,
+    revive: resumeInterrupted,
+    merge: (stored, current) => [
+      ...stored.filter(item => !current.some(c => c.id === item.id)),
+      ...current,
+    ],
+    onLoad() {
+      if (!isOffline.value && queue.value.some(i => i.status === 'pending')) void flush()
+    },
+  })
+
   onReconnected(() => void flush())
-  // Replay anything left over from a previous session on startup.
-  if (!isOffline.value && queue.value.some(i => i.status === 'pending')) {
-    void flush()
-  }
 
   return {
     queue,

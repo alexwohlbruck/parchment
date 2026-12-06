@@ -4,15 +4,20 @@ import { useStorage } from '@vueuse/core'
 import type { Canvas } from '@/types/canvas.types'
 import { keepOfflineRows, replaceOfflineRow } from '@/lib/sync/offline-rows'
 import type { AccountScope } from '@/types/account-scope.types'
+import { useAuthStore } from '@/stores/auth.store'
+import { persistSealed } from '@/services/storage/sealed-state.service'
 
-/**
- * Canvases the user has built. Holds fully hydrated canvases — decrypted
- * display fields and decrypted body merged on by the canvases service.
- * Persisted to localStorage so the library and any canvases toggled onto the
- * map render instantly on reload, before the network refetch lands.
- */
+/** Canvases the user has built, decrypted, kept sealed on this device so they open offline. */
 export const useCanvasesStore = defineStore('canvases', () => {
-  const canvases = useStorage<Canvas[]>('canvases', [])
+  const authStore = useAuthStore()
+  const canvases = ref<Canvas[]>([])
+  persistSealed({
+    storageKey: 'canvases',
+    state: canvases,
+    userId: () => authStore.me?.id,
+    isEmpty: list => list.length === 0,
+    merge: keepOfflineRows,
+  })
 
   /**
    * Which canvases are drawn on the main map. Client-only and per-device:

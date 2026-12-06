@@ -38,6 +38,19 @@ With fork tag `…-terrain.15`, the engine draws the web's building shading: ter
 ## Dependencies
 
 1. **Style export:** add `shading` to `controls.json`, keyed by flavour, built from `building-shade.ts` by the web's own functions, with no copied values. Use `--check` to validate.
+   - Done: `controls.json` has `shading` and `shadowModes`, from `shadingFile()` and `shadowModesFile()` in `lib/map-style/style-export.ts`. Set the engine to `options` merged with `themes[mapStyle]`, then `minZoom`, `opacity`, `edgeWidth` × screen scale, the sun and the mode on top. `styleLightIntensity` is `shadeLight`'s `intensity`. `TERRAIN_SHADING` is `terrain3d.terrain.shading`.
+
+     ```json
+     "shading": {
+       "light": {
+         "options": { "shadowOffset": [0.6, -0.6], "edgeWidth": 1.9, "band": 0.51, "fadeZoom": 2.4, "topDownOpacity": 0.5, "aoRadiusMin": 15, "aoRadiusMax": 80, "shadowAlpha": 0.25, "aoIntensity": 0.33, "strength": 0.26, "edge": 0.28, "sunTint": [1.04, 1.01, 0.95], "skyTint": [0.95, 0.96, 1.01], "shadowColor": [0.33, 0.27, 0.25], "wallRise": 0.14, "roofLift": 0.07, "lightIntensity": 0, "facades": { "glass": [0.55, 0.7, 0.86], "glassMix": 0.6, "night": 0, "windowLight": [1, 0.82, 0.56], "windowGlow": 1, "litScale": 0 } },
+         "themes": { "charlotte": {}, "chart": { "sunTint": [1.05, 1, 0.9], "skyTint": [0.98, 0.95, 0.9], "shadowColor": [0.36, 0.27, 0.18] }, "cupertino": { … }, "mountain-view": { … } },
+         "styleLightIntensity": 0.1
+       },
+       "dark": { … }
+     },
+     "shadowModes": { "off": { "visibility": 0 }, "tilted": { "visibilityPitchRamp": [2, 8] }, "always": {} }
+     ```
 
 ## Acceptance checks
 

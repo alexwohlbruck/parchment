@@ -2931,8 +2931,10 @@
       "permanentlyClosed": "Cerrado permanentemente",
       "temporarilyClosed": "Cerrado temporalmente",
       "temporarilyClosedUntil": "Cerrado temporalmente hasta {date}",
+      "openNow": "Abierto ahora",
       "open247": "Abierto 24/7",
       "opensAt": "Abre a las {time}",
+      "closesAt": "Cierra a las {time}",
       "opensDay": "Abre el {day} a las {time}",
       "closedToday": "Cerrado hoy",
       "closed": "Cerrado",
@@ -2946,7 +2948,8 @@
         "5": "Viernes",
         "6": "Sábado"
       },
-      "localTimeNotice": "{time} hora local ({zone})"
+      "localTimeNotice": "{time} hora local ({zone})",
+      "distanceAway": "a {distance}"
     },
     "listItem": {
       "openNow": "Abierto ahora"
@@ -2954,7 +2957,9 @@
     "sources": {
       "lastUpdated": "Actualizado {date}",
       "lastUpdatedBy": "Actualizado {date} por {updatedBy}",
-      "viewOn": "Ver en {name}"
+      "viewOn": "Ver en {name}",
+      "dataFrom": "Datos de {sources}",
+      "and": "y"
     },
     "related": {
       "insideName": "Dentro de {name}",

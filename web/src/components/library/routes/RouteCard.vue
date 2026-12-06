@@ -76,7 +76,7 @@ async function share() {
   if (url) await navigator.clipboard.writeText(url).catch(() => {})
 }
 async function remove() {
-  await routesService.deleteRoute(props.route.id)
+  await routesService.confirmAndDeleteRoute(props.route.id)
 }
 </script>
 

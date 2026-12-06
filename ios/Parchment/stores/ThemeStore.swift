@@ -28,10 +28,18 @@ final class ThemeStore {
     static let shared = ThemeStore()
 
     private static let colorSchemeKey = "color-scheme"
+    private static let accentColorKey = "app.theme.accentColor"
 
     var colorScheme: ColorSchemePreference {
         didSet {
             defaults.set(colorScheme.rawValue, forKey: Self.colorSchemeKey)
+            apply()
+        }
+    }
+
+    var accentColor: AccentColor {
+        didSet {
+            defaults.set(accentColor.rawValue, forKey: Self.accentColorKey)
             apply()
         }
     }
@@ -42,6 +50,7 @@ final class ThemeStore {
         self.defaults = defaults
         colorScheme = defaults.string(forKey: Self.colorSchemeKey)
             .flatMap(ColorSchemePreference.init) ?? .auto
+        accentColor = AccentColor(stored: defaults.string(forKey: Self.accentColorKey))
     }
 
     /// Styles whole windows rather than the view tree, so presented sheets follow too.
@@ -51,7 +60,7 @@ final class ThemeStore {
             .flatMap(\.windows)
         for window in windows {
             window.overrideUserInterfaceStyle = colorScheme.interfaceStyle
-            window.tintColor = Theme.primaryUIColor
+            window.tintColor = accentColor.primaryUIColor
         }
     }
 }

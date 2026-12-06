@@ -1,12 +1,31 @@
 import SwiftUI
 
-/// Brand tokens from the web's `.theme-parchment`. Surfaces come from system materials instead.
+/// The app's tint, from the chosen accent (09b). Surfaces come from system materials instead.
 enum Theme {
-    static let primaryUIColor = UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? UIColor(hue: 36, saturation: 50, lightness: 55)
-            : UIColor(hue: 36, saturation: 45, lightness: 37)
+    static var primaryUIColor: UIColor { ThemeStore.shared.accentColor.primaryUIColor }
+
+    static var primary: Color { Color(uiColor: primaryUIColor) }
+}
+
+extension AccentColor {
+    /// A stored value; an unknown one falls back to the default, as on the web.
+    init(stored: String?) {
+        self = stored.flatMap(Self.init(rawValue:)) ?? .default
     }
 
-    static let primary = Color(uiColor: primaryUIColor)
+    var primaryUIColor: UIColor {
+        let light = UIColor(hex: light.primary & 0xFFFFFF)
+        let dark = UIColor(hex: dark.primary & 0xFFFFFF)
+        return UIColor { $0.userInterfaceStyle == .dark ? dark : light }
+    }
+
+    /// The picker's dot, the web's `palette[accent][500]`.
+    var swatch: Color {
+        Color(uiColor: PaletteHue(rawValue: rawValue)?.shade(500) ?? primaryUIColor)
+    }
+
+    var label: LocalizedStringKey {
+        let key = "settings.appearance.appTheme.color.values." + rawValue
+        return LocalizedStringKey(key)
+    }
 }

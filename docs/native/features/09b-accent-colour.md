@@ -58,3 +58,4 @@ On the web, Settings → Appearance → App theme → **Color** picks one of 18 
 ## Platform differences
 
 - **Wallpaper is Android-only.** iOS has no system accent from the wallpaper, so it doesn't get this option.
+- **iOS: the picker is a navigation-link list.** The web's dropdown becomes a `Picker` with `.navigationLink` style in the App theme section: the row shows the current dot and name, and the list it opens checks the current choice ([Pickers](https://developer.apple.com/design/human-interface-guidelines/pickers), [Lists and tables](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables)).

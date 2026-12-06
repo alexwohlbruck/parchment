@@ -8,6 +8,22 @@ struct AppearancePage: View {
 
     var body: some View {
         Form {
+            Section("settings.appearance.appTheme.title") {
+                Picker(selection: $theme.accentColor) {
+                    ForEach(AccentColor.allCases, id: \.self) { accent in
+                        Label {
+                            Text(accent.label)
+                        } icon: {
+                            AccentSwatch(accent: accent)
+                        }
+                        .tag(accent)
+                    }
+                } label: {
+                    Label("settings.appearance.appTheme.color.title", systemImage: "paintpalette")
+                }
+                .pickerStyle(.navigationLink)
+            }
+
             Section("settings.appearance.appTheme.theme.title") {
                 Picker("settings.appearance.appTheme.theme.title", selection: $theme.colorScheme) {
                     ForEach(ColorSchemePreference.allCases) { scheme in
@@ -64,6 +80,16 @@ struct AppearancePage: View {
                 Image(systemName: systemImage)
             }
         }
+    }
+}
+
+private struct AccentSwatch: View {
+    let accent: AccentColor
+
+    var body: some View {
+        Circle()
+            .fill(accent.swatch)
+            .frame(width: 12, height: 12)
     }
 }
 

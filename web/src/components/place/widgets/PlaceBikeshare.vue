@@ -19,11 +19,15 @@ import {
   SquareParkingIcon,
   TriangleAlertIcon,
 } from 'lucide-vue-next'
+import { useI18n } from 'vue-i18n'
 import { useTransitClock } from '@/composables/transit/useTransitClock'
+import { formatTimeAgo } from '@/lib/time-format'
 
 const props = defineProps<{
   status: BikeshareStatus
 }>()
+
+const { t } = useI18n()
 
 // Ticks once a minute so "Updated N min ago" stays current.
 const now = useTransitClock()
@@ -53,7 +57,7 @@ const stats = computed<Stat[]>(() => {
       key: 'scooters',
       icon: ZapIcon,
       count: s.scootersAvailable,
-      label: s.scootersAvailable === 1 ? 'Scooter' : 'Scooters',
+      label: t('place.bikeshare.scooters', s.scootersAvailable),
       accent: true,
     })
   } else {
@@ -61,7 +65,7 @@ const stats = computed<Stat[]>(() => {
       key: 'bikes',
       icon: BikeIcon,
       count: s.bikesAvailable,
-      label: s.bikesAvailable === 1 ? 'Bike' : 'Bikes',
+      label: t('place.bikeshare.bikes', s.bikesAvailable),
       accent: true,
     })
     if (s.ebikesAvailable > 0) {
@@ -69,7 +73,7 @@ const stats = computed<Stat[]>(() => {
         key: 'ebikes',
         icon: ZapIcon,
         count: s.ebikesAvailable,
-        label: s.ebikesAvailable === 1 ? 'E-bike' : 'E-bikes',
+        label: t('place.bikeshare.ebikes', s.ebikesAvailable),
         accent: true,
       })
     }
@@ -79,7 +83,7 @@ const stats = computed<Stat[]>(() => {
     key: 'docks',
     icon: SquareParkingIcon,
     count: s.docksAvailable,
-    label: s.docksAvailable === 1 ? 'Dock' : 'Docks',
+    label: t('place.bikeshare.docks', s.docksAvailable),
     accent: false,
   })
   return out
@@ -91,22 +95,17 @@ const networkLabel = computed(
 
 const updatedLabel = computed(() => {
   if (!props.status.lastReported) return null
-  const then = new Date(props.status.lastReported).getTime()
-  if (isNaN(then)) return null
-  const min = Math.round((now.value.getTime() - then) / 60_000)
-  if (min <= 0) return 'Updated just now'
-  if (min === 1) return 'Updated 1 min ago'
-  if (min < 60) return `Updated ${min} min ago`
-  const h = Math.round(min / 60)
-  return h === 1 ? 'Updated 1 hr ago' : `Updated ${h} hr ago`
+  const then = new Date(props.status.lastReported)
+  if (isNaN(then.getTime())) return null
+  return t('place.bikeshare.updated', { time: formatTimeAgo(then, t, { now: now.value }) })
 })
 
 /** Operational warning shown in place of the "Live" indicator. */
 const statusWarning = computed(() => {
   const { isRenting, isReturning } = props.status
-  if (!isRenting && !isReturning) return 'Out of service'
-  if (!isRenting) return 'Not renting'
-  if (!isReturning) return 'No open docks'
+  if (!isRenting && !isReturning) return t('place.bikeshare.outOfService')
+  if (!isRenting) return t('place.bikeshare.notRenting')
+  if (!isReturning) return t('place.bikeshare.noOpenDocks')
   return null
 })
 </script>

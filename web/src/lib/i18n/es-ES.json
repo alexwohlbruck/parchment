@@ -3164,6 +3164,16 @@
       "pasteUrl": "Pega el enlace de la página en {provider}",
       "invalidUrl": "Eso no es la página de un local en {provider}",
       "save": "Guardar"
+    },
+    "bikeshare": {
+      "bikes": "Bici | Bicis",
+      "ebikes": "Bici eléctrica | Bicis eléctricas",
+      "scooters": "Patinete | Patinetes",
+      "docks": "Anclaje | Anclajes",
+      "outOfService": "Fuera de servicio",
+      "notRenting": "Sin alquiler",
+      "noOpenDocks": "Sin anclajes libres",
+      "updated": "Actualizado {time}"
     }
   },
   "settings": {

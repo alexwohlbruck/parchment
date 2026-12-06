@@ -3287,6 +3287,16 @@
       "pasteUrl": "Paste the {provider} page link",
       "invalidUrl": "That isn't a venue page on {provider}",
       "save": "Save"
+    },
+    "bikeshare": {
+      "bikes": "Bike | Bikes",
+      "ebikes": "E-bike | E-bikes",
+      "scooters": "Scooter | Scooters",
+      "docks": "Dock | Docks",
+      "outOfService": "Out of service",
+      "notRenting": "Not renting",
+      "noOpenDocks": "No open docks",
+      "updated": "Updated {time}"
     }
   },
   "settings": {

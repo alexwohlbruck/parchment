@@ -87,6 +87,8 @@ Keep the segmented, rounded-group look on Android, but give the row the height a
 
 **Root rows** (one per page, `SettingsNavigation.vue` mobile list): an `md` ghost `ItemIcon` (40, the web's `size-10` tile), then the page title (15 px semibold on the web: `.body.weight(.semibold)` / `titleSmall`) over the subtitle of its first three section names (`subtitleFor`, small secondary). Rows are **60** pt/dp tall, as the web's (`py-2.5` around the 40 px tile). This replaces the `sm` tiles 09a chose for these rows.
 
+**Which pages are listed** follows the web's `pageGroups`, the same on both apps: Account, Behavior, Navigation, Ask, Connections and Appearance always; Integrations with `integrations:read:user`; System integrations and Users under Administration with their permissions; Developer under Administration in debug builds only. Release builds have neither the Developer row nor its `/settings/developer` route, as the web's `import.meta.env.DEV` gate.
+
 ## Settings search
 
 **Where:** under the Settings title on the root page, as on the web's mobile list. Placeholder `settings.search.placeholder`; clear button `settings.search.clear`.
@@ -393,6 +395,7 @@ Save each with its web reference under `/tmp/parchment-native/web/`.
 - **Clearing search on iOS** uses the search field's own clear button, whose label the system provides, so `settings.search.clear` isn't used there.
 - **Rotation snapping on iOS** runs only after a rotation gesture: the iOS compass is a button that faces north, not a dial that can be dragged.
 - **iOS draws Settings as iOS Settings does** (parity step 4): root rows are standard rows with a solid `sm` icon tile and the title in body weight over the sections line, at the system row height, rather than the web's 60 pt rows with `md` ghost tiles; search results are standard two-line rows.
+- **Account on the Settings root** is a header card with the photo, name and email above the page groups on iOS, as iOS Settings shows the Apple Account. Android lists it as the first Personal row, as Android Settings lists the Google account.
 - **Account on iOS** centres the photo, name and email as iOS shows an account. The photo's action is a text button under it ("Edit photo" opening the menu, or "Add a photo" opening the picker) instead of the web's outlined camera button, and Edit is in the navigation bar, as on a Contacts card.
 - **Sessions on iOS** show "This device" in the row's second line ("This device · Signed in Dec 4, 2026") instead of a coloured tag, and sign out by swipe or context menu instead of a trailing trash button, as iOS lists an account's devices.
 - **Language on Android uses the platform `LocaleManager`, not `AppCompatDelegate`.** On Android 13+ `AppCompatDelegate.setApplicationLocales` finds the locale service through a registered `AppCompatActivity`, and `MainActivity` is a `ComponentActivity`, so the call silently does nothing. The app sets `LocaleManager.applicationLocales` directly and handles `locale|layoutDirection` itself, so it re-renders in place. Android 12 has no per-app language API, so the Language section is hidden there.

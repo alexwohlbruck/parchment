@@ -57,6 +57,7 @@ import app.parchment.components.shell.nav.MobileNavigation
 import app.parchment.router.LayersPreview
 import app.parchment.router.LocalAppNavigator
 import app.parchment.components.map.OffscreenMarkerHint
+import app.parchment.components.search.SearchThisArea
 import app.parchment.router.PlaceRoute
 import app.parchment.router.Route
 import app.parchment.router.sheet
@@ -115,6 +116,7 @@ fun MapScreen(
         }
         if (uiHidden) return@BoxWithConstraints
         OffscreenMarkerHint(mapCanvasState)
+        SearchThisArea(Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.statusBars).padding(top = 8.dp))
 
         val sheetTop = { if (contentShown) min(contentState.top, dashboardState.top) else dashboardState.top }
         val alpha = { chromeAlpha(dashboardState, contentState.takeIf { contentShown }, containerHeight, fadeDistance) }

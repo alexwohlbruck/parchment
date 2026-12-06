@@ -1,6 +1,6 @@
 import { computed, watch } from 'vue'
 import { toRefs, useStorage, useToggle } from '@vueuse/core'
-import { type Theme, themes } from '@/lib/theme/themes'
+import { DEFAULT_ACCENT_COLOR, type Theme, themes } from '@/lib/theme/themes'
 import { defineStore } from 'pinia'
 import { useDark } from '@vueuse/core'
 import { usePowerStore } from '@/stores/power.store'
@@ -67,7 +67,7 @@ export const useThemeStore = defineStore('theme', () => {
   const config = useStorage<Config>(
     'config',
     {
-      accentColor: 'parchment',
+      accentColor: DEFAULT_ACCENT_COLOR,
       radius: 0.5,
       uiTheme: 'modern',
       uiScale: 1,

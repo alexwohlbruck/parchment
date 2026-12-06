@@ -4,6 +4,8 @@ export type Theme = {
   primary: { light: string; dark: string }
 }
 
+export const DEFAULT_ACCENT_COLOR = 'parchment'
+
 export const themes: Theme[] = [
   {
     name: 'parchment',

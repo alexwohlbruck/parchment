@@ -1,11 +1,11 @@
 #!/usr/bin/env bun
 /**
  * Exports every basemap variant as static files the native apps bundle and
- * refresh: styles with placeholder origins, baked sprites, the globe tiles and
- * the manifest. See `docs/native/features/03-basemap.md`.
+ * refresh: styles with placeholder origins, baked sprites, the globe tiles, the
+ * overlays and the manifest. See `docs/native/features/03-basemap.md` and `09-layers.md`.
  *
  *   bun run export:styles            write web/public/styles/v1/
- *   bun run export:styles --check    list what MapLibre Native would drop, and fail if anything
+ *   bun run export:styles --check    list what MapLibre Native would drop from any variant or overlay, and fail if anything
  *                                    (--native <dir>, default ~/Documents/code/maplibre-native)
  */
 import { execSync } from 'node:child_process'
@@ -17,7 +17,7 @@ import { Canvas } from '@napi-rs/canvas'
 import sharp from 'sharp'
 import { Compression, TileType } from 'pmtiles'
 import type { StyleSpecification } from 'maplibre-gl'
-import { buildMapStyle } from '@/lib/map-style/build'
+import { buildMapStyle, buildSatelliteStyle } from '@/lib/map-style/build'
 import { buildTileUrl } from '@/lib/map-style/tile-urls'
 import { deckPalette } from '@/lib/map-decks/deck-palette'
 import { BRIDGE_DECK_TILES, DETAIL_SOURCE, TUNNEL_CUT_TILES, objectLabelAnchor } from '@/lib/map-style/detail-layers'
@@ -36,7 +36,16 @@ import {
   withPlaceholders,
   type StyleVariant,
 } from '@/lib/map-style/style-export'
+import { slotAnchors } from '@/lib/map/style/layer-slots'
+import { PREVIEW_PATHS, hexAppearances } from '@/lib/layers/layer-appearances'
+import { overlayConfigurations } from '@/lib/layers/overlay-layers'
+import { TEMPORAL_LAYERS } from '@/lib/map-time/temporal-layers'
+import { themeHslToHex } from '@/lib/color/color-convert'
+import { DEFAULT_ACCENT_COLOR } from '@/lib/theme/themes'
+import type { FlavorId } from '@/lib/map-style/tokens'
+import { MAP_STYLE_NAMES, type Layer } from '@/types/map.types'
 import { categoryPalette } from '@server/lib/category/category-palette'
+import { DEFAULT_LAYER_TEMPLATES } from '@server/constants/default-layers'
 import { packSprite, spritePng } from './lib/sprite-sheet.mjs'
 import { styleImageNames } from './lib/style-images'
 import { writePmTiles } from './lib/pmtiles'
@@ -46,6 +55,7 @@ const WEB = resolve(import.meta.dir, '..')
 const OUT = join(WEB, 'public/styles/v1')
 const BASE_SPRITE = join(WEB, 'public/sprites/parchment')
 const GLOBE_TILES = join(WEB, 'public/globe/v2/vector')
+const THEMES_CSS = join(WEB, 'src/styles/themes.css')
 const RATIOS = [1, 2]
 /** Never fetched: every URL under it becomes `{{tiles}}`. */
 const TILE_SERVER = 'https://tiles.invalid'
@@ -66,7 +76,7 @@ function buildStyles(): Map<StyleVariant, StyleSpecification> {
   setBarrelmanBuildingsReady(true, 'detail')
   return new Map(
     styleVariants().map(variant => {
-      const style = buildMapStyle({
+      const options = {
         tileServerUrl: TILE_SERVER,
         theme: variant.flavor,
         mapStyle: variant.mapStyle,
@@ -74,15 +84,48 @@ function buildStyles(): Map<StyleVariant, StyleSpecification> {
         hdRoads: variant.hdRoads,
         categoryColors: Object.fromEntries(categoryPalette.map(c => [c.id, c.colors[variant.flavor]])),
         decks: false,
-      })
+      }
+      const style =
+        variant.basemap === 'standard'
+          ? buildMapStyle(options)
+          : buildSatelliteStyle({ ...options, hybrid: variant.basemap === 'hybrid', imagery: [] })
       style.metadata = {
         ...(style.metadata as object),
-        'parchment:deck-palette': deckPalette(variant.flavor, variant.mapStyle),
-        'parchment:object-anchor': objectLabelAnchor(style.layers),
+        ...(variant.basemap === 'standard'
+          ? {
+              'parchment:deck-palette': deckPalette(variant.flavor, variant.mapStyle),
+              'parchment:object-anchor': objectLabelAnchor(style.layers),
+            }
+          : {}),
+        'parchment:slots': slotAnchors(style.layers),
       }
       return [variant, style]
     }),
   )
+}
+
+/** The default accent's `--primary` in each flavor, as the web paints street imagery with it. */
+async function defaultPrimary(): Promise<Record<FlavorId, string>> {
+  const css = await readFile(THEMES_CSS, 'utf8')
+  const primary = (selector: string) => {
+    const block = css.match(new RegExp(`^${selector.replaceAll('.', '\\.')}\\s*\\{([^}]*)\\}`, 'm'))?.[1]
+    const value = block?.match(/--primary:\s*([^;]+);/)?.[1]
+    const hex = value && themeHslToHex(`hsl(${value})`)
+    if (!hex) throw new Error(`No --primary for ${selector} in ${THEMES_CSS}`)
+    return hex
+  }
+  const theme = `.theme-${DEFAULT_ACCENT_COLOR}`
+  return { light: primary(theme), dark: primary(`${theme}.dark`) }
+}
+
+/** Every default template drawn as a MapLibre overlay, in both flavors, placeholders kept. */
+async function overlaysFile() {
+  return overlayConfigurations(DEFAULT_LAYER_TEMPLATES as unknown as (Layer & { templateId: string })[], await defaultPrimary())
+}
+
+/** The overlays as one style, to bake their images into the sprites and check them like the basemap. */
+function overlayStyle(overlays: Awaited<ReturnType<typeof overlaysFile>>): StyleSpecification {
+  return { version: 8, sources: {}, layers: Object.values(overlays).flatMap(o => [o.light, o.dark]) } as StyleSpecification
 }
 
 type SpriteEntry = { x: number; y: number; width: number; height: number; [meta: string]: unknown }
@@ -190,6 +233,8 @@ function controlsFile() {
       source: terrainSource(),
       terrain: { source: TERRAIN_SOURCE_ID, exaggeration: TERRAIN_EXAGGERATION, shading: TERRAIN_SHADING },
     },
+    layerAppearances: { paths: PREVIEW_PATHS, groups: hexAppearances() },
+    temporalLayers: TEMPORAL_LAYERS,
   }
 }
 
@@ -204,6 +249,7 @@ function commit(): string {
 
 async function exportStyles() {
   const built = buildStyles()
+  const overlays = await overlaysFile()
   await rm(OUT, { recursive: true, force: true })
   await mkdir(OUT, { recursive: true })
   const written = new Map<string, number>()
@@ -228,7 +274,7 @@ async function exportStyles() {
   const bySprite = new Map<string, StyleVariant[]>()
   for (const variant of built.keys()) bySprite.set(spriteKey(variant), [...(bySprite.get(spriteKey(variant)) ?? []), variant])
   for (const [key, variants] of bySprite) {
-    const named = styleImageNames(variants.map(v => built.get(v)!), Object.keys(bases[0].manifest))
+    const named = styleImageNames([...variants.map(v => built.get(v)!), overlayStyle(overlays)], Object.keys(bases[0].manifest))
     const names = [...named.keys()].sort()
     const baked = await Promise.all(bases.map((base, i) => bakeSprite(base, names, RATIOS[i])))
     const id = `sprite-${key}.${hash(...baked.flatMap(b => [b.json, b.png]))}`
@@ -253,7 +299,8 @@ async function exportStyles() {
 
   await addFile('layer-groups.json', pretty(layerGroupsFile([...built.values()])))
   await addFile('controls.json', pretty(controlsFile()))
-  await write('manifest.json', pretty({ schema: MANIFEST_SCHEMA, commit: commit(), styles, sprites, files }))
+  await addFile('overlays.json', json(overlays))
+  await write('manifest.json', pretty({ schema: MANIFEST_SCHEMA, commit: commit(), styleNames: MAP_STYLE_NAMES, styles, sprites, files }))
 
   let total = 0
   for (const [name, size] of [...written].sort()) {
@@ -269,6 +316,7 @@ async function check() {
   const native = await loadNativeSpec(dir)
   const built = buildStyles()
   const styles = new Map([...built].map(([v, s]) => [v.key, s]))
+  styles.set('overlays', overlayStyle(await overlaysFile()))
   const findings = checkNative(styles, native)
   if (!native.operators) console.warn(`Expression operators not checked: no parser sources under ${dir}`)
   for (const f of findings) {

@@ -509,6 +509,10 @@ Save each one with its web reference under `/tmp/parchment-native/web/`.
 - **Tab counts (iOS):** segmented controls hold short text, so a count isn't added to the segment. It doesn't matter until Library fills the tabs; then the counts show in each tab's master row. Android shows them as badges, as the web does.
 - **Sheet close (both):** the web's sheet has a close button and a drag handle. iOS uses the system close button and the grabber. Android uses the drag handle, a close icon button and predictive back.
 - **Day strip:** iOS uses a segmented control and Android a connected button group, each platform's single-choice control for a short row.
+- **iOS: overlays list.** The Overlays section is drawn as an inset grouped card in a `ScrollView` rather than a `List`, because a `List` can't report its content height and the sheet's fitted detent is measured from it.
+- **iOS: overlays go into the style JSON.** MapLibre Native has no runtime "add layer from JSON", so the drawn overlays and the imagery stack are inserted into the style before it loads (at their slot anchors), and switches then set `visibility` in place. A change to which overlays are drawn (a refreshed template set, a server switch) reloads the style.
+- **iOS: transit chips are text only**, as the web draws them; the Lucide icons in the chip table aren't shown on either.
+- **iOS: debug launch arguments.** Besides `--layers`, `--expand` and `--all-layers`, `--map-time <day>,<minutes>` fixes the map time for the `light-layers-time` shot, and `--sheet full` with `--layers` opens the selector at full height.
 
 ## Known gaps
 

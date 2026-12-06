@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 import Observation
 
 /// What the app asks of the map engine, so the engine can be swapped behind `MapCanvas`.
@@ -68,12 +69,40 @@ final class MapStore {
 
     @ObservationIgnored weak var engine: MapEngine?
 
-    /// Where the map opens.
+    /// Where the map opens: a launch camera, else where it last rested.
     var initialCamera: MapCamera {
+        launchCamera ?? persistedCamera ?? .default
+    }
+
+    /// A camera the launch asked for, which wins over the startup location.
+    var launchCamera: MapCamera? {
         #if DEBUG
-        if let camera = LaunchOptions.camera { return camera }
+        LaunchOptions.camera
+        #else
+        nil
         #endif
-        return .default
+    }
+
+    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private var persistTask: Task<Void, Never>?
+    private static let cameraKey = "map-camera"
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+    }
+
+    var persistedCamera: MapCamera? {
+        defaults.data(forKey: Self.cameraKey).flatMap { try? JSONDecoder().decode(MapCamera.self, from: $0) }
+    }
+
+    /// Kept once the map has been still for a moment, so a gesture's every frame isn't written.
+    func cameraDidRest(_ camera: MapCamera) {
+        persistTask?.cancel()
+        persistTask = Task { [defaults] in
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled else { return }
+            defaults.set(try? JSONEncoder().encode(camera), forKey: Self.cameraKey)
+        }
     }
 
     private static var opensLayerSelector: Bool {

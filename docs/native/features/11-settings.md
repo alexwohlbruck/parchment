@@ -103,7 +103,7 @@ Keep the segmented, rounded-group look on Android, but give the row the height a
 2. a word in the title starts with the query
 3. the title contains the query
 4. the haystack contains every word of the query
-5. the query's letters appear in order in the haystack
+5. the query's letters appear in order within one word of the title (so "trrain" finds 3D terrain, but "roles" doesn't find Road labels)
 
 Matching ignores case and diacritics. Ties keep index order. No results: `settings.search.noResults`.
 
@@ -388,6 +388,13 @@ Save each with its web reference under `/tmp/parchment-native/web/`.
 - **No success toast** for the name: the change is visible at once. The web's "Name updated" toast is dropped on both.
 - **Name editing** is a sheet (iOS) or dialog (Android) rather than inline fields, since two fields don't fit beside the avatar on a phone.
 - **Sessions on iOS** can also be swiped to sign out, as in iOS lists.
+- **Imagery isn't searchable** in this phase: its row (`settings.mapSettings.style.imagery`) isn't drawn until the imagery editor lands, so it joins the left-out items under *Only what the app renders*.
+- **The section flash on iOS tints the section's rows** with the primary colour at 18 % rather than drawing a ring: a `Form` section is a set of separate rows, with no view around the group to ring. It shows for 1.2 s, then fades over 0.5 s, as the web's `FLASH_DURATION_MS` and transition.
+- **Clearing search on iOS** uses the search field's own clear button, whose label the system provides, so `settings.search.clear` isn't used there.
+- **Rotation snapping on iOS** runs only after a rotation gesture: the iOS compass is a button that faces north, not a dial that can be dragged.
+- **iOS draws Settings as iOS Settings does** (parity step 4): root rows are standard rows with a solid `sm` icon tile and the title in body weight over the sections line, at the system row height, rather than the web's 60 pt rows with `md` ghost tiles; search results are standard two-line rows.
+- **Account on iOS** centres the photo, name and email as iOS shows an account. The photo's action is a text button under it ("Edit photo" opening the menu, or "Add a photo" opening the picker) instead of the web's outlined camera button, and Edit is in the navigation bar, as on a Contacts card.
+- **Sessions on iOS** show "This device" in the row's second line ("This device · Signed in Dec 4, 2026") instead of a coloured tag, and sign out by swipe or context menu instead of a trailing trash button, as iOS lists an account's devices.
 
 ## Known gaps
 

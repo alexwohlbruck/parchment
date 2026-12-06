@@ -26,6 +26,11 @@ final class MapSettingsStore {
         static let transitLabels = "map-transit-labels"
         static let placeLabels = "map-place-labels"
         static let indoorMaps = "map-indoor-maps"
+        static let northUpSnap = "map-north-up-snap"
+        static let gridSnapMode = "map-grid-snap-mode"
+        static let startupLocation = "map-startup-location"
+        static let locateFlySpeed = "map-locate-fly-speed"
+        static let satelliteImagery = "map-satellite-imagery"
     }
 
     var basemap: Basemap { didSet { defaults.set(basemap.rawValue, forKey: Key.basemap) } }
@@ -53,8 +58,12 @@ final class MapSettingsStore {
     var transitLabels: Bool { didSet { defaults.set(transitLabels, forKey: Key.transitLabels) } }
     var placeLabels: Bool { didSet { defaults.set(placeLabels, forKey: Key.placeLabels) } }
     var indoorMaps: Bool { didSet { defaults.set(indoorMaps, forKey: Key.indoorMaps) } }
-    /// The aerial imagery, top first. Read-only until the imagery editor lands.
-    let satelliteImagery = ImageryStack.defaultStack
+    var northUpSnap: Bool { didSet { defaults.set(northUpSnap, forKey: Key.northUpSnap) } }
+    var gridSnapMode: GridSnapMode { didSet { defaults.set(gridSnapMode.rawValue, forKey: Key.gridSnapMode) } }
+    var startupLocation: StartupLocation { didSet { defaults.set(startupLocation.rawValue, forKey: Key.startupLocation) } }
+    var locateFlySpeed: LocateFlySpeed { didSet { defaults.set(locateFlySpeed.rawValue, forKey: Key.locateFlySpeed) } }
+    /// The aerial imagery, top first. Synced from the account; the apps have no editor for it yet.
+    var satelliteImagery: [String] { didSet { defaults.set(satelliteImagery, forKey: Key.satelliteImagery) } }
 
     @ObservationIgnored private let defaults: UserDefaults
 
@@ -75,6 +84,11 @@ final class MapSettingsStore {
         transitLabels = flag(Key.transitLabels)
         placeLabels = flag(Key.placeLabels)
         indoorMaps = flag(Key.indoorMaps)
+        northUpSnap = flag(Key.northUpSnap)
+        gridSnapMode = defaults.string(forKey: Key.gridSnapMode).flatMap(GridSnapMode.init) ?? .northUp
+        startupLocation = defaults.string(forKey: Key.startupLocation).flatMap(StartupLocation.init) ?? .lastVisited
+        locateFlySpeed = defaults.string(forKey: Key.locateFlySpeed).flatMap(LocateFlySpeed.init) ?? .normal
+        satelliteImagery = defaults.stringArray(forKey: Key.satelliteImagery) ?? ImageryStack.defaultStack
     }
 
     func variant(_ flavor: MapFlavor) -> StyleVariant {

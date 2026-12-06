@@ -18,8 +18,9 @@ import sharp from 'sharp'
 import { Compression, TileType } from 'pmtiles'
 import type { StyleSpecification } from 'maplibre-gl'
 import { buildMapStyle } from '@/lib/map-style/build'
+import { buildTileUrl } from '@/lib/map-style/tile-urls'
 import { deckPalette } from '@/lib/map-decks/deck-palette'
-import { BRIDGE_DECK_TILES, DETAIL_SOURCE } from '@/lib/map-style/detail-layers'
+import { BRIDGE_DECK_TILES, DETAIL_SOURCE, TUNNEL_CUT_TILES } from '@/lib/map-style/detail-layers'
 import { setBarrelmanBuildingsReady } from '@/lib/map-style/barrelman-buildings'
 import { buildings3dPaint } from '@/lib/map-style/building-paint'
 import { chartPattern } from '@/lib/map-style/chart-engraving'
@@ -179,6 +180,7 @@ function controlsFile() {
     buildings3d: { layer: layerGroups.building3d, on: buildings3dPaint(true), off: buildings3dPaint(false) },
     isolatedCollisionLayers: ISOLATED_COLLISION_LAYERS,
     decks: { detailSource: DETAIL_SOURCE, deckSourceLayer: BRIDGE_DECK_TILES, tileParam: 'decks=1' },
+    tunnels: { tiles: buildTileUrl('{{tiles}}', TUNNEL_CUT_TILES) },
     terrain3d: {
       sourceId: TERRAIN_SOURCE_ID,
       source: terrainSource(),

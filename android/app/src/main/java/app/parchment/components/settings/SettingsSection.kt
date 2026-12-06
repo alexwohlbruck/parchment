@@ -2,13 +2,16 @@ package app.parchment.components.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -26,6 +29,8 @@ class SettingsRow(
     val loading: Boolean = false,
     /** An action that can't be undone in place, such as signing out. */
     val destructive: Boolean = false,
+    /** A short tag beside the headline, such as "Experimental". */
+    val badge: String? = null,
 )
 
 /** A group of rows drawn as one segmented block, with an optional title and footer like the web's `SettingsSection`. */
@@ -57,6 +62,10 @@ fun SettingsSection(
                 when {
                     row.loading -> TextPlaceholder(HEADLINE_PLACEHOLDER)
                     row.destructive -> Text(row.headline, color = MaterialTheme.colorScheme.error)
+                    row.badge != null -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(row.headline, modifier = Modifier.weight(1f, fill = false))
+                        SettingsBadge(row.badge)
+                    }
                     else -> Text(row.headline)
                 }
             }
@@ -85,6 +94,18 @@ fun SettingsSection(
                 modifier = Modifier.padding(start = 16.dp, top = 8.dp),
             )
         }
+    }
+}
+
+@Composable
+private fun SettingsBadge(text: String) {
+    Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.secondaryContainer) {
+        Text(
+            text,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+        )
     }
 }
 

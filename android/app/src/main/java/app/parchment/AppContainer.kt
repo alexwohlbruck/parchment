@@ -31,7 +31,14 @@ import app.parchment.services.storage.removeLegacyCaches
 import app.parchment.services.sync.DebugEchoMutation
 import app.parchment.services.sync.MutationQueue
 import app.parchment.services.sync.MutationRegistry
+import app.parchment.lib.identity.RecoveryWords
+import app.parchment.services.identity.IdentityService
+import app.parchment.services.identity.PasskeySlotService
+import app.parchment.services.identity.PersonalBlobService
+import app.parchment.services.identity.SeedStorage
 import app.parchment.stores.ConnectivityStore
+import app.parchment.stores.DeviceIdStore
+import app.parchment.stores.identity.IdentityStore
 import app.parchment.stores.IntegrationsRealtime
 import app.parchment.stores.StoredSessionCache
 import app.parchment.stores.SyncStore
@@ -83,6 +90,9 @@ class AppContainer(context: Context) {
     val serverDocuments = ServerDocumentCache({ deviceDatabase.serverDocuments() }, AppInfo.VERSION)
     val accountScope = AccountScope(DeviceAccountDatabases(context), secrets)
 
+    /** `--ez allow-screenshots true` (debug): the recovery words skip `FLAG_SECURE`, so the spec's screenshots can be taken. */
+    @Volatile var allowSecureScreenshots = false
+
     /** `--realtime-log`: state changes and frames in logcat. */
     @Volatile var realtimeLog = false
     val realtimeEvents = RealtimeEvents { message, error -> Log.w(REALTIME_TAG, message, error) }
@@ -131,6 +141,7 @@ class AppContainer(context: Context) {
     /** `bootstrapAuthenticatedUser`, in the web's order, for the features the app has. */
     private val authBootstrap = AuthBootstrap(
         steps = listOf(
+            BootstrapStep("identity") { identityStore.refresh() },
             BootstrapStep("layers") { layersStore.refreshSignedIn() },
             BootstrapStep("categories") { categoryPaletteStore.refresh() },
         ),
@@ -138,8 +149,23 @@ class AppContainer(context: Context) {
         queue = mutationQueue,
         scope = scope,
     )
+    val deviceIdStore = DeviceIdStore(storage)
+    val identityService = IdentityService(api)
+    val personalBlobService = PersonalBlobService(api, identityService)
+    private val recoveryWords by lazy { RecoveryWords(context.assets.open("bip39-english.txt").bufferedReader().readLines().filter { it.isNotBlank() }) }
+    val identityStore = IdentityStore(
+        identityService,
+        SeedStorage(secrets, deviceIdStore::get, identityService::wrapSecret),
+        PasskeySlotService(authService, identityService),
+        personalBlobService,
+        words = { recoveryWords },
+    )
     val authStore: AuthStore = AuthStore(
         storage, serverStore, deviceStore, authService, accountScope, userCache, sessionCache, authBootstrap, realtime, connectivity, api,
+        afterPasskeySignIn = { activity, prf ->
+            accountScope.current.first { it != null }
+            identityStore.autoUnlockAfterSignIn(activity, prf)
+        },
     )
     val layersStore: LayersStore = LayersStore(storage, LayersService(api), serverDocuments, authStore.signedIn, serverStore)
     val layerAppearanceStore = LayerAppearanceStore(storage, layersStore)
@@ -152,7 +178,7 @@ class AppContainer(context: Context) {
         storage.update(::removeLegacyCaches)
         api.reachability = connectivity
         connectivity.register(context)
-        accountScope.register(layersStore, placeService, mutationQueue)
+        accountScope.register(layersStore, placeService, mutationQueue, identityStore)
         RealtimeBootstrap.register(realtimeEvents, listOf(IntegrationsRealtime(layersStore, scope)))
         authBootstrap.observe(ProcessLifecycleOwner.get().lifecycle)
     }

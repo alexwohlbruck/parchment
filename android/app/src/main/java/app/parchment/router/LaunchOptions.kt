@@ -2,6 +2,7 @@ package app.parchment.router
 
 import android.content.Intent
 import app.parchment.BuildConfig
+import app.parchment.components.identity.RecoveryWordsMode
 import app.parchment.components.map.layers.LayersTab
 import app.parchment.components.sheet.SheetDetent
 import app.parchment.lib.map.MapCamera
@@ -48,6 +49,9 @@ private val ROUTE_SHORTHANDS = mapOf(
     "settings" to "/settings",
     "appearance" to "/settings/appearance",
     "passkeys" to "/settings/account#passkeys",
+    "identity-setup" to "/settings/account",
+    "identity-restore" to "/settings/account",
+    "identity-words" to "/settings/account",
 )
 
 /**
@@ -73,6 +77,10 @@ data class LaunchOptions(
     val layers: LayersPreview = LayersPreview(),
     val accent: AccentChoice? = null,
     val dataLayer: DataLayerDebug = DataLayerDebug(),
+    /** `identity-setup`, `identity-restore` and `identity-words` open that sheet over Settings → Account. */
+    val identityDialog: RecoveryWordsMode? = null,
+    /** `--ez allow-screenshots true`: screens that set `FLAG_SECURE` don't, for screenshots. */
+    val allowScreenshots: Boolean = false,
 ) {
     companion object {
         fun from(intent: Intent): LaunchOptions {
@@ -93,6 +101,13 @@ data class LaunchOptions(
                     else -> null
                 },
                 accountMenu = routeName == "account-menu",
+                allowScreenshots = intent.getBooleanExtra("allow-screenshots", false),
+                identityDialog = when (routeName) {
+                    "identity-setup" -> RecoveryWordsMode.Setup
+                    "identity-restore" -> RecoveryWordsMode.Import
+                    "identity-words" -> RecoveryWordsMode.View
+                    else -> null
+                },
                 itemIconGallery = routeName == "item-icons",
                 sessionToken = intent.getStringExtra("session-token"),
                 server = intent.getStringExtra("server"),

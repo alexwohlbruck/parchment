@@ -80,6 +80,19 @@ struct MutationQueueTests {
         #expect(queue.entries.isEmpty)
     }
 
+    @Test func anEntryQueuedDuringAFlushStillReplays() async throws {
+        var executed: [String] = []
+        let queue = try await queue()
+        register("t") { payload, _ in
+            executed.append(payload.stringValue!)
+            if payload == .string("first") { try await queue.enqueue("t", payload: .string("second"), label: "B") }
+        }
+        try await queue.enqueue("t", payload: .string("first"), label: "A")
+        await online(queue)
+        #expect(executed == ["first", "second"])
+        #expect(queue.entries.isEmpty)
+    }
+
     @Test func aRetriableFailureLeavesTheEntryPending() async throws {
         register("t") { _, _ in throw ApiError.network(.timeout, .timedOut) }
         let queue = try await queue()

@@ -12,6 +12,8 @@ final class MutationQueue {
 
     private var idMap: [String: String] = [:]
     private var stopped = false
+    /// A flush asked for while one was running; the running one goes round again.
+    private var flushRequested = false
     private let database: AccountDatabase
     private let vault: LocalVault
     private let registry: MutationRegistry
@@ -114,13 +116,24 @@ final class MutationQueue {
     /// A retriable failure stops the flush and leaves the entry pending; any other failure marks it
     /// failed, rolls it back, and lets the next one go.
     func flush() async {
-        guard !isFlushing else { return }
+        guard !isFlushing else {
+            flushRequested = true
+            return
+        }
         isFlushing = true
         onChange?()
         defer {
             isFlushing = false
             onChange?()
         }
+        repeat {
+            flushRequested = false
+            guard await drain() else { return }
+        } while flushRequested
+    }
+
+    /// One pass over the pending entries. False when a retriable failure says to stop until later.
+    private func drain() async -> Bool {
         var skipped = Set<String>()
         while !isOffline(), !stopped {
             guard var entry = entries.first(where: { $0.status == .pending && !skipped.contains($0.id) }) else { break }
@@ -134,21 +147,23 @@ final class MutationQueue {
             try? await save(entry)
             do {
                 try await handler.execute(entry.payload, context)
-                guard !stopped else { return }
+                guard !stopped else { return false }
                 await remove(entry.id)
             } catch {
-                guard !stopped else { return }
+                guard !stopped else { return false }
                 if error.networkErrorKind.isRetriable {
                     entry.status = .pending
                     try? await save(entry)
-                    break
+                    return false
                 }
+                log.error("queued \(entry.type, privacy: .public) failed: \(String(describing: error), privacy: .public)")
                 entry.status = .failed
                 entry.error = ErrorMessage.describe(error)
                 try? await save(entry)
                 rollback(entry)
             }
         }
+        return true
     }
 
     private var context: MutationContext {

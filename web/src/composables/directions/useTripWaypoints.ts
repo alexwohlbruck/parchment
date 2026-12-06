@@ -35,7 +35,11 @@ export function useTripWaypoints(
     let viaCounter = 0
     return waypoints.map((wp, i) => {
       const role = i === 0 ? 'origin' : i === waypoints.length - 1 ? 'destination' : 'via'
-      const fallbackName = role === 'origin' ? 'Origin' : role === 'destination' ? 'Destination' : `Stop ${++viaCounter}`
+      const fallbackName = role === 'origin'
+        ? t('directions.waypointName.origin')
+        : role === 'destination'
+          ? t('directions.waypointName.destination')
+          : t('directions.waypointName.numbered', { n: ++viaCounter })
       const place = wp.place ?? null
       return {
         id: wp.id || `wp-${i}`,

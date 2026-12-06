@@ -1165,7 +1165,8 @@
           "3": "Bien",
           "4": "Preferir"
         }
-      }
+      },
+      "title": "Preferencias de ruta"
     },
     "refresh": "Actualizar",
     "view": {
@@ -1236,7 +1237,7 @@
       },
       "yourVehicle": "tu {vehicle}",
       "route": "Ruta",
-      "allTurns": "Las {n} indicaciones",
+      "allTurns": "{n} indicación | Las {n} indicaciones",
       "hideTurns": "Ocultar indicaciones",
       "showCompleted": "Mostrar completado",
       "hideCompleted": "Ocultar completado",
@@ -1267,7 +1268,102 @@
         "park": "Aparca",
         "pickUp": "Recoge {vehicle}"
       },
-      "stops": "{n} paradas"
+      "stops": "{n} parada | {n} paradas"
+    },
+    "noRoutes": "No se encontraron rutas",
+    "noResults": "No se encontraron resultados.",
+    "swap": "Intercambiar",
+    "waypointTime": {
+      "setTime": "Fijar hora",
+      "editTime": "Editar hora",
+      "from": "Desde {time}",
+      "by": "Antes de {time}",
+      "warning": {
+        "passed": "Esa hora ya ha pasado.",
+        "previousBusy": "La parada anterior no queda libre hasta las {time}.",
+        "missesNext": "Si sales a las {time}, no llegas a la siguiente parada."
+      }
+    },
+    "waypointName": {
+      "origin": "Origen",
+      "destination": "Destino",
+      "stop": "Parada",
+      "numbered": "Parada {n}"
+    },
+    "colorBy": {
+      "label": "Colorear por",
+      "mode": "Modo de transporte",
+      "profiles": {
+        "stress": "Comodidad",
+        "infrastructure": "Infraestructura",
+        "surface": "Superficie",
+        "incline": "Pendiente"
+      },
+      "surface": {
+        "paved": "Asfaltado",
+        "roughPaved": "Asfalto irregular",
+        "compacted": "Compactado",
+        "gravel": "Grava",
+        "dirt": "Tierra",
+        "path": "Sendero",
+        "impassable": "Intransitable"
+      },
+      "incline": {
+        "steepUp": "Subida pronunciada",
+        "up": "Subida",
+        "gentleUp": "Subida suave",
+        "flat": "Llano",
+        "gentleDown": "Bajada suave",
+        "down": "Bajada",
+        "steepDown": "Bajada pronunciada"
+      },
+      "stress": {
+        "veryComfortable": "Muy cómodo",
+        "comfortable": "Cómodo",
+        "moderate": "Moderado",
+        "stressful": "Estresante",
+        "veryStressful": "Muy estresante"
+      },
+      "infrastructure": {
+        "path": "Vía ciclista",
+        "protected": "Carril protegido",
+        "lane": "Carril bici",
+        "shared": "Compartido",
+        "none": "Con tráfico"
+      },
+      "unknown": "Desconocido",
+      "mixed": {
+        "surface": "Superficies variadas",
+        "incline": "Terreno variado",
+        "stress": "Comodidad variada",
+        "infrastructure": "Infraestructura variada"
+      },
+      "mostly": "Mayormente {label}",
+      "pair": "{first} y {second}"
+    },
+    "fare": {
+      "estimate": "≈ {price}",
+      "unlock": "{price} de desbloqueo",
+      "perMinute": "{unlock} + {price}/min"
+    },
+    "departure": {
+      "now": "ahora",
+      "departed": "salió",
+      "minutes": "{n} min",
+      "hours": "{h} h",
+      "hoursMinutes": "{h} h {m} min",
+      "late": "{n} min tarde",
+      "early": "{n} min antes",
+      "title": {
+        "cancelled": "Cancelado: el {line} de las {time} no circula",
+        "mayNotRun": "Puede que no pase: se sigue un {line} posterior, pero este no",
+        "planned": "Salida prevista",
+        "departed": "Salió a las {time}",
+        "unreachable": "Puede que lo pierdas: el {line} sale a las {time}, antes de que llegues a la parada. Elígelo igualmente si estás más cerca de lo que creemos",
+        "run": "Puedes alcanzarlo si corres: el {line} sale a las {time}",
+        "hurry": "Puedes alcanzarlo si te das prisa: el {line} sale a las {time}",
+        "switchTo": "Cambiar al {line} de las {time}"
+      }
     }
   },
   "library": {
@@ -1944,7 +2040,8 @@
           "female": "Femenina",
           "male": "Masculina"
         }
-      }
+      },
+      "speechFallbackDevice": "Usa la voz de tu dispositivo"
     },
     "exitShort": "Terminar",
     "banner": {

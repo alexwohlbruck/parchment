@@ -17,7 +17,7 @@ describe('tripPlaceStops', () => {
     const stops = tripPlaceStops([
       segment({ location: { lat: 1, lng: 2 }, label: 'Bike parking', place: rack }),
       segment({ location: { lat: 3, lng: 4 }, place: undefined }),
-    ])
+    ], 'Stop')
 
     expect(stops).toEqual([
       {
@@ -35,7 +35,7 @@ describe('tripPlaceStops', () => {
     expect(
       tripPlaceStops([
         segment({ location: { lat: 3, lng: 4 }, place: rack }),
-      ]),
+      ], 'Stop'),
     ).toEqual([])
   })
 
@@ -45,7 +45,7 @@ describe('tripPlaceStops', () => {
         segment({ location: { lat: 1, lng: 2 }, label: 'Your bike' }),
         segment({ place: rack }),
         segment({ location: { lat: 5, lng: 6 }, place: rack }),
-      ]),
+      ], 'Stop'),
     ).toEqual([])
   })
 
@@ -53,11 +53,20 @@ describe('tripPlaceStops', () => {
     const stops = tripPlaceStops([
       segment({ location: { lat: 1, lng: 2 }, place: rack }),
       segment({ location: { lat: 3, lng: 4 } }),
-    ])
+    ], 'Stop')
     expect(stops[0].label).toBe('Rack')
   })
 
+  it('names a stop with neither label nor place name with the fallback', () => {
+    const unnamed = { id: 'osm/node/2' } as unknown as Place
+    const stops = tripPlaceStops([
+      segment({ location: { lat: 1, lng: 2 }, place: unnamed }),
+      segment({ location: { lat: 3, lng: 4 } }),
+    ], 'Parada')
+    expect(stops[0].label).toBe('Parada')
+  })
+
   it('handles a missing segment list', () => {
-    expect(tripPlaceStops(undefined)).toEqual([])
+    expect(tripPlaceStops(undefined, 'Stop')).toEqual([])
   })
 })

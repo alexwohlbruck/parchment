@@ -7,8 +7,9 @@
  * than saying the same thing twice.
  */
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { WifiIcon } from 'lucide-vue-next'
-import { DELAY_NOTICE_SEC } from '@/lib/transit/transit-departures'
+import { DELAY_NOTICE_SEC, delayPhrase } from '@/lib/transit/transit-departures'
 
 interface Props {
   realTime: boolean
@@ -21,14 +22,8 @@ const props = withDefaults(defineProps<Props>(), {
   delay: undefined,
 })
 
-/** Under a minute off is timetable noise, not news. */
-
-const delayLabel = computed(() => {
-  const delay = props.delay
-  if (delay == null || Math.abs(delay) < DELAY_NOTICE_SEC) return null
-  const mins = Math.round(Math.abs(delay) / 60)
-  return delay > 0 ? `${mins} min late` : `${mins} min early`
-})
+const { t } = useI18n()
+const delayLabel = computed(() => delayPhrase(props.delay, t))
 
 const isLate = computed(() => (props.delay ?? 0) >= DELAY_NOTICE_SEC)
 </script>

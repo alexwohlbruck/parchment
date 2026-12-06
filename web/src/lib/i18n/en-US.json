@@ -1199,7 +1199,8 @@
           "3": "OK",
           "4": "Prefer"
         }
-      }
+      },
+      "title": "Route preferences"
     },
     "refresh": "Refresh",
     "view": {
@@ -1269,7 +1270,7 @@
         "driving": "Drive"
       },
       "yourVehicle": "your {vehicle}",
-      "allTurns": "All {n} turns",
+      "allTurns": "{n} turn | All {n} turns",
       "hideTurns": "Hide turns",
       "showCompleted": "Show completed",
       "hideCompleted": "Hide completed",
@@ -1301,7 +1302,7 @@
         "getIn": "Get in your {vehicle}",
         "getOn": "Get on your {vehicle}"
       },
-      "stops": "{n} stops",
+      "stops": "{n} stop | {n} stops",
       "via": "via {streets}",
       "hazardAt": "in {distance}",
       "getOn": "Get on",
@@ -1324,7 +1325,54 @@
     "findingTrips": "Finding trips…",
     "colorBy": {
       "label": "Color by",
-      "mode": "Travel mode"
+      "mode": "Travel mode",
+      "profiles": {
+        "stress": "Comfort",
+        "infrastructure": "Infrastructure",
+        "surface": "Surface",
+        "incline": "Incline"
+      },
+      "surface": {
+        "paved": "Paved",
+        "roughPaved": "Rough paved",
+        "compacted": "Compacted",
+        "gravel": "Gravel",
+        "dirt": "Dirt",
+        "path": "Path",
+        "impassable": "Impassable"
+      },
+      "incline": {
+        "steepUp": "Steep uphill",
+        "up": "Uphill",
+        "gentleUp": "Gentle uphill",
+        "flat": "Flat",
+        "gentleDown": "Gentle downhill",
+        "down": "Downhill",
+        "steepDown": "Steep downhill"
+      },
+      "stress": {
+        "veryComfortable": "Very comfortable",
+        "comfortable": "Comfortable",
+        "moderate": "Moderate",
+        "stressful": "Stressful",
+        "veryStressful": "Very stressful"
+      },
+      "infrastructure": {
+        "path": "Bike path",
+        "protected": "Protected lane",
+        "lane": "Bike lane",
+        "shared": "Shared",
+        "none": "Mixed traffic"
+      },
+      "unknown": "Unknown",
+      "mixed": {
+        "surface": "Mixed surfaces",
+        "incline": "Varied terrain",
+        "stress": "Mixed comfort",
+        "infrastructure": "Mixed infrastructure"
+      },
+      "mostly": "Mostly {label}",
+      "pair": "{first} & {second}"
     },
     "entrance": {
       "enterAt": "Enter at {place}",
@@ -1349,7 +1397,16 @@
       "tomorrow": "Tomorrow",
       "stay": "Time here",
       "ariaSet": "Time for {place}: {time}",
-      "ariaUnset": "Set a time for {place}"
+      "ariaUnset": "Set a time for {place}",
+      "setTime": "Set time",
+      "editTime": "Edit time",
+      "from": "From {time}",
+      "by": "By {time}",
+      "warning": {
+        "passed": "That time has passed.",
+        "previousBusy": "The stop before this one isn't free until {time}.",
+        "missesNext": "Leaving at {time} misses the next stop."
+      }
     },
     "legs": {
       "planning": "Planning…",
@@ -1360,6 +1417,39 @@
       "setTime": "Set a time",
       "next": "Then on to {place}",
       "planNext": "Plan it"
+    },
+    "noRoutes": "No routes found",
+    "noResults": "No results found.",
+    "swap": "Swap",
+    "waypointName": {
+      "origin": "Origin",
+      "destination": "Destination",
+      "stop": "Stop",
+      "numbered": "Stop {n}"
+    },
+    "fare": {
+      "estimate": "≈ {price}",
+      "unlock": "{price} unlock",
+      "perMinute": "{unlock} + {price}/min"
+    },
+    "departure": {
+      "now": "now",
+      "departed": "departed",
+      "minutes": "{n} min",
+      "hours": "{h}h",
+      "hoursMinutes": "{h}h {m}m",
+      "late": "{n} min late",
+      "early": "{n} min early",
+      "title": {
+        "cancelled": "Cancelled — the {line} at {time} isn't running",
+        "mayNotRun": "May not run — a later {line} is being tracked but this one isn't",
+        "planned": "Planned departure",
+        "departed": "Departed at {time}",
+        "unreachable": "You may miss this one — the {line} leaves at {time}, sooner than you can reach the stop. Pick it anyway if you're closer than we think",
+        "run": "Catchable if you run — the {line} leaves at {time}",
+        "hurry": "Catchable if you hurry — the {line} leaves at {time}",
+        "switchTo": "Switch to the {line} at {time}"
+      }
     }
   },
   "library": {
@@ -2039,7 +2129,8 @@
           "female": "Female",
           "male": "Male"
         }
-      }
+      },
+      "speechFallbackDevice": "Uses your device's voice"
     },
     "exitShort": "End",
     "banner": {

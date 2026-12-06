@@ -77,6 +77,7 @@ struct Terrain3dTests {
         Terrain3d.apply(true, controls: try controls(), to: map)
         #expect(map.calls == ["add terrain-dem", "set terrain"])
         #expect(map.terrain?.exaggeration == 1)
+        #expect(map.terrain?.shading == 2.5)
         #expect(map.centerClampedToGround)
     }
 

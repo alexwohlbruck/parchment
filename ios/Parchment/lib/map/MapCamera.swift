@@ -8,6 +8,9 @@ nonisolated struct MapCamera: Equatable, Sendable {
     /// The web map store's first camera, over the Atlantic.
     static let `default` = MapCamera(latitude: 21.851187958608364, longitude: -44.808291513887866, zoom: 2)
 
+    /// The web's `MAX_PITCH`; the engine stops at 60 unless told otherwise.
+    static let maxPitch = 85.0
+
     /// `lat,lng,zoom[,bearing,pitch]`, or nil for anything else.
     init?(argument: String) {
         let parts = argument.split(separator: ",", omittingEmptySubsequences: false)

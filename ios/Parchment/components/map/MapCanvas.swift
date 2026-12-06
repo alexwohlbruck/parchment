@@ -19,6 +19,8 @@ struct MapCanvas: UIViewRepresentable {
         view.logoView.isHidden = true
         view.attributionButtonPosition = .bottomLeft
         view.attributionButtonMargins = CGPoint(x: 16, y: MobileNavigation.peekHeight)
+        view.maximumPitch = MapCamera.maxPitch
+        view.isolatedCollisionLayerIdentifiers = context.coordinator.styles.isolatedCollisionLayers()
         context.coordinator.mapView = view
         context.coordinator.store.engine = context.coordinator
         context.coordinator.setTerrain(terrain)
@@ -37,6 +39,7 @@ struct MapCanvas: UIViewRepresentable {
         let settings: MapSettingsStore
         weak var mapView: MLNMapView?
         private var basemap: BasemapSelection?
+        private var styleJSON: String?
         private var defaultFieldOfView: CGFloat?
         private var roofEdgeOpacity: Double?
         private var hasPlacedCamera = false
@@ -54,6 +57,7 @@ struct MapCanvas: UIViewRepresentable {
             guard selection != basemap, let mapView, let style = styles.style(for: selection) else { return }
             basemap = selection
             isStyleLoaded = false
+            styleJSON = style
             mapView.styleJSON = style
         }
 
@@ -134,6 +138,7 @@ struct MapCanvas: UIViewRepresentable {
         func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) {
             roofEdgeOpacity = nil
             isStyleLoaded = true
+            mapView.terrainHazeColor = styleJSON.flatMap(SkyFog.color(style:)).map(UIColor.init(css:))
             applyTerrain()
             updateCameraProjection()
             guard let groups = styles.layerGroups() else { return }
@@ -223,12 +228,20 @@ private final class EngineTerrainMap: TerrainMap {
     }
 
     func setTerrain(_ terrain: TerrainControls.Terrain?) {
-        style.terrain = terrain.map { MLNTerrain(sourceIdentifier: $0.source, exaggeration: $0.exaggeration) }
+        style.terrain = terrain.map {
+            MLNTerrain(sourceIdentifier: $0.source, exaggeration: $0.exaggeration, shading: $0.shading ?? 0)
+        }
     }
 
     var centerClampedToGround: Bool {
         get { mapView.isCenterClampedToGround }
         set { mapView.isCenterClampedToGround = newValue }
+    }
+}
+
+private extension UIColor {
+    convenience init(css color: CSSColor) {
+        self.init(red: color.red, green: color.green, blue: color.blue, alpha: color.alpha)
     }
 }
 

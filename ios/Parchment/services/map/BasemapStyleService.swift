@@ -45,8 +45,15 @@ final class BasemapStyleService {
     }
 
     func terrainControls() -> TerrainControls? {
-        guard let file = cache.file(\.controlsFile), let data = try? Data(contentsOf: file) else { return nil }
-        return try? TerrainControls.parse(controls: data)
+        controls().flatMap { try? TerrainControls.parse(controls: $0) }
+    }
+
+    func isolatedCollisionLayers() -> [String] {
+        controls().flatMap { try? IsolatedCollision.layers(controls: $0) } ?? []
+    }
+
+    private func controls() -> Data? {
+        cache.file(\.controlsFile).flatMap { try? Data(contentsOf: $0) }
     }
 
     /// Checks the manifest and caches any changed files for this variant, for the next style load.

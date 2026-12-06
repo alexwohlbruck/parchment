@@ -52,6 +52,8 @@ struct SearchSuggestionList: View {
             }
         }
         .listStyle(.plain)
+        .listSectionSpacing(.compact)
+        .contentMargins(.top, 0, for: .scrollContent)
         .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.immediately)
         .environment(\.defaultMinListRowHeight, 44)

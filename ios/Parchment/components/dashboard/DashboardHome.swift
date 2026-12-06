@@ -134,9 +134,9 @@ struct DashboardHome: View {
                     Image(systemName: "xmark")
                         .font(.body.weight(.semibold))
                         .frame(width: MobileNavigation.searchHeight, height: MobileNavigation.searchHeight)
+                        .glassEffect(.regular.interactive(), in: .circle)
                 }
-                .buttonStyle(.glass)
-                .buttonBorderShape(.circle)
+                .buttonStyle(.plain)
                 .accessibilityLabel(Text("general.close"))
             } else {
                 AccountMenu(size: MobileNavigation.searchHeight)

@@ -5,7 +5,6 @@ import SwiftUI
 struct SearchView: View {
     let route: AppRoute
 
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.locale) private var locale
     @State private var isNearEnd = false
 
@@ -40,12 +39,6 @@ struct SearchView: View {
         .overlay { emptyState }
         .navigationTitle(title)
         .navigationSubtitle(subtitle)
-        .toolbar {
-            if let header = headerIcon {
-                ToolbarItem(placement: .topBarLeading) { header }
-                    .sharedBackgroundVisibility(.hidden)
-            }
-        }
         .onScrollGeometryChange(for: Bool.self) { geometry in
             geometry.contentSize.height - geometry.containerSize.height - geometry.contentOffset.y < Self.loadMargin
         } action: { _, nearEnd in
@@ -151,34 +144,5 @@ struct SearchView: View {
             return Text("place.brand.locationsCount \(Int(count).formatted(.number.locale(locale)))")
         }
         return Text(verbatim: "")
-    }
-
-    private var headerIcon: AnyView? {
-        switch kind {
-        case .text:
-            return nil
-        case .category(let id):
-            let stored = categories.category(id: id)
-            let common = CommonCategories.category(id: id)
-            guard let icon = stored?.iconName ?? common?.icon else { return nil }
-            let pack: IconPack = stored?.iconName != nil ? (stored?.iconPack == "maki" ? .maki : .lucide) : .lucide
-            let category = query.categoryIconCategory ?? stored?.iconCategory ?? store.results.first?.icon?.category ?? "default"
-            return AnyView(ItemIcon(icon, iconPack: pack, size: .sm, variant: .solid,
-                                    customColor: palette.color(category, dark: colorScheme == .dark), shape: .circle))
-        case .brand:
-            if let logo = isCurrent ? store.brand?.logoUrl.flatMap(URL.init(string:)) : nil {
-                return AnyView(RemoteImage(url: logo) { phase in
-                    if case .success(let image) = phase {
-                        image.resizable().scaledToFit().padding(3)
-                    } else {
-                        Color.clear
-                    }
-                }
-                .frame(width: 32, height: 32)
-                .background(Color(.systemBackground), in: .rect(cornerRadius: 6, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(.separator)))
-            }
-            return AnyView(ItemIcon("Store", size: .sm, variant: .solid, shape: .circle))
-        }
     }
 }

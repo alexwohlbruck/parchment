@@ -77,7 +77,10 @@ class AccountScope(
     private val io: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
 ) {
     private val scoped = mutableListOf<AccountScoped>()
+    private var session: AccountSession? = null
     private val _current = MutableStateFlow<AccountSession?>(null)
+
+    /** The open account, published once every store has opened from it. */
     val current: StateFlow<AccountSession?> = _current.asStateFlow()
 
     @Volatile var generation = 0L
@@ -88,11 +91,11 @@ class AccountScope(
         scoped += stores
     }
 
-    fun isCurrent(generation: Long) = generation == this.generation && _current.value != null
+    fun isCurrent(generation: Long) = generation == this.generation && session != null
 
     /** Opens [account], or returns it when it's already the open one. Null when closed before it finished. */
     suspend fun open(account: Account): AccountSession? {
-        _current.value?.takeIf { it.account == account }?.let { return it }
+        session?.takeIf { it.account == account }?.let { return it }
         close()
         val generation = generation
         val (database, vault) = withContext(Dispatchers.IO) {
@@ -103,7 +106,7 @@ class AccountScope(
             return null
         }
         val session = AccountSession(account, database, vault, generation, io)
-        _current.value = session
+        this.session = session
         for (store in scoped) {
             if (!isCurrent(generation)) return null
             try {
@@ -114,13 +117,16 @@ class AccountScope(
                 Log.w(TAG, "${store::class.simpleName} couldn't open", e)
             }
         }
-        return session.takeIf { isCurrent(generation) }
+        if (!isCurrent(generation)) return null
+        _current.value = session
+        return session
     }
 
     /** Closes every store and the database. Nothing is deleted. */
     fun close() {
         bumpGeneration()
-        val session = _current.value ?: return
+        val session = session ?: return
+        this.session = null
         _current.value = null
         for (store in scoped) store.close()
         session.database.close()
@@ -132,14 +138,14 @@ class AccountScope(
 
     /** Deletes what belongs to [account]: its secrets (vault key, seed, wrap secret, Mangrove session) and database. */
     suspend fun wipe(account: Account) {
-        if (_current.value?.account == account) close()
+        if (session?.account == account) close()
         AccountSecrets.all(account.id).forEach(secrets::remove)
         withContext(Dispatchers.IO) { databases.delete(account) }
     }
 
     /** Runs [block] for the open account, dropping its answer when the account closed meanwhile. */
     suspend fun <T> guarded(block: suspend (AccountSession) -> T): T? {
-        val session = _current.value ?: return null
+        val session = session ?: return null
         val answer = block(session)
         return answer.takeIf { isCurrent(session.generation) }
     }
